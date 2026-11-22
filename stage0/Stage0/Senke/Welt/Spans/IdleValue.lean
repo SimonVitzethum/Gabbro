@@ -1,6 +1,8 @@
 module
 
 public import Stage0.Senke.Welt.Spans.IdleLayout
+public import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSemantik.T1.Teil1
+import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSemantik.T1.Teil1a
 
 @[expose] public section
 
@@ -149,6 +151,25 @@ theorem EnvAt.withIdle {L : Lay D} {m : Runner.Mem} {fp : Runner.W} {reserved : 
       exact cell
     | there var =>
       exact ih (fun σ x => stored σ (.there x)) ty var
+
+/-- The callee's projected frame can also be read by the original,
+    already proved function specification. -/
+theorem EnvAt.ofWithIdle {L : Lay D} {m : Runner.Mem} {fp : Runner.W} {reserved : Nat}
+    {Γ : Ctx} {env : Env D Γ} (stored : EnvAt L.withIdle m fp (envR env) reserved) :
+    EnvAt L m fp env reserved := by
+  intro ty var
+  have cell := stored (tyR ty) (varR var)
+  rw [vslot_varR, envR_get] at cell
+  exact cell.ofWithIdle
+
+/-- The complete return area, including the void marker, has the same
+    representation in the original and the idle-extended function. -/
+theorem ResultAt.withIdle {L : Lay D} {m : Runner.Mem} {fp : Runner.W} {base : Nat}
+    {result : Option Ty} {value : ErgVal D result} (stored : ResultAt L m fp base result value) :
+    ResultAt L.withIdle m fp base (result.map tyR) (ergR result value) := by
+  cases result with
+  | none => exact stored
+  | some ty => exact ValueAt.withIdle stored
 
 /-- Both machines give the same representation to every allocated world
     cell, including any worlds reached after entry. -/
