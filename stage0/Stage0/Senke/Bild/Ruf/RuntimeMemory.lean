@@ -135,6 +135,67 @@ theorem ImageIRState.private_answer {history before state thread request resume 
           (fun _ stack => .inl (.inl stack)) vacant running prologue answered
       | fp | cas | sys => cases ordinary
 
+/-- Starting an installed stub instruction preserves the runtime relation. -/
+theorem ImageIRState.decode_stub {history before state body thread pointer}
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (pending : body[thread]? = some none)
+    (running : before.ths[thread]? = some (some (.next pointer)))
+    (phase : ImageRootPhase output E history (before.ms.1.view thread) thread (.next pointer) state)
+    (site : ImageRootInstruction output thread pointer) :
+    let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set thread (some (IR.step pointer))⟩
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
+  obtain ⟨step, next⟩ := image_pending_root_begin partition pending running phase (fun h => .inl h) site
+  exact ⟨step, matched.stutter (.ofStep step) rfl ⟨body, next⟩⟩
+
+/-- The actual response to a scoped load in a stub preserves the runtime relation. -/
+theorem ImageIRState.read_stub {history before state body thread width address resume answer memory}
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (pending : body[thread]? = some none)
+    (running : before.ths[thread]? = some (some (.ask (.rd width address) resume)))
+    (phase : ImageRootPhase output E history (before.ms.1.view thread) thread (.ask (.rd width address) resume) state)
+    (pastLoader : thread ≠ 0 ∨ Res.ask (.rd width address) resume ≠ Runner.Beweis.t4)
+    (scope : ∀ byte, byteWindow (readWidth width) address byte → imageRootReads output thread byte)
+    (answered : imageTSO.ans before.ms thread (.rd width address) answer memory) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
+  obtain ⟨step, next⟩ :=
+    image_pending_root_read partition pending running phase (fun h => .inl h) pastLoader scope answered
+  have committed : memory.1.m = before.ms.1.m := congrArg (fun st : imageTSO.St => st.1.m) answered.1.1
+  exact ⟨step, matched.stutter (.ofStep step) committed ⟨body, next⟩⟩
+
+/-- A private stub store keeps the serialized arguments and all other runtime phases. -/
+theorem ImageIRState.write_stub {history before state body thread index next word answer memory}
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (pending : body[thread]? = some none)
+    (declared : thread ≤ output.starts.length) (inside : index < output.image.Ks)
+    (successor : ImageRootInstruction output thread next)
+    (apart : ∀ start, E.starts[thread]? = some start →
+      ∀ n, n < (encodeEnv output.image.Y start.2).length → index ≠ FB + FB + n) :
+    let fp := BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * thread))
+    let address := slot fp (BitVec.ofNat 64 index)
+    before.ths[thread]? = some (some (wr64 address word next)) →
+    ImageRootPhase output E history (before.ms.1.view thread) thread (wr64 address word next) state →
+    imageTSO.ans before.ms thread (.wr address word) answer memory →
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next next))⟩
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
+  intro fp address running phase answered after
+  obtain ⟨step, retained⟩ := image_pending_root_store partition
+    (fun _ _ owned => Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned)
+    (fun _ stack => .inl (.inl stack)) pending declared inside successor (fun h => .inl h)
+    apart running phase answered
+  have committed : memory.1.m = before.ms.1.m := by
+    rcases answered.1 with ⟨_, _, denied⟩ | ⟨_, _, queued⟩
+    · rw [denied]
+    · rw [queued]
+      rfl
+  exact ⟨step, matched.stutter (.ofStep step) committed ⟨body, retained⟩⟩
+
 /-- A refused startup clone records the observed host reply while the
     GX machine and both the prologue and body snapshots stay in place. -/
 theorem ImageIRState.refused_clone {history before after state body parent child id extra}
