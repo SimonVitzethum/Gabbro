@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.BodyMemory
+import Lean.Elab.Tactic.Omega
 
 @[expose] public section
 
@@ -12,6 +13,69 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
+
+private theorem prologue_entry_ne_body {memory : Mem}
+    {fn : (declOf output.compiled.unit).Fn}
+    (prologue : FunctionIRPrologue output memory fn) (fp : W) :
+    prologue.entry fp ≠ prologue.bodyEntry fp := by
+  have nonempty : 0 < prologue.prefixCode.length := by
+    rw [prologue.assembled]
+    simp only [guardC, List.length_append, List.length_cons, List.length_nil]
+    omega
+  have codeBound := prologue.beforeStacks
+  rw [List.length_append, Nat.mul_add] at codeBound
+  obtain ⟨stackBound, addressSpace⟩ := output.stackReservation_bounds
+  have entryFits : output.image.A fn < 2 ^ 64 := by omega
+  have amountFits : 16 * prologue.prefixCode.length < 2 ^ 64 := by omega
+  have bodyFits : output.image.A fn + 16 * prologue.prefixCode.length < 2 ^ 64 := by omega
+  intro equal
+  have addresses := congrArg (fun pointer : T => pointer.pc.toNat) equal
+  simp only [FunctionIRPrologue.entry, FunctionIRPrologue.bodyEntry, BitVec.toNat_add, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt entryFits, Nat.mod_eq_of_lt amountFits, Nat.mod_eq_of_lt bodyFits] at addresses
+  omega
+
+/-- At the emitted function entry, replace the startup stub's slot
+    certificate by the prologue certificate for the same actual state.
+    This leaves all other pending roots and registered bodies intact. -/
+theorem ImageIRState.install_prologue {history ir state body thread}
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E)
+    (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (vacant : body[thread]? = some none)
+    (root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f))
+    (declared : E.starts[thread]? = some root)
+    (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread) :
+    let memory := ir.ms.1.view thread
+    let frame := imagePrologueFrame output thread
+    let pointer : T := ⟨BitVec.ofNat 64 (output.image.A root.1), frame⟩
+    ir.ths[thread]? = some (some (.next pointer)) →
+    BytesAt memory codeBase (output.image.code.flatMap encII) →
+    ReqAmEintritt output.compiled.program root.1 (worldZ (state.m.speicher.welt [])) root.2 →
+    FrameOK memory frame (output.image.Ks - FB) →
+    EnvAt output.image.Y memory frame root.2 →
+    memory.rd64 (slot frame (BitVec.ofNat 64 2)) = some (BitVec.ofNat 64 output.image.depth) →
+    ∃ phase : ImageProloguePhase output E thread (.next pointer) memory state,
+      phase.root = root ∧ phase.header =
+        (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) ∧
+      let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
+      ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
+  intro memory frame pointer running code requires room args depth
+  have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp running).1
+  obtain ⟨phase, sameRoot, header⟩ := partition.at_prologue_entry unit hardware accepted duties
+    vacant root declared alive unentered code requires room args depth
+  refine ⟨phase, sameRoot, header, ?_⟩
+  rcases phase.decode with boundary | next
+  · have entry : pointer = phase.lowered.entry frame := by
+      simp only [pointer, FunctionIRPrologue.entry, sameRoot]
+    exact (prologue_entry_ne_body phase.lowered frame (entry.symm.trans boundary.1)).elim
+  · have step : ProcessStep imageTSO actI ir []
+        ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩ := .priv running rfl
+    exact ⟨step, matched.stutter (.ofStep step) rfl ⟨body,
+      partition.advance_pending vacant rfl (.inr next) (fun _ _ => rfl) partition.1 id
+        (fun related _ => ⟨_, related⟩)⟩⟩
 
 /-- A thread-local read or buffered store preserves the complete runtime
     relation when the active instruction is in its scoped body or prologue.
