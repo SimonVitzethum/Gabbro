@@ -143,10 +143,9 @@ theorem lowEnd_withIdle (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (frame : F
     try simp only [callC_withIdle, putBytesL_withIdle, putBytesWideL_withIdle,
       lowS_resources, lowB_resources, lowEnd_resources,
       receiveC_withIdle, receiveTop_withIdle, elseC_withIdle, sigNrM, frei_withIdle, *]
-    try dsimp only [List.map_cons, resR, tyR, Ty.mapNumbers, ArmCtx, Option.map_some] at *
     try simp only [Consuming.lower, lowFloatWithIdle, frei_withIdle, lowB_resources,
       lowEnd_resources, counterDepthB_ru, FrameLayout.internalResult_withIdle, *]
-    iterate 6
+    iterate 3
       all_goals first
         | rfl
         | apply_assumption
