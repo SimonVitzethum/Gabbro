@@ -3,6 +3,7 @@ module
 public import Stage0.Senke.Bild.Ruf.PrologueCode
 public import Stage0.Senke.Bild.Prolog
 import Stage0.Senke.Bild.Ruf.Idle.Counters
+import Stage0.Senke.Bild.StartG
 import Stage0.Senke.Bild.Mehr.ImageTransition
 
 @[expose] public section
@@ -403,5 +404,43 @@ theorem ImageProloguePhase.gx_frame [Kern] {output : Emitted src reserve options
     (phase.entry_header reached ⟨0, by decide⟩).trans returnPointer,
     (phase.entry_header reached ⟨1, by decide⟩).trans callerFrame,
     values.original, resultFits, values.snapshots.congr_values entryValues⟩, values.lexical⟩
+
+/-- A pending root remains at the initial source body with its declared
+    environment while the other registered threads advance. -/
+theorem ImageProloguePhase.source_boundary [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {control : Res T} {memory : Mem}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (phase : ImageProloguePhase output E thread control memory state)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    {available : (declOf output.compiled.unit).Lock → Prop} (free : FreiA available state.m thread) :
+    let program := E.P.mitRuhe
+    let f := some phase.root.1
+    let args := envR phase.root.2
+    let original := (speicherR E.sp0).welt []
+    RandG thread [] f args original available (program.rumpf f) state.m (state.m.speicher.welt []) args := by
+  dsimp only
+  have listed : phase.root.1 ∈ E.ws := by
+    unfold Einheit.ws
+    exact List.mem_map_of_mem (List.mem_append_left _ (List.mem_append_left _
+      (List.mem_of_getElem? phase.declared)))
+  have valid := (akzeptiertX_pruefer.korrekt E output.fsA output.lsA output.csA hardware accepted).1
+  have lockless := (valid.wurzeln _ listed).1
+  have emptyLocks : (declOf output.compiled.unit).mitRuhe.haelt (some phase.root.1) = [] := lockless
+  have selected : initRuhe E.starts thread = ⟨some phase.root.1, envR phase.root.2⟩ := by
+    rw [initRuhe, phase.declared]
+  have exactHead := BildLauf.rufStartG_faeden_von E.P.mitRuhe (speicherR E.sp0) selected
+  refine ⟨⟨_, ⟨?_, rfl⟩⟩, ⟨?_, ?_⟩, free⟩
+  · rw [phase.unentered]
+    change (RufStartG E.P.mitRuhe (speicherR E.sp0) (initRuhe E.starts)).faeden thread = _
+    rw [exactHead, BildLauf.startSpur_leer emptyLocks] <;> rfl
+  · intro lock held
+    have signed := (held_anfang ((declOf output.compiled.unit).mitRuhe.signatur (some phase.root.1)) lock).mp held
+    change lock ∈ (declOf output.compiled.unit).mitRuhe.haelt (some phase.root.1) at signed
+    rw [emptyLocks] at signed
+    exact (List.not_mem_nil signed).elim
+  · intro lock held
+    change lock ∈ ([] : List (declOf output.compiled.unit).Lock) at held
+    exact (List.not_mem_nil held).elim
 
 end Gabbro.Stage0
