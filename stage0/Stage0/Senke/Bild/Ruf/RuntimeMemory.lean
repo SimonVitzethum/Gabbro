@@ -135,4 +135,97 @@ theorem ImageIRState.private_answer {history before state thread request resume 
           (fun _ stack => .inl (.inl stack)) vacant running prologue answered
       | fp | cas | sys => cases ordinary
 
+/-- A refused startup clone records the observed host reply while the
+    GX machine and both the prologue and body snapshots stay in place. -/
+theorem ImageIRState.refused_clone {history before after state body parent child id extra}
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (pending : body[0]? = some none)
+    (site : ImageRootInstruction output 0 parent)
+    (waiting : before.ths[0]? = some (some (.ask (.sys cloneReq) fun answer =>
+      opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1)))
+    (parentPhase : ImageRootPhase output E history (before.ms.1.view 0) 0
+      (.ask (.sys cloneReq) fun answer =>
+        opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state)
+    (refused : id.toInt < 0)
+    (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after) :
+    ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after state ∧
+      ImageObservation output E O state state after (0, cloneReq, some (id, extra)) := by
+  have transport {m thread r} (other : thread ≠ 0) (prior : ImagePendingRoot output E history state m thread r) :
+      ImagePendingRoot output E (history ++ [(0, cloneReq, some (id, extra))]) state m thread r := by
+    rcases prior with stub | prologue
+    · exact .inl (stub.advance_source (.inl other) rfl)
+    · exact .inr prologue
+  obtain ⟨slots, trace, effect, runtime⟩ := image_refused_worker
+    (phaseAt := fun events m thread r => ImagePendingRoot output E events state m thread r)
+    partition matched.slots matched.foreignTrace
+    pending site waiting parentPhase (fun h => .inl h) transport refused observed
+  have exactAfter : after = ⟨before.ms, before.ths.set 0 (some (ret1 parent id))⟩ := by
+    simpa only [ite_eq_right (not_lt_of_ge refused.le), List.append_nil] using (image_clone_response waiting observed).2
+  have memory : after.ms.1.m = before.ms.1.m := congrArg (fun machine => machine.ms.1.m) exactAfter
+  exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks⟩, effect⟩
+
+/-- A successful startup clone adds the declared GX root and keeps the
+    pending prologues, body snapshots and lock state of existing threads. -/
+theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRImage output initial)
+    (unit : ImageModelUnit output E) {history count index before after state id extra body}
+    {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
+    (declared : output.starts[index]? = some root)
+    (order : before.ths.length = index + 1)
+    (path : ProcessPrefix imageTSO actI (output.irEntry initial) history count before)
+    (reached : ImageReach output E O (imageSourceStart E) state)
+    (buffers : ∀ {first : Cfg imageTSO (Res T)} {earlier : List Ev} {steps : Nat},
+      ProcessPrefix imageTSO actI (output.irEntry initial) earlier steps first →
+      ∀ owner store, store ∈ first.ms.1.buf owner → ∀ byte,
+        fenster store.1 byte → imageStackFootprint output (index + 1) byte → owner = index + 1)
+    (effects : ∀ {first : Cfg imageTSO (Res T)} {earlier : List Ev} {steps : Nat},
+      ProcessPrefix imageTSO actI (output.irEntry initial) earlier steps first →
+      first.ths.length ≤ index + 1 →
+      ∀ {thread request resume reply memory}, first.ths[thread]? = some (some (.ask request resume)) →
+      imageTSO.ans first.ms thread request reply memory →
+      match request with
+      | .sys _ => GleichAuf (imageStackFootprint output (index + 1)) first.ms.1.m memory.1.m
+      | .cas address .. => ∀ byte, imageStackFootprint output (index + 1) byte → ¬ fenster address byte
+      | _ => True)
+    (code : BytesAt before.ms.1.m codeBase (output.image.code.flatMap encII))
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (entrySlot : body[0]? = some none) (parentReady : state.wartet 0 = [])
+    (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after)
+    (positive : 0 < id.toInt)
+    (startup : ∃ seen resume, before.ths[0]? = some (some (.ask (.sys seen) resume)) ∧
+      output.SpawnPrefix index (.ask (.sys seen) resume) (before.ms.1.view 0)) :
+    ∃ next, ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after next ∧
+      ImageReach output E O state next ∧ ImageObservation output E O state next after (0, cloneReq, some (id, extra)) := by
+  have parent (resume : Ans → Res T)
+      (phase : ImagePendingRoot output E history state (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume)) :
+      ImageRootPhase output E history (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) state := by
+    rcases phase with stub | entering
+    · exact stub
+    · obtain ⟨prologue⟩ := entering
+      exact (IRContinuation.noHost prologue.running).elim
+  have transport {events next m thread r} (other : thread ≠ 0) (same : next.m = state.m)
+      (alive : next.lebt thread = true) (prior : ImagePendingRoot output E history state m thread r) :
+      ImagePendingRoot output E (history ++ events) next m thread r := by
+    have head := congrArg (fun machine => machine.faeden thread) same
+    rcases prior with stub | entering
+    · exact .inl (stub.advance_source (.inl other) head)
+    · obtain ⟨prologue⟩ := entering
+      exact .inr ⟨prologue.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) alive head⟩
+  obtain ⟨next, machine, memory, reach, slots, trace, effect, runtime⟩ := loaded.activate_worker
+    (phaseAt := fun events source m thread r => ImagePendingRoot output E events source m thread r)
+    unit declared order path reached buffers (by
+      intro first earlier steps run bound thread request resume reply memory waiting answered
+      cases request <;> exact effects run bound waiting answered) code partition matched.slots matched.foreignTrace
+    entrySlot parent (fun h => .inl h) transport parentReady observed positive startup
+  refine ⟨next, ⟨slots, trace, ?_, ?_⟩, reach, effect⟩
+  · refine ⟨body ++ [none], ?_⟩
+    rw [show Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m
+      from congrArg (Faeden.imageRuntimeFootprint output E) machine]
+    exact runtime
+  · rw [memory, machine]
+    exact matched.locks
+
 end Gabbro.Stage0
