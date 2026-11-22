@@ -17,6 +17,49 @@ open Gabbro.Stage0.Senke.BildMehr
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 
+/-- The provider's plain-gate contract supplies an actual process
+    response when the issuing buffer is drained. A reply keeps the
+    runner's dispatch table and all pending stores. -/
+theorem image_plain_gate_can_answer [Kern] {D : Deklaration} {layout : Lay D} {O : Orakel D}
+    (contract : TorOK layout O)
+    {before : Cfg imageTSO (Res T)} {thread : Nat} {request : Req} {resume : Ans → Res T}
+    (waiting : before.ths[thread]? = some (some (.ask (.sys request) resume)))
+    (ordinary : (Op.sys request).special = false)
+    (drained : before.ms.1.buf thread = [])
+    (outside : ∀ byte, TB L0 byte → ¬ (layout.lo ≤ byte.toNat ∧ byte.toNat < layout.hi))
+    (routine : D.Ax) (gate : TorB)
+    (selected : layout.tor routine = some gate) (transport : torGut gate (D.aparams routine).length = true)
+    (scalar : ptrParam (D.aparams routine) = none)
+    (world : World D) (args : Env D (D.aparams routine))
+    (number : request.nr = BitVec.ofNat 64 gate.nr) (registers : ArgsW layout (reqArg request) args)
+    (unused : ∀ i, (D.aparams routine).length ≤ i → i < 6 → reqArg request i = 0)
+    (represented : WeltAt before.ms.1.m layout world) :
+    ∃ word extra memory,
+      ProcessStep imageTSO actI before [(thread, request, some (word, extra))]
+        ⟨memory, before.ths.set thread (some (resume (some (word, extra))))⟩ ∧
+      memory.1.buf = before.ms.1.buf ∧ KernW layout before.ms.1.m memory.1.m := by
+  obtain ⟨word, extra, reply, host, effect, _, _⟩ := contract.ans routine gate selected transport scalar world
+    args request before.ms.1.m number registers unused represented
+  have table : TabInv L0 reply := by
+    intro row range offset inside
+    have invariant := before.ms.2.1 row range offset inside
+    have location : TB L0 (taddr L0 (BitVec.ofNat 64 row) + BitVec.ofNat 64 offset) := by
+      refine ⟨row, range, offset, ?_, rfl⟩
+      simpa only [readOnlyBytes_length] using inside
+    exact ⟨(effect.2.2 _ (outside _ location)).trans invariant.1,
+      congrFun effect.1 _ |>.trans invariant.2.1, congrFun effect.2.1 _ |>.trans invariant.2.2⟩
+  let memory : imageTSO.St := ⟨⟨reply, before.ms.1.buf⟩, table, before.ms.2.2⟩
+  have notClone : request ≠ cloneReq := by
+    rintro rfl
+    simp only [Op.special, beq_self_eq_true, Bool.or_true, Bool.true_eq_false] at ordinary
+  have answered : imageTSO.ans before.ms thread (.sys request) (some (word, extra)) memory := by
+    refine ⟨trivial, ?_⟩
+    change (if request = cloneReq then _ else _)
+    rw [if_neg notClone]
+    refine ⟨?_, rfl⟩
+    simpa only [memory, TSt.view, drained, List.foldl_nil] using host
+  exact ⟨word, extra, memory, .ask waiting rfl ordinary answered rfl, rfl, effect⟩
+
 /-- A guarded oracle call contributes exactly one source foreign event.
     Reading the arguments and recording the declared writes retain their
     order in the full run without adding another foreign event. -/
