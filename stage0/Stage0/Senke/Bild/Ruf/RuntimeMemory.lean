@@ -379,4 +379,38 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
           · exact .inr prologue
   · simp only [event, imageCanBeInternal, number, true_or, or_true, decide_true]
 
+/-- A completed root prologue establishes the frame and code in the
+    actual projected memory used to admit lowered bodies. -/
+theorem ImageIRState.prologue_body_frame
+    {history ir state thread pointer} (matched : ImageIRState output E O history ir state)
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E)
+    (phase : ImageProloguePhase output E thread (.next pointer) (ir.ms.1.view thread) state)
+    (reached : MaskedAgreement phase.reads phase.writes phase.finish (ir.ms.1.view thread))
+    (atBody : pointer = phase.lowered.bodyEntry (imagePrologueFrame output thread))
+    {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
+    (callerFrame : phase.header ⟨1, by decide⟩ = some caller)
+    {sourceEntry : World (declOf output.compiled.unit).mitRuhe}
+    (entryValues : ∀ cell ∈ oldCells (E.P.mitRuhe.ensures (some phase.root.1)),
+      cell.val (worldR phase.entryWorld) = cell.val sourceEntry) :
+    let view := (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1
+    let fn := some phase.root.1
+    let args := envR phase.root.2
+    let K := output.image.Ks - FB
+    CodeAt view pointer.pc phase.lowered.body.1 ∧ FrameOK view pointer.fp K ∧
+      Kopf output.image.Y.withIdle fn view pointer.fp K rp caller args E.P.mitRuhe sourceEntry ∧
+      EnvAt output.image.Y.withIdle view pointer.fp args (functionFrame E.P.mitRuhe fn).bodyReserved := by
+  obtain ⟨_, partition⟩ := matched.runtime
+  have projected := phase.boundary_agrees reached (partition.prologue_projection unit hardware accepted duties phase.declared)
+  have bodyCode := phase.body_code projected
+  have header := phase.gx_frame unit projected returnPointer callerFrame entryValues
+  intro view fn args K
+  let boundary (p : T) : Prop :=
+    CodeAt view p.pc phase.lowered.body.1 ∧ FrameOK view p.fp K ∧
+      Kopf output.image.Y.withIdle fn view p.fp K rp caller args E.P.mitRuhe sourceEntry ∧
+      EnvAt output.image.Y.withIdle view p.fp args (functionFrame E.P.mitRuhe fn).bodyReserved
+  have installed : boundary (phase.lowered.bodyEntry (imagePrologueFrame output thread)) := ⟨bodyCode, header⟩
+  exact Eq.mp (congrArg boundary atBody.symm) installed
+
 end Gabbro.Stage0

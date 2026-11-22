@@ -2,7 +2,9 @@ module
 
 public import Stage0.Senke.Bild.Ruf.PrologueEntry
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
+public import Stage0.Senke.Bild.Ruf.Idle.CallProtocol
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
+import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSemantik.T4
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -100,6 +102,54 @@ theorem Emitted.installed_gx_call_graph {actual : Mem} (unit : ImageModelUnit ou
     refine ⟨fn, top, rfl, ?_, fitsFrame, installed, fitsCode⟩
     rw [unit.program, lowFun_withIdle]
     exact lowered
+
+/-- The code table in the checked image satisfies the actual call-frame
+    premise at every allocated stack address. Its protocol uses the
+    same code table and capacity as the production lowering. -/
+theorem Emitted.IRFunctionSemantics.installed_call_frame {actual : Mem}
+    (functions : output.IRFunctionSemantics actual)
+    {fp : W} {K : Nat} (stack : output.image.fp0 ≤ fp.toNat) (frame : FrameOK actual fp K) :
+    ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
+      FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      PCode actual output.image.A code fp K ∧
+      ∀ (oracle : Orakel (declOf output.compiled.unit)), TorOK output.image.Y oracle → SichtOK oracle →
+        ∀ depth, depth < 2 ^ 64 →
+          FunSpec output.image.Y output.image.A code
+            (rufAt output.compiled.program oracle output.image.passes depth)
+            (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) := by
+  obtain ⟨code, frameWords, space, definitions, protocol⟩ := functions
+  have present : PCode actual output.image.A code fp K := by
+    intro fn
+    obtain ⟨_, _, _, installed, below⟩ := definitions fn
+    have fits := below.trans stack |>.trans_lt fp.isLt
+    have numeric : (BitVec.ofNat 64 (output.image.A fn)).toNat = output.image.A fn := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    exact ⟨installed, by
+      unfold CodeFar
+      rw [numeric]
+      exact ⟨fits, frame.room, below.trans stack⟩⟩
+  exact ⟨code, frameWords, space, present, protocol⟩
+
+/-- The emitted function table and the accepted GX unit supply the
+    exact executable call specification for a real callee. -/
+theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
+    (functions : output.IRFunctionSemantics actual)
+    (gates : TorOK output.image.Y O) (visible : SichtOK O)
+    {fp : W} {K depth : Nat} (stack : output.image.fp0 ≤ fp.toNat)
+    (frame : FrameOK actual fp K) (depthFits : depth < 2 ^ 64) :
+    let original := rufAt output.compiled.program O output.image.passes depth
+    let gx := rufAt E.P.mitRuhe O.mitRuhe output.image.passes depth
+    ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
+      FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      PCode actual output.image.A code fp K ∧
+      FunSpec output.image.Y output.image.A code original (BitVec.ofNat 64 depth)
+        ((depth + 1) * frameWords) ∧ RufRu original gx := by
+  intro original gx
+  obtain ⟨code, frameWords, space, installed, protocol⟩ := functions.installed_call_frame stack frame
+  refine ⟨code, frameWords, space, installed, protocol O gates visible depth depthFits, ?_⟩
+  dsimp only [gx]
+  rw [unit.program]
+  exact rufAt_mitRuhe output.compiled.program O output.image.passes depth
 
 private theorem processStep_eventCount {M : MemSys} {θ : Type} {act : θ → Res θ}
     {before after : Cfg M θ} {events : List Ev} (step : ProcessStep M act before events after) :
