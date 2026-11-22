@@ -301,6 +301,42 @@ theorem ImageIRRefinement.terminal (refinement : ImageIRRefinement output E O me
       ImageReach output E O (imageSourceStart E) state ∧ ImageStopMatches output O state earlier last ending := by
   simpa only [List.nil_append] using refinement.terminal_from refinement.initial run stopped
 
+/-- A terminal IR microstep either sees a stopped control already in
+    its slot or executes the actual process exit. An answer to a request
+    installs its continuation before that continuation can stop. -/
+theorem image_ir_terminal_step {ir : Cfg imageTSO (Res T)} {events : List Ev} {ending : Ende}
+    (run : Tr imageTSO actI ir events ending 1) (stopped : ending ≠ .lauf) :
+    (events = [] ∧ ∃ (i : Nat) (control : Res T), ir.ths[i]? = some (some control) ∧
+      Res.ende control = some ending) ∨
+      ∃ (i : Nat) (request : Req) (resume : Ans → Res T), ir.ths[i]? = some (some (.ask (.sys request) resume)) ∧
+        request.nr.toNat = NR_EXIT_GROUP ∧ events = [(i, request, none)] ∧ ending = .exit request.a1 := by
+  have zero {c : Cfg imageTSO (Res T)} {l : List Ev} {e : Ende} (tail : Tr imageTSO actI c l e 0) :
+      e = .lauf := by cases tail; rfl
+  cases run with
+  | tau _ tail => exact (stopped (zero tail)).elim
+  | priv _ _ tail => exact (stopped (zero tail)).elim
+  | ask _ _ _ _ _ tail => exact (stopped (zero tail)).elim
+  | exit _ _ _ tail => exact (stopped (zero tail)).elim
+  | cloneNo _ _ _ _ _ tail => exact (stopped (zero tail)).elim
+  | clone _ _ _ _ _ _ tail => exact (stopped (zero tail)).elim
+  | stop ready termination =>
+    rename_i i control
+    have exactStop : Res.ende control = some ending := by
+      cases control <;> exact termination
+    exact .inl ⟨rfl, i, control, ready, exactStop⟩
+  | askStop ready action ordinary answered termination =>
+    rename_i control o resume reply memory
+    cases control <;> cases action
+    cases termination
+  | cloneNoStop ready action answered negative termination =>
+    rename_i control resume reply memory
+    cases control <;> cases action
+    cases termination
+  | exitGroup ready action number =>
+    rename_i i control request resume
+    cases control <;> cases action
+    exact .inr ⟨i, request, _, ready, number, rfl, rfl⟩
+
 /-- An exit-only suffix is explained by that exact observation and
     retains the history of the matched start of the suffix. -/
 theorem ImageIRRefinement.single_exit (refinement : ImageIRRefinement output E O memory)
