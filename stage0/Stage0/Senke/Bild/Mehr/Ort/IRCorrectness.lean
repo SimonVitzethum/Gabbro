@@ -1,6 +1,7 @@
 module
 
-public import Stage0.Senke.Bild.Ruf.PrologueCode
+public import Stage0.Senke.Bild.Ruf.PrologueEntry
+import Stage0.Senke.Bild.Ruf.Idle.Bodies
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -42,6 +43,34 @@ structure ImageIRRefinement (output : Emitted src reserve options)
   stop : ∀ {history before state last ending}, related history before state →
     Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
     ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending
+
+/-- Every reachable GX callee has exactly the code installed by the
+    production compiler in the same table and frame budget. -/
+theorem Emitted.installed_gx_call_graph {actual : Mem} (unit : ImageModelUnit output E)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (functions : output.IRFunctionSemantics actual) (root : (declOf output.compiled.unit).Fn) :
+    ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
+      FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      ∀ target : (declOf output.compiled.unit).mitRuhe.Fn,
+        reachB E.P.mitRuhe (fsRuhe output.fsA.1) (some root) target = true →
+        ∃ fn top, target = some fn ∧
+          lowFun output.image.passes E.P.mitRuhe (fun f => f.elim 0 output.image.A)
+            output.image.Y.withIdle target = some (code fn, top) ∧ top ≤ frameWords ∧
+          CodeAt actual (BitVec.ofNat 64 (output.image.A fn)) (code fn) ∧
+          output.image.A fn + 16 * (code fn).length ≤ output.image.fp0 := by
+  obtain ⟨code, frameWords, space, definitions, _⟩ := functions
+  refine ⟨code, frameWords, space, ?_⟩
+  intro target reachable
+  cases target with
+  | none =>
+    rw [output.checked_calls_exclude_idle hardware accepted root] at reachable
+    cases reachable
+  | some fn =>
+    obtain ⟨top, lowered, fitsFrame, installed, fitsCode⟩ := definitions fn
+    refine ⟨fn, top, rfl, ?_, fitsFrame, installed, fitsCode⟩
+    rw [unit.program, lowFun_withIdle]
+    exact lowered
 
 private theorem processStep_eventCount {M : MemSys} {θ : Type} {act : θ → Res θ}
     {before after : Cfg M θ} {events : List Ev} (step : ProcessStep M act before events after) :
