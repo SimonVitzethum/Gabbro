@@ -12,21 +12,6 @@ namespace Gabbro.Stage0
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
   Gabbro.Stage0.Senke Gabbro.Stage0.Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
 
-private theorem pending_root_phase [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
-    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
-    {O : Orakel (declOf output.compiled.unit)} {history : List Ev} {before : Cfg imageTSO (Res T)}
-    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {footprint : Nat → W → Prop} {body : List (Option (Res T))} {i : Nat} {r : Res T}
-    (partition : ImageRuntimePartition footprint output E O history before state body)
-    (pending : body[i]? = some none) (running : before.ths[i]? = some (some r)) :
-    ImageRootPhase output E history (before.ms.1.view i) i r state := by
-  rcases partition.2.2.2 i with same | ⟨control, _, live, phase⟩
-  · rw [pending, running] at same
-    cases same
-  · rw [running] at live
-    cases live
-    exact phase
-
 /-- The actual refusal keeps the source and its slot partition at the
     same boundary. The parent continues in the emitted result store
     with the negative return word recorded in the host trace. -/
@@ -168,19 +153,22 @@ theorem image_pending_root_begin [Kern] {src : String} {reserve : Nat} {options 
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev} {before : Cfg imageTSO (Res T)}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))} {i : Nat} {pointer : T}
-    (partition : ImageRuntimePartition footprint output E O history before state body)
+    {pendingPhase : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history before state body pendingPhase)
     (pending : body[i]? = some none) (running : before.ths[i]? = some (some (.next pointer)))
+    (phase : ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state)
+    (keepsRoot : ∀ {m r}, ImageRootPhase output E history m i r state → pendingPhase m i r)
     (site : ImageRootInstruction output i pointer) :
     let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
-    ProcessStep imageTSO actI before [] after ∧ ImageRuntimePartition footprint output E O history after state body := by
+    ProcessStep imageTSO actI before [] after ∧
+      ImageRuntimePartition footprint output E O history after state body pendingPhase := by
   intro after
-  have phase := pending_root_phase partition pending running
   have continued : ImageRootPhase output E history (after.ms.1.view i) i (IR.step pointer) state := by
     obtain ⟨_, loader, _⟩ | ⟨start, declared, head, code, frame, fits, args, _⟩ := phase
     · cases loader
     exact .inr ⟨start, declared, head, code, frame, fits, args, pointer, site,
       .inr (.inl (fun _ _ => RunP.refl _ _))⟩
-  exact ⟨.priv running rfl, ImageRuntimePartition.advance_pending partition pending rfl continued
+  exact ⟨.priv running rfl, ImageRuntimePartition.advance_pending partition pending rfl (keepsRoot continued)
     (fun _ _ => rfl) partition.1 (fun world => world) (fun related _ => ⟨_, related⟩)⟩
 
 /-- A pending root can enqueue a store anywhere inside its private stack.
@@ -264,27 +252,29 @@ theorem image_pending_root_store [Kern] {src : String} {reserve : Nat} {options 
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {memory : imageTSO.St}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {i index : Nat} {next : T} {word : W} {answer : Ans}
-    (partition : ImageRuntimePartition footprint output E O history before state body)
+    {pendingPhase : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history before state body pendingPhase)
     (placed : ∀ thread byte, footprint thread byte → imageStackFootprint output thread byte ∨
       output.image.Y.lo ≤ byte.toNat ∧ byte.toNat < output.image.Y.hi)
     (ownsStack : ∀ byte, imageStackFootprint output i byte → footprint i byte)
     (pending : body[i]? = some none)
     (declared : i ≤ output.starts.length) (inside : index < output.image.Ks)
     (successor : ImageRootInstruction output i next)
+    (keepsRoot : ∀ {m r}, ImageRootPhase output E history m i r state → pendingPhase m i r)
     (apart : ∀ start, E.starts[i]? = some start →
       ∀ n, n < (encodeEnv output.image.Y start.2).length → index ≠ FB + FB + n) :
     let fp := BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * i))
     let address := slot fp (BitVec.ofNat 64 index)
     before.ths[i]? = some (some (wr64 address word next)) →
+    ImageRootPhase output E history (before.ms.1.view i) i (wr64 address word next) state →
     imageTSO.ans before.ms i (.wr address word) answer memory →
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set i (some (.next next))⟩
     ProcessStep imageTSO actI before [] after ∧
-      ImageRuntimePartition footprint output E O history after state body := by
-  intro fp address running answered
-  obtain ⟨rfl, phase, _⟩ := ImageRootPhase.store declared inside successor apart
-    (pending_root_phase partition pending running) answered
+      ImageRuntimePartition footprint output E O history after state body pendingPhase := by
+  intro fp address running current answered
+  obtain ⟨rfl, phase, _⟩ := ImageRootPhase.store declared inside successor apart current answered
   exact partition.pending_store placed ownsStack pending
-    (fun _ written => imageStackFootprint_slot declared inside written) running answered phase
+    (fun _ written => imageStackFootprint_slot declared inside written) running answered (keepsRoot phase)
 
 /-- A scoped startup read advances only the pending root, using the
     actual TSO response and leaving every body snapshot intact. -/
@@ -294,18 +284,22 @@ theorem image_pending_root_read [Kern] {src : String} {reserve : Nat} {options :
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {memory : imageTSO.St}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {i width : Nat} {address : W} {resume : Ans → Res T} {answer : Ans}
-    (partition : ImageRuntimePartition footprint output E O history before state body)
+    {pendingPhase : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history before state body pendingPhase)
     (pending : body[i]? = some none)
     (running : before.ths[i]? = some (some (.ask (.rd width address) resume)))
+    (phase : ImageRootPhase output E history (before.ms.1.view i) i (.ask (.rd width address) resume) state)
+    (keepsRoot : ∀ {m r}, ImageRootPhase output E history m i r state → pendingPhase m i r)
     (pastLoader : i ≠ 0 ∨ Res.ask (.rd width address) resume ≠ Runner.Beweis.t4)
     (scope : ∀ byte, byteWindow (readWidth width) address byte → imageRootReads output i byte)
     (answered : imageTSO.ans before.ms i (.rd width address) answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set i (some (resume answer))⟩
-    ProcessStep imageTSO actI before [] after ∧ ImageRuntimePartition footprint output E O history after state body := by
+    ProcessStep imageTSO actI before [] after ∧
+      ImageRuntimePartition footprint output E O history after state body pendingPhase := by
   intro after
-  obtain ⟨unchanged, phase⟩ := ImageRootPhase.read (pending_root_phase partition pending running)
-    pastLoader scope answered
-  refine ⟨.ask running rfl rfl answered rfl, ImageRuntimePartition.advance_pending partition pending rfl phase ?_ ?_ ?_ ?_⟩
+  obtain ⟨unchanged, continued⟩ := phase.read pastLoader scope answered
+  refine ⟨.ask running rfl rfl answered rfl,
+    ImageRuntimePartition.advance_pending partition pending rfl (keepsRoot continued) ?_ ?_ ?_ ?_⟩
   · intro j _
     rw [show after.ms = memory from rfl, unchanged]
   · rw [show after.ms = memory from rfl, unchanged]
