@@ -36,23 +36,32 @@ theorem image_refused_worker [Kern] {src : String} {reserve : Nat} {options : Pr
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {parent child : T} {id extra : W}
-    (partition : ImageRuntimePartition footprint output E O history before state body)
+    {phaseAt : List Ev → Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history before state body (phaseAt history))
     (slots : ImageSlotsMatch output E O history before state)
     (trace : ImageForeignTrace output history state)
     (pending : body[0]? = some none) (site : ImageRootInstruction output 0 parent)
     (waiting : before.ths[0]? = some (some (.ask (.sys cloneReq) fun answer =>
       opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1)))
+    (parentPhase : ImageRootPhase output E history (before.ms.1.view 0) 0
+      (.ask (.sys cloneReq) fun answer =>
+        opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state)
+    (rootPhase : ∀ {m thread r}, ImageRootPhase output E
+      (history ++ [(0, cloneReq, some (id, extra))]) m thread r state →
+        phaseAt (history ++ [(0, cloneReq, some (id, extra))]) m thread r)
+    (otherPhase : ∀ {m thread r}, thread ≠ 0 → phaseAt history m thread r →
+      phaseAt (history ++ [(0, cloneReq, some (id, extra))]) m thread r)
     (refused : id.toInt < 0)
     (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after) :
     let event : Ev := (0, cloneReq, some (id, extra))
     ImageSlotsMatch output E O (history ++ [event]) after state ∧
       ImageForeignTrace output (history ++ [event]) state ∧ ImageObservation output E O state state after event ∧
-      ImageRuntimePartition footprint output E O (history ++ [event]) after state body := by
+      ImageRuntimePartition footprint output E O (history ++ [event]) after state body
+        (phaseAt (history ++ [event])) := by
   intro event
   have exactAfter : after = ⟨before.ms, before.ths.set 0 (some (ret1 parent id))⟩ := by
     simpa only [ite_eq_right (not_lt_of_ge refused.le), List.append_nil] using (image_clone_response waiting observed).2
-  have root := (pending_root_phase partition pending waiting).resume_clone
-    (id := id) (extra := extra) site (after := state) rfl
+  have root := rootPhase (parentPhase.resume_clone (id := id) (extra := extra) site (after := state) rfl)
   have internal : imageCanBeInternal event = true := by
     simp only [event, imageCanBeInternal, true_or, decide_true]
   have trace' := trace.appendInternal (events := [event])
@@ -83,7 +92,7 @@ theorem image_refused_worker [Kern] {src : String} {reserve : Nat} {options : Pr
         List.getElem?_set_ne (Ne.symm own)
       rcases roots thread with identical | ⟨used, idle, running, active⟩
       · exact .inl (identical.trans same.symm)
-      · exact .inr ⟨used, idle, same.trans running, active.advance_source (.inl own) rfl⟩
+      · exact .inr ⟨used, idle, same.trans running, otherPhase own active⟩
 
 /-- Every actual memory prefix of the emitted clone-refusal guard
     that reaches the host issues the specified process exit. -/
