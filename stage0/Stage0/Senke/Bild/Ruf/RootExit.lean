@@ -211,4 +211,71 @@ theorem image_emitted_hardware_exit [Kern] {src : String} {reserve : Nat} {optio
     image_emitted_stop running code far frame room slotsFit statusFit
   exact ⟨req, image_hardware_exit silent ready number status alive matched⟩
 
+/-- A plain foreign call with result type `never` has no hardware-stop
+    explanation at its source head. The empty answer class gives the
+    separate non-returning stop. -/
+theorem image_plain_never_no_hardware_stop {D : Deklaration} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {i : Faden} {l : Bool} {Γ : Ctx} {Λ : List (Res D)}
+    {env : Env D Γ} {routine : D.Ax} {args : Args D Γ Λ (D.aparams routine)}
+    {never : D.aerg routine = some .never} {hw hg hd hgd}
+    {rest : Endblock D (vertragVon D (M.faeden i).kopf.f) l (.never :: Γ) Λ}
+    (head : (M.faeden i).kopf.rest =
+      ⟨l, Γ, Λ, env, .ende (.bindAxiom routine args never hw hg hd hgd rest)⟩) :
+    ¬ HaltBenannt O passes M .hardware i := by
+  rintro ⟨l', Γ', Λ', env', rest', head', stopped⟩
+  rw [head] at head'
+  cases head'
+  have empty : AntwortLeer D (D.aerg routine) := by
+    rw [never]
+    exact antwortLeer_never
+  exact stopped.2 empty
+
+/-- If the host returns to the compiled `never` fallback, the actual
+    IR can execute its process exit with status 110. -/
+theorem image_emitted_never_fallback [Kern] {before : Cfg imageTSO (Res T)}
+    {i slots scratch : Nat} {pointer : T}
+    (running : before.ths[i]? = some (some (.next pointer)))
+    (code : CodeAt (before.ms.1.view i) pointer.pc
+      ((chkC (some .never) scratch).getD []))
+    (far : CodeFar pointer.pc 3 pointer.fp slots) (frame : FrameOK (before.ms.1.view i) pointer.fp slots)
+    (room : scratch + 8 ≤ slots) (slotsFit : slots < 2 ^ 31) :
+    ∃ req, req.nr.toNat = NR_EXIT_GROUP ∧ req.a1 = 110 ∧
+      Tr imageTSO actI before [(i, req, none)] (.exit req.a1) 22 := by
+  obtain ⟨_, req, _, silent, ready, number, status⟩ :=
+    image_emitted_stop running code far frame room slotsFit (by decide : 110 < 2 ^ 31)
+  have stop : Tr imageTSO actI _ [(i, req, none)] (.exit req.a1) 1 := .exitGroup ready rfl number
+  exact ⟨req, number, status, by simpa only [List.nil_append] using silent.prepend stop⟩
+
+/-- At a worker's retained source head, the fallback exit of an
+    ordinary non-returning gate has no current terminal classification.
+    The bound gate number and the fallback request number are distinct. -/
+theorem image_never_worker_fallback_unmatched {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {history : List Ev}
+    {thread : Nat} {req : Req} {gate : TorB} {key : ForeignCallKey (declOf output.compiled.unit).mitRuhe}
+    (worker : thread ≠ 0) (call : state.m.foreignCallKey thread = some key)
+    (bound : output.tor key.1 = some gate)
+    (distinct : BitVec.ofNat 64 gate.nr ≠ req.nr) (status : req.a1 = 110)
+    (noHardware : ¬ HaltBenannt O.mitRuhe output.image.passes state.m .hardware thread) :
+    ¬ ImageStopMatches output O state history [(thread, req, none)] (.exit req.a1) := by
+  rintro ⟨other, request, event, _, _, classification⟩
+  have exactEvent := List.mem_singleton.mp (event ▸ List.mem_cons_self)
+  have threads : thread = other := congrArg (fun observed : Ev => observed.1) exactEvent
+  have requests : req = request := congrArg (fun observed : Ev => observed.2.1) exactEvent
+  subst other
+  subst request
+  rcases classification with finished | never | hardware | refused | depth
+  · exact worker finished.1
+  · obtain ⟨_, _, routine, world, args, selected, sourceCall, _, bound', number, _⟩ := never
+    have same := Option.some.inj (sourceCall.symm.trans call)
+    have routineEq : routine = key.1 := congrArg Sigma.fst same
+    rw [routineEq, bound] at bound'
+    cases bound'
+    exact distinct number.symm
+  · exact noHardware hardware.2.choose_spec.1.named
+  · exact worker refused.1
+  · obtain ⟨_, _, code⟩ := depth
+    rw [status] at code
+    exact (by decide : (110 : W) ≠ BitVec.ofNat 64 105) code
+
 end Gabbro.Stage0
