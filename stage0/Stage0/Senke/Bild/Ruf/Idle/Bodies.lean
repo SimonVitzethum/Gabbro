@@ -3,6 +3,7 @@ module
 public import Stage0.Senke.Bild.Ruf.Idle.Foreign
 public import Stage0.Senke.Bild.Ruf.Idle.Counters
 public import Stage0.Senke.Bild.Ruf.Idle.ByteStores
+public import Stage0.Senke.Bild.Ruf.Idle.Contracts
 
 @[expose] public section
 
@@ -153,5 +154,34 @@ theorem lowEnd_withIdle (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (frame : F
         | funext _
         | congr 1
         | skip
+
+/-- The exact function body installed in the image is also the lowering
+    of the corresponding checked GX body. -/
+theorem lowFunctionBody_withIdle (passes : Nat) (P : Programm D) (A : D.Fn → Nat)
+    (L : Lay D) (f : D.Fn) (post : List II × Nat) :
+    lowEnd (reserved := (functionFrame P.mitRuhe (some f)).bodyReserved)
+      passes (fun g => g.elim 0 A) L.withIdle (functionFrame P.mitRuhe (some f))
+      post [] (0, 0) (P.mitRuhe.rumpf (some f)) =
+    lowEnd (reserved := (functionFrame P f).bodyReserved)
+      passes A L (functionFrame P f) post [] (0, 0) (P.rumpf f) := by
+  have sizes := functionFrame_offsets_withIdle P L f
+  have same : functionFrame P.mitRuhe (some f) = (functionFrame P f).withIdle :=
+    functionFrame_withIdle P L f
+  rw [sizes.2.2.2.2.2.2, same]
+  simp only [Programm.mitRuhe, lowEnd_resources]
+  exact lowEnd_withIdle passes A L (functionFrame P f) post (P.rumpf f) [] (0, 0) _ []
+
+/-- The checked GX declaration yields the exact production function
+    instructions and footprint, including prologue and return protocol. -/
+theorem lowFun_withIdle (passes : Nat) (P : Programm D) (A : D.Fn → Nat)
+    (L : Lay D) (f : D.Fn) :
+    lowFun passes P.mitRuhe (fun g => g.elim 0 A) L.withIdle (some f) = lowFun passes P A L f := by
+  obtain ⟨params, _, original, result, _, status, lexical⟩ := functionFrame_offsets_withIdle P L f
+  have capture := (postSnapshots_withIdle P L f FB).2
+  have returnTop : retTop (functionFrame P.mitRuhe (some f)) = retTop (functionFrame P f) := by
+    simp only [retTop, status]
+  simp only [lowFun, result, status, lowRequires_withIdle, lowPost_withIdle,
+    lowFunctionBody_withIdle, FrameLayout.snapshotBase, capture, original, lexical,
+    FrameLayout.bodyParams, FrameLayout.ensParams, params, returnTop]
 
 end Gabbro.Stage0.Senke
