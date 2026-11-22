@@ -135,6 +135,31 @@ theorem ImageIRState.private_answer {history before state thread request resume 
           (fun _ stack => .inl (.inl stack)) vacant running prologue answered
       | fp | cas | sys => cases ordinary
 
+/-- Native comparisons and other word-valued floating operations have
+    a unique reply. Their real response preserves the active prologue
+    and the full runtime partition. -/
+theorem ImageIRState.prologue_native_word_answer
+    {history before state body thread kind left right word resume answer memory}
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (vacant : body[thread]? = some none)
+    (running : before.ths[thread]? = some (some (.ask (.fp kind left right) resume)))
+    (phase : ImageProloguePhase output E thread (.ask (.fp kind left right) resume) (before.ms.1.view thread) state)
+    (model : nativeFP kind left right = .word word)
+    (answered : imageTSO.ans before.ms thread (.fp kind left right) answer memory) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
+  have unique (op : NativeFPOp) (a b first second : W)
+      (same : Op.fp kind left right = .fp op a b)
+      (hfirst : NativeFPEval op a b first) (hsecond : NativeFPEval op a b second) : first = second := by
+    cases same
+    simp only [NativeFPEval, model, NativeFPValue.Matches] at hfirst hsecond
+    exact hfirst.trans hsecond.symm
+  obtain ⟨step, retained⟩ := partition.prologue_read_answer vacant running phase unique rfl answered
+  have committed : memory.1.m = before.ms.1.m := congrArg (fun st : imageTSO.St => st.1.m) answered.1.1
+  exact ⟨step, matched.stutter (.ofStep step) committed ⟨body, retained⟩⟩
+
 /-- Starting an installed stub instruction preserves the runtime relation. -/
 theorem ImageIRState.decode_stub {history before state body thread pointer}
     (matched : ImageIRState output E O history before state)
@@ -288,5 +313,69 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     exact runtime
   · rw [memory, machine]
     exact matched.locks
+
+/-- The actual Linux thread exit removes its slot from the runtime
+    partition. The other bodies and prologues keep their current phases,
+    and the source head remains available for the retirement proof. -/
+theorem ImageIRState.retire_thread {history before state thread request resume}
+    (matched : ImageIRState output E O history before state)
+    (reached : ImageReach output E O (imageSourceStart E) state)
+    (ready : before.ths[thread]? = some (some (.ask (.sys request) resume)))
+    (number : request.nr.toNat = NR_EXIT)
+    (termination : FertigG state.m thread ∨ ImageNeverRequest output O state thread request)
+    (pastLoader : before.ths[0]? ≠ some (some Runner.Beweis.t4))
+    (privateWrites : ∀ {body snapshots positions committed},
+      MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+        ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) before.ms).1, body⟩
+        state snapshots positions committed →
+      ∀ s, snapshots thread = some s → ∀ byte, s.Wr byte → imageStackFootprint output thread byte) :
+    let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set thread none⟩
+    let event : Ev := (thread, request, none)
+    ProcessStep imageTSO actI before [event] after ∧
+      ImageIRState output E O (history ++ [event]) after state ∧
+      ImageObservation output E O state state after event := by
+  intro after event
+  obtain ⟨step, slots⟩ := matched.slots.retire reached ready number termination
+  obtain ⟨body, buffers, size, admitted, roots⟩ := matched.runtime
+  have inside : thread < before.ths.length := (List.getElem?_eq_some_iff.mp ready).1
+  have bodyInside : thread < body.length := size.symm ▸ inside
+  refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks⟩, .inr ⟨?_, rfl⟩⟩
+  · refine ⟨body.set thread none, buffers, ?_, ?_, ?_⟩
+    · simpa only [after, List.length_set] using size
+    · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩
+      · refine .inl ⟨?_, world⟩
+        intro j r active
+        by_cases same : j = thread
+        · subst j
+          rw [List.getElem?_set_self bodyInside] at active
+          cases active
+        · rw [List.getElem?_set_ne (Ne.symm same)] at active
+          exact empty j r active
+      · obtain ⟨published, retained⟩ := relation.retire_stack bodyInside output.layout_checked.1.withIdle
+          (fun s known byte writes => imageStackFootprint_before_world (privateWrites relation s known byte writes))
+        refine .inr ⟨_, positions, published, retained, ?_⟩
+        intro j s known
+        by_cases same : j = thread
+        · simp only [if_pos same, reduceCtorEq] at known
+        · exact indices j s (by simpa only [if_neg same] using known)
+    · intro j
+      by_cases same : j = thread
+      · subst j
+        exact .inl ((List.getElem?_set_self bodyInside).trans (List.getElem?_set_self inside).symm)
+      · have bodyUnchanged := List.getElem?_set_ne (l := body) (a := (none : Option (Res T))) (Ne.symm same)
+        have runnerUnchanged : after.ths[j]? = before.ths[j]? := List.getElem?_set_ne (Ne.symm same)
+        rw [bodyUnchanged, runnerUnchanged]
+        rcases roots j with old | ⟨control, empty, running, retained⟩
+        · exact .inl old
+        · refine .inr ⟨control, empty, running, ?_⟩
+          rcases retained with stub | prologue
+          · have later : j ≠ 0 ∨ control ≠ Runner.Beweis.t4 := by
+              by_cases loader : j = 0
+              · subst j
+                exact .inr fun atLoader => pastLoader (atLoader ▸ running)
+              · exact .inl loader
+            exact .inl (stub.advance_source later rfl)
+          · exact .inr prologue
+  · simp only [event, imageCanBeInternal, number, true_or, or_true, decide_true]
 
 end Gabbro.Stage0
