@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.PrologueEntry
+public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
 import Lean.Elab.Tactic.Omega
 
@@ -43,6 +44,21 @@ structure ImageIRRefinement (output : Emitted src reserve options)
   stop : ∀ {history before state last ending}, related history before state →
     Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
     ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending
+
+/-- The loaded production image starts with the exact source slots,
+    empty foreign history, pending-root partition, and initial tickets. -/
+theorem LoadedIRImage.refinement_start (loaded : LoadedIRImage output memory)
+    (unit : ImageModelUnit output E)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true) :
+    let source := imageSourceStart E
+    let ir := output.irEntry memory
+    ImageSlotsMatch output E O [] ir source ∧ ImageForeignTrace output [] source ∧
+      ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m) output E O [] ir source
+        (ImagePendingRoot output E [] source) ∧
+      Faeden.ImageTicketStates output.image.Y.withIdle memory.1.m source.m
+        (fun _ => Faeden.start (output.starts.length + 1)) := by
+  obtain ⟨slots, foreign, ⟨body, partition⟩, tickets⟩ := loaded.initial_lock_projection unit accepted O
+  exact ⟨slots, foreign, ⟨body, partition.with_prologues⟩, tickets⟩
 
 /-- Every reachable GX callee has exactly the code installed by the
     production compiler in the same table and frame budget. -/

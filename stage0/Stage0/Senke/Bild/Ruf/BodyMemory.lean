@@ -17,13 +17,12 @@ namespace Gabbro.Stage0
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
     Gabbro.Stage0.Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
 
-private theorem body_slot_present [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
-    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)} {history : List Ev}
-    {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+private theorem body_slot_present [Kern] {before : Cfg imageTSO (Res T)}
+    {pending : Mem → Nat → Res T → Prop}
     {body : List (Option (Res T))} {i : Nat} {control : Res T}
     (roots : ∀ j, body[j]? = before.ths[j]? ∨
       ∃ r, body[j]? = some none ∧ before.ths[j]? = some (some r) ∧
-        ImageRootPhase output E history (before.ms.1.view j) j r state)
+        pending (before.ms.1.view j) j r)
     (began : body[i]? = some (some control)) : before.ths[i]? = some (some control) := by
   rcases roots i with same | ⟨_, absent, _, _⟩
   · exact same.symm.trans began
@@ -39,25 +38,27 @@ private theorem image_body_local_change [Kern] {src : String} {reserve : Nat} {o
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe}
     {committed : Mem} {i : Nat} {solo : Solo} {control : Res T} {memory : imageTSO.St}
+    {pending : Mem → Nat → Res T → Prop}
     (length : body.length = before.ths.length)
     (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
       ⟨(projectSCState footprint before.ms).1, body⟩ state snapshots positions committed)
     (indices : ∀ j s, snapshots j = some s → (positions j).thr = j ∧ SoloFootprint footprint j s)
     (roots : ∀ j, body[j]? = before.ths[j]? ∨
       ∃ r, body[j]? = some none ∧ before.ths[j]? = some (some r) ∧
-        ImageRootPhase output E history (before.ms.1.view j) j r state)
+        pending (before.ms.1.view j) j r)
     (present : snapshots i = some solo) (covers : ImFuss solo)
     (buffers : PrivateBuffers footprint memory.1)
     (otherViews : ∀ j, j ≠ i → memory.1.view j = before.ms.1.view j)
     (advance : MSchritt i ⟨(projectSCState footprint before.ms).1, body⟩
       ⟨(projectSCState footprint memory).1, body.set i (some control)⟩) :
-    ImageRuntimeMatchesAt footprint output E O history ⟨memory, before.ths.set i (some control)⟩ state := by
+    ImageRuntimePartition footprint output E O history ⟨memory, before.ths.set i (some control)⟩
+      state (body.set i (some control)) pending := by
   let updated := body.set i (some control)
   let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set i (some control)⟩
   have started := related.zustand i solo present
   have actual := body_slot_present roots started
   obtain ⟨next, sameRead, sameWrite, advanced⟩ := mtRel_schritt related present covers advance
-  refine ⟨updated, buffers, ?_, .inr ⟨setzeS snapshots i next, positions, committed, advanced, ?_⟩, ?_⟩
+  refine ⟨buffers, ?_, .inr ⟨setzeS snapshots i next, positions, committed, advanced, ?_⟩, ?_⟩
   · simpa only [updated, List.length_set] using length
   · intro j s known
     rcases setzeS_fall known with ⟨rfl, rfl⟩ | ⟨_, previous⟩
@@ -73,10 +74,10 @@ private theorem image_body_local_change [Kern] {src : String} {reserve : Nat} {o
         (List.getElem?_set_self (List.getElem?_eq_some_iff.mp actual).1).symm
     · have bodySame : updated[j]? = body[j]? := List.getElem?_set_ne (Ne.symm same)
       have threadSame : after.ths[j]? = before.ths[j]? := List.getElem?_set_ne (Ne.symm same)
-      rcases roots j with equal | ⟨r, pending, running, phase⟩
+      rcases roots j with equal | ⟨r, vacant, running, phase⟩
       · exact Or.inl (bodySame.trans (equal.trans threadSame.symm))
-      · exact Or.inr ⟨r, bodySame.trans pending, threadSame.trans running, by
-          change ImageRootPhase output E history (memory.1.view j) j r state
+      · exact Or.inr ⟨r, bodySame.trans vacant, threadSame.trans running, by
+          change pending (memory.1.view j) j r
           rw [otherViews j same]
           exact phase⟩
 
@@ -89,16 +90,19 @@ theorem image_body_begin_instruction [Kern] {src : String} {reserve : Nat} {opti
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe}
     {committed : Mem} {i : Nat} {solo : Solo} {pointer : T}
+    {pending : Mem → Nat → Res T → Prop}
     (buffers : PrivateBuffers footprint before.ms.1) (length : body.length = before.ths.length)
     (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
       ⟨(projectSCState footprint before.ms).1, body⟩ state snapshots positions committed)
     (indices : ∀ j s, snapshots j = some s → (positions j).thr = j ∧ SoloFootprint footprint j s)
     (roots : ∀ j, body[j]? = before.ths[j]? ∨
       ∃ r, body[j]? = some none ∧ before.ths[j]? = some (some r) ∧
-        ImageRootPhase output E history (before.ms.1.view j) j r state)
+        pending (before.ms.1.view j) j r)
     (present : snapshots i = some solo) (running : solo.r = .next pointer) :
     let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
-    ProcessStep imageTSO actI before [] after ∧ ImageRuntimeMatchesAt footprint output E O history after state := by
+    ProcessStep imageTSO actI before [] after ∧
+      ImageRuntimePartition footprint output E O history after state
+        (body.set i (some (IR.step pointer))) pending := by
   intro after
   have started : body[i]? = some (some (.next pointer)) := running ▸ related.zustand i solo present
   have covers : ImFuss solo := by
@@ -107,6 +111,57 @@ theorem image_body_begin_instruction [Kern] {src : String} {reserve : Nat} {opti
     cases asks
   exact ⟨.priv (body_slot_present roots started) rfl,
     image_body_local_change length related indices roots present covers buffers (fun _ _ => rfl) (.priv started)⟩
+
+/-- Decode an arbitrary registered slot in the production partition,
+    preserving the source boundary and any roots that are still entering. -/
+theorem ImageRuntimePartition.body_decode [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {footprint : Nat → W → Prop} {body : List (Option (Res T))}
+    {pending : Mem → Nat → Res T → Prop} {i : Nat} {pointer : T}
+    (partition : ImageRuntimePartition footprint output E O history before state body pending)
+    (registered : body[i]? = some (some (.next pointer))) :
+    let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
+    ProcessStep imageTSO actI before [] after ∧
+      ImageRuntimePartition footprint output E O history after state
+        (body.set i (some (IR.step pointer))) pending := by
+  obtain ⟨buffers, length, bodies, roots⟩ := partition
+  rcases bodies with ⟨empty, _⟩ | ⟨snapshots, positions, committed, related, indices⟩
+  · exact (empty i _ registered).elim
+  · obtain ⟨solo, present⟩ := related.lebend i _ registered
+    exact image_body_begin_instruction buffers length related indices roots present
+      (related.zustand_eq present registered)
+
+/-- Decode the actual IR pointer when its slot is already in a body or
+    part-way through its prologue. Expose the exact boundary for admission. -/
+theorem ImageRuntimePartition.decode_slot [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {footprint : Nat → W → Prop} {body : List (Option (Res T))} {i : Nat} {pointer : T}
+    (partition : ImageRuntimePartition footprint output E O history before state body
+      (ImagePendingRoot output E history state))
+    (running : before.ths[i]? = some (some (.next pointer))) :
+    let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
+    (ProcessStep imageTSO actI before [] after ∧
+      ImageRuntimeMatchesAt footprint output E O history after state (ImagePendingRoot output E history state)) ∨
+    ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state ∨
+    ∃ phase : ImageProloguePhase output E i (.next pointer) (before.ms.1.view i) state,
+      pointer = phase.lowered.bodyEntry (imagePrologueFrame output i) ∧
+        MaskedAgreement phase.reads phase.writes phase.finish (before.ms.1.view i) := by
+  intro after
+  rcases partition.2.2.2 i with registered | ⟨control, vacant, live, root⟩
+  · obtain ⟨step, next⟩ := partition.body_decode (registered.trans running)
+    exact .inl ⟨step, _, next⟩
+  · have exactControl := Option.some.inj (Option.some.inj (live.symm.trans running))
+    subst control
+    rcases root with stub | runningPrologue
+    · exact .inr (.inl stub)
+    · obtain ⟨phase⟩ := runningPrologue
+      rcases partition.prologue_decode vacant running phase with boundary | ⟨step, next⟩
+      · exact .inr (.inr ⟨phase, boundary⟩)
+      · exact .inl ⟨step, body, next⟩
 
 /-- An actual load or buffered store at a body position advances the
     runner on the same answer while GX stays at its committed boundary.
@@ -119,19 +174,22 @@ theorem image_body_read_store [Kern] {src : String} {reserve : Nat} {options : P
     {snapshots : Nat → Option Solo} {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe}
     {committed : Mem} {i : Nat} {solo : Solo} {request : Op} {resume : Ans → Res T}
     {answer : Ans} {memory : imageTSO.St}
+    {pending : Mem → Nat → Res T → Prop}
     (buffers : PrivateBuffers footprint before.ms.1) (length : body.length = before.ths.length)
     (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
       ⟨(projectSCState footprint before.ms).1, body⟩ state snapshots positions committed)
     (indices : ∀ j s, snapshots j = some s → (positions j).thr = j ∧ SoloFootprint footprint j s)
     (roots : ∀ j, body[j]? = before.ths[j]? ∨
       ∃ r, body[j]? = some none ∧ before.ths[j]? = some (some r) ∧
-        ImageRootPhase output E history (before.ms.1.view j) j r state)
+        pending (before.ms.1.view j) j r)
     (present : snapshots i = some solo) (covers : ImFuss solo) (blind : Blind solo.r)
     (ready : solo.r = .ask request resume)
     (ordinary : match request with | .rd .. | .wr .. => True | _ => False)
     (answered : imageTSO.ans before.ms i request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set i (some (resume answer))⟩
-    ProcessStep imageTSO actI before [] after ∧ ImageRuntimeMatchesAt footprint output E O history after state := by
+    ProcessStep imageTSO actI before [] after ∧
+      ImageRuntimePartition footprint output E O history after state
+        (body.set i (some (resume answer))) pending := by
   intro after
   have started : body[i]? = some (some (.ask request resume)) := ready ▸ related.zustand i solo present
   have actual := body_slot_present roots started
@@ -343,7 +401,7 @@ theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Prof
       ⟨(projectSCState footprint after.ms).1, body⟩ state snapshots positions committed)
     (roots : ∀ j, body[j]? = after.ths[j]? ∨
       ∃ r, body[j]? = some none ∧ after.ths[j]? = some (some r) ∧
-        ImageRootPhase output E history (after.ms.1.view j) j r state)
+        ImagePendingRoot output E history state (after.ms.1.view j) j r)
     (pastLoader : after.ths[0]? ≠ some (some Runner.Beweis.t4))
     (indices : ∀ i s, snapshots i = some s → (positions i).thr = i ∧ SoloFootprint footprint i s)
     (registered : snapshots thread = some snapshot)
@@ -358,7 +416,8 @@ theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Prof
     (covers : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte → snapshot.F byte)
     (permissions : (positions thread).mb.rd = committed.rd ∧ (positions thread).mb.wr = committed.wr) :
     ∃ next, ImageReach output E O state next ∧ ImageSlotsMatch output E O history after next ∧
-      ImageForeignTrace output history next ∧ ImageRuntimeMatchesAt footprint output E O history after next ∧
+      ImageForeignTrace output history next ∧
+      ImageRuntimeMatchesAt footprint output E O history after next (ImagePendingRoot output E history next) ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ∧
       ∀ issuer, offen (next.m.faeden issuer).spur = offen (state.m.faeden issuer).spur := by
   obtain ⟨machine, _, next, reaches, atBody, _, _, otherHeads, holdings, trace, _, _, threadEq, related⟩ :=
@@ -370,7 +429,7 @@ theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Prof
     apply otherHeads i
     intro same
     have own := same.trans (indices thread snapshot registered).1
-    rw [own, body_slot_present roots atBody] at inactive
+    rw [own, body_slot_present (body := body) roots atBody] at inactive
     cases inactive
   have sameTrace := privateTrace_foreign trace
   refine ⟨published, reaches, slots.follow_silent (.nil after) reaches rfl retired, ?_,
@@ -400,8 +459,12 @@ theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Prof
           exact .inr (fun loader => pastLoader (loader ▸ live))
         · exact .inl entry
       refine .inr ⟨residual, absent, live, ?_⟩
-      simpa only [List.append_nil] using root.advance_source (extension := []) installed
-        (otherHeads i (fun same => another (same.trans (indices thread snapshot registered).1)))
+      have sameHead := otherHeads i (fun same => another (same.trans (indices thread snapshot registered).1))
+      rcases root with stub | running
+      · exact .inl (by simpa only [List.append_nil] using
+          stub.advance_source (extension := []) installed sameHead)
+      · obtain ⟨phase⟩ := running
+        exact .inr ⟨phase.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) phase.alive sameHead⟩
 
 /-- The current carrier ownership can change at a lock boundary without
     modifying the runner or the committed GX memory. Each executing
@@ -413,6 +476,7 @@ theorem image_body_reassign_region [Kern] {src : String} {reserve : Nat} {option
     {before after : Nat → W → Prop} {body : List (Option (Res T))}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe}
     {committed : Mem}
+    {pending : Mem → Nat → Res T → Prop}
     (length : body.length = machine.ths.length)
     (old : PrivateBuffers before machine.ms.1) (new : PrivateBuffers after machine.ms.1)
     (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
@@ -420,8 +484,8 @@ theorem image_body_reassign_region [Kern] {src : String} {reserve : Nat} {option
     (indices : ∀ i s, snapshots i = some s → (positions i).thr = i ∧ SoloFootprint after i s)
     (roots : ∀ i, body[i]? = machine.ths[i]? ∨
       ∃ r, body[i]? = some none ∧ machine.ths[i]? = some (some r) ∧
-        ImageRootPhase output E history (machine.ms.1.view i) i r state) :
-    ImageRuntimeMatches output E O history machine state := by
+        pending (machine.ms.1.view i) i r) :
+    ImageRuntimeMatches output E O history machine state pending := by
   refine ⟨after, body, new, length, .inr ⟨snapshots, positions, committed, ?_, indices⟩, roots⟩
   rw [projectSCState_reassign old new]
   exact related
