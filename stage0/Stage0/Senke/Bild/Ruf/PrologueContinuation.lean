@@ -9,6 +9,35 @@ namespace Gabbro.Stage0
 
 open Gabbro.Stage0.Senke.BildLauf Gabbro.Stage0.Senke.BildMehr Runner Runner.IR Runner.Beweis
 
+/-- Instruction decoding depends on the bytes and read permissions of the
+    installed code window. -/
+theorem _root_.Gabbro.Stage0.Senke.BildMehr.MaskedAgreement.codeAt
+    {reads writes : W → Prop} {reference actual : Mem} {start : W} {code : List II}
+    (agreement : MaskedAgreement reads writes reference actual)
+    (window : ∀ offset, offset < 16 * code.length → reads (start + BitVec.ofNat 64 offset))
+    (installed : CodeAt reference start code) : CodeAt actual start code := by
+  intro k hk
+  let pc := start + BitVec.ofNat 64 (16 * k)
+  have atByte (offset : Nat) (inside : offset < 16) : reads (pc + BitVec.ofNat 64 offset) := by
+    dsimp only [pc]
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact window _ (by omega)
+  have same32 (offset : Nat) (inside : offset + 4 ≤ 16) :
+      reference.rd32 (pc + BitVec.ofNat 64 offset) = actual.rd32 (pc + BitVec.ofNat 64 offset) := by
+    have same (j : Nat) (valid : j < 4) := agreement.1 _ (atByte (offset + j) (by omega))
+    simp only [BitVec.ofNat_add, ← BitVec.add_assoc] at same
+    unfold Mem.rd32
+    rw [Mem.all_congr (fun j hj => (same j hj).2), Mem.le_congr (fun j hj => (same j hj).1)]
+  have original := installed k hk
+  have opAddress : pc + BitVec.ofNat 64 0 = pc := BitVec.add_zero pc
+  have opcode := agreement.1 pc (opAddress ▸ atByte 0 (by decide))
+  exact ⟨by
+      change actual.rd8 pc = _
+      simpa only [Mem.rd8, opcode.1, opcode.2] using (show reference.rd8 pc = _ from original.op),
+    (same32 4 (by decide)).symm.trans original.f1,
+    (same32 8 (by decide)).symm.trans original.f2,
+    (same32 12 (by decide)).symm.trans original.f3⟩
+
 /-- The remaining instructions of an established IR region. Its current
     instruction may be between requests, and the last full instruction
     ends at the same fixed boundary in every case. -/
