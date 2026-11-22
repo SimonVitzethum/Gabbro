@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.BodyMemory
+public import Stage0.Senke.Bild.Ruf.RootExit
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section

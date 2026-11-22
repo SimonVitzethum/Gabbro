@@ -1,7 +1,6 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.PrologueEntry
-public import Stage0.Senke.Bild.Ruf.RootExit
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
 import Lean.Elab.Tactic.Omega
@@ -336,56 +335,6 @@ theorem image_ir_terminal_step {ir : Cfg imageTSO (Res T)} {events : List Ev} {e
     rename_i i control request resume
     cases control <;> cases action
     exact .inr ⟨i, request, _, ready, number, rfl, rfl⟩
-
-/-- An exit-only suffix is explained by that exact observation and
-    retains the history of the matched start of the suffix. -/
-theorem ImageIRRefinement.single_exit (refinement : ImageIRRefinement output E O memory)
-    {history : List Ev} {event : Ev} {status : W} {count : Nat} {ir : Cfg imageTSO (Res T)}
-    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (matched : refinement.related history ir source)
-    (run : Tr imageTSO actI ir [event] (.exit status) count) :
-    ∃ next, ImageReach output E O source next ∧ ImageStopMatches output O next history [event] (.exit status) := by
-  obtain ⟨earlier, last, next, events, reached, terminal⟩ := refinement.terminal_from matched run (by
-    intro impossible
-    cases impossible)
-  have lastLength : last.length = 1 := by
-    obtain ⟨_, _, rfl, _⟩ := terminal
-    rfl
-  have earlierLength := congrArg List.length events
-  simp only [List.length_singleton, List.length_append, lastLength] at earlierLength
-  have empty : earlier = [] := List.length_eq_zero_iff.mp (by omega)
-  subst earlier
-  simp only [List.nil_append] at events
-  subst last
-  exact ⟨next, reached, by simpa only [List.append_nil] using terminal⟩
-
-/-- The existing terminal match cannot accommodate the fallback entry
-    of an ordinary non-returning gate at its worker's source head. -/
-theorem ImageIRRefinement.no_worker_never_fallback (refinement : ImageIRRefinement output E O memory)
-    {history : List Ev} {ir : Cfg imageTSO (Res T)}
-    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {thread slots scratch : Nat} {pointer : T} (worker : thread ≠ 0)
-    {routine : (declOf output.compiled.unit).Ax} {gate : TorB}
-    {l : Bool} {Γ : Ctx} {Λ : List (Res (declOf output.compiled.unit).mitRuhe)}
-    {env : Env (declOf output.compiled.unit).mitRuhe Γ}
-    {args : Args (declOf output.compiled.unit).mitRuhe Γ Λ ((declOf output.compiled.unit).mitRuhe.aparams routine)}
-    {never : (declOf output.compiled.unit).mitRuhe.aerg routine = some .never} {hw hg hd hgd}
-    {rest : Endblock (declOf output.compiled.unit).mitRuhe
-      (vertragVon _ (source.m.faeden thread).kopf.f) l (.never :: Γ) Λ}
-    (head : (source.m.faeden thread).kopf.rest =
-      ⟨l, Γ, Λ, env, .ende (.bindAxiom routine args never hw hg hd hgd rest)⟩)
-    (bound : output.tor routine = some gate)
-    (ordinary : (BitVec.ofNat 64 gate.nr).toNat ≠ NR_EXIT_GROUP)
-    (running : ir.ths[thread]? = some (some (.next pointer)))
-    (code : CodeAt (ir.ms.1.view thread) pointer.pc ((chkC (some .never) scratch).getD []))
-    (far : CodeFar pointer.pc 3 pointer.fp slots) (frame : FrameOK (ir.ms.1.view thread) pointer.fp slots)
-    (room : scratch + 8 ≤ slots) (slotsFit : slots < 2 ^ 31) :
-    ¬ refinement.related history ir source := by
-  intro matched
-  obtain ⟨_, run, incompatible⟩ := image_never_worker_fallback_no_suffix (O := O) worker head bound ordinary
-    running code far frame room slotsFit
-  obtain ⟨next, reached, terminal⟩ := refinement.single_exit matched run
-  exact incompatible next history reached terminal
 
 /-- Every successful production compilation exports the model unit
     accepted by the checker and refines every execution of its exact IR.
