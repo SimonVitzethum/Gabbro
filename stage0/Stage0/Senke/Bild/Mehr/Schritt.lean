@@ -58,9 +58,9 @@ theorem mtRel_korrespondenz {P : Programm D} {O : Orakel D} {passes : Nat} {L : 
     {K : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D} {mk : Runner.Mem}
     (hR : MTRel P O passes L c K S X mk) {i : Nat} {s : Solo} (hi : S i = some s) {t : T} (ht : s.r = .next t) :
     (∃ M', RufLaufG (X i).B.P (X i).B.O (X i).B.passes (X i).thr (X i).M M' ∧
-        Korrespondenz (X i).B (X i).thr (X i).stapel (X i).rho (X i).s0 (X i).Agl (X i).l t s.m M') ∨
+        KorrespondenzL (X i).B (X i).thr (X i).stapel (X i).rho (X i).s0 (X i).Agl (X i).l t s.m M') ∨
     (∃ (pce : Runner.W) (me : Runner.Mem) (Me : RufMaschineG D),
-        Rand (X i).B (X i).thr (X i).stapel (X i).rho (X i).s0 (X i).Agl (X i).ebe pce me Me (X i).σe (X i).ρe ∧
+        RandL (X i).B (X i).thr (X i).stapel (X i).rho (X i).s0 (X i).Agl (X i).ebe pce me Me (X i).σe (X i).ρe ∧
         RufLaufG (X i).B.P (X i).B.O (X i).B.passes (X i).thr (X i).M Me ∧
         ∃ k, StarM k ⟨pce, (X i).B.fp⟩ me t s.m) := by
   have hsolo := hR.solo i s hi
