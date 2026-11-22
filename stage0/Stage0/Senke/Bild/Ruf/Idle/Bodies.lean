@@ -57,6 +57,9 @@ private theorem locksCodeT_withIdle (L : Lay D) (address scratch : Nat) (body : 
 
 private theorem lockAddress_withIdle (L : Lay D) (lock : D.Lock) : L.withIdle.lk lock = L.lk lock := rfl
 
+private theorem gate_withIdle (L : Lay D) (routine : D.Ax) :
+    L.withIdle.tor routine = L.tor routine := rfl
+
 private theorem tagPayloadC_withIdle (d : Nat) (payload : Ty) :
     tagPayloadC d (some (tyR payload)) = tagPayloadC d (some payload) := by
   cases payload <;> rfl
@@ -106,6 +109,7 @@ theorem lowEnd_withIdle (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (frame : F
   all_goals
     intros
     try (apply And.intro <;> intros)
+    try cases ‹_ ∧ _›
     try cases ‹Option Ty›
     try simp only [ruS, ruB, ruEnd, ruArms, ruGArms, lowS, lowB, lowEnd, lowTags, lowSumTags, lowGrund,
       lowS_resources, lowB_resources, lowEnd_resources, frei_withIdle, vslot_varR, Ty.mapCases,
@@ -122,7 +126,8 @@ theorem lowEnd_withIdle (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (frame : F
       signatur_some, sigNrM, receiveC_withIdle, receiveTop_withIdle, elseC_withIdle,
       elseTop_withIdle, elseTopInd_withIdle, callC_withIdle, slotC_withIdle,
       slotA_withIdle, putBytesL_withIdle, putBytesWideL_withIdle,
-      locksCodeT_withIdle, lockAddress_withIdle, sumFits_mapNumbers, sumWords_withIdle, Ty.mapCases_length, vertragR,
+      locksCodeT_withIdle, lockAddress_withIdle, gate_withIdle, sumFits_mapNumbers, sumWords_withIdle,
+      Ty.mapCases_length, vertragR, Option.map_none, Option.map_some,
       lowS_resources, lowB_resources, lowEnd_resources, frei_withIdle, *]
     try erw [lowS_resources, lowS]
     try repeat' first
@@ -141,13 +146,13 @@ theorem lowEnd_withIdle (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (frame : F
     try dsimp only [List.map_cons, resR, tyR, Ty.mapNumbers, ArmCtx, Option.map_some] at *
     try simp only [Consuming.lower, lowFloatWithIdle, frei_withIdle, lowB_resources,
       lowEnd_resources, counterDepthB_ru, FrameLayout.internalResult_withIdle, *]
-    first
-    | rfl
-    | congr 1 <;> first
-      | rfl
-      | apply_assumption
-      | funext _
-        first | apply_assumption | apply lowE_withIdle
-    | skip
+    iterate 6
+      all_goals first
+        | rfl
+        | apply_assumption
+        | apply lowE_withIdle
+        | funext _
+        | congr 1
+        | skip
 
 end Gabbro.Stage0.Senke
