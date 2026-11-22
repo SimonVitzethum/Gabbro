@@ -15,6 +15,16 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 
+/-- The checked call graph of an installed function stays in the
+    production part of the idle-extended function domain. -/
+theorem Emitted.checked_calls_exclude_idle {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (root : (declOf output.compiled.unit).Fn) :
+    reachB E.P.mitRuhe (fsRuhe output.fsA.1) (some root) none = false :=
+  reachB_mitRuhe_nicht_ruhe E.P
+    (akzeptiertX_pruefer.korrekt E output.fsA output.lsA output.csA hardware accepted).1.abg root
+
 /-- The body at the installed prologue's exit is the lowering of the
     body in the checked unit, including its scratch footprint. -/
 theorem FunctionIRPrologue.gx_body_lowered {output : Emitted src reserve options} {memory : Mem}
