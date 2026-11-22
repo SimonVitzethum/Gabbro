@@ -1,8 +1,7 @@
 module
-
 public import Stage0.Senke.Bild.Ruf.PrologueCode
 public import Stage0.Senke.Bild.Prolog
-import Stage0.Senke.Bild.Ruf.Idle.Counters
+import Stage0.Senke.Bild.Ruf.Idle.Bodies
 import Stage0.Senke.Bild.StartG
 import Stage0.Senke.Bild.Mehr.ImageTransition
 
@@ -15,6 +14,19 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
   Runner Runner.IR
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
+
+/-- The body at the installed prologue's exit is the lowering of the
+    body in the checked unit, including its scratch footprint. -/
+theorem FunctionIRPrologue.gx_body_lowered {output : Emitted src reserve options} {memory : Mem}
+    {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E)
+    {f : (declOf output.compiled.unit).Fn} (compiled : FunctionIRPrologue output memory f) :
+    lowEnd (reserved := (functionFrame E.P.mitRuhe (some f)).bodyReserved)
+      output.image.passes (fun (g : (declOf output.compiled.unit).mitRuhe.Fn) => g.elim 0 output.image.A)
+      output.image.Y.withIdle (functionFrame E.P.mitRuhe (some f)) compiled.postcondition [] (0, 0)
+      (E.P.mitRuhe.rumpf (some f)) = some compiled.body := by
+  rw [unit.program]
+  exact (lowFunctionBody_withIdle output.image.passes output.compiled.program output.image.A
+    output.image.Y f compiled.postcondition).trans compiled.bodyLowered
 
 /-- The root enters at the emitted callee frame. Its lowered writes
     fit in that thread's reservation and the world is above every frame. -/
@@ -404,6 +416,29 @@ theorem ImageProloguePhase.gx_frame [Kern] {output : Emitted src reserve options
     (phase.entry_header reached ⟨0, by decide⟩).trans returnPointer,
     (phase.entry_header reached ⟨1, by decide⟩).trans callerFrame,
     values.original, resultFits, values.snapshots.congr_values entryValues⟩, values.lexical⟩
+
+/-- A projected root reads the same body instructions as its completed prologue. -/
+theorem ImageProloguePhase.body_code [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {control : Res T}
+    {memory projected : Mem} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (phase : ImageProloguePhase output E thread control memory state)
+    (reached : MaskedAgreement phase.reads phase.writes phase.finish projected) :
+    CodeAt projected (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc phase.lowered.body.1 := by
+  let start := (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc
+  have placed := phase.lowered.beforeStacks
+  rw [List.length_append, Nat.mul_add, ← Nat.add_assoc] at placed
+  have limit : output.image.fp0 < 2 ^ 64 := by
+    have bounds := output.stackReservation_bounds
+    omega
+  have address : start.toNat = output.image.A phase.root.1 + 16 * phase.lowered.prefixCode.length := by
+    simp only [start, FunctionIRPrologue.bodyEntry, FunctionIRPrologue.entry, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  apply reached.codeAt _ (phase.lowered.partitions (imagePrologueFrame output thread)).2
+  intro offset inside
+  have readable : (start + BitVec.ofNat 64 offset).toNat < output.image.fp0 := by
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, address]
+    omega
+  exact Or.inr (Or.inl readable)
 
 /-- A pending root remains at the initial source body with its declared
     environment while the other registered threads advance. -/
