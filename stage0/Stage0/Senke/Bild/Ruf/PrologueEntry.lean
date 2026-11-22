@@ -431,7 +431,8 @@ theorem ImageProloguePhase.source_boundary [Kern] {output : Emitted src reserve 
   have selected : initRuhe E.starts thread = ⟨some phase.root.1, envR phase.root.2⟩ := by
     rw [initRuhe, phase.declared]
   have exactHead := BildLauf.rufStartG_faeden_von E.P.mitRuhe (speicherR E.sp0) selected
-  refine ⟨⟨_, ⟨?_, rfl⟩⟩, ⟨?_, ?_⟩, free⟩
+  refine ⟨⟨[RufEreignisF.eintritt (some phase.root.1) (envR phase.root.2) ((speicherR E.sp0).welt [])],
+    ⟨?_, rfl⟩⟩, ⟨?_, ?_⟩, free⟩
   · rw [phase.unentered]
     change (RufStartG E.P.mitRuhe (speicherR E.sp0) (initRuhe E.starts)).faeden thread = _
     rw [exactHead, BildLauf.startSpur_leer emptyLocks] <;> rfl
