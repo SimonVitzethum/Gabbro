@@ -77,7 +77,7 @@ theorem endFloatOfLit_case {O : Orakel D} [TorOK L O] [SichtOK O] {passes : Nat}
   have hx : gleitAusInt n = bruch (n, 1) := by
     simpa only [gleitAusInt] using (Gabbro.Grammatik.bruch_integer n).symm
   have result := endFloatLit_case hS hA hlo0 hens ihRest c top
-    (by simpa only [lowEnd] using h) hK hs hW m pc σ ρ hp hlo hlo2 hu hk hWa hpr
+    (by simpa only [lowEnd, integerLiteralBranch, integerLiteral?] using h) hK hs hW m pc σ ρ hp hlo hlo2 hu hk hWa hpr
   simpa only [execEnd, EndAusgang.zuAusgang, eval, Expr.orte, World.lese, World.merke,
     List.map_nil, List.nil_append, hx] using result
 
@@ -92,12 +92,18 @@ theorem endFloatOfComputed_case {O : Orakel D} [TorOK L O] [SichtOK O] {passes :
     (∀ {pr ex}, EndFloatCase (reserved := reserved) L O passes R A C dv cap P f fp K Ks lo rp cfp σ0 ρ0 cens tens pr ex H sc rest) →
     EndFloatCase (reserved := reserved) L O passes R A C dv cap P f fp K Ks lo rp cfp σ0 ρ0 cens tens pr ex H sc (show Endblock D (vertragVon D f) l Γ Λ from .floatOf e low high rest) := by
   intro ihRest c top h hK hs hW m pc σ ρ hp hlo hlo2 hu hk hWa hpr
-  simp only [lowEnd, ← hlo0] at h
-  split at h
-  · next n =>
+  cases selected : integerLiteral? e with
+  | some n =>
+    obtain ⟨indices, expression⟩ := integerLiteral_some selected
+    obtain ⟨lower, upper⟩ := Ty.int.inj indices
+    subst a b
+    have literal := eq_of_heq expression
+    subst e
     exact endFloatOfLit_case hS hA hlo0 hens ihRest c top
-      (by simpa only [lowEnd] using h) hK hs hW m pc σ ρ hp hlo hlo2 hu hk hWa hpr
-  · simp only [nativeFloatBindL, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+      h hK hs hW m pc σ ρ hp hlo hlo2 hu hk hWa hpr
+  | none =>
+    simp only [lowEnd, integerLiteralBranch, selected, nativeFloatBindL, bind,
+      Option.bind_eq_some_iff, pure, Option.some.injEq] at h
     obtain ⟨⟨ce, te⟩, he, ⟨cc, tc⟩, hcc, ⟨cr, tr⟩, hr, hc⟩ := h
     cases hc
     let σr := σ.lese Λ e.orte

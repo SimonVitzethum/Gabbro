@@ -205,11 +205,12 @@ def lowB (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (layout : FrameLayout) (e
   | _, Γ, _, _, .floatLit q low high rest, reserved, sc =>
     floatLiteralL ((frei Γ reserved)) q low high (fun _ => lowB (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
   | _, Γ, _, _, .floatOf e low high rest, reserved, sc =>
-    match e with
-    | .lit n => floatLiteralL ((frei Γ reserved)) (n, 1) low high (fun _ => lowB (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
-    | _ => nativeFloatBindL (frei Γ reserved) low high
+    integerLiteralBranch e
+      (fun n => floatLiteralL (frei Γ reserved) (n, 1) low high
+        (fun _ => lowB (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest))
+      (fun _ => nativeFloatBindL (frei Γ reserved) low high
       (fun d => computedFloatOfE (reserved := reserved) L e d)
-      (fun _ => lowB (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
+      (fun _ => lowB (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest))
   | _, Γ, _, _, .bindCall f args _ _ _ rest, reserved, sc => do
     let ca ← lowA (reserved := reserved) L args ((frei Γ reserved) + FB)
     let cr ← lowB (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest
@@ -458,11 +459,12 @@ def lowEnd (passes : Nat) (A : D.Fn → Nat) (L : Lay D) (layout : FrameLayout) 
   | _, Γ, _, .floatLit q low high rest, reserved, sc =>
     floatLiteralL (frei Γ reserved) q low high (fun _ => lowEnd (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
   | _, Γ, _, .floatOf e low high rest, reserved, sc =>
-    match e with
-    | .lit n => floatLiteralL (frei Γ reserved) (n, 1) low high (fun _ => lowEnd (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
-    | _ => nativeFloatBindL (frei Γ reserved) low high
+    integerLiteralBranch e
+      (fun n => floatLiteralL (frei Γ reserved) (n, 1) low high
+        (fun _ => lowEnd (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest))
+      (fun _ => nativeFloatBindL (frei Γ reserved) low high
       (fun d => computedFloatOfE (reserved := reserved) L e d)
-      (fun _ => lowEnd (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
+      (fun _ => lowEnd (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest))
   | _, Γ, _, .float op a b low high rest, reserved, sc =>
     floatArithmeticBlockL op (frei Γ reserved) low high (lowE (reserved := reserved) L a)
       (lowE (reserved := reserved) L b) (fun _ => lowEnd (reserved := reserved) (sc := sc) passes A L layout ens pr ex rest)
