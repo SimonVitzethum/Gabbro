@@ -38,6 +38,25 @@ theorem _root_.Gabbro.Stage0.Senke.BildMehr.MaskedAgreement.codeAt
     (same32 8 (by decide)).symm.trans original.f2,
     (same32 12 (by decide)).symm.trans original.f3⟩
 
+/-- The scoped projection preserves the installed functions and the same
+    call specifications, with the original address table and frame bounds. -/
+theorem Emitted.IRFunctionSemantics.project [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {reference actual : Mem} {reads writes : W → Prop}
+    (functions : output.IRFunctionSemantics reference)
+    (agreement : MaskedAgreement reads writes reference actual)
+    (bound : output.image.fp0 ≤ 2 ^ 64)
+    (readable : ∀ byte, byte.toNat < output.image.fp0 → reads byte) :
+    output.IRFunctionSemantics actual := by
+  obtain ⟨code, frameWords, space, definitions, calls⟩ := functions
+  refine ⟨code, frameWords, space, ?_, calls⟩
+  intro fn
+  obtain ⟨top, lowered, fitsFrame, installed, fitsCode⟩ := definitions fn
+  refine ⟨top, lowered, fitsFrame, agreement.codeAt ?_ installed, fitsCode⟩
+  intro offset inside
+  apply readable
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
 /-- The remaining instructions of an established IR region. Its current
     instruction may be between requests, and the last full instruction
     ends at the same fixed boundary in every case. -/
