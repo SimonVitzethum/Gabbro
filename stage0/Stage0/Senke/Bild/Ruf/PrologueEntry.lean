@@ -413,7 +413,8 @@ theorem ImageProloguePhase.source_boundary [Kern] {output : Emitted src reserve 
     (phase : ImageProloguePhase output E thread control memory state)
     (hardware : RootNativeFloat.Hardware)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
-    {available : (declOf output.compiled.unit).Lock → Prop} (free : FreiA available state.m thread) :
+    {available : (declOf output.compiled.unit).mitRuhe.Lock → Prop}
+    (free : FreiA available state.m thread) :
     let program := E.P.mitRuhe
     let f := some phase.root.1
     let args := envR phase.root.2
