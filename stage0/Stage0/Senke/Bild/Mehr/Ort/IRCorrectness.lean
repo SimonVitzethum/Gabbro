@@ -45,20 +45,33 @@ structure ImageIRRefinement (output : Emitted src reserve options)
     Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
     ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending
 
-/-- The loaded production image starts with the exact source slots,
-    empty foreign history, pending-root partition, and initial tickets. -/
+/-- The runtime relation uses the ownership footprint of the current GX
+    state. Its lock words, pending roots and bodies refer to the same IR
+    configuration and history. -/
+structure ImageIRState (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (history : List Ev) (ir : Cfg imageTSO (Res T))
+    (source : FadenMaschine (declOf output.compiled.unit).mitRuhe) : Prop where
+  slots : ImageSlotsMatch output E O history ir source
+  foreignTrace : ImageForeignTrace output history source
+  runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m)
+    output E O history ir source (ImagePendingRoot output E history source)
+  locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
+    Faeden.ImageTicketStates output.image.Y.withIdle ir.ms.1.m source.m tickets
+
+theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
+    ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output history source ∧
+      ImageRuntimeMatches output E O history ir source (ImagePendingRoot output E history source) :=
+  ⟨matched.slots, matched.foreignTrace, _, matched.runtime⟩
+
+/-- The loaded production image establishes the runtime relation with
+    empty foreign history and the initial state of every ticket lock. -/
 theorem LoadedIRImage.refinement_start (loaded : LoadedIRImage output memory)
     (unit : ImageModelUnit output E)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true) :
-    let source := imageSourceStart E
-    let ir := output.irEntry memory
-    ImageSlotsMatch output E O [] ir source ∧ ImageForeignTrace output [] source ∧
-      ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m) output E O [] ir source
-        (ImagePendingRoot output E [] source) ∧
-      Faeden.ImageTicketStates output.image.Y.withIdle memory.1.m source.m
-        (fun _ => Faeden.start (output.starts.length + 1)) := by
+    ImageIRState output E O [] (output.irEntry memory) (imageSourceStart E) := by
   obtain ⟨slots, foreign, ⟨body, partition⟩, tickets⟩ := loaded.initial_lock_projection unit accepted O
-  exact ⟨slots, foreign, ⟨body, partition.with_prologues⟩, tickets⟩
+  exact ⟨slots, foreign, ⟨body, partition.with_prologues⟩, _, tickets⟩
 
 /-- Every reachable GX callee has exactly the code installed by the
     production compiler in the same table and frame budget. -/
@@ -103,6 +116,76 @@ private theorem singleObservation {before after : Cfg imageTSO (Res T)} {events 
     have empty : rest = [] := List.length_eq_zero_iff.mp
       (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ length))
     exact .inr ⟨event, congrArg (event :: ·) empty⟩
+
+/-- A host observation keeps its issuing source site when preceded by
+    source steps that contribute no foreign call. -/
+theorem ImageObservation.prepend_silent
+    {before site after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {returned : Cfg imageTSO (Res T)} {event : Ev}
+    (advanced : ImageReach output E O before site)
+    (quiet : imageSourceForeignEvents site.m.lauf = imageSourceForeignEvents before.m.lauf)
+    (observed : ImageObservation output E O site after returned event) :
+    ImageObservation output E O before after returned event := by
+  rcases observed with gate | ⟨internal, same⟩
+  · obtain ⟨anchor, store, routine, world, args, reached, remained, alive, key, trace, shared, reply⟩ := gate
+    exact .inl ⟨anchor, store, routine, world, args, imageReach_trans advanced reached, remained,
+      alive, key, trace.trans (congrArg (· ++ [(event.1, routine)]) quiet), shared, reply⟩
+  · exact .inr ⟨internal, same.trans quiet⟩
+
+/-- Construct segment refinement by checking each continuing process step
+    at its actual endpoint. The silent prefix is traversed without losing
+    the trace equality needed to position the final observation. -/
+def ImageIRRefinement.of_step
+    (related : List Ev → Cfg imageTSO (Res T) →
+      FadenMaschine (declOf output.compiled.unit).mitRuhe → Prop)
+    (initial : related [] (output.irEntry memory) (imageSourceStart E))
+    (consistent : ∀ history ir state, related history ir state →
+      ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output history state ∧
+      ImageRuntimeMatches output E O history ir state (ImagePendingRoot output E history state))
+    (step : ∀ {history before state events after}, related history before state →
+      ProcessStep imageTSO actI before events after →
+      ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧
+        (events = [] → imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf) ∧
+        ∀ event ∈ events, ImageObservation output E O state next after event)
+    (stop : ∀ {history before state last ending}, related history before state →
+      Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
+      ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending) :
+    ImageIRRefinement output E O memory where
+  related := related
+  initial := initial
+  consistent := consistent
+  stop := stop
+  segment := by
+    have silent {before after : Cfg imageTSO (Res T)} {events : List Ev} {count : Nat}
+        (path : ProcessPrefix imageTSO actI before events count after) :
+        events = [] → ∀ {history state}, related history before state →
+          ∃ next, related history after next ∧ ImageReach output E O state next ∧
+            imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+      induction path with
+      | nil =>
+        intro _ history state matched
+        exact ⟨state, matched, .start, rfl⟩
+      | cons first _ rest =>
+        intro quiet history state matched
+        obtain ⟨noEvent, tailQuiet⟩ := List.append_eq_nil_iff.mp quiet
+        obtain ⟨middle, matched', advanced, withoutCall, _⟩ := step matched first
+        rw [noEvent, List.append_nil] at matched'
+        obtain ⟨next, endpoint, reached, same⟩ := rest tailQuiet matched'
+        exact ⟨next, endpoint, imageReach_trans advanced reached, same.trans (withoutCall noEvent)⟩
+    intro history before state events after matched segment
+    cases segment with
+    | silent path =>
+      obtain ⟨next, endpoint, advanced, quiet⟩ := silent path rfl matched
+      exact ⟨next, by simpa only [List.append_nil] using endpoint, advanced, fun _ => quiet,
+        fun _ member => nomatch member⟩
+    | observed path returned =>
+      obtain ⟨site, matched', reached, quiet⟩ := silent path rfl matched
+      obtain ⟨next, endpoint, advanced, _, observations⟩ := step matched' returned
+      refine ⟨next, endpoint, imageReach_trans reached advanced, ?_, ?_⟩
+      · intro empty
+        cases empty
+      · intro event member
+        exact (observations event member).prepend_silent reached quiet
 
 /-- Silent IR stretches preserve the allocation and retirement of slots.
     An advancing GX segment keeps the retirement evidence for every
@@ -151,6 +234,19 @@ theorem ImageSlotsMatch.follow_silent {history : List Ev}
     exact finished
   · exact .inr ⟨atExit, req, earlier, reached, imageReach_trans since advanced,
       (heads thread beforeSlot).trans head, binding, number, last⟩
+
+/-- Decoding and other silent transitions with unchanged committed
+    memory preserve the slots, foreign history and lock words when
+    their body and root partition advances. -/
+theorem ImageIRState.stutter {history before after state count}
+    (matched : ImageIRState output E O history before state)
+    (path : ProcessPrefix imageTSO actI before [] count after)
+    (committed : after.ms.1.m = before.ms.1.m)
+    (runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history after state (ImagePendingRoot output E history state)) :
+    ImageIRState output E O history after state :=
+  ⟨matched.slots.follow_silent path .start rfl (fun _ _ => rfl), matched.foreignTrace, runtime,
+    committed.symm ▸ matched.locks⟩
 
 /-- Compose entire silent stretches of the IR execution at its
     observations. Only the last stretch can end inside a block without

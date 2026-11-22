@@ -6,7 +6,7 @@ public import Stage0.Senke.Bild.Mehr.Ort.CommitMemory
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 public import Stage0.Senke.Bild.Ruf.ExpressionMemory
 public import Stage0.Senke.Bild.Ruf.PrologueCode
-import Stage0.Senke.Bild.Mehr.Ort.IRCorrectness
+public import Stage0.Senke.Bild.Mehr.Ort.IRCorrectness
 import Stage0.Senke.Bild.ImageAddress
 import Lean.Elab.Tactic.Omega
 
@@ -135,25 +135,24 @@ theorem ImageRuntimePartition.body_decode [Kern] {src : String} {reserve : Nat} 
 
 /-- Decode the actual IR pointer when its slot is already in a body or
     part-way through its prologue. Expose the exact boundary for admission. -/
-theorem ImageRuntimePartition.decode_slot [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+theorem ImageIRState.decode_slot [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {footprint : Nat → W → Prop} {body : List (Option (Res T))} {i : Nat} {pointer : T}
-    (partition : ImageRuntimePartition footprint output E O history before state body
-      (ImagePendingRoot output E history state))
+    {i : Nat} {pointer : T}
+    (matched : ImageIRState output E O history before state)
     (running : before.ths[i]? = some (some (.next pointer))) :
     let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
-    (ProcessStep imageTSO actI before [] after ∧
-      ImageRuntimeMatchesAt footprint output E O history after state (ImagePendingRoot output E history state)) ∨
+    (ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state) ∨
     ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state ∨
     ∃ phase : ImageProloguePhase output E i (.next pointer) (before.ms.1.view i) state,
       pointer = phase.lowered.bodyEntry (imagePrologueFrame output i) ∧
         MaskedAgreement phase.reads phase.writes phase.finish (before.ms.1.view i) := by
   intro after
+  obtain ⟨body, partition⟩ := matched.runtime
   rcases partition.2.2.2 i with registered | ⟨control, vacant, live, root⟩
   · obtain ⟨step, next⟩ := partition.body_decode (registered.trans running)
-    exact .inl ⟨step, _, next⟩
+    exact .inl ⟨step, matched.stutter (.ofStep step) rfl ⟨_, next⟩⟩
   · have exactControl := Option.some.inj (Option.some.inj (live.symm.trans running))
     subst control
     rcases root with stub | runningPrologue
@@ -161,7 +160,7 @@ theorem ImageRuntimePartition.decode_slot [Kern] {src : String} {reserve : Nat} 
     · obtain ⟨phase⟩ := runningPrologue
       rcases partition.prologue_decode vacant running phase with boundary | ⟨step, next⟩
       · exact .inr (.inr ⟨phase, boundary⟩)
-      · exact .inl ⟨step, body, next⟩
+      · exact .inl ⟨step, matched.stutter (.ofStep step) rfl ⟨body, next⟩⟩
 
 /-- An actual load or buffered store at a body position advances the
     runner on the same answer while GX stays at its committed boundary.
@@ -227,7 +226,7 @@ theorem image_body_read_store [Kern] {src : String} {reserve : Nat} {options : P
 
 /-- A silent flush preserves the IR projection, startup frames,
     admitted bodies, and ticket registry for the same GX state. -/
-theorem image_body_flush [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     (unit : ImageModelUnit output E)
     (hardware : RootNativeFloat.Hardware)
@@ -235,21 +234,16 @@ theorem image_body_flush [Kern] {src : String} {reserve : Nat} {options : Profil
     (duties : StartPflicht E)
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {memory : imageTSO.St} {N : Nat} {tickets : _ → Senke.Faeden.Zustand N}
-    (matched : ImageRuntimeMatchesAt (Senke.Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state (ImagePendingRoot output E history state))
-    (registry : Senke.Faeden.ImageTicketStates output.image.Y.withIdle before.ms.1.m state.m tickets)
+    {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
     (order : output.image.Y.lo ≤ output.image.Y.hi) (bound : output.image.Y.sye ≤ 2 ^ 64)
     (allocated : before.ths.length ≤ output.starts.length + 1)
     (pastLoader : before.ths[0]? ≠ some (some Runner.Beweis.t4))
     (flushed : imageTSO.tau before.ms memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths⟩
-    ProcessStep imageTSO actI before [] after ∧
-      ImageRuntimeMatchesAt (Senke.Faeden.imageRuntimeFootprint output E state.m)
-        output E O history after state (ImagePendingRoot output E history state) ∧
-      Senke.Faeden.ImageTicketStates output.image.Y.withIdle memory.1.m state.m tickets := by
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
   intro after
-  obtain ⟨body, buffers, length, registered, roots⟩ := matched
+  obtain ⟨body, buffers, length, registered, roots⟩ := matched.runtime
+  obtain ⟨tickets, registry⟩ := matched.locks
   let footprint := Senke.Faeden.imageRuntimeFootprint output E state.m
   have placed (thread : Nat) (byte : W) (owned : footprint thread byte) :=
     Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned
@@ -268,7 +262,8 @@ theorem image_body_flush [Kern] {src : String} {reserve : Nat} {options : Profil
     rcases readable with own | code
     · exact different (imageStackFootprint_owner placed own privateByte).symm
     · exact (Nat.not_le_of_lt code) (imageFootprint_after_code placed privateByte))
-  refine ⟨step, ⟨body, buffers', length, ?_, ?_⟩, registry'⟩
+  refine ⟨step, matched.slots.follow_silent (.ofStep step) .start rfl (fun _ _ => rfl),
+    matched.foreignTrace, ⟨body, buffers', length, ?_, ?_⟩, tickets, registry'⟩
   · change _ ∨ ∃ snapshots positions committed,
       MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
         ⟨(projectSCState footprint memory).1, body⟩ state snapshots positions committed ∧ _
