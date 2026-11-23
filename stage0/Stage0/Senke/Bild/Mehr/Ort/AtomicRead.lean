@@ -1,12 +1,14 @@
 module
 
 public import Stage0.Senke.Bild.Mehr.Ort.AtomicExchange
+public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
+import Lean.Elab.Tactic.Omega
 
 @[expose] public section
 
 namespace Gabbro.Stage0.Senke.BildMehr
 
-open Gabbro.Grammatik Gabbro.Stage0.Senke.Faeden
+open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg Gabbro.Stage0.Senke.Faeden
   Runner Runner.IR Runner.Mem Runner.Mach Runner.Beweis
 
 /-- The load cell of the emitted `awaits` reads the address from its
@@ -47,7 +49,8 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     (live : source.lebt thread = true) (ready : source.wartet thread = [])
     (held : Gabbro.Grammatik.HeldIn Λ (offen (source.m.faeden thread).spur))
     (single : aggregateFits (D.gtyp global) = true)
-    (represented : WeltAt (projectSCState footprint machine.ms).1 layout (source.m.weltVon thread))
+    (represented : ValueAt layout (projectSCState footprint machine.ms).1
+      (BitVec.ofNat 64 (layout.ga global)) 0 (D.gtyp global) ((source.m.weltVon thread).globs global))
     (buffers : PrivateBuffers footprint machine.ms.1)
     (outside : ∀ byte, fenster (BitVec.ofNat 64 (layout.ga global)) byte → ∀ owner, ¬ footprint owner byte)
     (waiting : machine.ths[thread]? = some (some (.ask (.rd 8 (BitVec.ofNat 64 (layout.ga global))) resume)))
@@ -65,7 +68,7 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
           ⟨l, D.gtyp global :: Γ, Λ, .cons (input.globs global) env, .dann body (.schrumpf tail)⟩⟩ := by
   intro input question
   let address := BitVec.ofNat 64 (layout.ga global)
-  obtain ⟨word, read, encoded⟩ := ValueAt.cellWord (aggregateFits_compat single) (represented.2.1 global)
+  obtain ⟨word, read, encoded⟩ := ValueAt.cellWord (aggregateFits_compat single) represented
   have agrees : GleichAuf (fenster address) (projectSCState footprint machine.ms).1 machine.ms.1.m :=
     fun byte hit => mergedView_committed_at machine.ms.1 footprint byte
       (fun ⟨owner, claimed⟩ => outside byte hit owner claimed)
@@ -83,5 +86,39 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
   refine ⟨ran, unchanged, ⟨word, extra, returned, encoded⟩, _, .lauf source thread _ live ready (gx_aus_g (.g5 step)),
     rfl, rfl, ?_⟩
   simp only [rufUpdateG_self] <;> rfl
+
+/-- Uncommitted writes in other carriers do not affect the projected
+    value of an unguarded atomic. The committed source value is present
+    in the very projection used for registered bodies. -/
+theorem MTRel.shared_atomic_cell [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {ir : Cfg imageTSO (Res T)}
+    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {body : List (Option (Res T))} {snapshots : Nat → Option Solo}
+    {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe} {committed : Mem}
+    (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+      ⟨(projectSCState (imageRuntimeFootprint output E source.m) ir.ms).1, body⟩
+      source snapshots positions committed)
+    (indices : ∀ i s, snapshots i = some s → SoloFootprint (imageRuntimeFootprint output E source.m) i s)
+    {global : (declOf output.compiled.unit).mitRuhe.Glob}
+    (atomic : (declOf output.compiled.unit).mitRuhe.atomar global = true)
+    (unguarded : ∀ lock, ¬ Bewacht (.inr global) lock)
+    (thread : Faden) :
+    let layout := output.image.Y.withIdle
+    ValueAt layout (projectSCState (imageRuntimeFootprint output E source.m) ir.ms).1
+      (BitVec.ofNat 64 (layout.ga global)) 0 ((declOf output.compiled.unit).mitRuhe.gtyp global)
+      ((source.m.weltVon thread).globs global) := by
+  intro layout
+  have placed := output.layout_checked.1.withIdle
+  have bound : layout.ga global + 8 * valueWords ((declOf output.compiled.unit).mitRuhe.gtyp global) ≤
+      layout.hi := (placed.2.1 global).2
+  have below : layout.hi < 2 ^ 31 := placed.2.2
+  have addressSpace : layout.ga global + 8 * valueWords ((declOf output.compiled.unit).mitRuhe.gtyp global) <
+      2 ^ 64 := by omega
+  apply ValueAt.congr_read_bytes addressSpace _ (related.welt.2.1 global)
+  intro byte first last
+  have same := related.aussen byte (fun owner solo active written =>
+    imageRuntimeFootprint_shared_atomic atomic unguarded first last owner ((indices owner solo active).write byte written))
+  exact ⟨same.1, same.2.1⟩
 
 end Gabbro.Stage0.Senke.BildMehr

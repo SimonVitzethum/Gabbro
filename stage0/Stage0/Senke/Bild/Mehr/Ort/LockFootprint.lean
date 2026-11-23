@@ -75,6 +75,34 @@ def imageRuntimeFootprint {src : String} {reserve : Nat} {options : Profil.Optio
   imageProtectedFootprint output source thread byte ∨
     plainWriterFootprint E output.fsA.1 output.image.Y.withIdle thread byte
 
+/-- An unguarded atomic word is outside every private writer footprint.
+    Its actual TSO request therefore observes the shared word. -/
+theorem imageRuntimeFootprint_shared_atomic [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {source : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    {global : (declOf output.compiled.unit).mitRuhe.Glob}
+    (atomic : (declOf output.compiled.unit).mitRuhe.atomar global = true)
+    (unguarded : ∀ lock, ¬ Bewacht (.inr global) lock)
+    {byte : W} (first : output.image.Y.withIdle.ga global ≤ byte.toNat)
+    (last : byte.toNat < output.image.Y.withIdle.ga global + 8 *
+      valueWords ((declOf output.compiled.unit).mitRuhe.gtyp global))
+    (owner : Nat) : ¬ imageRuntimeFootprint output E source owner byte := by
+  let layout := output.image.Y.withIdle
+  let cell : Zelle (declOf output.compiled.unit).mitRuhe := .glob global
+  have span := output.layout_checked.1.withIdle.2.1 global
+  have low : cell.adr layout ≤ byte.toNat := first
+  have high : byte.toNat < cell.adr layout + cell.bytes := last
+  have apart := output.layout_checked.2.1.withIdle
+  rintro ((stack | guarded) | plain)
+  · exact (Nat.not_le_of_lt (imageStackFootprint_before_world stack)) (span.1.trans first)
+  · obtain ⟨other, present, beginAt, endAt, ⟨lock, guards⟩, _⟩ := guarded
+    have owned : carrierFootprint layout (fun carrier => ∃ l, Bewacht carrier l) byte :=
+      ⟨other, present, ⟨lock, guards⟩, beginAt, endAt⟩
+    obtain ⟨guard, protects⟩ := (carrierFootprint_iff apart (cell := cell) trivial low high).mp owned
+    exact unguarded guard protects
+  · have owns := (carrierFootprint_iff apart (cell := cell) trivial low high).mp plain
+    exact owns.2.1 ⟨global, rfl, atomic⟩
+
 /-- Plain reads reachable from a declared root are independent of
     the current ticket owners and shared atomic values. -/
 def imagePlainRootReads {src : String} {reserve : Nat} {options : Profil.Options}

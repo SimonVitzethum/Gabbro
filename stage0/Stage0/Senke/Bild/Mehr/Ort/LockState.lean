@@ -20,21 +20,8 @@ theorem lockWord_in_bytes {D : Deklaration} {layout : Lay D} {lock : D.Lock} {of
     (fits : layout.lk lock + 24 ≤ 2 ^ 64) (inside : offset ≤ 16) {byte : W}
     (touched : fenster (BitVec.ofNat 64 (layout.lk lock + offset)) byte) :
     LockBytes layout lock byte := by
-  let base := layout.lk lock + offset
-  let word := BitVec.ofNat 64 base
-  have baseBound : base < 2 ^ 64 := by dsimp only [base]; omega
-  have address : word.toNat = base := by
-    change (BitVec.ofNat 64 base).toNat = base
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt baseBound]
-  change (byte - word).toNat < 8 at touched
-  have noWrap : (byte - word).toNat + word.toNat < 2 ^ 64 := by
-    rw [address]
-    dsimp only [base]
-    omega
-  have byteAddress := congrArg BitVec.toNat (BitVec.sub_add_cancel byte word)
-  rw [BitVec.toNat_add, Nat.mod_eq_of_lt noWrap, address] at byteAddress
+  obtain ⟨first, last⟩ := fenster_bounds (by omega) touched
   unfold LockBytes
-  dsimp only [base] at byteAddress
   omega
 
 theorem lockBytes_disjoint {D : Deklaration} {layout : Lay D} (separate : LaySync layout)
