@@ -238,7 +238,7 @@ theorem Senke.SichtOK.withIdle {D : Deklaration} {O : Orakel D} (visible : Sicht
     SichtOK O.mitRuhe :=
   ⟨fun global world => (sichtbar_mitRuhe_welt O global world).trans (visible.sicht global (worldZ world))⟩
 
-private theorem image_host_answer [Kern] {before : Cfg imageTSO (Res T)} {after : imageTSO.St}
+theorem image_host_answer [Kern] {before : Cfg imageTSO (Res T)} {after : imageTSO.St}
     {thread : Nat} {req : Req} {answer : Ans} (ordinary : (Op.sys req).special = false)
     (answered : imageTSO.ans before.ms thread (.sys req) answer after) :
     Kern.ans req (before.ms.1.view thread) answer (after.1.view thread) ∧ after.1.buf = before.ms.1.buf := by
@@ -254,7 +254,7 @@ private theorem image_host_answer [Kern] {before : Cfg imageTSO (Res T)} {after 
 
 /-- A host response preserving the buffer and the issuer's view also
     preserves committed bytes that the issuer does not forward. -/
-private theorem image_gate_committed {before after : TSt} {footprint : Nat → W → Prop}
+theorem image_gate_committed {before after : TSt} {footprint : Nat → W → Prop}
     {thread : Nat} {byte : W} (buffers : PrivateBuffers footprint before)
     (sameBuffers : after.buf = before.buf) (outside : ¬ footprint thread byte)
     (sameView : GleichAt (before.view thread) (after.view thread) byte) :
@@ -267,59 +267,6 @@ private theorem image_gate_committed {before after : TSt} {footprint : Nat → W
     rw [sameBuffers] at queued
     exact untouched store queued
   exact (view_agrees_at untouched).symm.trans (sameView.trans current)
-
-/-- A real response to a returning scalar gate supplies the observed
-    word and the model answer on the exact issuing thread and call. -/
-theorem image_plain_gate_answer [Kern] {output : Emitted src reserve options}
-    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
-    (answers : ImageGateAnswers output.image.Y O)
-    {before : Cfg imageTSO (Res T)} {memory : imageTSO.St} {thread : Nat}
-    {req : Req} {resume : Ans → Res T} {answer : Ans}
-    (waiting : before.ths[thread]? = some (some (.ask (.sys req) resume)))
-    (ordinary : (Op.sys req).special = false)
-    (answered : imageTSO.ans before.ms thread (.sys req) answer memory)
-    (routine : (declOf output.compiled.unit).Ax) (gate : TorB)
-    (selected : output.image.Y.tor routine = some gate)
-    (transport : torGut gate ((declOf output.compiled.unit).aparams routine).length = true)
-    (scalar : ptrParam ((declOf output.compiled.unit).aparams routine) = none)
-    (world : World (declOf output.compiled.unit))
-    (args : Env (declOf output.compiled.unit) ((declOf output.compiled.unit).aparams routine))
-    (number : req.nr = BitVec.ofNat 64 gate.nr) (registers : ArgsW output.image.Y (reqArg req) args)
-    (unused : ∀ i, ((declOf output.compiled.unit).aparams routine).length ≤ i → i < 6 → reqArg req i = 0)
-    (represented : WeltAt (before.ms.1.view thread) output.image.Y world)
-    {first site last : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (atCall : ImageReach output E O first site) (afterCall : ImageReach output E O site last)
-    (alive : site.lebt thread = true) (sourceMemory : Speicher (declOf output.compiled.unit).mitRuhe)
-    (key : (mitSpeicher site.m sourceMemory).foreignCallKey thread = some ⟨routine, worldR world, envR args⟩)
-    (carriers : ∀ carrier, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier →
-      TraegerGleich sourceMemory site.m.speicher carrier)
-    (observed : imageSourceForeignEvents last.m.lauf = imageSourceForeignEvents first.m.lauf ++ [(thread, routine)]) :
-    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
-    ProcessStep imageTSO actI before [(thread, req, answer)] after ∧
-      ImageGateEvent output E O first last after (thread, req, answer) ∧
-      KernW output.image.Y (before.ms.1.view thread) (after.ms.1.view thread) ∧
-      WeltAt (after.ms.1.view thread) output.image.Y (O.wirkt routine world args).1 ∧
-      (∃ word extra, answer = some (word, extra) ∧
-        (O.wirkt routine world args).2 = rohW gate ((declOf output.compiled.unit).agruende routine) word) ∧
-      ∀ footprint, PrivateBuffers footprint before.ms.1 →
-        GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) before.ms.1.m after.ms.1.m := by
-  intro after
-  obtain ⟨answeredByHost, sameBuffers⟩ := image_host_answer ordinary answered
-  obtain ⟨word, extra, response, frame, nextWorld, outcome⟩ :=
-    answers.plain routine gate selected transport scalar world args req (before.ms.1.view thread)
-      number registers unused represented answer (memory.1.view thread) answeredByHost
-  have noArea : gate.resultArea = none := by
-    have checked := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp transport).2).2
-    exact Option.isNone_iff_eq_none.mp checked
-  refine ⟨.ask waiting rfl ordinary answered rfl, ?_, frame, nextWorld, ⟨word, extra, response, outcome⟩, ?_⟩
-  · refine ⟨site, sourceMemory, routine, worldR world, envR args, atCall, afterCall, alive, key, observed,
-      carriers, gate, word, extra, selected, number, (ArgsW.withIdle_iff args _).mpr registers, response, .inl ⟨noArea, ?_⟩⟩
-    rw [wirkt_mitRuhe O]
-    exact outcome
-  · intro footprint buffers byte outside
-    apply image_gate_committed buffers sameBuffers outside.1
-    exact ⟨(frame.2.2 byte outside.2).symm,
-      congrFun frame.1.symm byte, congrFun frame.2.1.symm byte⟩
 
 private theorem foreignDecode_withIdle {D : Deklaration} (O : Orakel D) (routine : D.Ax) (raw : Int) :
     foreignDecode O.mitRuhe routine raw =
