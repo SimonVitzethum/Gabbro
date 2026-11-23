@@ -390,8 +390,9 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
     (root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f))
     (declared : E.starts[thread]? = some root) (alive : state.lebt thread = true)
     (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread)
-    (initial : RootContractsAtStart E root.1 state.m.speicher) :
-    let memory := machine.ms.1.view thread
+    (initial : RootContractsAtStart E root.1 state.m.speicher) {memory : Mem}
+    (unchanged : GleichAuf (fun byte => ¬ imageStackFootprint output thread byte)
+      memory (machine.ms.1.view thread)) :
     let frame := imagePrologueFrame output thread
     BytesAt memory codeBase (output.image.code.flatMap encII) →
     FrameOK memory frame (output.image.Ks - FB) →
@@ -401,9 +402,11 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
         (.next ⟨BitVec.ofNat 64 (output.image.A root.1), frame⟩) memory state,
       phase.root = root ∧ phase.header =
         (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) := by
-  intro memory frame loaded frameOK environment depthWord
+  intro frame loaded frameOK environment depthWord
   obtain ⟨committed, world, agrees⟩ := partition.prologue_world unit hardware accepted duties pending declared
-  obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read _ => agrees byte read)
+  obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read above =>
+    (unchanged byte (fun stack => (Nat.not_le_of_lt (imageStackFootprint_before_world stack)) above)).trans
+      (agrees byte read))
   obtain ⟨phase, selected, _, header⟩ := output.enter_prologue unit O root declared alive unentered
     (Emitted.function_semantics_at loaded) initial inputs snapshots frameOK environment depthWord
   exact ⟨phase, selected, header⟩

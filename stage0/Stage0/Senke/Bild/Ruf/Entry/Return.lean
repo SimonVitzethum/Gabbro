@@ -340,9 +340,12 @@ theorem startExitC_withIdle (fn : D.Fn) (number : Nat) (keep : Bool) :
     tail, with the frame budget of the emitted stub. -/
 theorem ImageStartSite.installed_exit [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} (site : ImageStartSite output) {memory : Mem}
-    (loaded : BytesAt memory codeBase (output.image.code.flatMap encII)) :
+    (loaded : BytesAt memory codeBase (output.image.code.flatMap encII))
+    (frame : FrameOK memory site.entry.fp output.image.Ks) :
     let rp := (nxt ⟨site.pc + BitVec.ofNat 64 (16 * 4), site.entry.fp⟩).pc
     CodeAt memory rp (startExitC (D := (declOf output.compiled.unit).mitRuhe) (some site.fn) site.exit site.keep) ∧
+    CodeFar rp 3 site.entry.fp output.image.Ks ∧
+    CodeFar rp 3 (slot site.entry.fp (BitVec.ofNat 64 FB)) (output.image.Ks - FB) ∧
     startScratch (D := (declOf output.compiled.unit).mitRuhe) (some site.fn) + 8 ≤ output.image.Ks ∧
     output.image.Ks < 2 ^ 31 := by
   intro rp
@@ -357,7 +360,11 @@ theorem ImageStartSite.installed_exit [Kern] {src : String} {reserve : Nat} {opt
     dsimp only [rp, nxt]
     rw [BitVec.add_assoc]
     rfl
+  have far := codeFar_right (n := 5) (k := 3) (site.code_far frame)
+  have childFits : FB ≤ output.image.Ks := by
+    have depthRoom := startScratch_ge site.fn
+    omega
   rw [startExitC_withIdle, address, startScratch_withIdle]
-  exact ⟨tail, room, slots⟩
+  exact ⟨tail, far, codeFar_sub far frame.lt childFits, room, slots⟩
 
 end Gabbro.Stage0
