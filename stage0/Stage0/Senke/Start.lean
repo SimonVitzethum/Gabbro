@@ -119,7 +119,7 @@ theorem startExit_ok {m : Runner.Mem} {pc fp : Runner.W} {Ks e : Nat} {f : D.Fn}
     (mirror : ReturnMirror m (slot fp (BitVec.ofNat 64 FB)) (FB + contextWords (D.params f))) :
     ∃ t' m' q, Star ⟨pc, fp⟩ m t' m' ∧ StopAt t' m' q ∧
       q.nr = BitVec.ofNat 64 e ∧ (keep = true → ExitErg Y (D.erg f) v q.a1) ∧
-      (D.erg f = none → q.a1 = 0) := by
+      (keep = false ∨ D.erg f = none → q.a1 = 0) := by
   have scratch := startScratch_ge f
   have header : FB = 4 := rfl
   by_cases copy : (keep && (D.erg f).isSome) = true
@@ -134,8 +134,9 @@ theorem startExit_ok {m : Runner.Mem} {pc fp : Runner.W} {Ks e : Nat} {f : D.Fn}
     obtain ⟨t', m', q, run, stop, number, status⟩ :=
       exitw_ok code far frame room (by omega) slotsFit actual numberFits
     refine ⟨t', m', q, run, stop, number, fun _ => status.symm ▸ encoded, ?_⟩
-    intro void
-    simp only [void, Option.isSome_none, Bool.and_false, Bool.false_eq_true] at copy
+    rintro (ignored | void)
+    · simp only [ignored, Bool.false_and, Bool.false_eq_true] at copy
+    · simp only [void, Option.isSome_none, Bool.and_false, Bool.false_eq_true] at copy
   · simp only [startExitC, copy, ite_false] at code
     obtain ⟨t', m', q, run, stop, number, zero⟩ := sys_ok (nr := e) (c := 0) (s := startScratch f)
       code far frame room slotsFit (by decide) numberFits
@@ -220,7 +221,7 @@ theorem start_ok {P : Programm D} {O : Orakel D} {passes : Nat} {Y : Lay D} [hT 
     have hF2 := frameOK_agreeW hF1 a2
     obtain ⟨t', m', q, sx, hq, hnr, status, void⟩ :=
       startExit_ok hexC (startExitC_length f e keep ▸ hfE) hF2 hexK hK he hres hmirror
-    exact ⟨t', m', q, s1.trans (s2.trans sx), hq, hnr, status, void⟩
+    exact ⟨t', m', q, s1.trans (s2.trans sx), hq, hnr, status, fun absent => void (.inr absent)⟩
   | logik l => exact Stops.prefix s1 hcall
   | why _ r => exact (keinGrund hwhy r : False).elim
   | hardware h => exact Stops.prefix s1 hcall
