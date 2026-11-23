@@ -164,19 +164,35 @@ theorem image_scalar_result_rejected_after_store {D : Deklaration} {L : Lay D}
     (room : base + 10 ≤ size) (rejected : einpassenErg z e word.toInt = none) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
     ProcessStep imageTSO actI before [] after ∧
-      @Stops kernel.withoutSyscalls ⟨pc, fp⟩ (maskMemory reads (inSlots fp 0 size) (after.ms.1.view thread)) 110 := by
+      MemoryStopReference ⟨pc, fp⟩ (maskMemory reads (inSlots fp 0 size) (after.ms.1.view thread)) 110 := by
   intro after
   obtain ⟨store, restricted, raw⟩ :=
     image_scalar_result_store running answered frameReads codeReads pre (by omega)
-  have valid : ∀ n, τ = .ref n → 0 ≤ word.toInt →
-      ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat) := by
-    intro n ref nonnegative
-    rw [typed, ref] at rejected
-    simp only [einpassenErg, einpassen, if_pos nonnegative, reduceCtorEq] at rejected
-  have check := @chkAnswer_ok kernel.withoutSyscalls D L e τ typed base reserved code
-    z checking _ pc fp size Γ env word restricted room raw valid
-  rw [rejected] at check
-  exact ⟨store, check⟩
+  exact ⟨store, chkAnswer_rejected typed checking restricted room raw rejected⟩
+
+/-- The continuation after the host reply is already a scoped exit
+    reference, including the initial write of the actual raw word. -/
+theorem image_scalar_rejection_continuation {D : Deklaration} {L : Lay D}
+    {actual : Mem} {word pc fp : W} {base size reserved : Nat}
+    {e : Option Ty} {τ : Ty} (typed : e = some τ) {z : Int → Option D.Fn}
+    {Γ : Ctx} {env : Env D Γ} {code : List II} {reads writes : W → Prop}
+    (checking : chkC (some τ) base = some code)
+    (within : ∀ byte, writes byte → reads byte)
+    (frameWrites : ∀ byte, inSlots fp 0 size byte → writes byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
+    (pre : PreS L actual pc fp size base code env reserved)
+    (room : base + 10 ≤ size) (rejected : einpassenErg z e word.toInt = none) :
+    ∃ request, request.nr = 231 ∧ request.a1 = 110 ∧
+      ScopedIRStop reads writes request
+        (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩) actual := by
+  have masks := maskMemory_agreement reads writes actual within
+  have restricted := expression_pre_agreement (fun byte inside => within byte (frameWrites byte inside))
+    codeReads (by omega : base ≤ size) ⟨masks.1.1, fun byte inside => masks.1.2 byte (frameWrites byte inside)⟩ pre
+  obtain ⟨written, read, kept⟩ := wr_slot restricted.frame (d := base) (by omega) word
+  have afterStore := Pre.next (a := []) (b := code) restricted kept (Nat.le_refl _) (by omega)
+  rw [show pc + BitVec.ofNat 64 (16 * ([] : List II).length) = pc from BitVec.add_zero pc] at afterStore
+  exact ScopedIRStop.of_stop within (blind_wr64 _ _ _) (RunM.write64 written)
+    (chkAnswer_rejected typed checking afterStore room read rejected)
 
 /-- The installed decoder realizes an exact typed value using only memory steps. -/
 def ScalarResultDecoder {D : Deklaration} (L : Lay D) (τ : Ty) (code : List II)

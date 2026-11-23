@@ -35,6 +35,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (scalarIdle : ptrParam ((declOf output.compiled.unit).mitRuhe.aparams routine) = none)
     (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
     (frameScope : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte)
+    (frameStack : ∀ byte, inSlots B.fp 0 B.Ks byte → imageStackFootprint output thread byte)
     (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
     (decoderInText : ∀ code top check,
       lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) →
@@ -45,6 +46,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (represented : WeltAt (ir.ms.1.view thread) B.L world)
     (answers : ImageGateAnswers output.image.Y O)
     (calls : ImageForeignTrace output O history state)
+    (reached : ImageReach output E O (imageSourceStart E) state)
     {answer : Ans} {after : Cfg imageTSO (Res T)}
     (observed : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
     (current : world.speicher = state.m.speicher)
@@ -55,13 +57,9 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     ImageObservation output E O state state after (thread, request, answer) ∧
     ImageRejectedGate output O state (thread, request, answer) ∧
     ImageForeignTrace output O (history ++ [(thread, request, answer)]) state ∧
-    ∃ word extra check start,
-      answer = some (word, extra) ∧
-      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = none ∧
-      chkC (some τ) (frei Γ B.reserved) = some check ∧
-      frei Γ B.reserved + 10 ≤ B.Ks ∧ start.toNat + 16 * check.length ≤ output.image.fp0 ∧
-      after.ths[thread]? = some (some (wr64 (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word ⟨start, B.fp⟩)) ∧
-      PreS B.L (after.ms.1.view thread) start B.fp B.Ks (frei Γ B.reserved) check env B.reserved := by
+    ∃ control, after.ths[thread]? = some (some control) ∧
+      ImageRejectedContinuation output E O (history ++ [(thread, request, answer)]) state thread control
+        (after.ms.1.view thread) := by
   let D := (declOf output.compiled.unit).mitRuhe
   let input := foreignCallKey (D := D) routine arguments world env
   obtain ⟨transport, noReasons, number, registers, unused, _, _, code, top, check, lowered,
@@ -151,9 +149,12 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     · rw [rawWord]
       exact rejected word extra reply
   have installed := decoderInText code top check lowered checking
+  have pre := body.scalar_decoder_view frameScope textScope installed frame checkPre (by omega)
+  obtain ⟨exit, exitNumber, exitStatus, tail⟩ := image_scalar_rejection_continuation he checking
+    (fun _ stackByte => Or.inl stackByte) frameStack
+    (fun _ _ upper => Or.inr (upper.trans_le installed)) pre room (rejected word extra reply)
   refine ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite, calls.appendRejected exactSite rfl,
-    word, extra, check, _, reply, rejected word extra reply, checking, room, installed, ?_,
-    body.scalar_decoder_view frameScope textScope installed frame checkPre (by omega)⟩
+    _, ?_, .of_reply exactSite reached exitNumber exitStatus tail⟩
   rw [controls, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
   rfl
 
