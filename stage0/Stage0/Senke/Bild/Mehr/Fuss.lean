@@ -317,6 +317,15 @@ def SlotLauf [Kern] (entry : T) (memory : Mem) (s : Solo) : Prop :=
     RunM s.r s.m entry memory ∧ Blind s.r ∧
       ∀ {control finish}, RunP s.r s.m control finish → MemoryScopedControl s.F s.Wr control
 
+/-- A non-private control cannot be part of the unpublished remainder
+    of a previously linearized shared instruction. -/
+theorem SlotLauf.blocked [Kern] {entry : T} {memory : Mem} {s : Solo}
+    (run : SlotLauf entry memory s) (outside : ¬ MemoryScopedControl s.F s.Wr s.r) :
+    ScopedSoloLauf entry memory s := by
+  rcases run with executed | ⟨_, _, remaining⟩
+  · exact executed
+  · exact (outside (remaining (.refl _ _))).elim
+
 theorem SlotLauf.blind [Kern] {entry : T} {memory : Mem} {s : Solo}
     (run : SlotLauf entry memory s) : Blind s.r := by
   rcases run with past | ⟨_, blind, _⟩
