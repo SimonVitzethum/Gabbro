@@ -57,16 +57,20 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     (answered : imageTSO.ans machine.ms thread (.rd 8 (BitVec.ofNat 64 (layout.ga global))) reply memory) :
     let input := source.m.weltVon thread
     let question := input.fragt (.inr (.inr global))
+    let observed := question.lese Λ [.inr global]
     ProcessStep imageTSO actI machine [] ⟨memory, machine.ths.set thread (some (resume reply))⟩ ∧
     memory = machine.ms ∧
     (∃ word extra, reply = some (word, extra) ∧ Enc layout (D.gtyp global) (input.globs global) word) ∧
-    ∃ next, FadenSchrittX P O passes shared source next ∧ next.m.speicher = source.m.speicher ∧
-      next.m.lauf = source.m.lauf ++
-        rufEigenG thread (leseEv question Λ [.inr global] ++ [.fremd (.inr (.inr global))]) ∧
-      (next.m.faeden thread).kopf =
-        ⟨(source.m.faeden thread).kopf.f, (source.m.faeden thread).kopf.rho, (source.m.faeden thread).kopf.s0,
-          ⟨l, D.gtyp global :: Γ, Λ, .cons (input.globs global) env, .dann body (.schrumpf tail)⟩⟩ := by
-  intro input question
+    ∃ next, FadenSchrittX P O passes shared source { source with m := next } ∧
+      next.speicher = source.m.speicher ∧ PrivateSourceTrace source.m.lauf next.lauf ∧
+      (∀ i, i ≠ thread → next.faeden i = source.m.faeden i) ∧
+      (∀ i, offen (next.faeden i).spur = offen (source.m.faeden i).spur) ∧
+      next.faeden thread =
+        ⟨(source.m.faeden thread).stapel,
+          ⟨(source.m.faeden thread).kopf.f, (source.m.faeden thread).kopf.rho, (source.m.faeden thread).kopf.s0,
+            ⟨l, D.gtyp global :: Γ, Λ, .cons (input.globs global) env, .dann body (.schrumpf tail)⟩⟩,
+          observed.spur, (source.m.faeden thread).log⟩ := by
+  intro input question observed
   let address := BitVec.ofNat 64 (layout.ga global)
   obtain ⟨word, read, encoded⟩ := ValueAt.cellWord (aggregateFits_compat single) represented
   have agrees : GleichAuf (fenster address) (projectSCState footprint machine.ms).1 machine.ms.1.m :=
@@ -75,7 +79,6 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
   have committed : machine.ms.1.m.rd64 address = some word := (gleich_rd64 agrees).symm.trans read
   obtain ⟨ran, unchanged, extra, returned⟩ :=
     image_shared_word_reply committed buffers (fun byte hit => outside byte hit thread) waiting answered
-  let observed := question.lese Λ [.inr global]
   let appended := leseEv question Λ [.inr global] ++ [.fremd (.inr (.inr global))]
   have trace : observed.spur = appended ++ (source.m.faeden thread).spur := by
     change (question.lese Λ [.inr global]).spur = _
@@ -83,9 +86,29 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
   have step := RufSchrittG5.dannAwaits (P := P) (O := O) (passes := passes)
     source.m thread l Γ Λ Λ' global (D.nutzlast global) rfl allowed atomic body tail env head
     (SichtOK.sicht (O := O) (g := global) (σ := question)) observed rfl appended trace held
-  refine ⟨ran, unchanged, ⟨word, extra, returned, encoded⟩, _, .lauf source thread _ live ready (gx_aus_g (.g5 step)),
-    rfl, rfl, ?_⟩
-  simp only [rufUpdateG_self] <;> rfl
+  have gstep := RufSchrittG.g5 step
+  have privateTrace : PrivateSourceTrace source.m.lauf (source.m.lauf ++ rufEigenG thread appended) := by
+    refine ⟨_, rfl, ?_⟩
+    intro event present called
+    obtain ⟨sourceEvent, whereIn, rfl⟩ := List.mem_map.mp present
+    have listed := List.mem_reverse.mp whereIn
+    change sourceEvent ∈ [Ereignis.gzugriff global false Λ question.haelt, .fremd (.inr (.inr global))] at listed
+    rcases List.mem_cons.mp listed with rfl | rest
+    · intro impossible
+      cases impossible
+    · obtain rfl := List.mem_singleton.mp rest
+      intro impossible
+      cases impossible
+  refine ⟨ran, unchanged, ⟨word, extra, returned, encoded⟩, _, .lauf source thread _ live ready (gx_aus_g gstep),
+    rfl, privateTrace, rufSchrittG_fremd gstep, ?_, ?_⟩
+  · intro i
+    by_cases current : i = thread
+    · subst i
+      simp only [rufUpdateG_self]
+      rw [(Erw.lese question Λ [.inr global]).offen]
+      rfl
+    · rw [rufSchrittG_fremd gstep i current]
+  · simp only [rufUpdateG_self] <;> rfl
 
 /-- Uncommitted writes in other carriers do not affect the projected
     value of an unguarded atomic. The committed source value is present
