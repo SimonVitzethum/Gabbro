@@ -24,31 +24,23 @@ theorem FunSpec.run_withIdle [Kern]
     {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f}
     {R' : ∀ f : D.mitRuhe.Fn, World D.mitRuhe → Env D.mitRuhe (D.mitRuhe.params f) → RufAusgang f}
     {dv : Runner.W} {cap : Nat} (spec : FunSpec L A C R dv cap) (transport : RufRu R R')
-    (f : D.Fn) {memory : Runner.Mem} {fp rp caller : Runner.W} {K slots : Nat}
-    {world : World D.mitRuhe} {args : Env D.mitRuhe (D.mitRuhe.params (some f))} {held : List D.Lock}
-    (capacity : cap ≤ slots) (inside : WIn L fp slots K) (small : K < 2 ^ 31)
-    (frame : FrameOK memory fp K) (code : PCode memory A C fp K)
-    (ret : memory.rd64 (slot fp (BitVec.ofNat 64 0)) = some rp)
-    (callerFrame : memory.rd64 (slot fp (BitVec.ofNat 64 1)) = some caller)
-    (depth : memory.rd64 (slot fp (BitVec.ofNat 64 2)) = some dv)
-    (params : EnvAt L.withIdle memory fp args)
-    (stored : WeltAt memory L.withIdle world)
-    (tickets : TicketSync memory L fp slots held)
-    (holds : HeldIn held (Signatur.anfang D (D.signatur f)) (D.signatur f).boden) :
-    let start : T := ⟨BitVec.ofNat 64 (A f), fp⟩
-    let fn : D.mitRuhe.Fn := some f
-    let base := FB + contextWords (D.mitRuhe.params fn)
-    let words := returnWords (D.mitRuhe.erg fn) (D.mitRuhe.gruende fn)
-    match R' fn world args with
-    | .ok next value => ∃ finish, Star start memory ⟨rp, caller⟩ finish ∧
-        AgreeW L.withIdle fp 2 K memory finish ∧
-        (ResultAt L.withIdle finish fp base (D.mitRuhe.erg fn) value ∧ ReturnMirror finish fp base ∧
-          ReturnFlag finish fp (contextWords (D.mitRuhe.params fn)) true words) ∧
-        WeltAt finish L.withIdle next
-    | .logik error => Stops start memory (logikCode error)
-    | .hardware error => Stops start memory (hwCode error)
-    | .why next reason => RetWhy L.withIdle fn fp K rp caller start memory next reason := by
-  dsimp only
+    (geometry : LayIn L) (separation : LayDis L) (f : D.Fn) :
+    FunSpecAt L.withIdle (fun g => g.elim 0 A) (fun g => g.elim [] C) R' dv cap (some f) := by
+  intro memory fp K slots rp caller world args held capacity inside small frame code
+    ret callerFrame depth params stored tickets holds
+  have sourceInside : WIn L fp slots K := ⟨geometry, separation, inside.top, inside.ord, inside.ks⟩
+  have sourceCode : PCode memory A C fp K := fun g => code (some g)
+  have sourceTickets : TicketSync memory L fp slots held :=
+    ⟨tickets.sb31, tickets.st, tickets.st31, tickets.lo, tickets.room, tickets.band, tickets.lay,
+      tickets.sye, tickets.dis, tickets.wr, tickets.zust⟩
+  have sourceHolds : HeldIn (D := D) held (Signatur.anfang D (D.signatur f)) (D.signatur f).boden := by
+    intro lock member
+    rcases holds lock member with static | ranked
+    · apply Or.inl
+      apply held_mem_map.mp
+      rw [anfang_map]
+      exact static
+    · exact Or.inr ranked
   let sourceWorld := worldZ world
   let sourceArgs := envZ (D := D) (Γ := D.params f) args
   have worldBack : worldR sourceWorld = world := worldR_worldZ world
@@ -62,8 +54,8 @@ theorem FunSpec.run_withIdle [Kern]
   rw [← argsBack] at params
   rw [← worldBack] at stored
   rw [outcome]
-  have executed := spec.run f memory fp K slots rp caller sourceWorld sourceArgs held capacity inside small frame code
-    ret callerFrame depth params.ofWithIdle (WeltAt.withIdle_iff.mp stored) tickets holds
+  have executed := spec.run f memory fp K slots rp caller sourceWorld sourceArgs held capacity sourceInside small
+    frame sourceCode ret callerFrame depth params.ofWithIdle (WeltAt.withIdle_iff.mp stored) sourceTickets sourceHolds
   have paramWords : contextWords (D.mitRuhe.params (some f)) = contextWords (D.params f) :=
     contextWords_mapNumbers (· + 1) id _
   have resultWords : returnWords (D.mitRuhe.erg (some f)) (D.mitRuhe.gruende (some f)) =

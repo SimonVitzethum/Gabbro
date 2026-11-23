@@ -47,8 +47,8 @@ theorem receive_run {m : Runner.Mem} {pc fp : Runner.W} {K F : Nat}
   · exact agree_rd_above changed frame.room (by omega) (by omega)
 
 theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f}
-    {dv : Runner.W} {c : Nat} (hS : FunSpec L A C R dv c)
-    {m : Runner.Mem} {pc fp : Runner.W} {K Ks F : Nat} {f : D.Fn} {σ : World D} {ρa : Env D (D.params f)}
+    {dv : Runner.W} {c : Nat} {f : D.Fn} (hS : FunSpecAt L A C R dv c f)
+    {m : Runner.Mem} {pc fp : Runner.W} {K Ks F : Nat} {σ : World D} {ρa : Env D (D.params f)}
     (hc : CodeAt m pc (callTail A f F indirect)) (hcf : CodeFar pc 4 fp K) (hF : FrameOK m fp K) (hK : K < 2 ^ 31)
     (hFB : FB ≤ F) (hT : F + FB + (contextWords (D.params f)) + 1 ≤ Ks) (hcap : F + c ≤ Ks) (hA : A f < 2 ^ 31)
     (hP : PCode m A C fp K) (hdv : m.rd64 (slot fp (BitVec.ofNat 64 2)) = some (dv + 1))
@@ -208,7 +208,7 @@ theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R :
     exact hw
   have hW5 : WeltAt m5 L σ := weltAt_stab hW.lay (by have := hW.lo; omega) m m5 hWa
     ((a1s.trans (a2s.trans (a3s.trans (a4s.trans a5s)))).mono (Nat.zero_le _))
-  have hspec := hS.run f m5 (slot fp (BitVec.ofNat 64 F)) (K - F) (Ks - F) _ fp σ ρa H (by omega)
+  have hspec := hS m5 (slot fp (BitVec.ofNat 64 F)) (K - F) (Ks - F) _ fp σ ρa H (by omega)
     (hW.sub (by omega) hlt) (by omega)
     (frame_sub hF5 hFF) (pcode_sub (pcode_agree hP a15) hF5.lt hFF) g0 g1 g2 gE hW5
     ((hy.agree a15 (by have := hW.top; have := hW.ord; omega)).call (by omega)) hH

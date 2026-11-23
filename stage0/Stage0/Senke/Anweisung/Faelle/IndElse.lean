@@ -37,10 +37,11 @@ theorem lowIndElse_top {Λ : List (Res D)} {Γ : Ctx} {n : Nat} {p : Expr D Γ �
     with both the value and the reason outcome. Mirrors `lowInd_ok`. -/
 theorem lowIndElse_ok {A : D.Fn → Nat} {C : D.Fn → List II}
     {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f} {reserved : Nat} {dv : Runner.W} {cap : Nat}
-    (hS : FunSpec L A C R dv cap) (hA : ∀ f, A f < 2 ^ 31)
+    (addresses : L.fa = A) (hA : ∀ f, A f < 2 ^ 31)
     {Λ : List (Res D)} {Γ : Ctx} {n : Nat} (p : Expr D Γ Λ (.fnptr n))
     (args : Args D Γ Λ (D.sigNr n).params) (σ₀ σ : World D) {same : σ₀ = σ} {c : List II} {top : Nat}
     {m : Runner.Mem} {pc fp : Runner.W} {K Ks : Nat} {ρ : Env D Γ}
+    (hS : FunSpecAt L A C R dv cap (eval σ₀ p σ ρ).1)
     (hc : lowIndElse L p args reserved = some (c, top)) (ht : top + cap ≤ Ks)
     (hp : PreS L m pc fp K (frei Γ reserved) c ρ reserved) (hu : Umf L A C dv m fp Ks K H)
     (hW : WIn L fp Ks K) (hWa : WeltAt m L σ)
@@ -94,7 +95,7 @@ theorem lowIndElse_ok {A : D.Fn → Nat} {C : D.Fn → List II}
   rw [htail] at hp2
   have hr : m2.rd64 (slot fp (BitVec.ofNat 64 (frei Γ reserved))) = some (BitVec.ofNat 64 (A (eval σ₀ p σ ρ).1)) := by
     rw [agree_rd_low a2 hp1.frame.room (by omega) (by omega), hw]
-    simp only [Enc, hS.addr] at he
+    simp only [Enc, addresses] at he
     exact congrArg some he
   have hc2 := call_ok (indirect := true) (f := (eval σ₀ p σ ρ).1) (F := (frei Γ reserved)) (Ks := Ks) hS hp2.code (by exact hp2.far) hp2.frame hp.small hFB
     (by rw [hpar]; omega) (by omega) (hA _) hu2.code hu2.depth (envAt_umsig (eval σ₀ p σ ρ).2 e2) hW hWa2 hu2.sync
@@ -152,7 +153,7 @@ theorem callIndElse_ok {A : D.Fn → Nat} {C : D.Fn → List II}
       (receiveC (D.sigNr n) (frei Γ reserved) ++ [ci 19 (frei Γ reserved + FB + (contextWords (D.sigNr n).params) + returnWords (D.sigNr n).erg (D.sigNr n).gruende) (16 * (cr.length + 2)) 0] ++
       cr ++ [ci 18 (16 * (ce.length + 1)) 0 0] ++ ce)) ρ reserved := by
     simpa only [Deklaration.params, Deklaration.erg, Deklaration.gruende, elseC, List.append_assoc, Int.natCast_add, Int.ofNat_one] using hp
-  have hc := lowIndElse_ok (same := rfl) hS hA p args σ σ hcc (by omega) hpc.left hu hW hWa hHs
+  have hc := lowIndElse_ok (same := rfl) hS.addr hA p args σ σ (hS.run _) hcc (by omega) hpc.left hu hW hWa hHs
   generalize pointerEq : eval σ p σ ρ = pointer at hc ⊢
   obtain ⟨f, hf⟩ := pointer
   dsimp only at hc ⊢

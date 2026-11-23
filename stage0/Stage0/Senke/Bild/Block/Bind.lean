@@ -37,7 +37,7 @@ theorem BodyFrame.randBIR_bindCall {B : BodyFrame D} (hB : B.Ok) {l : Bool} {Γ 
   have hks := hW.ks
   have hct : frei Γ B.reserved + FB + contextWords (D.params g) + 1 ≤
       callTop g (frei Γ B.reserved) ta := by simp only [callTop]; omega
-  have hc := callC_ok (same := rfl) hB.spec (hB.addr g) args (σ.lese Λ args.orte)
+  have hc := callC_ok (same := rfl) (hB.spec.run _) (hB.addr g) args (σ.lese Λ args.orte)
     (σ.lese Λ args.orte) hca (by omega) pre.left.left hu hW hw
     (HeldIn.ruf (V := vertragVon D B.f) hH hp)
   rw [hR] at hc

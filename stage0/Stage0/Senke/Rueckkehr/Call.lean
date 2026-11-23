@@ -93,7 +93,8 @@ theorem lowA_ok {Λ : List (Res D)} {fp : Runner.W} {K F : Nat} {reserved : Nat}
 /-- A whole call `callC`: the arguments, the call, the callee's contract; back with the result in slot
     `F + 2`, nothing below `F` changed. -/
 theorem callC_ok {A : D.Fn → Nat} {C : D.Fn → List II} {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f}
-    {reserved : Nat} {dv : Runner.W} {cap : Nat} (hS : FunSpec L A C R dv cap) {Λ : List (Res D)} {Γ : Ctx} {f : D.Fn}
+    {reserved : Nat} {dv : Runner.W} {cap : Nat} {f : D.Fn} (hS : FunSpecAt L A C R dv cap f)
+    {Λ : List (Res D)} {Γ : Ctx}
     (hA : A f < 2 ^ 31) (args : Args D Γ Λ (D.params f)) (σ₀ σ : World D) {same : σ₀ = σ} {ca : List II} {ta : Nat}
     {m : Runner.Mem} {pc fp : Runner.W} {K Ks : Nat} {ρ : Env D Γ}
     (hca : lowA L (reserved := reserved) args (frei Γ reserved + FB) = some (ca, ta)) (htop : callTop f (frei Γ reserved) ta + cap ≤ Ks)
