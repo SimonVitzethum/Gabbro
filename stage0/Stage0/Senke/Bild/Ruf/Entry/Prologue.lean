@@ -288,9 +288,11 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
       some (BitVec.ofNat 64 output.image.depth)) :
     ∃ phase : ImageProloguePhase output E thread
         (.next ⟨BitVec.ofNat 64 (output.image.A root.1), imagePrologueFrame output thread⟩) memory state,
-      phase.root = root ∧ phase.reads = imagePrologueReads output thread root.1 ∧
+      phase.root = root ∧
         phase.header = (fun index => memory.rd64
-          (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))) := by
+          (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))) ∧
+        phase.writes = imageStackFootprint output thread ∧
+        phase.reference = maskMemory (imagePrologueReads output thread root.1) phase.writes memory := by
   have declaredStack : thread ≤ output.starts.length := by
     have present := (List.getElem?_eq_some_iff.mp declared).1
     rw [unit.starts, List.length_cons] at present
@@ -377,7 +379,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     rw [← worldR_worldZ (state.m.speicher.welt [])] at same
     cases cell <;> exact same
   exact ⟨ImageProloguePhase.enter root declared alive unentered finishedCode finishedFunctions _ values
-    initialValues bodyFrame bodyFits ownsWrites keptHeader depthWord reference, rfl, rfl, rfl⟩
+    initialValues bodyFrame bodyFits ownsWrites keptHeader depthWord reference, rfl, rfl, rfl, rfl⟩
 
 /-- The scheduled runtime partition supplies the prologue's exact world
     inputs at the issuing thread's actual memory view. -/
@@ -406,15 +408,17 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
     ∃ phase : ImageProloguePhase output E thread
         (.next ⟨BitVec.ofNat 64 (output.image.A root.1), frame⟩) memory state,
       phase.root = root ∧ phase.header =
-        (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) := by
+        (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) ∧
+        phase.writes = imageStackFootprint output thread ∧
+        phase.reference = maskMemory (imagePrologueReads output thread root.1) phase.writes memory := by
   intro frame loaded frameOK environment depthWord
   obtain ⟨committed, world, agrees⟩ := partition.prologue_world unit hardware accepted duties pending declared
   obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read above =>
     (unchanged byte (fun stack => (Nat.not_le_of_lt (imageStackFootprint_before_world stack)) above)).trans
       (agrees byte read))
-  obtain ⟨phase, selected, _, header⟩ := output.enter_prologue unit O root declared alive unentered
+  obtain ⟨phase, selected, header, writes, reference⟩ := output.enter_prologue unit O root declared alive unentered
     (Emitted.function_semantics_at loaded) initial inputs snapshots frameOK environment depthWord
-  exact ⟨phase, selected, header⟩
+  exact ⟨phase, selected, header, writes, reference⟩
 
 /-- The actual issuing view at the decoded body address supplies the
     canonical GX return header and lexical environment for that root. -/

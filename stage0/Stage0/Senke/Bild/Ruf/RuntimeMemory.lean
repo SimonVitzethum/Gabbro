@@ -103,7 +103,7 @@ theorem ImageIRState.install_prologue {history ir state body thread}
       ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
   intro memory frame pointer running code room args depth
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp running).1
-  obtain ⟨phase, sameRoot, header⟩ := partition.at_prologue_entry unit hardware accepted duties
+  obtain ⟨phase, sameRoot, header, _⟩ := partition.at_prologue_entry unit hardware accepted duties
     vacant root declared alive unentered initial (fun byte _ => GleichAt.refl _ byte) code room args depth
   refine ⟨phase, sameRoot, header, ?_⟩
   rcases phase.decode with boundary | next

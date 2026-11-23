@@ -46,6 +46,17 @@ theorem receive_run {m : Runner.Mem} {pc fp : Runner.W} {K F : Nat}
   · simpa only [receiveC, copyWords_length] using run
   · exact agree_rd_above changed frame.room (by omega) (by omega)
 
+/-- The private stores made by the four call instructions. -/
+def callTailMemory {D : Deklaration} (A : D.Fn → Nat) (f : D.Fn)
+    (offset : Nat) (pc fp depth : Runner.W) (memory : Runner.Mem) : Runner.Mem :=
+  let scratch := slot fp (BitVec.ofNat 64 (offset + FB + contextWords (D.params f)))
+  let initialized := write memory scratch 8 (BitVec.ofInt 64 1).toNat
+  let decremented := write initialized (slot fp (BitVec.ofNat 64 (offset + 2))) 8 depth.toNat
+  let targeted := write decremented scratch 8 (BitVec.ofInt 64 (A f)).toNat
+  let returned := write targeted (slot fp (BitVec.ofNat 64 offset)) 8
+    (pc + BitVec.ofNat 64 (16 * 3) + 16).toNat
+  write returned (slot fp (BitVec.ofNat 64 (offset + 1))) 8 fp.toNat
+
 /-- The emitted call tail creates the callee frame before any callee
     code runs. The arguments and the exact three header words survive
     both direct and indirect forms of the call. -/
@@ -63,7 +74,7 @@ theorem callTail_enter {indirect : Bool} {A : D.Fn → Nat} {dv : Runner.W} {f :
       memory.rd64 (slot callee (BitVec.ofNat 64 0)) = some (pc + BitVec.ofNat 64 (16 * 4)) ∧
       memory.rd64 (slot callee (BitVec.ofNat 64 1)) = some fp ∧
       memory.rd64 (slot callee (BitVec.ofNat 64 2)) = some dv ∧
-      EnvAt L memory callee rho := by
+      EnvAt L memory callee rho ∧ memory = callTailMemory A f F pc fp dv m := by
   intro callee
   have hroom := hF.room
   have hFB3 : FB = 4 := rfl
@@ -199,7 +210,7 @@ theorem callTail_enter {indirect : Bool} {A : D.Fn → Nat} {dv : Runner.W} {f :
     exact hw
   rw [e16] at g0
   exact ⟨m5, s1.trans (s2.trans (s3.trans s4)), a1s.trans (a2s.trans (a3s.trans (a4s.trans a5s))),
-    g0, g1, g2, gE⟩
+    g0, g1, g2, gE, rfl⟩
 
 theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f}
     {dv : Runner.W} {c : Nat} {f : D.Fn} (hS : FunSpecAt L A C R dv c f)
@@ -226,7 +237,7 @@ theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R :
   have hlt := hF.lt
   have hFB3 : FB = 4 := rfl
   have hFF : F ≤ K := by have := hW.ks; omega
-  obtain ⟨m5, s14, changed, g0, g1, g2, gE⟩ :=
+  obtain ⟨m5, s14, changed, g0, g1, g2, gE, _⟩ :=
     callTail_enter hc hcf hF hK hW.ks hFB hT hA hdv hE htarget
   have a15 := Agree.widen changed hW.ks
   have hF5 := hF.agree a15
