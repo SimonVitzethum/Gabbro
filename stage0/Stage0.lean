@@ -52,6 +52,8 @@ public import Stage0.Senke.Bild.Ruf.RuntimeMemory
 public import Stage0.Senke.Bild.Ruf.Entry.Body
 public import Stage0.Senke.Bild.Ruf.Entry.Commit
 public import Stage0.Senke.Bild.Ruf.Entry.Atomic
+public import Stage0.Senke.Bild.Ruf.Entry.Control
+public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 public import Stage0.Senke.Bild.LoaderGoal
 public import Stage0.Senke.Bild.Mehr.BootClone
 public import Stage0.Senke.Images.CheckSpawn
