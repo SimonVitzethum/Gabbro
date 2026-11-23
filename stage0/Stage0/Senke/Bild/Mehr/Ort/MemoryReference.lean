@@ -280,28 +280,36 @@ private theorem RunP.stop_matches {tree control : Res T} {before after : Mem}
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reply)
       exact ih atHost rest
 
-/-- A source-backed reference that stops without an intervening host
-    response determines the actual terminal request of a solo IR path. -/
+/-- An IR reference with no host response before its stop determines
+    the entire request at the end of the actual solo path. -/
+theorem SoloLauf.terminal_request [kernel : Kern] {start terminal : T}
+    {before after atTerminal : Mem} {request expected : Req} {resume : Ans → Res T}
+    (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
+    (stopped : StopAt terminal atTerminal expected)
+    (path : SoloLauf start before (.ask (.sys request) resume) after) : request = expected := by
+  letI : Kern := kernel.withoutSyscalls
+  obtain ⟨_, current, currentMemory, actual, pending⟩ := path
+  rcases pending with ⟨impossible, _⟩ | pending
+  · cases impossible
+  rcases actual.weiche completed with forward | ⟨_, passed⟩
+  · cases forward with
+    | refl => exact RunP.stop_matches pending rfl stopped
+    | next first _ =>
+      cases pending.remaining_run first with
+      | ask answered _ => cases answered
+      | sys answered _ => exact False.elim answered
+  · obtain ⟨rfl, rfl⟩ := passed.halt stopped
+    exact RunP.stop_matches pending rfl stopped
+
+/-- A source-backed reference stop determines the number and status of
+    the actual request, including for exits from an emitted check. -/
 theorem SoloLauf.stop_matches [kernel : Kern] {start : T} {before after : Mem}
     {status : Nat} {request : Req} {resume : Ans → Res T}
     (reference : @Stops kernel.withoutSyscalls start before status)
     (path : SoloLauf start before (.ask (.sys request) resume) after) :
     request.nr = 231 ∧ request.a1 = BitVec.ofNat 64 status := by
-  letI : Kern := kernel.withoutSyscalls
   obtain ⟨terminal, atTerminal, expected, completed, stopped, number, result⟩ := reference
-  obtain ⟨_, current, currentMemory, actual, pending⟩ := path
-  rcases pending with ⟨impossible, _⟩ | pending
-  · cases impossible
-  have same : request = expected := by
-    rcases actual.weiche completed with forward | ⟨_, passed⟩
-    · cases forward with
-      | refl => exact RunP.stop_matches pending rfl stopped
-      | next first _ =>
-        cases pending.remaining_run first with
-        | ask answered _ => cases answered
-        | sys answered _ => exact False.elim answered
-    · obtain ⟨rfl, rfl⟩ := passed.halt stopped
-      exact RunP.stop_matches pending rfl stopped
+  have same := path.terminal_request completed stopped
   exact ⟨same ▸ number, same ▸ result⟩
 
 /-- A memory-only execution of an instruction tree supplies the SC
