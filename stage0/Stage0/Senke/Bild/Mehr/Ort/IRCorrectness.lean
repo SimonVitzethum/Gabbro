@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Prologue
+public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 public import Stage0.Senke.Bild.Ruf.Idle.CallProtocol
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
@@ -61,6 +62,7 @@ structure ImageIRState (output : Emitted src reserve options)
   locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
     Faeden.ImageTicketStates output.image.Y.withIdle ir.ms.1.m source.m tickets
   ready : ∀ thread, source.wartet thread = []
+  allocatedBuffers : ImageBuffersAllocated ir
 
 theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
     ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output history source ∧
@@ -74,7 +76,8 @@ theorem LoadedIRImage.refinement_start (loaded : LoadedIRImage output memory)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true) :
     ImageIRState output E O [] (output.irEntry memory) (imageSourceStart E) := by
   obtain ⟨slots, foreign, ⟨body, partition⟩, tickets⟩ := loaded.initial_lock_projection unit accepted O
-  exact ⟨slots, foreign, ⟨body, partition.with_prologues⟩, ⟨_, tickets⟩, fun _ => rfl⟩
+  exact ⟨slots, foreign, ⟨body, partition.with_prologues⟩, ⟨_, tickets⟩, fun _ => rfl,
+    fun thread _ => loaded.emptyBuffers thread⟩
 
 /-- Every reachable GX callee has exactly the code installed by the
     production compiler in the same table and frame budget. -/
@@ -326,7 +329,7 @@ theorem ImageIRState.stutter {history before after state count}
       output E O history after state (ImagePendingRoot output E history state)) :
     ImageIRState output E O history after state :=
   ⟨matched.slots.follow_silent path .start rfl (fun _ _ => rfl), matched.foreignTrace, runtime,
-    committed.symm ▸ matched.locks, matched.ready⟩
+    committed.symm ▸ matched.locks, matched.ready, path.image_buffers_allocated matched.allocatedBuffers⟩
 
 /-- Compose entire silent stretches of the IR execution at its
     observations. Only the last stretch can end inside a block without
