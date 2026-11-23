@@ -148,6 +148,23 @@ theorem returnFault_eq_zero [Runner.IR.Kern] {P : Programm D} {f : D.Fn} {initia
     then 102 else if (owedFailure P f (owedWorld P f read)).isSome then 103 else 0) = 0
   simp only [post, seen, noneOwed, Bool.true_eq_false, Option.isSome_none, ite_false, Bool.false_eq_true]
 
+/-- The exact nested return log supplies the postcondition and
+    invariant checks of the emitted callee epilogue. -/
+theorem GepopptG.returnFault [Kern] {P : Programm D} {machine : RufMaschineG D}
+    {thread : Faden} {caller : RufRahmenG D} {stack : List (RufRahmenG D)}
+    {fn : D.Fn} {args : Env D (D.params fn)} {entry world : World D}
+    {log : List (RufEreignisF D)} {value : ErgVal D (D.erg fn)}
+    (popped : GepopptG machine thread caller stack fn args entry log value world)
+    (contracts : VertragAmOrtG P machine) (invariants : InvAmOrtG P machine) :
+    returnFault P fn entry world args value = 0 := by
+  let event := RufEreignisF.rueck fn args value entry world
+  have recorded : event ∈ (machine.faeden thread).log := by
+    rw [popped.1]
+    exact List.mem_cons_self
+  exact returnFault_eq_zero
+    ((contracts thread event recorded).2 fn args value entry world rfl)
+    (invariants thread event recorded fn args value entry world rfl)
+
 /-- The saved IR view passes the normal-return guards when it agrees
     with the source world on every carrier read by those guards. -/
 theorem returnFault_saved_eq_zero [Kern] {P : Programm D} {f : D.Fn} {initial saved actual : World D}

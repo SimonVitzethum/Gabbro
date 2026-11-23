@@ -7,7 +7,7 @@ public import Stage0.Senke.Bild.Mehr.Lokal
 
 namespace Gabbro.Stage0.Senke.BildMehr
 
-open Runner Runner.Beweis Runner.Mach
+open Runner Runner.IR Runner.Beweis Runner.Mach
 
 /-- A TSO view agrees with committed memory at any byte untouched by
     the issuer's buffered stores. -/
@@ -83,6 +83,19 @@ theorem tso_store_updates_view {layout : Lay} {before after : (TSO layout).St}
     · intro j different
       rw [enqueued]
       simp only [TSt.view, TSt.setBuf, if_neg different]
+
+/-- A TSO CAS changes only its committed word and retains every
+    thread's buffer, independently of the compare result. -/
+theorem tso_cas_changes_only_word {layout : Lay} {before after : (TSO layout).St}
+    {thread : Nat} {address expected replacement : W} {reply : Ans}
+    (answered : (TSO layout).ans before thread (.cas address expected replacement) reply after) :
+    NurIn (fenster address) before.1.m after.1.m ∧ after.1.buf = before.1.buf := by
+  rcases answered.2 with ⟨_, _, rfl⟩ | ⟨old, memory, evaluated, _, changed⟩
+  · exact ⟨⟨rfl, rfl, fun _ _ => rfl⟩, rfl⟩
+  · rw [changed]
+    have exactAnswer : memAns before.1.m (.cas address expected replacement) = some (some (old, 0), memory) := by
+      simp only [memAns, evaluated, Option.map_some]
+    exact ⟨memAns_nurIn exactAnswer, rfl⟩
 
 theorem rdN_agrees {before after : Mem} {address : W} (width : Nat)
     (agree : GleichAuf (byteWindow (readWidth width) address) before after) :
