@@ -1,0 +1,133 @@
+module
+
+public import Stage0.Senke.Bild.Ruf.Entry.Gate
+import Stage0.Senke.Anweisung.Bindung.TorLauf
+import Lean.Elab.Tactic.Omega
+
+@[expose] public section
+
+namespace Gabbro.Stage0
+
+open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
+  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
+
+variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
+  {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+  {O : Orakel (declOf output.compiled.unit)}
+
+/-- The ordinary Boolean gate case continues the actual scheduler step
+    at the next typed source boundary when both sides keep shared memory. -/
+theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread request resume}
+    (matched : ImageIRState output E O history ir state)
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe}
+    {issuer stack rootArgs entry available callees l Γ Λ}
+    {routine : (declOf output.compiled.unit).Ax} {gate : TorB}
+    {arguments : Args (declOf output.compiled.unit).mitRuhe Γ Λ
+      ((declOf output.compiled.unit).mitRuhe.aparams routine)}
+    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some .bool} {hw hg hd hgd}
+    {rest : Endblock _ (vertragVon _ B.f) l (.bool :: Γ) Λ}
+    {pc : W} {memory : Mem} {view world env}
+    (position : body.positions thread = MLage.atBoundary B issuer stack rootArgs entry available callees
+      (.bindAxiom routine arguments he hw hg hd hgd rest) pc memory view world env)
+    (scalar : ptrParam ((declOf output.compiled.unit).aparams routine) = none)
+    (scalarIdle : ptrParam ((declOf output.compiled.unit).mitRuhe.aparams routine) = none)
+    (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
+    (frameScope : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte)
+    (frameWrites : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.Wr byte)
+    (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
+    (decoderInText : ∀ code top check,
+      lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) →
+      chkC (some .bool) (frei Γ B.reserved) = some check →
+      let start := pc + BitVec.ofNat 64
+        (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+      start.toNat + 16 * check.length ≤ output.image.fp0)
+    (represented : WeltAt (ir.ms.1.view thread) B.L world)
+    (answers : ImageGateAnswers output.image.Y O)
+    {answer : Ans} {after : Cfg imageTSO (Res T)}
+    (observed : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
+    (sameMemory : after.ms = ir.ms) (oracle : GutO O.mitRuhe) (free : FreiA available state.m thread)
+    (current : world.speicher = state.m.speicher)
+    (unchanged :
+      let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
+      (O.mitRuhe.wirkt routine input.2.1 input.2.2).1.speicher = state.m.speicher) :
+    ∃ next, ImageIRState output E O (history ++ [(thread, request, answer)]) after next ∧
+      ImageReach output E O state next ∧ ImageObservation output E O state next after (thread, request, answer) := by
+  let D := (declOf output.compiled.unit).mitRuhe
+  let read := world.lese Λ arguments.orte
+  let input := foreignCallKey (D := D) routine arguments world env
+  let resultWorld := (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
+  have boolDecode (e : Option Ty) (isBool : e = some .bool) (word : Int) :
+      (einpassenErg O.mitRuhe.zeiger e word).isSome = true := by
+    subst e
+    rfl
+  have returns : (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true := by
+    rw [axiomAntwort_eq]
+    exact boolDecode _ he _
+  have carriers (carrier) (_ : ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier) :
+      TraegerGleich world.speicher state.m.speicher carrier := by
+    rw [current]
+    exact traegerGleich_refl _ _
+  obtain ⟨next, value, log, reached, shape, event, slots, _, _, fixed, holdings, keeps, controls,
+    head, _, _, result, _⟩ := body.scalar_bindAxiom_answer position scalar scalarIdle noArea selected
+      frameScope textScope decoderInText represented answers matched.slots matched.foreignTrace
+      observed oracle carriers returns
+  obtain ⟨code, top, check, word, extra, lowered, _, checking, room, decoded, _, checkPre, slot, prepare⟩ := result
+  let start := pc + BitVec.ofNat 64
+    (16 * (code.length + (6 - (D.aparams routine).length))) + 16 + 16
+  let rawStore := wr64 (Runner.IR.slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word (⟨start, B.fp⟩ : T)
+  have control : resume answer = rawStore := by
+    rw [controls, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1] at slot
+    exact Option.some.inj (Option.some.inj slot)
+  have pending : after.ths = ir.ths.set thread (some rawStore) := by rw [controls, control]
+  have installed (byte : W) (low : start.toNat ≤ byte.toNat)
+      (high : byte.toNat < start.toNat + 16 * check.length) : body.snapshot.F byte :=
+    textScope byte (high.trans_le (decoderInText code top check lowered checking))
+  have frameReads (byte : W) (inside : inSlots B.fp 0 B.Ks byte) : body.snapshot.F byte :=
+    (frameScope byte inside).1
+  have program := body.related.prog thread body.snapshot body.present
+  have boundary := body.related.lage thread body.snapshot body.present
+  rw [position] at boundary program
+  have layout : B.L = output.image.Y.withIdle := program.2.2.2
+  have boolean (e : Option Ty) (isBool : e = some .bool) (v : ErgVal D e)
+      (decoded : einpassenErg O.mitRuhe.zeiger e word.toInt = some v) :
+      ergWert isBool v = decide (word.toInt ≠ 0) := by
+    subst e
+    exact (Option.some.inj decoded).symm
+  have exactValue := boolean _ he value decoded
+  have outputStorage : resultWorld.speicher = state.m.speicher := unchanged
+  have committed := keeps outputStorage
+  have sourceHeld : HeldB (vertragVon D B.f).boden Λ (offen resultWorld.spur) := by
+    have same := ((oracle routine input.2.1 input.2.2).2.1).trans
+      ((fragt_haelt read (.inl routine)).trans (lese_haelt world Λ arguments.orte))
+    change offen resultWorld.spur = offen world.spur at same
+    rw [same]
+    exact boundary.rand.2.2.1
+  have freeAfter : FreiA available next.m thread := by
+    intro lock allowed other different
+    rw [fixed other different]
+    exact free lock allowed other different
+  obtain ⟨_, _, _, _, _, worldAtCall, _, _⟩ := body.scalar_bindAxiom_packet position scalarIdle noArea selected
+  have worldAtStore : WeltAt body.snapshot.m B.L resultWorld := by
+    have memoryEq := outputStorage.trans current.symm
+    have exactWorld : resultWorld = world.speicher.welt resultWorld.spur :=
+      (Speicher.welt_speicher resultWorld).symm.trans (congrArg (fun storage => storage.welt resultWorld.spur) memoryEq)
+    rw [exactWorld]
+    exact worldAtCall
+  have continued := body.reanchor_boolean_reply matched observed (shape ▸ event) (shape ▸ slots) fixed holdings committed
+    sameMemory (by exact pending) checking (layout ▸ checkPre) (by omega) frameReads frameWrites installed (by
+      intro finish frame stored
+      have worldAtFinish := weltAt_stab (fp := B.fp) (K := B.Ks) boundary.geometry.lay boundary.geometry.lo
+        body.snapshot.m finish worldAtStore (frame.mono (Nat.zero_le _))
+      have resultAt : ValueAt B.L finish B.fp (frei Γ B.reserved) .bool (ergWert he value) := by
+        rw [exactValue, layout]
+        exact stored
+      have tail := prepare frame resultAt worldAtFinish
+      refine ⟨MLage.atBoundary B thread stack rootArgs entry available callees rest
+        (start + BitVec.ofNat 64 (16 * check.length)) finish next.m resultWorld (.cons (ergWert he value) env),
+        rfl, rfl, ?_, rfl, program, rfl⟩
+      apply MLage.Ok.atBoundary ⟨tail, ⟨log, head, committed.trans outputStorage.symm⟩, sourceHeld, freeAfter⟩
+        boundary.geometry boundary.resultOffset boundary.calls)
+  exact ⟨next, shape.symm ▸ continued, reached, .inl event⟩
+
+end Gabbro.Stage0
