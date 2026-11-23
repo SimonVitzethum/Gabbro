@@ -79,6 +79,21 @@ theorem ScopedRunP.run {allowed : Res T → Prop} {start current : Res T} {befor
   | refl => exact .refl _ _
   | ask _ reply _ ih => exact .ask reply ih
 
+theorem ScopedRunP.of_prefix {allowed : Res T → Prop} {start target : Res T} {before after : Mem}
+    (run : RunP start before target after)
+    (scope : ∀ {control memory}, RunP start before control memory → allowed control) :
+    ScopedRunP allowed start before target after := by
+  induction run with
+  | refl => exact .refl _ _
+  | ask replied _ ih => exact .ask (scope (.refl _ _)) replied (ih (fun rest => scope (.ask replied rest)))
+
+theorem ScopedRunP.current {reads writes : W → Prop} {control : Res T} {target : T} {before after : Mem}
+    (run : ScopedRunP (MemoryScopedControl reads writes) control before (.next target) after) :
+    MemoryScopedControl reads writes control := by
+  cases run with
+  | refl => trivial
+  | ask scope _ _ => exact scope
+
 theorem ScopedRunP.read8 {allowed : Res T → Prop} {before after : Mem} {address : W}
     {byte : B} {resume : W → Res T} {finish : Res T}
     (inside : allowed (rd8 address resume)) (read : before.rd8 address = some byte)
@@ -309,22 +324,23 @@ theorem ScopedSoloLauf.split_after [Kern] {count : Nat} {start finish : T} {befo
     obtain ⟨rfl, proof⟩ := complete initial.run
     exact .inr ⟨atBoundary, initial.run, ⟨used - count, pointer, memory, last, pending⟩, proof⟩
 
-/-- A shared answer can linearize in GX before its instruction has
-    finished copying the result into the local frame. The remaining
-    requests of that instruction are already verified and private. -/
+/-- An answer may advance GX before the private code delivering its
+    value has finished. Every remaining memory request up to the
+    verified source boundary stays within the registered scope. -/
 def SlotLauf [Kern] (entry : T) (memory : Mem) (s : Solo) : Prop :=
   ScopedSoloLauf entry memory s ∨
-    RunM s.r s.m entry memory ∧ Blind s.r ∧
-      ∀ {control finish}, RunP s.r s.m control finish → MemoryScopedControl s.F s.Wr control
+    Blind s.r ∧ ∃ count pointer middle,
+      ScopedRunP (MemoryScopedControl s.F s.Wr) s.r s.m (.next pointer) middle ∧
+      ScopedStarM (MemoryScopedControl s.F s.Wr) count pointer middle entry memory
 
 /-- A non-private control cannot be part of the unpublished remainder
     of a previously linearized shared instruction. -/
 theorem SlotLauf.blocked [Kern] {entry : T} {memory : Mem} {s : Solo}
     (run : SlotLauf entry memory s) (outside : ¬ MemoryScopedControl s.F s.Wr s.r) :
     ScopedSoloLauf entry memory s := by
-  rcases run with executed | ⟨_, _, remaining⟩
+  rcases run with executed | ⟨_, _, _, _, remaining, _⟩
   · exact executed
-  · exact (outside (remaining (.refl _ _))).elim
+  · exact (outside remaining.current).elim
 
 private theorem RunP.no_end_before_host {start residual : Res T} {before after : Mem}
     (path : RunP start before residual after) :
@@ -367,9 +383,9 @@ theorem SlotLauf.no_end_before_stop [kernel : Kern] {start target : T} {before a
     {request : Req} (path : SlotLauf start before s)
     (reference : @Star kernel.withoutSyscalls start before target atTarget)
     (stopped : StopAt target atTarget request) : Runner.Mach.Res.ende s.r = none := by
-  rcases path with progress | ⟨_, _, remaining⟩
+  rcases path with progress | ⟨_, _, _, _, remaining, _⟩
   · exact progress.run.no_end_before_stop reference stopped
-  · have inside := remaining (RunP.refl s.r s.m)
+  · have inside := remaining.current
     cases ready : s.r with
     | next | ask => rfl
     | fault | unk =>
@@ -378,39 +394,43 @@ theorem SlotLauf.no_end_before_stop [kernel : Kern] {start target : T} {before a
 
 theorem SlotLauf.blind [Kern] {entry : T} {memory : Mem} {s : Solo}
     (run : SlotLauf entry memory s) : Blind s.r := by
-  rcases run with past | ⟨_, blind, _⟩
+  rcases run with past | ⟨blind, _⟩
   · exact past.run.blind
   · exact blind
 
 theorem SlotLauf.atPointer [Kern] {entry pointer : T} {memory : Mem} {s : Solo}
     (run : SlotLauf entry memory s) (ready : s.r = .next pointer) :
-    SoloLauf entry memory (.next pointer) s.m := by
-  rcases run with past | ⟨pending, _, _⟩
-  · exact ready ▸ past.run
+    SoloLauf entry memory (.next pointer) s.m ∨
+      ∃ count, ScopedStarM (MemoryScopedControl s.F s.Wr) count pointer s.m entry memory := by
+  rcases run with past | ⟨_, count, _, _, pending, tail⟩
+  · exact .inl (ready ▸ past.run)
   · rw [ready] at pending
     cases pending
-    exact soloLauf_start _ _
+    exact .inr ⟨count, tail⟩
 
 theorem SlotLauf.priv [Kern] {entry pointer : T} {memory : Mem} {s : Solo}
     (run : SlotLauf entry memory s) (ready : s.r = .next pointer) :
     SlotLauf entry memory { s with r := step pointer } := by
-  rcases run with past | ⟨pending, _, _⟩
+  rcases run with past | ⟨_, _, _, _, pending, tail⟩
   · exact .inl (past.priv ready)
   · rw [ready] at pending
     cases pending
-    exact .inl ((ScopedSoloLauf.start ready rfl).priv ready)
+    cases tail with
+    | refl => exact .inl ((ScopedSoloLauf.start ready rfl).priv ready)
+    | next first tail => exact .inr ⟨blind_step pointer, _, _, _, first, tail⟩
 
 theorem SlotLauf.ask [Kern] {entry : T} {memory after : Mem} {s : Solo}
     {request : Op} {resume : Ans → Res T} {answer : Ans}
     (run : SlotLauf entry memory s) (ready : s.r = .ask request resume) (scope : ImFuss s)
     (answered : memAns s.m request = some (answer, after)) :
     SlotLauf entry memory { s with r := resume answer, m := after } := by
-  rcases run with past | ⟨pending, blind, available⟩
+  rcases run with past | ⟨blind, _, _, _, pending, tail⟩
   · exact .inl (past.ask ready scope answered)
-  · have remains {control finish} (suffix : RunP (resume answer) after control finish) :
-        RunP s.r s.m control finish := ready.symm ▸ .ask answered suffix
-    have continued := (remains (.refl _ _)).remaining pending
-    exact .inr ⟨continued, (ready ▸ blind).weiter answer, fun part => available (remains part)⟩
+  · rw [ready] at pending
+    cases pending with
+    | ask _ expected remaining =>
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (answered.symm.trans expected))
+      exact .inr ⟨(ready ▸ blind).weiter answer, _, _, _, remaining, tail⟩
 
 /-- The footprints and write sets alone decide `wrF` and `getrennt`: a replacement that keeps them keeps both. -/
 theorem verschmolzen_sets {m m' : Mem} {S : Nat → Option Solo} (hV : Verschmolzen m S) {i : Nat} {s s' : Solo}

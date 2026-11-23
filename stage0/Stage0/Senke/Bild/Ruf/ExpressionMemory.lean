@@ -257,11 +257,11 @@ theorem _root_.Gabbro.Stage0.Senke.BildMehr.MTRel.bind_scope [Kern]
       Rand x.B x.thr x.stapel x.rho x.s0 x.Agl rest target finished sourceAfter
         observed (.cons (eval observed bound observed env) env) := by
   intro x target observed
-  rcases related.solo thread solo active with path | ⟨_, _, scope⟩
+  rcases related.solo thread solo active with path | ⟨_, _, _, _, scope, _⟩
   swap
   · left
     intro request resume control
-    have here := scope (RunP.refl solo.r solo.m)
+    have here := scope.current
     rw [control] at here
     exact here.2
   have position := related.lage thread solo active

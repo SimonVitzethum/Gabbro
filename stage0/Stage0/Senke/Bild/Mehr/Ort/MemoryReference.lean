@@ -405,12 +405,10 @@ theorem SlotLauf.resultStore [Kern] {pointer : T} {s : Solo} {dest : BitVec 32} 
     (output : ∀ byte, fenster (slot pointer.fp (sx dest)) byte → s.Wr byte) :
     SlotLauf (nxt pointer) (Mem.write s.m (slot pointer.fp (sx dest)) 8 value.toNat) s := by
   right
-  refine ⟨?_, control.symm ▸ blind_ret1 pointer value, ?_⟩
-  · rw [control]
-    exact runP_runM (resultStore_reference destination writable) rfl
-  · intro current after ran
-    rw [control] at ran
-    exact resultStore_scope destination writable writeReads operand output ran
+  refine ⟨control.symm ▸ blind_ret1 pointer value, 0, nxt pointer, _, ?_, .refl _ _⟩
+  rw [control]
+  exact ScopedRunP.of_prefix (resultStore_reference destination writable)
+    (fun ran => resultStore_scope destination writable writeReads operand output ran)
 
 /-- The immediate instruction selects its operand and writes one word
     using only the IR memory semantics. -/
