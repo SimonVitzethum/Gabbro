@@ -3,6 +3,7 @@ module
 public import Stage0.Senke.Ausdruck.Satz
 public import Stage0.Senke.Bild.Mehr.Ort.MemoryReference
 public import Stage0.Senke.Bild.Rand
+public import Stage0.Senke.Bild.Mehr.Relation
 
 @[expose] public section
 
@@ -104,7 +105,7 @@ theorem lowE_frameMemory [kernel : Kern] {D : Deklaration} {L : Senke.Lay D} {Λ
     (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
     (expression : Expr D Γ Λ τ)
     (lowered : Senke.lowE (reserved := reserved) (currentOld := currentOld) L expression d = some (code, top))
-    (fits : top ≤ K) (resultFits : d + Senke.valueWords τ ≤ K)
+    (fits : top ≤ K)
     (pre : Senke.PreS L memory pc fp K d code env reserved)
     (valueMemory : Senke.WorldOnAt memory L world (· ∈ expression.orte))
     (worldReads : ∀ cell : Senke.Zelle D, cell.da L →
@@ -124,6 +125,7 @@ theorem lowE_frameMemory [kernel : Kern] {D : Deklaration} {L : Senke.Lay D} {Λ
           RunP (step pointer) actual control atControl → HostFreeControl reads (inSlots fp 0 K) control) := by
   intro start target restricted
   letI : Kern := kernel.withoutSyscalls
+  have destination := Senke.lowE_top expression d code top lowered
   have masked := expression_pre_mask frameReads codeReads (by omega : d ≤ K) pre
   have scope : Senke.Pre L restricted pc fp K d code env
       (fun m => Senke.WorldOnAt m L world (· ∈ expression.orte)) reserved :=
@@ -149,11 +151,18 @@ theorem lowE_frameMemory [kernel : Kern] {D : Deklaration} {L : Senke.Lay D} {Λ
         exact (memoryEq.1 byte covered).1.symm.trans
           ((preservedWords.b byte outside).trans (agree.1 byte covered).1)
       · exact (unwritten byte inFrame).1
-    · have refFrame := masked.frame.agree preservedWords
-      apply frame_value_agrees refFrame resultFits _ value
-      intro byte inside
-      exact ⟨(memoryEq.1 byte (frameReads byte inside)).1.symm,
-        (memoryEq.1 byte (frameReads byte inside)).2.symm⟩
+    · refine ⟨value.1, ?_⟩
+      intro index inside
+      let address := slot fp (BitVec.ofNat 64 (d + index))
+      have loaded := value.2 index inside
+      have valid := Senke.rd64_some_all loaded
+      have same (offset : Nat) (inWord : offset < 8) :=
+        memoryEq.1 (address + BitVec.ofNat 64 offset)
+          (readable _ (by rw [← preservedWords.rd]; exact Mem.all_spec valid inWord))
+      change actual.rd64 address = _
+      unfold Mem.rd64 at loaded ⊢
+      rwa [Mem.all_congr (fun offset h => (same offset h).2.symm),
+        Mem.le_congr (fun offset h => (same offset h).1.symm)]
 
 /-- A body can advance its source binding at the exact completed IR
     boundary. Prefixes inside the bound expression supply the same
@@ -165,7 +174,6 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
     (geometry : Senke.WIn B.L B.fp B.Ks B.K) (resultOffset : B.lo = (Senke.functionFrame B.P B.f).internalResult)
     (atStart : B.RandIR (.bind bound rest) pc memory σ env)
     (lowered : Senke.lowE (reserved := B.reserved) B.L bound (Senke.frei Γ B.reserved) = some (code, top))
-    (resultFits : Senke.frei Γ B.reserved + Senke.valueWords τ ≤ B.Ks)
     (reads : W → Prop) (frameReads : ∀ byte, inSlots B.fp 0 B.Ks byte → reads byte)
     (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
     (worldReads : ∀ cell : Senke.Zelle D, cell.da B.L →
@@ -198,7 +206,7 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
     ⟨fun t _ f k valid => stored.1 t f k valid, fun g _ => stored.2.1 g⟩
   obtain ⟨count, _, _, prefixCorrect⟩ :=
     lowE_frameMemory (world := observed) (initial := observed) reads frameReads codeReads bound lowered
-      (by omega) resultFits ready
+      (by omega) ready
       observedMemory worldReads geometry.lay (by omega) (fun _ => rfl)
   refine ⟨count, ?_⟩
   intro control current solo
@@ -206,5 +214,45 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
     obtain ⟨pointer, writes, value⟩ := (prefixCorrect ran (Nat.le_refl _)).1 rfl
     exact ⟨pointer, BodyFrame.finishBind geometry resultOffset original lowered writes value⟩)
     (fun ran inside part => (prefixCorrect ran inside.le).2 inside part) solo
+
+/-- An admitted binding either authorizes the current request in the
+    registered region or has reached its exact continuation boundary. -/
+theorem _root_.Gabbro.Stage0.Senke.BildMehr.MTRel.bind_scope [Kern]
+    {D : Deklaration} {P : Programm D} {O : Orakel D} {passes : Nat} {L : Senke.Lay D}
+    {program : PCfg} {source : FadenMaschine D} {snapshots : Nat → Option Solo}
+    {positions : Nat → MLage D} {committed : Mem}
+    (related : MTRel P O passes L program source snapshots positions committed)
+    {thread : Nat} {solo : Solo} (active : snapshots thread = some solo)
+    {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {bound : Expr D Γ Λ τ}
+    {rest : Endblock D (vertragVon D (positions thread).B.f) l (τ :: Γ) Λ}
+    {world : World D} {env : Env D Γ} {code : List II} {top : Nat}
+    (boundary : let x := positions thread; x.B.RandIR (.bind bound rest) x.pc x.mb world env)
+    (lowered : let B := (positions thread).B
+      Senke.lowE (reserved := B.reserved) B.L bound (Senke.frei Γ B.reserved) = some (code, top))
+    (frameWrites : ∀ byte, inSlots (positions thread).B.fp 0 (positions thread).B.Ks byte → solo.Wr byte)
+    (codeReads : ∀ byte, (positions thread).pc.toNat ≤ byte.toNat →
+      byte.toNat < (positions thread).pc.toNat + 16 * code.length → solo.F byte)
+    (worldReads : ∀ cell : Senke.Zelle D, cell.da (positions thread).B.L → cell.carrier ∈ bound.orte →
+      ∀ byte : W, cell.adr (positions thread).B.L ≤ byte.toNat →
+        byte.toNat < cell.adr (positions thread).B.L + cell.bytes → solo.F byte) :
+    let x := positions thread
+    let target := x.pc + BitVec.ofNat 64 (16 * code.length)
+    let observed := world.lese Λ bound.orte
+    ImFuss solo ∨ ∃ count finished,
+      StarM count x.start x.mb ⟨target, x.B.fp⟩ finished ∧
+      SoloLauf ⟨target, x.B.fp⟩ finished solo.r solo.m ∧
+      Senke.AgreeW x.B.L x.B.fp x.B.lo x.B.K x.mb finished ∧
+      x.B.RandIR rest target finished observed (.cons (eval observed bound observed env) env) := by
+  intro x target observed
+  have position := related.lage thread solo active
+  have frameReads byte inFrame := related.mem.wrF thread solo active byte (frameWrites byte inFrame)
+  obtain ⟨count, progress⟩ := BodyFrame.bind_reference position.geometry position.resultOffset
+    boundary lowered solo.F frameReads codeReads worldReads
+  rcases progress (related.solo thread solo active) with inside | ⟨finished, ran, tail, agrees, rest⟩
+  · left
+    intro request resume control
+    rw [control] at inside
+    exact ⟨inside.2.1, fun writes byte touched => frameWrites byte (inside.2.2 writes byte touched)⟩
+  · exact .inr ⟨count, finished, ran, tail, agrees, rest⟩
 
 end Gabbro.Stage0

@@ -167,7 +167,8 @@ def imagePrologueReads (output : Emitted src reserve options) (thread : Nat)
 def imageBodyEntryReads (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
     (thread : Nat) (additional : W → Prop) (byte : W) : Prop :=
-  imageRuntimeFootprint output E state.m thread byte ∨ byte.toNat < output.image.fp0 ∨ additional byte
+  imageRuntimeFootprint output E state.m thread byte ∨ byte.toNat < output.image.fp0 ∨
+    imagePlainRootReads output E thread byte ∨ additional byte
 
 theorem Emitted.body_entry_reads_below_locks [Kern] (output : Emitted src reserve options)
     {E : Einheit (declOf output.compiled.unit)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
@@ -178,11 +179,12 @@ theorem Emitted.body_entry_reads_below_locks [Kern] (output : Emitted src reserv
   have codeBefore : output.image.fp0 ≤ output.image.Y.hi := by
     have bounded := output.stackReservation_bounds.1
     omega
-  rcases read with owns | installed | stack | installed | ⟨cell, present, _, first, last⟩
+  rcases read with owns | installed | plain | stack | installed | ⟨cell, present, _, first, last⟩
   · rcases imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns with stack | world
     · exact (imageStackFootprint_before_world stack).trans_le order
     · exact world.2
   · exact installed.trans_le codeBefore
+  · exact (carrierFootprint_bounds output.layout_checked.1.withIdle plain).2
   · exact (imageStackFootprint_before_world stack).trans_le order
   · exact installed.trans_le codeBefore
   · exact (carrierFootprint_bounds output.layout_checked.1

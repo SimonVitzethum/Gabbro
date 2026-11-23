@@ -75,6 +75,35 @@ def imageRuntimeFootprint {src : String} {reserve : Nat} {options : Profil.Optio
   imageProtectedFootprint output source thread byte ∨
     plainWriterFootprint E output.fsA.1 output.image.Y.withIdle thread byte
 
+/-- Plain reads reachable from a declared root are independent of
+    the current ticket owners and shared atomic values. -/
+def imagePlainRootReads {src : String} {reserve : Nat} {options : Profil.Options}
+    (output : Emitted src reserve options) (E : Einheit (declOf output.compiled.unit)) (thread : Nat) : W → Prop :=
+  carrierFootprint output.image.Y.withIdle fun carrier =>
+    (∀ lock, ¬ Bewacht carrier lock) ∧ ¬ AtomarAusgenommen carrier ∧
+    ∃ fn, kVon E.P.mitRuhe (fsRuhe output.fsA.1) (initRuhe E.starts) thread fn = true ∧
+      carrier ∈ fussOrteG E.P.mitRuhe fn
+
+theorem imagePlainRootReads_owner [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {source : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {reader writer : Nat} {byte : W}
+    (read : imagePlainRootReads output E reader byte) (owned : imageRuntimeFootprint output E source writer byte) :
+    writer = reader := by
+  obtain ⟨cell, valid, ⟨noGuard, _, fn, reachable, used⟩, first, last⟩ := read
+  have inside := output.layout_checked.1.withIdle
+  have apart := output.layout_checked.2.1.withIdle
+  rcases owned with (stack | ⟨other, otherValid, beginAt, endAt, ⟨lock, guard⟩, _⟩) | plain
+  · have world := carrierFootprint_bounds inside (carriers := fun _ => True) ⟨cell, valid, trivial, first, last⟩
+    exact ((Nat.not_le_of_lt (imageStackFootprint_before_world stack)) world.1).elim
+  · have same : cell = other := by
+      by_contra different
+      rcases apart.spans cell other valid otherValid different with left | right <;> omega
+    exact (noGuard lock (same.symm ▸ guard)).elim
+  · exact plainWriterFootprint_access hardware accepted duties apart valid first last plain reachable (.inl used)
+
 theorem imageRuntimeFootprint_placed {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {source : RufMaschineG (declOf output.compiled.unit).mitRuhe}
