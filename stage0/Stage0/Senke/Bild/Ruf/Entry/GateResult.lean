@@ -146,30 +146,6 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
   exact ⟨store, finished, ⟨ScopedIRContinuation.of_mask frameReads (.next _) ⟨count, completes⟩⟩,
     frame, ValueAt.of_enc (chkC_width checking) stored enc⟩
 
-/-- The actual stored word enters the emitted hardware stop when the
-    decoder rejects it. The reference reads only the checked code and
-    uses the issuer's reserved frame. -/
-theorem image_scalar_result_rejected_after_store {D : Deklaration} {L : Lay D}
-    {before : Cfg imageTSO (Res T)} {memory : imageTSO.St} {thread : Nat}
-    {word pc fp : W} {base size reserved : Nat} {reply : Ans}
-    {e : Option Ty} {τ : Ty} (typed : e = some τ) {z : Int → Option D.Fn}
-    {Γ : Ctx} {env : Env D Γ} {code : List II} {reads : W → Prop}
-    (running : before.ths[thread]? =
-      some (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
-    (answered : imageTSO.ans before.ms thread (.wr (slot fp (BitVec.ofNat 64 base)) word) reply memory)
-    (checking : chkC (some τ) base = some code)
-    (frameReads : ∀ byte, inSlots fp 0 size byte → reads byte)
-    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
-    (pre : PreS L (before.ms.1.view thread) pc fp size base code env reserved)
-    (room : base + 10 ≤ size) (rejected : einpassenErg z e word.toInt = none) :
-    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
-    ProcessStep imageTSO actI before [] after ∧
-      MemoryStopReference ⟨pc, fp⟩ (maskMemory reads (inSlots fp 0 size) (after.ms.1.view thread)) 110 := by
-  intro after
-  obtain ⟨store, restricted, raw⟩ :=
-    image_scalar_result_store running answered frameReads codeReads pre (by omega)
-  exact ⟨store, chkAnswer_rejected typed checking restricted room raw rejected⟩
-
 /-- The continuation after the host reply is already a scoped exit
     reference, including the initial write of the actual raw word. -/
 theorem image_scalar_rejection_continuation {D : Deklaration} {L : Lay D}

@@ -57,9 +57,9 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     ImageObservation output E O state state after (thread, request, answer) ∧
     ImageRejectedGate output O state (thread, request, answer) ∧
     ImageForeignTrace output O (history ++ [(thread, request, answer)]) state ∧
-    ∃ control, after.ths[thread]? = some (some control) ∧
-      ImageRejectedContinuation output E O (history ++ [(thread, request, answer)]) state thread control
-        (after.ms.1.view thread) := by
+    after.ths = ir.ths.set thread (some (resume answer)) ∧
+    ImageRejectedContinuation output E O (history ++ [(thread, request, answer)]) state thread (resume answer)
+      (after.ms.1.view thread) := by
   let D := (declOf output.compiled.unit).mitRuhe
   let input := foreignCallKey (D := D) routine arguments world env
   obtain ⟨transport, noReasons, number, registers, unused, _, _, code, top, check, lowered,
@@ -154,25 +154,65 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (fun _ stackByte => Or.inl stackByte) frameStack
     (fun _ _ upper => Or.inr (upper.trans_le installed)) pre room (rejected word extra reply)
   refine ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite, calls.appendRejected exactSite rfl,
-    _, ?_, .of_reply exactSite reached exitNumber exitStatus tail⟩
-  rw [controls, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
-  rfl
+    controls, ?_⟩
+  have control := (congrArg resume reply).trans (congrFun resumeAt (some (word, extra)))
+  exact control.symm ▸ ImageRejectedContinuation.of_reply (history := history) exactSite reached exitNumber exitStatus tail
 
-/-- At the terminal request reached from the decoder, the rejected
-    event, exact process exit and source goal share the same GX state. -/
-theorem ImageRejectedGate.exit_after_decoder {state ir history thread request answer exit resume start before after}
-    (rejected : ImageRejectedGate output O state (thread, request, answer))
-    (goal : ImageGoalAt output E O state)
-    (ready : ir.ths[thread]? = some (some (.ask (.sys exit) resume)))
-    (path : SoloLauf start before (.ask (.sys exit) resume) after)
-    (decoder : @Stops ‹Kern›.withoutSyscalls start before 110) :
-    Tr imageTSO actI ir [(thread, exit, none)] (.exit exit.a1) 1 ∧
-      ImageStopMatches output O state (history ++ [(thread, request, answer)]) [(thread, exit, none)] (.exit exit.a1) ∧
-      ImageGoalAt output E O state := by
-  obtain ⟨routine, _, _, _, _, _, alive, _, _, _, _, _, _, _, _, stopped⟩ := rejected
-  obtain ⟨number, status⟩ := path.stop_matches decoder
-  have exitGroup : exit.nr.toNat = NR_EXIT_GROUP := by rw [number]; rfl
-  exact ⟨.exitGroup ready rfl exitGroup,
-    ⟨thread, exit, rfl, exitGroup, rfl, .inr (.inr (.inl ⟨alive, .annahme routine, stopped, status⟩))⟩, goal⟩
+/-- A rejected gate that keeps shared memory moves its issuing slot
+    from the running body to the pending decoder on the exact host endpoint. -/
+theorem ImageRegisteredBody.retain_rejected_continuation {history ir state thread request resume}
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    {answer : Ans} {after : Cfg imageTSO (Res T)}
+    (controls : after.ths = ir.ths.set thread (some (resume answer))) (sameMemory : after.ms = ir.ms)
+    (phase : ImageRejectedContinuation output E O (history ++ [(thread, request, answer)]) state thread
+      (resume answer) (after.ms.1.view thread))
+    (privateWrites : ∀ {snapshots positions committed},
+      MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+        ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body.body⟩
+        state snapshots positions committed →
+      ∀ s, snapshots thread = some s → ∀ byte, s.Wr byte → imageStackFootprint output thread byte) :
+    ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m) output E O
+      (history ++ [(thread, request, answer)]) after state (body.body.set thread none)
+      (fun memory i control =>
+        ImagePendingEntry output E (history ++ [(thread, request, answer)]) state memory i control ∨
+        ImageRejectedContinuation output E O (history ++ [(thread, request, answer)]) state i control memory) := by
+  have exactAfter : after = ⟨ir.ms, ir.ths.set thread (some (resume answer))⟩ := by
+    cases after
+    simp only [Cfg.mk.injEq]
+    exact ⟨sameMemory, controls⟩
+  subst after
+  apply body.partition.leave_body (List.getElem?_eq_some_iff.mp body.running).1 privateWrites
+  · intro control exactControl
+    exact .inr (Option.some.inj exactControl ▸ phase)
+  · intro _ _ _ pending
+    rcases pending with ⟨stub, inputs⟩ | prologue
+    · exact .inl (.inl ⟨stub.advance_source (fun _ _ initial => initial) rfl, inputs⟩)
+    · exact .inl (.inr prologue)
+
+/-- Follow the stopped thread's private decoder across an actual quiet
+    scheduler step. A different issuer can update the checked world. -/
+theorem ImageRejectedContinuation.silent_step {history before after state thread control}
+    (phase : ImageRejectedContinuation output E O history state thread control (before.ms.1.view thread))
+    (running : before.ths[thread]? = some (some control))
+    (step : ProcessStep imageTSO actI before [] after)
+    (flushed : imageTSO.tau before.ms after.ms →
+      GleichAuf (imageRootReads output thread) (after.ms.1.view thread) (before.ms.1.view thread))
+    (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ thread →
+      before.ths[issuer]? = some (some (.ask (.cas address expected replacement) resume)) →
+      imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
+      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
+    ∃ residual, after.ths[thread]? = some (some residual) ∧
+      ImageRejectedContinuation output E O history state thread residual (after.ms.1.view thread) := by
+  refine image_scoped_silent_step (output := output) phase running step rfl ?_ ImageRejectedContinuation.begin
+    ImageRejectedContinuation.answer ?_ ?_
+  · intro _ _ _ pending stable
+    have alive : state.lebt thread = true := by
+      obtain ⟨_, _, _, _, _, _, _, alive, _⟩ := pending
+      exact alive
+    simpa only [List.append_nil] using pending.transport (events := []) .start rfl alive rfl stable
+  · intro _ flush
+    exact flushed flush
+  · intro _ _ _ _ _ _ different active selected answered quiet
+    exact image_other_silent_answer_keeps_root different active selected answered quiet targets
 
 end Gabbro.Stage0
