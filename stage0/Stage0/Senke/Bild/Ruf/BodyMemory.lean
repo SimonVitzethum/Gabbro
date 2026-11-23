@@ -233,6 +233,20 @@ theorem image_body_read_store [Kern] {src : String} {reserve : Nat} {options : P
 
 /-- No other thread can buffer a store to a root's stack or its
     immutable instruction bytes. -/
+theorem image_other_buffer_outside_root [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {memory : TSt} {state : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    (buffers : PrivateBuffers (Senke.Faeden.imageRuntimeFootprint output E state) memory)
+    {thread issuer : Nat} (different : thread ≠ issuer) {store : W × W}
+    (queued : store ∈ memory.buf issuer) {byte : W} (readable : imageRootReads output thread byte) :
+    ¬ fenster store.1 byte := by
+  intro written
+  have privateByte := (buffers issuer store queued byte written).1
+  rcases readable with stack | code
+  · exact different ((buffers issuer store queued byte written).2 thread (.inl (.inl stack)))
+  · exact (Nat.not_le_of_lt code) (imageFootprint_after_code
+      (fun _ _ owned => Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned) privateByte)
+
 theorem ImageIRState.other_buffer_outside_root [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
@@ -241,16 +255,21 @@ theorem ImageIRState.other_buffer_outside_root [Kern] {src : String} {reserve : 
     {thread issuer : Nat} (different : thread ≠ issuer) {store : W × W}
     (queued : store ∈ before.ms.1.buf issuer) {byte : W} (readable : imageRootReads output thread byte) :
     ¬ fenster store.1 byte := by
-  intro written
   obtain ⟨_, partition⟩ := matched.runtime
-  have privateByte := (partition.1 issuer store queued byte written).1
-  rcases readable with stack | code
-  · exact different ((partition.1 issuer store queued byte written).2 thread (.inl (.inl stack)))
-  · exact (Nat.not_le_of_lt code) (imageFootprint_after_code
-      (fun _ _ owned => Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned) privateByte)
+  exact image_other_buffer_outside_root partition.1 different queued readable
 
 /-- An asynchronous flush preserves immutable code and every root's
     private view, even between the reads of a startup instruction. -/
+theorem image_flush_root_reads [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {state : RufMaschineG (declOf output.compiled.unit).mitRuhe} {before after : imageTSO.St}
+    (buffers : PrivateBuffers (Senke.Faeden.imageRuntimeFootprint output E state) before.1)
+    (flushed : imageTSO.tau before after) :
+    ∀ thread, GleichAuf (imageRootReads output thread) (after.1.view thread) (before.1.view thread) := by
+  apply tso_flush_preserves_views (layout := L0) flushed (imageRootReads output)
+  intro _ _ queued _ different _ readable
+  exact image_other_buffer_outside_root buffers different queued readable
+
 theorem ImageIRState.flush_root_reads [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
@@ -258,9 +277,8 @@ theorem ImageIRState.flush_root_reads [Kern] {src : String} {reserve : Nat} {opt
     {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
     (flushed : imageTSO.tau before.ms memory) :
     ∀ thread, GleichAuf (imageRootReads output thread) (memory.1.view thread) (before.ms.1.view thread) := by
-  apply tso_flush_preserves_views (layout := L0) flushed (imageRootReads output)
-  intro _ _ queued _ different _ readable
-  exact matched.other_buffer_outside_root different queued readable
+  obtain ⟨_, partition⟩ := matched.runtime
+  exact image_flush_root_reads partition.1 flushed
 
 /-- A silent flush preserves the IR projection, startup frames,
     admitted bodies, and ticket registry for the same GX state. -/

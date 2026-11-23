@@ -195,8 +195,7 @@ theorem ImageRejectedContinuation.silent_step {history before after state thread
     (phase : ImageRejectedContinuation output E O history state thread control (before.ms.1.view thread))
     (running : before.ths[thread]? = some (some control))
     (step : ProcessStep imageTSO actI before [] after)
-    (flushed : imageTSO.tau before.ms after.ms →
-      GleichAuf (imageRootReads output thread) (after.ms.1.view thread) (before.ms.1.view thread))
+    (buffers : PrivateBuffers (Faeden.imageRuntimeFootprint output E state.m) before.ms.1)
     (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ thread →
       before.ths[issuer]? = some (some (.ask (.cas address expected replacement) resume)) →
       imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
@@ -211,8 +210,28 @@ theorem ImageRejectedContinuation.silent_step {history before after state thread
       exact alive
     simpa only [List.append_nil] using pending.transport (events := []) .start rfl alive rfl stable
   · intro _ flush
-    exact flushed flush
+    exact image_flush_root_reads buffers flush thread
   · intro _ _ _ _ _ _ different active selected answered quiet
     exact image_other_silent_answer_keeps_root different active selected answered quiet targets
+
+/-- A host event from another issuer preserves the exact rejected reply
+    and the decoder's place in the failing thread's private stack. -/
+theorem ImageRejectedContinuation.other_observation {history before after state next thread control event}
+    (phase : ImageRejectedContinuation output E O history state thread control (before.ms.1.view thread))
+    (running : before.ths[thread]? = some (some control))
+    (observed : ProcessStep imageTSO actI before [event] after) (different : thread ≠ event.1)
+    (buffers : PrivateBuffers (Faeden.imageRuntimeFootprint output E state.m) before.ms.1)
+    (advanced : ImageReach output E O state next)
+    (head : next.m.faeden thread = state.m.faeden thread) (alive : next.lebt thread = true)
+    (keeps : event.2.1 ≠ cloneReq →
+      Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
+      GleichAuf (imageRootReads output thread) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
+    after.ths[thread]? = some (some control) ∧
+      ImageRejectedContinuation output E O (history ++ [event]) next thread control (after.ms.1.view thread) := by
+  obtain ⟨same, stable⟩ := image_view_other_observation buffers (List.getElem?_eq_some_iff.mp running).1
+    observed different keeps
+  have silent : [event].filter (fun event => event.1 == thread) = [] := by
+    simp only [List.filter_cons, beq_eq_false_iff_ne.mpr different.symm, Bool.false_eq_true, if_false, List.filter_nil]
+  exact ⟨same.trans running, phase.transport advanced head alive silent stable⟩
 
 end Gabbro.Stage0

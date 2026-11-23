@@ -103,33 +103,35 @@ theorem ImageIRState.host_keeps_dormant_stack {history ir state memory issuer re
 /-- A host reply to another issuer preserves the pending root view
     whenever the host contract preserves the root's code and stack
     in the issuer's view. The issuer cannot mask a write there. -/
-theorem ImageIRState.other_host_keeps_root {history ir state memory issuer request answer}
-    (matched : ImageIRState output E O history ir state) {thread : Nat} (different : thread ≠ issuer)
+theorem image_other_host_keeps_root {ir : Cfg imageTSO (Res T)} {state : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    {memory issuer request answer} (buffers : PrivateBuffers (Faeden.imageRuntimeFootprint output E state) ir.ms.1)
+    {thread : Nat} (different : thread ≠ issuer)
     (answered : imageTSO.ans ir.ms issuer (.sys request) answer memory)
     (keeps : request ≠ cloneReq → Kern.ans request (ir.ms.1.view issuer) answer (memory.1.view issuer) →
       GleichAuf (imageRootReads output thread) (memory.1.view issuer) (ir.ms.1.view issuer)) :
     GleichAuf (imageRootReads output thread) (memory.1.view thread) (ir.ms.1.view thread) := by
   obtain ⟨buffers, retained⟩ := host_memory_agrees answered
-    (fun _ pending _ rootByte => matched.other_buffer_outside_root different pending rootByte) keeps
+    (fun _ pending _ rootByte => image_other_buffer_outside_root buffers different pending rootByte) keeps
   simp only [TSt.view, buffers]
   exact buffers_agree _ retained
 
-/-- Another issuer's observation preserves main's allocated control
+/-- Another issuer's observation preserves a thread's allocated control
     and the memory view protected by the host response contract. -/
-theorem ImageIRState.main_view_other_observation {history before after state event}
-    (matched : ImageIRState output E O history before state)
-    (present : 0 < before.ths.length)
-    (observed : ProcessStep imageTSO actI before [event] after) (different : 0 ≠ event.1)
+theorem image_view_other_observation {before after : Cfg imageTSO (Res T)}
+    {state : RufMaschineG (declOf output.compiled.unit).mitRuhe} {event : Ev} {thread : Nat}
+    (buffers : PrivateBuffers (Faeden.imageRuntimeFootprint output E state) before.ms.1)
+    (present : thread < before.ths.length)
+    (observed : ProcessStep imageTSO actI before [event] after) (different : thread ≠ event.1)
     (keeps : event.2.1 ≠ cloneReq →
       Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
-      GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
-    after.ths[0]? = before.ths[0]? ∧
-      GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0) := by
+      GleichAuf (imageRootReads output thread) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
+    after.ths[thread]? = before.ths[thread]? ∧
+      GleichAuf (imageRootReads output thread) (after.ms.1.view thread) (before.ms.1.view thread) := by
   obtain ⟨⟨_, _, _, effect⟩, other, _, _⟩ := image_step_host_origin observed
-  refine ⟨other 0 different present, ?_⟩
+  refine ⟨other thread different present, ?_⟩
   rcases effect with ⟨_, _, rfl⟩ | answered
   · exact fun byte _ => GleichAt.refl _ byte
-  · exact matched.other_host_keeps_root different answered keeps
+  · exact image_other_host_keeps_root buffers different answered keeps
 
 /-- A worker observation can interleave with the parent's guard. -/
 theorem ImageIRState.clone_guard_other_observation {history before after state event index control}
@@ -141,7 +143,8 @@ theorem ImageIRState.clone_guard_other_observation {history before after state e
       Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
       GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
     after.ths[0]? = some (some control) ∧ output.AcceptedCloneContinuation index control (after.ms.1.view 0) := by
-  obtain ⟨same, retained⟩ := matched.main_view_other_observation
+  obtain ⟨_, partition⟩ := matched.runtime
+  obtain ⟨same, retained⟩ := image_view_other_observation partition.1
     (List.getElem?_eq_some_iff.mp running).1 observed different keeps
   obtain ⟨finish, ⟨scope⟩⟩ := phase
   refine ⟨same.trans running, finish, ⟨scope.transport ?_ ?_⟩⟩
@@ -366,7 +369,8 @@ theorem ImageIRState.other_gate_keeps_root {history ir state memory issuer reque
     (keeps : request ≠ cloneReq → Kern.ans request (ir.ms.1.view issuer) answer (memory.1.view issuer) →
       NurIn writes (ir.ms.1.view issuer) (memory.1.view issuer)) :
     GleichAuf (imageRootReads output thread) (memory.1.view thread) (ir.ms.1.view thread) := by
-  apply matched.other_host_keeps_root different answered
+  obtain ⟨_, partition⟩ := matched.runtime
+  apply image_other_host_keeps_root partition.1 different answered
   intro ordinary reply byte accessible
   apply (keeps ordinary reply).gleichAt
   intro written
