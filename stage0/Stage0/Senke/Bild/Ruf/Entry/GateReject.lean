@@ -73,12 +73,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
       rfl
     exact nonempty (neverIdle.symm ▸ antwortLeer_never)
   have ordinary := output.returning_gate_ordinary (output.image_tor ▸ gateAt) returning gateFits number
-  obtain ⟨⟨_, _, _, origin⟩, _⟩ := image_step_host_origin observed
-  have answered : imageTSO.ans ir.ms thread (.sys request) answer after.ms := by
-    rcases origin with ⟨_, exit, _⟩ | result
-    · simp only [Op.special, exit, beq_self_eq_true, Bool.true_or] at ordinary
-      cases ordinary
-    · exact result
+  obtain ⟨_, answered⟩ := image_step_ordinary_host_response observed body.running ordinary
   let σ := worldZ input.2.1
   let ρ := envZ (Γ := (declOf output.compiled.unit).aparams routine) input.2.2
   have worldEq : worldR σ = input.2.1 := worldR_worldZ _
