@@ -329,30 +329,8 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     change (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
       (O.mitRuhe.wirkt routine input.2.1 input.2.2).2) = some value at sourceValue
     rw [rawIdle] at sourceValue
-    let nextPc := pc + BitVec.ofNat 64
-      (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
-    let reads : W → Prop := fun byte => inSlots B.fp 0 B.Ks byte ∨
-      (nextPc.toNat ≤ byte.toNat ∧ byte.toNat < nextPc.toNat + 16 * check.length)
-    have scope (byte : W) (read : reads byte) : body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte := by
-      rcases read with inFrame | ⟨_, inText⟩
-      · exact frameScope byte inFrame
-      · have installed := inText.trans_le (decoderInText code top check lowered checking)
-        have worldAbove := output.stackReservation_bounds.1
-        exact ⟨textScope byte installed, fun worldByte => by have := worldByte.1; omega⟩
-    have same (byte : W) (read : reads byte) : GleichAt (after.ms.1.view thread) body.snapshot.m byte := by
-      obtain ⟨inScope, outsideWorld⟩ := scope byte read
-      have available := (body.indices thread body.snapshot body.present).2.read byte inScope
-      have before := mergedView_accessible_at ir.ms.1 (Faeden.imageRuntimeFootprint output E state.m) thread byte
-        (fun i store pending address inside => (body.partition.1 i store pending address inside).1) available
-      have solo := body.related.mem.gleich thread body.snapshot body.present byte inScope
-      exact (show GleichAt (after.ms.1.view thread) (ir.ms.1.view thread) byte from
-        ⟨frame.2.2 byte outsideWorld, congrFun frame.1 byte, congrFun frame.2.1 byte⟩).trans
-          (before.symm.trans solo)
-    have agreement : MaskedAgreement reads (inSlots B.fp 0 B.Ks) (after.ms.1.view thread) body.snapshot.m :=
-      ⟨fun byte hit => ⟨(same byte hit).1, (same byte hit).2.1⟩,
-        fun byte hit => (same byte (.inl hit)).2.2⟩
-    have ready := expression_pre_agreement (fun _ hit => Or.inl hit) (fun _ lo hi => Or.inr ⟨lo, hi⟩)
-      (by omega : frei Γ B.reserved ≤ B.Ks) agreement checkPre
+    have ready := body.scalar_decoder_view frameScope textScope (decoderInText code top check lowered checking)
+      frame checkPre (by omega)
     refine ⟨code, top, check, word, extra, lowered, reply, checking, room, sourceValue, ready, checkPre, ?_, preparedTail⟩
     rw [counts, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
     rfl

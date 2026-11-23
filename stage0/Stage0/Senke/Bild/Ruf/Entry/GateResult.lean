@@ -15,6 +15,43 @@ open Gabbro.Grammatik.Parser.UebersetzeAllg
 
 variable [kernel : Kern]
 
+/-- A gate that keeps the stack and text leaves its installed decoder
+    ready in the actual issuing thread's memory view. -/
+theorem ImageRegisteredBody.scalar_decoder_view {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history ir state thread control}
+    (body : ImageRegisteredBody output E O history ir state thread control)
+    {after : Cfg imageTSO (Res T)} {L : Lay (declOf output.compiled.unit).mitRuhe}
+    {pc fp : W} {base size reserved : Nat} {Γ : Ctx} {env : Env (declOf output.compiled.unit).mitRuhe Γ}
+    {code : List II}
+    (frameScope : ∀ byte, inSlots fp 0 size byte → body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte)
+    (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
+    (installed : pc.toNat + 16 * code.length ≤ output.image.fp0)
+    (frame : KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread))
+    (pre : PreS L body.snapshot.m pc fp size base code env reserved) (room : base ≤ size) :
+    PreS L (after.ms.1.view thread) pc fp size base code env reserved := by
+  let reads : W → Prop := fun byte => inSlots fp 0 size byte ∨
+    (pc.toNat ≤ byte.toNat ∧ byte.toNat < pc.toNat + 16 * code.length)
+  have scope (byte : W) (read : reads byte) : body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte := by
+    rcases read with inFrame | ⟨_, inText⟩
+    · exact frameScope byte inFrame
+    · have inside := inText.trans_le installed
+      have worldAbove := output.stackReservation_bounds.1
+      exact ⟨textScope byte inside, fun worldByte => by have := worldByte.1; omega⟩
+  have same (byte : W) (read : reads byte) : GleichAt (after.ms.1.view thread) body.snapshot.m byte := by
+    obtain ⟨inScope, outsideWorld⟩ := scope byte read
+    have available := (body.indices thread body.snapshot body.present).2.read byte inScope
+    have before := mergedView_accessible_at ir.ms.1 (Faeden.imageRuntimeFootprint output E state.m) thread byte
+      (fun i store pending address inside => (body.partition.1 i store pending address inside).1) available
+    have solo := body.related.mem.gleich thread body.snapshot body.present byte inScope
+    exact (show GleichAt (after.ms.1.view thread) (ir.ms.1.view thread) byte from
+      ⟨frame.2.2 byte outsideWorld, congrFun frame.1 byte, congrFun frame.2.1 byte⟩).trans
+        (before.symm.trans solo)
+  have agreement : MaskedAgreement reads (inSlots fp 0 size) (after.ms.1.view thread) body.snapshot.m :=
+    ⟨fun byte hit => ⟨(same byte hit).1, (same byte hit).2.1⟩,
+      fun byte hit => (same byte (.inl hit)).2.2⟩
+  exact expression_pre_agreement (fun _ hit => Or.inl hit) (fun _ lo hi => Or.inr ⟨lo, hi⟩) room agreement pre
+
 /-- The actual TSO result store preserves the scoped decoder code and
     makes the exact raw word available to it. -/
 theorem image_scalar_result_store {D : Deklaration} {L : Lay D}

@@ -34,6 +34,14 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (scalar : ptrParam ((declOf output.compiled.unit).aparams routine) = none)
     (scalarIdle : ptrParam ((declOf output.compiled.unit).mitRuhe.aparams routine) = none)
     (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
+    (frameScope : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte)
+    (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
+    (decoderInText : ∀ code top check,
+      lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) →
+      chkC (some τ) (frei Γ B.reserved) = some check →
+      let next := pc + BitVec.ofNat 64
+        (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+      next.toNat + 16 * check.length ≤ output.image.fp0)
     (represented : WeltAt (ir.ms.1.view thread) B.L world)
     (answers : ImageGateAnswers output.image.Y O)
     (calls : ImageForeignTrace output O history state)
@@ -46,10 +54,18 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
       einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = none) :
     ImageObservation output E O state state after (thread, request, answer) ∧
     ImageRejectedGate output O state (thread, request, answer) ∧
-    ImageForeignTrace output O (history ++ [(thread, request, answer)]) state := by
+    ImageForeignTrace output O (history ++ [(thread, request, answer)]) state ∧
+    ∃ word extra check start,
+      answer = some (word, extra) ∧
+      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = none ∧
+      chkC (some τ) (frei Γ B.reserved) = some check ∧
+      frei Γ B.reserved + 10 ≤ B.Ks ∧ start.toNat + 16 * check.length ≤ output.image.fp0 ∧
+      after.ths[thread]? = some (some (wr64 (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word ⟨start, B.fp⟩)) ∧
+      PreS B.L (after.ms.1.view thread) start B.fp B.Ks (frei Γ B.reserved) check env B.reserved := by
   let D := (declOf output.compiled.unit).mitRuhe
   let input := foreignCallKey (D := D) routine arguments world env
-  obtain ⟨transport, noReasons, number, registers, unused, _, key, _⟩ :=
+  obtain ⟨transport, noReasons, number, registers, unused, _, _, code, top, check, lowered,
+    checking, room, checkPre, resumeAt, _⟩ :=
     body.scalar_bindAxiom_packet position scalarIdle noArea selected
   have program := body.related.prog thread body.snapshot body.present
   have index := (body.indices thread body.snapshot body.present).1
@@ -73,7 +89,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
       rfl
     exact nonempty (neverIdle.symm ▸ antwortLeer_never)
   have ordinary := output.returning_gate_ordinary (output.image_tor ▸ gateAt) returning gateFits number
-  obtain ⟨_, answered⟩ := image_step_ordinary_host_response observed body.running ordinary
+  obtain ⟨controls, answered⟩ := image_step_ordinary_host_response observed body.running ordinary
   let σ := worldZ input.2.1
   let ρ := envZ (Γ := (declOf output.compiled.unit).aparams routine) input.2.2
   have worldEq : worldR σ = input.2.1 := worldR_worldZ _
@@ -91,7 +107,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
   have allowed : torGut gate ((declOf output.compiled.unit).aparams routine).length = true := by
     rw [← arity]
     exact transport
-  obtain ⟨word, extra, reply, _, _, raw, _⟩ :=
+  obtain ⟨word, extra, reply, frame, _, raw, _⟩ :=
     image_plain_gate_response answers ordinary answered routine gate gateAt allowed scalar σ ρ number packetArgs
       (by rw [← arity]; exact unused) packetWorld
   have rawWord : rohW gate (D.agruende routine) word = word.toInt := by
@@ -134,7 +150,12 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
       rfl
     · rw [rawWord]
       exact rejected word extra reply
-  exact ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite, calls.appendRejected exactSite rfl⟩
+  have installed := decoderInText code top check lowered checking
+  refine ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite, calls.appendRejected exactSite rfl,
+    word, extra, check, _, reply, rejected word extra reply, checking, room, installed, ?_,
+    body.scalar_decoder_view frameScope textScope installed frame checkPre (by omega)⟩
+  rw [controls, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
+  rfl
 
 /-- At the terminal request reached from the decoder, the rejected
     event, exact process exit and source goal share the same GX state. -/
