@@ -422,6 +422,7 @@ theorem ImageIRState.prologue_body_frame
         (frei ((declOf output.compiled.unit).mitRuhe.params fn) (functionFrame E.P.mitRuhe fn).bodyReserved)
         phase.lowered.body.1 args
         (functionFrame E.P.mitRuhe fn).bodyReserved ∧ 16 * phase.lowered.body.1.length < 2 ^ 31 ∧
+      reference.rd64 (slot pointer.fp (BitVec.ofNat 64 2)) = some (BitVec.ofNat 64 output.image.depth) ∧
       Kopf output.image.Y.withIdle fn reference pointer.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) := by
   have accessible (byte : W) (read : imageBodyEntryReads output E state thread phase.reads byte) (j : Nat)
       (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread :=
@@ -454,9 +455,11 @@ theorem ImageIRState.prologue_body_frame
       phase.lowered.body.1.length (imagePrologueFrame output thread) K :=
     ⟨extent.trans_lt (codeBound.trans (by decide)), header.1.room, extent.trans stack⟩
   have fp : pointer.fp = imagePrologueFrame output thread := congrArg T.fp atBody
-  refine ⟨reference, world, fp.symm ▸ sync, same, ?_, (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_⟩
+  refine ⟨reference, world, fp.symm ▸ sync, same, ?_, (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_, ?_⟩
   · rw [congrArg T.pc atBody, fp]
     exact ⟨Nat.le_refl _, small, header.1, bodyCode, separate, header.2.2, trivial, wstab_true _ _⟩
+  · rw [fp]
+    exact (phase.entry_header atReference ⟨2, by decide⟩).trans phase.depthWord
   · rw [fp]
     exact header.2.1
 

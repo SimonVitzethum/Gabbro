@@ -6,11 +6,9 @@ import Stage0.Senke.Bild.StartG
 import Stage0.Senke.Bild.Mehr.ImageTransition
 @[expose] public section
 namespace Gabbro.Stage0
-
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
   Gabbro.Stage0.Senke Gabbro.Stage0.Senke.BildLauf Gabbro.Stage0.Senke.BildMehr
   Runner Runner.IR
-
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 /-- The checked call graph of an installed function stays in the
     production part of the idle-extended function domain. -/
@@ -250,6 +248,8 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
     (keptHeader : ∀ index : Fin FB, after.rd64
       (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val)) =
       memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val)))
+    (depth : memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 2)) =
+      some (BitVec.ofNat 64 output.image.depth))
     (continuation : @IRReference kernel.withoutSyscalls count
       (compiled.entry (imagePrologueFrame output thread))
       (maskMemory (imagePrologueReads output thread root.1)
@@ -261,7 +261,7 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
   let scope := maskMemory_agreement reads writes memory (fun byte hit => Or.inl (ownsWrites byte hit))
   ⟨root, declared, alive, unentered, writes, fun _ inside => inside, ownsWrites, maskMemory reads writes memory,
     after, compiled, entryWorld, values, initialSnapshots, entryFrame, entryFits,
-    (fun index => memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))), keptHeader,
+    (fun index => memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))), keptHeader, depth,
     ⟨count, continuation⟩, .next _, scope.2.1, scope.2.2, scope.1⟩
 
 /-- At the exact relocated entry, the serialized root arguments and
@@ -361,7 +361,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     rw [← worldR_worldZ (state.m.speicher.welt [])] at same
     cases cell <;> exact same
   exact ⟨ImageProloguePhase.enter root declared alive unentered finishedCode _ values
-    initialValues bodyFrame bodyFits ownsWrites keptHeader reference, rfl, rfl, rfl⟩
+    initialValues bodyFrame bodyFits ownsWrites keptHeader depthWord reference, rfl, rfl, rfl⟩
 
 /-- The scheduled runtime partition supplies the prologue's exact world
     inputs at the issuing thread's actual memory view. -/
