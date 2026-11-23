@@ -260,6 +260,52 @@ structure AwaitCodeScope (s : Solo) (pointer : T) (slot address : W) : Prop wher
   store : ∀ resume, MemoryScopedControl s.F s.Wr (.ask (.wr slot address) resume)
   addressSlot : ∀ resume, MemoryScopedControl s.F s.Wr (rd64 slot resume)
 
+/-- The two installed instructions and the single owned destination
+    suffice for every request preceding the shared read. -/
+theorem AwaitCodeScope.of_bytes {s : Solo} {pointer : T} {destination address : W}
+    (code : ∀ offset : Nat, offset < 32 → s.F (pointer.pc + BitVec.ofNat 64 offset))
+    (writes : ∀ byte, fenster destination byte → s.Wr byte)
+    (writeReads : ∀ byte, s.Wr byte → s.F byte) :
+    AwaitCodeScope s pointer destination address := by
+  have codeWindow {start width : Nat} (fits : start + width ≤ 32) {byte : W}
+      (inCode : byteWindow width (pointer.pc + BitVec.ofNat 64 start) byte) : s.F byte := by
+    let base := pointer.pc + BitVec.ofNat 64 start
+    let offset := (byte - base).toNat
+    have inside : offset < width := inCode
+    have location : byte = base + BitVec.ofNat 64 offset := by
+      simp only [offset, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm base,
+        BitVec.sub_add_cancel]
+    rw [location]
+    change s.F (pointer.pc + BitVec.ofNat 64 start + BitVec.ofNat 64 offset)
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact code (start + offset) (by omega)
+  constructor
+  · intro current site resume
+    refine ⟨rfl, ?_, fun impossible => by cases impossible⟩
+    intro byte reads
+    rcases site with rfl | rfl
+    · exact codeWindow (start := 0) (width := 1) (by decide)
+        (by simpa only [fussOp, readWidth, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using reads)
+    · exact codeWindow (start := 16) (width := 1) (by decide) reads
+  · intro current site offset field resume
+    refine ⟨rfl, ?_, fun impossible => by cases impossible⟩
+    intro byte reads
+    rcases site with rfl | rfl
+    · rcases field with rfl | rfl
+      · exact codeWindow (start := 4) (width := 4) (by decide) reads
+      · exact codeWindow (start := 8) (width := 4) (by decide) reads
+    · rcases field with rfl | rfl
+      · exact codeWindow (start := 20) (width := 4) (by decide)
+          (by simpa only [fussOp, readWidth, nxt, BitVec.add_assoc,
+            show (16 : W) + 4 = BitVec.ofNat 64 20 from by decide] using reads)
+      · exact codeWindow (start := 24) (width := 4) (by decide)
+          (by simpa only [fussOp, readWidth, nxt, BitVec.add_assoc,
+            show (16 : W) + 8 = BitVec.ofNat 64 24 from by decide] using reads)
+  · intro resume
+    exact ⟨rfl, fun byte hit => writeReads byte (writes byte hit), fun _ => writes⟩
+  · intro resume
+    exact ⟨rfl, fun byte hit => writeReads byte (writes byte hit), fun impossible => by cases impossible⟩
+
 /-- If the active publication load asks outside the solo region, the
     request is exactly the emitted shared read, with its unchanged
     private operand view. -/
