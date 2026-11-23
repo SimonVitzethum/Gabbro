@@ -104,7 +104,7 @@ theorem ImageIRState.install_prologue {history ir state body thread}
   intro memory frame pointer running code room args depth
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp running).1
   obtain ⟨phase, sameRoot, header⟩ := partition.at_prologue_entry unit hardware accepted duties
-    vacant root declared alive unentered initial code room args depth
+    vacant root declared alive unentered initial (fun byte _ => GleichAt.refl _ byte) code room args depth
   refine ⟨phase, sameRoot, header, ?_⟩
   rcases phase.decode with boundary | next
   · have entry : pointer = phase.lowered.entry frame := by

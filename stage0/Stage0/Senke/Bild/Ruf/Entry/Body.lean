@@ -304,28 +304,16 @@ theorem ImageIRState.root_stub_enters_prologue {history before state body}
   intro thread entry target running phase
   let root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f) :=
     ⟨site.fn, site.args⟩
-  have listed : root ∈ ⟨output.compiled.main, output.args⟩ :: output.starts := by
-    rw [← unit.starts]
-    exact List.mem_of_getElem? declared
-  have validArgs (start : _) (member : start ∈ ⟨output.compiled.main, output.args⟩ :: output.starts) :
-      ∀ τ (x : Var ((declOf output.compiled.unit).params start.1) τ), ValueValid output.image.Y τ (start.2.get x) := by
-    rcases List.mem_cons.mp member with rfl | worker
-    · exact fun τ x => mainEnv_valid output.image.Y _ output.args output.pointers τ x
-    · exact output.startPlan.starts_valid (initialWorld _ output.initialValid) output.image.Y start worker
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp running).1
   have pastLoader : (Res.next entry : Res T) ≠ Runner.Beweis.t4 := by intro same; cases same
   obtain ⟨code, permissions, arguments⟩ := ImageRootPhase.payload declared phase (.inr pastLoader)
   obtain ⟨after, ran, shared, views, changed, frame, words, _, _, depth, bytes, buffered, _⟩ :=
     site.body_prefix code running permissions arguments
   have writes := imageStackFootprint_agree site.bounded changed
-  have args := (envAt_encoding (reserved := 0) (L := output.image.Y) root.2).mpr ⟨validArgs root listed, words⟩
-  obtain ⟨committed, world, initialReads⟩ :=
-    partition.prologue_world unit hardware accepted duties pending declared
-  obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read above =>
-    (writes byte (fun stack => (Nat.not_le_of_lt (imageStackFootprint_before_world stack)) above)).trans
-      (initialReads byte read))
-  obtain ⟨entryPhase, _, _, _⟩ := output.enter_prologue unit O root declared alive unentered
-    (Emitted.function_semantics_at bytes) initial inputs snapshots frame args depth
+  have args := (envAt_encoding (reserved := 0) (L := output.image.Y) root.2).mpr
+    ⟨unit.start_arguments_valid declared, words⟩
+  obtain ⟨entryPhase, _, _⟩ := partition.at_prologue_entry unit hardware accepted duties
+    pending root declared alive unentered initial writes bytes frame args depth
   let footprint := Faeden.imageRuntimeFootprint output E state.m
   have owns (byte : W) (stack : imageStackFootprint output thread byte) : footprint thread byte :=
     .inl (.inl stack)

@@ -28,23 +28,32 @@ theorem Emitted.code_byte_before_stacks [Kern] (output : Emitted src K options) 
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (below.trans frameFits)]
   exact below
 
-/-- A certified root instruction occupies a full instruction cell in
-    the serialized code, below all private stack allocations. -/
-theorem ImageRootInstruction.code_extent [Kern] {output : Emitted src K options}
-    {thread : Nat} {pointer : T} (site : ImageRootInstruction output thread pointer)
-    (declared : thread ≤ output.starts.length) : pointer.pc.toNat + 16 ≤ output.image.fp0 := by
-  obtain ⟨_, index, _, inside, address⟩ := site
+/-- The complete generated startup sequence is serialized before
+    the frame reservations. -/
+theorem Emitted.startup_code_extent [Kern] (output : Emitted src K options) :
+    codeBase + 16 * headLen output.starts.length ≤ output.image.fp0 := by
   obtain ⟨_, lowered, spawnSites, layout, serialized, _, _, _⟩ :=
     bild_lage output.emission output.funktionen_voll
       (fun base bound => layU_in output.compiled.unit output.tor base bound)
       (fun base => layU_dis output.compiled.unit output.tor base)
       (fun base => by simp only [layU]; omega)
       (fun base => layU_sync output.compiled.unit output.tor base)
-  have bound : index < output.image.code.length := by
+  have size : headLen output.starts.length ≤ output.image.code.length := by
     rw [serialized]
     simp only [List.length_append, spawnC_len, layout.hsp, startC_len, rootsC_len,
-      List.length_map, List.length_range]
-    simp only [Emitted.starts] at inside declared
+      List.length_map, List.length_range, headLen, Emitted.starts]
+    omega
+  rw [← output.code_end, flatMap_enc_len]
+  omega
+
+/-- A certified root instruction occupies a full instruction cell in
+    the serialized code, below all private stack allocations. -/
+theorem ImageRootInstruction.code_extent [Kern] {output : Emitted src K options}
+    {thread : Nat} {pointer : T} (site : ImageRootInstruction output thread pointer)
+    (declared : thread ≤ output.starts.length) : pointer.pc.toNat + 16 ≤ output.image.fp0 := by
+  obtain ⟨_, index, _, inside, address⟩ := site
+  have bound : index < headLen output.starts.length := by
+    unfold headLen
     by_cases main : thread = 0
     · simp only [main, ite_true] at inside
       omega
@@ -52,8 +61,7 @@ theorem ImageRootInstruction.code_extent [Kern] {output : Emitted src K options}
       have workers := Nat.mul_le_mul_left startLen declared
       omega
   have placement : codeBase + 16 * (index + 1) ≤ output.image.fp0 := by
-    rw [← output.code_end, flatMap_enc_len]
-    omega
+    exact (Nat.add_le_add_left (Nat.mul_le_mul_left 16 bound) codeBase).trans output.startup_code_extent
   obtain ⟨stackBound, limit⟩ := output.stackReservation_bounds
   rw [address, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   omega
