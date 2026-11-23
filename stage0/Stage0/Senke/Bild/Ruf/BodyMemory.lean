@@ -17,7 +17,7 @@ namespace Gabbro.Stage0
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
     Gabbro.Stage0.Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
 
-private theorem body_slot_present [Kern] {before : Cfg imageTSO (Res T)}
+theorem body_slot_present [Kern] {before : Cfg imageTSO (Res T)}
     {pending : Mem → Nat → Res T → Prop}
     {body : List (Option (Res T))} {i : Nat} {control : Res T}
     (roots : ∀ j, body[j]? = before.ths[j]? ∨
@@ -358,112 +358,6 @@ theorem image_body_memory_segment [Kern] {src : String} {reserve : Nat} {options
   obtain ⟨thread, owned⟩ := indices i first present
   exact ⟨thread, ⟨fun byte read => owned.read byte (reads ▸ read),
     fun byte write => owned.write byte (writes ▸ write)⟩⟩
-
-private theorem privateTrace_foreign {D : Deklaration} {before after : Lauf D}
-    (trace : PrivateSourceTrace before after) : imageSourceForeignEvents after = imageSourceForeignEvents before := by
-  obtain ⟨suffix, rfl, quiet⟩ := trace
-  have projected : imageSourceForeignEvents suffix = [] := by
-    apply List.filterMap_eq_nil_iff.mpr
-    intro step member
-    cases event : step.ereignis with
-    | fremd foreign =>
-      cases foreign with
-      | inl called => exact (quiet step member called event).elim
-      | inr _ => rfl
-    | nimmt | gibt | zugriff | gzugriff => rfl
-  unfold imageSourceForeignEvents at projected ⊢
-  rw [List.filterMap_append, projected, List.append_nil]
-
-/-- A completed segment of a registered body advances the common GX
-    machine. Its next phase is anchored in the same actual IR endpoint
-    while every other body keeps its current phase. -/
-theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
-    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
-    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
-    {after : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {footprint : Nat → W → Prop} {snapshots : Nat → Option Solo}
-    {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe} {committed : Mem}
-    {body : List (Option (Res T))}
-    {thread : Nat} {snapshot : Solo} {pc : W}
-    {carriers : (declOf output.compiled.unit).mitRuhe.Tab ⊕ (declOf output.compiled.unit).mitRuhe.Glob → Prop}
-    {Γ : Ctx} {Λ : List (Grammatik.Res (declOf output.compiled.unit).mitRuhe)}
-    {rest : Endblock (declOf output.compiled.unit).mitRuhe
-      (vertragVon _ (positions thread).B.f) (positions thread).l Γ Λ}
-    {world : World (declOf output.compiled.unit).mitRuhe} {env : Env _ Γ}
-    (buffers : PrivateBuffers footprint after.ms.1)
-    (length : body.length = after.ths.length)
-    (slots : ImageSlotsMatch output E O history after state)
-    (foreign : ImageForeignTrace output history state)
-    (matched : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
-      ⟨(projectSCState footprint after.ms).1, body⟩ state snapshots positions committed)
-    (roots : ∀ j, body[j]? = after.ths[j]? ∨
-      ∃ r, body[j]? = some none ∧ after.ths[j]? = some (some r) ∧
-        ImagePendingRoot output E history state (after.ms.1.view j) j r)
-    (pastLoader : after.ths[0]? ≠ some (some Runner.Beweis.t4))
-    (indices : ∀ i s, snapshots i = some s → (positions i).thr = i ∧ SoloFootprint footprint i s)
-    (registered : snapshots thread = some snapshot)
-    (quiet : let x := positions thread
-      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ rest world env)
-    (control : snapshot.r = .next ⟨pc, (positions thread).B.fp⟩)
-    (boundary : let x := positions thread
-      x.B.RandIR rest pc snapshot.m world env)
-    (agree : let x := positions thread
-      OrtGleich carriers x.σ (state.m.speicher.welt x.σ.spur))
-    (free : FreiA (positions thread).Agl state.m (positions thread).thr)
-    (covers : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte → snapshot.F byte)
-    (permissions : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte →
-      snapshot.m.rd byte = committed.rd byte ∧ snapshot.m.wr byte = committed.wr byte) :
-    ∃ next, ImageReach output E O state next ∧ ImageSlotsMatch output E O history after next ∧
-      ImageForeignTrace output history next ∧
-      ImageRuntimeMatchesAt footprint output E O history after next (ImagePendingRoot output E history next) ∧
-      imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ∧
-      next.wartet = state.wartet ∧
-      ∀ issuer, offen (next.m.faeden issuer).spur = offen (state.m.faeden issuer).spur := by
-  obtain ⟨machine, _, next, reaches, atBody, _, _, otherHeads, holdings, trace, _, _, threadEq, related⟩ :=
-    matched.commit_world registered (shared := GeteiltV (D := declOf output.compiled.unit) E.P E.ws)
-      quiet control boundary agree free output.layout_checked.1.withIdle output.layout_checked.2.1.withIdle covers permissions
-  let published := { state with m := machine }
-  have retired (i : Nat) (inactive : after.ths[i]? = some none) :
-      published.m.faeden i = state.m.faeden i := by
-    apply otherHeads i
-    intro same
-    have own := same.trans (indices thread snapshot registered).1
-    rw [own, body_slot_present (body := body) roots atBody] at inactive
-    cases inactive
-  have sameTrace := privateTrace_foreign trace
-  refine ⟨published, reaches, slots.follow_silent (.nil after) reaches rfl retired, ?_,
-    ⟨body, buffers, length, .inr ⟨snapshots, _, _, related, ?_⟩, ?_⟩, sameTrace, rfl, holdings⟩
-  · change ImageForeignTraceAlignment output history
-      (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) machine.lauf)
-    rw [sameTrace]
-    exact foreign
-  · intro i s found
-    obtain ⟨identity, owned⟩ := indices i s found
-    refine ⟨?_, owned⟩
-    by_cases current : i = thread
-    · subst i
-      simpa only [ite_true] using threadEq.trans identity
-    · simpa only [ite_eq_right current] using identity
-  · intro i
-    rcases roots i with same | ⟨residual, absent, live, root⟩
-    · exact .inl same
-    · have another : i ≠ thread := by
-        intro same
-        subst i
-        rw [absent] at atBody
-        cases atBody
-      have installed : i ≠ 0 ∨ residual ≠ Runner.Beweis.t4 := by
-        by_cases entry : i = 0
-        · subst i
-          exact .inr (fun loader => pastLoader (loader ▸ live))
-        · exact .inl entry
-      refine .inr ⟨residual, absent, live, ?_⟩
-      have sameHead := otherHeads i (fun same => another (same.trans (indices thread snapshot registered).1))
-      rcases root with stub | running
-      · exact .inl (by simpa only [List.append_nil] using
-          stub.advance_source (extension := []) installed sameHead)
-      · obtain ⟨phase⟩ := running
-        exact .inr ⟨phase.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) phase.alive sameHead⟩
 
 /-- The current carrier ownership can change at a lock boundary without
     modifying the runner or the committed GX memory. Each executing
