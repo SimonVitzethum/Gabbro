@@ -56,8 +56,11 @@ theorem image_atomic_word_CAS [Kern] {D : Deklaration} {layout : Senke.Lay D}
     {machine : Cfg imageTSO (Res T)} {memory : imageTSO.St} {reply : Ans} {resume : Ans → Res T}
     {thread : Nat} {global : D.Glob} {world : World D}
     {expected replacement : W} {value : Wert D (D.gtyp global)} {footprint : Nat → W → Prop}
+    {committedMemory : Mem}
     (single : aggregateFits (D.gtyp global) = true)
-    (represented : WeltAt (projectSCState footprint machine.ms).1 layout world)
+    (represented : WeltAt committedMemory layout world)
+    (sharedCell : GleichAuf (fenster (BitVec.ofNat 64 (layout.ga global)))
+      (projectSCState footprint machine.ms).1 committedMemory)
     (geometry : LayIn layout) (separate : LayDis layout)
     (encoded : Enc layout (D.gtyp global) (world.globs global) expected →
       Enc layout (D.gtyp global) value replacement)
@@ -72,12 +75,16 @@ theorem image_atomic_word_CAS [Kern] {D : Deklaration} {layout : Senke.Lay D}
     PrivateBuffers footprint memory.1 ∧ machine.ms.1.buf thread = [] ∧
     ∃ observed, reply = some (observed, 0) ∧ Enc layout (D.gtyp global) (world.globs global) observed ∧
       (observed = expected →
-        WeltAt (projectSCState footprint memory).1 layout (world.storeGlob global value)) ∧
+        let address := BitVec.ofNat 64 (layout.ga global)
+        (projectSCState footprint memory).1 = Mem.write (projectSCState footprint machine.ms).1
+          address 8 replacement.toNat ∧
+        WeltAt (Mem.write committedMemory address 8 replacement.toNat) layout (world.storeGlob global value)) ∧
       (observed ≠ expected → projectSCState footprint memory = projectSCState footprint machine.ms) := by
   let address := BitVec.ofNat 64 (layout.ga global)
   let before := projectSCState footprint machine.ms
   let after := projectSCState footprint memory
-  obtain ⟨observed, read, view⟩ := ValueAt.cellWord (aggregateFits_compat single) (represented.2.1 global)
+  obtain ⟨observed, stored, view⟩ := ValueAt.cellWord (aggregateFits_compat single) (represented.2.1 global)
+  have read : before.1.rd64 address = some observed := (gleich_rd64 sharedCell).trans stored
   have agreement : GleichAuf (fenster address) before.1 machine.ms.1.m :=
     fun byte hit => mergedView_committed_at machine.ms.1 footprint byte
       (fun ⟨owner, claimed⟩ => outside byte hit owner claimed)
@@ -101,9 +108,7 @@ theorem image_atomic_word_CAS [Kern] {D : Deklaration} {layout : Senke.Lay D}
   refine ⟨step, retained, answered.1.1, observed, returned, view, ?_, ?_⟩
   · intro equal
     rw [ite_eq_left equal] at changed
-    change WeltAt after.1 layout (world.storeGlob global value)
-    rw [changed]
-    exact weltAt_globWord (aggregateFits_width single) represented geometry separate (encoded (equal ▸ view))
+    exact ⟨changed, weltAt_globWord (aggregateFits_width single) represented geometry separate (encoded (equal ▸ view))⟩
   · intro different
     rw [ite_eq_right different] at changed
     exact Subtype.ext changed
@@ -115,7 +120,7 @@ theorem image_exchange_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     {P : Programm D} {O : Orakel D} {passes : Nat} {shared : D.Tab ⊕ D.Glob → Prop}
     {machine : Cfg imageTSO (Res T)} {memory : imageTSO.St} {reply : Ans} {resume : Ans → Res T}
     {thread : Nat} {global : D.Glob} {source : FadenMaschine D}
-    {expected replacement : W} {footprint : Nat → W → Prop}
+    {expected replacement : W} {footprint : Nat → W → Prop} {committedMemory : Mem}
     {Γ : Ctx} {Λ Λ' : List (Res D)} {l : Bool}
     (expression : Expr D (D.gtyp global :: Γ) Λ (D.gtyp global))
     (write : (vertragVon D (source.m.faeden thread).kopf.f).gschreibt global = true)
@@ -128,7 +133,9 @@ theorem image_exchange_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     (live : source.lebt thread = true) (ready : source.wartet thread = [])
     (held : Gabbro.Grammatik.HeldIn Λ (offen (source.m.faeden thread).spur))
     (single : aggregateFits (D.gtyp global) = true)
-    (represented : WeltAt (projectSCState footprint machine.ms).1 layout (source.m.weltVon thread))
+    (represented : WeltAt committedMemory layout (source.m.weltVon thread))
+    (sharedCell : GleichAuf (fenster (BitVec.ofNat 64 (layout.ga global)))
+      (projectSCState footprint machine.ms).1 committedMemory)
     (geometry : LayIn layout) (separate : LayDis layout)
     (computed :
       let input := source.m.weltVon thread
@@ -153,11 +160,17 @@ theorem image_exchange_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
         next.m.speicher = published.speicher ∧
         next.m.lauf = source.m.lauf ++ rufEigenG thread
           ([Ereignis.gzugriff global true Λ read.haelt] ++ leseEv input Λ (.inr global :: expression.orte)) ∧
-        WeltAt (projectSCState footprint memory).1 layout published) ∧
+        (next.m.faeden thread).kopf =
+          ⟨(source.m.faeden thread).kopf.f, (source.m.faeden thread).kopf.rho, (source.m.faeden thread).kopf.s0,
+            ⟨l, D.gtyp global :: Γ, Λ, .cons (read.globs global) env, .dann body (.schrumpf tail)⟩⟩ ∧
+        (projectSCState footprint memory).1 = Mem.write (projectSCState footprint machine.ms).1
+          (BitVec.ofNat 64 (layout.ga global)) 8 replacement.toNat ∧
+        WeltAt (Mem.write committedMemory (BitVec.ofNat 64 (layout.ga global)) 8 replacement.toNat)
+          layout published) ∧
       (observed ≠ expected → projectSCState footprint memory = projectSCState footprint machine.ms) := by
   intro input read published
   obtain ⟨ran, buffered, _, observed, returned, _, success, stale⟩ :=
-    image_atomic_word_CAS single represented geometry separate computed buffers outside writable waiting answered
+    image_atomic_word_CAS single represented sharedCell geometry separate computed buffers outside writable waiting answered
   refine ⟨ran, buffered, observed, returned, ?_, stale⟩
   intro equal
   let appended := [Ereignis.gzugriff global true Λ read.haelt] ++ leseEv input Λ (.inr global :: expression.orte)
@@ -168,7 +181,8 @@ theorem image_exchange_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     rfl
   have step := RufSchrittG5.dannExchange (P := P) (O := O) (passes := passes)
     source.m thread l Γ Λ Λ' global expression write allowed body tail env head read rfl published rfl appended trace held
-  have bytes : WeltAt (projectSCState footprint memory).1 layout published := success equal
-  exact ⟨_, .lauf source thread _ live ready (gx_aus_g (.g5 step)), rfl, rfl, bytes⟩
+  obtain ⟨projected, bytes⟩ := success equal
+  refine ⟨_, .lauf source thread _ live ready (gx_aus_g (.g5 step)), rfl, rfl, ?_, projected, bytes⟩
+  simp only [rufUpdateG_self] <;> rfl
 
 end Gabbro.Stage0.Senke.BildMehr
