@@ -237,7 +237,6 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
-    (pastLoader : before.ths[0]? ≠ some (some Runner.Beweis.t4))
     (flushed : imageTSO.tau before.ms memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths⟩
     ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
@@ -277,13 +276,27 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     · exact .inl same
     · refine .inr ⟨control, absent, live, ?_⟩
       rcases phase with stub | runningPrologue
-      · have running : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4 := by
-          by_cases entry : thread = 0
-          · subst thread
-            exact .inr (fun loader => pastLoader (loader ▸ live))
-          · exact .inl entry
-        exact .inl (ImageRootPhase.transport stub running (stub.thread_bound unit)
-          (fun address visible => (preserved thread address visible).symm))
+      · refine .inl (stub.transport (stub.thread_bound unit)
+          (fun address visible => (preserved thread address visible).symm) ?_)
+        intro entry _ initial payload index present
+        subst thread
+        have one : before.ths.length ≤ 1 := by
+          apply Nat.le_of_not_gt
+          intro more
+          have running := (matched.slots.1 1).2 more
+          rw [initial] at running
+          cases running
+        have everyByte := tso_flush_preserves_views (layout := L0) flushed
+          (fun issuer (_ : W) => issuer = 0) (by
+            intro writer store pending issuer different address reader
+            subst issuer
+            have empty := matched.allocatedBuffers writer (one.trans (by omega))
+            rw [empty] at pending
+            cases pending)
+        obtain ⟨value, readable, writable⟩ := everyByte 0
+          (BitVec.ofNat 64 (Runner.Prog.IMG + index)) rfl
+        obtain ⟨rd, wr, bytes⟩ := payload index present
+        exact ⟨readable.trans rd, writable.trans wr, value.trans bytes⟩
       · obtain ⟨prologue⟩ := runningPrologue
         let scope := fun owner byte => owner = thread ∧ (prologue.reads byte ∨ prologue.writes byte)
         have stable := tso_flush_preserves_views (layout := L0) flushed scope (by
