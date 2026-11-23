@@ -273,6 +273,30 @@ theorem MTRel.append_pending_root {P : Programm D} {O : Orakel D} {passes : Nat}
   · rw [machine]
     exact related.welt
 
+/-- Updating bytes outside every admitted read set preserves the solo
+    snapshots. Publish those bytes in the committed memory as well. -/
+theorem MTRel.commit_disjoint_update {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
+    {c : PCfg} {state : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D}
+    {committed projected published : Runner.Mem} {region : Runner.W → Prop}
+    (related : MTRel P O passes L c state S X committed)
+    (outside : ∀ i s, S i = some s → ∀ byte, region byte → ¬ s.F byte)
+    (unmodified : GleichAuf (fun byte => ¬ region byte) projected c.m)
+    (unpublished : GleichAuf (fun byte => ¬ region byte) published committed)
+    (updated : GleichAuf region projected published)
+    (world : WeltAt published L (state.m.speicher.welt [])) :
+    MTRel P O passes L ⟨projected, c.ths⟩ state S X published := by
+  refine { related with
+    mem := { related.mem with gleich := ?_ }
+    welt := world
+    aussen := ?_ }
+  · intro i s present byte readable
+    exact (unmodified byte (fun touched => outside i s present byte touched readable)).trans
+      (related.mem.gleich i s present byte readable)
+  · intro byte untouched
+    by_cases inside : region byte
+    · exact updated byte inside
+    · exact (unmodified byte inside).trans ((related.aussen byte untouched).trans (unpublished byte inside).symm)
+
 /-- A store outside every admitted body's read set leaves its snapshot
     valid. Publishing the same bytes in the committed memory preserves
     the relation when the typed world stays unchanged. -/
@@ -284,20 +308,11 @@ theorem MTRel.commit_disjoint_store {P : Programm D} {O : Orakel D} {passes : Na
     (world : WeltAt (Runner.Mem.write committed address 8 value) L (state.m.speicher.welt [])) :
     MTRel P O passes L ⟨Runner.Mem.write c.m address 8 value, c.ths⟩ state S X
       (Runner.Mem.write committed address 8 value) := by
-  refine { related with
-    mem := { related.mem with gleich := ?_ }
-    welt := world
-    aussen := ?_ }
-  · intro i s present byte readable
-    exact ((write_nurIn c.m address value).gleichAt
-      (fun touched => outside i s present byte touched readable)).trans
-      (related.mem.gleich i s present byte readable)
-  · intro byte untouched
-    by_cases inside : fenster address byte
-    · exact gleich_write (fun current touched => related.aussen current (fun i s present writable =>
-        outside i s present current touched (related.mem.wrF i s present current writable))) value byte inside
-    · exact ((write_nurIn c.m address value).gleichAt inside).trans
-        ((related.aussen byte untouched).trans ((write_nurIn committed address value).gleichAt inside).symm)
+  refine related.commit_disjoint_update outside
+    (fun byte hit => (write_nurIn c.m address value).gleichAt hit)
+    (fun byte hit => (write_nurIn committed address value).gleichAt hit) ?_ world
+  exact gleich_write (fun byte touched => related.aussen byte (fun i s present writable =>
+    outside i s present byte touched (related.mem.wrF i s present byte writable))) value
 
 /-- Once startup enters a lowered body, replace its empty slot by the
     exact source position. Existing threads and the committed GX world

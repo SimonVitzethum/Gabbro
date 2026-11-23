@@ -245,6 +245,70 @@ theorem ImageRuntimePartition.pending_store [Kern] {src : String} {reserve : Nat
     rw [show after.ms = memory from rfl, bytes]
     exact related.commit_disjoint_store disjoint (preserve related.welt)
 
+/-- A root's startup prefix can publish its stack writes at once. The
+    source world and all existing body snapshots are preserved. -/
+theorem ImageRuntimePartition.advance_pending_stack [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev} {before after : Cfg imageTSO (Res T)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {footprint : Nat → W → Prop} {body : List (Option (Res T))} {i : Nat} {r : Res T}
+    {pendingPhase : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history before state body pendingPhase)
+    (ownsStack : ∀ byte, imageStackFootprint output i byte → footprint i byte)
+    (pending : body[i]? = some none) (threads : after.ths = before.ths.set i (some r))
+    (phase : pendingPhase (after.ms.1.view i) i r) (shared : after.ms.1.m = before.ms.1.m)
+    (views : ∀ j, j ≠ i → after.ms.1.view j = before.ms.1.view j)
+    (buffers : PrivateBuffers footprint after.ms.1)
+    (privateWrites : GleichAuf (fun byte => ¬ imageStackFootprint output i byte)
+      (after.ms.1.view i) (before.ms.1.view i)) :
+    ImageRuntimePartition footprint output E O history after state body pendingPhase := by
+  classical
+  let stack := imageStackFootprint output i
+  let projected := (projectSCState footprint after.ms).1
+  have unchanged := imageProjection_agree (footprint := footprint) shared views privateWrites
+  have world {first next : Mem}
+      (same : GleichAuf (fun byte => ¬ stack byte) next first)
+      (stored : WeltAt first output.image.Y.withIdle (state.m.speicher.welt [])) :
+      WeltAt next output.image.Y.withIdle (state.m.speicher.welt []) := by
+    have layout := output.layout_checked.1.withIdle
+    have stable (byte : W) (above : output.image.Y.lo ≤ byte.toNat) :=
+      same byte (fun member => (Nat.not_le_of_lt (imageStackFootprint_before_world member)) above)
+    refine ⟨?_, ?_, ?_⟩
+    · intro table field index present
+      obtain ⟨beginAt, endAt⟩ := layout.1 table field index present
+      exact ValueAt.congr_read_bytes (endAt.trans_lt (layout.2.2.trans (by decide)))
+        (fun byte first _ => let eq := stable byte (beginAt.trans first); ⟨eq.1, eq.2.1⟩)
+        (stored.1 table field index present)
+    · intro global
+      obtain ⟨beginAt, endAt⟩ := layout.2.1 global
+      exact ValueAt.congr_read_bytes (endAt.trans_lt (layout.2.2.trans (by decide)))
+        (fun byte first _ => let eq := stable byte (beginAt.trans first); ⟨eq.1, eq.2.1⟩) (stored.2.1 global)
+    · intro address lower upper
+      have fits := upper.trans (layout.2.2.trans (by decide : (2 : Nat) ^ 31 < 2 ^ 64))
+      have above : output.image.Y.lo ≤ (BitVec.ofNat 64 address).toNat := by
+        rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits]
+      exact (stable _ above).2.2.trans (stored.2.2 address lower upper)
+  refine partition.advance_pending pending threads phase views buffers (world unchanged) ?_
+  intro snapshots positions committed related indices
+  let published : Mem :=
+    ⟨fun byte => if stack byte then projected.b byte else committed.b byte,
+      fun byte => if stack byte then projected.rd byte else committed.rd byte,
+      fun byte => if stack byte then projected.wr byte else committed.wr byte⟩
+  have preserved : GleichAuf (fun byte => ¬ stack byte) published committed := by
+    intro byte excluded
+    simp only [GleichAt, published, if_neg excluded, and_self]
+  have updated : GleichAuf stack projected published := by
+    intro byte included
+    simp only [GleichAt, published, if_pos included, and_self]
+  have disjoint j s (present : snapshots j = some s) byte (inside : stack byte) (readable : s.F byte) : False := by
+    have same := (indices j s present).read byte readable i (ownsStack byte inside)
+    subst j
+    have active := related.zustand i s present
+    change body[i]? = some (some s.r) at active
+    rw [pending] at active
+    cases active
+  exact ⟨published, related.commit_disjoint_update disjoint unchanged preserved updated (world preserved related.welt)⟩
+
 /-- The emitted startup stores instantiate the private pending-root transition. -/
 theorem image_pending_root_store [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}

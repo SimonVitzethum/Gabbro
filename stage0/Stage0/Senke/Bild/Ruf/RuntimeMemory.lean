@@ -261,7 +261,10 @@ theorem ImageIRState.refused_clone {history before after state body parent child
 /-- A successful startup clone adds the declared GX root and keeps the
     pending prologues, body snapshots and lock state of existing threads. -/
 theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRImage output initial)
-    (unit : ImageModelUnit output E) {history count index before after state id extra body}
+    (unit : ImageModelUnit output E)
+    (hardware : HardwareAnnahmenHw O E.Q)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {history count index before after state id extra body}
     {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
     (declared : output.starts[index]? = some root)
     (order : before.ths.length = index + 1)
@@ -290,7 +293,8 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     (startup : ∃ seen resume, before.ths[0]? = some (some (.ask (.sys seen) resume)) ∧
       output.SpawnPrefix index (.ask (.sys seen) resume) (before.ms.1.view 0)) :
     ∃ next, ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after next ∧
-      ImageReach output E O state next ∧ ImageObservation output E O state next after (0, cloneReq, some (id, extra)) := by
+      ImageReach output E O state next ∧ ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
+      RootContractsAtStart E root.1 next.m.speicher := by
   have parent (resume : Ans → Res T)
       (phase : ImagePendingRoot output E history state (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume)) :
       ImageRootPhase output E history (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) state := by
@@ -312,13 +316,18 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
       intro first earlier steps run bound thread request resume reply memory waiting answered
       cases request <;> exact effects run bound waiting answered) code partition matched.slots matched.foreignTrace
     entrySlot parent (fun h => .inl h) transport parentReady observed positive startup
-  refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready⟩, reach, effect⟩
+  have dormant : state.lebt (index + 1) = false :=
+    Bool.eq_false_iff.mpr (fun live => (Nat.lt_irrefl _) (order ▸ (matched.slots.1 _).mp live))
+  have sourceRoot : E.starts[index + 1]? = some root := by rw [unit.starts]; exact declared
+  refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready⟩, reach, effect, ?_⟩
   · refine ⟨body ++ [none], ?_⟩
     rw [show Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m
       from congrArg (Faeden.imageRuntimeFootprint output E) machine]
     exact runtime
   · rw [memory, machine]
     exact matched.locks
+  · rw [machine]
+    exact RootContractsAtStart.dormant hardware accepted duties sourceRoot reached dormant
 
 /-- The actual Linux thread exit removes its slot from the runtime
     partition. The other bodies and prologues keep their current phases,

@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.RuntimeMemory
+import Stage0.Senke.Bild.Ruf.RootEntry
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -278,5 +279,64 @@ theorem ImageIRState.decode_body_or_prologue
     obtain ⟨_, callerFrame⟩ := phase.header_present ⟨1, by decide⟩
     exact .inl (matched.enter_body partition vacant unit hardware accepted duties gates visible
       phase reached atBody loaded returnPointer callerFrame running)
+
+/-- The emitted startup prefix installs its root's prologue while
+    leaving every other admitted thread at the same position. -/
+theorem ImageIRState.root_stub_enters_prologue {history before state body}
+    (matched : ImageIRState output E O history before state)
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (site : ImageStartSite output)
+    (declared : E.starts[site.thread]? = some ⟨site.fn, site.args⟩)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (pending : body[site.thread]? = some none)
+    (unentered : state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread)
+    (initial : RootContractsAtStart E site.fn state.m.speicher) :
+    let thread := site.thread
+    let entry := site.entry
+    let target : T := ⟨BitVec.ofNat 64 (output.image.A site.fn), imagePrologueFrame output thread⟩
+    before.ths[thread]? = some (some (.next entry)) →
+    ImageRootPhase output E history (before.ms.1.view thread) thread (.next entry) state →
+    ∃ memory,
+      let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next target))⟩
+      ProcessPrefix imageTSO actI before [] 30 after ∧ ImageIRState output E O history after state := by
+  intro thread entry target running phase
+  let root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f) :=
+    ⟨site.fn, site.args⟩
+  have listed : root ∈ ⟨output.compiled.main, output.args⟩ :: output.starts := by
+    rw [← unit.starts]
+    exact List.mem_of_getElem? declared
+  have validArgs (start : _) (member : start ∈ ⟨output.compiled.main, output.args⟩ :: output.starts) :
+      ∀ τ (x : Var ((declOf output.compiled.unit).params start.1) τ), ValueValid output.image.Y τ (start.2.get x) := by
+    rcases List.mem_cons.mp member with rfl | worker
+    · exact fun τ x => mainEnv_valid output.image.Y _ output.args output.pointers τ x
+    · exact output.startPlan.starts_valid (initialWorld _ output.initialValid) output.image.Y start worker
+  have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp running).1
+  have pastLoader : (Res.next entry : Res T) ≠ Runner.Beweis.t4 := by intro same; cases same
+  obtain ⟨code, permissions, arguments⟩ := ImageRootPhase.payload declared phase (.inr pastLoader)
+  obtain ⟨after, ran, shared, views, changed, frame, words, _, _, depth, bytes, buffered, _⟩ :=
+    site.body_prefix code running permissions arguments
+  have writes := imageStackFootprint_agree site.bounded changed
+  have args := (envAt_encoding (reserved := 0) (L := output.image.Y) root.2).mpr ⟨validArgs root listed, words⟩
+  obtain ⟨committed, world, initialReads⟩ :=
+    partition.prologue_world unit hardware accepted duties pending declared
+  obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read above =>
+    (writes byte (fun stack => (Nat.not_le_of_lt (imageStackFootprint_before_world stack)) above)).trans
+      (initialReads byte read))
+  obtain ⟨entryPhase, _, _, _⟩ := output.enter_prologue unit O root declared alive unentered
+    (Emitted.function_semantics_at bytes) initial inputs snapshots frame args depth
+  let footprint := Faeden.imageRuntimeFootprint output E state.m
+  have owns (byte : W) (stack : imageStackFootprint output thread byte) : footprint thread byte :=
+    .inl (.inl stack)
+  have exclusive (byte : W) (stack : imageStackFootprint output thread byte) (j : Nat)
+      (other : footprint j byte) : j = thread :=
+    imageStackFootprint_owner (fun _ _ h => Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle h)
+      stack other
+  have kept := partition.advance_pending_stack
+    (after := ⟨after, before.ths.set thread (some (.next target))⟩) (r := .next target)
+    owns pending rfl (.inr ⟨entryPhase⟩) shared views
+    (buffered footprint (fun byte stack => ⟨owns byte stack, fun j => exclusive byte stack j⟩) partition.1) writes
+  exact ⟨after, ran, matched.stutter ran shared ⟨body, kept⟩⟩
 
 end Gabbro.Stage0

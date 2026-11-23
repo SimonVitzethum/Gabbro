@@ -42,6 +42,40 @@ theorem RootContractsAtStart.other_step {output : Emitted src reserve options}
   output.root_initial_contract_other_step hardware accepted duties different declared
     (fadenErreichbarX_GX reached) stepped initial
 
+/-- A dormant worker has never issued a source step. All of its
+    declared contract inputs still have their initial values. -/
+theorem RootContractsAtStart.dormant {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    (hardware : HardwareAnnahmenHw O E.Q)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {thread : Nat}
+    {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
+    (declared : E.starts[thread]? = some root)
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (reached : ImageReach output E O (imageSourceStart E) state)
+    (notStarted : state.lebt thread = false) :
+    RootContractsAtStart E root.1 state.m.speicher := by
+  induction reached with
+  | start => exact RootContractsAtStart.initial E root.1
+  | schritt before after reached step ih =>
+    cases step with
+    | lauf issuer _ alive _ stepped =>
+      have different : thread ≠ issuer := by
+        intro same
+        subst issuer
+        rw [show before.lebt thread = false from notStarted] at alive
+        cases alive
+      exact RootContractsAtStart.other_step hardware accepted duties different declared reached stepped (ih notStarted)
+    | start _ children _ _ _ _ =>
+      by_cases member : thread ∈ children
+      · simp only [if_pos member, Bool.true_eq_false] at notStarted
+      · exact ih (by simpa only [if_neg member] using notStarted)
+    | kind _ child _ _ _ =>
+      by_cases same : thread = child
+      · simp only [if_pos same, Bool.true_eq_false] at notStarted
+      · exact ih (by simpa only [if_neg same] using notStarted)
+    | join => exact ih notStarted
+
 theorem RootContractsAtStart.requires {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E)
     {storage : Speicher (declOf output.compiled.unit).mitRuhe}
@@ -327,7 +361,8 @@ theorem Emitted.prologue_sources [Kern] (output : Emitted src reserve options)
     {thread : Nat} {f : (declOf output.compiled.unit).Fn} {committed view : Mem}
     {world : World (declOf output.compiled.unit)}
     (stored : WeltAt committed output.image.Y world)
-    (agrees : GleichAuf (imagePrologueReads output thread f) view committed) :
+    (agrees : ∀ byte, imagePrologueReads output thread f byte → output.image.Y.lo ≤ byte.toNat →
+      GleichAt view committed byte) :
     WorldOnAt view output.image.Y world (· ∈ (output.compiled.program.requires f).orte) ∧
       ∀ cell ∈ oldCells (output.compiled.program.ensures f), cell.da output.image.Y →
         ValueAt output.image.Y view (BitVec.ofNat 64 (cell.adr output.image.Y)) 0 cell.ty (cell.val world) := by
@@ -341,14 +376,14 @@ theorem Emitted.prologue_sources [Kern] (output : Emitted src reserve options)
       cases cell with
       | glob g => exact stored.2.1 g
       | elem t field index => exact stored.1 t field index valid
-    have bound : cell.adr L + 8 * valueWords cell.ty < 2 ^ 64 := by
-      have within : cell.adr L + 8 * valueWords cell.ty ≤ L.hi := by
-        cases cell with
-        | glob g => exact (layout.2.1 g).2
-        | elem t field index => exact (layout.1 t field index valid).2
-      exact within.trans_lt (layout.2.2.trans (by decide))
+    have placed : L.lo ≤ cell.adr L ∧ cell.adr L + 8 * valueWords cell.ty ≤ L.hi := by
+      cases cell with
+      | glob g => exact layout.2.1 g
+      | elem t field index => exact layout.1 t field index valid
+    have bound := placed.2.trans_lt (layout.2.2.trans (by decide : (2 : Nat) ^ 31 < 2 ^ 64))
     refine ValueAt.congr_read_bytes bound (fun byte first last => ?_) written
     have exactBytes := agrees byte (.inr (.inr ⟨cell, valid, reads, first, by cases cell <;> exact last⟩))
+      (placed.1.trans first)
     exact ⟨exactBytes.1, exactBytes.2.1⟩
   exact ⟨⟨fun t read field index valid => value (.elem t field index) valid (.inl read),
     fun g read => value (.glob g) trivial (.inl read)⟩,
