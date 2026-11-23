@@ -96,6 +96,90 @@ theorem ImageForeignTrace.appendGate [Kern] {output : Emitted src reserve option
   rw [log]
   exact matched.append (.gate rfl present number .nil)
 
+/-- A G step on presented memory commits exactly its written carriers to GX. -/
+private theorem image_presented_step {D : Deklaration} {P : Programm D} {O : Orakel D}
+    {passes thread : Nat} {shared : D.Tab ⊕ D.Glob → Prop}
+    {state executed : RufMaschineG D} {presented : Speicher D}
+    (step : RufSchrittG P O passes (mitSpeicher state presented) thread executed)
+    (carriers : ∀ c, ¬ shared c → TraegerGleich presented state.speicher c) :
+    ∃ next, RufSchrittGX P O passes shared state thread next ∧ next.lauf = executed.lauf := by
+  classical
+  let writes := SchreibG (mitSpeicher state presented) executed thread
+  let memory : Speicher D := ⟨
+    fun t => if writes (.inl t) then executed.speicher.slots t else state.speicher.slots t,
+    fun g => if writes (.inr g) then executed.speicher.globs g else state.speicher.globs g⟩
+  refine ⟨mitSpeicher executed memory, ⟨presented, executed, step, carriers, ?_, ?_, rfl, rfl, rfl, rfl⟩, rfl⟩
+  · intro c written
+    cases c with
+    | inl t => exact if_pos written
+    | inr g => exact if_pos written
+  · intro c kept
+    cases c with
+    | inl t => exact if_neg kept
+    | inr g => exact if_neg kept
+
+/-- A returning plain binding advances the source with the exact presented
+    memory and commits just the writes of that GX step. -/
+theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {thread : Nat}
+    {routine : (declOf output.compiled.unit).mitRuhe.Ax} {l Γ Λ τ}
+    {arguments : Args (declOf output.compiled.unit).mitRuhe Γ Λ
+      ((declOf output.compiled.unit).mitRuhe.aparams routine)}
+    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some τ} {hw hg hd hgd}
+    {rest : Endblock _ (vertragVon _ (state.m.faeden thread).kopf.f) l (τ :: Γ) Λ}
+    {env : Env (declOf output.compiled.unit).mitRuhe Γ}
+    (head : (state.m.faeden thread).kopf.rest =
+      ⟨l, Γ, Λ, env, .ende (.bindAxiom routine arguments he hw hg hd hgd rest)⟩)
+    (live : state.lebt thread = true) (ready : state.wartet thread = [])
+    (held : HeldIn Λ (offen (state.m.faeden thread).spur))
+    (oracle : GutO O.mitRuhe) (presented : Speicher (declOf output.compiled.unit).mitRuhe)
+    (carriers : ∀ c, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws c →
+      TraegerGleich presented state.m.speicher c)
+    (reply : let before := (mitSpeicher state.m presented).weltVon thread
+      let read := before.lese Λ arguments.orte
+      (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
+    ∃ next, ImageReach output E O state next ∧
+      imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ++ [(thread, routine)] := by
+  let source := mitSpeicher state.m presented
+  let before := source.weltVon thread
+  let read := before.lese Λ arguments.orte
+  let args := evalArgs read arguments read env
+  let question := read.fragt (.inl routine)
+  have locks : question.haelt = before.haelt := (fragt_haelt read _).trans (lese_haelt before _ _)
+  let D := (declOf output.compiled.unit).mitRuhe
+  have tables (t : D.Tab) (write : D.aschreibt routine t = true)
+      (lock : D.Lock) (guard : Sum.inl lock ∈ D.braucht t) : lock ∈ before.haelt := by
+    exact held lock (hd t write _ guard)
+  have globals (g : D.Glob) (write : D.agschreibt routine g = true)
+      (lock : D.Lock) (guard : Sum.inl lock ∈ D.gbraucht g) : lock ∈ before.haelt := by
+    exact held lock (hgd g write _ guard)
+  obtain ⟨tabs, globs, visible, _, _, _, _, _, _, recorded⟩ :=
+    (oracle routine question args).2.2 (locks.symm ▸ tables) (locks.symm ▸ globals)
+  have reads : ∃ events, read.spur = events ++ before.spur := by
+    unfold read World.lese World.merke
+    exact ⟨_, rfl⟩
+  obtain ⟨reads, readTrace⟩ := reads
+  let added := axiomSpur tabs globs routine visible question.haelt ++ [.fremd (.inl routine)] ++ reads
+  have seen : (O.mitRuhe.wirkt routine question args).1.spur = added ++ before.spur := by
+    rw [recorded]
+    have questionTrace : question.spur = [.fremd (.inl routine)] ++ read.spur := rfl
+    rw [questionTrace, readTrace]
+    simp only [added, List.append_assoc]
+  obtain ⟨value, decoded⟩ := Option.isSome_iff_exists.mp reply
+  have answered : axiomAntwort O.mitRuhe routine read args = ((O.mitRuhe.wirkt routine question args).1, some value) :=
+    Prod.ext rfl decoded
+  have step := RufSchrittG.g1 (RufSchrittG1.endeBindAxiom (P := E.P.mitRuhe)
+    (passes := output.image.passes) source thread l Γ Λ τ routine arguments he hw hg hd hgd rest env
+    head read rfl _ value answered added seen held)
+  obtain ⟨machine, reached, trace⟩ := image_presented_step step carriers
+  refine ⟨{state with m := machine}, .schritt _ _ .start (.lauf state thread machine live ready reached), ?_⟩
+  rw [trace]
+  change imageSourceForeignEvents (state.m.lauf ++ rufEigenG thread added) = _
+  rw [imageSourceForeignEvents, List.filterMap_append]
+  exact congrArg (imageSourceForeignEvents state.m.lauf ++ ·)
+    (imageSourceForeignEvents_call oracle thread routine before Λ arguments.orte args tables globals seen)
+
 private theorem isPtr_tyR (type : Ty) : isPtr (tyR type) = isPtr type := by
   cases type <;> rfl
 
