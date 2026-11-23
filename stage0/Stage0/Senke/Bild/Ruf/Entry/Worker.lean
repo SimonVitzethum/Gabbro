@@ -14,6 +14,54 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
+/-- An ordinary response from another thread keeps a root's startup
+    view. For a CAS the checked target must be outside the root's code
+    and stack. A queued write is still private to its issuer. -/
+theorem image_root_view_after_other_answer
+    {before after : imageTSO.St} {thread issuer : Nat} {request : Op} {answer : Ans}
+    (different : thread ≠ issuer) (answered : imageTSO.ans before issuer request answer after)
+    (scope : match request with
+      | .cas address .. => ∀ byte, imageRootReads output thread byte → ¬ fenster address byte
+      | .sys _ => False
+      | _ => True) :
+    GleichAuf (imageRootReads output thread) (after.1.view thread) (before.1.view thread) := by
+  cases request with
+  | rd | fp =>
+    rw [answered.1.1]
+    exact fun byte _ => GleichAt.refl _ byte
+  | wr =>
+    rcases tso_store_updates_view (layout := L0) answered.1 with ⟨_, same⟩ | ⟨_, _, others⟩
+    · rw [same]
+      exact fun byte _ => GleichAt.refl _ byte
+    · rw [others thread different]
+      exact fun byte _ => GleichAt.refl _ byte
+  | cas =>
+    obtain ⟨effect, buffers⟩ := tso_cas_changes_only_word (layout := L0) answered.1
+    simp only [TSt.view, buffers]
+    exact buffers_agree _ (fun byte inside => effect.gleichAt (scope byte inside))
+  | sys => exact scope.elim
+
+private theorem host_memory_agrees {before after : imageTSO.St} {scope : W → Prop}
+    {issuer : Nat} {request : Req} {answer : Ans}
+    (answered : imageTSO.ans before issuer (.sys request) answer after)
+    (clear : ∀ store ∈ before.1.buf issuer, ∀ byte, scope byte → ¬ fenster store.1 byte)
+    (keeps : request ≠ cloneReq → Kern.ans request (before.1.view issuer) answer (after.1.view issuer) →
+      GleichAuf scope (after.1.view issuer) (before.1.view issuer)) :
+    after.1.buf = before.1.buf ∧ GleichAuf scope after.1.m before.1.m := by
+  have response := answered.2
+  change (if request = cloneReq then _ else _) at response
+  split at response
+  · rw [response.1]
+    exact ⟨rfl, fun byte _ => GleichAt.refl _ byte⟩
+  · rename_i ordinary
+    refine ⟨response.2, ?_⟩
+    intro byte inside
+    have beforeView := TSt.view_agrees_at (state := before.1) (issuer := issuer) (byte := byte)
+      (fun _ pending => clear _ pending byte inside)
+    have afterView := TSt.view_agrees_at (state := after.1) (issuer := issuer) (byte := byte)
+      (fun store pending => clear store (show store ∈ before.1.buf issuer from response.2 ▸ pending) byte inside)
+    exact afterView.symm.trans ((keeps ordinary response.1 byte inside).trans beforeView)
+
 /-- A returning host operation keeps a dormant worker's committed
     stack whenever its contract keeps that stack in the issuing view.
     No pending store can hide a host write to those bytes. -/
@@ -24,19 +72,62 @@ theorem ImageIRState.host_keeps_dormant_stack {history ir state memory issuer re
     (keeps : request ≠ cloneReq → Kern.ans request (ir.ms.1.view issuer) answer (memory.1.view issuer) →
       GleichAuf (imageStackFootprint output worker) (ir.ms.1.view issuer) (memory.1.view issuer)) :
     GleichAuf (imageStackFootprint output worker) ir.ms.1.m memory.1.m := by
-  have response := answered.2
-  change (if request = cloneReq then _ else _) at response
-  split at response
-  · rw [response.1]
-    exact fun byte _ => GleichAt.refl _ byte
-  · rename_i ordinary
-    intro byte stack
-    have before := TSt.view_agrees_at (state := ir.ms.1) (issuer := issuer) (byte := byte)
-      (fun _ pending => matched.unallocated_stack_not_buffered dormant pending stack)
-    have after := TSt.view_agrees_at (state := memory.1) (issuer := issuer) (byte := byte)
-      (fun store pending => matched.unallocated_stack_not_buffered dormant
-        (show store ∈ ir.ms.1.buf issuer from response.2 ▸ pending) stack)
-    exact before.symm.trans ((keeps ordinary response.1 byte stack).trans after)
+  obtain ⟨_, retained⟩ := host_memory_agrees answered
+    (fun _ pending _ stack => matched.unallocated_stack_not_buffered dormant pending stack)
+    (fun ordinary response byte stack => (keeps ordinary response byte stack).symm)
+  exact fun byte inside => (retained byte inside).symm
+
+/-- A host reply to another issuer preserves the pending root view
+    whenever the host contract preserves the root's code and stack
+    in the issuer's view. The issuer cannot mask a write there. -/
+theorem ImageIRState.other_host_keeps_root {history ir state memory issuer request answer}
+    (matched : ImageIRState output E O history ir state) {thread : Nat} (different : thread ≠ issuer)
+    (answered : imageTSO.ans ir.ms issuer (.sys request) answer memory)
+    (keeps : request ≠ cloneReq → Kern.ans request (ir.ms.1.view issuer) answer (memory.1.view issuer) →
+      GleichAuf (imageRootReads output thread) (memory.1.view issuer) (ir.ms.1.view issuer)) :
+    GleichAuf (imageRootReads output thread) (memory.1.view thread) (ir.ms.1.view thread) := by
+  obtain ⟨buffers, retained⟩ := host_memory_agrees answered
+    (fun _ pending _ rootByte => matched.other_buffer_outside_root different pending rootByte) keeps
+  simp only [TSt.view, buffers]
+  exact buffers_agree _ retained
+
+theorem imageRootReads_before_world {thread : Nat} {byte : W}
+    (accessible : imageRootReads output thread byte) : byte.toNat < output.image.Y.lo := by
+  rcases accessible with stack | code
+  · exact imageStackFootprint_before_world stack
+  · exact code.trans_le ((Nat.le_add_right _ _).trans output.stackReservation_bounds.1)
+
+/-- The bytes of a bounded world or ticket word are outside every
+    pending root's startup read region. -/
+theorem imageRootReads_outside_world_word {thread : Nat} {byte address : W}
+    (accessible : imageRootReads output thread byte)
+    (base : output.image.Y.lo ≤ address.toNat) (bounded : address.toNat + 8 ≤ 2 ^ 64) :
+    ¬ fenster address byte := by
+  have before := (imageRootReads_before_world accessible).trans_le base
+  have limit := byte.isLt
+  intro written
+  simp only [fenster, BitVec.toNat_sub] at written
+  omega
+
+/-- A gate with the compiled world and result-area access can run
+    concurrently with the startup of any other root. -/
+theorem ImageIRState.other_gate_keeps_root {history ir state memory issuer request answer}
+    (matched : ImageIRState output E O history ir state) {thread : Nat} {writes : W → Prop}
+    (different : thread ≠ issuer)
+    (answered : imageTSO.ans ir.ms issuer (.sys request) answer memory)
+    (regions : ∀ byte, writes byte → imageStackFootprint output issuer byte ∨ InWelt output.image.Y byte)
+    (keeps : request ≠ cloneReq → Kern.ans request (ir.ms.1.view issuer) answer (memory.1.view issuer) →
+      NurIn writes (ir.ms.1.view issuer) (memory.1.view issuer)) :
+    GleichAuf (imageRootReads output thread) (memory.1.view thread) (ir.ms.1.view thread) := by
+  apply matched.other_host_keeps_root different answered
+  intro ordinary reply byte accessible
+  apply (keeps ordinary reply).gleichAt
+  intro written
+  rcases regions byte written with issuerStack | world
+  · rcases accessible with ownStack | code
+    · exact different (imageStackFootprint_disjoint ownStack issuerStack)
+    · exact (Nat.not_le_of_lt code) ((Nat.le_add_right _ _).trans issuerStack.2.1)
+  · exact (Nat.not_le_of_lt (imageRootReads_before_world accessible)) world.1
 
 /-- The declared gate can change the world or its issuing stack. Both
     regions are disjoint from the stack of an unallocated worker. -/
