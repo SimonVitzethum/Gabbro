@@ -88,21 +88,40 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
       ⟨ScopedIRContinuation.of_mask frameReads (.next _) ⟨count, completes⟩⟩, frame,
       ValueAt.of_enc (chkC_width checking) stored enc⟩
 
-/-- A Boolean gate reply reserves the exact private result suffix from
-    the raw store through the normalized lexical binding. -/
-theorem image_boolean_result_slot {D : Deklaration} {L : Lay D}
+/-- The installed decoder realizes an exact typed value using only memory steps. -/
+def ScalarResultDecoder {D : Deklaration} (L : Lay D) (τ : Ty) (code : List II)
+    (base : Nat) (word : W) (result : Wert D τ) : Prop :=
+  ∀ {memory : Mem} {pc fp : W} {size reserved : Nat} {Γ : Ctx} {env : Env D Γ},
+    PreS L memory pc fp size base code env reserved → base + 10 ≤ size →
+    memory.rd64 (slot fp (BitVec.ofNat 64 base)) = some word →
+    ∃ count finish, StarM count ⟨pc, fp⟩ memory ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩ finish ∧
+      Agree fp base size memory finish ∧ ValueAt L finish fp base τ result
+
+theorem ScalarResultDecoder.boolean {D : Deklaration} {L : Lay D}
+    {base : Nat} {word : W} {code : List II} (checking : chkC (some .bool) base = some code) :
+    ScalarResultDecoder L .bool code base word (decide (word.toInt ≠ 0)) := by
+  simp only [chkC, Option.some.injEq] at checking
+  subst code
+  intro memory pc fp size reserved Γ env pre room raw
+  obtain ⟨finish, value, run, frame, stored, encoded⟩ := boolC_memory pre (by omega) raw
+  exact ⟨4, finish, run, frame, ValueAt.of_enc (by decide) stored encoded⟩
+
+/-- The raw store and its memory-only decoder form the exact private
+    suffix through to the checked lexical binding. -/
+theorem image_scalar_result_slot {D : Deklaration} {L : Lay D}
     {s : Solo} {word pc fp : W} {base size reserved : Nat}
-    {Γ : Ctx} {env : Env D Γ} {code : List II}
+    {Γ : Ctx} {env : Env D Γ} {code : List II} {τ : Ty} {result : Wert D τ}
     (running : s.r = wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)
-    (checking : chkC (some .bool) base = some code)
+    (checking : chkC (some τ) base = some code)
+    (decoder : ScalarResultDecoder L τ code base word result)
     (pre : PreS L s.m pc fp size base code env reserved)
-    (room : base + 2 ≤ size)
+    (room : base + 10 ≤ size)
     (frameReads : ∀ byte, inSlots fp 0 size byte → s.F byte)
     (frameWrites : ∀ byte, inSlots fp 0 size byte → s.Wr byte)
     (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → s.F byte) :
     let target : T := ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩
     ∃ finish, SlotLauf target finish s ∧ Agree fp base size s.m finish ∧
-      ValueAt L finish fp base .bool (decide (word.toInt ≠ 0)) := by
+      ValueAt L finish fp base τ result := by
   intro target
   let address := slot fp (BitVec.ofNat 64 base)
   let stored := Mem.write s.m address 8 word.toNat
@@ -118,11 +137,9 @@ theorem image_boolean_result_slot {D : Deklaration} {L : Lay D}
   have raw : reference.rd64 address = some word := by
     rw [frame_word_agrees prepared.frame (index := base) (by omega) (fun byte inside => mask.1.1 byte (frameReads byte inside))]
     exact readWord
-  simp only [chkC, Option.some.injEq] at checking
-  subst code
-  obtain ⟨referenceFinish, value, decoder, changed, readResult, encoded⟩ := boolC_memory restricted room raw
-  obtain ⟨finish, replay, agreement, quiet, coverage⟩ := StarM.replay_on decoder mask.2.1 mask.2.2 mask.1
-  have path : ScopedStarM (MemoryScopedControl s.F s.Wr) 4 ⟨pc, fp⟩ stored target finish := by
+  obtain ⟨count, referenceFinish, referenceRun, changed, normalized⟩ := decoder restricted room raw
+  obtain ⟨finish, replay, agreement, quiet, coverage⟩ := StarM.replay_on referenceRun mask.2.1 mask.2.2 mask.1
+  have path : ScopedStarM (MemoryScopedControl s.F s.Wr) count ⟨pc, fp⟩ stored target finish := by
     apply StarM.to_scoped replay
     intro taken pointer memory current control already inside partialRun
     have allowed := coverage already inside partialRun
@@ -151,19 +168,18 @@ theorem image_boolean_result_slot {D : Deklaration} {L : Lay D}
       exact (agreement.1 byte clear).1.symm.trans ((changed.b byte outside).trans (mask.1.1 byte clear).1)
     · exact (quiet byte inside).1
   have finalFrame := restricted.frame.agree changed
-  have normalized := ValueAt.of_enc (by decide : valueWords .bool = 1) readResult encoded
-  have represented := frame_value_agrees finalFrame (by simpa only [show valueWords .bool = 1 from rfl] using
-      (show base + 1 ≤ size by omega))
+  have width := chkC_width checking
+  have represented := frame_value_agrees finalFrame (by omega : base + valueWords τ ≤ size)
     (fun byte inside => ⟨(agreement.1 byte (frameReads byte inside)).1.symm,
       (agreement.1 byte (frameReads byte inside)).2.symm⟩) normalized
-  exact ⟨finish, .inr ⟨running.symm ▸ blind_wr64 _ _ _, 4, _, stored, first, path⟩,
+  exact ⟨finish, .inr ⟨running.symm ▸ blind_wr64 _ _ _, count, _, stored, first, path⟩,
     written.trans keeps, represented⟩
 
 
-/-- A Boolean reply that keeps the shared memory registers its completed
+/-- A scalar reply that keeps the shared memory registers its completed
     source position immediately. The pending private store and decoder
     are resumed by the ordinary runtime transition rules. -/
-theorem ImageRegisteredBody.reanchor_boolean_reply
+theorem ImageRegisteredBody.reanchor_scalar_reply
     {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {O : Orakel (declOf output.compiled.unit)}
@@ -177,19 +193,21 @@ theorem ImageRegisteredBody.reanchor_boolean_reply
     (fixed : ∀ i, i ≠ thread → machine.faeden i = state.m.faeden i)
     (holdings : ∀ i, offen (machine.faeden i).spur = offen (state.m.faeden i).spur)
     (storage : machine.speicher = state.m.speicher)
-    {word pc fp : W} {base size reserved : Nat} {Γ : Ctx}
+    {word pc fp : W} {base size reserved : Nat} {Γ : Ctx} {τ : Ty}
+    {result : Wert (declOf output.compiled.unit).mitRuhe τ}
     {env : Env (declOf output.compiled.unit).mitRuhe Γ} {code : List II}
     (sameMemory : after.ms = ir.ms)
     (pendingWrite : after.ths = ir.ths.set thread
       (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
-    (checking : chkC (some .bool) base = some code)
+    (checking : chkC (some τ) base = some code)
+    (decoder : ScalarResultDecoder output.image.Y.withIdle τ code base word result)
     (pre : PreS output.image.Y.withIdle body.snapshot.m pc fp size base code env reserved)
-    (room : base + 2 ≤ size)
+    (room : base + 10 ≤ size)
     (frameReads : ∀ byte, inSlots fp 0 size byte → body.snapshot.F byte)
     (frameWrites : ∀ byte, inSlots fp 0 size byte → body.snapshot.Wr byte)
     (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → body.snapshot.F byte)
     (boundary : ∀ finish, Agree fp base size body.snapshot.m finish →
-      ValueAt output.image.Y.withIdle finish fp base .bool (decide (word.toInt ≠ 0)) →
+      ValueAt output.image.Y.withIdle finish fp base τ result →
       ∃ position : MLage (declOf output.compiled.unit).mitRuhe,
         position.start = ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩ ∧ position.mb = finish ∧
         position.Ok ∧ position.thr = thread ∧
@@ -202,8 +220,8 @@ theorem ImageRegisteredBody.reanchor_boolean_reply
   have exactAfter : after = ⟨ir.ms, ir.ths.set thread (some control)⟩ := by
     cases after
     congr <;> assumption
-  obtain ⟨finish, ran, frame, value⟩ := image_boolean_result_slot (s := replacement)
-    rfl checking pre room frameReads frameWrites codeReads
+  obtain ⟨finish, ran, frame, value⟩ := image_scalar_result_slot (s := replacement)
+    rfl checking decoder pre room frameReads frameWrites codeReads
   obtain ⟨position, target, memory, valid, identity, program, head⟩ := boundary finish frame value
   have slot : SlotLauf position.start position.mb replacement := by
     rw [target, memory]
