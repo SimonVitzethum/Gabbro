@@ -232,7 +232,8 @@ theorem ImageIRState.clone_refusal_other_observation {history before after state
       GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
     after.ths[0]? = some (some control) ∧ output.CloneRefusal control (after.ms.1.view 0) ∧
       ((history ++ [event]).filter (fun event => event.1 == 0)).getLast? = some (0, cloneReq, some (id, extra)) := by
-  obtain ⟨same, retained⟩ := matched.main_view_other_observation
+  obtain ⟨_, partition⟩ := matched.runtime
+  obtain ⟨same, retained⟩ := image_view_other_observation partition.1
     (List.getElem?_eq_some_iff.mp running).1 observed different keeps
   exact ⟨same.trans running, refusal.transport retained, by
     simpa only [List.filter_append, List.filter_cons, beq_eq_false_iff_ne.mpr different.symm,
