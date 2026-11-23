@@ -208,6 +208,43 @@ theorem randG_bind_step {P : Programm D} {O : Orakel D} {passes : Nat}
   exact ⟨next, stepped, storage, ⟨⟨log, atRest⟩, heldB_lese bound.orte held,
     free.lauf (RufLaufG.einzeln stepped)⟩, quiet⟩
 
+/-- Publish a conditional's source reads and select the corresponding
+    block. The two arms keep their common source continuation. -/
+theorem sourceIteStep {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {l : Bool} {Γ : Ctx} {Λ Λ' Λ'' : List (Res D)}
+    {condition : Expr D Γ Λ .bool}
+    {yes no : Block D (vertragVon D head.kopf.f) l Γ Λ Λ'}
+    {rest : Block D (vertragVon D head.kopf.f) l Γ Λ' Λ''}
+    {tail : GRest D (vertragVon D head.kopf.f) l Γ Λ''} {locals : Env D Γ}
+    (ready : head.kopf.rest = ⟨l, Γ, Λ, locals, .dann (.cons (.ite condition yes no) rest) tail⟩)
+    (held : Gabbro.Grammatik.HeldIn Λ (offen head.spur))
+    {saved : World D} (agrees : OrtGleich (fun cell => cell ∈ condition.orte) saved (M.weltVon thread))
+    {take : Bool} (selected : wahr? (eval (saved.lese Λ condition.orte) condition
+      (saved.lese Λ condition.orte) locals) = take) :
+    let current := (M.weltVon thread).lese Λ condition.orte
+    ∃ next, RufSchrittG P O passes M thread next ∧ next.speicher = M.speicher ∧
+      ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log locals
+        (.dann (if take then yes else no) (.dann rest tail)) current ∧
+      PrivateSourceTrace M.lauf next.lauf := by
+  intro current
+  subst head
+  have conditionValues := (agrees.lese Λ condition.orte).wert condition (fun _ member => member) locals
+  have same : wahr? (eval current condition current locals) = take :=
+    (congrArg wahr? conditionValues).symm.trans selected
+  obtain ⟨events, added, _⟩ := Erw.lese (M.weltVon thread) Λ condition.orte
+  have trace := read_trace (M.weltVon thread) Λ condition.orte
+  rw [added, List.filterMap_append] at trace
+  have quiet : events.filterMap axiomOfEvent = [] :=
+    List.append_cancel_right (trace.trans (List.nil_append _).symm)
+  cases take with
+  | true =>
+    exact ⟨_, .dannIteWahr M thread l Γ Λ Λ' Λ'' condition yes no rest tail locals ready current rfl same
+      events added held, rfl, zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+  | false =>
+    exact ⟨_, .dannIteFalsch M thread l Γ Λ Λ' Λ'' condition yes no rest tail locals ready current rfl same
+      events added held, rfl, zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+
 private theorem privateCallPush {P : Programm D} {O : Orakel D} {passes : Nat}
     {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
     (located : M.faeden thread = head) {Γ : Ctx} {Λ out : List (Res D)} {τ : Ty} {g : D.Fn}
