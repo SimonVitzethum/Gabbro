@@ -214,6 +214,85 @@ theorem signed_word_decodes {D : Deklaration} {e : Option Ty} {z : Int → Optio
   simp only [einpassenErg, einpassen, dif_pos (full_signed_word lower upper word)]
   rfl
 
+/-- The signed range checks run wholly in the private frame and retain
+    the exact accepted word at the declared result slot. -/
+theorem ScalarResultDecoder.signed_answer {D : Deklaration} {L : Lay D}
+    {base : Nat} {word : W} {code : List II} {e : Option Ty} {z : Int → Option D.Fn}
+    {lo hi : Int} {value : ErgVal D e} (typed : e = some (.int lo hi))
+    (checking : chkC (some (.int lo hi)) base = some code)
+    (decoded : einpassenErg z e word.toInt = some value) :
+    ScalarResultDecoder L (.int lo hi) code base word (ergWert typed value) := by
+  have decode := einpassen_int (L := L) (z := z) typed rfl word
+  have inside : lo ≤ word.toInt ∧ word.toInt ≤ hi := by
+    by_contra outside
+    rw [decode.2 outside] at decoded
+    cases decoded
+  obtain ⟨original, represented, encoding⟩ := decode.1 inside
+  have same := Option.some.inj (decoded.symm.trans represented)
+  subst value
+  intro memory pc fp size reserved Γ env pre room raw
+  obtain ⟨count, finish, ran, kept⟩ := (chkC_ok checking (pre.up (by omega)) room raw).1 inside
+  have exactWord : finish.rd64 (slot fp (BitVec.ofNat 64 base)) = some word := by
+    rw [agree_rd_low kept pre.frame.room (by omega) (by omega)]
+    exact raw
+  exact ⟨count, finish, ran, kept.mono (Nat.le_succ _), ValueAt.of_enc (chkC_width checking) exactWord encoding⟩
+
+/-- An accepted reference word is checked by the actual nonnegative
+    guard and keeps the exact reference representation supplied by the gate. -/
+theorem ScalarResultDecoder.reference_answer {D : Deklaration} {L : Lay D}
+    {base : Nat} {word : W} {code : List II} {e : Option Ty} {z : Int → Option D.Fn}
+    {table : Nat} {value : ErgVal D e} (typed : e = some (.ref table))
+    (checking : chkC (some (.ref table)) base = some code)
+    (decoded : einpassenErg z e word.toInt = some value)
+    (valid : 0 ≤ word.toInt → ValueValid L (.ref table) (Val.vonZelle word.toInt.toNat)) :
+    ScalarResultDecoder L (.ref table) code base word (ergWert typed value) := by
+  subst e
+  have nonnegative : 0 ≤ word.toInt := by
+    by_contra negative
+    simp only [einpassenErg, einpassen, if_neg negative, reduceCtorEq] at decoded
+  simp only [einpassenErg, einpassen, if_pos nonnegative] at decoded
+  rw [← Option.some.inj decoded]
+  have codeEq : code = loC base 0 := Option.some.inj checking.symm
+  subst code
+  intro memory pc fp size reserved Γ env pre room raw
+  obtain ⟨count, finish, ran, kept⟩ := (loC_ok (pre.up (by omega)) (by decide) room raw).1 nonnegative
+  have exactWord : finish.rd64 (slot fp (BitVec.ofNat 64 base)) = some word := by
+    rw [agree_rd_low kept pre.frame.room (by omega) (by omega)]
+    exact raw
+  have encoding : Enc L (.ref table) (Val.vonZelle word.toInt.toNat) word := by
+    refine ⟨?_, valid nonnegative⟩
+    change word = BitVec.ofNat 64 word.toInt.toNat
+    rw [← BitVec.ofInt_natCast, Int.toNat_of_nonneg nonnegative]
+    exact BitVec.ofInt_toInt.symm
+  exact ⟨count, finish, ran, kept.mono (Nat.le_succ _), ValueAt.of_enc (chkC_width checking) exactWord encoding⟩
+
+/-- Every accepted register decoder accounts for the exact stored value. -/
+theorem ScalarResultDecoder.of_answer {D : Deklaration} {L : Lay D}
+    {base : Nat} {word : W} {code : List II} {e : Option Ty} {z : Int → Option D.Fn}
+    {τ : Ty} {value : ErgVal D e} (typed : e = some τ)
+    (checking : chkC (some τ) base = some code) (decoded : einpassenErg z e word.toInt = some value)
+    (valid : ∀ n, τ = .ref n → 0 ≤ word.toInt → ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat)) :
+    ScalarResultDecoder L τ code base word (ergWert typed value) := by
+  cases τ with
+  | int lo hi => exact ScalarResultDecoder.signed_answer typed checking decoded
+  | bool => exact ScalarResultDecoder.boolean_answer typed checking decoded
+  | ref n => exact ScalarResultDecoder.reference_answer typed checking decoded (valid n rfl)
+  | ptr capability =>
+    subst e
+    have unit : value = () := by
+      change some () = some value at decoded
+      exact (Option.some.inj decoded).symm
+    rw [unit]
+    have codeEq : code = [ci 1 base 0 0] := Option.some.inj checking.symm
+    subst code
+    intro memory pc fp size reserved Γ env pre room _
+    obtain ⟨count, finish, ran, kept, result, read, encoding⟩ := const_memory pre (by decide) (by omega)
+    exact ⟨count, finish, ran, kept, ValueAt.of_enc (chkC_width checking) read encoding⟩
+  | never =>
+    subst e
+    cases decoded
+  | _ => simp [chkC] at checking
+
 /-- When the declared range covers the signed register, the emitted
     decoder is empty and the raw result store already holds the value. -/
 theorem ScalarResultDecoder.signed_word {D : Deklaration} {L : Lay D}

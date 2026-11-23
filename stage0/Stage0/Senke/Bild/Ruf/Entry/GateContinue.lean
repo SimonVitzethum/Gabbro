@@ -2,6 +2,7 @@ module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Gate
 import Stage0.Senke.Anweisung.Bindung.TorLauf
+import Stage0.Senke.Bild.Ruf.Idle.Gates
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -52,11 +53,7 @@ theorem ImageRegisteredBody.continue_pure_scalar_gate {history ir state thread r
       let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
       ∀ word : W, (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt →
         (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt).isSome = true)
-    (decoder : ∀ {word : W} {code : List II}
-      {value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)},
-      chkC (some τ) (frei Γ B.reserved) = some code →
-      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = some value →
-      ScalarResultDecoder output.image.Y.withIdle τ code (frei Γ B.reserved) word (ergWert he value))
+    (contract : TorOK output.image.Y O)
     (current : world.speicher = state.m.speicher)
     (unchanged :
       let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
@@ -75,7 +72,7 @@ theorem ImageRegisteredBody.continue_pure_scalar_gate {history ir state thread r
     head, _, _, result, _⟩ := body.scalar_bindAxiom_answer position scalar scalarIdle noArea selected
       frameScope textScope decoderInText represented answers matched.slots matched.foreignTrace
       observed oracle carriers returnsType decodes
-  obtain ⟨code, top, check, word, extra, lowered, _, checking, room, decoded, _, checkPre, slot, prepare⟩ := result
+  obtain ⟨code, top, check, word, extra, lowered, _, checking, room, raw, decoded, _, checkPre, slot, prepare⟩ := result
   let start := pc + BitVec.ofNat 64
     (16 * (code.length + (6 - (D.aparams routine).length))) + 16 + 16
   let rawStore := wr64 (Runner.IR.slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word (⟨start, B.fp⟩ : T)
@@ -104,7 +101,15 @@ theorem ImageRegisteredBody.continue_pure_scalar_gate {history ir state thread r
     intro lock allowed other different
     rw [fixed other different]
     exact free lock allowed other different
-  obtain ⟨_, _, _, _, _, worldAtCall, _, _⟩ := body.scalar_bindAxiom_packet position scalarIdle noArea selected
+  obtain ⟨_, noReasons, _, _, _, worldAtCall, _, _⟩ := body.scalar_bindAxiom_packet position scalarIdle noArea selected
+  haveI : TorOK output.image.Y.withIdle O.mitRuhe := contract.withIdle
+  have gatePresent : output.image.Y.withIdle.tor routine ≠ none := by
+    rw [← layout, selected]
+    exact Option.some_ne_none _
+  have decoder : ScalarResultDecoder output.image.Y.withIdle τ check (frei Γ B.reserved) word (ergWert he value) :=
+    ScalarResultDecoder.of_answer he checking decoded fun n ref nonnegative =>
+      TorOK.ref_answer (O := O.mitRuhe) (L := output.image.Y.withIdle) routine n (he.trans (congrArg some ref))
+        gatePresent input.2.1 input.2.2 word.toInt (.inl ⟨noReasons, raw.symm⟩) nonnegative
   have worldAtStore : WeltAt body.snapshot.m B.L resultWorld := by
     have memoryEq := outputStorage.trans current.symm
     have exactWorld : resultWorld = world.speicher.welt resultWorld.spur :=
@@ -112,7 +117,7 @@ theorem ImageRegisteredBody.continue_pure_scalar_gate {history ir state thread r
     rw [exactWorld]
     exact worldAtCall
   have continued := body.reanchor_scalar_reply matched observed (shape ▸ event) (shape ▸ slots) fixed holdings committed
-    sameMemory pending checking (decoder checking decoded) (layout ▸ checkPre) room frameReads frameWrites installed (by
+    sameMemory pending checking decoder (layout ▸ checkPre) room frameReads frameWrites installed (by
       intro finish frame stored
       have worldAtFinish := weltAt_stab (fp := B.fp) (K := B.Ks) boundary.geometry.lay boundary.geometry.lo
         body.snapshot.m finish worldAtStore (frame.mono (Nat.zero_le _))
