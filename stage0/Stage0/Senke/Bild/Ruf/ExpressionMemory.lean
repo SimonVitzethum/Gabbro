@@ -25,7 +25,7 @@ theorem expression_pre_mask [Kern] {D : Deklaration} {L : Senke.Lay D} {Γ : Ctx
   have withinFrame (index : Nat) (present : index < K) (offset : Nat) (inWord : offset < 8) :
       inSlots fp 0 K (slot fp (BitVec.ofNat 64 index) + BitVec.ofNat 64 offset) :=
     frame_slot_byte pre.frame present inWord
-  obtain ⟨frames, code⟩ := maskMemory_code_frame pre.code pre.frame pre.far.1 frameReads codeReads
+  obtain ⟨frames, code⟩ := maskMemory_code_frame pre.code pre.frame pre.far.1 (fun _ hit => hit) frameReads codeReads
   refine ⟨pre.ctx, pre.small, frames, code, pre.far, ?_, trivial, Senke.wstab_true _ _⟩
   · intro ty variableAt
     have stored := pre.env ty variableAt

@@ -175,19 +175,21 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.IRReference.split_scoped [kernel : K
 /-- Restricting the permitted data accesses preserves decoding of an
     installed code region and access to every word of its private frame. -/
 theorem maskMemory_code_frame [Kern] {memory : Mem} {pc fp : W} {slots : Nat}
-    {code : List II} {reads : W → Prop} (decoded : CodeAt memory pc code)
+    {code : List II} {reads writes : W → Prop} (decoded : CodeAt memory pc code)
     (frame : FrameOK memory fp slots) (nowrap : pc.toNat + 16 * code.length < 2 ^ 64)
-    (frameReads : ∀ byte, inSlots fp 0 slots byte → reads byte)
+    (frameWrites : ∀ byte, inSlots fp 0 slots byte → writes byte)
+    (writableRead : ∀ byte, writes byte → reads byte)
     (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte) :
-    let restricted := maskMemory reads (inSlots fp 0 slots) memory
+    let restricted := maskMemory reads writes memory
     FrameOK restricted fp slots ∧ CodeAt restricted pc code := by
   intro restricted
-  have agree : MaskedAgreement reads (inSlots fp 0 slots) restricted memory :=
-    (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1
+  have agree : MaskedAgreement reads writes restricted memory :=
+    (maskMemory_agreement reads writes memory writableRead).1
+  have frameReads := fun byte inside => writableRead byte (frameWrites byte inside)
   refine ⟨⟨frame.lt, fun index present => ?_, fun index present => ?_⟩, ?_⟩
   · rw [Mem.all_congr (fun offset valid => (agree.1 _ (frameReads _ (frame_slot_byte frame present valid))).2)]
     exact frame.rd index present
-  · rw [Mem.all_congr (fun offset valid => agree.2 _ (frame_slot_byte frame present valid))]
+  · rw [Mem.all_congr (fun offset valid => agree.2 _ (frameWrites _ (frame_slot_byte frame present valid)))]
     exact frame.wr index present
   · intro index present
     let atInstruction := pc + BitVec.ofNat 64 (16 * index)
