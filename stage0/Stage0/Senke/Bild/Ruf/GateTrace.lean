@@ -167,7 +167,8 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
     let read := before.lese Λ arguments.orte
     let answered := axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)
     ∃ next, ∃ (value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)),
-      ImageReach output E O state next ∧ next.lebt = state.lebt ∧ next.wartet = state.wartet ∧
+      ImageReach output E O state next ∧ next = { state with m := next.m } ∧
+      next.lebt = state.lebt ∧ next.wartet = state.wartet ∧
       (∀ j, j ≠ thread → next.m.faeden j = state.m.faeden j) ∧
       (answered.1.speicher = state.m.speicher → next.m.speicher = state.m.speicher) ∧ answered.2 = some value ∧
       next.m.faeden thread = ⟨root.stapel,
@@ -208,7 +209,7 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
     head read rfl _ value answered added seen held)
   obtain ⟨machine, reached, heads, trace, keeps⟩ := image_presented_step step carriers
   refine ⟨{state with m := machine}, value, .schritt _ _ .start (.lauf state thread machine live ready reached),
-    rfl, rfl, gxSchritt_fremd reached, keeps, decoded, ?_, ?_⟩
+    rfl, rfl, rfl, gxSchritt_fremd reached, keeps, decoded, ?_, ?_⟩
   · rw [heads]
     exact rufUpdateG_self _ _ _
   · rw [trace]
