@@ -4,6 +4,7 @@ public import Stage0.Senke.Bild.Ruf.Entry.Control
 import Stage0.Senke.Anweisung.Bindung.TorLaufa
 import Stage0.Senke.Anweisung.Bindung.Answer
 import Stage0.Senke.Bild.Emitted
+import Stage0.Senke.Bild.Ruf.ExpressionMemory
 import Stage0.Senke.Bild.Ruf.GateTrace
 import Stage0.Senke.Welt.Spans.IdleValue
 import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSperre.Teil1
@@ -157,6 +158,14 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (scalar : ptrParam ((declOf output.compiled.unit).aparams routine) = none)
     (scalarIdle : ptrParam ((declOf output.compiled.unit).mitRuhe.aparams routine) = none)
     (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
+    (frameScope : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte)
+    (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
+    (decoderInText : ∀ code top check,
+      lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) →
+      chkC (some τ) (frei Γ B.reserved) = some check →
+      let next := pc + BitVec.ofNat 64
+        (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+      next.toNat + 16 * check.length ≤ output.image.fp0)
     (represented : WeltAt (ir.ms.1.view thread) B.L world)
     (answers : ImageGateAnswers output.image.Y O)
     {answer : Ans} {after : Cfg imageTSO (Res T)}
@@ -167,19 +176,26 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (returns : let read := world.lese Λ arguments.orte
       (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
     let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
-    (∃ next, ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer)) ∧
+    let resultWorld := (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
+    ∃ next, ∃ (value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)), ∃ log,
+    ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer) ∧
+    next.m.faeden thread = ⟨stack,
+      ⟨B.f, rootArgs, entry, ⟨l, τ :: Γ, Λ, .cons (ergWert he value) env, .ende rest⟩⟩, resultWorld.spur, log⟩ ∧
     KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
-    WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
-    (∃ code top word extra value, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
+    WeltAt (after.ms.1.view thread) output.image.Y.withIdle resultWorld ∧
+    (∃ code top check word extra, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
       answer = some (word, extra) ∧
+      chkC (some τ) (frei Γ B.reserved) = some check ∧ frei Γ B.reserved + 10 ≤ B.Ks ∧
       einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = some value ∧
       let next := pc + BitVec.ofNat 64
         (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+      PreS B.L (after.ms.1.view thread) next B.fp B.Ks (frei Γ B.reserved) check env B.reserved ∧
       after.ths[thread]? = some (some (wr64 (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word ⟨next, B.fp⟩))) ∧
     ∀ footprint, PrivateBuffers footprint ir.ms.1 →
       GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
-  intro input
-  obtain ⟨transport, noReasons, number, registers, unused, _, key, code, top, _, lowered, _, _, _, resumeAt⟩ :=
+  intro input resultWorld
+  obtain ⟨transport, noReasons, number, registers, unused, _, key, code, top, check, lowered,
+    checking, room, checkPre, resumeAt⟩ :=
     body.scalar_bindAxiom_packet position scalarIdle noArea selected
   have program := body.related.prog thread body.snapshot body.present
   rw [position] at program
@@ -200,7 +216,8 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     change world.speicher.welt (state.m.faeden thread).spur = world
     rw [active]
     exact Speicher.welt_speicher world
-  obtain ⟨next, reached, observed⟩ := image_bindAxiom_source (output := output) (E := E) (O := O)
+  obtain ⟨next, value, reached, sourceValue, sourceNext, observed⟩ :=
+    image_bindAxiom_source (output := output) (E := E) (O := O)
     (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
     (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
   let σ := worldZ input.2.1
@@ -258,21 +275,46 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       (by rw [← width]; exact transport) scalar σ ρ number packetArgs
       (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
   rw [endpoint] at trace frame nextWorld outside
-  refine ⟨⟨next, reached, trace⟩, frame, ?_, ?_, outside⟩
-  · rw [← worldEq, ← argsEq, wirkt_mitRuhe]
+  refine ⟨next, value, log, reached, trace, ?_, frame, ?_, ?_, outside⟩
+  · rw [sourceWorld] at sourceNext
+    exact sourceNext
+  · change WeltAt _ _ (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
+    rw [← worldEq, ← argsEq, wirkt_mitRuhe]
     exact WeltAt.withIdle_iff.mpr nextWorld
   · have rawIdle : (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt := by
       rw [← worldEq, ← argsEq, wirkt_mitRuhe]
       have zero : (declOf output.compiled.unit).agruende routine = 0 := noReasons
       simpa only [rohW, zero, if_true] using raw
     let read := world.lese Λ arguments.orte
-    change (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true at returns
-    rw [axiomAntwort_eq] at returns
+    rw [sourceWorld, axiomAntwort_eq] at sourceValue
     change (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
-      (O.mitRuhe.wirkt routine input.2.1 input.2.2).2).isSome = true at returns
-    rw [rawIdle] at returns
-    obtain ⟨value, valueAt⟩ := Option.isSome_iff_exists.mp returns
-    refine ⟨code, top, word, extra, value, lowered, reply, valueAt, ?_⟩
+      (O.mitRuhe.wirkt routine input.2.1 input.2.2).2) = some value at sourceValue
+    rw [rawIdle] at sourceValue
+    let nextPc := pc + BitVec.ofNat 64
+      (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+    let reads : W → Prop := fun byte => inSlots B.fp 0 B.Ks byte ∨
+      (nextPc.toNat ≤ byte.toNat ∧ byte.toNat < nextPc.toNat + 16 * check.length)
+    have scope (byte : W) (read : reads byte) : body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte := by
+      rcases read with inFrame | ⟨_, inText⟩
+      · exact frameScope byte inFrame
+      · have installed := inText.trans_le (decoderInText code top check lowered checking)
+        have worldAbove := output.stackReservation_bounds.1
+        exact ⟨textScope byte installed, fun worldByte => by have := worldByte.1; omega⟩
+    have same (byte : W) (read : reads byte) : GleichAt (after.ms.1.view thread) body.snapshot.m byte := by
+      obtain ⟨inScope, outsideWorld⟩ := scope byte read
+      have available := (body.indices thread body.snapshot body.present).2.read byte inScope
+      have before := mergedView_accessible_at ir.ms.1 (Faeden.imageRuntimeFootprint output E state.m) thread byte
+        (fun i store pending address inside => (body.partition.1 i store pending address inside).1) available
+      have solo := body.related.mem.gleich thread body.snapshot body.present byte inScope
+      exact (show GleichAt (after.ms.1.view thread) (ir.ms.1.view thread) byte from
+        ⟨frame.2.2 byte outsideWorld, congrFun frame.1 byte, congrFun frame.2.1 byte⟩).trans
+          (before.symm.trans solo)
+    have agreement : MaskedAgreement reads (inSlots B.fp 0 B.Ks) (after.ms.1.view thread) body.snapshot.m :=
+      ⟨fun byte hit => ⟨(same byte hit).1, (same byte hit).2.1⟩,
+        fun byte hit => (same byte (.inl hit)).2.2⟩
+    have ready := expression_pre_agreement (fun _ hit => Or.inl hit) (fun _ lo hi => Or.inr ⟨lo, hi⟩)
+      (by omega : frei Γ B.reserved ≤ B.Ks) agreement checkPre
+    refine ⟨code, top, check, word, extra, lowered, reply, checking, room, sourceValue, ready, ?_⟩
     rw [counts ordinary, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
     rfl
 
@@ -324,26 +366,30 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
     {word pc fp : W} {base size reserved : Nat} {reply : Ans}
     {routine : D.Ax} {τ : Ty} {typed : D.aerg routine = some τ}
     {value : ErgVal D (D.aerg routine)} {Γ : Ctx} {env : Env D Γ} {code : List II}
-    {reads writes : W → Prop}
+    {reads : W → Prop}
     (running : before.ths[thread]? =
       some (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
-    (writable : Mem.all before.ms.1.m.wr (slot fp (BitVec.ofNat 64 base)) 8 = true)
     (answered : imageTSO.ans before.ms thread (.wr (slot fp (BitVec.ofNat 64 base)) word) reply memory)
     (checking : chkC (some τ) base = some code)
-    (within : ∀ byte, writes byte → reads byte)
-    (pre : PreS L (maskMemory reads writes (memory.1.view thread)) pc fp size base code env reserved)
+    (frameReads : ∀ byte, inSlots fp 0 size byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
+    (pre : PreS L (before.ms.1.view thread) pc fp size base code env reserved)
     (room : base + 10 ≤ size)
     (decoded : einpassenErg O.zeiger (D.aerg routine) word.toInt = some value)
     (valid : ∀ n, τ = .ref n → 0 ≤ word.toInt →
       ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat)) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
     let target : T := ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩
+    let writes := inSlots fp 0 size
     ProcessStep imageTSO actI before [] after ∧
       ∃ finished, Nonempty (ScopedIRContinuation reads writes target finished (.next ⟨pc, fp⟩)
         (after.ms.1.view thread)) ∧
         Agree fp base size (maskMemory reads writes (after.ms.1.view thread)) finished ∧
         ValueAt L finished fp base τ (ergWert typed value) := by
-  intro after target
+  intro after target writes
+  have writable : Mem.all before.ms.1.m.wr (slot fp (BitVec.ofNat 64 base)) 8 = true := by
+    rw [← foldl_wr (before.ms.1.buf thread) before.ms.1.m]
+    exact pre.frame.wr base (by omega)
   have store := answered.1
   rcases tso_store_updates_view (layout := L0) store with ⟨refused, _⟩ | ⟨accepted, view, _⟩
   · rcases store with ⟨denied, _, _⟩ | ⟨_, accepted, _⟩
@@ -353,8 +399,18 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
       cases accepted
   · let reference := maskMemory reads writes (memory.1.view thread)
     let address := slot fp (BitVec.ofNat 64 base)
-    have readPerm : Mem.all reference.rd address 8 = true := pre.frame.rd base (by omega)
-    have mask := maskMemory_agreement reads writes (memory.1.view thread) within
+    have afterStore : PreS L (memory.1.view thread) pc fp size base code env reserved := by
+      rw [view]
+      have written := agree_write (m := before.ms.1.view thread) pre.frame.room
+        (lo := base) (j := base) (Nat.le_refl _) (by omega) word.toNat
+      have preserved := Pre.next (a := []) (b := code) pre written (Nat.le_refl _) (by omega)
+      have samePC : pc + BitVec.ofNat 64 (16 * ([] : List II).length) = pc := BitVec.add_zero pc
+      rw [samePC] at preserved
+      exact preserved
+    have restricted : PreS L reference pc fp size base code env reserved :=
+      expression_pre_mask frameReads codeReads (by omega) afterStore
+    have readPerm : Mem.all reference.rd address 8 = true := restricted.frame.rd base (by omega)
+    have mask := maskMemory_agreement reads writes (memory.1.view thread) frameReads
     have byteAgreement (i : Nat) (inside : i < 8) :
         reference.b (address + BitVec.ofNat 64 i) = (memory.1.view thread).b (address + BitVec.ofNat 64 i) ∧
         reference.rd (address + BitVec.ofNat 64 i) = (memory.1.view thread).rd (address + BitVec.ofNat 64 i) :=
@@ -363,19 +419,15 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
       simp only [Mem.rd64, Mem.all_congr (fun i inside => (byteAgreement i inside).2),
         Mem.le_congr (fun i inside => (byteAgreement i inside).1)]
     have raw : reference.rd64 address = some word := by
-      have actualPerm : Mem.all (memory.1.view thread).rd address 8 = true :=
-        (Mem.all_congr (fun i inside => (byteAgreement i inside).2)).symm.trans readPerm
-      rw [view] at actualPerm
-      rw [readSame]
-      rw [view]
-      exact rd64_write_same actualPerm
+      rw [readSame, view]
+      exact rd64_write_same (pre.frame.rd base (by omega))
     have check := @chkAnswer_ok kernel.withoutSyscalls D L _ τ typed base reserved code
-      O.zeiger checking _ pc fp size Γ env word pre room raw valid
+      O.zeiger checking _ pc fp size Γ env word restricted room raw valid
     rw [decoded] at check
     obtain ⟨finished, checkWord, ran, frame, stored, enc⟩ := check
     obtain ⟨count, completes⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ ran
     rw [accepted] at answered
     exact ⟨.ask running rfl rfl answered rfl, finished,
-      ⟨ScopedIRContinuation.of_mask within (.next _) ⟨count, completes⟩⟩, frame,
+      ⟨ScopedIRContinuation.of_mask frameReads (.next _) ⟨count, completes⟩⟩, frame,
       ValueAt.of_enc (chkC_width checking) stored enc⟩
 end Gabbro.Stage0
