@@ -93,7 +93,7 @@ theorem ImageIRState.advance_awaits
     {history ir state body snapshots positions committed thread snapshot memory answer pointer dest}
     (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state))
+      output E O history ir state body (ImagePendingEntry output E history state))
     (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
       ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
       state snapshots positions committed)
@@ -183,7 +183,7 @@ theorem ImageIRState.advance_awaits_end
     {request : Op} {resume : Ans → Res T}
     (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state))
+      output E O history ir state body (ImagePendingEntry output E history state))
     (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
       ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
       state snapshots positions committed)

@@ -248,7 +248,7 @@ theorem ImageIRState.clone_guard_decode {history before state body index pointer
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
     (duties : StartPflicht E) (declared : index < output.starts.length)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state body (ImagePendingRoot output E history state))
+      output E O history before state body (ImagePendingEntry output E history state))
     (vacant : body[0]? = some none) (running : before.ths[0]? = some (some (.next pointer)))
     (stub : ImageRootPhase output E history (before.ms.1.view 0) 0 (.next pointer) state)
     (mainSource : RootEntrySource E 0 state.m)
@@ -293,7 +293,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
     (duties : StartPflicht E) (declared : index < output.starts.length)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state body (ImagePendingRoot output E history state))
+      output E O history before state body (ImagePendingEntry output E history state))
     (vacant : body[0]? = some none) (running : before.ths[0]? = some (some control))
     (stub : ImageRootPhase output E history (before.ms.1.view 0) 0 control state)
     (mainSource : RootEntrySource E 0 state.m)
@@ -453,7 +453,7 @@ theorem LoadedIRImage.first_spawn_prefix {memory : imageTSO.St} (loaded : Loaded
 theorem ImageIRState.observe_refused_spawn {history before after state body index request resume id extra}
     (matched : ImageIRState output E O history before state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state body (ImagePendingRoot output E history state))
+      output E O history before state body (ImagePendingEntry output E history state))
     (vacant : body[0]? = some none) (declared : index < output.starts.length)
     (running : before.ths[0]? = some (some (.ask (.sys request) resume)))
     (spawn : output.SpawnPrefix index (.ask (.sys request) resume) (before.ms.1.view 0))
@@ -464,7 +464,7 @@ theorem ImageIRState.observe_refused_spawn {history before after state body inde
   rw [spawn.host_request declared] at running
   have pending := partition.pending_control vacant running
   rcases pending with root | entering
-  · exact matched.refused_clone partition vacant (output.spawn_parent_site declared) running root refused observed
+  · exact matched.refused_clone partition vacant (output.spawn_parent_site declared) running root.1 root.2 refused observed
   · obtain ⟨phase⟩ := entering
     exact (IRContinuation.noHost phase.scope.running).elim
 

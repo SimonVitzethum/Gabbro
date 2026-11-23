@@ -35,6 +35,14 @@ theorem RootEntrySource.initial {D : Deklaration} (E : Einheit D) (thread : Nat)
     RootEntrySource E thread (imageSourceStart E).m :=
   ⟨rfl, fun {root} _ => RootContractsAtStart.initial E root.1⟩
 
+theorem RootEntrySource.transport {D : Deklaration} {E : Einheit D} {thread : Nat}
+    {before after : RufMaschineG D.mitRuhe} (start : RootEntrySource E thread before)
+    (head : after.faeden thread = before.faeden thread)
+    (storage : after.speicher = before.speicher) : RootEntrySource E thread after := by
+  refine ⟨head.trans start.head, ?_⟩
+  rw [storage]
+  exact start.contracts
+
 /-- Commit a source step issued by another thread while this root is
     still in its startup code. Its entry contract values stay fixed. -/
 theorem RootContractsAtStart.other_step {output : Emitted src reserve options}

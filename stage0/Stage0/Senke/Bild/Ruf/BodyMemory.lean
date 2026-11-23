@@ -145,8 +145,8 @@ theorem ImageIRState.decode_slot [Kern] {src : String} {reserve : Nat} {options 
     let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
     (ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state) ∨
     ∃ body, ImageRuntimePartition (Senke.Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state body (ImagePendingRoot output E history state) ∧ body[i]? = some none ∧
-      (ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state ∨
+      output E O history before state body (ImagePendingEntry output E history state) ∧ body[i]? = some none ∧
+      ((ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state ∧ RootEntrySource E i state.m) ∨
         ∃ phase : ImageProloguePhase output E i (.next pointer) (before.ms.1.view i) state,
           pointer = phase.lowered.bodyEntry (imagePrologueFrame output i) ∧
             MaskedAgreement phase.reads phase.writes phase.finish (before.ms.1.view i)) := by
@@ -306,9 +306,9 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     rcases roots thread with same | ⟨control, absent, live, phase⟩
     · exact .inl same
     · refine .inr ⟨control, absent, live, ?_⟩
-      rcases phase with stub | runningPrologue
-      · refine .inl (stub.transport (stub.thread_bound unit)
-          (fun address visible => (preserved thread address visible).symm) ?_)
+      rcases phase with ⟨stub, source⟩ | runningPrologue
+      · refine .inl ⟨stub.transport (stub.thread_bound unit)
+          (fun address visible => (preserved thread address visible).symm) ?_, source⟩
         intro entry _ initial payload index present
         subst thread
         have one : before.ths.length ≤ 1 := by

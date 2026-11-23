@@ -30,7 +30,7 @@ structure ImageRegisteredBody (output : Emitted src reserve options)
   committed : Mem
   snapshot : Solo
   partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-    output E O history ir state body (ImagePendingRoot output E history state)
+    output E O history ir state body (ImagePendingEntry output E history state)
   related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
     ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
     state snapshots positions committed
@@ -139,9 +139,9 @@ theorem ImageIRState.active_control {history ir state thread control}
     (running : ir.ths[thread]? = some (some control)) :
     Nonempty (ImageRegisteredBody output E O history ir state thread control) ∨
       ∃ body, ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-        output E O history ir state body (ImagePendingRoot output E history state) ∧
+        output E O history ir state body (ImagePendingEntry output E history state) ∧
         body[thread]? = some none ∧
-        ImagePendingRoot output E history state (ir.ms.1.view thread) thread control := by
+        ImagePendingEntry output E history state (ir.ms.1.view thread) thread control := by
   obtain ⟨body, partition⟩ := matched.runtime
   rcases partition.2.2.2 thread with same | ⟨pending, vacant, active, root⟩
   · have ready := same.trans running
@@ -165,7 +165,7 @@ theorem ImageIRState.host_control {history ir state after event}
   refine ⟨resume, running, ?_⟩
   rcases matched.active_control running with body | ⟨_, _, _, stub | entering⟩
   · exact .inl body
-  · exact .inr stub
+  · exact .inr stub.1
   · obtain ⟨phase⟩ := entering
     exact (IRContinuation.noHost phase.scope.running).elim
 
@@ -222,7 +222,7 @@ theorem ImageIRState.terminal_control {history ir state events ending}
   rcases matched.active_control active with registered | ⟨_, _, _, pending⟩
   · exact .inl registered
   · rcases pending with stub | prologue
-    · exact .inr stub
+    · exact .inr stub.1
     · obtain ⟨phase⟩ := prologue
       exact (IRContinuation.no_terminal phase.scope.running ready).elim
 
@@ -232,19 +232,9 @@ inductive ImageQuietBoundary (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
     (history : List Ev) (before : Cfg imageTSO (Res T)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe) :
     Cfg imageTSO (Res T) → Prop where
-  | stubEntry {body} (site : ImageStartSite output)
-      (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-        output E O history before state body (ImagePendingRoot output E history state))
-      (vacant : body[site.thread]? = some none)
-      (running : before.ths[site.thread]? = some (some (.next site.entry)))
-      (phase : ImageRootPhase output E history (before.ms.1.view site.thread) site.thread (.next site.entry) state)
-      (declared : E.starts[site.thread]? = some ⟨site.fn, site.args⟩)
-      (missing : ¬ RootEntrySource E site.thread state.m) :
-      ImageQuietBoundary output E O history before state
-        ⟨before.ms, before.ths.set site.thread (some (IR.step site.entry))⟩
   | stubDecode {thread pointer body}
       (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-        output E O history before state body (ImagePendingRoot output E history state))
+        output E O history before state body (ImagePendingEntry output E history state))
       (vacant : body[thread]? = some none) (running : before.ths[thread]? = some (some (.next pointer)))
       (phase : ImageRootPhase output E history (before.ms.1.view thread) thread (.next pointer) state)
       (outside : ¬ ImageRootInstruction output thread pointer) :
@@ -252,7 +242,7 @@ inductive ImageQuietBoundary (output : Emitted src reserve options)
         ⟨before.ms, before.ths.set thread (some (IR.step pointer))⟩
   | stubMemory {thread request resume answer memory body}
       (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-        output E O history before state body (ImagePendingRoot output E history state))
+        output E O history before state body (ImagePendingEntry output E history state))
       (vacant : body[thread]? = some none) (running : before.ths[thread]? = some (some (.ask request resume)))
       (phase : ImageRootPhase output E history (before.ms.1.view thread) thread (.ask request resume) state)
       (ordinary : ReadOrStore request)
@@ -278,7 +268,7 @@ inductive ImageQuietBoundary (output : Emitted src reserve options)
 theorem ImageIRState.loader_answer {history before state thread request resume answer memory body}
     (matched : ImageIRState output E O history before state) (unit : ImageModelUnit output E)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state body (ImagePendingRoot output E history state))
+      output E O history before state body (ImagePendingEntry output E history state))
     (vacant : body[thread]? = some none)
     (running : before.ths[thread]? = some (some (.ask request resume)))
     (entry : thread = 0) (loader : Res.ask request resume = t4)
@@ -303,7 +293,7 @@ theorem ImageIRState.loader_answer {history before state thread request resume a
   have root : ImageRootPhase output E history (before.ms.1.view 0) 0 (.next pointer) (imageSourceStart E) :=
     output.main_root_phase unit payload
   exact matched.stutter (.ofStep step) rfl ⟨body, partition.advance_pending vacant rfl
-    (.inl root) (fun _ _ => rfl) partition.1 id (fun related _ => ⟨_, related⟩)⟩
+    (.inl ⟨root, RootEntrySource.initial E 0⟩) (fun _ _ => rfl) partition.1 id (fun related _ => ⟨_, related⟩)⟩
 
 private theorem ImageIRState.dispatch_memory {history before state thread request resume answer memory}
     (matched : ImageIRState output E O history before state)
@@ -318,13 +308,14 @@ private theorem ImageIRState.dispatch_memory {history before state thread reques
     ⟨body, partition, vacant, stub⟩ | ⟨body, snapshots, positions, committed, snapshot, partition,
       related, indices, present, control, outside⟩
   · exact .inl advanced.2
-  · rcases stub with ⟨entry, loader, initial, payload⟩ | past
+  · obtain ⟨stub, source⟩ := stub
+    rcases stub with ⟨entry, loader, initial, payload⟩ | past
     · exact .inl (matched.loader_answer unit partition vacant running entry loader initial payload answered)
     · cases request with
       | rd width address =>
         by_cases localRead : (thread ≠ 0 ∨ Res.ask (.rd width address) resume ≠ t4) ∧
             (∀ byte, byteWindow (readWidth width) address byte → imageRootReads output thread byte)
-        · exact .inl (matched.read_stub partition vacant running (.inr past) localRead.1 localRead.2 answered).2
+        · exact .inl (matched.read_stub partition vacant running (.inr past) source localRead.1 localRead.2 answered).2
         · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
       | wr address value =>
         let frame := BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * thread))
@@ -340,7 +331,7 @@ private theorem ImageIRState.dispatch_memory {history before state thread reques
           have declared := phase.thread_bound unit
           have stored := (ImageRootPhase.store declared inside successor apart phase answered).1
           simp only [stored, opt_some]
-          exact .inl (matched.write_stub partition vacant declared inside
+          exact .inl (matched.write_stub partition vacant source declared inside
             successor apart running phase answered).2
         · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
       | cas | sys | fp => cases ordinary
@@ -392,16 +383,15 @@ theorem ImageIRState.dispatch_quiet {history before after state}
       rcases matched.decode_body_or_prologue unit hardware accepted duties gates visible loaded running with
         advanced | ⟨body, partition, vacant, stub⟩
       · exact .inl advanced.2
-      · by_cases entry : ∃ site : ImageStartSite output, output.startSiteAt thread = some site ∧ pointer = site.entry
+      · obtain ⟨stub, inputs⟩ := stub
+        by_cases entry : ∃ site : ImageStartSite output, output.startSiteAt thread = some site ∧ pointer = site.entry
         · obtain ⟨site, found, rfl⟩ := entry
           obtain ⟨sameThread, declared⟩ := unit.start_site_declared found
           subst thread
-          by_cases inputs : RootEntrySource E site.thread state.m
-          · exact .inl (matched.decode_start_stub unit hardware accepted duties site declared partition
-              vacant inputs.head (inputs.contracts declared) running stub).2
-          · exact .inr (.stubEntry site partition vacant running stub declared inputs)
+          exact .inl (matched.decode_start_stub unit hardware accepted duties site declared partition
+            vacant inputs.head (inputs.contracts declared) running stub).2
         · by_cases startup : ImageRootInstruction output thread pointer
-          · exact .inl (matched.decode_stub partition vacant running stub startup).2
+          · exact .inl (matched.decode_stub partition vacant running stub inputs startup).2
           · exact .inr (.stubDecode partition vacant running stub startup)
     | ask | fault | unk => cases action
   | ask running action ordinary answered continued =>

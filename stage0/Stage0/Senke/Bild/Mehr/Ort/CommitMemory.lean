@@ -277,6 +277,7 @@ theorem MTRel.commit_binding [Kern] {P : Programm D} {O : Orakel D} {passes : Na
     ScopedSoloLauf ⟨target, B.fp⟩ finish snapshot →
     ∃ (machine : RufMaschineG D) (next : MLage D),
       FadenErreichbarX P O passes shared source { source with m := machine } ∧
+      machine.speicher = source.m.speicher ∧
       (∀ other, other ≠ issuer → machine.faeden other = source.m.faeden other) ∧
       (∀ i, offen (machine.faeden i).spur = offen (source.m.faeden i).spur) ∧
       PrivateSourceTrace source.m.lauf machine.lauf ∧ next.thr = issuer ∧
@@ -314,7 +315,7 @@ theorem MTRel.commit_binding [Kern] {P : Programm D} {O : Orakel D} {passes : Na
   have ready : WeltAt committed layout (machine.speicher.welt []) := storage.symm ▸ matched.welt
   have threadId : (positions thread).thr = issuer := by rw [position]; rfl
   refine ⟨machine, next, .schritt _ _ .start (.lauf source issuer machine resident.1 resident.2 (gx_aus_g step)),
-    previous, holds, trace, rfl, ?_⟩
+    storage, previous, holds, trace, rfl, ?_⟩
   exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
     ready matched.aussen valid code threadId.symm rfl (.inl suffix)
 
@@ -347,6 +348,7 @@ theorem MTRel.commit_bindCall [Kern] {P : Programm D} {O : Orakel D} {passes : N
     ScopedSoloLauf ⟨target, callee.fp⟩ finish snapshot →
     ∃ (machine : RufMaschineG D) (next : MLage D),
       FadenErreichbarX P O passes shared source { source with m := machine } ∧
+      machine.speicher = source.m.speicher ∧
       (∀ other, other ≠ issuer → machine.faeden other = source.m.faeden other) ∧
       (∀ i, offen (machine.faeden i).spur = offen (source.m.faeden i).spur) ∧
       PrivateSourceTrace source.m.lauf machine.lauf ∧ next.thr = issuer ∧
@@ -376,7 +378,7 @@ theorem MTRel.commit_bindCall [Kern] {P : Programm D} {O : Orakel D} {passes : N
   have ready : WeltAt committed layout (machine.speicher.welt []) := storage.symm ▸ matched.welt
   have threadId : (positions thread).thr = issuer := by rw [position]; rfl
   refine ⟨machine, next, fadenErreichbarX_lauf' ran resident.1 resident.2 .start,
-    previous, holdings, trace, rfl, ?_⟩
+    storage, previous, holdings, trace, rfl, ?_⟩
   exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
     ready matched.aussen valid sameProgram threadId.symm rfl (.inl suffix)
 
