@@ -178,7 +178,7 @@ theorem ImageIRState.host_control {history ir state after event}
   · exact .inl body
   · exact .inr stub
   · obtain ⟨phase⟩ := entering
-    exact (IRContinuation.noHost phase.running).elim
+    exact (IRContinuation.noHost phase.scope.running).elim
 
 /-- The control that exposes the actual final IR event. -/
 def IRTerminalControl (events : List Ev) (ending : Ende) (thread : Nat) (control : Res T) : Prop :=
@@ -235,7 +235,7 @@ theorem ImageIRState.terminal_control {history ir state events ending}
   · rcases pending with stub | prologue
     · exact .inr stub
     · obtain ⟨phase⟩ := prologue
-      exact (IRContinuation.no_terminal phase.running ready).elim
+      exact (IRContinuation.no_terminal phase.scope.running ready).elim
 
 /-- The remaining quiet steps have the exact real IR arguments needed
     by the source-backed rules for startup and shared operations. -/

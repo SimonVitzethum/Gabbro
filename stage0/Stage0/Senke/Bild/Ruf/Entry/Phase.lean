@@ -27,7 +27,6 @@ structure ImageProloguePhase [Kern] (output : Emitted src reserve options)
   writes : W → Prop
   frameWritable : ∀ byte, inSlots (imagePrologueFrame output thread) 0 (output.image.Ks - FB) byte → writes byte
   privateWrites : ∀ byte, writes byte → imageStackFootprint output thread byte
-  reference : Mem
   finish : Mem
   lowered : FunctionIRPrologue output finish root.1
   functions : output.IRFunctionSemantics finish
@@ -43,11 +42,8 @@ structure ImageProloguePhase [Kern] (output : Emitted src reserve options)
   headerStored : ∀ index : Fin FB, finish.rd64
     (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val)) = header index
   depthWord : header ⟨2, by decide⟩ = some (BitVec.ofNat 64 output.image.depth)
-  running : IRContinuation (lowered.bodyEntry (imagePrologueFrame output thread)) finish control reference
-  blind : Blind control
-  readable : ∀ byte, reference.rd byte = true → imagePrologueReads output thread root.1 byte
-  writable : ∀ byte, reference.wr byte = true → imagePrologueReads output thread root.1 byte ∧ writes byte
-  agrees : MaskedAgreement (imagePrologueReads output thread root.1) writes reference memory
+  scope : ScopedIRContinuation (imagePrologueReads output thread root.1) writes
+    (lowered.bodyEntry (imagePrologueFrame output thread)) finish control memory
 
 abbrev ImageProloguePhase.reads [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {control : Res T} {memory : Mem}
@@ -146,15 +142,10 @@ def ImageProloguePhase.transport [Kern] {output : Emitted src reserve options}
     (sameWrites : ∀ byte, phase.writes byte → nextMemory.wr byte = memory.wr byte)
     (alive : nextState.lebt thread = true) (sameHead : nextState.m.faeden thread = state.m.faeden thread) :
     ImageProloguePhase output E thread control nextMemory nextState :=
-  ⟨phase.root, phase.declared, alive, sameHead.trans phase.unentered,
-    phase.writes, phase.frameWritable, phase.privateWrites, phase.reference, phase.finish, phase.lowered, phase.functions,
-    phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits,
-    phase.header, phase.headerStored, phase.depthWord,
-    phase.running, phase.blind,
-    phase.readable, phase.writable, ⟨fun byte inside =>
-      ⟨(phase.agrees.1 byte inside).1.trans (sameReads byte inside).1.symm,
-        (phase.agrees.1 byte inside).2.trans (sameReads byte inside).2.symm⟩,
-      fun byte inside => (phase.agrees.2 byte inside).trans (sameWrites byte inside).symm⟩⟩
+  { phase with
+    alive := alive
+    unentered := sameHead.trans phase.unentered
+    scope := phase.scope.transport sameReads sameWrites }
 
 /-- Decoding either advances a prologue or identifies the precise memory
     and pointer at which the source body can be admitted. -/
@@ -166,20 +157,18 @@ theorem ImageProloguePhase.decode [Kern] {output : Emitted src reserve options}
     (pointer = phase.lowered.bodyEntry frame ∧ MaskedAgreement phase.reads phase.writes phase.finish memory) ∨
       Nonempty (ImageProloguePhase output E thread (IR.step pointer) memory state) := by
   intro frame
-  rcases IRContinuation.decode phase.running with ⟨boundary, reference⟩ | progress
-  · exact .inl ⟨boundary, reference ▸ phase.agrees⟩
-  · exact .inr ⟨⟨phase.root, phase.declared, phase.alive, phase.unentered,
-      phase.writes, phase.frameWritable, phase.privateWrites, phase.reference, phase.finish, phase.lowered, phase.functions,
-      phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits,
-      phase.header, phase.headerStored, phase.depthWord, progress,
-      blind_step pointer, phase.readable, phase.writable, phase.agrees⟩⟩
+  rcases phase.scope.decode with boundary | more
+  · exact .inl boundary
+  · obtain ⟨continued⟩ := more
+    exact .inr ⟨{ phase with scope := continued }⟩
 
 theorem ImageProloguePhase.request_scope [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {request : Op} {resume : Ans → Res T}
     {memory : Mem} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     (phase : ImageProloguePhase output E thread (.ask request resume) memory state) :
     HostFreeControl phase.reads (imageStackFootprint output thread) (.ask request resume) := by
-  obtain ⟨noHost, reads, writes⟩ := phase.running.request_scope phase.blind phase.readable phase.writable
+  obtain ⟨noHost, reads, writes⟩ :=
+    phase.scope.running.request_scope phase.scope.blind phase.scope.readable phase.scope.writable
   exact ⟨noHost, reads, fun stores byte touched => phase.privateWrites byte (writes stores byte touched)⟩
 
 /-- An actual memory or native response leaves the root headed to the
@@ -193,15 +182,8 @@ theorem ImageProloguePhase.answer [Kern] {output : Emitted src reserve options}
       NativeFPEval kind a b first → NativeFPEval kind a b second → first = second)
     (response : imageTSO.ans before thread request answer after) :
     Nonempty (ImageProloguePhase output E thread (resume answer) (after.1.view thread) state) := by
-  obtain ⟨updated, progress, kept, readMap, writeMap⟩ :=
-    IRContinuation.answer phase.running phase.blind phase.readable phase.writable phase.agrees nativeUnique response
-  exact ⟨⟨phase.root, phase.declared, phase.alive, phase.unentered,
-    phase.writes, phase.frameWritable, phase.privateWrites, updated, phase.finish, phase.lowered, phase.functions,
-    phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits,
-    phase.header, phase.headerStored, phase.depthWord,
-    progress, phase.blind.weiter answer,
-    fun byte permit => phase.readable byte (by simpa only [readMap] using permit),
-    fun byte permit => phase.writable byte (by simpa only [writeMap] using permit), kept⟩⟩
+  obtain ⟨continued⟩ := phase.scope.answer nativeUnique response
+  exact ⟨{ phase with scope := continued }⟩
 
 /-- Before body admission a root can still be in its startup stub or
     already running the actual lowered function prologue. -/
@@ -275,7 +257,7 @@ theorem ImageRuntimePartition.prologue_read_answer [Kern] {output : Emitted src 
     cases request with
     | rd | fp => exact ⟨response.1.1, rfl, rfl⟩
     | wr | cas => cases readOnly
-    | sys => exact (IRContinuation.noHost phase.running).elim
+    | sys => exact (IRContinuation.noHost phase.scope.running).elim
   obtain ⟨rfl, ordinary, silent⟩ := unchanged
   intro after
   have progress := phase.answer nativeUnique response
@@ -306,7 +288,7 @@ theorem ImageRuntimePartition.prologue_store [Kern] {output : Emitted src reserv
   obtain ⟨continued⟩ := phase.answer (fun _ _ _ _ _ incompatible => by cases incompatible) answered
   have success : answer = some (0, 0) := by
     rcases answered.1 with ⟨_, denied, _⟩ | ⟨_, accepted, _⟩
-    · exact (continued.running.not_fault ((congrArg resume denied).trans phase.blind.missing)).elim
+    · exact (continued.scope.running.not_fault ((congrArg resume denied).trans phase.scope.blind.missing)).elim
     · exact accepted
   subst answer
   exact partition.pending_store placed owns pending (phase.request_scope.2.2 rfl) running answered (.inr ⟨continued⟩)

@@ -198,23 +198,17 @@ theorem ImageIRState.call_reference_at_root [kernel : Kern] {output : Emitted sr
   let actual := before.ms.1.view site.thread
   have sameReads : entry.reads = reads := by
     simp only [ImageProloguePhase.reads, root, reads]
-  have scope := maskMemory_agreement reads entry.writes actual (fun _ hit => .inl (writes ▸ hit))
   obtain ⟨firstCount, first⟩ := site.scoped_call_reference code frame args (unit.start_arguments_valid declared)
   have first' : @IRReference kernel.withoutSyscalls firstCount site.entry (maskMemory reads entry.writes actual)
-      target entry.reference := by
+      target entry.scope.reference := by
     rw [reference, writes]
     exact first
-  obtain ⟨_, rest⟩ := entry.running
+  obtain ⟨_, rest⟩ := entry.scope.running
   let append := @IRReference.append kernel.withoutSyscalls
   let reached : ImageProloguePhase output E site.thread (.next site.entry) actual state :=
-    { entry with
-      reference := maskMemory reads entry.writes actual
-      running := ⟨_, append first' rest⟩
-      blind := .next _
-      readable := fun byte granted => Eq.mpr (congrFun sameReads byte) (scope.2.1 byte granted)
-      writable := fun byte granted => ⟨Eq.mpr (congrFun sameReads byte) (scope.2.2 byte granted).1,
-        (scope.2.2 byte granted).2⟩
-      agrees := by rw [show imagePrologueReads output site.thread entry.root.1 = reads from sameReads]; exact scope.1 }
+    { entry with scope := ScopedIRContinuation.of_mask (fun _ hit => .inl (writes ▸ hit)) (.next _) (by
+        rw [show imagePrologueReads output site.thread entry.root.1 = reads from sameReads]
+        exact ⟨_, append first' rest⟩) }
   refine ⟨memory, run, changed, reached, root, ?_, ?_⟩
   · change entry.header _ = _
     rw [header]
