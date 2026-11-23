@@ -93,7 +93,7 @@ theorem ImageRuntimePartition.register_body [Kern] {src : String} {reserve : Nat
 
 /-- Agreement in one issuer's view lifts to the projected memory when
     committed memory and every other view are unchanged. -/
-private theorem imageProjection_agree [Kern] {before after : imageTSO.St}
+theorem imageProjection_agree [Kern] {before after : imageTSO.St}
     {footprint : Nat → W → Prop} {issuer : Nat} {region : W → Prop}
     (committed : after.1.m = before.1.m)
     (otherViews : ∀ thread, thread ≠ issuer → after.1.view thread = before.1.view thread)

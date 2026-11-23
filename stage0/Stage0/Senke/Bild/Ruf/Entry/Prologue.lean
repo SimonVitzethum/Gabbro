@@ -403,7 +403,7 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
         (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) := by
   intro memory frame loaded frameOK environment depthWord
   obtain ⟨committed, world, agrees⟩ := partition.prologue_world unit hardware accepted duties pending declared
-  obtain ⟨inputs, snapshots⟩ := output.prologue_sources world agrees
+  obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read _ => agrees byte read)
   obtain ⟨phase, selected, _, header⟩ := output.enter_prologue unit O root declared alive unentered
     (Emitted.function_semantics_at loaded) initial inputs snapshots frameOK environment depthWord
   exact ⟨phase, selected, header⟩
