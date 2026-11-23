@@ -215,4 +215,66 @@ theorem ImageIRState.admit_body {history ir state body thread}
   obtain ⟨step, retained⟩ := ready.body_decode registered
   exact ⟨step, matched.stutter (.ofStep step) rfl ⟨_, retained⟩⟩
 
+/-- Move the live root from its completed prologue into the runtime
+    relation at its actual first body decode. -/
+theorem ImageIRState.enter_body
+    {history ir state thread pointer body} (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (vacant : body[thread]? = some none) (unit : ImageModelUnit output E)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (gates : TorOK output.image.Y O) (visible : SichtOK O)
+    (phase : ImageProloguePhase output E thread (.next pointer) (ir.ms.1.view thread) state)
+    (reached : MaskedAgreement phase.reads phase.writes phase.finish (ir.ms.1.view thread))
+    (atBody : pointer = phase.lowered.bodyEntry (imagePrologueFrame output thread))
+    {initialMemory : imageTSO.St} (loaded : LoadedIRImage output initialMemory)
+    {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
+    (callerFrame : phase.header ⟨1, by decide⟩ = some caller)
+    (waiting : state.wartet thread = []) (running : ir.ths[thread]? = some (some (.next pointer))) :
+    let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
+    ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
+  obtain ⟨reference, code, words, agrees, calls, boundary⟩ :=
+    matched.prologue_body_boundary partition vacant unit hardware accepted duties gates visible
+      phase reached atBody loaded returnPointer callerFrame
+  let D := declOf output.compiled.unit
+  let fn : D.mitRuhe.Fn := some phase.root.1
+  let args := envR phase.root.2
+  let original := (speicherR E.sp0).welt []
+  let K := output.image.Ks - FB
+  let frame := rumpfRahmen output.image.Y.withIdle O.mitRuhe output.image.passes E.P.mitRuhe
+    (fun f => f.elim 0 output.image.A) (fun f => f.elim [] code) words (output.image.depth - 1)
+    fn pointer.fp K K rp caller original args [] phase.lowered.postcondition
+  let available : D.mitRuhe.Lock → Prop := fun _ => False
+  let callees : D.mitRuhe.Fn → Prop := fun f => f ≠ none
+  let entry := MLage.atBoundary frame thread [] args original available callees (E.P.mitRuhe.rumpf fn)
+    pointer.pc reference state.m (state.m.speicher.welt []) args
+  have valid : entry.Ok := MLage.Ok.atBoundary (boundary available (fun _ absent => absent.elim)) calls
+  exact matched.admit_body hardware accepted duties partition vacant valid ⟨rfl, rfl, rfl, rfl⟩
+    rfl waiting rfl running phase.reads
+    (fun _ read _ owned => output.prologue_read_owner unit hardware accepted duties phase.declared read owned) agrees
+
+/-- A running pointer decodes in its current lowered body or prologue.
+    A completed prologue enters its body at this same process step. -/
+theorem ImageIRState.decode_body_or_prologue
+    {history ir state thread pointer} (matched : ImageIRState output E O history ir state)
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (gates : TorOK output.image.Y O) (visible : SichtOK O)
+    {initialMemory : imageTSO.St} (loaded : LoadedIRImage output initialMemory)
+    (waiting : state.wartet thread = []) (running : ir.ths[thread]? = some (some (.next pointer))) :
+    let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
+    (ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state) ∨
+    ∃ body, ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state) ∧
+      body[thread]? = some none ∧ ImageRootPhase output E history (ir.ms.1.view thread) thread (.next pointer) state := by
+  intro after
+  rcases matched.decode_slot running with advanced | ⟨body, partition, vacant, stub | ⟨phase, atBody, reached⟩⟩
+  · exact .inl advanced
+  · exact .inr ⟨body, partition, vacant, stub⟩
+  · obtain ⟨_, returnPointer⟩ := phase.header_present ⟨0, by decide⟩
+    obtain ⟨_, callerFrame⟩ := phase.header_present ⟨1, by decide⟩
+    exact .inl (matched.enter_body partition vacant unit hardware accepted duties gates visible
+      phase reached atBody loaded returnPointer callerFrame waiting running)
+
 end Gabbro.Stage0

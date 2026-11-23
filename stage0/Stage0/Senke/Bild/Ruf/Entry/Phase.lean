@@ -122,6 +122,19 @@ theorem ImageProloguePhase.entry_header [Kern] {output : Emitted src reserve opt
     ⟨same.1.symm, same.2.symm⟩)]
   exact phase.headerStored index
 
+theorem ImageProloguePhase.header_present [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {control : Res T} {memory : Mem}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (phase : ImageProloguePhase output E thread control memory state) (index : Fin FB) :
+    ∃ word, phase.header index = some word := by
+  have fits : index.val < output.image.Ks - FB := by
+    have header := index.isLt
+    have room := phase.entryFits
+    unfold frei at room
+    omega
+  rw [← phase.headerStored index, Mem.rd64, phase.entryFrame.rd _ fits]
+  exact ⟨_, rfl⟩
+
 /-- A scheduler change outside the retained reference's read scope
     preserves the active function prologue and its exact destination. -/
 def ImageProloguePhase.transport [Kern] {output : Emitted src reserve options}
