@@ -30,7 +30,7 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.await_end_boundary [Kern]
     let dest := slot B.fp (BitVec.ofNat 64 index)
     s.r = .ask (.rd 8 addr) (fun reply => opt reply fun pair => ret1 load pair.1) ∧
       s.m.rd32 (load.pc + 4) = some (II.f (index : Int)) ∧ Mem.all s.m.wr dest 8 = true ∧
-      aggregateFits (D.gtyp g) = true ∧
+      index < 2 ^ 31 ∧ aggregateFits (D.gtyp g) = true ∧
       ∀ (value : Wert D (D.gtyp g)) (word : W), Enc B.L (D.gtyp g) value word →
         B.RandIR rest (nxt load).pc (Mem.write s.m dest 8 word.toNat) world (.cons value env) := by
   intro load addr index dest
@@ -51,7 +51,7 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.await_end_boundary [Kern]
       omega
     obtain ⟨control, prepared, ready⟩ := awaits_actualSite (global := g) actual outside shared base room pre scope
     have decoded := ready.code 0 (by simp)
-    refine ⟨control, ?_, ready.frame.wr index room, checked.2, ?_⟩
+    refine ⟨control, ?_, ready.frame.wr index room, by have := ready.small; omega, checked.2, ?_⟩
     · simpa [ci, II.o, index] using decoded.f1
     · intro value word encoded
       obtain ⟨_, _, stored, deeper⟩ := awaits_result_frame checked.2 room ready encoded
@@ -80,7 +80,7 @@ end Gabbro.Stage0
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
-  Senke Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
+  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
 
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
@@ -176,5 +176,114 @@ theorem ImageIRState.advance_awaits
     (by rw [pointerEq, written]; exact resultScope) bound
   refine ⟨step, { state with m := machine }, ?_, reached, retained.2⟩
   simpa only [after, returned, memoryEq, opt_some] using retained.1
+
+/-- Close the shared read case for a lowered function-body binding.
+    The source unfolds the end block and records the actual load before
+    the verified result copy finishes in the issuing frame. -/
+theorem ImageIRState.advance_awaits_end
+    {history ir state body snapshots positions committed thread snapshot memory answer}
+    (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+      ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
+      state snapshots positions committed)
+    (indices : ∀ i s, snapshots i = some s →
+      (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
+    (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
+    (registered : snapshots thread = some snapshot)
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe} {stack params entry available callees Γ Λ}
+    {g : (declOf output.compiled.unit).mitRuhe.Glob}
+    {allowed : gdarf _ g Λ} {atomic : (declOf output.compiled.unit).mitRuhe.atomar g = true}
+    {rest : Endblock _ (vertragVon _ B.f) false ((declOf output.compiled.unit).mitRuhe.gtyp g :: Γ) Λ}
+    {pc : W} {initial : Mem} {view world env}
+    (position : positions thread = MLage.atBoundary B thread stack params entry available callees
+      (.awaits g ((declOf output.compiled.unit).mitRuhe.nutzlast g) rfl allowed atomic rest) pc initial view world env)
+    (free : FreiA available state.m thread)
+    (outside : ¬ ImFuss snapshot)
+    (shared : ¬ snapshot.F (BitVec.ofNat 64 (B.L.ga g)))
+    (scope : AwaitCodeScope snapshot ⟨pc, B.fp⟩ (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved)))
+      (BitVec.ofNat 64 (B.L.ga g)))
+    (unguarded : ∀ lock, ¬ Bewacht (.inr g) lock)
+    (visible : SichtOK O.mitRuhe) (bound : output.image.Y.sye ≤ 2 ^ 64)
+    (answered : imageTSO.ans ir.ms thread (.rd 8 (BitVec.ofNat 64 (B.L.ga g))) answer memory) :
+    let load := nxt ⟨pc, B.fp⟩
+    let after : Cfg imageTSO (Res T) := ⟨memory, ir.ths.set thread
+      (some (opt answer fun pair => ret1 load pair.1))⟩
+    ProcessStep imageTSO actI ir [] after ∧
+      ∃ next, ImageIRState output E O history after next ∧ ImageReach output E O state next ∧
+        imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+  intro load after
+  have start := related.lage thread snapshot registered
+  have sameProgram := related.prog thread snapshot registered
+  have running := related.solo thread snapshot registered
+  have head := related.amRand thread snapshot registered
+  have resident := related.lebtG thread snapshot registered
+  rw [position] at start sameProgram running head resident
+  have layout : B.L = output.image.Y.withIdle := sameProgram.2.2.2
+  obtain ⟨control, destination, writable, sized, single, finish⟩ :=
+    BodyFrame.await_end_boundary (B := B) (Γ := Γ) (pc := pc) (rest := rest)
+      start.geometry start.resultOffset start.rand.1
+      running outside shared scope
+  have physical := body_slot_present partition.2.2.2 (related.zustand thread snapshot registered)
+  rw [control, layout] at physical
+  let oldWorld := state.m.speicher.welt world.spur
+  have source : RandG thread stack B.f params entry available
+      (.awaits g _ rfl allowed atomic rest) state.m oldWorld env :=
+    randG_umsetzen start.rand.2 rfl head rfl free
+  obtain ⟨atLoad, unfolded, trace, ⟨log, located⟩, held, _⟩ :=
+    randG_unfold_end (P := E.P.mitRuhe) (O := O.mitRuhe) (passes := output.image.passes) rfl source
+  have earlierHeads := rufSchrittG_fremd unfolded
+  have originalStorage : atLoad.speicher = state.m.speicher := located.2
+  have sourceReached : ImageReach output E O state { state with m := atLoad } :=
+    .schritt _ _ .start (.lauf state thread atLoad resident.1 resident.2 (gx_aus_g unfolded))
+  have earlierHeld (i : Faden) : offen (atLoad.faeden i).spur = offen (state.m.faeden i).spur := by
+    by_cases owner : i = thread
+    · subst i
+      obtain ⟨_, previous⟩ := source.1
+      rw [located.spur, previous.spur]
+    · rw [earlierHeads i owner]
+  let resultIndex := frei Γ B.reserved
+  let dest := II.f (resultIndex : Int)
+  have toIndex : sx dest = BitVec.ofNat 64 resultIndex := sx_nat sized
+  let k : GRest _ (vertragVon _ B.f) false Γ rest.alsBlock.1 := .abbruch (Λk := Λ) .leer
+  have codeScope offset (inside : offset < 4) :=
+    (scope.operand load (.inr rfl) 4 (.inl rfl) (fun _ => .next load)).2.1 _
+      (show fussOp (.rd 4 (load.pc + 4)) (load.pc + 4 + BitVec.ofNat 64 offset) from
+        fenster_add_width _ (by decide) inside)
+  have resultScope byte (hit : fenster (slot load.fp (sx dest)) byte) : snapshot.Wr byte := by
+    rw [toIndex] at hit
+    exact (scope.store (fun _ => .next load)).2.2 rfl byte hit
+  refine matched.advance_awaits partition related indices pastLoader registered sourceReached
+    originalStorage trace earlierHeads earlierHeld located.1 allowed atomic unguarded single env
+    rest.alsBlock.2 k rfl held.heldIn visible physical (by rwa [← layout])
+    destination (by rwa [toIndex]) codeScope resultScope bound ?_
+  intro machine word encoded exactHead sameOthers
+  let value := (atLoad.weltVon thread).globs g
+  let observed := ((atLoad.weltVon thread).fragt (.inr (.inr g))).lese Λ [.inr g]
+  let localWorld := { world with spur := observed.spur }
+  let afterCopy := Mem.write snapshot.m (slot B.fp (BitVec.ofNat 64 resultIndex)) 8 word.toNat
+  let next := MLage.atCode B thread stack params entry available callees (.liftedEnd rest (.schrumpf k))
+    (nxt load).pc afterCopy (mitSpeicher machine localWorld.speicher) localWorld (.cons value env)
+  have valueWord : Enc B.L _ value word := by rwa [layout]
+  have code : B.RandIR rest (nxt load).pc afterCopy localWorld (.cons value env) := finish value word valueWord
+  have heldAfter : HeldB (vertragVon _ B.f).boden Λ (offen localWorld.spur) := by
+    have readKeeps := (Erw.lese ((atLoad.weltVon thread).fragt (.inr (.inr g))) Λ [.inr g]).offen
+    change HeldB _ _ (offen observed.spur)
+    rw [readKeeps]
+    change HeldB _ _ (offen (atLoad.faeden thread).spur)
+    rw [located.spur]
+    exact held
+  have freeAfter : FreiA available next.M thread := by
+    intro lock eligible other different
+    change lock ∉ offen (machine.faeden other).spur
+    rw [sameOthers other different]
+    exact free lock eligible other different
+  have valid : next.Ok := MLage.Ok.atCode ⟨code, ⟨log, exactHead, rfl⟩, heldAfter, freeAfter⟩
+    start.geometry start.resultOffset start.calls
+  refine ⟨next, valid, rfl, sameProgram, rfl, rfl, ?_⟩
+  change afterCopy = Mem.write snapshot.m (slot load.fp (sx dest)) 8 word.toNat
+  rw [toIndex]
+  rfl
 
 end Gabbro.Stage0
