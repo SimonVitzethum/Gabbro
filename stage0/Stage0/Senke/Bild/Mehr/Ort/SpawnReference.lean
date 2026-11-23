@@ -222,9 +222,53 @@ theorem Emitted.clone_reply_boundary [kernel : Kern] {src : String} {reserve : N
     rw [samePointer, sameMemory]
     exact refused
 
-/-- A positive reply selects the successor in the actual startup
-    header. Every partial memory run stays in the same scope until its
-    exact boundary, which still has the installed code and frame. -/
+/-- The result store and successful guard have one scoped reference
+    from the actual clone continuation to the following startup site. -/
+theorem Emitted.clone_accepted_reference [kernel : Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    (output : Emitted src reserve options) {index : Nat} {view : Mem} {id : W}
+    (declared : index < output.starts.length) (positive : 0 < id.toInt)
+    (loaded : BytesAt view codeBase (output.image.code.flatMap encII))
+    (frame : FrameOK view (BitVec.ofNat 64 output.image.fp0) output.image.Ks) :
+    let pc := BitVec.ofNat 64 (codeBase + 16 * (10 * index))
+    let fp := BitVec.ofNat 64 output.image.fp0
+    let scratch := startScratch output.compiled.main
+    let parent : T := ⟨pc + BitVec.ofNat 64 (16 * 2), fp⟩
+    let guard := nxt parent
+    let next : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * (index + 1))), fp⟩
+    let result := Mem.write view (slot fp (BitVec.ofNat 64 (scratch + 2))) 8 id.toNat
+    let reads := imageRootReads output 0
+    let writes := imageStackFootprint output 0
+    RunM (ret1 parent id) (maskMemory reads writes view) guard (maskMemory reads writes result) ∧
+      ∃ count finish, @IRReference kernel.withoutSyscalls count guard (maskMemory reads writes result) next finish := by
+  intro pc fp scratch parent guard next result reads writes
+  obtain ⟨code, far, room, small, _, _⟩ := output.loaded_spawn_site loaded declared
+  have fpValue : fp.toNat = output.image.fp0 := by
+    change (BitVec.ofNat 64 output.image.fp0).toNat = _
+    obtain ⟨allStacks, addressSpace⟩ := output.stackReservation_bounds
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ((Nat.le_add_right _ _).trans_lt (allStacks.trans_lt addressSpace))]
+  have frameRegion : inSlots fp 0 output.image.Ks = imageStackFootprint output 0 := by
+    funext byte
+    apply propext
+    simp only [inSlots, fpValue, imageStackFootprint, Nat.zero_le, true_and, Nat.mul_zero,
+      Nat.add_zero, Nat.zero_add, Nat.mul_one]
+  have frameWrites : ∀ byte, inSlots fp 0 output.image.Ks byte → writes byte :=
+    fun byte inside => Eq.mp (congrFun frameRegion byte) inside
+  have writeReads : ∀ byte, writes byte → reads byte := fun _ inside => .inl inside
+  have codeReads : ∀ byte : W, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * 10 → reads byte := by
+    intro byte _ last
+    exact .inr (last.trans_le (fpValue ▸ far.2.2))
+  obtain ⟨smallFrame, smallCode⟩ := maskMemory_code_frame code frame
+    (by simpa only [spawnOne_len] using far.1) frameWrites writeReads
+    (by simpa only [spawnOne_len] using codeReads)
+  obtain ⟨stored, _, accepted, _⟩ := spawnResult_reference (id := id) smallCode smallFrame far room small
+  obtain ⟨_, reference, _⟩ := accepted positive
+  obtain ⟨count, compiled⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ reference
+  have target : (⟨pc + BitVec.ofNat 64 (16 * 10), fp⟩ : T) = next := by
+    simp only [pc, next, ← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc, Nat.mul_one]
+  exact ⟨runP_runM stored rfl, count, _, target ▸ compiled⟩
+
+/-- Every partial memory run of a successful guard stays in its private
+    scope until the following site, whose code and frame remain installed. -/
 theorem Emitted.clone_guard_progress [kernel : Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     (output : Emitted src reserve options) {index : Nat} {view : Mem} {id : W}
     (declared : index < output.starts.length) (positive : 0 < id.toInt)
@@ -243,42 +287,28 @@ theorem Emitted.clone_guard_progress [kernel : Kern] {src : String} {reserve : N
         TabInv L0 boundary ∧ BytesAt boundary codeBase (output.image.code.flatMap encII) ∧
         FrameOK boundary fp output.image.Ks := by
   intro pc fp scratch guard next result control current path
-  obtain ⟨code, far, room, small, _, childFits⟩ := output.loaded_spawn_site loaded declared
+  obtain ⟨_, _, room, _, _, _⟩ := output.loaded_spawn_site loaded declared
   have fpValue : fp.toNat = output.image.fp0 := by
     change (BitVec.ofNat 64 output.image.fp0).toNat = _
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    obtain ⟨allStacks, addressSpace⟩ := output.stackReservation_bounds
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ((Nat.le_add_right _ _).trans_lt (allStacks.trans_lt addressSpace))]
   have frameRegion : inSlots fp 0 output.image.Ks = imageStackFootprint output 0 := by
     funext byte
     apply propext
     simp only [inSlots, fpValue, imageStackFootprint, Nat.zero_le, true_and, Nat.mul_zero,
       Nat.add_zero, Nat.zero_add, Nat.mul_one]
-  let reads := imageRootReads output 0
-  let writes := inSlots fp 0 output.image.Ks
-  have frameReads : ∀ byte, writes byte → reads byte :=
-    fun _ inside => .inl (frameRegion ▸ inside)
-  have codeReads : ∀ byte : W, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * 10 → reads byte := by
-    intro byte _ last
-    exact .inr (last.trans_le (fpValue ▸ far.2.2))
-  obtain ⟨smallFrame, smallCode⟩ := maskMemory_code_frame code frame
-    (by simpa only [spawnOne_len] using far.1) (fun _ hit => hit) frameReads
-    (by simpa only [spawnOne_len] using codeReads)
-  obtain ⟨_, _, accepted, _⟩ := spawnResult_reference (id := id) smallCode smallFrame far room small
-  obtain ⟨_, reference, _⟩ := accepted positive
-  obtain ⟨count, compiled⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ reference
-  have target : (⟨pc + BitVec.ofNat 64 (16 * 10), fp⟩ : T) = next := by
-    simp only [pc, next, ← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc, Nat.mul_one]
-  rw [target] at compiled
-  obtain ⟨agreement, readable, writable⟩ := maskMemory_agreement reads writes result frameReads
-  change @IRReference kernel.withoutSyscalls count guard (maskMemory reads writes result) next _ at compiled
+  obtain ⟨_, count, _, compiled⟩ := output.clone_accepted_reference declared positive loaded frame
+  obtain ⟨agreement, readable, writable⟩ := maskMemory_agreement
+    (imageRootReads output 0) (imageStackFootprint output 0) result (fun _ inside => .inl inside)
   rcases IRReference.split_scoped (kernel := kernel) compiled agreement readable writable path with
     internal | ⟨boundary, complete, suffix, _, unchanged⟩
-  · exact .inl (Eq.mp (congrArg (fun written => HostFreeControl reads written control) frameRegion) internal)
+  · exact .inl internal
   · obtain ⟨rd, wr⟩ := StarM.permissions complete
     have inFrame : scratch + 2 < output.image.Ks := by omega
     have answerFrame : Agree fp 0 output.image.Ks view result :=
       agree_write frame.room (Nat.zero_le _) inFrame _
     have guardFrame : Agree fp 0 output.image.Ks result boundary :=
-      ⟨rd, wr, fun byte outside => (unchanged byte outside).1⟩
+      ⟨rd, wr, fun byte outside => (unchanged byte fun hit => outside (Eq.mpr (congrFun frameRegion byte) hit)).1⟩
     have kept := answerFrame.trans guardFrame
     have wrote : view.wr64 (slot fp (BitVec.ofNat 64 (scratch + 2))) id = some result :=
       Mem.wr64_some (frame.wr _ inFrame)
