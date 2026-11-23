@@ -11,21 +11,20 @@ namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Stage0.Senke.BildMehr Gabbro.Stage0.Senke.BildLauf Runner Runner.IR
 
-/-- A restricted expression memory retains the exact code and lexical
-    environment. The read region covers the code bytes and its frame. -/
-theorem expression_pre_mask [Kern] {D : Deklaration} {L : Senke.Lay D} {Γ : Ctx}
-    {memory : Mem} {fp pc : W} {K d reserved : Nat} {env : Env D Γ} {code : List II}
+/-- An expression's code, lexical environment and frame permissions
+    depend only on agreement over their allocated bytes. -/
+theorem expression_pre_agreement [Kern] {D : Deklaration} {L : Senke.Lay D} {Γ : Ctx}
+    {memory restricted : Mem} {fp pc : W} {K d reserved : Nat} {env : Env D Γ} {code : List II}
     {reads : W → Prop} (frameReads : ∀ byte, inSlots fp 0 K byte → reads byte)
     (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
-    (destination : d ≤ K) (pre : Senke.PreS L memory pc fp K d code env reserved) :
-    Senke.PreS L (maskMemory reads (inSlots fp 0 K) memory) pc fp K d code env reserved := by
-  let restricted := maskMemory reads (inSlots fp 0 K) memory
-  have agree : MaskedAgreement reads (inSlots fp 0 K) restricted memory :=
-    (maskMemory_agreement reads (inSlots fp 0 K) memory frameReads).1
+    (destination : d ≤ K) (agree : MaskedAgreement reads (inSlots fp 0 K) restricted memory)
+    (pre : Senke.PreS L memory pc fp K d code env reserved) :
+    Senke.PreS L restricted pc fp K d code env reserved := by
   have withinFrame (index : Nat) (present : index < K) (offset : Nat) (inWord : offset < 8) :
       inSlots fp 0 K (slot fp (BitVec.ofNat 64 index) + BitVec.ofNat 64 offset) :=
     frame_slot_byte pre.frame present inWord
-  obtain ⟨frames, code⟩ := maskMemory_code_frame pre.code pre.frame pre.far.1 (fun _ hit => hit) frameReads codeReads
+  obtain ⟨frames, code⟩ :=
+    code_frame_of_agreement pre.code pre.frame pre.far.1 (fun _ hit => hit) frameReads codeReads agree
   refine ⟨pre.ctx, pre.small, frames, code, pre.far, ?_, trivial, Senke.wstab_true _ _⟩
   · intro ty variableAt
     have stored := pre.env ty variableAt
@@ -43,6 +42,17 @@ theorem expression_pre_mask [Kern] {D : Deklaration} {L : Senke.Lay D} {Γ : Ctx
       Mem.all_congr (fun j inside => (sameWord j inside).2),
       Mem.le_congr (fun j inside => (sameWord j inside).1)]
     exact stored.2 word present
+
+/-- A restricted expression memory retains the exact code and lexical
+    environment provided its scope covers the code and frame. -/
+theorem expression_pre_mask [Kern] {D : Deklaration} {L : Senke.Lay D} {Γ : Ctx}
+    {memory : Mem} {fp pc : W} {K d reserved : Nat} {env : Env D Γ} {code : List II}
+    {reads : W → Prop} (frameReads : ∀ byte, inSlots fp 0 K byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
+    (destination : d ≤ K) (pre : Senke.PreS L memory pc fp K d code env reserved) :
+    Senke.PreS L (maskMemory reads (inSlots fp 0 K) memory) pc fp K d code env reserved :=
+  expression_pre_agreement frameReads codeReads destination
+    (maskMemory_agreement reads (inSlots fp 0 K) memory frameReads).1 pre
 
 theorem expression_mask_value [Kern] {D : Deklaration} {L : Senke.Lay D}
     {memory : Mem} {reads writes : W → Prop} {address : Nat} {ty : Ty} {value : Wert D ty}
