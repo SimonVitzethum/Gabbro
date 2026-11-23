@@ -8,70 +8,84 @@ namespace Gabbro.Stage0
 
 open Runner Runner.IR Runner.Beweis Runner.Mach
 
-/-- A physical store buffer can be nonempty only for an allocated slot. -/
-def ImageBuffersAllocated [Kern] (state : Cfg imageTSO (Res T)) : Prop :=
-  ∀ thread, state.ths.length ≤ thread → state.ms.1.buf thread = []
+variable [Kern]
 
-private theorem answer_retains_other_buffers [Kern]
-    {before after : imageTSO.St} {issuer thread : Nat} {request : Op} {reply : Ans}
-    (different : thread ≠ issuer) (answered : imageTSO.ans before issuer request reply after) :
-    after.1.buf thread = before.1.buf thread := by
+/-- Before a slot has been allocated, it has no private TSO writes.
+    Retired slots still belong to the allocated prefix. -/
+def ImageIdleBuffers {θ : Type} (c : Cfg imageTSO θ) : Prop :=
+  ∀ i, c.ths.length ≤ i → c.ms.1.buf i = []
+
+private theorem other_buffer {before after : imageTSO.St} {owner other : Nat}
+    {request : Op} {answer : Ans} (different : other ≠ owner)
+    (answered : imageTSO.ans before owner request answer after) :
+    after.1.buf other = before.1.buf other := by
   cases request with
-  | rd | fp => rw [answered.1.1]
+  | rd => exact congrArg (fun s : imageTSO.St => s.1.buf other) answered.1.1
+  | fp => exact congrArg (fun s : imageTSO.St => s.1.buf other) answered.1.1
   | wr =>
-    rcases answered.1 with ⟨_, _, same⟩ | ⟨_, _, written⟩
-    · rw [same]
-    · rw [written]
+    obtain ⟨_, _, rfl⟩ | ⟨_, _, updated⟩ := answered.1
+    · rfl
+    · rw [updated]
       simp only [TSt.setBuf, ite_eq_right different]
   | cas =>
-    rcases answered.1.2 with ⟨_, _, same⟩ | ⟨_, _, _, _, written⟩
-    · rw [same]
-    · rw [written]
-  | sys call =>
+    obtain ⟨_, refused | accepted⟩ := answered.1
+    · obtain ⟨_, _, rfl⟩ := refused
+      rfl
+    · obtain ⟨_, _, _, _, updated⟩ := accepted
+      rw [updated]
+  | sys request =>
     have host := answered.2
-    change (if call = cloneReq then _ else _) at host
+    change (if request = cloneReq then after = before ∧ ∃ id extra, answer = some (id, extra) ∧ id ≠ 0
+      else Kern.ans request (before.1.view owner) answer (after.1.view owner) ∧
+        after.1.buf = before.1.buf) at host
     split at host
     · rw [host.1]
-    · exact congrFun host.2 thread
+    · rw [host.2]
 
-theorem _root_.Runner.Mach.ProcessStep.image_buffers_allocated [Kern]
-    {before after : Cfg imageTSO (Res T)} {events : List Ev}
-    (step : ProcessStep imageTSO actI before events after)
-    (allocated : ImageBuffersAllocated before) : ImageBuffersAllocated after := by
-  intro thread outside
+/-- Every actual process step preserves the empty buffer at future
+    slots. A successful clone can only extend the allocated prefix. -/
+theorem ImageIdleBuffers.step {θ : Type} {act : θ → Res θ}
+    {before after : Cfg imageTSO θ} {events : List Ev}
+    (empty : ImageIdleBuffers before) (step : ProcessStep imageTSO act before events after) :
+    ImageIdleBuffers after := by
+  intro future unallocated
+  have keep {owner : Nat} {thread : θ} {target : imageTSO.St} {request : Op} {answer : Ans}
+      (found : before.ths[owner]? = some (some thread)) (outside : before.ths.length ≤ future)
+      (answered : imageTSO.ans before.ms owner request answer target) : target.1.buf future = [] := by
+    have different : future ≠ owner :=
+      fun equal => Nat.not_le_of_lt (List.getElem?_eq_some_iff.mp found).1 (equal ▸ outside)
+    exact (other_buffer different answered).trans (empty future outside)
   cases step with
-  | tau saved =>
-    obtain ⟨writer, address, value, tail, pending, memory⟩ := saved
-    have previous := allocated thread outside
-    have different : thread ≠ writer := by
-      rintro rfl
-      rw [previous] at pending
-      cases pending
-    change _ = []
-    rw [memory]
-    simpa only [TSt.setBuf, ite_eq_right different] using previous
+  | tau flushed =>
+    obtain ⟨owner, _, _, _, queued, updated⟩ := flushed
+    have clear := empty future unallocated
+    have different : future ≠ owner := by
+      intro same
+      subst owner
+      rw [clear] at queued
+      cases queued
+    rw [updated]
+    simpa only [TSt.setBuf, ite_eq_right different] using clear
   | priv | exit =>
-    exact allocated thread (by simpa only [List.length_set] using outside)
-  | ask running _ _ answered _ | cloneNo running _ answered _ _ =>
-    have previous : before.ths.length ≤ thread := by simpa only [List.length_set] using outside
-    have inside := (List.getElem?_eq_some_iff.mp running).1
-    have different := Nat.ne_of_gt (inside.trans_le previous)
-    exact (answer_retains_other_buffers different answered).trans (allocated thread previous)
-  | clone running _ answered _ _ _ =>
-    have previous : before.ths.length ≤ thread := by
-      have size : before.ths.length + 1 ≤ thread := by
-        simpa only [List.length_append, List.length_set, List.length_singleton] using outside
-      exact Nat.le_trans (Nat.le_succ _) size
-    have inside := (List.getElem?_eq_some_iff.mp running).1
-    have different := Nat.ne_of_gt (inside.trans_le previous)
-    exact (answer_retains_other_buffers different answered).trans (allocated thread previous)
+    exact empty future (by simpa only [List.length_set] using unallocated)
+  | ask found _ _ answered _ =>
+    exact keep found (by simpa only [List.length_set] using unallocated) answered
+  | cloneNo found _ answered _ _ =>
+    exact keep found (by simpa only [List.length_set] using unallocated) answered
+  | @clone owner _ _ _ _ _ _ _ found _ answered _ _ _ =>
+    have outside : before.ths.length ≤ future := by
+      simp only [List.length_append, List.length_set, List.length_singleton] at unallocated
+      exact (Nat.le_succ _).trans unallocated
+    exact keep found outside answered
 
-theorem _root_.Runner.Mach.ProcessPrefix.image_buffers_allocated [Kern]
-    {before after : Cfg imageTSO (Res T)} {events : List Ev}
-    {steps : Nat} (path : ProcessPrefix imageTSO actI before events steps after)
-    (allocated : ImageBuffersAllocated before) : ImageBuffersAllocated after := by
+/-- Every future thread in a real run retains an empty buffer up to its
+    allocation. The result covers both the runner and its IR process. -/
+theorem ImageIdleBuffers.follow {θ : Type} {act : θ → Res θ}
+    {before after : Cfg imageTSO θ} {events : List Ev} {count : Nat}
+    (empty : ImageIdleBuffers before) (path : ProcessPrefix imageTSO act before events count after) :
+    ImageIdleBuffers after := by
   induction path with
-  | nil => exact allocated
-  | cons step _ ih => exact ih (step.image_buffers_allocated allocated)
+  | nil => exact empty
+  | cons step _ ih => exact ih (empty.step step)
 
 end Gabbro.Stage0

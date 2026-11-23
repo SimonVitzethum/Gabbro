@@ -3,6 +3,7 @@ module
 public import Stage0.Senke.Bild.Mehr.ImageTransition
 public import Stage0.Senke.Bild.Mehr.Ort.IRStartup
 public import Stage0.Senke.Bild.ImageAddress
+public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 import Stage0.Senke.Images.DispatchSource
 import Stage0.Senke.Bild.Ruf.GateTrace
 import Stage0.Senke.Bild.RunnerFile
@@ -319,22 +320,11 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
           Nat.succ_le_of_lt absent
       rw [List.getElem?_eq_none_iff.mpr beyondBody, List.getElem?_eq_none_iff.mpr beyondThreads]
 
-/-- A drained compare-and-swap changes committed memory exactly as the
-    atomic memory operation of Lean IR, with no buffered effect. -/
-private theorem tso_cas_committed {layout : Runner.Beweis.Lay} {before after : (TSO layout).St}
-    {i : Nat} {address expected replacement : W} {answer : Ans}
-    (step : (TSO layout).ans before i (.cas address expected replacement) answer after) :
-    IR.memAns before.1.m (.cas address expected replacement) = some (answer, after.1.m) := by
-  obtain ⟨drained, observed⟩ := tso_cas_updates_view step
-  have stillDrained : after.1.buf i = [] := by
-    rcases step.2 with ⟨_, _, same⟩ | ⟨_, _, _, _, updated⟩
-    · rw [same]
-      exact drained
-    · rw [updated]
-      exact drained
-  simpa only [TSt.view, drained, stillDrained, List.foldl_nil] using observed
-
-private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {options : Profil.Options}
+/-- A process step preserves a future frame when its direct CAS and
+    host effects are disjoint. Queued stores and clone answers obey the
+    preservation rule through the allocation invariant itself. -/
+theorem ImageIdleBuffers.step_preserves_unallocated_frame [Kern] {src : String} {reserve future : Nat}
+    {options : Profil.Options}
     {output : Emitted src reserve options} {before after : Cfg imageTSO (Res T)} {events : List Ev}
     (idle : ImageIdleBuffers before)
     (privateWrites : ∀ owner store, store ∈ before.ms.1.buf owner → ∀ byte,
@@ -346,7 +336,7 @@ private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {
       | .sys _ => GleichAuf (imageStackFootprint output future) before.ms.1.m memory.1.m
       | .cas address .. => ∀ byte, imageStackFootprint output future byte → ¬ fenster address byte
       | _ => True)
-    (step : ProcessStep imageTSO actI before events after) (outside : after.ths.length ≤ future) :
+    (step : ProcessStep imageTSO actI before events after) (outside : before.ths.length ≤ future) :
     GleichAuf (imageStackFootprint output future) before.ms.1.m after.ms.1.m := by
   have cloneKeeps {state : imageTSO.St} {thread : Nat} {reply : Ans}
       (answered : imageTSO.ans before.ms thread (.sys cloneReq) reply state) : state = before.ms := by
@@ -355,21 +345,7 @@ private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {
     rw [ite_eq_left rfl] at host
     exact host.1
   cases step with
-  | tau flushed =>
-    obtain ⟨owner, address, value, _, queued, updated⟩ := flushed
-    have pending : (address, value) ∈ before.ms.1.buf owner := by
-      rw [queued]
-      exact List.mem_cons_self
-    have other : owner ≠ future := by
-      intro equal
-      subst owner
-      rw [idle _ outside] at pending
-      cases pending
-    intro byte belongs
-    have untouched : ¬ fenster address byte := fun hit =>
-      other (privateWrites owner _ pending byte hit belongs)
-    rw [updated]
-    exact ((write_nurIn _ address value.toNat).gleichAt untouched).symm
+  | tau flushed => exact idle.flush_preserves_unallocated_frame privateWrites outside flushed
   | priv | exit => exact fun byte _ => GleichAt.refl _ byte
   | @ask _ control _ operation _ _ _ running offered _ answered _ =>
     cases control with
@@ -380,7 +356,7 @@ private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {
       | sys => exact directEffects running answered
       | cas address _ _ =>
         intro byte reserved
-        exact ((memAns_nurIn (tso_cas_committed answered.1)).gleichAt
+        exact (((tso_cas_changes_only_word (layout := L0) answered.1).1).gleichAt
           (directEffects running answered byte reserved)).symm
       | rd | fp =>
         rw [answered.1.1]
@@ -462,7 +438,7 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     (fun prior step bound =>
       have length := processPrefix_threadSlots (ProcessPrefix.ofStep step)
       have unused := (Nat.le_add_right _ _).trans (length ▸ bound)
-      future_stack_step (empty.follow prior) (buffers prior) (effects prior unused) step bound)
+      (empty.follow prior).step_preserves_unallocated_frame (buffers prior) (effects prior unused) step unused)
     declared code slots reached
   have root := parentPhase _ (partition.pending_control entrySlot running)
   exact image_worker_activation partition slots trace entrySlot running root rootPhase otherPhase parentSite parentReady inside
