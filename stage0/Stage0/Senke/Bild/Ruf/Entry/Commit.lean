@@ -59,7 +59,10 @@ private theorem ImageIRState.reanchor_fixed_memory
       { state with m := machine } snapshots positions published)
     (indices : ∀ i s, snapshots i = some s →
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s) :
-    ImageIRState output E O (history ++ events) after { state with m := machine } := by
+    ImageIRState output E O (history ++ events) after { state with m := machine } ∧
+      ImageRuntimePartition (Faeden.imageRuntimeFootprint output E machine)
+        output E O (history ++ events) after { state with m := machine } bodyAfter
+          (ImagePendingEntry output E (history ++ events) { state with m := machine }) := by
   let next := { state with m := machine }
   have footprint : Faeden.imageRuntimeFootprint output E machine = Faeden.imageRuntimeFootprint output E state.m := by
     funext issuer byte
@@ -68,11 +71,11 @@ private theorem ImageIRState.reanchor_fixed_memory
   have bound := output.worldBounds.2.le.trans (by decide : (2 : Nat) ^ 31 ≤ 2 ^ 64)
   have keeps := registry.transport (nextMemory := ir.ms.1.m) output.layout_checked.2.2.withIdle bound
     (fun _ byte _ => GleichAt.refl _ byte) (fun lock issuer => by rw [holdings issuer])
-  refine ⟨tracking.1, tracking.2, ?_, ⟨tickets, ?_⟩, matched.ready, matched.allocatedBuffers.follow path⟩
-  · change ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E machine)
-      output E O (history ++ events) after next (ImagePendingEntry output E (history ++ events) next)
+  have runtime : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E machine)
+      output E O (history ++ events) after next bodyAfter
+        (ImagePendingEntry output E (history ++ events) next) := by
     rw [footprint]
-    refine ⟨bodyAfter, sameMemory.symm ▸ partition.1, length, .inr ⟨snapshots, _, published, updated, indices⟩, ?_⟩
+    refine ⟨sameMemory.symm ▸ partition.1, length, .inr ⟨snapshots, _, published, updated, indices⟩, ?_⟩
     intro i
     by_cases issuing : i = thread
     · subst i
@@ -91,8 +94,8 @@ private theorem ImageIRState.reanchor_fixed_memory
             startPreserved i issuing inputs⟩
         · obtain ⟨phase⟩ := prologue
           exact .inr ⟨phase.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) phase.alive (fixedHead i issuing)⟩
-  · rw [sameMemory]
-    exact keeps
+  exact ⟨⟨tracking.1, tracking.2, ⟨bodyAfter, runtime⟩, ⟨tickets, by rw [sameMemory]; exact keeps⟩,
+    matched.ready, matched.allocatedBuffers.follow path⟩, runtime⟩
 
 theorem ImageIRState.track_silent
     {history ir after state machine thread control count}
@@ -116,7 +119,7 @@ theorem ImageIRState.track_silent
     rw [quiet]
     exact matched.foreignTrace
 
-private theorem ImageIRState.reanchor_body
+theorem ImageIRState.reanchor_body
     {history ir state body thread snapshot machine nextPosition published}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe}
     (matched : ImageIRState output E O history ir state)
@@ -136,25 +139,28 @@ private theorem ImageIRState.reanchor_body
       ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
       { state with m := machine } snapshots (fun i => if i = thread then nextPosition else positions i) published) :
     ImageIRState output E O history ir { state with m := machine } ∧
-      imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf := by
+      imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf ∧
+      ImageRuntimePartition (Faeden.imageRuntimeFootprint output E machine)
+        output E O history ir { state with m := machine } body
+          (ImagePendingEntry output E history { state with m := machine }) := by
   have threadId := (indices thread snapshot registered).1
   have running := body_slot_present partition.2.2.2 bodyControl
   have fixed (i : Nat) (different : i ≠ thread) := previous i (fun same => different (same.trans threadId))
   have quiet := privateTrace_foreign privateTrace
   have tracking := matched.track_silent (.nil ir) running reached fixed quiet
-  refine ⟨?_, quiet⟩
   have result := matched.reanchor_fixed_memory partition fixed
     (fun i different => startPreserved i (fun same => different (same.trans threadId))) holdings tracking
     (.nil ir) rfl partition.2.1 running running bodyControl (fun _ _ => rfl) (fun _ _ => rfl) updated
   simp only [List.append_nil] at result
-  apply result
-  intro i s known
-  obtain ⟨identity, owned⟩ := indices i s known
-  refine ⟨?_, owned⟩
-  by_cases current : i = thread
-  · subst i
-    simpa only [ite_true] using nextThread.trans identity
-  · simpa only [ite_eq_right current] using identity
+  have anchored := result (by
+    intro i s known
+    obtain ⟨identity, owned⟩ := indices i s known
+    refine ⟨?_, owned⟩
+    by_cases current : i = thread
+    · subst i
+      simpa only [ite_true] using nextThread.trans identity
+    · simpa only [ite_eq_right current] using identity)
+  exact ⟨anchored.1, quiet, anchored.2⟩
 
 /-- Take an actual request answer which leaves shared memory untouched
     and register its resulting GX head and remaining private requests. -/
@@ -208,10 +214,10 @@ theorem ImageIRState.reanchor_answer
     (identity.trans threadId.symm) (by rw [identity]; exact head) continued
   have length : bodyAfter.length = after.ths.length := by
     simpa only [bodyAfter, after, List.length_set] using partition.2.1
-  refine matched.reanchor_fixed_memory partition fixed
+  refine (matched.reanchor_fixed_memory partition fixed
     (fun i different inputs => inputs.transport (fixed i different) storage) holdings tracking
     (ProcessPrefix.ofStep step) rfl length before (set_selbst before) (set_selbst bodyControl)
-    (fun j other => set_fremd _ _ other) (fun j other => set_fremd _ _ other) updated ?_
+    (fun j other => set_fremd _ _ other) (fun j other => set_fremd _ _ other) updated ?_).1
   · intro i s present
     rcases setzeS_fall present with ⟨rfl, rfl⟩ | ⟨other, old⟩
     · have owned := (indices _ _ registered).2
@@ -260,7 +266,7 @@ theorem ImageIRState.publish_body
     (related.zustand thread snapshot registered) reached heads
     (fun _ different inputs => inputs.other_run hardware accepted duties different sourceReached ran)
     holdings trace sameThread updated
-  exact ⟨{ state with m := machine }, result.1, reached, (indices thread snapshot registered).1 ▸ ran, result.2⟩
+  exact ⟨{ state with m := machine }, result.1, reached, (indices thread snapshot registered).1 ▸ ran, result.2.1⟩
 
 /-- Commit the source read of a binding at the registered IR control,
     even when the issuing thread has already begun its continuation. -/
@@ -301,7 +307,7 @@ theorem ImageIRState.publish_binding
     (related.zustand thread snapshot registered) reached fixed
     (fun i different inputs => inputs.transport (fixed i different) storage)
     holdings trace (owner.trans issuerAt.symm) updated
-  exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
+  exact ⟨{ state with m := machine }, result.1, reached, result.2.1⟩
 
 /-- Keep the physical suffix at a selected branch and publish the GX
     condition read against the currently scheduled source machine. -/
@@ -384,7 +390,7 @@ theorem ImageIRState.publish_ite
   have result := matched.reanchor_body partition indices registered (related.zustand thread snapshot registered)
     reached previous (fun i different inputs => inputs.transport (previous i different) storage)
     holdings trace issuerAt.symm updated
-  exact ⟨{state with m := machine}, result.1, reached, result.2⟩
+  exact ⟨{state with m := machine}, result.1, reached, result.2.1⟩
 
 /-- Align the registered run with the installed direct call. At the
     callee's body boundary, publish the GX push and keep the IR suffix. -/
@@ -448,6 +454,6 @@ theorem ImageIRState.publish_bindCall
     (related.zustand thread snapshot registered) reached fixed
     (fun i different inputs => inputs.transport (fixed i different) storage)
     holdings trace (owner.trans issuerAt.symm) updated
-  exact .inr ⟨{ state with m := machine }, result.1, reached, result.2⟩
+  exact .inr ⟨{ state with m := machine }, result.1, reached, result.2.1⟩
 
 end Gabbro.Stage0

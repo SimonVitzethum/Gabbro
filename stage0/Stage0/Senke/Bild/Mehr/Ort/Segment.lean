@@ -208,6 +208,22 @@ theorem randG_bind_step {P : Programm D} {O : Orakel D} {passes : Nat}
   exact ⟨next, stepped, storage, ⟨⟨log, atRest⟩, heldB_lese bound.orte held,
     free.lauf (RufLaufG.einzeln stepped)⟩, quiet⟩
 
+/-- Expose the first statement of a GX end block without observing any memory. -/
+theorem sourceUnfoldStep {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {l : Bool} {Γ : Ctx} {Λ Λ' : List (Res D)}
+    {statement : Stmt D (vertragVon D head.kopf.f) l Γ Λ Λ'}
+    {rest : Endblock D (vertragVon D head.kopf.f) l Γ Λ'} {locals : Env D Γ}
+    (ready : head.kopf.rest = ⟨l, Γ, Λ, locals, .ende (.cons statement rest)⟩)
+    (unfolds : GEntfaltbar statement = true) :
+    ∃ next, RufSchrittG P O passes M thread next ∧ next.speicher = M.speicher ∧
+      next.lauf = M.lauf ∧
+      ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log locals
+        (.dann (.cons statement .nil) (.ende rest)) (M.weltVon thread) := by
+  subst head
+  exact ⟨_, .endeEntf M thread l Γ Λ Λ' statement rest locals unfolds ready, rfl, rfl,
+    zustandG_neu rfl rfl⟩
+
 /-- Publish a conditional's source reads and select the corresponding
     block. The two arms keep their common source continuation. -/
 theorem sourceIteStep {P : Programm D} {O : Orakel D} {passes : Nat}
