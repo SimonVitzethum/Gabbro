@@ -264,6 +264,8 @@ theorem image_plain_gate_answer [Kern] {output : Emitted src reserve options}
       ImageGateEvent output E O first last after (thread, req, answer) ∧
       KernW output.image.Y (before.ms.1.view thread) (after.ms.1.view thread) ∧
       WeltAt (after.ms.1.view thread) output.image.Y (O.wirkt routine world args).1 ∧
+      (∃ word extra, answer = some (word, extra) ∧
+        (O.wirkt routine world args).2 = rohW gate ((declOf output.compiled.unit).agruende routine) word) ∧
       ∀ footprint, PrivateBuffers footprint before.ms.1 →
         GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) before.ms.1.m after.ms.1.m := by
   intro after
@@ -274,7 +276,7 @@ theorem image_plain_gate_answer [Kern] {output : Emitted src reserve options}
   have noArea : gate.resultArea = none := by
     have checked := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp transport).2).2
     exact Option.isNone_iff_eq_none.mp checked
-  refine ⟨.ask waiting rfl ordinary answered rfl, ?_, frame, nextWorld, ?_⟩
+  refine ⟨.ask waiting rfl ordinary answered rfl, ?_, frame, nextWorld, ⟨word, extra, response, outcome⟩, ?_⟩
   · refine ⟨site, sourceMemory, routine, worldR world, envR args, atCall, afterCall, alive, key, observed,
       carriers, gate, word, extra, selected, number, (ArgsW.withIdle_iff args _).mpr registers, response, .inl ⟨noArea, ?_⟩⟩
     rw [wirkt_mitRuhe O]
