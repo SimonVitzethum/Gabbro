@@ -34,6 +34,35 @@ def RandDannGL (thr : Faden) (stapel : List (RufRahmenG D)) (f : D.Fn) (rho : En
   ∃ σm : World D, WeltGleich σ σm ∧ (∃ log, ZustandG M thr stapel f rho s0 log ρ (.dann b k) σm) ∧
     HeldB (vertragVon D f).boden Λ (offen σm.spur) ∧ FreiA Agl M thr
 
+private theorem unfoldEndForm {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {Γ : Ctx} {Λ : List (Res D)}
+    (body : Endblock D (vertragVon D head.kopf.f) false Γ Λ) (env : Env D Γ)
+    (unfoldable : EndEntfaltbar body = true)
+    (control : head.kopf.rest = ⟨false, Γ, Λ, env, .ende body⟩) :
+    ∃ next, RufSchrittG P O passes M thread next ∧
+      ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log env
+        (.dann body.alsBlock.2 (.abbruch (Λk := Λ) .leer)) (M.weltVon thread) := by
+  subst head
+  exact ⟨_, .endeForm M thread false Γ Λ body env rfl unfoldable control, zustandG_neu rfl rfl⟩
+
+/-- An unfoldable end block enters block position with its exact
+    source frame and the empty enclosing continuation. -/
+theorem randGL_unfold_end {P : Programm D} {O : Orakel D} {passes : Nat}
+    {thread : Faden} {stapel : List (RufRahmenG D)} {f : D.Fn} {args : Env D (D.params f)}
+    {s0 : World D} {allowed : D.Lock → Prop} {Γ : Ctx} {Λ : List (Res D)}
+    {body : Endblock D (vertragVon D f) false Γ Λ} {world : World D} {env : Env D Γ}
+    {machine : RufMaschineG D}
+    (unfoldable : EndEntfaltbar body = true)
+    (boundary : RandGL thread stapel f args s0 allowed body machine world env) :
+    ∃ next, RufLaufG P O passes thread machine next ∧
+      RandDannGL thread stapel f args s0 allowed body.alsBlock.2 (.abbruch (Λk := Λ) .leer) next world env := by
+  obtain ⟨observed, agrees, ⟨log, located⟩, held, free⟩ := boundary
+  obtain ⟨next, step, position⟩ := unfoldEndForm (P := P) (O := O) (passes := passes) located.1 body env unfoldable rfl
+  rw [located.welt] at position
+  have single := RufLaufG.einzeln step
+  exact ⟨next, single, observed, agrees, ⟨log, position⟩, held, free.lauf single⟩
+
 /-! ## The common half of every descent -/
 
 /-- **The callee's exact entry is its first boundary up to read events** against the image handler's body world. -/
@@ -105,6 +134,25 @@ theorem randDannGL_bindCall_eintritt {P : Programm D} {O : Orakel D} {passes : N
     hΛ.heldIn
   rw [hW] at hZ1
   exact ⟨M1, σm0.lese Λ args.orte, randG_eintritt_von hp hw hΛ hA hs1 hZ1⟩
+
+/-- A direct binding in a function body pushes the same waiting
+    continuation as the corresponding block binding. -/
+theorem randGL_bindCall_eintritt {P : Programm D} {O : Orakel D} {passes : Nat} {thr : Faden}
+    {stapel : List (RufRahmenG D)} {f : D.Fn} {rho : Env D (D.params f)} {s0 : World D} {Agl : D.Lock → Prop}
+    {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {g : D.Fn} {args : Args D Γ Λ (D.params g)}
+    {he : D.erg g = some τ} {hp : RufPasst D (vertragVon D f) (D.signatur g) Λ} {hr : D.gruende g = 0}
+    {rest : Endblock D (vertragVon D f) false (τ :: Γ) (nach D g Λ)}
+    {M : RufMaschineG D} {σ : World D} {ρ : Env D Γ}
+    (boundary : RandGL thr stapel f rho s0 Agl (.bindCall g args he hp hr rest) M σ ρ) :
+    ∃ next world, RufLaufG P O passes thr M next ∧ WeltGleich (σ.lese Λ args.orte) world ∧
+      RandG thr (⟨f, rho, s0, ⟨false, Γ, nach D g Λ, ρ,
+        .wartet rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩ :: stapel)
+        g (rufEnv g σ Λ args ρ) world Agl (P.rumpf g) next world (rufEnv g σ Λ args ρ) := by
+  obtain ⟨middle, unfold, call⟩ := randGL_unfold_end (P := P) (O := O) (passes := passes) rfl boundary
+  obtain ⟨next, world, entered, agrees, callee⟩ :=
+    randDannGL_bindCall_eintritt (P := P) (O := O) (passes := passes) (g := g) (args := args)
+      (he := he) (hp := hp) (hr := hr) (rest := rest.alsBlock.2) call
+  exact ⟨next, world, unfold.trans entered, agrees, callee⟩
 
 /-- **Into the callee of `let x = g(…) else { … }` in a block** (`dannBindCallElse`): the caller waits at
     `.wartetSonst n err rest k`, keeping its else block for the reason exit. -/
