@@ -264,7 +264,7 @@ theorem ImageIRState.publish_binding
     let observed := world.lese Λ bound.orte
     let locals := Env.cons (eval observed bound observed env) env
     B.RandIR rest target finish observed locals →
-    SoloLauf ⟨target, B.fp⟩ finish snapshot.r snapshot.m →
+    ScopedSoloLauf ⟨target, B.fp⟩ finish snapshot →
     ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
   intro observed locals boundary suffix

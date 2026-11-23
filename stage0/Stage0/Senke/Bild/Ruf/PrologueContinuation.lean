@@ -87,32 +87,33 @@ theorem IRContinuation.of_memory [kernel : Kern] {target : T} {before finish : M
 /-- Align the actual memory-only execution with an installed reference.
     The actual control either retains the rest of that reference or
     already has an exact suffix from its completed boundary. -/
-theorem _root_.Gabbro.Stage0.Senke.BildMehr.SoloLauf.align_ir_reference [kernel : Kern]
-    {count : Nat} {start target : T} {initial finish current : Mem} {control : Res T}
-    (actual : SoloLauf start initial control current)
+theorem _root_.Gabbro.Stage0.Senke.BildMehr.ScopedSoloLauf.align_ir_reference [kernel : Kern]
+    {count : Nat} {start target : T} {initial finish : Mem} {solo : Solo}
+    (actual : ScopedSoloLauf start initial solo)
     (reference : @IRReference kernel.withoutSyscalls count start initial target finish) :
-    IRContinuation target finish control current ∨
-      StarM count start initial target finish ∧ SoloLauf target finish control current := by
+    IRContinuation target finish solo.r solo.m ∨
+      StarM count start initial target finish ∧ ScopedSoloLauf target finish solo := by
   letI : Kern := kernel.withoutSyscalls
   obtain ⟨used, pointer, atPointer, completed, pending⟩ := actual
   rcases Nat.lt_or_ge used count with within | enough
   · left
-    have remaining := completed.consume_reference reference within.le
-    rcases pending with ⟨rfl, rfl⟩ | running
-    · exact ⟨_, remaining⟩
+    have remaining := completed.run.consume_reference reference within.le
+    rcases pending with ⟨control, memory⟩ | running
+    · rw [control, memory]
+      exact ⟨_, remaining⟩
     · have positive := Nat.sub_pos_of_lt within
       generalize count - used = left at remaining positive
       cases left with
       | zero => exact (Nat.lt_irrefl _ positive).elim
       | succ left =>
         cases remaining with
-        | extend instruction tail => exact IRContinuation.ofRun (running.remaining_run instruction) tail
+        | extend instruction tail => exact IRContinuation.ofRun (running.run.remaining_run instruction) tail
   · right
     obtain ⟨boundary, atBoundary, first, last⟩ := completed.cut count enough
-    have gone := first.consume_reference reference (Nat.le_refl count)
+    have gone := first.run.consume_reference reference (Nat.le_refl count)
     rw [Nat.sub_self] at gone
     cases gone
-    exact ⟨first, used - count, pointer, atPointer, last, pending⟩
+    exact ⟨first.run, used - count, pointer, atPointer, last, pending⟩
 
 theorem IRContinuation.noHost [Kern] {target : T} {memory finish : Mem} {request : Req} {resume : Ans → Res T}
     (pending : IRContinuation target finish (.ask (.sys request) resume) memory) : False := by

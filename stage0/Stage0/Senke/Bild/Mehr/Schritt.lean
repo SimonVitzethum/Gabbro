@@ -48,7 +48,7 @@ theorem mtRel_schritt {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
     obtain ⟨m2', hm2, hV, hau⟩ := verschmolzen_ask hR.mem hi hr hF hm
     have hsolo := hR.solo i s hi
     exact ⟨{ s with r := k a, m := m2' }, rfl, rfl, hR.nach hi rfl (set_selbst ht) (fun j hj => set_fremd _ _ hj)
-      hV (hsolo.ask hr hm2) hau⟩
+      hV (hsolo.ask hr hF hm2) hau⟩
 
 /-- **P0-P5 inside the relation**: a thread with a `Solo` that stands at an instruction boundary corresponds to
     machine G by the single-thread chain, from its position's view machine. -/

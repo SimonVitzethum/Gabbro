@@ -204,17 +204,27 @@ theorem MTRel.shared_atomic_request [Kern] {src : String} {reserve : Nat} {optio
     the binding slot and reaches the load without reading its value. -/
 theorem awaits_load_reference [Kern] {D : Deklaration} {layout : Lay D} {global : D.Glob}
     {memory : Mem} {pointer : T} {K reserved : Nat} {Γ : Ctx} {env : Env D Γ} {suffix : List II}
+    {scope : Res T → Prop}
     (sized : layout.ga global < 2 ^ 31)
     (space : frei Γ reserved < K)
     (pre : PreS layout memory pointer.pc pointer.fp K (frei Γ reserved)
       ([ci 1 (frei Γ reserved) (layout.ga global) 0, ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix)
-      env reserved) :
+      env reserved)
+    (opcode : ∀ current : T, current = pointer ∨ current = nxt pointer →
+      ∀ resume, scope (rd8 current.pc resume))
+    (operand : ∀ current : T, current = pointer ∨ current = nxt pointer →
+      ∀ offset : W, offset = 4 ∨ offset = 8 → ∀ resume, scope (rd32 (current.pc + offset) resume))
+    (store : ∀ resume, scope (.ask (.wr (slot pointer.fp (BitVec.ofNat 64 (frei Γ reserved)))
+      (BitVec.ofNat 64 (layout.ga global))) resume))
+    (addressSlot : ∀ resume, scope (rd64 (slot pointer.fp (BitVec.ofNat 64 (frei Γ reserved))) resume)) :
     let load := nxt pointer
     let address := BitVec.ofNat 64 (layout.ga global)
-    ∃ localView, StarM 1 pointer memory load localView ∧
+    ∃ localView, ScopedStarM scope 1 pointer memory load localView ∧
+      Agree pointer.fp (frei Γ reserved) K memory localView ∧
       PreS layout localView load.pc load.fp K (frei Γ reserved)
         ([ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix) env reserved ∧
-      RunP (step load) localView (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1)) localView := by
+      ScopedRunP scope (step load) localView
+        (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1)) localView := by
   intro load address
   let index := frei Γ reserved
   let localView := Mem.write memory (slot pointer.fp (BitVec.ofNat 64 index)) 8 address.toNat
@@ -227,14 +237,66 @@ theorem awaits_load_reference [Kern] {D : Deklaration} {layout : Lay D} {global 
   have first := pre.code 0 (by simp)
   have installed : InsAt memory pointer.pc 1 (II.f (index : Int)) (II.f (layout.ga global : Int)) (II.f 0) := by
     simpa [ci, II.o, index] using first
-  have ran := constantInstruction_memory installed (by rw [indexField]; exact pre.frame.wr index space)
+  have ran := constantInstruction_scoped installed (by rw [indexField]; exact pre.frame.wr index space)
+    (opcode pointer (.inl rfl)) (operand pointer (.inl rfl)) (by rw [indexField, addressField]; exact store)
   rw [indexField, addressField] at ran
   have tail := pre.next (a := [ci 1 index (layout.ga global) 0]) writes (Nat.le_refl index) space.le
   have loadCode := tail.code 0 (by simp)
   have loadInstalled : InsAt localView load.pc 15 (II.f (index : Int)) (II.f (index : Int)) (II.f 0) := by
     simpa [ci, II.o, index, load, nxt, localView] using loadCode
-  exact ⟨localView, .next ran (.refl _ _), tail, loadRequest_reference loadInstalled (by
-    rw [indexField]; exact read)⟩
+  exact ⟨localView, .next ran (.refl _ _), writes, tail, loadRequest_reference loadInstalled (by
+    rw [indexField]; exact read) (opcode load (.inr rfl)) (operand load (.inr rfl) 8 (.inr rfl))
+    (by rw [indexField]; exact addressSlot)⟩
+
+/-- The private requests preparing a publication load, and the code
+    operands they are allowed to read. -/
+structure AwaitCodeScope (s : Solo) (pointer : T) (slot address : W) : Prop where
+  opcode : ∀ current : T, current = pointer ∨ current = nxt pointer →
+    ∀ resume, MemoryScopedControl s.F s.Wr (rd8 current.pc resume)
+  operand : ∀ current : T, current = pointer ∨ current = nxt pointer →
+    ∀ offset : W, offset = 4 ∨ offset = 8 →
+    ∀ resume, MemoryScopedControl s.F s.Wr (rd32 (current.pc + offset) resume)
+  store : ∀ resume, MemoryScopedControl s.F s.Wr (.ask (.wr slot address) resume)
+  addressSlot : ∀ resume, MemoryScopedControl s.F s.Wr (rd64 slot resume)
+
+/-- If the active publication load asks outside the solo region, the
+    request is exactly the emitted shared read, with its unchanged
+    private operand view. -/
+theorem awaits_actualSite [Kern] {D : Deklaration} {layout : Lay D} {global : D.Glob}
+    {memory : Mem} {pointer : T} {K reserved : Nat} {Γ : Ctx} {env : Env D Γ}
+    {suffix : List II} {s : Solo}
+    (actual : SlotLauf pointer memory s) (outside : ¬ ImFuss s)
+    (unowned : ¬ s.F (BitVec.ofNat 64 (layout.ga global)))
+    (sized : layout.ga global < 2 ^ 31) (space : frei Γ reserved < K)
+    (pre : PreS layout memory pointer.pc pointer.fp K (frei Γ reserved)
+      ([ci 1 (frei Γ reserved) (layout.ga global) 0, ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix)
+      env reserved)
+    (scope : AwaitCodeScope s pointer (slot pointer.fp (BitVec.ofNat 64 (frei Γ reserved)))
+      (BitVec.ofNat 64 (layout.ga global))) :
+    let load := nxt pointer
+    let address := BitVec.ofNat 64 (layout.ga global)
+    s.r = .ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1) ∧
+      Agree pointer.fp (frei Γ reserved) K memory s.m ∧
+      PreS layout s.m load.pc load.fp K (frei Γ reserved)
+        ([ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix) env reserved := by
+  intro load address
+  have nonlocal : ¬ MemoryScopedControl s.F s.Wr s.r := by
+    intro withinScope
+    apply outside
+    intro request resume asked
+    rw [asked] at withinScope
+    exact withinScope.2
+  rcases actual with ran | ⟨_, _, privateTail⟩
+  · obtain ⟨localView, setup, writes, remainder, request⟩ :=
+      awaits_load_reference sized space pre scope.opcode scope.operand scope.store scope.addressSlot
+    have shared : ¬ MemoryScopedControl s.F s.Wr
+        (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1)) := by
+      intro within
+      exact unowned (within.2.1 address (by
+        simpa only [fussOp, byteWindow, fenster, show readWidth 8 = 8 from rfl] using fenster_self address))
+    obtain ⟨control, memory⟩ := ScopedSoloLauf.at_blocked_request setup request shared ran nonlocal
+    exact ⟨control, memory.symm ▸ writes, memory.symm ▸ remainder⟩
+  · exact (nonlocal (privateTail (.refl _ _))).elim
 
 /-- The emitted load's result copy produces the typed block environment
     from the word observed at the shared read, even if the saved view has
