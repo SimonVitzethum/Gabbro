@@ -106,6 +106,15 @@ theorem wert {σ σ' : World D} (h : OrtGleich C σ σ') {Γ : Ctx} {Λ : List (
     (fun t ht k f => by rw [h.slots t (he _ ht)]) (fun g hg => h.globs g (he _ hg))
     (fun t ht k f => by rw [h.slots t (he _ ht)]) (fun g hg => h.globs g (he _ hg))
 
+/-- A typed return observes exactly the carriers of its result expression. -/
+theorem ergebnis {σ σ' : World D} (h : OrtGleich C σ σ') {Γ : Ctx} {Λ : List (Res D)}
+    {type : Option Ty} (e : ErgExpr D Γ Λ type)
+    (covers : ∀ cell ∈ e.orte, C cell) (env : Env D Γ) :
+    evalErg σ e σ env = evalErg σ' e σ' env :=
+  match e with
+  | .empty => rfl
+  | .val expression => h.wert expression covers env
+
 /-- Evaluating a call's arguments depends only on their carriers. -/
 theorem argumente {σ σ' : World D} (h : OrtGleich C σ σ') {Γ : Ctx} {Λ : List (Res D)}
     {types : List Ty} (args : Args D Γ Λ types) (scope : ∀ cell ∈ args.orte, C cell)
