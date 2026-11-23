@@ -9,6 +9,21 @@ namespace Gabbro.Stage0.Senke.BildMehr
 
 open Runner Runner.IR Runner.Beweis Runner.Mach BildLauf
 
+/-- Turn the coverage of every partial instruction into a scoped run
+    that can be consumed one actual scheduler step at a time. -/
+theorem StarM.to_scoped [Kern] {count : Nat} {start target : T} {before after : Mem} {reads writes : W → Prop}
+    (run : StarM count start before target after)
+    (scope : ∀ {taken : Nat} {pointer : T} {memory current : Mem} {control : Res T},
+      StarM taken start before pointer memory → taken < count → RunP (step pointer) memory control current →
+        MemoryScopedControl reads writes control) :
+    ScopedStarM (MemoryScopedControl reads writes) count start before target after := by
+  induction run with
+  | refl => exact .refl _ _
+  | next first _ ih =>
+    refine .next (ScopedRunP.of_prefix (RunM.toPrefix first) (fun partialRun =>
+      scope (.refl _ _) (Nat.succ_pos _) partialRun)) ?_
+    exact ih (fun past inside partialRun => scope (.next first past) (Nat.succ_lt_succ inside) partialRun)
+
 /-- Normalize the auxiliary response word once for any generated
     read whose requested bytes agree with the proof memory. -/
 theorem tso_read_matches {layout : Runner.Beweis.Lay}

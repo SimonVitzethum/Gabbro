@@ -309,16 +309,9 @@ theorem ImageSlotsMatch.follow_silent {history : List Ev}
         obtain ⟨first, rest⟩ := List.append_eq_nil_iff.mp quiet
         exact noRetire step first (ih rest retired)
     exact follow execution rfl
-  refine ⟨fun thread => by rw [execution.silent_slots rfl, live]; exact slots.1 thread, ?_⟩
-  intro thread retired
-  have beforeSlot := retired_unchanged thread retired
-  rcases slots.2 thread beforeSlot with finished | ⟨atExit, req, earlier, reached, since, head, binding, number, last⟩
-  · left
-    unfold FertigG at finished ⊢
-    rw [heads thread beforeSlot]
-    exact finished
-  · exact .inr ⟨atExit, req, earlier, reached, imageReach_trans since advanced,
-      (heads thread beforeSlot).trans head, binding, number, last⟩
+  have nextSlots := slots.follow_retained (events := []) advanced live (execution.silent_slots rfl)
+    (fun thread retired => ⟨retired_unchanged thread retired, heads thread (retired_unchanged thread retired), rfl⟩)
+  simpa only [List.append_nil] using nextSlots
 
 /-- Decoding and other silent transitions with unchanged committed
     memory preserve the slots, foreign history and lock words when

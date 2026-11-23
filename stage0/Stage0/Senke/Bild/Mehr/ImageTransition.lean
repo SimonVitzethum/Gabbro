@@ -118,6 +118,30 @@ theorem ImageStopMatches.depth_cause {src : String} {reserve : Nat} {options : P
     exact ⟨i, fn, cause⟩
   · exact ((by decide : BitVec.ofNat 64 105 ≠ 111) (status.trans budget.2.2)).elim
 
+/-- A segment with no slot allocation or retirement carries each
+    retirement record forward with its issuing thread's history. -/
+theorem ImageSlotsMatch.follow_retained [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history events : List Ev}
+    {before after : Cfg imageTSO (Res T)} {state next : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (slots : ImageSlotsMatch output E O history before state)
+    (advanced : ImageReach output E O state next) (live : next.lebt = state.lebt)
+    (length : after.ths.length = before.ths.length)
+    (retained : ∀ thread, after.ths[thread]? = some none →
+      before.ths[thread]? = some none ∧ next.m.faeden thread = state.m.faeden thread ∧
+        events.filter (fun event => event.1 == thread) = []) :
+    ImageSlotsMatch output E O (history ++ events) after next := by
+  refine ⟨fun thread => by rw [length, live]; exact slots.1 thread, ?_⟩
+  intro thread retired
+  obtain ⟨beforeSlot, fixed, silent⟩ := retained thread retired
+  rcases slots.2 thread beforeSlot with finished | ⟨atExit, req, earlier, reached, since, head, binding, number, last⟩
+  · left
+    unfold FertigG at finished ⊢
+    rw [fixed]
+    exact finished
+  · exact .inr ⟨atExit, req, earlier, reached, imageReach_trans since advanced, fixed.trans head, binding, number,
+      by rw [List.filter_append, silent, List.append_nil, last]⟩
+
 /-- A byte of an actual startup stack belongs to exactly one reservation. -/
 theorem imageStackFootprint_disjoint {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {i j : Nat} {address : W}
