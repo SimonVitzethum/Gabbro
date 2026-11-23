@@ -139,20 +139,8 @@ theorem weltAt_commitBytes {layout : Lay D} {before after : Mem}
 private def endPosition (position : MLage D) (pc : W) (memory : Mem) (machine : RufMaschineG D)
     {Γ : Ctx} {Λ : List (Res D)} (rest : Endblock D (vertragVon D position.B.f) position.l Γ Λ)
     (world : World D) (env : Env D Γ) : MLage D :=
-  { position with
-    Γ := Γ
-    Λ := Λ
-    eb := rest
-    σ := world
-    ρ := env
-    Γe := Γ
-    Λe := Λ
-    ebe := rest
-    σe := world
-    ρe := env
-    pc := pc
-    mb := memory
-    M := mitSpeicher machine world.speicher }
+  MLage.atBoundary position.B position.thr position.stapel position.rho position.s0 position.Agl position.Cg
+    rest pc memory (mitSpeicher machine world.speicher) world env
 
 private theorem reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
     {passes : Nat} {layout : Lay D} {program : PCfg} {source : FadenMaschine D}
@@ -295,7 +283,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
   let next := endPosition position pc snapshot.m machine rest world env
   have held := (matched.lage thread snapshot registered)
   have valid : next.Ok := by
-    refine ⟨held.tor, held.sicht, held.frame, held.ruf, .halt _ _ _, boundary, ?_⟩
+    refine MLage.Ok.atBoundary ⟨boundary, ?_⟩ held.calls
     exact randG_umsetzen sourceBoundary changes.spur.symm rfl rfl sourceBoundary.2.2
   have outside byte
       (unwritten : ∀ i s, snapshots i = some s → ¬ s.Wr byte) : GleichAt program.m published byte := by

@@ -4,8 +4,8 @@
              what the single-thread chain needs about one thread: its body frame `B`, its G thread `thr`, the caller
              stack and entry data, the boundary it last passed (`eb` with world `σ` and environment `ρ`, the image's
              `pc` and memory `mb` there, the view machine `M` that corresponds to it) and the end `ebe` of the
-             decomposed prefix in front of it. `MLage.Ok` keeps the exact current boundary and the established call
-             protocol up to read events. The solo state corresponds to a machine its G thread reaches from `M`,
+             decomposed prefix in front of it. `MLage.Ok` keeps the exact current boundary and proves correspondence
+             along the installed prefix. The solo state corresponds to a machine its G thread reaches from `M`,
              or the thread has passed the end of the decomposed prefix.
 -/
 module
@@ -47,15 +47,39 @@ structure MLage (D : Deklaration) where
 
 variable [Kern]
 
-/-- **The premises of the single-thread chain at the position**: the gate and view assumptions, the frame's standing
-    premises, the call obligation, the decomposed prefix from the boundary, and the correspondence at the boundary. -/
+/-- The image state at the boundary of the position. -/
+def MLage.start (x : MLage D) : T := ⟨x.pc, x.B.fp⟩
+
+/-- Correspondence inside the prefix, or execution beyond its last boundary. -/
+def MLage.Correspondence (x : MLage D) (t : T) (m : Runner.Mem) : Prop :=
+  (∃ M', RufLaufG x.B.P x.B.O x.B.passes x.thr x.M M' ∧
+      KorrespondenzL x.B x.thr x.stapel x.rho x.s0 x.Agl x.l t m M') ∨
+  (∃ (pce : Runner.W) (me : Runner.Mem) (Me : RufMaschineG D),
+      RandL x.B x.thr x.stapel x.rho x.s0 x.Agl x.ebe pce me Me x.σe x.ρe ∧
+      RufLaufG x.B.P x.B.O x.B.passes x.thr x.M Me ∧ ∃ k, StarM k ⟨pce, x.B.fp⟩ me t m)
+
+/-- A verified starting boundary and correspondence through the chosen prefix. -/
 structure MLage.Ok (x : MLage D) : Prop where
-  tor : TorOK x.B.L x.B.O
-  sicht : SichtOK x.B.O
-  frame : x.B.Ok
-  ruf : RufOkGleich x.B.P x.B.O x.B.passes x.thr x.Agl x.B.R x.Cg
-  zerl : Zerlegung x.B x.Agl x.Cg x.eb x.σ x.ρ x.ebe x.σe x.ρe
   rand : Rand x.B x.thr x.stapel x.rho x.s0 x.Agl x.eb x.pc x.mb x.M x.σ x.ρ
+  calls : ∀ f, x.Cg f → FunSpecAt x.B.L x.B.A x.B.C x.B.R x.B.dv x.B.cap f
+  corresponds : ∀ {n t m}, StarM n x.start x.mb t m → x.Correspondence t m
+
+/-- Start at a known boundary before selecting the next source prefix. -/
+def MLage.atBoundary (B : BodyFrame D) (thread : Faden) (stack : List (RufRahmenG D)) (args : Env D (D.params B.f))
+    (entry : World D) (available : D.Lock → Prop) (callees : D.Fn → Prop)
+    {l : Bool} {Γ : Ctx} {Λ : List (Res D)} (body : Endblock D (vertragVon D B.f) l Γ Λ)
+    (pc : Runner.W) (memory : Runner.Mem) (source : RufMaschineG D) (world : World D) (env : Env D Γ) : MLage D :=
+  ⟨B, thread, stack, args, entry, available, callees, l, Γ, Λ, body, world, env,
+    Γ, Λ, body, world, env, pc, memory, source⟩
+
+theorem MLage.Ok.atBoundary {B : BodyFrame D} {thread stack args entry available callees l Γ Λ}
+    {body : Endblock D (vertragVon D B.f) l Γ Λ} {pc memory source world env}
+    (boundary : Rand B thread stack args entry available body pc memory source world env)
+    (calls : ∀ f, callees f → FunSpecAt B.L B.A B.C B.R B.dv B.cap f) :
+    (MLage.atBoundary B thread stack args entry available callees body pc memory source world env).Ok := by
+  refine ⟨boundary, calls, ?_⟩
+  intro n t m run
+  exact .inr ⟨pc, memory, source, randL_von boundary, .refl _, n, run⟩
 
 /-- A position using the emitted depth-indexed handler inherits its
     call obligation over its closed source call graph. -/
@@ -66,26 +90,18 @@ theorem MLage.Ok.of_rufAt {x : MLage D} {depth : Nat}
     (decomposed : Zerlegung x.B x.Agl x.Cg x.eb x.σ x.ρ x.ebe x.σe x.ρe)
     (boundary : Rand x.B x.thr x.stapel x.rho x.s0 x.Agl x.eb x.pc x.mb x.M x.σ x.ρ) :
     x.Ok := by
-  refine ⟨tor, sicht, frame, ?_, decomposed, boundary⟩
-  rw [handler]
-  exact rufOk_gleich_closed x.thr x.Agl closed depth
-
-/-- The image state at the boundary of the position. -/
-def MLage.start (x : MLage D) : T := ⟨x.pc, x.B.fp⟩
+  have ruf : RufOkGleich x.B.P x.B.O x.B.passes x.thr x.Agl x.B.R x.Cg := by
+    rw [handler]
+    exact rufOk_gleich_closed x.thr x.Agl closed depth
+  exact ⟨boundary, (fun f _ => frame.spec.run f),
+    fun run => korrespondenzL_lauf frame ruf decomposed (randL_von boundary) run⟩
 
 /-- **P0-P5 for one thread of several**: at an instruction boundary of its solo run, the thread's state corresponds
     to a machine its G thread reaches from the view machine (`KorrespondenzL`), or it has passed the end of the
     decomposed prefix, whose boundary corresponds to a machine its G thread reaches. -/
 theorem MLage.korrespondenz {x : MLage D} (hx : x.Ok) {t : T} {m : Runner.Mem}
-    (hs : SoloLauf x.start x.mb (.next t) m) :
-    (∃ M', RufLaufG x.B.P x.B.O x.B.passes x.thr x.M M' ∧
-        KorrespondenzL x.B x.thr x.stapel x.rho x.s0 x.Agl x.l t m M') ∨
-    (∃ (pce : Runner.W) (me : Runner.Mem) (Me : RufMaschineG D),
-        RandL x.B x.thr x.stapel x.rho x.s0 x.Agl x.ebe pce me Me x.σe x.ρe ∧
-        RufLaufG x.B.P x.B.O x.B.passes x.thr x.M Me ∧ ∃ k, StarM k ⟨pce, x.B.fp⟩ me t m) := by
+    (hs : SoloLauf x.start x.mb (.next t) m) : x.Correspondence t m := by
   obtain ⟨n, hn⟩ := hs.starM
-  have := hx.tor
-  have := hx.sicht
-  exact korrespondenzL_lauf hx.frame hx.ruf hx.zerl (randL_von hx.rand) hn
+  exact hx.corresponds hn
 
 end Gabbro.Stage0.Senke.BildMehr
