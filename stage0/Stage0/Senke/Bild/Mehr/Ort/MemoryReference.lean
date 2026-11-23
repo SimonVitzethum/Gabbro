@@ -282,26 +282,44 @@ private theorem RunP.stop_matches {tree control : Res T} {before after : Mem}
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reply)
       exact ih atHost rest
 
-/-- An IR reference with no host response before its stop determines
-    the entire request at the end of the actual solo path. -/
-theorem SoloLauf.terminal_request [kernel : Kern] {start terminal : T}
+/-- The actual solo path arrives within the reference's terminal
+    instruction, after all preceding instructions have completed. -/
+theorem SoloLauf.terminal_instruction [kernel : Kern] {start terminal : T}
     {before after atTerminal : Mem} {request expected : Req} {resume : Ans → Res T}
     (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
     (stopped : StopAt terminal atTerminal expected)
-    (path : SoloLauf start before (.ask (.sys request) resume) after) : request = expected := by
+    (path : SoloLauf start before (.ask (.sys request) resume) after) :
+    RunP (step terminal) atTerminal (.ask (.sys request) resume) after := by
   letI : Kern := kernel.withoutSyscalls
   obtain ⟨_, current, currentMemory, actual, pending⟩ := path
   rcases pending with ⟨impossible, _⟩ | pending
   · cases impossible
   rcases actual.weiche completed with forward | ⟨_, passed⟩
   · cases forward with
-    | refl => exact RunP.stop_matches pending rfl stopped
+    | refl => exact pending
     | next first _ =>
       cases pending.remaining_run first with
       | ask answered _ => cases answered
       | sys answered _ => exact False.elim answered
   · obtain ⟨rfl, rfl⟩ := passed.halt stopped
-    exact RunP.stop_matches pending rfl stopped
+    exact pending
+
+/-- An IR reference with no host response before its stop determines
+    the entire request at the end of the actual solo path. -/
+theorem SoloLauf.terminal_request [kernel : Kern] {start terminal : T}
+    {before after atTerminal : Mem} {request expected : Req} {resume : Ans → Res T}
+    (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
+    (stopped : StopAt terminal atTerminal expected)
+    (path : SoloLauf start before (.ask (.sys request) resume) after) : request = expected :=
+  RunP.stop_matches (path.terminal_instruction completed stopped) rfl stopped
+
+theorem SoloLauf.terminal_exact [kernel : Kern] {start terminal : T}
+    {before after atTerminal reference : Mem} {request expected : Req} {resume expectedResume : Ans → Res T}
+    (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
+    (packet : RunP (step terminal) atTerminal (.ask (.sys expected) expectedResume) reference)
+    (path : SoloLauf start before (.ask (.sys request) resume) after) :
+    (Res.ask (.sys request) resume : Res T) = .ask (.sys expected) expectedResume ∧ after = reference :=
+  (path.terminal_instruction completed (packet.to_system rfl)).system_boundary rfl packet
 
 /-- A source-backed reference stop determines the number and status of
     the actual request, including for exits from an emitted check. -/
