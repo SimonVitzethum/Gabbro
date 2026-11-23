@@ -4,6 +4,7 @@ public import Stage0.Senke.Ausdruck.Satz
 public import Stage0.Senke.Bild.Mehr.Ort.MemoryReference
 public import Stage0.Senke.Bild.Rand
 public import Stage0.Senke.Bild.Mehr.Relation
+public import Stage0.Senke.Bild.Block.Wahl
 
 @[expose] public section
 
@@ -71,6 +72,40 @@ theorem frame_word_agrees {before after : Mem} {fp : W} {K index : Nat}
   have word (offset : Nat) (inside : offset < 8) := same _ (frame_slot_byte frame fits inside)
   simp only [Mem.rd64, Mem.all_congr (fun offset inside => (word offset inside).2),
     Mem.le_congr (fun offset inside => (word offset inside).1)]
+
+/-- Every request of a branch instruction reads either its own code or
+    the checked condition slot. -/
+theorem branch_memory_scope [Kern] {D : Deklaration} {L : Senke.Lay D} {Γ : Ctx}
+    {memory after : Mem} {fp pc : W} {size base reserved : Nat} {env : Env D Γ}
+    {jump : Int} {word : W} {control : Res T} {reads : W → Prop}
+    (frameReads : ∀ byte, inSlots fp 0 size byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 → reads byte)
+    (room : base < size)
+    (pre : Senke.PreS L memory pc fp size base [Senke.ci 19 base jump 0] env reserved)
+    (read : memory.rd64 (slot fp (BitVec.ofNat 64 base)) = some word)
+    (prefixRun : RunP (step ⟨pc, fp⟩) memory control after) :
+    HostFreeControl reads (inSlots fp 0 size) control := by
+  let restricted := maskMemory reads (inSlots fp 0 size) memory
+  have masks := maskMemory_agreement reads (inSlots fp 0 size) memory frameReads
+  have ready := expression_pre_mask frameReads codeReads (Nat.le_of_lt room) pre
+  have wordRead : restricted.rd64 (slot fp (BitVec.ofNat 64 base)) = some word := by
+    rw [frame_word_agrees pre.frame room (fun byte inside => masks.1.1 byte (frameReads byte inside))]
+    exact read
+  have code := ready.code 0 (by simp)
+  simp only [Senke.ci, II.o, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at code
+  have address : sx (II.f (base : Int)) = BitVec.ofNat 64 base := by
+    have bound := pre.small
+    exact Senke.sx_nat (by omega)
+  have branch := RunM.branch (entry := ⟨pc, fp⟩) (word := word) code (by rwa [address])
+  obtain ⟨_, _, _, _, covers⟩ := StarM.replay_on (.next branch (.refl _ _)) masks.2.1 masks.2.2 masks.1
+  have confined := covers (StarM.refl _ _) (by decide) prefixRun
+  cases control with
+  | next | fault | unk => exact confined
+  | ask operation continuation =>
+    refine ⟨?_, confined.2⟩
+    intro request system
+    rw [system] at confined
+    cases confined.1
 
 /-- A complete value stored in a private frame depends only on that
     frame's readable bytes. -/
@@ -224,6 +259,98 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
     obtain ⟨pointer, writes, value⟩ := (prefixCorrect ran (Nat.le_refl _)).1 rfl
     exact ⟨pointer, BodyFrame.finishBind geometry resultOffset original lowered writes value⟩)
     (fun ran inside part => (prefixCorrect ran inside.le).2 inside part) actual
+
+/-- A real private prefix either still evaluates the condition or has
+    reached the exact selected block, with its remaining IR suffix. -/
+theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.ite_reference [kernel : Kern] {D : Deklaration}
+    {B : BodyFrame D} {l : Bool} {Γ : Ctx} {Λ Λ' Λ'' : List (Res D)}
+    {condition : Expr D Γ Λ .bool} {yes no : Block D (vertragVon D B.f) l Γ Λ Λ'}
+    {rest : Block D (vertragVon D B.f) l Γ Λ' Λ''}
+    {pc : W} {memory : Mem} {world : World D} {env : Env D Γ} {code : List II} {top : Nat} {take : Bool}
+    (geometry : Senke.WIn B.L B.fp B.Ks B.K) (resultOffset : B.lo = (Senke.functionFrame B.P B.f).internalResult)
+    (atStart : B.RandBIR (.cons (.ite condition yes no) rest) pc memory world env)
+    (lowered : Senke.lowE (reserved := B.reserved) B.L condition (Senke.frei Γ B.reserved) = some (code, top))
+    (reads : W → Prop) (frameReads : ∀ byte, inSlots B.fp 0 B.Ks byte → reads byte)
+    (text : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * (code.length + 1) → reads byte)
+    (worldReads : ∀ cell : Senke.Zelle D, cell.da B.L → cell.carrier ∈ condition.orte →
+      ∀ byte : W, cell.adr B.L ≤ byte.toNat → byte.toNat < cell.adr B.L + cell.bytes → reads byte)
+    (selected : let read := world.lese Λ condition.orte; wahr? (eval read condition read env) = take) :
+    ∀ {solo : Solo}, ScopedSoloLauf ⟨pc, B.fp⟩ memory solo →
+      HostFreeControl reads (inSlots B.fp 0 B.Ks) solo.r ∨
+      ∃ n1 n2 target finish, ScopedSoloLauf ⟨target, B.fp⟩ finish solo ∧
+        ((B.suffix n1).suffix n2).RandBIR (if take then yes else no) target finish
+          (world.lese Λ condition.orte) env := by
+  obtain ⟨n1, statement⟩ := BodyFrame.randBIR_stmt atStart
+  have saved := statement
+  obtain ⟨c, topAll, loweredAll, room, _, pre, _, _, _, stored, _, _⟩ := statement
+  simp only [Senke.lowS, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at loweredAll
+  obtain ⟨⟨cc, tc⟩, conditionCode, ⟨ce, te⟩, _, ⟨ct, tt⟩, _, combined⟩ := loweredAll
+  change Senke.lowE (reserved := B.reserved) B.L condition (Senke.frei Γ B.reserved) = some (cc, tc) at conditionCode
+  rw [lowered] at conditionCode
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj conditionCode)
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj combined
+  have q : Senke.PreS B.L memory pc B.fp B.K (Senke.frei Γ B.reserved)
+      (code ++ ([Senke.ci 19 (Senke.frei Γ B.reserved) (16 * (ct.length + 2)) 0] ++
+        (ct ++ ([Senke.ci 18 (16 * (ce.length + 1)) 0 0] ++ ce)))) env B.reserved := by
+    simpa only [BodyFrame.suffix, List.append_assoc, Int.natCast_add, Int.ofNat_one] using pre
+  have worldFloor := geometry.lo
+  have frameFits := geometry.ks
+  have loweredTop := Senke.lowE_top condition (Senke.frei Γ B.reserved) code top lowered
+  change _ + B.cap ≤ B.Ks at room
+  have wordRoom : Senke.frei Γ B.reserved < B.Ks := by omega
+  have evaluated := Senke.PreS.welt q.left frameFits stored geometry.lay (by omega)
+  have ready : Senke.PreS B.L memory pc B.fp B.Ks (Senke.frei Γ B.reserved) code env B.reserved :=
+    ⟨evaluated.ctx, evaluated.small, evaluated.frame, evaluated.code, evaluated.far, evaluated.env,
+      trivial, Senke.wstab_true _ _⟩
+  let read := world.lese Λ condition.orte
+  have observed : Senke.WorldOnAt memory B.L read (· ∈ condition.orte) :=
+    ⟨fun t _ f k valid => stored.1 t f k valid, fun g _ => stored.2.1 g⟩
+  obtain ⟨count, _, _, progress⟩ :=
+    lowE_frameMemory (world := read) (initial := read) reads frameReads
+      (fun byte low high => text byte low (by omega)) condition lowered (by omega) ready
+      observed worldReads geometry.lay (by omega) (fun _ => rfl)
+  let entry : T := ⟨pc, B.fp⟩
+  let branchPc := pc + BitVec.ofNat 64 (16 * code.length)
+  have address : branchPc.toNat = pc.toNat + 16 * code.length := by
+    have fits := q.far.1
+    simp only [List.length_append, List.length_cons, List.length_nil] at fits
+    have noWrap : pc.toNat + 16 * code.length < 2 ^ 64 := by omega
+    simp only [branchPc, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show 16 * code.length < 2 ^ 64 by omega),
+      Nat.mod_eq_of_lt noWrap]
+  have branchAt {pointer : T} {m : Mem} (executed : StarM count entry memory pointer m) :
+      pointer = ⟨branchPc, B.fp⟩ ∧
+      ∃ n target, RunM (step ⟨branchPc, B.fp⟩) m ⟨target, B.fp⟩ m ∧
+        ((B.suffix n1).suffix n).RandBIR (if take then yes else no) target m read env ∧
+        ∃ jump word, Senke.PreS B.L m branchPc B.fp B.Ks (Senke.frei Γ B.reserved)
+          [Senke.ci 19 (Senke.frei Γ B.reserved) jump 0] env B.reserved ∧
+          m.rd64 (slot B.fp (BitVec.ofNat 64 (Senke.frei Γ B.reserved))) = some word := by
+    obtain ⟨pointerAt, kept, value⟩ := (progress executed (Nat.le_refl _)).1 rfl
+    exact ⟨pointerAt, BodyFrame.randSIR_ite_checked (B := B.suffix n1) geometry resultOffset saved lowered kept value selected⟩
+  intro solo ran
+  have completed {pointer : T} {m : Mem} (executed : StarM (count + 1) entry memory pointer m) :
+      ∃ n target, pointer = ⟨target, B.fp⟩ ∧
+        ((B.suffix n1).suffix n).RandBIR (if take then yes else no) target m read env := by
+    obtain ⟨middle, atBranch, initial, last⟩ := executed.cut count (by omega)
+    obtain ⟨rfl, n, target, expected, exactBranch, _⟩ := branchAt initial
+    rw [show count + 1 - count = 1 by omega] at last
+    cases last with
+    | next actual endOfStep =>
+      cases endOfStep
+      obtain ⟨rfl, rfl⟩ := expected.det actual.run
+      exact ⟨n, target, rfl, exactBranch⟩
+  have unfinished {used : Nat} {pointer : T} {m after : Mem} {control : Res T}
+      (executed : StarM used entry memory pointer m) (inside : used < count + 1)
+      (prefixRun : RunP (step pointer) m control after) : HostFreeControl reads (inSlots B.fp 0 B.Ks) control := by
+    by_cases earlier : used < count
+    · exact (progress executed (Nat.le_of_lt earlier)).2 earlier prefixRun
+    · have atCount : used = count := by omega
+      subst used
+      obtain ⟨rfl, _, _, _, _, jump, word, preBranch, raw⟩ := branchAt executed
+      exact branch_memory_scope frameReads (fun byte low high => text byte (by omega) (by omega))
+        wordRoom preBranch raw prefixRun
+  rcases ran.cut_after (fun _ => trivial) completed unfinished with pending | ⟨_, finish, _, suffix, n, target, rfl, branch⟩
+  · exact .inl pending
+  · exact .inr ⟨n1, n, target, finish, suffix, branch⟩
 
 /-- An admitted binding either authorizes the current request in the
     registered region or has reached its exact continuation boundary. -/

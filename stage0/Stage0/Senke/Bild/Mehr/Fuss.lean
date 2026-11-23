@@ -303,8 +303,26 @@ theorem ScopedSoloLauf.ask {entry : T} {initial after : Mem} {s : Solo}
     have kind : istSpeicherOp request = true := by cases request <;> first | rfl | cases answered
     exact ⟨count, pointer, memory, completed, .inr (waiting.snoc rfl ⟨kind, scope request resume ready⟩ answered)⟩
 
-/-- The cut at a proved body boundary keeps the request scope of the
-    actual suffix from that boundary. -/
+/-- The cut at a proved body boundary keeps the scoped suffix and
+    its actual destination, including when an instruction branches. -/
+theorem ScopedSoloLauf.cut_after [Kern] {count : Nat} {start : T} {before : Mem} {s : Solo}
+    {valid : T → Mem → Prop} {inside : Res T → Prop}
+    (atPointer : ∀ pointer, inside (.next pointer))
+    (complete : ∀ {pointer memory}, StarM count start before pointer memory → valid pointer memory)
+    (unfinished : ∀ {used pointer memory control after}, StarM used start before pointer memory →
+      used < count → RunP (step pointer) memory control after → inside control)
+    (ran : ScopedSoloLauf start before s) :
+    inside s.r ∨ ∃ finish boundary, StarM count start before finish boundary ∧
+      ScopedSoloLauf finish boundary s ∧ valid finish boundary := by
+  obtain ⟨used, pointer, memory, completed, pending⟩ := ran
+  rcases Nat.lt_or_ge used count with within | enough
+  · rcases pending with ⟨ready, _⟩ | requests
+    · rw [ready]
+      exact .inl (atPointer _)
+    · exact .inl (unfinished completed.run within requests.run)
+  · obtain ⟨middle, atBoundary, initial, last⟩ := completed.cut count enough
+    exact .inr ⟨middle, atBoundary, initial.run, ⟨used - count, pointer, memory, last, pending⟩, complete initial.run⟩
+
 theorem ScopedSoloLauf.split_after [Kern] {count : Nat} {start finish : T} {before : Mem} {s : Solo}
     {valid : Mem → Prop} {inside : Res T → Prop}
     (atPointer : ∀ pointer, inside (.next pointer))
@@ -314,15 +332,9 @@ theorem ScopedSoloLauf.split_after [Kern] {count : Nat} {start finish : T} {befo
     (ran : ScopedSoloLauf start before s) :
     inside s.r ∨ ∃ boundary, StarM count start before finish boundary ∧
       ScopedSoloLauf finish boundary s ∧ valid boundary := by
-  obtain ⟨used, pointer, memory, completed, pending⟩ := ran
-  rcases Nat.lt_or_ge used count with within | enough
-  · rcases pending with ⟨ready, _⟩ | requests
-    · rw [ready]
-      exact .inl (atPointer _)
-    · exact .inl (unfinished completed.run within requests.run)
-  · obtain ⟨middle, atBoundary, initial, last⟩ := completed.cut count enough
-    obtain ⟨rfl, proof⟩ := complete initial.run
-    exact .inr ⟨atBoundary, initial.run, ⟨used - count, pointer, memory, last, pending⟩, proof⟩
+  rcases ran.cut_after atPointer complete unfinished with internal | ⟨_, boundary, verified, tail, rfl, valid⟩
+  · exact .inl internal
+  · exact .inr ⟨boundary, verified, tail, valid⟩
 
 /-- An answer may advance GX before the private code delivering its
     value has finished. Every remaining memory request up to the
