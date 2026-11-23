@@ -201,13 +201,21 @@ private theorem ImageIRState.dispatch_memory {history before state thread reques
     (answered : imageTSO.ans before.ms thread request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
     ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after := by
+  classical
   rcases matched.private_answer running ordinary answered with advanced |
     ⟨body, partition, vacant, stub⟩ | ⟨body, snapshots, positions, committed, snapshot, partition,
       related, indices, present, control, outside⟩
   · exact .inl advanced.2
   · rcases stub with ⟨entry, loader, initial, payload⟩ | past
     · exact .inl (matched.loader_answer unit partition vacant running entry loader initial payload answered)
-    · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
+    · cases request with
+      | rd width address =>
+        by_cases localRead : (thread ≠ 0 ∨ Res.ask (.rd width address) resume ≠ t4) ∧
+            (∀ byte, byteWindow (readWidth width) address byte → imageRootReads output thread byte)
+        · exact .inl (matched.read_stub partition vacant running (.inr past) localRead.1 localRead.2 answered).2
+        · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
+      | wr => exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
+      | cas | sys | fp => cases ordinary
   · exact .inr (.bodyMemory ⟨body, snapshots, positions, committed, snapshot, partition,
       related, indices, present, control⟩ outside ordinary answered)
 
