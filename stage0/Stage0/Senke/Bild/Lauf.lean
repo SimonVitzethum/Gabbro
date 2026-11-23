@@ -272,6 +272,37 @@ theorem RunP.to_system [Kern] {control last : Res T} {before after : Mem}
     intro request resume ready
     exact .ask response (ih ready)
 
+theorem RunP.before_run [Kern] {control boundary : Res T} {before middle after : Mem} {target : T}
+    (executed : RunP control before boundary middle) (suffix : Run boundary middle target after) :
+    Run control before target after := by
+  induction executed with
+  | refl => exact suffix
+  | ask answered _ ih => exact .ask answered (ih suffix)
+
+/-- Memory-only prefixes agree on the complete terminal control and
+    memory when both reach an unserved system request. -/
+theorem RunP.system_boundary {control active : Res T} {before after : Mem}
+    (executed : RunP control before active after) :
+    ∀ {observed expected : Req} {actualResume expectedResume : Ans → Res T} {reference : Mem},
+      active = .ask (.sys observed) actualResume →
+      RunP control before (.ask (.sys expected) expectedResume) reference →
+      active = .ask (.sys expected) expectedResume ∧ after = reference := by
+  induction executed with
+  | refl =>
+    intro observed expected actualResume expectedResume reference active compared
+    rw [active] at compared
+    cases compared with
+    | refl => exact ⟨active, rfl⟩
+    | ask impossible _ => cases impossible
+  | ask answered _ ih =>
+    intro observed expected actualResume expectedResume reference active compared
+    cases compared with
+    | refl => cases answered
+    | ask other remaining =>
+      rw [answered] at other
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj other)
+      exact ih active remaining
+
 /-- Decode the exact Linux-style system request from the encoded slots. -/
 theorem RunP.system_instruction {pointer : T} {memory : Mem} {dest args pad : BitVec 32}
     (instruction : InsAt memory pointer.pc 23 dest args pad) {packet : Req}
