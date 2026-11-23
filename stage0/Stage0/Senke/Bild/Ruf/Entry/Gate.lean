@@ -139,22 +139,20 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
     (represented : WeltAt (ir.ms.1.view thread) B.L world)
     (answers : ImageGateAnswers output.image.Y O)
-    {answer : Ans} {host : imageTSO.St}
-    (answered : imageTSO.ans ir.ms thread (.sys request) answer host)
+    {answer : Ans} {after : Cfg imageTSO (Res T)}
+    (observedStep : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
     (held : Grammatik.HeldIn Λ (offen world.spur)) (oracle : GutO O.mitRuhe)
     (carriers : ∀ carrier, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier →
       TraegerGleich world.speicher state.m.speicher carrier)
     (returns : let read := world.lese Λ arguments.orte
       (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
-    let after : Cfg imageTSO (Res T) := ⟨host, ir.ths.set thread (some (resume answer))⟩
     let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
-    ProcessStep imageTSO actI ir [(thread, request, answer)] after ∧
-      (∃ next, ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer)) ∧
-      KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
-      WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
-      ∀ footprint, PrivateBuffers footprint ir.ms.1 →
-        GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
-  intro after input
+    (∃ next, ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer)) ∧
+    KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
+    WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
+    ∀ footprint, PrivateBuffers footprint ir.ms.1 →
+      GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
+  intro input
   obtain ⟨transport, number, registers, unused, _, key, _⟩ :=
     body.scalar_bindAxiom_packet position scalarIdle noArea selected
   have program := body.related.prog thread body.snapshot body.present
@@ -203,6 +201,18 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     simp only [axiomAntwort, Boundary.Check.trivial_requiredB, Bool.false_eq_true, ite_false,
       cannotDecode, Option.isSome_none] at returns
   have ordinary := output.returning_gate_ordinary (output.image_tor ▸ gateAt) returning gateFits number
+  obtain ⟨⟨actualResume, running, counts, origin⟩, _⟩ := image_step_host_origin observedStep
+  have sameResume : actualResume = resume :=
+    (Res.ask.inj (Option.some.inj (Option.some.inj (running.symm.trans body.running)))).2
+  subst actualResume
+  have answered : imageTSO.ans ir.ms thread (.sys request) answer after.ms := by
+    rcases origin with ⟨_, exit, _⟩ | answered
+    · simp only [Op.special, exit, beq_self_eq_true, Bool.true_or] at ordinary; cases ordinary
+    · exact answered
+  have endpoint : (⟨after.ms, ir.ths.set thread (some (resume answer))⟩ : Cfg imageTSO (Res T)) = after := by
+    cases after
+    congr
+    exact (counts ordinary).symm
   have width : ((declOf output.compiled.unit).mitRuhe.aparams routine).length =
       ((declOf output.compiled.unit).aparams routine).length := List.length_map _
   have packetArgs : ArgsW output.image.Y (reqArg request) ρ := by
@@ -217,11 +227,12 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       some ⟨routine, worldR σ, envR ρ⟩ := by
     rw [worldEq, argsEq]
     exact key
-  obtain ⟨step, trace, frame, nextWorld, outside⟩ :=
+  obtain ⟨_, trace, frame, nextWorld, outside⟩ :=
     image_plain_gate_answer answers body.running ordinary answered routine gate gateAt
       (by rw [← width]; exact transport) scalar σ ρ number packetArgs
       (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
-  refine ⟨step, ⟨next, reached, trace⟩, frame, ?_, outside⟩
+  rw [endpoint] at trace frame nextWorld outside
+  refine ⟨⟨next, reached, trace⟩, frame, ?_, outside⟩
   rw [← worldEq, ← argsEq, wirkt_mitRuhe]
   exact WeltAt.withIdle_iff.mpr nextWorld
 
