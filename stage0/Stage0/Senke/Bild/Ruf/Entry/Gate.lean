@@ -2,6 +2,7 @@ module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Control
 import Stage0.Senke.Anweisung.Bindung.TorLaufa
+import Stage0.Senke.Anweisung.Bindung.Answer
 import Stage0.Senke.Bild.Emitted
 import Stage0.Senke.Bild.Ruf.GateTrace
 import Stage0.Senke.Welt.Spans.IdleValue
@@ -73,6 +74,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
     (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate) :
     let observed := world.lese Λ arguments.orte
     torGut gate ((declOf output.compiled.unit).mitRuhe.aparams routine).length = true ∧
+      (declOf output.compiled.unit).mitRuhe.agruende routine = 0 ∧
       request.nr = BitVec.ofNat 64 gate.nr ∧ ArgsW B.L (reqArg request) (evalArgs observed arguments observed env) ∧
       (∀ i, ((declOf output.compiled.unit).mitRuhe.aparams routine).length ≤ i → i < 6 → reqArg request i = 0) ∧
       WeltAt body.snapshot.m B.L observed ∧
@@ -103,7 +105,8 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
   obtain ⟨⟨packetCode, packetTop⟩, packet, checkCode, checked, rfl, rfl⟩ := call
   simp only [torC0] at packet
   split at packet
-  · simp only [torC, selected, scalar] at packet
+  · rename_i noReasons
+    simp only [torC, selected, scalar] at packet
     split at packet
     · rename_i transport
       simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq, Prod.mk.injEq] at packet
@@ -114,7 +117,8 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
       rw [position] at ready
       obtain ⟨number, operands, zeros, worldAtCall, control⟩ :=
         ready argumentsLowered transport.1 (by omega) boundary.geometry pre represented
-      exact ⟨transport.1, number, operands, zeros, worldAtCall, key, argumentCode, argumentTop, argumentsLowered, control⟩
+      exact ⟨transport.1, noReasons, number, operands, zeros, worldAtCall, key,
+        argumentCode, argumentTop, argumentsLowered, control⟩
     · cases packet
   · cases packet
 
@@ -150,15 +154,16 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (∃ next, ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer)) ∧
     KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
     WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
-    (∃ code top word extra, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
+    (∃ code top word extra value, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
       answer = some (word, extra) ∧
+      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = some value ∧
       let next := pc + BitVec.ofNat 64
         (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
       after.ths[thread]? = some (some (wr64 (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word ⟨next, B.fp⟩))) ∧
     ∀ footprint, PrivateBuffers footprint ir.ms.1 →
       GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
   intro input
-  obtain ⟨transport, number, registers, unused, _, key, code, top, lowered, resumeAt⟩ :=
+  obtain ⟨transport, noReasons, number, registers, unused, _, key, code, top, lowered, resumeAt⟩ :=
     body.scalar_bindAxiom_packet position scalarIdle noArea selected
   have program := body.related.prog thread body.snapshot body.present
   rw [position] at program
@@ -232,7 +237,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       some ⟨routine, worldR σ, envR ρ⟩ := by
     rw [worldEq, argsEq]
     exact key
-  obtain ⟨_, trace, frame, nextWorld, outside⟩ :=
+  obtain ⟨_, trace, frame, nextWorld, ⟨word, extra, reply, raw⟩, outside⟩ :=
     image_plain_gate_answer answers body.running ordinary answered routine gate gateAt
       (by rw [← width]; exact transport) scalar σ ρ number packetArgs
       (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
@@ -240,8 +245,18 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   refine ⟨⟨next, reached, trace⟩, frame, ?_, ?_, outside⟩
   · rw [← worldEq, ← argsEq, wirkt_mitRuhe]
     exact WeltAt.withIdle_iff.mpr nextWorld
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, word, extra, _, _, _, reply, _⟩ := trace
-    refine ⟨code, top, word, extra, lowered, reply, ?_⟩
+  · have rawIdle : (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt := by
+      rw [← worldEq, ← argsEq, wirkt_mitRuhe]
+      have zero : (declOf output.compiled.unit).agruende routine = 0 := noReasons
+      simpa only [rohW, zero, if_true] using raw
+    let read := world.lese Λ arguments.orte
+    change (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true at returns
+    rw [axiomAntwort_eq] at returns
+    change (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
+      (O.mitRuhe.wirkt routine input.2.1 input.2.2).2).isSome = true at returns
+    rw [rawIdle] at returns
+    obtain ⟨value, valueAt⟩ := Option.isSome_iff_exists.mp returns
+    refine ⟨code, top, word, extra, value, lowered, reply, valueAt, ?_⟩
     rw [counts ordinary, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
     rfl
 
@@ -264,7 +279,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_never {history ir state thread requ
     (resultType : (declOf output.compiled.unit).aerg routine = some .never)
     (current : world.speicher = state.m.speicher) :
     ImageNeverRequest output O state thread request := by
-  obtain ⟨_, number, operands, _, _, key, _⟩ := body.scalar_bindAxiom_packet position scalar noArea selected
+  obtain ⟨_, _, number, operands, _, _, key, _⟩ := body.scalar_bindAxiom_packet position scalar noArea selected
   obtain ⟨log, active⟩ := body.source_end position
   have index := (body.indices thread body.snapshot body.present).1
   have alive := (body.related.lebtG thread body.snapshot body.present).1
@@ -284,4 +299,49 @@ theorem ImageRegisteredBody.scalar_bindAxiom_never {history ir state thread requ
     exact ⟨l, Γ, Λ, env, .ende (.bindAxiom routine arguments he hw hg hd hgd rest), rfl, he⟩
   rw [current, mitSpeicher_selbst] at key
   exact ⟨alive, halted, routine, _, _, gate, key, resultType, gateAt, number, operands⟩
+
+/-- The actual TSO result store enters the emitted decoder with the
+    exact host word. The memory-only decoder produces the source value
+    even when its representation differs from the raw word. -/
+theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orakel D}
+    {before : Cfg imageTSO (Res T)} {memory : imageTSO.St} {thread : Nat}
+    {word pc fp : W} {base size reserved : Nat} {reply : Ans}
+    {routine : D.Ax} {τ : Ty} {typed : D.aerg routine = some τ}
+    {value : ErgVal D (D.aerg routine)} {Γ : Ctx} {env : Env D Γ} {code : List II}
+    (running : before.ths[thread]? =
+      some (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
+    (writable : Mem.all before.ms.1.m.wr (slot fp (BitVec.ofNat 64 base)) 8 = true)
+    (answered : imageTSO.ans before.ms thread (.wr (slot fp (BitVec.ofNat 64 base)) word) reply memory)
+    (checking : chkC (some τ) base = some code)
+    (pre : PreS L (memory.1.view thread) pc fp size base code env reserved)
+    (room : base + 10 ≤ size)
+    (decoded : einpassenErg O.zeiger (D.aerg routine) word.toInt = some value)
+    (valid : ∀ n, τ = .ref n → 0 ≤ word.toInt →
+      ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat)) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
+    ProcessStep imageTSO actI before [] after ∧
+      ∃ finished, @Star kernel.withoutSyscalls ⟨pc, fp⟩ (after.ms.1.view thread)
+        ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩ finished ∧
+        Agree fp base size (after.ms.1.view thread) finished ∧
+        ValueAt L finished fp base τ (ergWert typed value) := by
+  intro after
+  have store := answered.1
+  rcases tso_store_updates_view (layout := L0) store with ⟨refused, _⟩ | ⟨accepted, view, _⟩
+  · rcases store with ⟨denied, _, _⟩ | ⟨_, accepted, _⟩
+    · rw [writable] at denied
+      cases denied
+    · rw [refused] at accepted
+      cases accepted
+  · have readPerm := pre.frame.rd base (by omega)
+    rw [view] at readPerm
+    have raw : (memory.1.view thread).rd64 (slot fp (BitVec.ofNat 64 base)) = some word := by
+      rw [view]
+      exact rd64_write_same readPerm
+    have check := @chkAnswer_ok kernel.withoutSyscalls D L _ τ typed base reserved code
+      O.zeiger checking _ pc fp size Γ env word pre room raw valid
+    rw [decoded] at check
+    obtain ⟨finished, checkWord, ran, frame, stored, enc⟩ := check
+    rw [accepted] at answered
+    exact ⟨.ask running rfl rfl answered rfl, finished, ran, frame,
+      ValueAt.of_enc (chkC_width checking) stored enc⟩
 end Gabbro.Stage0
