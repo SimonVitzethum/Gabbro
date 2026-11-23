@@ -300,31 +300,34 @@ theorem ImageRegisteredBody.scalar_bindAxiom_never {history ir state thread requ
   rw [current, mitSpeicher_selbst] at key
   exact ⟨alive, halted, routine, _, _, gate, key, resultType, gateAt, number, operands⟩
 
-/-- The actual TSO result store enters the emitted decoder with the
-    exact host word. The memory-only decoder produces the source value
-    even when its representation differs from the raw word. -/
+/-- The actual TSO result store starts a scoped reference through the
+    emitted decoder. Its endpoint stores the source value, including
+    any normalization of the raw host word. -/
 theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orakel D}
     {before : Cfg imageTSO (Res T)} {memory : imageTSO.St} {thread : Nat}
     {word pc fp : W} {base size reserved : Nat} {reply : Ans}
     {routine : D.Ax} {τ : Ty} {typed : D.aerg routine = some τ}
     {value : ErgVal D (D.aerg routine)} {Γ : Ctx} {env : Env D Γ} {code : List II}
+    {reads writes : W → Prop}
     (running : before.ths[thread]? =
       some (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
     (writable : Mem.all before.ms.1.m.wr (slot fp (BitVec.ofNat 64 base)) 8 = true)
     (answered : imageTSO.ans before.ms thread (.wr (slot fp (BitVec.ofNat 64 base)) word) reply memory)
     (checking : chkC (some τ) base = some code)
-    (pre : PreS L (memory.1.view thread) pc fp size base code env reserved)
+    (within : ∀ byte, writes byte → reads byte)
+    (pre : PreS L (maskMemory reads writes (memory.1.view thread)) pc fp size base code env reserved)
     (room : base + 10 ≤ size)
     (decoded : einpassenErg O.zeiger (D.aerg routine) word.toInt = some value)
     (valid : ∀ n, τ = .ref n → 0 ≤ word.toInt →
       ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat)) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
+    let target : T := ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩
     ProcessStep imageTSO actI before [] after ∧
-      ∃ finished, @Star kernel.withoutSyscalls ⟨pc, fp⟩ (after.ms.1.view thread)
-        ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩ finished ∧
-        Agree fp base size (after.ms.1.view thread) finished ∧
+      ∃ finished, Nonempty (ScopedIRContinuation reads writes target finished (.next ⟨pc, fp⟩)
+        (after.ms.1.view thread)) ∧
+        Agree fp base size (maskMemory reads writes (after.ms.1.view thread)) finished ∧
         ValueAt L finished fp base τ (ergWert typed value) := by
-  intro after
+  intro after target
   have store := answered.1
   rcases tso_store_updates_view (layout := L0) store with ⟨refused, _⟩ | ⟨accepted, view, _⟩
   · rcases store with ⟨denied, _, _⟩ | ⟨_, accepted, _⟩
@@ -332,16 +335,31 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
       cases denied
     · rw [refused] at accepted
       cases accepted
-  · have readPerm := pre.frame.rd base (by omega)
-    rw [view] at readPerm
-    have raw : (memory.1.view thread).rd64 (slot fp (BitVec.ofNat 64 base)) = some word := by
+  · let reference := maskMemory reads writes (memory.1.view thread)
+    let address := slot fp (BitVec.ofNat 64 base)
+    have readPerm : Mem.all reference.rd address 8 = true := pre.frame.rd base (by omega)
+    have mask := maskMemory_agreement reads writes (memory.1.view thread) within
+    have byteAgreement (i : Nat) (inside : i < 8) :
+        reference.b (address + BitVec.ofNat 64 i) = (memory.1.view thread).b (address + BitVec.ofNat 64 i) ∧
+        reference.rd (address + BitVec.ofNat 64 i) = (memory.1.view thread).rd (address + BitVec.ofNat 64 i) :=
+      mask.1.1 _ (mask.2.1 _ (Beweis.all_spec readPerm inside))
+    have readSame : reference.rd64 address = (memory.1.view thread).rd64 address := by
+      simp only [Mem.rd64, Mem.all_congr (fun i inside => (byteAgreement i inside).2),
+        Mem.le_congr (fun i inside => (byteAgreement i inside).1)]
+    have raw : reference.rd64 address = some word := by
+      have actualPerm : Mem.all (memory.1.view thread).rd address 8 = true :=
+        (Mem.all_congr (fun i inside => (byteAgreement i inside).2)).symm.trans readPerm
+      rw [view] at actualPerm
+      rw [readSame]
       rw [view]
-      exact rd64_write_same readPerm
+      exact rd64_write_same actualPerm
     have check := @chkAnswer_ok kernel.withoutSyscalls D L _ τ typed base reserved code
       O.zeiger checking _ pc fp size Γ env word pre room raw valid
     rw [decoded] at check
     obtain ⟨finished, checkWord, ran, frame, stored, enc⟩ := check
+    obtain ⟨count, completes⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ ran
     rw [accepted] at answered
-    exact ⟨.ask running rfl rfl answered rfl, finished, ran, frame,
+    exact ⟨.ask running rfl rfl answered rfl, finished,
+      ⟨ScopedIRContinuation.of_mask within (.next _) ⟨count, completes⟩⟩, frame,
       ValueAt.of_enc (chkC_width checking) stored enc⟩
 end Gabbro.Stage0
