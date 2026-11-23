@@ -34,6 +34,34 @@ structure ImageRegisteredBody (output : Emitted src reserve options)
   present : snapshots thread = some snapshot
   controlAt : snapshot.r = control
 
+/-- The real host request of a registered body follows the scoped solo
+    execution starting at its typed source boundary. -/
+theorem ImageRegisteredBody.host_run {history ir state thread request resume}
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume)) :
+    SoloLauf (body.positions thread).start (body.positions thread).mb (.ask (.sys request) resume)
+      body.snapshot.m := by
+  have complete := body.related.solo thread body.snapshot body.present
+  have outside : ¬ MemoryScopedControl body.snapshot.F body.snapshot.Wr body.snapshot.r := by
+    rw [body.controlAt]
+    intro internal
+    exact Bool.noConfusion internal.1
+  have executed := (complete.blocked outside).run
+  rw [body.controlAt] at executed
+  exact executed
+
+/-- The exact hardware status proved at a source boundary is the status
+    of the registered body's actual terminal request. -/
+theorem ImageRegisteredBody.hardware_stop {history ir state thread request resume cause}
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    (failed : ImageHardwareCause O.mitRuhe output.image.passes state.m thread cause)
+    (reference : @Stops ‹Kern›.withoutSyscalls (body.positions thread).start (body.positions thread).mb (hwCode cause)) :
+    ImageStopMatches output O state history [(thread, request, none)] (.exit request.a1) := by
+  have ⟨number, status⟩ := SoloLauf.stop_matches reference body.host_run
+  have index := (body.indices thread body.snapshot body.present).1
+  have alive := (body.related.lebtG thread body.snapshot body.present).1
+  exact ⟨thread, request, rfl, by rw [number]; rfl, rfl,
+    .inr (.inr (.inl ⟨index ▸ alive, cause, failed, status⟩))⟩
+
 /-- Every live physical slot selects its actual root, prologue or
     registered body certificate in the runtime partition. -/
 theorem ImageIRState.active_control {history ir state thread control}
