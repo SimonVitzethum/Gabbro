@@ -319,7 +319,7 @@ theorem Emitted.depth_guard_named [Kern] (output : Emitted src reserve options)
     output.depth_guard_exits fn loaded oracle world arguments running zero far frame room fit
   have code : req.a1 = BitVec.ofNat 64 105 := status
   exact ⟨req, run, thread, req, rfl, number, congrArg Ende.exit code.symm,
-    Or.inr (Or.inr (Or.inr (Or.inr ⟨fn, exhausted, code⟩)))⟩
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨fn, exhausted, code⟩))))⟩
 
 /-- At an original root's depth the actual emitted guard reaches the
     precondition code without going through the depth-exhaustion stop. -/

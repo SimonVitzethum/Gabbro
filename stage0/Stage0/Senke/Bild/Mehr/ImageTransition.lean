@@ -104,7 +104,7 @@ theorem ImageStopMatches.depth_cause {src : String} {reserve : Nat} {options : P
       ∃ i fn, ImageDepthCause output state i fn := by
   rintro ⟨i, req, _, _, ended, explained⟩
   have status := Ende.exit.inj ended
-  rcases explained with returned | never | hardware | refused | exhausted
+  rcases explained with returned | never | hardware | refused | exhausted | budget
   · obtain ⟨_, _, _, _, _, _, _, zero⟩ := returned
     exact ((by decide : (BitVec.ofNat 64 105) ≠ 0) (status.trans (zero noResult))).elim
   · obtain ⟨_, _, routine, _, _, _, _⟩ := never
@@ -116,6 +116,7 @@ theorem ImageStopMatches.depth_cause {src : String} {reserve : Nat} {options : P
   · exact ((by decide : BitVec.ofNat 64 105 ≠ BitVec.ofNat 64 cloneCode) (status.trans refused.2.1)).elim
   · obtain ⟨fn, cause, _⟩ := exhausted
     exact ⟨i, fn, cause⟩
+  · exact ((by decide : BitVec.ofNat 64 105 ≠ 111) (status.trans budget.2.2)).elim
 
 /-- A byte of an actual startup stack belongs to exactly one reservation. -/
 theorem imageStackFootprint_disjoint {src : String} {reserve : Nat} {options : Profil.Options}

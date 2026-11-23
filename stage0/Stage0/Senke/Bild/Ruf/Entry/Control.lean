@@ -100,24 +100,26 @@ theorem ImageRegisteredBody.hardware_stop {history ir state thread request resum
     source budget stop, including the exact Linux request and status. -/
 theorem ImageRegisteredBody.budget_stop {history ir state thread request resume dest jump pad slots scratch}
     (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
-    (spent : HaltBenannt O.mitRuhe output.image.passes state.m .budget thread) :
+    (spent : HaltBenannt O.mitRuhe output.image.passes state.m .budget thread)
+    (goal : ImageGoalAt output E O state) :
     let position := body.positions thread
     InsAt position.mb position.start.pc 19 dest jump pad →
     position.mb.rd64 (slot position.start.fp (sx dest)) = some 0 →
     CodeAt position.mb (position.start.pc + sx jump) (stopC 111 scratch) →
     CodeFar (position.start.pc + sx jump) 3 position.start.fp slots →
     FrameOK position.mb position.start.fp slots → scratch + 8 ≤ slots → slots < 2 ^ 31 →
-    Tr imageTSO actI ir [(thread, request, none)] (.exit request.a1) 1 ∧ request.a1 = 111 ∧
-      state.lebt thread = true ∧ HaltBenannt O.mitRuhe output.image.passes state.m .budget thread := by
+    Tr imageTSO actI ir [(thread, request, none)] (.exit request.a1) 1 ∧
+      ImageStopMatches output O state history [(thread, request, none)] (.exit request.a1) ∧
+      ImageGoalAt output E O state := by
   intro position instruction zero code separated frame room small
   let stops := @counter_budget_stop_code ‹Kern›.withoutSyscalls
   have reference := stops instruction zero code separated frame room small
   obtain ⟨number, status⟩ := SoloLauf.stop_matches reference body.host_run
-  have running := body_slot_present body.partition.2.2.2 (body.related.zustand thread body.snapshot body.present)
-  rw [body.controlAt] at running
+  have exitNumber : request.nr.toNat = NR_EXIT_GROUP := by rw [number]; rfl
   have index := (body.indices thread body.snapshot body.present).1
   have alive := (body.related.lebtG thread body.snapshot body.present).1
-  exact ⟨.exitGroup running rfl (by rw [number]; rfl), status, index ▸ alive, spent⟩
+  exact ⟨.exitGroup body.running rfl exitNumber,
+    ⟨thread, request, rfl, exitNumber, rfl, .inr (.inr (.inr (.inr (.inr ⟨index ▸ alive, spent, status⟩))))⟩, goal⟩
 
 /-- If an ordinary binding is followed by a request outside the
     registered private scope, the actual IR prefix has already
