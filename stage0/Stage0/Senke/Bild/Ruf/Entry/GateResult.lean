@@ -15,6 +15,61 @@ open Gabbro.Grammatik.Parser.UebersetzeAllg
 
 variable [kernel : Kern]
 
+/-- The actual TSO result store preserves the scoped decoder code and
+    makes the exact raw word available to it. -/
+theorem image_scalar_result_store {D : Deklaration} {L : Lay D}
+    {before : Cfg imageTSO (Res T)} {memory : imageTSO.St} {thread : Nat}
+    {word pc fp : W} {base size reserved : Nat} {reply : Ans}
+    {Γ : Ctx} {env : Env D Γ} {code : List II} {reads : W → Prop}
+    (running : before.ths[thread]? =
+      some (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
+    (answered : imageTSO.ans before.ms thread (.wr (slot fp (BitVec.ofNat 64 base)) word) reply memory)
+    (frameReads : ∀ byte, inSlots fp 0 size byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
+    (pre : PreS L (before.ms.1.view thread) pc fp size base code env reserved)
+    (room : base < size) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
+    let reference := maskMemory reads (inSlots fp 0 size) (after.ms.1.view thread)
+    ProcessStep imageTSO actI before [] after ∧ PreS L reference pc fp size base code env reserved ∧
+      reference.rd64 (slot fp (BitVec.ofNat 64 base)) = some word := by
+  intro after reference
+  let writes := inSlots fp 0 size
+  have writable : Mem.all before.ms.1.m.wr (slot fp (BitVec.ofNat 64 base)) 8 = true := by
+    rw [← foldl_wr (before.ms.1.buf thread) before.ms.1.m]
+    exact pre.frame.wr base (by omega)
+  have store := answered.1
+  rcases tso_store_updates_view (layout := L0) store with ⟨refused, _⟩ | ⟨accepted, view, _⟩
+  · rcases store with ⟨denied, _, _⟩ | ⟨_, accepted, _⟩
+    · rw [writable] at denied
+      cases denied
+    · rw [refused] at accepted
+      cases accepted
+  · let address := slot fp (BitVec.ofNat 64 base)
+    have afterStore : PreS L (memory.1.view thread) pc fp size base code env reserved := by
+      rw [view]
+      have written := agree_write (m := before.ms.1.view thread) pre.frame.room
+        (lo := base) (j := base) (Nat.le_refl _) (by omega) word.toNat
+      have preserved := Pre.next (a := []) (b := code) pre written (Nat.le_refl _) (by omega)
+      have samePC : pc + BitVec.ofNat 64 (16 * ([] : List II).length) = pc := BitVec.add_zero pc
+      rw [samePC] at preserved
+      exact preserved
+    have restricted : PreS L reference pc fp size base code env reserved :=
+      expression_pre_mask frameReads codeReads room.le afterStore
+    have readPerm : Mem.all reference.rd address 8 = true := restricted.frame.rd base (by omega)
+    have mask := maskMemory_agreement reads writes (memory.1.view thread) frameReads
+    have byteAgreement (i : Nat) (inside : i < 8) :
+        reference.b (address + BitVec.ofNat 64 i) = (memory.1.view thread).b (address + BitVec.ofNat 64 i) ∧
+        reference.rd (address + BitVec.ofNat 64 i) = (memory.1.view thread).rd (address + BitVec.ofNat 64 i) :=
+      mask.1.1 _ (mask.2.1 _ (Beweis.all_spec readPerm inside))
+    have readSame : reference.rd64 address = (memory.1.view thread).rd64 address := by
+      simp only [Mem.rd64, Mem.all_congr (fun i inside => (byteAgreement i inside).2),
+        Mem.le_congr (fun i inside => (byteAgreement i inside).1)]
+    have raw : reference.rd64 address = some word := by
+      rw [readSame, view]
+      exact rd64_write_same (pre.frame.rd base (by omega))
+    rw [accepted] at answered
+    exact ⟨.ask running rfl rfl answered rfl, restricted, raw⟩
+
 /-- The actual TSO result store starts a scoped reference through the
     emitted decoder. Its endpoint stores the source value, including
     any normalization of the raw host word. -/
@@ -44,49 +99,47 @@ theorem image_scalar_result_after_store {D : Deklaration} {L : Lay D} {O : Orake
         Agree fp base size (maskMemory reads writes (after.ms.1.view thread)) finished ∧
         ValueAt L finished fp base τ (ergWert typed value) := by
   intro after target writes
-  have writable : Mem.all before.ms.1.m.wr (slot fp (BitVec.ofNat 64 base)) 8 = true := by
-    rw [← foldl_wr (before.ms.1.buf thread) before.ms.1.m]
-    exact pre.frame.wr base (by omega)
-  have store := answered.1
-  rcases tso_store_updates_view (layout := L0) store with ⟨refused, _⟩ | ⟨accepted, view, _⟩
-  · rcases store with ⟨denied, _, _⟩ | ⟨_, accepted, _⟩
-    · rw [writable] at denied
-      cases denied
-    · rw [refused] at accepted
-      cases accepted
-  · let reference := maskMemory reads writes (memory.1.view thread)
-    let address := slot fp (BitVec.ofNat 64 base)
-    have afterStore : PreS L (memory.1.view thread) pc fp size base code env reserved := by
-      rw [view]
-      have written := agree_write (m := before.ms.1.view thread) pre.frame.room
-        (lo := base) (j := base) (Nat.le_refl _) (by omega) word.toNat
-      have preserved := Pre.next (a := []) (b := code) pre written (Nat.le_refl _) (by omega)
-      have samePC : pc + BitVec.ofNat 64 (16 * ([] : List II).length) = pc := BitVec.add_zero pc
-      rw [samePC] at preserved
-      exact preserved
-    have restricted : PreS L reference pc fp size base code env reserved :=
-      expression_pre_mask frameReads codeReads (by omega) afterStore
-    have readPerm : Mem.all reference.rd address 8 = true := restricted.frame.rd base (by omega)
-    have mask := maskMemory_agreement reads writes (memory.1.view thread) frameReads
-    have byteAgreement (i : Nat) (inside : i < 8) :
-        reference.b (address + BitVec.ofNat 64 i) = (memory.1.view thread).b (address + BitVec.ofNat 64 i) ∧
-        reference.rd (address + BitVec.ofNat 64 i) = (memory.1.view thread).rd (address + BitVec.ofNat 64 i) :=
-      mask.1.1 _ (mask.2.1 _ (Beweis.all_spec readPerm inside))
-    have readSame : reference.rd64 address = (memory.1.view thread).rd64 address := by
-      simp only [Mem.rd64, Mem.all_congr (fun i inside => (byteAgreement i inside).2),
-        Mem.le_congr (fun i inside => (byteAgreement i inside).1)]
-    have raw : reference.rd64 address = some word := by
-      rw [readSame, view]
-      exact rd64_write_same (pre.frame.rd base (by omega))
-    have check := @chkAnswer_ok kernel.withoutSyscalls D L _ τ typed base reserved code
-      O.zeiger checking _ pc fp size Γ env word restricted room raw valid
-    rw [decoded] at check
-    obtain ⟨finished, checkWord, ran, frame, stored, enc⟩ := check
-    obtain ⟨count, completes⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ ran
-    rw [accepted] at answered
-    exact ⟨.ask running rfl rfl answered rfl, finished,
-      ⟨ScopedIRContinuation.of_mask frameReads (.next _) ⟨count, completes⟩⟩, frame,
-      ValueAt.of_enc (chkC_width checking) stored enc⟩
+  obtain ⟨store, restricted, raw⟩ :=
+    image_scalar_result_store running answered frameReads codeReads pre (by omega)
+  have check := @chkAnswer_ok kernel.withoutSyscalls D L _ τ typed base reserved code
+    O.zeiger checking _ pc fp size Γ env word restricted room raw valid
+  rw [decoded] at check
+  obtain ⟨finished, checkWord, ran, frame, stored, enc⟩ := check
+  obtain ⟨count, completes⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ ran
+  exact ⟨store, finished, ⟨ScopedIRContinuation.of_mask frameReads (.next _) ⟨count, completes⟩⟩,
+    frame, ValueAt.of_enc (chkC_width checking) stored enc⟩
+
+/-- The actual stored word enters the emitted hardware stop when the
+    decoder rejects it. The reference reads only the checked code and
+    uses the issuer's reserved frame. -/
+theorem image_scalar_result_rejected_after_store {D : Deklaration} {L : Lay D}
+    {before : Cfg imageTSO (Res T)} {memory : imageTSO.St} {thread : Nat}
+    {word pc fp : W} {base size reserved : Nat} {reply : Ans}
+    {e : Option Ty} {τ : Ty} (typed : e = some τ) {z : Int → Option D.Fn}
+    {Γ : Ctx} {env : Env D Γ} {code : List II} {reads : W → Prop}
+    (running : before.ths[thread]? =
+      some (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
+    (answered : imageTSO.ans before.ms thread (.wr (slot fp (BitVec.ofNat 64 base)) word) reply memory)
+    (checking : chkC (some τ) base = some code)
+    (frameReads : ∀ byte, inSlots fp 0 size byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
+    (pre : PreS L (before.ms.1.view thread) pc fp size base code env reserved)
+    (room : base + 10 ≤ size) (rejected : einpassenErg z e word.toInt = none) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (.next ⟨pc, fp⟩))⟩
+    ProcessStep imageTSO actI before [] after ∧
+      @Stops kernel.withoutSyscalls ⟨pc, fp⟩ (maskMemory reads (inSlots fp 0 size) (after.ms.1.view thread)) 110 := by
+  intro after
+  obtain ⟨store, restricted, raw⟩ :=
+    image_scalar_result_store running answered frameReads codeReads pre (by omega)
+  have valid : ∀ n, τ = .ref n → 0 ≤ word.toInt →
+      ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat) := by
+    intro n ref nonnegative
+    rw [typed, ref] at rejected
+    simp only [einpassenErg, einpassen, if_pos nonnegative, reduceCtorEq] at rejected
+  have check := @chkAnswer_ok kernel.withoutSyscalls D L e τ typed base reserved code
+    z checking _ pc fp size Γ env word restricted room raw valid
+  rw [rejected] at check
+  exact ⟨store, check⟩
 
 /-- The installed decoder realizes an exact typed value using only memory steps. -/
 def ScalarResultDecoder {D : Deklaration} (L : Lay D) (τ : Ty) (code : List II)
