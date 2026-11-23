@@ -52,8 +52,10 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (current : world.speicher = state.m.speicher)
     (nonempty : ¬ AntwortLeer (declOf output.compiled.unit).mitRuhe
       ((declOf output.compiled.unit).mitRuhe.aerg routine))
-    (rejected : ∀ word extra, answer = some (word, extra) →
-      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = none) :
+    (rejected :
+      let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
+      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
+        (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = none) :
     ImageObservation output E O state state after (thread, request, answer) ∧
     ImageRejectedGate output O state (thread, request, answer) ∧
     ImageForeignTrace output O (history ++ [(thread, request, answer)]) state ∧
@@ -94,6 +96,9 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
   have rawWord : rohW gate (D.agruende routine) word = word.toInt := by
     have plain : D.agruende routine = 0 := noReasons
     simp only [rohW, plain, ite_true]
+  have decoded : einpassenErg O.mitRuhe.zeiger (D.aerg routine) word.toInt = none := by
+    change einpassenErg O.mitRuhe.zeiger (D.aerg routine) (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = none at rejected
+    rwa [rawIdle, rawWord] at rejected
   obtain ⟨log, active⟩ := body.source_end position
   have sourceWorld : state.m.weltVon thread = world := by
     rw [RufMaschineG.weltVon, ← current, active]
@@ -103,8 +108,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     rw [axiomAntwort_eq]
     change einpassenErg O.mitRuhe.zeiger (D.aerg routine)
       (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = none
-    rw [rawIdle, rawWord]
-    exact rejected word extra reply
+    exact rejected
   have stopped : ImageHardwareCause O.mitRuhe output.image.passes state.m thread (.annahme routine) := by
     unfold ImageHardwareCause
     rw [active]
@@ -126,12 +130,12 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
       rw [sourceWorld, active]
       rfl
     · rw [rawWord]
-      exact rejected word extra reply
+      exact decoded
   have installed := decoderInText code top check lowered checking
   have pre := body.scalar_decoder_view frameScope textScope installed frame checkPre (by omega)
   obtain ⟨exit, exitNumber, exitStatus, tail⟩ := image_scalar_rejection_continuation he checking
     (fun _ stackByte => Or.inl stackByte) frameStack
-    (fun _ _ upper => Or.inr (upper.trans_le installed)) pre room (rejected word extra reply)
+    (fun _ _ upper => Or.inr (upper.trans_le installed)) pre room decoded
   refine ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite, calls.appendRejected exactSite rfl,
     controls, ?_⟩
   have control := (congrArg resume reply).trans (congrFun resumeAt (some (word, extra)))

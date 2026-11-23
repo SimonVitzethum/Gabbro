@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Gate
+public import Stage0.Senke.Bild.Ruf.Entry.GateReject
 import Stage0.Senke.Anweisung.Bindung.TorLauf
 import Stage0.Senke.Bild.Ruf.Idle.Gates
 import Lean.Elab.Tactic.Omega
@@ -128,5 +129,84 @@ theorem ImageRegisteredBody.continue_pure_scalar_gate {history ir state thread r
       apply MLage.Ok.atBoundary ⟨tail, ⟨log, head, committed.trans outputStorage.symm⟩, sourceHeld, freeAfter⟩
         boundary.geometry boundary.resultOffset boundary.calls)
   exact ⟨next, shape.symm ▸ continued, reached, .inl event⟩
+
+/-- Classify the real scalar reply by the GX decoder at this call. With
+    shared storage intact, both outcomes retain the full runtime partition. -/
+theorem ImageRegisteredBody.pure_scalar_gate_step {history ir state thread request resume}
+    (matched : ImageIRState output E O history ir state)
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe}
+    {issuer stack rootArgs entry available callees l Γ Λ τ}
+    {routine : (declOf output.compiled.unit).Ax} {gate : TorB}
+    {arguments : Args (declOf output.compiled.unit).mitRuhe Γ Λ
+      ((declOf output.compiled.unit).mitRuhe.aparams routine)}
+    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some τ} {hw hg hd hgd}
+    {rest : Endblock _ (vertragVon _ B.f) l (τ :: Γ) Λ}
+    {pc : W} {memory : Mem} {view world env}
+    (position : body.positions thread = MLage.atBoundary B issuer stack rootArgs entry available callees
+      (.bindAxiom routine arguments he hw hg hd hgd rest) pc memory view world env)
+    (scalar : ptrParam ((declOf output.compiled.unit).aparams routine) = none)
+    (scalarIdle : ptrParam ((declOf output.compiled.unit).mitRuhe.aparams routine) = none)
+    (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
+    (frameScope : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.F byte ∧ ¬ InWelt output.image.Y byte)
+    (frameWrites : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.Wr byte)
+    (frameStack : ∀ byte, inSlots B.fp 0 B.Ks byte → imageStackFootprint output thread byte)
+    (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
+    (decoderInText : ∀ code top check,
+      lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) →
+      chkC (some τ) (frei Γ B.reserved) = some check →
+      let start := pc + BitVec.ofNat 64
+        (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+      start.toNat + 16 * check.length ≤ output.image.fp0)
+    (represented : WeltAt (ir.ms.1.view thread) B.L world)
+    (answers : ImageGateAnswers output.image.Y O) (contract : TorOK output.image.Y O)
+    {answer : Ans} {after : Cfg imageTSO (Res T)}
+    (observed : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
+    (sameMemory : after.ms = ir.ms) (oracle : GutO O.mitRuhe) (free : FreiA available state.m thread)
+    (reached : ImageReach output E O (imageSourceStart E) state)
+    (nonempty : ¬ AntwortLeer (declOf output.compiled.unit).mitRuhe
+      ((declOf output.compiled.unit).mitRuhe.aerg routine))
+    (current : world.speicher = state.m.speicher)
+    (unchanged :
+      let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
+      (O.mitRuhe.wirkt routine input.2.1 input.2.2).1.speicher = state.m.speicher)
+    (privateWrites : ∀ {snapshots positions committed},
+      MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+        ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body.body⟩
+        state snapshots positions committed →
+      ∀ s, snapshots thread = some s → ∀ byte, s.Wr byte → imageStackFootprint output thread byte) :
+    let trace := history ++ [(thread, request, answer)]
+    (∃ next, ImageIRState output E O trace after next ∧
+      ImageReach output E O state next ∧ ImageObservation output E O state next after (thread, request, answer)) ∨
+    (ImageSlotsMatch output E O trace after state ∧ ImageForeignTrace output O trace state ∧
+      ImageObservation output E O state state after (thread, request, answer) ∧
+      ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m) output E O trace after state
+        (body.body.set thread none) (fun memory i control =>
+          ImagePendingEntry output E trace state memory i control ∨
+          ImageRejectedContinuation output E O trace state i control memory)) := by
+  intro trace
+  let D := (declOf output.compiled.unit).mitRuhe
+  let input := foreignCallKey (D := D) routine arguments world env
+  let raw := (O.mitRuhe.wirkt routine input.2.1 input.2.2).2
+  cases decoded : einpassenErg O.mitRuhe.zeiger (D.aerg routine) raw with
+  | some value =>
+    have returning : τ ≠ .never := by
+      intro never
+      exact nonempty ((he.trans (congrArg some never)).symm ▸ antwortLeer_never)
+    refine .inl (body.continue_pure_scalar_gate matched position scalar scalarIdle noArea selected
+      frameScope frameWrites textScope decoderInText represented answers observed sameMemory oracle free
+      returning ?_ contract current unchanged)
+    change ∀ word : W, raw = word.toInt →
+      (einpassenErg O.mitRuhe.zeiger (D.aerg routine) word.toInt).isSome = true
+    intro word exactWord
+    rw [← exactWord, decoded]
+    rfl
+  | none =>
+    obtain ⟨event, _, calls, controls, tail⟩ := body.reject_scalar_bindAxiom position scalar scalarIdle noArea selected
+      frameScope frameStack textScope decoderInText represented answers matched.foreignTrace reached observed
+      current nonempty decoded
+    have slots := matched.slots.follow_host_reply (request := request) (answer := answer)
+      body.running controls (next := state) .start rfl (fun _ _ => rfl)
+    exact .inr ⟨slots, calls, event, body.retain_rejected_continuation controls sameMemory tail privateWrites⟩
 
 end Gabbro.Stage0

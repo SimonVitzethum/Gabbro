@@ -281,17 +281,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
   have trace := image_plain_gate_event (after := after) routine gate gateAt transport
     input.2.1 input.2.2 number packetArgs reply raw .start reached runnable.1 world.speicher key carriers observed
-  have nextSlots := slots.follow_retained (after := after) (events := [(thread, request, answer)]) reached lives (by rw [counts, List.length_set]) (by
-    intro j retired
-    have different : j ≠ thread := by
-      rintro rfl
-      rw [counts, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1] at retired
-      cases retired
-    have kept : ir.ths[j]? = some none := by
-      rwa [counts, List.getElem?_set_ne (Ne.symm different)] at retired
-    have quiet : [(thread, request, answer)].filter (fun event => event.1 == j) = [] := by
-      simp only [List.filter_cons, beq_eq_false_iff_ne.mpr (Ne.symm different), Bool.false_eq_true, ite_false, List.filter_nil]
-    exact ⟨kept, fixed j different, quiet⟩)
+  have nextSlots := slots.follow_host_reply (request := request) (answer := answer) body.running counts reached lives fixed
   rw [sourceWorld] at keeps sourceNext
   have holdings (j : Nat) : offen (next.m.faeden j).spur = offen (state.m.faeden j).spur := by
     by_cases issuer : j = thread
