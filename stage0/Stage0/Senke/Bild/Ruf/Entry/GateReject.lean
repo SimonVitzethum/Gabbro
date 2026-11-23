@@ -88,33 +88,12 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     exact nonempty (neverIdle.symm ▸ antwortLeer_never)
   have ordinary := output.returning_gate_ordinary (output.image_tor ▸ gateAt) returning gateFits number
   obtain ⟨controls, answered⟩ := image_step_ordinary_host_response observed body.running ordinary
-  let σ := worldZ input.2.1
-  let ρ := envZ (Γ := (declOf output.compiled.unit).aparams routine) input.2.2
-  have worldEq : worldR σ = input.2.1 := worldR_worldZ _
-  have argsEq : envR ρ = input.2.2 := envR_envZ _
-  have arity : (D.aparams routine).length = ((declOf output.compiled.unit).aparams routine).length :=
-    List.length_map _
-  have packetArgs : ArgsW output.image.Y (reqArg request) ρ := by
-    apply (ArgsW.withIdle_iff ρ _).mp
-    rw [argsEq, ← layout]
-    exact registers
-  have packetWorld : WeltAt (ir.ms.1.view thread) output.image.Y σ := by
-    apply WeltAt.withIdle_iff.mp
-    rw [worldEq, ← layout]
-    exact represented
-  have allowed : torGut gate ((declOf output.compiled.unit).aparams routine).length = true := by
-    rw [← arity]
-    exact transport
-  obtain ⟨word, extra, reply, frame, _, raw, _⟩ :=
-    image_plain_gate_response answers ordinary answered routine gate gateAt allowed scalar σ ρ number packetArgs
-      (by rw [← arity]; exact unused) packetWorld
+  obtain ⟨word, extra, reply, frame, _, rawIdle, _⟩ :=
+    image_plain_gate_response answers ordinary answered routine gate gateAt transport scalar
+      input.2.1 input.2.2 number (layout ▸ registers) unused (layout ▸ represented)
   have rawWord : rohW gate (D.agruende routine) word = word.toInt := by
     have plain : D.agruende routine = 0 := noReasons
     simp only [rohW, plain, ite_true]
-  have rawIdle : (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 =
-      rohW gate (D.agruende routine) word := by
-    rw [← worldEq, ← argsEq, wirkt_mitRuhe]
-    exact raw
   obtain ⟨log, active⟩ := body.source_end position
   have sourceWorld : state.m.weltVon thread = world := by
     rw [RufMaschineG.weltVon, ← current, active]
