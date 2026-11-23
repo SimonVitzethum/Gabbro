@@ -105,7 +105,7 @@ theorem ImageStopMatches.depth_cause {src : String} {reserve : Nat} {options : P
   rintro ⟨i, req, _, _, ended, explained⟩
   have status := Ende.exit.inj ended
   rcases explained with returned | never | hardware | refused | exhausted
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, zero⟩ := returned
+  · obtain ⟨_, _, _, _, _, _, _, zero⟩ := returned
     exact ((by decide : (BitVec.ofNat 64 105) ≠ 0) (status.trans (zero noResult))).elim
   · obtain ⟨_, _, routine, _, _, _, _⟩ := never
     exact (Nat.not_lt_zero routine.val (noForeign ▸ routine.isLt)).elim
