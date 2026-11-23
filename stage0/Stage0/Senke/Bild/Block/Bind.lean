@@ -28,6 +28,25 @@ theorem BodyFrame.randIR_bindCall_site {B : BodyFrame D} {l : Bool} {Γ : Ctx}
     B.cap ≤ B.Ks at capacity
   exact ⟨ca, ta, arguments, by omega, pre.left.left, frame, world, held⟩
 
+/-- Status dispatch and both continuations are after the call prefix. -/
+theorem BodyFrame.randIR_bindCallElse_site {B : BodyFrame D} {l : Bool} {Γ : Ctx}
+    {Λ : List (Res D)} {τ : Ty} {g : D.Fn} {args : Args D Γ Λ (D.params g)}
+    {he : D.erg g = some τ} {hp : RufPasst D (vertragVon D B.f) (D.signatur g) Λ}
+    {hr : 0 < D.gruende g}
+    {err : Endblock D (vertragVon D B.f) l (.why (D.gruende g) :: Γ) (nach D g Λ)}
+    {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) (nach D g Λ)}
+    {pc : Runner.W} {m : Runner.Mem} {σ : World D} {ρ : Env D Γ}
+    (boundary : B.RandIR (.bindCallElse g args he hp hr err rest) pc m σ ρ) :
+    BlockCallSite B g args pc m σ ρ := by
+  obtain ⟨_, _, lowered, capacity, _, pre, _, frame, _, world, _, held⟩ := boundary
+  simp only [lowEnd, bind, Option.bind_eq_some_iff, pure, Option.some.injEq, Prod.mk.injEq] at lowered
+  obtain ⟨⟨ca, ta⟩, arguments, ⟨ce, te⟩, _, ⟨cr, tr⟩, _, rfl, rfl⟩ := lowered
+  change elseTop g (frei Γ B.reserved) ta tr te + B.cap ≤ B.Ks at capacity
+  have fits : callTop g (frei Γ B.reserved) ta + B.cap ≤ B.Ks :=
+    Nat.le_trans (Nat.add_le_add_right (Nat.le_max_left _ _) _) capacity
+  simp only [elseC, List.append_assoc] at pre
+  exact ⟨ca, ta, arguments, fits, pre.left, frame, world, held⟩
+
 /-- A normal result is copied from the callee's shared return area into the new
     lexical variable's complete frame slot. The following block starts with its
     extended environment; no part of that block is executed by this lemma. -/

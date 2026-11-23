@@ -174,6 +174,26 @@ theorem randDannGL_bindCallElse_eintritt {P : Programm D} {O : Orakel D} {passes
   rw [hW] at hZ1
   exact ⟨M1, σm0.lese Λ args.orte, randG_eintritt_von hp hw hΛ hA hs1 hZ1⟩
 
+/-- The fallible end binder enters the callee with both source continuations. -/
+theorem randGL_bindCallElse_eintritt {P : Programm D} {O : Orakel D} {passes : Nat} {thr : Faden}
+    {stapel : List (RufRahmenG D)} {f : D.Fn} {rho : Env D (D.params f)} {s0 : World D}
+    {Agl : D.Lock → Prop} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {g : D.Fn}
+    {args : Args D Γ Λ (D.params g)} {he : D.erg g = some τ}
+    {hp : RufPasst D (vertragVon D f) (D.signatur g) Λ} {hr : 0 < D.gruende g}
+    {err : Endblock D (vertragVon D f) false (.why (D.gruende g) :: Γ) (nach D g Λ)}
+    {rest : Endblock D (vertragVon D f) false (τ :: Γ) (nach D g Λ)}
+    {M : RufMaschineG D} {σ : World D} {ρ : Env D Γ}
+    (boundary : RandGL thr stapel f rho s0 Agl (.bindCallElse g args he hp hr err rest) M σ ρ) :
+    ∃ next world, RufLaufG P O passes thr M next ∧ WeltGleich (σ.lese Λ args.orte) world ∧
+      RandG thr (⟨f, rho, s0, ⟨false, Γ, nach D g Λ, ρ,
+        .wartetSonst (D.gruende g) err rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩ :: stapel)
+        g (rufEnv g σ Λ args ρ) world Agl (P.rumpf g) next world (rufEnv g σ Λ args ρ) := by
+  obtain ⟨middle, unfold, call⟩ := randGL_unfold_end (P := P) (O := O) (passes := passes) rfl boundary
+  obtain ⟨next, world, entered, agrees, callee⟩ :=
+    randDannGL_bindCallElse_eintritt (P := P) (O := O) (passes := passes) (g := g) (args := args)
+      (he := he) (hp := hp) (hr := hr) (err := err) (rest := rest.alsBlock.2) call
+  exact ⟨next, world, unfold.trans entered, agrees, callee⟩
+
 #print axioms randDannGL_bindCallElse_eintritt
 
 end Gabbro.Stage0.Senke.BildLauf
