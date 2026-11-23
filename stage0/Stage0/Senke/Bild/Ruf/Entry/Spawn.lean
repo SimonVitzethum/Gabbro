@@ -157,15 +157,20 @@ theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output
     (phase : output.SpawnPrefix index previous (before.ms.1.view 0))
     (active : before.ths[0]? = some (some previous))
     (step : ProcessStep imageTSO actI before events after) (quiet : events = [])
-    (stable : after.ths[0]? = before.ths[0]? →
+    (flushed : after.ths[0]? = before.ths[0]? → imageTSO.tau before.ms after.ms →
+      BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0))
+    (otherAnswer : ∀ {issuer control request resume answer}, after.ths[0]? = before.ths[0]? →
+      issuer ≠ 0 → before.ths[issuer]? = some (some control) → actI control = .ask request resume →
+      imageTSO.ans before.ms issuer request answer after.ms → lbl issuer request answer = [] →
       BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0)) :
     ∃ control, after.ths[0]? = some (some control) ∧ output.SpawnPrefix index control (after.ms.1.view 0) := by
-  have untouched (same : after.ths[0]? = before.ths[0]?) :
+  have untouched (same : after.ths[0]? = before.ths[0]?)
+      (stable : BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0)) :
       ∃ control, after.ths[0]? = some (some control) ∧ output.SpawnPrefix index control (after.ms.1.view 0) :=
-    ⟨previous, same.trans active, phase.transport (stable same)⟩
+    ⟨previous, same.trans active, phase.transport stable⟩
   have indexPresent := (List.getElem?_eq_some_iff.mp active).1
   cases step with
-  | tau => exact untouched rfl
+  | tau flush => exact untouched rfl (flushed rfl flush)
   | @priv issuer control _ found moved =>
     by_cases own : issuer = 0
     · subst issuer
@@ -176,8 +181,8 @@ theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output
         cases moved
         exact ⟨_, List.getElem?_set_self indexPresent, phase.begin⟩
       | ask | fault | unk => cases moved
-    · exact untouched (List.getElem?_set_ne own)
-  | @ask issuer control _ operation continuation reply memory found asked ordinary answered advanced =>
+    · exact untouched (List.getElem?_set_ne own) (fun byte _ => BildMehr.GleichAt.refl _ byte)
+  | @ask issuer control next operation continuation reply memory found asked ordinary answered advanced =>
     by_cases own : issuer = 0
     · subst issuer
       have exactControl := Option.some.inj (Option.some.inj (found.symm.trans active))
@@ -195,7 +200,8 @@ theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output
           · cases clone
             exact ((by decide : ¬ (Op.sys cloneReq).special = false) ordinary).elim
         exact ⟨_, List.getElem?_set_self indexPresent, phase.answer_memory declared permitted answered⟩
-    · exact untouched (List.getElem?_set_ne own)
+    · have same : (before.ths.set issuer (some next))[0]? = before.ths[0]? := List.getElem?_set_ne own
+      exact untouched same (otherAnswer same own found asked answered quiet)
   | exit | cloneNo | clone => cases quiet
 
 /-- Select the main thread's actual local controls from an arbitrarily
@@ -225,7 +231,8 @@ theorem Emitted.SpawnPrefix.follow_silent {index : Nat} (declared : index < outp
     intro quiet prior current earlier active activePhase
     obtain ⟨first, rest⟩ := List.append_eq_nil_iff.mp quiet
     have silent := first ▸ step
-    obtain ⟨residual, ready, remaining⟩ := activePhase.silent_step declared active step first (stable earlier silent)
+    obtain ⟨residual, ready, remaining⟩ := activePhase.silent_step declared active step first
+      (fun same _ => stable earlier silent same) (fun same _ _ _ _ _ => stable earlier silent same)
     exact ih rest (earlier.trans (.ofStep silent)) ready remaining
 
 /-- A successful guard may already have started the following spawn
