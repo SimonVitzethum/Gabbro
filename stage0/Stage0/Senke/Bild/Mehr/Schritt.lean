@@ -50,12 +50,14 @@ theorem mtRel_schritt {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
     exact ⟨{ s with r := k a, m := m2' }, rfl, rfl, hR.nach hi rfl (set_selbst ht) (fun j hj => set_fremd _ _ hj)
       hV (hsolo.ask hr hF hm2) hau⟩
 
-/-- **P0-P5 inside the relation**: a thread with a `Solo` that stands at an instruction boundary corresponds to
-    machine G by the single-thread chain, from its position's view machine. -/
+/-- At an instruction boundary a registered thread either follows the
+    source correspondence or has a scoped suffix delivering a value to
+    its already established source position. -/
 theorem mtRel_korrespondenz {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D} {c : PCfg}
     {K : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D} {mk : Runner.Mem}
     (hR : MTRel P O passes L c K S X mk) {i : Nat} {s : Solo} (hi : S i = some s) {t : T} (ht : s.r = .next t) :
-    (X i).Correspondence t s.m := by
-  exact MLage.korrespondenz (hR.lage i s hi) ((hR.solo i s hi).atPointer ht)
+    (X i).Correspondence t s.m ∨
+      ∃ count, ScopedStarM (MemoryScopedControl s.F s.Wr) count t s.m (X i).start (X i).mb := by
+  exact ((hR.solo i s hi).atPointer ht).imp (MLage.korrespondenz (hR.lage i s hi)) id
 
 end Gabbro.Stage0.Senke.BildMehr

@@ -333,17 +333,15 @@ theorem awaits_actualSite [Kern] {D : Deklaration} {layout : Lay D} {global : D.
     intro request resume asked
     rw [asked] at withinScope
     exact withinScope.2
-  rcases actual with ran | ⟨_, _, privateTail⟩
-  · obtain ⟨localView, setup, writes, remainder, request⟩ :=
-      awaits_load_reference sized space pre scope.opcode scope.operand scope.store scope.addressSlot
-    have shared : ¬ MemoryScopedControl s.F s.Wr
-        (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1)) := by
-      intro within
-      exact unowned (within.2.1 address (by
-        simpa only [fussOp, byteWindow, fenster, show readWidth 8 = 8 from rfl] using fenster_self address))
-    obtain ⟨control, memory⟩ := ScopedSoloLauf.at_blocked_request setup request shared ran nonlocal
-    exact ⟨control, memory.symm ▸ writes, memory.symm ▸ remainder⟩
-  · exact (nonlocal (privateTail (.refl _ _))).elim
+  obtain ⟨localView, setup, writes, remainder, request⟩ :=
+    awaits_load_reference sized space pre scope.opcode scope.operand scope.store scope.addressSlot
+  have shared : ¬ MemoryScopedControl s.F s.Wr
+      (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1)) := by
+    intro within
+    exact unowned (within.2.1 address (by
+      simpa only [fussOp, byteWindow, fenster, show readWidth 8 = 8 from rfl] using fenster_self address))
+  obtain ⟨control, memory⟩ := ScopedSoloLauf.at_blocked_request setup request shared (actual.blocked nonlocal) nonlocal
+  exact ⟨control, memory.symm ▸ writes, memory.symm ▸ remainder⟩
 
 /-- The emitted load's result copy produces the typed block environment
     from the word observed at the shared read, even if the saved view has
