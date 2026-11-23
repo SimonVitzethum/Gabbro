@@ -371,7 +371,7 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
       output.SpawnPrefix index (.ask (.sys seen) resume) (before.ms.1.view 0)) :
     ∃ next, ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after next ∧
       ImageReach output E O state next ∧ ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
-      RootContractsAtStart E root.1 next.m.speicher ∧
+      RootEntrySource E (index + 1) next.m ∧
       ∃ control, after.ths[0]? = some (some control) ∧
         output.AcceptedCloneContinuation index control (after.ms.1.view 0) := by
   have parent (resume : Ans → Res T)
@@ -397,7 +397,6 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     entrySlot parent (fun h => .inl h) transport parentReady observed positive startup
   have dormant : state.lebt (index + 1) = false :=
     Bool.eq_false_iff.mpr (fun live => (Nat.lt_irrefl _) (order ▸ (matched.slots.1 _).mp live))
-  have sourceRoot : E.starts[index + 1]? = some root := by rw [unit.starts]; exact declared
   refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready,
     matched.allocatedBuffers.step observed⟩, reach, effect, ?_, ?_⟩
   · refine ⟨body ++ [none], ?_⟩
@@ -407,7 +406,7 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
   · rw [memory, machine]
     exact matched.locks
   · rw [machine]
-    exact RootContractsAtStart.dormant hardware accepted duties sourceRoot reached dormant
+    exact RootEntrySource.dormant hardware accepted duties reached dormant
   · obtain ⟨request, resume, active, spawn⟩ := startup
     have listed := (List.getElem?_eq_some_iff.mp declared).1
     have waiting := (spawn.host_request listed) ▸ active
