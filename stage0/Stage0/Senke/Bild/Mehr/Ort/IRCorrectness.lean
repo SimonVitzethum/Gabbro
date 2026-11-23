@@ -134,6 +134,8 @@ theorem Emitted.IRFunctionSemantics.installed_call_frame {actual : Mem}
     real callee, using the installed addresses and common frame capacity. -/
 theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
     (functions : output.IRFunctionSemantics actual)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
     (gates : TorOK output.image.Y O) (visible : SichtOK O)
     {fp : W} {K depth : Nat} (stack : output.image.fp0 ≤ fp.toNat)
     (frame : FrameOK actual fp K) (depthFits : depth < 2 ^ 64) :
@@ -142,9 +144,13 @@ theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
       FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
       PCode (D := (declOf output.compiled.unit).mitRuhe) actual
         (fun f => f.elim 0 output.image.A) (fun f => f.elim [] code) fp K ∧
-      ∀ f : (declOf output.compiled.unit).Fn,
+      output.image.Y.withIdle.fa = (fun f => f.elim 0 output.image.A) ∧
+      ∀ target : (declOf output.compiled.unit).mitRuhe.Fn,
+        ((∃ root : (declOf output.compiled.unit).Fn,
+          reachB E.P.mitRuhe (fsRuhe output.fsA.1) (some root) target = true) ∨
+          ∃ n, ∃ pointer : Wert (declOf output.compiled.unit).mitRuhe (.fnptr (n + 1)), pointer.1 = target) →
         FunSpecAt output.image.Y.withIdle (fun g => g.elim 0 output.image.A) (fun g => g.elim [] code)
-          gx (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) (some f) := by
+          gx (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) target := by
   intro gx
   obtain ⟨code, frameWords, space, installed, protocol⟩ := functions.installed_call_frame stack frame
   have spec := protocol O gates visible depth depthFits
@@ -157,8 +163,17 @@ theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
     dsimp only [gx]
     rw [unit.program]
     exact rufAt_mitRuhe output.compiled.program O output.image.passes depth
-  exact ⟨code, frameWords, space, idle,
-    spec.run_withIdle transport output.layout_checked.1 output.layout_checked.2.1⟩
+  have layoutAddresses : output.image.Y.withIdle.fa = (fun f => f.elim 0 output.image.A) := by
+    change (fun f : (declOf output.compiled.unit).mitRuhe.Fn => f.elim 0 output.image.Y.fa) = _
+    rw [spec.addr]
+  refine ⟨code, frameWords, space, idle, layoutAddresses, ?_⟩
+  intro target eligible
+  apply FunSpecAt.of_real_target (spec.run_withIdle transport output.layout_checked.1 output.layout_checked.2.1)
+  rcases eligible with ⟨root, reached⟩ | ⟨_, pointer, rfl⟩
+  · intro synthetic
+    rw [synthetic, output.checked_calls_exclude_idle hardware accepted root] at reached
+    cases reached
+  · exact idle_pointer_ne_none pointer
 
 private theorem processStep_eventCount {M : MemSys} {θ : Type} {act : θ → Res θ}
     {before after : Cfg M θ} {events : List Ev} (step : ProcessStep M act before events after) :

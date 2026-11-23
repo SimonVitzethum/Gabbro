@@ -12,6 +12,26 @@ open Gabbro.Grammatik Runner.IR
 
 variable {D : Deklaration}
 
+/-- An indirect call at a translated signature points to a real
+    function. Only signature zero belongs to the synthetic idle entry. -/
+theorem idle_pointer_ne_none {n : Nat} (pointer : Wert D.mitRuhe (.fnptr (n + 1))) :
+    pointer.1 ≠ none := by
+  obtain ⟨target, typed⟩ := pointer
+  intro idle
+  change target = none at idle
+  subst target
+  change passtM D none (n + 1) = true at typed
+  simp only [passtM, Nat.succ_ne_zero, decide_false, Bool.false_eq_true] at typed
+
+theorem FunSpecAt.of_real_target [Kern]
+    {L : Lay D.mitRuhe} {A : D.mitRuhe.Fn → Nat} {C : D.mitRuhe.Fn → List II}
+    {R : ∀ f : D.mitRuhe.Fn, World D.mitRuhe → Env D.mitRuhe (D.mitRuhe.params f) → RufAusgang f}
+    {dv : Runner.W} {cap : Nat} (real : ∀ f : D.Fn, FunSpecAt L A C R dv cap (some f))
+    {target : D.mitRuhe.Fn} (present : target ≠ none) : FunSpecAt L A C R dv cap target := by
+  cases target with
+  | none => exact (present rfl).elim
+  | some f => exact real f
+
 private theorem AgreeW.liftIdle {L : Lay D} {fp : Runner.W} {lo K : Nat} {before after : Runner.Mem}
     (agrees : AgreeW L fp lo K before after) : AgreeW L.withIdle fp lo K before after :=
   ⟨agrees.rd, agrees.wr, agrees.b, agrees.sync⟩
