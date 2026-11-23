@@ -39,9 +39,12 @@ theorem ImageIRState.active_control {history ir state thread control}
     (matched : ImageIRState output E O history ir state)
     (running : ir.ths[thread]? = some (some control)) :
     Nonempty (ImageRegisteredBody output E O history ir state thread control) ∨
-      ImagePendingRoot output E history state (ir.ms.1.view thread) thread control := by
+      ∃ body, ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+        output E O history ir state body (ImagePendingRoot output E history state) ∧
+        body[thread]? = some none ∧
+        ImagePendingRoot output E history state (ir.ms.1.view thread) thread control := by
   obtain ⟨body, partition⟩ := matched.runtime
-  rcases partition.2.2.2 thread with same | ⟨pending, _, active, root⟩
+  rcases partition.2.2.2 thread with same | ⟨pending, vacant, active, root⟩
   · have ready := same.trans running
     rcases partition.2.2.1 with ⟨empty, _⟩ | ⟨snapshots, positions, committed, related, indices⟩
     · exact (empty thread control ready).elim
@@ -49,7 +52,7 @@ theorem ImageIRState.active_control {history ir state thread control}
       exact .inl ⟨⟨body, snapshots, positions, committed, snapshot, partition, related,
         indices, present, related.zustand_eq present ready⟩⟩
   · have exactControl := Option.some.inj (Option.some.inj (active.symm.trans running))
-    exact .inr (exactControl ▸ root)
+    exact .inr ⟨body, partition, vacant, exactControl ▸ root⟩
 
 /-- The control that exposes the actual final IR event. -/
 def IRTerminalControl (events : List Ev) (ending : Ende) (thread : Nat) (control : Res T) : Prop :=
@@ -85,7 +88,7 @@ theorem ImageIRState.terminal_control {history ir state events ending}
     · exact ⟨thread, .ask (.sys request) resume, active, .inr ⟨request, resume, rfl, number, event, status⟩⟩
   obtain ⟨thread, control, active, ready⟩ := located
   refine ⟨thread, control, active, ready, ?_⟩
-  rcases matched.active_control active with registered | pending
+  rcases matched.active_control active with registered | ⟨_, _, _, pending⟩
   · exact .inl registered
   · rcases pending with stub | prologue
     · exact .inr stub
@@ -129,8 +132,41 @@ inductive ImageQuietBoundary (output : Emitted src reserve options)
       (answered : imageTSO.ans before.ms thread (.fp kind left right) answer memory) :
       ImageQuietBoundary output E O history before state ⟨memory, before.ths.set thread (some (resume answer))⟩
 
+/-- The mapped loader consumes the exact frame word and installs main's
+    first stub. No buffer or source step is needed for its answer. -/
+theorem ImageIRState.loader_answer {history before state thread request resume answer memory body}
+    (matched : ImageIRState output E O history before state) (unit : ImageModelUnit output E)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (vacant : body[thread]? = some none)
+    (running : before.ths[thread]? = some (some (.ask request resume)))
+    (entry : thread = 0) (loader : Res.ask request resume = t4)
+    (initial : state = imageSourceStart E)
+    (payload : BytesAt (before.ms.1.view thread) Runner.Prog.IMG output.bytes)
+    (answered : imageTSO.ans before.ms thread request answer memory) :
+    ImageIRState output E O history ⟨memory, before.ths.set thread (some (resume answer))⟩ state := by
+  subst thread
+  subst state
+  change Res.ask request resume = .ask (.rd 8 (BitVec.ofNat 64 Runner.Prog.IMG))
+    (fun reply => opt reply fun words => .next ⟨BitVec.ofNat 64 Runner.Prog.IMG + 16, words.1⟩) at loader
+  obtain ⟨rfl, rfl⟩ := Res.ask.inj loader
+  obtain ⟨same, extra, read⟩ := answered.1
+  subst memory
+  have frame := output.loader_frame payload
+  have encoded : answer = some (BitVec.ofNat 64 output.image.fp0, extra) := by
+    simpa only [rdN, frame, Option.map_some] using read
+  rw [encoded] at answered ⊢
+  let pointer : T := ⟨BitVec.ofNat 64 codeBase, BitVec.ofNat 64 output.image.fp0⟩
+  have step : ProcessStep imageTSO actI before [] ⟨before.ms, before.ths.set 0 (some (.next pointer))⟩ :=
+    .ask running rfl rfl answered rfl
+  have root : ImageRootPhase output E history (before.ms.1.view 0) 0 (.next pointer) (imageSourceStart E) :=
+    output.main_root_phase unit payload
+  exact matched.stutter (.ofStep step) rfl ⟨body, partition.advance_pending vacant rfl
+    (.inl root) (fun _ _ => rfl) partition.1 id (fun related _ => ⟨_, related⟩)⟩
+
 private theorem ImageIRState.dispatch_memory {history before state thread request resume answer memory}
     (matched : ImageIRState output E O history before state)
+    (unit : ImageModelUnit output E)
     (running : before.ths[thread]? = some (some (.ask request resume)))
     (ordinary : ReadOrStore request)
     (answered : imageTSO.ans before.ms thread request answer memory) :
@@ -140,9 +176,30 @@ private theorem ImageIRState.dispatch_memory {history before state thread reques
     ⟨body, partition, vacant, stub⟩ | ⟨body, snapshots, positions, committed, snapshot, partition,
       related, indices, present, control, outside⟩
   · exact .inl advanced.2
-  · exact .inr (.stubMemory partition vacant running stub ordinary answered)
+  · rcases stub with ⟨entry, loader, initial, payload⟩ | past
+    · exact .inl (matched.loader_answer unit partition vacant running entry loader initial payload answered)
+    · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
   · exact .inr (.bodyMemory ⟨body, snapshots, positions, committed, snapshot, partition,
       related, indices, present, control⟩ outside ordinary answered)
+
+private theorem ImageIRState.dispatch_floating {history before state thread kind left right resume answer memory}
+    (matched : ImageIRState output E O history before state) (hardware : RootNativeFloat.Hardware)
+    (running : before.ths[thread]? = some (some (.ask (.fp kind left right) resume)))
+    (answered : imageTSO.ans before.ms thread (.fp kind left right) answer memory) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
+    ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after := by
+  classical
+  letI : RootNativeFloat.Hardware := hardware
+  rcases matched.active_control running with registered | ⟨body, partition, vacant, pending⟩
+  · exact .inr (.floating running answered)
+  rcases pending with stub | entering
+  · exact .inr (.floating running answered)
+  obtain ⟨phase⟩ := entering
+  by_cases model : (∃ word, nativeFP kind left right = .word word) ∨
+      ∃ value, nativeFP kind left right = .f64 value ∧ value.hwIsNaN = false
+  · exact .inl (matched.prologue_native_answer partition vacant running phase
+      (fun _ _ => nativePrologue_reply_unique model) answered).2
+  · exact .inr (.floating running answered)
 
 /-- Dispatch a real quiet microstep. Store-buffer drains, private
     memory answers and decoding in admitted code preserve the current
@@ -181,9 +238,9 @@ theorem ImageIRState.dispatch_quiet {history before after state}
       cases action
       cases continued
       cases request with
-      | rd | wr => exact matched.dispatch_memory running trivial answered
+      | rd | wr => exact matched.dispatch_memory unit running trivial answered
       | cas => exact .inr (.compareAndSwap running answered)
-      | fp => exact .inr (.floating running answered)
+      | fp => exact matched.dispatch_floating hardware running answered
       | sys => cases silent
   | exit | cloneNo | clone => cases silent
 

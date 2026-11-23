@@ -2,6 +2,7 @@ module
 
 public import Stage0.Senke.Bild.Ruf.BodyMemory
 public import Stage0.Senke.Bild.Ruf.RootExit
+import Stage0.Senke.Ausdruck.Aggregat.Werte.NativeFloat
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -144,18 +145,30 @@ theorem ImageIRState.private_answer {history before state thread request resume 
           (fun _ stack => .inl (.inl stack)) vacant running prologue answered
       | fp | cas | sys => cases ordinary
 
-/-- Native comparisons and other word-valued floating operations have
-    a unique reply. Their real response preserves the active prologue
-    and the full runtime partition. -/
-theorem ImageIRState.prologue_native_word_answer
-    {history before state body thread kind left right word resume answer memory}
+/-- Native words and binary64 values other than NaNs have a determined
+    encoding in the active function prologue. -/
+theorem nativePrologue_reply_unique [RootNativeFloat.Hardware] {kind : NativeFPOp} {left right : W}
+    (model : (∃ word, nativeFP kind left right = .word word) ∨
+      ∃ value, nativeFP kind left right = .f64 value ∧ value.hwIsNaN = false)
+    {first second : W} (fst : NativeFPEval kind left right first) (snd : NativeFPEval kind left right second) :
+    first = second := by
+  rcases model with ⟨word, exactWord⟩ | ⟨value, exactValue, defined⟩
+  · simp only [NativeFPEval, exactWord, NativeFPValue.Matches] at fst snd
+    exact fst.trans snd.symm
+  · simp only [NativeFPEval, exactValue, NativeFPValue.Matches] at fst snd
+    exact (nativeFloat_word_eq_nonNaN defined fst).trans (nativeFloat_word_eq_nonNaN defined snd).symm
+
+/-- The actual native reply preserves the prologue whenever its
+    validated continuation is insensitive to the choice of answer. -/
+theorem ImageIRState.prologue_native_answer
+    {history before state body thread kind left right resume answer memory}
     (matched : ImageIRState output E O history before state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
       output E O history before state body (ImagePendingRoot output E history state))
     (vacant : body[thread]? = some none)
     (running : before.ths[thread]? = some (some (.ask (.fp kind left right) resume)))
     (phase : ImageProloguePhase output E thread (.ask (.fp kind left right) resume) (before.ms.1.view thread) state)
-    (model : nativeFP kind left right = .word word)
+    (determined : ∀ fst snd, NativeFPEval kind left right fst → NativeFPEval kind left right snd → fst = snd)
     (answered : imageTSO.ans before.ms thread (.fp kind left right) answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
     ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
@@ -163,8 +176,7 @@ theorem ImageIRState.prologue_native_word_answer
       (same : Op.fp kind left right = .fp op a b)
       (hfirst : NativeFPEval op a b first) (hsecond : NativeFPEval op a b second) : first = second := by
     cases same
-    simp only [NativeFPEval, model, NativeFPValue.Matches] at hfirst hsecond
-    exact hfirst.trans hsecond.symm
+    exact determined first second hfirst hsecond
   obtain ⟨step, retained⟩ := partition.prologue_read_answer vacant running phase unique rfl answered
   have committed : memory.1.m = before.ms.1.m := congrArg (fun st : imageTSO.St => st.1.m) answered.1.1
   exact ⟨step, matched.stutter (.ofStep step) committed ⟨body, retained⟩⟩
