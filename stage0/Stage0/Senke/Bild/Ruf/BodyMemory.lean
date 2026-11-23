@@ -265,7 +265,8 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     · exact different (imageStackFootprint_owner placed own privateByte).symm
     · exact (Nat.not_le_of_lt code) (imageFootprint_after_code placed privateByte))
   refine ⟨step, matched.slots.follow_silent (.ofStep step) .start rfl (fun _ _ => rfl),
-    matched.foreignTrace, ⟨body, buffers', length, ?_, ?_⟩, ⟨tickets, registry'⟩, matched.ready⟩
+    matched.foreignTrace, ⟨body, buffers', length, ?_, ?_⟩, ⟨tickets, registry'⟩, matched.ready,
+    step.image_buffers_allocated matched.allocatedBuffers⟩
   · change _ ∨ ∃ snapshots positions committed,
       MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
         ⟨(projectSCState footprint memory).1, body⟩ state snapshots positions committed ∧ _

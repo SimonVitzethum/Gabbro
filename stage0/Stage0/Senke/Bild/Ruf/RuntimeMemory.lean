@@ -256,7 +256,8 @@ theorem ImageIRState.refused_clone {history before after state body parent child
   have exactAfter : after = ⟨before.ms, before.ths.set 0 (some (ret1 parent id))⟩ := by
     simpa only [ite_eq_right (not_lt_of_ge refused.le), List.append_nil] using (image_clone_response waiting observed).2
   have memory : after.ms.1.m = before.ms.1.m := congrArg (fun machine => machine.ms.1.m) exactAfter
-  exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks, matched.ready⟩, effect⟩
+  exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks, matched.ready,
+    observed.image_buffers_allocated matched.allocatedBuffers⟩, effect⟩
 
 /-- A successful startup clone adds the declared GX root and keeps the
     pending prologues, body snapshots and lock state of existing threads. -/
@@ -319,7 +320,8 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
   have dormant : state.lebt (index + 1) = false :=
     Bool.eq_false_iff.mpr (fun live => (Nat.lt_irrefl _) (order ▸ (matched.slots.1 _).mp live))
   have sourceRoot : E.starts[index + 1]? = some root := by rw [unit.starts]; exact declared
-  refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready⟩, reach, effect, ?_⟩
+  refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready,
+    observed.image_buffers_allocated matched.allocatedBuffers⟩, reach, effect, ?_⟩
   · refine ⟨body ++ [none], ?_⟩
     rw [show Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m
       from congrArg (Faeden.imageRuntimeFootprint output E) machine]
@@ -353,7 +355,8 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
   obtain ⟨body, buffers, size, admitted, roots⟩ := matched.runtime
   have inside : thread < before.ths.length := (List.getElem?_eq_some_iff.mp ready).1
   have bodyInside : thread < body.length := size.symm ▸ inside
-  refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks, matched.ready⟩, .inr ⟨?_, rfl⟩⟩
+  refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks, matched.ready,
+    step.image_buffers_allocated matched.allocatedBuffers⟩, .inr ⟨?_, rfl⟩⟩
   · refine ⟨body.set thread none, buffers, ?_, ?_, ?_⟩
     · simpa only [after, List.length_set] using size
     · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩

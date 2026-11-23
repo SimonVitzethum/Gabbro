@@ -75,7 +75,8 @@ private theorem ImageIRState.reanchor_silent
   have bound := output.worldBounds.2.le.trans (by decide : (2 : Nat) ^ 31 ≤ 2 ^ 64)
   have keeps := registry.transport (nextMemory := ir.ms.1.m) output.layout_checked.2.2.withIdle bound
     (fun _ byte _ => GleichAt.refl _ byte) (fun lock issuer => by rw [holdings issuer])
-  refine ⟨⟨matched.slots.follow_silent path reached rfl retired, ?_, ?_, ⟨tickets, ?_⟩, matched.ready⟩, trace⟩
+  refine ⟨⟨matched.slots.follow_silent path reached rfl retired, ?_, ?_, ⟨tickets, ?_⟩, matched.ready,
+    path.image_buffers_allocated matched.allocatedBuffers⟩, trace⟩
   · change ImageForeignTraceAlignment output history
       (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) machine.lauf)
     rw [trace]
