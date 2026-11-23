@@ -347,10 +347,13 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     (matched : MTRel P O passes layout program source snapshots positions committed)
     (registered : snapshots thread = some snapshot)
     {shared carriers : D.Tab ⊕ D.Glob → Prop} {pc : W} {Γ : Ctx} {Λ : List (Res D)}
+    {first : Endblock D (vertragVon D (positions thread).B.f) (positions thread).l
+      (positions thread).Γ (positions thread).Λ}
     {rest : Endblock D (vertragVon D (positions thread).B.f) (positions thread).l Γ Λ}
     {world : World D} {env : Env D Γ}
+    (located : (positions thread).code = .endBlock first)
     (quiet : let x := positions thread
-      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ rest world env)
+      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers first x.σ x.ρ rest world env)
     (control : snapshot.r = .next ⟨pc, (positions thread).B.fp⟩)
     (boundary : let x := positions thread
       x.B.RandIR rest pc snapshot.m world env)
@@ -382,7 +385,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
   classical
   intro position selected published
   obtain ⟨machine, finalWorld, reached, pointer, _, sourceBoundary, changes, preserved, holdings, trace, others⟩ :=
-    matched.commit_segment registered (shared := shared) quiet control boundary agree free
+    matched.commit_segment registered (shared := shared) located quiet control boundary agree free
   have exactLayout := (matched.prog thread snapshot registered).2.2.2
   have afterWorld : WeltAt snapshot.m layout world := by
     obtain ⟨_, _, _, _, _, _, _, _, _, memory, _⟩ := boundary

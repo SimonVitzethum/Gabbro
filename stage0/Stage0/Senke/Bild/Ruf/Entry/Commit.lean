@@ -116,8 +116,11 @@ theorem ImageIRState.publish_body
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
     (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
     (registered : snapshots thread = some snapshot)
+    {first : Endblock _ (vertragVon _ (positions thread).B.f) (positions thread).l
+      (positions thread).Γ (positions thread).Λ}
+    (located : (positions thread).code = .endBlock first)
     (quiet : let x := positions thread
-      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ
+      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers first x.σ x.ρ
         (rest : Endblock _ (vertragVon _ x.B.f) x.l Γ Λ) world env)
     (control : snapshot.r = .next ⟨pc, (positions thread).B.fp⟩)
     (boundary : let x := positions thread; x.B.RandIR rest pc snapshot.m world env)
@@ -131,7 +134,7 @@ theorem ImageIRState.publish_body
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
   obtain ⟨machine, _, next, reached, _, _, _, heads, holdings, trace, _, _, sameThread, updated⟩ :=
     related.commit_world registered (shared := GeteiltV (D := declOf output.compiled.unit) E.P E.ws)
-      quiet control boundary agree free output.layout_checked.1.withIdle output.layout_checked.2.1.withIdle
+      located quiet control boundary agree free output.layout_checked.1.withIdle output.layout_checked.2.1.withIdle
       covers permissions
   have result := matched.reanchor_body partition indices pastLoader registered
     (related.zustand thread snapshot registered) reached heads holdings trace sameThread updated bound
