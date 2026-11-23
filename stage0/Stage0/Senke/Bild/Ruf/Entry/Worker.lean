@@ -199,19 +199,19 @@ theorem Emitted.ticket_word_bounds (output : Emitted src reserve options)
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt addressFits]
   exact ⟨by omega, by omega⟩
 
-/-- A quiet answer by another issuer preserves main's startup view.
+/-- A quiet answer by another issuer preserves the selected thread's stack and code view.
     A CAS is checked against the emitted world and stack layout. -/
-theorem image_startup_other_answer
+theorem image_other_silent_answer_keeps_root
     {before : Cfg imageTSO (Res T)} {memory : imageTSO.St}
-    {issuer : Nat} {control : Res T} {request : Op} {resume : Ans → Res (Res T)} {reply : Ans}
-    (different : issuer ≠ 0) (active : before.ths[issuer]? = some (some control))
+    {thread issuer : Nat} {control : Res T} {request : Op} {resume : Ans → Res (Res T)} {reply : Ans}
+    (different : issuer ≠ thread) (active : before.ths[issuer]? = some (some control))
     (selected : actI control = .ask request resume)
     (answered : imageTSO.ans before.ms issuer request reply memory) (quiet : lbl issuer request reply = [])
-    (targets : ∀ {thread address expected replacement resume answer memory}, thread ≠ 0 →
-      before.ths[thread]? = some (some (.ask (.cas address expected replacement) resume)) →
-      imageTSO.ans before.ms thread (.cas address expected replacement) answer memory →
+    (targets : ∀ {other address expected replacement resume answer memory}, other ≠ thread →
+      before.ths[other]? = some (some (.ask (.cas address expected replacement) resume)) →
+      imageTSO.ans before.ms other (.cas address expected replacement) answer memory →
       output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
-    GleichAuf (imageRootReads output 0) (memory.1.view 0) (before.ms.1.view 0) := by
+    GleichAuf (imageRootReads output thread) (memory.1.view thread) (before.ms.1.view thread) := by
   apply image_root_view_after_other_answer (Ne.symm different) answered
   cases request with
   | rd | wr | fp => trivial
@@ -243,7 +243,7 @@ theorem ImageIRState.spawn_silent {history before after state index control}
   · intro _ flushed
     exact matched.flush_root_reads flushed 0
   · intro _ _ _ _ _ _ different active selected answered quiet
-    exact image_startup_other_answer different active selected answered quiet targets
+    exact image_other_silent_answer_keeps_root different active selected answered quiet targets
 
 /-- Decode the parent's actual instruction after a successful clone.
     At the verified end of the guard, install the next worker's proof
@@ -351,7 +351,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
         cases asked
         cases continued
         exact ⟨_, List.getElem?_set_self live, .inl ⟨finish, scope.answer replied⟩⟩
-    · have stable := image_startup_other_answer own selected asked replied quiet targets
+    · have stable := image_other_silent_answer_keeps_root own selected asked replied quiet targets
       obtain ⟨residual, active, kept⟩ := preserve (List.getElem?_set_ne own) stable
       exact ⟨residual, active, .inl kept⟩
   | exit | cloneNo | clone => cases quiet

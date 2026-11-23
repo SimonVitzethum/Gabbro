@@ -212,12 +212,12 @@ theorem ImageIRState.clone_refusal_silent {history before after state control}
       imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
       output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
     ∃ residual, after.ths[0]? = some (some residual) ∧ output.CloneRefusal residual (after.ms.1.view 0) := by
-  apply image_startup_silent_step refusal running step rfl Emitted.CloneRefusal.transport
+  apply image_scoped_silent_step refusal running step rfl Emitted.CloneRefusal.transport
     Emitted.CloneRefusal.begin Emitted.CloneRefusal.answer
   · intro _ flushed
     exact matched.flush_root_reads flushed 0
   · intro _ _ _ _ _ _ different active selected answered quiet
-    exact image_startup_other_answer different active selected answered quiet targets
+    exact image_other_silent_answer_keeps_root different active selected answered quiet targets
 
 /-- A different issuer's observed request leaves the remembered clone
     refusal and the parent's exact pending exit intact. -/
