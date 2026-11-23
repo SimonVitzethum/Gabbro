@@ -17,21 +17,25 @@ open Gabbro.Stage0.Senke.BildMehr
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 
-/-- A non-internal host event requires an appended source call in the
-    current observation relation. -/
-theorem ImageObservation.source_call [Kern] {output : Emitted src reserve options}
+/-- A non-internal host event records a completed source call or a
+    source decoder rejection without a new foreign event. -/
+theorem ImageObservation.source_call_or_rejected [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
     {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {returned : Cfg imageTSO (Res T)} {event : Ev}
     (observed : ImageObservation output E O before after returned event)
     (external : imageCanBeInternal event = false) :
-    ∃ routine, imageSourceForeignEvents after.m.lauf =
-      imageSourceForeignEvents before.m.lauf ++ [(event.1, routine)] := by
-  rcases observed with gate | ⟨internal, _⟩
+    (∃ routine, imageSourceForeignEvents after.m.lauf =
+      imageSourceForeignEvents before.m.lauf ++ [(event.1, routine)]) ∨
+    ∃ site, ImageReach output E O before site ∧ ImageReach output E O site after ∧
+      ImageRejectedGate output O site event ∧
+      imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf := by
+  rcases observed with gate | ⟨internal, _⟩ | rejected
   · obtain ⟨_, _, routine, _, _, _, _, _, _, recorded, _⟩ := gate
-    exact ⟨routine, recorded⟩
+    exact .inl ⟨routine, recorded⟩
   · rw [external] at internal
     cases internal
+  · exact .inr rejected
 
 /-- A guarded oracle call contributes exactly one source foreign event.
     Reading the arguments and recording the declared writes retain their
@@ -111,6 +115,19 @@ theorem ImageForeignTrace.appendGate [Kern] {output : Emitted src reserve option
   unfold ImageForeignTrace at matched ⊢
   rw [log]
   exact matched.append (.gate rfl present number .nil)
+
+/-- Retain the exact rejected event while leaving the ordered list of
+    successful source calls intact. -/
+theorem ImageForeignTrace.appendRejected {output : Emitted src reserve options}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev} {event : Ev}
+    {before site after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (matched : ImageForeignTrace output history before)
+    (rejected : ImageRejectedGate output O site event)
+    (silent : imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf) :
+    ImageForeignTrace output (history ++ [event]) after := by
+  unfold ImageForeignTrace at matched ⊢
+  rw [silent, ← List.append_nil (imageSourceForeignEvents before.m.lauf)]
+  exact matched.append (.rejected rejected .nil)
 
 /-- A G step on presented memory commits exactly its written carriers to GX. -/
 private theorem image_presented_step {D : Deklaration} {P : Programm D} {O : Orakel D}

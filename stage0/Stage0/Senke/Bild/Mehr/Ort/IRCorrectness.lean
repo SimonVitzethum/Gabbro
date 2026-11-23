@@ -202,20 +202,6 @@ private theorem singleObservation {before after : Cfg imageTSO (Res T)} {events 
       (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ length))
     exact .inr ⟨event, congrArg (event :: ·) empty⟩
 
-/-- A host observation keeps its issuing source site when preceded by
-    source steps that contribute no foreign call. -/
-theorem ImageObservation.prepend_silent
-    {before site after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {returned : Cfg imageTSO (Res T)} {event : Ev}
-    (advanced : ImageReach output E O before site)
-    (quiet : imageSourceForeignEvents site.m.lauf = imageSourceForeignEvents before.m.lauf)
-    (observed : ImageObservation output E O site after returned event) :
-    ImageObservation output E O before after returned event := by
-  rcases observed with gate | ⟨internal, same⟩
-  · obtain ⟨anchor, store, routine, world, args, reached, remained, alive, key, trace, shared, reply⟩ := gate
-    exact .inl ⟨anchor, store, routine, world, args, imageReach_trans advanced reached, remained,
-      alive, key, trace.trans (congrArg (· ++ [(event.1, routine)]) quiet), shared, reply⟩
-  · exact .inr ⟨internal, same.trans quiet⟩
 
 /-- Construct segment refinement by checking each continuing process step
     at its actual endpoint. The silent prefix is traversed without losing

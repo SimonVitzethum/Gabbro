@@ -271,7 +271,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
       exact (List.mem_singleton.mp inside).symm ▸ internal
     · exact sameHistory
   refine ⟨next, machine, congrArg (fun c => c.ms) exactAfter, ready, reached, slots, foreign,
-    .inr ⟨internal, sameHistory⟩, ?_⟩
+    .inr (.inl ⟨internal, sameHistory⟩), ?_⟩
   rw [exactAfter]
   refine ⟨buffers, ?_, ?_, ?_⟩
   · simp only [List.length_append, List.length_singleton, List.length_set, length]
