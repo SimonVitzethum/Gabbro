@@ -233,7 +233,8 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     (parentPhase : ImageRootPhase output E history (before.ms.1.view 0) 0
       (.ask (.sys cloneReq) fun answer =>
         opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state)
-    (rootPhase : ∀ {events next m thread r}, ImageRootPhase output E events m thread r next →
+    (rootPhase : ∀ {events next m thread r}, next.m = state.m →
+      (thread = 0 ∨ thread = before.ths.length) → ImageRootPhase output E events m thread r next →
       phaseAt events next m thread r)
     (otherPhase : ∀ {events next m thread r}, thread ≠ 0 → next.m = state.m → next.lebt thread = true →
       phaseAt history state m thread r → phaseAt (history ++ events) next m thread r)
@@ -292,7 +293,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
       rw [List.getElem?_append_left inThreads]
       by_cases first : i = 0
       · subst i
-        exact .inr ⟨ret1 parent id, entrySlot, List.getElem?_set_self parentInside, rootPhase afterRoot⟩
+        exact .inr ⟨ret1 parent id, entrySlot, List.getElem?_set_self parentInside, rootPhase machine (.inl rfl) afterRoot⟩
       · have unchanged : threads[i]? = before.ths[i]? := List.getElem?_set_ne (Ne.symm first)
         rcases roots i with same | ⟨control, pending, live, phase⟩
         · exact .inl (same.trans unchanged.symm)
@@ -309,7 +310,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
         rw [List.getElem?_append_right size.le, size, Nat.sub_self]
         rfl
       exact .inr ⟨.next child, newBody, newSlot,
-        rootPhase (prepared.advance_source (fun zero _ _ => (spawned zero).elim)
+        rootPhase machine (.inr rfl) (prepared.advance_source (fun zero _ _ => (spawned zero).elim)
           (congrArg (fun m => m.faeden before.ths.length) machine))⟩
     · left
       have beyondBody : (body ++ [none]).length ≤ i := by
@@ -406,7 +407,8 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     (trace : ImageForeignTrace output history state) (entrySlot : body[0]? = some none)
     (parentPhase : ∀ resume, phaseAt history state (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) →
       ImageRootPhase output E history (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) state)
-    (rootPhase : ∀ {events next m thread r}, ImageRootPhase output E events m thread r next →
+    (rootPhase : ∀ {events next m thread r}, next.m = state.m →
+      (thread = 0 ∨ thread = before.ths.length) → ImageRootPhase output E events m thread r next →
       phaseAt events next m thread r)
     (otherPhase : ∀ {events next m thread r}, thread ≠ 0 → next.m = state.m → next.lebt thread = true →
       phaseAt history state m thread r → phaseAt (history ++ events) next m thread r)

@@ -194,21 +194,38 @@ def ImagePendingRoot [Kern] (output : Emitted src reserve options)
   ImageRootPhase output E history memory thread control state ∨
     Nonempty (ImageProloguePhase output E thread control memory state)
 
-/-- A partition whose pending threads are all in startup stubs is ready
-    for the runtime relation that also admits installed prologues. -/
-theorem ImageRuntimePartition.with_prologues [Kern] {output : Emitted src reserve options}
+/-- The startup invariant retains the original source inputs for every
+    live stub until its function prologue takes over. -/
+def ImagePendingEntry [Kern] (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (history : List Ev)
+    (state : FadenMaschine (declOf output.compiled.unit).mitRuhe) (memory : Mem) (thread : Nat)
+    (control : Res T) : Prop :=
+  (ImageRootPhase output E history memory thread control state ∧ RootEntrySource E thread state.m) ∨
+    Nonempty (ImageProloguePhase output E thread control memory state)
+
+theorem ImagePendingEntry.forget [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {history : List Ev}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {memory : Mem} {thread : Nat} {control : Res T}
+    (phase : ImagePendingEntry output E history state memory thread control) :
+    ImagePendingRoot output E history state memory thread control :=
+  phase.elim (fun stub => .inl stub.1) Or.inr
+
+theorem ImageRuntimePartition.map_pending [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
     {history : List Ev} {machine : Cfg imageTSO (Res T)}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
-    (partition : ImageRuntimePartition footprint output E O history machine state body) :
-    ImageRuntimePartition footprint output E O history machine state body (ImagePendingRoot output E history state) := by
+    {pending retained : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history machine state body pending)
+    (map : ∀ {memory thread control}, pending memory thread control → retained memory thread control) :
+    ImageRuntimePartition footprint output E O history machine state body retained := by
   obtain ⟨buffers, length, bodies, roots⟩ := partition
   refine ⟨buffers, length, bodies, ?_⟩
   intro thread
   rcases roots thread with exactSlot | ⟨control, pending, live, root⟩
   · exact .inl exactSlot
-  · exact .inr ⟨control, pending, live, .inl root⟩
+  · exact .inr ⟨control, pending, live, map root⟩
 
 /-- A thread can decode its next prologue instruction while other body
     and root slots retain their existing relations to the source machine. -/
@@ -218,7 +235,7 @@ theorem ImageRuntimePartition.prologue_decode [Kern] {output : Emitted src reser
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))} {thread : Nat} {pointer : T}
     (partition : ImageRuntimePartition footprint output E O history before state body
-      (ImagePendingRoot output E history state))
+      (ImagePendingEntry output E history state))
     (pending : body[thread]? = some none) (running : before.ths[thread]? = some (some (.next pointer)))
     (phase : ImageProloguePhase output E thread (.next pointer) (before.ms.1.view thread) state) :
     let boundary := phase.lowered.bodyEntry (imagePrologueFrame output thread)
@@ -226,7 +243,7 @@ theorem ImageRuntimePartition.prologue_decode [Kern] {output : Emitted src reser
     (pointer = boundary ∧ MaskedAgreement phase.reads phase.writes phase.finish (before.ms.1.view thread)) ∨
       (ProcessStep imageTSO Runner.Beweis.actI before [] after ∧
         ImageRuntimePartition footprint output E O history after state body
-          (ImagePendingRoot output E history state)) := by
+          (ImagePendingEntry output E history state)) := by
   intro boundary after
   rcases phase.decode with atBody | progress
   · exact .inl atBody
@@ -243,7 +260,7 @@ theorem ImageRuntimePartition.prologue_read_answer [Kern] {output : Emitted src 
     {footprint : Nat → W → Prop} {body : List (Option (Res T))} {thread : Nat}
     {request : Op} {resume : Ans → Res T} {answer : Ans}
     (partition : ImageRuntimePartition footprint output E O history before state body
-      (ImagePendingRoot output E history state))
+      (ImagePendingEntry output E history state))
     (pending : body[thread]? = some none)
     (running : before.ths[thread]? = some (some (.ask request resume)))
     (phase : ImageProloguePhase output E thread (.ask request resume) (before.ms.1.view thread) state)
@@ -252,7 +269,7 @@ theorem ImageRuntimePartition.prologue_read_answer [Kern] {output : Emitted src 
     (readOnly : schreibtOp request = false) (response : imageTSO.ans before.ms thread request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
     ProcessStep imageTSO Runner.Beweis.actI before [] after ∧
-      ImageRuntimePartition footprint output E O history after state body (ImagePendingRoot output E history state) := by
+      ImageRuntimePartition footprint output E O history after state body (ImagePendingEntry output E history state) := by
   have unchanged : memory = before.ms ∧ request.special = false ∧ lbl thread request answer = [] := by
     cases request with
     | rd | fp => exact ⟨response.1.1, rfl, rfl⟩
@@ -274,7 +291,7 @@ theorem ImageRuntimePartition.prologue_store [Kern] {output : Emitted src reserv
     {footprint : Nat → W → Prop} {body : List (Option (Res T))} {thread : Nat}
     {address word : W} {resume : Ans → Res T} {answer : Ans}
     (partition : ImageRuntimePartition footprint output E O history before state body
-      (ImagePendingRoot output E history state))
+      (ImagePendingEntry output E history state))
     (placed : ∀ owner byte, footprint owner byte → imageStackFootprint output owner byte ∨
       output.image.Y.lo ≤ byte.toNat ∧ byte.toNat < output.image.Y.hi)
     (owns : ∀ byte, imageStackFootprint output thread byte → footprint thread byte)
@@ -284,7 +301,7 @@ theorem ImageRuntimePartition.prologue_store [Kern] {output : Emitted src reserv
     (answered : imageTSO.ans before.ms thread (.wr address word) answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
     ProcessStep imageTSO Runner.Beweis.actI before [] after ∧
-      ImageRuntimePartition footprint output E O history after state body (ImagePendingRoot output E history state) := by
+      ImageRuntimePartition footprint output E O history after state body (ImagePendingEntry output E history state) := by
   obtain ⟨continued⟩ := phase.answer (fun _ _ _ _ _ incompatible => by cases incompatible) answered
   have success : answer = some (0, 0) := by
     rcases answered.1 with ⟨_, denied, _⟩ | ⟨_, accepted, _⟩

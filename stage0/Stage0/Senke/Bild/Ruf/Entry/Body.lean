@@ -37,7 +37,7 @@ private theorem ImageIRState.body_read_owner {history ir state thread additional
 theorem ImageIRState.prologue_body_frame
     {history ir state thread pointer body} (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state))
+      output E O history ir state body (ImagePendingEntry output E history state))
     (vacant : body[thread]? = some none)
     (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
@@ -113,7 +113,7 @@ theorem ImageIRState.prologue_body_frame
 theorem ImageIRState.prologue_body_boundary
     {history ir state thread pointer body} (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state))
+      output E O history ir state body (ImagePendingEntry output E history state))
     (vacant : body[thread]? = some none) (unit : ImageModelUnit output E)
     (hardware : RootNativeFloat.Hardware)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
@@ -194,7 +194,7 @@ theorem ImageIRState.admit_body {history ir state body thread}
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
     (duties : StartPflicht E)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state))
+      output E O history ir state body (ImagePendingEntry output E history state))
     (vacant : body[thread]? = some none) (position : entry.Ok)
     (program : entry.B.P = E.P.mitRuhe ∧ entry.B.O = O.mitRuhe ∧
       entry.B.passes = output.image.passes ∧ entry.B.L = output.image.Y.withIdle)
@@ -223,7 +223,7 @@ theorem ImageIRState.admit_body {history ir state body thread}
 theorem ImageIRState.enter_body
     {history ir state thread pointer body} (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state))
+      output E O history ir state body (ImagePendingEntry output E history state))
     (vacant : body[thread]? = some none) (unit : ImageModelUnit output E)
     (hardware : RootNativeFloat.Hardware)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
@@ -269,8 +269,10 @@ theorem ImageIRState.decode_body_or_prologue
     let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
     (ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state) ∨
     ∃ body, ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history ir state body (ImagePendingRoot output E history state) ∧
-      body[thread]? = some none ∧ ImageRootPhase output E history (ir.ms.1.view thread) thread (.next pointer) state := by
+      output E O history ir state body (ImagePendingEntry output E history state) ∧
+      body[thread]? = some none ∧
+      (ImageRootPhase output E history (ir.ms.1.view thread) thread (.next pointer) state ∧
+        RootEntrySource E thread state.m) := by
   intro after
   rcases matched.decode_slot running with advanced | ⟨body, partition, vacant, stub | ⟨phase, atBody, reached⟩⟩
   · exact .inl advanced
@@ -289,7 +291,7 @@ theorem ImageIRState.root_stub_enters_prologue {history before state body}
     (duties : StartPflicht E) (site : ImageStartSite output)
     (declared : E.starts[site.thread]? = some ⟨site.fn, site.args⟩)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history before state body (ImagePendingRoot output E history state))
+      output E O history before state body (ImagePendingEntry output E history state))
     (pending : body[site.thread]? = some none)
     (unentered : state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread)
     (initial : RootContractsAtStart E site.fn state.m.speicher) :

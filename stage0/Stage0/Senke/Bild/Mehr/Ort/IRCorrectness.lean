@@ -58,7 +58,7 @@ structure ImageIRState (output : Emitted src reserve options)
   slots : ImageSlotsMatch output E O history ir source
   foreignTrace : ImageForeignTrace output history source
   runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m)
-    output E O history ir source (ImagePendingRoot output E history source)
+    output E O history ir source (ImagePendingEntry output E history source)
   locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
     Faeden.ImageTicketStates output.image.Y.withIdle ir.ms.1.m source.m tickets
   ready : ∀ thread, source.wartet thread = []
@@ -66,8 +66,9 @@ structure ImageIRState (output : Emitted src reserve options)
 
 theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
     ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output history source ∧
-      ImageRuntimeMatches output E O history ir source (ImagePendingRoot output E history source) :=
-  ⟨matched.slots, matched.foreignTrace, _, matched.runtime⟩
+      ImageRuntimeMatches output E O history ir source (ImagePendingRoot output E history source) := by
+  obtain ⟨body, partition⟩ := matched.runtime
+  exact ⟨matched.slots, matched.foreignTrace, _, body, partition.map_pending ImagePendingEntry.forget⟩
 
 /-- The loaded production image establishes the runtime relation with
     empty foreign history and the initial state of every ticket lock. -/
@@ -76,7 +77,8 @@ theorem LoadedIRImage.refinement_start (loaded : LoadedIRImage output memory)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true) :
     ImageIRState output E O [] (output.irEntry memory) (imageSourceStart E) := by
   obtain ⟨slots, foreign, ⟨body, partition⟩, tickets⟩ := loaded.initial_lock_projection unit accepted O
-  exact ⟨slots, foreign, ⟨body, partition.with_prologues⟩, ⟨_, tickets⟩, fun _ => rfl,
+  exact ⟨slots, foreign, ⟨body, partition.map_pending (fun {_ thread _} stub =>
+      .inl ⟨stub, RootEntrySource.initial E thread⟩)⟩, ⟨_, tickets⟩, fun _ => rfl,
     fun thread _ => loaded.emptyBuffers thread⟩
 
 /-- Every reachable GX callee has exactly the code installed by the
@@ -326,7 +328,7 @@ theorem ImageIRState.stutter {history before after state count}
     (path : ProcessPrefix imageTSO actI before [] count after)
     (committed : after.ms.1.m = before.ms.1.m)
     (runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history after state (ImagePendingRoot output E history state)) :
+      output E O history after state (ImagePendingEntry output E history state)) :
     ImageIRState output E O history after state :=
   ⟨matched.slots.follow_silent path .start rfl (fun _ _ => rfl), matched.foreignTrace, runtime,
     committed.symm ▸ matched.locks, matched.ready, matched.allocatedBuffers.follow path⟩

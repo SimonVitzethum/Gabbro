@@ -31,9 +31,9 @@ theorem image_refused_worker [Kern] {src : String} {reserve : Nat} {options : Pr
     (parentPhase : ImageRootPhase output E history (before.ms.1.view 0) 0
       (.ask (.sys cloneReq) fun answer =>
         opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state)
-    (rootPhase : ∀ {m thread r}, ImageRootPhase output E
-      (history ++ [(0, cloneReq, some (id, extra))]) m thread r state →
-        phaseAt (history ++ [(0, cloneReq, some (id, extra))]) m thread r)
+    (rootPhase : ImageRootPhase output E (history ++ [(0, cloneReq, some (id, extra))])
+        (before.ms.1.view 0) 0 (ret1 parent id) state →
+      phaseAt (history ++ [(0, cloneReq, some (id, extra))]) (before.ms.1.view 0) 0 (ret1 parent id))
     (otherPhase : ∀ {m thread r}, thread ≠ 0 → phaseAt history m thread r →
       phaseAt (history ++ [(0, cloneReq, some (id, extra))]) m thread r)
     (refused : id.toInt < 0)
