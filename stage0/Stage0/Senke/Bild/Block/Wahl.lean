@@ -40,6 +40,24 @@ theorem BodyFrame.randIR_stmt {B : BodyFrame D} {l : Bool} {Γ : Ctx} {Λ Λ' : 
   simp only [List.length_append] at hs
   exact ⟨cr.length, cs, ts, hcs, by change ts + B.cap ≤ B.Ks; omega, by omega, pre.left, hlo, hu, hk, hw, hpr, hH⟩
 
+/-- View the first statement of an end block as a singleton block with the
+    same installed instructions and the exit offsets of that statement. -/
+theorem BodyFrame.randIR_singleton {B : BodyFrame D} {l : Bool} {Γ : Ctx} {Λ Λ' : List (Res D)}
+    {s : Stmt D (vertragVon D B.f) l Γ Λ Λ'} {rest : Endblock D (vertragVon D B.f) l Γ Λ'}
+    {pc : Runner.W} {m : Runner.Mem} {σ : World D} {ρ : Env D Γ}
+    (h : B.RandIR (.cons s rest) pc m σ ρ) (room : frei Γ B.reserved + B.cap ≤ B.Ks) :
+    ∃ n, (B.suffix n).RandBIR (.cons s .nil) pc m σ ρ := by
+  obtain ⟨n, c, top, lowered, fits, size, pre, result, frame, head, world, keptSlots, held⟩ :=
+    BodyFrame.randIR_stmt h
+  have ex0 : exPlus (B.suffix n).ex 0 = (B.suffix n).ex := by
+    rcases B.ex with ⟨leave, next⟩
+    simp [BodyFrame.suffix, exPlus]
+  refine ⟨n, c, max top (frei Γ B.reserved), ?_, ?_, size, pre, result, frame, head, world, keptSlots, held⟩
+  · simp only [lowB, List.length_nil, ex0, bind, Option.bind_some, lowered, pure, List.append_nil] <;> rfl
+  · change max top (frei Γ B.reserved) + B.cap ≤ B.Ks
+    change top + B.cap ≤ B.Ks at fits
+    omega
+
 /-- Split the first statement off a block boundary without executing code. -/
 theorem BodyFrame.randBIR_stmt {B : BodyFrame D} {l : Bool} {Γ : Ctx} {Λ Λ' Λ'' : List (Res D)}
     {s : Stmt D (vertragVon D B.f) l Γ Λ Λ'} {rest : Block D (vertragVon D B.f) l Γ Λ' Λ''}
