@@ -181,11 +181,11 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
       ∀ byte : W, cell.adr B.L ≤ byte.toNat → byte.toNat < cell.adr B.L + cell.bytes → reads byte) :
     let target := pc + BitVec.ofNat 64 (16 * code.length)
     let observed := σ.lese Λ bound.orte
-    ∃ count, ∀ {control : Res T} {current : Mem},
-      SoloLauf ⟨pc, B.fp⟩ memory control current →
-      HostFreeControl reads (inSlots B.fp 0 B.Ks) control ∨
+    ∃ count, ∀ {solo : Solo},
+      ScopedSoloLauf ⟨pc, B.fp⟩ memory solo →
+      HostFreeControl reads (inSlots B.fp 0 B.Ks) solo.r ∨
       ∃ boundary : Mem, StarM count ⟨pc, B.fp⟩ memory ⟨target, B.fp⟩ boundary ∧
-        SoloLauf ⟨target, B.fp⟩ boundary control current ∧
+        ScopedSoloLauf ⟨target, B.fp⟩ boundary solo ∧
         Senke.AgreeW B.L B.fp B.lo B.K memory boundary ∧
         B.RandIR rest target boundary observed (.cons (eval observed bound observed env) env) := by
   intro target observed
@@ -209,11 +209,11 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
       (by omega) ready
       observedMemory worldReads geometry.lay (by omega) (fun _ => rfl)
   refine ⟨count, ?_⟩
-  intro control current solo
-  exact SoloLauf.split_after (fun _ => trivial) (fun ran => by
+  intro solo actual
+  exact ScopedSoloLauf.split_after (fun _ => trivial) (fun ran => by
     obtain ⟨pointer, writes, value⟩ := (prefixCorrect ran (Nat.le_refl _)).1 rfl
     exact ⟨pointer, BodyFrame.finishBind geometry resultOffset original lowered writes value⟩)
-    (fun ran inside part => (prefixCorrect ran inside.le).2 inside part) solo
+    (fun ran inside part => (prefixCorrect ran inside.le).2 inside part) actual
 
 /-- An admitted binding either authorizes the current request in the
     registered region or has reached its exact continuation boundary. -/
@@ -241,7 +241,7 @@ theorem _root_.Gabbro.Stage0.Senke.BildMehr.MTRel.bind_scope [Kern]
     let observed := world.lese Λ bound.orte
     ImFuss solo ∨ ∃ count finished sourceAfter,
       StarM count x.start x.mb ⟨target, x.B.fp⟩ finished ∧
-      SoloLauf ⟨target, x.B.fp⟩ finished solo.r solo.m ∧
+      ScopedSoloLauf ⟨target, x.B.fp⟩ finished solo ∧
       Senke.AgreeW x.B.L x.B.fp x.B.lo x.B.K x.mb finished ∧
       RufLaufG x.B.P x.B.O x.B.passes x.thr x.M sourceAfter ∧
       Rand x.B x.thr x.stapel x.rho x.s0 x.Agl rest target finished sourceAfter

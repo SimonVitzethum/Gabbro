@@ -384,15 +384,20 @@ private theorem RunP.read64 {before after : Mem} {address word : W}
 /-- Decoding a load and its address slot stops at the actual data
     request, before any answer is chosen for the shared word. -/
 theorem loadRequest_reference {pointer : T} {memory : Mem} {dest source pad : BitVec 32} {address : W}
+    {allowed : Res T → Prop}
     (instruction : InsAt memory pointer.pc 15 dest source pad)
-    (location : memory.rd64 (slot pointer.fp (sx source)) = some address) :
-    RunP (step pointer) memory (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 pointer pair.1))
-      memory := by
+    (location : memory.rd64 (slot pointer.fp (sx source)) = some address)
+    (opcode : ∀ resume, allowed (rd8 pointer.pc resume))
+    (operand : ∀ resume, allowed (rd32 (pointer.pc + 8) resume))
+    (addressSlot : ∀ resume, allowed (rd64 (slot pointer.fp (sx source)) resume)) :
+    ScopedRunP allowed (step pointer) memory
+      (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 pointer pair.1)) memory := by
   unfold step
-  refine RunP.read8 instruction.op ?_
-  change RunP (op 15 pointer) memory _ memory
+  refine ScopedRunP.read8 (opcode _) instruction.op ?_
+  change ScopedRunP allowed (op 15 pointer) memory _ memory
   simp only [op, f2]
-  exact RunP.read32 instruction.f2 (RunP.read64 location (.refl _ _))
+  exact ScopedRunP.read32 (operand _) instruction.f2
+    (ScopedRunP.read64 (addressSlot _) location (.refl _ _))
 
 /-- A result continuation decodes its ordinary destination operand and
     writes exactly the received word. This is shared by returning host
@@ -460,14 +465,9 @@ theorem constantInstruction_memory [Kern] {pointer : T} {memory : Mem} {dest val
     (instruction : InsAt memory pointer.pc 1 dest value pad)
     (writable : Mem.all memory.wr (slot pointer.fp (sx dest)) 8 = true) :
     RunM (step pointer) memory (nxt pointer)
-      (Mem.write memory (slot pointer.fp (sx dest)) 8 (sx value).toNat) := by
-  apply runP_runM (t := nxt pointer) ?_ rfl
-  unfold step
-  refine RunP.read8 instruction.op ?_
-  change RunP (op 1 pointer) _ _ _
-  simp only [op]
-  apply RunP.read32 instruction.f2
-  exact resultStore_reference instruction.f1 writable
+      (Mem.write memory (slot pointer.fp (sx dest)) 8 (sx value).toNat) :=
+  runP_runM (constantInstruction_scoped (allowed := fun _ => True)
+    instruction writable (fun _ => trivial) (fun _ _ _ => trivial) (fun _ => trivial)).run rfl
 
 /-- The IR instruction tree reaches the host with the continuation
     selected by the operands that it read from the issuing frame. -/

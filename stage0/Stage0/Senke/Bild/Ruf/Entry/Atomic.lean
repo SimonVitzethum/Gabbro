@@ -8,6 +8,78 @@ public import Stage0.Senke.Bild.Mehr.Ort.AtomicRead
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
+  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
+
+/-- At the emitted shared read of an end-block binding, every legitimate
+    reply installs the typed continuation in the same private frame. -/
+theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.await_end_boundary [Kern]
+    {D : Deklaration} {B : BodyFrame D} {g : D.Glob} {l : Bool} {Γ : Ctx}
+    {Λ : List (Grammatik.Res D)} {payload : List D.Glob} {hp : payload = D.nutzlast g}
+    {allowed : gdarf D g Λ} {atomic : D.atomar g = true}
+    {rest : Endblock D (vertragVon D B.f) l (D.gtyp g :: Γ) Λ}
+    {pc : W} {memory : Mem} {world : World D} {env : Env D Γ} {s : Solo}
+    (geometry : WIn B.L B.fp B.Ks B.K) (resultOffset : B.lo = (functionFrame B.P B.f).internalResult)
+    (boundary : B.RandIR (.awaits g payload hp allowed atomic rest) pc memory world env)
+    (actual : SlotLauf ⟨pc, B.fp⟩ memory s) (outside : ¬ ImFuss s)
+    (shared : ¬ s.F (BitVec.ofNat 64 (B.L.ga g)))
+    (scope : AwaitCodeScope s ⟨pc, B.fp⟩ (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved)))
+      (BitVec.ofNat 64 (B.L.ga g))) :
+    let load := nxt ⟨pc, B.fp⟩
+    let addr := BitVec.ofNat 64 (B.L.ga g)
+    let index := frei Γ B.reserved
+    let dest := slot B.fp (BitVec.ofNat 64 index)
+    s.r = .ask (.rd 8 addr) (fun reply => opt reply fun pair => ret1 load pair.1) ∧
+      s.m.rd32 (load.pc + 4) = some (II.f (index : Int)) ∧ Mem.all s.m.wr dest 8 = true ∧
+      aggregateFits (D.gtyp g) = true ∧
+      ∀ (value : Wert D (D.gtyp g)) (word : W), Enc B.L (D.gtyp g) value word →
+        B.RandIR rest (nxt load).pc (Mem.write s.m dest 8 word.toNat) world (.cons value env) := by
+  intro load addr index dest
+  obtain ⟨all, top, lowered, capacity, length, pre, floor, frame, header, stores, liveRegisters, held⟩ := boundary
+  simp only [lowEnd] at lowered
+  split at lowered
+  · rename_i checked
+    simp only [Bool.and_eq_true] at checked
+    simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at lowered
+    obtain ⟨⟨code, needed⟩, tail, composed⟩ := lowered
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj composed
+    change max (index + 1) needed + B.cap ≤ B.Ks at capacity
+    have full := geometry.ks
+    have room : index < B.K := by omega
+    have base : B.L.ga g < 2 ^ 31 := by
+      have endOfCell := (geometry.lay.2.1 g).2
+      have limit := geometry.lay.2.2
+      omega
+    obtain ⟨control, prepared, ready⟩ := awaits_actualSite (global := g) actual outside shared base room pre scope
+    have decoded := ready.code 0 (by simp)
+    refine ⟨control, ?_, ready.frame.wr index room, checked.2, ?_⟩
+    · simpa [ci, II.o, index] using decoded.f1
+    · intro value word encoded
+      obtain ⟨_, _, stored, deeper⟩ := awaits_result_frame checked.2 room ready encoded
+      have changes := agreeW_of (L := B.L) (prepared.trans stored)
+      have beforeHeader := functionFrame_prefix B.P B.f
+      have headerRoom : FB ≤ index := by omega
+      have low : B.lo ≤ frei (D.gtyp g :: Γ) B.reserved := by
+        simp only [frei_cons, aggregateFits_width checked.2]
+        omega
+      have oldWorld : WeltAt (Mem.write s.m dest 8 word.toNat) B.L world :=
+        weltAt_stab geometry.lay geometry.top _ _ stores
+          ((prepared.trans stored).mono (Nat.zero_le _))
+      refine ⟨code, needed, tail, by omega, ?_, deeper, low,
+        frame.agreeW geometry changes headerRoom, header.agreeW geometry changes (by omega),
+        oldWorld, ?_, held⟩
+      · simp only [List.length_append, List.length_cons, List.length_nil] at length
+        omega
+      · intro register known
+        have present := liveRegisters register known
+        simp only [frei_cons, aggregateFits_width checked.2]
+        omega
+  · cases lowered
+
+end Gabbro.Stage0
+
+namespace Gabbro.Stage0
+
+open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
   Senke Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
 
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]

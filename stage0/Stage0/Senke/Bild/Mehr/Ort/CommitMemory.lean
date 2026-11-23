@@ -274,7 +274,7 @@ theorem MTRel.commit_binding [Kern] {P : Programm D} {O : Orakel D} {passes : Na
     let observed := world.lese Λ bound.orte
     let locals := Env.cons (eval observed bound observed env) env
     B.RandIR rest target finish observed locals →
-    SoloLauf ⟨target, B.fp⟩ finish snapshot.r snapshot.m →
+    ScopedSoloLauf ⟨target, B.fp⟩ finish snapshot →
     ∃ (machine : RufMaschineG D) (next : MLage D),
       FadenErreichbarX P O passes shared source { source with m := machine } ∧
       (∀ other, other ≠ issuer → machine.faeden other = source.m.faeden other) ∧
@@ -344,7 +344,7 @@ theorem MTRel.commit_bindCall [Kern] {P : Programm D} {O : Orakel D} {passes : N
     let observed := world.lese Λ args.orte
     let input := evalArgs observed args observed env
     callee.RandIR (callee.P.rumpf callee.f) target finish observed input →
-    SoloLauf ⟨target, callee.fp⟩ finish snapshot.r snapshot.m →
+    ScopedSoloLauf ⟨target, callee.fp⟩ finish snapshot →
     ∃ (machine : RufMaschineG D) (next : MLage D),
       FadenErreichbarX P O passes shared source { source with m := machine } ∧
       (∀ other, other ≠ issuer → machine.faeden other = source.m.faeden other) ∧
@@ -462,7 +462,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     · exact (matched.aussen byte unwritten).trans (unchanged byte chosen).symm
   have continued := matched.reanchorCommitted registered preserved exactBytes outside valid
     (matched.prog thread snapshot registered) (show next.thr = position.thr from rfl) rfl
-    (.inl (by rw [control]; exact soloLauf_start _ _))
+    (.inl (ScopedSoloLauf.start control rfl))
   exact ⟨machine, finalWorld, next, reached, pointer, sourceBoundary, exactBytes, preserved, holdings,
     trace, updated, unchanged, rfl, continued⟩
 

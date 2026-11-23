@@ -390,7 +390,7 @@ theorem MTRel.enter_pending_root {P : Programm D} {O : Orakel D} {passes : Nat} 
   · intro j s known
     rcases ready j s known with ⟨rfl, rfl⟩ | ⟨other, previous⟩
     · simp only [ite_true]
-      exact .inl (soloLauf_start entry.start entry.mb)
+      exact .inl (ScopedSoloLauf.start rfl rfl)
     · simpa only [ite_eq_right other] using related.solo j s previous
   · intro j s known
     rcases ready j s known with ⟨rfl, rfl⟩ | ⟨other, previous⟩
