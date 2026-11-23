@@ -239,8 +239,7 @@ inductive ImageQuietBoundary (output : Emitted src reserve options)
       (running : before.ths[site.thread]? = some (some (.next site.entry)))
       (phase : ImageRootPhase output E history (before.ms.1.view site.thread) site.thread (.next site.entry) state)
       (declared : E.starts[site.thread]? = some ⟨site.fn, site.args⟩)
-      (missing : ¬ (state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread ∧
-        RootContractsAtStart E site.fn state.m.speicher)) :
+      (missing : ¬ RootEntrySource E site.thread state.m) :
       ImageQuietBoundary output E O history before state
         ⟨before.ms, before.ths.set site.thread (some (IR.step site.entry))⟩
   | stubDecode {thread pointer body}
@@ -397,10 +396,9 @@ theorem ImageIRState.dispatch_quiet {history before after state}
         · obtain ⟨site, found, rfl⟩ := entry
           obtain ⟨sameThread, declared⟩ := unit.start_site_declared found
           subst thread
-          by_cases inputs : state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread ∧
-              RootContractsAtStart E site.fn state.m.speicher
+          by_cases inputs : RootEntrySource E site.thread state.m
           · exact .inl (matched.decode_start_stub unit hardware accepted duties site declared partition
-              vacant inputs.1 inputs.2 running stub).2
+              vacant inputs.head (inputs.contracts declared) running stub).2
           · exact .inr (.stubEntry site partition vacant running stub declared inputs)
         · by_cases startup : ImageRootInstruction output thread pointer
           · exact .inl (matched.decode_stub partition vacant running stub startup).2

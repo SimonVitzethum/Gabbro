@@ -251,8 +251,7 @@ theorem ImageIRState.clone_guard_decode {history before state body index pointer
       output E O history before state body (ImagePendingRoot output E history state))
     (vacant : body[0]? = some none) (running : before.ths[0]? = some (some (.next pointer)))
     (stub : ImageRootPhase output E history (before.ms.1.view 0) 0 (.next pointer) state)
-    (mainHead : state.m.faeden 0 = (imageSourceStart E).m.faeden 0)
-    (mainInputs : RootContractsAtStart E output.compiled.main state.m.speicher)
+    (mainSource : RootEntrySource E 0 state.m)
     (phase : output.AcceptedCloneContinuation index (.next pointer) (before.ms.1.view 0)) :
     let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set 0 (some (IR.step pointer))⟩
     ProcessStep imageTSO actI before [] after ∧
@@ -282,7 +281,7 @@ theorem ImageIRState.clone_guard_decode {history before state body index pointer
       change ImageIRState output E O history ⟨before.ms, before.ths.set 0 (some (IR.step pointer))⟩ state
       rw [atMain]
       exact (matched.decode_start_stub unit hardware accepted duties output.mainStartSite main
-        partition vacant mainHead mainInputs running stub).2
+        partition vacant mainSource.head (mainSource.contracts main) running stub).2
   · exact .inl ⟨finish, continued⟩
 
 /-- A quiet scheduler step either continues main's guard, installs the
@@ -297,8 +296,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
       output E O history before state body (ImagePendingRoot output E history state))
     (vacant : body[0]? = some none) (running : before.ths[0]? = some (some control))
     (stub : ImageRootPhase output E history (before.ms.1.view 0) 0 control state)
-    (mainHead : state.m.faeden 0 = (imageSourceStart E).m.faeden 0)
-    (mainInputs : RootContractsAtStart E output.compiled.main state.m.speicher)
+    (mainSource : RootEntrySource E 0 state.m)
     (phase : output.AcceptedCloneContinuation index control (before.ms.1.view 0))
     (step : ProcessStep imageTSO actI before events after) (quiet : events = [])
     (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ 0 →
@@ -331,7 +329,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
       | next pointer =>
         cases moved
         have advanced := matched.clone_guard_decode unit hardware accepted duties declared partition vacant
-          running stub mainHead mainInputs ⟨finish, ⟨scope⟩⟩
+          running stub mainSource ⟨finish, ⟨scope⟩⟩
         exact ⟨_, List.getElem?_set_self live, advanced.2⟩
       | ask | fault | unk => cases moved
     · obtain ⟨residual, active, kept⟩ := preserve (List.getElem?_set_ne own) (fun byte _ => GleichAt.refl _ byte)

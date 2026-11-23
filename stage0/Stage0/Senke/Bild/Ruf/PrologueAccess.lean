@@ -24,6 +24,17 @@ theorem RootContractsAtStart.initial {D : Deklaration} (E : Einheit D) (f : D.Fn
     RootContractsAtStart E f (imageSourceStart E).m.speicher :=
   fun carrier _ => traegerGleich_refl _ carrier
 
+/-- The local source frame and world inputs needed before a root starts
+    its compiled function. They can persist while other roots run. -/
+structure RootEntrySource {D : Deklaration} (E : Einheit D) (thread : Nat)
+    (machine : RufMaschineG D.mitRuhe) : Prop where
+  head : machine.faeden thread = (imageSourceStart E).m.faeden thread
+  contracts : ∀ {root}, E.starts[thread]? = some root → RootContractsAtStart E root.1 machine.speicher
+
+theorem RootEntrySource.initial {D : Deklaration} (E : Einheit D) (thread : Nat) :
+    RootEntrySource E thread (imageSourceStart E).m :=
+  ⟨rfl, fun {root} _ => RootContractsAtStart.initial E root.1⟩
+
 /-- Commit a source step issued by another thread while this root is
     still in its startup code. Its entry contract values stay fixed. -/
 theorem RootContractsAtStart.other_step {output : Emitted src reserve options}
@@ -64,6 +75,21 @@ theorem RootContractsAtStart.other_run {output : Emitted src reserve options}
     exact ih (.schritt _ _ issuer reached gx)
       (output.root_initial_contract_other_step hardware accepted duties different declared reached gx initial)
 
+theorem RootEntrySource.other_run {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    (hardware : HardwareAnnahmenHw O E.Q)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {thread issuer : Nat} (different : thread ≠ issuer)
+    {before : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {after : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    (reached : ImageReach output E O (imageSourceStart E) before)
+    (inputs : RootEntrySource E thread before.m)
+    (ran : RufLaufG E.P.mitRuhe O.mitRuhe output.image.passes issuer before.m after) :
+    RootEntrySource E thread after :=
+  ⟨(rufLaufG_fremd ran thread different).trans inputs.head,
+    fun {root} declared => RootContractsAtStart.other_run hardware accepted duties different declared
+      ran (fadenErreichbarX_GX reached) (inputs.contracts declared)⟩
+
 /-- A dormant worker has never issued a source step. All of its
     declared contract inputs still have their initial values. -/
 theorem RootContractsAtStart.dormant {output : Emitted src reserve options}
@@ -97,6 +123,17 @@ theorem RootContractsAtStart.dormant {output : Emitted src reserve options}
       · simp only [if_pos same, Bool.true_eq_false] at notStarted
       · exact ih (by simpa only [if_neg same] using notStarted)
     | join => exact ih notStarted
+
+/-- A dormant source thread still has its full prepared entry. -/
+theorem RootEntrySource.dormant {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    (hardware : HardwareAnnahmenHw O E.Q)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {thread : Nat} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (reached : ImageReach output E O (imageSourceStart E) state) (inactive : state.lebt thread = false) :
+    RootEntrySource E thread state.m :=
+  ⟨(fadenInvX_erreichbar reached).schlaeft thread inactive,
+    fun {root} declared => RootContractsAtStart.dormant hardware accepted duties declared reached inactive⟩
 
 theorem RootContractsAtStart.requires {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E)
