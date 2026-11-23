@@ -40,28 +40,44 @@ private theorem unfoldEndForm {P : Programm D} {O : Orakel D} {passes : Nat}
     (body : Endblock D (vertragVon D head.kopf.f) false Γ Λ) (env : Env D Γ)
     (unfoldable : EndEntfaltbar body = true)
     (control : head.kopf.rest = ⟨false, Γ, Λ, env, .ende body⟩) :
-    ∃ next, RufSchrittG P O passes M thread next ∧
+    ∃ next, RufSchrittG P O passes M thread next ∧ next.lauf = M.lauf ∧
       ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log env
         (.dann body.alsBlock.2 (.abbruch (Λk := Λ) .leer)) (M.weltVon thread) := by
   subst head
-  exact ⟨_, .endeForm M thread false Γ Λ body env rfl unfoldable control, zustandG_neu rfl rfl⟩
+  exact ⟨_, .endeForm M thread false Γ Λ body env rfl unfoldable control, rfl, zustandG_neu rfl rfl⟩
 
-/-- An unfoldable end block enters block position with its exact
-    source frame and the empty enclosing continuation. -/
-theorem randGL_unfold_end {P : Programm D} {O : Orakel D} {passes : Nat}
+/-- Unfold an end block while preserving its exact world and frame. -/
+theorem randG_unfold_end {P : Programm D} {O : Orakel D} {passes : Nat}
     {thread : Faden} {stapel : List (RufRahmenG D)} {f : D.Fn} {args : Env D (D.params f)}
     {s0 : World D} {allowed : D.Lock → Prop} {Γ : Ctx} {Λ : List (Res D)}
     {body : Endblock D (vertragVon D f) false Γ Λ} {world : World D} {env : Env D Γ}
     {machine : RufMaschineG D}
     (unfoldable : EndEntfaltbar body = true)
-    (boundary : RandGL thread stapel f args s0 allowed body machine world env) :
-    ∃ next, RufLaufG P O passes thread machine next ∧
-      RandDannGL thread stapel f args s0 allowed body.alsBlock.2 (.abbruch (Λk := Λ) .leer) next world env := by
-  obtain ⟨observed, agrees, ⟨log, located⟩, held, free⟩ := boundary
-  obtain ⟨next, step, position⟩ := unfoldEndForm (P := P) (O := O) (passes := passes) located.1 body env unfoldable rfl
+    (boundary : RandG thread stapel f args s0 allowed body machine world env) :
+    ∃ next, RufSchrittG P O passes machine thread next ∧ next.lauf = machine.lauf ∧
+      (∃ log, ZustandG next thread stapel f args s0 log env
+        (.dann body.alsBlock.2 (.abbruch (Λk := Λ) .leer)) world) ∧
+      HeldB (vertragVon D f).boden Λ (offen world.spur) ∧ FreiA allowed next thread := by
+  obtain ⟨⟨log, located⟩, held, free⟩ := boundary
+  obtain ⟨next, step, trace, position⟩ :=
+    unfoldEndForm (P := P) (O := O) (passes := passes) located.1 body env unfoldable rfl
   rw [located.welt] at position
-  have single := RufLaufG.einzeln step
-  exact ⟨next, single, observed, agrees, ⟨log, position⟩, held, free.lauf single⟩
+  exact ⟨next, step, trace, ⟨log, position⟩, held, free.lauf (RufLaufG.einzeln step)⟩
+
+/-- An unfoldable end block enters block position with its exact source
+    frame, allowing the IR view to differ in its read events. -/
+theorem randGL_unfold_end {P : Programm D} {O : Orakel D} {passes : Nat}
+    {thread : Faden} {stapel : List (RufRahmenG D)} {f : D.Fn} {args : Env D (D.params f)}
+    {s0 : World D} {allowed : D.Lock → Prop} {Γ : Ctx} {Λ : List (Res D)}
+    {body : Endblock D (vertragVon D f) false Γ Λ} {world : World D} {env : Env D Γ}
+    {machine : RufMaschineG D} (unfoldable : EndEntfaltbar body = true)
+    (boundary : RandGL thread stapel f args s0 allowed body machine world env) :
+    ∃ next, RufSchrittG P O passes machine thread next ∧ next.lauf = machine.lauf ∧
+      RandDannGL thread stapel f args s0 allowed body.alsBlock.2 (.abbruch (Λk := Λ) .leer) next world env := by
+  obtain ⟨observed, agrees, exactBoundary⟩ := boundary
+  obtain ⟨next, step, trace, position⟩ :=
+    randG_unfold_end (P := P) (O := O) (passes := passes) unfoldable exactBoundary
+  exact ⟨next, step, trace, observed, agrees, position⟩
 
 /-! ## The common half of every descent -/
 
@@ -148,11 +164,11 @@ theorem randGL_bindCall_eintritt {P : Programm D} {O : Orakel D} {passes : Nat} 
       RandG thr (⟨f, rho, s0, ⟨false, Γ, nach D g Λ, ρ,
         .wartet rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩ :: stapel)
         g (rufEnv g σ Λ args ρ) world Agl (P.rumpf g) next world (rufEnv g σ Λ args ρ) := by
-  obtain ⟨middle, unfold, call⟩ := randGL_unfold_end (P := P) (O := O) (passes := passes) rfl boundary
+  obtain ⟨middle, unfold, _, call⟩ := randGL_unfold_end (P := P) (O := O) (passes := passes) rfl boundary
   obtain ⟨next, world, entered, agrees, callee⟩ :=
     randDannGL_bindCall_eintritt (P := P) (O := O) (passes := passes) (g := g) (args := args)
       (he := he) (hp := hp) (hr := hr) (rest := rest.alsBlock.2) call
-  exact ⟨next, world, unfold.trans entered, agrees, callee⟩
+  exact ⟨next, world, (RufLaufG.einzeln unfold).trans entered, agrees, callee⟩
 
 /-- **Into the callee of `let x = g(…) else { … }` in a block** (`dannBindCallElse`): the caller waits at
     `.wartetSonst n err rest k`, keeping its else block for the reason exit. -/
@@ -188,11 +204,11 @@ theorem randGL_bindCallElse_eintritt {P : Programm D} {O : Orakel D} {passes : N
       RandG thr (⟨f, rho, s0, ⟨false, Γ, nach D g Λ, ρ,
         .wartetSonst (D.gruende g) err rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩ :: stapel)
         g (rufEnv g σ Λ args ρ) world Agl (P.rumpf g) next world (rufEnv g σ Λ args ρ) := by
-  obtain ⟨middle, unfold, call⟩ := randGL_unfold_end (P := P) (O := O) (passes := passes) rfl boundary
+  obtain ⟨middle, unfold, _, call⟩ := randGL_unfold_end (P := P) (O := O) (passes := passes) rfl boundary
   obtain ⟨next, world, entered, agrees, callee⟩ :=
     randDannGL_bindCallElse_eintritt (P := P) (O := O) (passes := passes) (g := g) (args := args)
       (he := he) (hp := hp) (hr := hr) (err := err) (rest := rest.alsBlock.2) call
-  exact ⟨next, world, unfold.trans entered, agrees, callee⟩
+  exact ⟨next, world, (RufLaufG.einzeln unfold).trans entered, agrees, callee⟩
 
 #print axioms randDannGL_bindCallElse_eintritt
 

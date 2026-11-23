@@ -18,6 +18,7 @@
 module
 public import Stage0.Senke.Bild.Mehr.Ort.Commit
 public import Stage0.Senke.Bild.Mehr.Relation
+import Stage0.Senke.Bild.Rek.Dann
 @[expose] public section
 
 namespace Gabbro.Stage0.Senke.BildMehr
@@ -206,6 +207,68 @@ theorem randG_bind_step {P : Programm D} {O : Orakel D} {passes : Nat}
   rw [located.welt, ← value] at atRest
   exact ⟨next, stepped, storage, ⟨⟨log, atRest⟩, heldB_lese bound.orte held,
     free.lauf (RufLaufG.einzeln stepped)⟩, quiet⟩
+
+private theorem privateCallPush {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {Γ : Ctx} {Λ out : List (Res D)} {τ : Ty} {g : D.Fn}
+    {args : Args D Γ Λ (D.params g)} {he : D.erg g = some τ}
+    {hp : RufPasst D (vertragVon D head.kopf.f) (D.signatur g) Λ} {hr : D.gruende g = 0}
+    {rest : Block D (vertragVon D head.kopf.f) false (τ :: Γ) (nach D g Λ) out}
+    {k : GRest D (vertragVon D head.kopf.f) false Γ out} {env : Env D Γ}
+    (ready : head.kopf.rest = ⟨false, Γ, Λ, env, .dann (.bindCall g args he hp hr rest) k⟩)
+    (held : Gabbro.Grammatik.HeldIn Λ (offen head.spur)) :
+    let world := (M.weltVon thread).lese Λ args.orte
+    let input := evalArgs world args world env
+    ∃ next, RufSchrittG P O passes M thread next ∧ PrivateSourceTrace M.lauf next.lauf ∧
+      ZustandG next thread
+        (⟨head.kopf.f, head.kopf.rho, head.kopf.s0, ⟨false, Γ, nach D g Λ, env, .wartet rest k⟩⟩ :: head.stapel)
+        g input world (.eintritt g input world :: head.log) input (.ende (P.rumpf g)) world := by
+  intro world input
+  subst head
+  obtain ⟨events, added, _⟩ := Erw.lese (M.weltVon thread) Λ args.orte
+  have trace := read_trace (M.weltVon thread) Λ args.orte
+  rw [added, List.filterMap_append] at trace
+  have quiet : events.filterMap axiomOfEvent = [] :=
+    List.append_cancel_right (trace.trans (List.nil_append _).symm)
+  exact ⟨_, .dannBindCall M thread false Γ Λ out out τ g args he hp hr rest k env ready held
+    world rfl input rfl events added, privateTrace_append M.lauf thread quiet, zustandG_neu rfl rfl⟩
+
+/-- The scheduled source call uses its current storage and the same
+    arguments as the IR view whenever the argument carriers agree. -/
+theorem randG_bindCall_enter {P : Programm D} {O : Orakel D} {passes : Nat}
+    {thread : Faden} {stack : List (RufRahmenG D)} {fn : D.Fn} {params : Env D (D.params fn)}
+    {entry : World D} {available : D.Lock → Prop} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {g : D.Fn}
+    {args : Args D Γ Λ (D.params g)} {he : D.erg g = some τ}
+    {hp : RufPasst D (vertragVon D fn) (D.signatur g) Λ} {hr : D.gruende g = 0}
+    {rest : Endblock D (vertragVon D fn) false (τ :: Γ) (nach D g Λ)}
+    {M : RufMaschineG D} {saved actual : World D} {env : Env D Γ}
+    (source : RandG thread stack fn params entry available (.bindCall g args he hp hr rest) M actual env)
+    (agrees : OrtGleich (fun cell => cell ∈ args.orte) saved actual) :
+    let world := actual.lese Λ args.orte
+    let observed := saved.lese Λ args.orte
+    let input := evalArgs observed args observed env
+    let waiting : RufRahmenG D := ⟨fn, params, entry, ⟨false, Γ, nach D g Λ, env,
+      .wartet rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩
+    ∃ next, RufLaufG P O passes thread M next ∧ next.speicher = M.speicher ∧
+      (∀ i, offen (next.faeden i).spur = offen (M.faeden i).spur) ∧ PrivateSourceTrace M.lauf next.lauf ∧
+      RandG thread (waiting :: stack) g input world available (P.rumpf g) next world input := by
+  intro world observed input waiting
+  obtain ⟨middle, unfold, silent, ⟨log, atCall⟩, held, free⟩ :=
+    randG_unfold_end (P := P) (O := O) (passes := passes) rfl source
+  obtain ⟨next, push, trace, atEntry⟩ :=
+    privateCallPush (P := P) (O := O) (passes := passes) atCall.1
+      (args := args) (he := he) (hp := hp) (hr := hr) (rest := rest.alsBlock.2) rfl held.heldIn
+  rw [atCall.welt, ← (agrees.lese Λ args.orte).argumente args (fun _ present => present) env] at atEntry
+  have path := (RufLaufG.einzeln unfold).trans (RufLaufG.einzeln push)
+  obtain ⟨_, before⟩ := source.1
+  refine ⟨next, path, atEntry.2.trans before.2.symm, ?_, silent ▸ trace,
+    ⟨⟨_, atEntry⟩, heldB_eintritt hp held args.orte Λ, free.lauf (RufLaufG.einzeln push)⟩⟩
+  intro i
+  by_cases isCaller : i = thread
+  · subst i
+    rw [atEntry.spur, before.spur]
+    exact (Erw.lese actual Λ args.orte).offen
+  · rw [rufLaufG_fremd path i isCaller]
 
 /-- Internal memory segments preserve the exact set of held locks.
     Bindings record reads and the ordinary statement theorem covers

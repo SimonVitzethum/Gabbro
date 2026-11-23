@@ -106,6 +106,18 @@ theorem wert {σ σ' : World D} (h : OrtGleich C σ σ') {Γ : Ctx} {Λ : List (
     (fun t ht k f => by rw [h.slots t (he _ ht)]) (fun g hg => h.globs g (he _ hg))
     (fun t ht k f => by rw [h.slots t (he _ ht)]) (fun g hg => h.globs g (he _ hg))
 
+/-- Evaluating a call's arguments depends only on their carriers. -/
+theorem argumente {σ σ' : World D} (h : OrtGleich C σ σ') {Γ : Ctx} {Λ : List (Res D)}
+    {types : List Ty} (args : Args D Γ Λ types) (scope : ∀ cell ∈ args.orte, C cell)
+    (env : Env D Γ) : evalArgs σ args σ env = evalArgs σ' args σ' env :=
+  match args with
+  | .nil => rfl
+  | .cons expr rest => by
+    simp only [Args.orte] at scope
+    simp only [evalArgs, h.wert expr (fun cell member => scope cell (List.mem_append_left _ member)) env,
+      argumente h rest (fun cell member => scope cell (List.mem_append_right _ member)) env]
+termination_by structural args
+
 /-- **The same write keeps the agreement**, to any table. -/
 theorem schreibSlot {σ σ' : World D} (h : OrtGleich C σ σ') (t : D.Tab) (Λ : List (Res D)) (k : Int)
     (f : D.Feld t) (v : Wert D (D.typ t f)) : OrtGleich C (σ.schreibSlot t Λ k f v) (σ'.schreibSlot t Λ k f v) where
