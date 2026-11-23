@@ -39,7 +39,7 @@ structure MTRel (P : Programm D) (O : Orakel D) (passes : Nat) (L : Lay D) (c : 
   mem : Verschmolzen c.m S
   lage : ∀ i s, S i = some s → (X i).Ok
   prog : ∀ i s, S i = some s → (X i).B.P = P ∧ (X i).B.O = O ∧ (X i).B.passes = passes ∧ (X i).B.L = L
-  solo : ∀ i s, S i = some s → SoloLauf (X i).start (X i).mb s.r s.m
+  solo : ∀ i s, S i = some s → SlotLauf (X i).start (X i).mb s
   lebtG : ∀ i s, S i = some s → K.lebt (X i).thr = true ∧ K.wartet (X i).thr = []
   inj : ∀ i j s u, S i = some s → S j = some u → (X i).thr = (X j).thr → i = j
   amRand : ∀ i s, S i = some s → K.m.faeden (X i).thr = (X i).M.faeden (X i).thr
@@ -184,7 +184,7 @@ theorem MTRel.nach {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D} {c
     (hR : MTRel P O passes L c K S X mk) {i : Nat} {s s' : Solo} (hi : S i = some s)
     (hW : s'.Wr = s.Wr) (hthi : c'.ths[i]? = some (some s'.r))
     (hthj : ∀ j, j ≠ i → c'.ths[j]? = c.ths[j]?) (hmem : Verschmolzen c'.m (setzeS S i s'))
-    (hsolo : SoloLauf (X i).start (X i).mb s'.r s'.m) (hau : ∀ y, ¬ s.Wr y → GleichAt c'.m c.m y) :
+    (hsolo : SlotLauf (X i).start (X i).mb s') (hau : ∀ y, ¬ s.Wr y → GleichAt c'.m c.m y) :
     MTRel P O passes L c' K (setzeS S i s') X mk where
   zustand := by
     intro j u hu
@@ -389,7 +389,8 @@ theorem MTRel.enter_pending_root {P : Programm D} {O : Orakel D} {passes : Nat} 
     · simpa only [ite_eq_right other] using related.prog j s previous
   · intro j s known
     rcases ready j s known with ⟨rfl, rfl⟩ | ⟨other, previous⟩
-    · simpa only [ite_true] using soloLauf_start entry.start entry.mb
+    · simp only [ite_true]
+      exact .inl (soloLauf_start entry.start entry.mb)
     · simpa only [ite_eq_right other] using related.solo j s previous
   · intro j s known
     rcases ready j s known with ⟨rfl, rfl⟩ | ⟨other, previous⟩

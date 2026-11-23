@@ -93,7 +93,7 @@ theorem mtRel_start {x : MLage D} (hx : x.Ok) {K : FadenMaschine D} (hl : K.lebt
   solo := by
     intro i s h
     obtain ⟨rfl, rfl⟩ := startS_eq h
-    exact soloLauf_start _ _
+    exact .inl (soloLauf_start _ _)
   lebtG := fun _ _ _ => ⟨hl, hw⟩
   inj := by
     intro i j s u hi hj _

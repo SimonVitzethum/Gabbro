@@ -221,6 +221,9 @@ theorem ImageIRState.publish_bindCall
   have sameProgram := related.prog thread snapshot registered
   have run := related.solo thread snapshot registered
   rw [position] at oldBoundary sameProgram run
+  rcases run with run | ⟨pending, _, _⟩
+  swap
+  · exact .inl ⟨_, _, IRContinuation.of_memory pending⟩
   have site := BodyFrame.randIR_bindCall_site oldBoundary.rand.1
   obtain ⟨fp, rp, K, Ks, ens, target, finish, entered, geometry, _, boundary⟩ :=
     @BlockCallSite.enter_checked_callee _ kernel.withoutSyscalls B oldBoundary.geometry
