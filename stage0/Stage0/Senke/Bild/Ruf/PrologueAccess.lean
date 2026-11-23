@@ -76,6 +76,84 @@ theorem RootContractsAtStart.snapshot {D : Deklaration} {E : Einheit D}
   | glob global => exact same
   | elem table field key => exact congrFun (congrFun same key) field
 
+/-- A solo reference can use the sequential ticket words while
+    retaining the committed world, code and frames below them. -/
+theorem WeltAt.withTicketReference {D : Deklaration} {layout : Lay D}
+    {world : World D} {committed tickets : Mem} {fp : W} {slots : Nat} {held : List D.Lock}
+    (geometry : LayIn layout) (stored : WeltAt committed layout world)
+    (solo : TicketSync tickets layout fp slots held) :
+    ∃ reference, GleichAuf (fun byte => byte.toNat < layout.hi) reference committed ∧
+      WeltAt reference layout world ∧ TicketSync reference layout fp slots held := by
+  let reference : Mem :=
+    ⟨fun byte => if byte.toNat < layout.hi then committed.b byte else tickets.b byte,
+      fun byte => if byte.toNat < layout.hi then committed.rd byte else tickets.rd byte,
+      fun byte => if byte.toNat < layout.hi then committed.wr byte else tickets.wr byte⟩
+  have below : GleichAuf (fun byte => byte.toNat < layout.hi) reference committed := by
+    intro byte inside
+    simp only [GleichAt, reference, if_pos inside, and_self]
+  have worldLimit := geometry.2.2.trans (by decide : (2 : Nat) ^ 31 < 2 ^ 64)
+  have sameWorld : WeltAt reference layout world := by
+    refine ⟨?_, ?_, ?_⟩
+    · intro table field index present
+      have last := (geometry.1 table field index present).2
+      exact ValueAt.congr_read_bytes (last.trans_lt worldLimit)
+        (fun byte _ inside => let same := below byte (inside.trans_le last); ⟨same.1, same.2.1⟩)
+        (stored.1 table field index present)
+    · intro global
+      have last := (geometry.2.1 global).2
+      exact ValueAt.congr_read_bytes (last.trans_lt worldLimit)
+        (fun byte _ inside => let same := below byte (inside.trans_le last); ⟨same.1, same.2.1⟩)
+        (stored.2.1 global)
+    · intro address start finish
+      have exactAddress : (BitVec.ofNat 64 address).toNat = address := by
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (finish.trans worldLimit)]
+      have inside : (BitVec.ofNat 64 address).toNat < layout.hi := by rwa [exactAddress]
+      exact (below _ inside).2.2.trans (stored.2.2 address start finish)
+  have sameWord (lock : D.Lock) (k : Nat) (fits : k ≤ 2) (offset : Nat) (inside : offset < 8) :
+      GleichAt reference tickets (BitVec.ofNat 64 (layout.lk lock + 8 * k) + BitVec.ofNat 64 offset) := by
+    obtain ⟨first, last⟩ := solo.lay lock
+    have limit := solo.sye.trans (by decide : (2 : Nat) ^ 31 < 2 ^ 64)
+    have address : (BitVec.ofNat 64 (layout.lk lock + 8 * k) + BitVec.ofNat 64 offset).toNat =
+        layout.lk lock + 8 * k + offset := by simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+    have outside : ¬ (BitVec.ofNat 64 (layout.lk lock + 8 * k) + BitVec.ofNat 64 offset).toNat < layout.hi := by
+      omega
+    simp only [GleichAt, reference, if_neg outside, and_self]
+  have sameRead (lock : D.Lock) (k : Nat) (fits : k ≤ 2) :
+      reference.rd64 (BitVec.ofNat 64 (layout.lk lock + 8 * k)) =
+        tickets.rd64 (BitVec.ofNat 64 (layout.lk lock + 8 * k)) := by
+    unfold Mem.rd64
+    rw [Mem.all_congr (fun j hj => (sameWord lock k fits j hj).2.1),
+      Mem.le_congr (fun j hj => (sameWord lock k fits j hj).1)]
+  refine ⟨reference, below, sameWorld, ⟨solo.sb31, solo.st, solo.st31, solo.lo, solo.room,
+    solo.band, solo.lay, solo.sye, solo.dis, ?_, ?_⟩⟩
+  · intro lock k fits
+    rw [Mem.all_congr (fun j hj => (sameWord lock k fits j hj).2.2)]
+    exact solo.wr lock k fits
+  · intro lock
+    obtain ⟨next, serving, nextWord, servingWord, waitingWord, mine, free⟩ := solo.zust lock
+    exact ⟨next, serving, (sameRead lock 0 (by decide)).trans nextWord,
+      (sameRead lock 1 (by decide)).trans servingWord, (sameRead lock 2 (by decide)).trans waitingWord, mine, free⟩
+
+/-- Each stack's solo ticket view comes from the loaded initial image. -/
+theorem Emitted.loaded_root_tickets [Kern] (output : Emitted src reserve options)
+    {memory : Mem} (loaded : BytesAt memory Runner.Prog.IMG output.bytes) {thread : Nat}
+    (declared : thread ≤ output.starts.length) (header : FB < output.image.Ks) :
+    TicketSync memory output.image.Y.withIdle
+      (slot (BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * thread))) (BitVec.ofNat 64 FB))
+      (output.image.Ks - FB) [] := by
+  obtain ⟨_, _, _, _, _, roots, _, _⟩ := bild_lage output.emission output.funktionen_voll
+    (fun base bound => layU_in output.compiled.unit output.tor base bound)
+    (fun base => layU_dis output.compiled.unit output.tor base)
+    (fun base => by simp only [layU]; omega)
+    (fun base => layU_sync output.compiled.unit output.tor base)
+  have stack : thread ≤ output.image.roots.length := by
+    simpa only [roots, List.length_map, Emitted.starts] using declared
+  have base := (bild_initialized_loaded_u output.initialValid output.emission output.funktionen_voll loaded).2.2.1
+    thread stack
+  have sync := base.call header
+  exact ⟨sync.sb31, sync.st, sync.st31, sync.lo, sync.room, sync.band,
+    sync.lay, sync.sye, sync.dis, sync.wr, sync.zust⟩
+
 /-- The private root stack, installed code, required carriers and entry snapshots
     supply the read bytes of the root prologue. -/
 def imagePrologueReads (output : Emitted src reserve options) (thread : Nat)
@@ -85,6 +163,30 @@ def imagePrologueReads (output : Emitted src reserve options) (thread : Nat)
       (cell.carrier ∈ (output.compiled.program.requires f).orte ∨
         cell ∈ oldCells (output.compiled.program.ensures f)) ∧
       cell.adr output.image.Y ≤ byte.toNat ∧ byte.toNat < cell.adr output.image.Y + cell.bytes
+
+def imageBodyEntryReads (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (thread : Nat) (additional : W → Prop) (byte : W) : Prop :=
+  imageRuntimeFootprint output E state.m thread byte ∨ byte.toNat < output.image.fp0 ∨ additional byte
+
+theorem Emitted.body_entry_reads_below_locks [Kern] (output : Emitted src reserve options)
+    {E : Einheit (declOf output.compiled.unit)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {thread : Nat} {f : (declOf output.compiled.unit).Fn} {byte : W}
+    (order : output.image.Y.lo ≤ output.image.Y.hi)
+    (read : imageBodyEntryReads output E state thread (imagePrologueReads output thread f) byte) :
+    byte.toNat < output.image.Y.hi := by
+  have codeBefore : output.image.fp0 ≤ output.image.Y.hi := by
+    have bounded := output.stackReservation_bounds.1
+    omega
+  rcases read with owns | installed | stack | installed | ⟨cell, present, _, first, last⟩
+  · rcases imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns with stack | world
+    · exact (imageStackFootprint_before_world stack).trans_le order
+    · exact world.2
+  · exact installed.trans_le codeBefore
+  · exact (imageStackFootprint_before_world stack).trans_le order
+  · exact installed.trans_le codeBefore
+  · exact (carrierFootprint_bounds output.layout_checked.1
+      (carriers := fun _ => True) ⟨cell, present, trivial, first, last⟩).2
 
 /-- Every buffered-byte owner allowed by the checked image footprint is
     the reader itself whenever the prologue can read that byte. -/

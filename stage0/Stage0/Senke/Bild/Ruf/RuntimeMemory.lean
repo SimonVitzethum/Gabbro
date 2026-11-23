@@ -379,11 +379,6 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
           · exact .inr prologue
   · simp only [event, imageCanBeInternal, number, true_or, or_true, decide_true]
 
-def imageBodyEntryReads (output : Emitted src reserve options)
-    (E : Einheit (declOf output.compiled.unit)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
-    (thread : Nat) (additional : W → Prop) (byte : W) : Prop :=
-  Faeden.imageRuntimeFootprint output E state.m thread byte ∨ byte.toNat < output.image.fp0 ∨ additional byte
-
 private theorem ImageIRState.body_read_owner {history ir state thread additional}
     (matched : ImageIRState output E O history ir state)
     (hardware : RootNativeFloat.Hardware)
@@ -413,12 +408,14 @@ theorem ImageIRState.prologue_body_frame
     (phase : ImageProloguePhase output E thread (.next pointer) (ir.ms.1.view thread) state)
     (reached : MaskedAgreement phase.reads phase.writes phase.finish (ir.ms.1.view thread))
     (atBody : pointer = phase.lowered.bodyEntry (imagePrologueFrame output thread))
+    {initialMemory : imageTSO.St} (loaded : LoadedIRImage output initialMemory)
     {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
     (callerFrame : phase.header ⟨1, by decide⟩ = some caller) :
     let fn := some phase.root.1
     let args := envR phase.root.2
     let K := output.image.Ks - FB
     ∃ reference, WeltAt reference output.image.Y.withIdle (state.m.speicher.welt []) ∧
+      TicketSync reference output.image.Y.withIdle pointer.fp K [] ∧
       GleichAuf (imageBodyEntryReads output E state thread phase.reads)
         (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
       PreS output.image.Y.withIdle reference pointer.pc pointer.fp K
@@ -430,25 +427,34 @@ theorem ImageIRState.prologue_body_frame
       (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread :=
     matched.body_read_owner hardware accepted duties
       (fun inside => output.prologue_read_owner unit hardware accepted duties phase.declared inside) read owned
-  obtain ⟨reference, world, agrees⟩ := partition.pending_world vacant accessible
-  have projected := partition.prologue_projection unit hardware accepted duties phase.declared
-  have atReference := phase.boundary_agrees reached
-    (fun byte read => (agrees byte (.inr (.inr read))).symm.trans (projected byte read))
-  obtain ⟨bodyCode, extent⟩ := phase.body_code atReference
-  have header := phase.gx_frame unit atReference returnPointer callerFrame
-  intro fn args K
   have inside : thread ≤ output.starts.length := by
     have present := (List.getElem?_eq_some_iff.mp phase.declared).1
     rw [unit.starts, List.length_cons] at present
     omega
   obtain ⟨layout, small, _, _, stack, _⟩ := output.prologue_geometry inside
+  obtain ⟨committed, world, agrees⟩ := partition.pending_world vacant accessible
+  have headerFits : FB < output.image.Ks := by
+    have fits := phase.entryFits
+    unfold frei at fits
+    unfold FB at fits ⊢
+    omega
+  have solo := output.loaded_root_tickets loaded.payload inside headerFits
+  obtain ⟨reference, below, world, sync⟩ := WeltAt.withTicketReference output.layout_checked.1.withIdle world solo
+  have same byte (read : imageBodyEntryReads output E state thread phase.reads byte) :=
+    (agrees byte read).trans (below byte (output.body_entry_reads_below_locks layout.ord read)).symm
+  have projected := partition.prologue_projection unit hardware accepted duties phase.declared
+  have atReference := phase.boundary_agrees reached
+    (fun byte read => (same byte (.inr (.inr read))).symm.trans (projected byte read))
+  obtain ⟨bodyCode, extent⟩ := phase.body_code atReference
+  have header := phase.gx_frame unit atReference returnPointer callerFrame
+  intro fn args K
   have codeBound : output.image.fp0 < 2 ^ 31 :=
     stack.trans_lt ((Nat.le_add_right _ _).trans_lt (layout.top.trans_lt (layout.ord.trans_lt layout.lay.2.2)))
   have separate : CodeFar (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc
       phase.lowered.body.1.length (imagePrologueFrame output thread) K :=
     ⟨extent.trans_lt (codeBound.trans (by decide)), header.1.room, extent.trans stack⟩
   have fp : pointer.fp = imagePrologueFrame output thread := congrArg T.fp atBody
-  refine ⟨reference, world, agrees, ?_, (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_⟩
+  refine ⟨reference, world, fp.symm ▸ sync, same, ?_, (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_⟩
   · rw [congrArg T.pc atBody, fp]
     exact ⟨Nat.le_refl _, small, header.1, bodyCode, separate, header.2.2, trivial, wstab_true _ _⟩
   · rw [fp]
