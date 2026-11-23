@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Prologue
+public import Stage0.Senke.Bild.Ruf.Entry.Stop
 public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 public import Stage0.Senke.Bild.Ruf.Idle.CallProtocol
@@ -46,7 +47,7 @@ structure ImageIRRefinement (output : Emitted src reserve options)
       ∀ event ∈ events, ImageObservation output E O state next after event
   stop : ∀ {history before state last ending}, related history before state →
     Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
-    ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending
+    ImageTerminalMatch output E O state history last ending
 
 /-- The runtime relation uses the ownership footprint of the current GX
     state. Its lock words, pending roots and bodies refer to the same IR
@@ -220,7 +221,7 @@ def ImageIRRefinement.of_step
         ∀ event ∈ events, ImageObservation output E O state next after event)
     (stop : ∀ {history before state last ending}, related history before state →
       Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
-      ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending) :
+      ImageTerminalMatch output E O state history last ending) :
     ImageIRRefinement output E O memory where
   related := related
   initial := initial
@@ -349,20 +350,25 @@ theorem ImageIRRefinement.terminal_from (refinement : ImageIRRefinement output E
     {history events : List Ev} {ending : Ende} {count : Nat} {ir : Cfg imageTSO (Res T)}
     {source : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     (matched : refinement.related history ir source)
+    (sourceReached : ImageReach output E O (imageSourceStart E) source)
     (run : Tr imageTSO actI ir events ending count) (stopped : ending ≠ .lauf) :
-    ∃ earlier last state, events = earlier ++ last ∧ ImageReach output E O source state ∧
+    ∃ earlier last state, events = earlier ++ last ∧ ImageReach output E O (imageSourceStart E) state ∧
       ImageStopMatches output O state (history ++ earlier) last ending := by
   obtain ⟨_, earlier, last, _, path, finish, eventsEq, _⟩ := run.split_stop stopped
   obtain ⟨_, retained, reached⟩ := refinement.follow path matched
-  obtain ⟨next, advanced, exactStop⟩ := refinement.stop retained finish stopped
-  exact ⟨earlier, last, next, eventsEq, imageReach_trans reached advanced, exactStop⟩
+  rcases refinement.stop retained finish stopped with ⟨next, advanced, exactStop⟩ |
+    ⟨site, thread, _, _, exit, visited, _, _, _, _, rejected, group, status, packet, code⟩
+  · exact ⟨earlier, last, next, eventsEq, imageReach_trans sourceReached (imageReach_trans reached advanced), exactStop⟩
+  · obtain ⟨routine, _, _, _, _, _, alive, _, _, _, _, _, _, _, _, cause⟩ := rejected
+    exact ⟨earlier, last, site, eventsEq, visited, thread, exit, packet, group, code,
+      .inr (.inr (.inl ⟨alive, .annahme routine, cause, status⟩))⟩
 
 theorem ImageIRRefinement.terminal (refinement : ImageIRRefinement output E O memory)
     {events : List Ev} {ending : Ende} {count : Nat}
     (run : Tr imageTSO actI (output.irEntry memory) events ending count) (stopped : ending ≠ .lauf) :
     ∃ earlier last state, events = earlier ++ last ∧
       ImageReach output E O (imageSourceStart E) state ∧ ImageStopMatches output O state earlier last ending := by
-  simpa only [List.nil_append] using refinement.terminal_from refinement.initial run stopped
+  simpa only [List.nil_append] using refinement.terminal_from refinement.initial .start run stopped
 
 /-- A terminal IR microstep either sees a stopped control already in
     its slot or executes the actual process exit. An answer to a request
