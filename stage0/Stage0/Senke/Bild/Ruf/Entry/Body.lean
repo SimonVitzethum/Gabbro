@@ -8,7 +8,7 @@ import Lean.Elab.Tactic.Omega
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
-  Senke Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
+  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
 
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
@@ -51,6 +51,8 @@ theorem ImageIRState.prologue_body_frame
     let K := output.image.Ks - FB
     ∃ reference, WeltAt reference output.image.Y.withIdle (state.m.speicher.welt []) ∧
       output.IRFunctionSemantics reference ∧
+      WIn output.image.Y.withIdle pointer.fp K K ∧
+      0 < output.image.depth ∧ output.image.depth + 1 < 2 ^ 31 ∧ output.image.fp0 ≤ pointer.fp.toNat ∧
       TicketSync reference output.image.Y.withIdle pointer.fp K [] ∧
       GleichAuf (imageBodyEntryReads output E state thread phase.reads)
         (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
@@ -68,7 +70,7 @@ theorem ImageIRState.prologue_body_frame
     have present := (List.getElem?_eq_some_iff.mp phase.declared).1
     rw [unit.starts, List.length_cons] at present
     omega
-  obtain ⟨layout, small, _, _, stack, _⟩ := output.prologue_geometry inside
+  obtain ⟨layout, small, positive, depthBound, stack, _⟩ := output.prologue_geometry inside
   obtain ⟨committed, world, agrees⟩ := partition.pending_world vacant accessible
   have headerFits : FB < output.image.Ks := by
     have fits := phase.entryFits
@@ -93,7 +95,9 @@ theorem ImageIRState.prologue_body_frame
   have fp : pointer.fp = imagePrologueFrame output thread := congrArg T.fp atBody
   have functions := phase.functions.project atReference (codeBound.trans (by decide)).le
     (fun _ read => .inr (.inl read))
-  refine ⟨reference, world, functions, fp.symm ▸ sync, same, ?_,
+  have bounds : WIn output.image.Y.withIdle (imagePrologueFrame output thread) K K :=
+    ⟨output.layout_checked.1.withIdle, output.layout_checked.2.1.withIdle, layout.top, layout.ord, layout.ks⟩
+  refine ⟨reference, world, functions, fp.symm ▸ bounds, positive, depthBound, fp.symm ▸ stack, fp.symm ▸ sync, same, ?_,
     (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_, ?_⟩
   · rw [congrArg T.pc atBody, fp]
     exact ⟨Nat.le_refl _, small, header.1, bodyCode, separate, header.2.2, trivial, wstab_true _ _⟩
@@ -101,6 +105,82 @@ theorem ImageIRState.prologue_body_frame
     exact (phase.entry_header atReference ⟨2, by decide⟩).trans phase.depthWord
   · rw [fp]
     exact header.2.1
+
+/-- At the completed prologue, the actual GX body and emitting IR
+    share the canonical return frame and the remaining call capacity. -/
+theorem ImageIRState.prologue_body_boundary
+    {history ir state thread pointer body} (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (vacant : body[thread]? = some none) (unit : ImageModelUnit output E)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (gates : TorOK output.image.Y O) (visible : SichtOK O)
+    (phase : ImageProloguePhase output E thread (.next pointer) (ir.ms.1.view thread) state)
+    (reached : MaskedAgreement phase.reads phase.writes phase.finish (ir.ms.1.view thread))
+    (atBody : pointer = phase.lowered.bodyEntry (imagePrologueFrame output thread))
+    {initialMemory : imageTSO.St} (loaded : LoadedIRImage output initialMemory)
+    {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
+    (callerFrame : phase.header ⟨1, by decide⟩ = some caller) :
+    let D := declOf output.compiled.unit
+    let fn : D.mitRuhe.Fn := some phase.root.1
+    let args := envR phase.root.2
+    let original := (speicherR E.sp0).welt []
+    let K := output.image.Ks - FB
+    ∃ (reference : Mem) (code : D.Fn → List II) (words : Nat),
+      let frame := rumpfRahmen output.image.Y.withIdle O.mitRuhe output.image.passes E.P.mitRuhe
+        (fun f => f.elim 0 output.image.A) (fun f => f.elim [] code) words (output.image.depth - 1)
+        fn pointer.fp K K rp caller original args [] phase.lowered.postcondition
+      GleichAuf (imageBodyEntryReads output E state thread phase.reads)
+        (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
+      (∀ target, target ≠ none → FunSpecAt frame.L frame.A frame.C frame.R frame.dv frame.cap target) ∧
+      (∀ available, FreiA available state.m thread →
+        Rand frame thread [] args original available (E.P.mitRuhe.rumpf fn)
+          pointer.pc reference state.m (state.m.speicher.welt []) args) := by
+  intro D fn args original K
+  obtain ⟨reference, world, functions, geometry, positive, depthBound, aboveCode, sync,
+    agrees, pre, codeSize, storedDepth, storedHeader⟩ :=
+    matched.prologue_body_frame partition vacant unit hardware accepted duties phase reached atBody
+      loaded returnPointer callerFrame
+  let depth := output.image.depth - 1
+  have nextDepth : depth + 1 = output.image.depth := by dsimp [depth]; omega
+  have smallDepth : depth < 2 ^ 64 := by omega
+  obtain ⟨code, words, capacity, lowered, installed, _, calls⟩ := output.gx_call_protocol unit functions
+    hardware accepted gates visible aboveCode pre.frame smallDepth
+  obtain ⟨top, lower, fits⟩ := lowered phase.root.1
+  have bodyFits := (phase.lowered.body_top_le lower).trans fits
+  have room : phase.lowered.body.2 + (depth + 1) * words ≤ K := by
+    rw [nextDepth]
+    rw [Nat.add_mul, Nat.one_mul] at capacity
+    dsimp only [K]
+    omega
+  let layout := functionFrame E.P.mitRuhe fn
+  have frontier : layout.internalResult ≤ frei (D.mitRuhe.params fn) layout.bodyReserved := by
+    have prefixFits := layout.protected_prefix.2
+    change layout.internalResult ≤ layout.bodyParams + layout.parameterWords
+    unfold FrameLayout.internalStatus at prefixFits
+    omega
+  have width : FB ≤ K := by
+    have frames := phase.entryFits
+    unfold frei at frames
+    dsimp only [K]
+    omega
+  have depthCell : reference.rd64 (slot pointer.fp (BitVec.ofNat 64 2)) = some (BitVec.ofNat 64 depth + 1) := by
+    rw [show (1 : W) = BitVec.ofNat 64 1 from rfl, ← BitVec.ofNat_add, nextDepth]
+    exact storedDepth
+  have envelope : Umf output.image.Y.withIdle (fun f => f.elim 0 output.image.A)
+      (fun f => f.elim [] code) (BitVec.ofNat 64 depth) reference pointer.fp K K [] :=
+    ⟨installed, depthCell, width, sync, geometry.top.trans geometry.ord⟩
+  refine ⟨reference, code, words, agrees, ?_, ?_⟩
+  · intro target real
+    cases target with
+    | none => exact (real rfl).elim
+    | some g => exact calls (some g) (.inl ⟨g, reachB_wurzel E.P.mitRuhe (fsRuhe output.fsA.1) (some g)⟩)
+  · intro available free
+    exact ⟨⟨_, _, phase.lowered.gx_body_lowered unit, room, codeSize, pre, frontier, envelope,
+      storedHeader, world, (fun _ absent => (List.not_mem_nil absent).elim),
+      (fun _ absent => (List.not_mem_nil absent).elim)⟩,
+      phase.source_boundary hardware accepted free⟩
 
 /-- At a projected entry satisfying the body contract, register the
     pending slot and take the actual first decode step of the body. -/

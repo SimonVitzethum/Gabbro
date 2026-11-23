@@ -111,6 +111,8 @@ theorem Emitted.IRFunctionSemantics.installed_call_frame {actual : Mem}
     {fp : W} {K : Nat} (stack : output.image.fp0 ≤ fp.toNat) (frame : FrameOK actual fp K) :
     ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
       FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      (∀ fn, ∃ top, lowFun output.image.passes output.compiled.program output.image.A output.image.Y fn =
+        some (code fn, top) ∧ top ≤ frameWords) ∧
       PCode actual output.image.A code fp K ∧
       ∀ (oracle : Orakel (declOf output.compiled.unit)), TorOK output.image.Y oracle → SichtOK oracle →
         ∀ depth, depth < 2 ^ 64 →
@@ -128,7 +130,8 @@ theorem Emitted.IRFunctionSemantics.installed_call_frame {actual : Mem}
       unfold CodeFar
       rw [numeric]
       exact ⟨fits, frame.room, below.trans stack⟩⟩
-  exact ⟨code, frameWords, space, present, protocol⟩
+  exact ⟨code, frameWords, space, (fun fn => let ⟨top, lower, fits, _, _⟩ := definitions fn; ⟨top, lower, fits⟩),
+    present, protocol⟩
 
 /-- The emitted function table supplies the GX call protocol for every
     real callee, using the installed addresses and common frame capacity. -/
@@ -142,6 +145,8 @@ theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
     let gx := rufAt E.P.mitRuhe O.mitRuhe output.image.passes depth
     ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
       FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      (∀ fn, ∃ top, lowFun output.image.passes output.compiled.program output.image.A output.image.Y fn =
+        some (code fn, top) ∧ top ≤ frameWords) ∧
       PCode (D := (declOf output.compiled.unit).mitRuhe) actual
         (fun f => f.elim 0 output.image.A) (fun f => f.elim [] code) fp K ∧
       output.image.Y.withIdle.fa = (fun f => f.elim 0 output.image.A) ∧
@@ -152,7 +157,7 @@ theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
         FunSpecAt output.image.Y.withIdle (fun g => g.elim 0 output.image.A) (fun g => g.elim [] code)
           gx (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) target := by
   intro gx
-  obtain ⟨code, frameWords, space, installed, protocol⟩ := functions.installed_call_frame stack frame
+  obtain ⟨code, frameWords, space, lowered, installed, protocol⟩ := functions.installed_call_frame stack frame
   have spec := protocol O gates visible depth depthFits
   have addresses : PCode actual output.image.Y.fa code fp K := spec.addr.symm ▸ installed
   have idle := addresses.withIdle frame.room
@@ -166,7 +171,7 @@ theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
   have layoutAddresses : output.image.Y.withIdle.fa = (fun f => f.elim 0 output.image.A) := by
     change (fun f : (declOf output.compiled.unit).mitRuhe.Fn => f.elim 0 output.image.Y.fa) = _
     rw [spec.addr]
-  refine ⟨code, frameWords, space, idle, layoutAddresses, ?_⟩
+  refine ⟨code, frameWords, space, lowered, idle, layoutAddresses, ?_⟩
   intro target eligible
   apply FunSpecAt.of_real_target (spec.run_withIdle transport output.layout_checked.1 output.layout_checked.2.1)
   rcases eligible with ⟨root, reached⟩ | ⟨_, pointer, rfl⟩
