@@ -178,7 +178,12 @@ theorem ImageIRState.advance_awaits
     fixedAll holdsAll tracking (storage.trans earlierStorage) valid owner program exactMatch
     (by rw [pointerEq, written]; exact resultScope)
   refine ⟨step, { state with m := machine }, ?_, reached, sourceQuiet⟩
-  simpa only [after, returned, memoryEq, opt_some, List.append_nil] using retained
+  have same : ImagePendingEntry output E (history ++ []) {state with m := machine} =
+      ImagePendingEntry output E history {state with m := machine} := congrArg
+        (fun past => ImagePendingEntry output E past {state with m := machine}) (List.append_nil history)
+  have quietHistory : ImageIRState output E O history _ {state with m := machine} :=
+    same ▸ retained.silent_history
+  simpa only [after, returned, memoryEq, opt_some] using quietHistory
 
 /-- Close the shared read case for a lowered function-body binding.
     The source unfolds the end block and records the actual load before

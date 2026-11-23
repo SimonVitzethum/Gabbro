@@ -1,7 +1,6 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Prologue
-public import Stage0.Senke.Bild.Ruf.Entry.Stop
 public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 public import Stage0.Senke.Bild.Ruf.Idle.CallProtocol
@@ -39,7 +38,7 @@ structure ImageIRRefinement (output : Emitted src reserve options)
   initial : related [] (output.irEntry memory) (imageSourceStart E)
   consistent : ∀ history ir state, related history ir state →
     ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output O history state ∧
-      ImageRuntimeMatches output E O history ir state (ImagePendingRoot output E history state)
+      ImageRuntimeMatches output E O history ir state (ImagePendingControl output E O history state)
   segment : ∀ {history before state events after}, related history before state →
     ImageIRSegment before events after →
     ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧
@@ -55,21 +54,35 @@ structure ImageIRRefinement (output : Emitted src reserve options)
 structure ImageIRState (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
     (history : List Ev) (ir : Cfg imageTSO (Res T))
-    (source : FadenMaschine (declOf output.compiled.unit).mitRuhe) : Prop where
+    (source : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (pending : Mem → Nat → Res T → Prop := ImagePendingEntry output E history source) : Prop where
   slots : ImageSlotsMatch output E O history ir source
   foreignTrace : ImageForeignTrace output O history source
   runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m)
-    output E O history ir source (ImagePendingEntry output E history source)
+    output E O history ir source pending
   locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
     Faeden.ImageTicketStates output.image.Y.withIdle ir.ms.1.m source.m tickets
   ready : ∀ thread, source.wartet thread = []
   allocatedBuffers : ImageIdleBuffers ir
 
+theorem ImageIRState.consistent_with {history ir source pending}
+    (matched : ImageIRState output E O history ir source pending)
+    (meaning : ∀ {memory thread control}, pending memory thread control →
+      ImagePendingControl output E O history source memory thread control) :
+    ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output O history source ∧
+      ImageRuntimeMatches output E O history ir source (ImagePendingControl output E O history source) := by
+  obtain ⟨body, partition⟩ := matched.runtime
+  exact ⟨matched.slots, matched.foreignTrace, _, body, partition.map_pending meaning⟩
+
 theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
     ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output O history source ∧
-      ImageRuntimeMatches output E O history ir source (ImagePendingRoot output E history source) := by
-  obtain ⟨body, partition⟩ := matched.runtime
-  exact ⟨matched.slots, matched.foreignTrace, _, body, partition.map_pending ImagePendingEntry.forget⟩
+      ImageRuntimeMatches output E O history ir source (ImagePendingControl output E O history source) :=
+  matched.consistent_with ImagePendingEntry.forget
+
+theorem ImageIRState.silent_history {history ir source pending}
+    (matched : ImageIRState output E O (history ++ []) ir source pending) :
+    ImageIRState output E O history ir source pending :=
+  (List.append_nil history) ▸ matched
 
 /-- The loaded production image establishes the runtime relation with
     empty foreign history and the initial state of every ticket lock. -/
@@ -213,7 +226,7 @@ def ImageIRRefinement.of_step
     (initial : related [] (output.irEntry memory) (imageSourceStart E))
     (consistent : ∀ history ir state, related history ir state →
       ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output O history state ∧
-      ImageRuntimeMatches output E O history ir state (ImagePendingRoot output E history state))
+      ImageRuntimeMatches output E O history ir state (ImagePendingControl output E O history state))
     (step : ∀ {history before state events after}, related history before state →
       ProcessStep imageTSO actI before events after →
       ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧
@@ -303,13 +316,13 @@ theorem ImageSlotsMatch.follow_silent {history : List Ev}
 /-- Decoding and other silent transitions with unchanged committed
     memory preserve the slots, foreign history and lock words when
     their body and root partition advances. -/
-theorem ImageIRState.stutter {history before after state count}
-    (matched : ImageIRState output E O history before state)
+theorem ImageIRState.stutter {history before after state count pending}
+    (matched : ImageIRState output E O history before state pending)
     (path : ProcessPrefix imageTSO actI before [] count after)
     (committed : after.ms.1.m = before.ms.1.m)
     (runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E state.m)
-      output E O history after state (ImagePendingEntry output E history state)) :
-    ImageIRState output E O history after state :=
+      output E O history after state pending) :
+    ImageIRState output E O history after state pending :=
   ⟨matched.slots.follow_silent path .start rfl (fun _ _ => rfl), matched.foreignTrace, runtime,
     committed.symm ▸ matched.locks, matched.ready, matched.allocatedBuffers.follow path⟩
 
@@ -426,7 +439,7 @@ def Stage0Correct : Prop :=
           (∀ finish events count, ProcessPrefix imageTSO actI (output.irEntry memory) events count finish →
             ∃ state, ImageReach output E O (imageSourceStart E) state ∧
               ImageSlotsMatch output E O events finish state ∧ ImageForeignTrace output O events state ∧
-              ImageRuntimeMatches output E O events finish state (ImagePendingRoot output E events state) ∧
+              ImageRuntimeMatches output E O events finish state (ImagePendingControl output E O events state) ∧
               ImageGoalAt output E O state) ∧
           (∀ events ending count, Tr imageTSO actI (output.irEntry memory) events ending count →
             ending ≠ .fault ∧ ending ≠ .unk ∧
