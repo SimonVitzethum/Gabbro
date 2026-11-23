@@ -182,6 +182,7 @@ theorem ImageIRState.advance_awaits
     the verified result copy finishes in the issuing frame. -/
 theorem ImageIRState.advance_awaits_end
     {history ir state body snapshots positions committed thread snapshot memory answer}
+    {request : Op} {resume : Ans → Res T}
     (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
       output E O history ir state body (ImagePendingRoot output E history state))
@@ -206,14 +207,14 @@ theorem ImageIRState.advance_awaits_end
       (BitVec.ofNat 64 (B.L.ga g)))
     (unguarded : ∀ lock, ¬ Bewacht (.inr g) lock)
     (visible : SichtOK O.mitRuhe) (bound : output.image.Y.sye ≤ 2 ^ 64)
-    (answered : imageTSO.ans ir.ms thread (.rd 8 (BitVec.ofNat 64 (B.L.ga g))) answer memory) :
-    let load := nxt ⟨pc, B.fp⟩
-    let after : Cfg imageTSO (Res T) := ⟨memory, ir.ths.set thread
-      (some (opt answer fun pair => ret1 load pair.1))⟩
+    (asking : snapshot.r = .ask request resume)
+    (answered : imageTSO.ans ir.ms thread request answer memory) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, ir.ths.set thread (some (resume answer))⟩
     ProcessStep imageTSO actI ir [] after ∧
       ∃ next, ImageIRState output E O history after next ∧ ImageReach output E O state next ∧
         imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
-  intro load after
+  intro after
+  let load := nxt ⟨pc, B.fp⟩
   have start := related.lage thread snapshot registered
   have sameProgram := related.prog thread snapshot registered
   have running := related.solo thread snapshot registered
@@ -225,6 +226,7 @@ theorem ImageIRState.advance_awaits_end
     BodyFrame.await_end_boundary (B := B) (Γ := Γ) (pc := pc) (rest := rest)
       start.geometry start.resultOffset start.rand.1
       running outside shared scope
+  obtain ⟨rfl, rfl⟩ := Res.ask.inj (asking.symm.trans control)
   have physical := body_slot_present partition.2.2.2 (related.zustand thread snapshot registered)
   rw [control, layout] at physical
   let oldWorld := state.m.speicher.welt world.spur
