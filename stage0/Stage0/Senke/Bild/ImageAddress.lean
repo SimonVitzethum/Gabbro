@@ -28,6 +28,51 @@ theorem Emitted.code_byte_before_stacks [Kern] (output : Emitted src K options) 
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (below.trans frameFits)]
   exact below
 
+/-- A certified root instruction occupies a full instruction cell in
+    the serialized code, below all private stack allocations. -/
+theorem ImageRootInstruction.code_extent [Kern] {output : Emitted src K options}
+    {thread : Nat} {pointer : T} (site : ImageRootInstruction output thread pointer)
+    (declared : thread ≤ output.starts.length) : pointer.pc.toNat + 16 ≤ output.image.fp0 := by
+  obtain ⟨_, index, _, inside, address⟩ := site
+  obtain ⟨_, lowered, spawnSites, layout, serialized, _, _, _⟩ :=
+    bild_lage output.emission output.funktionen_voll
+      (fun base bound => layU_in output.compiled.unit output.tor base bound)
+      (fun base => layU_dis output.compiled.unit output.tor base)
+      (fun base => by simp only [layU]; omega)
+      (fun base => layU_sync output.compiled.unit output.tor base)
+  have bound : index < output.image.code.length := by
+    rw [serialized]
+    simp only [List.length_append, spawnC_len, layout.hsp, startC_len, rootsC_len,
+      List.length_map, List.length_range]
+    simp only [Emitted.starts] at inside declared
+    by_cases main : thread = 0
+    · simp only [main, ite_true] at inside
+      omega
+    · simp only [main, ite_false] at inside
+      have workers := Nat.mul_le_mul_left startLen declared
+      omega
+  have placement : codeBase + 16 * (index + 1) ≤ output.image.fp0 := by
+    rw [← output.code_end, flatMap_enc_len]
+    omega
+  obtain ⟨stackBound, limit⟩ := output.stackReservation_bounds
+  rw [address, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  omega
+
+/-- Opcode and operand fetches within that cell are inside the root's
+    immutable code footprint, including the last byte of the last stub. -/
+theorem ImageRootInstruction.code_read_scope [Kern] {output : Emitted src K options}
+    {thread offset width : Nat} {pointer : T} (site : ImageRootInstruction output thread pointer)
+    (declared : thread ≤ output.starts.length) (inside : offset + width ≤ 16)
+    {byte : W} (read : byteWindow width (pointer.pc + BitVec.ofNat 64 offset) byte) :
+    imageRootReads output thread byte := by
+  have extent := site.code_extent declared
+  obtain ⟨stackBound, limit⟩ := output.stackReservation_bounds
+  have byteFits := byte.isLt
+  have addressFits := pointer.pc.isLt
+  apply Or.inr
+  simp only [byteWindow, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at read
+  omega
+
 /-- Writes confined to the emitted stacks and the area following them
     leave every instruction byte and its permissions unchanged. -/
 theorem Emitted.code_survives_writes [Kern] (output : Emitted src K options) {saved current : Runner.Mem}
