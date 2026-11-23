@@ -207,6 +207,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (∃ code top check word extra, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
       answer = some (word, extra) ∧
       chkC (some τ) (frei Γ B.reserved) = some check ∧ frei Γ B.reserved + 10 ≤ B.Ks ∧
+      (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt ∧
       einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = some value ∧
       let next := pc + BitVec.ofNat 64
         (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
@@ -331,7 +332,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     rw [rawIdle] at sourceValue
     have ready := body.scalar_decoder_view frameScope textScope (decoderInText code top check lowered checking)
       frame checkPre (by omega)
-    refine ⟨code, top, check, word, extra, lowered, reply, checking, room, sourceValue, ready, checkPre, ?_, preparedTail⟩
+    refine ⟨code, top, check, word, extra, lowered, reply, checking, room, rawIdle, sourceValue, ready, checkPre, ?_, preparedTail⟩
     rw [counts, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
     rfl
 
