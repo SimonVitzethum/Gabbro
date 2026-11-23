@@ -243,6 +243,17 @@ inductive ImageQuietBoundary (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
     (history : List Ev) (before : Cfg imageTSO (Res T)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe) :
     Cfg imageTSO (Res T) → Prop where
+  | stubEntry {body} (site : ImageStartSite output)
+      (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+        output E O history before state body (ImagePendingRoot output E history state))
+      (vacant : body[site.thread]? = some none)
+      (running : before.ths[site.thread]? = some (some (.next site.entry)))
+      (phase : ImageRootPhase output E history (before.ms.1.view site.thread) site.thread (.next site.entry) state)
+      (declared : E.starts[site.thread]? = some ⟨site.fn, site.args⟩)
+      (missing : ¬ (state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread ∧
+        RootContractsAtStart E site.fn state.m.speicher)) :
+      ImageQuietBoundary output E O history before state
+        ⟨before.ms, before.ths.set site.thread (some (IR.step site.entry))⟩
   | stubDecode {thread pointer body}
       (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
         output E O history before state body (ImagePendingRoot output E history state))
@@ -378,6 +389,7 @@ theorem ImageIRState.dispatch_quiet {history before after state}
     {memory : imageTSO.St} (loaded : LoadedIRImage output memory)
     (step : ProcessStep imageTSO actI before [] after) :
     ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after := by
+  classical
   suffices cover : ∀ {events}, ProcessStep imageTSO actI before events after → events = [] →
       ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after
     from cover step rfl
@@ -392,9 +404,17 @@ theorem ImageIRState.dispatch_quiet {history before after state}
       rcases matched.decode_body_or_prologue unit hardware accepted duties gates visible loaded running with
         advanced | ⟨body, partition, vacant, stub⟩
       · exact .inl advanced.2
-      · by_cases site : ImageRootInstruction output thread pointer
-        · exact .inl (matched.decode_stub partition vacant running stub site).2
-        · exact .inr (.stubDecode partition vacant running stub site)
+      · by_cases entry : ∃ site : ImageStartSite output, thread = site.thread ∧ pointer = site.entry ∧
+            E.starts[site.thread]? = some ⟨site.fn, site.args⟩
+        · obtain ⟨site, rfl, rfl, declared⟩ := entry
+          by_cases inputs : state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread ∧
+              RootContractsAtStart E site.fn state.m.speicher
+          · exact .inl (matched.decode_start_stub unit hardware accepted duties site declared partition
+              vacant inputs.1 inputs.2 running stub).2
+          · exact .inr (.stubEntry site partition vacant running stub declared inputs)
+        · by_cases startup : ImageRootInstruction output thread pointer
+          · exact .inl (matched.decode_stub partition vacant running stub startup).2
+          · exact .inr (.stubDecode partition vacant running stub startup)
     | ask | fault | unk => cases action
   | ask running action ordinary answered continued =>
     rename_i thread control next request resume answer finalMemory

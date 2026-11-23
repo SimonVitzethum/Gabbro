@@ -108,17 +108,22 @@ structure ImageStartSite [Kern] (output : Emitted src reserve options) where
 def ImageStartSite.entry [Kern] {output : Emitted src reserve options} (site : ImageStartSite output) : T :=
   ⟨site.pc, BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * site.thread))⟩
 
-theorem ImageStartSite.code_far [Kern] {output : Emitted src reserve options} (site : ImageStartSite output)
-    {memory : Mem} (frame : FrameOK memory site.entry.fp output.image.Ks) :
-    CodeFar site.pc startLen site.entry.fp output.image.Ks := by
+theorem ImageStartSite.frame_address [Kern] {output : Emitted src reserve options} (site : ImageStartSite output) :
+    site.entry.fp.toNat = output.image.fp0 + 8 * (output.image.Ks * site.thread) := by
   obtain ⟨reservations, limit⟩ := output.stackReservation_bounds
   have rootFits : output.image.fp0 + 8 * (output.image.Ks * site.thread) < 2 ^ 64 := by
     have order : output.image.Ks * site.thread ≤ output.image.Ks * (output.starts.length + 1) :=
       Nat.mul_le_mul_left output.image.Ks (site.bounded.trans (Nat.le_succ _))
     exact ((Nat.add_le_add_left (Nat.mul_le_mul_left 8 order) _).trans reservations).trans_lt limit
+  simp only [ImageStartSite.entry, BitVec.toNat_ofNat, Nat.mod_eq_of_lt rootFits]
+
+theorem ImageStartSite.code_far [Kern] {output : Emitted src reserve options} (site : ImageStartSite output)
+    {memory : Mem} (frame : FrameOK memory site.entry.fp output.image.Ks) :
+    CodeFar site.pc startLen site.entry.fp output.image.Ks := by
+  obtain ⟨reservations, limit⟩ := output.stackReservation_bounds
   have base : output.image.fp0 ≤ site.entry.fp.toNat := by
-    simp only [ImageStartSite.entry, BitVec.toNat_ofNat, Nat.mod_eq_of_lt rootFits]
-    omega
+    rw [site.frame_address]
+    exact Nat.le_add_right _ _
   exact ⟨site.extent.trans_lt ((Nat.le_add_right _ _).trans_lt (reservations.trans_lt limit)),
     frame.room, site.extent.trans base⟩
 
@@ -157,6 +162,23 @@ def Emitted.childStartSite [Kern] (output : Emitted src reserve options)
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     omega
   stub := fun loaded => output.root_stub_code loaded declared
+
+/-- The list of model entries indexes exactly the installed main and
+    worker call stubs and their serialized arguments. -/
+theorem ImageModelUnit.start_site [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E) {thread : Nat}
+    {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
+    (declared : E.starts[thread]? = some root) :
+    ∃ site : ImageStartSite output, site.thread = thread ∧ (⟨site.fn, site.args⟩ :
+      Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)) = root := by
+  rw [unit.starts] at declared
+  cases thread with
+  | zero =>
+    rw [List.getElem?_cons_zero] at declared
+    exact ⟨output.mainStartSite, rfl, Option.some.inj declared⟩
+  | succ index =>
+    rw [List.getElem?_cons_succ] at declared
+    exact ⟨output.childStartSite declared, rfl, Sigma.eta _⟩
 
 /-- Every serialized start environment, including main's arguments,
     contains valid values for the compiled layout. -/
