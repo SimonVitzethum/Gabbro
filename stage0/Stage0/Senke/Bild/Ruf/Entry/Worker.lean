@@ -21,19 +21,14 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
 theorem image_step_host_origin {before after : Cfg imageTSO (Res T)} {event : Ev}
     (observed : ProcessStep imageTSO actI before [event] after) :
     (∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
+      ((Op.sys event.2.1).special = false →
+        after.ths = before.ths.set event.1 (some (resume event.2.2))) ∧
       ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
           after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
         imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)) ∧
     ∀ thread, thread ≠ event.1 → thread < before.ths.length → after.ths[thread]? = before.ths[thread]? := by
-  suffices classify : ∀ {events}, ProcessStep imageTSO actI before events after → events = [event] →
-      (∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
-        ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
-            after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
-          imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)) ∧
-      ∀ thread, thread ≠ event.1 → thread < before.ths.length → after.ths[thread]? = before.ths[thread]?
-    from classify observed rfl
-  intro events step visible
-  cases step with
+  generalize visible : [event] = events at observed
+  cases observed with
   | tau | priv => cases visible
   | @ask thread control next request resume answer memory running action ordinary answered continued =>
     cases control <;> cases action
@@ -41,19 +36,26 @@ theorem image_step_host_origin {before after : Cfg imageTSO (Res T)} {event : Ev
     | rd | wr | cas | fp => cases visible
     | sys =>
       cases visible
-      exact ⟨⟨_, running, .inr answered⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
+      exact ⟨⟨_, running, fun _ => by cases continued; rfl, .inr answered⟩,
+        fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
   | @exit thread control request resume running action number =>
     cases control <;> cases action
     cases visible
-    exact ⟨⟨_, running, .inl ⟨rfl, number, rfl⟩⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
+    have special : (Op.sys request).special = true := by simp only [Op.special, number, beq_self_eq_true, Bool.true_or]
+    exact ⟨⟨_, running, fun ordinary => Bool.noConfusion (special.symm.trans ordinary),
+      .inl ⟨rfl, number, rfl⟩⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
   | @cloneNo thread control next resume answer memory running action answered refused continued =>
     cases control <;> cases action
     cases visible
-    exact ⟨⟨_, running, .inr answered⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
+    have special : (Op.sys cloneReq).special = true := by decide
+    exact ⟨⟨_, running, fun ordinary => Bool.noConfusion (special.symm.trans ordinary),
+      .inr answered⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
   | @clone thread control next child resume id extra memory running action answered created continued started =>
     cases control <;> cases action
     cases visible
-    refine ⟨⟨_, running, .inr answered⟩, ?_⟩
+    have special : (Op.sys cloneReq).special = true := by decide
+    refine ⟨⟨_, running, fun ordinary => Bool.noConfusion (special.symm.trans ordinary),
+      .inr answered⟩, ?_⟩
     intro index other present
     rw [List.getElem?_append_left (by simpa only [List.length_set] using present)]
     exact List.getElem?_set_ne (Ne.symm other)
@@ -146,7 +148,7 @@ theorem ImageIRState.main_view_other_observation {history before after state eve
       GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
     after.ths[0]? = before.ths[0]? ∧
       GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0) := by
-  obtain ⟨⟨_, _, effect⟩, other⟩ := image_step_host_origin observed
+  obtain ⟨⟨_, _, _, effect⟩, other⟩ := image_step_host_origin observed
   refine ⟨other 0 different present, ?_⟩
   rcases effect with ⟨_, _, rfl⟩ | answered
   · exact fun byte _ => GleichAt.refl _ byte
