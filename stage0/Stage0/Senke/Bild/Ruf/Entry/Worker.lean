@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.RuntimeMemory
+public import Stage0.Senke.Bild.Ruf.Entry.Stop
 import Stage0.Senke.Bild.Ruf.Entry.Call
 import Stage0.Senke.Bild.Mehr.StoreBuffer
 
@@ -452,6 +453,7 @@ theorem LoadedIRImage.first_spawn_prefix {memory : imageTSO.St} (loaded : Loaded
     continuation and records the matching internal observation. -/
 theorem ImageIRState.observe_refused_spawn {history before after state body index request resume id extra}
     (matched : ImageIRState output E O history before state)
+    (unit : ImageModelUnit output E)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
       output E O history before state body (ImagePendingEntry output E history state))
     (vacant : body[0]? = some none) (declared : index < output.starts.length)
@@ -460,11 +462,15 @@ theorem ImageIRState.observe_refused_spawn {history before after state body inde
     (refused : id.toInt < 0)
     (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after) :
     ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after state ∧
-      ImageObservation output E O state state after (0, cloneReq, some (id, extra)) := by
+      ImageObservation output E O state state after (0, cloneReq, some (id, extra)) ∧
+      ∃ control, after.ths[0]? = some (some control) ∧ output.CloneRefusal control (after.ms.1.view 0) := by
   rw [spawn.host_request declared] at running
   have pending := partition.pending_control vacant running
   rcases pending with root | entering
-  · exact matched.refused_clone partition vacant (output.spawn_parent_site declared) running root.1 root.2 refused observed
+  · obtain ⟨related, event⟩ := matched.refused_clone partition vacant
+      (output.spawn_parent_site declared) running root.1 root.2 refused observed
+    obtain ⟨resumed, stops⟩ := output.clone_refusal_of_observation unit declared refused observed running root.1
+    exact ⟨related, event, _, resumed, stops⟩
   · obtain ⟨phase⟩ := entering
     exact (IRContinuation.noHost phase.scope.running).elim
 
