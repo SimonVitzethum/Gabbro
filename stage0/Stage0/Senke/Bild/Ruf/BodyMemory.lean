@@ -231,6 +231,24 @@ theorem image_body_read_store [Kern] {src : String} {reserve : Nat} {options : P
     exact (Option.some.inj (Option.some.inj atSlot)) ▸ blind)
   exact ⟨step, image_body_local_change length related indices roots present covers buffers' otherViews relatedStep⟩
 
+/-- No other thread can buffer a store to a root's stack or its
+    immutable instruction bytes. -/
+theorem ImageIRState.other_buffer_outside_root [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (matched : ImageIRState output E O history before state)
+    {thread issuer : Nat} (different : thread ≠ issuer) {store : W × W}
+    (queued : store ∈ before.ms.1.buf issuer) {byte : W} (readable : imageRootReads output thread byte) :
+    ¬ fenster store.1 byte := by
+  intro written
+  obtain ⟨_, partition⟩ := matched.runtime
+  have privateByte := (partition.1 issuer store queued byte written).1
+  rcases readable with stack | code
+  · exact different ((partition.1 issuer store queued byte written).2 thread (.inl (.inl stack)))
+  · exact (Nat.not_le_of_lt code) (imageFootprint_after_code
+      (fun _ _ owned => Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned) privateByte)
+
 /-- An asynchronous flush preserves immutable code and every root's
     private view, even between the reads of a startup instruction. -/
 theorem ImageIRState.flush_root_reads [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
@@ -240,15 +258,9 @@ theorem ImageIRState.flush_root_reads [Kern] {src : String} {reserve : Nat} {opt
     {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
     (flushed : imageTSO.tau before.ms memory) :
     ∀ thread, GleichAuf (imageRootReads output thread) (memory.1.view thread) (before.ms.1.view thread) := by
-  obtain ⟨_, partition⟩ := matched.runtime
-  have placed (owner : Nat) (byte : W) (owned : Senke.Faeden.imageRuntimeFootprint output E state.m owner byte) :=
-    Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned
   apply tso_flush_preserves_views (layout := L0) flushed (imageRootReads output)
-  intro owner store queued thread different address readable written
-  have privateByte := (partition.1 owner store queued address written).1
-  rcases readable with stack | code
-  · exact different (imageStackFootprint_owner placed stack privateByte).symm
-  · exact (Nat.not_le_of_lt code) (imageFootprint_after_code placed privateByte)
+  intro _ _ queued _ different _ readable
+  exact matched.other_buffer_outside_root different queued readable
 
 /-- A silent flush preserves the IR projection, startup frames,
     admitted bodies, and ticket registry for the same GX state. -/
