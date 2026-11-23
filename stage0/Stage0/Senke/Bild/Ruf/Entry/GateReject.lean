@@ -36,6 +36,7 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
     (represented : WeltAt (ir.ms.1.view thread) B.L world)
     (answers : ImageGateAnswers output.image.Y O)
+    (calls : ImageForeignTrace output O history state)
     {answer : Ans} {after : Cfg imageTSO (Res T)}
     (observed : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
     (current : world.speicher = state.m.speicher)
@@ -44,7 +45,8 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
     (rejected : ∀ word extra, answer = some (word, extra) →
       einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = none) :
     ImageObservation output E O state state after (thread, request, answer) ∧
-    ImageRejectedGate output O state (thread, request, answer) := by
+    ImageRejectedGate output O state (thread, request, answer) ∧
+    ImageForeignTrace output O (history ++ [(thread, request, answer)]) state := by
   let D := (declOf output.compiled.unit).mitRuhe
   let input := foreignCallKey (D := D) routine arguments world env
   obtain ⟨transport, noReasons, number, registers, unused, _, key, _⟩ :=
@@ -137,6 +139,23 @@ theorem ImageRegisteredBody.reject_scalar_bindAxiom {history ir state thread req
       rfl
     · rw [rawWord]
       exact rejected word extra reply
-  exact ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite⟩
+  exact ⟨.inr (.inr ⟨state, .start, .start, exactSite, rfl⟩), exactSite, calls.appendRejected exactSite rfl⟩
+
+/-- At the terminal request reached from the decoder, the rejected
+    event, exact process exit and source goal share the same GX state. -/
+theorem ImageRejectedGate.exit_after_decoder {state ir history thread request answer exit resume start before after}
+    (rejected : ImageRejectedGate output O state (thread, request, answer))
+    (goal : ImageGoalAt output E O state)
+    (ready : ir.ths[thread]? = some (some (.ask (.sys exit) resume)))
+    (path : SoloLauf start before (.ask (.sys exit) resume) after)
+    (decoder : @Stops ‹Kern›.withoutSyscalls start before 110) :
+    Tr imageTSO actI ir [(thread, exit, none)] (.exit exit.a1) 1 ∧
+      ImageStopMatches output O state (history ++ [(thread, request, answer)]) [(thread, exit, none)] (.exit exit.a1) ∧
+      ImageGoalAt output E O state := by
+  obtain ⟨routine, _, _, _, _, _, alive, _, _, _, _, _, _, _, _, stopped⟩ := rejected
+  obtain ⟨number, status⟩ := path.stop_matches decoder
+  have exitGroup : exit.nr.toNat = NR_EXIT_GROUP := by rw [number]; rfl
+  exact ⟨.exitGroup ready rfl exitGroup,
+    ⟨thread, exit, rfl, exitGroup, rfl, .inr (.inr (.inl ⟨alive, .annahme routine, stopped, status⟩))⟩, goal⟩
 
 end Gabbro.Stage0
