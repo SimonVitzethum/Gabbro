@@ -2,13 +2,15 @@ module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Body
 public import Stage0.Senke.Bild.Ruf.Entry.Return
+import Stage0.Senke.Bild.Ruf.Entry.Commit
+import Stage0.Senke.Bild.Ruf.ExpressionMemory
 
 @[expose] public section
 
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
-  Senke Senke.BildMehr Runner Runner.IR Runner.Beweis Runner.Mach
+  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
 
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
@@ -61,6 +63,48 @@ theorem ImageRegisteredBody.hardware_stop {history ir state thread request resum
   have alive := (body.related.lebtG thread body.snapshot body.present).1
   exact ⟨thread, request, rfl, by rw [number]; rfl, rfl,
     .inr (.inr (.inl ⟨index ▸ alive, cause, failed, status⟩))⟩
+
+/-- If an ordinary binding is followed by a request outside the
+    registered private scope, the actual IR prefix has already
+    completed the binding. Publish it at the exact continuation. -/
+theorem ImageRegisteredBody.advance_binding {history ir state thread control}
+    (matched : ImageIRState output E O history ir state)
+    (body : ImageRegisteredBody output E O history ir state thread control)
+    (outside : ¬ ImFuss body.snapshot)
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe} {issuer stack args entry available callees l Γ Λ τ}
+    {bound : Expr (declOf output.compiled.unit).mitRuhe Γ Λ τ}
+    {rest : Endblock _ (vertragVon _ B.f) l (τ :: Γ) Λ}
+    {pc : W} {memory : Mem} {view world env} {code : List II} {top : Nat}
+    (position : body.positions thread = MLage.atBoundary B issuer stack args entry available callees
+      (.bind bound rest) pc memory view world env)
+    (lowered : lowE (reserved := B.reserved) B.L bound (frei Γ B.reserved) = some (code, top))
+    (frame : ∀ byte, inSlots B.fp 0 B.Ks byte → body.snapshot.Wr byte)
+    (text : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → body.snapshot.F byte)
+    (reads : ∀ cell : Zelle (declOf output.compiled.unit).mitRuhe, cell.da B.L → cell.carrier ∈ bound.orte →
+      ∀ byte : W, cell.adr B.L ≤ byte.toNat → byte.toNat < cell.adr B.L + cell.bytes → body.snapshot.F byte)
+    (agrees : OrtGleich (fun cell => cell ∈ bound.orte) world (state.m.speicher.welt world.spur))
+    (free : FreiA available state.m issuer) :
+    ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
+      imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+  have boundary := body.related.lage thread body.snapshot body.present
+  have path := body.related.solo thread body.snapshot body.present
+  rw [position] at boundary path
+  have atBind : B.RandIR (.bind bound rest) pc memory world env := boundary.rand.1
+  have frameReads := fun byte inside => body.related.mem.wrF thread body.snapshot body.present byte (frame byte inside)
+  have blocked : ¬ MemoryScopedControl body.snapshot.F body.snapshot.Wr body.snapshot.r := by
+    intro localRequest
+    apply outside
+    intro request resume current
+    rw [current] at localRequest
+    exact localRequest.2
+  obtain ⟨_, splitPrefix⟩ := BodyFrame.bind_reference boundary.geometry boundary.resultOffset
+    atBind lowered body.snapshot.F frameReads text reads
+  rcases splitPrefix (path.blocked blocked) with request | ⟨finish, _, suffix, _, continued⟩
+  · exact (outside (fun _ _ atRequest => by
+      rw [atRequest] at request
+      exact ⟨request.2.1, fun writes byte touched => frame byte (request.2.2 writes byte touched)⟩)).elim
+  · exact matched.publish_binding body.partition body.related body.indices body.present
+      position agrees free continued suffix
 
 /-- Every live physical slot selects its actual root, prologue or
     registered body certificate in the runtime partition. -/
