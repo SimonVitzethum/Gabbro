@@ -282,18 +282,16 @@ theorem ImageIRState.flush_root_reads [Kern] {src : String} {reserve : Nat} {opt
 
 /-- A silent flush preserves the IR projection, startup frames,
     admitted bodies, and ticket registry for the same GX state. -/
-theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+theorem ImageIRState.flush_pending [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
-    (unit : ImageModelUnit output E)
-    (hardware : RootNativeFloat.Hardware)
-    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
-    (duties : StartPflicht E)
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
-    (flushed : imageTSO.tau before.ms memory) :
+    {memory : imageTSO.St} {pending} (matched : ImageIRState output E O history before state pending)
+    (flushed : imageTSO.tau before.ms memory)
+    (keeps : ∀ thread control, pending (before.ms.1.view thread) thread control →
+      pending (memory.1.view thread) thread control) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths⟩
-    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state := by
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state pending := by
   intro after
   obtain ⟨body, buffers, length, registered, roots⟩ := matched.runtime
   obtain ⟨tickets, registry⟩ := matched.locks
@@ -311,7 +309,6 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
   obtain ⟨step, buffers', projection, registry'⟩ := registry.flush synchronized bound buffers
     (fun lock byte lockByte thread owned => Nat.not_le_of_lt (belowLocks thread byte owned)
       ((synchronized.1 lock).1.trans lockByte.1)) flushed
-  have preserved := matched.flush_root_reads flushed
   refine ⟨step, matched.slots.follow_silent (.ofStep step) .start rfl (fun _ _ => rfl),
     matched.foreignTrace, ⟨body, buffers', length, ?_, ?_⟩, ⟨tickets, registry'⟩, matched.ready,
     matched.allocatedBuffers.step step⟩
@@ -324,40 +321,74 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     rcases roots thread with same | ⟨control, absent, live, phase⟩
     · exact .inl same
     · refine .inr ⟨control, absent, live, ?_⟩
-      rcases phase with ⟨stub, source⟩ | runningPrologue
-      · refine .inl ⟨stub.transport (stub.thread_bound unit)
-          (fun address visible => (preserved thread address visible).symm) ?_, source⟩
-        intro entry _ initial payload index present
-        subst thread
-        have one : before.ths.length ≤ 1 := by
-          apply Nat.le_of_not_gt
-          intro more
-          have running := (matched.slots.1 1).2 more
-          rw [initial] at running
-          cases running
-        have everyByte := tso_flush_preserves_views (layout := L0) flushed
-          (fun issuer (_ : W) => issuer = 0) (by
-            intro writer store pending issuer different address reader
-            subst issuer
-            have empty := matched.allocatedBuffers writer (one.trans (by omega))
-            rw [empty] at pending
-            cases pending)
-        obtain ⟨value, readable, writable⟩ := everyByte 0
-          (BitVec.ofNat 64 (Runner.Prog.IMG + index)) rfl
-        obtain ⟨rd, wr, bytes⟩ := payload index present
-        exact ⟨readable.trans rd, writable.trans wr, value.trans bytes⟩
-      · obtain ⟨prologue⟩ := runningPrologue
-        let scope := fun owner byte => owner = thread ∧ (prologue.reads byte ∨ prologue.writes byte)
-        have stable := tso_flush_preserves_views (layout := L0) flushed scope (by
-          intro writer store buffered owner different byte visible written
-          obtain ⟨rfl, read | write⟩ := visible
-          · exact different (output.prologue_read_owner unit hardware accepted duties prologue.declared
-              read (buffers writer store buffered byte written).1).symm
-          · exact different (imageStackFootprint_owner placed (prologue.privateWrites byte write)
-              (buffers writer store buffered byte written).1).symm)
-        exact .inr ⟨prologue.transport
-          (fun byte read => ⟨(stable thread byte ⟨rfl, .inl read⟩).1, (stable thread byte ⟨rfl, .inl read⟩).2.1⟩)
-          (fun byte write => (stable thread byte ⟨rfl, .inr write⟩).2.2) prologue.alive rfl⟩
+      exact keeps thread control phase
+
+/-- Both startup certificates are preserved by the actual buffer flush. -/
+theorem ImageIRState.flush_entry [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E)
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {memory : imageTSO.St} {pending} (matched : ImageIRState output E O history before state pending)
+    (flushed : imageTSO.tau before.ms memory) {thread : Nat} {control : Res T}
+    (phase : ImagePendingEntry output E history state (before.ms.1.view thread) thread control) :
+    ImagePendingEntry output E history state (memory.1.view thread) thread control := by
+  obtain ⟨_, partition⟩ := matched.runtime
+  have buffers := partition.1
+  have preserved := image_flush_root_reads buffers flushed
+  have placed (issuer : Nat) (byte : W) (owned : Senke.Faeden.imageRuntimeFootprint output E state.m issuer byte) :=
+    Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned
+  rcases phase with ⟨stub, source⟩ | runningPrologue
+  · refine .inl ⟨stub.transport (stub.thread_bound unit)
+      (fun address visible => (preserved thread address visible).symm) ?_, source⟩
+    intro entry _ initial payload index present
+    subst thread
+    have one : before.ths.length ≤ 1 := by
+      apply Nat.le_of_not_gt
+      intro more
+      have running := (matched.slots.1 1).2 more
+      rw [initial] at running
+      cases running
+    have everyByte := tso_flush_preserves_views (layout := L0) flushed
+      (fun issuer (_ : W) => issuer = 0) (by
+        intro writer store pending issuer different address reader
+        subst issuer
+        have empty := matched.allocatedBuffers writer (one.trans (by omega))
+        rw [empty] at pending
+        cases pending)
+    obtain ⟨value, readable, writable⟩ := everyByte 0
+      (BitVec.ofNat 64 (Runner.Prog.IMG + index)) rfl
+    obtain ⟨rd, wr, bytes⟩ := payload index present
+    exact ⟨readable.trans rd, writable.trans wr, value.trans bytes⟩
+  · obtain ⟨prologue⟩ := runningPrologue
+    let scope := fun owner byte => owner = thread ∧ (prologue.reads byte ∨ prologue.writes byte)
+    have stable := tso_flush_preserves_views (layout := L0) flushed scope (by
+      intro writer store buffered owner different byte visible written
+      obtain ⟨rfl, read | write⟩ := visible
+      · exact different (output.prologue_read_owner unit hardware accepted duties prologue.declared
+          read (buffers writer store buffered byte written).1).symm
+      · exact different (imageStackFootprint_owner placed (prologue.privateWrites byte write)
+          (buffers writer store buffered byte written).1).symm)
+    exact .inr ⟨prologue.transport
+      (fun byte read => ⟨(stable thread byte ⟨rfl, .inl read⟩).1, (stable thread byte ⟨rfl, .inl read⟩).2.1⟩)
+      (fun byte write => (stable thread byte ⟨rfl, .inr write⟩).2.2) prologue.alive rfl⟩
+
+
+theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    (unit : ImageModelUnit output E)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E)
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
+    (flushed : imageTSO.tau before.ms memory) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths⟩
+    ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state :=
+  matched.flush_pending flushed (fun _ _ phase => matched.flush_entry unit hardware accepted duties flushed phase)
 
 /-- A floating answer is an internal IR observation of the issuing
     thread. It changes neither committed memory nor pending stores, and
