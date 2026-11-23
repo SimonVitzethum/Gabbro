@@ -61,9 +61,6 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
       (einpassenErg O.mitRuhe.zeiger e word).isSome = true := by
     subst e
     rfl
-  have returns : (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true := by
-    rw [axiomAntwort_eq]
-    exact boolDecode _ he _
   have carriers (carrier) (_ : ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier) :
       TraegerGleich world.speicher state.m.speicher carrier := by
     rw [current]
@@ -71,7 +68,7 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
   obtain ⟨next, value, log, reached, shape, event, slots, _, _, fixed, holdings, keeps, controls,
     head, _, _, result, _⟩ := body.scalar_bindAxiom_answer position scalar scalarIdle noArea selected
       frameScope textScope decoderInText represented answers matched.slots matched.foreignTrace
-      observed oracle carriers returns
+      observed oracle carriers (by decide) (fun word => boolDecode _ he word.toInt)
   obtain ⟨code, top, check, word, extra, lowered, _, checking, room, decoded, _, checkPre, slot, prepare⟩ := result
   let start := pc + BitVec.ofNat 64
     (16 * (code.length + (6 - (D.aparams routine).length))) + 16 + 16

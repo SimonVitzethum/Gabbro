@@ -5,10 +5,9 @@ import Stage0.Senke.Anweisung.Bindung.TorLaufa
 import Stage0.Senke.Anweisung.Bindung.Answer
 import Stage0.Senke.Bild.Emitted
 import Stage0.Senke.Bild.Ruf.ExpressionMemory
-import Stage0.Senke.Bild.Ruf.GateTrace
+import Stage0.Senke.Bild.Ruf.GateReply
 import Stage0.Senke.Welt.Spans.IdleValue
 import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSperre.Teil1
-import Grammatik.Zielsatz.Eigenschaften.NeverAsm
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -185,8 +184,9 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (oracle : GutO O.mitRuhe)
     (carriers : ∀ carrier, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier →
       TraegerGleich world.speicher state.m.speicher carrier)
-    (returns : let read := world.lese Λ arguments.orte
-      (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
+    (returnsType : τ ≠ .never)
+    (decodes : ∀ word : W, (einpassenErg O.mitRuhe.zeiger
+      ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt).isSome = true) :
     let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
     let resultWorld := (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
     ∃ next, ∃ (value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)), ∃ log,
@@ -242,10 +242,6 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   have boundary := body.related.lage thread body.snapshot body.present
   rw [position] at boundary
   have held : Grammatik.HeldIn Λ (offen world.spur) := boundary.rand.2.2.1.heldIn
-  obtain ⟨next, value, reached, nextShape, lives, waiting, fixed, keeps, sourceValue, sourceNext, observed⟩ :=
-    image_bindAxiom_source (output := output) (E := E) (O := O)
-    (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
-    (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
   let σ := worldZ input.2.1
   let ρ := envZ (Γ := (declOf output.compiled.unit).aparams routine) input.2.2
   have worldEq : worldR σ = input.2.1 := worldR_worldZ _
@@ -262,13 +258,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       change ((declOf output.compiled.unit).aerg routine).map tyR = some .never
       rw [never]
       rfl
-    let read := world.lese Λ arguments.orte
-    let args := evalArgs read arguments read env
-    have cannotDecode := axiomAntwort_never_keine O.mitRuhe routine neverIdle
-      (read.fragt (.inl routine)) args
-    change (axiomAntwort O.mitRuhe routine read args).2.isSome = true at returns
-    simp only [axiomAntwort, Boundary.Check.trivial_requiredB, Bool.false_eq_true, ite_false,
-      cannotDecode, Option.isSome_none] at returns
+    exact returnsType (Option.some.inj (he.symm.trans neverIdle))
   have ordinary := output.returning_gate_ordinary (output.image_tor ▸ gateAt) returning gateFits number
   obtain ⟨⟨actualResume, running, counts, origin⟩, _⟩ := image_step_host_origin observedStep
   have sameResume : actualResume = resume :=
@@ -278,10 +268,6 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     rcases origin with ⟨_, exit, _⟩ | answered
     · simp only [Op.special, exit, beq_self_eq_true, Bool.true_or] at ordinary; cases ordinary
     · exact answered
-  have endpoint : (⟨after.ms, ir.ths.set thread (some (resume answer))⟩ : Cfg imageTSO (Res T)) = after := by
-    cases after
-    congr
-    exact (counts ordinary).symm
   have width : ((declOf output.compiled.unit).mitRuhe.aparams routine).length =
       ((declOf output.compiled.unit).aparams routine).length := List.length_map _
   have packetArgs : ArgsW output.image.Y (reqArg request) ρ := by
@@ -296,11 +282,29 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       some ⟨routine, worldR σ, envR ρ⟩ := by
     rw [worldEq, argsEq]
     exact key
-  obtain ⟨_, trace, frame, nextWorld, ⟨word, extra, reply, raw⟩, outside⟩ :=
-    image_plain_gate_answer answers body.running ordinary answered routine gate gateAt
-      (by rw [← width]; exact transport) scalar σ ρ number packetArgs
-      (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
-  rw [endpoint] at trace frame nextWorld outside
+  have allowed : torGut gate ((declOf output.compiled.unit).aparams routine).length = true := by
+    rw [← width]
+    exact transport
+  obtain ⟨word, extra, reply, frame, nextWorld, raw, outside⟩ :=
+    image_plain_gate_response answers ordinary answered routine gate gateAt allowed scalar σ ρ number packetArgs
+      (by rw [← width]; exact unused) packetWorld
+  have rawIdle : (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt := by
+    rw [← worldEq, ← argsEq, wirkt_mitRuhe]
+    have zero : (declOf output.compiled.unit).agruende routine = 0 := noReasons
+    simpa only [rohW, zero, ite_true] using raw
+  let read := world.lese Λ arguments.orte
+  have returns : (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true := by
+    rw [axiomAntwort_eq]
+    change (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
+      (O.mitRuhe.wirkt routine input.2.1 input.2.2).2).isSome = true
+    rw [rawIdle]
+    exact decodes word
+  obtain ⟨next, value, reached, nextShape, lives, waiting, fixed, keeps, sourceValue, sourceNext, observed⟩ :=
+    image_bindAxiom_source (output := output) (E := E) (O := O)
+      (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
+      (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
+  have trace := image_plain_gate_event (after := after) routine gate gateAt allowed σ ρ number packetArgs reply raw
+    .start reached runnable.1 world.speicher sourceKey carriers observed
   have nextSlots := slots.follow_retained (after := after) (events := [(thread, request, answer)]) reached lives (by rw [counts ordinary, List.length_set]) (by
     intro j retired
     have different : j ≠ thread := by
@@ -326,12 +330,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   · change WeltAt _ _ (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
     rw [← worldEq, ← argsEq, wirkt_mitRuhe]
     exact WeltAt.withIdle_iff.mpr nextWorld
-  · have rawIdle : (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt := by
-      rw [← worldEq, ← argsEq, wirkt_mitRuhe]
-      have zero : (declOf output.compiled.unit).agruende routine = 0 := noReasons
-      simpa only [rohW, zero, ite_true] using raw
-    let read := world.lese Λ arguments.orte
-    rw [sourceWorld, axiomAntwort_eq] at sourceValue
+  · rw [sourceWorld, axiomAntwort_eq] at sourceValue
     change (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
       (O.mitRuhe.wirkt routine input.2.1 input.2.2).2) = some value at sourceValue
     rw [rawIdle] at sourceValue
