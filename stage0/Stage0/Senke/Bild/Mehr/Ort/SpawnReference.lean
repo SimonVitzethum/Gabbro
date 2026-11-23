@@ -99,7 +99,7 @@ theorem spawnSite_reference [Kern] {layout : Runner.Beweis.Lay}
   have covered : ∀ byte, pc.toNat ≤ byte.toNat →
       byte.toNat < pc.toNat + 16 * (spawnOne scratch entry stack).length → reads byte := by
     simpa only [spawnOne_len] using codeReads
-  obtain ⟨maskedFrame, maskedCode⟩ := maskMemory_code_frame code frame nowrap frameReads covered
+  obtain ⟨maskedFrame, maskedCode⟩ := maskMemory_code_frame code frame nowrap (fun _ hit => hit) frameReads covered
   obtain ⟨_, reference, request⟩ := spawnSite_memory maskedCode maskedFrame far scratchFits slotsFit entryFits stackFits
   obtain ⟨agrees, readable, writable⟩ := maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads
   intro control actual solo
@@ -260,7 +260,8 @@ theorem Emitted.clone_guard_progress [kernel : Kern] {src : String} {reserve : N
     intro byte _ last
     exact .inr (last.trans_le (fpValue ▸ far.2.2))
   obtain ⟨smallFrame, smallCode⟩ := maskMemory_code_frame code frame
-    (by simpa only [spawnOne_len] using far.1) frameReads (by simpa only [spawnOne_len] using codeReads)
+    (by simpa only [spawnOne_len] using far.1) (fun _ hit => hit) frameReads
+    (by simpa only [spawnOne_len] using codeReads)
   obtain ⟨_, _, accepted, _⟩ := spawnResult_reference (id := id) smallCode smallFrame far room small
   obtain ⟨_, reference, _⟩ := accepted positive
   obtain ⟨count, compiled⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ reference

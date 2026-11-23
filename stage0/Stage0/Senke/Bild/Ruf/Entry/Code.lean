@@ -197,7 +197,8 @@ theorem _root_.Gabbro.Stage0.Senke.EntrySnapshots.capture_frameMemory [kernel : 
           RunP (step pointer) actual control atControl → HostFreeControl reads (inSlots fp 0 K) control) := by
   intro start target restricted
   letI : Kern := kernel.withoutSyscalls
-  obtain ⟨proofFrame, proofCode⟩ := maskMemory_code_frame installed frame far.1 frameReads codeReads
+  obtain ⟨proofFrame, proofCode⟩ :=
+    maskMemory_code_frame installed frame far.1 (fun _ hit => hit) frameReads codeReads
   have inputCells : EntrySnapshots.Inputs L world restricted cells := by
     intro cell member
     have span := (EntrySnapshots.capture_bounds cells base emitted cell member).2

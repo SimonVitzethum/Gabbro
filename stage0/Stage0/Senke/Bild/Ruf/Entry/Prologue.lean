@@ -150,7 +150,8 @@ theorem FunctionIRPrologue.scoped_reference [kernel : Kern]
     (stored : WorldOnAt memory output.image.Y world (· ∈ (output.compiled.program.requires f).orte))
     (snapshots : EntrySnapshots.Inputs output.image.Y world memory (oldCells (output.compiled.program.ensures f)))
     (requires : ReqAmEintritt output.compiled.program f world args)
-    (reads : W → Prop) (frameReads : ∀ byte, inSlots fp 0 K byte → reads byte)
+    (reads writes : W → Prop) (frameWrites : ∀ byte, inSlots fp 0 K byte → writes byte)
+    (writableRead : ∀ byte, writes byte → reads byte)
     (codeReads : ∀ byte, (compiled.entry fp).pc.toNat ≤ byte.toNat →
       byte.toNat < (compiled.entry fp).pc.toNat + 16 * (table f).length → reads byte)
     (requiresReads : ∀ cell : Zelle (declOf output.compiled.unit), cell.da output.image.Y →
@@ -159,7 +160,7 @@ theorem FunctionIRPrologue.scoped_reference [kernel : Kern]
     (snapshotReads : ∀ cell ∈ oldCells (output.compiled.program.ensures f), ∀ byte : W,
       cell.adr output.image.Y ≤ byte.toNat → byte.toNat < cell.adr output.image.Y + 8 * valueWords cell.ty →
       reads byte) :
-    let restricted := maskMemory reads (inSlots fp 0 K) memory
+    let restricted := maskMemory reads writes memory
     ∃ count after, @IRReference kernel.withoutSyscalls count
       (compiled.entry fp) restricted (compiled.bodyEntry fp) after ∧ Agree fp FB K restricted after ∧
       CodeAt after (compiled.entry fp).pc (compiled.prefixCode ++ compiled.body.1) ∧
@@ -170,8 +171,9 @@ theorem FunctionIRPrologue.scoped_reference [kernel : Kern]
   intro restricted
   letI : Kern := kernel.withoutSyscalls
   have loaded : CodeAt memory (compiled.entry fp).pc (table f) := exactCode.symm ▸ compiled.instructions
-  obtain ⟨proofFrame, decoded⟩ := maskMemory_code_frame loaded frame far.1 frameReads codeReads
-  have agreement := (maskMemory_agreement reads (inSlots fp 0 K) memory frameReads).1
+  obtain ⟨proofFrame, decoded⟩ := maskMemory_code_frame loaded frame far.1 frameWrites writableRead codeReads
+  have agreement := (maskMemory_agreement reads writes memory writableRead).1
+  have frameReads := fun byte inside => writableRead byte (frameWrites byte inside)
   have sameFrame (byte : W) (inside : inSlots fp 0 K byte) := agreement.1 byte (frameReads byte inside)
   have maskedArgs : EnvAt output.image.Y restricted fp args := by
     intro ty variableAt
@@ -189,12 +191,12 @@ theorem FunctionIRPrologue.scoped_reference [kernel : Kern]
       Mem.le_congr (fun j hj => (sameWord j hj).1)
     unfold Mem.rd64 at depthWord ⊢
     rwa [samePermissions, sameValue]
-  have observed := expression_world_mask frameReads layout.lay requiresReads stored
+  have observed := expression_world_mask writableRead layout.lay requiresReads stored
   have saved : EntrySnapshots.Inputs output.image.Y world restricted
       (oldCells (output.compiled.program.ensures f)) := by
     intro cell member
     have bounds := EntrySnapshots.capture_bounds _ _ compiled.captureLowered cell member
-    exact expression_mask_value frameReads (bounds.2.trans (by decide)) (snapshotReads cell member)
+    exact expression_mask_value writableRead (bounds.2.trans (by decide)) (snapshotReads cell member)
       (snapshots cell member)
   obtain ⟨ens, pc, after, run, changed, post, position, values, _⟩ :=
     prolog_setup (O := O) (rp := 0) (cfp := 0) (H := []) lowered codeSize depthFits capacity
@@ -253,13 +255,13 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
     (continuation : @IRReference kernel.withoutSyscalls count
       (compiled.entry (imagePrologueFrame output thread))
       (maskMemory (imagePrologueReads output thread root.1)
-        (inSlots (imagePrologueFrame output thread) 0 (output.image.Ks - FB)) memory)
+        (imageStackFootprint output thread) memory)
       (compiled.bodyEntry (imagePrologueFrame output thread)) after) :
     ImageProloguePhase output E thread (.next (compiled.entry (imagePrologueFrame output thread))) memory state :=
-  let writes := inSlots (imagePrologueFrame output thread) 0 (output.image.Ks - FB)
+  let writes := imageStackFootprint output thread
   let reads := imagePrologueReads output thread root.1
-  let scope := maskMemory_agreement reads writes memory (fun byte hit => Or.inl (ownsWrites byte hit))
-  ⟨root, declared, alive, unentered, writes, fun _ inside => inside, ownsWrites, maskMemory reads writes memory,
+  let scope := maskMemory_agreement reads writes memory (fun _ hit => Or.inl hit)
+  ⟨root, declared, alive, unentered, writes, ownsWrites, fun _ inside => inside, maskMemory reads writes memory,
     after, compiled, functions, entryWorld, values, initialSnapshots, entryFrame, entryFits,
     (fun index => memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))), keptHeader, depth,
     ⟨count, continuation⟩, .next _, scope.2.1, scope.2.2, scope.1⟩
@@ -303,6 +305,9 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
   let fp := imagePrologueFrame output thread
   let world := worldZ (state.m.speicher.welt [])
   let reads := imagePrologueReads output thread root.1
+  let writes := imageStackFootprint output thread
+  have writableRead : ∀ byte, writes byte → reads byte := fun _ hit => .inl hit
+  have maskAgreement := (maskMemory_agreement reads writes memory writableRead).1
   have depthEq : depth + 1 = output.image.depth := by dsimp [depth]; omega
   have capacity : (depth + 1 + 1) * words ≤ slots := by rw [depthEq]; dsimp [slots]; omega
   have bodyFits : frei ((declOf output.compiled.unit).params root.1)
@@ -343,7 +348,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
       (by rw [depthEq]; omega) capacity layout small frame room far (depthEq.symm ▸ depthWord)
       environment stored
       (fun cell member => snapshots cell member (EntrySnapshots.capture_bounds _ _ compiled.captureLowered cell member).1)
-      (initial.requires unit declared) reads frameReads codeReads requiresReads snapshotReads
+      (initial.requires unit declared) reads writes ownsWrites writableRead codeReads requiresReads snapshotReads
   let finishedCode := compiled.withCode installed
   have headerFits : FB ≤ slots := by
     change frei ((declOf output.compiled.unit).params root.1) _ ≤ slots at bodyFits
@@ -352,14 +357,14 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
   have keptHeader (index : Fin FB) :=
     (agree_rd_low unchanged frame.room index.isLt headerFits).trans
       (frame_word_agrees frame (index.isLt.trans_le headerFits) (fun byte inside =>
-        (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1.1 byte (frameReads byte inside)))
+        maskAgreement.1 byte (frameReads byte inside)))
   have codeAgreement : MaskedAgreement (fun byte => byte.toNat < output.image.fp0)
       (fun _ => False) memory finished := by
     refine ⟨?_, fun _ impossible => impossible.elim⟩
     intro byte below
     have apart : ¬ inSlots fp FB slots byte := fun inside =>
       (Nat.not_le_of_lt below) (aboveCode.trans ((Nat.le_add_right _ _).trans inside.1))
-    have original := (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1.1 byte (.inr (.inl below))
+    have original := maskAgreement.1 byte (.inr (.inl below))
     exact ⟨original.1.symm.trans (unchanged.b byte apart).symm,
       original.2.symm.trans (congrFun unchanged.rd byte).symm⟩
   have finishedFunctions := installedFunctions.project codeAgreement (codeBound.trans (by decide)).le (fun _ read => read)
