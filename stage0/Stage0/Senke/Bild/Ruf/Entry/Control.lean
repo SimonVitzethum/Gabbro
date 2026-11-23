@@ -92,4 +92,99 @@ theorem ImageIRState.terminal_control {history ir state events ending}
     · obtain ⟨phase⟩ := prologue
       exact (IRContinuation.no_terminal phase.running ready).elim
 
+/-- The remaining quiet steps have the exact real IR arguments needed
+    by the source-backed rules for startup and shared operations. -/
+inductive ImageQuietBoundary (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (history : List Ev) (before : Cfg imageTSO (Res T)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe) :
+    Cfg imageTSO (Res T) → Prop where
+  | stubDecode {thread pointer body}
+      (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+        output E O history before state body (ImagePendingRoot output E history state))
+      (vacant : body[thread]? = some none) (running : before.ths[thread]? = some (some (.next pointer)))
+      (phase : ImageRootPhase output E history (before.ms.1.view thread) thread (.next pointer) state)
+      (outside : ¬ ImageRootInstruction output thread pointer) :
+      ImageQuietBoundary output E O history before state
+        ⟨before.ms, before.ths.set thread (some (IR.step pointer))⟩
+  | stubMemory {thread request resume answer memory body}
+      (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+        output E O history before state body (ImagePendingRoot output E history state))
+      (vacant : body[thread]? = some none) (running : before.ths[thread]? = some (some (.ask request resume)))
+      (phase : ImageRootPhase output E history (before.ms.1.view thread) thread (.ask request resume) state)
+      (ordinary : ReadOrStore request)
+      (answered : imageTSO.ans before.ms thread request answer memory) :
+      ImageQuietBoundary output E O history before state ⟨memory, before.ths.set thread (some (resume answer))⟩
+  | bodyMemory {thread request resume answer memory}
+      (body : ImageRegisteredBody output E O history before state thread (.ask request resume))
+      (outside : ¬ ImFuss body.snapshot)
+      (ordinary : ReadOrStore request)
+      (answered : imageTSO.ans before.ms thread request answer memory) :
+      ImageQuietBoundary output E O history before state ⟨memory, before.ths.set thread (some (resume answer))⟩
+  | compareAndSwap {thread address expected replacement resume answer memory}
+      (running : before.ths[thread]? = some (some (.ask (.cas address expected replacement) resume)))
+      (answered : imageTSO.ans before.ms thread (.cas address expected replacement) answer memory) :
+      ImageQuietBoundary output E O history before state ⟨memory, before.ths.set thread (some (resume answer))⟩
+  | floating {thread kind left right resume answer memory}
+      (running : before.ths[thread]? = some (some (.ask (.fp kind left right) resume)))
+      (answered : imageTSO.ans before.ms thread (.fp kind left right) answer memory) :
+      ImageQuietBoundary output E O history before state ⟨memory, before.ths.set thread (some (resume answer))⟩
+
+private theorem ImageIRState.dispatch_memory {history before state thread request resume answer memory}
+    (matched : ImageIRState output E O history before state)
+    (running : before.ths[thread]? = some (some (.ask request resume)))
+    (ordinary : ReadOrStore request)
+    (answered : imageTSO.ans before.ms thread request answer memory) :
+    let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
+    ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after := by
+  rcases matched.private_answer running ordinary answered with advanced |
+    ⟨body, partition, vacant, stub⟩ | ⟨body, snapshots, positions, committed, snapshot, partition,
+      related, indices, present, control, outside⟩
+  · exact .inl advanced.2
+  · exact .inr (.stubMemory partition vacant running stub ordinary answered)
+  · exact .inr (.bodyMemory ⟨body, snapshots, positions, committed, snapshot, partition,
+      related, indices, present, control⟩ outside ordinary answered)
+
+/-- Dispatch a real quiet microstep. Store-buffer drains, private
+    memory answers and decoding in admitted code preserve the current
+    source. Other steps expose the exact boundary that needs a GX rule. -/
+theorem ImageIRState.dispatch_quiet {history before after state}
+    (matched : ImageIRState output E O history before state)
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (gates : TorOK output.image.Y O) (visible : SichtOK O)
+    {memory : imageTSO.St} (loaded : LoadedIRImage output memory)
+    (step : ProcessStep imageTSO actI before [] after) :
+    ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after := by
+  suffices cover : ∀ {events}, ProcessStep imageTSO actI before events after → events = [] →
+      ImageIRState output E O history after state ∨ ImageQuietBoundary output E O history before state after
+    from cover step rfl
+  intro events transition silent
+  cases transition with
+  | tau flushed => exact .inl (matched.flush unit hardware accepted duties flushed).2
+  | priv running action =>
+    rename_i thread control next
+    cases control with
+    | next pointer =>
+      cases action
+      rcases matched.decode_body_or_prologue unit hardware accepted duties gates visible loaded running with
+        advanced | ⟨body, partition, vacant, stub⟩
+      · exact .inl advanced.2
+      · by_cases site : ImageRootInstruction output thread pointer
+        · exact .inl (matched.decode_stub partition vacant running stub site).2
+        · exact .inr (.stubDecode partition vacant running stub site)
+    | ask | fault | unk => cases action
+  | ask running action ordinary answered continued =>
+    rename_i thread control next request resume answer finalMemory
+    cases control with
+    | next | fault | unk => cases action
+    | ask operation continuation =>
+      cases action
+      cases continued
+      cases request with
+      | rd | wr => exact matched.dispatch_memory running trivial answered
+      | cas => exact .inr (.compareAndSwap running answered)
+      | fp => exact .inr (.floating running answered)
+      | sys => cases silent
+  | exit | cloneNo | clone => cases silent
+
 end Gabbro.Stage0
