@@ -279,9 +279,8 @@ def ImageDepthCause (output : Emitted src reserve options)
   function.f = some fn ∧
   function.rest = ⟨false, _, _, function.rho, .ende (output.compiled.program.mitRuhe.rumpf function.f)⟩
 
-/-- Match a process exit to its exact source return, declared non-returning
-    gate, named hardware condition, refused host clone or exhausted
-    stack reserve at the boundary preceding the terminal operation. -/
+/-- Match the terminal process exit to the exact source return,
+    non-returning gate, hardware stop, clone refusal or exhausted reserve. -/
 def ImageStopMatches (output : Emitted src reserve options)
     (O : Orakel (declOf output.compiled.unit)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
     (earlier last : List Ev) (ending : Ende) : Prop :=
@@ -305,7 +304,8 @@ def ImageStopMatches (output : Emitted src reserve options)
       (i = 0 ∧ req.a1 = BitVec.ofNat 64 cloneCode ∧
         ∃ prior id extra, earlier.filter (fun event => event.1 == i) =
           prior ++ [(i, cloneReq, some (id, extra))] ∧ id.toInt < 0) ∨
-      (∃ fn, ImageDepthCause output state i fn ∧ req.a1 = BitVec.ofNat 64 105))
+      (∃ fn, ImageDepthCause output state i fn ∧ req.a1 = BitVec.ofNat 64 105) ∨
+      (state.lebt i = true ∧ HaltBenannt O.mitRuhe output.image.passes state.m .budget i ∧ req.a1 = 111))
 abbrev ImageGoalAt (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit)) :=
   ZielFX E.P.mitRuhe E.S.mitRuhe O.mitRuhe output.image.passes
