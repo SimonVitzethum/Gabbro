@@ -142,6 +142,30 @@ theorem ImageSlotsMatch.follow_retained [Kern] {src : String} {reserve : Nat} {o
   · exact .inr ⟨atExit, req, earlier, reached, imageReach_trans since advanced, fixed.trans head, binding, number,
       by rw [List.filter_append, silent, List.append_nil, last]⟩
 
+/-- An ordinary host reply advances only the issuing slot and preserves
+    the source head and last event of every previously retired thread. -/
+theorem ImageSlotsMatch.follow_host_reply [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before after : Cfg imageTSO (Res T)} {state next : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {issuer : Nat} {request : Req} {answer : Ans} {control residual : Res T}
+    (slots : ImageSlotsMatch output E O history before state)
+    (running : before.ths[issuer]? = some (some control))
+    (controls : after.ths = before.ths.set issuer (some residual))
+    (advanced : ImageReach output E O state next) (live : next.lebt = state.lebt)
+    (heads : ∀ i, i ≠ issuer → next.m.faeden i = state.m.faeden i) :
+    ImageSlotsMatch output E O (history ++ [(issuer, request, answer)]) after next := by
+  apply slots.follow_retained advanced live (by rw [controls, List.length_set])
+  intro thread retired
+  have different : thread ≠ issuer := by
+    rintro rfl
+    rw [controls, List.getElem?_set_self (List.getElem?_eq_some_iff.mp running).1] at retired
+    cases retired
+  refine ⟨?_, heads thread different, ?_⟩
+  · rwa [controls, List.getElem?_set_ne (Ne.symm different)] at retired
+  · simp only [List.filter_cons, beq_eq_false_iff_ne.mpr (Ne.symm different), Bool.false_eq_true, ite_false,
+      List.filter_nil]
+
 /-- A byte of an actual startup stack belongs to exactly one reservation. -/
 theorem imageStackFootprint_disjoint {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {i j : Nat} {address : W}
