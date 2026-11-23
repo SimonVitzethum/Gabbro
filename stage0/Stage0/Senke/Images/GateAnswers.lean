@@ -57,7 +57,8 @@ end Gabbro.Stage0.Senke
 
 namespace Gabbro.Stage0
 
-open Gabbro.Grammatik Gabbro.Grammatik.Parser.UebersetzeAllg Runner Runner.IR Runner.Mach
+open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
+  Senke Runner Runner.IR Runner.Mach
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 
@@ -68,6 +69,46 @@ def imageCanBeInternal (event : Ev) : Bool :=
   let request := event.2.1
   decide (request = cloneReq ∨ request.nr.toNat = NR_EXIT ∨ request.nr.toNat = NR_EXIT_GROUP ∨
     request = futexReq request.a1 128 request.a3 ∨ request = futexReq request.a1 129 request.a3)
+
+/-- Identify the exact hardware outcome at the current source head.
+    The existing named-stop rule pins the observation to this head.
+    Evaluation identifies its cause and therefore the emitted status. -/
+def ImageHardwareCause {D : Deklaration} (O : Orakel D) (passes : Nat) (M : RufMaschineG D)
+    (i : Faden) (cause : Hardware D) : Prop :=
+  ∃ (l : Bool) (Γ : Ctx) (Λ : List (Res D)) (env : Env D Γ)
+    (rest : GRest D (vertragVon D (M.faeden i).kopf.f) l Γ Λ),
+    (M.faeden i).kopf.rest = ⟨l, Γ, Λ, env, rest⟩ ∧
+    RestHalt O passes (M.weltVon i) env .hardware rest ∧
+    match rest with
+    | .dann block _ => execBlock O passes keinRuf block (M.weltVon i) env = .hardware cause
+    | .ende block => execEnd O passes keinRuf block (M.weltVon i) env = .hardware cause
+    | _ => False
+
+/-- The exact exit cause entails the existing source-level named stop. -/
+theorem ImageHardwareCause.named {D : Deklaration} {O : Orakel D} {passes : Nat} {M : RufMaschineG D}
+    {i : Faden} {cause : Hardware D} (matched : ImageHardwareCause O passes M i cause) :
+    HaltBenannt O passes M .hardware i := by
+  obtain ⟨l, Γ, Λ, env, rest, head, stopped, _⟩ := matched
+  exact ⟨l, Γ, Λ, env, rest, head, stopped⟩
+
+/-- A rejected scalar response identifies the exact hardware stop at the
+    source call head. The host event records both returned registers. -/
+def ImageRejectedGate (output : Emitted src reserve options)
+    (O : Orakel (declOf output.compiled.unit))
+    (site : FadenMaschine (declOf output.compiled.unit).mitRuhe) (event : Ev) : Prop :=
+  let D := (declOf output.compiled.unit).mitRuhe
+  ∃ (routine : D.Ax) (world : World D) (args : Env D (D.aparams routine)) (gate : TorB) (word extra : W),
+    site.lebt event.1 = true ∧
+    site.m.foreignCallKey event.1 = some ⟨routine, world, args⟩ ∧
+    output.image.Y.withIdle.tor routine = some gate ∧ gate.resultArea = none ∧
+    event.2.1.nr = BitVec.ofNat 64 gate.nr ∧ ArgsW output.image.Y.withIdle (reqArg event.2.1) args ∧
+    event.2.2 = some (word, extra) ∧
+    (O.mitRuhe.wirkt routine world args).2 = rohW gate (D.agruende routine) word ∧
+    ((D.agruende routine = 0 ∧
+        einpassenErg O.mitRuhe.zeiger (D.aerg routine) (rohW gate (D.agruende routine) word) = none) ∨
+      sonstPasst O.mitRuhe.zeiger (D.aerg routine) (D.agruende routine)
+        (rohW gate (D.agruende routine) word) = none) ∧
+    ImageHardwareCause O.mitRuhe output.image.passes site.m event.1 (.annahme routine)
 
 def imageSourceForeignEvents {D : Deklaration} (run : Lauf D) : List (Faden × D.Ax) :=
   run.filterMap fun step => match step.ereignis with
@@ -82,6 +123,8 @@ inductive ImageForeignTraceAlignment (output : Emitted src reserve options) :
   | gate {event events typed calls actual} : event.1 = typed.1 → output.image.Y.tor typed.2 = some actual →
       event.2.1.nr = BitVec.ofNat 64 actual.nr → ImageForeignTraceAlignment output events calls →
       ImageForeignTraceAlignment output (event :: events) (typed :: calls)
+  | rejected {event events calls O site} : ImageRejectedGate output O site event →
+      ImageForeignTraceAlignment output events calls → ImageForeignTraceAlignment output (event :: events) calls
 
 /-- Host observations and typed calls align in order. The compiler
     refinement selects the originating gate even when its transport
@@ -100,5 +143,6 @@ theorem ImageForeignTraceAlignment.append {output : Emitted src reserve options}
   | nil => exact suffix
   | internal allowed _ ih => exact .internal allowed ih
   | gate thread transport number _ ih => exact .gate thread transport number ih
+  | rejected answer _ ih => exact .rejected answer ih
 
 end Gabbro.Stage0

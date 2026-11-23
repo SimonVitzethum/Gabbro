@@ -409,7 +409,7 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
   have inside : thread < before.ths.length := (List.getElem?_eq_some_iff.mp ready).1
   have bodyInside : thread < body.length := size.symm ▸ inside
   refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks, matched.ready,
-    matched.allocatedBuffers.step step⟩, .inr ⟨?_, rfl⟩⟩
+    matched.allocatedBuffers.step step⟩, .inr (.inl ⟨?_, rfl⟩)⟩
   · refine ⟨body.set thread none, buffers, ?_, ?_, ?_⟩
     · simpa only [after, List.length_set] using size
     · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩

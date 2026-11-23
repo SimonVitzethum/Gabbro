@@ -247,27 +247,6 @@ theorem MappedImage.source_start [Kern] {output : Emitted src reserve options}
           simpa only [TSt.view, mapped.emptyBuffers 0, List.foldl_nil] using mapped.bytes⟩⟩
       | succ i => exact Or.inl rfl
 
-/-- Identify the exact hardware outcome at the current source head.
-    The existing named-stop rule pins the observation to this head.
-    Evaluation identifies its cause and therefore the emitted status. -/
-def ImageHardwareCause {D : Deklaration} (O : Orakel D) (passes : Nat) (M : RufMaschineG D)
-    (i : Faden) (cause : Hardware D) : Prop :=
-  ∃ (l : Bool) (Γ : Ctx) (Λ : List (Res D)) (env : Env D Γ)
-    (rest : GRest D (vertragVon D (M.faeden i).kopf.f) l Γ Λ),
-    (M.faeden i).kopf.rest = ⟨l, Γ, Λ, env, rest⟩ ∧
-    RestHalt O passes (M.weltVon i) env .hardware rest ∧
-    match rest with
-    | .dann block _ => execBlock O passes keinRuf block (M.weltVon i) env = .hardware cause
-    | .ende block => execEnd O passes keinRuf block (M.weltVon i) env = .hardware cause
-    | _ => False
-
-/-- The exact exit cause entails the existing source-level named stop. -/
-theorem ImageHardwareCause.named {D : Deklaration} {O : Orakel D} {passes : Nat} {M : RufMaschineG D}
-    {i : Faden} {cause : Hardware D} (matched : ImageHardwareCause O passes M i cause) :
-    HaltBenannt O passes M .hardware i := by
-  obtain ⟨l, Γ, Λ, env, rest, head, stopped, _⟩ := matched
-  exact ⟨l, Γ, Λ, env, rest, head, stopped⟩
-
 /-- The bounded image cannot enter another emitted frame. The unbounded
     source machine stands at the actual callee's first instruction, with
     exactly the image's capacity in suspended callers. -/
@@ -337,14 +316,17 @@ def ImageGateEvent [Kern] (output : Emitted src reserve options)
             gate.resultArea = some j ∧ reqArg request j = slot fp (BitVec.ofNat 64 base) ∧
             AreaReply layout O.mitRuhe routine gate τ typed world args (returned.ms.1.view event.1) fp base word)
 
-/-- An observed host effect either comes from the exact typed call or
-    leaves the source's foreign history unchanged. -/
+/-- Match a host event with the corresponding source call, an internal
+    request, or an exact decoder rejection at a reachable source head. -/
 def ImageObservation [Kern] (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
     (before after : FadenMaschine (declOf output.compiled.unit).mitRuhe)
     (returned : Cfg imageTSO (Res T)) (event : Ev) : Prop :=
   ImageGateEvent output E O before after returned event ∨
     (imageCanBeInternal event = true ∧
+      imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf) ∨
+    (∃ site, ImageReach output E O before site ∧ ImageReach output E O site after ∧
+      ImageRejectedGate output O site event ∧
       imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf)
 
 /-- One simulation carries the same IR endpoint and runner history through
@@ -377,6 +359,23 @@ theorem imageReach_trans {output : Emitted src reserve options}
   induction second with
   | start => exact first
   | schritt before after _ step ih => exact .schritt before after ih step
+
+/-- A host observation keeps its issuing source site when preceded by
+    source steps that contribute no foreign call. -/
+theorem ImageObservation.prepend_silent [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    {before site after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {returned : Cfg imageTSO (Res T)} {event : Ev}
+    (advanced : ImageReach output E O before site)
+    (quiet : imageSourceForeignEvents site.m.lauf = imageSourceForeignEvents before.m.lauf)
+    (observed : ImageObservation output E O site after returned event) :
+    ImageObservation output E O before after returned event := by
+  rcases observed with gate | ⟨internal, same⟩ | ⟨head, toHead, fromHead, rejected, same⟩
+  · obtain ⟨anchor, store, routine, world, args, reached, remained, alive, key, trace, shared, reply⟩ := gate
+    exact .inl ⟨anchor, store, routine, world, args, imageReach_trans advanced reached, remained,
+      alive, key, trace.trans (congrArg (· ++ [(event.1, routine)]) quiet), shared, reply⟩
+  · exact .inr (.inl ⟨internal, same.trans quiet⟩)
+  · exact .inr (.inr ⟨head, imageReach_trans advanced toHead, fromHead, rejected, same.trans quiet⟩)
 
 /-- The single-step compiler obligation implies a matching GX endpoint
     for every continuing prefix of the actual x86 process. -/

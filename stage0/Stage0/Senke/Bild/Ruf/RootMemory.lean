@@ -54,7 +54,7 @@ theorem image_refused_worker [Kern] {src : String} {reserve : Nat} {options : Pr
   rw [exactAfter]
   have parentPresent := (List.getElem?_eq_some_iff.mp waiting).1
   obtain ⟨buffers, length, bodies, roots⟩ := partition
-  refine ⟨⟨?_, ?_⟩, trace', .inr ⟨internal, rfl⟩, buffers, by simpa only [List.length_set] using length,
+  refine ⟨⟨?_, ?_⟩, trace', .inr (.inl ⟨internal, rfl⟩), buffers, by simpa only [List.length_set] using length,
     bodies, ?_⟩
   · intro thread
     simpa only [List.length_set] using slots.1 thread
