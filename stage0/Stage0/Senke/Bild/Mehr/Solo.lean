@@ -399,6 +399,13 @@ theorem SoloLauf.permissions {tb : T} {mb m : Mem} {r : Res T}
   · exact ⟨rd, wr⟩
   · exact ⟨current.permissions.1.trans rd, current.permissions.2.trans wr⟩
 
+theorem SoloLauf.blind {tb : T} {mb m : Mem} {r : Res T}
+    (run : SoloLauf tb mb r m) : Blind r := by
+  obtain ⟨_, instruction, _, _, boundary | current⟩ := run
+  · rw [boundary.1]
+    exact .next _
+  · exact current.blind (blind_step instruction)
+
 theorem soloLauf_start (tb : T) (mb : Mem) : SoloLauf tb mb (.next tb) mb :=
   ⟨0, tb, mb, .refl _ _, Or.inl ⟨rfl, rfl⟩⟩
 

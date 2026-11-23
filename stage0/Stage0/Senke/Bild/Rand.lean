@@ -176,7 +176,8 @@ theorem BodyFrame.randIR_schritt {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O]
 
 /-- The typed expression result and its preserved frame establish the
     exact remaining body at the new instruction pointer. -/
-theorem BodyFrame.finishBind {B : BodyFrame D} (frame : B.Ok)
+theorem BodyFrame.finishBind {B : BodyFrame D} (geometry : WIn B.L B.fp B.Ks B.K)
+    (resultOffset : B.lo = (functionFrame B.P B.f).internalResult)
     {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {e : Expr D Γ Λ τ}
     {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) Λ} {pc : Runner.W}
     {before after : Runner.Mem} {σ : World D} {ρ : Env D Γ} {code : List II} {top : Nat}
@@ -195,9 +196,9 @@ theorem BodyFrame.finishBind {B : BodyFrame D} (frame : B.Ok)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj combined
   simp only [List.length_append] at codeFits
   have fit := lowE_top e _ _ _ lowered
-  have inner := frame.win.ks
+  have inner := geometry.ks
   have agree := Agree.widen changed inner
-  have worldAfter : WeltAt after B.L σ := weltAt_stab frame.win.lay (by have := frame.win.lo; omega)
+  have worldAfter : WeltAt after B.L σ := weltAt_stab geometry.lay (by have := geometry.lo; omega)
     before after world (changed.mono (Nat.zero_le _))
   have separated := codeFar_right (n := code.length) (k := tail.length) (by simpa using pre.far)
   have prepared : PreS B.L after (pc + BitVec.ofNat 64 (16 * code.length)) B.fp B.K (frei (τ :: Γ) B.reserved)
@@ -213,7 +214,7 @@ theorem BodyFrame.finishBind {B : BodyFrame D} (frame : B.Ok)
     omega
   have framePrefix : FB ≤ frei Γ B.reserved := by simp only [frei]; omega
   have protectedFrame : (functionFrame B.P B.f).internalResult ≤ frei Γ B.reserved := by
-    rw [← frame.lo0]
+    rw [← resultOffset]
     exact low
   exact ⟨agreeW_of (agree.mono low), tail, tailTop, body, by omega, by omega, prepared, lowNext,
     view.agree agree pre.frame framePrefix, locks.agree agree pre.frame protectedFrame, worldAfter, protectedNext, held⟩
@@ -243,6 +244,6 @@ theorem BodyFrame.randIR_bind {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O] (h
   obtain ⟨m1, s1, a1s, value⟩ :=
     lowE_ok (same := by intro _; rfl) (σ.lese Λ e.orte) (σ.lese Λ e.orte) (fun _ h => h) hW.lay e _ ce te he
       (by omega) m pc ρ hpw
-  exact ⟨ce, m1, s1, BodyFrame.finishBind hB original he a1s value⟩
+  exact ⟨ce, m1, s1, BodyFrame.finishBind hB.win hB.lo0 original he a1s value⟩
 
 end Gabbro.Stage0.Senke.BildLauf
