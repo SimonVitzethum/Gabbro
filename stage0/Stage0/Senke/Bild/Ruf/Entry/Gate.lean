@@ -178,7 +178,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       next.toNat + 16 * check.length ≤ output.image.fp0)
     (represented : WeltAt (ir.ms.1.view thread) B.L world)
     (answers : ImageGateAnswers output.image.Y O)
-    (slots : ImageSlotsMatch output E O history ir state) (calls : ImageForeignTrace output history state)
+    (slots : ImageSlotsMatch output E O history ir state) (calls : ImageForeignTrace output O history state)
     {answer : Ans} {after : Cfg imageTSO (Res T)}
     (observedStep : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
     (oracle : GutO O.mitRuhe)
@@ -195,7 +195,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     ImageReach output E O state next ∧ next = { state with m := next.m } ∧
     ImageGateEvent output E O state next after (thread, request, answer) ∧
     ImageSlotsMatch output E O (history ++ [(thread, request, answer)]) after next ∧
-    ImageForeignTrace output (history ++ [(thread, request, answer)]) next ∧
+    ImageForeignTrace output O (history ++ [(thread, request, answer)]) next ∧
     next.wartet = state.wartet ∧ (∀ j, j ≠ thread → next.m.faeden j = state.m.faeden j) ∧
     (∀ j, offen (next.m.faeden j).spur = offen (state.m.faeden j).spur) ∧
     (resultWorld.speicher = state.m.speicher → next.m.speicher = state.m.speicher) ∧

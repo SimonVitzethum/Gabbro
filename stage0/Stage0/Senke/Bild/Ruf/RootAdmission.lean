@@ -227,7 +227,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     {phaseAt : List Ev → FadenMaschine (declOf output.compiled.unit).mitRuhe → Mem → Nat → Res T → Prop}
     (partition : ImageRuntimePartition footprint output E O history before state body (phaseAt history state))
     (slots : ImageSlotsMatch output E O history before state)
-    (trace : ImageForeignTrace output history state) (entrySlot : body[0]? = some none)
+    (trace : ImageForeignTrace output O history state) (entrySlot : body[0]? = some none)
     (waiting : before.ths[0]? = some (some (.ask (.sys cloneReq) fun answer =>
       opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1)))
     (parentPhase : ImageRootPhase output E history (before.ms.1.view 0) 0
@@ -247,7 +247,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     let events : List Ev := [(0, cloneReq, some (id, extra))]
     ∃ next, next.m = state.m ∧ after.ms = before.ms ∧ next.wartet = state.wartet ∧
       ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
-      ImageForeignTrace output (history ++ events) next ∧
+      ImageForeignTrace output O (history ++ events) next ∧
       ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
       ImageRuntimePartition footprint output E O (history ++ events) after next (body ++ [none])
         (phaseAt (history ++ events) next) := by
@@ -265,7 +265,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     simp only [imageCanBeInternal, true_or, decide_true]
   have sameHistory : imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
     rw [machine]
-  have foreign : ImageForeignTrace output (history ++ events) next := by
+  have foreign : ImageForeignTrace output O (history ++ events) next := by
     apply trace.appendInternal
     · intro event inside
       exact (List.mem_singleton.mp inside).symm ▸ internal
@@ -404,7 +404,7 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     (code : BytesAt before.ms.1.m codeBase (output.image.code.flatMap encII))
     (partition : ImageRuntimePartition footprint output E O history before state body (phaseAt history state))
     (slots : ImageSlotsMatch output E O history before state)
-    (trace : ImageForeignTrace output history state) (entrySlot : body[0]? = some none)
+    (trace : ImageForeignTrace output O history state) (entrySlot : body[0]? = some none)
     (parentPhase : ∀ resume, phaseAt history state (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) →
       ImageRootPhase output E history (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) state)
     (rootPhase : ∀ {events next m thread r}, next.m = state.m →
@@ -423,7 +423,7 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     let events : List Ev := [(0, cloneReq, some (id, extra))]
     ∃ next, next.m = state.m ∧ after.ms = before.ms ∧ next.wartet = state.wartet ∧
       ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
-      ImageForeignTrace output (history ++ events) next ∧
+      ImageForeignTrace output O (history ++ events) next ∧
       ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
       ImageRuntimePartition footprint output E O (history ++ events) after next (body ++ [none])
         (phaseAt (history ++ events) next) := by

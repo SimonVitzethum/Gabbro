@@ -55,6 +55,7 @@ public import Stage0.Senke.Bild.Ruf.Entry.Atomic
 public import Stage0.Senke.Bild.Ruf.Entry.Control
 public import Stage0.Senke.Bild.Ruf.Entry.Gate
 public import Stage0.Senke.Bild.Ruf.Entry.GateContinue
+public import Stage0.Senke.Bild.Ruf.Entry.GateReject
 public import Stage0.Senke.Bild.Ruf.Entry.Terminal
 public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 public import Stage0.Senke.Bild.LoaderGoal

@@ -37,7 +37,7 @@ structure ImageIRRefinement (output : Emitted src reserve options)
   related : List Ev → Cfg imageTSO (Res T) → FadenMaschine (declOf output.compiled.unit).mitRuhe → Prop
   initial : related [] (output.irEntry memory) (imageSourceStart E)
   consistent : ∀ history ir state, related history ir state →
-    ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output history state ∧
+    ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output O history state ∧
       ImageRuntimeMatches output E O history ir state (ImagePendingRoot output E history state)
   segment : ∀ {history before state events after}, related history before state →
     ImageIRSegment before events after →
@@ -56,7 +56,7 @@ structure ImageIRState (output : Emitted src reserve options)
     (history : List Ev) (ir : Cfg imageTSO (Res T))
     (source : FadenMaschine (declOf output.compiled.unit).mitRuhe) : Prop where
   slots : ImageSlotsMatch output E O history ir source
-  foreignTrace : ImageForeignTrace output history source
+  foreignTrace : ImageForeignTrace output O history source
   runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m)
     output E O history ir source (ImagePendingEntry output E history source)
   locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
@@ -65,7 +65,7 @@ structure ImageIRState (output : Emitted src reserve options)
   allocatedBuffers : ImageIdleBuffers ir
 
 theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
-    ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output history source ∧
+    ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output O history source ∧
       ImageRuntimeMatches output E O history ir source (ImagePendingRoot output E history source) := by
   obtain ⟨body, partition⟩ := matched.runtime
   exact ⟨matched.slots, matched.foreignTrace, _, body, partition.map_pending ImagePendingEntry.forget⟩
@@ -211,7 +211,7 @@ def ImageIRRefinement.of_step
       FadenMaschine (declOf output.compiled.unit).mitRuhe → Prop)
     (initial : related [] (output.irEntry memory) (imageSourceStart E))
     (consistent : ∀ history ir state, related history ir state →
-      ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output history state ∧
+      ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output O history state ∧
       ImageRuntimeMatches output E O history ir state (ImagePendingRoot output E history state))
     (step : ∀ {history before state events after}, related history before state →
       ProcessStep imageTSO actI before events after →
@@ -419,7 +419,7 @@ def Stage0Correct : Prop :=
         output.IRFunctionSemantics memory.1.m ∧
           (∀ finish events count, ProcessPrefix imageTSO actI (output.irEntry memory) events count finish →
             ∃ state, ImageReach output E O (imageSourceStart E) state ∧
-              ImageSlotsMatch output E O events finish state ∧ ImageForeignTrace output events state ∧
+              ImageSlotsMatch output E O events finish state ∧ ImageForeignTrace output O events state ∧
               ImageRuntimeMatches output E O events finish state (ImagePendingRoot output E events state) ∧
               ImageGoalAt output E O state) ∧
           (∀ events ending count, Tr imageTSO actI (output.irEntry memory) events ending count →

@@ -54,9 +54,10 @@ theorem ImageSlotsMatch.retire [Kern] {src : String} {reserve : Nat} {options : 
     history intact. The exit is already accounted for by the slot proof. -/
 theorem ImageForeignTrace.retire {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {history : List Ev}
+    {O : Orakel (declOf output.compiled.unit)}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {i : Nat} {req : Req}
-    (matched : ImageForeignTrace output history state) (exit : req.nr.toNat = NR_EXIT) :
-    ImageForeignTrace output (history ++ [(i, req, none)]) state := by
+    (matched : ImageForeignTrace output O history state) (exit : req.nr.toNat = NR_EXIT) :
+    ImageForeignTrace output O (history ++ [(i, req, none)]) state := by
   have internal : imageCanBeInternal (i, req, none) = true := by
     simp only [imageCanBeInternal, exit, true_or, or_true, decide_true]
   exact matched.appendInternal (by intro event member; simpa only [List.mem_singleton.mp member] using internal) rfl

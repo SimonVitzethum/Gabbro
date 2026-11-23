@@ -45,7 +45,7 @@ private theorem ImageIRState.reanchor_fixed_memory
     (startPreserved : ∀ j, j ≠ thread → RootEntrySource E j state.m → RootEntrySource E j machine)
     (holdings : ∀ j, offen (machine.faeden j).spur = offen (state.m.faeden j).spur)
     (tracking : ImageSlotsMatch output E O (history ++ events) after { state with m := machine } ∧
-      ImageForeignTrace output (history ++ events) { state with m := machine })
+      ImageForeignTrace output O (history ++ events) { state with m := machine })
     (path : ProcessPrefix imageTSO actI ir events steps after)
     (sameMemory : after.ms = ir.ms)
     (length : bodyAfter.length = after.ths.length)
@@ -103,7 +103,7 @@ theorem ImageIRState.track_silent
     (fixed : ∀ i, i ≠ thread → machine.faeden i = state.m.faeden i)
     (quiet : imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf) :
     ImageSlotsMatch output E O (history ++ []) after { state with m := machine } ∧
-      ImageForeignTrace output (history ++ []) { state with m := machine } := by
+      ImageForeignTrace output O (history ++ []) { state with m := machine } := by
   rw [List.append_nil]
   refine ⟨matched.slots.follow_silent path reached rfl ?_, ?_⟩
   · intro i inactive
@@ -111,7 +111,7 @@ theorem ImageIRState.track_silent
     rintro rfl
     rw [running] at inactive
     cases inactive
-  · change ImageForeignTraceAlignment output history
+  · change ImageForeignTraceAlignment output O history
       (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) machine.lauf)
     rw [quiet]
     exact matched.foreignTrace
@@ -174,7 +174,7 @@ theorem ImageIRState.reanchor_answer
     (fixed : ∀ i, i ≠ thread → machine.faeden i = state.m.faeden i)
     (holdings : ∀ i, offen (machine.faeden i).spur = offen (state.m.faeden i).spur)
     (tracking : ImageSlotsMatch output E O (history ++ events) ⟨ir.ms, ir.ths.set thread (some control)⟩
-        { state with m := machine } ∧ ImageForeignTrace output (history ++ events) { state with m := machine })
+        { state with m := machine } ∧ ImageForeignTrace output O (history ++ events) { state with m := machine })
     (storage : machine.speicher = state.m.speicher)
     (valid : nextPosition.Ok) (identity : nextPosition.thr = thread)
     (program : nextPosition.B.P = E.P.mitRuhe ∧ nextPosition.B.O = O.mitRuhe ∧

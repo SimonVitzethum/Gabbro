@@ -23,7 +23,7 @@ structure ImageIRSimulation (output : Emitted src reserve options)
   initial : related [] ⟨start.ms, [some t4]⟩ (imageSourceStart E)
   image : ∀ history ir state, related history ir state →
     FileInv ir.ms.1.m ∧ ImageSlotsMatch output E O history ir state ∧
-    ImageForeignTrace output history state ∧ ImageRuntimeMatches output E O history ir state
+    ImageForeignTrace output O history state ∧ ImageRuntimeMatches output E O history ir state
   step : ∀ history before state events after, related history before state →
     ProcessStep imageTSO actI before events after →
     ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧

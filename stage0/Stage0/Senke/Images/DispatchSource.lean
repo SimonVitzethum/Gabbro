@@ -204,7 +204,7 @@ theorem LoadedIRImage.source_start [Kern] {output : Emitted src reserve options}
     (O : Orakel (declOf output.compiled.unit))
     (footprint : Nat → W → Prop := imageStackFootprint output) :
     ImageSlotsMatch output E O [] (output.irEntry memory) (imageSourceStart E) ∧
-      ImageForeignTrace output [] (imageSourceStart E) ∧
+      ImageForeignTrace output O [] (imageSourceStart E) ∧
       ImageRuntimeMatchesAt footprint output E O [] (output.irEntry memory)
         (imageSourceStart E) := by
   have view : memory.1.view 0 = memory.1.m := by
