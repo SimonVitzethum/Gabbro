@@ -168,12 +168,17 @@ theorem ImageIRState.advance_awaits
     rfl destination writable (related.mem.wrF thread snapshot registered) operand resultSlot
   have reached : ImageReach output E O state { state with m := machine } :=
     .schritt _ _ prepared advanced
+  have localStep : ProcessStep imageTSO actI ir [] ⟨ir.ms, ir.ths.set thread (some (ret1 pointer word))⟩ := by
+    simpa only [returned, memoryEq, opt_some] using step
+  have active := body_slot_present partition.2.2.2 (related.zustand thread snapshot registered)
+  have sourceQuiet := privateTrace_foreign quiet
+  have tracking := matched.track_silent (ProcessPrefix.ofStep localStep) active reached fixedAll sourceQuiet
   have retained := matched.reanchor_answer partition related indices registered
-    (control := ret1 pointer word) (by simpa only [returned, memoryEq, opt_some] using step)
-    reached fixedAll holdsAll quiet (storage.trans earlierStorage) valid owner program exactMatch
+    (control := ret1 pointer word) localStep
+    fixedAll holdsAll tracking (storage.trans earlierStorage) valid owner program exactMatch
     (by rw [pointerEq, written]; exact resultScope)
-  refine ⟨step, { state with m := machine }, ?_, reached, retained.2⟩
-  simpa only [after, returned, memoryEq, opt_some] using retained.1
+  refine ⟨step, { state with m := machine }, ?_, reached, sourceQuiet⟩
+  simpa only [after, returned, memoryEq, opt_some, List.append_nil] using retained
 
 /-- Close the shared read case for a lowered function-body binding.
     The source unfolds the end block and records the actual load before

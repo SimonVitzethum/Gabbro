@@ -16,7 +16,7 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [kernel : Ker
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
-private theorem privateTrace_foreign {D : Deklaration} {before after : Lauf D}
+theorem privateTrace_foreign {D : Deklaration} {before after : Lauf D}
     (trace : PrivateSourceTrace before after) : imageSourceForeignEvents after = imageSourceForeignEvents before := by
   obtain ⟨suffix, rfl, quiet⟩ := trace
   have projected : imageSourceForeignEvents suffix = [] := by
@@ -35,18 +35,18 @@ private theorem imageSourceStart_only_main {D : Deklaration} (unit : Einheit D) 
     (active : (imageSourceStart unit).lebt thread = true) : thread = 0 := by
   cases thread <;> simp_all [imageSourceStart, entryStart, FadenStart]
 
-private theorem ImageIRState.reanchor_silent
-    {history ir after state body bodyAfter thread controlBefore controlAfter machine published steps}
+private theorem ImageIRState.reanchor_fixed_memory
+    {history events ir after state body bodyAfter thread controlBefore controlAfter machine published steps}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe}
     (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
       output E O history ir state body (ImagePendingEntry output E history state))
-    (reached : ImageReach output E O state { state with m := machine })
     (fixedHead : ∀ j, j ≠ thread → machine.faeden j = state.m.faeden j)
     (startPreserved : ∀ j, j ≠ thread → RootEntrySource E j state.m → RootEntrySource E j machine)
     (holdings : ∀ j, offen (machine.faeden j).spur = offen (state.m.faeden j).spur)
-    (privateTrace : PrivateSourceTrace state.m.lauf machine.lauf)
-    (path : ProcessPrefix imageTSO actI ir [] steps after)
+    (tracking : ImageSlotsMatch output E O (history ++ events) after { state with m := machine } ∧
+      ImageForeignTrace output (history ++ events) { state with m := machine })
+    (path : ProcessPrefix imageTSO actI ir events steps after)
     (sameMemory : after.ms = ir.ms)
     (length : bodyAfter.length = after.ths.length)
     (runningIssuer : ir.ths[thread]? = some (some controlBefore))
@@ -59,16 +59,8 @@ private theorem ImageIRState.reanchor_silent
       { state with m := machine } snapshots positions published)
     (indices : ∀ i s, snapshots i = some s →
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s) :
-    ImageIRState output E O history after { state with m := machine } ∧
-      imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf := by
+    ImageIRState output E O (history ++ events) after { state with m := machine } := by
   let next := { state with m := machine }
-  have retired (i : Nat) (inactive : ir.ths[i]? = some none) : next.m.faeden i = state.m.faeden i := by
-    apply fixedHead
-    intro same
-    subst i
-    rw [runningIssuer] at inactive
-    cases inactive
-  have trace := privateTrace_foreign privateTrace
   have footprint : Faeden.imageRuntimeFootprint output E machine = Faeden.imageRuntimeFootprint output E state.m := by
     funext issuer byte
     simp only [Faeden.imageRuntimeFootprint, Faeden.imageProtectedFootprint, Faeden.protectedCellFootprint, holdings]
@@ -76,14 +68,9 @@ private theorem ImageIRState.reanchor_silent
   have bound := output.worldBounds.2.le.trans (by decide : (2 : Nat) ^ 31 ≤ 2 ^ 64)
   have keeps := registry.transport (nextMemory := ir.ms.1.m) output.layout_checked.2.2.withIdle bound
     (fun _ byte _ => GleichAt.refl _ byte) (fun lock issuer => by rw [holdings issuer])
-  refine ⟨⟨matched.slots.follow_silent path reached rfl retired, ?_, ?_, ⟨tickets, ?_⟩, matched.ready,
-    matched.allocatedBuffers.follow path⟩, trace⟩
-  · change ImageForeignTraceAlignment output history
-      (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) machine.lauf)
-    rw [trace]
-    exact matched.foreignTrace
+  refine ⟨tracking.1, tracking.2, ?_, ⟨tickets, ?_⟩, matched.ready, matched.allocatedBuffers.follow path⟩
   · change ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E machine)
-      output E O history after next (ImagePendingEntry output E history next)
+      output E O (history ++ events) after next (ImagePendingEntry output E (history ++ events) next)
     rw [footprint]
     refine ⟨bodyAfter, sameMemory.symm ▸ partition.1, length, .inr ⟨snapshots, _, published, updated, indices⟩, ?_⟩
     intro i
@@ -100,13 +87,34 @@ private theorem ImageIRState.reanchor_silent
             have live := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp runningIssuer).1
             have only := imageSourceStart_only_main E (initial ▸ live)
             exact (issuing (entry.trans only.symm)).elim
-          exact .inl ⟨by simpa only [List.append_nil] using
-            stub.advance_source (extension := []) noLoader (fixedHead i issuing),
+          exact .inl ⟨stub.advance_source (extension := events) noLoader (fixedHead i issuing),
             startPreserved i issuing inputs⟩
         · obtain ⟨phase⟩ := prologue
           exact .inr ⟨phase.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) phase.alive (fixedHead i issuing)⟩
   · rw [sameMemory]
     exact keeps
+
+theorem ImageIRState.track_silent
+    {history ir after state machine thread control count}
+    (matched : ImageIRState output E O history ir state)
+    (path : ProcessPrefix imageTSO actI ir [] count after)
+    (running : ir.ths[thread]? = some (some control))
+    (reached : ImageReach output E O state { state with m := machine })
+    (fixed : ∀ i, i ≠ thread → machine.faeden i = state.m.faeden i)
+    (quiet : imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf) :
+    ImageSlotsMatch output E O (history ++ []) after { state with m := machine } ∧
+      ImageForeignTrace output (history ++ []) { state with m := machine } := by
+  rw [List.append_nil]
+  refine ⟨matched.slots.follow_silent path reached rfl ?_, ?_⟩
+  · intro i inactive
+    apply fixed i
+    rintro rfl
+    rw [running] at inactive
+    cases inactive
+  · change ImageForeignTraceAlignment output history
+      (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) machine.lauf)
+    rw [quiet]
+    exact matched.foreignTrace
 
 private theorem ImageIRState.reanchor_body
     {history ir state body thread snapshot machine nextPosition published}
@@ -131,11 +139,15 @@ private theorem ImageIRState.reanchor_body
       imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf := by
   have threadId := (indices thread snapshot registered).1
   have running := body_slot_present partition.2.2.2 bodyControl
-  refine matched.reanchor_silent partition reached
-    (fun i different => previous i (fun same => different (same.trans threadId)))
-    (fun i different => startPreserved i (fun same => different (same.trans threadId))) holdings privateTrace
-    (.nil ir) rfl partition.2.1 running running bodyControl
-    (fun _ _ => rfl) (fun _ _ => rfl) updated ?_
+  have fixed (i : Nat) (different : i ≠ thread) := previous i (fun same => different (same.trans threadId))
+  have quiet := privateTrace_foreign privateTrace
+  have tracking := matched.track_silent (.nil ir) running reached fixed quiet
+  refine ⟨?_, quiet⟩
+  have result := matched.reanchor_fixed_memory partition fixed
+    (fun i different => startPreserved i (fun same => different (same.trans threadId))) holdings tracking
+    (.nil ir) rfl partition.2.1 running running bodyControl (fun _ _ => rfl) (fun _ _ => rfl) updated
+  simp only [List.append_nil] at result
+  apply result
   intro i s known
   obtain ⟨identity, owned⟩ := indices i s known
   refine ⟨?_, owned⟩
@@ -147,7 +159,7 @@ private theorem ImageIRState.reanchor_body
 /-- Take an actual request answer which leaves shared memory untouched
     and register its resulting GX head and remaining private requests. -/
 theorem ImageIRState.reanchor_answer
-    {history ir state body thread snapshots positions snapshot committed control machine}
+    {history events ir state body thread snapshots positions snapshot committed control machine}
     {nextPosition : MLage (declOf output.compiled.unit).mitRuhe}
     (matched : ImageIRState output E O history ir state)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
@@ -158,18 +170,18 @@ theorem ImageIRState.reanchor_answer
     (indices : ∀ i s, snapshots i = some s →
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
     (registered : snapshots thread = some snapshot)
-    (step : ProcessStep imageTSO actI ir [] ⟨ir.ms, ir.ths.set thread (some control)⟩)
-    (reached : ImageReach output E O state { state with m := machine })
+    (step : ProcessStep imageTSO actI ir events ⟨ir.ms, ir.ths.set thread (some control)⟩)
     (fixed : ∀ i, i ≠ thread → machine.faeden i = state.m.faeden i)
     (holdings : ∀ i, offen (machine.faeden i).spur = offen (state.m.faeden i).spur)
-    (trace : PrivateSourceTrace state.m.lauf machine.lauf) (storage : machine.speicher = state.m.speicher)
+    (tracking : ImageSlotsMatch output E O (history ++ events) ⟨ir.ms, ir.ths.set thread (some control)⟩
+        { state with m := machine } ∧ ImageForeignTrace output (history ++ events) { state with m := machine })
+    (storage : machine.speicher = state.m.speicher)
     (valid : nextPosition.Ok) (identity : nextPosition.thr = thread)
     (program : nextPosition.B.P = E.P.mitRuhe ∧ nextPosition.B.O = O.mitRuhe ∧
       nextPosition.B.passes = output.image.passes ∧ nextPosition.B.L = output.image.Y.withIdle)
     (head : machine.faeden thread = nextPosition.M.faeden thread)
     (continued : SlotLauf nextPosition.start nextPosition.mb { snapshot with r := control }) :
-    ImageIRState output E O history ⟨ir.ms, ir.ths.set thread (some control)⟩ { state with m := machine } ∧
-      imageSourceForeignEvents machine.lauf = imageSourceForeignEvents state.m.lauf := by
+    ImageIRState output E O (history ++ events) ⟨ir.ms, ir.ths.set thread (some control)⟩ { state with m := machine } := by
   let replacement := { snapshot with r := control }
   let after := Cfg.mk ir.ms (ir.ths.set thread (some control))
   let bodyAfter := body.set thread (some control)
@@ -194,11 +206,12 @@ theorem ImageIRState.reanchor_answer
     (replacement := replacement) registered rfl (verschmolzen_gleich related.mem registered rfl rfl rfl)
     (fun i other => fixed i (by rwa [threadId] at other)) world outside valid program
     (identity.trans threadId.symm) (by rw [identity]; exact head) continued
-  refine matched.reanchor_silent partition reached fixed
-    (fun i different inputs => inputs.transport (fixed i different) storage) holdings trace
-    (ProcessPrefix.ofStep step) rfl ?_ before (set_selbst before) (set_selbst bodyControl)
+  have length : bodyAfter.length = after.ths.length := by
+    simpa only [bodyAfter, after, List.length_set] using partition.2.1
+  refine matched.reanchor_fixed_memory partition fixed
+    (fun i different inputs => inputs.transport (fixed i different) storage) holdings tracking
+    (ProcessPrefix.ofStep step) rfl length before (set_selbst before) (set_selbst bodyControl)
     (fun j other => set_fremd _ _ other) (fun j other => set_fremd _ _ other) updated ?_
-  · simpa only [List.length_set] using partition.2.1
   · intro i s present
     rcases setzeS_fall present with ⟨rfl, rfl⟩ | ⟨other, old⟩
     · have owned := (indices _ _ registered).2
