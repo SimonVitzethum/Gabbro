@@ -141,15 +141,15 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     {answer : Ans} {host : imageTSO.St}
     (ordinary : (Op.sys request).special = false)
     (answered : imageTSO.ans ir.ms thread (.sys request) answer host)
-    {next : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (reached : ImageReach output E O state next)
+    (held : Grammatik.HeldIn Λ (offen world.spur)) (oracle : GutO O.mitRuhe)
     (carriers : ∀ carrier, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier →
       TraegerGleich world.speicher state.m.speicher carrier)
-    (observed : imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ++ [(thread, routine)]) :
+    (returns : let read := world.lese Λ arguments.orte
+      (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
     let after : Cfg imageTSO (Res T) := ⟨host, ir.ths.set thread (some (resume answer))⟩
     let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
     ProcessStep imageTSO actI ir [(thread, request, answer)] after ∧
-      ImageGateEvent output E O state next after (thread, request, answer) ∧
+      (∃ next, ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer)) ∧
       KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
       WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
       ∀ footprint, PrivateBuffers footprint ir.ms.1 →
@@ -163,10 +163,29 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   have index := (body.indices thread body.snapshot body.present).1
   rw [position] at index
   change issuer = thread at index
-  have live := (body.related.lebtG thread body.snapshot body.present).1
-  rw [position] at live
-  change state.lebt issuer = true at live
-  rw [index] at live
+  have runnable := body.related.lebtG thread body.snapshot body.present
+  rw [position] at runnable
+  change state.lebt issuer = true ∧ state.wartet issuer = [] at runnable
+  rw [index] at runnable
+  have boundary := body.related.lage thread body.snapshot body.present
+  have source := body.related.amRand thread body.snapshot body.present
+  rw [position] at boundary source
+  obtain ⟨log, saved⟩ := boundary.rand.2.1
+  let root : RufFadenG (declOf output.compiled.unit).mitRuhe :=
+    ⟨stack, ⟨B.f, rootArgs, entry, ⟨l, Γ, Λ, env, .ende (.bindAxiom routine arguments he hw hg hd hgd rest)⟩⟩,
+      world.spur, log⟩
+  have active : state.m.faeden thread = root := by
+    rw [index] at source
+    have savedHead := saved.1
+    rw [index] at savedHead
+    exact source.trans savedHead
+  have sourceWorld : (mitSpeicher state.m world.speicher).weltVon thread = world := by
+    change world.speicher.welt (state.m.faeden thread).spur = world
+    rw [active]
+    exact Speicher.welt_speicher world
+  obtain ⟨next, reached, observed⟩ := image_bindAxiom_source (output := output) (E := E) (O := O)
+    (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
+    (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
   have waiting := body_slot_present body.partition.2.2.2 (body.related.zustand thread body.snapshot body.present)
   rw [body.controlAt] at waiting
   let σ := worldZ input.2.1
@@ -191,8 +210,8 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   obtain ⟨step, trace, frame, nextWorld, outside⟩ :=
     image_plain_gate_answer answers waiting ordinary answered routine gate gateAt
       (by rw [← width]; exact transport) scalar σ ρ number packetArgs
-      (by rw [← width]; exact unused) packetWorld .start reached live world.speicher sourceKey carriers observed
-  refine ⟨step, trace, frame, ?_, outside⟩
+      (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
+  refine ⟨step, ⟨next, reached, trace⟩, frame, ?_, outside⟩
   rw [← worldEq, ← argsEq, wirkt_mitRuhe]
   exact WeltAt.withIdle_iff.mpr nextWorld
 end Gabbro.Stage0
