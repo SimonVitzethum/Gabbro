@@ -9,7 +9,7 @@ import Lean.Elab.Tactic.Omega
 namespace Gabbro.Stage0.Senke.BildMehr
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg Gabbro.Stage0.Senke.Faeden
-  Gabbro.Stage0.Senke
+  Gabbro.Stage0.Senke Gabbro.Stage0.Senke.BildLauf
   Runner Runner.IR Runner.Mem Runner.Mach Runner.Beweis
 
 /-- The load cell of the emitted `awaits` reads the address from its
@@ -200,6 +200,42 @@ theorem MTRel.shared_atomic_request [Kern] {src : String} {reserve : Nat} {optio
     outside byte hit owner claimed)
   exact actual.2.2.symm.trans ((same byte hit).2.2.trans writable)
 
+/-- The actual publication-load prefix computes the shared address in
+    the binding slot and reaches the load without reading its value. -/
+theorem awaits_load_reference [Kern] {D : Deklaration} {layout : Lay D} {global : D.Glob}
+    {memory : Mem} {pointer : T} {K reserved : Nat} {Γ : Ctx} {env : Env D Γ} {suffix : List II}
+    (sized : layout.ga global < 2 ^ 31)
+    (space : frei Γ reserved < K)
+    (pre : PreS layout memory pointer.pc pointer.fp K (frei Γ reserved)
+      ([ci 1 (frei Γ reserved) (layout.ga global) 0, ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix)
+      env reserved) :
+    let load := nxt pointer
+    let address := BitVec.ofNat 64 (layout.ga global)
+    ∃ localView, StarM 1 pointer memory load localView ∧
+      PreS layout localView load.pc load.fp K (frei Γ reserved)
+        ([ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix) env reserved ∧
+      RunP (step load) localView (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 load pair.1)) localView := by
+  intro load address
+  let index := frei Γ reserved
+  let localView := Mem.write memory (slot pointer.fp (BitVec.ofNat 64 index)) 8 address.toNat
+  have size : index < 2 ^ 31 := by
+    have small := pre.small
+    omega
+  have indexField : sx (II.f (index : Int)) = BitVec.ofNat 64 index := sx_nat size
+  have addressField : sx (II.f (layout.ga global : Int)) = address := sx_nat sized
+  obtain ⟨_, read, writes⟩ := wr_slot pre.frame space address
+  have first := pre.code 0 (by simp)
+  have installed : InsAt memory pointer.pc 1 (II.f (index : Int)) (II.f (layout.ga global : Int)) (II.f 0) := by
+    simpa [ci, II.o, index] using first
+  have ran := constantInstruction_memory installed (by rw [indexField]; exact pre.frame.wr index space)
+  rw [indexField, addressField] at ran
+  have tail := pre.next (a := [ci 1 index (layout.ga global) 0]) writes (Nat.le_refl index) space.le
+  have loadCode := tail.code 0 (by simp)
+  have loadInstalled : InsAt localView load.pc 15 (II.f (index : Int)) (II.f (index : Int)) (II.f 0) := by
+    simpa [ci, II.o, index, load, nxt, localView] using loadCode
+  exact ⟨localView, .next ran (.refl _ _), tail, loadRequest_reference loadInstalled (by
+    rw [indexField]; exact read)⟩
+
 /-- The emitted load's result copy produces the typed block environment
     from the word observed at the shared read, even if the saved view has
     an older value at the global's address. -/
@@ -225,7 +261,7 @@ theorem awaits_result_frame [Kern] {D : Deklaration} {layout : Lay D} {global : 
   have next := pre.next writes (Nat.le_refl index) space.le
   have result := ValueAt.of_enc (aggregateFits_width single) read encoded
   refine ⟨?_, pre.frame.wr index space, writes, ?_⟩
-  · simpa only [ci, List.cons_append, List.nil_append, List.getElem_cons_zero, Nat.mul_zero,
+  · simpa only [ci, II.o, List.cons_append, List.nil_append, List.getElem_cons_zero, Nat.mul_zero,
       BitVec.ofNat_eq_ofNat, BitVec.add_zero] using opcode.f1
   · exact ⟨Nat.le_of_eq rfl, next.small, next.frame, next.code, next.far,
       envAt_cons next.env result, trivial, wstab_true _ _⟩

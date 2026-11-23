@@ -381,6 +381,19 @@ private theorem RunP.read64 {before after : Mem} {address word : W}
     RunP (rd64 address resume) before finish after := by
   exact .ask (a := some (word, 0)) (m' := before) (by simp [memAns, read]) tail
 
+/-- Decoding a load and its address slot stops at the actual data
+    request, before any answer is chosen for the shared word. -/
+theorem loadRequest_reference {pointer : T} {memory : Mem} {dest source pad : BitVec 32} {address : W}
+    (instruction : InsAt memory pointer.pc 15 dest source pad)
+    (location : memory.rd64 (slot pointer.fp (sx source)) = some address) :
+    RunP (step pointer) memory (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 pointer pair.1))
+      memory := by
+  unfold step
+  refine RunP.read8 instruction.op ?_
+  change RunP (op 15 pointer) memory _ memory
+  simp only [op, f2]
+  exact RunP.read32 instruction.f2 (RunP.read64 location (.refl _ _))
+
 /-- A result continuation decodes its ordinary destination operand and
     writes exactly the received word. This is shared by returning host
     calls, atomic responses, and the instructions using the same tree. -/
