@@ -35,13 +35,12 @@ theorem image_awaits_prefix [Kern]
   exact saved
 
 /-- The source position after binding the value of a publication load. -/
-def AwaitedBlock {D : Deklaration} (source : RufMaschineG D) (thread : Faden) (global : D.Glob)
+def AwaitedBlock {D : Deklaration} (source : RufMaschineG D) (thread : Faden) (old : RufFadenG D) (global : D.Glob)
     {Γ : Ctx} {Λ Λ' : List (Res D)} {l : Bool} (env : Env D Γ)
-    (body : Block D (vertragVon D (source.faeden thread).kopf.f) l (D.gtyp global :: Γ) Λ Λ')
-    (tail : GRest D (vertragVon D (source.faeden thread).kopf.f) l Γ Λ') (next : RufMaschineG D) : Prop :=
+    (body : Block D (vertragVon D old.kopf.f) l (D.gtyp global :: Γ) Λ Λ')
+    (tail : GRest D (vertragVon D old.kopf.f) l Γ Λ') (next : RufMaschineG D) : Prop :=
   let input := source.weltVon thread
   let observed := (input.fragt (.inr (.inr global))).lese Λ [.inr global]
-  let old := source.faeden thread
   next.faeden thread = ⟨old.stapel, ⟨old.kopf.f, old.kopf.rho, old.kopf.s0,
     ⟨l, D.gtyp global :: Γ, Λ, .cons (input.globs global) env, .dann body (.schrumpf tail)⟩⟩, observed.spur, old.log⟩
 
@@ -49,16 +48,17 @@ def AwaitedBlock {D : Deklaration} (source : RufMaschineG D) (thread : Faden) (g
 theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     {P : Programm D} {O : Orakel D} [SichtOK O] {passes : Nat} {shared : D.Tab ⊕ D.Glob → Prop}
     {machine : Cfg imageTSO (Res T)} {memory : imageTSO.St} {reply : Ans} {resume : Ans → Res T}
-    {thread : Nat} {global : D.Glob} {source : FadenMaschine D} {footprint : Nat → W → Prop}
+    {thread : Nat} {global : D.Glob} {source : FadenMaschine D} {old : RufFadenG D} {footprint : Nat → W → Prop}
     {Γ : Ctx} {Λ Λ' : List (Res D)} {l : Bool}
     (allowed : gdarf D global Λ) (atomic : D.atomar global = true)
-    (body : Block D (vertragVon D (source.m.faeden thread).kopf.f) l (D.gtyp global :: Γ) Λ Λ')
-    (tail : GRest D (vertragVon D (source.m.faeden thread).kopf.f) l Γ Λ')
+    (located : source.m.faeden thread = old)
+    (body : Block D (vertragVon D old.kopf.f) l (D.gtyp global :: Γ) Λ Λ')
+    (tail : GRest D (vertragVon D old.kopf.f) l Γ Λ')
     (env : Env D Γ)
-    (head : (source.m.faeden thread).kopf.rest =
+    (head : old.kopf.rest =
       ⟨l, Γ, Λ, env, .dann (.awaits global (D.nutzlast global) rfl allowed atomic body) tail⟩)
     (live : source.lebt thread = true) (ready : source.wartet thread = [])
-    (held : Gabbro.Grammatik.HeldIn Λ (offen (source.m.faeden thread).spur))
+    (held : Gabbro.Grammatik.HeldIn Λ (offen old.spur))
     (single : aggregateFits (D.gtyp global) = true)
     (represented : ValueAt layout (projectSCState footprint machine.ms).1
       (BitVec.ofNat 64 (layout.ga global)) 0 (D.gtyp global) ((source.m.weltVon thread).globs global))
@@ -76,7 +76,8 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
       next.speicher = source.m.speicher ∧ PrivateSourceTrace source.m.lauf next.lauf ∧
       (∀ i, i ≠ thread → next.faeden i = source.m.faeden i) ∧
       (∀ i, offen (next.faeden i).spur = offen (source.m.faeden i).spur) ∧
-      AwaitedBlock source.m thread global env body tail next := by
+      AwaitedBlock source.m thread old global env body tail next := by
+  subst old
   intro input question observed
   let address := BitVec.ofNat 64 (layout.ga global)
   obtain ⟨word, read, encoded⟩ := ValueAt.cellWord (aggregateFits_compat single) represented
