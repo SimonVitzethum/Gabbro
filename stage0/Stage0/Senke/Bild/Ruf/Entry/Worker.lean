@@ -104,4 +104,25 @@ theorem LoadedIRImage.first_spawn_prefix {memory : imageTSO.St} (loaded : Loaded
   · rw [currentView]
     exact fun byte _ => GleichAt.refl _ byte
 
+/-- The negative answer to an actual emitted clone keeps GX unchanged.
+    The IR receives the real error word at its generated parent
+    continuation and records the matching internal observation. -/
+theorem ImageIRState.observe_refused_spawn {history before after state body index request resume id extra}
+    (matched : ImageIRState output E O history before state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (vacant : body[0]? = some none) (declared : index < output.starts.length)
+    (running : before.ths[0]? = some (some (.ask (.sys request) resume)))
+    (spawn : output.SpawnPrefix index (.ask (.sys request) resume) (before.ms.1.view 0))
+    (refused : id.toInt < 0)
+    (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after) :
+    ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after state ∧
+      ImageObservation output E O state state after (0, cloneReq, some (id, extra)) := by
+  rw [spawn.host_request declared] at running
+  have pending := partition.pending_control vacant running
+  rcases pending with root | entering
+  · exact matched.refused_clone partition vacant (output.spawn_parent_site declared) running root refused observed
+  · obtain ⟨phase⟩ := entering
+    exact (IRContinuation.noHost phase.running).elim
+
 end Gabbro.Stage0

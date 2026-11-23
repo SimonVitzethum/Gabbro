@@ -71,6 +71,50 @@ def Emitted.SpawnPrefix (output : Emitted src reserve options) (index : Nat)
       initial control localMemory ∧
     BildMehr.GleichAuf (imageRootReads output 0) view localMemory
 
+/-- A host control within the verified spawn prefix is the clone of
+    that exact declared site, with its two generated continuations. -/
+theorem Emitted.SpawnPrefix.host_request {index : Nat} (declared : index < output.starts.length)
+    {request : Req} {resume : Ans → Res T} {view : Mem}
+    (phase : output.SpawnPrefix index (.ask (.sys request) resume) view) :
+    let parent : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index + 2)), BitVec.ofNat 64 output.image.fp0⟩
+    let child : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * output.starts.length + startLen + startLen * index)),
+      BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * (index + 1)))⟩
+    Res.ask (.sys request) resume = .ask (.sys cloneReq)
+      (fun answer => opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) := by
+  intro parent child
+  obtain ⟨_, _, table, code, frame, solo, _⟩ := phase
+  obtain ⟨_, _, _, _, confined⟩ := output.workerReference table code frame declared
+  have control := (confined solo).resolve_left fun memoryOnly => Bool.false_ne_true memoryOnly.1
+  have parentAddress : (⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index)) + BitVec.ofNat 64 (16 * 2),
+      BitVec.ofNat 64 output.image.fp0⟩ : T) = parent := by
+    dsimp only [parent]
+    rw [← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc]
+  rw [parentAddress] at control
+  exact control
+
+/-- The parent continuation of a declared clone belongs to main's
+    serialized startup program. -/
+theorem Emitted.spawn_parent_site (output : Emitted src reserve options) {index : Nat}
+    (declared : index < output.starts.length) :
+    ImageRootInstruction output 0
+      ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index + 2)), BitVec.ofNat 64 output.image.fp0⟩ := by
+  refine ⟨by simp only [Nat.mul_zero, Nat.add_zero], 10 * index + 2, ?_, ?_, rfl⟩
+  all_goals simp only [ite_true, startLen, Nat.zero_add]; omega
+
+/-- A live physical control with a vacant body slot has its exact
+    pending-phase certificate. -/
+theorem ImageRuntimePartition.pending_control
+    {history machine state footprint body pending thread control}
+    (partition : ImageRuntimePartition footprint output E O history machine state body pending)
+    (vacant : body[thread]? = some none) (running : machine.ths[thread]? = some (some control)) :
+    pending (machine.ms.1.view thread) thread control := by
+  rcases partition.2.2.2 thread with same | ⟨_, _, active, phase⟩
+  · rw [vacant, running] at same
+    cases same
+  · rw [running] at active
+    cases active
+    exact phase
+
 theorem Emitted.SpawnPrefix.start {view : Mem} {index : Nat} (table : TabInv L0 view)
     (code : BytesAt view codeBase (output.image.code.flatMap encII))
     (frame : FrameOK view (BitVec.ofNat 64 output.image.fp0) output.image.Ks) :
