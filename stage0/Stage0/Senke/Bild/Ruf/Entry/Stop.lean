@@ -120,6 +120,31 @@ theorem ScopedIRStop.operation [Kern] {reads writes : W → Prop} {request : Req
     | refl => exact .inr rfl
     | ask answered _ => exact .inl (answered_memory_operation answered)
 
+theorem ScopedIRStop.not_ended [Kern] {reads writes : W → Prop} {request : Req}
+    {control : Res T} {memory : Mem} (phase : ScopedIRStop reads writes request control memory) :
+    Runner.Mach.Res.ende control = none := by
+  cases control with
+  | next | ask => rfl
+  | fault | unk =>
+    cases phase with
+    | approaching phase _ => exact (show False from phase.memoryOnly).elim
+    | requesting run => cases run
+
+/-- An ordinary response on the way to a group exit is a memory operation. -/
+theorem ScopedIRStop.answer_before_exit [Kern] {reads writes : W → Prop} {request : Req}
+    {thread : Nat} {before after : imageTSO.St} {operation : Op} {resume : Ans → Res T} {reply : Ans}
+    (phase : ScopedIRStop reads writes request (.ask operation resume) (before.1.view thread))
+    (number : request.nr = 231) (ordinary : operation.special = false)
+    (answered : imageTSO.ans before thread operation reply after) :
+    ScopedIRStop reads writes request (resume reply) (after.1.view thread) := by
+  rcases phase.operation with memory | terminal
+  · exact phase.answer memory answered
+  · have special : operation.special = true := by
+      rw [terminal]
+      simp only [Op.special, number, show ((231 : W).toNat == NR_EXIT_GROUP) = true from rfl,
+        Bool.or_true, Bool.true_or]
+    exact Bool.noConfusion (special.symm.trans ordinary)
+
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
@@ -147,13 +172,81 @@ theorem Emitted.CloneRefusal.answer {before after : imageTSO.St} {operation : Op
     (ordinary : operation.special = false) (answered : imageTSO.ans before 0 operation reply after) :
     output.CloneRefusal (resume reply) (after.1.view 0) := by
   obtain ⟨request, number, status, scope⟩ := phase
-  rcases scope.operation with memory | terminal
-  · exact ⟨request, number, status, scope.answer memory answered⟩
-  · have special : operation.special = true := by
-      rw [terminal]
-      simp only [Op.special, number, show ((231 : W).toNat == NR_EXIT_GROUP) = true from rfl,
-        Bool.or_true, Bool.true_or]
-    exact Bool.noConfusion (special.symm.trans ordinary)
+  exact ⟨request, number, status, scope.answer_before_exit number ordinary answered⟩
+
+/-- An observed rejection retains its original GX state through the
+    private result check and accounts for the exact terminal packet. -/
+def ImageRejectedContinuation (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (history : List Ev) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (thread : Nat) (control : Res T) (memory : Mem) : Prop :=
+  ∃ site call answer exit, ImageReach output E O (imageSourceStart E) site ∧ ImageReach output E O site state ∧
+    state.m.faeden thread = site.m.faeden thread ∧ state.lebt thread = true ∧
+    (history.filter (fun event => event.1 == thread)).getLast? = some (thread, call, answer) ∧
+    ImageRejectedGate output O site (thread, call, answer) ∧
+    exit.nr = 231 ∧ exit.a1 = 110 ∧
+    ScopedIRStop (imageRootReads output thread) (imageStackFootprint output thread) exit control memory
+
+theorem ImageRejectedContinuation.of_reply {history state thread call answer exit control memory}
+    (rejected : ImageRejectedGate output O state (thread, call, answer))
+    (reached : ImageReach output E O (imageSourceStart E) state)
+    (number : exit.nr = 231) (status : exit.a1 = 110)
+    (scope : ScopedIRStop (imageRootReads output thread) (imageStackFootprint output thread) exit control memory) :
+    ImageRejectedContinuation output E O (history ++ [(thread, call, answer)]) state thread control memory := by
+  have alive : state.lebt thread = true := by
+    obtain ⟨_, _, _, _, _, _, alive, _⟩ := rejected
+    exact alive
+  refine ⟨state, call, answer, exit, reached, .start, rfl, alive, ?_, rejected, number, status, scope⟩
+  apply List.getLast?_eq_some_iff.mpr
+  refine ⟨history.filter (fun event => event.1 == thread), ?_⟩
+  simp only [List.filter_append, List.filter_cons, List.filter_nil, beq_self_eq_true, if_true]
+
+theorem ImageRejectedContinuation.transport {history events state next thread control current memory}
+    (phase : ImageRejectedContinuation output E O history state thread control current)
+    (advanced : ImageReach output E O state next)
+    (retained : next.m.faeden thread = state.m.faeden thread)
+    (alive : next.lebt thread = true)
+    (quiet : events.filter (fun event : Ev => event.1 == thread) = [])
+    (keeps : BildMehr.GleichAuf (imageRootReads output thread) memory current) :
+    ImageRejectedContinuation output E O (history ++ events) next thread control memory := by
+  obtain ⟨site, call, answer, exit, original, reached, same, _, latest, rejected, number, status, scope⟩ := phase
+  refine ⟨site, call, answer, exit, original, imageReach_trans reached advanced, retained.trans same, alive, ?_,
+    rejected, number, status, scope.transport
+      (fun byte inside => ⟨(keeps byte inside).1, (keeps byte inside).2.1⟩)
+      (fun byte inside => (keeps byte (.inl inside)).2.2)⟩
+  simpa only [List.filter_append, quiet, List.append_nil] using latest
+
+theorem ImageRejectedContinuation.begin {history state thread pointer memory}
+    (phase : ImageRejectedContinuation output E O history state thread (.next pointer) memory) :
+    ImageRejectedContinuation output E O history state thread (IR.step pointer) memory := by
+  obtain ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status, scope⟩ := phase
+  exact ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status, scope.decode⟩
+
+theorem ImageRejectedContinuation.answer {history state thread before after operation resume reply}
+    (phase : ImageRejectedContinuation output E O history state thread (.ask operation resume) (before.1.view thread))
+    (ordinary : operation.special = false) (answered : imageTSO.ans before thread operation reply after) :
+    ImageRejectedContinuation output E O history state thread (resume reply) (after.1.view thread) := by
+  obtain ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status, scope⟩ := phase
+  exact ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status,
+    scope.answer_before_exit number ordinary answered⟩
+
+/-- The group exit is justified by the reached call that received the
+    rejected word. Later GX steps of other threads retain that evidence. -/
+theorem ImageRejectedContinuation.terminal {history state ir thread request resume}
+    (phase : ImageRejectedContinuation output E O history state thread (.ask (.sys request) resume) (ir.ms.1.view thread))
+    (running : ir.ths[thread]? = some (some (.ask (.sys request) resume)))
+    (goal : ImageGoalAt output E O state) :
+    Tr imageTSO actI ir [(thread, request, none)] (.exit request.a1) 1 ∧
+      (∃ site, ImageReach output E O (imageSourceStart E) site ∧ ImageReach output E O site state ∧
+        ImageStopMatches output O site history [(thread, request, none)] (.exit request.a1)) ∧
+      ImageGoalAt output E O state := by
+  obtain ⟨site, call, answer, exit, original, reached, _, _, _, rejected, number, status, scope⟩ := phase
+  have same := scope.packet
+  subst exit
+  have group : request.nr.toNat = NR_EXIT_GROUP := by rw [number]; rfl
+  obtain ⟨routine, _, _, _, _, _, alive, _, _, _, _, _, _, _, _, cause⟩ := rejected
+  exact ⟨.exitGroup running rfl group, ⟨site, original, reached, thread, request, rfl, group, rfl,
+    .inr (.inr (.inl ⟨alive, .annahme routine, cause, status⟩))⟩, goal⟩
 
 /-- The negative response of the real clone installs the emitted
     refusal path before it takes any more memory answers. -/

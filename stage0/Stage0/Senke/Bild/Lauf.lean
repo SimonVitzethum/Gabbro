@@ -69,6 +69,34 @@ theorem RunM.fetch {entry target : T} {before after : Mem} {opcode : Nat} {a b c
   rw [exactOpcode]
   exact tail
 
+/-- Materializing an immediate uses only the instruction and slot permissions. -/
+theorem RunM.constant {entry : T} {before after : Mem} {dest value pad : BitVec 32}
+    (instruction : InsAt before entry.pc 1 dest value pad)
+    (written : before.wr64 (slot entry.fp (sx dest)) (sx value) = some after) :
+    RunM (step entry) before (nxt entry) after := by
+  apply RunM.fetch instruction (by decide)
+  change RunM (f2 entry (ret1 entry)) before (nxt entry) after
+  unfold f2 ret1 f1
+  exact RunM.read32 instruction.f2 (RunM.read32 instruction.f1 (RunM.write64 written))
+
+/-- A binary slot instruction has a memory-only execution through its result store. -/
+theorem RunM.binary {entry : T} {before after : Mem} {opcode : Nat} {dest left right : BitVec 32}
+    {g : W → W → Option W} {a b result : W}
+    (instruction : InsAt before entry.pc opcode dest left right) (small : opcode < 256)
+    (operation : op opcode = bin g)
+    (readLeft : before.rd64 (slot entry.fp (sx left)) = some a)
+    (readRight : before.rd64 (slot entry.fp (sx right)) = some b)
+    (evaluated : g a b = some result)
+    (written : before.wr64 (slot entry.fp (sx dest)) result = some after) :
+    RunM (step entry) before (nxt entry) after := by
+  apply RunM.fetch instruction small
+  rw [operation]
+  unfold bin ld f2 f3
+  refine RunM.read32 instruction.f2
+    (RunM.read64 readLeft (RunM.read32 instruction.f3 (RunM.read64 readRight ?_)))
+  simp only [evaluated, opt_some, ret1, f1]
+  exact RunM.read32 instruction.f1 (RunM.write64 written)
+
 /-- **A memory-only step is the only step**: every run of the same request tree from the same memory ends in the
     same state and memory. -/
 theorem RunM.det {r : Res T} {m m1 : Mem} {t : T} (h : RunM r m t m1) :
@@ -117,6 +145,15 @@ theorem StarM.star {n : Nat} {t t' : T} {m m' : Mem} (h : StarM n t m t' m') : S
   induction h with
   | refl => exact .refl _ _
   | next hs _ ih => exact .next hs.run ih
+
+theorem StarM.trans {n k : Nat} {entry middle finish : T} {before next after : Mem}
+    (first : StarM n entry before middle next) (last : StarM k middle next finish after) :
+    StarM (n + k) entry before finish after := by
+  induction first with
+  | refl => simpa only [Nat.zero_add] using last
+  | @next n _ _ _ _ _ _ instruction _ ih =>
+    rw [show n + 1 + k = n + k + 1 by omega]
+    exact .next instruction (ih last)
 
 /-- **The fork**: a memory-only run of `n` steps from where some run starts is either still in front of that run's
     end (the end is reachable from it) or has passed the end (it continues the end by memory-only steps). -/

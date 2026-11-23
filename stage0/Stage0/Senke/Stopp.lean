@@ -68,6 +68,12 @@ theorem MemoryStopReference.prepend {entry next : T} {before middle : Runner.Mem
   obtain ⟨count, terminal, atTerminal, request, resume, run, decoded, number, code⟩ := tail
   exact ⟨count + 1, terminal, atTerminal, request, resume, .next instruction run, decoded, number, code⟩
 
+theorem MemoryStopReference.prefix {entry next : T} {before middle : Runner.Mem} {status count : Nat}
+    (instructions : StarM count entry before next middle)
+    (tail : MemoryStopReference next middle status) : MemoryStopReference entry before status := by
+  obtain ⟨steps, terminal, atTerminal, request, resume, run, decoded, number, code⟩ := tail
+  exact ⟨count + steps, terminal, atTerminal, request, resume, instructions.trans run, decoded, number, code⟩
+
 theorem Stops.prefix {t t' : T} {m m' : Runner.Mem} {c : Nat} (h : Star t m t' m') (hs : Stops t' m' c) :
     Stops t m c := by
   obtain ⟨u, mu, q, hu, hq, h1, h2⟩ := hs

@@ -9,7 +9,7 @@ variable [Kern] {D : Deklaration} {L : Lay D}
 
 /-- The result check implements canonical decoding, including Boolean
     normalization. Its output may differ from the raw answer word. -/
-theorem chkAnswer_ok {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : Nat} {c : List II}
+theorem chkAnswer_memory {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : Nat} {c : List II}
     {z : Int → Option D.Fn} (h : chkC (some τ) s = some c)
     {m : Runner.Mem} {pc fp : Runner.W} {K : Nat} {Γ : Ctx}
     {ρ : Env D Γ} {w : Runner.W}
@@ -22,7 +22,7 @@ theorem chkAnswer_ok {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : 
         Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * c.length), fp⟩ m' ∧
         Agree fp s K m m' ∧
         m'.rd64 (slot fp (BitVec.ofNat 64 s)) = some w' ∧ Enc L τ (ergWert he v) w'
-    | none => Stops ⟨pc, fp⟩ m 110 := by
+    | none => MemoryStopReference ⟨pc, fp⟩ m 110 := by
   subst e
   cases τ with
   | int lo hi =>
@@ -31,8 +31,8 @@ theorem chkAnswer_ok {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : 
     by_cases inside : lo ≤ w.toInt ∧ w.toInt ≤ hi
     · obtain ⟨v, decoded, encoded⟩ := decode.1 inside
       rw [decoded]
-      obtain ⟨m', run, changed⟩ := test.1 inside
-      exact ⟨m', w, run, changed.mono (Nat.le_succ _),
+      obtain ⟨_, m', run, changed⟩ := test.1 inside
+      exact ⟨m', w, run.star, changed.mono (Nat.le_succ _),
         by rw [agree_rd_low changed hp.frame.room (by omega) (by omega)]; exact input,
         encoded⟩
     · rw [decode.2 inside]
@@ -48,8 +48,8 @@ theorem chkAnswer_ok {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : 
     have test := loC_ok (hp.up (by omega)) (by decide) room input
     by_cases nonnegative : 0 ≤ w.toInt
     · simp only [einpassenErg, einpassen, if_pos nonnegative]
-      obtain ⟨m', run, changed⟩ := test.1 nonnegative
-      refine ⟨m', w, run, changed.mono (Nat.le_succ _), ?_, ?_⟩
+      obtain ⟨_, m', run, changed⟩ := test.1 nonnegative
+      refine ⟨m', w, run.star, changed.mono (Nat.le_succ _), ?_, ?_⟩
       · rw [agree_rd_low changed hp.frame.room (by omega) (by omega)]
         exact input
       · refine ⟨?_, valid n rfl nonnegative⟩
@@ -66,8 +66,48 @@ theorem chkAnswer_ok {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : 
   | never =>
     simp only [chkC, Option.some.injEq] at h
     subst c
-    exact stop_ok hp.code hp.far hp.frame (by omega) hp.small (by decide)
+    exact stop_reference hp.code hp.far hp.frame (by omega) hp.small (by decide)
   | _ => simp [chkC] at h
+
+theorem chkAnswer_ok {e : Option Ty} {τ : Ty} (he : e = some τ) {s reserved : Nat} {c : List II}
+    {z : Int → Option D.Fn} (h : chkC (some τ) s = some c)
+    {m : Runner.Mem} {pc fp : Runner.W} {K : Nat} {Γ : Ctx}
+    {ρ : Env D Γ} {w : Runner.W}
+    (hp : PreS L m pc fp K s c ρ reserved) (room : s + 10 ≤ K)
+    (input : m.rd64 (slot fp (BitVec.ofNat 64 s)) = some w)
+    (valid : ∀ n, τ = .ref n → 0 ≤ w.toInt →
+      ValueValid L (.ref n) (Val.vonZelle w.toInt.toNat)) :
+    match einpassenErg z e w.toInt with
+    | some v => ∃ m' w',
+        Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * c.length), fp⟩ m' ∧
+        Agree fp s K m m' ∧
+        m'.rd64 (slot fp (BitVec.ofNat 64 s)) = some w' ∧ Enc L τ (ergWert he v) w'
+    | none => Stops ⟨pc, fp⟩ m 110 := by
+  have checked := chkAnswer_memory (z := z) he h hp room input valid
+  cases response : einpassenErg z e w.toInt with
+  | some value =>
+    rw [response] at checked
+    exact checked
+  | none =>
+    rw [response] at checked
+    exact checked.stops
+
+/-- Decoder rejection reaches a hardware stop through ordinary memory
+    instructions, with the exact exit packet still pending. -/
+theorem chkAnswer_rejected {e : Option Ty} {τ : Ty} (typed : e = some τ) {s reserved : Nat} {c : List II}
+    {z : Int → Option D.Fn} (checking : chkC (some τ) s = some c)
+    {m : Runner.Mem} {pc fp : Runner.W} {K : Nat} {Γ : Ctx} {ρ : Env D Γ} {word : Runner.W}
+    (pre : PreS L m pc fp K s c ρ reserved) (room : s + 10 ≤ K)
+    (input : m.rd64 (slot fp (BitVec.ofNat 64 s)) = some word)
+    (rejected : einpassenErg z e word.toInt = none) : MemoryStopReference ⟨pc, fp⟩ m 110 := by
+  have valid : ∀ n, τ = .ref n → 0 ≤ word.toInt →
+      ValueValid L (.ref n) (Val.vonZelle word.toInt.toNat) := by
+    intro n ref nonnegative
+    rw [typed, ref] at rejected
+    simp only [einpassenErg, einpassen, if_pos nonnegative, reduceCtorEq] at rejected
+  have checked := chkAnswer_memory (z := z) typed checking pre room input valid
+  rw [rejected] at checked
+  exact checked
 
 /-- Listed errnos select the same nominal reason for every answer type. -/
 theorem fallible_hit {z : Int → Option D.Fn} {e : Option Ty} {n : Nat}
