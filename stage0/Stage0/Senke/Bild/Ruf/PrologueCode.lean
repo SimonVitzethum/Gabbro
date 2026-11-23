@@ -238,6 +238,7 @@ structure ImageProloguePhase [Kern] (output : Emitted src reserve options)
   header : Fin FB → Option W
   headerStored : ∀ index : Fin FB, finish.rd64
     (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val)) = header index
+  depthWord : header ⟨2, by decide⟩ = some (BitVec.ofNat 64 output.image.depth)
   running : IRContinuation (lowered.bodyEntry (imagePrologueFrame output thread)) finish control reference
   blind : Blind control
   readable : ∀ byte, reference.rd byte = true → imagePrologueReads output thread root.1 byte
@@ -330,7 +331,8 @@ def ImageProloguePhase.transport [Kern] {output : Emitted src reserve options}
     ImageProloguePhase output E thread control nextMemory nextState :=
   ⟨phase.root, phase.declared, alive, sameHead.trans phase.unentered,
     phase.writes, phase.frameWritable, phase.privateWrites, phase.reference, phase.finish, phase.lowered,
-    phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits, phase.header, phase.headerStored,
+    phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits,
+    phase.header, phase.headerStored, phase.depthWord,
     phase.running, phase.blind,
     phase.readable, phase.writable, ⟨fun byte inside =>
       ⟨(phase.agrees.1 byte inside).1.trans (sameReads byte inside).1.symm,
@@ -352,7 +354,7 @@ theorem ImageProloguePhase.decode [Kern] {output : Emitted src reserve options}
   · exact .inr ⟨⟨phase.root, phase.declared, phase.alive, phase.unentered,
       phase.writes, phase.frameWritable, phase.privateWrites, phase.reference, phase.finish, phase.lowered,
       phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits,
-      phase.header, phase.headerStored, progress,
+      phase.header, phase.headerStored, phase.depthWord, progress,
       blind_step pointer, phase.readable, phase.writable, phase.agrees⟩⟩
 
 theorem ImageProloguePhase.request_scope [Kern] {output : Emitted src reserve options}
@@ -378,7 +380,8 @@ theorem ImageProloguePhase.answer [Kern] {output : Emitted src reserve options}
     IRContinuation.answer phase.running phase.blind phase.readable phase.writable phase.agrees nativeUnique response
   exact ⟨⟨phase.root, phase.declared, phase.alive, phase.unentered,
     phase.writes, phase.frameWritable, phase.privateWrites, updated, phase.finish, phase.lowered,
-    phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits, phase.header, phase.headerStored,
+    phase.entryWorld, phase.entryValues, phase.initialSnapshots, phase.entryFrame, phase.entryFits,
+    phase.header, phase.headerStored, phase.depthWord,
     progress, phase.blind.weiter answer,
     fun byte permit => phase.readable byte (by simpa only [readMap] using permit),
     fun byte permit => phase.writable byte (by simpa only [writeMap] using permit), kept⟩⟩
