@@ -102,6 +102,24 @@ theorem ScopedIRStop.packet [Kern] {reads writes : W → Prop} {request observed
     | refl => rfl
     | ask impossible _ => cases impossible
 
+private theorem answered_memory_operation {memory next : Mem} {operation : Op} {reply : Ans}
+    (answered : memAns memory operation = some (reply, next)) : istSpeicherOp operation = true := by
+  cases operation <;> first | rfl | cases answered
+
+theorem ScopedIRStop.operation [Kern] {reads writes : W → Prop} {request : Req}
+    {operation : Op} {resume : Ans → Res T} {actual : Mem}
+    (phase : ScopedIRStop reads writes request (.ask operation resume) actual) :
+    istSpeicherOp operation = true ∨ operation = .sys request := by
+  cases phase with
+  | approaching phase _ =>
+    obtain ⟨_, _, _, first, _⟩ := phase.memoryOnly
+    cases first with
+    | ask answered _ => exact .inl (answered_memory_operation answered)
+  | requesting decoded =>
+    cases decoded with
+    | refl => exact .inr rfl
+    | ask answered _ => exact .inl (answered_memory_operation answered)
+
 variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
@@ -109,6 +127,33 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
 def Emitted.CloneRefusal (output : Emitted src reserve options) (control : Res T) (memory : Mem) : Prop :=
   ∃ request, request.nr = 231 ∧ request.a1 = BitVec.ofNat 64 cloneCode ∧
     ScopedIRStop (imageRootReads output 0) (imageStackFootprint output 0) request control memory
+
+theorem Emitted.CloneRefusal.transport {control : Res T} {current next : Mem}
+    (phase : output.CloneRefusal control current)
+    (keeps : BildMehr.GleichAuf (imageRootReads output 0) next current) : output.CloneRefusal control next := by
+  obtain ⟨request, number, status, scope⟩ := phase
+  exact ⟨request, number, status, scope.transport
+    (fun byte inside => ⟨(keeps byte inside).1, (keeps byte inside).2.1⟩)
+    (fun byte inside => (keeps byte (.inl inside)).2.2)⟩
+
+theorem Emitted.CloneRefusal.begin {pointer : T} {memory : Mem}
+    (phase : output.CloneRefusal (.next pointer) memory) : output.CloneRefusal (IR.step pointer) memory := by
+  obtain ⟨request, number, status, scope⟩ := phase
+  exact ⟨request, number, status, scope.decode⟩
+
+theorem Emitted.CloneRefusal.answer {before after : imageTSO.St} {operation : Op}
+    {resume : Ans → Res T} {reply : Ans}
+    (phase : output.CloneRefusal (.ask operation resume) (before.1.view 0))
+    (ordinary : operation.special = false) (answered : imageTSO.ans before 0 operation reply after) :
+    output.CloneRefusal (resume reply) (after.1.view 0) := by
+  obtain ⟨request, number, status, scope⟩ := phase
+  rcases scope.operation with memory | terminal
+  · exact ⟨request, number, status, scope.answer memory answered⟩
+  · have special : operation.special = true := by
+      rw [terminal]
+      simp only [Op.special, number, show ((231 : W).toNat == NR_EXIT_GROUP) = true from rfl,
+        Bool.or_true, Bool.true_or]
+    exact Bool.noConfusion (special.symm.trans ordinary)
 
 /-- The negative response of the real clone installs the emitted
     refusal path before it takes any more memory answers. -/

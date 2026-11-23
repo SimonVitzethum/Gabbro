@@ -169,6 +169,44 @@ theorem ImageIRState.host_control {history ir state after event}
   · obtain ⟨phase⟩ := entering
     exact (IRContinuation.noHost phase.scope.running).elim
 
+/-- Follow every quiet step after an observed negative clone reply up
+    to the exact terminal request, including other threads' requests. -/
+theorem ImageIRState.clone_refusal_silent {history before after state control}
+    (matched : ImageIRState output E O history before state)
+    (running : before.ths[0]? = some (some control))
+    (refusal : output.CloneRefusal control (before.ms.1.view 0))
+    (step : ProcessStep imageTSO actI before [] after)
+    (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ 0 →
+      before.ths[issuer]? = some (some (.ask (.cas address expected replacement) resume)) →
+      imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
+      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
+    ∃ residual, after.ths[0]? = some (some residual) ∧ output.CloneRefusal residual (after.ms.1.view 0) := by
+  apply image_startup_silent_step refusal running step rfl Emitted.CloneRefusal.transport
+    Emitted.CloneRefusal.begin Emitted.CloneRefusal.answer
+  · intro _ flushed
+    exact matched.flush_root_reads flushed 0
+  · intro _ _ _ _ _ _ different active selected answered quiet
+    exact image_startup_other_answer different active selected answered quiet targets
+
+/-- A different issuer's observed request leaves the remembered clone
+    refusal and the parent's exact pending exit intact. -/
+theorem ImageIRState.clone_refusal_other_observation {history before after state event control id extra}
+    (matched : ImageIRState output E O history before state)
+    (running : before.ths[0]? = some (some control))
+    (refusal : output.CloneRefusal control (before.ms.1.view 0))
+    (last : (history.filter (fun event => event.1 == 0)).getLast? = some (0, cloneReq, some (id, extra)))
+    (observed : ProcessStep imageTSO actI before [event] after) (different : 0 ≠ event.1)
+    (keeps : event.2.1 ≠ cloneReq →
+      Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
+      GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
+    after.ths[0]? = some (some control) ∧ output.CloneRefusal control (after.ms.1.view 0) ∧
+      ((history ++ [event]).filter (fun event => event.1 == 0)).getLast? = some (0, cloneReq, some (id, extra)) := by
+  obtain ⟨same, retained⟩ := matched.main_view_other_observation
+    (List.getElem?_eq_some_iff.mp running).1 observed different keeps
+  exact ⟨same.trans running, refusal.transport retained, by
+    simpa only [List.filter_append, List.filter_cons, beq_eq_false_iff_ne.mpr different.symm,
+      Bool.false_eq_true, ite_false, List.filter_nil, List.append_nil] using last⟩
+
 /-- The control that exposes the actual final IR event. -/
 def IRTerminalControl (events : List Ev) (ending : Ende) (thread : Nat) (control : Res T) : Prop :=
   (events = [] ∧ Runner.Mach.Res.ende control = some ending) ∨
