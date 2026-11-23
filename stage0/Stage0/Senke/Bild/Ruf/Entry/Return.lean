@@ -186,6 +186,23 @@ theorem StartEndeG.plain_returnFault [Runner.IR.Kern] {P : Programm D} {machine 
     atReturn ⟨perm, .inl rfl⟩
   exact returnFault_eq_zero post inv
 
+/-- The source return guarantees apply at the matching typed frame,
+    with the current thread's world even when its saved view is older. -/
+theorem StartEndeG.return_at_frame {P : Programm D} {machine : RufMaschineG D}
+    (goal : StartEndeG P machine) {thread : Faden} {fn : D.Fn}
+    {args : Env D (D.params fn)} {entry : World D} {log : List (RufEreignisF D)}
+    {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {env : Env D Γ} {current : World D}
+    {expr : ErgExpr D Γ Λ (vertragVon D fn).erg}
+    {perm : Λ.Perm (vertragVon D fn).ende}
+    (body : ZustandG machine thread [] fn args entry log env (.ende (.ret (l := l) expr perm)) current) :
+    let observed := current.lese Λ expr.orte
+    EnsAmRueck P fn entry observed args (evalErg observed expr observed env) ∧ InvAmRueck P fn observed := by
+  have root := goal.1 thread
+  rw [body.1] at root
+  have checks := root rfl l Γ Λ env (.ende (.ret expr perm)) expr rfl ⟨perm, Or.inl rfl⟩
+  rw [body.welt] at checks
+  exact checks
+
 /-- The actual exit emitted by the root stub uses the exact typed
     result produced by the return epilogue in the child frame. -/
 theorem SoloLauf.startExit_request [kernel : Kern] {Y : Lay D} {f : D.Fn}
@@ -243,6 +260,46 @@ theorem SoloLauf.plainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} {befor
       fun i inside => by rw [retained.wr]; exact frame.wr i inside⟩
   rw [rootFrame] at value mirror
   exact SoloLauf.startExit_request (kernel := kernel) path reached exit far available room slotsFit numberFits value mirror
+
+/-- The main exit returns the exact value of the ordinary GX return.
+    Only the carriers read by the result and its guards need to agree
+    with the private IR reference memory. -/
+theorem SoloLauf.sourcePlainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} {before after : Mem}
+    {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {env : Env D Γ} {saved current : World D}
+    {expr : ErgExpr D Γ Λ (vertragVon D B.f).erg} {perm : Λ.Perm (vertragVon D B.f).ende}
+    {machine : RufMaschineG D} {thread : Faden} {log : List (RufEreignisF D)}
+    (source : ZustandG machine thread [] B.f B.ρ0 B.σ0 log env (.ende (.ret (l := l) expr perm)) current)
+    (goal : StartEndeG B.P machine) {carriers : D.Tab ⊕ D.Glob → Prop}
+    (agree : OrtGleich carriers saved current) (resultScope : ∀ cell ∈ expr.orte, carriers cell)
+    (postScope : ∀ cell ∈ (B.P.ensures B.f).orte, carriers cell)
+    (invScope : ∀ inv ∈ D.invs, schuldet B.f inv = true → ∀ cell ∈ (B.P.invariante inv).orte, carriers cell)
+    {slots : Nat} {request : Req} {resume : Ans → Res T}
+    (path : SoloLauf ⟨pc, B.fp⟩ before (.ask (.sys request) resume) after)
+    (returnAt : B.RandIR (.ret (l := l) expr perm) pc before saved env)
+    (offset : B.lo = (functionFrame B.P B.f).internalResult)
+    (postCode : lowPost B.L (functionFrame B.P B.f) B.P B.f
+      (B.lo + returnWords (D.erg B.f) (D.gruende B.f)) = some (B.cens, B.tens))
+    (space : WIn B.L B.fp B.Ks B.K) (plain : B.sc = [])
+    (rootFrame : B.fp = slot B.cfp (BitVec.ofNat 64 FB))
+    (exitCode : CodeAt before B.rp (startExitC B.f NR_EXIT_GROUP true))
+    (far : CodeFar B.rp 3 B.cfp slots) (outside : CodeFar B.rp 3 B.fp B.K)
+    (frame : FrameOK before B.cfp slots) (room : startScratch B.f + 8 ≤ slots) (slotsFit : slots < 2 ^ 31) :
+    let observed := current.lese Λ expr.orte
+    let result := evalErg observed expr observed env
+    request.nr.toNat = NR_EXIT_GROUP ∧ ExitErg B.L (D.erg B.f) result request.a1 ∧
+      (D.erg B.f = none → request.a1 = 0) := by
+  intro observed result
+  let read := saved.lese Λ expr.orte
+  let savedResult := evalErg read expr read env
+  have sameWorld := agree.lese Λ expr.orte
+  have sameValue : savedResult = result := sameWorld.ergebnis expr resultScope env
+  obtain ⟨post, inv⟩ := StartEndeG.return_at_frame goal source
+  have guard := returnFault_saved_eq_zero sameWorld postScope invScope post inv
+  have check : returnFault B.P B.f B.σ0 read B.ρ0 savedResult = 0 :=
+    (congrArg (returnFault B.P B.f B.σ0 read B.ρ0) sameValue).trans guard
+  obtain ⟨number, status, void⟩ := SoloLauf.plainRootExit (kernel := kernel)
+    path returnAt offset postCode space plain rootFrame exitCode far outside frame room slotsFit (by decide) check
+  exact ⟨by rw [number]; rfl, sameValue ▸ status rfl, void⟩
 
 /-- The idle embedding preserves the exit scratch offset. -/
 theorem startScratch_withIdle (fn : D.Fn) :
