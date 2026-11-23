@@ -114,8 +114,8 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
       (Speicher.welt_speicher resultWorld).symm.trans (congrArg (fun storage => storage.welt resultWorld.spur) memoryEq)
     rw [exactWorld]
     exact worldAtCall
-  have continued := body.reanchor_boolean_reply matched observed (shape ▸ event) (shape ▸ slots) fixed holdings committed
-    sameMemory (by exact pending) checking (layout ▸ checkPre) (by omega) frameReads frameWrites installed (by
+  have continued := body.reanchor_scalar_reply matched observed (shape ▸ event) (shape ▸ slots) fixed holdings committed
+    sameMemory pending checking (ScalarResultDecoder.boolean checking) (layout ▸ checkPre) room frameReads frameWrites installed (by
       intro finish frame stored
       have worldAtFinish := weltAt_stab (fp := B.fp) (K := B.Ks) boundary.geometry.lay boundary.geometry.lo
         body.snapshot.m finish worldAtStore (frame.mono (Nat.zero_le _))
