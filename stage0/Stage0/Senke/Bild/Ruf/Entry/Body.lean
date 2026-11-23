@@ -23,11 +23,12 @@ private theorem ImageIRState.body_read_owner {history ir state thread additional
     (read : imageBodyEntryReads output E state thread additional byte)
     (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread := by
   obtain ⟨_, locks⟩ := matched.locks
-  rcases read with own | installed | extra
+  rcases read with own | installed | plain | extra
   · exact Faeden.imageRuntimeFootprint_exclusive locks output.layout_checked.1.withIdle
       output.layout_checked.2.1.withIdle hardware accepted duties owned own
   · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code
       (fun _ _ owns => Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns) owned)).elim
+  · exact Faeden.imagePlainRootReads_owner hardware accepted duties plain owned
   · exact readable extra owned
 
 /-- A completed root prologue establishes the code and frame in the
@@ -83,7 +84,7 @@ theorem ImageIRState.prologue_body_frame
     (agrees byte read).trans (below byte (output.body_entry_reads_below_locks layout.ord read)).symm
   have projected := partition.prologue_projection unit hardware accepted duties phase.declared
   have atReference := phase.boundary_agrees reached
-    (fun byte read => (same byte (.inr (.inr read))).symm.trans (projected byte read))
+    (fun byte read => (same byte (.inr (.inr (.inr read)))).symm.trans (projected byte read))
   obtain ⟨bodyCode, extent⟩ := phase.body_code atReference
   have header := phase.gx_frame unit atReference returnPointer callerFrame
   intro fn args K
