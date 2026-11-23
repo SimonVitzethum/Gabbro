@@ -15,18 +15,18 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
-/-- The ordinary Boolean gate case continues the actual scheduler step
-    at the next typed source boundary when both sides keep shared memory. -/
-theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread request resume}
+/-- A returning scalar gate continues the actual scheduler step at the
+    next typed source boundary when both sides keep shared memory. -/
+theorem ImageRegisteredBody.continue_pure_scalar_gate {history ir state thread request resume}
     (matched : ImageIRState output E O history ir state)
     (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
     {B : BodyFrame (declOf output.compiled.unit).mitRuhe}
-    {issuer stack rootArgs entry available callees l Γ Λ}
+    {issuer stack rootArgs entry available callees l Γ Λ τ}
     {routine : (declOf output.compiled.unit).Ax} {gate : TorB}
     {arguments : Args (declOf output.compiled.unit).mitRuhe Γ Λ
       ((declOf output.compiled.unit).mitRuhe.aparams routine)}
-    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some .bool} {hw hg hd hgd}
-    {rest : Endblock _ (vertragVon _ B.f) l (.bool :: Γ) Λ}
+    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some τ} {hw hg hd hgd}
+    {rest : Endblock _ (vertragVon _ B.f) l (τ :: Γ) Λ}
     {pc : W} {memory : Mem} {view world env}
     (position : body.positions thread = MLage.atBoundary B issuer stack rootArgs entry available callees
       (.bindAxiom routine arguments he hw hg hd hgd rest) pc memory view world env)
@@ -38,7 +38,7 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
     (textScope : ∀ byte : W, byte.toNat < output.image.fp0 → body.snapshot.F byte)
     (decoderInText : ∀ code top check,
       lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) →
-      chkC (some .bool) (frei Γ B.reserved) = some check →
+      chkC (some τ) (frei Γ B.reserved) = some check →
       let start := pc + BitVec.ofNat 64
         (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
       start.toNat + 16 * check.length ≤ output.image.fp0)
@@ -47,6 +47,16 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
     {answer : Ans} {after : Cfg imageTSO (Res T)}
     (observed : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
     (sameMemory : after.ms = ir.ms) (oracle : GutO O.mitRuhe) (free : FreiA available state.m thread)
+    (returnsType : τ ≠ .never)
+    (decodes :
+      let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
+      ∀ word : W, (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt →
+        (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt).isSome = true)
+    (decoder : ∀ {word : W} {code : List II}
+      {value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)},
+      chkC (some τ) (frei Γ B.reserved) = some code →
+      einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt = some value →
+      ScalarResultDecoder output.image.Y.withIdle τ code (frei Γ B.reserved) word (ergWert he value))
     (current : world.speicher = state.m.speicher)
     (unchanged :
       let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
@@ -57,10 +67,6 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
   let read := world.lese Λ arguments.orte
   let input := foreignCallKey (D := D) routine arguments world env
   let resultWorld := (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
-  have boolDecode (e : Option Ty) (isBool : e = some .bool) (word : Int) :
-      (einpassenErg O.mitRuhe.zeiger e word).isSome = true := by
-    subst e
-    rfl
   have carriers (carrier) (_ : ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier) :
       TraegerGleich world.speicher state.m.speicher carrier := by
     rw [current]
@@ -68,7 +74,7 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
   obtain ⟨next, value, log, reached, shape, event, slots, _, _, fixed, holdings, keeps, controls,
     head, _, _, result, _⟩ := body.scalar_bindAxiom_answer position scalar scalarIdle noArea selected
       frameScope textScope decoderInText represented answers matched.slots matched.foreignTrace
-      observed oracle carriers (by decide) (fun word => boolDecode _ he word.toInt)
+      observed oracle carriers returnsType decodes
   obtain ⟨code, top, check, word, extra, lowered, _, checking, room, decoded, _, checkPre, slot, prepare⟩ := result
   let start := pc + BitVec.ofNat 64
     (16 * (code.length + (6 - (D.aparams routine).length))) + 16 + 16
@@ -86,12 +92,6 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
   have boundary := body.related.lage thread body.snapshot body.present
   rw [position] at boundary program
   have layout : B.L = output.image.Y.withIdle := program.2.2.2
-  have boolean (e : Option Ty) (isBool : e = some .bool) (v : ErgVal D e)
-      (decoded : einpassenErg O.mitRuhe.zeiger e word.toInt = some v) :
-      ergWert isBool v = decide (word.toInt ≠ 0) := by
-    subst e
-    exact (Option.some.inj decoded).symm
-  have exactValue := boolean _ he value decoded
   have outputStorage : resultWorld.speicher = state.m.speicher := unchanged
   have committed := keeps outputStorage
   have sourceHeld : HeldB (vertragVon D B.f).boden Λ (offen resultWorld.spur) := by
@@ -112,14 +112,11 @@ theorem ImageRegisteredBody.continue_boolean_gate {history ir state thread reque
     rw [exactWorld]
     exact worldAtCall
   have continued := body.reanchor_scalar_reply matched observed (shape ▸ event) (shape ▸ slots) fixed holdings committed
-    sameMemory pending checking (ScalarResultDecoder.boolean checking) (layout ▸ checkPre) room frameReads frameWrites installed (by
+    sameMemory pending checking (decoder checking decoded) (layout ▸ checkPre) room frameReads frameWrites installed (by
       intro finish frame stored
       have worldAtFinish := weltAt_stab (fp := B.fp) (K := B.Ks) boundary.geometry.lay boundary.geometry.lo
         body.snapshot.m finish worldAtStore (frame.mono (Nat.zero_le _))
-      have resultAt : ValueAt B.L finish B.fp (frei Γ B.reserved) .bool (ergWert he value) := by
-        rw [exactValue, layout]
-        exact stored
-      have tail := prepare frame resultAt worldAtFinish
+      have tail := prepare frame (layout.symm ▸ stored) worldAtFinish
       refine ⟨MLage.atBoundary B thread stack rootArgs entry available callees rest
         (start + BitVec.ofNat 64 (16 * check.length)) finish next.m resultWorld (.cons (ergWert he value) env),
         rfl, rfl, ?_, rfl, program, rfl⟩
