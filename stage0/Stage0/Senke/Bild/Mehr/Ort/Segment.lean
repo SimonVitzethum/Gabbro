@@ -169,6 +169,7 @@ private theorem privateBindStep {P : Programm D} {O : Orakel D} {passes : Nat}
     (held : Gabbro.Grammatik.HeldIn Λ (offen head.spur)) :
     let world := (M.weltVon thread).lese Λ expr.orte
     ∃ next, RufSchrittG P O passes M thread next ∧
+      next.speicher = M.speicher ∧
       ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log
         (.cons (eval world expr world locals) locals) (.ende rest) world ∧
       PrivateSourceTrace M.lauf next.lauf := by
@@ -180,7 +181,31 @@ private theorem privateBindStep {P : Programm D} {O : Orakel D} {passes : Nat}
   have quiet : events.filterMap axiomOfEvent = [] :=
     List.append_cancel_right (trace.trans (List.nil_append _).symm)
   exact ⟨_, .endeBind M thread l Γ Λ τ expr rest locals ready world rfl events added held,
-    zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+    rfl, zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+
+/-- A binding evaluated in a saved view takes its exact read step in
+    the scheduled source state when the expression's carriers agree. -/
+theorem randG_bind_step {P : Programm D} {O : Orakel D} {passes : Nat}
+    {thread : Faden} {stapel : List (RufRahmenG D)} {fn : D.Fn} {args : Env D (D.params fn)}
+    {s0 : World D} {available : D.Lock → Prop} {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty}
+    {bound : Expr D Γ Λ τ} {rest : Endblock D (vertragVon D fn) l (τ :: Γ) Λ}
+    {machine : RufMaschineG D} {actual saved : World D} {env : Env D Γ}
+    (source : RandG thread stapel fn args s0 available (.bind bound rest) machine actual env)
+    {carriers : D.Tab ⊕ D.Glob → Prop} (covers : ∀ cell ∈ bound.orte, carriers cell)
+    (agrees : OrtGleich carriers saved actual) :
+    let observed := saved.lese Λ bound.orte
+    ∃ next, RufSchrittG P O passes machine thread next ∧ next.speicher = machine.speicher ∧
+      RandG thread stapel fn args s0 available rest next (actual.lese Λ bound.orte)
+        (.cons (eval observed bound observed env) env) ∧ PrivateSourceTrace machine.lauf next.lauf := by
+  intro observed
+  obtain ⟨⟨log, located⟩, held, free⟩ := source
+  obtain ⟨next, stepped, storage, atRest, quiet⟩ :=
+    privateBindStep (P := P) (O := O) (passes := passes) located.1
+      (expr := bound) (rest := rest) (locals := env) rfl held.heldIn
+  have value := (agrees.lese Λ bound.orte).wert bound covers env
+  rw [located.welt, ← value] at atRest
+  exact ⟨next, stepped, storage, ⟨⟨log, atRest⟩, heldB_lese bound.orte held,
+    free.lauf (RufLaufG.einzeln stepped)⟩, quiet⟩
 
 /-- Internal memory segments preserve the exact set of held locks.
     Bindings record reads and the ordinary statement theorem covers
@@ -236,15 +261,8 @@ theorem randG_segment {P : Programm D} {O : Orakel D} {passes : Nat}
       fun c hc => traegerGleich_trans (hfr c hc) (ort_rahmen O passes R s hC hex' c hc)⟩
   | @bind _ _ Λ _ _ e rest ebe σ σe ρ ρe hC _ ih =>
     intro N σ' h hσ
-    obtain ⟨⟨log, located⟩, held, free⟩ := h
-    obtain ⟨N1, stepped, atRest, quiet⟩ := privateBindStep (P := P) (O := O) (passes := passes)
-      located.1 (expr := e) (rest := rest) (locals := ρ) rfl held.heldIn
-    have he := (hσ.lese Λ e.orte).wert e hC ρ
-    rw [located.welt, ← he] at atRest
+    obtain ⟨N1, stepped, _, hR1, quiet⟩ := randG_bind_step (P := P) (O := O) (passes := passes) h hC hσ
     have one := RufLaufG.einzeln stepped
-    have hR1 : RandG thr stapel f rho s0 Agl rest N1 (σ'.lese Λ e.orte)
-        (.cons (eval (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ) ρ) :=
-      ⟨⟨log, atRest⟩, heldB_lese e.orte held, free.lauf one⟩
     obtain ⟨N', σe', hl2, hR2, hσe, trace, hfr⟩ := ih hR1 (hσ.lese _ e.orte)
     exact ⟨N', σe', one.trans hl2, hR2, hσe, PrivateSourceTrace.trans quiet trace,
       fun c hc => traegerGleich_trans (hfr c hc) (traeger_lese σ' _ _ c)⟩

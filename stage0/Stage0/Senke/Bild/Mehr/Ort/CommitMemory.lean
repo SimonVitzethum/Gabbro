@@ -142,7 +142,9 @@ private def endPosition (position : MLage D) (pc : W) (memory : Mem) (machine : 
   MLage.atBoundary position.B position.thr position.stapel position.rho position.s0 position.Agl position.Cg
     rest pc memory (mitSpeicher machine world.speicher) world env
 
-private theorem reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
+/-- Move one source boundary while retaining the actual solo suffix
+    from that boundary to the registered IR control. -/
+theorem MTRel.reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
     {passes : Nat} {layout : Lay D} {program : PCfg} {source : FadenMaschine D}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage D} {committed published : Mem}
     {thread : Nat} {snapshot : Solo} {machine : RufMaschineG D} {next : MLage D}
@@ -154,7 +156,7 @@ private theorem reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
     (valid : next.Ok) (sameProgram : next.B.P = P ∧ next.B.O = O ∧ next.B.passes = passes ∧ next.B.L = layout)
     (sameThread : next.thr = (positions thread).thr)
     (sameHead : machine.faeden next.thr = next.M.faeden next.thr)
-    (control : snapshot.r = .next next.start) (memory : snapshot.m = next.mb) :
+    (continued : SoloLauf next.start next.mb snapshot.r snapshot.m) :
     MTRel P O passes layout program { source with m := machine } snapshots
       (fun i => if i = thread then next else positions i) published := by
   let reset := fun i => if i = thread then next else positions i
@@ -190,8 +192,7 @@ private theorem reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
     · subst i
       have same : s = snapshot := Option.some.inj (found.symm.trans registered)
       subst s
-      simp only [reset, ite_true, control, memory]
-      exact soloLauf_start _ _
+      simpa only [reset, ite_true] using continued
     · simpa only [reset, ite_eq_right current] using matched.solo i s found
   · intro i s found
     change source.lebt (reset i).thr = true ∧ source.wartet (reset i).thr = []
@@ -210,6 +211,69 @@ private theorem reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
       have different : (positions i).thr ≠ (positions thread).thr :=
         fun same => current (matched.inj i thread s snapshot found registered same)
       exact (previous _ different).trans (matched.amRand i s found)
+
+/-- Commit a binding's source reads when its IR has already passed the
+    binding boundary. Keep the actual IR suffix and the committed memory. -/
+theorem MTRel.commit_binding [Kern] {P : Programm D} {O : Orakel D} {passes : Nat}
+    {layout : Lay D} {program : PCfg} {source : FadenMaschine D} {shared : D.Tab ⊕ D.Glob → Prop}
+    {snapshots : Nat → Option Solo} {positions : Nat → MLage D} {committed : Mem}
+    (matched : MTRel P O passes layout program source snapshots positions committed)
+    {thread : Nat} {snapshot : Solo} (registered : snapshots thread = some snapshot)
+    {B : BodyFrame D} {issuer : Faden} {stapel : List (RufRahmenG D)} {args : Env D (D.params B.f)}
+    {entry : World D} {available : D.Lock → Prop} {callees : D.Fn → Prop}
+    {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {bound : Expr D Γ Λ τ}
+    {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) Λ}
+    {pc target : W} {before finish : Mem} {view : RufMaschineG D} {world : World D} {env : Env D Γ}
+    (position : positions thread = MLage.atBoundary B issuer stapel args entry available callees
+      (.bind bound rest) pc before view world env)
+    (agrees : OrtGleich (fun cell => cell ∈ bound.orte) world (source.m.speicher.welt world.spur))
+    (free : FreiA available source.m issuer) :
+    let observed := world.lese Λ bound.orte
+    let locals := Env.cons (eval observed bound observed env) env
+    B.RandIR rest target finish observed locals →
+    SoloLauf ⟨target, B.fp⟩ finish snapshot.r snapshot.m →
+    ∃ (machine : RufMaschineG D) (next : MLage D),
+      FadenErreichbarX P O passes shared source { source with m := machine } ∧
+      (∀ other, other ≠ issuer → machine.faeden other = source.m.faeden other) ∧
+      (∀ i, offen (machine.faeden i).spur = offen (source.m.faeden i).spur) ∧
+      PrivateSourceTrace source.m.lauf machine.lauf ∧ next.thr = issuer ∧
+      MTRel P O passes layout program { source with m := machine } snapshots
+        (fun i => if i = thread then next else positions i) committed := by
+  intro observed locals boundary suffix
+  have beforePosition := matched.lage thread snapshot registered
+  have head := matched.amRand thread snapshot registered
+  have resident := matched.lebtG thread snapshot registered
+  have code := matched.prog thread snapshot registered
+  rw [position] at beforePosition head resident code
+  have sourceStart := randG_umsetzen (σ' := source.m.speicher.welt world.spur)
+    beforePosition.rand.2 rfl head rfl free
+  obtain ⟨machine, step, storage, sourceEnd, trace⟩ :=
+    randG_bind_step (P := P) (O := O) (passes := passes) sourceStart (fun _ member => member) agrees
+  have previous (other : Faden) (different : other ≠ issuer) :=
+    rufSchrittG_fremd step other different
+  let next := MLage.atBoundary B issuer stapel args entry available callees rest target finish
+    (mitSpeicher machine observed.speicher) observed locals
+  have holds : ∀ i, offen (machine.faeden i).spur = offen (source.m.faeden i).spur := by
+    intro i
+    by_cases same : i = issuer
+    · subst i
+      obtain ⟨_, start⟩ := sourceStart.1
+      obtain ⟨_, done⟩ := sourceEnd.1
+      have startSpur : (source.m.faeden issuer).spur = world.spur := start.spur
+      have endSpur : (machine.faeden issuer).spur =
+          ((source.m.speicher.welt world.spur).lese Λ bound.orte).spur := done.spur
+      rw [startSpur, endSpur]
+      exact (Erw.lese (source.m.speicher.welt world.spur) Λ bound.orte).offen
+    · rw [previous i same]
+  have valid : next.Ok := MLage.Ok.atBoundary
+    ⟨boundary, randG_umsetzen sourceEnd rfl rfl rfl sourceEnd.2.2⟩
+    beforePosition.geometry beforePosition.resultOffset beforePosition.calls
+  have ready : WeltAt committed layout (machine.speicher.welt []) := storage.symm ▸ matched.welt
+  have threadId : (positions thread).thr = issuer := by rw [position]; rfl
+  refine ⟨machine, next, .schritt _ _ .start (.lauf source issuer machine resident.1 resident.2 (gx_aus_g step)),
+    previous, holds, trace, rfl, ?_⟩
+  exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
+    ready matched.aussen valid code threadId.symm rfl suffix
 
 /-- The source commit and the byte-level commit agree on the same
     reachable GX machine. The committed memory takes the selected bytes
@@ -288,8 +352,9 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     by_cases chosen : selected byte
     · exact (updated byte chosen).symm
     · exact (matched.aussen byte unwritten).trans (unchanged byte chosen).symm
-  have continued := reanchorCommitted matched registered preserved exactBytes outside valid
-    (matched.prog thread snapshot registered) (show next.thr = position.thr from rfl) rfl control rfl
+  have continued := matched.reanchorCommitted registered preserved exactBytes outside valid
+    (matched.prog thread snapshot registered) (show next.thr = position.thr from rfl) rfl
+    (by rw [control]; exact soloLauf_start _ _)
   exact ⟨machine, finalWorld, next, reached, pointer, sourceBoundary, exactBytes, preserved, holdings,
     trace, updated, unchanged, rfl, continued⟩
 
