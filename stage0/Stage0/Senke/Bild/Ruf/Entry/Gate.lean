@@ -150,10 +150,15 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (∃ next, ImageReach output E O state next ∧ ImageGateEvent output E O state next after (thread, request, answer)) ∧
     KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
     WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
+    (∃ code top word extra, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
+      answer = some (word, extra) ∧
+      let next := pc + BitVec.ofNat 64
+        (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+      after.ths[thread]? = some (some (wr64 (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) word ⟨next, B.fp⟩))) ∧
     ∀ footprint, PrivateBuffers footprint ir.ms.1 →
       GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
   intro input
-  obtain ⟨transport, number, registers, unused, _, key, _⟩ :=
+  obtain ⟨transport, number, registers, unused, _, key, code, top, lowered, resumeAt⟩ :=
     body.scalar_bindAxiom_packet position scalarIdle noArea selected
   have program := body.related.prog thread body.snapshot body.present
   rw [position] at program
@@ -232,9 +237,13 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       (by rw [← width]; exact transport) scalar σ ρ number packetArgs
       (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
   rw [endpoint] at trace frame nextWorld outside
-  refine ⟨⟨next, reached, trace⟩, frame, ?_, outside⟩
-  rw [← worldEq, ← argsEq, wirkt_mitRuhe]
-  exact WeltAt.withIdle_iff.mpr nextWorld
+  refine ⟨⟨next, reached, trace⟩, frame, ?_, ?_, outside⟩
+  · rw [← worldEq, ← argsEq, wirkt_mitRuhe]
+    exact WeltAt.withIdle_iff.mpr nextWorld
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, word, extra, _, _, _, reply, _⟩ := trace
+    refine ⟨code, top, word, extra, lowered, reply, ?_⟩
+    rw [counts ordinary, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
+    rfl
 
 /-- The actual scalar request of a declared `never` binding carries its
     retained GX call. The validated table determines its Linux exit rule. -/
