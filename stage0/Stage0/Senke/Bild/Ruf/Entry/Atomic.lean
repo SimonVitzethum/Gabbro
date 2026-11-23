@@ -99,7 +99,6 @@ theorem ImageIRState.advance_awaits
       state snapshots positions committed)
     (indices : ∀ i s, snapshots i = some s →
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
-    (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
     (registered : snapshots thread = some snapshot)
     {atLoad : RufMaschineG (declOf output.compiled.unit).mitRuhe}
     {old : RufFadenG (declOf output.compiled.unit).mitRuhe}
@@ -170,7 +169,7 @@ theorem ImageIRState.advance_awaits
     rfl destination writable (related.mem.wrF thread snapshot registered) operand resultSlot
   have reached : ImageReach output E O state { state with m := machine } :=
     .schritt _ _ prepared advanced
-  have retained := matched.reanchor_answer partition related indices pastLoader registered
+  have retained := matched.reanchor_answer partition related indices registered
     (control := ret1 pointer word) (by simpa only [returned, memoryEq, opt_some] using step)
     reached fixedAll holdsAll quiet (storage.trans earlierStorage) valid owner program exactMatch
     (by rw [pointerEq, written]; exact resultScope) bound
@@ -191,7 +190,6 @@ theorem ImageIRState.advance_awaits_end
       state snapshots positions committed)
     (indices : ∀ i s, snapshots i = some s →
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
-    (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
     (registered : snapshots thread = some snapshot)
     {B : BodyFrame (declOf output.compiled.unit).mitRuhe} {stack params entry available callees Γ Λ}
     {g : (declOf output.compiled.unit).mitRuhe.Glob}
@@ -256,7 +254,7 @@ theorem ImageIRState.advance_awaits_end
   have resultScope byte (hit : fenster (slot load.fp (sx dest)) byte) : snapshot.Wr byte := by
     rw [toIndex] at hit
     exact (scope.store (fun _ => .next load)).2.2 rfl byte hit
-  refine matched.advance_awaits partition related indices pastLoader registered sourceReached
+  refine matched.advance_awaits partition related indices registered sourceReached
     originalStorage trace earlierHeads earlierHeld located.1 allowed atomic unguarded single env
     rest.alsBlock.2 k rfl held.heldIn visible physical (by rwa [← layout])
     destination (by rwa [toIndex]) codeScope resultScope bound ?_
