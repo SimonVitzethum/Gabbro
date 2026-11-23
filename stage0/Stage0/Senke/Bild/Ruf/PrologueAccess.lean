@@ -14,6 +14,68 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 
+/-- The source storage of a pending root retains the carriers used by
+    its entry test and by the snapshots of its postcondition. -/
+def RootContractsAtStart {D : Deklaration} (E : Einheit D) (f : D.Fn) (storage : Speicher D.mitRuhe) : Prop :=
+  ∀ carrier, carrier ∈ (E.P.mitRuhe.requires (some f)).orte ∨
+    carrier ∈ (E.P.mitRuhe.ensures (some f)).orte → TraegerGleich storage (speicherR E.sp0) carrier
+
+theorem RootContractsAtStart.initial {D : Deklaration} (E : Einheit D) (f : D.Fn) :
+    RootContractsAtStart E f (imageSourceStart E).m.speicher :=
+  fun carrier _ => traegerGleich_refl _ carrier
+
+/-- Commit a source step issued by another thread while this root is
+    still in its startup code. Its entry contract values stay fixed. -/
+theorem RootContractsAtStart.other_step {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    (hardware : HardwareAnnahmenHw O E.Q)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {thread issuer : Nat} (different : thread ≠ issuer)
+    {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
+    (declared : E.starts[thread]? = some root)
+    {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (reached : ImageReach output E O (imageSourceStart E) before)
+    (stepped : RufSchrittGX E.P.mitRuhe O.mitRuhe output.image.passes
+      (GeteiltV (D := declOf output.compiled.unit) E.P E.ws) before.m issuer after.m)
+    (initial : RootContractsAtStart E root.1 before.m.speicher) :
+    RootContractsAtStart E root.1 after.m.speicher :=
+  output.root_initial_contract_other_step hardware accepted duties different declared
+    (fadenErreichbarX_GX reached) stepped initial
+
+theorem RootContractsAtStart.requires {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E)
+    {storage : Speicher (declOf output.compiled.unit).mitRuhe}
+    {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
+    {thread : Nat} (declared : E.starts[thread]? = some root)
+    (initial : RootContractsAtStart E root.1 storage) :
+    ReqAmEintritt output.compiled.program root.1 (worldZ (storage.welt [])) root.2 := by
+  have listed := List.mem_of_getElem? declared
+  rw [unit.starts] at listed
+  have original : ReqAmEintritt E.P root.1 (E.sp0.welt []) root.2 := by
+    rw [unit.program, unit.memory]
+    exact output.startRequires root listed
+  have lifted := (req_mitRuhe_iff E.P root.1 (E.sp0.welt []) root.2).mpr original
+  have worlds : OrtGleich (fun carrier => carrier ∈ (E.P.mitRuhe.requires (some root.1)).orte)
+      (storage.welt []) ((speicherR E.sp0).welt []) :=
+    ⟨rfl, fun table read => initial (.inl table) (.inl read),
+      fun global read => initial (.inr global) (.inl read)⟩
+  have current : ReqAmEintritt E.P.mitRuhe (some root.1) (storage.welt []) (envR root.2) := by
+    unfold ReqAmEintritt at lifted ⊢
+    rw [worlds.wert _ (fun _ read => read) (envR root.2)]
+    exact lifted
+  rw [← unit.program]
+  apply (req_mitRuhe_iff E.P root.1 (worldZ (storage.welt [])) root.2).mp
+  rwa [worldR_worldZ]
+
+theorem RootContractsAtStart.snapshot {D : Deklaration} {E : Einheit D}
+    {f : D.Fn} {storage : Speicher D.mitRuhe} (initial : RootContractsAtStart E f storage)
+    (cell : Zelle D.mitRuhe) (captured : cell ∈ oldCells (E.P.mitRuhe.ensures (some f))) :
+    cell.val (storage.welt []) = cell.val ((speicherR E.sp0).welt []) := by
+  have same := initial cell.carrier (.inr (oldCells_carrier _ cell captured))
+  cases cell with
+  | glob global => exact same
+  | elem table field key => exact congrFun (congrFun same key) field
+
 /-- The private root stack, installed code, required carriers and entry snapshots
     supply the read bytes of the root prologue. -/
 def imagePrologueReads (output : Emitted src reserve options) (thread : Nat)
