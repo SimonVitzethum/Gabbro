@@ -121,4 +121,53 @@ theorem MTRel.shared_atomic_cell [Kern] {src : String} {reserve : Nat} {options 
     imageRuntimeFootprint_shared_atomic atomic unguarded first last owner ((indices owner solo active).write byte written))
   exact ⟨same.1, same.2.1⟩
 
+/-- The actual, projected and committed views agree on a shared atomic
+    request. The word has no private owner and is writable in the image. -/
+theorem MTRel.shared_atomic_request [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {ir : Cfg imageTSO (Res T)}
+    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {body : List (Option (Res T))} {snapshots : Nat → Option Solo}
+    {positions : Nat → MLage (declOf output.compiled.unit).mitRuhe} {committed : Mem}
+    (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+      ⟨(projectSCState (imageRuntimeFootprint output E source.m) ir.ms).1, body⟩ source snapshots positions committed)
+    (indices : ∀ i s, snapshots i = some s → SoloFootprint (imageRuntimeFootprint output E source.m) i s)
+    {global : (declOf output.compiled.unit).mitRuhe.Glob}
+    (atomic : (declOf output.compiled.unit).mitRuhe.atomar global = true)
+    (unguarded : ∀ lock, ¬ Bewacht (.inr global) lock)
+    (single : aggregateFits ((declOf output.compiled.unit).mitRuhe.gtyp global) = true) :
+    let footprint := imageRuntimeFootprint output E source.m
+    let address := BitVec.ofNat 64 (output.image.Y.withIdle.ga global)
+    (∀ byte, fenster address byte → ∀ owner, ¬ footprint owner byte) ∧
+    GleichAuf (fenster address) (projectSCState footprint ir.ms).1 committed ∧
+    Mem.all ir.ms.1.m.wr address 8 = true := by
+  intro footprint address
+  let layout := output.image.Y.withIdle
+  have placed := output.layout_checked.1.withIdle
+  have width := aggregateFits_width single
+  have start : layout.lo ≤ layout.ga global := (placed.2.1 global).1
+  have finish : layout.ga global + 8 ≤ layout.hi := by
+    simpa only [width, Nat.mul_one] using (placed.2.1 global).2
+  have below : layout.hi < 2 ^ 31 := placed.2.2
+  have fits : layout.ga global + 8 ≤ 2 ^ 64 := by omega
+  have outside (byte : W) (hit : fenster address byte) (owner : Nat) : ¬ footprint owner byte := by
+    obtain ⟨first, last⟩ := fenster_bounds fits hit
+    apply imageRuntimeFootprint_shared_atomic atomic unguarded first _ owner
+    rw [width, Nat.mul_one]
+    exact last
+  have same : GleichAuf (fenster address) (projectSCState footprint ir.ms).1 committed :=
+    fun byte hit => related.aussen byte (fun owner solo active written =>
+      outside byte hit owner ((indices owner solo active).write byte written))
+  refine ⟨outside, same, Mem.all_of ?_⟩
+  intro offset inside
+  let byte := address + BitVec.ofNat 64 offset
+  have hit : fenster address byte := fenster_add address inside
+  obtain ⟨first, last⟩ := fenster_bounds fits hit
+  have allowed := related.welt.2.2 byte.toNat (start.trans first) (last.trans_le finish)
+  have writable : committed.wr byte = true := by
+    simpa only [BitVec.ofNat_toNat, BitVec.setWidth_eq] using allowed
+  have actual := mergedView_committed_at ir.ms.1 footprint byte (fun ⟨owner, claimed⟩ =>
+    outside byte hit owner claimed)
+  exact actual.2.2.symm.trans ((same byte hit).2.2.trans writable)
+
 end Gabbro.Stage0.Senke.BildMehr
