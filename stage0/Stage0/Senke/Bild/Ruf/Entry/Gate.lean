@@ -2,6 +2,9 @@ module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Control
 import Stage0.Senke.Anweisung.Bindung.TorLaufa
+import Stage0.Senke.Bild.Ruf.GateTrace
+import Stage0.Senke.Welt.Spans.IdleValue
+import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSperre.Teil1
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -9,7 +12,7 @@ import Lean.Elab.Tactic.Omega
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
-  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Mach
+  Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
 
 variable {src : String} {reserve : Nat} {options : Profil.Options} [kernel : Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
@@ -114,4 +117,82 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
     · cases packet
   · cases packet
 
+
+/-- An actual answer to a registered scalar binding yields the matching
+    typed gate event and preserves the bytes outside the issuer's private
+    footprint and language world. -/
+theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread request resume}
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe}
+    {issuer stack rootArgs entry available callees l Γ Λ τ}
+    {routine : (declOf output.compiled.unit).Ax} {gate : TorB}
+    {arguments : Args (declOf output.compiled.unit).mitRuhe Γ Λ
+      ((declOf output.compiled.unit).mitRuhe.aparams routine)}
+    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some τ} {hw hg hd hgd}
+    {rest : Endblock _ (vertragVon _ B.f) l (τ :: Γ) Λ}
+    {pc : W} {memory : Mem} {view world env}
+    (position : body.positions thread = MLage.atBoundary B issuer stack rootArgs entry available callees
+      (.bindAxiom routine arguments he hw hg hd hgd rest) pc memory view world env)
+    (scalar : ptrParam ((declOf output.compiled.unit).aparams routine) = none)
+    (scalarIdle : ptrParam ((declOf output.compiled.unit).mitRuhe.aparams routine) = none)
+    (noArea : usesArea B.L routine = false) (selected : B.L.tor routine = some gate)
+    (represented : WeltAt (ir.ms.1.view thread) B.L world)
+    (answers : ImageGateAnswers output.image.Y O)
+    {answer : Ans} {host : imageTSO.St}
+    (ordinary : (Op.sys request).special = false)
+    (answered : imageTSO.ans ir.ms thread (.sys request) answer host)
+    {next : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (reached : ImageReach output E O state next)
+    (carriers : ∀ carrier, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier →
+      TraegerGleich world.speicher state.m.speicher carrier)
+    (observed : imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ++ [(thread, routine)]) :
+    let after : Cfg imageTSO (Res T) := ⟨host, ir.ths.set thread (some (resume answer))⟩
+    let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
+    ProcessStep imageTSO actI ir [(thread, request, answer)] after ∧
+      ImageGateEvent output E O state next after (thread, request, answer) ∧
+      KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
+      WeltAt (after.ms.1.view thread) output.image.Y.withIdle (O.mitRuhe.wirkt routine input.2.1 input.2.2).1 ∧
+      ∀ footprint, PrivateBuffers footprint ir.ms.1 →
+        GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
+  intro after input
+  obtain ⟨transport, number, registers, unused, _, key⟩ :=
+    body.scalar_bindAxiom_packet position scalarIdle noArea selected
+  have program := body.related.prog thread body.snapshot body.present
+  rw [position] at program
+  have layout : B.L = output.image.Y.withIdle := program.2.2.2
+  have index := (body.indices thread body.snapshot body.present).1
+  rw [position] at index
+  change issuer = thread at index
+  have live := (body.related.lebtG thread body.snapshot body.present).1
+  rw [position] at live
+  change state.lebt issuer = true at live
+  rw [index] at live
+  have waiting := body_slot_present body.partition.2.2.2 (body.related.zustand thread body.snapshot body.present)
+  rw [body.controlAt] at waiting
+  let σ := worldZ input.2.1
+  let ρ := envZ (Γ := (declOf output.compiled.unit).aparams routine) input.2.2
+  have worldEq : worldR σ = input.2.1 := worldR_worldZ _
+  have argsEq : envR ρ = input.2.2 := envR_envZ _
+  have gateAt : output.image.Y.tor routine = some gate := by rw [layout] at selected; exact selected
+  have width : ((declOf output.compiled.unit).mitRuhe.aparams routine).length =
+      ((declOf output.compiled.unit).aparams routine).length := List.length_map _
+  have packetArgs : ArgsW output.image.Y (reqArg request) ρ := by
+    apply (ArgsW.withIdle_iff ρ _).mp
+    rw [argsEq, ← layout]
+    exact registers
+  have packetWorld : WeltAt (ir.ms.1.view thread) output.image.Y σ := by
+    apply WeltAt.withIdle_iff.mp
+    rw [worldEq, ← layout]
+    exact represented
+  have sourceKey : (mitSpeicher state.m world.speicher).foreignCallKey thread =
+      some ⟨routine, worldR σ, envR ρ⟩ := by
+    rw [worldEq, argsEq]
+    exact key
+  obtain ⟨step, trace, frame, nextWorld, outside⟩ :=
+    image_plain_gate_answer answers waiting ordinary answered routine gate gateAt
+      (by rw [← width]; exact transport) scalar σ ρ number packetArgs
+      (by rw [← width]; exact unused) packetWorld .start reached live world.speicher sourceKey carriers observed
+  refine ⟨step, trace, frame, ?_, outside⟩
+  rw [← worldEq, ← argsEq, wirkt_mitRuhe]
+  exact WeltAt.withIdle_iff.mpr nextWorld
 end Gabbro.Stage0
