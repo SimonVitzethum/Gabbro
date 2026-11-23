@@ -114,7 +114,7 @@ open Gabbro.Stage0.Senke Gabbro.Stage0.Senke.BildLauf Runner Runner.IR Runner.Me
 /-- The clone result store leaves the same argument frame in place.
     The guard reads that actual word and selects the next installed
     startup site or the declared refusal stop. -/
-theorem spawnResult_reference [kernel : Kern] {view : Mem} {pc fp id : W}
+theorem spawnResult_reference [Kern] {view : Mem} {pc fp id : W}
     {slots scratch entry stack : Nat} (decoded : CodeAt view pc (spawnOne scratch entry stack))
     (frame : FrameOK view fp slots) (far : CodeFar pc 10 fp slots)
     (room : scratch + 8 ≤ slots) (small : slots < 2 ^ 31) :
@@ -125,7 +125,7 @@ theorem spawnResult_reference [kernel : Kern] {view : Mem} {pc fp id : W}
     RunP (ret1 parent id) view (.next guard) result ∧ Agree fp (scratch + 2) slots view result ∧
       (0 < id.toInt → ∃ final, StarM 4 guard result next final ∧
         Agree fp (scratch + 3) slots result final) ∧
-      (id.toInt ≤ 0 → @Stops kernel.withoutSyscalls guard result cloneCode) := by
+      (id.toInt ≤ 0 → MemoryStopReference guard result cloneCode) := by
   intro parent guard next result
   let site := spawnOne scratch entry stack
   have destination : view.rd32 (parent.pc + 4) = some (II.f ((scratch + 2 : Nat) : Int)) :=
@@ -154,7 +154,6 @@ theorem spawnResult_reference [kernel : Kern] {view : Mem} {pc fp id : W}
   have separated : CodeFar guard.pc (site.drop 3).length fp slots := by
     rw [guardAddr, remaining]
     exact codeFar_right (n := 3) (k := 7) far
-  letI : Kern := kernel.withoutSyscalls
   obtain ⟨accepted, rejected⟩ :=
     spawnCheck_ok (s := scratch) (original.agree unchanged separated) (frame.agree unchanged) room small
       (by simpa only [remaining] using separated) actualWord
@@ -220,13 +219,14 @@ theorem Emitted.clone_reply_boundary [kernel : Kern] {src : String} {reserve : N
     obtain ⟨samePointer, sameMemory⟩ := (runP_runM expected rfl).det (runP_runM actual rfl).run
     refine ⟨samePointer, sameMemory, ?_⟩
     rw [samePointer, sameMemory]
-    exact refused
+    let stop := @MemoryStopReference.stops kernel.withoutSyscalls
+    exact fun nonpositive => stop (refused nonpositive)
 
-/-- The result store and successful guard have one scoped reference
-    from the actual clone continuation to the following startup site. -/
-theorem Emitted.clone_accepted_reference [kernel : Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+/-- The result store and both branches of the guard have references
+    scoped to main's private stack and the installed code. -/
+theorem Emitted.clone_scoped_reference [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     (output : Emitted src reserve options) {index : Nat} {view : Mem} {id : W}
-    (declared : index < output.starts.length) (positive : 0 < id.toInt)
+    (declared : index < output.starts.length)
     (loaded : BytesAt view codeBase (output.image.code.flatMap encII))
     (frame : FrameOK view (BitVec.ofNat 64 output.image.fp0) output.image.Ks) :
     let pc := BitVec.ofNat 64 (codeBase + 16 * (10 * index))
@@ -239,7 +239,8 @@ theorem Emitted.clone_accepted_reference [kernel : Kern] {src : String} {reserve
     let reads := imageRootReads output 0
     let writes := imageStackFootprint output 0
     RunM (ret1 parent id) (maskMemory reads writes view) guard (maskMemory reads writes result) ∧
-      ∃ finish, StarM 4 guard (maskMemory reads writes result) next finish := by
+      (0 < id.toInt → ∃ finish, StarM 4 guard (maskMemory reads writes result) next finish) ∧
+      (id.toInt ≤ 0 → MemoryStopReference guard (maskMemory reads writes result) cloneCode) := by
   intro pc fp scratch parent guard next result reads writes
   obtain ⟨code, far, room, small, _, _⟩ := output.loaded_spawn_site loaded declared
   have fpValue : fp.toNat = output.image.fp0 := by
@@ -260,11 +261,13 @@ theorem Emitted.clone_accepted_reference [kernel : Kern] {src : String} {reserve
   obtain ⟨smallFrame, smallCode⟩ := maskMemory_code_frame code frame
     (by simpa only [spawnOne_len] using far.1) frameWrites writeReads
     (by simpa only [spawnOne_len] using codeReads)
-  obtain ⟨stored, _, accepted, _⟩ := spawnResult_reference (id := id) smallCode smallFrame far room small
-  obtain ⟨_, reference, _⟩ := accepted positive
+  obtain ⟨stored, _, accepted, rejected⟩ := spawnResult_reference (id := id) smallCode smallFrame far room small
   have target : (⟨pc + BitVec.ofNat 64 (16 * 10), fp⟩ : T) = next := by
     simp only [pc, next, ← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc, Nat.mul_one]
-  exact ⟨runP_runM stored rfl, _, target ▸ reference⟩
+  refine ⟨runP_runM stored rfl, ?_, rejected⟩
+  intro positive
+  obtain ⟨finish, reference, _⟩ := accepted positive
+  exact ⟨finish, target ▸ reference⟩
 
 /-- Every partial memory run of a successful guard stays in its private
     scope until the following site, whose code and frame remain installed. -/
@@ -296,7 +299,8 @@ theorem Emitted.clone_guard_progress [kernel : Kern] {src : String} {reserve : N
     apply propext
     simp only [inSlots, fpValue, imageStackFootprint, Nat.zero_le, true_and, Nat.mul_zero,
       Nat.add_zero, Nat.zero_add, Nat.mul_one]
-  obtain ⟨_, _, compiled⟩ := output.clone_accepted_reference declared positive loaded frame
+  obtain ⟨_, accepted, _⟩ := output.clone_scoped_reference (id := id) declared loaded frame
+  obtain ⟨_, compiled⟩ := accepted positive
   obtain ⟨agreement, readable, writable⟩ := maskMemory_agreement
     (imageRootReads output 0) (imageStackFootprint output 0) result (fun _ inside => .inl inside)
   let reference := @IRReference.of_memory kernel.withoutSyscalls

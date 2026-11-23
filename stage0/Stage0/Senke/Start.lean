@@ -345,7 +345,7 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
     (hF : FrameOK m fp K) (hK : s + 8 ≤ K) (hK2 : K < 2 ^ 31) (hcf : CodeFar pc 7 fp K)
     (hr : m.rd64 (slot fp (BitVec.ofNat 64 (s + 2))) = some r) :
     (0 < r.toInt → ∃ m', StarM 4 ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 7), fp⟩ m' ∧ Agree fp (s + 3) K m m') ∧
-    (r.toInt ≤ 0 → Stops ⟨pc, fp⟩ m cloneCode) := by
+    (r.toInt ≤ 0 → MemoryStopReference ⟨pc, fp⟩ m cloneCode) := by
   have hroom := hF.room
   have s1 := const_instruction (j := s + 3) (k := (0 : Int)) (codeAt_left hc) hF (by omega) hK2
     (by simp only [lit32, Bool.and_eq_true, decide_eq_true_eq]; omega)
@@ -376,8 +376,6 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
       (by
         have := codeFar_right (n := 1) (k := 5) (codeFar_right (n := 1) (k := 6) hcf)
         rwa [BitVec.add_assoc, ← BitVec.ofNat_add] at this ⊢)
-  have hs12 : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1), fp⟩ m2 :=
-    .next s1.run (.next s2.run (.refl _ _))
   have hread : m2.rd64 (slot fp (BitVec.ofNat 64 (s + 4))) = some (spawnFlag r) :=
     rd64_wr64 (wr64_some (hF1.wr _ (by omega))) (hF1.rd _ (by omega))
   have hcf5 : CodeFar (pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1)) 5 fp K := by
@@ -394,7 +392,8 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
     exact ⟨m2, .next s1 (.next s2 pass), a1.trans a2⟩
   · have h0 : spawnFlag r = 0 := spawnFlag_nonpos hneg
     rw [h0] at hread
-    exact Stops.prefix hs12 (guard_stop hc2 hcf5 hF2 (by omega) (by omega) hK2 (by decide) hread)
+    exact MemoryStopReference.prepend s1 (MemoryStopReference.prepend s2
+      (guard_stop_reference hc2 hcf5 hF2 (by omega) (by omega) hK2 (by decide) hread))
 
 /-- **One spawn site, for every answer the kernel may give** (a word that is not 0, memory untouched): a positive
     answer (a thread id) lets the asking thread run through the site; a negative one (a refusal) stops the process
@@ -430,7 +429,7 @@ theorem spawn1_cases {m : Runner.Mem} {pc fp : Runner.W} {K s a f : Nat}
   · obtain ⟨m', s4, a4⟩ := pos hp
     exact ⟨m', star_cast (s123.trans s4.star) rfl (by simp only [T.mk.injEq, and_true]; exact pcN pc 3 7 10 rfl),
       a12.trans (a3.trans (a4.mono (Nat.le_add_right s 3)))⟩
-  · exact Stops.prefix s123 (neg hn)
+  · exact Stops.prefix s123 (neg hn).stops
 
 /-- **One spawn site**: under the kernel's answer (`CloneAnswers`) the asking thread runs through the site, or the
     process stops with the declared `cloneCode` -- a refused clone is never a silent absence of the thread. -/

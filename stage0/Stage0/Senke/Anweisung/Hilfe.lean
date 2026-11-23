@@ -87,17 +87,31 @@ theorem guard_brz {m : Runner.Mem} {pc : Runner.W} {a c s : Nat} (hc : CodeAt m 
   simpa [guardC, ci, II.o, show (19 : Opcode).val = 19 from rfl] using h
 
 /-- The guard over slot `a`, which holds zero: `exit_group(c)`. -/
-theorem guard_stop {m : Runner.Mem} {pc fp : Runner.W} {K a c s : Nat} (hc : CodeAt m pc (guardC a c s))
+theorem guard_stop_reference {m : Runner.Mem} {pc fp : Runner.W} {K a c s : Nat} (hc : CodeAt m pc (guardC a c s))
     (hf : CodeFar pc 5 fp K) (hF : FrameOK m fp K) (ha : a < K) (hs : s + 8 ≤ K) (hK : K < 2 ^ 31)
-    (hcode : c < 2 ^ 31) (h0 : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some 0) : Stops ⟨pc, fp⟩ m c := by
+    (hcode : c < 2 ^ 31) (h0 : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some 0) :
+    MemoryStopReference ⟨pc, fp⟩ m c := by
   have hbrz := guard_brz hc
   have hd : sx (II.f (a : Int)) = BitVec.ofNat 64 a := sx_nat (by omega)
   have hl : sx (II.f 32) = BitVec.ofNat 64 32 := sx_nat (d := 32) (by omega)
-  have sb := Star.one (run_step (t := ⟨pc, fp⟩) hbrz (by decide)
-    (run_brz_zero (t := ⟨pc, fp⟩) hbrz (by rw [hd]; exact h0)))
-  rw [hl] at sb
-  exact Stops.prefix sb (stop_ok (codeAt_right (a := [ci 19 a 32 0, ci 18 64 0 0]) hc)
+  have branch : RunM (step ⟨pc, fp⟩) m ⟨pc + BitVec.ofNat 64 32, fp⟩ m := by
+    refine RunM.fetch (entry := ⟨pc, fp⟩) hbrz (by decide) ?_
+    simp only [op]
+    refine RunM.read32 hbrz.f1 ?_
+    simp only [ld, hd]
+    refine RunM.read64 h0 ?_
+    simp only [↓reduceIte]
+    refine RunM.read32 hbrz.f2 ?_
+    simp only [hl]
+    exact .next
+  exact MemoryStopReference.prepend branch
+    (stop_reference (codeAt_right (a := [ci 19 a 32 0, ci 18 64 0 0]) hc)
     (codeFar_right (n := 2) (k := 3) hf) hF hs hK hcode)
+
+theorem guard_stop {m : Runner.Mem} {pc fp : Runner.W} {K a c s : Nat} (hc : CodeAt m pc (guardC a c s))
+    (hf : CodeFar pc 5 fp K) (hF : FrameOK m fp K) (ha : a < K) (hs : s + 8 ≤ K) (hK : K < 2 ^ 31)
+    (hcode : c < 2 ^ 31) (h0 : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some 0) : Stops ⟨pc, fp⟩ m c :=
+  (guard_stop_reference hc hf hF ha hs hK hcode h0).stops
 
 /-- The guard over slot `a`, which holds a nonzero word: on after the guard, nothing written. -/
 theorem guard_pass_memory {m : Runner.Mem} {pc fp : Runner.W} {a c s : Nat} {v : Runner.W}

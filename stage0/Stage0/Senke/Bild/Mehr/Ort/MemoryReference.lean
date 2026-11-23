@@ -369,28 +369,6 @@ theorem StarM.sc_reference_through {layout : Runner.Beweis.Lay}
   obtain ⟨tailCount, finalTable, suffix⟩ := tail.sc_reference middleTable (blind_step _)
   exact ⟨tailCount + 1 + prefixCount, finalTable, initialRun.trans (.cons (.priv rfl) suffix)⟩
 
-private theorem RunP.read8 {before after : Mem} {address : W} {byte : B}
-    {resume : W → Res T} {finish : Res T} (read : before.rd8 address = some byte)
-    (tail : RunP (resume (byte.setWidth 64)) before finish after) :
-    RunP (rd8 address resume) before finish after := by
-  refine .ask (a := some (byte.setWidth 64, 0)) (m' := before) (by simp [memAns, read]) ?_
-  simpa only [opt_some, BitVec.setWidth_setWidth_of_le byte (k := 8) (l := 64) (by decide),
-    BitVec.setWidth_eq] using tail
-
-private theorem RunP.read32 {before after : Mem} {address : W} {word : BitVec 32}
-    {resume : BitVec 32 → Res T} {finish : Res T} (read : before.rd32 address = some word)
-    (tail : RunP (resume word) before finish after) :
-    RunP (rd32 address resume) before finish after := by
-  refine .ask (a := some (word.setWidth 64, 0)) (m' := before) (by simp [memAns, read]) ?_
-  simpa only [opt_some, BitVec.setWidth_setWidth_of_le word (k := 32) (l := 64) (by decide),
-    BitVec.setWidth_eq] using tail
-
-private theorem RunP.read64 {before after : Mem} {address word : W}
-    {resume : W → Res T} {finish : Res T} (read : before.rd64 address = some word)
-    (tail : RunP (resume word) before finish after) :
-    RunP (rd64 address resume) before finish after := by
-  exact .ask (a := some (word, 0)) (m' := before) (by simp [memAns, read]) tail
-
 /-- Decoding a load and its address slot stops at the actual data
     request, before any answer is chosen for the shared word. -/
 theorem loadRequest_reference {pointer : T} {memory : Mem} {dest source pad : BitVec 32} {address : W}

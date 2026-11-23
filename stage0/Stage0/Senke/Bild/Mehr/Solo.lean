@@ -25,12 +25,6 @@ set_option linter.unusedSectionVars false
 
 variable [Kern]
 
-/-- A request tree answered by the memory alone, part of the way: from `r` at `m` to the rest `r'` at `m'`. -/
-inductive RunP : Res T → Mem → Res T → Mem → Prop
-  | refl (r : Res T) (m : Mem) : RunP r m r m
-  | ask {o : Op} {k : Ans → Res T} {m m' m'' : Mem} {a : Ans} {r : Res T} :
-      memAns m o = some (a, m') → RunP (k a) m' r m'' → RunP (.ask o k) m r m''
-
 /-- One more answered request at the end of a partial run. -/
 theorem runP_snoc' {r r' : Res T} {m m1 : Mem} (h : RunP r m r' m1) :
     ∀ {o : Op} {k : Ans → Res T}, r' = .ask o k → ∀ {a : Ans} {m2 : Mem}, memAns m1 o = some (a, m2) →

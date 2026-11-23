@@ -268,7 +268,8 @@ private theorem Emitted.accepted_clone_continuation (output : Emitted src reserv
     let parent : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index + 2)), BitVec.ofNat 64 output.image.fp0⟩
     output.AcceptedCloneContinuation index (ret1 parent id) actual := by
   intro parent
-  obtain ⟨store, finish, guard⟩ := output.clone_accepted_reference declared positive code frame
+  obtain ⟨store, accepted, _⟩ := output.clone_scoped_reference (id := id) declared code frame
+  obtain ⟨finish, guard⟩ := accepted positive
   have parentAddress : (⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index)) + BitVec.ofNat 64 (16 * 2),
       BitVec.ofNat 64 output.image.fp0⟩ : T) = parent := by
     dsimp only [parent]
