@@ -379,10 +379,34 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
           · exact .inr prologue
   · simp only [event, imageCanBeInternal, number, true_or, or_true, decide_true]
 
-/-- A completed root prologue establishes the frame and code in the
-    actual projected memory used to admit lowered bodies. -/
+def imageBodyEntryReads (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (thread : Nat) (additional : W → Prop) (byte : W) : Prop :=
+  Faeden.imageRuntimeFootprint output E state.m thread byte ∨ byte.toNat < output.image.fp0 ∨ additional byte
+
+private theorem ImageIRState.body_read_owner {history ir state thread additional}
+    (matched : ImageIRState output E O history ir state)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {byte : W} {j : Nat}
+    (readable : additional byte → Faeden.imageRuntimeFootprint output E state.m j byte → j = thread)
+    (read : imageBodyEntryReads output E state thread additional byte)
+    (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread := by
+  obtain ⟨_, locks⟩ := matched.locks
+  rcases read with own | installed | extra
+  · exact Faeden.imageRuntimeFootprint_exclusive locks output.layout_checked.1.withIdle
+      output.layout_checked.2.1.withIdle hardware accepted duties owned own
+  · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code
+      (fun _ _ owns => Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns) owned)).elim
+  · exact readable extra owned
+
+/-- A completed root prologue establishes the code and frame in the
+    same reference memory that represents the committed GX world. -/
 theorem ImageIRState.prologue_body_frame
-    {history ir state thread pointer} (matched : ImageIRState output E O history ir state)
+    {history ir state thread pointer body} (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (vacant : body[thread]? = some none)
     (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
     (duties : StartPflicht E)
@@ -391,24 +415,32 @@ theorem ImageIRState.prologue_body_frame
     (atBody : pointer = phase.lowered.bodyEntry (imagePrologueFrame output thread))
     {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
     (callerFrame : phase.header ⟨1, by decide⟩ = some caller) :
-    let view := (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1
     let fn := some phase.root.1
     let args := envR phase.root.2
     let K := output.image.Ks - FB
-    CodeAt view pointer.pc phase.lowered.body.1 ∧ FrameOK view pointer.fp K ∧
-      Kopf output.image.Y.withIdle fn view pointer.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
-      EnvAt output.image.Y.withIdle view pointer.fp args (functionFrame E.P.mitRuhe fn).bodyReserved := by
-  obtain ⟨_, partition⟩ := matched.runtime
-  have projected := phase.boundary_agrees reached (partition.prologue_projection unit hardware accepted duties phase.declared)
-  have bodyCode := phase.body_code projected
-  have header := phase.gx_frame unit projected returnPointer callerFrame
-  intro view fn args K
+    ∃ reference, WeltAt reference output.image.Y.withIdle (state.m.speicher.welt []) ∧
+      GleichAuf (imageBodyEntryReads output E state thread phase.reads)
+        (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
+      CodeAt reference pointer.pc phase.lowered.body.1 ∧ FrameOK reference pointer.fp K ∧
+      Kopf output.image.Y.withIdle fn reference pointer.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
+      EnvAt output.image.Y.withIdle reference pointer.fp args (functionFrame E.P.mitRuhe fn).bodyReserved := by
+  have accessible (byte : W) (read : imageBodyEntryReads output E state thread phase.reads byte) (j : Nat)
+      (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread :=
+    matched.body_read_owner hardware accepted duties
+      (fun inside => output.prologue_read_owner unit hardware accepted duties phase.declared inside) read owned
+  obtain ⟨reference, world, agrees⟩ := partition.pending_world vacant accessible
+  have projected := partition.prologue_projection unit hardware accepted duties phase.declared
+  have atReference := phase.boundary_agrees reached
+    (fun byte read => (agrees byte (.inr (.inr read))).symm.trans (projected byte read))
+  have bodyCode := phase.body_code atReference
+  have header := phase.gx_frame unit atReference returnPointer callerFrame
+  intro fn args K
   let boundary (p : T) : Prop :=
-    CodeAt view p.pc phase.lowered.body.1 ∧ FrameOK view p.fp K ∧
-      Kopf output.image.Y.withIdle fn view p.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
-      EnvAt output.image.Y.withIdle view p.fp args (functionFrame E.P.mitRuhe fn).bodyReserved
+    CodeAt reference p.pc phase.lowered.body.1 ∧ FrameOK reference p.fp K ∧
+      Kopf output.image.Y.withIdle fn reference p.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
+      EnvAt output.image.Y.withIdle reference p.fp args (functionFrame E.P.mitRuhe fn).bodyReserved
   have installed : boundary (phase.lowered.bodyEntry (imagePrologueFrame output thread)) := ⟨bodyCode, header⟩
-  exact Eq.mp (congrArg boundary atBody.symm) installed
+  exact ⟨reference, world, agrees, Eq.mp (congrArg boundary atBody.symm) installed⟩
 
 /-- At a projected entry satisfying the body contract, register the
     pending slot and take the actual first decode step of the body. -/
@@ -427,26 +459,17 @@ theorem ImageIRState.admit_body {history ir state body thread}
     (sourceHead : state.m.faeden thread = entry.M.faeden thread)
     (atBody : ir.ths[thread]? = some (some (.next entry.start)))
     (additionalReads : W → Prop)
-    (readable : ∀ byte, additionalReads byte → ∀ j, Faeden.imageRuntimeFootprint output E state.m j byte → j = thread)
-    (memory : entry.mb = (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1) :
+    (readable : ∀ byte, additionalReads byte → ∀ j, Faeden.imageRuntimeFootprint output E state.m j byte → j = thread) :
+    let reads := imageBodyEntryReads output E state thread additionalReads
+    GleichAuf reads (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 entry.mb →
     let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step entry.start))⟩
     ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
-  intro after
+  intro reads memory after
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp atBody).1
-  let reads (byte : W) := Faeden.imageRuntimeFootprint output E state.m thread byte ∨
-    byte.toNat < output.image.fp0 ∨ additionalReads byte
-  obtain ⟨_, locks⟩ := matched.locks
-  have placed (j : Nat) (byte : W) (owns : Faeden.imageRuntimeFootprint output E state.m j byte) :=
-    Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns
-  have accessible (byte : W) (read : reads byte) (j : Nat)
-      (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread := by
-    rcases read with own | installed | extra
-    · exact Faeden.imageRuntimeFootprint_exclusive locks output.layout_checked.1.withIdle
-        output.layout_checked.2.1.withIdle hardware accepted duties owned own
-    · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code placed owned)).elim
-    · exact readable byte extra j owned
+  have accessible (byte : W) (read : reads byte) (j : Nat) :=
+    matched.body_read_owner hardware accepted duties (readable byte · j) read
   have ready := partition.register_at_boundary vacant position program owner alive waiting sourceHead atBody
-    reads (fun _ owns => .inl owns) accessible (by rw [memory]; exact fun byte _ => GleichAt.refl _ byte)
+    reads (fun _ owns => .inl owns) accessible memory
   have registered : (body.set thread (some (.next entry.start)))[thread]? = some (some (.next entry.start)) :=
     List.getElem?_set_self (List.getElem?_eq_some_iff.mp vacant).1
   obtain ⟨step, retained⟩ := ready.body_decode registered

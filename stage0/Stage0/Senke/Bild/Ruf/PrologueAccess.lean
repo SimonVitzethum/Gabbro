@@ -166,9 +166,31 @@ theorem ImageRuntimePartition.prologue_projection [Kern] {output : Emitted src r
     (fun issuer store queued address touched => (partition.1 issuer store queued address touched).1)
     (fun _ owned => output.prologue_read_owner unit hardware accepted duties declared read owned)
 
-/-- A pending root reads the exact committed model values. Other bodies
-    can have tentative writes, but none of their write footprints can
-    overlap the checked prologue reads. -/
+/-- The committed source world agrees with the projected runtime on
+    the bytes accessible to a pending root. -/
+theorem ImageRuntimePartition.pending_world [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    {history : List Ev} {machine : Cfg imageTSO (Res T)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {body : List (Option (Res T))} {pendingPhase : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition (imageRuntimeFootprint output E state.m)
+      output E O history machine state body pendingPhase)
+    {thread : Nat} (pending : body[thread]? = some none) {reads : W → Prop}
+    (accessible : ∀ byte, reads byte → ∀ owner, imageRuntimeFootprint output E state.m owner byte → owner = thread) :
+    ∃ committed, WeltAt committed output.image.Y.withIdle (state.m.speicher.welt []) ∧
+      GleichAuf reads (projectSCState (imageRuntimeFootprint output E state.m) machine.ms).1 committed := by
+  rcases partition.2.2.1 with ⟨_, world⟩ | ⟨snapshots, positions, committed, related, indices⟩
+  · exact ⟨_, world, fun byte _ => GleichAt.refl _ byte⟩
+  · refine ⟨committed, related.welt, fun byte read => related.aussen byte ?_⟩
+    intro issuer snapshot known written
+    have actual := accessible byte read issuer ((indices issuer snapshot known).2.write byte written)
+    subst issuer
+    have live := related.zustand thread snapshot known
+    change body[thread]? = some (some snapshot.r) at live
+    rw [pending] at live
+    cases live
+
+/-- The pending root reads the exact committed model values for its prologue. -/
 theorem ImageRuntimePartition.prologue_world [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E)
     (hardware : RootNativeFloat.Hardware)
@@ -188,21 +210,12 @@ theorem ImageRuntimePartition.prologue_world [Kern] {output : Emitted src reserv
   have accessible (byte : W) (read : imagePrologueReads output thread root.1 byte)
       (owner : Nat) (owned : footprint owner byte) : owner = thread :=
     output.prologue_read_owner unit hardware accepted duties declared read owned
+  obtain ⟨committed, world, agrees⟩ := partition.pending_world pending accessible
   have projected := partition.prologue_projection unit hardware accepted duties declared
-  have main {m : Mem} (stored : WeltAt m output.image.Y.withIdle (state.m.speicher.welt [])) :
-      WeltAt m output.image.Y (worldZ (state.m.speicher.welt [])) := by
+  refine ⟨committed, ?_, fun byte read => (projected byte read).symm.trans (agrees byte read)⟩
+  ·
     apply WeltAt.withIdle_iff.mp
     rwa [worldR_worldZ]
-  rcases partition.2.2.1 with ⟨_, world⟩ | ⟨snapshots, positions, committed, related, indices⟩
-  · exact ⟨_, main world, fun byte read => (projected byte read).symm⟩
-  · refine ⟨committed, main related.welt, fun byte read => (projected byte read).symm.trans (related.aussen byte ?_)⟩
-    intro issuer snapshot known written
-    have actual : issuer = thread := accessible byte read issuer ((indices issuer snapshot known).2.write byte written)
-    subst issuer
-    have live := related.zustand thread snapshot known
-    change body[thread]? = some (some snapshot.r) at live
-    rw [pending] at live
-    cases live
 
 /-- The reading thread receives the complete canonical words for its
     precondition and snapshots from the committed world at this boundary. -/
