@@ -78,8 +78,6 @@ theorem ImageRegisteredBody.plainMainStop {history ir state request resume}
     have exactPacket : request = packet :=
       (List.cons.inj events).1 |> fun first => congrArg (fun event : Ev => event.2.1) first
     rwa [exactPacket]
-  have ready := body_slot_present body.partition.2.2.2 (body.related.zustand 0 body.snapshot body.present)
-  rw [body.controlAt] at ready
-  exact ⟨.exitGroup ready rfl number, exactStop, goal⟩
+  exact ⟨.exitGroup body.running rfl number, exactStop, goal⟩
 
 end Gabbro.Stage0

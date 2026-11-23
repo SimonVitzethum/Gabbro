@@ -78,16 +78,10 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
   intro observed
   have boundary := body.related.lage thread body.snapshot body.present
   rw [position] at boundary
-  have identity := (body.indices thread body.snapshot body.present).1
-  rw [position] at identity
-  change issuer = thread at identity
-  subst issuer
-  have threadAt := body.related.amRand thread body.snapshot body.present
-  rw [position] at threadAt
-  obtain ⟨log, savedHead⟩ := boundary.rand.2.1
+  obtain ⟨log, retained⟩ := body.source_end position
   have sourceHead : ZustandG (mitSpeicher state.m world.speicher) thread stack B.f rootArgs entry log env
       (.ende (.bindAxiom routine arguments he hw hg hd hgd rest)) world :=
-    ⟨threadAt.trans savedHead.1, rfl⟩
+    ⟨retained, rfl⟩
   have key : (mitSpeicher state.m world.speicher).foreignCallKey thread = some (foreignCallKey routine arguments world env) := by
     unfold RufMaschineG.foreignCallKey
     rw [sourceHead.welt, sourceHead.1]
@@ -167,18 +161,11 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   rw [position] at runnable
   change state.lebt issuer = true ∧ state.wartet issuer = [] at runnable
   rw [index] at runnable
-  have boundary := body.related.lage thread body.snapshot body.present
-  have source := body.related.amRand thread body.snapshot body.present
-  rw [position] at boundary source
-  obtain ⟨log, saved⟩ := boundary.rand.2.1
+  obtain ⟨log, active⟩ := body.source_end position
   let root : RufFadenG (declOf output.compiled.unit).mitRuhe :=
     ⟨stack, ⟨B.f, rootArgs, entry, ⟨l, Γ, Λ, env, .ende (.bindAxiom routine arguments he hw hg hd hgd rest)⟩⟩,
       world.spur, log⟩
-  have active : state.m.faeden thread = root := by
-    rw [index] at source
-    have savedHead := saved.1
-    rw [index] at savedHead
-    exact source.trans savedHead
+  change state.m.faeden thread = root at active
   have sourceWorld : (mitSpeicher state.m world.speicher).weltVon thread = world := by
     change world.speicher.welt (state.m.faeden thread).spur = world
     rw [active]
@@ -186,8 +173,6 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   obtain ⟨next, reached, observed⟩ := image_bindAxiom_source (output := output) (E := E) (O := O)
     (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
     (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
-  have waiting := body_slot_present body.partition.2.2.2 (body.related.zustand thread body.snapshot body.present)
-  rw [body.controlAt] at waiting
   let σ := worldZ input.2.1
   let ρ := envZ (Γ := (declOf output.compiled.unit).aparams routine) input.2.2
   have worldEq : worldR σ = input.2.1 := worldR_worldZ _
@@ -208,7 +193,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     rw [worldEq, argsEq]
     exact key
   obtain ⟨step, trace, frame, nextWorld, outside⟩ :=
-    image_plain_gate_answer answers waiting ordinary answered routine gate gateAt
+    image_plain_gate_answer answers body.running ordinary answered routine gate gateAt
       (by rw [← width]; exact transport) scalar σ ρ number packetArgs
       (by rw [← width]; exact unused) packetWorld .start reached runnable.1 world.speicher sourceKey carriers observed
   refine ⟨step, ⟨next, reached, trace⟩, frame, ?_, outside⟩

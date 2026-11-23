@@ -39,6 +39,35 @@ structure ImageRegisteredBody (output : Emitted src reserve options)
   present : snapshots thread = some snapshot
   controlAt : snapshot.r = control
 
+/-- The registered control occupies the corresponding concrete IR slot. -/
+theorem ImageRegisteredBody.running {history ir state thread control}
+    (body : ImageRegisteredBody output E O history ir state thread control) :
+    ir.ths[thread]? = some (some control) := by
+  have slot := body_slot_present body.partition.2.2.2 (body.related.zustand thread body.snapshot body.present)
+  rw [body.controlAt] at slot
+  exact slot
+
+/-- The typed end boundary retains the entire live source head, including
+    its original frame, argument environment and thread trace. -/
+theorem ImageRegisteredBody.source_end {history ir state thread control}
+    (body : ImageRegisteredBody output E O history ir state thread control)
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe}
+    {issuer stack rootArgs entry available callees l Γ Λ}
+    {ending : Endblock _ (vertragVon _ B.f) l Γ Λ}
+    {pc : W} {memory : Mem} {view world env}
+    (position : body.positions thread = MLage.atBoundary B issuer stack rootArgs entry available callees
+      ending pc memory view world env) :
+    ∃ log, state.m.faeden thread =
+      ⟨stack, ⟨B.f, rootArgs, entry, ⟨l, Γ, Λ, env, .ende ending⟩⟩, world.spur, log⟩ := by
+  have boundary := body.related.lage thread body.snapshot body.present
+  have identity := (body.indices thread body.snapshot body.present).1
+  have retained := body.related.amRand thread body.snapshot body.present
+  rw [position] at boundary identity retained
+  change issuer = thread at identity
+  subst issuer
+  obtain ⟨log, saved⟩ := boundary.rand.2.1
+  exact ⟨log, retained.trans saved.1⟩
+
 /-- The real host request of a registered body follows the scoped solo
     execution starting at its typed source boundary. -/
 theorem ImageRegisteredBody.host_run {history ir state thread request resume}
