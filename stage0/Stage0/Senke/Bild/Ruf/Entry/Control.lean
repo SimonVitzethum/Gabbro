@@ -214,7 +214,23 @@ private theorem ImageIRState.dispatch_memory {history before state thread reques
             (∀ byte, byteWindow (readWidth width) address byte → imageRootReads output thread byte)
         · exact .inl (matched.read_stub partition vacant running (.inr past) localRead.1 localRead.2 answered).2
         · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
-      | wr => exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
+      | wr address value =>
+        let frame := BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * thread))
+        by_cases recorded : ∃ (index : Nat) (next : T),
+            address = slot frame (BitVec.ofNat 64 index) ∧
+            resume = (fun reply => opt reply fun _ => .next next) ∧
+            index < output.image.Ks ∧ ImageRootInstruction output thread next ∧
+            (∀ root, E.starts[thread]? = some root →
+              ∀ i, i < (encodeEnv output.image.Y root.2).length → index ≠ FB + FB + i)
+        · obtain ⟨index, next, rfl, rfl, inside, successor, apart⟩ := recorded
+          have phase : ImageRootPhase output E history (before.ms.1.view thread) thread
+              (wr64 (slot frame (BitVec.ofNat 64 index)) value next) state := .inr past
+          have declared := phase.thread_bound unit
+          have stored := (ImageRootPhase.store declared inside successor apart phase answered).1
+          simp only [stored, opt_some]
+          exact .inl (matched.write_stub partition vacant declared inside
+            successor apart running phase answered).2
+        · exact .inr (.stubMemory partition vacant running (.inr past) ordinary answered)
       | cas | sys | fp => cases ordinary
   · exact .inr (.bodyMemory ⟨body, snapshots, positions, committed, snapshot, partition,
       related, indices, present, control⟩ outside ordinary answered)
