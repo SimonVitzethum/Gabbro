@@ -4,9 +4,7 @@ public import Stage0.Senke.Bild.Prolog
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
 import Stage0.Senke.Bild.StartG
 import Stage0.Senke.Bild.Mehr.ImageTransition
-
 @[expose] public section
-
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
@@ -243,6 +241,8 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
     (entryWorld : World (declOf output.compiled.unit))
     (values : EntryFrameValues output.image.Y output.compiled.program root.1 after
       (imagePrologueFrame output thread) entryWorld root.2)
+    (initialSnapshots : ∀ cell ∈ oldCells (E.P.mitRuhe.ensures (some root.1)),
+      cell.val (worldR entryWorld) = cell.val ((speicherR E.sp0).welt []))
     (entryFrame : FrameOK after (imagePrologueFrame output thread) (output.image.Ks - FB))
     (entryFits : frei ((declOf output.compiled.unit).params root.1)
       (functionFrame output.compiled.program root.1).bodyReserved ≤ output.image.Ks - FB)
@@ -261,7 +261,7 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
   let reads := imagePrologueReads output thread root.1
   let scope := maskMemory_agreement reads writes memory (fun byte hit => Or.inl (ownsWrites byte hit))
   ⟨root, declared, alive, unentered, writes, fun _ inside => inside, ownsWrites, maskMemory reads writes memory,
-    after, compiled, entryWorld, values, entryFrame, entryFits,
+    after, compiled, entryWorld, values, initialSnapshots, entryFrame, entryFits,
     (fun index => memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))), keptHeader,
     ⟨count, continuation⟩, .next _, scope.2.1, scope.2.2, scope.1⟩
 
@@ -275,11 +275,12 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     (declared : E.starts[thread]? = some root) (alive : state.lebt thread = true)
     (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread)
     (loaded : output.IRFunctionSemantics memory)
-    {world : World (declOf output.compiled.unit)}
-    (stored : WorldOnAt memory output.image.Y world (· ∈ (output.compiled.program.requires root.1).orte))
+    (initial : RootContractsAtStart E root.1 state.m.speicher)
+    (stored : WorldOnAt memory output.image.Y (worldZ (state.m.speicher.welt []))
+      (· ∈ (output.compiled.program.requires root.1).orte))
     (snapshots : ∀ cell ∈ oldCells (output.compiled.program.ensures root.1), cell.da output.image.Y →
-      ValueAt output.image.Y memory (BitVec.ofNat 64 (cell.adr output.image.Y)) 0 cell.ty (cell.val world))
-    (requires : ReqAmEintritt output.compiled.program root.1 world root.2)
+      ValueAt output.image.Y memory (BitVec.ofNat 64 (cell.adr output.image.Y)) 0 cell.ty
+        (cell.val (worldZ (state.m.speicher.welt []))))
     (frame : FrameOK memory (imagePrologueFrame output thread) (output.image.Ks - FB))
     (environment : EnvAt output.image.Y memory (imagePrologueFrame output thread) root.2)
     (depthWord : memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 2)) =
@@ -300,6 +301,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
   let slots := output.image.Ks - FB
   let depth := output.image.depth - 1
   let fp := imagePrologueFrame output thread
+  let world := worldZ (state.m.speicher.welt [])
   let reads := imagePrologueReads output thread root.1
   have depthEq : depth + 1 = output.image.depth := by dsimp [depth]; omega
   have capacity : (depth + 1 + 1) * words ≤ slots := by rw [depthEq]; dsimp [slots]; omega
@@ -341,7 +343,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
       (by rw [depthEq]; omega) capacity layout small frame room far (depthEq.symm ▸ depthWord)
       environment stored
       (fun cell member => snapshots cell member (EntrySnapshots.capture_bounds _ _ compiled.captureLowered cell member).1)
-      requires reads frameReads codeReads requiresReads snapshotReads
+      (initial.requires unit declared) reads frameReads codeReads requiresReads snapshotReads
   let finishedCode := compiled.withCode installed
   have headerFits : FB ≤ slots := by
     change frei ((declOf output.compiled.unit).params root.1) _ ≤ slots at bodyFits
@@ -351,9 +353,16 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     (agree_rd_low unchanged frame.room index.isLt headerFits).trans
       (frame_word_agrees frame (index.isLt.trans_le headerFits) (fun byte inside =>
         (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1.1 byte (frameReads byte inside)))
+  have initialValues (cell : Zelle (declOf output.compiled.unit).mitRuhe)
+      (captured : cell ∈ oldCells (E.P.mitRuhe.ensures (some root.1))) :
+      cell.val (worldR (world.lese (Signatur.anfang _ ((declOf output.compiled.unit).signatur root.1))
+        (output.compiled.program.requires root.1).orte)) =
+        cell.val ((speicherR E.sp0).welt []) := by
+    have same := initial.snapshot cell captured
+    rw [← worldR_worldZ (state.m.speicher.welt [])] at same
+    cases cell <;> exact same
   exact ⟨ImageProloguePhase.enter root declared alive unentered finishedCode _ values
-    bodyFrame bodyFits ownsWrites keptHeader reference,
-    rfl, rfl, rfl⟩
+    initialValues bodyFrame bodyFits ownsWrites keptHeader reference, rfl, rfl, rfl⟩
 
 /-- The scheduled runtime partition supplies the prologue's exact world
     inputs at the issuing thread's actual memory view. -/
@@ -370,11 +379,11 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
     (pending : body[thread]? = some none)
     (root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f))
     (declared : E.starts[thread]? = some root) (alive : state.lebt thread = true)
-    (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread) :
+    (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread)
+    (initial : RootContractsAtStart E root.1 state.m.speicher) :
     let memory := machine.ms.1.view thread
     let frame := imagePrologueFrame output thread
     BytesAt memory codeBase (output.image.code.flatMap encII) →
-    ReqAmEintritt output.compiled.program root.1 (worldZ (state.m.speicher.welt [])) root.2 →
     FrameOK memory frame (output.image.Ks - FB) →
     EnvAt output.image.Y memory frame root.2 →
     memory.rd64 (slot frame (BitVec.ofNat 64 2)) = some (BitVec.ofNat 64 output.image.depth) →
@@ -382,11 +391,11 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
         (.next ⟨BitVec.ofNat 64 (output.image.A root.1), frame⟩) memory state,
       phase.root = root ∧ phase.header =
         (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) := by
-  intro memory frame loaded requires frameOK environment depthWord
+  intro memory frame loaded frameOK environment depthWord
   obtain ⟨committed, world, agrees⟩ := partition.prologue_world unit hardware accepted duties pending declared
   obtain ⟨inputs, snapshots⟩ := output.prologue_sources world agrees
   obtain ⟨phase, selected, _, header⟩ := output.enter_prologue unit O root declared alive unentered
-    (Emitted.function_semantics_at loaded) inputs snapshots requires frameOK environment depthWord
+    (Emitted.function_semantics_at loaded) initial inputs snapshots frameOK environment depthWord
   exact ⟨phase, selected, header⟩
 
 /-- The actual issuing view at the decoded body address supplies the
@@ -398,19 +407,17 @@ theorem ImageProloguePhase.gx_frame [Kern] {output : Emitted src reserve options
     (phase : ImageProloguePhase output E thread control memory state)
     (reached : MaskedAgreement phase.reads phase.writes phase.finish view)
     {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
-    (callerFrame : phase.header ⟨1, by decide⟩ = some caller)
-    {sourceEntry : World (declOf output.compiled.unit).mitRuhe}
-    (entryValues : ∀ cell ∈ oldCells (E.P.mitRuhe.ensures (some phase.root.1)),
-      cell.val (worldR phase.entryWorld) = cell.val sourceEntry) :
+    (callerFrame : phase.header ⟨1, by decide⟩ = some caller) :
     let program := E.P.mitRuhe
     let layout := output.image.Y.withIdle
     let fn := some phase.root.1
     let fp := imagePrologueFrame output thread
     let K := output.image.Ks - FB
     let args := envR phase.root.2
-    FrameOK view fp K ∧ Kopf layout fn view fp K rp caller args program sourceEntry ∧
+    FrameOK view fp K ∧ Kopf layout fn view fp K rp caller args program ((speicherR E.sp0).welt []) ∧
       EnvAt layout view fp args (functionFrame program fn).bodyReserved := by
   dsimp only
+  have entryValues := phase.initialSnapshots
   rw [unit.program] at entryValues ⊢
   have values := (phase.entry_values reached).withIdle
   have offsets := functionFrame_offsets_withIdle output.compiled.program output.image.Y phase.root.1
@@ -489,5 +496,4 @@ theorem ImageProloguePhase.source_boundary [Kern] {output : Emitted src reserve 
   · intro lock held
     change lock ∈ ([] : List (declOf output.compiled.unit).Lock) at held
     exact (List.not_mem_nil held).elim
-
 end Gabbro.Stage0

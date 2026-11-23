@@ -48,13 +48,13 @@ theorem ImageIRState.install_prologue {history ir state body thread}
     (vacant : body[thread]? = some none)
     (root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f))
     (declared : E.starts[thread]? = some root)
-    (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread) :
+    (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread)
+    (initial : RootContractsAtStart E root.1 state.m.speicher) :
     let memory := ir.ms.1.view thread
     let frame := imagePrologueFrame output thread
     let pointer : T := ⟨BitVec.ofNat 64 (output.image.A root.1), frame⟩
     ir.ths[thread]? = some (some (.next pointer)) →
     BytesAt memory codeBase (output.image.code.flatMap encII) →
-    ReqAmEintritt output.compiled.program root.1 (worldZ (state.m.speicher.welt [])) root.2 →
     FrameOK memory frame (output.image.Ks - FB) →
     EnvAt output.image.Y memory frame root.2 →
     memory.rd64 (slot frame (BitVec.ofNat 64 2)) = some (BitVec.ofNat 64 output.image.depth) →
@@ -63,10 +63,10 @@ theorem ImageIRState.install_prologue {history ir state body thread}
         (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) ∧
       let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
       ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
-  intro memory frame pointer running code requires room args depth
+  intro memory frame pointer running code room args depth
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp running).1
   obtain ⟨phase, sameRoot, header⟩ := partition.at_prologue_entry unit hardware accepted duties
-    vacant root declared alive unentered code requires room args depth
+    vacant root declared alive unentered initial code room args depth
   refine ⟨phase, sameRoot, header, ?_⟩
   rcases phase.decode with boundary | next
   · have entry : pointer = phase.lowered.entry frame := by
@@ -390,25 +390,22 @@ theorem ImageIRState.prologue_body_frame
     (reached : MaskedAgreement phase.reads phase.writes phase.finish (ir.ms.1.view thread))
     (atBody : pointer = phase.lowered.bodyEntry (imagePrologueFrame output thread))
     {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
-    (callerFrame : phase.header ⟨1, by decide⟩ = some caller)
-    {sourceEntry : World (declOf output.compiled.unit).mitRuhe}
-    (entryValues : ∀ cell ∈ oldCells (E.P.mitRuhe.ensures (some phase.root.1)),
-      cell.val (worldR phase.entryWorld) = cell.val sourceEntry) :
+    (callerFrame : phase.header ⟨1, by decide⟩ = some caller) :
     let view := (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1
     let fn := some phase.root.1
     let args := envR phase.root.2
     let K := output.image.Ks - FB
     CodeAt view pointer.pc phase.lowered.body.1 ∧ FrameOK view pointer.fp K ∧
-      Kopf output.image.Y.withIdle fn view pointer.fp K rp caller args E.P.mitRuhe sourceEntry ∧
+      Kopf output.image.Y.withIdle fn view pointer.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
       EnvAt output.image.Y.withIdle view pointer.fp args (functionFrame E.P.mitRuhe fn).bodyReserved := by
   obtain ⟨_, partition⟩ := matched.runtime
   have projected := phase.boundary_agrees reached (partition.prologue_projection unit hardware accepted duties phase.declared)
   have bodyCode := phase.body_code projected
-  have header := phase.gx_frame unit projected returnPointer callerFrame entryValues
+  have header := phase.gx_frame unit projected returnPointer callerFrame
   intro view fn args K
   let boundary (p : T) : Prop :=
     CodeAt view p.pc phase.lowered.body.1 ∧ FrameOK view p.fp K ∧
-      Kopf output.image.Y.withIdle fn view p.fp K rp caller args E.P.mitRuhe sourceEntry ∧
+      Kopf output.image.Y.withIdle fn view p.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
       EnvAt output.image.Y.withIdle view p.fp args (functionFrame E.P.mitRuhe fn).bodyReserved
   have installed : boundary (phase.lowered.bodyEntry (imagePrologueFrame output thread)) := ⟨bodyCode, header⟩
   exact Eq.mp (congrArg boundary atBody.symm) installed
