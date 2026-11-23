@@ -130,6 +130,64 @@ theorem ScopedIRStop.not_ended [Kern] {reads writes : W → Prop} {request : Req
     | approaching phase _ => exact (show False from phase.memoryOnly).elim
     | requesting run => cases run
 
+private theorem scope_of_reference_write {writes : W → Prop} {address value : W}
+    {resume : Ans → Res T} {endControl : Res T} {reference finish : Mem}
+    (tree : RunP (.ask (.wr address value) resume) reference endControl finish)
+    (blind : Blind (.ask (.wr address value) resume))
+    (written : ∀ byte, reference.wr byte = true → writes byte)
+    (advance : endControl ≠ .ask (.wr address value) resume) (healthy : endControl ≠ .fault) :
+    ∀ byte, fenster address byte → writes byte := by
+  cases tree with
+  | refl => exact (advance rfl).elim
+  | @ask _ _ _ _ _ answer _ response tail =>
+    cases answer with
+    | none =>
+      rw [blind.missing] at tail
+      cases tail
+      exact (healthy rfl).elim
+    | some words =>
+      rw [memAns_wr] at response
+      split at response
+      · rename_i stored
+        rw [wr64_eq] at stored
+        split at stored
+        · rename_i allowed
+          intro byte inside
+          have permission := Mem.all_spec allowed (j := (byte - address).toNat) inside
+          rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm address, BitVec.sub_add_cancel] at permission
+          exact written byte permission
+        · cases stored
+      · cases response
+
+private theorem reference_until_next {r : Res T} {start finish : Mem} {target : T}
+    (executed : RunM r start target finish) : RunP r start (.next target) finish := by
+  induction executed with
+  | next => exact .refl _ _
+  | ask answered _ ih => exact .ask answered ih
+
+/-- Any store remaining on the emitted terminal path stays in the
+    same write window that certified the original lowered instruction. -/
+theorem ScopedIRStop.store_window [kernel : Kern] {reads writes : W → Prop} {request : Req}
+    {address word : W} {resume : Ans → Res T} {memory : Mem}
+    (phase : ScopedIRStop reads writes request (.ask (.wr address word) resume) memory) :
+    ∀ byte, fenster address byte → writes byte := by
+  cases phase with
+  | approaching phase _ =>
+    obtain ⟨_, _, _, head, _⟩ := phase.memoryOnly
+    exact scope_of_reference_write (reference_until_next head) phase.scope.blind
+      (fun byte permitted => (phase.scope.writable byte permitted).2) (by intro impossible; cases impossible)
+      (by intro impossible; cases impossible)
+  | requesting decoded blind _ writable _ =>
+    exact scope_of_reference_write decoded blind (fun byte permitted => (writable byte permitted).2)
+      (by intro impossible; cases impossible) (by intro impossible; cases impossible)
+
+theorem ScopedIRStop.blind [Kern] {reads writes : W → Prop} {request : Req}
+    {control : Res T} {memory : Mem} (phase : ScopedIRStop reads writes request control memory) :
+    Blind control := by
+  cases phase with
+  | approaching phase _ => exact phase.scope.blind
+  | requesting _ blind => exact blind
+
 /-- An ordinary response on the way to a group exit is a memory operation. -/
 theorem ScopedIRStop.answer_before_exit [Kern] {reads writes : W → Prop} {request : Req}
     {thread : Nat} {before after : imageTSO.St} {operation : Op} {resume : Ans → Res T} {reply : Ans}
@@ -221,6 +279,21 @@ theorem ImageRejectedContinuation.begin {history state thread pointer memory}
     ImageRejectedContinuation output E O history state thread (IR.step pointer) memory := by
   obtain ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status, scope⟩ := phase
   exact ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status, scope.decode⟩
+
+theorem ImageRejectedContinuation.keep_view {history state thread control before after}
+    (phase : ImageRejectedContinuation output E O history state thread control before)
+    (stable : GleichAuf (imageRootReads output thread) after before) :
+    ImageRejectedContinuation output E O history state thread control after := by
+  have alive : state.lebt thread = true := by
+    obtain ⟨_, _, _, _, _, _, _, alive, _⟩ := phase
+    exact alive
+  simpa only [List.append_nil] using phase.transport (events := []) .start rfl alive rfl stable
+
+theorem ImageRejectedContinuation.not_ended {history state thread control memory}
+    (phase : ImageRejectedContinuation output E O history state thread control memory) :
+    Runner.Mach.Res.ende control = none := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, scope⟩ := phase
+  exact scope.not_ended
 
 theorem ImageRejectedContinuation.answer {history state thread before after operation resume reply}
     (phase : ImageRejectedContinuation output E O history state thread (.ask operation resume) (before.1.view thread))

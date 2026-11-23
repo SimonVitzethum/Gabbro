@@ -216,6 +216,23 @@ theorem ImagePendingEntry.forget [Kern] {output : Emitted src reserve options}
     ImagePendingControl output E O history state memory thread control :=
   phase.elim (fun stub => .root stub.1) (fun ⟨prologue⟩ => .prologue prologue)
 
+/-- The running image retains source inputs for pending entries and the
+    exact observed reply for controls on the rejected decoder path. -/
+def ImagePendingRuntime [Kern] (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (history : List Ev) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (memory : Mem) (thread : Nat) (control : Res T) : Prop :=
+  ImagePendingEntry output E history state memory thread control ∨
+    ImageRejectedContinuation output E O history state thread control memory
+
+theorem ImagePendingRuntime.forget [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {memory : Mem} {thread : Nat} {control : Res T}
+    (phase : ImagePendingRuntime output E O history state memory thread control) :
+    ImagePendingControl output E O history state memory thread control :=
+  phase.elim ImagePendingEntry.forget ImagePendingControl.rejected
+
 theorem ImageRuntimePartition.map_pending [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
     {history : List Ev} {machine : Cfg imageTSO (Res T)}

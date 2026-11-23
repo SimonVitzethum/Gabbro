@@ -178,9 +178,7 @@ theorem ImageRegisteredBody.pure_scalar_gate_step {history ir state thread reque
     let trace := history ++ [(thread, request, answer)]
     (∃ next, ImageIRState output E O trace after next ∧
       ImageReach output E O state next ∧ ImageObservation output E O state next after (thread, request, answer)) ∨
-    (ImageIRState output E O trace after state (fun memory i control =>
-        ImagePendingEntry output E trace state memory i control ∨
-        ImageRejectedContinuation output E O trace state i control memory) ∧
+    (ImageIRState output E O trace after state (ImagePendingRuntime output E O trace state) ∧
       ImageObservation output E O state state after (thread, request, answer)) := by
   intro trace
   let D := (declOf output.compiled.unit).mitRuhe
