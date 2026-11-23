@@ -338,6 +338,17 @@ theorem Emitted.layout_checked (output : Emitted src K options) :
       (fun base => layU_sync output.compiled.unit output.tor base)
   exact ⟨layout.hlay, layout.hdis, layout.hsync⟩
 
+/-- The relocated world and its ticket words fit the emitted image. -/
+theorem Emitted.worldBounds (output : Emitted src K options) :
+    output.image.Y.lo ≤ output.image.Y.hi ∧ output.image.Y.sye < 2 ^ 31 := by
+  obtain ⟨_, _, _, layout, _⟩ :=
+    bild_lage output.emission output.funktionen_voll
+      (fun base bound => layU_in output.compiled.unit output.tor base bound)
+      (fun base => layU_dis output.compiled.unit output.tor base)
+      (fun base => by simp only [layU]; omega)
+      (fun base => layU_sync output.compiled.unit output.tor base)
+  exact ⟨layout.hyord, layout.hysye.trans_lt layout.hfit⟩
+
 /-- Each relocated function address fetches the exact output of lowering
     that function in the emitted program and fits in a signed IR immediate. -/
 theorem Emitted.relocated_function_code [Runner.IR.Kern] (output : Emitted src K options) {memory : Runner.Mem}
