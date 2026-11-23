@@ -84,14 +84,8 @@ theorem ImageIRState.quiet_keeps_dormant_stack {history ir state after}
             exact GleichAt.refl _ _
         | cas address expected word =>
           intro byte stack
-          rcases answered.1.2 with ⟨_, _, unchanged⟩ | ⟨old, final, evaluated, _, changed⟩
-          · rw [unchanged]
-            exact GleichAt.refl _ _
-          · have reply : memAns ir.ms.1.m (.cas address expected word) = some (some (old, 0), final) := by
-              simp only [memAns, evaluated, Option.map_some]
-            have kept := memAns_nurIn reply
-            rw [changed]
-            exact (kept.gleichAt (outside running answered byte stack)).symm
+          have kept := (tso_cas_changes_only_word (layout := L0) answered.1).1
+          exact (kept.gleichAt (outside running answered byte stack)).symm
         | sys => cases silent
     | exit | cloneNo | clone => cases silent
   exact classify step rfl
