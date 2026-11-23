@@ -278,4 +278,100 @@ theorem ScopedIRContinuation.answer [Kern] {reads writes : W → Prop} {target :
     fun byte permit => scope.readable byte (by simpa only [readMap] using permit),
     fun byte permit => scope.writable byte (by simpa only [writeMap] using permit), kept⟩⟩
 
+/-- The remainder of an IR region that can use only memory answers. -/
+def IRMemoryContinuation (target : T) (finish : Mem) (control : Res T) (memory : Mem) : Prop :=
+  match control with
+  | .next pointer => ∃ count, StarM count pointer memory target finish
+  | .ask .. => ∃ next middle count, RunM control memory next middle ∧ StarM count next middle target finish
+  | .fault | .unk => False
+
+theorem IRMemoryContinuation.of_instruction {target next : T} {finish before middle : Mem}
+    {control : Res T} {count : Nat} (instruction : RunM control before next middle)
+    (tail : StarM count next middle target finish) : IRMemoryContinuation target finish control before := by
+  cases control with
+  | next pointer =>
+    cases instruction
+    exact ⟨count, tail⟩
+  | ask request resume => exact ⟨next, middle, count, instruction, tail⟩
+  | fault | unk => cases instruction
+
+theorem IRMemoryContinuation.toIR [kernel : Kern] {target : T} {finish before : Mem} {control : Res T}
+    (continuation : IRMemoryContinuation target finish control before) :
+    IRContinuation target finish control before := by
+  letI : Kern := kernel.withoutSyscalls
+  cases control with
+  | next pointer =>
+    obtain ⟨count, tail⟩ := continuation
+    exact ⟨count, IRReference.of_memory tail⟩
+  | ask request resume =>
+    obtain ⟨next, middle, count, instruction, tail⟩ := continuation
+    exact ⟨next, middle, count, instruction.run, IRReference.of_memory tail⟩
+  | fault | unk => exact continuation
+
+theorem IRMemoryContinuation.decode {target pointer : T} {finish reference : Mem}
+    (continuation : IRMemoryContinuation target finish (.next pointer) reference) :
+    (pointer = target ∧ reference = finish) ∨
+      IRMemoryContinuation target finish (IR.step pointer) reference := by
+  obtain ⟨count, run⟩ := continuation
+  cases run with
+  | refl => exact .inl ⟨rfl, rfl⟩
+  | next head tail => exact .inr (IRMemoryContinuation.of_instruction head tail)
+
+/-- A scoped reference whose instruction trees use only the memory. -/
+structure ScopedIRMemoryContinuation [Kern] (reads writes : W → Prop)
+    (target : T) (finish : Mem) (control : Res T) (actual : Mem) where
+  scope : ScopedIRContinuation reads writes target finish control actual
+  memoryOnly : IRMemoryContinuation target finish control scope.reference
+
+noncomputable def ScopedIRMemoryContinuation.of_mask [Kern] {reads writes : W → Prop}
+    {target : T} {finish actual : Mem} {control : Res T}
+    (within : ∀ byte, writes byte → reads byte) (blind : Blind control)
+    (continuation : IRMemoryContinuation target finish control (maskMemory reads writes actual)) :
+    ScopedIRMemoryContinuation reads writes target finish control actual :=
+  ⟨ScopedIRContinuation.of_mask within blind continuation.toIR, continuation⟩
+
+def ScopedIRMemoryContinuation.transport [Kern] {reads writes : W → Prop} {target : T}
+    {finish actual next : Mem} {control : Res T}
+    (phase : ScopedIRMemoryContinuation reads writes target finish control actual)
+    (read : ∀ byte, reads byte → next.b byte = actual.b byte ∧ next.rd byte = actual.rd byte)
+    (write : ∀ byte, writes byte → next.wr byte = actual.wr byte) :
+    ScopedIRMemoryContinuation reads writes target finish control next :=
+  ⟨phase.scope.transport read write, phase.memoryOnly⟩
+
+theorem ScopedIRMemoryContinuation.decode [Kern] {reads writes : W → Prop}
+    {target pointer : T} {finish actual : Mem}
+    (phase : ScopedIRMemoryContinuation reads writes target finish (.next pointer) actual) :
+    (pointer = target ∧ MaskedAgreement reads writes finish actual) ∨
+      Nonempty (ScopedIRMemoryContinuation reads writes target finish (IR.step pointer) actual) := by
+  rcases phase.memoryOnly.decode with ⟨boundary, reference⟩ | rest
+  · exact .inl ⟨boundary, reference ▸ phase.scope.agrees⟩
+  · exact .inr ⟨⟨⟨phase.scope.reference, rest.toIR, blind_step pointer,
+      phase.scope.readable, phase.scope.writable, phase.scope.agrees⟩, rest⟩⟩
+
+theorem ScopedIRMemoryContinuation.answer [Kern] {reads writes : W → Prop} {target : T}
+    {finish : Mem} {thread : Nat} {before after : imageTSO.St} {request : Op}
+    {resume : Ans → Res T} {answer : Ans}
+    (phase : ScopedIRMemoryContinuation reads writes target finish (.ask request resume) (before.1.view thread))
+    (response : imageTSO.ans before thread request answer after) :
+    Nonempty (ScopedIRMemoryContinuation reads writes target finish (resume answer) (after.1.view thread)) := by
+  obtain ⟨_, _, _, instruction, tail⟩ := phase.memoryOnly
+  cases instruction with
+  | @ask _ _ _ middle _ expected _ answered rest =>
+    have memory : istSpeicherOp request = true := by
+      cases request <;> first | rfl | cases answered
+    cases expected with
+    | none =>
+      rw [phase.scope.blind.missing] at rest
+      cases rest
+    | some words =>
+      obtain ⟨sameControl, agreement⟩ := tso_scoped_memory_response phase.scope.blind
+        phase.scope.readable phase.scope.writable phase.scope.agrees memory answered response.1
+      have permissions := memAns_nurIn answered
+      have remaining : IRMemoryContinuation target finish (resume answer) middle :=
+        IRMemoryContinuation.of_instruction (sameControl.symm ▸ rest) tail
+      exact ⟨⟨⟨middle, remaining.toIR, phase.scope.blind.weiter answer,
+        fun byte permit => phase.scope.readable byte (by simpa only [permissions.rd] using permit),
+        fun byte permit => phase.scope.writable byte (by simpa only [permissions.wr] using permit), agreement⟩,
+        remaining⟩⟩
+
 end Gabbro.Stage0

@@ -360,12 +360,13 @@ theorem fadenX_segment {P : Programm D} {O : Orakel D} {passes : Nat} {Tg : D.Ta
     (hA : FreiA Agl K.m thr) :
     ∃ (N' : RufMaschineG D) (σe' : World D),
       FadenErreichbarX P O passes Tg K0 ⟨N', K.lebt, K.wartet, K.rang, K.uhr⟩ ∧
+      RufLaufG P O passes thr K.m N' ∧
       RandG thr stapel f rho s0 Agl ebe N' σe' ρe ∧ OrtGleich C σe σe' ∧
       (∀ j, j ≠ thr → N'.faeden j = K.m.faeden j) ∧
       PrivateSourceTrace K.m.lauf N'.lauf ∧
       ∀ c, ¬ C c → TraegerGleich σe'.speicher σ'.speicher c := by
   obtain ⟨N', σe', hl', hR, hσe, quiet, hfr⟩ := randG_segment_ein (P := P) hk h hσ hf hsp hA
-  exact ⟨N', σe', fadenErreichbarX_lauf' hl' hl hw hK, hR, hσe, rufLaufG_fremd hl', quiet, hfr⟩
+  exact ⟨N', σe', fadenErreichbarX_lauf' hl' hl hw hK, hl', hR, hσe, rufLaufG_fremd hl', quiet, hfr⟩
 
 /-- Commit a complete private segment from a registered IR thread to
     the current GX machine. Its saved view supplies the same typed
@@ -395,6 +396,7 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
     ∃ machine finalWorld,
       FadenErreichbarX P O passes shared source
         ⟨machine, source.lebt, source.wartet, source.rang, source.uhr⟩ ∧
+      RufLaufG P O passes x.thr source.m machine ∧
       program.ths[thread]? = some (some (.next ⟨pc, x.B.fp⟩)) ∧
       x.B.RandIR rest pc snapshot.m world env ∧
       RandG x.thr x.stapel x.B.f x.rho x.s0 x.Agl rest machine finalWorld env ∧
@@ -412,10 +414,10 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
   have storage : source.m.speicher = (source.m.speicher.welt x.σ.spur).speicher :=
     (speicher_welt_speicher _ _).symm
   obtain ⟨alive, waiting⟩ := matched.lebtG thread snapshot registered
-  obtain ⟨machine, finalWorld, reached, sourceBoundary, sameWorld, otherThreads, quietTrace, otherCarriers⟩ :=
+  obtain ⟨machine, finalWorld, reached, ran, sourceBoundary, sameWorld, otherThreads, quietTrace, otherCarriers⟩ :=
     fadenX_segment (Tg := shared) semantics position.2 agree .start alive waiting
       (matched.amRand thread snapshot registered) storage free
-  refine ⟨machine, finalWorld, reached, ?_, boundary, sourceBoundary, sameWorld, otherThreads, ?_, quietTrace, ?_⟩
+  refine ⟨machine, finalWorld, reached, ran, ?_, boundary, sourceBoundary, sameWorld, otherThreads, ?_, quietTrace, ?_⟩
   · exact (matched.zustand thread snapshot registered).trans (by rw [control])
   · intro issuer
     by_cases current : issuer = x.thr

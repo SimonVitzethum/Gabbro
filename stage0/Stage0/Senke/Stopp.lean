@@ -8,12 +8,13 @@
 -/
 module
 public import Stage0.Senke.Umgebung
+public import Stage0.Senke.Bild.Lauf
 @[expose] public section
 
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildLauf
 
 set_option linter.unusedSectionVars false
 
@@ -56,21 +57,21 @@ theorem Stops.prefix {t t' : T} {m m' : Runner.Mem} {c : Nat} (h : Star t m t' m
 
 theorem const_instruction {m : Runner.Mem} {pc fp : Runner.W} {K j : Nat} {k : Int}
     (hc : CodeAt m pc [ci 1 j k 0]) (hF : FrameOK m fp K) (hj : j < K) (hK : K < 2 ^ 31) (hk : lit32 k = true) :
-    Run (step ⟨pc, fp⟩) m ⟨pc + 16, fp⟩ (write m (slot fp (BitVec.ofNat 64 j)) 8 (BitVec.ofInt 64 k).toNat) := by
+    RunM (step ⟨pc, fp⟩) m ⟨pc + 16, fp⟩ (write m (slot fp (BitVec.ofNat 64 j)) 8 (BitVec.ofInt 64 k).toNat) := by
   have hi := hc 0 (by simp)
   simp only [ci, II.o, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at hi
-  refine run_step (t := ⟨pc, fp⟩) hi (by decide) ?_
+  refine RunM.fetch (entry := ⟨pc, fp⟩) hi (by decide) ?_
   simp only [op]
-  refine f2_run (t := ⟨pc, fp⟩) hi ?_
+  refine RunM.read32 hi.f2 ?_
   simp only [ret1]
-  refine f1_run (t := ⟨pc, fp⟩) hi ?_
+  refine RunM.read32 hi.f1 ?_
   rw [sx_lit hk, sx_nat (by omega)]
-  exact run_wr64 (wr64_some (hF.wr j hj))
+  exact RunM.write64 (wr64_some (hF.wr j hj))
 
 theorem const_step {m : Runner.Mem} {pc fp : Runner.W} {K j : Nat} {k : Int}
     (hc : CodeAt m pc [ci 1 j k 0]) (hF : FrameOK m fp K) (hj : j < K) (hK : K < 2 ^ 31) (hk : lit32 k = true) :
     Star ⟨pc, fp⟩ m ⟨pc + 16, fp⟩ (write m (slot fp (BitVec.ofNat 64 j)) 8 (BitVec.ofInt 64 k).toNat) :=
-  Star.one (const_instruction hc hF hj hK hk)
+  Star.one (const_instruction hc hF hj hK hk).run
 
 theorem slot_plus (fp : Runner.W) (s i : Nat) :
     slot fp (BitVec.ofNat 64 s) + BitVec.ofNat 64 (8 * i) = slot fp (BitVec.ofNat 64 (s + i)) := by

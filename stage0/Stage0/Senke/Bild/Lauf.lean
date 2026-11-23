@@ -35,6 +35,40 @@ theorem RunM.run {r : Res T} {m m1 : Mem} {t : T} (h : RunM r m t m1) : Run r m 
   | next => exact .next
   | ask ho _ ih => exact .ask ho ih
 
+theorem RunM.read8 {address : W} {value : B} {before after : Mem} {resume : W → Res T} {target : T}
+    (read : before.rd8 address = some value) (tail : RunM (resume (value.setWidth 64)) before target after) :
+    RunM (rd8 address resume) before target after := by
+  refine .ask (a := some (value.setWidth 64, 0)) (m' := before) (by simp [memAns, read]) ?_
+  simpa only [opt_some, BitVec.setWidth_setWidth_of_le value (k := 8) (l := 64) (by decide),
+    BitVec.setWidth_eq] using tail
+
+theorem RunM.read32 {address : W} {value : BitVec 32} {before after : Mem}
+    {resume : BitVec 32 → Res T} {target : T}
+    (read : before.rd32 address = some value) (tail : RunM (resume value) before target after) :
+    RunM (rd32 address resume) before target after := by
+  refine .ask (a := some (value.setWidth 64, 0)) (m' := before) (by simp [memAns, read]) ?_
+  simpa only [opt_some, BitVec.setWidth_setWidth_of_le value (k := 32) (l := 64) (by decide),
+    BitVec.setWidth_eq] using tail
+
+theorem RunM.read64 {address value : W} {before after : Mem} {resume : W → Res T} {target : T}
+    (read : before.rd64 address = some value) (tail : RunM (resume value) before target after) :
+    RunM (rd64 address resume) before target after :=
+  .ask (a := some (value, 0)) (m' := before) (by simp [memAns, read]) tail
+
+theorem RunM.write64 {address word : W} {before after : Mem} {target : T}
+    (write : before.wr64 address word = some after) :
+    RunM (wr64 address word target) before target after :=
+  .ask (a := some (0, 0)) (m' := after) (by simp [memAns, write]) .next
+
+theorem RunM.fetch {entry target : T} {before after : Mem} {opcode : Nat} {a b c : BitVec 32}
+    (instruction : InsAt before entry.pc opcode a b c) (small : opcode < 256)
+    (tail : RunM (op opcode entry) before target after) : RunM (step entry) before target after := by
+  refine RunM.read8 instruction.op ?_
+  have exactOpcode : ((BitVec.ofNat 8 opcode).setWidth 64).toNat = opcode := by
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+  rw [exactOpcode]
+  exact tail
+
 /-- **A memory-only step is the only step**: every run of the same request tree from the same memory ends in the
     same state and memory. -/
 theorem RunM.det {r : Res T} {m m1 : Mem} {t : T} (h : RunM r m t m1) :
@@ -131,6 +165,12 @@ theorem IRReference.of_star {entry finish : T} {before after : Mem}
   | next first _ ih =>
     obtain ⟨count, tail⟩ := ih
     exact ⟨count + 1, .extend first tail⟩
+
+theorem IRReference.of_memory {count : Nat} {entry finish : T} {before after : Mem}
+    (run : StarM count entry before finish after) : IRReference count entry before finish after := by
+  induction run with
+  | refl => exact .start _ _
+  | next step _ remaining => exact .extend step.run remaining
 
 /-- Consecutive verified regions compose at their exact instruction
     pointer and memory, including internal native answers. -/

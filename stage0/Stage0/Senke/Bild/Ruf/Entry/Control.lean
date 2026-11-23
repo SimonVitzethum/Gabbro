@@ -6,6 +6,7 @@ public import Stage0.Senke.Bild.Ruf.Entry.Return
 public import Stage0.Senke.Bild.Ruf.Entry.Worker
 import Stage0.Senke.Bild.Ruf.Entry.Commit
 import Stage0.Senke.Bild.Ruf.ExpressionMemory
+import Stage0.Senke.Anweisung.Faelle.Schleifen.Runtime.Teil1
 
 @[expose] public section
 
@@ -65,6 +66,29 @@ theorem ImageRegisteredBody.hardware_stop {history ir state thread request resum
   have alive := (body.related.lebtG thread body.snapshot body.present).1
   exact ⟨thread, request, rfl, by rw [number]; rfl, rfl,
     .inr (.inr (.inl ⟨index ▸ alive, cause, failed, status⟩))⟩
+
+/-- The emitted zero-counter arm explains the actual exit at a named
+    source budget stop, including the exact Linux request and status. -/
+theorem ImageRegisteredBody.budget_stop {history ir state thread request resume dest jump pad slots scratch}
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    (spent : HaltBenannt O.mitRuhe output.image.passes state.m .budget thread) :
+    let position := body.positions thread
+    InsAt position.mb position.start.pc 19 dest jump pad →
+    position.mb.rd64 (slot position.start.fp (sx dest)) = some 0 →
+    CodeAt position.mb (position.start.pc + sx jump) (stopC 111 scratch) →
+    CodeFar (position.start.pc + sx jump) 3 position.start.fp slots →
+    FrameOK position.mb position.start.fp slots → scratch + 8 ≤ slots → slots < 2 ^ 31 →
+    Tr imageTSO actI ir [(thread, request, none)] (.exit request.a1) 1 ∧ request.a1 = 111 ∧
+      state.lebt thread = true ∧ HaltBenannt O.mitRuhe output.image.passes state.m .budget thread := by
+  intro position instruction zero code separated frame room small
+  let stops := @counter_budget_stop_code ‹Kern›.withoutSyscalls
+  have reference := stops instruction zero code separated frame room small
+  obtain ⟨number, status⟩ := SoloLauf.stop_matches reference body.host_run
+  have running := body_slot_present body.partition.2.2.2 (body.related.zustand thread body.snapshot body.present)
+  rw [body.controlAt] at running
+  have index := (body.indices thread body.snapshot body.present).1
+  have alive := (body.related.lebtG thread body.snapshot body.present).1
+  exact ⟨.exitGroup running rfl (by rw [number]; rfl), status, index ▸ alive, spent⟩
 
 /-- If an ordinary binding is followed by a request outside the
     registered private scope, the actual IR prefix has already
@@ -129,41 +153,6 @@ theorem ImageIRState.active_control {history ir state thread control}
   · have exactControl := Option.some.inj (Option.some.inj (active.symm.trans running))
     exact .inr ⟨body, partition, vacant, exactControl ▸ root⟩
 
-/-- A continuing host observation exposes its exact requesting slot,
-    including the answer received by the real IR continuation. -/
-theorem image_step_host_origin {before after : Cfg imageTSO (Res T)} {event : Ev}
-    (observed : ProcessStep imageTSO actI before [event] after) :
-    ∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
-      ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
-          after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
-        imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms) := by
-  suffices classify : ∀ {events}, ProcessStep imageTSO actI before events after → events = [event] →
-      ∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
-        ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
-            after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
-          imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)
-    from classify observed rfl
-  intro events step visible
-  cases step with
-  | tau | priv => cases visible
-  | @ask thread control next request resume answer memory running action ordinary answered continued =>
-    cases control <;> cases action
-    cases request with
-    | rd | wr | cas | fp => cases visible
-    | sys => cases visible; exact ⟨_, running, .inr answered⟩
-  | @exit thread control request resume running action number =>
-    cases control <;> cases action
-    cases visible
-    exact ⟨_, running, .inl ⟨rfl, number, rfl⟩⟩
-  | @cloneNo thread control next resume answer memory running action answered refused continued =>
-    cases control <;> cases action
-    cases visible
-    exact ⟨_, running, .inr answered⟩
-  | @clone thread control next child resume id extra memory running action answered created continued started =>
-    cases control <;> cases action
-    cases visible
-    exact ⟨_, running, .inr answered⟩
-
 /-- The observed host operation comes from a registered body or a root
     stub. A lowered prologue has no host operation. -/
 theorem ImageIRState.host_control {history ir state after event}
@@ -172,7 +161,7 @@ theorem ImageIRState.host_control {history ir state after event}
     ∃ resume, ir.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
       (Nonempty (ImageRegisteredBody output E O history ir state event.1 (.ask (.sys event.2.1) resume)) ∨
         ImageRootPhase output E history (ir.ms.1.view event.1) event.1 (.ask (.sys event.2.1) resume) state) := by
-  obtain ⟨resume, running, _⟩ := image_step_host_origin observed
+  obtain ⟨resume, running, _⟩ := (image_step_host_origin observed).1
   refine ⟨resume, running, ?_⟩
   rcases matched.active_control running with body | ⟨_, _, _, stub | entering⟩
   · exact .inl body
@@ -404,9 +393,10 @@ theorem ImageIRState.dispatch_quiet {history before after state}
       rcases matched.decode_body_or_prologue unit hardware accepted duties gates visible loaded running with
         advanced | ⟨body, partition, vacant, stub⟩
       · exact .inl advanced.2
-      · by_cases entry : ∃ site : ImageStartSite output, thread = site.thread ∧ pointer = site.entry ∧
-            E.starts[site.thread]? = some ⟨site.fn, site.args⟩
-        · obtain ⟨site, rfl, rfl, declared⟩ := entry
+      · by_cases entry : ∃ site : ImageStartSite output, output.startSiteAt thread = some site ∧ pointer = site.entry
+        · obtain ⟨site, found, rfl⟩ := entry
+          obtain ⟨sameThread, declared⟩ := unit.start_site_declared found
+          subst thread
           by_cases inputs : state.m.faeden site.thread = (imageSourceStart E).m.faeden site.thread ∧
               RootContractsAtStart E site.fn state.m.speicher
           · exact .inl (matched.decode_start_stub unit hardware accepted duties site declared partition

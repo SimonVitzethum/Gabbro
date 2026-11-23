@@ -123,7 +123,7 @@ theorem spawnResult_reference [kernel : Kern] {view : Mem} {pc fp id : W}
     let next : T := ⟨pc + BitVec.ofNat 64 (16 * 10), fp⟩
     let result := Mem.write view (slot fp (BitVec.ofNat 64 (scratch + 2))) 8 id.toNat
     RunP (ret1 parent id) view (.next guard) result ∧ Agree fp (scratch + 2) slots view result ∧
-      (0 < id.toInt → ∃ final, @Star kernel.withoutSyscalls guard result next final ∧
+      (0 < id.toInt → ∃ final, StarM 4 guard result next final ∧
         Agree fp (scratch + 3) slots result final) ∧
       (id.toInt ≤ 0 → @Stops kernel.withoutSyscalls guard result cloneCode) := by
   intro parent guard next result
@@ -239,7 +239,7 @@ theorem Emitted.clone_accepted_reference [kernel : Kern] {src : String} {reserve
     let reads := imageRootReads output 0
     let writes := imageStackFootprint output 0
     RunM (ret1 parent id) (maskMemory reads writes view) guard (maskMemory reads writes result) ∧
-      ∃ count finish, @IRReference kernel.withoutSyscalls count guard (maskMemory reads writes result) next finish := by
+      ∃ finish, StarM 4 guard (maskMemory reads writes result) next finish := by
   intro pc fp scratch parent guard next result reads writes
   obtain ⟨code, far, room, small, _, _⟩ := output.loaded_spawn_site loaded declared
   have fpValue : fp.toNat = output.image.fp0 := by
@@ -262,10 +262,9 @@ theorem Emitted.clone_accepted_reference [kernel : Kern] {src : String} {reserve
     (by simpa only [spawnOne_len] using codeReads)
   obtain ⟨stored, _, accepted, _⟩ := spawnResult_reference (id := id) smallCode smallFrame far room small
   obtain ⟨_, reference, _⟩ := accepted positive
-  obtain ⟨count, compiled⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ reference
   have target : (⟨pc + BitVec.ofNat 64 (16 * 10), fp⟩ : T) = next := by
     simp only [pc, next, ← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc, Nat.mul_one]
-  exact ⟨runP_runM stored rfl, count, _, target ▸ compiled⟩
+  exact ⟨runP_runM stored rfl, _, target ▸ reference⟩
 
 /-- Every partial memory run of a successful guard stays in its private
     scope until the following site, whose code and frame remain installed. -/
@@ -297,10 +296,11 @@ theorem Emitted.clone_guard_progress [kernel : Kern] {src : String} {reserve : N
     apply propext
     simp only [inSlots, fpValue, imageStackFootprint, Nat.zero_le, true_and, Nat.mul_zero,
       Nat.add_zero, Nat.zero_add, Nat.mul_one]
-  obtain ⟨_, count, _, compiled⟩ := output.clone_accepted_reference declared positive loaded frame
+  obtain ⟨_, _, compiled⟩ := output.clone_accepted_reference declared positive loaded frame
   obtain ⟨agreement, readable, writable⟩ := maskMemory_agreement
     (imageRootReads output 0) (imageStackFootprint output 0) result (fun _ inside => .inl inside)
-  rcases IRReference.split_scoped (kernel := kernel) compiled agreement readable writable path with
+  let reference := @IRReference.of_memory kernel.withoutSyscalls
+  rcases IRReference.split_scoped (kernel := kernel) (reference compiled) agreement readable writable path with
     internal | ⟨boundary, complete, suffix, _, unchanged⟩
   · exact .inl internal
   · obtain ⟨rd, wr⟩ := StarM.permissions complete
