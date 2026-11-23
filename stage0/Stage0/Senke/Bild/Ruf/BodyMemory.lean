@@ -144,10 +144,12 @@ theorem ImageIRState.decode_slot [Kern] {src : String} {reserve : Nat} {options 
     (running : before.ths[i]? = some (some (.next pointer))) :
     let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set i (some (IR.step pointer))⟩
     (ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state) ∨
-    ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state ∨
-    ∃ phase : ImageProloguePhase output E i (.next pointer) (before.ms.1.view i) state,
-      pointer = phase.lowered.bodyEntry (imagePrologueFrame output i) ∧
-        MaskedAgreement phase.reads phase.writes phase.finish (before.ms.1.view i) := by
+    ∃ body, ImageRuntimePartition (Senke.Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state) ∧ body[i]? = some none ∧
+      (ImageRootPhase output E history (before.ms.1.view i) i (.next pointer) state ∨
+        ∃ phase : ImageProloguePhase output E i (.next pointer) (before.ms.1.view i) state,
+          pointer = phase.lowered.bodyEntry (imagePrologueFrame output i) ∧
+            MaskedAgreement phase.reads phase.writes phase.finish (before.ms.1.view i)) := by
   intro after
   obtain ⟨body, partition⟩ := matched.runtime
   rcases partition.2.2.2 i with registered | ⟨control, vacant, live, root⟩
@@ -156,10 +158,10 @@ theorem ImageIRState.decode_slot [Kern] {src : String} {reserve : Nat} {options 
   · have exactControl := Option.some.inj (Option.some.inj (live.symm.trans running))
     subst control
     rcases root with stub | runningPrologue
-    · exact .inr (.inl stub)
+    · exact .inr ⟨body, partition, vacant, .inl stub⟩
     · obtain ⟨phase⟩ := runningPrologue
       rcases partition.prologue_decode vacant running phase with boundary | ⟨step, next⟩
-      · exact .inr (.inr ⟨phase, boundary⟩)
+      · exact .inr ⟨body, partition, vacant, .inr ⟨phase, boundary⟩⟩
       · exact .inl ⟨step, matched.stutter (.ofStep step) rfl ⟨body, next⟩⟩
 
 /-- An actual load or buffered store at a body position advances the

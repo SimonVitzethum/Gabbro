@@ -177,7 +177,7 @@ theorem start_ok {P : Programm D} {O : Orakel D} {passes : Nat} {Y : Lay D} [hT 
       (BitVec.ofInt 64 ((n + 1 : Nat) : Int)).toNat hF (by rw [encodeEnv_length]; omega) (by omega) hρ
   have hE : EnvAt Y m1 (slot (BitVec.ofNat 64 fpI) (BitVec.ofNat 64 FB)) ρ :=
     (envAt_encoding (reserved := 0) ρ).mpr ⟨hval, hρ1⟩
-  have hcall := call_ok (σ := σ) hS (codeAt_left hc1) (codeFar_left (k := 3) (by
+  have hcall := call_ok (σ := σ) (hS.run _) (codeAt_left hc1) (codeFar_left (k := 3) (by
       have h4 : (callTail A f FB).length = 4 := rfl; simpa [h4] using hfC)) hF1 hK (Nat.le_refl _)
     (by omega) (by rw [hn1]; omega) (hAlt f) (pcode_agree hP a1) hdv hE hW hWa1
     (hy.agree a1 (by have := hW.top; have := hW.ord; omega)) HeldIn.nil

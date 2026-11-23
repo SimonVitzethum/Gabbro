@@ -130,26 +130,35 @@ theorem Emitted.IRFunctionSemantics.installed_call_frame {actual : Mem}
       exact ⟨fits, frame.room, below.trans stack⟩⟩
   exact ⟨code, frameWords, space, present, protocol⟩
 
-/-- The emitted function table and the accepted GX unit supply the
-    exact executable call specification for a real callee. -/
+/-- The emitted function table supplies the GX call protocol for every
+    real callee, using the installed addresses and common frame capacity. -/
 theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
     (functions : output.IRFunctionSemantics actual)
     (gates : TorOK output.image.Y O) (visible : SichtOK O)
     {fp : W} {K depth : Nat} (stack : output.image.fp0 ≤ fp.toNat)
     (frame : FrameOK actual fp K) (depthFits : depth < 2 ^ 64) :
-    let original := rufAt output.compiled.program O output.image.passes depth
     let gx := rufAt E.P.mitRuhe O.mitRuhe output.image.passes depth
     ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
       FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
-      PCode actual output.image.A code fp K ∧
-      FunSpec output.image.Y output.image.A code original (BitVec.ofNat 64 depth)
-        ((depth + 1) * frameWords) ∧ RufRu original gx := by
-  intro original gx
+      PCode (D := (declOf output.compiled.unit).mitRuhe) actual
+        (fun f => f.elim 0 output.image.A) (fun f => f.elim [] code) fp K ∧
+      ∀ f : (declOf output.compiled.unit).Fn,
+        FunSpecAt output.image.Y.withIdle (fun g => g.elim 0 output.image.A) (fun g => g.elim [] code)
+          gx (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) (some f) := by
+  intro gx
   obtain ⟨code, frameWords, space, installed, protocol⟩ := functions.installed_call_frame stack frame
-  refine ⟨code, frameWords, space, installed, protocol O gates visible depth depthFits, ?_⟩
-  dsimp only [gx]
-  rw [unit.program]
-  exact rufAt_mitRuhe output.compiled.program O output.image.passes depth
+  have spec := protocol O gates visible depth depthFits
+  have addresses : PCode actual output.image.Y.fa code fp K := spec.addr.symm ▸ installed
+  have idle := addresses.withIdle frame.room
+  change PCode (D := (declOf output.compiled.unit).mitRuhe) actual
+    (fun f => f.elim 0 output.image.Y.fa) (fun f => f.elim [] code) fp K at idle
+  rw [spec.addr] at idle
+  have transport : RufRu (rufAt output.compiled.program O output.image.passes depth) gx := by
+    dsimp only [gx]
+    rw [unit.program]
+    exact rufAt_mitRuhe output.compiled.program O output.image.passes depth
+  exact ⟨code, frameWords, space, idle,
+    spec.run_withIdle transport output.layout_checked.1 output.layout_checked.2.1⟩
 
 private theorem processStep_eventCount {M : MemSys} {θ : Type} {act : θ → Res θ}
     {before after : Cfg M θ} {events : List Ev} (step : ProcessStep M act before events after) :

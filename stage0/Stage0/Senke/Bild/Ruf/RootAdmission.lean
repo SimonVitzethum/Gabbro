@@ -17,7 +17,7 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 
 /-- Install the entered body into its actual process slot. The relation
     keeps the other body positions and every unstarted root intact. -/
-theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+theorem ImageRuntimePartition.register_body [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before after : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
@@ -38,7 +38,7 @@ theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} 
     (atFrame : GleichAuf reads (projectSCState footprint after.ms).1 entry.mb)
     (unchanged : ∀ byte, ¬ writes byte →
       GleichAt (projectSCState footprint after.ms).1 (projectSCState footprint before.ms).1 byte) :
-    ImageRuntimeMatchesAt footprint output E O history after state pending := by
+    ImageRuntimePartition footprint output E O history after state (body.set i (some (.next entry.start))) pending := by
   obtain ⟨_, length, active, roots⟩ := partition
   let program : PCfg := ⟨(projectSCState footprint before.ms).1, body⟩
   have registered : ∃ snapshots positions committed,
@@ -68,7 +68,7 @@ theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} 
       inside atFrame unchanged
       (fun j s found byte written read => distinct j s found (((indices j s found).2.read byte read i (owned byte written)).symm))
       (fun j s found byte written read => distinct j s found (accessible byte read j ((indices j s found).2.write byte written)))
-  refine ⟨updated, buffers, ?_, .inr ⟨setzeS snapshots i added, _, committed, entered, ?_⟩, ?_⟩
+  refine ⟨buffers, ?_, .inr ⟨setzeS snapshots i added, _, committed, entered, ?_⟩, ?_⟩
   · simp only [updated, threads, List.length_set, length]
   · intro j s found
     rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨different, known⟩
@@ -148,9 +148,9 @@ theorem ImageRuntimeMatches.register_private_body [Kern] {src : String} {reserve
     intro address inside
     exact mergedView_accessible_at after.ms.1 footprint i address
       (fun j store pending byte touches => (buffers j store pending byte touches).1) (accessible address inside)
-  exact ImageRuntimeMatches.register_body partition empty entryOK exactProgram thread alive waiting
+  exact ⟨_, partition.register_body empty entryOK exactProgram thread alive waiting
     sourceHead threads otherViews buffers reads (imageStackFootprint output i) (fun _ proof => .inl proof)
-    accessible ownsStack atReads (imageProjection_agree shared otherViews issuerView)
+    accessible ownsStack atReads (imageProjection_agree shared otherViews issuerView)⟩
 
 /-- At an already reached body address, registration changes only the
     proof's partition of the running slots. -/
@@ -172,7 +172,7 @@ theorem ImageRuntimePartition.register_at_boundary [Kern] {src : String} {reserv
     (atBody : machine.ths[i]? = some (some (.next entry.start)))
     (entryMemory : GleichAuf (fun byte => imageStackFootprint output i byte ∨ byte.toNat < output.image.fp0)
       (projectSCState footprint machine.ms).1 entry.mb) :
-    ImageRuntimeMatchesAt footprint output E O history machine state pending := by
+    ImageRuntimePartition footprint output E O history machine state (body.set i (some (.next entry.start))) pending := by
   obtain ⟨present, control⟩ := List.getElem?_eq_some_iff.mp atBody
   have threads : machine.ths = machine.ths.set i (some (.next entry.start)) := by
     rw [← control, List.set_getElem_self present]
@@ -181,7 +181,7 @@ theorem ImageRuntimePartition.register_at_boundary [Kern] {src : String} {reserv
     rcases read with stack | installed
     · exact imageStackFootprint_owner placed stack owned
     · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code placed owned)).elim
-  exact ImageRuntimeMatches.register_body partition empty entryOK exactProgram thread alive waiting
+  exact partition.register_body empty entryOK exactProgram thread alive waiting
     sourceHead threads (fun _ _ => rfl) partition.1 reads (imageStackFootprint output i)
     (fun _ hit => .inl hit) accessible ownsStack entryMemory (fun byte _ => GleichAt.refl _ byte)
 
