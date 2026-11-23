@@ -48,6 +48,54 @@ theorem ImageIRState.flush_keeps_dormant_stack {history ir state next}
   rw [written]
   exact ((write_nurIn ir.ms.1.m address word.toNat).gleichAt outside).symm
 
+/-- Silent transitions preserve a yet-unallocated worker stack once
+    the ownership rule identifies the CAS target as outside it. -/
+theorem ImageIRState.quiet_keeps_dormant_stack {history ir state after}
+    (matched : ImageIRState output E O history ir state) {worker : Nat}
+    (vacant : ir.ths.length ≤ worker)
+    (step : ProcessStep imageTSO actI ir [] after)
+    (outside : ∀ {thread address expected word resume answer memory},
+      ir.ths[thread]? = some (some (.ask (.cas address expected word) resume)) →
+      imageTSO.ans ir.ms thread (.cas address expected word) answer memory →
+      ∀ byte, imageStackFootprint output worker byte → ¬ fenster address byte) :
+    GleichAuf (imageStackFootprint output worker) ir.ms.1.m after.ms.1.m := by
+  have classify {events} (transition : ProcessStep imageTSO actI ir events after) (silent : events = []) :
+      GleichAuf (imageStackFootprint output worker) ir.ms.1.m after.ms.1.m := by
+    cases transition with
+    | tau flushed => exact matched.flush_keeps_dormant_stack vacant flushed
+    | priv => exact fun _ _ => GleichAt.refl _ _
+    | ask running action ordinary answered resumed =>
+      rename_i thread control next request resume answer memory
+      cases control with
+      | next | fault | unk => cases action
+      | ask operation continuation =>
+        cases action
+        cases request with
+        | rd | fp =>
+          intro byte _
+          rw [answered.1.1]
+          exact GleichAt.refl _ _
+        | wr =>
+          intro byte _
+          rcases answered.1 with ⟨_, _, unchanged⟩ | ⟨_, _, queued⟩
+          · rw [unchanged]
+            exact GleichAt.refl _ _
+          · rw [queued]
+            exact GleichAt.refl _ _
+        | cas address expected word =>
+          intro byte stack
+          rcases answered.1.2 with ⟨_, _, unchanged⟩ | ⟨old, final, evaluated, _, changed⟩
+          · rw [unchanged]
+            exact GleichAt.refl _ _
+          · have reply : memAns ir.ms.1.m (.cas address expected word) = some (some (old, 0), final) := by
+              simp only [memAns, evaluated, Option.map_some]
+            have kept := memAns_nurIn reply
+            rw [changed]
+            exact (kept.gleichAt (outside running answered byte stack)).symm
+        | sys => cases silent
+    | exit | cloneNo | clone => cases silent
+  exact classify step rfl
+
 private theorem prologue_entry_ne_body {memory : Mem}
     {fn : (declOf output.compiled.unit).Fn}
     (prologue : FunctionIRPrologue output memory fn) (fp : W) :
