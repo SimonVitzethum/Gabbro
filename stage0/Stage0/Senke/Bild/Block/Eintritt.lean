@@ -33,7 +33,7 @@ theorem BlockCallSite.enter_checked_callee {B : BodyFrame D}
       lowPost B.L (functionFrame B.P g) B.P g (functionFrame B.P g).internalStatus = some ensc ∧
       (rumpfRahmen B.L B.O B.passes B.P B.A B.C Lm j g fpc Kc Ksc rpc B.fp
         (rufWelt B.P g σ Λ args) (rufEnv g σ Λ args ρ) B.H ensc).RandIR
-        (B.P.rumpf g) pcI mI (rufWelt B.P g σ Λ args) (rufEnv g σ Λ args ρ) := by
+        (B.P.rumpf g) pcI mI (σ.lese Λ args.orte) (rufEnv g σ Λ args ρ) := by
   obtain ⟨ca, ta, hca, ht, pre, hu, hw, hH⟩ := h
   have ht' := ht
   rw [hcap] at ht'
@@ -47,8 +47,7 @@ theorem BlockCallSite.enter_checked_callee {B : BodyFrame D}
       (C := B.C) (Lm := Lm) lowered size (k := j) hj capacity
       hW2 hK2 hF2 hP2 g0 g1 g2 gE gW gy
       (HeldIn.ruf (V := vertragVon D B.f) hH hp) hreq
-  exact ⟨_, _, _, _, ensc, pcI, mI, s2.trans sP, hW2, post,
-    BodyFrame.randIR_lese hRand (Signatur.anfang D (D.signatur g)) (B.P.requires g).orte⟩
+  exact ⟨_, _, _, _, ensc, pcI, mI, s2.trans sP, hW2, post, hRand⟩
 
 /-- The callers that have the full function table also get its
     standing call protocol at the callee boundary. -/
@@ -73,7 +72,8 @@ theorem BlockCallSite.eintritt {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O]
     h.enter_checked_callee hB.win hdv hcap hj hp (hc.low g) (hc.addr g) (hc.len g) hreq
   have calls := lowFun_spec (P := B.P) (O := B.O) (passes := B.passes)
     hc.fa hc.low hc.addr hc.len j (by omega)
-  exact ⟨fp, rp, K, Ks, ens, bodyPC, memory, ran, ⟨calls, hc.addr, rfl, post, (fun _ h => nomatch h), geometry⟩, ready⟩
+  exact ⟨fp, rp, K, Ks, ens, bodyPC, memory, ran, ⟨calls, hc.addr, rfl, post, (fun _ h => nomatch h), geometry⟩,
+    BodyFrame.randIR_lese ready (Signatur.anfang D (D.signatur g)) (B.P.requires g).orte⟩
 
 /-- A callee's first body position and the source stack it starts with. -/
 def MatchedCallEntry (B : BodyFrame D) (Lm j : Nat) (g : D.Fn)
@@ -118,7 +118,8 @@ theorem randL_bindCall_enter {B : BodyFrame D}
   obtain ⟨sourceAfter, sourceEntry, entered, agrees, callee⟩ :=
     randGL_bindCall_eintritt (P := B.P) (O := B.O) (passes := B.passes) boundary.2
   exact ⟨fp, rp, K, Ks, ens, bodyPC, bodyMemory, sourceAfter, sourceEntry, ran, entered, inFrame,
-    post, body, randGL_von_eintritt agrees callee⟩
+    post, BodyFrame.randIR_lese body (Signatur.anfang D (D.signatur g)) (B.P.requires g).orte,
+    randGL_von_eintritt agrees callee⟩
 
 /-- A fallible call enters the same installed prologue and saves the reason arm
     in the source stack along with the success continuation. -/
@@ -151,7 +152,8 @@ theorem randL_bindCallElse_enter {B : BodyFrame D}
   obtain ⟨sourceAfter, sourceEntry, entered, agrees, callee⟩ :=
     randGL_bindCallElse_eintritt (P := B.P) (O := B.O) (passes := B.passes) boundary.2
   exact ⟨fp, rp, K, Ks, ens, bodyPC, bodyMemory, sourceAfter, sourceEntry, ran, entered, inFrame,
-    post, body, randGL_von_eintritt agrees callee⟩
+    post, BodyFrame.randIR_lese body (Signatur.anfang D (D.signatur g)) (B.P.requires g).orte,
+    randGL_von_eintritt agrees callee⟩
 
 /-- A reason answer also passed the entry contract. Failed entry contracts use the
     logic channel and cannot masquerade as a reason returned by the body. -/

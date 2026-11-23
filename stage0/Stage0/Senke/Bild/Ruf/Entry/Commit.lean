@@ -1,6 +1,8 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Body
+import Stage0.Senke.Bild.Block.Eintritt
+import Stage0.Senke.Bild.Rek.Maschine
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -10,7 +12,7 @@ namespace Gabbro.Stage0
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg
   Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
 
-variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
+variable {src : String} {reserve : Nat} {options : Profil.Options} [kernel : Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
@@ -175,8 +177,8 @@ theorem ImageIRState.publish_binding
     holdings trace (owner.trans issuerAt.symm) updated addressSpace
   exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
 
-/-- Publish a direct call entry at the registered physical state. The
-    new position has the callee's stack and retains its actual IR suffix. -/
+/-- Align the registered run with the installed direct call. At the
+    callee's body boundary, publish the GX push and keep the IR suffix. -/
 theorem ImageIRState.publish_bindCall
     {history ir state body snapshots positions committed thread snapshot}
     (matched : ImageIRState output E O history ir state)
@@ -189,37 +191,50 @@ theorem ImageIRState.publish_bindCall
       (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
     (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
     (registered : snapshots thread = some snapshot)
-    {B callee : BodyFrame (declOf output.compiled.unit).mitRuhe} {issuer stack params entry available callees Γ Λ τ}
-    {args : Args (declOf output.compiled.unit).mitRuhe Γ Λ ((declOf output.compiled.unit).mitRuhe.params callee.f)}
-    {he : (declOf output.compiled.unit).mitRuhe.erg callee.f = some τ}
-    {hp : RufPasst _ (vertragVon _ B.f) ((declOf output.compiled.unit).mitRuhe.signatur callee.f) Λ}
-    {hr : (declOf output.compiled.unit).mitRuhe.gruende callee.f = 0}
-    {rest : Endblock _ (vertragVon _ B.f) false (τ :: Γ) (nach _ callee.f Λ)}
-    {pc target : W} {before finish : Mem} {view world env}
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe} {g : (declOf output.compiled.unit).mitRuhe.Fn}
+    {issuer stack params entry available callees Γ Λ τ}
+    {args : Args (declOf output.compiled.unit).mitRuhe Γ Λ ((declOf output.compiled.unit).mitRuhe.params g)}
+    {he : (declOf output.compiled.unit).mitRuhe.erg g = some τ}
+    {hp : RufPasst _ (vertragVon _ B.f) ((declOf output.compiled.unit).mitRuhe.signatur g) Λ}
+    {hr : (declOf output.compiled.unit).mitRuhe.gruende g = 0}
+    {rest : Endblock _ (vertragVon _ B.f) false (τ :: Γ) (nach _ g Λ)}
+    {pc : W} {before : Mem} {view world env}
     (position : positions thread = MLage.atBoundary B issuer stack params entry available callees
-      (.bindCall callee.f args he hp hr rest) pc before view world env)
+      (.bindCall g args he hp hr rest) pc before view world env)
     (agrees : OrtGleich (fun cell => cell ∈ args.orte) world (state.m.speicher.welt world.spur))
     (free : FreiA available state.m issuer) (addressSpace : output.image.Y.sye ≤ 2 ^ 64)
-    (sameProgram : callee.P = E.P.mitRuhe ∧ callee.O = O.mitRuhe ∧ callee.passes = output.image.passes ∧
-      callee.L = output.image.Y.withIdle)
-    (geometry : WIn callee.L callee.fp callee.Ks callee.K)
-    (resultOffset : callee.lo = (functionFrame callee.P callee.f).internalResult)
-    (calls : ∀ f, callees f → FunSpecAt callee.L callee.A callee.C callee.R callee.dv callee.cap f) :
-    let observed := world.lese Λ args.orte
-    let input := evalArgs observed args observed env
-    callee.RandIR (callee.P.rumpf callee.f) target finish observed input →
-    SoloLauf ⟨target, callee.fp⟩ finish snapshot.r snapshot.m →
+    {Lm j : Nat} (depth : B.dv = BitVec.ofNat 64 (j + 1)) (capacity : B.cap = (j + 1 + 1) * Lm)
+    (depthFits : j + 1 < 2 ^ 64)
+    (lowered : ∃ top, lowFun B.passes B.P B.A B.L g = some (B.C g, top) ∧ top ≤ Lm)
+    (address : B.A g < 2 ^ 31) (size : 16 * (B.C g).length < 2 ^ 31)
+    (requires : let observed := world.lese Λ args.orte
+      ReqAmEintritt B.P g observed (evalArgs observed args observed env))
+    (calls : ∀ f, callees f → FunSpecAt B.L B.A B.C (rufAt B.P B.O B.passes j)
+      (BitVec.ofNat 64 j) ((j + 1) * Lm) f) :
+    (∃ target finish, IRContinuation target finish snapshot.r snapshot.m) ∨
     ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
-  intro observed input boundary suffix
+  have oldBoundary := related.lage thread snapshot registered
+  have sameProgram := related.prog thread snapshot registered
+  have run := related.solo thread snapshot registered
+  rw [position] at oldBoundary sameProgram run
+  have site := BodyFrame.randIR_bindCall_site oldBoundary.rand.1
+  obtain ⟨fp, rp, K, Ks, ens, target, finish, entered, geometry, _, boundary⟩ :=
+    @BlockCallSite.enter_checked_callee _ kernel.withoutSyscalls B oldBoundary.geometry
+      Lm j depth capacity depthFits Γ Λ g args pc before world env hp site lowered address size requires
+  let callee := rumpfRahmen B.L B.O B.passes B.P B.A B.C Lm j g fp K Ks rp B.fp
+    (rufWelt B.P g world Λ args) (rufEnv g world Λ args env) B.H ens
+  obtain ⟨count, reference⟩ := @IRReference.of_star kernel.withoutSyscalls _ _ _ _ entered
+  rcases run.align_ir_reference reference with waiting | ⟨_, suffix⟩
+  · exact .inl ⟨⟨target, fp⟩, finish, waiting⟩
   obtain ⟨machine, next, reached, heads, holdings, trace, owner, updated⟩ :=
     related.commit_bindCall (D := (declOf output.compiled.unit).mitRuhe)
       registered (shared := GeteiltV (D := declOf output.compiled.unit) E.P E.ws)
-      position agrees free sameProgram geometry resultOffset calls boundary suffix
+      (callee := callee) position agrees free sameProgram geometry rfl calls boundary suffix
   have issuerAt : (positions thread).thr = issuer := by rw [position]; rfl
   have result := matched.reanchor_body partition indices pastLoader registered
     (related.zustand thread snapshot registered) reached (fun _ other => heads _ (by rwa [issuerAt] at other))
     holdings trace (owner.trans issuerAt.symm) updated addressSpace
-  exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
+  exact .inr ⟨{ state with m := machine }, result.1, reached, result.2⟩
 
 end Gabbro.Stage0
