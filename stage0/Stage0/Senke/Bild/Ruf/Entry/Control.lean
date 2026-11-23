@@ -128,6 +128,57 @@ theorem ImageIRState.active_control {history ir state thread control}
   · have exactControl := Option.some.inj (Option.some.inj (active.symm.trans running))
     exact .inr ⟨body, partition, vacant, exactControl ▸ root⟩
 
+/-- A continuing host observation exposes its exact requesting slot,
+    including the answer received by the real IR continuation. -/
+theorem image_step_host_origin {before after : Cfg imageTSO (Res T)} {event : Ev}
+    (observed : ProcessStep imageTSO actI before [event] after) :
+    ∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
+      ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
+          after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
+        imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms) := by
+  suffices classify : ∀ {events}, ProcessStep imageTSO actI before events after → events = [event] →
+      ∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
+        ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
+            after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
+          imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)
+    from classify observed rfl
+  intro events step visible
+  cases step with
+  | tau | priv => cases visible
+  | @ask thread control next request resume answer memory running action ordinary answered continued =>
+    cases control <;> cases action
+    cases request with
+    | rd | wr | cas | fp => cases visible
+    | sys => cases visible; exact ⟨_, running, .inr answered⟩
+  | @exit thread control request resume running action number =>
+    cases control <;> cases action
+    cases visible
+    exact ⟨_, running, .inl ⟨rfl, number, rfl⟩⟩
+  | @cloneNo thread control next resume answer memory running action answered refused continued =>
+    cases control <;> cases action
+    cases visible
+    exact ⟨_, running, .inr answered⟩
+  | @clone thread control next child resume id extra memory running action answered created continued started =>
+    cases control <;> cases action
+    cases visible
+    exact ⟨_, running, .inr answered⟩
+
+/-- The observed host operation comes from a registered body or a root
+    stub. A lowered prologue has no host operation. -/
+theorem ImageIRState.host_control {history ir state after event}
+    (matched : ImageIRState output E O history ir state)
+    (observed : ProcessStep imageTSO actI ir [event] after) :
+    ∃ resume, ir.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
+      (Nonempty (ImageRegisteredBody output E O history ir state event.1 (.ask (.sys event.2.1) resume)) ∨
+        ImageRootPhase output E history (ir.ms.1.view event.1) event.1 (.ask (.sys event.2.1) resume) state) := by
+  obtain ⟨resume, running, _⟩ := image_step_host_origin observed
+  refine ⟨resume, running, ?_⟩
+  rcases matched.active_control running with body | ⟨_, _, _, stub | entering⟩
+  · exact .inl body
+  · exact .inr stub
+  · obtain ⟨phase⟩ := entering
+    exact (IRContinuation.noHost phase.running).elim
+
 /-- The control that exposes the actual final IR event. -/
 def IRTerminalControl (events : List Ev) (ending : Ende) (thread : Nat) (control : Res T) : Prop :=
   (events = [] ∧ Runner.Mach.Res.ende control = some ending) ∨
