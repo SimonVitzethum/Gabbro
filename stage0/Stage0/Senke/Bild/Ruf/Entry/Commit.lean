@@ -303,6 +303,89 @@ theorem ImageIRState.publish_binding
     holdings trace (owner.trans issuerAt.symm) updated
   exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
 
+/-- Keep the physical suffix at a selected branch and publish the GX
+    condition read against the currently scheduled source machine. -/
+theorem ImageIRState.publish_ite
+    {history ir state body snapshots positions committed thread snapshot}
+    (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingEntry output E history state))
+    (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+      ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
+      state snapshots positions committed)
+    (indices : ∀ i s, snapshots i = some s → (positions i).thr = i ∧
+      SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
+    (registered : snapshots thread = some snapshot)
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe} {issuer stack args entry available callees l Γ Λ Λ' Λ''}
+    {condition : Expr _ Γ Λ .bool} {yes no : Block _ (vertragVon _ B.f) l Γ Λ Λ'}
+    {rest : Block _ (vertragVon _ B.f) l Γ Λ' Λ''} {tail : GRest _ (vertragVon _ B.f) l Γ Λ''}
+    {pc target : W} {memory finish : Mem} {view world env take n1 n2}
+    (position : positions thread = MLage.atCode B issuer stack args entry available callees
+      (.block (.cons (.ite condition yes no) rest) tail) pc memory view world env)
+    (agrees : OrtGleich (fun cell => cell ∈ condition.orte) world (state.m.speicher.welt world.spur))
+    (free : FreiA available state.m issuer)
+    (selected : let read := world.lese Λ condition.orte; wahr? (eval read condition read env) = take)
+    (branch : ((B.suffix n1).suffix n2).RandBIR (if take then yes else no) target finish (world.lese Λ condition.orte) env)
+    (suffix : ScopedSoloLauf ⟨target, B.fp⟩ finish snapshot) :
+    ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
+      imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+  have boundary := related.lage thread snapshot registered
+  have source := related.amRand thread snapshot registered
+  have live := related.lebtG thread snapshot registered
+  have program := related.prog thread snapshot registered
+  rw [position] at boundary source live program
+  obtain ⟨_, ⟨log, stored⟩, held, _⟩ := boundary.rand
+  have head : state.m.faeden issuer =
+      ⟨stack, ⟨B.f, args, entry, ⟨l, Γ, Λ, env, .dann (.cons (.ite condition yes no) rest) tail⟩⟩,
+        world.spur, log⟩ := source.trans stored.1
+  have spur : (state.m.weltVon issuer).spur = world.spur := congrArg RufFadenG.spur head
+  have current : state.m.weltVon issuer = state.m.speicher.welt world.spur := by
+    exact congrArg state.m.speicher.welt spur
+  obtain ⟨machine, step, storage, afterHead, trace⟩ := sourceIteStep
+    (P := E.P.mitRuhe) (O := O.mitRuhe) (passes := output.image.passes) head rfl held.heldIn
+    (current.symm ▸ agrees) selected
+  let read := world.lese Λ condition.orte
+  let nextPosition := MLage.atCode ((B.suffix n1).suffix n2) issuer stack args entry available callees
+    (.block (if take then yes else no) (.dann rest tail)) target finish
+    (mitSpeicher machine read.speicher) read env
+  have sameHeld : (state.m.weltVon issuer).haelt = world.haelt := by
+    change offen (state.m.weltVon issuer).spur = offen world.spur
+    rw [spur]
+  have readTrace : ((state.m.weltVon issuer).lese Λ condition.orte).spur = read.spur := by
+    rw [lese_spur]
+    change leseEv (state.m.weltVon issuer) Λ condition.orte ++ (state.m.weltVon issuer).spur = (world.lese Λ condition.orte).spur
+    rw [lese_spur, spur]
+    simp only [leseEv, sameHeld]
+  have kept : machine.faeden issuer =
+      ⟨stack, ⟨B.f, args, entry, ⟨l, Γ, Λ, env, .dann (if take then yes else no) (.dann rest tail)⟩⟩,
+        ((state.m.weltVon issuer).lese Λ condition.orte).spur, log⟩ := afterHead.1
+  rw [readTrace] at kept
+  have path : RufLaufG E.P.mitRuhe O.mitRuhe output.image.passes issuer state.m machine :=
+    RufLaufG.einzeln step
+  have stillFree : FreiA available machine issuer := free.lauf path
+  have atNext : nextPosition.Ok := MLage.Ok.atCode
+    ⟨branch, ⟨log, kept, rfl⟩, heldB_lese condition.orte held, stillFree⟩
+    boundary.geometry boundary.resultOffset boundary.calls
+  have fixed i (different : i ≠ issuer) := rufSchrittG_fremd step i different
+  have holdings (i : Nat) : offen (machine.faeden i).spur = offen (state.m.faeden i).spur := by
+    by_cases same : i = issuer
+    · subst i
+      have nextSpur : (machine.faeden issuer).spur = ((state.m.weltVon issuer).lese Λ condition.orte).spur := afterHead.spur
+      rw [nextSpur]
+      exact (Erw.lese (state.m.weltVon issuer) Λ condition.orte).offen
+    · rw [fixed i same]
+  have worldReady : WeltAt committed output.image.Y.withIdle (machine.speicher.welt []) := storage.symm ▸ related.welt
+  have issuerAt : (positions thread).thr = issuer := by rw [position]; rfl
+  have previous i (different : i ≠ (positions thread).thr) := fixed i (by rwa [issuerAt] at different)
+  have reached : ImageReach output E O state {state with m := machine} :=
+    .schritt _ _ .start (.lauf state issuer machine live.1 live.2 (gx_aus_g step))
+  have updated := related.reanchorCommitted (next := nextPosition) registered previous worldReady related.aussen
+    atNext program issuerAt.symm rfl (.inl suffix)
+  have result := matched.reanchor_body partition indices registered (related.zustand thread snapshot registered)
+    reached previous (fun i different inputs => inputs.transport (previous i different) storage)
+    holdings trace issuerAt.symm updated
+  exact ⟨{state with m := machine}, result.1, reached, result.2⟩
+
 /-- Align the registered run with the installed direct call. At the
     callee's body boundary, publish the GX push and keep the IR suffix. -/
 theorem ImageIRState.publish_bindCall

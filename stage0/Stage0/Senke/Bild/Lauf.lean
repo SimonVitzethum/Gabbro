@@ -97,6 +97,22 @@ theorem RunM.binary {entry : T} {before after : Mem} {opcode : Nat} {dest left r
   simp only [evaluated, opt_some, ret1, f1]
   exact RunM.read32 instruction.f1 (RunM.write64 written)
 
+/-- A conditional branch reads its operand and leaves memory intact. -/
+theorem RunM.branch {entry : T} {memory : Mem} {operand offset pad : BitVec 32} {word : W}
+    (instruction : InsAt memory entry.pc 19 operand offset pad)
+    (read : memory.rd64 (slot entry.fp (sx operand)) = some word) :
+    RunM (step entry) memory (if word = 0 then ⟨entry.pc + sx offset, entry.fp⟩ else nxt entry) memory := by
+  apply RunM.fetch instruction (by decide)
+  simp only [op]
+  refine RunM.read32 instruction.f1 ?_
+  simp only [ld]
+  refine RunM.read64 read ?_
+  by_cases zero : word = 0
+  · simp only [zero, ↓reduceIte]
+    exact RunM.read32 instruction.f2 .next
+  · simp only [zero, ↓reduceIte]
+    exact .next
+
 /-- **A memory-only step is the only step**: every run of the same request tree from the same memory ends in the
     same state and memory. -/
 theorem RunM.det {r : Res T} {m m1 : Mem} {t : T} (h : RunM r m t m1) :
