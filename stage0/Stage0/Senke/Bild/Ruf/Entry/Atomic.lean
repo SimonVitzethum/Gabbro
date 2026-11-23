@@ -128,7 +128,6 @@ theorem ImageIRState.advance_awaits
     (writable : Mem.all snapshot.m.wr (slot pointer.fp (sx dest)) 8 = true)
     (operand : ∀ offset, offset < 4 → snapshot.F (pointer.pc + 4 + BitVec.ofNat 64 offset))
     (resultSlot : ∀ byte, fenster (slot pointer.fp (sx dest)) byte → snapshot.Wr byte)
-    (bound : output.image.Y.sye ≤ 2 ^ 64)
     (continuation : ∀ machine word,
       Enc output.image.Y.withIdle ((declOf output.compiled.unit).mitRuhe.gtyp global) ((atLoad.weltVon thread).globs global) word →
       AwaitedBlock atLoad thread old global env rest tail machine →
@@ -172,7 +171,7 @@ theorem ImageIRState.advance_awaits
   have retained := matched.reanchor_answer partition related indices registered
     (control := ret1 pointer word) (by simpa only [returned, memoryEq, opt_some] using step)
     reached fixedAll holdsAll quiet (storage.trans earlierStorage) valid owner program exactMatch
-    (by rw [pointerEq, written]; exact resultScope) bound
+    (by rw [pointerEq, written]; exact resultScope)
   refine ⟨step, { state with m := machine }, ?_, reached, retained.2⟩
   simpa only [after, returned, memoryEq, opt_some] using retained.1
 
@@ -204,7 +203,7 @@ theorem ImageIRState.advance_awaits_end
     (scope : AwaitCodeScope snapshot ⟨pc, B.fp⟩ (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved)))
       (BitVec.ofNat 64 (B.L.ga g)))
     (unguarded : ∀ lock, ¬ Bewacht (.inr g) lock)
-    (visible : SichtOK O.mitRuhe) (bound : output.image.Y.sye ≤ 2 ^ 64)
+    (visible : SichtOK O.mitRuhe)
     (asking : snapshot.r = .ask request resume)
     (answered : imageTSO.ans ir.ms thread request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, ir.ths.set thread (some (resume answer))⟩
@@ -257,7 +256,7 @@ theorem ImageIRState.advance_awaits_end
   refine matched.advance_awaits partition related indices registered sourceReached
     originalStorage trace earlierHeads earlierHeld located.1 allowed atomic unguarded single env
     rest.alsBlock.2 k rfl held.heldIn visible physical (by rwa [← layout])
-    destination (by rwa [toIndex]) codeScope resultScope bound ?_
+    destination (by rwa [toIndex]) codeScope resultScope ?_
   intro machine word encoded exactHead sameOthers
   let value := (atLoad.weltVon thread).globs g
   let observed := ((atLoad.weltVon thread).fragt (.inr (.inr g))).lese Λ [.inr g]
