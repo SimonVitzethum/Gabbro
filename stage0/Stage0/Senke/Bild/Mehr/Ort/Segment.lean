@@ -378,10 +378,13 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
     (matched : MTRel P O passes layout program source snapshots positions committed)
     (registered : snapshots thread = some snapshot)
     {shared carriers : D.Tab ⊕ D.Glob → Prop} {pc : Runner.W} {Γ : Ctx} {Λ : List (Res D)}
+    {first : Endblock D (vertragVon D (positions thread).B.f) (positions thread).l
+      (positions thread).Γ (positions thread).Λ}
     {rest : Endblock D (vertragVon D (positions thread).B.f) (positions thread).l Γ Λ}
     {world : World D} {env : Env D Γ}
+    (located : (positions thread).code = .endBlock first)
     (quiet : let x := positions thread
-      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ rest world env)
+      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers first x.σ x.ρ rest world env)
     (control : snapshot.r = .next ⟨pc, (positions thread).B.fp⟩)
     (boundary : let x := positions thread
       x.B.RandIR rest pc snapshot.m world env)
@@ -402,22 +405,22 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
       ∀ cell, ¬ carriers cell → TraegerGleich finalWorld.speicher source.m.speicher cell := by
   intro x
   obtain ⟨_, sameOracle, samePasses, _⟩ := matched.prog thread snapshot registered
-  have position := matched.lage thread snapshot registered
-  have semantics : Segment O passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ rest world env := by
+  have position := (matched.lage thread snapshot registered).endBoundary located
+  have semantics : Segment O passes x.B.R x.Agl x.Cg carriers first x.σ x.ρ rest world env := by
     rw [← sameOracle, ← samePasses]
     exact quiet
   have storage : source.m.speicher = (source.m.speicher.welt x.σ.spur).speicher :=
     (speicher_welt_speicher _ _).symm
   obtain ⟨alive, waiting⟩ := matched.lebtG thread snapshot registered
   obtain ⟨machine, finalWorld, reached, sourceBoundary, sameWorld, otherThreads, quietTrace, otherCarriers⟩ :=
-    fadenX_segment (Tg := shared) semantics position.rand.2 agree .start alive waiting
+    fadenX_segment (Tg := shared) semantics position.2 agree .start alive waiting
       (matched.amRand thread snapshot registered) storage free
   refine ⟨machine, finalWorld, reached, ?_, boundary, sourceBoundary, sameWorld, otherThreads, ?_, quietTrace, ?_⟩
   · exact (matched.zustand thread snapshot registered).trans (by rw [control])
   · intro issuer
     by_cases current : issuer = x.thr
     · rw [current]
-      obtain ⟨_, entered⟩ := position.rand.2.1
+      obtain ⟨_, entered⟩ := position.2.1
       obtain ⟨_, exited⟩ := sourceBoundary.1
       have sourceSpur := congrArg RufFadenG.spur (matched.amRand thread snapshot registered)
       rw [exited.spur, ← sameWorld.spur, semantics.holdings, sourceSpur, entered.spur]
