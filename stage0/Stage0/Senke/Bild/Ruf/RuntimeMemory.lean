@@ -35,60 +35,23 @@ theorem ImageIRState.unallocated_stack_not_buffered {history ir state}
   rw [ownerAt, matched.allocatedBuffers thread vacant] at pending
   exact List.not_mem_nil pending
 
-/-- Flushing the actual next buffer entry preserves every byte and
-    permission of every declared stack whose slot has yet to be added. -/
-theorem ImageIRState.flush_keeps_dormant_stack {history ir state next}
-    (matched : ImageIRState output E O history ir state) {thread : Nat}
-    (vacant : ir.ths.length ≤ thread) (flushed : imageTSO.tau ir.ms next) :
-    GleichAuf (imageStackFootprint output thread) ir.ms.1.m next.1.m := by
-  obtain ⟨owner, address, word, tail, entry, written⟩ := flushed
-  have pending : (address, word) ∈ ir.ms.1.buf owner := entry.symm ▸ List.mem_cons_self
-  intro byte stack
-  have outside := matched.unallocated_stack_not_buffered vacant pending stack
-  rw [written]
-  exact ((write_nurIn ir.ms.1.m address word.toNat).gleichAt outside).symm
-
-/-- Silent transitions preserve a yet-unallocated worker stack once
-    the ownership rule identifies the CAS target as outside it. -/
-theorem ImageIRState.quiet_keeps_dormant_stack {history ir state after}
+/-- Actual steps preserve an unallocated declared worker frame.
+    Only direct host and CAS effects need their checked address scope. -/
+theorem ImageIRState.step_keeps_dormant_stack {history ir state after events}
     (matched : ImageIRState output E O history ir state) {worker : Nat}
     (vacant : ir.ths.length ≤ worker)
-    (step : ProcessStep imageTSO actI ir [] after)
-    (outside : ∀ {thread address expected word resume answer memory},
-      ir.ths[thread]? = some (some (.ask (.cas address expected word) resume)) →
-      imageTSO.ans ir.ms thread (.cas address expected word) answer memory →
-      ∀ byte, imageStackFootprint output worker byte → ¬ fenster address byte) :
-    GleichAuf (imageStackFootprint output worker) ir.ms.1.m after.ms.1.m := by
-  have classify {events} (transition : ProcessStep imageTSO actI ir events after) (silent : events = []) :
-      GleichAuf (imageStackFootprint output worker) ir.ms.1.m after.ms.1.m := by
-    cases transition with
-    | tau flushed => exact matched.flush_keeps_dormant_stack vacant flushed
-    | priv => exact fun _ _ => GleichAt.refl _ _
-    | ask running action ordinary answered resumed =>
-      rename_i thread control next request resume answer memory
-      cases control with
-      | next | fault | unk => cases action
-      | ask operation continuation =>
-        cases action
-        cases request with
-        | rd | fp =>
-          intro byte _
-          rw [answered.1.1]
-          exact GleichAt.refl _ _
-        | wr =>
-          intro byte _
-          rcases answered.1 with ⟨_, _, unchanged⟩ | ⟨_, _, queued⟩
-          · rw [unchanged]
-            exact GleichAt.refl _ _
-          · rw [queued]
-            exact GleichAt.refl _ _
-        | cas address expected word =>
-          intro byte stack
-          have kept := (tso_cas_changes_only_word (layout := L0) answered.1).1
-          exact (kept.gleichAt (outside running answered byte stack)).symm
-        | sys => cases silent
-    | exit | cloneNo | clone => cases silent
-  exact classify step rfl
+    (step : ProcessStep imageTSO actI ir events after)
+    (effects : ∀ {thread request resume reply memory},
+      ir.ths[thread]? = some (some (.ask request resume)) →
+      imageTSO.ans ir.ms thread request reply memory →
+      match request with
+      | .sys _ => GleichAuf (imageStackFootprint output worker) ir.ms.1.m memory.1.m
+      | .cas address .. => ∀ byte, imageStackFootprint output worker byte → ¬ fenster address byte
+      | _ => True) :
+    GleichAuf (imageStackFootprint output worker) ir.ms.1.m after.ms.1.m :=
+  matched.allocatedBuffers.step_preserves_unallocated_frame
+    (fun _ _ pending _ touched stack => matched.stack_buffer_owner pending touched stack)
+    effects step vacant
 
 private theorem prologue_entry_ne_body {memory : Mem}
     {fn : (declOf output.compiled.unit).Fn}
@@ -346,7 +309,7 @@ theorem ImageIRState.refused_clone {history before after state body parent child
     simpa only [ite_eq_right (not_lt_of_ge refused.le), List.append_nil] using (image_clone_response waiting observed).2
   have memory : after.ms.1.m = before.ms.1.m := congrArg (fun machine => machine.ms.1.m) exactAfter
   exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks, matched.ready,
-    observed.image_buffers_allocated matched.allocatedBuffers⟩, effect⟩
+    matched.allocatedBuffers.step observed⟩, effect⟩
 
 /-- A successful startup clone adds the declared GX root and keeps the
     pending prologues, body snapshots and lock state of existing threads. -/
@@ -410,7 +373,7 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     Bool.eq_false_iff.mpr (fun live => (Nat.lt_irrefl _) (order ▸ (matched.slots.1 _).mp live))
   have sourceRoot : E.starts[index + 1]? = some root := by rw [unit.starts]; exact declared
   refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready,
-    observed.image_buffers_allocated matched.allocatedBuffers⟩, reach, effect, ?_⟩
+    matched.allocatedBuffers.step observed⟩, reach, effect, ?_⟩
   · refine ⟨body ++ [none], ?_⟩
     rw [show Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m
       from congrArg (Faeden.imageRuntimeFootprint output E) machine]
@@ -445,7 +408,7 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
   have inside : thread < before.ths.length := (List.getElem?_eq_some_iff.mp ready).1
   have bodyInside : thread < body.length := size.symm ▸ inside
   refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks, matched.ready,
-    step.image_buffers_allocated matched.allocatedBuffers⟩, .inr ⟨?_, rfl⟩⟩
+    matched.allocatedBuffers.step step⟩, .inr ⟨?_, rfl⟩⟩
   · refine ⟨body.set thread none, buffers, ?_, ?_, ?_⟩
     · simpa only [after, List.length_set] using size
     · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩

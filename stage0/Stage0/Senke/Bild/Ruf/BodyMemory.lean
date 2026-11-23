@@ -296,7 +296,7 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
   have preserved := matched.flush_root_reads flushed
   refine ⟨step, matched.slots.follow_silent (.ofStep step) .start rfl (fun _ _ => rfl),
     matched.foreignTrace, ⟨body, buffers', length, ?_, ?_⟩, ⟨tickets, registry'⟩, matched.ready,
-    step.image_buffers_allocated matched.allocatedBuffers⟩
+    matched.allocatedBuffers.step step⟩
   · change _ ∨ ∃ snapshots positions committed,
       MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
         ⟨(projectSCState footprint memory).1, body⟩ state snapshots positions committed ∧ _

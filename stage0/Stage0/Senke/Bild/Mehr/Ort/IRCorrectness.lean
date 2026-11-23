@@ -62,7 +62,7 @@ structure ImageIRState (output : Emitted src reserve options)
   locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
     Faeden.ImageTicketStates output.image.Y.withIdle ir.ms.1.m source.m tickets
   ready : ∀ thread, source.wartet thread = []
-  allocatedBuffers : ImageBuffersAllocated ir
+  allocatedBuffers : ImageIdleBuffers ir
 
 theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
     ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output history source ∧
@@ -329,7 +329,7 @@ theorem ImageIRState.stutter {history before after state count}
       output E O history after state (ImagePendingRoot output E history state)) :
     ImageIRState output E O history after state :=
   ⟨matched.slots.follow_silent path .start rfl (fun _ _ => rfl), matched.foreignTrace, runtime,
-    committed.symm ▸ matched.locks, matched.ready, path.image_buffers_allocated matched.allocatedBuffers⟩
+    committed.symm ▸ matched.locks, matched.ready, matched.allocatedBuffers.follow path⟩
 
 /-- Compose entire silent stretches of the IR execution at its
     observations. Only the last stretch can end inside a block without
