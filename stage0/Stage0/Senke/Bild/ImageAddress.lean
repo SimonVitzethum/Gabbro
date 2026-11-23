@@ -348,12 +348,13 @@ theorem ImageRootPhase.transport [Kern] {output : Emitted src K options}
     {E : Einheit (declOf output.compiled.unit)} {memory next : Mem} {thread : Nat}
     {history : List Runner.Mach.Ev} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {control : Res T} (phase : ImageRootPhase output E history memory thread control state)
-    (pastLoader : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4)
     (declared : thread ≤ output.starts.length)
-    (same : GleichAuf (imageRootReads output thread) memory next) :
+    (same : GleichAuf (imageRootReads output thread) memory next)
+    (loaderBytes : thread = 0 → control = Runner.Beweis.t4 → state = imageSourceStart E →
+      BytesAt memory Runner.Prog.IMG output.bytes → BytesAt next Runner.Prog.IMG output.bytes) :
     ImageRootPhase output E history next thread control state := by
-  obtain ⟨firstThread, loader, _⟩ | ⟨start, chosen, head, code, frame, fits, args, pointer, site, phase⟩ := phase
-  · exact (pastLoader.elim (· firstThread) (· loader)).elim
+  obtain ⟨firstThread, loader, initial, payload⟩ | ⟨start, chosen, head, code, frame, fits, args, pointer, site, phase⟩ := phase
+  · exact .inl ⟨firstThread, loader, initial, loaderBytes firstThread loader initial payload⟩
   let fp := BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * thread))
   have stack (i : Nat) (inside : i < output.image.Ks) :
       GleichAuf (fenster (slot fp (BitVec.ofNat 64 i))) memory next :=
