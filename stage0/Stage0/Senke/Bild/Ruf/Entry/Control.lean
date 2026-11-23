@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Body
+public import Stage0.Senke.Bild.Ruf.Entry.Return
 
 @[expose] public section
 
