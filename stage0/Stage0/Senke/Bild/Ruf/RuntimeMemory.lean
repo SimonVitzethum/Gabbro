@@ -16,6 +16,38 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
+/-- All pending stores that touch a declared stack belong to its slot.
+    An unallocated stack consequently has no pending store at all. -/
+theorem ImageIRState.stack_buffer_owner {history ir state}
+    (matched : ImageIRState output E O history ir state) {thread owner : Nat}
+    {store : W × W} (pending : store ∈ ir.ms.1.buf owner)
+    {byte : W} (touched : fenster store.1 byte) (stack : imageStackFootprint output thread byte) :
+    owner = thread := by
+  obtain ⟨_, partition⟩ := matched.runtime
+  exact ((partition.1 owner store pending byte touched).2 thread (.inl (.inl stack))).symm
+
+theorem ImageIRState.unallocated_stack_not_buffered {history ir state}
+    (matched : ImageIRState output E O history ir state) {thread owner : Nat}
+    (vacant : ir.ths.length ≤ thread) {store : W × W} (pending : store ∈ ir.ms.1.buf owner)
+    {byte : W} (stack : imageStackFootprint output thread byte) : ¬ fenster store.1 byte := by
+  intro touched
+  have ownerAt := matched.stack_buffer_owner pending touched stack
+  rw [ownerAt, matched.allocatedBuffers thread vacant] at pending
+  exact List.not_mem_nil pending
+
+/-- Flushing the actual next buffer entry preserves every byte and
+    permission of every declared stack whose slot has yet to be added. -/
+theorem ImageIRState.flush_keeps_dormant_stack {history ir state next}
+    (matched : ImageIRState output E O history ir state) {thread : Nat}
+    (vacant : ir.ths.length ≤ thread) (flushed : imageTSO.tau ir.ms next) :
+    GleichAuf (imageStackFootprint output thread) ir.ms.1.m next.1.m := by
+  obtain ⟨owner, address, word, tail, entry, written⟩ := flushed
+  have pending : (address, word) ∈ ir.ms.1.buf owner := entry.symm ▸ List.mem_cons_self
+  intro byte stack
+  have outside := matched.unallocated_stack_not_buffered vacant pending stack
+  rw [written]
+  exact ((write_nurIn ir.ms.1.m address word.toNat).gleichAt outside).symm
+
 private theorem prologue_entry_ne_body {memory : Mem}
     {fn : (declOf output.compiled.unit).Fn}
     (prologue : FunctionIRPrologue output memory fn) (fp : W) :
