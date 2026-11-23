@@ -161,29 +161,22 @@ theorem ImageRuntimePartition.register_at_boundary [Kern] {src : String} {reserv
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {i : Nat} {entry : MLage (declOf output.compiled.unit).mitRuhe} {pending : Mem → Nat → Res T → Prop}
     (partition : ImageRuntimePartition footprint output E O history machine state body pending)
-    (placed : ∀ thread byte, footprint thread byte → imageStackFootprint output thread byte ∨
-      output.image.Y.lo ≤ byte.toNat ∧ byte.toNat < output.image.Y.hi)
-    (ownsStack : ∀ byte, imageStackFootprint output i byte → footprint i byte)
     (empty : body[i]? = some none) (entryOK : entry.Ok)
     (exactProgram : entry.B.P = E.P.mitRuhe ∧ entry.B.O = O.mitRuhe ∧
       entry.B.passes = output.image.passes ∧ entry.B.L = output.image.Y.withIdle)
     (thread : entry.thr = i) (alive : state.lebt i = true) (waiting : state.wartet i = [])
     (sourceHead : state.m.faeden i = entry.M.faeden i)
     (atBody : machine.ths[i]? = some (some (.next entry.start)))
-    (entryMemory : GleichAuf (fun byte => imageStackFootprint output i byte ∨ byte.toNat < output.image.fp0)
-      (projectSCState footprint machine.ms).1 entry.mb) :
+    (reads : W → Prop) (inside : ∀ byte, footprint i byte → reads byte)
+    (accessible : ∀ byte, reads byte → ∀ j, footprint j byte → j = i)
+    (entryMemory : GleichAuf reads (projectSCState footprint machine.ms).1 entry.mb) :
     ImageRuntimePartition footprint output E O history machine state (body.set i (some (.next entry.start))) pending := by
   obtain ⟨present, control⟩ := List.getElem?_eq_some_iff.mp atBody
   have threads : machine.ths = machine.ths.set i (some (.next entry.start)) := by
     rw [← control, List.set_getElem_self present]
-  let reads : W → Prop := fun byte => imageStackFootprint output i byte ∨ byte.toNat < output.image.fp0
-  have accessible (byte : W) (read : reads byte) (other : Nat) (owned : footprint other byte) : other = i := by
-    rcases read with stack | installed
-    · exact imageStackFootprint_owner placed stack owned
-    · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code placed owned)).elim
   exact partition.register_body empty entryOK exactProgram thread alive waiting
-    sourceHead threads (fun _ _ => rfl) partition.1 reads (imageStackFootprint output i)
-    (fun _ hit => .inl hit) accessible ownsStack entryMemory (fun byte _ => GleichAt.refl _ byte)
+    sourceHead threads (fun _ _ => rfl) partition.1 reads (footprint i)
+    inside accessible (fun _ owns => owns) entryMemory (fun byte _ => GleichAt.refl _ byte)
 
 theorem ImageRootPhase.advance_source [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
