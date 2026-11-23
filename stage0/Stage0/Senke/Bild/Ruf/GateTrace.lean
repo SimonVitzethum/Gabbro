@@ -102,13 +102,14 @@ private theorem image_presented_step {D : Deklaration} {P : Programm D} {O : Ora
     {state executed : RufMaschineG D} {presented : Speicher D}
     (step : RufSchrittG P O passes (mitSpeicher state presented) thread executed)
     (carriers : ∀ c, ¬ shared c → TraegerGleich presented state.speicher c) :
-    ∃ next, RufSchrittGX P O passes shared state thread next ∧ next.lauf = executed.lauf := by
+    ∃ next, RufSchrittGX P O passes shared state thread next ∧
+      next.faeden = executed.faeden ∧ next.lauf = executed.lauf := by
   classical
   let writes := SchreibG (mitSpeicher state presented) executed thread
   let memory : Speicher D := ⟨
     fun t => if writes (.inl t) then executed.speicher.slots t else state.speicher.slots t,
     fun g => if writes (.inr g) then executed.speicher.globs g else state.speicher.globs g⟩
-  refine ⟨mitSpeicher executed memory, ⟨presented, executed, step, carriers, ?_, ?_, rfl, rfl, rfl, rfl⟩, rfl⟩
+  refine ⟨mitSpeicher executed memory, ⟨presented, executed, step, carriers, ?_, ?_, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
   · intro c written
     cases c with
     | inl t => exact if_pos written
@@ -141,7 +142,14 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
     (reply : let before := (mitSpeicher state.m presented).weltVon thread
       let read := before.lese Λ arguments.orte
       (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
-    ∃ next, ImageReach output E O state next ∧
+    let before := (mitSpeicher state.m presented).weltVon thread
+    let read := before.lese Λ arguments.orte
+    let answered := axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)
+    ∃ next, ∃ (value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)),
+      ImageReach output E O state next ∧ answered.2 = some value ∧
+      next.m.faeden thread = ⟨root.stapel,
+        ⟨root.kopf.f, root.kopf.rho, root.kopf.s0, ⟨l, τ :: Γ, Λ, .cons (ergWert he value) env, .ende rest⟩⟩,
+        answered.1.spur, root.log⟩ ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ++ [(thread, routine)] := by
   subst root
   let source := mitSpeicher state.m presented
@@ -175,13 +183,16 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
   have step := RufSchrittG.g1 (RufSchrittG1.endeBindAxiom (P := E.P.mitRuhe)
     (passes := output.image.passes) source thread l Γ Λ τ routine arguments he hw hg hd hgd rest env
     head read rfl _ value answered added seen held)
-  obtain ⟨machine, reached, trace⟩ := image_presented_step step carriers
-  refine ⟨{state with m := machine}, .schritt _ _ .start (.lauf state thread machine live ready reached), ?_⟩
-  rw [trace]
-  change imageSourceForeignEvents (state.m.lauf ++ rufEigenG thread added) = _
-  rw [imageSourceForeignEvents, List.filterMap_append]
-  exact congrArg (imageSourceForeignEvents state.m.lauf ++ ·)
-    (imageSourceForeignEvents_call oracle thread routine before Λ arguments.orte args tables globals seen)
+  obtain ⟨machine, reached, heads, trace⟩ := image_presented_step step carriers
+  refine ⟨{state with m := machine}, value, .schritt _ _ .start (.lauf state thread machine live ready reached),
+    decoded, ?_, ?_⟩
+  · rw [heads]
+    exact rufUpdateG_self _ _ _
+  · rw [trace]
+    change imageSourceForeignEvents (state.m.lauf ++ rufEigenG thread added) = _
+    rw [imageSourceForeignEvents, List.filterMap_append]
+    exact congrArg (imageSourceForeignEvents state.m.lauf ++ ·)
+      (imageSourceForeignEvents_call oracle thread routine before Λ arguments.orte args tables globals seen)
 
 private theorem isPtr_tyR (type : Ty) : isPtr (tyR type) = isPtr type := by
   cases type <;> rfl
