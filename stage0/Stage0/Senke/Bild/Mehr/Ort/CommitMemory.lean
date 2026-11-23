@@ -413,6 +413,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     ∃ (machine : RufMaschineG D) (world : World D) (next : MLage D),
       FadenErreichbarX P O passes shared source
         ⟨machine, source.lebt, source.wartet, source.rang, source.uhr⟩ ∧
+      RufLaufG P O passes position.thr source.m machine ∧
       program.ths[thread]? = some (some (.next ⟨pc, position.B.fp⟩)) ∧
       RandG position.thr position.stapel position.B.f position.rho position.s0 position.Agl
         rest machine world env ∧
@@ -427,7 +428,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
         (fun i => if i = thread then next else positions i) published := by
   classical
   intro position selected published
-  obtain ⟨machine, finalWorld, reached, pointer, _, sourceBoundary, changes, preserved, holdings, trace, others⟩ :=
+  obtain ⟨machine, finalWorld, reached, ran, pointer, _, sourceBoundary, changes, preserved, holdings, trace, others⟩ :=
     matched.commit_segment registered (shared := shared) located quiet control boundary agree free
   have exactLayout := (matched.prog thread snapshot registered).2.2.2
   have afterWorld : WeltAt snapshot.m layout world := by
@@ -463,7 +464,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
   have continued := matched.reanchorCommitted registered preserved exactBytes outside valid
     (matched.prog thread snapshot registered) (show next.thr = position.thr from rfl) rfl
     (.inl (ScopedSoloLauf.start control rfl))
-  exact ⟨machine, finalWorld, next, reached, pointer, sourceBoundary, exactBytes, preserved, holdings,
+  exact ⟨machine, finalWorld, next, reached, ran, pointer, sourceBoundary, exactBytes, preserved, holdings,
     trace, updated, unchanged, rfl, continued⟩
 
 end Gabbro.Stage0.Senke.BildMehr

@@ -163,22 +163,64 @@ def Emitted.childStartSite [Kern] (output : Emitted src reserve options)
     omega
   stub := fun loaded => output.root_stub_code loaded declared
 
+/-- Look up the unique installed call stub of a declared thread slot. -/
+def Emitted.startSiteAt [Kern] (output : Emitted src reserve options) :
+    Nat → Option (ImageStartSite output)
+  | 0 => some output.mainStartSite
+  | index + 1 =>
+    match found : output.starts[index]? with
+    | none => none
+    | some root => some (output.childStartSite (root := root) found)
+
 /-- The list of model entries indexes exactly the installed main and
     worker call stubs and their serialized arguments. -/
 theorem ImageModelUnit.start_site [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E) {thread : Nat}
     {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
     (declared : E.starts[thread]? = some root) :
-    ∃ site : ImageStartSite output, site.thread = thread ∧ (⟨site.fn, site.args⟩ :
+    ∃ site : ImageStartSite output, output.startSiteAt thread = some site ∧
+      site.thread = thread ∧ (⟨site.fn, site.args⟩ :
       Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)) = root := by
   rw [unit.starts] at declared
   cases thread with
   | zero =>
     rw [List.getElem?_cons_zero] at declared
-    exact ⟨output.mainStartSite, rfl, Option.some.inj declared⟩
+    exact ⟨output.mainStartSite, rfl, rfl, Option.some.inj declared⟩
   | succ index =>
     rw [List.getElem?_cons_succ] at declared
-    exact ⟨output.childStartSite declared, rfl, Sigma.eta _⟩
+    refine ⟨output.childStartSite declared, ?_, rfl, Sigma.eta _⟩
+    simp only [Emitted.startSiteAt]
+    split
+    · rename_i absent
+      rw [absent] at declared
+      cases declared
+    · rename_i selected listed
+      have same := Option.some.inj (listed.symm.trans declared)
+      subst selected
+      rfl
+
+/-- A successful lookup identifies the corresponding GX root and its
+    original serialized argument environment. -/
+theorem ImageModelUnit.start_site_declared [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} (unit : ImageModelUnit output E) {thread : Nat}
+    {site : ImageStartSite output} (found : output.startSiteAt thread = some site) :
+    site.thread = thread ∧ E.starts[thread]? = some ⟨site.fn, site.args⟩ := by
+  rw [unit.starts]
+  cases thread with
+  | zero =>
+    change some output.mainStartSite = some site at found
+    cases found
+    exact ⟨rfl, rfl⟩
+  | succ index =>
+    simp only [Emitted.startSiteAt] at found
+    split at found
+    · cases found
+    · rename_i root listed
+      have same := Option.some.inj found
+      subst site
+      refine ⟨rfl, ?_⟩
+      rw [List.getElem?_cons_succ]
+      exact listed.trans (congrArg some (Sigma.eta _).symm)
 
 /-- Every serialized start environment, including main's arguments,
     contains valid values for the compiled layout. -/

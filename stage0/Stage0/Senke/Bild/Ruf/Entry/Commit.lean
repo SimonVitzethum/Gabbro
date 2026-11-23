@@ -228,14 +228,15 @@ theorem ImageIRState.publish_body
     (permissions : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte →
       snapshot.m.rd byte = committed.rd byte ∧ snapshot.m.wr byte = committed.wr byte) :
     ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
+      RufLaufG E.P.mitRuhe O.mitRuhe output.image.passes thread state.m next.m ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
-  obtain ⟨machine, _, next, reached, _, _, _, heads, holdings, trace, _, _, sameThread, updated⟩ :=
+  obtain ⟨machine, _, next, reached, ran, _, _, _, heads, holdings, trace, _, _, sameThread, updated⟩ :=
     related.commit_world registered (shared := GeteiltV (D := declOf output.compiled.unit) E.P E.ws)
       located quiet control boundary agree free output.layout_checked.1.withIdle output.layout_checked.2.1.withIdle
       covers permissions
   have result := matched.reanchor_body partition indices registered
     (related.zustand thread snapshot registered) reached heads holdings trace sameThread updated
-  exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
+  exact ⟨{ state with m := machine }, result.1, reached, (indices thread snapshot registered).1 ▸ ran, result.2⟩
 
 /-- Commit the source read of a binding at the registered IR control,
     even when the issuing thread has already begun its continuation. -/

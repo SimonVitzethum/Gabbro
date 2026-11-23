@@ -15,6 +15,48 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
+/-- A host observation identifies the actual issuing request and leaves
+    every other allocated control in the same thread slot. -/
+theorem image_step_host_origin {before after : Cfg imageTSO (Res T)} {event : Ev}
+    (observed : ProcessStep imageTSO actI before [event] after) :
+    (∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
+      ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
+          after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
+        imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)) ∧
+    ∀ thread, thread ≠ event.1 → thread < before.ths.length → after.ths[thread]? = before.ths[thread]? := by
+  suffices classify : ∀ {events}, ProcessStep imageTSO actI before events after → events = [event] →
+      (∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
+        ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
+            after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
+          imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)) ∧
+      ∀ thread, thread ≠ event.1 → thread < before.ths.length → after.ths[thread]? = before.ths[thread]?
+    from classify observed rfl
+  intro events step visible
+  cases step with
+  | tau | priv => cases visible
+  | @ask thread control next request resume answer memory running action ordinary answered continued =>
+    cases control <;> cases action
+    cases request with
+    | rd | wr | cas | fp => cases visible
+    | sys =>
+      cases visible
+      exact ⟨⟨_, running, .inr answered⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
+  | @exit thread control request resume running action number =>
+    cases control <;> cases action
+    cases visible
+    exact ⟨⟨_, running, .inl ⟨rfl, number, rfl⟩⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
+  | @cloneNo thread control next resume answer memory running action answered refused continued =>
+    cases control <;> cases action
+    cases visible
+    exact ⟨⟨_, running, .inr answered⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
+  | @clone thread control next child resume id extra memory running action answered created continued started =>
+    cases control <;> cases action
+    cases visible
+    refine ⟨⟨_, running, .inr answered⟩, ?_⟩
+    intro index other present
+    rw [List.getElem?_append_left (by simpa only [List.length_set] using present)]
+    exact List.getElem?_set_ne (Ne.symm other)
+
 /-- An ordinary response from another thread keeps a root's startup
     view. For a CAS the checked target must be outside the root's code
     and stack. A queued write is still private to its issuer. -/
@@ -91,6 +133,29 @@ theorem ImageIRState.other_host_keeps_root {history ir state memory issuer reque
     (fun _ pending _ rootByte => matched.other_buffer_outside_root different pending rootByte) keeps
   simp only [TSt.view, buffers]
   exact buffers_agree _ retained
+
+/-- A worker observation can interleave with the parent's guard. The
+    observed response contract preserves its reference and live slot. -/
+theorem ImageIRState.clone_guard_other_observation {history before after state event index control}
+    (matched : ImageIRState output E O history before state)
+    (phase : output.AcceptedCloneContinuation index control (before.ms.1.view 0))
+    (running : before.ths[0]? = some (some control))
+    (observed : ProcessStep imageTSO actI before [event] after) (different : 0 ≠ event.1)
+    (keeps : event.2.1 ≠ cloneReq →
+      Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
+      GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
+    after.ths[0]? = some (some control) ∧
+      output.AcceptedCloneContinuation index control (after.ms.1.view 0) := by
+  obtain ⟨⟨_, _, effect⟩, other⟩ := image_step_host_origin observed
+  have retained : GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0) := by
+    rcases effect with ⟨_, _, rfl⟩ | answered
+    · exact fun byte _ => GleichAt.refl _ byte
+    · exact matched.other_host_keeps_root different answered keeps
+  obtain ⟨finish, ⟨scope⟩⟩ := phase
+  refine ⟨(other 0 different (List.getElem?_eq_some_iff.mp running).1).trans running, finish,
+    ⟨scope.transport ?_ ?_⟩⟩
+  · exact fun byte inside => ⟨(retained byte inside).1, (retained byte inside).2.1⟩
+  · exact fun byte inside => (retained byte (.inl inside)).2.2
 
 theorem imageRootReads_before_world {thread : Nat} {byte : W}
     (accessible : imageRootReads output thread byte) : byte.toNat < output.image.Y.lo := by
@@ -239,10 +304,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
     (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ 0 →
       before.ths[issuer]? = some (some (.ask (.cas address expected replacement) resume)) →
       imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
-      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64)
-    (nativeUnique : ∀ {kind left right resume first second},
-      control = .ask (.fp kind left right) resume →
-      NativeFPEval kind left right first → NativeFPEval kind left right second → first = second) :
+      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
     ∃ residual, after.ths[0]? = some (some residual) ∧
       (output.AcceptedCloneContinuation index residual (after.ms.1.view 0) ∨
         (index + 1 < output.starts.length ∧ output.SpawnPrefix (index + 1) residual (after.ms.1.view 0)) ∨
@@ -284,8 +346,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
       | ask operation continuation =>
         cases asked
         cases continued
-        exact ⟨_, List.getElem?_set_self live, .inl ⟨finish,
-          scope.answer (fun _ _ _ _ _ equal => nativeUnique (congrArg (fun op => Res.ask op continuation) equal)) replied⟩⟩
+        exact ⟨_, List.getElem?_set_self live, .inl ⟨finish, scope.answer replied⟩⟩
     · have stable : GleichAuf (imageRootReads output 0) (memory.1.view 0) (before.ms.1.view 0) := by
         apply image_root_view_after_other_answer (Ne.symm own) replied
         cases request with

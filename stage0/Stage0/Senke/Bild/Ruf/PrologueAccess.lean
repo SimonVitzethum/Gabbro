@@ -42,6 +42,28 @@ theorem RootContractsAtStart.other_step {output : Emitted src reserve options}
   output.root_initial_contract_other_step hardware accepted duties different declared
     (fadenErreichbarX_GX reached) stepped initial
 
+/-- A committed run of one issuer preserves every other pending root's
+    entry contract and snapshot, including across several source steps. -/
+theorem RootContractsAtStart.other_run {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    (hardware : HardwareAnnahmenHw O E.Q)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {thread issuer : Nat} (different : thread ≠ issuer)
+    {root : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
+    (declared : E.starts[thread]? = some root)
+    {before after : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    (ran : RufLaufG E.P.mitRuhe O.mitRuhe output.image.passes issuer before after) :
+    RufErreichbarGX E.P.mitRuhe O.mitRuhe output.image.passes
+      (GeteiltV (D := declOf output.compiled.unit) E.P E.ws) (imageSourceStart E).m before →
+    RootContractsAtStart E root.1 before.speicher → RootContractsAtStart E root.1 after.speicher := by
+  induction ran with
+  | refl => exact fun _ initial => initial
+  | schritt step _ ih =>
+    intro reached initial
+    have gx := gx_aus_g (P := E.P.mitRuhe) (Tg := GeteiltV (D := declOf output.compiled.unit) E.P E.ws) step
+    exact ih (.schritt _ _ issuer reached gx)
+      (output.root_initial_contract_other_step hardware accepted duties different declared reached gx initial)
+
 /-- A dormant worker has never issued a source step. All of its
     declared contract inputs still have their initial values. -/
 theorem RootContractsAtStart.dormant {output : Emitted src reserve options}

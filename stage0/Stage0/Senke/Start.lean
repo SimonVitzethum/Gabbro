@@ -14,7 +14,7 @@ public import Stage0.Senke.Welt.StartEnv
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildLauf
 
 set_option linter.unusedSectionVars false
 
@@ -344,10 +344,10 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
       ((s + 2 : Nat) : Int)] ++ guardC (s + 4) cloneCode s)))
     (hF : FrameOK m fp K) (hK : s + 8 ≤ K) (hK2 : K < 2 ^ 31) (hcf : CodeFar pc 7 fp K)
     (hr : m.rd64 (slot fp (BitVec.ofNat 64 (s + 2))) = some r) :
-    (0 < r.toInt → ∃ m', Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 7), fp⟩ m' ∧ Agree fp (s + 3) K m m') ∧
+    (0 < r.toInt → ∃ m', StarM 4 ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 7), fp⟩ m' ∧ Agree fp (s + 3) K m m') ∧
     (r.toInt ≤ 0 → Stops ⟨pc, fp⟩ m cloneCode) := by
   have hroom := hF.room
-  have s1 := const_step16 (j := s + 3) (k := (0 : Int)) (codeAt_left hc) hF (by omega) hK2
+  have s1 := const_instruction (j := s + 3) (k := (0 : Int)) (codeAt_left hc) hF (by omega) hK2
     (by simp only [lit32, Bool.and_eq_true, decide_eq_true_eq]; omega)
   let m1 := write m (slot fp (BitVec.ofNat 64 (s + 3))) 8 (BitVec.ofInt 64 (0 : Int)).toNat
   have a1 : Agree fp (s + 3) K m m1 := agree_write hroom (Nat.le_refl _) (by omega) _
@@ -361,7 +361,7 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
     simp only [m1]
     rw [rd64_write_far (slot_far hroom (by omega) (by omega) (by omega))]
     exact hr
-  have s2 := bin_star (o := 13) (d := s + 4) (a := s + 3) (b := s + 2)
+  have s2 := bin_instruction (o := 13) (d := s + 4) (a := s + 3) (b := s + 2)
     (g := fun a b => some (bool (a.slt b))) (K := K) (va := BitVec.ofInt 64 (0 : Int)) (vb := r)
     (r := spawnFlag r)
     (codeAt_left (a := [ci 13 ((s + 4 : Nat) : Int) ((s + 3 : Nat) : Int) ((s + 2 : Nat) : Int)]) hc1)
@@ -377,7 +377,7 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
         have := codeFar_right (n := 1) (k := 5) (codeFar_right (n := 1) (k := 6) hcf)
         rwa [BitVec.add_assoc, ← BitVec.ofNat_add] at this ⊢)
   have hs12 : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1), fp⟩ m2 :=
-    s1.trans s2
+    .next s1.run (.next s2.run (.refl _ _))
   have hread : m2.rd64 (slot fp (BitVec.ofNat 64 (s + 4))) = some (spawnFlag r) :=
     rd64_wr64 (wr64_some (hF1.wr _ (by omega))) (hF1.rd _ (by omega))
   have hcf5 : CodeFar (pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1)) 5 fp K := by
@@ -385,11 +385,13 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
     exact this
   refine ⟨fun hpos => ?_, fun hneg => ?_⟩
   · have hne : spawnFlag r ≠ 0 := by rw [spawnFlag_pos hpos]; decide
-    have pass := guard_pass (fp := fp) hc2 (by omega) hread hne
-    refine ⟨m2, star_cast (hs12.trans pass) rfl ?_, a1.trans a2⟩
-    simp only [T.mk.injEq, and_true, hglen]
-    rw [pcN pc 1 1 2 rfl]
-    exact pcN pc 2 5 7 rfl
+    have pass := guard_pass_memory (fp := fp) hc2 (by omega) hread hne
+    have target : pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1) +
+        BitVec.ofNat 64 (16 * (guardC (s + 4) cloneCode s).length) = pc + BitVec.ofNat 64 (16 * 7) := by
+      rw [hglen, pcN pc 1 1 2 rfl]
+      exact pcN pc 2 5 7 rfl
+    rw [target] at pass
+    exact ⟨m2, .next s1 (.next s2 pass), a1.trans a2⟩
   · have h0 : spawnFlag r = 0 := spawnFlag_nonpos hneg
     rw [h0] at hread
     exact Stops.prefix hs12 (guard_stop hc2 hcf5 hF2 (by omega) (by omega) hK2 (by decide) hread)
@@ -426,7 +428,7 @@ theorem spawn1_cases {m : Runner.Mem} {pc fp : Runner.W} {K s a f : Nat}
   have s123 : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 3), fp⟩ m3 := s12.trans s3
   refine ⟨fun hp => ?_, fun hn => ?_⟩
   · obtain ⟨m', s4, a4⟩ := pos hp
-    exact ⟨m', star_cast (s123.trans s4) rfl (by simp only [T.mk.injEq, and_true]; exact pcN pc 3 7 10 rfl),
+    exact ⟨m', star_cast (s123.trans s4.star) rfl (by simp only [T.mk.injEq, and_true]; exact pcN pc 3 7 10 rfl),
       a12.trans (a3.trans (a4.mono (Nat.le_add_right s 3)))⟩
   · exact Stops.prefix s123 (neg hn)
 

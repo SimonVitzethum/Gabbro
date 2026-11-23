@@ -14,6 +14,22 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 
 variable {D : Deklaration}
 
+/-- A spent loop budget has the source's named budget head. An ordinary
+    hardware outcome in the image relation has a different head shape. -/
+theorem ImageHardwareCause.excludes_budget {O : Orakel D} {passes : Nat} {M : RufMaschineG D}
+    {thread : Faden} {cause : Hardware D} (hardware : ImageHardwareCause O passes M thread cause) :
+    ¬ HaltBenannt O passes M .budget thread := by
+  classical
+  intro budget
+  obtain ⟨_, _, _, _, ordinary, atOrdinary, _, evaluated⟩ := hardware
+  obtain ⟨_, _, _, _, exhausted, atBudget, stopped⟩ := budget
+  have ordinaryHead : ordinary.istEwig = false := by
+    cases ordinary <;> first | exact rfl | cases evaluated
+  have spentHead : exhausted.istEwig = true := restHalt_budget_ewig stopped
+  have same := sigmaRest_lies (fun rest => rest.istEwig) (atOrdinary.symm.trans atBudget)
+  rw [ordinaryHead, spentHead] at same
+  cases same
+
 /-- A completed thread cannot change its head under GX. The presented
     memory of an atomic step can vary, but finishedness uses only the
     thread's stack and residue. -/

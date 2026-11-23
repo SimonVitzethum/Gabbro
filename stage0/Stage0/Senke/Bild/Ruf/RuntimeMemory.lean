@@ -315,7 +315,7 @@ theorem ImageIRState.refused_clone {history before after state body parent child
     startup slot, with writes confined to main's private stack. -/
 def Emitted.AcceptedCloneContinuation (output : Emitted src reserve options) (index : Nat)
     (control : Res T) (memory : Mem) : Prop :=
-  ∃ finish, Nonempty (ScopedIRContinuation (imageRootReads output 0) (imageStackFootprint output 0)
+  ∃ finish, Nonempty (ScopedIRMemoryContinuation (imageRootReads output 0) (imageStackFootprint output 0)
     ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * (index + 1))), BitVec.ofNat 64 output.image.fp0⟩
     finish control memory)
 
@@ -326,14 +326,14 @@ private theorem Emitted.accepted_clone_continuation (output : Emitted src reserv
     let parent : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index + 2)), BitVec.ofNat 64 output.image.fp0⟩
     output.AcceptedCloneContinuation index (ret1 parent id) actual := by
   intro parent
-  obtain ⟨store, _, finish, guard⟩ := output.clone_accepted_reference declared positive code frame
+  obtain ⟨store, finish, guard⟩ := output.clone_accepted_reference declared positive code frame
   have parentAddress : (⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index)) + BitVec.ofNat 64 (16 * 2),
       BitVec.ofNat 64 output.image.fp0⟩ : T) = parent := by
     dsimp only [parent]
     rw [← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc]
   rw [parentAddress] at store guard
-  exact ⟨finish, ⟨ScopedIRContinuation.of_mask (fun _ hit => .inl hit) (blind_ret1 parent id)
-    ((IRContinuation.of_memory store).append guard)⟩⟩
+  exact ⟨finish, ⟨ScopedIRMemoryContinuation.of_mask (fun _ hit => .inl hit) (blind_ret1 parent id)
+    (IRMemoryContinuation.of_instruction store guard)⟩⟩
 
 /-- A successful startup clone adds the declared GX root and keeps the
     pending prologues, body snapshots and lock state of existing threads. -/
