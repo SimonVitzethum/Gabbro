@@ -17,6 +17,22 @@ open Gabbro.Stage0.Senke.BildMehr
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
 
+/-- A non-internal host event requires an appended source call in the
+    current observation relation. -/
+theorem ImageObservation.source_call [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {returned : Cfg imageTSO (Res T)} {event : Ev}
+    (observed : ImageObservation output E O before after returned event)
+    (external : imageCanBeInternal event = false) :
+    ∃ routine, imageSourceForeignEvents after.m.lauf =
+      imageSourceForeignEvents before.m.lauf ++ [(event.1, routine)] := by
+  rcases observed with gate | ⟨internal, _⟩
+  · obtain ⟨_, _, routine, _, _, _, _, _, _, recorded, _⟩ := gate
+    exact ⟨routine, recorded⟩
+  · rw [external] at internal
+    cases internal
+
 /-- A guarded oracle call contributes exactly one source foreign event.
     Reading the arguments and recording the declared writes retain their
     order in the full run without adding another foreign event. -/
