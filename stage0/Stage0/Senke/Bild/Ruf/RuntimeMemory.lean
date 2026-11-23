@@ -415,6 +415,9 @@ theorem ImageIRState.prologue_body_frame
 theorem ImageIRState.admit_body {history ir state body thread}
     {entry : MLage (declOf output.compiled.unit).mitRuhe}
     (matched : ImageIRState output E O history ir state)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E)
     (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
       output E O history ir state body (ImagePendingRoot output E history state))
     (vacant : body[thread]? = some none) (position : entry.Ok)
@@ -423,15 +426,27 @@ theorem ImageIRState.admit_body {history ir state body thread}
     (owner : entry.thr = thread) (waiting : state.wartet thread = [])
     (sourceHead : state.m.faeden thread = entry.M.faeden thread)
     (atBody : ir.ths[thread]? = some (some (.next entry.start)))
+    (additionalReads : W → Prop)
+    (readable : ∀ byte, additionalReads byte → ∀ j, Faeden.imageRuntimeFootprint output E state.m j byte → j = thread)
     (memory : entry.mb = (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1) :
     let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step entry.start))⟩
     ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
   intro after
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp atBody).1
-  have ready := partition.register_at_boundary
-    (fun _ _ owns => Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns)
-    (fun _ stack => .inl (.inl stack)) vacant position program owner alive waiting sourceHead atBody
-    (by rw [memory]; exact fun byte _ => GleichAt.refl _ byte)
+  let reads (byte : W) := Faeden.imageRuntimeFootprint output E state.m thread byte ∨
+    byte.toNat < output.image.fp0 ∨ additionalReads byte
+  obtain ⟨_, locks⟩ := matched.locks
+  have placed (j : Nat) (byte : W) (owns : Faeden.imageRuntimeFootprint output E state.m j byte) :=
+    Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owns
+  have accessible (byte : W) (read : reads byte) (j : Nat)
+      (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread := by
+    rcases read with own | installed | extra
+    · exact Faeden.imageRuntimeFootprint_exclusive locks output.layout_checked.1.withIdle
+        output.layout_checked.2.1.withIdle hardware accepted duties owned own
+    · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code placed owned)).elim
+    · exact readable byte extra j owned
+  have ready := partition.register_at_boundary vacant position program owner alive waiting sourceHead atBody
+    reads (fun _ owns => .inl owns) accessible (by rw [memory]; exact fun byte _ => GleichAt.refl _ byte)
   have registered : (body.set thread (some (.next entry.start)))[thread]? = some (some (.next entry.start)) :=
     List.getElem?_set_self (List.getElem?_eq_some_iff.mp vacant).1
   obtain ⟨step, retained⟩ := ready.body_decode registered
