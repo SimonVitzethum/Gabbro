@@ -151,24 +151,31 @@ theorem Emitted.SpawnPrefix.answer_memory {index : Nat} (declared : index < outp
   · cases clone
     cases ordinary
 
-/-- The active startup reference survives a silent process step.
-    Changes by another issuer need only preserve the startup read region. -/
-theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output.starts.length)
+/-- Advance main's startup certificate at the exact issuing control.
+    Other threads and buffer drains need only keep its startup view. -/
+theorem image_startup_silent_step {certificate : Res T → Mem → Prop}
     {before after : Cfg imageTSO (Res T)} {previous : Res T} {events : List Ev}
-    (phase : output.SpawnPrefix index previous (before.ms.1.view 0))
+    (phase : certificate previous (before.ms.1.view 0))
     (active : before.ths[0]? = some (some previous))
     (step : ProcessStep imageTSO actI before events after) (quiet : events = [])
+    (transport : ∀ {control current next}, certificate control current →
+      BildMehr.GleichAuf (imageRootReads output 0) next current → certificate control next)
+    (beginStep : ∀ {pointer memory}, certificate (.next pointer) memory →
+      certificate (IR.step pointer) memory)
+    (answerStep : ∀ {first next : imageTSO.St} {operation continuation reply},
+      certificate (.ask operation continuation) (first.1.view 0) → operation.special = false →
+      imageTSO.ans first 0 operation reply next → certificate (continuation reply) (next.1.view 0))
     (flushed : after.ths[0]? = before.ths[0]? → imageTSO.tau before.ms after.ms →
       BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0))
     (otherAnswer : ∀ {issuer control request resume answer}, after.ths[0]? = before.ths[0]? →
       issuer ≠ 0 → before.ths[issuer]? = some (some control) → actI control = .ask request resume →
       imageTSO.ans before.ms issuer request answer after.ms → lbl issuer request answer = [] →
       BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0)) :
-    ∃ control, after.ths[0]? = some (some control) ∧ output.SpawnPrefix index control (after.ms.1.view 0) := by
+    ∃ control, after.ths[0]? = some (some control) ∧ certificate control (after.ms.1.view 0) := by
   have untouched (same : after.ths[0]? = before.ths[0]?)
       (stable : BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0)) :
-      ∃ control, after.ths[0]? = some (some control) ∧ output.SpawnPrefix index control (after.ms.1.view 0) :=
-    ⟨previous, same.trans active, phase.transport stable⟩
+      ∃ control, after.ths[0]? = some (some control) ∧ certificate control (after.ms.1.view 0) :=
+    ⟨previous, same.trans active, transport phase stable⟩
   have indexPresent := (List.getElem?_eq_some_iff.mp active).1
   cases step with
   | tau flush => exact untouched rfl (flushed rfl flush)
@@ -180,7 +187,7 @@ theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output
       cases previous with
       | next pointer =>
         cases moved
-        exact ⟨_, List.getElem?_set_self indexPresent, phase.begin⟩
+        exact ⟨_, List.getElem?_set_self indexPresent, beginStep phase⟩
       | ask | fault | unk => cases moved
     · exact untouched (List.getElem?_set_ne own) (fun byte _ => BildMehr.GleichAt.refl _ byte)
   | @ask issuer control next operation continuation reply memory found asked ordinary answered advanced =>
@@ -193,17 +200,33 @@ theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output
       | ask request resume =>
         cases asked
         cases advanced
-        have permitted : BildMehr.istSpeicherOp operation = true := by
-          obtain ⟨_, _, table, code, frame, path, _⟩ := phase
-          obtain ⟨_, _, _, _, classify⟩ := output.workerReference table code frame declared
-          rcases classify path with access | clone
-          · exact access.1
-          · cases clone
-            exact ((by decide : ¬ (Op.sys cloneReq).special = false) ordinary).elim
-        exact ⟨_, List.getElem?_set_self indexPresent, phase.answer_memory declared permitted answered⟩
+        exact ⟨_, List.getElem?_set_self indexPresent, answerStep phase ordinary answered⟩
     · have same : (before.ths.set issuer (some next))[0]? = before.ths[0]? := List.getElem?_set_ne own
       exact untouched same (otherAnswer same own found asked answered quiet)
   | exit | cloneNo | clone => cases quiet
+
+/-- Preserve the verified path to the next clone during silent steps. -/
+theorem Emitted.SpawnPrefix.silent_step {index : Nat} (declared : index < output.starts.length)
+    {before after : Cfg imageTSO (Res T)} {previous : Res T} {events : List Ev}
+    (phase : output.SpawnPrefix index previous (before.ms.1.view 0))
+    (active : before.ths[0]? = some (some previous))
+    (step : ProcessStep imageTSO actI before events after) (quiet : events = [])
+    (flushed : after.ths[0]? = before.ths[0]? → imageTSO.tau before.ms after.ms →
+      BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0))
+    (otherAnswer : ∀ {issuer control request resume answer}, after.ths[0]? = before.ths[0]? →
+      issuer ≠ 0 → before.ths[issuer]? = some (some control) → actI control = .ask request resume →
+      imageTSO.ans before.ms issuer request answer after.ms → lbl issuer request answer = [] →
+      BildMehr.GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0)) :
+    ∃ control, after.ths[0]? = some (some control) ∧ output.SpawnPrefix index control (after.ms.1.view 0) := by
+  refine image_startup_silent_step phase active step quiet Emitted.SpawnPrefix.transport Emitted.SpawnPrefix.begin ?_ flushed otherAnswer
+  intro first next operation continuation reply current ordinary answered
+  apply current.answer_memory declared _ answered
+  obtain ⟨_, _, table, code, frame, path, _⟩ := current
+  obtain ⟨_, _, _, _, classify⟩ := output.workerReference table code frame declared
+  rcases classify path with access | clone
+  · exact access.1
+  · cases clone
+    exact ((by decide : ¬ (Op.sys cloneReq).special = false) ordinary).elim
 
 /-- Select the main thread's actual local controls from an arbitrarily
     interleaved silent path through a single installed spawn site. -/

@@ -135,8 +135,24 @@ theorem ImageIRState.other_host_keeps_root {history ir state memory issuer reque
   simp only [TSt.view, buffers]
   exact buffers_agree _ retained
 
-/-- A worker observation can interleave with the parent's guard. The
-    observed response contract preserves its reference and live slot. -/
+/-- Another issuer's observation preserves main's allocated control
+    and the memory view protected by the host response contract. -/
+theorem ImageIRState.main_view_other_observation {history before after state event}
+    (matched : ImageIRState output E O history before state)
+    (present : 0 < before.ths.length)
+    (observed : ProcessStep imageTSO actI before [event] after) (different : 0 ≠ event.1)
+    (keeps : event.2.1 ≠ cloneReq →
+      Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
+      GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
+    after.ths[0]? = before.ths[0]? ∧
+      GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0) := by
+  obtain ⟨⟨_, _, effect⟩, other⟩ := image_step_host_origin observed
+  refine ⟨other 0 different present, ?_⟩
+  rcases effect with ⟨_, _, rfl⟩ | answered
+  · exact fun byte _ => GleichAt.refl _ byte
+  · exact matched.other_host_keeps_root different answered keeps
+
+/-- A worker observation can interleave with the parent's guard. -/
 theorem ImageIRState.clone_guard_other_observation {history before after state event index control}
     (matched : ImageIRState output E O history before state)
     (phase : output.AcceptedCloneContinuation index control (before.ms.1.view 0))
@@ -145,16 +161,11 @@ theorem ImageIRState.clone_guard_other_observation {history before after state e
     (keeps : event.2.1 ≠ cloneReq →
       Kern.ans event.2.1 (before.ms.1.view event.1) event.2.2 (after.ms.1.view event.1) →
       GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
-    after.ths[0]? = some (some control) ∧
-      output.AcceptedCloneContinuation index control (after.ms.1.view 0) := by
-  obtain ⟨⟨_, _, effect⟩, other⟩ := image_step_host_origin observed
-  have retained : GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0) := by
-    rcases effect with ⟨_, _, rfl⟩ | answered
-    · exact fun byte _ => GleichAt.refl _ byte
-    · exact matched.other_host_keeps_root different answered keeps
+    after.ths[0]? = some (some control) ∧ output.AcceptedCloneContinuation index control (after.ms.1.view 0) := by
+  obtain ⟨same, retained⟩ := matched.main_view_other_observation
+    (List.getElem?_eq_some_iff.mp running).1 observed different keeps
   obtain ⟨finish, ⟨scope⟩⟩ := phase
-  refine ⟨(other 0 different (List.getElem?_eq_some_iff.mp running).1).trans running, finish,
-    ⟨scope.transport ?_ ?_⟩⟩
+  refine ⟨same.trans running, finish, ⟨scope.transport ?_ ?_⟩⟩
   · exact fun byte inside => ⟨(retained byte inside).1, (retained byte inside).2.1⟩
   · exact fun byte inside => (retained byte (.inl inside)).2.2
 
@@ -209,6 +220,31 @@ theorem Emitted.ticket_word_bounds (output : Emitted src reserve options)
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt addressFits]
   exact ⟨by omega, by omega⟩
 
+/-- A quiet answer by another issuer preserves main's startup view.
+    A CAS is checked against the emitted world and stack layout. -/
+theorem image_startup_other_answer
+    {before : Cfg imageTSO (Res T)} {memory : imageTSO.St}
+    {issuer : Nat} {control : Res T} {request : Op} {resume : Ans → Res (Res T)} {reply : Ans}
+    (different : issuer ≠ 0) (active : before.ths[issuer]? = some (some control))
+    (selected : actI control = .ask request resume)
+    (answered : imageTSO.ans before.ms issuer request reply memory) (quiet : lbl issuer request reply = [])
+    (targets : ∀ {thread address expected replacement resume answer memory}, thread ≠ 0 →
+      before.ths[thread]? = some (some (.ask (.cas address expected replacement) resume)) →
+      imageTSO.ans before.ms thread (.cas address expected replacement) answer memory →
+      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
+    GleichAuf (imageRootReads output 0) (memory.1.view 0) (before.ms.1.view 0) := by
+  apply image_root_view_after_other_answer (Ne.symm different) answered
+  cases request with
+  | rd | wr | fp => trivial
+  | sys => cases quiet
+  | cas address expected replacement =>
+    cases control with
+    | next | fault | unk => cases selected
+    | ask operation continued =>
+      cases selected
+      obtain ⟨base, bounded⟩ := targets different active answered
+      exact fun _ readable => imageRootReads_outside_world_word readable base bounded
+
 /-- The startup reference follows the actual silent process step.
     Interleaved CAS operations may change a bounded world or ticket
     word. The stack and installed code of main remain readable. -/
@@ -227,18 +263,8 @@ theorem ImageIRState.spawn_silent {history before after state index control}
   apply phase.silent_step declared running step rfl
   · intro _ flushed
     exact matched.flush_root_reads flushed 0
-  · intro issuer actual request resume answer same different active selected answered quiet
-    apply image_root_view_after_other_answer (Ne.symm different) answered
-    cases request with
-    | rd | wr | fp => trivial
-    | sys => cases quiet
-    | cas address expected replacement =>
-      cases actual with
-      | next | fault | unk => cases selected
-      | ask operation continued =>
-        cases selected
-        obtain ⟨base, bounded⟩ := targets different active answered
-        exact fun _ readable => imageRootReads_outside_world_word readable base bounded
+  · intro _ _ _ _ _ _ different active selected answered quiet
+    exact image_startup_other_answer different active selected answered quiet targets
 
 /-- Decode the parent's actual instruction after a successful clone.
     At the verified end of the guard, install the next worker's proof
@@ -346,18 +372,7 @@ theorem ImageIRState.clone_guard_silent {history before after state body index c
         cases asked
         cases continued
         exact ⟨_, List.getElem?_set_self live, .inl ⟨finish, scope.answer replied⟩⟩
-    · have stable : GleichAuf (imageRootReads output 0) (memory.1.view 0) (before.ms.1.view 0) := by
-        apply image_root_view_after_other_answer (Ne.symm own) replied
-        cases request with
-        | rd | wr | fp => trivial
-        | sys => cases quiet
-        | cas address expected replacement =>
-          cases current with
-          | next | fault | unk => cases asked
-          | ask operation continuation =>
-            cases asked
-            obtain ⟨base, bounded⟩ := targets own selected replied
-            exact fun _ readable => imageRootReads_outside_world_word readable base bounded
+    · have stable := image_startup_other_answer own selected asked replied quiet targets
       obtain ⟨residual, active, kept⟩ := preserve (List.getElem?_set_ne own) stable
       exact ⟨residual, active, .inl kept⟩
   | exit | cloneNo | clone => cases quiet
