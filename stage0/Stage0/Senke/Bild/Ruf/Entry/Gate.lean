@@ -262,14 +262,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       rfl
     exact returnsType (Option.some.inj (he.symm.trans neverIdle))
   have ordinary := output.returning_gate_ordinary (output.image_tor ▸ gateAt) returning gateFits number
-  obtain ⟨⟨actualResume, running, counts, origin⟩, _⟩ := image_step_host_origin observedStep
-  have sameResume : actualResume = resume :=
-    (Res.ask.inj (Option.some.inj (Option.some.inj (running.symm.trans body.running)))).2
-  subst actualResume
-  have answered : imageTSO.ans ir.ms thread (.sys request) answer after.ms := by
-    rcases origin with ⟨_, exit, _⟩ | answered
-    · simp only [Op.special, exit, beq_self_eq_true, Bool.true_or] at ordinary; cases ordinary
-    · exact answered
+  obtain ⟨counts, answered⟩ := image_step_ordinary_host_response observedStep body.running ordinary
   have width : ((declOf output.compiled.unit).mitRuhe.aparams routine).length =
       ((declOf output.compiled.unit).aparams routine).length := List.length_map _
   have packetArgs : ArgsW output.image.Y (reqArg request) ρ := by
@@ -307,14 +300,14 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
       (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
   have trace := image_plain_gate_event (after := after) routine gate gateAt allowed σ ρ number packetArgs reply raw
     .start reached runnable.1 world.speicher sourceKey carriers observed
-  have nextSlots := slots.follow_retained (after := after) (events := [(thread, request, answer)]) reached lives (by rw [counts ordinary, List.length_set]) (by
+  have nextSlots := slots.follow_retained (after := after) (events := [(thread, request, answer)]) reached lives (by rw [counts, List.length_set]) (by
     intro j retired
     have different : j ≠ thread := by
       rintro rfl
-      rw [counts ordinary, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1] at retired
+      rw [counts, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1] at retired
       cases retired
     have kept : ir.ths[j]? = some none := by
-      rwa [counts ordinary, List.getElem?_set_ne (Ne.symm different)] at retired
+      rwa [counts, List.getElem?_set_ne (Ne.symm different)] at retired
     have quiet : [(thread, request, answer)].filter (fun event => event.1 == j) = [] := by
       simp only [List.filter_cons, beq_eq_false_iff_ne.mpr (Ne.symm different), Bool.false_eq_true, ite_false, List.filter_nil]
     exact ⟨kept, fixed j different, quiet⟩)
@@ -328,7 +321,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
         ((fragt_haelt read (.inl routine)).trans (lese_haelt world Λ arguments.orte))
     · rw [fixed j issuer]
   refine ⟨next, value, log, reached, nextShape, trace, nextSlots, calls.appendGate trace, waiting, fixed, holdings,
-    keeps, counts ordinary, sourceNext, frame, ?_, ?_, outside⟩
+    keeps, counts, sourceNext, frame, ?_, ?_, outside⟩
   · change WeltAt _ _ (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
     rw [← worldEq, ← argsEq, wirkt_mitRuhe]
     exact WeltAt.withIdle_iff.mpr nextWorld
@@ -361,7 +354,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     have ready := expression_pre_agreement (fun _ hit => Or.inl hit) (fun _ lo hi => Or.inr ⟨lo, hi⟩)
       (by omega : frei Γ B.reserved ≤ B.Ks) agreement checkPre
     refine ⟨code, top, check, word, extra, lowered, reply, checking, room, sourceValue, ready, checkPre, ?_, preparedTail⟩
-    rw [counts ordinary, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
+    rw [counts, List.getElem?_set_self (List.getElem?_eq_some_iff.mp body.running).1, resumeAt, reply]
     rfl
 
 /-- The actual scalar request of a declared `never` binding carries its

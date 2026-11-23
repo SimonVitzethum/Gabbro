@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.RuntimeMemory
+public import Stage0.Senke.Bild.Ruf.Entry.HostStep
 public import Stage0.Senke.Bild.Ruf.Entry.Stop
 import Stage0.Senke.Bild.Ruf.Entry.Call
 import Stage0.Senke.Bild.Mehr.StoreBuffer
@@ -16,49 +17,25 @@ variable {src : String} {reserve : Nat} {options : Profil.Options} [Kern]
   {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
   {O : Orakel (declOf output.compiled.unit)}
 
-/-- A host observation identifies the actual issuing request and leaves
-    every other allocated control in the same thread slot. -/
-theorem image_step_host_origin {before after : Cfg imageTSO (Res T)} {event : Ev}
-    (observed : ProcessStep imageTSO actI before [event] after) :
-    (∃ resume, before.ths[event.1]? = some (some (.ask (.sys event.2.1) resume)) ∧
-      ((Op.sys event.2.1).special = false →
-        after.ths = before.ths.set event.1 (some (resume event.2.2))) ∧
-      ((event.2.2 = none ∧ event.2.1.nr.toNat = NR_EXIT ∧
-          after = ⟨before.ms, before.ths.set event.1 none⟩) ∨
-        imageTSO.ans before.ms event.1 (.sys event.2.1) event.2.2 after.ms)) ∧
-    ∀ thread, thread ≠ event.1 → thread < before.ths.length → after.ths[thread]? = before.ths[thread]? := by
-  generalize visible : [event] = events at observed
-  cases observed with
-  | tau | priv => cases visible
-  | @ask thread control next request resume answer memory running action ordinary answered continued =>
-    cases control <;> cases action
-    cases request with
-    | rd | wr | cas | fp => cases visible
-    | sys =>
-      cases visible
-      exact ⟨⟨_, running, fun _ => by cases continued; rfl, .inr answered⟩,
-        fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
-  | @exit thread control request resume running action number =>
-    cases control <;> cases action
-    cases visible
-    have special : (Op.sys request).special = true := by simp only [Op.special, number, beq_self_eq_true, Bool.true_or]
-    exact ⟨⟨_, running, fun ordinary => Bool.noConfusion (special.symm.trans ordinary),
-      .inl ⟨rfl, number, rfl⟩⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
-  | @cloneNo thread control next resume answer memory running action answered refused continued =>
-    cases control <;> cases action
-    cases visible
-    have special : (Op.sys cloneReq).special = true := by decide
-    exact ⟨⟨_, running, fun ordinary => Bool.noConfusion (special.symm.trans ordinary),
-      .inr answered⟩, fun _ other _ => List.getElem?_set_ne (Ne.symm other)⟩
-  | @clone thread control next child resume id extra memory running action answered created continued started =>
-    cases control <;> cases action
-    cases visible
-    have special : (Op.sys cloneReq).special = true := by decide
-    refine ⟨⟨_, running, fun ordinary => Bool.noConfusion (special.symm.trans ordinary),
-      .inr answered⟩, ?_⟩
-    intro index other present
-    rw [List.getElem?_append_left (by simpa only [List.length_set] using present)]
-    exact List.getElem?_set_ne (Ne.symm other)
+/-- A continuing Linux thread exit retires the actual observed slot at its exact endpoint. -/
+theorem ImageIRState.retire_observed_thread {history before after state thread request answer}
+    (matched : ImageIRState output E O history before state)
+    (reached : ImageReach output E O (imageSourceStart E) state)
+    (observed : ProcessStep imageTSO actI before [(thread, request, answer)] after)
+    (number : request.nr.toNat = NR_EXIT)
+    (termination : FertigG state.m thread ∨ ImageNeverRequest output O state thread request)
+    (privateWrites : ∀ {body snapshots positions committed},
+      MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+        ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) before.ms).1, body⟩
+        state snapshots positions committed →
+      ∀ s, snapshots thread = some s → ∀ byte, s.Wr byte → imageStackFootprint output thread byte) :
+    ImageIRState output E O (history ++ [(thread, request, answer)]) after state ∧
+      ImageObservation output E O state state after (thread, request, answer) := by
+  obtain ⟨⟨_, ready, _⟩, _, _, effect⟩ := image_step_host_origin observed
+  obtain ⟨noReply, endpoint⟩ := effect number
+  cases noReply
+  subst after
+  exact (matched.retire_thread reached ready number termination privateWrites).2
 
 /-- An ordinary response from another thread keeps a root's startup
     view. For a CAS the checked target must be outside the root's code
@@ -148,7 +125,7 @@ theorem ImageIRState.main_view_other_observation {history before after state eve
       GleichAuf (imageRootReads output 0) (after.ms.1.view event.1) (before.ms.1.view event.1)) :
     after.ths[0]? = before.ths[0]? ∧
       GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0) := by
-  obtain ⟨⟨_, _, _, effect⟩, other⟩ := image_step_host_origin observed
+  obtain ⟨⟨_, _, _, effect⟩, other, _, _⟩ := image_step_host_origin observed
   refine ⟨other 0 different present, ?_⟩
   rcases effect with ⟨_, _, rfl⟩ | answered
   · exact fun byte _ => GleichAt.refl _ byte
