@@ -175,4 +175,51 @@ theorem ImageIRState.publish_binding
     holdings trace (owner.trans issuerAt.symm) updated addressSpace
   exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
 
+/-- Publish a direct call entry at the registered physical state. The
+    new position has the callee's stack and retains its actual IR suffix. -/
+theorem ImageIRState.publish_bindCall
+    {history ir state body snapshots positions committed thread snapshot}
+    (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+      ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
+      state snapshots positions committed)
+    (indices : ∀ i s, snapshots i = some s →
+      (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
+    (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
+    (registered : snapshots thread = some snapshot)
+    {B callee : BodyFrame (declOf output.compiled.unit).mitRuhe} {issuer stack params entry available callees Γ Λ τ}
+    {args : Args (declOf output.compiled.unit).mitRuhe Γ Λ ((declOf output.compiled.unit).mitRuhe.params callee.f)}
+    {he : (declOf output.compiled.unit).mitRuhe.erg callee.f = some τ}
+    {hp : RufPasst _ (vertragVon _ B.f) ((declOf output.compiled.unit).mitRuhe.signatur callee.f) Λ}
+    {hr : (declOf output.compiled.unit).mitRuhe.gruende callee.f = 0}
+    {rest : Endblock _ (vertragVon _ B.f) false (τ :: Γ) (nach _ callee.f Λ)}
+    {pc target : W} {before finish : Mem} {view world env}
+    (position : positions thread = MLage.atBoundary B issuer stack params entry available callees
+      (.bindCall callee.f args he hp hr rest) pc before view world env)
+    (agrees : OrtGleich (fun cell => cell ∈ args.orte) world (state.m.speicher.welt world.spur))
+    (free : FreiA available state.m issuer) (addressSpace : output.image.Y.sye ≤ 2 ^ 64)
+    (sameProgram : callee.P = E.P.mitRuhe ∧ callee.O = O.mitRuhe ∧ callee.passes = output.image.passes ∧
+      callee.L = output.image.Y.withIdle)
+    (geometry : WIn callee.L callee.fp callee.Ks callee.K)
+    (resultOffset : callee.lo = (functionFrame callee.P callee.f).internalResult)
+    (calls : ∀ f, callees f → FunSpecAt callee.L callee.A callee.C callee.R callee.dv callee.cap f) :
+    let observed := world.lese Λ args.orte
+    let input := evalArgs observed args observed env
+    callee.RandIR (callee.P.rumpf callee.f) target finish observed input →
+    SoloLauf ⟨target, callee.fp⟩ finish snapshot.r snapshot.m →
+    ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
+      imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+  intro observed input boundary suffix
+  obtain ⟨machine, next, reached, heads, holdings, trace, owner, updated⟩ :=
+    related.commit_bindCall (D := (declOf output.compiled.unit).mitRuhe)
+      registered (shared := GeteiltV (D := declOf output.compiled.unit) E.P E.ws)
+      position agrees free sameProgram geometry resultOffset calls boundary suffix
+  have issuerAt : (positions thread).thr = issuer := by rw [position]; rfl
+  have result := matched.reanchor_body partition indices pastLoader registered
+    (related.zustand thread snapshot registered) reached (fun _ other => heads _ (by rwa [issuerAt] at other))
+    holdings trace (owner.trans issuerAt.symm) updated addressSpace
+  exact ⟨{ state with m := machine }, result.1, reached, result.2⟩
+
 end Gabbro.Stage0

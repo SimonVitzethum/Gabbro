@@ -275,6 +275,68 @@ theorem MTRel.commit_binding [Kern] {P : Programm D} {O : Orakel D} {passes : Na
   exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
     ready matched.aussen valid code threadId.symm rfl suffix
 
+/-- Install the nested callee as the registered position once the solo
+    execution has reached its body. Keep the executed suffix and publish
+    only the caller's argument reads to GX. -/
+theorem MTRel.commit_bindCall [Kern] {P : Programm D} {O : Orakel D} {passes : Nat}
+    {layout : Lay D} {program : PCfg} {source : FadenMaschine D} {shared : D.Tab ⊕ D.Glob → Prop}
+    {snapshots : Nat → Option Solo} {positions : Nat → MLage D} {committed : Mem}
+    (matched : MTRel P O passes layout program source snapshots positions committed)
+    {thread : Nat} {snapshot : Solo} (registered : snapshots thread = some snapshot)
+    {B callee : BodyFrame D} {issuer : Faden} {stack : List (RufRahmenG D)}
+    {params : Env D (D.params B.f)} {entry : World D} {available : D.Lock → Prop} {callees : D.Fn → Prop}
+    {Γ : Ctx} {Λ : List (Res D)} {τ : Ty}
+    {args : Args D Γ Λ (D.params callee.f)} {he : D.erg callee.f = some τ}
+    {hp : RufPasst D (vertragVon D B.f) (D.signatur callee.f) Λ} {hr : D.gruende callee.f = 0}
+    {rest : Endblock D (vertragVon D B.f) false (τ :: Γ) (Gabbro.Grammatik.nach D callee.f Λ)}
+    {pc target : W} {before finish : Mem} {view : RufMaschineG D} {world : World D} {env : Env D Γ}
+    (position : positions thread = MLage.atBoundary B issuer stack params entry available callees
+      (.bindCall callee.f args he hp hr rest) pc before view world env)
+    (agrees : OrtGleich (fun cell => cell ∈ args.orte) world (source.m.speicher.welt world.spur))
+    (free : FreiA available source.m issuer)
+    (sameProgram : callee.P = P ∧ callee.O = O ∧ callee.passes = passes ∧ callee.L = layout)
+    (geometry : WIn callee.L callee.fp callee.Ks callee.K)
+    (resultOffset : callee.lo = (functionFrame callee.P callee.f).internalResult)
+    (calls : ∀ f, callees f → FunSpecAt callee.L callee.A callee.C callee.R callee.dv callee.cap f) :
+    let observed := world.lese Λ args.orte
+    let input := evalArgs observed args observed env
+    callee.RandIR (callee.P.rumpf callee.f) target finish observed input →
+    SoloLauf ⟨target, callee.fp⟩ finish snapshot.r snapshot.m →
+    ∃ (machine : RufMaschineG D) (next : MLage D),
+      FadenErreichbarX P O passes shared source { source with m := machine } ∧
+      (∀ other, other ≠ issuer → machine.faeden other = source.m.faeden other) ∧
+      (∀ i, offen (machine.faeden i).spur = offen (source.m.faeden i).spur) ∧
+      PrivateSourceTrace source.m.lauf machine.lauf ∧ next.thr = issuer ∧
+      MTRel P O passes layout program { source with m := machine } snapshots
+        (fun i => if i = thread then next else positions i) committed := by
+  intro observed input boundary suffix
+  have beforePosition := matched.lage thread snapshot registered
+  have head := matched.amRand thread snapshot registered
+  have resident := matched.lebtG thread snapshot registered
+  rw [position] at beforePosition head resident
+  have sourceStart := randG_umsetzen (σ' := source.m.speicher.welt world.spur)
+    beforePosition.rand.2 rfl head rfl free
+  obtain ⟨machine, ran, storage, holdings, trace, sourceEnd⟩ :=
+    randG_bindCall_enter (P := P) (O := O) (passes := passes) sourceStart agrees
+  have previous := rufLaufG_fremd ran
+  let actual := (source.m.speicher.welt world.spur).lese Λ args.orte
+  let waiting : RufRahmenG D := ⟨B.f, params, entry, ⟨false, Γ, Gabbro.Grammatik.nach D callee.f Λ, env,
+    .wartet rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩
+  let viewAfter := mitSpeicher machine observed.speicher
+  let next := MLage.atBoundary callee issuer (waiting :: stack) input actual available callees
+    (callee.P.rumpf callee.f) target finish viewAfter observed input
+  have sourceBody : RandG issuer (waiting :: stack) callee.f input actual available
+      (callee.P.rumpf callee.f) viewAfter observed input := by
+    rw [sameProgram.1]
+    exact randG_umsetzen sourceEnd (agrees.lese Λ args.orte).spur.symm rfl rfl sourceEnd.2.2
+  have valid : next.Ok := MLage.Ok.atBoundary ⟨boundary, sourceBody⟩ geometry resultOffset calls
+  have ready : WeltAt committed layout (machine.speicher.welt []) := storage.symm ▸ matched.welt
+  have threadId : (positions thread).thr = issuer := by rw [position]; rfl
+  refine ⟨machine, next, fadenErreichbarX_lauf' ran resident.1 resident.2 .start,
+    previous, holdings, trace, rfl, ?_⟩
+  exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
+    ready matched.aussen valid sameProgram threadId.symm rfl suffix
+
 /-- The source commit and the byte-level commit agree on the same
     reachable GX machine. The committed memory takes the selected bytes
     from the actual IR projection and preserves all other bytes. -/
