@@ -44,17 +44,18 @@ theorem ImageRegisteredBody.scalar_packet {history ir state thread request resum
     WeltAt position.mb layout world →
     request.nr = BitVec.ofNat 64 gate.nr ∧ ArgsW layout (reqArg request) (evalArgs world arguments world env) ∧
       (∀ i, arity ≤ i → i < 6 → reqArg request i = 0) ∧ WeltAt body.snapshot.m layout world ∧
+      Agree position.start.fp base limit position.mb body.snapshot.m ∧
       resume = (fun answer => opt answer fun reply =>
         wr64 (slot position.start.fp (BitVec.ofNat 64 base)) reply.1 ⟨next, position.start.fp⟩) := by
   intro position layout arity next lowered transport fits space frame represented
   let execute := @torPlain_request kernel.withoutSyscalls
-  obtain ⟨memory, packet, completed, _, pending, number, operands, unused, worldAtCall⟩ :=
+  obtain ⟨memory, packet, completed, frameAtCall, pending, number, operands, unused, worldAtCall⟩ :=
     execute lowered transport fits space frame represented
   obtain ⟨control, sameMemory⟩ := body.host_run.terminal_exact completed pending
   obtain ⟨samePacket, sameResume⟩ := Res.ask.inj control
   have exactPacket := Op.sys.inj samePacket
   subst packet
-  exact ⟨number, operands, unused, sameMemory.symm ▸ worldAtCall, sameResume⟩
+  exact ⟨number, operands, unused, sameMemory.symm ▸ worldAtCall, sameMemory.symm ▸ frameAtCall, sameResume⟩
 
 /-- A registered plain binding recovers its scalar host packet directly
     from the successful lowering of the source end block. -/
@@ -79,9 +80,11 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
       (∀ i, ((declOf output.compiled.unit).mitRuhe.aparams routine).length ≤ i → i < 6 → reqArg request i = 0) ∧
       WeltAt body.snapshot.m B.L observed ∧
       (mitSpeicher state.m world.speicher).foreignCallKey thread = some (foreignCallKey routine arguments world env) ∧
-      ∃ code top, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
+      ∃ code top check, lowR B.L arguments (frei Γ B.reserved + 1) B.reserved = some (code, top) ∧
+        chkC (some τ) (frei Γ B.reserved) = some check ∧ frei Γ B.reserved + 10 ≤ B.Ks ∧
         let next := pc + BitVec.ofNat 64
           (16 * (code.length + (6 - ((declOf output.compiled.unit).mitRuhe.aparams routine).length))) + 16 + 16
+        PreS B.L body.snapshot.m next B.fp B.Ks (frei Γ B.reserved) check env B.reserved ∧
         resume = (fun answer => opt answer fun reply =>
           wr64 (slot B.fp (BitVec.ofNat 64 (frei Γ B.reserved))) reply.1 ⟨next, B.fp⟩) := by
   intro observed
@@ -115,10 +118,23 @@ theorem ImageRegisteredBody.scalar_bindAxiom_packet {history ir state thread req
       have ready := body.scalar_packet (code := argumentCode) (base := base) (top := argumentTop) (limit := B.Ks)
         (slots := B.K) (gate := gate) (arguments := arguments) (env := env) (world := observed) (reserved := B.reserved)
       rw [position] at ready
-      obtain ⟨number, operands, zeros, worldAtCall, control⟩ :=
+      obtain ⟨number, operands, zeros, worldAtCall, kept, control⟩ :=
         ready argumentsLowered transport.1 (by omega) boundary.geometry pre represented
+      have complete : PreS B.L memory pc B.fp B.K base
+          (torCode gate.nr base ((declOf output.compiled.unit).mitRuhe.aparams routine).length argumentCode ++
+            (checkCode ++ tailCode)) env B.reserved := by
+        simpa only [List.append_assoc] using decoded
+      have afterPacket := Pre.nextW boundary.geometry complete
+        (agreeW_of (Agree.widen kept boundary.geometry.ks)) (Nat.le_refl _) (Nat.le_refl _)
+        (Nat.le_trans (by omega : base ≤ B.Ks) boundary.geometry.ks)
+      have checkPre := afterPacket.left
+      rw [torCode_len, ← pc_add16, ← pc_add16] at checkPre
+      have localFrame : PreS B.L body.snapshot.m _ B.fp B.Ks base checkCode env B.reserved :=
+        ⟨checkPre.ctx, boundary.geometry.ks.trans_lt checkPre.small, frameOK_sub checkPre.frame boundary.geometry.ks,
+          checkPre.code, codeFar_sub2 checkPre.far boundary.geometry.ks, checkPre.env, trivial, wstab_true _ _⟩
       exact ⟨transport.1, noReasons, number, operands, zeros, worldAtCall, key,
-        argumentCode, argumentTop, argumentsLowered, control⟩
+        argumentCode, argumentTop, checkCode, argumentsLowered, by rw [← he]; exact checked,
+        by omega, localFrame, control⟩
     · cases packet
   · cases packet
 
@@ -163,7 +179,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     ∀ footprint, PrivateBuffers footprint ir.ms.1 →
       GleichAuf (fun byte => ¬ footprint thread byte ∧ ¬ InWelt output.image.Y byte) ir.ms.1.m after.ms.1.m := by
   intro input
-  obtain ⟨transport, noReasons, number, registers, unused, _, key, code, top, lowered, resumeAt⟩ :=
+  obtain ⟨transport, noReasons, number, registers, unused, _, key, code, top, _, lowered, _, _, _, resumeAt⟩ :=
     body.scalar_bindAxiom_packet position scalarIdle noArea selected
   have program := body.related.prog thread body.snapshot body.present
   rw [position] at program
