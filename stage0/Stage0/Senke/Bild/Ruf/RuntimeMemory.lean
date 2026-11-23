@@ -83,11 +83,14 @@ theorem ImageIRState.install_prologue {history ir state body thread}
 theorem ImageIRState.private_answer {history before state thread request resume answer memory}
     (matched : ImageIRState output E O history before state)
     (running : before.ths[thread]? = some (some (.ask request resume)))
-    (ordinary : match request with | .rd .. | .wr .. => True | _ => False)
+    (ordinary : ReadOrStore request)
     (answered : imageTSO.ans before.ms thread request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
     (ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state) ∨
-    ImageRootPhase output E history (before.ms.1.view thread) thread (.ask request resume) state ∨
+    (∃ body, ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state) ∧
+      body[thread]? = some none ∧
+      ImageRootPhase output E history (before.ms.1.view thread) thread (.ask request resume) state) ∨
     ∃ body snapshots positions committed solo,
       let footprint := Faeden.imageRuntimeFootprint output E state.m
       ImageRuntimePartition footprint output E O history before state body (ImagePendingRoot output E history state) ∧
@@ -125,7 +128,7 @@ theorem ImageIRState.private_answer {history before state thread request resume 
   · have exactControl := Option.some.inj (Option.some.inj (active.symm.trans running))
     subst control
     rcases phase with stub | entering
-    · exact .inr (.inl stub)
+    · exact .inr (.inl ⟨body, partition, vacant, stub⟩)
     · obtain ⟨prologue⟩ := entering
       suffices next : ProcessStep imageTSO actI before [] after ∧
           ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m) output E O history after state body

@@ -164,6 +164,11 @@ theorem ImageIRState.decode_slot [Kern] {src : String} {reserve : Nat} {options 
       · exact .inr ⟨body, partition, vacant, .inr ⟨phase, boundary⟩⟩
       · exact .inl ⟨step, matched.stutter (.ofStep step) rfl ⟨body, next⟩⟩
 
+/-- Requests that can run in the private read and store scope. -/
+def ReadOrStore : Op → Prop
+  | .rd .. | .wr .. => True
+  | _ => False
+
 /-- An actual load or buffered store at a body position advances the
     runner on the same answer while GX stays at its committed boundary.
     Every other thread, including roots still entering, retains its view. -/
@@ -185,7 +190,7 @@ theorem image_body_read_store [Kern] {src : String} {reserve : Nat} {options : P
         pending (before.ms.1.view j) j r)
     (present : snapshots i = some solo) (covers : ImFuss solo) (blind : Blind solo.r)
     (ready : solo.r = .ask request resume)
-    (ordinary : match request with | .rd .. | .wr .. => True | _ => False)
+    (ordinary : ReadOrStore request)
     (answered : imageTSO.ans before.ms i request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set i (some (resume answer))⟩
     ProcessStep imageTSO actI before [] after ∧
