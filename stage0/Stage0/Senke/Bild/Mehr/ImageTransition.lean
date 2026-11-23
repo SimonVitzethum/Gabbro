@@ -370,6 +370,7 @@ theorem ImageSlotsMatch.activate_clone {src : String} {reserve : Nat} {options :
       FadenSchrittX E.P.mitRuhe O.mitRuhe output.image.passes
         (GeteiltV (D := declOf output.compiled.unit) E.P E.ws) state next ∧
       ImageSlotsMatch output E O (history ++ [(0, cloneReq, some (id, extra))]) ⟨before.ms, threads⟩ next ∧ next.m = state.m ∧
+      next.wartet = state.wartet ∧
       ∀ {body : PCfg} {snapshots positions committed},
         MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
           body state snapshots positions committed →
@@ -394,7 +395,7 @@ theorem ImageSlotsMatch.activate_clone {src : String} {reserve : Nat} {options :
     change (before.ths.set 0 _ ++ [some (.next child)])[before.ths.length]? = _
     rw [List.getElem?_append_right (by rw [List.length_set]), List.length_set, Nat.sub_self]
     rfl
-  refine ⟨next, E.starts[i]'declared, List.getElem?_eq_getElem declared, activate, ⟨?_, ?_⟩, rfl, ?_⟩
+  refine ⟨next, E.starts[i]'declared, List.getElem?_eq_getElem declared, activate, ⟨?_, ?_⟩, rfl, rfl, ?_⟩
   · intro j
     change (if j = i then true else state.lebt j) = true ↔ j < threads.length
     rw [size]
@@ -477,7 +478,7 @@ theorem Emitted.image_declared_clone_goal {src : String} {reserve : Nat} {option
     rw [unit.starts]
     exact declared
   have bound : before.ths.length < E.starts.length := position ▸ (List.getElem?_eq_some_iff.mp head).1
-  obtain ⟨next, _, _, stepped, matched, unchanged, _⟩ :=
+  obtain ⟨next, _, _, stepped, matched, unchanged, _, _⟩ :=
     slots.activate_clone (parent := parent) (child := child) (id := id) (extra := extra) running waiting bound
   have dormant : state.lebt (j + 1) = false :=
     Bool.eq_false_iff.mpr (fun live => Nat.lt_irrefl _ (position ▸ (slots.1 _).mp live))

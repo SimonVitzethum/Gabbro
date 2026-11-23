@@ -373,18 +373,19 @@ theorem ImageSlotsMatch.observed_clone {history : List Ev}
     ∃ next actualStart, E.starts[before.ths.length]? = some actualStart ∧
       ImageReach output E O state next ∧
       ImageSlotsMatch output E O (history ++ [(0, cloneReq, some (id, extra))]) after next ∧ next.m = state.m ∧
+      next.wartet = state.wartet ∧
       after = ⟨before.ms, before.ths.set 0 (some (ret1 parent id)) ++ [some (.next child)]⟩ ∧
       ∀ {body : BildMehr.PCfg} {snapshots positions committed},
         BildMehr.MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
           body state snapshots positions committed →
         BildMehr.MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
           ⟨body.m, body.ths ++ [none]⟩ next snapshots positions committed := by
-  obtain ⟨next, actualStart, start, step, matched, unchanged, append⟩ :=
+  obtain ⟨next, actualStart, start, step, matched, unchanged, waitingKept, append⟩ :=
     slots.activate_clone (parent := parent) (child := child) (id := id) (extra := extra)
       waiting notWaiting declared
   have control : after = ⟨before.ms, before.ths.set 0 (some (ret1 parent id)) ++ [some (.next child)]⟩ := by
     simpa only [if_pos positive] using (image_clone_response waiting observed).2
-  exact ⟨next, actualStart, start, .schritt _ _ .start step, control.symm ▸ matched, unchanged, control, append⟩
+  exact ⟨next, actualStart, start, .schritt _ _ .start step, control.symm ▸ matched, unchanged, waitingKept, control, append⟩
 
 /-- The first successful worker activation in the actual Lean IR agrees
     with the declared GX activation, including the source thread's
@@ -417,7 +418,7 @@ theorem LoadedIRImage.firstWorkerActivation
   have declared : before.ths.length < E.starts.length := by
     rw [pending, unit.starts, List.length_cons, List.length_cons, List.length_nil]
     omega
-  obtain ⟨next, _, _, reached, matched, unchanged, _, _⟩ :=
+  obtain ⟨next, _, _, reached, matched, unchanged, _, _, _⟩ :=
     slots.observed_clone ready rfl declared observed positive
   refine ⟨next, matched, reached, unchanged, ?_⟩
   rw [unit.starts]

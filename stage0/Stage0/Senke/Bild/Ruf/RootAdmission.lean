@@ -243,7 +243,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after)
     (positive : 0 < id.toInt) :
     let events : List Ev := [(0, cloneReq, some (id, extra))]
-    ∃ next, next.m = state.m ∧ after.ms = before.ms ∧
+    ∃ next, next.m = state.m ∧ after.ms = before.ms ∧ next.wartet = state.wartet ∧
       ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
       ImageForeignTrace output (history ++ events) next ∧
       ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
@@ -251,7 +251,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
         (phaseAt (history ++ events) next) := by
   intro events
   obtain ⟨buffers, length, admitted, roots⟩ := partition
-  obtain ⟨next, _, _, reached, slots, machine, exactAfter, attach⟩ :=
+  obtain ⟨next, _, _, reached, slots, machine, ready, exactAfter, attach⟩ :=
     slots.observed_clone waiting parentReady declared observed positive
   have parentInside : 0 < before.ths.length := (List.getElem?_eq_some_iff.mp waiting).1
   have spawned : before.ths.length ≠ 0 := Nat.ne_of_gt parentInside
@@ -268,7 +268,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     · intro event inside
       exact (List.mem_singleton.mp inside).symm ▸ internal
     · exact sameHistory
-  refine ⟨next, machine, congrArg (fun c => c.ms) exactAfter, reached, slots, foreign,
+  refine ⟨next, machine, congrArg (fun c => c.ms) exactAfter, ready, reached, slots, foreign,
     .inr ⟨internal, sameHistory⟩, ?_⟩
   rw [exactAfter]
   refine ⟨buffers, ?_, ?_, ?_⟩
@@ -443,7 +443,7 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     (∃ seen resume, before.ths[0]? = some (some (.ask (.sys seen) resume)) ∧
       output.SpawnPrefix index (.ask (.sys seen) resume) (before.ms.1.view 0)) →
     let events : List Ev := [(0, cloneReq, some (id, extra))]
-    ∃ next, next.m = state.m ∧ after.ms = before.ms ∧
+    ∃ next, next.m = state.m ∧ after.ms = before.ms ∧ next.wartet = state.wartet ∧
       ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
       ImageForeignTrace output (history ++ events) next ∧
       ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
