@@ -451,21 +451,12 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
         (phaseAt (history ++ events) next) := by
   intro parent child startup events
   have within := (List.getElem?_eq_some_iff.mp declared).1
-  obtain ⟨seen, resume, running, _, _, spawnTable, spawnCode, spawnFrame, solo, _⟩ := startup
-  obtain ⟨_, _, _, _, confined⟩ := output.workerReference spawnTable spawnCode spawnFrame within
-  have control := (confined solo).resolve_left fun memoryOnly => (Bool.false_ne_true memoryOnly.1)
-  have parentEq : (⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index)) + BitVec.ofNat 64 (16 * 2),
-      BitVec.ofNat 64 output.image.fp0⟩ : T) = parent := by
-    dsimp only [parent]
-    rw [← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc]
-  rw [parentEq] at control
-  rw [control] at running
+  obtain ⟨seen, resume, running, phase⟩ := startup
+  rw [phase.host_request within] at running
   have inside : before.ths.length < E.starts.length := by
     rw [order, unit.starts, List.length_cons]
     exact Nat.succ_lt_succ within
-  have parentSite : ImageRootInstruction output 0 parent := by
-    refine ⟨by simp only [parent, Nat.mul_zero, Nat.add_zero], 10 * index + 2, ?_, ?_, rfl⟩
-    all_goals simp only [ite_true, startLen, Nat.zero_add]; omega
+  have parentSite : ImageRootInstruction output 0 parent := output.spawn_parent_site within
   have empty : ImageIdleBuffers (output.irEntry initial) := fun i _ => loaded.emptyBuffers i
   have childPhase := loaded.future_root_phase unit path order.le
     (fun prior step bound =>
@@ -473,15 +464,7 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
       have unused := (Nat.le_add_right _ _).trans (length ▸ bound)
       future_stack_step (empty.follow prior) (buffers prior) (effects prior unused) step bound)
     declared code slots reached
-  have root : ImageRootPhase output E history (before.ms.1.view 0) 0
-      (.ask (.sys cloneReq) fun answer =>
-        opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state := by
-    rcases partition.2.2.2 0 with same | ⟨control, _, active, phase⟩
-    · rw [running, entrySlot] at same
-      cases same
-    · rw [running] at active
-      cases active
-      exact parentPhase _ phase
+  have root := parentPhase _ (partition.pending_control entrySlot running)
   exact image_worker_activation partition slots trace entrySlot running root rootPhase otherPhase parentSite parentReady inside
     (by simpa only [order] using childPhase) observed positive
 
