@@ -78,22 +78,24 @@ theorem ImageIRState.install_prologue {history ir state body thread}
       partition.advance_pending vacant rfl (.inr next) (fun _ _ => rfl) partition.1 id
         (fun related _ => ⟨_, related⟩)⟩⟩
 
-/-- A thread-local read or buffered store preserves the complete runtime
-    relation when the active instruction is in its scoped body or prologue.
-    A root still in the startup stub is identified for the startup rules. -/
+/-- Advance a read or store in its solo scope.
+    For a request outside that scope, expose its registered position. -/
 theorem ImageIRState.private_answer {history before state thread request resume answer memory}
     (matched : ImageIRState output E O history before state)
     (running : before.ths[thread]? = some (some (.ask request resume)))
     (ordinary : match request with | .rd .. | .wr .. => True | _ => False)
-    (answered : imageTSO.ans before.ms thread request answer memory)
-    (bodyScope : ∀ {body snapshots positions committed},
-        MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
-          ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) before.ms).1, body⟩
-          state snapshots positions committed →
-        ∀ {solo}, snapshots thread = some solo → solo.r = .ask request resume → ImFuss solo ∧ Blind solo.r) :
+    (answered : imageTSO.ans before.ms thread request answer memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths.set thread (some (resume answer))⟩
     (ProcessStep imageTSO actI before [] after ∧ ImageIRState output E O history after state) ∨
-      ImageRootPhase output E history (before.ms.1.view thread) thread (.ask request resume) state := by
+    ImageRootPhase output E history (before.ms.1.view thread) thread (.ask request resume) state ∨
+    ∃ body snapshots positions committed solo,
+      let footprint := Faeden.imageRuntimeFootprint output E state.m
+      ImageRuntimePartition footprint output E O history before state body (ImagePendingRoot output E history state) ∧
+      MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+        ⟨(projectSCState footprint before.ms).1, body⟩ state snapshots positions committed ∧
+      (∀ j s, snapshots j = some s → (positions j).thr = j ∧ SoloFootprint footprint j s) ∧
+      snapshots thread = some solo ∧ solo.r = .ask request resume ∧ ¬ ImFuss solo := by
+  classical
   intro after
   have committed : memory.1.m = before.ms.1.m := by
     cases request with
@@ -112,15 +114,18 @@ theorem ImageIRState.private_answer {history before state thread request resume 
     · exact (empty thread _ ready).elim
     · obtain ⟨solo, present⟩ := related.lebend thread _ ready
       have exactControl := Option.some.inj (Option.some.inj ((related.zustand thread solo present).symm.trans ready))
-      obtain ⟨scope, blind⟩ := bodyScope related present exactControl
-      obtain ⟨step, retained⟩ :=
-        image_body_read_store partition.1 partition.2.1 related indices roots present scope blind
-          exactControl (by cases request <;> exact ordinary) answered
-      exact .inl ⟨step, matched.stutter (.ofStep step) committed ⟨_, retained⟩⟩
+      by_cases scope : ImFuss solo
+      · have blind := (related.solo thread solo present).blind
+        obtain ⟨step, retained⟩ :=
+          image_body_read_store partition.1 partition.2.1 related indices roots present scope blind
+            exactControl (by cases request <;> exact ordinary) answered
+        exact .inl ⟨step, matched.stutter (.ofStep step) committed ⟨_, retained⟩⟩
+      · exact .inr (.inr ⟨body, snapshots, positions, initial, solo, partition, related,
+          indices, present, exactControl, scope⟩)
   · have exactControl := Option.some.inj (Option.some.inj (active.symm.trans running))
     subst control
     rcases phase with stub | entering
-    · exact .inr stub
+    · exact .inr (.inl stub)
     · obtain ⟨prologue⟩ := entering
       suffices next : ProcessStep imageTSO actI before [] after ∧
           ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m) output E O history after state body

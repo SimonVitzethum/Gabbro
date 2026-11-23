@@ -162,7 +162,8 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
     {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {bound : Expr D Γ Λ τ}
     {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) Λ}
     {pc : W} {memory : Mem} {σ : World D} {env : Env D Γ} {code : List II} {top : Nat}
-    (frame : B.Ok) (atStart : B.RandIR (.bind bound rest) pc memory σ env)
+    (geometry : Senke.WIn B.L B.fp B.Ks B.K) (resultOffset : B.lo = (Senke.functionFrame B.P B.f).internalResult)
+    (atStart : B.RandIR (.bind bound rest) pc memory σ env)
     (lowered : Senke.lowE (reserved := B.reserved) B.L bound (Senke.frei Γ B.reserved) = some (code, top))
     (resultFits : Senke.frei Γ B.reserved + Senke.valueWords τ ≤ B.Ks)
     (reads : W → Prop) (frameReads : ∀ byte, inSlots B.fp 0 B.Ks byte → reads byte)
@@ -187,9 +188,9 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
   rw [lowered] at expression
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj expression)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj merged
-  have floor := frame.win.lo
-  have fits := frame.win.ks
-  have evaluated := Senke.PreS.welt pre.left fits stored frame.win.lay (by omega)
+  have floor := geometry.lo
+  have fits := geometry.ks
+  have evaluated := Senke.PreS.welt pre.left fits stored geometry.lay (by omega)
   have ready : Senke.PreS B.L memory pc B.fp B.Ks (Senke.frei Γ B.reserved) code env B.reserved :=
     ⟨evaluated.ctx, evaluated.small, evaluated.frame, evaluated.code, evaluated.far, evaluated.env,
       trivial, Senke.wstab_true _ _⟩
@@ -198,12 +199,12 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.BodyFrame.bind_reference [kernel : K
   obtain ⟨count, _, _, prefixCorrect⟩ :=
     lowE_frameMemory (world := observed) (initial := observed) reads frameReads codeReads bound lowered
       (by omega) resultFits ready
-      observedMemory worldReads frame.win.lay (by omega) (fun _ => rfl)
+      observedMemory worldReads geometry.lay (by omega) (fun _ => rfl)
   refine ⟨count, ?_⟩
   intro control current solo
   exact SoloLauf.split_after (fun _ => trivial) (fun ran => by
     obtain ⟨pointer, writes, value⟩ := (prefixCorrect ran (Nat.le_refl _)).1 rfl
-    exact ⟨pointer, BodyFrame.finishBind frame original lowered writes value⟩)
+    exact ⟨pointer, BodyFrame.finishBind geometry resultOffset original lowered writes value⟩)
     (fun ran inside part => (prefixCorrect ran inside.le).2 inside part) solo
 
 end Gabbro.Stage0

@@ -283,7 +283,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
   let next := endPosition position pc snapshot.m machine rest world env
   have held := (matched.lage thread snapshot registered)
   have valid : next.Ok := by
-    refine MLage.Ok.atBoundary ⟨boundary, ?_⟩ held.calls
+    refine MLage.Ok.atBoundary ⟨boundary, ?_⟩ held.geometry held.resultOffset held.calls
     exact randG_umsetzen sourceBoundary changes.spur.symm rfl rfl sourceBoundary.2.2
   have outside byte
       (unwritten : ∀ i s, snapshots i = some s → ¬ s.Wr byte) : GleichAt program.m published byte := by

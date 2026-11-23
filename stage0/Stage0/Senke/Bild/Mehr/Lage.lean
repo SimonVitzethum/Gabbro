@@ -61,6 +61,8 @@ def MLage.Correspondence (x : MLage D) (t : T) (m : Runner.Mem) : Prop :=
 /-- A verified starting boundary and correspondence through the chosen prefix. -/
 structure MLage.Ok (x : MLage D) : Prop where
   rand : Rand x.B x.thr x.stapel x.rho x.s0 x.Agl x.eb x.pc x.mb x.M x.σ x.ρ
+  geometry : WIn x.B.L x.B.fp x.B.Ks x.B.K
+  resultOffset : x.B.lo = (functionFrame x.B.P x.B.f).internalResult
   calls : ∀ f, x.Cg f → FunSpecAt x.B.L x.B.A x.B.C x.B.R x.B.dv x.B.cap f
   corresponds : ∀ {n t m}, StarM n x.start x.mb t m → x.Correspondence t m
 
@@ -75,9 +77,10 @@ def MLage.atBoundary (B : BodyFrame D) (thread : Faden) (stack : List (RufRahmen
 theorem MLage.Ok.atBoundary {B : BodyFrame D} {thread stack args entry available callees l Γ Λ}
     {body : Endblock D (vertragVon D B.f) l Γ Λ} {pc memory source world env}
     (boundary : Rand B thread stack args entry available body pc memory source world env)
+    (geometry : WIn B.L B.fp B.Ks B.K) (resultOffset : B.lo = (functionFrame B.P B.f).internalResult)
     (calls : ∀ f, callees f → FunSpecAt B.L B.A B.C B.R B.dv B.cap f) :
     (MLage.atBoundary B thread stack args entry available callees body pc memory source world env).Ok := by
-  refine ⟨boundary, calls, ?_⟩
+  refine ⟨boundary, geometry, resultOffset, calls, ?_⟩
   intro n t m run
   exact .inr ⟨pc, memory, source, randL_von boundary, .refl _, n, run⟩
 
@@ -93,7 +96,7 @@ theorem MLage.Ok.of_rufAt {x : MLage D} {depth : Nat}
   have ruf : RufOkGleich x.B.P x.B.O x.B.passes x.thr x.Agl x.B.R x.Cg := by
     rw [handler]
     exact rufOk_gleich_closed x.thr x.Agl closed depth
-  exact ⟨boundary, (fun f _ => frame.spec.run f),
+  exact ⟨boundary, frame.win, frame.lo0, (fun f _ => frame.spec.run f),
     fun run => korrespondenzL_lauf frame ruf decomposed (randL_von boundary) run⟩
 
 /-- **P0-P5 for one thread of several**: at an instruction boundary of its solo run, the thread's state corresponds

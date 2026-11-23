@@ -133,6 +133,7 @@ theorem ImageIRState.prologue_body_boundary
         fn pointer.fp K K rp caller original args [] phase.lowered.postcondition
       GleichAuf (imageBodyEntryReads output E state thread phase.reads)
         (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
+      WIn frame.L frame.fp frame.Ks frame.K ∧
       (∀ target, target ≠ none → FunSpecAt frame.L frame.A frame.C frame.R frame.dv frame.cap target) ∧
       (∀ available, FreiA available state.m thread →
         Rand frame thread [] args original available (E.P.mitRuhe.rumpf fn)
@@ -171,7 +172,7 @@ theorem ImageIRState.prologue_body_boundary
   have envelope : Umf output.image.Y.withIdle (fun f => f.elim 0 output.image.A)
       (fun f => f.elim [] code) (BitVec.ofNat 64 depth) reference pointer.fp K K [] :=
     ⟨installed, depthCell, width, sync, geometry.top.trans geometry.ord⟩
-  refine ⟨reference, code, words, agrees, ?_, ?_⟩
+  refine ⟨reference, code, words, agrees, geometry, ?_, ?_⟩
   · intro target real
     cases target with
     | none => exact (real rfl).elim
@@ -234,7 +235,7 @@ theorem ImageIRState.enter_body
     (running : ir.ths[thread]? = some (some (.next pointer))) :
     let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
     ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
-  obtain ⟨reference, code, words, agrees, calls, boundary⟩ :=
+  obtain ⟨reference, code, words, agrees, geometry, calls, boundary⟩ :=
     matched.prologue_body_boundary partition vacant unit hardware accepted duties gates visible
       phase reached atBody loaded returnPointer callerFrame
   let D := declOf output.compiled.unit
@@ -249,7 +250,7 @@ theorem ImageIRState.enter_body
   let callees : D.mitRuhe.Fn → Prop := fun f => f ≠ none
   let entry := MLage.atBoundary frame thread [] args original available callees (E.P.mitRuhe.rumpf fn)
     pointer.pc reference state.m (state.m.speicher.welt []) args
-  have valid : entry.Ok := MLage.Ok.atBoundary (boundary available (fun _ absent => absent.elim)) calls
+  have valid : entry.Ok := MLage.Ok.atBoundary (boundary available (fun _ absent => absent.elim)) geometry rfl calls
   exact matched.admit_body hardware accepted duties partition vacant valid ⟨rfl, rfl, rfl, rfl⟩
     rfl rfl running phase.reads
     (fun _ read _ owned => output.prologue_read_owner unit hardware accepted duties phase.declared read owned) agrees
