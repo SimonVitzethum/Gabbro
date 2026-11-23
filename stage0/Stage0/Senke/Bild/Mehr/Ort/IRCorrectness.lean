@@ -1,6 +1,6 @@
 module
 
-public import Stage0.Senke.Bild.Ruf.PrologueEntry
+public import Stage0.Senke.Bild.Ruf.Entry.Prologue
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 public import Stage0.Senke.Bild.Ruf.Idle.CallProtocol
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
