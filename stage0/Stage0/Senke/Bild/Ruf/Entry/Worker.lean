@@ -278,6 +278,6 @@ theorem ImageIRState.observe_refused_spawn {history before after state body inde
   rcases pending with root | entering
   · exact matched.refused_clone partition vacant (output.spawn_parent_site declared) running root refused observed
   · obtain ⟨phase⟩ := entering
-    exact (IRContinuation.noHost phase.running).elim
+    exact (IRContinuation.noHost phase.scope.running).elim
 
 end Gabbro.Stage0

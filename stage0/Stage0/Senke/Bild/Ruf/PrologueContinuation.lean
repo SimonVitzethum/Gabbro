@@ -225,4 +225,57 @@ theorem IRContinuation.append [kernel : Kern] {control : Res T} {memory middle f
     exact ⟨pointer, after, _, instruction, initial.append suffix⟩
   | fault | unk => exact False.elim first
 
+/-- An unfinished IR region together with the permissions and bytes
+    needed to compare its reference with the issuing thread's view. -/
+structure ScopedIRContinuation [Kern] (reads writes : W → Prop)
+    (target : T) (finish : Mem) (control : Res T) (actual : Mem) where
+  reference : Mem
+  running : IRContinuation target finish control reference
+  blind : Blind control
+  readable : ∀ byte, reference.rd byte = true → reads byte
+  writable : ∀ byte, reference.wr byte = true → reads byte ∧ writes byte
+  agrees : MaskedAgreement reads writes reference actual
+
+noncomputable def ScopedIRContinuation.of_mask [Kern] {reads writes : W → Prop}
+    {target : T} {control : Res T} {actual finish : Mem}
+    (within : ∀ byte, writes byte → reads byte) (blind : Blind control)
+    (running : IRContinuation target finish control (maskMemory reads writes actual)) :
+    ScopedIRContinuation reads writes target finish control actual :=
+  let scope := maskMemory_agreement reads writes actual within
+  ⟨maskMemory reads writes actual, running, blind, scope.2.1, scope.2.2, scope.1⟩
+
+def ScopedIRContinuation.transport [Kern] {reads writes : W → Prop} {target : T}
+    {control : Res T} {finish actual next : Mem}
+    (scope : ScopedIRContinuation reads writes target finish control actual)
+    (read : ∀ byte, reads byte → next.b byte = actual.b byte ∧ next.rd byte = actual.rd byte)
+    (write : ∀ byte, writes byte → next.wr byte = actual.wr byte) :
+    ScopedIRContinuation reads writes target finish control next :=
+  ⟨scope.reference, scope.running, scope.blind, scope.readable, scope.writable,
+    ⟨fun byte allowed =>
+      ⟨(scope.agrees.1 byte allowed).1.trans (read byte allowed).1.symm,
+        (scope.agrees.1 byte allowed).2.trans (read byte allowed).2.symm⟩,
+      fun byte allowed => (scope.agrees.2 byte allowed).trans (write byte allowed).symm⟩⟩
+
+theorem ScopedIRContinuation.decode [Kern] {reads writes : W → Prop} {target pointer : T} {actual : Mem}
+    {finish : Mem} (scope : ScopedIRContinuation reads writes target finish (.next pointer) actual) :
+    (pointer = target ∧ MaskedAgreement reads writes finish actual) ∨
+      Nonempty (ScopedIRContinuation reads writes target finish (IR.step pointer) actual) := by
+  rcases scope.running.decode with ⟨boundary, reference⟩ | progress
+  · exact .inl ⟨boundary, reference ▸ scope.agrees⟩
+  · exact .inr ⟨⟨scope.reference, progress, blind_step pointer,
+      scope.readable, scope.writable, scope.agrees⟩⟩
+
+theorem ScopedIRContinuation.answer [Kern] {reads writes : W → Prop} {target : T}
+    {finish : Mem} {thread : Nat} {before after : imageTSO.St} {request : Op} {resume : Ans → Res T} {answer : Ans}
+    (scope : ScopedIRContinuation reads writes target finish (.ask request resume) (before.1.view thread))
+    (nativeUnique : ∀ kind a b first second, request = .fp kind a b →
+      NativeFPEval kind a b first → NativeFPEval kind a b second → first = second)
+    (response : imageTSO.ans before thread request answer after) :
+    Nonempty (ScopedIRContinuation reads writes target finish (resume answer) (after.1.view thread)) := by
+  obtain ⟨updated, progress, kept, readMap, writeMap⟩ := scope.running.answer
+    scope.blind scope.readable scope.writable scope.agrees nativeUnique response
+  exact ⟨⟨updated, progress, scope.blind.weiter answer,
+    fun byte permit => scope.readable byte (by simpa only [readMap] using permit),
+    fun byte permit => scope.writable byte (by simpa only [writeMap] using permit), kept⟩⟩
+
 end Gabbro.Stage0

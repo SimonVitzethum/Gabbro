@@ -311,6 +311,30 @@ theorem ImageIRState.refused_clone {history before after state body parent child
   exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks, matched.ready,
     matched.allocatedBuffers.step observed⟩, effect⟩
 
+/-- The successful parent continuation ends at the next installed
+    startup slot, with writes confined to main's private stack. -/
+def Emitted.AcceptedCloneContinuation (output : Emitted src reserve options) (index : Nat)
+    (control : Res T) (memory : Mem) : Prop :=
+  ∃ finish, Nonempty (ScopedIRContinuation (imageRootReads output 0) (imageStackFootprint output 0)
+    ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * (index + 1))), BitVec.ofNat 64 output.image.fp0⟩
+    finish control memory)
+
+private theorem Emitted.accepted_clone_continuation (output : Emitted src reserve options)
+    {index : Nat} {actual : Mem} {id : W} (declared : index < output.starts.length) (positive : 0 < id.toInt)
+    (code : BytesAt actual codeBase (output.image.code.flatMap encII))
+    (frame : FrameOK actual (BitVec.ofNat 64 output.image.fp0) output.image.Ks) :
+    let parent : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index + 2)), BitVec.ofNat 64 output.image.fp0⟩
+    output.AcceptedCloneContinuation index (ret1 parent id) actual := by
+  intro parent
+  obtain ⟨store, _, finish, guard⟩ := output.clone_accepted_reference declared positive code frame
+  have parentAddress : (⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index)) + BitVec.ofNat 64 (16 * 2),
+      BitVec.ofNat 64 output.image.fp0⟩ : T) = parent := by
+    dsimp only [parent]
+    rw [← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc]
+  rw [parentAddress] at store guard
+  exact ⟨finish, ⟨ScopedIRContinuation.of_mask (fun _ hit => .inl hit) (blind_ret1 parent id)
+    ((IRContinuation.of_memory store).append guard)⟩⟩
+
 /-- A successful startup clone adds the declared GX root and keeps the
     pending prologues, body snapshots and lock state of existing threads. -/
 theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRImage output initial)
@@ -347,14 +371,16 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
       output.SpawnPrefix index (.ask (.sys seen) resume) (before.ms.1.view 0)) :
     ∃ next, ImageIRState output E O (history ++ [(0, cloneReq, some (id, extra))]) after next ∧
       ImageReach output E O state next ∧ ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
-      RootContractsAtStart E root.1 next.m.speicher := by
+      RootContractsAtStart E root.1 next.m.speicher ∧
+      ∃ control, after.ths[0]? = some (some control) ∧
+        output.AcceptedCloneContinuation index control (after.ms.1.view 0) := by
   have parent (resume : Ans → Res T)
       (phase : ImagePendingRoot output E history state (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume)) :
       ImageRootPhase output E history (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) state := by
     rcases phase with stub | entering
     · exact stub
     · obtain ⟨prologue⟩ := entering
-      exact (IRContinuation.noHost prologue.running).elim
+      exact (IRContinuation.noHost prologue.scope.running).elim
   have transport {events next m thread r} (other : thread ≠ 0) (same : next.m = state.m)
       (alive : next.lebt thread = true) (prior : ImagePendingRoot output E history state m thread r) :
       ImagePendingRoot output E (history ++ events) next m thread r := by
@@ -373,7 +399,7 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     Bool.eq_false_iff.mpr (fun live => (Nat.lt_irrefl _) (order ▸ (matched.slots.1 _).mp live))
   have sourceRoot : E.starts[index + 1]? = some root := by rw [unit.starts]; exact declared
   refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready,
-    matched.allocatedBuffers.step observed⟩, reach, effect, ?_⟩
+    matched.allocatedBuffers.step observed⟩, reach, effect, ?_, ?_⟩
   · refine ⟨body ++ [none], ?_⟩
     rw [show Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m
       from congrArg (Faeden.imageRuntimeFootprint output E) machine]
@@ -382,6 +408,20 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     exact matched.locks
   · rw [machine]
     exact RootContractsAtStart.dormant hardware accepted duties sourceRoot reached dormant
+  · obtain ⟨request, resume, active, spawn⟩ := startup
+    have listed := (List.getElem?_eq_some_iff.mp declared).1
+    have waiting := (spawn.host_request listed) ▸ active
+    have stub := parent _ (partition.pending_control entrySlot waiting)
+    have main : E.starts[0]? = some ⟨output.compiled.main, output.args⟩ := by rw [unit.starts]; rfl
+    have pastLoader (continuation : Ans → Res T) : (Res.ask (.sys cloneReq) continuation : Res T) ≠ Runner.Beweis.t4 := by intro same; cases same
+    obtain ⟨installed, frame, _⟩ := stub.payload main (.inr (pastLoader _))
+    have exactAfter := (image_clone_response waiting observed).2
+    rw [if_pos positive] at exactAfter
+    have present := (List.getElem?_eq_some_iff.mp waiting).1
+    rw [exactAfter]
+    refine ⟨_, ?_, output.accepted_clone_continuation listed positive installed frame⟩
+    rw [List.getElem?_append_left (by simpa only [List.length_set] using present)]
+    exact List.getElem?_set_self present
 
 /-- The actual Linux thread exit removes its slot from the runtime
     partition. The other bodies and prologues keep their current phases,

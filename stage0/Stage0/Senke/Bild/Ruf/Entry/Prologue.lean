@@ -260,11 +260,10 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
     ImageProloguePhase output E thread (.next (compiled.entry (imagePrologueFrame output thread))) memory state :=
   let writes := imageStackFootprint output thread
   let reads := imagePrologueReads output thread root.1
-  let scope := maskMemory_agreement reads writes memory (fun _ hit => Or.inl hit)
-  ⟨root, declared, alive, unentered, writes, ownsWrites, fun _ inside => inside, maskMemory reads writes memory,
+  ⟨root, declared, alive, unentered, writes, ownsWrites, fun _ inside => inside,
     after, compiled, functions, entryWorld, values, initialSnapshots, entryFrame, entryFits,
     (fun index => memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))), keptHeader, depth,
-    ⟨count, continuation⟩, .next _, scope.2.1, scope.2.2, scope.1⟩
+    ScopedIRContinuation.of_mask (reads := reads) (fun _ hit => Or.inl hit) (.next _) ⟨count, continuation⟩⟩
 
 /-- At the exact relocated entry, the serialized root arguments and
     the checked precondition establish the scheduled prologue phase. -/
@@ -292,7 +291,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
         phase.header = (fun index => memory.rd64
           (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))) ∧
         phase.writes = imageStackFootprint output thread ∧
-        phase.reference = maskMemory (imagePrologueReads output thread root.1) phase.writes memory := by
+        phase.scope.reference = maskMemory (imagePrologueReads output thread root.1) phase.writes memory := by
   have declaredStack : thread ≤ output.starts.length := by
     have present := (List.getElem?_eq_some_iff.mp declared).1
     rw [unit.starts, List.length_cons] at present
@@ -410,7 +409,7 @@ theorem ImageRuntimePartition.at_prologue_entry [Kern] {output : Emitted src res
       phase.root = root ∧ phase.header =
         (fun index => memory.rd64 (slot frame (BitVec.ofNat 64 index.val))) ∧
         phase.writes = imageStackFootprint output thread ∧
-        phase.reference = maskMemory (imagePrologueReads output thread root.1) phase.writes memory := by
+        phase.scope.reference = maskMemory (imagePrologueReads output thread root.1) phase.writes memory := by
   intro frame loaded frameOK environment depthWord
   obtain ⟨committed, world, agrees⟩ := partition.prologue_world unit hardware accepted duties pending declared
   obtain ⟨inputs, snapshots⟩ := output.prologue_sources world (fun byte read above =>
