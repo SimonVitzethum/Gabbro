@@ -12,6 +12,22 @@ set_option linter.unusedSectionVars false
 
 variable {D : Deklaration} [Kern]
 
+/-- A function-body binding exposes the same installed call prefix as
+    a block binding. The receive and continuation code follow it. -/
+theorem BodyFrame.randIR_bindCall_site {B : BodyFrame D} {l : Bool} {Γ : Ctx}
+    {Λ : List (Res D)} {τ : Ty} {g : D.Fn} {args : Args D Γ Λ (D.params g)}
+    {he : D.erg g = some τ} {hp : RufPasst D (vertragVon D B.f) (D.signatur g) Λ} {hr : D.gruende g = 0}
+    {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) (nach D g Λ)}
+    {pc : Runner.W} {m : Runner.Mem} {σ : World D} {ρ : Env D Γ}
+    (boundary : B.RandIR (.bindCall g args he hp hr rest) pc m σ ρ) :
+    BlockCallSite B g args pc m σ ρ := by
+  obtain ⟨_, _, lowered, capacity, _, pre, _, frame, _, world, _, held⟩ := boundary
+  simp only [lowEnd, bind, Option.bind_eq_some_iff, pure, Option.some.injEq, Prod.mk.injEq] at lowered
+  obtain ⟨⟨ca, ta⟩, arguments, ⟨cr, tr⟩, _, rfl, rfl⟩ := lowered
+  change max (callTop g (frei Γ B.reserved) ta) (max (receiveTop (D.signatur g) (frei Γ B.reserved)) tr) +
+    B.cap ≤ B.Ks at capacity
+  exact ⟨ca, ta, arguments, by omega, pre.left.left, frame, world, held⟩
+
 /-- A normal result is copied from the callee's shared return area into the new
     lexical variable's complete frame slot. The following block starts with its
     extended environment; no part of that block is executed by this lemma. -/
