@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.Entry.Control
+import Stage0.Senke.Bild.Ruf.Entry.Commit
 import Stage0.Senke.Anweisung.Bindung.Answer
 import Stage0.Senke.Bild.Ruf.ExpressionMemory
 import Lean.Elab.Tactic.Omega
@@ -9,7 +10,8 @@ import Lean.Elab.Tactic.Omega
 
 namespace Gabbro.Stage0
 
-open Gabbro.Grammatik Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
+open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Senke Senke.BildMehr Senke.BildLauf Runner Runner.IR Runner.Beweis Runner.Mach
+open Gabbro.Grammatik.Parser.UebersetzeAllg
 
 variable [kernel : Kern]
 
@@ -156,5 +158,60 @@ theorem image_boolean_result_slot {D : Deklaration} {L : Lay D}
       (agreement.1 byte (frameReads byte inside)).2.symm⟩) normalized
   exact ⟨finish, .inr ⟨running.symm ▸ blind_wr64 _ _ _, 4, _, stored, first, path⟩,
     written.trans keeps, represented⟩
+
+
+/-- A Boolean reply that keeps the shared memory registers its completed
+    source position immediately. The pending private store and decoder
+    are resumed by the ordinary runtime transition rules. -/
+theorem ImageRegisteredBody.reanchor_boolean_reply
+    {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)}
+    {history ir state thread request resume} {answer : Ans} {after : Cfg imageTSO (Res T)}
+    {machine : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    (matched : ImageIRState output E O history ir state)
+    (body : ImageRegisteredBody output E O history ir state thread (.ask (.sys request) resume))
+    (observed : ProcessStep imageTSO actI ir [(thread, request, answer)] after)
+    (gate : ImageGateEvent output E O state { state with m := machine } after (thread, request, answer))
+    (slots : ImageSlotsMatch output E O (history ++ [(thread, request, answer)]) after { state with m := machine })
+    (fixed : ∀ i, i ≠ thread → machine.faeden i = state.m.faeden i)
+    (holdings : ∀ i, offen (machine.faeden i).spur = offen (state.m.faeden i).spur)
+    (storage : machine.speicher = state.m.speicher)
+    {word pc fp : W} {base size reserved : Nat} {Γ : Ctx}
+    {env : Env (declOf output.compiled.unit).mitRuhe Γ} {code : List II}
+    (sameMemory : after.ms = ir.ms)
+    (pendingWrite : after.ths = ir.ths.set thread
+      (some (wr64 (slot fp (BitVec.ofNat 64 base)) word ⟨pc, fp⟩)))
+    (checking : chkC (some .bool) base = some code)
+    (pre : PreS output.image.Y.withIdle body.snapshot.m pc fp size base code env reserved)
+    (room : base + 2 ≤ size)
+    (frameReads : ∀ byte, inSlots fp 0 size byte → body.snapshot.F byte)
+    (frameWrites : ∀ byte, inSlots fp 0 size byte → body.snapshot.Wr byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → body.snapshot.F byte)
+    (boundary : ∀ finish, Agree fp base size body.snapshot.m finish →
+      ValueAt output.image.Y.withIdle finish fp base .bool (decide (word.toInt ≠ 0)) →
+      ∃ position : MLage (declOf output.compiled.unit).mitRuhe,
+        position.start = ⟨pc + BitVec.ofNat 64 (16 * code.length), fp⟩ ∧ position.mb = finish ∧
+        position.Ok ∧ position.thr = thread ∧
+        (position.B.P = E.P.mitRuhe ∧ position.B.O = O.mitRuhe ∧
+          position.B.passes = output.image.passes ∧ position.B.L = output.image.Y.withIdle) ∧
+        machine.faeden thread = position.M.faeden thread) :
+    ImageIRState output E O (history ++ [(thread, request, answer)]) after { state with m := machine } := by
+  let control := wr64 (slot fp (BitVec.ofNat 64 base)) word (⟨pc, fp⟩ : T)
+  let replacement := { body.snapshot with r := control }
+  have exactAfter : after = ⟨ir.ms, ir.ths.set thread (some control)⟩ := by
+    cases after
+    congr <;> assumption
+  obtain ⟨finish, ran, frame, value⟩ := image_boolean_result_slot (s := replacement)
+    rfl checking pre room frameReads frameWrites codeReads
+  obtain ⟨position, target, memory, valid, identity, program, head⟩ := boundary finish frame value
+  have slot : SlotLauf position.start position.mb replacement := by
+    rw [target, memory]
+    exact ran
+  have reached := matched.reanchor_answer body.partition body.related body.indices body.present
+    (control := control) (exactAfter ▸ observed) fixed holdings
+    ⟨exactAfter ▸ slots, matched.foreignTrace.appendGate gate⟩ storage valid identity program head slot
+  rw [exactAfter]
+  exact reached
 
 end Gabbro.Stage0
