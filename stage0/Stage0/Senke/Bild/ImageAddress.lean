@@ -155,12 +155,10 @@ theorem Emitted.code_in_private_view [Kern] (output : Emitted src K options)
   have agrees (index : Nat) (inCode : index < (output.image.code.flatMap encII).length) :
       GleichAt (state.view thread) state.m (BitVec.ofNat 64 (codeBase + index)) := by
     let address := BitVec.ofNat 64 (codeBase + index)
-    have unchanged := Runner.Beweis.foldl_far (state.buf thread) state.m (y := address) (by
-      intro store queued offset inside overlap
-      have touched : fenster store.1 address := overlap.symm ▸ fenster_add _ inside
-      have privateByte := (stores thread store queued address touched).1
-      exact (Nat.not_le_of_lt (output.code_byte_before_stacks inCode)) (afterCode thread address privateByte))
-    exact ⟨unchanged.1, unchanged.2, congrFun (Runner.Beweis.foldl_wr _ _) address⟩
+    apply Runner.Beweis.TSt.view_agrees_at
+    intro store queued touched
+    have privateByte := (stores thread store queued address touched).1
+    exact (Nat.not_le_of_lt (output.code_byte_before_stacks inCode)) (afterCode thread address privateByte)
   constructor
   · intro code index inCode
     obtain ⟨byte, read, write⟩ := agrees index inCode

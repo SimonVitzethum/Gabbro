@@ -9,6 +9,16 @@ namespace Gabbro.Stage0.Senke.BildMehr
 
 open Runner Runner.Beweis Runner.Mach
 
+/-- A TSO view agrees with committed memory at any byte untouched by
+    the issuer's buffered stores. -/
+theorem _root_.Runner.Beweis.TSt.view_agrees_at {state : TSt} {issuer : Nat} {byte : W}
+    (outside : ∀ store ∈ state.buf issuer, ¬ fenster store.1 byte) :
+    GleichAt (state.view issuer) state.m byte := by
+  have retained := foldl_far (state.buf issuer) state.m (y := byte) (by
+    intro store pending offset within same
+    exact outside store pending (same.symm ▸ fenster_add _ within))
+  exact ⟨retained.1, retained.2, congrFun (foldl_wr _ _) byte⟩
+
 private theorem write_agrees {before after : Mem} {address base : W} (value : Nat)
     (same : GleichAt before after address) :
     GleichAt (Mem.write before base 8 value) (Mem.write after base 8 value) address := by
