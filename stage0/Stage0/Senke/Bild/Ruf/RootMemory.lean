@@ -24,7 +24,7 @@ theorem image_refused_worker [Kern] {src : String} {reserve : Nat} {options : Pr
     {phaseAt : List Ev → Mem → Nat → Res T → Prop}
     (partition : ImageRuntimePartition footprint output E O history before state body (phaseAt history))
     (slots : ImageSlotsMatch output E O history before state)
-    (trace : ImageForeignTrace output history state)
+    (trace : ImageForeignTrace output O history state)
     (pending : body[0]? = some none) (site : ImageRootInstruction output 0 parent)
     (waiting : before.ths[0]? = some (some (.ask (.sys cloneReq) fun answer =>
       opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1)))
@@ -40,7 +40,7 @@ theorem image_refused_worker [Kern] {src : String} {reserve : Nat} {options : Pr
     (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after) :
     let event : Ev := (0, cloneReq, some (id, extra))
     ImageSlotsMatch output E O (history ++ [event]) after state ∧
-      ImageForeignTrace output (history ++ [event]) state ∧ ImageObservation output E O state state after event ∧
+      ImageForeignTrace output O (history ++ [event]) state ∧ ImageObservation output E O state state after event ∧
       ImageRuntimePartition footprint output E O (history ++ [event]) after state body
         (phaseAt (history ++ [event])) := by
   intro event

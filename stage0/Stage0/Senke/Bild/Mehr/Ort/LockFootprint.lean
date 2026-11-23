@@ -170,7 +170,7 @@ theorem _root_.Gabbro.Stage0.LoadedIRImage.initial_lock_projection [Kern]
     (O : Orakel (declOf output.compiled.unit)) :
     let source := imageSourceStart E
     let ir := output.irEntry memory
-    ImageSlotsMatch output E O [] ir source ∧ ImageForeignTrace output [] source ∧
+    ImageSlotsMatch output E O [] ir source ∧ ImageForeignTrace output O [] source ∧
       ImageRuntimeMatchesAt (imageRuntimeFootprint output E source.m) output E O [] ir source ∧
       ImageTicketStates output.image.Y.withIdle memory.1.m source.m
         (fun _ => start (output.starts.length + 1)) := by
@@ -190,7 +190,7 @@ theorem _root_.Gabbro.Stage0.MappedImage.initial_lock_projection [Kern]
     let ir : Cfg imageTSO (Res T) := ⟨machine.ms, [some t4]⟩
     let source := imageSourceStart E
     Rel L0 ir machine ∧ ImageSlotsMatch output E O [] ir source ∧
-      ImageForeignTrace output [] source ∧
+      ImageForeignTrace output O [] source ∧
       ImageRuntimeMatchesAt (imageProtectedFootprint output source.m) output E O [] ir source ∧
       ImageTicketStates output.image.Y.withIdle machine.ms.1.m source.m
         (fun _ => start (output.starts.length + 1)) ∧

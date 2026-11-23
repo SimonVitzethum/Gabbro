@@ -70,6 +70,13 @@ def imageCanBeInternal (event : Ev) : Bool :=
   decide (request = cloneReq ∨ request.nr.toNat = NR_EXIT ∨ request.nr.toNat = NR_EXIT_GROUP ∨
     request = futexReq request.a1 128 request.a3 ∨ request = futexReq request.a1 129 request.a3)
 
+def imageRestHardwareCause {D : Deklaration} {V : Vertrag D} {l : Bool} {Γ : Ctx} {Λ : List (Res D)}
+    (O : Orakel D) (passes : Nat) (world : World D) (env : Env D Γ) (cause : Hardware D) :
+    GRest D V l Γ Λ → Prop
+  | .dann block _ => execBlock O passes keinRuf block world env = .hardware cause
+  | .ende block => execEnd O passes keinRuf block world env = .hardware cause
+  | _ => False
+
 /-- Identify the exact hardware outcome at the current source head.
     The existing named-stop rule pins the observation to this head.
     Evaluation identifies its cause and therefore the emitted status. -/
@@ -79,10 +86,7 @@ def ImageHardwareCause {D : Deklaration} (O : Orakel D) (passes : Nat) (M : RufM
     (rest : GRest D (vertragVon D (M.faeden i).kopf.f) l Γ Λ),
     (M.faeden i).kopf.rest = ⟨l, Γ, Λ, env, rest⟩ ∧
     RestHalt O passes (M.weltVon i) env .hardware rest ∧
-    match rest with
-    | .dann block _ => execBlock O passes keinRuf block (M.weltVon i) env = .hardware cause
-    | .ende block => execEnd O passes keinRuf block (M.weltVon i) env = .hardware cause
-    | _ => False
+    imageRestHardwareCause O passes (M.weltVon i) env cause rest
 
 /-- The exact exit cause entails the existing source-level named stop. -/
 theorem ImageHardwareCause.named {D : Deklaration} {O : Orakel D} {passes : Nat} {M : RufMaschineG D}
@@ -115,30 +119,33 @@ def imageSourceForeignEvents {D : Deklaration} (run : Lauf D) : List (Faden × D
     | .fremd (.inl routine) => some (step.faden, routine)
     | _ => none
 
-inductive ImageForeignTraceAlignment (output : Emitted src reserve options) :
+inductive ImageForeignTraceAlignment (output : Emitted src reserve options)
+    (O : Orakel (declOf output.compiled.unit)) :
     List Ev → List (Faden × (declOf output.compiled.unit).Ax) → Prop
-  | nil : ImageForeignTraceAlignment output [] []
+  | nil : ImageForeignTraceAlignment output O [] []
   | internal {event events calls} : imageCanBeInternal event = true →
-      ImageForeignTraceAlignment output events calls → ImageForeignTraceAlignment output (event :: events) calls
+      ImageForeignTraceAlignment output O events calls → ImageForeignTraceAlignment output O (event :: events) calls
   | gate {event events typed calls actual} : event.1 = typed.1 → output.image.Y.tor typed.2 = some actual →
-      event.2.1.nr = BitVec.ofNat 64 actual.nr → ImageForeignTraceAlignment output events calls →
-      ImageForeignTraceAlignment output (event :: events) (typed :: calls)
-  | rejected {event events calls O site} : ImageRejectedGate output O site event →
-      ImageForeignTraceAlignment output events calls → ImageForeignTraceAlignment output (event :: events) calls
+      event.2.1.nr = BitVec.ofNat 64 actual.nr → ImageForeignTraceAlignment output O events calls →
+      ImageForeignTraceAlignment output O (event :: events) (typed :: calls)
+  | rejected {event events calls site} : ImageRejectedGate output O site event →
+      ImageForeignTraceAlignment output O events calls → ImageForeignTraceAlignment output O (event :: events) calls
 
 /-- Host observations and typed calls align in order. The compiler
     refinement selects the originating gate even when its transport
     also serves internal image operations. -/
 def ImageForeignTrace (output : Emitted src reserve options)
+    (O : Orakel (declOf output.compiled.unit))
     (history : List Ev) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe) : Prop :=
-  ImageForeignTraceAlignment output history
+  ImageForeignTraceAlignment output O history
       (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) state.m.lauf)
 
 theorem ImageForeignTraceAlignment.append {output : Emitted src reserve options}
+    {O : Orakel (declOf output.compiled.unit)}
     {first last : List Ev} {calls more : List (Faden × (declOf output.compiled.unit).Ax)}
-    (head : ImageForeignTraceAlignment output first calls)
-    (suffix : ImageForeignTraceAlignment output last more) :
-    ImageForeignTraceAlignment output (first ++ last) (calls ++ more) := by
+    (head : ImageForeignTraceAlignment output O first calls)
+    (suffix : ImageForeignTraceAlignment output O last more) :
+    ImageForeignTraceAlignment output O (first ++ last) (calls ++ more) := by
   induction head with
   | nil => exact suffix
   | internal allowed _ ih => exact .internal allowed ih

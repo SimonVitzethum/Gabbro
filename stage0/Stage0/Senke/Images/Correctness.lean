@@ -224,7 +224,7 @@ theorem MappedImage.source_start [Kern] {output : Emitted src reserve options}
     (O : Orakel (declOf output.compiled.unit)) :
     let ir : Cfg imageTSO (Res T) := ⟨machine.ms, [some t4]⟩
     Rel L0 ir machine ∧ ImageSlotsMatch output E O [] ir (imageSourceStart E) ∧
-      ImageForeignTrace output [] (imageSourceStart E) ∧
+      ImageForeignTrace output O [] (imageSourceStart E) ∧
       ImageRuntimeMatchesAt (imageStackFootprint output) output E O [] ir (imageSourceStart E) := by
   intro ir
   refine ⟨mapped.loader, ⟨?_, ?_⟩, .nil, ?_⟩
@@ -340,7 +340,7 @@ structure ImageSimulation [Kern] (output : Emitted src reserve options)
   initial : related [] start ⟨start.ms, [some t4]⟩ (imageSourceStart E)
   image : ∀ history machine ir state, related history machine ir state →
     Rel L0 ir machine ∧ FileInv machine.ms.1.m ∧ ImageSlotsMatch output E O history ir state ∧
-    ImageForeignTrace output history state ∧
+    ImageForeignTrace output O history state ∧
     ImageRuntimeMatches output E O history ir state
   step : ∀ history before ir state after events, related history before ir state →
     ProcessStep imageTSO (actX L0) before events after →

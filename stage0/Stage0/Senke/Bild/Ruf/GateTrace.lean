@@ -87,12 +87,13 @@ theorem imageSourceForeignEvents_call {D : Deklaration} {O : Orakel D} (oracle :
 /-- Internal runner requests leave the foreign history intact when the
     corresponding GX segment adds no foreign event. -/
 theorem ImageForeignTrace.appendInternal {output : Emitted src reserve options}
+    {O : Orakel (declOf output.compiled.unit)}
     {history events : List Ev} {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (matched : ImageForeignTrace output history before)
+    (matched : ImageForeignTrace output O history before)
     (internal : ∀ event ∈ events, imageCanBeInternal event = true)
     (silent : imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf) :
-    ImageForeignTrace output (history ++ events) after := by
-  have noCalls : ImageForeignTraceAlignment output events [] := by
+    ImageForeignTrace output O (history ++ events) after := by
+  have noCalls : ImageForeignTraceAlignment output O events [] := by
     induction events with
     | nil => exact .nil
     | cons event rest ih =>
@@ -108,9 +109,9 @@ theorem ImageForeignTrace.appendGate [Kern] {output : Emitted src reserve option
     {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
     {history : List Ev} {event : Ev} {returned : Cfg imageTSO (Res T)}
     {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (matched : ImageForeignTrace output history before)
+    (matched : ImageForeignTrace output O history before)
     (call : ImageGateEvent output E O before after returned event) :
-    ImageForeignTrace output (history ++ [event]) after := by
+    ImageForeignTrace output O (history ++ [event]) after := by
   obtain ⟨_, _, routine, _, _, _, _, _, _, log, _, gate, _, _, present, number, _⟩ := call
   unfold ImageForeignTrace at matched ⊢
   rw [log]
@@ -121,10 +122,10 @@ theorem ImageForeignTrace.appendGate [Kern] {output : Emitted src reserve option
 theorem ImageForeignTrace.appendRejected {output : Emitted src reserve options}
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev} {event : Ev}
     {before site after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (matched : ImageForeignTrace output history before)
+    (matched : ImageForeignTrace output O history before)
     (rejected : ImageRejectedGate output O site event)
     (silent : imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf) :
-    ImageForeignTrace output (history ++ [event]) after := by
+    ImageForeignTrace output O (history ++ [event]) after := by
   unfold ImageForeignTrace at matched ⊢
   rw [silent, ← List.append_nil (imageSourceForeignEvents before.m.lauf)]
   exact matched.append (.rejected rejected .nil)
