@@ -109,6 +109,70 @@ theorem imageRootReads_outside_world_word {thread : Nat} {byte address : W}
   simp only [fenster, BitVec.toNat_sub] at written
   omega
 
+/-- The checked layout places a global word beyond all root stacks
+    and gives its actual machine address without wraparound. -/
+theorem Emitted.global_word_bounds (output : Emitted src reserve options)
+    (global : (declOf output.compiled.unit).mitRuhe.Glob) :
+    let address := BitVec.ofNat 64 (output.image.Y.withIdle.ga global)
+    output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64 := by
+  have ⟨base, extent⟩ := output.layout_checked.1.withIdle.2.1 global
+  have positive := valueWords_pos ((declOf output.compiled.unit).mitRuhe.gtyp global)
+  have limit := output.layout_checked.1.withIdle.2.2
+  have addressFits : output.image.Y.withIdle.ga global < 2 ^ 64 := by omega
+  intro address
+  change output.image.Y.withIdle.lo ≤ (BitVec.ofNat 64 (output.image.Y.withIdle.ga global)).toNat ∧
+    (BitVec.ofNat 64 (output.image.Y.withIdle.ga global)).toNat + 8 ≤ 2 ^ 64
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt addressFits]
+  exact ⟨base, by omega⟩
+
+/-- Each word of a checked ticket lock is above the source world and
+    lies entirely within the actual address space. -/
+theorem Emitted.ticket_word_bounds (output : Emitted src reserve options)
+    (lock : (declOf output.compiled.unit).mitRuhe.Lock) {word : Nat} (inside : word < 3) :
+    let address := BitVec.ofNat 64 (output.image.Y.withIdle.lk lock + 8 * word)
+    output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64 := by
+  have ⟨above, extent⟩ := output.layout_checked.2.2.withIdle.1 lock
+  have ⟨order, limit⟩ := output.worldBounds
+  change output.image.Y.withIdle.lo ≤ output.image.Y.withIdle.hi at order
+  change output.image.Y.withIdle.sye < 2 ^ 31 at limit
+  have addressFits : output.image.Y.withIdle.lk lock + 8 * word < 2 ^ 64 := by omega
+  intro address
+  change output.image.Y.withIdle.lo ≤ (BitVec.ofNat 64 (output.image.Y.withIdle.lk lock + 8 * word)).toNat ∧
+    (BitVec.ofNat 64 (output.image.Y.withIdle.lk lock + 8 * word)).toNat + 8 ≤ 2 ^ 64
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt addressFits]
+  exact ⟨by omega, by omega⟩
+
+/-- The startup reference follows the actual silent process step.
+    Interleaved CAS operations may change a bounded world or ticket
+    word. The stack and installed code of main remain readable. -/
+theorem ImageIRState.spawn_silent {history before after state index control}
+    (matched : ImageIRState output E O history before state)
+    (declared : index < output.starts.length)
+    (phase : output.SpawnPrefix index control (before.ms.1.view 0))
+    (running : before.ths[0]? = some (some control))
+    (step : ProcessStep imageTSO actI before [] after)
+    (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ 0 →
+      before.ths[issuer]? = some (some (.ask (.cas address expected replacement) resume)) →
+      imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
+      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64) :
+    ∃ residual, after.ths[0]? = some (some residual) ∧
+      output.SpawnPrefix index residual (after.ms.1.view 0) := by
+  apply phase.silent_step declared running step rfl
+  · intro _ flushed
+    exact matched.flush_root_reads flushed 0
+  · intro issuer actual request resume answer same different active selected answered quiet
+    apply image_root_view_after_other_answer (Ne.symm different) answered
+    cases request with
+    | rd | wr | fp => trivial
+    | sys => cases quiet
+    | cas address expected replacement =>
+      cases actual with
+      | next | fault | unk => cases selected
+      | ask operation continued =>
+        cases selected
+        obtain ⟨base, bounded⟩ := targets different active answered
+        exact fun _ readable => imageRootReads_outside_world_word readable base bounded
+
 /-- A gate with the compiled world and result-area access can run
     concurrently with the startup of any other root. -/
 theorem ImageIRState.other_gate_keeps_root {history ir state memory issuer request answer}
