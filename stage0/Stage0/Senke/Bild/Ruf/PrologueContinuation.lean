@@ -341,10 +341,10 @@ def ScopedIRMemoryContinuation.transport [Kern] {reads writes : W → Prop} {tar
 theorem ScopedIRMemoryContinuation.decode [Kern] {reads writes : W → Prop}
     {target pointer : T} {finish actual : Mem}
     (phase : ScopedIRMemoryContinuation reads writes target finish (.next pointer) actual) :
-    (pointer = target ∧ MaskedAgreement reads writes finish actual) ∨
+    (pointer = target ∧ phase.scope.reference = finish ∧ MaskedAgreement reads writes finish actual) ∨
       Nonempty (ScopedIRMemoryContinuation reads writes target finish (IR.step pointer) actual) := by
   rcases phase.memoryOnly.decode with ⟨boundary, reference⟩ | rest
-  · exact .inl ⟨boundary, reference ▸ phase.scope.agrees⟩
+  · exact .inl ⟨boundary, reference, reference ▸ phase.scope.agrees⟩
   · exact .inr ⟨⟨⟨phase.scope.reference, rest.toIR, blind_step pointer,
       phase.scope.readable, phase.scope.writable, phase.scope.agrees⟩, rest⟩⟩
 
