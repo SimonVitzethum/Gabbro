@@ -126,10 +126,12 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
     {routine : (declOf output.compiled.unit).mitRuhe.Ax} {l Γ Λ τ}
     {arguments : Args (declOf output.compiled.unit).mitRuhe Γ Λ
       ((declOf output.compiled.unit).mitRuhe.aparams routine)}
+    {root : RufFadenG (declOf output.compiled.unit).mitRuhe}
     {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some τ} {hw hg hd hgd}
-    {rest : Endblock _ (vertragVon _ (state.m.faeden thread).kopf.f) l (τ :: Γ) Λ}
+    {rest : Endblock _ (vertragVon _ root.kopf.f) l (τ :: Γ) Λ}
     {env : Env (declOf output.compiled.unit).mitRuhe Γ}
-    (head : (state.m.faeden thread).kopf.rest =
+    (active : state.m.faeden thread = root)
+    (head : root.kopf.rest =
       ⟨l, Γ, Λ, env, .ende (.bindAxiom routine arguments he hw hg hd hgd rest)⟩)
     (live : state.lebt thread = true) (ready : state.wartet thread = [])
     (held : HeldIn Λ (offen (state.m.faeden thread).spur))
@@ -141,6 +143,7 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
       (axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)).2.isSome = true) :
     ∃ next, ImageReach output E O state next ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ++ [(thread, routine)] := by
+  subst root
   let source := mitSpeicher state.m presented
   let before := source.weltVon thread
   let read := before.lese Λ arguments.orte
