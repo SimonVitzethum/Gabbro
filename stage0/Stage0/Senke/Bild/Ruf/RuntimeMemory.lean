@@ -384,6 +384,56 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     rw [List.getElem?_append_left (by simpa only [List.length_set] using present)]
     exact List.getElem?_set_self present
 
+/-- A thread that is done with its registered body may leave the body
+    partition once its outstanding writes are private to its stack. -/
+theorem ImageRuntimePartition.leave_body {history nextHistory before state thread body replacement}
+    {pending nextPending : Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body pending)
+    (inside : thread < before.ths.length)
+    (privateWrites : ∀ {snapshots positions committed},
+      MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+        ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) before.ms).1, body⟩
+        state snapshots positions committed →
+      ∀ s, snapshots thread = some s → ∀ byte, s.Wr byte → imageStackFootprint output thread byte)
+    (issuer : ∀ control, replacement = some control → nextPending (before.ms.1.view thread) thread control)
+    (others : ∀ j control, j ≠ thread → pending (before.ms.1.view j) j control →
+      nextPending (before.ms.1.view j) j control) :
+    ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m) output E O nextHistory
+      ⟨before.ms, before.ths.set thread replacement⟩ state (body.set thread none) nextPending := by
+  obtain ⟨buffers, size, admitted, retained⟩ := partition
+  have bodyInside : thread < body.length := size.symm ▸ inside
+  refine ⟨buffers, by simpa only [List.length_set] using size, ?_, ?_⟩
+  · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩
+    · refine .inl ⟨?_, world⟩
+      intro j control active
+      by_cases same : j = thread
+      · subst j
+        rw [List.getElem?_set_self bodyInside] at active
+        cases active
+      · rw [List.getElem?_set_ne (Ne.symm same)] at active
+        exact empty j control active
+    · obtain ⟨published, related⟩ := relation.retire_stack bodyInside output.layout_checked.1.withIdle
+        (fun s known byte writes => imageStackFootprint_before_world (privateWrites relation s known byte writes))
+      refine .inr ⟨_, positions, published, related, ?_⟩
+      intro j s known
+      by_cases same : j = thread
+      · simp only [if_pos same, reduceCtorEq] at known
+      · exact indices j s (by simpa only [if_neg same] using known)
+  · intro j
+    by_cases same : j = thread
+    · subst j
+      have bodyGone := List.getElem?_set_self (l := body) (a := (none : Option (Res T))) bodyInside
+      have runner := List.getElem?_set_self (l := before.ths) (a := replacement) inside
+      cases replacement with
+      | none => exact .inl (bodyGone.trans runner.symm)
+      | some control => exact .inr ⟨control, bodyGone, runner, issuer control rfl⟩
+    · have bodySame := List.getElem?_set_ne (l := body) (a := (none : Option (Res T))) (Ne.symm same)
+      have runnerSame := List.getElem?_set_ne (l := before.ths) (a := replacement) (Ne.symm same)
+      rcases retained j with equal | ⟨control, vacant, running, phase⟩
+      · exact .inl (bodySame.trans (equal.trans runnerSame.symm))
+      · exact .inr ⟨control, bodySame.trans vacant, runnerSame.trans running, others j control same phase⟩
+
 /-- The actual Linux thread exit removes its slot from the runtime
     partition. The other bodies and prologues keep their current phases,
     and the source head remains available for the retirement proof. -/
@@ -405,42 +455,17 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
       ImageObservation output E O state state after event := by
   intro after event
   obtain ⟨step, slots⟩ := matched.slots.retire reached ready number termination
-  obtain ⟨body, buffers, size, admitted, roots⟩ := matched.runtime
-  have inside : thread < before.ths.length := (List.getElem?_eq_some_iff.mp ready).1
-  have bodyInside : thread < body.length := size.symm ▸ inside
+  obtain ⟨body, partition⟩ := matched.runtime
+  have inside := (List.getElem?_eq_some_iff.mp ready).1
   refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks, matched.ready,
     matched.allocatedBuffers.step step⟩, .inr (.inl ⟨?_, rfl⟩)⟩
-  · refine ⟨body.set thread none, buffers, ?_, ?_, ?_⟩
-    · simpa only [after, List.length_set] using size
-    · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩
-      · refine .inl ⟨?_, world⟩
-        intro j r active
-        by_cases same : j = thread
-        · subst j
-          rw [List.getElem?_set_self bodyInside] at active
-          cases active
-        · rw [List.getElem?_set_ne (Ne.symm same)] at active
-          exact empty j r active
-      · obtain ⟨published, retained⟩ := relation.retire_stack bodyInside output.layout_checked.1.withIdle
-          (fun s known byte writes => imageStackFootprint_before_world (privateWrites relation s known byte writes))
-        refine .inr ⟨_, positions, published, retained, ?_⟩
-        intro j s known
-        by_cases same : j = thread
-        · simp only [if_pos same, reduceCtorEq] at known
-        · exact indices j s (by simpa only [if_neg same] using known)
-    · intro j
-      by_cases same : j = thread
-      · subst j
-        exact .inl ((List.getElem?_set_self bodyInside).trans (List.getElem?_set_self inside).symm)
-      · have bodyUnchanged := List.getElem?_set_ne (l := body) (a := (none : Option (Res T))) (Ne.symm same)
-        have runnerUnchanged : after.ths[j]? = before.ths[j]? := List.getElem?_set_ne (Ne.symm same)
-        rw [bodyUnchanged, runnerUnchanged]
-        rcases roots j with old | ⟨control, empty, running, retained⟩
-        · exact .inl old
-        · refine .inr ⟨control, empty, running, ?_⟩
-          rcases retained with ⟨stub, inputs⟩ | prologue
-          · exact .inl ⟨stub.advance_source (fun _ _ initial => initial) rfl, inputs⟩
-          · exact .inr prologue
+  · refine ⟨body.set thread none, partition.leave_body (replacement := none) inside
+      (fun relation s present byte writes => privateWrites relation s present byte writes)
+      (by intro _ impossible; cases impossible) ?_⟩
+    intro j control _ retained
+    rcases retained with ⟨stub, inputs⟩ | prologue
+    · exact .inl ⟨stub.advance_source (fun _ _ initial => initial) rfl, inputs⟩
+    · exact .inr prologue
   · simp only [event, imageCanBeInternal, number, true_or, or_true, decide_true]
 
 end Gabbro.Stage0
