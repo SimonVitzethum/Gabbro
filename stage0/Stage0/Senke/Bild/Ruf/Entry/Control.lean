@@ -133,6 +133,22 @@ def IRTerminalControl (events : List Ev) (ending : Ende) (thread : Nat) (control
     ∃ request resume, control = .ask (.sys request) resume ∧ request.nr.toNat = NR_EXIT_GROUP ∧
       events = [(thread, request, none)] ∧ ending = .exit request.a1
 
+/-- If the reached source head has a named hardware stop and the
+    body reference implements it, every terminal control of that
+    slot is the real matching host exit. -/
+theorem ImageRegisteredBody.terminal_hardware {history ir state thread control events ending cause}
+    (body : ImageRegisteredBody output E O history ir state thread control)
+    (terminal : IRTerminalControl events ending thread control)
+    (failed : ImageHardwareCause O.mitRuhe output.image.passes state.m thread cause)
+    (reference : @Stops ‹Kern›.withoutSyscalls (body.positions thread).start (body.positions thread).mb (hwCode cause)) :
+    ImageStopMatches output O state history events ending := by
+  rcases terminal with ⟨_, fault⟩ | ⟨request, resume, rfl, _, rfl, rfl⟩
+  · obtain ⟨_, _, _, run, stop, _, _⟩ := reference
+    have safe := (body.related.solo thread body.snapshot body.present).no_end_before_stop run stop
+    rw [body.controlAt, fault] at safe
+    cases safe
+  · exact body.hardware_stop failed reference
+
 private theorem IRContinuation.no_terminal {target : T} {memory finish : Mem} {control : Res T}
     {events : List Ev} {ending : Ende} {thread : Nat}
     (proof : IRContinuation target finish control memory) :
