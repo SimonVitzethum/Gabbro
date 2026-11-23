@@ -106,6 +106,55 @@ theorem ScalarResultDecoder.boolean {D : Deklaration} {L : Lay D}
   obtain ⟨finish, value, run, frame, stored, encoded⟩ := boolC_memory pre (by omega) raw
   exact ⟨4, finish, run, frame, ValueAt.of_enc (by decide) stored encoded⟩
 
+theorem ScalarResultDecoder.boolean_answer {D : Deklaration} {L : Lay D}
+    {base : Nat} {word : W} {code : List II} {e : Option Ty} {z : Int → Option D.Fn}
+    {value : ErgVal D e} (typed : e = some .bool) (checking : chkC (some .bool) base = some code)
+    (decoded : einpassenErg z e word.toInt = some value) :
+    ScalarResultDecoder L .bool code base word (ergWert typed value) := by
+  obtain ⟨original, matched, wordValue⟩ := einpassen_bool (z := z) typed word.toInt
+  have same := Option.some.inj (decoded.symm.trans matched)
+  rw [same, wordValue]
+  intro memory pc fp size reserved Γ env pre room raw
+  exact ScalarResultDecoder.boolean checking pre room raw
+
+private theorem full_signed_word {lo hi : Int} (lower : lo ≤ -2 ^ 63) (upper : 2 ^ 63 - 1 ≤ hi) (word : W) :
+    lo ≤ word.toInt ∧ word.toInt ≤ hi := by
+  have low := BitVec.le_toInt (x := word)
+  have high := BitVec.toInt_lt (x := word)
+  simp only [Nat.reduceSub] at low high
+  omega
+
+/-- The signed full-word declaration admits every raw machine answer. -/
+theorem signed_word_decodes {D : Deklaration} {e : Option Ty} {z : Int → Option D.Fn}
+    {lo hi : Int} (typed : e = some (.int lo hi)) (lower : lo ≤ -2 ^ 63) (upper : 2 ^ 63 - 1 ≤ hi) (word : W) :
+    (einpassenErg z e word.toInt).isSome = true := by
+  subst e
+  simp only [einpassenErg, einpassen, dif_pos (full_signed_word lower upper word)]
+  rfl
+
+/-- When the declared range covers the signed register, the emitted
+    decoder is empty and the raw result store already holds the value. -/
+theorem ScalarResultDecoder.signed_word {D : Deklaration} {L : Lay D}
+    {base : Nat} {word : W} {code : List II} {e : Option Ty} {z : Int → Option D.Fn}
+    {lo hi : Int} {value : ErgVal D e} (typed : e = some (.int lo hi))
+    (lower : lo ≤ -2 ^ 63) (upper : 2 ^ 63 - 1 ≤ hi)
+    (checking : chkC (some (.int lo hi)) base = some code)
+    (decoded : einpassenErg z e word.toInt = some value) :
+    ScalarResultDecoder L (.int lo hi) code base word (ergWert typed value) := by
+  have width := chkC_width checking
+  have emitted : chkC (some (.int lo hi)) base = some [] := by
+    simp only [chkC, width, lower, upper, ite_true, List.nil_append]
+  have empty := Option.some.inj (checking.symm.trans emitted)
+  subst code
+  intro memory pc fp size reserved Γ env pre room raw
+  obtain ⟨original, represented, encoding⟩ :=
+    (einpassen_int (L := L) (z := z) typed rfl word).1 (full_signed_word lower upper word)
+  have same := Option.some.inj (decoded.symm.trans represented)
+  subst value
+  have endpoint : pc + BitVec.ofNat 64 (16 * ([] : List II).length) = pc := BitVec.add_zero pc
+  rw [endpoint]
+  exact ⟨0, memory, .refl _ _, Agree.refl _ _ _ _, ValueAt.of_enc width raw encoding⟩
+
 /-- The raw store and its memory-only decoder form the exact private
     suffix through to the checked lexical binding. -/
 theorem image_scalar_result_slot {D : Deklaration} {L : Lay D}
