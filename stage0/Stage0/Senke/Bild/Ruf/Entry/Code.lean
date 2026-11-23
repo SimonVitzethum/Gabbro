@@ -89,6 +89,21 @@ theorem Emitted.function_prologue [Kern] {output : Emitted src reserve options} 
   obtain ⟨prologue, _, _⟩ := FunctionIRPrologue.of_lowered lowered exactCode fits
   exact ⟨prologue⟩
 
+/-- The body scratch requirement is bounded by the enclosing function's
+    checked frame size. The same lowering determines both. -/
+theorem FunctionIRPrologue.body_top_le [Kern] {output : Emitted src reserve options} {memory : Mem}
+    {f : (declOf output.compiled.unit).Fn} {code : List II} {top : Nat}
+    (prologue : FunctionIRPrologue output memory f)
+    (lowered : lowFun output.image.passes output.compiled.program output.image.A output.image.Y f = some (code, top)) :
+    prologue.body.2 ≤ top := by
+  simp only [lowFun, bind, Option.bind_eq_some_iff, pure, Option.some.injEq, Prod.mk.injEq] at lowered
+  obtain ⟨_, _, post, postLowered, body, bodyLowered, _, _, _, frameTop⟩ := lowered
+  have postEq := Option.some.inj (postLowered.symm.trans prologue.postconditionLowered)
+  subst post
+  have bodyEq := Option.some.inj (bodyLowered.symm.trans prologue.bodyLowered)
+  subst body
+  omega
+
 /-- The prologue ends at the first instruction of the actual lowered
     body, with the same frame pointer. -/
 theorem FunctionIRPrologue.partitions [Kern] {output : Emitted src reserve options} {memory : Mem}
