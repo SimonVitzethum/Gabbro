@@ -261,7 +261,7 @@ theorem runP_runM {r r' : Res T} {m m1 : Mem} (h : RunP r m r' m1) : ∀ {t : T}
     intro t e
     exact .ask hm (ih e)
 
-private theorem RunM.toPrefix {r : Res T} {before after : Mem} {target : T}
+theorem RunM.toPrefix {r : Res T} {before after : Mem} {target : T}
     (run : RunM r before target after) : RunP r before (.next target) after := by
   induction run with
   | next => exact .refl _ _
