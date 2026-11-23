@@ -1,5 +1,5 @@
 module
-public import Stage0.Senke.Bild.Ruf.PrologueCode
+public import Stage0.Senke.Bild.Ruf.Entry.Code
 public import Stage0.Senke.Bild.Prolog
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
 import Stage0.Senke.Bild.StartG

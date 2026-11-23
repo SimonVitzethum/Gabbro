@@ -32,8 +32,8 @@ public import Stage0.Senke.Bild.ImageGoal
 public import Stage0.Senke.Bild.ImageAddress
 public import Stage0.Senke.Bild.Ruf.RootEntry
 public import Stage0.Senke.Bild.Ruf.RootProlog
-public import Stage0.Senke.Bild.Ruf.PrologueCode
-public import Stage0.Senke.Bild.Ruf.PrologueEntry
+public import Stage0.Senke.Bild.Ruf.Entry.Code
+public import Stage0.Senke.Bild.Ruf.Entry.Prologue
 public import Stage0.Senke.Bild.Ruf.Idle.Lowering
 public import Stage0.Senke.Bild.Ruf.Idle.Gates
 public import Stage0.Senke.Bild.Ruf.Idle.Counters
@@ -48,6 +48,7 @@ public import Stage0.Senke.Bild.Ruf.RootExit
 public import Stage0.Senke.Bild.Ruf.RootAdmission
 public import Stage0.Senke.Bild.Ruf.BodyMemory
 public import Stage0.Senke.Bild.Ruf.RuntimeMemory
+public import Stage0.Senke.Bild.Ruf.Entry.Body
 public import Stage0.Senke.Bild.LoaderGoal
 public import Stage0.Senke.Bild.Mehr.BootClone
 public import Stage0.Senke.Images.CheckSpawn

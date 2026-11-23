@@ -5,7 +5,7 @@ public import Stage0.Senke.Bild.Mehr.Ort.Footprint
 public import Stage0.Senke.Bild.Mehr.Ort.CommitMemory
 public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
 public import Stage0.Senke.Bild.Ruf.ExpressionMemory
-public import Stage0.Senke.Bild.Ruf.PrologueCode
+public import Stage0.Senke.Bild.Ruf.Entry.Code
 public import Stage0.Senke.Bild.Mehr.Ort.IRCorrectness
 import Stage0.Senke.Bild.ImageAddress
 import Lean.Elab.Tactic.Omega
