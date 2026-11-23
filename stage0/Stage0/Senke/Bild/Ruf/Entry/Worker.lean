@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Ruf.RuntimeMemory
+import Stage0.Senke.Bild.Ruf.Entry.Call
 import Stage0.Senke.Bild.Mehr.StoreBuffer
 
 @[expose] public section
@@ -172,6 +173,134 @@ theorem ImageIRState.spawn_silent {history before after state index control}
         cases selected
         obtain ⟨base, bounded⟩ := targets different active answered
         exact fun _ readable => imageRootReads_outside_world_word readable base bounded
+
+/-- Decode the parent's actual instruction after a successful clone.
+    At the verified end of the guard, install the next worker's proof
+    or enter the installed call stub of main. -/
+theorem ImageIRState.clone_guard_decode {history before state body index pointer}
+    (matched : ImageIRState output E O history before state)
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (declared : index < output.starts.length)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (vacant : body[0]? = some none) (running : before.ths[0]? = some (some (.next pointer)))
+    (stub : ImageRootPhase output E history (before.ms.1.view 0) 0 (.next pointer) state)
+    (mainHead : state.m.faeden 0 = (imageSourceStart E).m.faeden 0)
+    (mainInputs : RootContractsAtStart E output.compiled.main state.m.speicher)
+    (phase : output.AcceptedCloneContinuation index (.next pointer) (before.ms.1.view 0)) :
+    let after : Cfg imageTSO (Res T) := ⟨before.ms, before.ths.set 0 (some (IR.step pointer))⟩
+    ProcessStep imageTSO actI before [] after ∧
+      (output.AcceptedCloneContinuation index (IR.step pointer) (after.ms.1.view 0) ∨
+        (index + 1 < output.starts.length ∧
+          output.SpawnPrefix (index + 1) (IR.step pointer) (after.ms.1.view 0)) ∨
+        ImageIRState output E O history after state) := by
+  intro after
+  obtain ⟨finish, ⟨scope⟩⟩ := phase
+  have decoded : ProcessStep imageTSO actI before [] after := .priv running rfl
+  refine ⟨decoded, ?_⟩
+  rcases scope.decode with ⟨boundary, _⟩ | continued
+  · have main : E.starts[0]? = some ⟨output.compiled.main, output.args⟩ := by rw [unit.starts]; rfl
+    rcases Nat.lt_or_eq_of_le (Nat.succ_le_of_lt declared) with next | last
+    · have pastLoader : (Res.next pointer : Res T) ≠ t4 := by intro same; cases same
+      obtain ⟨code, frame, _⟩ := stub.payload main (.inr pastLoader)
+      have table : TabInv L0 (before.ms.1.view 0) := fun _ within => view_table before.ms.2 0 within
+      have start := (Emitted.SpawnPrefix.start (output := output) (index := index + 1) table code frame)
+      exact .inr (.inl ⟨next, (boundary.symm ▸ start).begin⟩)
+    · have atMain : pointer = output.mainStartSite.entry := by
+        change index + 1 = output.starts.length at last
+        rw [boundary]
+        simp only [last, Emitted.mainStartSite, ImageStartSite.entry, Nat.mul_zero, Nat.add_zero]
+      rw [atMain] at running stub
+      right
+      right
+      change ImageIRState output E O history ⟨before.ms, before.ths.set 0 (some (IR.step pointer))⟩ state
+      rw [atMain]
+      exact (matched.decode_start_stub unit hardware accepted duties output.mainStartSite main
+        partition vacant mainHead mainInputs running stub).2
+  · exact .inl ⟨finish, continued⟩
+
+/-- A quiet scheduler step either continues main's guard, installs the
+    next startup site, or enters main. Other issuers may change only
+    bytes outside the active guard's read and write scope. -/
+theorem ImageIRState.clone_guard_silent {history before after state body index control events}
+    (matched : ImageIRState output E O history before state)
+    (unit : ImageModelUnit output E) (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) (declared : index < output.starts.length)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history before state body (ImagePendingRoot output E history state))
+    (vacant : body[0]? = some none) (running : before.ths[0]? = some (some control))
+    (stub : ImageRootPhase output E history (before.ms.1.view 0) 0 control state)
+    (mainHead : state.m.faeden 0 = (imageSourceStart E).m.faeden 0)
+    (mainInputs : RootContractsAtStart E output.compiled.main state.m.speicher)
+    (phase : output.AcceptedCloneContinuation index control (before.ms.1.view 0))
+    (step : ProcessStep imageTSO actI before events after) (quiet : events = [])
+    (targets : ∀ {issuer address expected replacement resume answer memory}, issuer ≠ 0 →
+      before.ths[issuer]? = some (some (.ask (.cas address expected replacement) resume)) →
+      imageTSO.ans before.ms issuer (.cas address expected replacement) answer memory →
+      output.image.Y.lo ≤ address.toNat ∧ address.toNat + 8 ≤ 2 ^ 64)
+    (nativeUnique : ∀ {kind left right resume first second},
+      control = .ask (.fp kind left right) resume →
+      NativeFPEval kind left right first → NativeFPEval kind left right second → first = second) :
+    ∃ residual, after.ths[0]? = some (some residual) ∧
+      (output.AcceptedCloneContinuation index residual (after.ms.1.view 0) ∨
+        (index + 1 < output.starts.length ∧ output.SpawnPrefix (index + 1) residual (after.ms.1.view 0)) ∨
+        ImageIRState output E O history after state) := by
+  obtain ⟨finish, ⟨scope⟩⟩ := phase
+  have preserve (same : after.ths[0]? = before.ths[0]?)
+      (memory : GleichAuf (imageRootReads output 0) (after.ms.1.view 0) (before.ms.1.view 0)) :
+      ∃ residual, after.ths[0]? = some (some residual) ∧
+        output.AcceptedCloneContinuation index residual (after.ms.1.view 0) := by
+    refine ⟨control, same.trans running, finish, ⟨scope.transport ?_ ?_⟩⟩
+    · exact fun byte inside => ⟨(memory byte inside).1, (memory byte inside).2.1⟩
+    · exact fun byte inside => (memory byte (.inl inside)).2.2
+  have live := (List.getElem?_eq_some_iff.mp running).1
+  cases step with
+  | tau flushed =>
+    obtain ⟨residual, active, kept⟩ := preserve rfl (matched.flush_root_reads flushed 0)
+    exact ⟨residual, active, .inl kept⟩
+  | @priv issuer current _ selected moved =>
+    by_cases own : issuer = 0
+    · subst issuer
+      have same := Option.some.inj (Option.some.inj (selected.symm.trans running))
+      subst current
+      cases control with
+      | next pointer =>
+        cases moved
+        have advanced := matched.clone_guard_decode unit hardware accepted duties declared partition vacant
+          running stub mainHead mainInputs ⟨finish, ⟨scope⟩⟩
+        exact ⟨_, List.getElem?_set_self live, advanced.2⟩
+      | ask | fault | unk => cases moved
+    · obtain ⟨residual, active, kept⟩ := preserve (List.getElem?_set_ne own) (fun byte _ => GleichAt.refl _ byte)
+      exact ⟨residual, active, .inl kept⟩
+  | @ask issuer current next request resume answer memory selected asked ordinary replied continued =>
+    by_cases own : issuer = 0
+    · subst issuer
+      have same := Option.some.inj (Option.some.inj (selected.symm.trans running))
+      subst current
+      cases control with
+      | next | fault | unk => cases asked
+      | ask operation continuation =>
+        cases asked
+        cases continued
+        exact ⟨_, List.getElem?_set_self live, .inl ⟨finish,
+          scope.answer (fun _ _ _ _ _ equal => nativeUnique (congrArg (fun op => Res.ask op continuation) equal)) replied⟩⟩
+    · have stable : GleichAuf (imageRootReads output 0) (memory.1.view 0) (before.ms.1.view 0) := by
+        apply image_root_view_after_other_answer (Ne.symm own) replied
+        cases request with
+        | rd | wr | fp => trivial
+        | sys => cases quiet
+        | cas address expected replacement =>
+          cases current with
+          | next | fault | unk => cases asked
+          | ask operation continuation =>
+            cases asked
+            obtain ⟨base, bounded⟩ := targets own selected replied
+            exact fun _ readable => imageRootReads_outside_world_word readable base bounded
+      obtain ⟨residual, active, kept⟩ := preserve (List.getElem?_set_ne own) stable
+      exact ⟨residual, active, .inl kept⟩
+  | exit | cloneNo | clone => cases quiet
 
 /-- A gate with the compiled world and result-area access can run
     concurrently with the startup of any other root. -/
