@@ -12,7 +12,6 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
   Runner Runner.IR
 
 variable {src : String} {reserve : Nat} {options : Profil.Options}
-
 /-- The checked call graph of an installed function stays in the
     production part of the idle-extended function domain. -/
 theorem Emitted.checked_calls_exclude_idle {output : Emitted src reserve options}
@@ -434,14 +433,15 @@ theorem ImageProloguePhase.gx_frame [Kern] {output : Emitted src reserve options
     (phase.entry_header reached ⟨1, by decide⟩).trans callerFrame,
     values.original, resultFits, values.snapshots.congr_values entryValues⟩, values.lexical⟩
 
-/-- A projected root reads the same body instructions as its completed prologue. -/
+/-- The body address and its instructions still precede the stack reservations. -/
 theorem ImageProloguePhase.body_code [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {control : Res T}
     {memory projected : Mem} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     (phase : ImageProloguePhase output E thread control memory state)
     (reached : MaskedAgreement phase.reads phase.writes phase.finish projected) :
-    CodeAt projected (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc phase.lowered.body.1 := by
-  let start := (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc
+    let start := (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc
+    CodeAt projected start phase.lowered.body.1 ∧ start.toNat + 16 * phase.lowered.body.1.length ≤ output.image.fp0 := by
+  intro start
   have placed := phase.lowered.beforeStacks
   rw [List.length_append, Nat.mul_add, ← Nat.add_assoc] at placed
   have limit : output.image.fp0 < 2 ^ 64 := by
@@ -450,13 +450,13 @@ theorem ImageProloguePhase.body_code [Kern] {output : Emitted src reserve option
   have address : start.toNat = output.image.A phase.root.1 + 16 * phase.lowered.prefixCode.length := by
     simp only [start, FunctionIRPrologue.bodyEntry, FunctionIRPrologue.entry, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
+  refine ⟨?_, by omega⟩
   apply reached.codeAt _ (phase.lowered.partitions (imagePrologueFrame output thread)).2
   intro offset inside
   have readable : (start + BitVec.ofNat 64 offset).toNat < output.image.fp0 := by
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, address]
     omega
   exact Or.inr (Or.inl readable)
-
 /-- A pending root remains at the initial source body with its declared
     environment while the other registered threads advance. -/
 theorem ImageProloguePhase.source_boundary [Kern] {output : Emitted src reserve options}

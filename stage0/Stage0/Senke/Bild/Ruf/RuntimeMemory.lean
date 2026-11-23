@@ -421,9 +421,11 @@ theorem ImageIRState.prologue_body_frame
     ∃ reference, WeltAt reference output.image.Y.withIdle (state.m.speicher.welt []) ∧
       GleichAuf (imageBodyEntryReads output E state thread phase.reads)
         (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
-      CodeAt reference pointer.pc phase.lowered.body.1 ∧ FrameOK reference pointer.fp K ∧
-      Kopf output.image.Y.withIdle fn reference pointer.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
-      EnvAt output.image.Y.withIdle reference pointer.fp args (functionFrame E.P.mitRuhe fn).bodyReserved := by
+      PreS output.image.Y.withIdle reference pointer.pc pointer.fp K
+        (frei ((declOf output.compiled.unit).mitRuhe.params fn) (functionFrame E.P.mitRuhe fn).bodyReserved)
+        phase.lowered.body.1 args
+        (functionFrame E.P.mitRuhe fn).bodyReserved ∧ 16 * phase.lowered.body.1.length < 2 ^ 31 ∧
+      Kopf output.image.Y.withIdle fn reference pointer.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) := by
   have accessible (byte : W) (read : imageBodyEntryReads output E state thread phase.reads byte) (j : Nat)
       (owned : Faeden.imageRuntimeFootprint output E state.m j byte) : j = thread :=
     matched.body_read_owner hardware accepted duties
@@ -432,15 +434,25 @@ theorem ImageIRState.prologue_body_frame
   have projected := partition.prologue_projection unit hardware accepted duties phase.declared
   have atReference := phase.boundary_agrees reached
     (fun byte read => (agrees byte (.inr (.inr read))).symm.trans (projected byte read))
-  have bodyCode := phase.body_code atReference
+  obtain ⟨bodyCode, extent⟩ := phase.body_code atReference
   have header := phase.gx_frame unit atReference returnPointer callerFrame
   intro fn args K
-  let boundary (p : T) : Prop :=
-    CodeAt reference p.pc phase.lowered.body.1 ∧ FrameOK reference p.fp K ∧
-      Kopf output.image.Y.withIdle fn reference p.fp K rp caller args E.P.mitRuhe ((speicherR E.sp0).welt []) ∧
-      EnvAt output.image.Y.withIdle reference p.fp args (functionFrame E.P.mitRuhe fn).bodyReserved
-  have installed : boundary (phase.lowered.bodyEntry (imagePrologueFrame output thread)) := ⟨bodyCode, header⟩
-  exact ⟨reference, world, agrees, Eq.mp (congrArg boundary atBody.symm) installed⟩
+  have inside : thread ≤ output.starts.length := by
+    have present := (List.getElem?_eq_some_iff.mp phase.declared).1
+    rw [unit.starts, List.length_cons] at present
+    omega
+  obtain ⟨layout, small, _, _, stack, _⟩ := output.prologue_geometry inside
+  have codeBound : output.image.fp0 < 2 ^ 31 :=
+    stack.trans_lt ((Nat.le_add_right _ _).trans_lt (layout.top.trans_lt (layout.ord.trans_lt layout.lay.2.2)))
+  have separate : CodeFar (phase.lowered.bodyEntry (imagePrologueFrame output thread)).pc
+      phase.lowered.body.1.length (imagePrologueFrame output thread) K :=
+    ⟨extent.trans_lt (codeBound.trans (by decide)), header.1.room, extent.trans stack⟩
+  have fp : pointer.fp = imagePrologueFrame output thread := congrArg T.fp atBody
+  refine ⟨reference, world, agrees, ?_, (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_⟩
+  · rw [congrArg T.pc atBody, fp]
+    exact ⟨Nat.le_refl _, small, header.1, bodyCode, separate, header.2.2, trivial, wstab_true _ _⟩
+  · rw [fp]
+    exact header.2.1
 
 /-- At a projected entry satisfying the body contract, register the
     pending slot and take the actual first decode step of the body. -/
