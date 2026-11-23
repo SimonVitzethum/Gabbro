@@ -119,13 +119,14 @@ private theorem image_presented_step {D : Deklaration} {P : Programm D} {O : Ora
     (step : RufSchrittG P O passes (mitSpeicher state presented) thread executed)
     (carriers : ∀ c, ¬ shared c → TraegerGleich presented state.speicher c) :
     ∃ next, RufSchrittGX P O passes shared state thread next ∧
-      next.faeden = executed.faeden ∧ next.lauf = executed.lauf := by
+      next.faeden = executed.faeden ∧ next.lauf = executed.lauf ∧
+      (executed.speicher = state.speicher → next.speicher = state.speicher) := by
   classical
   let writes := SchreibG (mitSpeicher state presented) executed thread
   let memory : Speicher D := ⟨
     fun t => if writes (.inl t) then executed.speicher.slots t else state.speicher.slots t,
     fun g => if writes (.inr g) then executed.speicher.globs g else state.speicher.globs g⟩
-  refine ⟨mitSpeicher executed memory, ⟨presented, executed, step, carriers, ?_, ?_, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
+  refine ⟨mitSpeicher executed memory, ⟨presented, executed, step, carriers, ?_, ?_, rfl, rfl, rfl, rfl⟩, rfl, rfl, ?_⟩
   · intro c written
     cases c with
     | inl t => exact if_pos written
@@ -134,6 +135,10 @@ private theorem image_presented_step {D : Deklaration} {P : Programm D} {O : Ora
     cases c with
     | inl t => exact if_neg kept
     | inr g => exact if_neg kept
+  · intro same
+    apply speicher_ext
+    intro carrier
+    cases carrier <;> simp only [mitSpeicher, memory, TraegerGleich, same, ite_self]
 
 /-- A returning plain binding advances the source with the exact presented
     memory and commits just the writes of that GX step. -/
@@ -163,7 +168,8 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
     let answered := axiomAntwort O.mitRuhe routine read (evalArgs read arguments read env)
     ∃ next, ∃ (value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)),
       ImageReach output E O state next ∧ next.lebt = state.lebt ∧ next.wartet = state.wartet ∧
-      (∀ j, j ≠ thread → next.m.faeden j = state.m.faeden j) ∧ answered.2 = some value ∧
+      (∀ j, j ≠ thread → next.m.faeden j = state.m.faeden j) ∧
+      (answered.1.speicher = state.m.speicher → next.m.speicher = state.m.speicher) ∧ answered.2 = some value ∧
       next.m.faeden thread = ⟨root.stapel,
         ⟨root.kopf.f, root.kopf.rho, root.kopf.s0, ⟨l, τ :: Γ, Λ, .cons (ergWert he value) env, .ende rest⟩⟩,
         answered.1.spur, root.log⟩ ∧
@@ -200,9 +206,9 @@ theorem image_bindAxiom_source [Kern] {output : Emitted src reserve options}
   have step := RufSchrittG.g1 (RufSchrittG1.endeBindAxiom (P := E.P.mitRuhe)
     (passes := output.image.passes) source thread l Γ Λ τ routine arguments he hw hg hd hgd rest env
     head read rfl _ value answered added seen held)
-  obtain ⟨machine, reached, heads, trace⟩ := image_presented_step step carriers
+  obtain ⟨machine, reached, heads, trace, keeps⟩ := image_presented_step step carriers
   refine ⟨{state with m := machine}, value, .schritt _ _ .start (.lauf state thread machine live ready reached),
-    rfl, rfl, gxSchritt_fremd reached, decoded, ?_, ?_⟩
+    rfl, rfl, gxSchritt_fremd reached, keeps, decoded, ?_, ?_⟩
   · rw [heads]
     exact rufUpdateG_self _ _ _
   · rw [trace]

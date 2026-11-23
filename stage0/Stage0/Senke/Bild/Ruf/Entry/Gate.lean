@@ -183,6 +183,9 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     ImageSlotsMatch output E O (history ++ [(thread, request, answer)]) after next ∧
     ImageForeignTrace output (history ++ [(thread, request, answer)]) next ∧
     next.wartet = state.wartet ∧ (∀ j, j ≠ thread → next.m.faeden j = state.m.faeden j) ∧
+    (∀ j, offen (next.m.faeden j).spur = offen (state.m.faeden j).spur) ∧
+    (resultWorld.speicher = state.m.speicher → next.m.speicher = state.m.speicher) ∧
+    after.ths = ir.ths.set thread (some (resume answer)) ∧
     next.m.faeden thread = ⟨stack,
       ⟨B.f, rootArgs, entry, ⟨l, τ :: Γ, Λ, .cons (ergWert he value) env, .ende rest⟩⟩, resultWorld.spur, log⟩ ∧
     KernW output.image.Y (ir.ms.1.view thread) (after.ms.1.view thread) ∧
@@ -223,7 +226,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
   have boundary := body.related.lage thread body.snapshot body.present
   rw [position] at boundary
   have held : Grammatik.HeldIn Λ (offen world.spur) := boundary.rand.2.2.1.heldIn
-  obtain ⟨next, value, reached, lives, waiting, fixed, sourceValue, sourceNext, observed⟩ :=
+  obtain ⟨next, value, reached, lives, waiting, fixed, keeps, sourceValue, sourceNext, observed⟩ :=
     image_bindAxiom_source (output := output) (E := E) (O := O)
     (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
     (by rw [active]; exact held) oracle world.speicher carriers (by rw [sourceWorld]; exact returns)
@@ -293,9 +296,17 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     have quiet : [(thread, request, answer)].filter (fun event => event.1 == j) = [] := by
       simp only [List.filter_cons, beq_eq_false_iff_ne.mpr (Ne.symm different), Bool.false_eq_true, ite_false, List.filter_nil]
     exact ⟨kept, fixed j different, quiet⟩)
-  refine ⟨next, value, log, reached, trace, nextSlots, calls.appendGate trace, waiting, fixed, ?_, frame, ?_, ?_, outside⟩
-  · rw [sourceWorld] at sourceNext
-    exact sourceNext
+  rw [sourceWorld] at keeps sourceNext
+  have holdings (j : Nat) : offen (next.m.faeden j).spur = offen (state.m.faeden j).spur := by
+    by_cases issuer : j = thread
+    · subst j
+      rw [sourceNext, active]
+      let read := world.lese Λ arguments.orte
+      exact ((oracle routine input.2.1 input.2.2).2.1).trans
+        ((fragt_haelt read (.inl routine)).trans (lese_haelt world Λ arguments.orte))
+    · rw [fixed j issuer]
+  refine ⟨next, value, log, reached, trace, nextSlots, calls.appendGate trace, waiting, fixed, holdings,
+    keeps, counts ordinary, sourceNext, frame, ?_, ?_, outside⟩
   · change WeltAt _ _ (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
     rw [← worldEq, ← argsEq, wirkt_mitRuhe]
     exact WeltAt.withIdle_iff.mpr nextWorld
