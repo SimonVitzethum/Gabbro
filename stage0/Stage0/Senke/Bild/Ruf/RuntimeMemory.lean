@@ -251,7 +251,7 @@ theorem ImageIRState.refused_clone {history before after state body parent child
   have exactAfter : after = ⟨before.ms, before.ths.set 0 (some (ret1 parent id))⟩ := by
     simpa only [ite_eq_right (not_lt_of_ge refused.le), List.append_nil] using (image_clone_response waiting observed).2
   have memory : after.ms.1.m = before.ms.1.m := congrArg (fun machine => machine.ms.1.m) exactAfter
-  exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks⟩, effect⟩
+  exact ⟨⟨slots, trace, ⟨body, runtime⟩, memory.symm ▸ matched.locks, matched.ready⟩, effect⟩
 
 /-- A successful startup clone adds the declared GX root and keeps the
     pending prologues, body snapshots and lock state of existing threads. -/
@@ -301,13 +301,13 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
     · exact .inl (stub.advance_source (.inl other) head)
     · obtain ⟨prologue⟩ := entering
       exact .inr ⟨prologue.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) alive head⟩
-  obtain ⟨next, machine, memory, reach, slots, trace, effect, runtime⟩ := loaded.activate_worker
+  obtain ⟨next, machine, memory, ready, reach, slots, trace, effect, runtime⟩ := loaded.activate_worker
     (phaseAt := fun events source m thread r => ImagePendingRoot output E events source m thread r)
     unit declared order path reached buffers (by
       intro first earlier steps run bound thread request resume reply memory waiting answered
       cases request <;> exact effects run bound waiting answered) code partition matched.slots matched.foreignTrace
     entrySlot parent (fun h => .inl h) transport parentReady observed positive startup
-  refine ⟨next, ⟨slots, trace, ?_, ?_⟩, reach, effect⟩
+  refine ⟨next, ⟨slots, trace, ?_, ?_, ready.symm ▸ matched.ready⟩, reach, effect⟩
   · refine ⟨body ++ [none], ?_⟩
     rw [show Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m
       from congrArg (Faeden.imageRuntimeFootprint output E) machine]
@@ -340,7 +340,7 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
   obtain ⟨body, buffers, size, admitted, roots⟩ := matched.runtime
   have inside : thread < before.ths.length := (List.getElem?_eq_some_iff.mp ready).1
   have bodyInside : thread < body.length := size.symm ▸ inside
-  refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks⟩, .inr ⟨?_, rfl⟩⟩
+  refine ⟨step, ⟨slots, matched.foreignTrace.retire number, ?_, matched.locks, matched.ready⟩, .inr ⟨?_, rfl⟩⟩
   · refine ⟨body.set thread none, buffers, ?_, ?_, ?_⟩
     · simpa only [after, List.length_set] using size
     · rcases admitted with ⟨empty, world⟩ | ⟨snapshots, positions, committed, relation, indices⟩

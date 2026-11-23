@@ -195,7 +195,7 @@ theorem ImageIRState.admit_body {history ir state body thread}
     (vacant : body[thread]? = some none) (position : entry.Ok)
     (program : entry.B.P = E.P.mitRuhe ∧ entry.B.O = O.mitRuhe ∧
       entry.B.passes = output.image.passes ∧ entry.B.L = output.image.Y.withIdle)
-    (owner : entry.thr = thread) (waiting : state.wartet thread = [])
+    (owner : entry.thr = thread)
     (sourceHead : state.m.faeden thread = entry.M.faeden thread)
     (atBody : ir.ths[thread]? = some (some (.next entry.start)))
     (additionalReads : W → Prop)
@@ -208,7 +208,7 @@ theorem ImageIRState.admit_body {history ir state body thread}
   have alive := (matched.slots.1 thread).2 (List.getElem?_eq_some_iff.mp atBody).1
   have accessible (byte : W) (read : reads byte) (j : Nat) :=
     matched.body_read_owner hardware accepted duties (readable byte · j) read
-  have ready := partition.register_at_boundary vacant position program owner alive waiting sourceHead atBody
+  have ready := partition.register_at_boundary vacant position program owner alive (matched.ready thread) sourceHead atBody
     reads (fun _ owns => .inl owns) accessible memory
   have registered : (body.set thread (some (.next entry.start)))[thread]? = some (some (.next entry.start)) :=
     List.getElem?_set_self (List.getElem?_eq_some_iff.mp vacant).1
@@ -231,7 +231,7 @@ theorem ImageIRState.enter_body
     {initialMemory : imageTSO.St} (loaded : LoadedIRImage output initialMemory)
     {rp caller : W} (returnPointer : phase.header ⟨0, by decide⟩ = some rp)
     (callerFrame : phase.header ⟨1, by decide⟩ = some caller)
-    (waiting : state.wartet thread = []) (running : ir.ths[thread]? = some (some (.next pointer))) :
+    (running : ir.ths[thread]? = some (some (.next pointer))) :
     let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
     ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state := by
   obtain ⟨reference, code, words, agrees, calls, boundary⟩ :=
@@ -251,7 +251,7 @@ theorem ImageIRState.enter_body
     pointer.pc reference state.m (state.m.speicher.welt []) args
   have valid : entry.Ok := MLage.Ok.atBoundary (boundary available (fun _ absent => absent.elim)) calls
   exact matched.admit_body hardware accepted duties partition vacant valid ⟨rfl, rfl, rfl, rfl⟩
-    rfl waiting rfl running phase.reads
+    rfl rfl running phase.reads
     (fun _ read _ owned => output.prologue_read_owner unit hardware accepted duties phase.declared read owned) agrees
 
 /-- A running pointer decodes in its current lowered body or prologue.
@@ -262,7 +262,7 @@ theorem ImageIRState.decode_body_or_prologue
     (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
     (duties : StartPflicht E) (gates : TorOK output.image.Y O) (visible : SichtOK O)
     {initialMemory : imageTSO.St} (loaded : LoadedIRImage output initialMemory)
-    (waiting : state.wartet thread = []) (running : ir.ths[thread]? = some (some (.next pointer))) :
+    (running : ir.ths[thread]? = some (some (.next pointer))) :
     let after : Cfg imageTSO (Res T) := ⟨ir.ms, ir.ths.set thread (some (IR.step pointer))⟩
     (ProcessStep imageTSO actI ir [] after ∧ ImageIRState output E O history after state) ∨
     ∃ body, ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
@@ -275,6 +275,6 @@ theorem ImageIRState.decode_body_or_prologue
   · obtain ⟨_, returnPointer⟩ := phase.header_present ⟨0, by decide⟩
     obtain ⟨_, callerFrame⟩ := phase.header_present ⟨1, by decide⟩
     exact .inl (matched.enter_body partition vacant unit hardware accepted duties gates visible
-      phase reached atBody loaded returnPointer callerFrame waiting running)
+      phase reached atBody loaded returnPointer callerFrame running)
 
 end Gabbro.Stage0
