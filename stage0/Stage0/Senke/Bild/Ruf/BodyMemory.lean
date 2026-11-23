@@ -411,11 +411,13 @@ theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Prof
       OrtGleich carriers x.σ (state.m.speicher.welt x.σ.spur))
     (free : FreiA (positions thread).Agl state.m (positions thread).thr)
     (covers : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte → snapshot.F byte)
-    (permissions : (positions thread).mb.rd = committed.rd ∧ (positions thread).mb.wr = committed.wr) :
+    (permissions : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte →
+      snapshot.m.rd byte = committed.rd byte ∧ snapshot.m.wr byte = committed.wr byte) :
     ∃ next, ImageReach output E O state next ∧ ImageSlotsMatch output E O history after next ∧
       ImageForeignTrace output history next ∧
       ImageRuntimeMatchesAt footprint output E O history after next (ImagePendingRoot output E history next) ∧
       imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf ∧
+      next.wartet = state.wartet ∧
       ∀ issuer, offen (next.m.faeden issuer).spur = offen (state.m.faeden issuer).spur := by
   obtain ⟨machine, _, next, reaches, atBody, _, _, otherHeads, holdings, trace, _, _, threadEq, related⟩ :=
     matched.commit_world registered (shared := GeteiltV (D := declOf output.compiled.unit) E.P E.ws)
@@ -430,7 +432,7 @@ theorem image_body_publish [Kern] {src : String} {reserve : Nat} {options : Prof
     cases inactive
   have sameTrace := privateTrace_foreign trace
   refine ⟨published, reaches, slots.follow_silent (.nil after) reaches rfl retired, ?_,
-    ⟨body, buffers, length, .inr ⟨snapshots, _, _, related, ?_⟩, ?_⟩, sameTrace, holdings⟩
+    ⟨body, buffers, length, .inr ⟨snapshots, _, _, related, ?_⟩, ?_⟩, sameTrace, rfl, holdings⟩
   · change ImageForeignTraceAlignment output history
       (imageSourceForeignEvents (D := (declOf output.compiled.unit).mitRuhe) machine.lauf)
     rw [sameTrace]

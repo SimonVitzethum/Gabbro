@@ -88,7 +88,7 @@ theorem weltAt_commitBytes {layout : Lay D} {before after : Mem}
     (inside : LayIn layout) (separated : LayDis layout)
     (beforeWorld : WeltAt before layout original)
     (afterWorld : WeltAt after layout observed)
-    (reads : after.rd = before.rd)
+    (reads : ∀ byte, carrierFootprint layout carriers byte → after.rd byte = before.rd byte)
     (changed : OrtGleich carriers observed committed)
     (unchanged : ∀ carrier, ¬ carriers carrier → TraegerGleich committed.speicher original.speicher carrier) :
     WeltAt (commitBytes before after (carrierFootprint layout carriers)) layout committed := by
@@ -106,7 +106,7 @@ theorem weltAt_commitBytes {layout : Lay D} {before after : Mem}
       apply ValueAt.congr_read_bytes (size ▸ bound) _ encoded
       intro byte first last
       have selected := (carrierFootprint_iff separated allocated first (size.symm ▸ last)).mpr chosen
-      exact ⟨by simp only [memory, commitBytes, dif_pos selected, if_pos selected], congrFun reads.symm byte⟩
+      exact ⟨by simp only [memory, commitBytes, dif_pos selected, if_pos selected], (reads byte selected).symm⟩
     · rw [if_neg chosen] at encoded
       apply ValueAt.congr_read_bytes (size ▸ bound) _ encoded
       intro byte first last
@@ -233,8 +233,8 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     (free : FreiA (positions thread).Agl source.m (positions thread).thr)
     (inside : LayIn layout) (separated : LayDis layout)
     (covers : ∀ byte, carrierFootprint layout carriers byte → snapshot.F byte)
-    (initialPermissions : (positions thread).mb.rd = committed.rd ∧
-      (positions thread).mb.wr = committed.wr) :
+    (permissions : ∀ byte, carrierFootprint layout carriers byte →
+      snapshot.m.rd byte = committed.rd byte ∧ snapshot.m.wr byte = committed.wr byte) :
     let position := positions thread
     let selected := carrierFootprint layout carriers
     let published := commitBytes committed snapshot.m selected
@@ -258,14 +258,12 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
   obtain ⟨machine, finalWorld, reached, pointer, _, sourceBoundary, changes, preserved, holdings, trace, others⟩ :=
     matched.commit_segment registered (shared := shared) quiet control boundary agree free
   have exactLayout := (matched.prog thread snapshot registered).2.2.2
-  obtain ⟨rd, wr⟩ := (matched.solo thread snapshot registered).permissions
-  have reads := rd.trans initialPermissions.1
-  have writes := wr.trans initialPermissions.2
   have afterWorld : WeltAt snapshot.m layout world := by
     obtain ⟨_, _, _, _, _, _, _, _, _, memory, _⟩ := boundary
     rwa [exactLayout] at memory
   have bytes : WeltAt published layout finalWorld := weltAt_commitBytes inside separated matched.welt afterWorld
-    reads changes (by intro cell outside; simpa only [speicher_welt_speicher] using others cell outside)
+    (fun byte hit => (permissions byte hit).1) changes
+    (by intro cell outside; simpa only [speicher_welt_speicher] using others cell outside)
   have store : machine.speicher = finalWorld.speicher := by
     obtain ⟨⟨_, state⟩, _, _⟩ := sourceBoundary
     exact state.2
@@ -277,7 +275,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     intro byte chosen
     obtain ⟨value, read, write⟩ := matched.mem.gleich thread snapshot registered byte (covers byte chosen)
     exact ⟨by simpa only [published, commitBytes, ite_eq_left chosen] using value.symm,
-      (congrFun reads.symm byte).trans read.symm, (congrFun writes.symm byte).trans write.symm⟩
+      (permissions byte chosen).1.symm.trans read.symm, (permissions byte chosen).2.symm.trans write.symm⟩
   have unchanged : ∀ byte, ¬ selected byte → GleichAt published committed byte := fun byte excluded =>
     ⟨by simp only [published, commitBytes, ite_eq_right excluded], rfl, rfl⟩
   let next := endPosition position pc snapshot.m machine rest world env

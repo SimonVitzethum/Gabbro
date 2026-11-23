@@ -226,7 +226,8 @@ theorem _root_.Gabbro.Stage0.Senke.BildMehr.MTRel.bind_scope [Kern]
     {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {bound : Expr D Γ Λ τ}
     {rest : Endblock D (vertragVon D (positions thread).B.f) l (τ :: Γ) Λ}
     {world : World D} {env : Env D Γ} {code : List II} {top : Nat}
-    (boundary : let x := positions thread; x.B.RandIR (.bind bound rest) x.pc x.mb world env)
+    (boundary : let x := positions thread
+      Rand x.B x.thr x.stapel x.rho x.s0 x.Agl (.bind bound rest) x.pc x.mb x.M world env)
     (lowered : let B := (positions thread).B
       Senke.lowE (reserved := B.reserved) B.L bound (Senke.frei Γ B.reserved) = some (code, top))
     (frameWrites : ∀ byte, inSlots (positions thread).B.fp 0 (positions thread).B.Ks byte → solo.Wr byte)
@@ -238,21 +239,25 @@ theorem _root_.Gabbro.Stage0.Senke.BildMehr.MTRel.bind_scope [Kern]
     let x := positions thread
     let target := x.pc + BitVec.ofNat 64 (16 * code.length)
     let observed := world.lese Λ bound.orte
-    ImFuss solo ∨ ∃ count finished,
+    ImFuss solo ∨ ∃ count finished sourceAfter,
       StarM count x.start x.mb ⟨target, x.B.fp⟩ finished ∧
       SoloLauf ⟨target, x.B.fp⟩ finished solo.r solo.m ∧
       Senke.AgreeW x.B.L x.B.fp x.B.lo x.B.K x.mb finished ∧
-      x.B.RandIR rest target finished observed (.cons (eval observed bound observed env) env) := by
+      RufLaufG x.B.P x.B.O x.B.passes x.thr x.M sourceAfter ∧
+      Rand x.B x.thr x.stapel x.rho x.s0 x.Agl rest target finished sourceAfter
+        observed (.cons (eval observed bound observed env) env) := by
   intro x target observed
   have position := related.lage thread solo active
   have frameReads byte inFrame := related.mem.wrF thread solo active byte (frameWrites byte inFrame)
   obtain ⟨count, progress⟩ := BodyFrame.bind_reference position.geometry position.resultOffset
-    boundary lowered solo.F frameReads codeReads worldReads
+    boundary.1 lowered solo.F frameReads codeReads worldReads
   rcases progress (related.solo thread solo active) with inside | ⟨finished, ran, tail, agrees, rest⟩
   · left
     intro request resume control
     rw [control] at inside
     exact ⟨inside.2.1, fun writes byte touched => frameWrites byte (inside.2.2 writes byte touched)⟩
-  · exact .inr ⟨count, finished, ran, tail, agrees, rest⟩
+  · obtain ⟨sourceAfter, executed, sourceBoundary⟩ :=
+      randG_bind (P := x.B.P) (O := x.B.O) (passes := x.B.passes) boundary.2
+    exact .inr ⟨count, finished, sourceAfter, ran, tail, agrees, executed, rest, sourceBoundary⟩
 
 end Gabbro.Stage0
