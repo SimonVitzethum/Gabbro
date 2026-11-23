@@ -3,6 +3,7 @@ module
 public import Stage0.Senke.Images.Correctness
 public import Stage0.Senke.Bild.Emitted
 public import Stage0.Senke.Bild.Mehr.Ort.SpawnReference
+public import Stage0.Senke.Bild.Ruf.StartSite
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -235,9 +236,32 @@ theorem Emitted.SpawnPrefix.follow_silent {index : Nat} (declared : index < outp
       (fun same _ => stable earlier silent same) (fun same _ _ _ _ _ => stable earlier silent same)
     exact ih rest (earlier.trans (.ofStep silent)) ready remaining
 
-/-- A successful guard may already have started the following spawn
-    site. Its original boundary stays available for the same prefix
-    proof used at the preceding site. -/
+/-- A successful reply preserves the startup scope through the guard,
+    and identifies the exact instruction where the following site begins. -/
+theorem Emitted.after_spawn_reply {index : Nat} {view savedView : Mem} {savedPointer : T} {id : W}
+    (declared : index < output.starts.length) (positive : 0 < id.toInt)
+    (table : TabInv L0 view) (loaded : BytesAt view codeBase (output.image.code.flatMap encII))
+    (frame : FrameOK view (BitVec.ofNat 64 output.image.fp0) output.image.Ks) :
+    let fp := BitVec.ofNat 64 output.image.fp0
+    let pc := BitVec.ofNat 64 (codeBase + 16 * (10 * index))
+    let parent : T := ⟨pc + BitVec.ofNat 64 (16 * 2), fp⟩
+    BildMehr.RunP (ret1 parent id) view (.next savedPointer) savedView →
+    ∀ {control : Res T} {current : Mem}, BildMehr.SoloLauf savedPointer savedView control current →
+      BildMehr.HostFreeControl (imageRootReads output 0) (imageStackFootprint output 0) control ∨
+      ∃ boundary, TabInv L0 boundary ∧ BytesAt boundary codeBase (output.image.code.flatMap encII) ∧
+        FrameOK boundary fp output.image.Ks ∧
+        BildMehr.SoloLauf ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * (index + 1))), fp⟩
+          boundary control current := by
+  intro fp pc parent stored control current path
+  obtain ⟨pointer, bytes, _⟩ := (output.clone_reply_boundary (id := id) declared loaded frame).2 stored
+  rw [pointer, bytes] at path
+  rcases output.clone_guard_progress declared positive table loaded frame path with
+    inside | ⟨boundary, continued, invariant, code, wholeFrame⟩
+  · exact .inl inside
+  · exact .inr ⟨boundary, invariant, code, wholeFrame, continued⟩
+
+/-- After a successful guard, the next worker reuses the first worker's
+    certificate with the exact new site and memory. -/
 theorem Emitted.next_spawn_prefix {index : Nat} {view savedView : Mem} {savedPointer : T} {id : W}
     (nextDeclared : index + 1 < output.starts.length) (positive : 0 < id.toInt)
     (table : TabInv L0 view) (loaded : BytesAt view codeBase (output.image.code.flatMap encII))
@@ -250,13 +274,32 @@ theorem Emitted.next_spawn_prefix {index : Nat} {view savedView : Mem} {savedPoi
       BildMehr.HostFreeControl (imageRootReads output 0) (imageStackFootprint output 0) control ∨
       output.SpawnPrefix (index + 1) control current := by
   intro fp pc parent stored control current path
-  have declared := Nat.lt_of_succ_lt nextDeclared
-  obtain ⟨pointer, bytes, _⟩ := (output.clone_reply_boundary (id := id) declared loaded frame).2 stored
-  rw [pointer, bytes] at path
-  rcases output.clone_guard_progress declared positive table loaded frame path with
-    inside | ⟨boundary, continued, invariant, code, wholeFrame⟩
+  rcases output.after_spawn_reply (Nat.lt_of_succ_lt nextDeclared) positive table loaded frame stored path with
+    inside | ⟨boundary, invariant, code, wholeFrame, continued⟩
   · exact .inl inside
   · exact .inr ⟨boundary, current, invariant, code, wholeFrame, continued,
       fun byte _ => BildMehr.GleichAt.refl _ byte⟩
+
+/-- The successful final clone branches to main's actual call stub. -/
+theorem Emitted.main_after_spawn_reply {index : Nat} {view savedView : Mem} {savedPointer : T} {id : W}
+    (last : index + 1 = output.starts.length) (positive : 0 < id.toInt)
+    (table : TabInv L0 view) (loaded : BytesAt view codeBase (output.image.code.flatMap encII))
+    (frame : FrameOK view (BitVec.ofNat 64 output.image.fp0) output.image.Ks) :
+    let fp := BitVec.ofNat 64 output.image.fp0
+    let pc := BitVec.ofNat 64 (codeBase + 16 * (10 * index))
+    let parent : T := ⟨pc + BitVec.ofNat 64 (16 * 2), fp⟩
+    BildMehr.RunP (ret1 parent id) view (.next savedPointer) savedView →
+    ∀ {control : Res T} {current : Mem}, BildMehr.SoloLauf savedPointer savedView control current →
+      BildMehr.HostFreeControl (imageRootReads output 0) (imageStackFootprint output 0) control ∨
+      ∃ boundary, TabInv L0 boundary ∧ BytesAt boundary codeBase (output.image.code.flatMap encII) ∧
+        FrameOK boundary output.mainStartSite.entry.fp output.image.Ks ∧
+        BildMehr.SoloLauf output.mainStartSite.entry boundary control current := by
+  intro fp pc parent stored control current path
+  have declared : index < output.starts.length := last ▸ Nat.lt_succ_self index
+  rcases output.after_spawn_reply declared positive table loaded frame stored path with
+    inside | ⟨boundary, invariant, code, wholeFrame, continued⟩
+  · exact .inl inside
+  · rw [last] at continued
+    exact .inr ⟨boundary, invariant, code, wholeFrame, continued⟩
 
 end Gabbro.Stage0
