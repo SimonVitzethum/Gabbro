@@ -33,6 +33,7 @@ public import Stage0.Senke.Bild.ImageAddress
 public import Stage0.Senke.Bild.Ruf.RootEntry
 public import Stage0.Senke.Bild.Ruf.RootProlog
 public import Stage0.Senke.Bild.Ruf.Entry.Code
+public import Stage0.Senke.Bild.Ruf.Entry.Phase
 public import Stage0.Senke.Bild.Ruf.Entry.Prologue
 public import Stage0.Senke.Bild.Ruf.Idle.Lowering
 public import Stage0.Senke.Bild.Ruf.Idle.Gates

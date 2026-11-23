@@ -50,6 +50,7 @@ theorem ImageIRState.prologue_body_frame
     let args := envR phase.root.2
     let K := output.image.Ks - FB
     ∃ reference, WeltAt reference output.image.Y.withIdle (state.m.speicher.welt []) ∧
+      output.IRFunctionSemantics reference ∧
       TicketSync reference output.image.Y.withIdle pointer.fp K [] ∧
       GleichAuf (imageBodyEntryReads output E state thread phase.reads)
         (projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1 reference ∧
@@ -90,7 +91,10 @@ theorem ImageIRState.prologue_body_frame
       phase.lowered.body.1.length (imagePrologueFrame output thread) K :=
     ⟨extent.trans_lt (codeBound.trans (by decide)), header.1.room, extent.trans stack⟩
   have fp : pointer.fp = imagePrologueFrame output thread := congrArg T.fp atBody
-  refine ⟨reference, world, fp.symm ▸ sync, same, ?_, (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_, ?_⟩
+  have functions := phase.functions.project atReference (codeBound.trans (by decide)).le
+    (fun _ read => .inr (.inl read))
+  refine ⟨reference, world, functions, fp.symm ▸ sync, same, ?_,
+    (Nat.le_add_left _ _).trans_lt (extent.trans_lt codeBound), ?_, ?_⟩
   · rw [congrArg T.pc atBody, fp]
     exact ⟨Nat.le_refl _, small, header.1, bodyCode, separate, header.2.2, trivial, wstab_true _ _⟩
   · rw [fp]

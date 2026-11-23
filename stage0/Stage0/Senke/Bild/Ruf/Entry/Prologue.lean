@@ -1,8 +1,7 @@
 module
-public import Stage0.Senke.Bild.Ruf.Entry.Code
+public import Stage0.Senke.Bild.Ruf.Entry.Phase
 public import Stage0.Senke.Bild.Prolog
 import Stage0.Senke.Bild.Ruf.Idle.Bodies
-import Stage0.Senke.Bild.StartG
 import Stage0.Senke.Bild.Mehr.ImageTransition
 @[expose] public section
 namespace Gabbro.Stage0
@@ -235,6 +234,7 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
     (declared : E.starts[thread]? = some root) (alive : state.lebt thread = true)
     (unentered : state.m.faeden thread = (imageSourceStart E).m.faeden thread)
     (compiled : FunctionIRPrologue output after root.1)
+    (functions : output.IRFunctionSemantics after)
     (entryWorld : World (declOf output.compiled.unit))
     (values : EntryFrameValues output.image.Y output.compiled.program root.1 after
       (imagePrologueFrame output thread) entryWorld root.2)
@@ -260,7 +260,7 @@ noncomputable def ImageProloguePhase.enter [kernel : Kern] {output : Emitted src
   let reads := imagePrologueReads output thread root.1
   let scope := maskMemory_agreement reads writes memory (fun byte hit => Or.inl (ownsWrites byte hit))
   ⟨root, declared, alive, unentered, writes, fun _ inside => inside, ownsWrites, maskMemory reads writes memory,
-    after, compiled, entryWorld, values, initialSnapshots, entryFrame, entryFits,
+    after, compiled, functions, entryWorld, values, initialSnapshots, entryFrame, entryFits,
     (fun index => memory.rd64 (slot (imagePrologueFrame output thread) (BitVec.ofNat 64 index.val))), keptHeader, depth,
     ⟨count, continuation⟩, .next _, scope.2.1, scope.2.2, scope.1⟩
 
@@ -294,6 +294,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     rw [unit.starts, List.length_cons] at present
     omega
   obtain ⟨layout, small, positive, depthBound, aboveCode, ownsWrites⟩ := output.prologue_geometry declaredStack
+  have installedFunctions := loaded
   obtain ⟨table, words, space, functions, _⟩ := loaded
   obtain ⟨top, lowered, topFits, decoded, extent⟩ := functions root.1
   obtain ⟨compiled, exactCode, parameters⟩ := FunctionIRPrologue.of_lowered lowered decoded extent
@@ -352,6 +353,16 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     (agree_rd_low unchanged frame.room index.isLt headerFits).trans
       (frame_word_agrees frame (index.isLt.trans_le headerFits) (fun byte inside =>
         (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1.1 byte (frameReads byte inside)))
+  have codeAgreement : MaskedAgreement (fun byte => byte.toNat < output.image.fp0)
+      (fun _ => False) memory finished := by
+    refine ⟨?_, fun _ impossible => impossible.elim⟩
+    intro byte below
+    have apart : ¬ inSlots fp FB slots byte := fun inside =>
+      (Nat.not_le_of_lt below) (aboveCode.trans ((Nat.le_add_right _ _).trans inside.1))
+    have original := (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1.1 byte (.inr (.inl below))
+    exact ⟨original.1.symm.trans (unchanged.b byte apart).symm,
+      original.2.symm.trans (congrFun unchanged.rd byte).symm⟩
+  have finishedFunctions := installedFunctions.project codeAgreement (codeBound.trans (by decide)).le (fun _ read => read)
   have initialValues (cell : Zelle (declOf output.compiled.unit).mitRuhe)
       (captured : cell ∈ oldCells (E.P.mitRuhe.ensures (some root.1))) :
       cell.val (worldR (world.lese (Signatur.anfang _ ((declOf output.compiled.unit).signatur root.1))
@@ -360,7 +371,7 @@ theorem Emitted.enter_prologue [Kern] (output : Emitted src reserve options)
     have same := initial.snapshot cell captured
     rw [← worldR_worldZ (state.m.speicher.welt [])] at same
     cases cell <;> exact same
-  exact ⟨ImageProloguePhase.enter root declared alive unentered finishedCode _ values
+  exact ⟨ImageProloguePhase.enter root declared alive unentered finishedCode finishedFunctions _ values
     initialValues bodyFrame bodyFits ownsWrites keptHeader depthWord reference, rfl, rfl, rfl⟩
 
 /-- The scheduled runtime partition supplies the prologue's exact world
@@ -457,43 +468,4 @@ theorem ImageProloguePhase.body_code [Kern] {output : Emitted src reserve option
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, address]
     omega
   exact Or.inr (Or.inl readable)
-/-- A pending root remains at the initial source body with its declared
-    environment while the other registered threads advance. -/
-theorem ImageProloguePhase.source_boundary [Kern] {output : Emitted src reserve options}
-    {E : Einheit (declOf output.compiled.unit)} {thread : Nat} {control : Res T} {memory : Mem}
-    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    (phase : ImageProloguePhase output E thread control memory state)
-    (hardware : RootNativeFloat.Hardware)
-    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
-    {available : (declOf output.compiled.unit).mitRuhe.Lock → Prop}
-    (free : FreiA available state.m thread) :
-    let program := E.P.mitRuhe
-    let f := some phase.root.1
-    let args := envR phase.root.2
-    let original := (speicherR E.sp0).welt []
-    RandG thread [] f args original available (program.rumpf f) state.m (state.m.speicher.welt []) args := by
-  dsimp only
-  have listed : phase.root.1 ∈ E.ws := by
-    unfold Einheit.ws
-    exact List.mem_map_of_mem (List.mem_append_left _ (List.mem_append_left _
-      (List.mem_of_getElem? phase.declared)))
-  have valid := (akzeptiertX_pruefer.korrekt E output.fsA output.lsA output.csA hardware accepted).1
-  have lockless := (valid.wurzeln _ listed).1
-  have emptyLocks : (declOf output.compiled.unit).mitRuhe.haelt (some phase.root.1) = [] := lockless
-  have selected : initRuhe E.starts thread = ⟨some phase.root.1, envR phase.root.2⟩ := by
-    rw [initRuhe, phase.declared]
-  have exactHead := BildLauf.rufStartG_faeden_von E.P.mitRuhe (speicherR E.sp0) selected
-  refine ⟨⟨[RufEreignisF.eintritt (some phase.root.1) (envR phase.root.2) ((speicherR E.sp0).welt [])],
-    ⟨?_, rfl⟩⟩, ⟨?_, ?_⟩, free⟩
-  · rw [phase.unentered]
-    change (RufStartG E.P.mitRuhe (speicherR E.sp0) (initRuhe E.starts)).faeden thread = _
-    rw [exactHead, BildLauf.startSpur_leer emptyLocks] <;> rfl
-  · intro lock held
-    have signed := (held_anfang ((declOf output.compiled.unit).mitRuhe.signatur (some phase.root.1)) lock).mp held
-    change lock ∈ (declOf output.compiled.unit).mitRuhe.haelt (some phase.root.1) at signed
-    rw [emptyLocks] at signed
-    exact (List.not_mem_nil signed).elim
-  · intro lock held
-    change lock ∈ ([] : List (declOf output.compiled.unit).Lock) at held
-    exact (List.not_mem_nil held).elim
 end Gabbro.Stage0
