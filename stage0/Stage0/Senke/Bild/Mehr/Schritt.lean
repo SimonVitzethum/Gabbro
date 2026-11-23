@@ -41,16 +41,14 @@ theorem mtRel_schritt {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
   | @priv t ht =>
     have hr := hR.zustand_eq hi ht
     have hsolo := hR.solo i s hi
-    rw [hr] at hsolo
     refine ⟨{ s with r := step t }, rfl, rfl, hR.nach hi rfl (set_selbst ht) (fun j hj => set_fremd _ _ hj)
-      (verschmolzen_gleich hR.mem hi rfl rfl rfl) hsolo.priv (fun y _ => GleichAt.refl _ y)⟩
+      (verschmolzen_gleich hR.mem hi rfl rfl rfl) (hsolo.priv hr) (fun y _ => GleichAt.refl _ y)⟩
   | @ask o k a m' ht hm =>
     have hr := hR.zustand_eq hi ht
     obtain ⟨m2', hm2, hV, hau⟩ := verschmolzen_ask hR.mem hi hr hF hm
     have hsolo := hR.solo i s hi
-    rw [hr] at hsolo
     exact ⟨{ s with r := k a, m := m2' }, rfl, rfl, hR.nach hi rfl (set_selbst ht) (fun j hj => set_fremd _ _ hj)
-      hV (hsolo.ask hm2) hau⟩
+      hV (hsolo.ask hr hm2) hau⟩
 
 /-- **P0-P5 inside the relation**: a thread with a `Solo` that stands at an instruction boundary corresponds to
     machine G by the single-thread chain, from its position's view machine. -/
@@ -58,8 +56,6 @@ theorem mtRel_korrespondenz {P : Programm D} {O : Orakel D} {passes : Nat} {L : 
     {K : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D} {mk : Runner.Mem}
     (hR : MTRel P O passes L c K S X mk) {i : Nat} {s : Solo} (hi : S i = some s) {t : T} (ht : s.r = .next t) :
     (X i).Correspondence t s.m := by
-  have hsolo := hR.solo i s hi
-  rw [ht] at hsolo
-  exact MLage.korrespondenz (hR.lage i s hi) hsolo
+  exact MLage.korrespondenz (hR.lage i s hi) ((hR.solo i s hi).atPointer ht)
 
 end Gabbro.Stage0.Senke.BildMehr

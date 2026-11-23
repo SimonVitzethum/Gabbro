@@ -424,6 +424,23 @@ theorem resultStore_scope [Kern] {pointer : T} {memory : Mem} {dest : BitVec 32}
   · trivial
   · exact confined
 
+/-- Register the verified frame store after a shared instruction has
+    already supplied its result and advanced the source. -/
+theorem SlotLauf.resultStore [Kern] {pointer : T} {s : Solo} {dest : BitVec 32} {value : W}
+    (control : s.r = ret1 pointer value) (destination : s.m.rd32 (pointer.pc + 4) = some dest)
+    (writable : Mem.all s.m.wr (slot pointer.fp (sx dest)) 8 = true)
+    (writeReads : ∀ byte, s.Wr byte → s.F byte)
+    (operand : ∀ offset, offset < 4 → s.F (pointer.pc + 4 + BitVec.ofNat 64 offset))
+    (output : ∀ byte, fenster (slot pointer.fp (sx dest)) byte → s.Wr byte) :
+    SlotLauf (nxt pointer) (Mem.write s.m (slot pointer.fp (sx dest)) 8 value.toNat) s := by
+  right
+  refine ⟨?_, control.symm ▸ blind_ret1 pointer value, ?_⟩
+  · rw [control]
+    exact runP_runM (resultStore_reference destination writable) rfl
+  · intro current after ran
+    rw [control] at ran
+    exact resultStore_scope destination writable writeReads operand output ran
+
 /-- The immediate instruction selects its operand and writes one word
     using only the IR memory semantics. -/
 theorem constantInstruction_memory [Kern] {pointer : T} {memory : Mem} {dest value pad : BitVec 32}

@@ -12,11 +12,12 @@
 -/
 module
 public import Stage0.Senke.Bild.Mehr.Lokal
+public import Stage0.Senke.Bild.Mehr.Solo
 @[expose] public section
 
 namespace Gabbro.Stage0.Senke.BildMehr
 
-open Runner Runner.IR
+open Gabbro.Stage0.Senke.BildLauf Runner Runner.IR
 
 /-- What one runner thread carries. -/
 structure Solo where
@@ -62,6 +63,47 @@ structure Verschmolzen (m : Mem) (S : Nat → Option Solo) : Prop where
     atomic step (lock words and shared atomics lie in no thread's private footprint). -/
 def ImFuss (s : Solo) : Prop :=
   ∀ o k, s.r = .ask o k → (∀ y, fussOp o y → s.F y) ∧ (schreibtOp o = true → ∀ y, fussOp o y → s.Wr y)
+
+/-- A shared answer can linearize in GX before its instruction has
+    finished copying the result into the local frame. The remaining
+    requests of that instruction are already verified and private. -/
+def SlotLauf [Kern] (entry : T) (memory : Mem) (s : Solo) : Prop :=
+  SoloLauf entry memory s.r s.m ∨
+    RunM s.r s.m entry memory ∧ Blind s.r ∧
+      ∀ {control finish}, RunP s.r s.m control finish → MemoryScopedControl s.F s.Wr control
+
+theorem SlotLauf.blind [Kern] {entry : T} {memory : Mem} {s : Solo}
+    (run : SlotLauf entry memory s) : Blind s.r := by
+  rcases run with past | ⟨_, blind, _⟩
+  · exact past.blind
+  · exact blind
+
+theorem SlotLauf.atPointer [Kern] {entry pointer : T} {memory : Mem} {s : Solo}
+    (run : SlotLauf entry memory s) (ready : s.r = .next pointer) :
+    SoloLauf entry memory (.next pointer) s.m := by
+  rcases run with past | ⟨pending, _, _⟩
+  · exact ready ▸ past
+  · rw [ready] at pending
+    cases pending
+    exact soloLauf_start _ _
+
+theorem SlotLauf.priv [Kern] {entry pointer : T} {memory : Mem} {s : Solo}
+    (run : SlotLauf entry memory s) (ready : s.r = .next pointer) :
+    SlotLauf entry memory { s with r := step pointer } :=
+  .inl (run.atPointer ready).priv
+
+theorem SlotLauf.ask [Kern] {entry : T} {memory after : Mem} {s : Solo}
+    {request : Op} {resume : Ans → Res T} {answer : Ans}
+    (run : SlotLauf entry memory s) (ready : s.r = .ask request resume)
+    (answered : memAns s.m request = some (answer, after)) :
+    SlotLauf entry memory { s with r := resume answer, m := after } := by
+  rcases run with past | ⟨pending, blind, scope⟩
+  · rw [ready] at past
+    exact .inl (past.ask answered)
+  · have remains {control finish} (suffix : RunP (resume answer) after control finish) :
+        RunP s.r s.m control finish := ready.symm ▸ .ask answered suffix
+    have continued := (remains (.refl _ _)).remaining pending
+    exact .inr ⟨continued, (ready ▸ blind).weiter answer, fun part => scope (remains part)⟩
 
 /-- The footprints and write sets alone decide `wrF` and `getrennt`: a replacement that keeps them keeps both. -/
 theorem verschmolzen_sets {m m' : Mem} {S : Nat → Option Solo} (hV : Verschmolzen m S) {i : Nat} {s s' : Solo}

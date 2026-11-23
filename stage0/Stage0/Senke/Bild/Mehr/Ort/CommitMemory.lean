@@ -142,8 +142,90 @@ private def endPosition (position : MLage D) (pc : W) (memory : Mem) (machine : 
   MLage.atBoundary position.B position.thr position.stapel position.rho position.s0 position.Agl position.Cg
     rest pc memory (mitSpeicher machine world.speicher) world env
 
-/-- Move one source boundary while retaining the actual solo suffix
-    from that boundary to the registered IR control. -/
+/-- Replace a single physical slot and its source boundary together.
+    The remaining snapshots, source heads and readiness are retained. -/
+theorem MTRel.reanchorSlot [Kern] {P : Programm D} {O : Orakel D}
+    {passes : Nat} {layout : Lay D} {program after : PCfg} {source : FadenMaschine D}
+    {snapshots : Nat → Option Solo} {positions : Nat → MLage D} {committed published : Mem}
+    {thread : Nat} {snapshot replacement : Solo} {machine : RufMaschineG D} {next : MLage D}
+    (matched : MTRel P O passes layout program source snapshots positions committed)
+    (registered : snapshots thread = some snapshot)
+    (controls : after.ths = program.ths.set thread (some replacement.r))
+    (memory : Verschmolzen after.m (setzeS snapshots thread replacement))
+    (previous : ∀ other, other ≠ (positions thread).thr → machine.faeden other = source.m.faeden other)
+    (world : WeltAt published layout (machine.speicher.welt []))
+    (outside : ∀ byte, (∀ i s, setzeS snapshots thread replacement i = some s → ¬ s.Wr byte) →
+      GleichAt after.m published byte)
+    (valid : next.Ok) (sameProgram : next.B.P = P ∧ next.B.O = O ∧ next.B.passes = passes ∧ next.B.L = layout)
+    (sameThread : next.thr = (positions thread).thr)
+    (sameHead : machine.faeden next.thr = next.M.faeden next.thr)
+    (continued : SlotLauf next.start next.mb replacement) :
+    MTRel P O passes layout after { source with m := machine } (setzeS snapshots thread replacement)
+      (fun i => if i = thread then next else positions i) published := by
+  let reset := fun i => if i = thread then next else positions i
+  have identity (i : Nat) : (reset i).thr = (positions i).thr := by
+    by_cases current : i = thread
+    · subst i
+      simpa only [reset, ite_true] using sameThread
+    · simp only [reset, ite_eq_right current]
+  refine {
+    zustand := ?_
+    lebend := ?_
+    mem := memory
+    lage := ?_
+    prog := ?_
+    solo := ?_
+    lebtG := ?_
+    inj := ?_
+    amRand := ?_
+    welt := world
+    aussen := outside }
+  · intro i s found
+    rw [controls]
+    rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨other, old⟩
+    · exact set_selbst (matched.zustand _ _ registered)
+    · rw [set_fremd _ _ other]
+      exact matched.zustand i s old
+  · intro i r found
+    by_cases current : i = thread
+    · subst i
+      exact ⟨replacement, setzeS_self _ _ _⟩
+    · rw [controls, set_fremd _ _ current] at found
+      obtain ⟨s, present⟩ := matched.lebend i r found
+      exact ⟨s, (setzeS_ne snapshots replacement current).trans present⟩
+  · intro i s found
+    rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨other, old⟩
+    · simpa only [reset, ite_true] using valid
+    · simpa only [reset, ite_eq_right other] using matched.lage i s old
+  · intro i s found
+    rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨other, old⟩
+    · simpa only [reset, ite_true] using sameProgram
+    · simpa only [reset, ite_eq_right other] using matched.prog i s old
+  · intro i s found
+    rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨other, old⟩
+    · simpa only [reset, ite_true] using continued
+    · simpa only [reset, ite_eq_right other] using matched.solo i s old
+  · intro i s found
+    change source.lebt (reset i).thr = true ∧ source.wartet (reset i).thr = []
+    rw [identity]
+    obtain ⟨old, registeredOld⟩ := setzeS_alt registered found
+    exact matched.lebtG i old registeredOld
+  · intro i j s t first second same
+    change (reset i).thr = (reset j).thr at same
+    rw [identity, identity] at same
+    obtain ⟨oldFirst, registeredFirst⟩ := setzeS_alt registered first
+    obtain ⟨oldSecond, registeredSecond⟩ := setzeS_alt registered second
+    exact matched.inj i j oldFirst oldSecond registeredFirst registeredSecond same
+  · intro i s found
+    change machine.faeden (reset i).thr = (reset i).M.faeden (reset i).thr
+    rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨other, old⟩
+    · simpa only [reset, ite_true] using sameHead
+    · simp only [reset, ite_eq_right other]
+      have different : (positions i).thr ≠ (positions thread).thr :=
+        fun same => other (matched.inj i thread s snapshot old registered same)
+      exact (previous _ different).trans (matched.amRand i s old)
+
+/-- Publish a source boundary at an already registered physical control. -/
 theorem MTRel.reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
     {passes : Nat} {layout : Lay D} {program : PCfg} {source : FadenMaschine D}
     {snapshots : Nat → Option Solo} {positions : Nat → MLage D} {committed published : Mem}
@@ -156,61 +238,22 @@ theorem MTRel.reanchorCommitted [Kern] {P : Programm D} {O : Orakel D}
     (valid : next.Ok) (sameProgram : next.B.P = P ∧ next.B.O = O ∧ next.B.passes = passes ∧ next.B.L = layout)
     (sameThread : next.thr = (positions thread).thr)
     (sameHead : machine.faeden next.thr = next.M.faeden next.thr)
-    (continued : SoloLauf next.start next.mb snapshot.r snapshot.m) :
+    (continued : SlotLauf next.start next.mb snapshot) :
     MTRel P O passes layout program { source with m := machine } snapshots
       (fun i => if i = thread then next else positions i) published := by
-  let reset := fun i => if i = thread then next else positions i
-  have identity (i : Nat) : (reset i).thr = (positions i).thr := by
+  have controls : program.ths = program.ths.set thread (some snapshot.r) := by
+    obtain ⟨inside, same⟩ := List.getElem?_eq_some_iff.mp (matched.zustand thread snapshot registered)
+    rw [← same, List.set_getElem_self inside]
+  have unchanged : setzeS snapshots thread snapshot = snapshots := by
+    funext i
     by_cases current : i = thread
     · subst i
-      simpa only [reset, ite_true] using sameThread
-    · simp only [reset, ite_eq_right current]
-  refine {
-    zustand := matched.zustand
-    lebend := matched.lebend
-    mem := matched.mem
-    lage := ?_
-    prog := ?_
-    solo := ?_
-    lebtG := ?_
-    inj := ?_
-    amRand := ?_
-    welt := world
-    aussen := outside }
-  · intro i s found
-    by_cases current : i = thread
-    · subst i
-      simpa only [reset, ite_true] using valid
-    · simpa only [reset, ite_eq_right current] using matched.lage i s found
-  · intro i s found
-    by_cases current : i = thread
-    · subst i
-      simpa only [reset, ite_true] using sameProgram
-    · simpa only [reset, ite_eq_right current] using matched.prog i s found
-  · intro i s found
-    by_cases current : i = thread
-    · subst i
-      have same : s = snapshot := Option.some.inj (found.symm.trans registered)
-      subst s
-      simpa only [reset, ite_true] using continued
-    · simpa only [reset, ite_eq_right current] using matched.solo i s found
-  · intro i s found
-    change source.lebt (reset i).thr = true ∧ source.wartet (reset i).thr = []
-    rw [identity]
-    exact matched.lebtG i s found
-  · intro i j s t first second same
-    change (reset i).thr = (reset j).thr at same
-    rw [identity, identity] at same
-    exact matched.inj i j s t first second same
-  · intro i s found
-    change machine.faeden (reset i).thr = (reset i).M.faeden (reset i).thr
-    by_cases current : i = thread
-    · subst i
-      simpa only [reset, ite_true] using sameHead
-    · simp only [reset, ite_eq_right current]
-      have different : (positions i).thr ≠ (positions thread).thr :=
-        fun same => current (matched.inj i thread s snapshot found registered same)
-      exact (previous _ different).trans (matched.amRand i s found)
+      rw [setzeS_self, registered]
+    · exact setzeS_ne snapshots snapshot current
+  have memory : Verschmolzen program.m (setzeS snapshots thread snapshot) := by rw [unchanged]; exact matched.mem
+  have result := matched.reanchorSlot registered controls memory previous world
+    (by rw [unchanged]; exact outside) valid sameProgram sameThread sameHead continued
+  rwa [unchanged] at result
 
 /-- Commit a binding's source reads when its IR has already passed the
     binding boundary. Keep the actual IR suffix and the committed memory. -/
@@ -273,7 +316,7 @@ theorem MTRel.commit_binding [Kern] {P : Programm D} {O : Orakel D} {passes : Na
   refine ⟨machine, next, .schritt _ _ .start (.lauf source issuer machine resident.1 resident.2 (gx_aus_g step)),
     previous, holds, trace, rfl, ?_⟩
   exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
-    ready matched.aussen valid code threadId.symm rfl suffix
+    ready matched.aussen valid code threadId.symm rfl (.inl suffix)
 
 /-- Install the nested callee as the registered position once the solo
     execution has reached its body. Keep the executed suffix and publish
@@ -335,7 +378,7 @@ theorem MTRel.commit_bindCall [Kern] {P : Programm D} {O : Orakel D} {passes : N
   refine ⟨machine, next, fadenErreichbarX_lauf' ran resident.1 resident.2 .start,
     previous, holdings, trace, rfl, ?_⟩
   exact matched.reanchorCommitted registered (fun other different => previous other (by rwa [threadId] at different))
-    ready matched.aussen valid sameProgram threadId.symm rfl suffix
+    ready matched.aussen valid sameProgram threadId.symm rfl (.inl suffix)
 
 /-- The source commit and the byte-level commit agree on the same
     reachable GX machine. The committed memory takes the selected bytes
@@ -419,7 +462,7 @@ theorem MTRel.commit_world [Kern] {P : Programm D} {O : Orakel D}
     · exact (matched.aussen byte unwritten).trans (unchanged byte chosen).symm
   have continued := matched.reanchorCommitted registered preserved exactBytes outside valid
     (matched.prog thread snapshot registered) (show next.thr = position.thr from rfl) rfl
-    (by rw [control]; exact soloLauf_start _ _)
+    (.inl (by rw [control]; exact soloLauf_start _ _))
   exact ⟨machine, finalWorld, next, reached, pointer, sourceBoundary, exactBytes, preserved, holdings,
     trace, updated, unchanged, rfl, continued⟩
 

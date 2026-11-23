@@ -79,6 +79,11 @@ private theorem IRContinuation.ofRun [kernel : Kern] {target next : T} {memory m
   | ask request resume => exact ⟨next, middle, count, step, remaining⟩
   | fault | unk => cases step
 
+theorem IRContinuation.of_memory [kernel : Kern] {target : T} {before finish : Mem} {control : Res T}
+    (suffix : RunM control before target finish) : IRContinuation target finish control before :=
+  IRContinuation.ofRun (@RunM.run kernel.withoutSyscalls _ _ _ _ suffix)
+    (@IRReference.start kernel.withoutSyscalls target finish)
+
 /-- Align the actual memory-only execution with an installed reference.
     The actual control either retains the rest of that reference or
     already has an exact suffix from its completed boundary. -/
