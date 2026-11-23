@@ -185,8 +185,10 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     (carriers : ∀ carrier, ¬ GeteiltV (D := declOf output.compiled.unit) E.P E.ws carrier →
       TraegerGleich world.speicher state.m.speicher carrier)
     (returnsType : τ ≠ .never)
-    (decodes : ∀ word : W, (einpassenErg O.mitRuhe.zeiger
-      ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt).isSome = true) :
+    (decodes :
+      let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
+      ∀ word : W, (O.mitRuhe.wirkt routine input.2.1 input.2.2).2 = word.toInt →
+        (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine) word.toInt).isSome = true) :
     let input := foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine arguments world env
     let resultWorld := (O.mitRuhe.wirkt routine input.2.1 input.2.2).1
     ∃ next, ∃ (value : ErgVal (declOf output.compiled.unit).mitRuhe ((declOf output.compiled.unit).mitRuhe.aerg routine)), ∃ log,
@@ -298,7 +300,7 @@ theorem ImageRegisteredBody.scalar_bindAxiom_answer {history ir state thread req
     change (einpassenErg O.mitRuhe.zeiger ((declOf output.compiled.unit).mitRuhe.aerg routine)
       (O.mitRuhe.wirkt routine input.2.1 input.2.2).2).isSome = true
     rw [rawIdle]
-    exact decodes word
+    exact decodes word rawIdle
   obtain ⟨next, value, reached, nextShape, lives, waiting, fixed, keeps, sourceValue, sourceNext, observed⟩ :=
     image_bindAxiom_source (output := output) (E := E) (O := O)
       (routine := routine) (arguments := arguments) (rest := rest) active rfl runnable.1 runnable.2
