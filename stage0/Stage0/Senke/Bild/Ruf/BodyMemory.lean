@@ -237,8 +237,6 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {memory : imageTSO.St} (matched : ImageIRState output E O history before state)
-    (order : output.image.Y.lo ≤ output.image.Y.hi) (bound : output.image.Y.sye ≤ 2 ^ 64)
-    (allocated : before.ths.length ≤ output.starts.length + 1)
     (pastLoader : before.ths[0]? ≠ some (some Runner.Beweis.t4))
     (flushed : imageTSO.tau before.ms memory) :
     let after : Cfg imageTSO (Res T) := ⟨memory, before.ths⟩
@@ -246,6 +244,8 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
   intro after
   obtain ⟨body, buffers, length, registered, roots⟩ := matched.runtime
   obtain ⟨tickets, registry⟩ := matched.locks
+  obtain ⟨order, imageSpace⟩ := output.worldBounds
+  have bound := imageSpace.le.trans (by decide : (2 : Nat) ^ 31 ≤ 2 ^ 64)
   let footprint := Senke.Faeden.imageRuntimeFootprint output E state.m
   have placed (thread : Nat) (byte : W) (owned : footprint thread byte) :=
     Senke.Faeden.imageRuntimeFootprint_placed output.layout_checked.1.withIdle owned
@@ -276,15 +276,12 @@ theorem ImageIRState.flush [Kern] {src : String} {reserve : Nat} {options : Prof
     · exact .inl same
     · refine .inr ⟨control, absent, live, ?_⟩
       rcases phase with stub | runningPrologue
-      · have declared : thread ≤ output.starts.length := by
-          have present := (List.getElem?_eq_some_iff.mp live).1
-          omega
-        have running : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4 := by
+      · have running : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4 := by
           by_cases entry : thread = 0
           · subst thread
             exact .inr (fun loader => pastLoader (loader ▸ live))
           · exact .inl entry
-        exact .inl (ImageRootPhase.transport stub running declared
+        exact .inl (ImageRootPhase.transport stub running (stub.thread_bound unit)
           (fun address visible => (preserved thread address visible).symm))
       · obtain ⟨prologue⟩ := runningPrologue
         let scope := fun owner byte => owner = thread ∧ (prologue.reads byte ∨ prologue.writes byte)

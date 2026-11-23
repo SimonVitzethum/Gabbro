@@ -329,6 +329,18 @@ theorem ImageRootPhase.payload [Kern] {output : Emitted src K options}
   rw [address]
   exact args i present
 
+/-- A pending startup control belongs to a declared image root. -/
+theorem ImageRootPhase.thread_bound [Kern] {output : Emitted src K options}
+    {E : Einheit (declOf output.compiled.unit)} {memory : Mem} {thread : Nat}
+    {history : List Runner.Mach.Ev} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {control : Res T} (phase : ImageRootPhase output E history memory thread control state)
+    (unit : ImageModelUnit output E) : thread ≤ output.starts.length := by
+  rcases phase with ⟨rfl, _⟩ | ⟨start, declared, _⟩
+  · exact Nat.zero_le _
+  · have inside := (List.getElem?_eq_some_iff.mp declared).1
+    rw [unit.starts, List.length_cons] at inside
+    exact Nat.le_of_lt_succ inside
+
 /-- A startup phase past the loader depends only on immutable code
     and its own stack. The same pending instruction survives writes
     by other threads outside these regions. -/
