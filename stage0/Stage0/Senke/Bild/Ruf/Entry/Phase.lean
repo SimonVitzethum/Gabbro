@@ -2,6 +2,7 @@ module
 
 
 public import Stage0.Senke.Bild.Ruf.Entry.Code
+public import Stage0.Senke.Bild.Ruf.Entry.Stop
 import Stage0.Senke.Bild.StartG
 
 @[expose] public section
@@ -185,14 +186,18 @@ theorem ImageProloguePhase.answer [Kern] {output : Emitted src reserve options}
   obtain ⟨continued⟩ := phase.scope.answer nativeUnique response
   exact ⟨{ phase with scope := continued }⟩
 
-/-- Before body admission a root can still be in its startup stub or
-    already running the actual lowered function prologue. -/
-def ImagePendingRoot [Kern] (output : Emitted src reserve options)
-    (E : Einheit (declOf output.compiled.unit)) (history : List Ev)
-    (state : FadenMaschine (declOf output.compiled.unit).mitRuhe) (memory : Mem) (thread : Nat)
-    (control : Res T) : Prop :=
-  ImageRootPhase output E history memory thread control state ∨
-    Nonempty (ImageProloguePhase output E thread control memory state)
+/-- A running control outside an admitted body is in a root stub, its
+    lowered prologue, or the private exit path of an observed rejection. -/
+inductive ImagePendingControl [Kern] (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (history : List Ev) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (memory : Mem) (thread : Nat) (control : Res T) : Prop
+  | root : ImageRootPhase output E history memory thread control state →
+      ImagePendingControl output E O history state memory thread control
+  | prologue : ImageProloguePhase output E thread control memory state →
+      ImagePendingControl output E O history state memory thread control
+  | rejected : ImageRejectedContinuation output E O history state thread control memory →
+      ImagePendingControl output E O history state memory thread control
 
 /-- The startup invariant retains the original source inputs for every
     live stub until its function prologue takes over. -/
@@ -204,12 +209,12 @@ def ImagePendingEntry [Kern] (output : Emitted src reserve options)
     Nonempty (ImageProloguePhase output E thread control memory state)
 
 theorem ImagePendingEntry.forget [Kern] {output : Emitted src reserve options}
-    {E : Einheit (declOf output.compiled.unit)} {history : List Ev}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {memory : Mem} {thread : Nat} {control : Res T}
     (phase : ImagePendingEntry output E history state memory thread control) :
-    ImagePendingRoot output E history state memory thread control :=
-  phase.elim (fun stub => .inl stub.1) Or.inr
+    ImagePendingControl output E O history state memory thread control :=
+  phase.elim (fun stub => .root stub.1) (fun ⟨prologue⟩ => .prologue prologue)
 
 theorem ImageRuntimePartition.map_pending [Kern] {output : Emitted src reserve options}
     {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}

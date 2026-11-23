@@ -160,7 +160,7 @@ theorem ImageIRState.reanchor_body
     · subst i
       simpa only [ite_true] using nextThread.trans identity
     · simpa only [ite_eq_right current] using identity)
-  exact ⟨anchored.1, quiet, anchored.2⟩
+  exact ⟨anchored.1.silent_history, quiet, anchored.2⟩
 
 /-- Take an actual request answer which leaves shared memory untouched
     and register its resulting GX head and remaining private requests. -/

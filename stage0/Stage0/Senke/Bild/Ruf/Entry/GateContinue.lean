@@ -178,12 +178,10 @@ theorem ImageRegisteredBody.pure_scalar_gate_step {history ir state thread reque
     let trace := history ++ [(thread, request, answer)]
     (∃ next, ImageIRState output E O trace after next ∧
       ImageReach output E O state next ∧ ImageObservation output E O state next after (thread, request, answer)) ∨
-    (ImageSlotsMatch output E O trace after state ∧ ImageForeignTrace output O trace state ∧
-      ImageObservation output E O state state after (thread, request, answer) ∧
-      ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m) output E O trace after state
-        (body.body.set thread none) (fun memory i control =>
-          ImagePendingEntry output E trace state memory i control ∨
-          ImageRejectedContinuation output E O trace state i control memory)) := by
+    (ImageIRState output E O trace after state (fun memory i control =>
+        ImagePendingEntry output E trace state memory i control ∨
+        ImageRejectedContinuation output E O trace state i control memory) ∧
+      ImageObservation output E O state state after (thread, request, answer)) := by
   intro trace
   let D := (declOf output.compiled.unit).mitRuhe
   let input := foreignCallKey (D := D) routine arguments world env
@@ -207,6 +205,9 @@ theorem ImageRegisteredBody.pure_scalar_gate_step {history ir state thread reque
       current nonempty decoded
     have slots := matched.slots.follow_host_reply (request := request) (answer := answer)
       body.running controls (next := state) .start rfl (fun _ _ => rfl)
-    exact .inr ⟨slots, calls, event, body.retain_rejected_continuation controls sameMemory tail privateWrites⟩
+    have partition := body.retain_rejected_continuation controls sameMemory tail privateWrites
+    have committed : after.ms.1.m = ir.ms.1.m := congrArg (fun x : imageTSO.St => x.1.m) sameMemory
+    exact .inr ⟨⟨slots, calls, ⟨_, partition⟩, committed.symm ▸ matched.locks, matched.ready,
+      matched.allocatedBuffers.follow (.ofStep observed)⟩, event⟩
 
 end Gabbro.Stage0
