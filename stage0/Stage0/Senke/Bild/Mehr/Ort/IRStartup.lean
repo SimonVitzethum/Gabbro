@@ -245,7 +245,7 @@ theorem Emitted.next_spawn_prefix {index : Nat} {view savedView : Mem} {savedPoi
   · exact .inr ⟨boundary, current, invariant, code, wholeFrame, continued,
       fun byte _ => BildMehr.GleichAt.refl _ byte⟩
 
-private theorem LoadedIRImage.firstWorkerReference
+theorem LoadedIRImage.firstWorkerReference
     (loaded : LoadedIRImage output memory) (workers : 0 < output.starts.length) :
     let parent : T := ⟨BitVec.ofNat 64 codeBase + BitVec.ofNat 64 (16 * 2), BitVec.ofNat 64 output.image.fp0⟩
     let child : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * output.starts.length + startLen)),

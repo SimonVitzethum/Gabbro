@@ -70,4 +70,38 @@ theorem ImageIRState.futex_keeps_dormant_stack {history ir state memory issuer a
   rw [(host.unchanged address mode value answer _ _ known response).1]
   exact GleichAt.refl _ _
 
+/-- The actual first host observation starts the first declared worker.
+    The certificate retains its complete memory-only spawn prefix for
+    the same view and the same continuation. -/
+theorem LoadedIRImage.first_spawn_prefix {memory : imageTSO.St} (loaded : LoadedIRImage output memory)
+    (declared : 0 < output.starts.length) {before after : Cfg imageTSO (Res T)}
+    {steps : Nat} {events : List Ev}
+    (path : ProcessPrefix imageTSO actI (output.irEntry memory) [] steps before)
+    (observed : ProcessStep imageTSO actI before events after) (visible : events ≠ []) :
+    let parent : T := ⟨BitVec.ofNat 64 codeBase + BitVec.ofNat 64 (16 * 2), BitVec.ofNat 64 output.image.fp0⟩
+    let child : T := ⟨BitVec.ofNat 64 (codeBase + 16 * (10 * output.starts.length + startLen)),
+      BitVec.ofNat 64 (output.image.fp0 + 8 * output.image.Ks)⟩
+    let control : Res T := .ask (.sys cloneReq) (fun answer =>
+      opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1)
+    before.ths[0]? = some (some control) ∧ output.SpawnPrefix 0 control (before.ms.1.view 0) := by
+  intro parent child control
+  obtain ⟨count, expected, reference, waiting⟩ := loaded.firstWorkerReference declared
+  obtain ⟨_, _, _, _, initialMemory, finalMemory, covers⟩ := loaded.silentEntry path
+  obtain ⟨_, _, hit⟩ := covers expected count cloneReq _ reference waiting
+  obtain ⟨_, reached⟩ := hit observed visible
+  let entry : T := ⟨BitVec.ofNat 64 codeBase, BitVec.ofNat 64 output.image.fp0⟩
+  obtain ⟨residual, ready, executed⟩ := reference.solo (start := entry) rfl
+  have atRequest : expected.ths[0]? = some (some control) := by rw [waiting]; rfl
+  have same : residual = control := Option.some.inj (List.cons.inj (ready.symm.trans waiting)).1
+  subst residual
+  have currentView := finalMemory.symm.trans (congrArg (fun cfg => cfg.ms.1) reached)
+  have initialFrame := bild_initialized_frames_u output.initialValid output.emission output.funktionen_voll
+    loaded.payload 0 (Nat.zero_le _)
+  refine ⟨(congrArg (fun cfg => cfg.ths[0]?) reached).trans atRequest,
+    ⟨memory.1.m, expected.ms.1, memory.2.1, output.loaded_code loaded.payload, ?_, ?_, ?_⟩⟩
+  · simpa only [Nat.mul_zero, Nat.add_zero] using initialFrame
+  · simpa only [initialMemory, entry, Nat.mul_zero, Nat.add_zero] using executed
+  · rw [currentView]
+    exact fun byte _ => GleichAt.refl _ byte
+
 end Gabbro.Stage0

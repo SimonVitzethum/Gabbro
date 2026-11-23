@@ -81,6 +81,44 @@ inductive SCMemoryPrefix (layout : Runner.Beweis.Lay) :
       SCSchritt layout 0 before middle → SCMemoryPrefix layout middle count after →
       SCMemoryPrefix layout before (count + 1) after
 
+/-- A counted reference for slot zero gives its request-level path.
+    Read blindness normalizes the auxiliary word of each SC reply. -/
+theorem SCMemoryPrefix.solo [Kern] {layout : Runner.Beweis.Lay} {before after : Cfg (SC layout) (Res T)}
+    {count : Nat} (path : SCMemoryPrefix layout before count after) {start : T}
+    (running : before.ths = [some (.next start)]) :
+    ∃ residual, after.ths = [some residual] ∧ SoloLauf start before.ms.1 residual after.ms.1 := by
+  have reachable {entry final : Cfg (SC layout) (Res T)} {steps : Nat}
+      (suffix : SCMemoryPrefix layout entry steps final) (prior : SCErreichbar layout before entry) :
+      SCErreichbar layout before final := by
+    induction suffix with
+    | nil => exact prior
+    | cons step _ ih => exact ih (.schritt prior step)
+  have blind : AlleBlind before.ths := running.symm ▸ alleBlind_start start
+  have actual := (sc_mErreichbar blind (reachable path .start)).1
+  rw [running] at actual
+  have follow {cfg : PCfg} (trace : MErreichbar ⟨before.ms.1, [some (.next start)]⟩ cfg) :
+      ∃ residual, cfg.ths = [some residual] ∧ SoloLauf start before.ms.1 residual cfg.m := by
+    induction trace with
+    | start => exact ⟨_, rfl, soloLauf_start _ _⟩
+    | @schritt initialCfg finalCfg owner _ step ih =>
+      obtain ⟨residual, slots, prior⟩ := ih
+      cases step with
+      | @priv pointer ready =>
+        rw [slots] at ready
+        have zero := onlySlot (by simp) ready
+        subst owner
+        have same : residual = .next pointer := Option.some.inj (Option.some.inj ready)
+        rw [same] at prior
+        exact ⟨_, by rw [slots]; rfl, prior.priv⟩
+      | @ask operation resume answer memory ready responded =>
+        rw [slots] at ready
+        have zero := onlySlot (by simp) ready
+        subst owner
+        have same : residual = .ask operation resume := Option.some.inj (Option.some.inj ready)
+        rw [same] at prior
+        exact ⟨_, by rw [slots]; rfl, prior.ask responded⟩
+  exact follow actual
+
 private theorem SCSchritt.slots {layout : Runner.Beweis.Lay} {i : Nat}
     {before after : Cfg (SC layout) (Res T)} (step : SCSchritt layout i before after) :
     after.ths.length = before.ths.length := by
