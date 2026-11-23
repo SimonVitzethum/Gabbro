@@ -183,11 +183,11 @@ theorem ImageRootPhase.advance_source [Kern] {src : String} {reserve : Nat} {opt
     {memory : Mem} {history extension : List Ev} {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {thread : Nat} {control : Res T}
     (phase : ImageRootPhase output E history memory thread control before)
-    (pastLoader : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4)
+    (loader : thread = 0 → control = Runner.Beweis.t4 → before = imageSourceStart E → after = imageSourceStart E)
     (sameHead : after.m.faeden thread = before.m.faeden thread) :
     ImageRootPhase output E (history ++ extension) memory thread control after := by
-  obtain ⟨entry, loader, _⟩ | ⟨root, declared, head, code, frame, fits, args, pointer, site, phase⟩ := phase
-  · exact (pastLoader.elim (· entry) (· loader)).elim
+  obtain ⟨entry, reading, initial, payload⟩ | ⟨root, declared, head, code, frame, fits, args, pointer, site, phase⟩ := phase
+  · exact .inl ⟨entry, reading, loader entry reading initial, payload⟩
   refine .inr ⟨root, declared, ?_, code, frame, fits, args, pointer, site, ?_⟩
   · let ready (frame : RufFadenG (declOf output.compiled.unit).mitRuhe) : Prop :=
       frame = (imageSourceStart E).m.faeden thread ∨
@@ -308,7 +308,7 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
         rw [List.getElem?_append_right size.le, size, Nat.sub_self]
         rfl
       exact .inr ⟨.next child, newBody, newSlot,
-        rootPhase (prepared.advance_source (.inl spawned)
+        rootPhase (prepared.advance_source (fun zero _ _ => (spawned zero).elim)
           (congrArg (fun m => m.faeden before.ths.length) machine))⟩
     · left
       have beyondBody : (body ++ [none]).length ≤ i := by

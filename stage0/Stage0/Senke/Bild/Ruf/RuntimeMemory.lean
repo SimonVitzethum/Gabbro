@@ -247,7 +247,7 @@ theorem ImageIRState.refused_clone {history before after state body parent child
   have transport {m thread r} (other : thread ≠ 0) (prior : ImagePendingRoot output E history state m thread r) :
       ImagePendingRoot output E (history ++ [(0, cloneReq, some (id, extra))]) state m thread r := by
     rcases prior with stub | prologue
-    · exact .inl (stub.advance_source (.inl other) rfl)
+    · exact .inl (stub.advance_source (fun _ _ initial => initial) rfl)
     · exact .inr prologue
   obtain ⟨slots, trace, effect, runtime⟩ := image_refused_worker
     (phaseAt := fun events m thread r => ImagePendingRoot output E events state m thread r)
@@ -307,7 +307,7 @@ theorem ImageIRState.activate_worker {initial : imageTSO.St} (loaded : LoadedIRI
       ImagePendingRoot output E (history ++ events) next m thread r := by
     have head := congrArg (fun machine => machine.faeden thread) same
     rcases prior with stub | entering
-    · exact .inl (stub.advance_source (.inl other) head)
+    · exact .inl (stub.advance_source (fun zero _ _ => (other zero).elim) head)
     · obtain ⟨prologue⟩ := entering
       exact .inr ⟨prologue.transport (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl) alive head⟩
   obtain ⟨next, machine, memory, ready, reach, slots, trace, effect, runtime⟩ := loaded.activate_worker
@@ -338,7 +338,6 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
     (ready : before.ths[thread]? = some (some (.ask (.sys request) resume)))
     (number : request.nr.toNat = NR_EXIT)
     (termination : FertigG state.m thread ∨ ImageNeverRequest output O state thread request)
-    (pastLoader : before.ths[0]? ≠ some (some Runner.Beweis.t4))
     (privateWrites : ∀ {body snapshots positions committed},
       MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
         ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) before.ms).1, body⟩
@@ -384,12 +383,7 @@ theorem ImageIRState.retire_thread {history before state thread request resume}
         · exact .inl old
         · refine .inr ⟨control, empty, running, ?_⟩
           rcases retained with stub | prologue
-          · have later : j ≠ 0 ∨ control ≠ Runner.Beweis.t4 := by
-              by_cases loader : j = 0
-              · subst j
-                exact .inr fun atLoader => pastLoader (atLoader ▸ running)
-              · exact .inl loader
-            exact .inl (stub.advance_source later rfl)
+          · exact .inl (stub.advance_source (fun _ _ initial => initial) rfl)
           · exact .inr prologue
   · simp only [event, imageCanBeInternal, number, true_or, or_true, decide_true]
 
