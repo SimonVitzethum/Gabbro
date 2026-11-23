@@ -230,6 +230,20 @@ theorem ImageRejectedContinuation.answer {history state thread before after oper
   exact ⟨site, call, answer, exit, original, reached, head, alive, recorded, rejected, number, status,
     scope.answer_before_exit number ordinary answered⟩
 
+/-- A process stop uses the current GX path, or the reached call site of
+    the issuing thread's last observed, undecodable hardware answer. -/
+def ImageTerminalMatch (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (current : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (history last : List Ev) (ending : Ende) : Prop :=
+  (∃ next, ImageReach output E O current next ∧ ImageStopMatches output O next history last ending) ∨
+  (∃ site thread call answer exit,
+    ImageReach output E O (imageSourceStart E) site ∧ ImageReach output E O site current ∧
+    current.m.faeden thread = site.m.faeden thread ∧ current.lebt thread = true ∧
+    (history.filter (fun event => event.1 == thread)).getLast? = some (thread, call, answer) ∧
+    ImageRejectedGate output O site (thread, call, answer) ∧
+    exit.nr.toNat = NR_EXIT_GROUP ∧ exit.a1 = 110 ∧ last = [(thread, exit, none)] ∧ ending = .exit exit.a1)
+
 /-- The group exit is justified by the reached call that received the
     rejected word. Later GX steps of other threads retain that evidence. -/
 theorem ImageRejectedContinuation.terminal {history state ir thread request resume}
@@ -237,16 +251,15 @@ theorem ImageRejectedContinuation.terminal {history state ir thread request resu
     (running : ir.ths[thread]? = some (some (.ask (.sys request) resume)))
     (goal : ImageGoalAt output E O state) :
     Tr imageTSO actI ir [(thread, request, none)] (.exit request.a1) 1 ∧
-      (∃ site, ImageReach output E O (imageSourceStart E) site ∧ ImageReach output E O site state ∧
-        ImageStopMatches output O site history [(thread, request, none)] (.exit request.a1)) ∧
+      ImageTerminalMatch output E O state history [(thread, request, none)] (.exit request.a1) ∧
       ImageGoalAt output E O state := by
-  obtain ⟨site, call, answer, exit, original, reached, _, _, _, rejected, number, status, scope⟩ := phase
+  obtain ⟨site, call, answer, exit, original, reached, head, alive, latest, rejected, number, status, scope⟩ := phase
   have same := scope.packet
   subst exit
   have group : request.nr.toNat = NR_EXIT_GROUP := by rw [number]; rfl
-  obtain ⟨routine, _, _, _, _, _, alive, _, _, _, _, _, _, _, _, cause⟩ := rejected
-  exact ⟨.exitGroup running rfl group, ⟨site, original, reached, thread, request, rfl, group, rfl,
-    .inr (.inr (.inl ⟨alive, .annahme routine, cause, status⟩))⟩, goal⟩
+  exact ⟨.exitGroup running rfl group,
+    .inr ⟨site, thread, call, answer, request, original, reached, head, alive, latest, rejected, group, status, rfl, rfl⟩,
+    goal⟩
 
 /-- The negative response of the real clone installs the emitted
     refusal path before it takes any more memory answers. -/
