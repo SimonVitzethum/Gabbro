@@ -1,13 +1,10 @@
 module
-
 public import Stage0.Senke.Images.ModelExport
 public import Stage0.Senke.Bild.Mehr.BootClone
 public import Stage0.Senke.Images.GateAnswers
 public import Runner.IR.Futex
 public import Grammatik.Zielsatz.Faeden.EntryPrefix
-
 @[expose] public section
-
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser
@@ -117,7 +114,6 @@ theorem MappedImage.dispatch_step [Kern] {output : Emitted src reserve options}
     provisioned with its exact argument environment. -/
 abbrev imageSourceStart {D : Deklaration} (E : Einheit D) : FadenMaschine D.mitRuhe :=
   entryStart E
-
 abbrev ImageReach (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit)) :=
   FadenErreichbarX E.P.mitRuhe O.mitRuhe output.image.passes
@@ -292,9 +288,15 @@ def ImageStopMatches (output : Emitted src reserve options)
   ∃ i req, last = [(i, req, none)] ∧ req.nr.toNat = NR_EXIT_GROUP ∧ ending = .exit req.a1 ∧
     let thread := state.m.faeden i
     ((i = 0 ∧ state.lebt i = true ∧ thread.stapel = [] ∧ thread.kopf.f = some output.compiled.main ∧
-        ∃ (l : Bool) (Γ : Ctx) (env : Env _ Γ)
-          (value : ErgVal _ (vertragVon _ thread.kopf.f).erg) (world : World _),
-          thread.kopf.rest = ⟨l, Γ, (vertragVon _ thread.kopf.f).ende, env, .zurueckgekehrt (.inl value, world)⟩ ∧
+        ∃ value : ErgVal _ (vertragVon _ thread.kopf.f).erg,
+          ((∃ (l : Bool) (Γ : Ctx) (env : Env _ Γ) (world : World _),
+            thread.kopf.rest = ⟨l, Γ, (vertragVon _ thread.kopf.f).ende, env, .zurueckgekehrt (.inl value, world)⟩) ∨
+          (∃ (l : Bool) (Γ : Ctx) (Λ : List (Gabbro.Grammatik.Res _)) (env : Env _ Γ)
+              (rest : GRest _ (vertragVon _ thread.kopf.f) l Γ Λ)
+              (expr : ErgExpr _ Γ Λ (vertragVon _ thread.kopf.f).erg),
+            thread.kopf.rest = ⟨l, Γ, Λ, env, rest⟩ ∧ RetKopf expr rest ∧
+            let world := (state.m.weltVon i).lese Λ expr.orte
+            value = evalErg world expr world env)) ∧
           ExitErg output.image.Y.withIdle _ value req.a1 ∧
           ((declOf output.compiled.unit).erg output.compiled.main = none → req.a1 = 0)) ∨
       ImageNeverRequest output O state i req ∨
@@ -304,7 +306,6 @@ def ImageStopMatches (output : Emitted src reserve options)
         ∃ prior id extra, earlier.filter (fun event => event.1 == i) =
           prior ++ [(i, cloneReq, some (id, extra))] ∧ id.toInt < 0) ∨
       (∃ fn, ImageDepthCause output state i fn ∧ req.a1 = BitVec.ofNat 64 105))
-
 abbrev ImageGoalAt (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit)) :=
   ZielFX E.P.mitRuhe E.S.mitRuhe O.mitRuhe output.image.passes
@@ -495,5 +496,4 @@ theorem stage0_runner_correct_of_simulation [Kern]
   obtain ⟨sim⟩ := simulate source reserve options output emitted O calls binding hardware gate answers futex visibility start mapped
   exact ⟨sim, fun _ _ _ run => sim.goal accepted duties calls posts binding hardware run,
     fun _ _ _ run => ⟨(sim.no_machine_error run).1, (sim.no_machine_error run).2, sim.terminal run⟩⟩
-
 end Gabbro.Stage0

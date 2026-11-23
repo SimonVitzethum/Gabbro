@@ -334,6 +334,93 @@ theorem SoloLauf.sourcePlainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} 
     path returnAt offset postCode space plain rootFrame exitCode far outside frame room slotsFit (by decide) check
   exact ⟨by rw [number]; rfl, sameValue ▸ status rfl, void⟩
 
+/-- The actual group exit matches an ordinary GX return using the
+    expression evaluated in the source thread's current world. -/
+theorem ImageStopMatches.of_plain_return [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {history : List Ev}
+    {request : Req} {l : Bool} {Γ : Ctx} {Λ : List (Gabbro.Grammatik.Res (declOf output.compiled.unit).mitRuhe)}
+    {fn : (declOf output.compiled.unit).mitRuhe.Fn}
+    {args : Env _ ((declOf output.compiled.unit).mitRuhe.params fn)}
+    {entered current : World (declOf output.compiled.unit).mitRuhe} {log} {env : Env _ Γ}
+    {rest : GRest _ (vertragVon _ fn) l Γ Λ} {expr : ErgExpr _ Γ Λ (vertragVon _ fn).erg}
+    (source : ZustandG state.m 0 [] fn args entered log env rest current)
+    (main : fn = some output.compiled.main)
+    (atReturn : RetKopf expr rest) (alive : state.lebt 0 = true)
+    (number : request.nr.toNat = NR_EXIT_GROUP)
+    (value : let world := current.lese Λ expr.orte
+      ExitErg output.image.Y.withIdle _ (evalErg world expr world env) request.a1)
+    (void : (declOf output.compiled.unit).erg output.compiled.main = none → request.a1 = 0) :
+    ImageStopMatches output O state history [(0, request, none)] (.exit request.a1) := by
+  subst fn
+  have world : state.m.weltVon 0 = current := by
+    unfold RufMaschineG.weltVon
+    rw [source.1, source.2]
+    cases current
+    rfl
+  refine ⟨0, request, rfl, number, rfl, .inl ⟨rfl, alive, ?_⟩⟩
+  rw [source.1]
+  exact ⟨rfl, rfl, _, .inr ⟨l, Γ, Λ, env, rest, expr, rfl, atReturn, by rw [world]⟩, value, void⟩
+
+/-- A scoped GX return uses the saved result and preserves the same
+    exit encoding and void case as an ordinary return. -/
+theorem ImageStopMatches.of_saved_return [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {history : List Ev} {request : Req}
+    (alive : state.lebt 0 = true) (number : request.nr.toNat = NR_EXIT_GROUP) :
+    let thread := state.m.faeden 0
+    thread.stapel = [] → thread.kopf.f = some output.compiled.main →
+    ∀ {l : Bool} {Γ : Ctx} {env : Env _ Γ}
+      {value : ErgVal _ (vertragVon _ thread.kopf.f).erg} {world : World _},
+      thread.kopf.rest = ⟨l, Γ, (vertragVon _ thread.kopf.f).ende, env, .zurueckgekehrt (.inl value, world)⟩ →
+      ExitErg output.image.Y.withIdle _ value request.a1 →
+      ((declOf output.compiled.unit).erg output.compiled.main = none → request.a1 = 0) →
+      ImageStopMatches output O state history [(0, request, none)] (.exit request.a1) := by
+  intro thread empty main l Γ env value world saved status void
+  exact ⟨0, request, rfl, number, rfl, .inl
+    ⟨rfl, alive, empty, main, value, .inl ⟨l, Γ, env, world, saved⟩, status, void⟩⟩
+
+/-- Connect the ordinary source return and the emitted return tail to
+    the process stop relation at the actual Linux exit request. -/
+theorem SoloLauf.matchMainReturn [kernel : Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {history : List Ev}
+    {B : BodyFrame (declOf output.compiled.unit).mitRuhe} {pc : W} {before after : Mem}
+    {l : Bool} {Γ : Ctx} {Λ : List (Gabbro.Grammatik.Res (declOf output.compiled.unit).mitRuhe)}
+    {env : Env _ Γ} {saved current : World (declOf output.compiled.unit).mitRuhe}
+    {expr : ErgExpr _ Γ Λ (vertragVon _ B.f).erg} {perm : Λ.Perm (vertragVon _ B.f).ende} {log}
+    (source : ZustandG state.m 0 [] B.f B.ρ0 B.σ0 log env (.ende (.ret (l := l) expr perm)) current)
+    (main : B.f = some output.compiled.main) (layout : B.L = output.image.Y.withIdle)
+    (alive : state.lebt 0 = true) (goal : StartEndeG B.P state.m)
+    {carriers} (agree : OrtGleich carriers saved current) (resultScope : ∀ cell ∈ expr.orte, carriers cell)
+    (postScope : ∀ cell ∈ (B.P.ensures B.f).orte, carriers cell)
+    (invScope : ∀ inv ∈ (declOf output.compiled.unit).mitRuhe.invs, schuldet B.f inv = true →
+      ∀ cell ∈ (B.P.invariante inv).orte, carriers cell)
+    {slots : Nat} {request : Req} {resume : Ans → Res T}
+    (path : SoloLauf ⟨pc, B.fp⟩ before (.ask (.sys request) resume) after)
+    (returnAt : B.RandIR (.ret (l := l) expr perm) pc before saved env)
+    (offset : B.lo = (functionFrame B.P B.f).internalResult)
+    (postCode : lowPost B.L (functionFrame B.P B.f) B.P B.f
+      (B.lo + returnWords ((declOf output.compiled.unit).mitRuhe.erg B.f) ((declOf output.compiled.unit).mitRuhe.gruende B.f)) =
+        some (B.cens, B.tens))
+    (space : WIn B.L B.fp B.Ks B.K) (plain : B.sc = [])
+    (rootFrame : B.fp = slot B.cfp (BitVec.ofNat 64 FB))
+    (exitCode : CodeAt before B.rp (startExitC B.f NR_EXIT_GROUP true))
+    (far : CodeFar B.rp 3 B.cfp slots) (outside : CodeFar B.rp 3 B.fp B.K)
+    (frame : FrameOK before B.cfp slots) (room : startScratch B.f + 8 ≤ slots) (slotsFit : slots < 2 ^ 31) :
+    ImageStopMatches output O state history [(0, request, none)] (.exit request.a1) := by
+  obtain ⟨number, value, void⟩ := SoloLauf.sourcePlainRootExit (kernel := kernel)
+    source goal agree resultScope postScope invScope path returnAt offset postCode space plain
+    rootFrame exitCode far outside frame room slotsFit
+  refine ImageStopMatches.of_plain_return source main ⟨perm, .inl rfl⟩ alive number ?_ ?_
+  · rwa [layout] at value
+  · rw [main] at void
+    intro original
+    apply void
+    change ((declOf output.compiled.unit).erg output.compiled.main).map tyR = none
+    rw [original]
+    rfl
+
 /-- The idle embedding preserves the exit scratch offset. -/
 theorem startScratch_withIdle (fn : D.Fn) :
     startScratch (D := D.mitRuhe) (some fn) = startScratch fn := by
