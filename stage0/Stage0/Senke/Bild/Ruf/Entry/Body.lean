@@ -339,4 +339,44 @@ theorem ImageIRState.root_stub_enters_prologue {history before state body}
     (buffered footprint (fun byte stack => ⟨owns byte stack, fun j => exclusive byte stack j⟩) partition.1) writes
   exact ⟨after, ran, matched.stutter ran shared ⟨body, kept⟩⟩
 
+/-- Publish a finished memory-only body segment against the currently
+    scheduled GX machine at the same physical IR endpoint. -/
+theorem ImageIRState.publish_body
+    {history ir state body snapshots positions committed thread snapshot pc carriers Γ Λ rest world env}
+    (matched : ImageIRState output E O history ir state)
+    (partition : ImageRuntimePartition (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history ir state body (ImagePendingRoot output E history state))
+    (related : MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
+      ⟨(projectSCState (Faeden.imageRuntimeFootprint output E state.m) ir.ms).1, body⟩
+      state snapshots positions committed)
+    (indices : ∀ i s, snapshots i = some s →
+      (positions i).thr = i ∧ SoloFootprint (Faeden.imageRuntimeFootprint output E state.m) i s)
+    (pastLoader : ir.ths[0]? ≠ some (some Runner.Beweis.t4))
+    (registered : snapshots thread = some snapshot)
+    (quiet : let x := positions thread
+      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ
+        (rest : Endblock _ (vertragVon _ x.B.f) x.l Γ Λ) world env)
+    (control : snapshot.r = .next ⟨pc, (positions thread).B.fp⟩)
+    (boundary : let x := positions thread; x.B.RandIR rest pc snapshot.m world env)
+    (agree : let x := positions thread; OrtGleich carriers x.σ (state.m.speicher.welt x.σ.spur))
+    (free : FreiA (positions thread).Agl state.m (positions thread).thr)
+    (covers : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte → snapshot.F byte)
+    (permissions : ∀ byte, carrierFootprint output.image.Y.withIdle carriers byte →
+      snapshot.m.rd byte = committed.rd byte ∧ snapshot.m.wr byte = committed.wr byte)
+    (bound : output.image.Y.sye ≤ 2 ^ 64) :
+    ∃ next, ImageIRState output E O history ir next ∧ ImageReach output E O state next ∧
+      imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+  obtain ⟨next, reached, slots, foreign, runtime, trace, ready, owners⟩ :=
+    image_body_publish partition.1 partition.2.1 matched.slots matched.foreignTrace related
+      partition.2.2.2 pastLoader indices registered quiet control boundary agree free covers permissions
+  have footprint : Faeden.imageRuntimeFootprint output E next.m = Faeden.imageRuntimeFootprint output E state.m := by
+    funext issuer byte
+    simp only [Faeden.imageRuntimeFootprint, Faeden.imageProtectedFootprint, Faeden.protectedCellFootprint, owners]
+  obtain ⟨tickets, registry⟩ := matched.locks
+  have keeps := registry.transport (nextMemory := ir.ms.1.m) output.layout_checked.2.2.withIdle bound
+    (fun _ byte _ => GleichAt.refl _ byte) (fun lock issuer => by rw [owners issuer])
+  refine ⟨next, ⟨slots, foreign, ?_, ⟨tickets, keeps⟩, ready.symm ▸ matched.ready⟩, reached, trace⟩
+  rw [footprint]
+  exact runtime
+
 end Gabbro.Stage0
