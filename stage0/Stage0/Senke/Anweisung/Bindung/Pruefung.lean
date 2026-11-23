@@ -6,12 +6,13 @@
 module
 public import Stage0.Senke.Anweisung.Bindung.Tor
 public import Stage0.Senke.Ausdruck.Arithmetik.Interval
+public import Stage0.Senke.Bild.Lauf
 @[expose] public section
 
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildLauf
 
 set_option linter.unusedSectionVars false
 
@@ -164,7 +165,83 @@ theorem chkC_ok {lo hi : Int} {s : Nat} {c : List II} (h : chkC (some (.int lo h
 
   · cases h
 
-/-- Every nonzero kernel word becomes true, including negative words. -/
+private theorem boolean_pair_memory {s : Nat} {m : Runner.Mem} {pc fp : Runner.W} {K : Nat}
+    {Γ : Ctx} {ρ : Env D Γ} {w : Runner.W}
+    (pre : PreS L m pc fp K s ([ci 1 (s + 1) 0 0] ++ [ci 14 s s (s + 1)]) ρ reserved)
+    (room : s + 2 ≤ K) (raw : m.rd64 (slot fp (BitVec.ofNat 64 s)) = some w) :
+    ∃ finish, StarM 2 ⟨pc, fp⟩ m ⟨pc + 32, fp⟩ finish ∧ Agree fp s K m finish ∧
+      finish.rd64 (slot fp (BitVec.ofNat 64 s)) = some (Runner.IR.bool (w == 0)) := by
+  have small := pre.small
+  have scratch : sx (II.f ((s : Int) + 1)) = BitVec.ofNat 64 (s + 1) := by
+    rw [show (s : Int) + 1 = ((s + 1 : Nat) : Int) by omega]
+    exact sx_nat (by omega)
+  have destination : sx (II.f (s : Int)) = BitVec.ofNat 64 s := sx_nat (by omega)
+  let temporary := write m (slot fp (BitVec.ofNat 64 (s + 1))) 8 0
+  obtain ⟨saved, zero, kept⟩ := wr_slot pre.frame (d := s + 1) (by omega) 0
+  have imm := pre.left.code 0 (by simp)
+  simp only [ci, II.o, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at imm
+  have first : RunM (step ⟨pc, fp⟩) m ⟨pc + 16, fp⟩ temporary := by
+    apply RunM.fetch imm (by decide)
+    change RunM (f2 ⟨pc, fp⟩ (ret1 ⟨pc, fp⟩)) m _ _
+    unfold f2 ret1 f1
+    refine RunM.read32 imm.f2 (RunM.read32 imm.f1 ?_)
+    rw [scratch]
+    exact RunM.write64 saved
+  have middle := pre.next (kept.mono (Nat.le_succ s)) (Nat.le_refl _) (by omega)
+  have raw' : temporary.rd64 (slot fp (BitVec.ofNat 64 s)) = some w := by
+    change (write m (slot fp (BitVec.ofNat 64 (s + 1))) 8 (0 : Runner.W).toNat).rd64 _ = _
+    rw [agree_rd_low (i := s) kept pre.frame.room (by omega) (by omega)]
+    exact raw
+  have compare := middle.code 0 (by simp)
+  simp only [ci, II.o, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at compare
+  let finish := write temporary (slot fp (BitVec.ofNat 64 s)) 8 (Runner.IR.bool (w == 0)).toNat
+  obtain ⟨written, result, changed⟩ := wr_slot middle.frame (d := s) (by omega) (Runner.IR.bool (w == 0))
+  have second : RunM (step ⟨pc + 16, fp⟩) temporary ⟨pc + 16 + 16, fp⟩ finish := by
+    apply RunM.fetch compare (by decide)
+    change RunM (bin (fun a b => some (Runner.IR.bool (a == b))) ⟨pc + 16, fp⟩) _ _ _
+    unfold bin ld f2 f3 ret1 f1
+    refine RunM.read32 compare.f2 ?_
+    rw [destination]
+    refine RunM.read64 raw' (RunM.read32 compare.f3 ?_)
+    rw [scratch]
+    refine RunM.read64 zero ?_
+    change RunM (Runner.rd32 (pc + 16 + 4) fun dest =>
+      Runner.wr64 (slot fp (sx dest)) (Runner.IR.bool (w == 0)) ⟨pc + 16 + 16, fp⟩) _ _ _
+    refine RunM.read32 compare.f1 ?_
+    rw [destination]
+    exact RunM.write64 written
+  have samePC : pc + 16 + 16 = pc + 32 := by rw [BitVec.add_assoc]; rfl
+  rw [samePC] at second
+  exact ⟨finish, .next first (.next second (.refl _ _)), (kept.mono (Nat.le_succ s)).trans changed, result⟩
+
+/-- Four memory-only instructions normalize every Boolean host word. -/
+theorem boolC_memory {s : Nat} {m : Runner.Mem} {pc fp : Runner.W} {K : Nat}
+    {Γ : Ctx} {ρ : Env D Γ} {w : Runner.W}
+    (hp : PreS L m pc fp K s
+      ([ci 1 (s + 1) 0 0, ci 14 s s (s + 1)] ++ [ci 1 (s + 1) 0 0, ci 14 s s (s + 1)]) ρ reserved)
+    (hK : s + 2 ≤ K) (hw : m.rd64 (slot fp (BitVec.ofNat 64 s)) = some w) :
+    ∃ finish result, StarM 4 ⟨pc, fp⟩ m ⟨pc + 64, fp⟩ finish ∧ Agree fp s K m finish ∧
+      finish.rd64 (slot fp (BitVec.ofNat 64 s)) = some result ∧ Enc L .bool (decide (w.toInt ≠ 0)) result := by
+  obtain ⟨temporary, first, kept, word⟩ := boolean_pair_memory hp.left hK hw
+  have pre := hp.next kept (Nat.le_refl _) (by omega)
+  obtain ⟨finish, second, changed, result⟩ := boolean_pair_memory pre hK word
+  have run : StarM 4 ⟨pc, fp⟩ m ⟨pc + 64, fp⟩ finish := by
+    have samePC : pc + 32 + 32 = pc + 64 := by rw [BitVec.add_assoc]; rfl
+    change StarM 2 ⟨pc + 32, fp⟩ temporary ⟨pc + 32 + 32, fp⟩ finish at second
+    rw [samePC] at second
+    cases first with
+    | next a rest =>
+      cases rest with
+      | next b tail =>
+        cases tail
+        exact .next a (.next b second)
+  refine ⟨finish, _, run, kept.trans changed, result, ?_⟩
+  by_cases hz : w = 0
+  · subst w; simp [Enc, wahr?, Runner.IR.bool]
+  · have hi : w.toInt ≠ 0 := by simpa [← BitVec.toInt_inj] using hz
+    simp [Enc, wahr?, Runner.IR.bool, hi]
+    exact hz
+
 theorem boolC_ok {s : Nat} {m : Runner.Mem} {pc fp : Runner.W} {K : Nat}
     {Γ : Ctx} {ρ : Env D Γ} {w : Runner.W}
     (hp : PreS L m pc fp K s
@@ -173,16 +250,7 @@ theorem boolC_ok {s : Nat} {m : Runner.Mem} {pc fp : Runner.W} {K : Nat}
     Ok m pc fp K s
       ([ci 1 (s + 1) 0 0, ci 14 s s (s + 1)] ++ [ci 1 (s + 1) 0 0, ci 14 s s (s + 1)])
       (Enc L .bool (decide (w.toInt ≠ 0))) := by
-  have ho := ok_seq hp (binK_ok (r := Runner.IR.bool (w == 0)) hp.left hw (by decide) rfl (by decide) rfl (by omega))
-    (Pb := Enc L .bool (decide (w.toInt ≠ 0)))
-    (fun m' w' hp' hr he => (binK_ok (r := Runner.IR.bool (w' == 0)) hp' hr (by decide) rfl (by decide) rfl (by omega)).mono
-      fun x hx => by
-        rw [hx, he]
-        by_cases hz : w = 0
-        · subst w; simp [Enc, wahr?, Runner.IR.bool]
-        · have hi : w.toInt ≠ 0 := by simpa [← BitVec.toInt_inj] using hz
-          simp [Enc, wahr?, Runner.IR.bool, hi]
-          exact hz) (by omega)
-  exact ho
+  obtain ⟨finish, value, run, changed, stored, encoded⟩ := boolC_memory hp hK hw
+  exact ⟨finish, run.star, changed, value, stored, encoded⟩
 
 end Gabbro.Stage0.Senke
