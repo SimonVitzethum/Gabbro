@@ -250,7 +250,7 @@ theorem SoloLauf.startExit_request [kernel : Kern] {Y : Lay D} {f : D.Fn}
       (FB + contextWords (D.params f)) (D.erg f) result)
     (mirror : ReturnMirror before (slot start.fp (BitVec.ofNat 64 FB)) (FB + contextWords (D.params f))) :
     request.nr = BitVec.ofNat 64 number ∧ (keep = true → ExitErg Y (D.erg f) result request.a1) ∧
-      (D.erg f = none → request.a1 = 0) := by
+      (keep = false ∨ D.erg f = none → request.a1 = 0) := by
   letI : Kern := kernel.withoutSyscalls
   obtain ⟨_, _, expected, steps, ready, syscall, status, void⟩ :=
     startExit_ok code far frame room slotsFit numberFits value mirror
@@ -279,7 +279,7 @@ theorem SoloLauf.plainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} {befor
     let result := evalErg read expr read env
     returnFault B.P B.f B.σ0 read B.ρ0 result = 0 →
       request.nr = BitVec.ofNat 64 number ∧ (keep = true → ExitErg B.L (D.erg B.f) result request.a1) ∧
-        (D.erg B.f = none → request.a1 = 0) := by
+        (keep = false ∨ D.erg B.f = none → request.a1 = 0) := by
   intro read result check
   letI : Kern := kernel.withoutSyscalls
   have returned := BodyFrame.randIR_rueck offset postCode space returnAt
@@ -294,7 +294,7 @@ theorem SoloLauf.plainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} {befor
   rw [rootFrame] at value mirror
   exact SoloLauf.startExit_request (kernel := kernel) path reached exit far available room slotsFit numberFits value mirror
 
-/-- The main exit returns the exact value of the ordinary GX return.
+/-- The root exit follows the exact value of the ordinary GX return.
     Only the carriers read by the result and its guards need to agree
     with the private IR reference memory. -/
 theorem SoloLauf.sourcePlainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} {before after : Mem}
@@ -306,7 +306,7 @@ theorem SoloLauf.sourcePlainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} 
     (agree : OrtGleich carriers saved current) (resultScope : ∀ cell ∈ expr.orte, carriers cell)
     (postScope : ∀ cell ∈ (B.P.ensures B.f).orte, carriers cell)
     (invScope : ∀ inv ∈ D.invs, schuldet B.f inv = true → ∀ cell ∈ (B.P.invariante inv).orte, carriers cell)
-    {slots : Nat} {request : Req} {resume : Ans → Res T}
+    {slots number : Nat} {keep : Bool} {request : Req} {resume : Ans → Res T}
     (path : SoloLauf ⟨pc, B.fp⟩ before (.ask (.sys request) resume) after)
     (returnAt : B.RandIR (.ret (l := l) expr perm) pc before saved env)
     (offset : B.lo = (functionFrame B.P B.f).internalResult)
@@ -314,13 +314,14 @@ theorem SoloLauf.sourcePlainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} 
       (B.lo + returnWords (D.erg B.f) (D.gruende B.f)) = some (B.cens, B.tens))
     (space : WIn B.L B.fp B.Ks B.K) (plain : B.sc = [])
     (rootFrame : B.fp = slot B.cfp (BitVec.ofNat 64 FB))
-    (exitCode : CodeAt before B.rp (startExitC B.f NR_EXIT_GROUP true))
+    (exitCode : CodeAt before B.rp (startExitC B.f number keep))
     (far : CodeFar B.rp 3 B.cfp slots) (outside : CodeFar B.rp 3 B.fp B.K)
-    (frame : FrameOK before B.cfp slots) (room : startScratch B.f + 8 ≤ slots) (slotsFit : slots < 2 ^ 31) :
+    (frame : FrameOK before B.cfp slots) (room : startScratch B.f + 8 ≤ slots) (slotsFit : slots < 2 ^ 31)
+    (numberFits : number < 2 ^ 31) :
     let observed := current.lese Λ expr.orte
     let result := evalErg observed expr observed env
-    request.nr.toNat = NR_EXIT_GROUP ∧ ExitErg B.L (D.erg B.f) result request.a1 ∧
-      (D.erg B.f = none → request.a1 = 0) := by
+    request.nr = BitVec.ofNat 64 number ∧ (keep = true → ExitErg B.L (D.erg B.f) result request.a1) ∧
+      (keep = false ∨ D.erg B.f = none → request.a1 = 0) := by
   intro observed result
   let read := saved.lese Λ expr.orte
   let savedResult := evalErg read expr read env
@@ -331,8 +332,8 @@ theorem SoloLauf.sourcePlainRootExit [kernel : Kern] {B : BodyFrame D} {pc : W} 
   have check : returnFault B.P B.f B.σ0 read B.ρ0 savedResult = 0 :=
     (congrArg (returnFault B.P B.f B.σ0 read B.ρ0) sameValue).trans guard
   obtain ⟨number, status, void⟩ := SoloLauf.plainRootExit (kernel := kernel)
-    path returnAt offset postCode space plain rootFrame exitCode far outside frame room slotsFit (by decide) check
-  exact ⟨by rw [number]; rfl, sameValue ▸ status rfl, void⟩
+    path returnAt offset postCode space plain rootFrame exitCode far outside frame room slotsFit numberFits check
+  exact ⟨number, sameValue ▸ status, void⟩
 
 /-- The actual group exit matches an ordinary GX return using the
     expression evaluated in the source thread's current world. -/
@@ -411,12 +412,15 @@ theorem SoloLauf.matchMainReturn [kernel : Kern] {src : String} {reserve : Nat} 
     ImageStopMatches output O state history [(0, request, none)] (.exit request.a1) := by
   obtain ⟨number, value, void⟩ := SoloLauf.sourcePlainRootExit (kernel := kernel)
     source goal agree resultScope postScope invScope path returnAt offset postCode space plain
-    rootFrame exitCode far outside frame room slotsFit
-  refine ImageStopMatches.of_plain_return source main ⟨perm, .inl rfl⟩ alive number ?_ ?_
-  · rwa [layout] at value
+    rootFrame exitCode far outside frame room slotsFit (by decide)
+  have group : request.nr.toNat = NR_EXIT_GROUP := by rw [number]; rfl
+  refine ImageStopMatches.of_plain_return source main ⟨perm, .inl rfl⟩ alive group ?_ ?_
+  · have exactValue := value rfl
+    rwa [layout] at exactValue
   · rw [main] at void
     intro original
     apply void
+    right
     change ((declOf output.compiled.unit).erg output.compiled.main).map tyR = none
     rw [original]
     rfl
