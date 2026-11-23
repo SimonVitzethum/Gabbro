@@ -326,6 +326,56 @@ theorem SlotLauf.blocked [Kern] {entry : T} {memory : Mem} {s : Solo}
   · exact executed
   · exact (outside (remaining (.refl _ _))).elim
 
+private theorem RunP.no_end_before_host {start residual : Res T} {before after : Mem}
+    (path : RunP start before residual after) :
+    ∀ {request : Req}, RunTo start before request → Runner.Mach.Res.ende residual = none := by
+  induction path with
+  | refl =>
+    intro request stopped
+    cases stopped <;> rfl
+  | ask answered _ ih =>
+    intro request stopped
+    cases stopped with
+    | sys | fp => cases answered
+    | ask reference rest =>
+      rw [answered] at reference
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reference)
+      exact ih rest
+
+/-- A certified terminating reference excludes fault and unknown
+    controls at every memory-only prefix of that execution. -/
+theorem SoloLauf.no_end_before_stop [kernel : Kern] {start target : T} {before after atTarget : Mem}
+    {control : Res T} {request : Req}
+    (path : SoloLauf start before control after)
+    (reference : @Star kernel.withoutSyscalls start before target atTarget)
+    (stopped : StopAt target atTarget request) :
+    Runner.Mach.Res.ende control = none := by
+  letI : Kern := kernel.withoutSyscalls
+  obtain ⟨_, _, _, ran, ⟨rfl, _⟩ | pending⟩ := path
+  · rfl
+  rcases ran.weiche reference with forward | ⟨_, passed⟩
+  · cases forward with
+    | refl => exact RunP.no_end_before_host pending stopped
+    | next first _ =>
+      cases pending.remaining_run first <;> rfl
+  · obtain ⟨rfl, rfl⟩ := passed.halt stopped
+    exact RunP.no_end_before_host pending stopped
+
+/-- A registration either follows the certified prefix or is still
+    copying the private result of a shared operation. Both are safe. -/
+theorem SlotLauf.no_end_before_stop [kernel : Kern] {start target : T} {before atTarget : Mem} {s : Solo}
+    {request : Req} (path : SlotLauf start before s)
+    (reference : @Star kernel.withoutSyscalls start before target atTarget)
+    (stopped : StopAt target atTarget request) : Runner.Mach.Res.ende s.r = none := by
+  rcases path with progress | ⟨_, _, remaining⟩
+  · exact progress.run.no_end_before_stop reference stopped
+  · have inside := remaining (RunP.refl s.r s.m)
+    cases ready : s.r with
+    | next | ask => rfl
+    | fault | unk =>
+      rw [ready] at inside
+      exact False.elim inside
+
 theorem SlotLauf.blind [Kern] {entry : T} {memory : Mem} {s : Solo}
     (run : SlotLauf entry memory s) : Blind s.r := by
   rcases run with past | ⟨_, blind, _⟩
