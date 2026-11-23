@@ -61,6 +61,10 @@ theorem MLage.Ok.welt {x : MLage D} (hx : x.Ok) : WeltAt x.mb x.B.L x.σ ∧ x.M
     rw [code] at boundary
     obtain ⟨⟨_, _, _, _, _, _, _, _, _, hW, _, _⟩, ⟨_, hZ⟩, _, _⟩ := boundary
     exact ⟨hW, hZ.2⟩
+  | liftedEnd body tail =>
+    rw [code] at boundary
+    obtain ⟨⟨_, _, _, _, _, _, _, _, _, hW, _, _⟩, ⟨_, hZ⟩, _, _⟩ := boundary
+    exact ⟨hW, hZ.2⟩
 
 /-- **The relation at the start**: one runner thread at the boundary of a position whose single-thread premises
     hold, and a thread machine whose G thread stands there with the view machine's memory. -/

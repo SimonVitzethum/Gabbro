@@ -9,6 +9,7 @@ import Lean.Elab.Tactic.Omega
 namespace Gabbro.Stage0.Senke.BildMehr
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.UebersetzeAllg Gabbro.Stage0.Senke.Faeden
+  Gabbro.Stage0.Senke
   Runner Runner.IR Runner.Mem Runner.Mach Runner.Beweis
 
 /-- The load cell of the emitted `awaits` reads the address from its
@@ -33,8 +34,18 @@ theorem image_awaits_prefix [Kern]
   rw [sx_nat sized]
   exact saved
 
-/-- The answer to the emitted publication load takes the corresponding
-    GX step, binds the encoded value, and preserves the entire store. -/
+/-- The source position after binding the value of a publication load. -/
+def AwaitedBlock {D : Deklaration} (source : RufMaschineG D) (thread : Faden) (global : D.Glob)
+    {Γ : Ctx} {Λ Λ' : List (Res D)} {l : Bool} (env : Env D Γ)
+    (body : Block D (vertragVon D (source.faeden thread).kopf.f) l (D.gtyp global :: Γ) Λ Λ')
+    (tail : GRest D (vertragVon D (source.faeden thread).kopf.f) l Γ Λ') (next : RufMaschineG D) : Prop :=
+  let input := source.weltVon thread
+  let observed := (input.fragt (.inr (.inr global))).lese Λ [.inr global]
+  let old := source.faeden thread
+  next.faeden thread = ⟨old.stapel, ⟨old.kopf.f, old.kopf.rho, old.kopf.s0,
+    ⟨l, D.gtyp global :: Γ, Λ, .cons (input.globs global) env, .dann body (.schrumpf tail)⟩⟩, observed.spur, old.log⟩
+
+/-- Linearize the answer to an emitted publication load in GX. -/
 theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
     {P : Programm D} {O : Orakel D} [SichtOK O] {passes : Nat} {shared : D.Tab ⊕ D.Glob → Prop}
     {machine : Cfg imageTSO (Res T)} {memory : imageTSO.St} {reply : Ans} {resume : Ans → Res T}
@@ -65,11 +76,7 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
       next.speicher = source.m.speicher ∧ PrivateSourceTrace source.m.lauf next.lauf ∧
       (∀ i, i ≠ thread → next.faeden i = source.m.faeden i) ∧
       (∀ i, offen (next.faeden i).spur = offen (source.m.faeden i).spur) ∧
-      next.faeden thread =
-        ⟨(source.m.faeden thread).stapel,
-          ⟨(source.m.faeden thread).kopf.f, (source.m.faeden thread).kopf.rho, (source.m.faeden thread).kopf.s0,
-            ⟨l, D.gtyp global :: Γ, Λ, .cons (input.globs global) env, .dann body (.schrumpf tail)⟩⟩,
-          observed.spur, (source.m.faeden thread).log⟩ := by
+      AwaitedBlock source.m thread global env body tail next := by
   intro input question observed
   let address := BitVec.ofNat 64 (layout.ga global)
   obtain ⟨word, read, encoded⟩ := ValueAt.cellWord (aggregateFits_compat single) represented
@@ -108,7 +115,7 @@ theorem image_awaits_GX [Kern] {D : Deklaration} {layout : Senke.Lay D}
       rw [(Erw.lese question Λ [.inr global]).offen]
       rfl
     · rw [rufSchrittG_fremd gstep i current]
-  · simp only [rufUpdateG_self] <;> rfl
+  · simp only [AwaitedBlock, rufUpdateG_self] <;> rfl
 
 /-- Uncommitted writes in other carriers do not affect the projected
     value of an unguarded atomic. The committed source value is present
@@ -192,5 +199,35 @@ theorem MTRel.shared_atomic_request [Kern] {src : String} {reserve : Nat} {optio
   have actual := mergedView_committed_at ir.ms.1 footprint byte (fun ⟨owner, claimed⟩ =>
     outside byte hit owner claimed)
   exact actual.2.2.symm.trans ((same byte hit).2.2.trans writable)
+
+/-- The emitted load's result copy produces the typed block environment
+    from the word observed at the shared read, even if the saved view has
+    an older value at the global's address. -/
+theorem awaits_result_frame [Kern] {D : Deklaration} {layout : Lay D} {global : D.Glob}
+    {memory : Mem} {pointer : T} {K reserved : Nat} {Γ : Ctx} {env : Env D Γ}
+    {suffix : List II} {word : W} {value : Wert D (D.gtyp global)}
+    (single : aggregateFits (D.gtyp global) = true)
+    (space : frei Γ reserved < K)
+    (pre : PreS layout memory pointer.pc pointer.fp K (frei Γ reserved)
+      ([ci 15 (frei Γ reserved) (frei Γ reserved) 0] ++ suffix) env reserved)
+    (encoded : Enc layout (D.gtyp global) value word) :
+    let index := frei Γ reserved
+    let destination := slot pointer.fp (BitVec.ofNat 64 index)
+    let finish := Mem.write memory destination 8 word.toNat
+    memory.rd32 (pointer.pc + 4) = some (II.f (index : Int)) ∧
+    Mem.all memory.wr destination 8 = true ∧
+    Agree pointer.fp index K memory finish ∧
+    PreS layout finish (nxt pointer).pc pointer.fp K (frei (D.gtyp global :: Γ) reserved)
+      suffix (.cons value env) reserved := by
+  intro index destination finish
+  obtain ⟨_, read, writes⟩ := wr_slot pre.frame space word
+  have opcode := pre.code 0 (by simp)
+  have next := pre.next writes (Nat.le_refl index) space.le
+  have result := ValueAt.of_enc (aggregateFits_width single) read encoded
+  refine ⟨?_, pre.frame.wr index space, writes, ?_⟩
+  · simpa only [ci, List.cons_append, List.nil_append, List.getElem_cons_zero, Nat.mul_zero,
+      BitVec.ofNat_eq_ofNat, BitVec.add_zero] using opcode.f1
+  · exact ⟨Nat.le_of_eq rfl, next.small, next.frame, next.code, next.far,
+      envAt_cons next.env result, trivial, wstab_true _ _⟩
 
 end Gabbro.Stage0.Senke.BildMehr

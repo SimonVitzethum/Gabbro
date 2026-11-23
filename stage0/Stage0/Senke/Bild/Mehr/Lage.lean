@@ -27,6 +27,7 @@ variable {D : Deklaration}
 inductive MLageCode (V : Vertrag D) (l : Bool) (Γ : Ctx) (Λ : List (Res D)) where
   | endBlock (body : Endblock D V l Γ Λ)
   | block {out : List (Res D)} (body : Block D V l Γ Λ out) (tail : GRest D V l Γ out)
+  | liftedEnd (body : Endblock D V l Γ Λ) (tail : GRest D V l Γ body.alsBlock.1)
 
 /-- **The G position of one runner thread.** -/
 structure MLage (D : Deklaration) where
@@ -66,6 +67,9 @@ def MLage.RandCode (x : MLage D) {Γ : Ctx} {Λ : List (Res D)}
   | .block body tail => x.B.RandBIR body pc memory world env ∧
       (∃ log, ZustandG machine x.thr x.stapel x.B.f x.rho x.s0 log env (.dann body tail) world) ∧
       HeldB (vertragVon D x.B.f).boden Λ (offen world.spur) ∧ FreiA x.Agl machine x.thr
+  | .liftedEnd body tail => x.B.RandIR body pc memory world env ∧
+      (∃ log, ZustandG machine x.thr x.stapel x.B.f x.rho x.s0 log env (.dann body.alsBlock.2 tail) world) ∧
+      HeldB (vertragVon D x.B.f).boden Λ (offen world.spur) ∧ FreiA x.Agl machine x.thr
 
 /-- A boundary whose source world can differ in its read events. -/
 def MLage.RandCodeL (x : MLage D) {Γ : Ctx} {Λ : List (Res D)}
@@ -74,6 +78,8 @@ def MLage.RandCodeL (x : MLage D) {Γ : Ctx} {Λ : List (Res D)}
   match code with
   | .endBlock body => RandL x.B x.thr x.stapel x.rho x.s0 x.Agl body pc memory machine world env
   | .block body tail => RandDannL x.B x.thr x.stapel x.rho x.s0 x.Agl body tail pc memory machine world env
+  | .liftedEnd body tail => x.B.RandIR body pc memory world env ∧
+      RandDannGL x.thr x.stapel x.B.f x.rho x.s0 x.Agl body.alsBlock.2 tail machine world env
 
 theorem MLage.RandCode.loose {x : MLage D} {Γ : Ctx} {Λ : List (Res D)}
     {code : MLageCode (vertragVon D x.B.f) x.l Γ Λ}
@@ -83,6 +89,7 @@ theorem MLage.RandCode.loose {x : MLage D} {Γ : Ctx} {Λ : List (Res D)}
   cases code with
   | endBlock => exact randL_von boundary
   | block => exact ⟨boundary.1, world, WeltGleich.refl world, boundary.2⟩
+  | liftedEnd => exact ⟨boundary.1, world, WeltGleich.refl world, boundary.2⟩
 
 /-- Correspondence inside the prefix, or execution beyond its last boundary. -/
 def MLage.Correspondence (x : MLage D) (t : T) (m : Runner.Mem) : Prop :=
