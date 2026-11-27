@@ -107,6 +107,16 @@ theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id ir
     Zustellzustand s g k id irq c nmi = Zustandseintritt s k id c nmi := by
   simp only [Zustellzustand, Zustandseintritt, extern, Bool.false_eq_true, if_false]
 
+theorem zustellzustand_software_gleich {s u : Zustand L Ort Wert Raum Lok Grund}
+    {g g' : Gelegenheit} {k id irq c nmi}
+    (auswahl : g.softwareAuswahl = g'.softwareAuswahl) (queue : s.software = u.software) :
+    (Zustellzustand s g k id irq c nmi).software =
+      (Zustellzustand u g' k id irq c nmi).software := by
+  cases art : g.softwareAuswahl <;>
+    have art' := auswahl.symm.trans art <;>
+    cases irq <;>
+    simp only [Zustellzustand, art, art', Bool.false_eq_true, if_false, if_true, queue]
+
 /-- A return belongs to the handler currently running on its own core, with a frame to restore. -/
 inductive KehrtZurueck (s : Zustand L Ort Wert Raum Lok Grund) :
     Kontext → Kern → Prop where

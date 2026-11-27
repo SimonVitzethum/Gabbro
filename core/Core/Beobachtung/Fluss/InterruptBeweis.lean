@@ -263,8 +263,8 @@ theorem interruptNI : InterruptNIAussage := by
             · rw [nextEq₁, nextEqR]
               simp only [Zustellzustand, Zustandseintritt, statusEq]
             · rw [nextEq₁, nextEqR]
-              simp only [Zustellzustand, softwareEq, Gelegenheit.softwareAuswahl,
-                Gelegenheit.zustellSignal, signalsNow]
+              apply zustellzustand_software_gleich _ softwareEq
+              simp only [Gelegenheit.softwareAuswahl, Gelegenheit.zustellSignal, signalsNow]
           · rw [e₁, e₂, beobEq, List.length_append, List.length_append, len']
 
 end Gabbro.Core.Beobachtung

@@ -233,7 +233,8 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                     · rw [nextEq₁, nextEqR]
                       simp only [Zustellzustand, Zustandseintritt, Function.update_self, statusEq]
                     · rw [nextEq₁, nextEqR]
-                      simp only [Zustellzustand, softwareEq, hang]
+                      exact zustellzustand_software_gleich (congrArg Gelegenheit.softwareAuswahl hang)
+                        softwareEq
                   · simp only [NiedrigeBeob, NiedrigeBeob.praefix, hbeob₁, hbeob₂,
                       List.length_append]
                     simp only [NiedrigeBeob] at hlen
