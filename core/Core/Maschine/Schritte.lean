@@ -242,7 +242,7 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
-private theorem FuehrtAus.software {t c s u a sperren ereignisse v}
+private theorem FuehrtAus.software [DecidableEq L] {t c s u a sperren ereignisse v}
     (step : FuehrtAus e t c s u a sperren ereignisse v) (frame : u.software = s.software) :
     v.software = match a with
       | .sende vektor kern => s.software ++ [⟨t, kern, vektor⟩]
@@ -301,9 +301,9 @@ theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
     simpa only [software, if_true] using pending.2.2.1
   obtain ⟨older, slot, vektor, rfl, mem⟩ := origin
   let wanted : SoftwareUnterbrechung := ⟨id.1, kern, vektor⟩
-  have matches : decide (wanted = wanted) = true := decide_eq_true rfl
+  have hWanted : decide (wanted = wanted) = true := decide_eq_true rfl
   obtain ⟨entry, vor, nach, _, hit, queue, removed⟩ :=
-    List.exists_of_eraseP (p := fun a => decide (a = wanted)) (a := wanted) mem matches
+    List.exists_of_eraseP (p := fun a => decide (a = wanted)) (a := wanted) mem hWanted
   have same : entry = wanted := decide_eq_true_eq.mp hit
   subst entry
   refine ⟨kern, vektor, vor, nach, ⟨older, slot, vektor, rfl, mem⟩, queue, ?_⟩
