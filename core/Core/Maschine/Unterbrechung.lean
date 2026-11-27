@@ -17,6 +17,12 @@ def SoftwareUrsprung (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
   id.1 < t ∧ id.2 = (run.angebot id.1).interrupts.length ∧
     ∃ vektor, irq = .maskierbar vektor 0 ∧ ⟨id.1, kern, vektor⟩ ∈ s.software
 
+theorem SoftwareUrsprung.kein_hardware_signal
+    {s : Zustand L Ort Wert Raum Lok Grund} {run t kern id irq}
+    (origin : SoftwareUrsprung s run t kern id irq) :
+    (run.angebot id.1).interrupts[id.2]? = none :=
+  List.getElem?_eq_none origin.2.1.symm.le
+
 /-- A pending selection names either an external raise or a queued machine send. -/
 def UnterbrechungAusstehend (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
     (t kern : Nat) (id : Nat × Nat) (irq : Unterbrechung) : Prop :=
