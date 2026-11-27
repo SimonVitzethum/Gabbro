@@ -211,7 +211,7 @@ inductive FuehrtAus [DecidableEq L] (t : Nat) (c : Kontext) (s u : Zustand L Ort
             { u.kerne k with untergrenze := grenze }
           else u.kerne k }
   /-- **Raise a vector on the target core** (MK-20). The machine appends the raised vector for `kern`
-      to the software queue; hardware delivery consumes hardware offers, the queue records the send. -/
+      to the pending software queue. A selected and enabled delivery can service one matching entry. -/
   | sende (vektor kern : Nat) :
       FuehrtAus t c s u (.sende vektor kern) [] []
         { u with software := u.software ++ [(kern, .maskierbar vektor 0)] }
@@ -260,7 +260,7 @@ def UnterbrechungsSchritt (run : HwLauf) (t : Nat) (id : Nat × Nat)
     NimmtUnterbrechung (s.kerne k) k (Nat.pair id.1 id.2) irq c nmi ∧ s.status c = .ruht ∧
     spur.aussen = [.interrupt k irq .handler] ∧
     Speicherfolge s.initial .aussen s.graph [aussenEtikett e (.interrupt k irq .handler)]
-      spur.speicher s'.graph ∧ s' = { Zustandseintritt s k id c nmi with graph := s'.graph }
+      spur.speicher s'.graph ∧ s' = { Zustellzustand s k id irq c nmi with graph := s'.graph }
 
 variable [DecidableEq L]
 variable (Sy : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι)

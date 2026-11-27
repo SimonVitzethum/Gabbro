@@ -80,7 +80,7 @@ theorem geraete_interrupt_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (
   have hstatus := hstate.2.2.2.2
   obtain ⟨g₂, folge₂⟩ :=
     geraete_aussen_schritt (s := s₂) (f := .aussen) (event := .interrupt k irq .handler) gut₂
-  let n₂ : State := { Zustandseintritt s₂ k id c nmi with graph := g₂ }
+  let n₂ : State := { Zustellzustand s₂ k id irq c nmi with graph := g₂ }
   let spur₂ : SchrittSpur Nat UInt8 :=
     ⟨[(SpeicherAkteur.aussen, aussenEtikett (d.unit locals).einrichtung (.interrupt k irq .handler))],
       [.interrupt k irq .handler]⟩
