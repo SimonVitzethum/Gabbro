@@ -245,14 +245,14 @@ theorem einheitVon_fair_ohne_rueckkehr :
           subst k
           have changed : (next.kerne 0).laeuft = some c := by
             rw [state]
-            simp only [Zustandseintritt, Function.update_self, KernZustand.unterbrechen]
+            simp only [Zustellzustand, Zustandseintritt, Function.update_self, KernZustand.unterbrechen]
           refine ⟨_, _, next, recorded, hn, ?_, ?_⟩
           · rw [changed]
             cases takes <;> intro h <;> cases h
           · intro k hk h
             have old : (next.kerne k).laeuft = (z.kerne k).laeuft := by
               rw [state]
-              simp only [Zustandseintritt, Function.update_of_ne hk]
+              simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne hk]
             rw [old, bootDispatch, if_neg (fun h => hk (Option.some.inj h))] at h
             cases h
         | absturz crash =>
