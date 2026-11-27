@@ -84,7 +84,7 @@ theorem software_zustellung_erfuellbar :
   have ready : KannSchreiten softwareLauf 0 eintritt z := by
     refine ⟨0, rfl, ?_, rfl⟩
     change (if some 0 = start.assignment 0 then some eintritt else none) = some eintritt
-    rw [assigned, if_pos rfl]
+    rw [assigned, ite_eq_left rfl]
   have priv : b.Privat := Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   let queued := b.maschinennach eintritt z (b.nach eintritt z)
   have send := b.vollzug E.einrichtung 0 eintritt z priv
