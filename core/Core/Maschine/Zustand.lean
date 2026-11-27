@@ -32,6 +32,13 @@ inductive Status (Wert Grund : Type) where
   | laeuft
   | beendet (e : Ende Wert Grund)
 
+/-- One machine send is possible per cut. The cut identifies the queued occurrence. -/
+structure SoftwareUnterbrechung where
+  schnitt : Nat
+  kern : Kern
+  vektor : Nat
+  deriving DecidableEq
+
 /-- **A state of the machines.** `L` the locks, `Ort`/`Wert` the
     locations and values of memory events, `Raum` the address spaces, `Lok` the local state of a
     context, `Grund` the reason exits. -/
@@ -61,9 +68,8 @@ structure Zustand (L Ort Wert Raum Lok Grund : Type) where
       new thread. A join requires the creator and clears the entry, so only the creator joins and only
       once; a second join has no step. The entry thread and never-started threads have no creator. -/
   erzeuger : Kontext → Option Kontext := fun _kontext => none
-  /-- **Pending software-raised interrupts** (MK-20), in send order. An enabled selected delivery
-      removes the oldest entry matching its target core and IRQ. -/
-  software : List (Nat × Unterbrechung) := []
+  /-- Pending machine sends in enqueue order, with the cut of each send. -/
+  software : List SoftwareUnterbrechung := []
   /-- **The routing table** (MK-20): `leiteLeitung` maps a line to its target core and priority. -/
   leitung : Nat → Nat × Nat := fun _leitung => (0, 0)
 

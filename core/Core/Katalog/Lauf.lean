@@ -52,10 +52,12 @@ structure Hardware (k : Katalog) (h : Umgebung) : Prop where
     k.enthaelt (.endpoint e) ∧
       ∃ d l, k.plattform.geraet e = some d ∧ dma d phase l access
 
-/-- A delivery attempt identifies an interrupt by the cut and position of its raise. -/
+/-- External delivery identifies a hardware raise. Software delivery requests an entry
+    produced by a machine send, whose presence is checked at the machine boundary. -/
 inductive InterruptSignal where
   | erhoben (kern : Nat) (irq : Unterbrechung)
   | zustellen (kern : Nat) (id : Nat × Nat) (irq : Unterbrechung)
+  | softwareZustellen (kern : Nat) (id : Nat × Nat) (vektor : Nat)
 
 /-- The exogenous opportunities at a hardware cut, including raised interrupts and delivery attempts. -/
 structure Gelegenheit where
@@ -67,10 +69,26 @@ structure Gelegenheit where
   crash : Bool
   cycles : Nat
 
-def Gelegenheit.interruptAuswahl (g : Gelegenheit) : Option (Nat × (Nat × Nat) × Unterbrechung) :=
+def Gelegenheit.zustellSignal (g : Gelegenheit) : Option InterruptSignal :=
   g.interrupts.findSome? fun
-    | .erhoben _kern _irq => none
-    | .zustellen kern id irq => some (kern, id, irq)
+    | .erhoben .. => none
+    | signal => some signal
+
+/-- The external-only projection used by hardware selection fairness. -/
+def Gelegenheit.interruptAuswahl (g : Gelegenheit) : Option (Nat × (Nat × Nat) × Unterbrechung) :=
+  match g.zustellSignal with
+  | some (.zustellen kern id irq) => some (kern, id, irq)
+  | _ => none
+
+def Gelegenheit.zustellAuswahl (g : Gelegenheit) : Option (Nat × (Nat × Nat) × Unterbrechung) :=
+  match g.zustellSignal with
+  | some (.softwareZustellen kern id vektor) => some (kern, id, .maskierbar vektor 0)
+  | _ => g.interruptAuswahl
+
+def Gelegenheit.softwareAuswahl (g : Gelegenheit) : Bool :=
+  match g.zustellSignal with
+  | some (.softwareZustellen ..) => true
+  | _ => false
 
 /-- A delivery consumes the cut's single transition opportunity. Multiple raises can
     still be recorded at that cut, and a crash takes precedence over delivery. -/
@@ -80,6 +98,10 @@ def Gelegenheit.interruptGueltig (g : Gelegenheit) (h : Umgebung)
   | .zustellen kern id irq =>
     kern < h.kernzahl ∧ h.ziel.unterstuetzt irq ∧ g.interrupt kern = true ∧
       g.interruptAuswahl = some (kern, id, irq) ∧ ursprung id kern irq ∧
+      g.core = none ∧ ∀ e, g.delivery e = false
+  | .softwareZustellen kern id vektor =>
+    kern < h.kernzahl ∧ h.ziel.unterstuetzt (.maskierbar vektor 0) ∧ g.interrupt kern = true ∧
+      g.zustellSignal = some (.softwareZustellen kern id vektor) ∧
       g.core = none ∧ ∀ e, g.delivery e = false
 
 /-- Infinite hardware input even where the composed implementation run stops at a finite cut. -/
@@ -108,15 +130,18 @@ def AngebotGueltig (k : Katalog) (h : Umgebung) (g : Gelegenheit)
   ((g.medium = true ∨ g.crash = true) → k.enthaelt .persistence)
 
 theorem AngebotGueltig.interrupt_reserviert {k h g ursprung kern id irq}
-    (gueltig : AngebotGueltig k h g ursprung) (wahl : g.interruptAuswahl = some (kern, id, irq)) :
-    ursprung id kern irq ∧ g.core = none ∧ ∀ e, g.delivery e = false := by
-  obtain ⟨signal, mem, gleich⟩ := List.exists_of_findSome?_eq_some wahl
-  cases signal with
-  | erhoben _ _ => cases gleich
-  | zustellen k' id' irq' =>
-    change some (k', id', irq') = some (kern, id, irq) at gleich
-    cases gleich
-    exact (gueltig.2.2.1 _ mem).2.2.2.2
+    (gueltig : AngebotGueltig k h g ursprung) (wahl : g.zustellAuswahl = some (kern, id, irq)) :
+    g.core = none ∧ ∀ e, g.delivery e = false := by
+  cases selection : g.zustellSignal with
+  | none => simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, selection] at wahl
+  | some signal =>
+    obtain ⟨source, mem, eq⟩ := List.exists_of_findSome?_eq_some selection
+    have mem' : signal ∈ g.interrupts := by
+      cases source <;> simp_all
+    cases signal with
+    | erhoben => simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, selection] at wahl
+    | zustellen => exact (gueltig.2.2.1 _ mem').2.2.2.2.2
+    | softwareZustellen => exact (gueltig.2.2.1 _ mem').2.2.2.2
 
 /-- Row-conformant input for arbitrary implementation runs, including unfair ones. -/
 def HwLauf.konform (k : Katalog) (h : Umgebung) (run : HwLauf) : Prop :=

@@ -10,11 +10,32 @@ open Gabbro.Core.Katalog
 
 variable {L Ort Wert Raum Lok Grund : Type}
 
-/-- A delivery must name a pending interrupt from this hardware history. -/
+/-- The software identity uses the first slot beyond the hardware signals at the send cut.
+    Hardware raises always have an in-bounds slot. -/
+def SoftwareUrsprung (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
+    (t kern : Nat) (id : Nat × Nat) (irq : Unterbrechung) : Prop :=
+  id.1 < t ∧ id.2 = (run.angebot id.1).interrupts.length ∧
+    ∃ vektor, irq = .maskierbar vektor 0 ∧ ⟨id.1, kern, vektor⟩ ∈ s.software
+
+/-- A pending selection names either an external raise or a queued machine send. -/
 def UnterbrechungAusstehend (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
     (t kern : Nat) (id : Nat × Nat) (irq : Unterbrechung) : Prop :=
-  s.epoche ≤ id.1 ∧ id.1 ≤ t ∧ (run.angebot id.1).interrupts[id.2]? = some (.erhoben kern irq) ∧
-    id ∉ s.geliefert ∧ (run.angebot t).interruptAuswahl = some (kern, id, irq)
+  s.epoche ≤ id.1 ∧ id.1 ≤ t ∧
+    (if (run.angebot t).softwareAuswahl then SoftwareUrsprung s run t kern id irq
+     else (run.angebot id.1).interrupts[id.2]? = some (.erhoben kern irq)) ∧
+    id ∉ s.geliefert ∧ (run.angebot t).zustellAuswahl = some (kern, id, irq)
+
+theorem UnterbrechungAusstehend.transport
+    {s u : Zustand L Ort Wert Raum Lok Grund} {run run' : HwLauf} {t kern id irq}
+    (epoche : s.epoche = u.epoche) (geliefert : s.geliefert = u.geliefert)
+    (software : s.software = u.software)
+    (auswahl : (run.angebot t).interrupts = (run'.angebot t).interrupts)
+    (ursprung : (run.angebot id.1).interrupts = (run'.angebot id.1).interrupts)
+    (pending : UnterbrechungAusstehend s run t kern id irq) :
+    UnterbrechungAusstehend u run' t kern id irq := by
+  simpa only [UnterbrechungAusstehend, SoftwareUrsprung, Gelegenheit.softwareAuswahl,
+    Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal,
+    epoche, geliefert, software, auswahl, ursprung] using pending
 
 /-- Enter a normal handler or an NMI handler. The same mask translation supplies the pinned
     catalogue row, including the suppression of normal interrupts while an NMI is active. -/
@@ -48,29 +69,32 @@ def Zustandseintritt (s : Zustand L Ort Wert Raum Lok Grund) (k : Kern) (id : Na
     status := Function.update s.status c .laeuft
     geliefert := s.geliefert ++ [id] }
 
-/-- A selected delivery services the oldest queued software raise for its exact core and IRQ.
-    If that queue has no matching raise, the selected offer is delivered without changing it. -/
-def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (k : Kern) (id : Nat × Nat)
+/-- A software selection removes the named enqueue occurrence. An external selection
+    leaves all queued sends intact. -/
+def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit) (k : Kern) (id : Nat × Nat)
     (irq : Unterbrechung) (c : Kontext) (nmi : Bool) : Zustand L Ort Wert Raum Lok Grund :=
   { Zustandseintritt s k id c nmi with
-    software := s.software.eraseP (fun entry => decide (entry = (k, irq))) }
+    software := if g.softwareAuswahl then
+      match irq with
+      | .maskierbar vektor _ => s.software.eraseP (fun entry => decide (entry = ⟨id.1, k, vektor⟩))
+      | .nmi => s.software
+    else s.software }
 
 /-- Delivery removes one occurrence and leaves all earlier non-matches and the whole suffix in order. -/
-theorem zustellzustand_software {s : Zustand L Ort Wert Raum Lok Grund} {k id irq c nmi}
-    {vor nach : List (Nat × Unterbrechung)}
-    (queue : s.software = vor ++ (k, irq) :: nach)
-    (aelter : ∀ eintrag ∈ vor, eintrag ≠ (k, irq)) :
-    (Zustellzustand s k id irq c nmi).software = vor ++ nach := by
-  simp only [Zustellzustand, queue]
+theorem zustellzustand_software {s : Zustand L Ort Wert Raum Lok Grund} {g k id vektor c nmi}
+    {vor nach : List SoftwareUnterbrechung}
+    (auswahl : g.softwareAuswahl = true)
+    (queue : s.software = vor ++ ⟨id.1, k, vektor⟩ :: nach)
+    (aelter : ∀ eintrag ∈ vor, eintrag ≠ ⟨id.1, k, vektor⟩) :
+    (Zustellzustand s g k id (.maskierbar vektor 0) c nmi).software = vor ++ nach := by
+  simp only [Zustellzustand, auswahl, if_true, queue]
   rw [List.eraseP_append_right _ (fun entry mem => by simpa using aelter entry mem)]
   simp
 
-theorem zustellzustand_ohne_software {s : Zustand L Ort Wert Raum Lok Grund} {k id irq c nmi}
-    (nicht : (k, irq) ∉ s.software) :
-    Zustellzustand s k id irq c nmi = Zustandseintritt s k id c nmi := by
-  have leer : s.software.eraseP (fun entry => decide (entry = (k, irq))) = s.software :=
-    List.eraseP_of_forall_not fun entry mem eq => nicht (decide_eq_true_eq.mp eq ▸ mem)
-  simp only [Zustellzustand, Zustandseintritt, leer]
+theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id irq c nmi}
+    (extern : g.softwareAuswahl = false) :
+    Zustellzustand s g k id irq c nmi = Zustandseintritt s k id c nmi := by
+  simp only [Zustellzustand, Zustandseintritt, extern, Bool.false_eq_true, if_false]
 
 /-- A return belongs to the handler currently running on its own core, with a frame to restore. -/
 inductive KehrtZurueck (s : Zustand L Ort Wert Raum Lok Grund) :
