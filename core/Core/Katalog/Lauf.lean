@@ -90,6 +90,10 @@ def Gelegenheit.softwareAuswahl (g : Gelegenheit) : Bool :=
   | some (.softwareZustellen ..) => true
   | _ => false
 
+theorem Gelegenheit.zustellAuswahl_leer {g : Gelegenheit} (leer : g.interrupts = []) :
+    g.zustellAuswahl = none := by
+  simp only [zustellAuswahl, interruptAuswahl, zustellSignal, leer, List.findSome?_nil]
+
 /-- A delivery consumes the cut's single transition opportunity. Multiple raises can
     still be recorded at that cut, and a crash takes precedence over delivery. -/
 def Gelegenheit.interruptGueltig (g : Gelegenheit) (h : Umgebung)
