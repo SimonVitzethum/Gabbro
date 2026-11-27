@@ -93,7 +93,7 @@ theorem interruptNI : InterruptNIAussage := by
     let spur₂ : SchrittSpur Ast.Semantik.Zelle Int :=
       { speicher := [(.aussen, label)]
         aussen := [Ereignis.interrupt k irq Eintritt.handler] }
-    let next₂ := { Zustandseintritt v₂ k id c nmi with graph := g₁ }
+    let next₂ := { Zustellzustand v₂ k id irq c nmi with graph := g₁ }
     have folge₂ : Speicherfolge v₂.initial .aussen v₂.graph [label] spur₂.speicher next₂.graph := by
       dsimp only [spur₂, next₂]
       exact Speicherfolge.cons initialisierung hs (Speicherfolge.nil _)
@@ -154,7 +154,7 @@ theorem interruptNI : InterruptNIAussage := by
                 spurρ.aussen = [Ereignis.interrupt k irq Eintritt.handler] →
                 Speicherfolge vρ.initial .aussen vρ.graph [label] spurρ.speicher nρ.graph →
                 vρ.status c = .ruht →
-                nρ = { Zustandseintritt vρ k id c nmi with graph := nρ.graph } →
+                nρ = { Zustellzustand vρ k id irq c nmi with graph := nρ.graph } →
                 schrittBeob ρ predictor t = [.katalog (.interrupt k irq .handler)] := by
             intro ρ spurρ vρ nρ tickρ atV atN aussenρ appendρ ruhtρ nextρ
             have speicherLeer : spurρ.speicher.filterMap (speicherBeob E.etiketten) =
@@ -182,11 +182,11 @@ theorem interruptNI : InterruptNIAussage := by
                 · subst d
                   have statusN : nρ.status c = .laeuft := by
                     rw [nextρ]
-                    simp only [Zustandseintritt, Function.update_self]
+                    simp only [Zustellzustand, Zustandseintritt, Function.update_self]
                   rw [statusN, ruhtρ]
                 · have statusN : nρ.status d = vρ.status d := by
                     rw [nextρ]
-                    simp only [Zustandseintritt, Function.update]
+                    simp only [Zustellzustand, Zustandseintritt, Function.update]
                     split
                     · rename_i hcd
                       exact (hdc hcd).elim
@@ -240,33 +240,33 @@ theorem interruptNI : InterruptNIAussage := by
             · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
               · intro d place hp
                 rw [nextEq₁, nextEqR]
-                simp only [Zustandseintritt]
+                simp only [Zustellzustand, Zustandseintritt]
                 exact lokGleich d place hp
               · intro d
                 rw [nextEq₁, nextEqR]
-                simp only [Zustandseintritt, statusEq]
+                simp only [Zustellzustand, Zustandseintritt, statusEq]
               · intro x
                 rw [nextEq₁, nextEqR]
-                simp only [Zustandseintritt]
+                simp only [Zustellzustand, Zustandseintritt]
                 exact initialGleich x
               · rw [nextEq₁, nextEqR]
-                simp only [Zustandseintritt]
+                simp only [Zustellzustand, Zustandseintritt]
                 exact rechteGleich
               · rw [nextEq₁, nextEqR]
-                simp only [Zustandseintritt]
+                simp only [Zustellzustand, Zustandseintritt]
                 exact leihenGleich
               · intro d
                 rw [nextEq₁, nextEqR]
-                simp only [Zustandseintritt, AntwortSicht]
+                simp only [Zustellzustand, Zustandseintritt, AntwortSicht]
                 exact antwortGleich d
             · rw [nextEq₁, nextEqR]
-              simp only [Zustandseintritt, epocheEq]
+              simp only [Zustellzustand, Zustandseintritt, epocheEq]
             · rw [nextEq₁, nextEqR]
-              simp only [Zustandseintritt, geliefertEq]
+              simp only [Zustellzustand, Zustandseintritt, geliefertEq]
             · rw [nextEq₁, nextEqR]
-              simp only [Zustandseintritt, kerneEq]
+              simp only [Zustellzustand, Zustandseintritt, kerneEq]
             · rw [nextEq₁, nextEqR]
-              simp only [Zustandseintritt, statusEq]
+              simp only [Zustellzustand, Zustandseintritt, statusEq]
           · rw [e₁, e₂, beobEq, List.length_append, List.length_append, len']
 
 end Gabbro.Core.Beobachtung

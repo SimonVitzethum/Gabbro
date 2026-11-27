@@ -192,7 +192,7 @@ theorem einheitVon_keine_verdraengung (P : Katalog.Plattform) (t : Ast.Unit)
     (kstep : Maschine.Kern) (hkk : kstep = k)
     (irq : Katalog.Unterbrechung) (cstep : Maschine.Kontext) (nmi : Bool)
     (dormant : s.status cstep = .ruht)
-    (hstate : spost = {Maschine.Zustandseintritt s kstep id cstep nmi with
+    (hstate : spost = {Maschine.Zustellzustand s kstep id irq cstep nmi with
       graph := spost.graph}) :
     False := by
   have live : s.status c = .laeuft := by
@@ -210,10 +210,10 @@ theorem einheitVon_keine_verdraengung (P : Katalog.Plattform) (t : Ast.Unit)
   -- The post-state vacates the core: the handler runs there, nothing else moved.
   have nowhere : ∀ k'', (spost.kerne k'').laeuft ≠ some c := by
     have skerne : spost.kerne =
-        (Maschine.Zustandseintritt s kstep id cstep nmi).kerne := by
+        (Maschine.Zustellzustand s kstep id irq cstep nmi).kerne := by
       have h := congrArg (fun (x : Ast.Semantik.Zustand) => x.kerne) hstate
       exact h
-    have einkern : ∀ k, (Maschine.Zustandseintritt s kstep id cstep nmi).kerne k =
+    have einkern : ∀ k, (Maschine.Zustellzustand s kstep id irq cstep nmi).kerne k =
         if k = kstep then (s.kerne kstep).unterbrechen cstep nmi else s.kerne k := by
       intro k
       by_cases heq : k = kstep

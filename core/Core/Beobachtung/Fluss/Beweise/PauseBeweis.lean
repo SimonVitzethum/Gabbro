@@ -200,7 +200,7 @@ theorem pauseNI : PauseNIAussage := by
               [(.aussen, label)] graph' :=
             .cons (.ohne (Or.inl (by simp only [label, aussenEtikett]))) stepGraph (.nil _)
           let spur₁ : SchrittSpur Ast.Semantik.Zelle Int := ⟨[(.aussen, label)], [.interrupt k irq .handler]⟩
-          let nach₁ := { Zustandseintritt v₁ k irqId c₂ nmi with graph := graph' }
+          let nach₁ := { Zustellzustand v₁ k irqId irq c₂ nmi with graph := graph' }
           have enters₁ : UnterbrechungsSchritt E.einrichtung ρ₁.hw t irqId v₁ spur₁ nach₁ := by
             refine ⟨k, irq, c₂, nmi, intOffer₁, pending₁, nimmt₁, ruht₁, ?_, ?_, rfl⟩
             · rfl

@@ -48,6 +48,30 @@ def Zustandseintritt (s : Zustand L Ort Wert Raum Lok Grund) (k : Kern) (id : Na
     status := Function.update s.status c .laeuft
     geliefert := s.geliefert ++ [id] }
 
+/-- A selected delivery services the oldest queued software raise for its exact core and IRQ.
+    If that queue has no matching raise, the selected offer is delivered without changing it. -/
+def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (k : Kern) (id : Nat × Nat)
+    (irq : Unterbrechung) (c : Kontext) (nmi : Bool) : Zustand L Ort Wert Raum Lok Grund :=
+  { Zustandseintritt s k id c nmi with
+    software := s.software.eraseP (fun entry => decide (entry = (k, irq))) }
+
+/-- Delivery removes one occurrence and leaves all earlier non-matches and the whole suffix in order. -/
+theorem zustellzustand_software {s : Zustand L Ort Wert Raum Lok Grund} {k id irq c nmi}
+    {vor nach : List (Nat × Unterbrechung)}
+    (queue : s.software = vor ++ (k, irq) :: nach)
+    (aelter : ∀ eintrag ∈ vor, eintrag ≠ (k, irq)) :
+    (Zustellzustand s k id irq c nmi).software = vor ++ nach := by
+  simp only [Zustellzustand, queue]
+  rw [List.eraseP_append_right _ (fun entry mem => by simpa using aelter entry mem)]
+  simp
+
+theorem zustellzustand_ohne_software {s : Zustand L Ort Wert Raum Lok Grund} {k id irq c nmi}
+    (nicht : (k, irq) ∉ s.software) :
+    Zustellzustand s k id irq c nmi = Zustandseintritt s k id c nmi := by
+  have leer : s.software.eraseP (fun entry => decide (entry = (k, irq))) = s.software :=
+    List.eraseP_of_forall_not fun entry mem eq => nicht (decide_eq_true_eq.mp eq ▸ mem)
+  simp only [Zustellzustand, Zustandseintritt, leer]
+
 /-- A return belongs to the handler currently running on its own core, with a frame to restore. -/
 inductive KehrtZurueck (s : Zustand L Ort Wert Raum Lok Grund) :
     Kontext → Kern → Prop where
