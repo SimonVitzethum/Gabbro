@@ -263,8 +263,10 @@ theorem interruptNI : InterruptNIAussage := by
             · rw [nextEq₁, nextEqR]
               simp only [Zustellzustand, Zustandseintritt, statusEq]
             · rw [nextEq₁, nextEqR]
-              apply zustellzustand_software_gleich _ softwareEq
-              simp only [Gelegenheit.softwareAuswahl, Gelegenheit.zustellSignal, signalsNow]
+              have selEq : (ρ₁.hw.angebot t).softwareAuswahl = (ρ₂.hw.angebot t).softwareAuswahl := by
+                simp only [Gelegenheit.softwareAuswahl, Gelegenheit.zustellSignal, signalsNow]
+              exact zustellzustand_software_gleich (k := k) (id := id) (irq := irq)
+                (c := c) (nmi := nmi) selEq softwareEq
           · rw [e₁, e₂, beobEq, List.length_append, List.length_append, len']
 
 end Gabbro.Core.Beobachtung
