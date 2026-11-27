@@ -211,10 +211,10 @@ inductive FuehrtAus [DecidableEq L] (t : Nat) (c : Kontext) (s u : Zustand L Ort
             { u.kerne k with untergrenze := grenze }
           else u.kerne k }
   /-- **Raise a vector on the target core** (MK-20). The machine appends the raised vector for `kern`
-      to the pending software queue. A selected and enabled delivery can service one matching entry. -/
+      to the pending software queue, recording the cut that identifies the send. -/
   | sende (vektor kern : Nat) :
       FuehrtAus t c s u (.sende vektor kern) [] []
-        { u with software := u.software ++ [(kern, .maskierbar vektor 0)] }
+        { u with software := u.software ++ [⟨t, kern, vektor⟩] }
   /-- **Route a line to its target core and priority** (MK-20). -/
   | leite (leitung kern prioritaet : Nat) :
       FuehrtAus t c s u (.leite leitung kern prioritaet) [] []
@@ -260,7 +260,16 @@ def UnterbrechungsSchritt (run : HwLauf) (t : Nat) (id : Nat × Nat)
     NimmtUnterbrechung (s.kerne k) k (Nat.pair id.1 id.2) irq c nmi ∧ s.status c = .ruht ∧
     spur.aussen = [.interrupt k irq .handler] ∧
     Speicherfolge s.initial .aussen s.graph [aussenEtikett e (.interrupt k irq .handler)]
-      spur.speicher s'.graph ∧ s' = { Zustellzustand s k id irq c nmi with graph := s'.graph }
+      spur.speicher s'.graph ∧
+    s' = { Zustellzustand s (run.angebot t) k id irq c nmi with graph := s'.graph }
+
+/-- Every external delivery preserves the entire software queue, even at the same vector. -/
+theorem UnterbrechungsSchritt.extern_software {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s')
+    (extern : (run.angebot t).softwareAuswahl = false) : s'.software = s.software := by
+  obtain ⟨k, irq, c, nmi, _, _, _, _, _, _, next⟩ := step
+  rw [next, zustellzustand_extern extern]
+  rfl
 
 /-- A successful delivery records its offer once and leaves all other cores and contexts in place. -/
 theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
