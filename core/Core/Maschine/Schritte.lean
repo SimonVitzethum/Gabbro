@@ -242,6 +242,7 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
+variable {e} in
 private theorem FuehrtAus.software [DecidableEq L] {t c s u a sperren ereignisse v}
     (step : FuehrtAus e t c s u a sperren ereignisse v) (frame : u.software = s.software) :
     v.software = match a with
@@ -249,6 +250,7 @@ private theorem FuehrtAus.software [DecidableEq L] {t c s u a sperren ereignisse
       | _ => s.software := by
   cases step <;> first | exact frame | exact congrArg (· ++ _) frame
 
+variable {e} in
 theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
     (step : FuehrtSchrittAus e t c s u plan spur s') :
     s'.software = match plan.aktion with
