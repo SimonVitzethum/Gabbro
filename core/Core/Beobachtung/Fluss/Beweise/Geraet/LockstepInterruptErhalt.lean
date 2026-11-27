@@ -155,7 +155,7 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                   subst kernR
                   subst irqR
                   obtain ⟨⟨lokGleich, endeGleich, initialGleich, rechteGleich, leihenGleich,
-                    antwortGleich⟩, epocheEq, geliefertEq, kerneEq, statusEq⟩ :=
+                    antwortGleich⟩, epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ :=
                     (geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂
                   have enterR' : NimmtUnterbrechung (s₁.kerne kern) kern
                       (Nat.pair id.1 id.2) irq cR nmiR := by
@@ -201,7 +201,7 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                   · intro v w hv hw
                     obtain rfl : v = n₁ := Option.some.inj (hv.symm.trans hn₁)
                     obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)
-                    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+                    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                       · intro d place hp
                         rw [nextEq₁, nextEqR]
@@ -232,6 +232,8 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                       simp only [Zustellzustand, Zustandseintritt, Function.update_self, kerneEq]
                     · rw [nextEq₁, nextEqR]
                       simp only [Zustellzustand, Zustandseintritt, Function.update_self, statusEq]
+                    · rw [nextEq₁, nextEqR]
+                      simp only [Zustellzustand, softwareEq, hang]
                   · simp only [NiedrigeBeob, NiedrigeBeob.praefix, hbeob₁, hbeob₂,
                       List.length_append]
                     simp only [NiedrigeBeob] at hlen

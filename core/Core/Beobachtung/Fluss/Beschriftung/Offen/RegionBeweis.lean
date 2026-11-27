@@ -56,7 +56,8 @@ theorem regionNI : RegionNIAussage := by
       have epocheEq := stv.2.1
       have geliefertEq := stv.2.2.1
       have kerneEq := stv.2.2.2.1
-      have statusEq := stv.2.2.2.2
+      have statusEq := stv.2.2.2.2.1
+      have softwareEq := stv.2.2.2.2.2
       have hlok := qsg_lokal op qv
       have hre := qsg_rechte op qv
       have hle := qsg_leihen op qv
@@ -264,7 +265,7 @@ theorem regionNI : RegionNIAussage := by
                                               Option.some.inj (hb'.symm.trans rightNext)
                                             subst a'
                                             subst b'
-                                            exact ⟨qpost, epocheEq, geliefertEq, kerneEq, statusEq⟩
+                                            exact ⟨qpost, epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩
                                           · rw [e₁, e₂]
                                             exact len
                                       | antwort _ _ => cases label

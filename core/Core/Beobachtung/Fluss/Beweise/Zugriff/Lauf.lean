@@ -39,7 +39,7 @@ theorem zugriff_schritt_koppelt
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
   obtain ⟨⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
-    epocheEq, geliefertEq, kerneEq, statusEq⟩ := st vor v₂ zustand₁ zustand₂
+    epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st vor v₂ zustand₁ zustand₂
   have quellGleich₁₂ : QuellzustandGleich E vor v₂ :=
     ⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩
   have kopf₂ : E.system.kopf v₂ c = some (Befehl.zugriff z) :=
@@ -300,7 +300,7 @@ theorem zugriff_schritt_koppelt
                 rw [hNext2] at hw
                 obtain rfl := Option.some.inj hv
                 obtain rfl := Option.some.inj hw
-                refine ⟨?_, ?_, ?_, ?_, ?_⟩
+                refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                 · have qgl : QuellzustandGleich E postL uL := by
                     rw [s'EqL]
                     refine ⟨?_, ?_, ?_, rfl, rfl, ?_⟩
@@ -330,6 +330,8 @@ theorem zugriff_schritt_koppelt
                   have sR : postR.status = uR.status := by rw [s'EqR]
                   exact sL.trans ((zugriff_status_gleich z idealL).trans
                     (statusEq.trans ((zugriff_status_gleich z idealR).symm.trans sR.symm)))
+                · rw [s'EqL, s'EqR]
+                  exact rahmenL.software.trans (softwareEq.trans rahmenR.software.symm)
 
 end Gabbro.Core.Beobachtung
 

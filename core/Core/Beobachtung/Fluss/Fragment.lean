@@ -175,7 +175,7 @@ theorem stummer_schritt_koppelt
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨w₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
-    epocheEq, geliefertEq, kerneEq, statusEq⟩ := st vor w₂ zustand zustand₂
+    epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st vor w₂ zustand zustand₂
   -- public frame: full local equality
   have lokEqFun : vor.lokal = w₂.lokal := by
     funext d
@@ -325,7 +325,7 @@ theorem stummer_schritt_koppelt
                     have lokPost' : a.lokal = b.lokal := by
                       rw [(Option.some.inj ha).symm, (Option.some.inj hb).symm, hlokal₁, hlokal₂]
                       exact lokPost
-                    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+                    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
                     · intro d p hp
                       exact congrFun lokPost' d
                     · intro d
@@ -415,6 +415,9 @@ theorem stummer_schritt_koppelt
                     · have s1 : a.status = vor.status := by rw [(Option.some.inj ha).symm, hstatus₁]; rfl
                       have s2 : b.status = w₂.status := by rw [(Option.some.inj hb).symm, hstatus₂]; rfl
                       simp only [s1, s2, statusEq]
+                    · rw [(Option.some.inj ha).symm, (Option.some.inj hb).symm,
+                        aus₁.software, aus₂'.software, (List.cons.inj hplan₁).1,
+                        (List.cons.inj hplan₂).1, lokEqFun, softwareEq]
                   · -- length: both sides append nothing
                     rw [e₁, e₂]
                     exact len
@@ -490,7 +493,7 @@ theorem fragment_start_ni (p : Fragment) (plattform : Plattform) :
       show ((p.einheit plattform).startdaten ρ₁.start).kerne =
         ((p.einheit plattform).startdaten ρ₂.start).kerne
       rw [startdatenEq]
-    refine ⟨q, rfl, rfl, kerneEq, rfl⟩
+    refine ⟨q, rfl, rfl, kerneEq, rfl, rfl⟩
   · rw [anf₁, anf₂, laderEq]
 
 end Gabbro.Core.Beobachtung

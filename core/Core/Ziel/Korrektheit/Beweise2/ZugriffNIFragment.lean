@@ -74,7 +74,7 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
   obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
-    epocheEq, geliefertEq, kerneEq, statusEq⟩ := st v₁ v₂ zustand₁ zustand₂
+    epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
   have lokEqFun : v₁.lokal = v₂.lokal := by
     funext d
     have hpub : oeffentlich ((E.fluss.lokal d).etikett ⟨0, Nat.zero_lt_one⟩) = true := rfl
@@ -190,18 +190,11 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
           have intOffer₁ : (ρ₁.hw.angebot t).interrupt k = true := by
             rw [interruptEq]
             exact intOffer₂
-          have pending₁ : UnterbrechungAusstehend v₁ ρ₁.hw t k irqId irq := by
-            refine ⟨?_, pending₂.2.1, ?_, ?_, ?_⟩
-            · rw [epocheEq]
-              exact pending₂.1
-            · have signaleEqId : (ρ₁.hw.angebot irqId.1).interrupts =
-                  (ρ₂.hw.angebot irqId.1).interrupts :=
-                 congrArg (fun pr => (pr.1 irqId.1).2.2.1) vergleich.politik
-              rw [signaleEqId]
-              exact pending₂.2.2.1
-            · intro mem
-              exact pending₂.2.2.2.1 (by rw [geliefertEq] at mem; exact mem)
-            · exact auswahlEq.trans pending₂.2.2.2.2
+          have signaleEqId : (ρ₁.hw.angebot irqId.1).interrupts =
+              (ρ₂.hw.angebot irqId.1).interrupts :=
+            congrArg (fun pr => (pr.1 irqId.1).2.2.1) vergleich.politik
+          have pending₁ := pending₂.transport epocheEq.symm geliefertEq.symm softwareEq.symm
+            signaleEq.symm signaleEqId.symm
           have nimmt₁ : NimmtUnterbrechung (v₁.kerne k) k (Nat.pair irqId.1 irqId.2) irq c₂ nmi := by
             rw [kerneEq]
             exact nimmt₂

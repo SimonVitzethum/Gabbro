@@ -43,7 +43,7 @@ theorem interruptNI : InterruptNIAussage := by
     obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
     obtain ⟨cov, st, len⟩ := kopplung
     obtain ⟨⟨lokGleich, endeGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
-      epocheEq, geliefertEq, kerneEq, statusEq⟩ := st v₁ v₂ zustand₁ zustand₂
+      epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
     have unter₁Original := unter₁
     obtain ⟨k, irq, c, nmi, offer₁, pending₁, enter₁, ruht₁, aussen₁, append₁, nextEq₁⟩ := unter₁
     have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl :=
@@ -64,14 +64,9 @@ theorem interruptNI : InterruptNIAussage := by
       exact offer₁
     have signalsEq : (ρ₁.hw.angebot id.1).interrupts = (ρ₂.hw.angebot id.1).interrupts :=
       congrArg (fun proj => (proj.1 id.1).2.2.1) vergleich.politik
-    have pending₂ : UnterbrechungAusstehend v₂ ρ₂.hw t k id irq := by
-      refine ⟨?_, pending₁.2.1, ?_, ?_, auswahl₂⟩
-      · rw [← epocheEq]
-        exact pending₁.1
-      · rw [← signalsEq]
-        exact pending₁.2.2.1
-      · rw [← geliefertEq]
-        exact pending₁.2.2.2.1
+    have signalsNow : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
+      congrArg (fun proj => (proj.1 t).2.2.1) vergleich.politik
+    have pending₂ := pending₁.transport epocheEq geliefertEq softwareEq signalsNow signalsEq
     have enter₂ : NimmtUnterbrechung (v₂.kerne k) k (Nat.pair id.1 id.2) irq c nmi := by
       rw [← kerneEq]
       exact enter₁
@@ -226,6 +221,9 @@ theorem interruptNI : InterruptNIAussage := by
             | nil => exact .nil
             | cons e es ih => exact .cons (.gleich e) ih
           refine ⟨?_, ?_, ?_⟩
+            · rw [nextEq₁, nextEqR]
+              simp only [Zustellzustand, softwareEq, Gelegenheit.softwareAuswahl,
+                Gelegenheit.zustellSignal, signalsNow]
           · rw [e₁, e₂, beobEq]
             have lenApp : (L₁ ++ sObs).length = (L₂ ++ sObs).length := by
               rw [List.length_append, List.length_append, len']
@@ -236,7 +234,7 @@ theorem interruptNI : InterruptNIAussage := by
             rw [hn₂] at hw'
             obtain rfl := Option.some.inj hv'
             obtain rfl := Option.some.inj hw'
-            refine ⟨?_, ?_, ?_, ?_, ?_⟩
+            refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
             · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
               · intro d place hp
                 rw [nextEq₁, nextEqR]

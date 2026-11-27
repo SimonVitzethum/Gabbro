@@ -91,7 +91,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
             subst binding
             obtain ⟨kopf₁, plan', hplans', rule₁'⟩ := geraete_kontext_regel ruleEq regel₁
             let uL := uK
-            obtain ⟨quell, hepoche, hgeliefert, hkerne, hstatus⟩ :=
+            obtain ⟨quell, hepoche, hgeliefert, hkerne, hstatus, hsoftware⟩ :=
               (geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂
             obtain ⟨hfragen, hverlauf, hantworten, hverbraucht, hverworfen⟩ :=
               geraeteKopplung_ledger hkopp hz₁ hz₂
@@ -229,11 +229,14 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                         · intro v w hv hw
                           obtain rfl : v = n₁ := Option.some.inj (hv.symm.trans hn₁)
                           obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)
-                          refine ⟨hquell, ?_, ?_, ?_, ?_⟩
+                          refine ⟨hquell, ?_, ?_, ?_, ?_, ?_⟩
                           · rw [hepoche₁, hepoche₂, hepoche]
                           · rw [hgeliefert₁, hgeliefert₂, hgeliefert]
                           · rw [hkerne₁, hkerne₂, hkerne]
                           · rw [hstatus₁, hstatus₂, hstatus]
+                          · rw [aus₁.software, aus₂a.software, (List.cons.inj hplans').1,
+                              (List.cons.inj hplansA').1]
+                            exact hsoftware
                         · intro v w hv hw
                           obtain rfl : v = n₁ := Option.some.inj (hv.symm.trans hn₁)
                           obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)
@@ -364,11 +367,14 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                         · intro v w hv hw
                           obtain rfl : v = n₁ := Option.some.inj (hv.symm.trans hn₁)
                           obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)
-                          refine ⟨hquell, ?_, ?_, ?_, ?_⟩
+                          refine ⟨hquell, ?_, ?_, ?_, ?_, ?_⟩
                           · rw [hepoche₁, hepoche₂, hepoche]
                           · rw [hgeliefert₁, hgeliefert₂, hgeliefert]
                           · rw [hkerne₁, hkerne₂, hkerne]
                           · rw [hstatus₁, hstatus₂, hstatus]
+                          · rw [aus₁.software, aus₂a.software, (List.cons.inj hplans').1,
+                              (List.cons.inj hplansA').1]
+                            exact hsoftware
                         · intro v w hv hw
                           obtain rfl : v = n₁ := Option.some.inj (hv.symm.trans hn₁)
                           obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)

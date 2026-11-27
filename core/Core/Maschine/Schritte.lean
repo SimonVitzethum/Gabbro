@@ -242,6 +242,15 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
+theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
+    (step : FuehrtSchrittAus e t c s u plan spur s') :
+    s'.software = match plan.aktion with
+      | .sende vektor kern => s.software ++ [⟨t, kern, vektor⟩]
+      | _ => s.software := by
+  obtain ⟨rahmen, _, _, _, aktion, _, next⟩ := step
+  rw [next]
+  cases aktion <;> simp only [Abschlussrueckkehr, Zustandsrueckkehr, rahmen.software]
+
 /-- An environmental arrival is a separate transition, even while the receiving context is
     preempted or owns a lock. -/
 def AntwortSchritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) (a : AntwortEreignis)

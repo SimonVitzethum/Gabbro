@@ -54,9 +54,9 @@ private theorem geraeteKopplung_umkehren {ρ₁ ρ₂ : Lauf (d.unit locals)} {p
       rw [htake']
       exact hforall hcover
     · intro v w hv hw
-      obtain ⟨q, ep, ge, ke, st⟩ := (geraeteKopplung_kopplung h).2.1 w v hw hv
+      obtain ⟨q, ep, ge, ke, st, sw⟩ := (geraeteKopplung_kopplung h).2.1 w v hw hv
       exact ⟨Gabbro.Core.Ast.Semantik.Beobachtung.QuellzustandGleich.symm q,
-        ep.symm, ge.symm, ke.symm, st.symm⟩
+        ep.symm, ge.symm, ke.symm, st.symm, sw.symm⟩
     · exact (kopplung_laenge (geraeteKopplung_kopplung h)).symm
   · intro v w hv hw
     obtain ⟨ledger, buch⟩ := h.2 w v hw hv
@@ -107,7 +107,7 @@ theorem geraete_pause_erhalt (locals : Umgebung scope) (d : Denotation k scope) 
       have hkerne : s₁.kerne = s₂.kerne :=
         ((geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂).2.2.2.1
       have hstatus : s₁.status = s₂.status :=
-        ((geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂).2.2.2.2
+        ((geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂).2.2.2.2.1
       have hang := geraete_angebot_gleich vergleich t
       have tick₂ := ρ₂.zeit.takt t
       rw [hz₂] at tick₂
