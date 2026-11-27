@@ -221,9 +221,6 @@ theorem interruptNI : InterruptNIAussage := by
             | nil => exact .nil
             | cons e es ih => exact .cons (.gleich e) ih
           refine ⟨?_, ?_, ?_⟩
-            · rw [nextEq₁, nextEqR]
-              simp only [Zustellzustand, softwareEq, Gelegenheit.softwareAuswahl,
-                Gelegenheit.zustellSignal, signalsNow]
           · rw [e₁, e₂, beobEq]
             have lenApp : (L₁ ++ sObs).length = (L₂ ++ sObs).length := by
               rw [List.length_append, List.length_append, len']
@@ -265,6 +262,9 @@ theorem interruptNI : InterruptNIAussage := by
               simp only [Zustellzustand, Zustandseintritt, kerneEq]
             · rw [nextEq₁, nextEqR]
               simp only [Zustellzustand, Zustandseintritt, statusEq]
+            · rw [nextEq₁, nextEqR]
+              simp only [Zustellzustand, softwareEq, Gelegenheit.softwareAuswahl,
+                Gelegenheit.zustellSignal, signalsNow]
           · rw [e₁, e₂, beobEq, List.length_append, List.length_append, len']
 
 end Gabbro.Core.Beobachtung
