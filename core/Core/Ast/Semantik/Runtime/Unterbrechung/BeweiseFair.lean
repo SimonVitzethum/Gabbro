@@ -28,9 +28,18 @@ private def softwareLauf : HwLauf := ⟨softwareAngebot, Fortschritt.HV.politik�
 
 private theorem softwareLauf_konform :
     softwareLauf.konform Plattform.x86_64.katalog Fortschritt.HV := by
+  have nurErhoben (i : Nat) (ursprung : (Nat × Nat) → Nat → Unterbrechung → Prop) :
+      AngebotGueltig Plattform.x86_64.katalog Fortschritt.HV
+        (Fortschritt.angebotV (i + 1)) ursprung := by
+    have gut := Fortschritt.gueltigV (i + 1)
+    refine ⟨gut.1, gut.2.1, ?_, gut.2.2.2.1, gut.2.2.2.2⟩
+    intro signal mem
+    change signal ∈ [.erhoben 0 Fortschritt.irqV] at mem
+    cases List.mem_singleton.mp mem
+    exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV⟩
   refine ⟨rfl, fun t => ?_⟩
   cases t with
-  | zero => exact Fortschritt.gueltigV 1
+  | zero => exact nurErhoben 0 _
   | succ t =>
     cases t with
     | zero =>
@@ -42,8 +51,8 @@ private theorem softwareLauf_konform :
       · exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV⟩
       · cases List.mem_singleton.mp mem
         exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV, rfl, rfl,
-          Nat.zero_le _, rfl, rfl, fun _ => rfl⟩
-    | succ t => exact Fortschritt.gueltigV (t + 2)
+          ⟨Nat.zero_le _, rfl⟩, rfl, fun _ => rfl⟩
+    | succ t => exact nurErhoben (t + 1) _
 
 /-- A canonical loaded program sends at cut zero. Both machines use the same selected offer and
     trace at cut one, enter the same handler, and remove the queued raise. -/
@@ -58,6 +67,7 @@ theorem software_zustellung_erfuellbar :
       I.Schritt E.einrichtung E.system E.katalog hw 0 z (.kontext eintritt (), ⟨[], []⟩) queued ∧
       ImplSchritt E.einrichtung E.system E.katalog hw 1 queued (.interrupt (0, 0), ingress) entered ∧
       I.Schritt E.einrichtung E.system E.katalog hw 1 queued (.interrupt (0, 0), ingress) entered ∧
+      ingress.aussen = [.interrupt 0 (.maskierbar 0 0) .handler] ∧
       z.software = [] ∧ queued.software = [(0, .maskierbar 0 0)] ∧ entered.software = [] ∧
       entered.geliefert = [(0, 0)] ∧ (entered.kerne 0).laeuft = some Fortschritt.Hv := by
   let b := Befehl.sendeUnterbrechung 0 0
@@ -95,7 +105,7 @@ theorem software_zustellung_erfuellbar :
   exact ⟨Fortschritt.HV, start, softwareLauf, queued, entered, ingress,
     hardware, zul, softwareLauf_konform, fragment_geladen p .x86_64 hardware zul,
     .kontext rfl ready ⟨b, rfl, impl⟩ send, .kontext rfl ready ⟨b, rfl, ideal⟩ send,
-    .interrupt rfl delivery, .interrupt rfl delivery, rfl, rfl, rfl, rfl, rfl⟩
+    .interrupt rfl delivery, .interrupt rfl delivery, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A fair witness offer: every cut raises line 0 at priority 0 and selects it with its
     own origin. The raise sits at index 0, the selection names the cut as its origin. -/
