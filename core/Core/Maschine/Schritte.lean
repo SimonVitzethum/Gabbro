@@ -242,6 +242,13 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
+private theorem FuehrtAus.software {t c s u a sperren ereignisse v}
+    (step : FuehrtAus e t c s u a sperren ereignisse v) (frame : u.software = s.software) :
+    v.software = match a with
+      | .sende vektor kern => s.software ++ [⟨t, kern, vektor⟩]
+      | _ => s.software := by
+  cases step <;> first | exact frame | exact congrArg (· ++ _) frame
+
 theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
     (step : FuehrtSchrittAus e t c s u plan spur s') :
     s'.software = match plan.aktion with
@@ -249,7 +256,7 @@ theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
       | _ => s.software := by
   obtain ⟨rahmen, _, _, _, aktion, _, next⟩ := step
   rw [next]
-  cases aktion <;> simp only [Abschlussrueckkehr, Zustandsrueckkehr, rahmen.software]
+  exact aktion.software rahmen.software
 
 /-- An environmental arrival is a separate transition, even while the receiving context is
     preempted or owns a lock. -/
@@ -293,9 +300,12 @@ theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
   have origin : SoftwareUrsprung s run t kern id irq := by
     simpa only [software, if_true] using pending.2.2.1
   obtain ⟨older, slot, vektor, rfl, mem⟩ := origin
+  let wanted : SoftwareUnterbrechung := ⟨id.1, kern, vektor⟩
+  have matches : decide (wanted = wanted) = true := decide_eq_true rfl
   obtain ⟨entry, vor, nach, _, hit, queue, removed⟩ :=
-    List.exists_of_eraseP (p := fun a => decide (a = ⟨id.1, kern, vektor⟩)) mem (decide_eq_true rfl)
-  cases decide_eq_true_eq.mp hit
+    List.exists_of_eraseP (p := fun a => decide (a = wanted)) (a := wanted) mem matches
+  have same : entry = wanted := decide_eq_true_eq.mp hit
+  subst entry
   refine ⟨kern, vektor, vor, nach, ⟨older, slot, vektor, rfl, mem⟩, queue, ?_⟩
   rw [next]
   simpa only [Zustellzustand, software, if_true] using removed
