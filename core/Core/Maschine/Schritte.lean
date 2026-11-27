@@ -242,20 +242,22 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
+def Aktion.softwareNach (a : Aktion L Bedingung) (t : Nat) (pending : List SoftwareUnterbrechung) :
+    List SoftwareUnterbrechung :=
+  match a with
+  | .sende vektor kern => pending ++ [⟨t, kern, vektor⟩]
+  | _ => pending
+
 variable {e} in
 private theorem FuehrtAus.software [DecidableEq L] {t c s u a sperren ereignisse v}
     (step : FuehrtAus e t c s u a sperren ereignisse v) (frame : u.software = s.software) :
-    v.software = match a with
-      | .sende vektor kern => s.software ++ [⟨t, kern, vektor⟩]
-      | _ => s.software := by
+    v.software = a.softwareNach t s.software := by
   cases step <;> first | exact frame | exact congrArg (· ++ _) frame
 
 variable {e} in
 theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
     (step : FuehrtSchrittAus e t c s u plan spur s') :
-    s'.software = match plan.aktion with
-      | .sende vektor kern => s.software ++ [⟨t, kern, vektor⟩]
-      | _ => s.software := by
+    s'.software = plan.aktion.softwareNach t s.software := by
   obtain ⟨rahmen, _, _, _, aktion, _, next⟩ := step
   rw [next]
   exact aktion.software rahmen.software
