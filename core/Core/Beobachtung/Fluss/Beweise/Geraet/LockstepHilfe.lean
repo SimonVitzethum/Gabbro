@@ -188,11 +188,10 @@ theorem geraete_lauf_invariante {h : Umgebung} {ρ : Lauf (d.unit locals)}
                   rw [stateEq]
                   simpa only [Zustand.antwort] using hinv'
                 | interrupt _ h =>
-                  obtain ⟨kk, irq, cc, nmi, _, _, _, _, _, _, nextEq⟩ := h
+                  obtain ⟨_, _, _, _, _, _, _, _, _, _, nextEq⟩ := h
                   have hinv := ih hz
                   rw [nextEq]
-                  exact geraete_interrupt_invariant (binding := d.binding) (s := s)
-                    (kern := kk) (c := cc) (nmi := nmi) (graph := s'.graph) hinv
+                  simpa only [GeraeteInvariantAussage, Zustellzustand, Zustandseintritt] using hinv
                 | absturz crash =>
                   obtain ⟨_, stateEq⟩ := AbsturzSchritt.genau crash
                   have hcut := geraete_schnitt_schranke lauf t s hz

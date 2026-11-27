@@ -262,6 +262,26 @@ def UnterbrechungsSchritt (run : HwLauf) (t : Nat) (id : Nat × Nat)
     Speicherfolge s.initial .aussen s.graph [aussenEtikett e (.interrupt k irq .handler)]
       spur.speicher s'.graph ∧ s' = { Zustellzustand s k id irq c nmi with graph := s'.graph }
 
+/-- A successful delivery records its offer once and leaves all other cores and contexts in place. -/
+theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s') :
+    ∃ k c,
+      id ∉ s.geliefert ∧ s'.geliefert = s.geliefert ++ [id] ∧
+      (∀ k', k' ≠ k → s'.kerne k' = s.kerne k') ∧
+      (∀ c', c' ≠ c → s'.status c' = s.status c') ∧ s'.lokal = s.lokal := by
+  obtain ⟨k, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
+  refine ⟨k, c, pending.2.2.2.1, ?_, ?_, ?_, ?_⟩
+  · rw [next]
+    rfl
+  · intro k' other
+    rw [next]
+    simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]
+  · intro c' other
+    rw [next]
+    simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]
+  · rw [next]
+    rfl
+
 variable [DecidableEq L]
 variable (Sy : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι)
 
