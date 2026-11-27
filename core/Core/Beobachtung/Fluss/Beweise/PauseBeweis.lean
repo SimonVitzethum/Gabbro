@@ -67,8 +67,8 @@ theorem pauseNI : PauseNIAussage := by
     congrArg (fun pr => (pr.1 t).2.1) vergleich.politik
   have signaleEq : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
     congrArg (fun pr => (pr.1 t).2.2.1) vergleich.politik
-  have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl := by
-    simp only [Gelegenheit.interruptAuswahl, signaleEq]
+  have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
+    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signaleEq]
   have sysKopf : ∀ s d, E.system.kopf s d = Ast.Semantik.kopf p.code s d := fun _ _ => rfl
   obtain ⟨wGut, atWGut, gutWGut⟩ := fragment_speicher_gut vergleich.links t
   have zustandGut₁ : v₁.SpeicherGut := by
@@ -148,14 +148,14 @@ theorem pauseNI : PauseNIAussage := by
               List.append_nil]
             exact Speicherfolge.nil _
           have aus₁ : FuehrtSchrittAus E.einrichtung t c₂ v₁ (f₂.nach c₂ v₁)
-              (f₂.plan (v₁.lokal c₂) 0) ⟨[], []⟩ (f₂.maschinennach c₂ v₁ (f₂.nach c₂ v₁)) :=
+              (f₂.plan (v₁.lokal c₂) 0) ⟨[], []⟩ (f₂.maschinennach t c₂ v₁ (f₂.nach c₂ v₁)) :=
             f₂.vollzug E.einrichtung t c₂ v₁ (rein f₂ (Ast.Semantik.kopf_mem (code := p.code) kopf₂))
           have regel₁ : E.system.ImplSchritt c₂ v₁ w₂ [_] (f₂.nach c₂ v₁) :=
             ⟨f₂, kopf₁, (f₂.impl_privat (rein f₂ (Ast.Semantik.kopf_mem (code := p.code) kopf₂)) c₂ v₁ w₂ [_] (f₂.nach c₂ v₁)).2 ⟨rfl, rfl⟩⟩
           have step₁ : ImplSchritt E.einrichtung E.system E.katalog ρ₁.hw t v₁
-              (.kontext c₂ w₂, ⟨[], []⟩) (f₂.maschinennach c₂ v₁ (f₂.nach c₂ v₁)) :=
+              (.kontext c₂ w₂, ⟨[], []⟩) (f₂.maschinennach t c₂ v₁ (f₂.nach c₂ v₁)) :=
             .kontext crash₁ bereit₁ regel₁ aus₁
-          exact (keinSchritt₁ (.kontext c₂ w₂, ⟨[], []⟩) (some (f₂.maschinennach c₂ v₁ (f₂.nach c₂ v₁)))
+          exact (keinSchritt₁ (.kontext c₂ w₂, ⟨[], []⟩) (some (f₂.maschinennach t c₂ v₁ (f₂.nach c₂ v₁)))
             (by rw [zustand₁]; exact Lauffolge.schritt step₁)).elim
       | antwort a =>
         exact (antwortNI p plattform h₂ ρ₂ vergleich.rechts t a spur' label').elim
@@ -200,7 +200,7 @@ theorem pauseNI : PauseNIAussage := by
               [(.aussen, label)] graph' :=
             .cons (.ohne (Or.inl (by simp only [label, aussenEtikett]))) stepGraph (.nil _)
           let spur₁ : SchrittSpur Ast.Semantik.Zelle Int := ⟨[(.aussen, label)], [.interrupt k irq .handler]⟩
-          let nach₁ := { Zustellzustand v₁ k irqId irq c₂ nmi with graph := graph' }
+          let nach₁ := { Zustellzustand v₁ (ρ₁.hw.angebot t) k irqId irq c₂ nmi with graph := graph' }
           have enters₁ : UnterbrechungsSchritt E.einrichtung ρ₁.hw t irqId v₁ spur₁ nach₁ := by
             refine ⟨k, irq, c₂, nmi, intOffer₁, pending₁, nimmt₁, ruht₁, ?_, ?_, rfl⟩
             · rfl

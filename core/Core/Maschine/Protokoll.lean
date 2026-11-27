@@ -103,7 +103,7 @@ theorem UnterbrechungsSchritt.bestimmt {hw t id s spur spur' s' s''}
     (wahl : SpeicherWahlGleich s'.graph s''.graph) : spur = spur' ∧ s' = s'' := by
   obtain ⟨k, irq, _, _, _, pending, enter, _, trace, append, next⟩ := left
   obtain ⟨k', irq', _, _, _, pending', enter', _, trace', append', next'⟩ := right
-  have same := Option.some.inj (pending.2.2.1.symm.trans pending'.2.2.1)
+  have same := Option.some.inj (pending.2.2.2.2.symm.trans pending'.2.2.2.2)
   cases same
   obtain ⟨rfl, rfl⟩ := eintritt_bestimmt enter enter'
   exact append_bestimmt append append' (trace.trans trace'.symm) next next' wahl

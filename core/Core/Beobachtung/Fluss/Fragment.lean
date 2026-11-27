@@ -217,10 +217,10 @@ theorem stummer_schritt_koppelt
           congrArg (fun p => (p.1 t).2.2.2.2.2.1) vergleich.politik
         have coreEq : (ρ₁.hw.angebot t).core = (ρ₂.hw.angebot t).core :=
           congrArg (fun p => (p.1 t).1) vergleich.politik
-        have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl := by
+        have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
           have signale : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
             congrArg (fun p => (p.1 t).2.2.1) vergleich.politik
-          simp only [Gelegenheit.interruptAuswahl, signale]
+          simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signale]
         have crash₂ : (ρ₂.hw.angebot t).crash = false := by
           rw [← crashEq]; exact keinAbsturz₁
         have bereit₂ : KannSchreiten ρ₂.hw t c w₂ := by
@@ -233,26 +233,26 @@ theorem stummer_schritt_koppelt
           · show w₂.status c = .laeuft
             rw [← statusEq]; exact stat₁
         have aus₂ : FuehrtSchrittAus (p.einheit plattform).einrichtung t c w₂ (f.nach c w₂)
-            (f.plan (w₂.lokal c) 0) ⟨[], []⟩ (f.maschinennach c w₂ (f.nach c w₂)) :=
+            (f.plan (w₂.lokal c) 0) ⟨[], []⟩ (f.maschinennach t c w₂ (f.nach c w₂)) :=
           f.vollzug _ t c w₂ privat
         have regel₂ : (p.einheit plattform).system.ImplSchritt c w₂ w [f.plan (w₂.lokal c) 0]
             (f.nach c w₂) :=
           ⟨f, kopf₂, (f.impl_privat privat c w₂ w [f.plan (w₂.lokal c) 0] (f.nach c w₂)).2 ⟨rfl, rfl⟩⟩
         have step₂ : ImplSchritt (p.einheit plattform).einrichtung (p.einheit plattform).system
             (p.einheit plattform).katalog ρ₂.hw t w₂
-            (.kontext c w, ⟨[], []⟩) (f.maschinennach c w₂ (f.nach c w₂)) :=
+            (.kontext c w, ⟨[], []⟩) (f.maschinennach t c w₂ (f.nach c w₂)) :=
           .kontext crash₂ bereit₂ regel₂ aus₂
         -- no interrupt offer on either side: a core opportunity is present
-        have auswahl₁none : (ρ₁.hw.angebot t).interruptAuswahl = none := by
+        have auswahl₁none : (ρ₁.hw.angebot t).zustellAuswahl = none := by
           obtain ⟨k, geleg₁, _, _⟩ := bereit₁
           have core₁ : (ρ₁.hw.angebot t).core = some k := geleg₁
-          cases haus : (ρ₁.hw.angebot t).interruptAuswahl with
+          cases haus : (ρ₁.hw.angebot t).zustellAuswahl with
           | some _ =>
             have res := (vergleich.links.2.1.2 t).interrupt_reserviert haus
-            rw [res.2.1] at core₁
+            rw [res.1] at core₁
             cases core₁
           | none => rfl
-        have auswahl₂none : (ρ₂.hw.angebot t).interruptAuswahl = none := by
+        have auswahl₂none : (ρ₂.hw.angebot t).zustellAuswahl = none := by
           rw [← auswahlEq]; exact auswahl₁none
         -- right tick: pause is impossible, kinds other than context are ruled out
         have takt₂ := ρ₂.zeit.takt t

@@ -188,7 +188,7 @@ theorem txtForceStep (ρ : I.Lauf textIndexEinheit) (hρ : I.Laeufe textIndexEin
   have stepT : I.Schritt textIndexEinheit.einrichtung textIndexEinheit.system
       textIndexEinheit.katalog ρ.hw t
       (ρ.zeit.zustand t) (.kontext eintritt (), ⟨[], []⟩)
-      (b.maschinennach eintritt (ρ.zeit.zustand t) (b.nach eintritt (ρ.zeit.zustand t))) :=
+      (b.maschinennach t eintritt (ρ.zeit.zustand t) (b.nach eintritt (ρ.zeit.zustand t))) :=
     .kontext hNoCrash hReadyT
       ⟨b, headT, (b.ideal_privat (hPriv.elim Or.inl (fun h => Or.inr (Or.inl h))) eintritt (ρ.zeit.zustand t) () [_] _).2 ⟨rfl, rfl⟩⟩
       (b.vollzug textIndexEinheit.einrichtung _ _ _ (hPriv.elim Or.inl (fun h => Or.inr (Or.inl h))))

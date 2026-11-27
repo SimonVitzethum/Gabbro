@@ -103,22 +103,22 @@ theorem regionNI : RegionNIAussage := by
                     congrArg (fun p => (p.1 t).1) vergleich.politik
                   have signale : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
                     congrArg (fun p => (p.1 t).2.2.1) vergleich.politik
-                  have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl =
-                      (ρ₂.hw.angebot t).interruptAuswahl := by
-                    simp only [Gelegenheit.interruptAuswahl, signale]
+                  have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl =
+                      (ρ₂.hw.angebot t).zustellAuswahl := by
+                    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signale]
                   have crash₂ : (ρ₂.hw.angebot t).crash = false := by
                     rw [← crashEq]
                     exact keinAbsturz₁
-                  have auswahl₁none : (ρ₁.hw.angebot t).interruptAuswahl = none := by
+                  have auswahl₁none : (ρ₁.hw.angebot t).zustellAuswahl = none := by
                     obtain ⟨k, geleg₁, _, _⟩ := bereit₁
                     have core₁ : (ρ₁.hw.angebot t).core = some k := geleg₁
-                    cases haus : (ρ₁.hw.angebot t).interruptAuswahl with
+                    cases haus : (ρ₁.hw.angebot t).zustellAuswahl with
                     | some _ =>
                         have res := (vergleich.links.2.1.2 t).interrupt_reserviert haus
-                        rw [res.2.1] at core₁
+                        rw [res.1] at core₁
                         cases core₁
                     | none => rfl
-                  have auswahl₂none : (ρ₂.hw.angebot t).interruptAuswahl = none := by
+                  have auswahl₂none : (ρ₂.hw.angebot t).zustellAuswahl = none := by
                     rw [← auswahlEq]
                     exact auswahl₁none
                   -- right transfer and constructed context step

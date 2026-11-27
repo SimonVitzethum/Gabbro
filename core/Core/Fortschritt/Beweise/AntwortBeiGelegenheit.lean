@@ -351,7 +351,7 @@ theorem schedulerFair_bei_endlichen_antworten {H : Umgebung} {ρ : Lauf E}
         | interrupt _ enters =>
           obtain ⟨_, _, _, _, _, pending, _⟩ := enters
           have reserved := (lauf.2.1.2 t).interrupt_reserviert pending.2.2.2.2
-          have impossible : none = some k := reserved.2.1.symm.trans geleg
+          have impossible : none = some k := reserved.1.symm.trans geleg
           cases impossible
       | absturz =>
         cases hstep' with
