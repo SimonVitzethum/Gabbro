@@ -272,11 +272,8 @@ theorem spur_w_odd {t : Nat} (h : t % 2 = 1) : spur_w t = some posLabel := by
   have hn : ¬ t % 2 = 0 := fun h0 => (by decide : (0 : Nat) ≠ 1) (h0.symm.trans h)
   simp only [spur_w, if_neg hn]
 
-/-- The hardware never raises an interrupt. -/
-theorem hw2_interrupts_leer (t id : Nat) : (hw2.angebot t).interrupts[id]? = none := by
-  have hempty : (hw2.angebot t).interrupts = [] := rfl
-  rw [hempty]
-  exact List.getElem?_nil
+/-- This history never selects an interrupt. -/
+theorem hw2_auswahl_leer (t : Nat) : (hw2.angebot t).zustellAuswahl = none := rfl
 
 /-- On the holder's ticks no transition exists: the holder's rule is silent, the waiter
     has no opportunity, no question is pending, no interrupt is raised, no crash is
@@ -317,9 +314,9 @@ theorem keinSchritt_w {t : Nat} (h : t % 2 = 0) :
       exact List.not_mem_nil hmem
     | interrupt _ h =>
       obtain ⟨_, _, _, _, _, haus, _⟩ := h
-      have hinter := haus.2.2.1
-      rw [hw2_interrupts_leer] at hinter
-      simp only [List.getElem?_nil, reduceCtorEq] at hinter
+      have hinter := haus.2.2.2.2
+      rw [hw2_auswahl_leer] at hinter
+      cases hinter
     | absturz h =>
       have hc := h.1.2
       rw [hw2_crash t] at hc
