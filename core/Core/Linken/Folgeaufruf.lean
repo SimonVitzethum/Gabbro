@@ -98,7 +98,8 @@ theorem folge_fertig (h : Umgebung) (s : AussenStart) (k t : Nat) :
     exact List.not_mem_nil hmem
   | interrupt _ enters =>
     obtain ⟨_, _, _, _, _, haus, _, _, _, _, _⟩ := enters
-    obtain ⟨_, _, hoffer, _, _⟩ := haus
+    have hoffer := haus.2.2.2.2
+    change none = some _ at hoffer
     cases hoffer
   | absturz crash => exact Bool.false_ne_true crash.1.2
 
