@@ -133,13 +133,13 @@ theorem AngebotGueltig.interrupt_reserviert {k h g ursprung kern id irq}
     (gueltig : AngebotGueltig k h g ursprung) (wahl : g.zustellAuswahl = some (kern, id, irq)) :
     g.core = none ∧ ∀ e, g.delivery e = false := by
   cases selection : g.zustellSignal with
-  | none => simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, selection] at wahl
+  | none => simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, selection] at wahl; cases wahl
   | some signal =>
     obtain ⟨source, mem, eq⟩ := List.exists_of_findSome?_eq_some selection
     have mem' : signal ∈ g.interrupts := by
       cases source <;> simp_all
     cases signal with
-    | erhoben => simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, selection] at wahl
+    | erhoben => simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, selection] at wahl; cases wahl
     | zustellen => exact (gueltig.2.2.1 _ mem').2.2.2.2.2
     | softwareZustellen => exact (gueltig.2.2.1 _ mem').2.2.2.2
 

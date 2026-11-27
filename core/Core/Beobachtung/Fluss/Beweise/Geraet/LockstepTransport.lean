@@ -80,7 +80,7 @@ theorem geraete_interrupt_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (
   have hstatus := hstate.2.2.2.2
   obtain ⟨g₂, folge₂⟩ :=
     geraete_aussen_schritt (s := s₂) (f := .aussen) (event := .interrupt k irq .handler) gut₂
-  let n₂ : State := { Zustellzustand s₂ k id irq c nmi with graph := g₂ }
+  let n₂ : State := { Zustellzustand s₂ (ρ₂.hw.angebot t) k id irq c nmi with graph := g₂ }
   let spur₂ : SchrittSpur Nat UInt8 :=
     ⟨[(SpeicherAkteur.aussen, aussenEtikett (d.unit locals).einrichtung (.interrupt k irq .handler))],
       [.interrupt k irq .handler]⟩
@@ -95,7 +95,7 @@ theorem geraete_interrupt_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (
         exact pending₁.2.2.1
       · rw [← hgeliefert]
         exact pending₁.2.2.2.1
-      · rw [← congrArg (fun a => a.interruptAuswahl) hang]
+      · rw [← congrArg (fun a => a.zustellAuswahl) hang]
         exact pending₁.2.2.2.2
     · rw [← hkerne]
       exact nimmt₁
@@ -371,17 +371,17 @@ theorem geraete_interrupt_schliesst_antwort_aus
     {k : Katalog.Katalog} {h : Umgebung} {run : HwLauf} {t : Nat} {a : AntwortEreignis}
     {kern id irq}
     (gueltig : AngebotGueltig k h (run.angebot t) (run.interruptUrsprung t))
-    (wahl : (run.angebot t).interruptAuswahl = some (kern, id, irq))
+    (wahl : (run.angebot t).zustellAuswahl = some (kern, id, irq))
     {e : Endpunkt} (delivery : (run.angebot t).delivery e = true) : False := by
   have hres := AngebotGueltig.interrupt_reserviert gueltig wahl
-  exact Bool.false_ne_true ((hres.2.2 e).symm.trans delivery)
+  exact Bool.false_ne_true ((hres.2 e).symm.trans delivery)
 
 /-- A reserved interrupt leaves no core opportunity, so no context step can be ready. -/
 theorem geraete_interrupt_schliesst_kontext_aus
     {k : Katalog.Katalog} {h : Umgebung} {run : HwLauf} {t : Nat} {c : Kontext}
     {kern id irq}
     (gueltig : AngebotGueltig k h (run.angebot t) (run.interruptUrsprung t))
-    (wahl : (run.angebot t).interruptAuswahl = some (kern, id, irq))
+    (wahl : (run.angebot t).zustellAuswahl = some (kern, id, irq))
     {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
     {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
     {s : Zustand L Ort Wert Raum Lok Grund}
@@ -389,7 +389,7 @@ theorem geraete_interrupt_schliesst_kontext_aus
   have hres := AngebotGueltig.interrupt_reserviert gueltig wahl
   obtain ⟨core, geleg, _, _⟩ := bereit
   change (run.angebot t).core = some core at geleg
-  rw [hres.2.1] at geleg
+  rw [hres.1] at geleg
   cases geleg
 
 /-- At a state with the single-run device invariant, at most one answer can be offered at a

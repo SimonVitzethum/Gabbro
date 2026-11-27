@@ -80,17 +80,6 @@ def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit) (k 
       | .nmi => s.software
     else s.software }
 
-/-- Delivery removes one occurrence and leaves all earlier non-matches and the whole suffix in order. -/
-theorem zustellzustand_software {s : Zustand L Ort Wert Raum Lok Grund} {g k id vektor c nmi}
-    {vor nach : List SoftwareUnterbrechung}
-    (auswahl : g.softwareAuswahl = true)
-    (queue : s.software = vor ++ ⟨id.1, k, vektor⟩ :: nach)
-    (aelter : ∀ eintrag ∈ vor, eintrag ≠ ⟨id.1, k, vektor⟩) :
-    (Zustellzustand s g k id (.maskierbar vektor 0) c nmi).software = vor ++ nach := by
-  simp only [Zustellzustand, auswahl, if_true, queue]
-  rw [List.eraseP_append_right _ (fun entry mem => by simpa using aelter entry mem)]
-  simp
-
 theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id irq c nmi}
     (extern : g.softwareAuswahl = false) :
     Zustellzustand s g k id irq c nmi = Zustandseintritt s k id c nmi := by

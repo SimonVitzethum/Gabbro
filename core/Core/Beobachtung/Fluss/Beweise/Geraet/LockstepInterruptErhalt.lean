@@ -27,7 +27,7 @@ private theorem geraete_interrupt_beob_tick {ρ : Lauf (d.unit locals)} {predict
       [aussenEtikett (d.unit locals).einrichtung (.interrupt kern irq .handler)]
       spur.speicher n.graph)
     (ruht : s.status c = .ruht)
-    (next : n = { Zustellzustand s kern id irq c nmi with graph := n.graph }) :
+    (next : n = { Zustellzustand s (ρ.hw.angebot t) kern id irq c nmi with graph := n.graph }) :
     schrittBeob ρ predictor t = aussenBeob (d.unit locals) (.interrupt kern irq .handler) := by
   have haussen : ∀ l ∈ [aussenEtikett (d.unit locals).einrichtung (.interrupt kern irq .handler)],
       l.art = .aussen := by
@@ -124,7 +124,7 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
               cases step₂ with
               | schritt impl₂ =>
                 have gueltig := vergleich.rechts.2.1.2 t
-                have wahl₂ : (ρ₂.hw.angebot t).interruptAuswahl = some (kern, id, irq) := by
+                have wahl₂ : (ρ₂.hw.angebot t).zustellAuswahl = some (kern, id, irq) := by
                   rw [← hang]
                   exact pending₁.2.2.2.2
                 cases impl₂ with
@@ -134,14 +134,14 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                     have hres := AngebotGueltig.interrupt_reserviert gueltig wahl₂
                     have hdelivered := hAnt.1.2.1.1
                     rw [hAnt.1.1] at hdelivered
-                    exact (Bool.false_ne_true ((hres.2.2 _).symm.trans hdelivered)).elim
+                    exact (Bool.false_ne_true ((hres.2 _).symm.trans hdelivered)).elim
                 | absturz crash₂ =>
                     exfalso
                     rw [crash₂.1.2] at hkein₂
                     cases hkein₂
                 | interrupt _ h₂' =>
-                  have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl =
-                      (ρ₂.hw.angebot t).interruptAuswahl := by
+                  have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl =
+                      (ρ₂.hw.angebot t).zustellAuswahl := by
                     rw [hang]
                   obtain ⟨idEq, aussenEq⟩ :=
                     interruptspur_gleich (e := E.einrichtung) auswahlEq h1copy h₂'

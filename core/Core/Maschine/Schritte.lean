@@ -271,6 +271,26 @@ theorem UnterbrechungsSchritt.extern_software {run t id s spur s'}
   rw [next, zustellzustand_extern extern]
   rfl
 
+/-- The selected software origin is a pending send at the named cut. Delivery removes one
+    occurrence, preserving the entire prefix and suffix in order. -/
+theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s')
+    (software : (run.angebot t).softwareAuswahl = true) :
+    ∃ kern vektor vor nach,
+      SoftwareUrsprung s run t kern id (.maskierbar vektor 0) ∧
+      s.software = vor ++ ⟨id.1, kern, vektor⟩ :: nach ∧
+      s'.software = vor ++ nach := by
+  obtain ⟨kern, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
+  have origin : SoftwareUrsprung s run t kern id irq := by
+    simpa only [software, if_true] using pending.2.2.1
+  obtain ⟨older, slot, vektor, rfl, mem⟩ := origin
+  obtain ⟨entry, vor, nach, _, hit, queue, removed⟩ :=
+    List.exists_of_eraseP (p := fun a => decide (a = ⟨id.1, kern, vektor⟩)) mem (decide_eq_true rfl)
+  cases decide_eq_true_eq.mp hit
+  refine ⟨kern, vektor, vor, nach, ⟨older, slot, vektor, rfl, mem⟩, queue, ?_⟩
+  rw [next]
+  simpa only [Zustellzustand, software, if_true] using removed
+
 /-- A successful delivery records its offer once and leaves all other cores and contexts in place. -/
 theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
     (step : UnterbrechungsSchritt e run t id s spur s') :

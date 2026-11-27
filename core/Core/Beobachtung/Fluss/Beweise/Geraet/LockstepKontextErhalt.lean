@@ -100,8 +100,8 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
               geraete_lauf_invariante vergleich.links t hz₁
             have hinv₂ : GeraeteInvariantAussage d.binding s₂ :=
               geraete_lauf_invariante vergleich.rechts t hz₂
-            have keinInterrupt₁ : (ρ₁.hw.angebot t).interruptAuswahl = none := by
-              cases hI : (ρ₁.hw.angebot t).interruptAuswahl with
+            have keinInterrupt₁ : (ρ₁.hw.angebot t).zustellAuswahl = none := by
+              cases hI : (ρ₁.hw.angebot t).zustellAuswahl with
               | none => rfl
               | some auswahl =>
                 obtain ⟨kern, id, irq⟩ := auswahl
@@ -110,8 +110,8 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
             have keinAbsturz₂ : (ρ₂.hw.angebot t).crash = false := by
               rw [← geraete_angebot_gleich vergleich t]
               exact keinAbsturz₁
-            have auswahlGleich : (ρ₁.hw.angebot t).interruptAuswahl =
-                (ρ₂.hw.angebot t).interruptAuswahl := by
+            have auswahlGleich : (ρ₁.hw.angebot t).zustellAuswahl =
+                (ρ₂.hw.angebot t).zustellAuswahl := by
               rw [geraete_angebot_gleich vergleich t]
             have bereit₂ : KannSchreiten ρ₂.hw t c s₂ := by
               obtain ⟨kern, geleg₁, lauf₁, statusL₁⟩ := bereit₁

@@ -97,7 +97,7 @@ theorem komponierbar_koepfe (existiert : ZugriffSchrittExistiertAussage) (p : As
         FuehrtSchrittAus (p.einheit platform).einrichtung t c s u plan spur s' := by
   intro i t s c head memory
   rcases klassenrein i (Ast.Semantik.kopf_mem (code := p.code) head) with privat | ⟨z, same⟩
-  · exact ⟨(), i.plan (s.lokal c) 0, i.nach c s, ⟨[], []⟩, i.maschinennach c s (i.nach c s),
+  · exact ⟨(), i.plan (s.lokal c) 0, i.nach c s, ⟨[], []⟩, i.maschinennach t c s (i.nach c s),
       (i.ideal_privat privat c s () [_] (i.nach c s)).2 ⟨rfl, rfl⟩,
       i.vollzug (p.einheit platform).einrichtung t c s privat⟩
   · subst same

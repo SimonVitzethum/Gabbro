@@ -98,7 +98,7 @@ theorem handler_abschluss_erfuellbar :
   let ingress : SchrittSpur Zelle Int := ⟨[(.aussen, label)], [event]⟩
   have deliver : UnterbrechungsSchritt E.einrichtung hwV 0 (0, 0) z ingress entered :=
     ⟨0, irqV, handler, false, rfl,
-      ⟨Nat.le_refl _, Nat.le_refl _, pendingV0, List.not_mem_nil, auswahlV0⟩,
+      ⟨Nat.le_refl _, Nat.le_refl _, pendingV0, List.not_mem_nil, rfl⟩,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl,
       .cons (.ohne (Or.inl rfl)) append (.nil _), rfl⟩
   let write : Befehl := .literal 0 7
@@ -209,7 +209,7 @@ theorem einheitVon_fair_ohne_rueckkehr :
     rw [hwEq]
     refine ⟨⟨[(.aussen, label)], [event]⟩,
       { Zustandseintritt z 0 (0, 0) Hv false with graph := graph },
-      0, irqV, Hv, false, rfl, ⟨Nat.le_refl _, Nat.le_refl _, pendingV0, ?_, auswahlV0⟩,
+      0, irqV, Hv, false, rfl, ⟨Nat.le_refl _, Nat.le_refl _, pendingV0, ?_, rfl⟩,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl, ?_, rfl⟩
     · exact List.not_mem_nil
     · exact .cons (.ohne (Or.inl rfl)) append (.nil _)

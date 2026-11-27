@@ -46,12 +46,12 @@ theorem interruptNI : InterruptNIAussage := by
       epocheEq, geliefertEq, kerneEq, statusEq⟩ := st v₁ v₂ zustand₁ zustand₂
     have unter₁Original := unter₁
     obtain ⟨k, irq, c, nmi, offer₁, pending₁, enter₁, ruht₁, aussen₁, append₁, nextEq₁⟩ := unter₁
-    have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl :=
+    have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl :=
       gleiche_interruptwahl (E := E) vergleich.politik t
-    have auswahl₂ : (ρ₂.hw.angebot t).interruptAuswahl = some (k, id, irq) := by
+    have auswahl₂ : (ρ₂.hw.angebot t).zustellAuswahl = some (k, id, irq) := by
       rw [← auswahlEq]
       exact pending₁.2.2.2.2
-    obtain ⟨_, keinKern₂, keineAntwort₂⟩ := (vergleich.rechts.2.1.2 t).interrupt_reserviert auswahl₂
+    obtain ⟨keinKern₂, keineAntwort₂⟩ := (vergleich.rechts.2.1.2 t).interrupt_reserviert auswahl₂
     have crashEq : (ρ₁.hw.angebot t).crash = (ρ₂.hw.angebot t).crash :=
       congrArg (fun proj => (proj.1 t).2.2.2.2.2.1) vergleich.politik
     have crash₂ : (ρ₂.hw.angebot t).crash = false := by
@@ -93,7 +93,7 @@ theorem interruptNI : InterruptNIAussage := by
     let spur₂ : SchrittSpur Ast.Semantik.Zelle Int :=
       { speicher := [(.aussen, label)]
         aussen := [Ereignis.interrupt k irq Eintritt.handler] }
-    let next₂ := { Zustellzustand v₂ k id irq c nmi with graph := g₁ }
+    let next₂ := { Zustellzustand v₂ (ρ₂.hw.angebot t) k id irq c nmi with graph := g₁ }
     have folge₂ : Speicherfolge v₂.initial .aussen v₂.graph [label] spur₂.speicher next₂.graph := by
       dsimp only [spur₂, next₂]
       exact Speicherfolge.cons initialisierung hs (Speicherfolge.nil _)
@@ -154,7 +154,7 @@ theorem interruptNI : InterruptNIAussage := by
                 spurρ.aussen = [Ereignis.interrupt k irq Eintritt.handler] →
                 Speicherfolge vρ.initial .aussen vρ.graph [label] spurρ.speicher nρ.graph →
                 vρ.status c = .ruht →
-                nρ = { Zustellzustand vρ k id irq c nmi with graph := nρ.graph } →
+                nρ = { Zustellzustand vρ (ρ.hw.angebot t) k id irq c nmi with graph := nρ.graph } →
                 schrittBeob ρ predictor t = [.katalog (.interrupt k irq .handler)] := by
             intro ρ spurρ vρ nρ tickρ atV atN aussenρ appendρ ruhtρ nextρ
             have speicherLeer : spurρ.speicher.filterMap (speicherBeob E.etiketten) =

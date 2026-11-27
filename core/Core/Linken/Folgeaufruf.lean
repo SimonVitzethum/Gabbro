@@ -34,22 +34,22 @@ theorem folgeHw_konform (h : Umgebung) (s : AussenStart) (zul : folgeEinheit.Zul
     cases hd
   · rintro (hmed | hcrash) <;> cases ‹false = true›
 
-def folgeSchritt (b : Befehl) (s : Zustand) : Zustand :=
-  b.maschinennach eintritt s (b.nach eintritt s)
+def folgeSchritt (t : Nat) (b : Befehl) (s : Zustand) : Zustand :=
+  b.maschinennach t eintritt s (b.nach eintritt s)
 
 def folgeZustand (s : AussenStart) (t : Nat) : Zustand :=
   let boot := (I.start folgeEinheit s).2
-  let library := folgeSchritt (.definiere mainName [] none 0 3 false [] none) boot
-  let caller := folgeSchritt (.springe 1) library
-  let callee := folgeSchritt (.rufe mainName [] none) caller
-  let returnPoint := folgeSchritt (.blockEnde 0) callee
+  let library := folgeSchritt 0 (.definiere mainName [] none 0 3 false [] none) boot
+  let caller := folgeSchritt 1 (.springe 1) library
+  let callee := folgeSchritt 2 (.rufe mainName [] none) caller
+  let returnPoint := folgeSchritt 3 (.blockEnde 0) callee
   match t with
   | 0 => boot
   | 1 => library
   | 2 => caller
   | 3 => callee
   | 4 => returnPoint
-  | _ + 5 => folgeSchritt .rueckVoid returnPoint
+  | _ + 5 => folgeSchritt 4 .rueckVoid returnPoint
 
 def folgeSpur : Nat → Option (SchrittWahl PUnit × SchrittSpur Zelle Int)
   | t => if t < 5 then some (.kontext eintritt (), ⟨[], []⟩) else none
@@ -62,7 +62,7 @@ theorem folge_tat (h : Umgebung) (s : AussenStart) (k : Nat)
     (dispatch : ((folgeZustand s t).kerne k).laeuft = some eintritt) :
     I.Schritt folgeEinheit.einrichtung folgeEinheit.system folgeEinheit.katalog (folgeHw h k) t
       (folgeZustand s t) (.kontext eintritt (), ⟨[], []⟩)
-      (folgeSchritt b (folgeZustand s t)) :=
+      (folgeSchritt t b (folgeZustand s t)) :=
   .kontext rfl ⟨k, rfl, dispatch, live⟩
     ⟨b, head, (b.ideal_privat klass _ _ () [_] _).2 ⟨rfl, rfl⟩⟩
     (b.vollzug folgeEinheit.einrichtung _ _ _ klass)

@@ -20,39 +20,31 @@ namespace Gabbro.Core.Ast.Semantik
 open Maschine Katalog Beobachtung
 
 private def softwareAngebot : Nat → Gelegenheit
-  | 0 => Fortschritt.angebotV 1
-  | 1 => Fortschritt.angebotV 0
-  | t + 2 => Fortschritt.angebotV (t + 2)
+  | 1 => { Fortschritt.angebotV 0 with interrupts := [.softwareZustellen 0 (0, 0) 0] }
+  | t => { Fortschritt.angebotV (t + 1) with interrupts := [] }
 
 private def softwareLauf : HwLauf := ⟨softwareAngebot, Fortschritt.HV.politik⟩
 
 private theorem softwareLauf_konform :
     softwareLauf.konform Plattform.x86_64.katalog Fortschritt.HV := by
-  have nurErhoben (i : Nat) (ursprung : (Nat × Nat) → Nat → Unterbrechung → Prop) :
+  have ohneSignale (i : Nat) (ursprung : (Nat × Nat) → Nat → Unterbrechung → Prop) :
       AngebotGueltig Plattform.x86_64.katalog Fortschritt.HV
-        (Fortschritt.angebotV (i + 1)) ursprung := by
-    have gut := Fortschritt.gueltigV (i + 1)
-    refine ⟨gut.1, gut.2.1, ?_, gut.2.2.2.1, gut.2.2.2.2⟩
-    intro signal mem
-    change signal ∈ [.erhoben 0 Fortschritt.irqV] at mem
-    cases List.mem_singleton.mp mem
-    exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV⟩
+        { Fortschritt.angebotV i with interrupts := [] } ursprung := by
+    have gut := Fortschritt.gueltigV i
+    exact ⟨gut.1, gut.2.1, fun _ mem => (List.not_mem_nil mem).elim, gut.2.2.2.1, gut.2.2.2.2⟩
   refine ⟨rfl, fun t => ?_⟩
   cases t with
-  | zero => exact nurErhoben 0 _
+  | zero => exact ohneSignale 1 _
   | succ t =>
     cases t with
     | zero =>
       have gut := Fortschritt.gueltigV 0
       refine ⟨gut.1, gut.2.1, ?_, gut.2.2.2.1, gut.2.2.2.2⟩
       intro signal mem
-      change signal ∈ [.erhoben 0 Fortschritt.irqV, .zustellen 0 (0, 0) Fortschritt.irqV] at mem
-      rcases List.mem_cons.mp mem with rfl | mem
-      · exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV⟩
-      · cases List.mem_singleton.mp mem
-        exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV, rfl, rfl,
-          ⟨Nat.zero_le _, rfl⟩, rfl, fun _ => rfl⟩
-    | succ t => exact nurErhoben (t + 1) _
+      change signal ∈ [.softwareZustellen 0 (0, 0) 0] at mem
+      cases List.mem_singleton.mp mem
+      exact ⟨Nat.zero_lt_succ 0, Fortschritt.hsupV, rfl, rfl, rfl, fun _ => rfl⟩
+    | succ t => exact ohneSignale (t + 3) _
 
 /-- A canonical loaded program sends at cut zero. Both machines use the same selected offer and
     trace at cut one, enter the same handler, and remove the queued raise. -/
@@ -68,7 +60,10 @@ theorem software_zustellung_erfuellbar :
       ImplSchritt E.einrichtung E.system E.katalog hw 1 queued (.interrupt (0, 0), ingress) entered ∧
       I.Schritt E.einrichtung E.system E.katalog hw 1 queued (.interrupt (0, 0), ingress) entered ∧
       ingress.aussen = [.interrupt 0 (.maskierbar 0 0) .handler] ∧
-      z.software = [] ∧ queued.software = [(0, .maskierbar 0 0)] ∧ entered.software = [] ∧
+      (hw.angebot 0).interrupts = [] ∧
+      (hw.angebot 1).zustellSignal = some (.softwareZustellen 0 (0, 0) 0) ∧
+      SoftwareUrsprung queued hw 1 0 (0, 0) (.maskierbar 0 0) ∧
+      z.software = [] ∧ queued.software = [⟨0, 0, 0⟩] ∧ entered.software = [] ∧
       entered.geliefert = [(0, 0)] ∧ (entered.kerne 0).laeuft = some Fortschritt.Hv := by
   let b := Befehl.sendeUnterbrechung 0 0
   let p := Fragment.einzel b
@@ -86,7 +81,7 @@ theorem software_zustellung_erfuellbar :
     change (if some 0 = start.assignment 0 then some eintritt else none) = some eintritt
     rw [assigned, ite_eq_left rfl]
   have priv : b.Privat := Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  let queued := b.maschinennach eintritt z (b.nach eintritt z)
+  let queued := b.maschinennach 0 eintritt z (b.nach eintritt z)
   have send := b.vollzug E.einrichtung 0 eintritt z priv
   have impl := (b.impl_privat priv eintritt z () [_] (b.nach eintritt z)).2 ⟨rfl, rfl⟩
   have ideal := (b.ideal_privat priv eintritt z () [_] (b.nach eintritt z)).2 ⟨rfl, rfl⟩
@@ -95,17 +90,19 @@ theorem software_zustellung_erfuellbar :
   obtain ⟨graph, append⟩ := Speicher.Zustand.schritt_ohne_lesen
     (Z := queued.graph) Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
     .aussen label (fun impossible => nomatch impossible)
-  let entered := { Zustellzustand queued 0 (0, 0) Fortschritt.irqV Fortschritt.Hv false with graph := graph }
+  let entered := { Zustellzustand queued (softwareLauf.angebot 1) 0 (0, 0) Fortschritt.irqV Fortschritt.Hv false with graph := graph }
   let ingress : SchrittSpur Zelle Int := ⟨[(.aussen, label)], [event]⟩
+  have origin : SoftwareUrsprung queued softwareLauf 1 0 (0, 0) Fortschritt.irqV :=
+    ⟨Nat.zero_lt_succ 0, rfl, 0, rfl, List.mem_cons_self⟩
   have delivery : UnterbrechungsSchritt E.einrichtung softwareLauf 1 (0, 0) queued ingress entered :=
     ⟨0, Fortschritt.irqV, Fortschritt.Hv, false, rfl,
-      ⟨Nat.le_refl _, Nat.zero_le _, rfl, List.not_mem_nil, rfl⟩,
+      ⟨Nat.le_refl _, Nat.zero_le _, origin, List.not_mem_nil, rfl⟩,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl,
       .cons (.ohne (Or.inl rfl)) append (.nil _), rfl⟩
   exact ⟨Fortschritt.HV, start, softwareLauf, queued, entered, ingress,
     hardware, zul, softwareLauf_konform, fragment_geladen p .x86_64 hardware zul,
     .kontext rfl ready ⟨b, rfl, impl⟩ send, .kontext rfl ready ⟨b, rfl, ideal⟩ send,
-    .interrupt rfl delivery, .interrupt rfl delivery, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    .interrupt rfl delivery, .interrupt rfl delivery, rfl, rfl, rfl, origin, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A fair witness offer: every cut raises line 0 at priority 0 and selects it with its
     own origin. The raise sits at index 0, the selection names the cut as its origin. -/
