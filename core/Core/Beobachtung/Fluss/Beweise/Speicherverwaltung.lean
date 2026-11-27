@@ -178,17 +178,19 @@ private theorem mem_fragen_leer_an {h : Umgebung} {ρ : Lauf (memProgram k code)
 private theorem mem_zustand_gleich {c : Kontext} {vor w₂ : MemState} {frame : MemFrame}
     (g : QuellzustandGleich (memProgram k code) vor w₂)
     (epoche : vor.epoche = w₂.epoche) (geliefert : vor.geliefert = w₂.geliefert)
-    (kerne : vor.kerne = w₂.kerne) (status : vor.status = w₂.status) :
+    (kerne : vor.kerne = w₂.kerne) (status : vor.status = w₂.status)
+    (software : vor.software = w₂.software) :
     QuellzustandGleich (memProgram k code) (frame.advance c vor) (frame.advance c w₂) ∧
       (frame.advance c vor).epoche = (frame.advance c w₂).epoche ∧
       (frame.advance c vor).geliefert = (frame.advance c w₂).geliefert ∧
       (frame.advance c vor).kerne = (frame.advance c w₂).kerne ∧
-      (frame.advance c vor).status = (frame.advance c w₂).status := by
+      (frame.advance c vor).status = (frame.advance c w₂).status ∧
+      (frame.advance c vor).software = (frame.advance c w₂).software := by
   obtain ⟨lokGleich, endeGleich, initialGleich, rechteEq, leihenEq, antwortGleich⟩ := g
   have lokEqFun : vor.lokal = w₂.lokal := by
     funext d
     exact lokGleich d ⟨0, Nat.zero_lt_one⟩ rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro d p hp
     change Function.update vor.lokal c {frame with pc := (vor.lokal c).pc + 1} d =
       Function.update w₂.lokal c {frame with pc := (w₂.lokal c).pc + 1} d
@@ -221,6 +223,7 @@ private theorem mem_zustand_gleich {c : Kontext} {vor w₂ : MemState} {frame : 
     exact kerne
   · change vor.status = w₂.status
     exact status
+  · exact software
 
 private theorem memHead_congr {s₁ s₂ : MemState} {c : Kontext}
     (st : s₁.status = s₂.status) (lok : s₁.lokal = s₂.lokal)
@@ -294,7 +297,7 @@ theorem speicherverwaltungNI : SpeicherverwaltungsNIAussage := by
             exact auswahl₁none
           obtain ⟨w₂, zustand₂⟩ := mem_zustand_some k code vergleich.rechts t
           obtain ⟨⟨lokGleich, endeGleich, initialGleich, rechteEq, leihenEq, antwortGleich⟩,
-            epocheEq, geliefertEq, kerneEq, statusEq⟩ := kopplung.2.1 vor w₂ zustand zustand₂
+            epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := kopplung.2.1 vor w₂ zustand zustand₂
           have lokEqFun : vor.lokal = w₂.lokal := by
             funext d
             exact lokGleich d ⟨0, Nat.zero_lt_one⟩ rfl
@@ -382,7 +385,7 @@ theorem speicherverwaltungNI : SpeicherverwaltungsNIAussage := by
                       rw [mem_kontext_still k code (predictor := predictor) (t := t) label₂, List.append_nil]
                     have zustandGleich := mem_zustand_gleich k code (c := c) (vor := vor) (w₂ := w₂)
                       (frame := frame₁) ⟨lokGleich, endeGleich, initialGleich, rechteEq, leihenEq, antwortGleich⟩
-                      epocheEq geliefertEq kerneEq statusEq
+                      epocheEq geliefertEq kerneEq statusEq softwareEq
                     refine ⟨?_, ?_, ?_⟩
                     · rw [e₁, e₂]
                       exact kopplung.1

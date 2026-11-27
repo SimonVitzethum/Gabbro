@@ -33,9 +33,25 @@ theorem UnterbrechungAusstehend.transport
     (ursprung : (run.angebot id.1).interrupts = (run'.angebot id.1).interrupts)
     (pending : UnterbrechungAusstehend s run t kern id irq) :
     UnterbrechungAusstehend u run' t kern id irq := by
-  simpa only [UnterbrechungAusstehend, SoftwareUrsprung, Gelegenheit.softwareAuswahl,
-    Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal,
-    epoche, geliefert, software, auswahl, ursprung] using pending
+  have art : (run.angebot t).softwareAuswahl = (run'.angebot t).softwareAuswahl := by
+    simp only [Gelegenheit.softwareAuswahl, Gelegenheit.zustellSignal, auswahl]
+  have wahl : (run.angebot t).zustellAuswahl = (run'.angebot t).zustellAuswahl := by
+    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl,
+      Gelegenheit.zustellSignal, auswahl]
+  obtain ⟨alter, zeit, quelle, frisch, gewaehlt⟩ := pending
+  refine ⟨epoche ▸ alter, zeit, ?_, geliefert ▸ frisch, wahl ▸ gewaehlt⟩
+  cases eq : (run.angebot t).softwareAuswahl with
+  | false =>
+    have raise : (run.angebot id.1).interrupts[id.2]? = some (.erhoben kern irq) := by
+      simpa only [eq, Bool.false_eq_true, if_false] using quelle
+    simpa only [← art, eq, Bool.false_eq_true, if_false, ursprung] using raise
+  | true =>
+    have queued : SoftwareUrsprung s run t kern id irq := by
+      simpa only [eq, if_true] using quelle
+    obtain ⟨older, slot, vektor, irqEq, mem⟩ := queued
+    have queued' : SoftwareUrsprung u run' t kern id irq :=
+      ⟨older, congrArg List.length ursprung ▸ slot, vektor, irqEq, software ▸ mem⟩
+    simpa only [← art, eq, if_true] using queued'
 
 /-- Enter a normal handler or an NMI handler. The same mask translation supplies the pinned
     catalogue row, including the suppression of normal interrupts while an NMI is active. -/
@@ -77,7 +93,7 @@ def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit) (k 
     software := if g.softwareAuswahl then
       match irq with
       | .maskierbar vektor _ => s.software.eraseP (fun entry => decide (entry = ⟨id.1, k, vektor⟩))
-      | .nmi => s.software
+      | _ => s.software
     else s.software }
 
 theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id irq c nmi}

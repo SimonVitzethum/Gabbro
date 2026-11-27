@@ -77,7 +77,7 @@ theorem geraete_interrupt_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (
   have hepoche := hstate.2.1
   have hgeliefert := hstate.2.2.1
   have hkerne := hstate.2.2.2.1
-  have hstatus := hstate.2.2.2.2
+  have hstatus := hstate.2.2.2.2.1
   obtain ⟨g₂, folge₂⟩ :=
     geraete_aussen_schritt (s := s₂) (f := .aussen) (event := .interrupt k irq .handler) gut₂
   let n₂ : State := { Zustellzustand s₂ (ρ₂.hw.angebot t) k id irq c nmi with graph := g₂ }
@@ -88,15 +88,8 @@ theorem geraete_interrupt_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (
   · refine ⟨k, irq, c, nmi, ?_, ?_, ?_, ?_, rfl, ?_, rfl⟩
     · rw [← hang]
       exact offer₁
-    · refine ⟨?_, pending₁.2.1, ?_, ?_, ?_⟩
-      · rw [← hepoche]
-        exact pending₁.1
-      · rw [← congrArg (fun a => a.interrupts) hangId]
-        exact pending₁.2.2.1
-      · rw [← hgeliefert]
-        exact pending₁.2.2.2.1
-      · rw [← congrArg (fun a => a.zustellAuswahl) hang]
-        exact pending₁.2.2.2.2
+    · exact pending₁.transport hepoche hgeliefert hstate.2.2.2.2.2
+        (congrArg (fun a => a.interrupts) hang) (congrArg (fun a => a.interrupts) hangId)
     · rw [← hkerne]
       exact nimmt₁
     · rw [← hstatus]
@@ -142,7 +135,7 @@ theorem geraete_issue_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (d.un
   have hepoche := hstate.2.1
   have hgeliefert := hstate.2.2.1
   have hkerne := hstate.2.2.2.1
-  have hstatus := hstate.2.2.2.2
+  have hstatus := hstate.2.2.2.2.1
   have owned₂ : Befugt binding required access s₂ c :=
     geraete_befugt_transport owned hbuch hlokal
   have idle₂ : (s₂.lokal c).pending = none := by
@@ -276,7 +269,7 @@ theorem geraete_consume_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (d.
   have hepoche := hstate.2.1
   have hgeliefert := hstate.2.2.1
   have hkerne := hstate.2.2.2.1
-  have hstatus := hstate.2.2.2.2
+  have hstatus := hstate.2.2.2.2.1
   have owned₂ : Befugt binding required access s₂ c :=
     geraete_befugt_transport owned hbuch hlokal
   have pending₂ : (s₂.lokal c).pending = some (binding.question access) := by

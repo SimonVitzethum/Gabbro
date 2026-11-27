@@ -125,9 +125,8 @@ private theorem kein_interrupt {s : AussenStart} {bytes : List UInt8} {g g'}
     {t id spur nach}
     (step : UnterbrechungsSchritt einrichtung (hardware bytes) t id (fertig s bytes g g') spur nach) : False := by
   obtain ⟨_, _, _, _, _, angeboten, _⟩ := step
-  have eq := angeboten.2.2.1
-  change ([] : List InterruptSignal)[id.2]? = some _ at eq
-  rw [List.getElem?_nil] at eq
+  have eq := angeboten.2.2.2.2
+  change none = some _ at eq
   cases eq
 
 private theorem kein_absturz {s : AussenStart} {bytes : List UInt8} {g g'}
