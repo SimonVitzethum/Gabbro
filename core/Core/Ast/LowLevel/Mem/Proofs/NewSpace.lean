@@ -71,14 +71,16 @@ private theorem memRegelLokal (k : Katalog) (op : MemInstruction) :
   · intro l hl
     cases hl
 /-- Every memory instruction uses the public frame and region authority and emits no output. -/
-theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction) :
-    Beobachtung.FlussLokal (memProgram k code) := by
+theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
+    (virtHost : Option MemVirtHost := none) :
+    Beobachtung.FlussLokal (memProgram k code virtHost) := by
   constructor
   · intro s₁ s₂ same
     have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) same
+    have assignment : s₁.assignment = s₂.assignment := congrArg (fun p => p.2.1) same
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions]
+      simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions, assignment]
     · simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions]
   · intro f
     constructor
@@ -93,7 +95,9 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction) :
       obtain ⟨locals, ends, initial, rights, loans, answers⟩ := same
       have localEq : v₁.lokal = v₂.lokal :=
         funext fun d => locals d ⟨0, Nat.zero_lt_succ _⟩ rfl
-      rw [← f.evaluate_congr _ _ localEq rights loans, eval₁] at eval₂
+      have ready := (MemInstruction.coreReady_of_evaluate eval₁).trans
+        (MemInstruction.coreReady_of_evaluate eval₂).symm
+      rw [← f.evaluate_congr _ _ localEq rights loans ready, eval₁] at eval₂
       cases eval₂
       rw [(List.cons.inj plan₁).1, (List.cons.inj plan₂).1]
       have sameToken : f.abschluss v₁ c = f.abschluss v₂ c := by
@@ -101,12 +105,53 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction) :
       have samePlan : f.schrittPlan v₁ c = f.schrittPlan v₂ c := by
         simp only [MemInstruction.schrittPlan, sameToken]
       refine ⟨⟨?_, ends, initial, rights, loans, answers⟩,
-        congrArg (Beobachtung.PlanSicht (memProgram k code)) samePlan, rfl⟩
+        congrArg (Beobachtung.PlanSicht (memProgram k code virtHost)) samePlan, rfl⟩
       intro d _ _
       simp only [MemFrame.advance, localEq]
 
 theorem memFlussLokal (k : Katalog) (op : MemInstruction) :
     Beobachtung.FlussLokal (memUnit k op) := memProgramFlussLokal k [op]
+
+theorem memProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
+    (hwf : KatalogWohlgeformt k) (virtHost : Option MemVirtHost := none) :
+    Annahme.Akzeptiert (memProgram k code virtHost) := by
+  let E := memProgram k code virtHost
+  refine ⟨⟨hwf, ?_, ⟨Aussen.zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code virtHost,
+    ?_, ?_, ?_⟩, ?_, ?_⟩
+  · intro i c s u w P hideal
+    simp only [E, memProgram, MemInstruction.rule, MemInstruction.step] at hideal
+    obtain ⟨_, _, hP, _⟩ := hideal
+    have hPlan := (List.cons.inj hP).1
+    subst P
+    rw [Annahme.Befugt]
+    have hfuss : (i.schrittPlan s c).fuss = [] := rfl
+    have hlesen : (i.schrittPlan s c).lesen = [] := rfl
+    rw [hfuss, hlesen]
+    constructor
+    · intro x hx; cases hx
+    · intro l hl; cases hl
+  · exact (memProgramAussenLokal _ code virtHost).2
+  · exact schrankenLokal_leer rfl rfl rfl
+  · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
+  · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert,
+      fun _ _ i _ => memProgramRegelIsolation _ code _ i virtHost⟩
+  · intro run conforms
+    change (∀ pred ∈ (E.quelltabellen.klauseln).voraus, _) ∧
+      (∀ _ : I.Schnitt E run, ∀ pred ∈ (E.quelltabellen.klauseln).invariant, _) ∧
+      ∀ _ : I.Schnitt E run, _ → ∀ pred ∈ (E.quelltabellen.klauseln).sicher, _
+    simp only [E, memProgram]
+    exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ _ h => (List.not_mem_nil h).elim,
+      fun _ _ _ h => (List.not_mem_nil h).elim⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro run conforms t o args need
+      change E.quelltabellen.guard (run.zeit.zustand t.val) o args at need
+      simp only [E, memProgram] at need
+    · intro run conforms t waiting
+      obtain ⟨C, ⟨c, hc⟩, blocked⟩ := waiting
+      obtain ⟨b, hb, _, _, _⟩ := blocked c hc
+      simp only [E, memProgram] at hb
+    · intro run conforms t l h _ hne
+      exact (hne rfl).elim
 
 private theorem newSpaceMeaning : NewSpaceMeaningAussage := by
   intro target s c slot region hhr
@@ -215,7 +260,7 @@ private def newSpaceName : Identifier :=
       intro a h
       cases h⟩⟩
 private theorem newSpaceName_slot :
-    MemScope.slotRegion ⟨[newSpaceName], [], [], []⟩ newSpaceName = some 0 := by
+    MemScope.slotRegion { regionen := [newSpaceName], raeume := [], marken := [] } newSpaceName = some 0 := by
   change [newSpaceName.val].idxOf? newSpaceName.val = some 0
   simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
 private def spaceCreationTree (guestPhysical : Bool) (name : Identifier) :
@@ -229,7 +274,7 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   let target := Plattform.x86_64.ziel
   let k : Katalog := Plattform.x86_64.katalog
   let extent : Strecke := ⟨0, 4096⟩
-  let scope : MemScope := ⟨[newSpaceName], [], [], []⟩
+  let scope : MemScope := { regionen := [newSpaceName], raeume := [], marken := [] }
   let tree := spaceCreationTree guestPhysical newSpaceName
   let op : MemInstruction := if guestPhysical then .newGuestSpace 0 else .newSpace 0
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
@@ -337,6 +382,7 @@ theorem newGuestSpaceOrigin : NewGuestSpaceOriginAussage := by
     simp only [elaborateMem, Option.map_eq_some_iff, Option.bind_eq_bind,
       Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       reduceCtorEq, and_false, exists_false] at origin
+  case vmNew => split at origin <;> simp only [Option.map_eq_some_iff, reduceCtorEq, and_false, exists_false] at origin
   rename_i tables
   obtain ⟨index, indexed, equal⟩ := origin
   cases equal
