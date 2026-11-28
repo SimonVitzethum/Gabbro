@@ -20,7 +20,7 @@ private theorem ohne_geheime_lokale (p : Fragment) (publicLocals : p.hatGeheimeL
   have flags := Bool.or_eq_false_iff.mp publicLocals
   have spans := Bool.or_eq_false_iff.mp flags.2
   have incoming : (p.eingang.map Ast.Binding.secret).any id = false := by
-    simpa only [List.any_map] using flags.1
+    simpa only [List.any_map, Function.comp_def, id_eq] using flags.1
   unfold Fragment.lokalePegelBei
   split
   · cases output : p.ausgangPegel with
@@ -78,12 +78,12 @@ def QuellFortsetzungKante (β : Beschriftung) (k : Fortsetzung) : Prop :=
     oeffentlich (β.lokal (k.pc - 1) i) = true
 
 theorem quellFortsetzung_gepruefterAufruf (p : Fragment) (k : Fortsetzung)
-    (code : p.code[pc]? = some (.rufe name args bind))
+    {binding : Option (Ast.Ty .value)} (code : p.code[pc]? = some (.rufe name args binding))
     (checked : p.pruefeFluss p.quellFlusszeilen = true) (resume : k.pc = pc + 1) :
     QuellFortsetzungKante p.quellBeschriftung k := by
   have flow := (endlicheFlussAussage_beweis p p.quellFlusszeilen).mp checked
   rw [p.quellFlusszeilen_deutung] at flow
-  have call := flow pc (.rufe name args bind) code
+  have call := flow pc (.rufe name args binding) code
   have saved : k.pc - 1 = pc := by omega
   exact ⟨fun slot _ => saved.symm ▸ call.1 slot, fun i _ => saved.symm ▸ call.2 i⟩
 
@@ -100,8 +100,10 @@ def QuellFortsetzungRueckkehrAussage : Prop :=
 
 theorem quellFortsetzungRueckkehr : QuellFortsetzungRueckkehrAussage := by
   intro β k₁ k₂ r₁ r₂ result₁ result₂ edge view resultEq
-  have pc : k₁.pc = k₂.pc := congrArg Fortsetzung.pc view
-  have bind : k₁.eingang = k₂.eingang := congrArg Fortsetzung.eingang view
+  have pc := congrArg Fortsetzung.pc view
+  change k₁.pc = k₂.pc at pc
+  have binds := congrArg Fortsetzung.eingang view
+  change k₁.eingang = k₂.eingang at binds
   have temps := congrArg Fortsetzung.temp view
   have locals := congrArg Fortsetzung.lokale view
   simp only [quellFortsetzungSicht] at temps locals
@@ -122,7 +124,7 @@ theorem quellFortsetzungRueckkehr : QuellFortsetzungRueckkehrAussage := by
       (match k₂.eingang with
        | none => k₂.lokale
        | some target => result₂.bind (wertIn target) :: k₂.lokale)
-    rw [← pc, ← bind]
+    rw [← pc, ← binds]
     cases binding : k₁.eingang with
     | none =>
       exact maskiereLokal_gleich_mono (fun i => by

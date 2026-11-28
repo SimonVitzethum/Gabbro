@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Quellanschluss
 public import Core.Beobachtung.Fluss.Beweise.Gesamt
 public import Core.Beobachtung.Fluss.Beweise.Zugriff.NI
+public import Core.Ziel.Korrektheit.Beweise.Zusammensetzung.VergleichSpuren
 
 @[expose] public section
 
@@ -37,6 +38,9 @@ def QuellVergleichSpurAussage : Prop :=
     Annahme.Quelle.Akzeptiert E →
     ∀ H₁ H₂ (ρ₁ ρ₂ : Lauf E), Vergleich E H₁ H₂ ρ₁ ρ₂ →
       NiedrigAequiv E (NiedrigeBeob E ρ₁) (NiedrigeBeob E ρ₂)
+
+theorem quellVergleichSpur_beweis : QuellVergleichSpurAussage :=
+  fun _ _ E _ accepted _ _ _ _ vergleich => Ziel.Korrektheit.vergleichSpuren E accepted vergleich
 
 def QuellVergleichAntwortLaufAussage : Prop :=
   ∃ (platform : Plattform) (text : Text.RawText) (E : Ast.Semantik.Einheit),

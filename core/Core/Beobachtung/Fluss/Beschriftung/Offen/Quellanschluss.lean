@@ -10,7 +10,7 @@ namespace Gabbro.Core.Beobachtung
 
 open Ast.Semantik Katalog Maschine
 
-theorem quellAusgabe_anhaengen {E : Ast.Semantik.Einheit}
+theorem quellAusgabe_anhaengen {E : Ast.Semantik.Einheit} {plan : Ast.Semantik.Plan}
     (accepted : Annahme.Quelle.Akzeptiert E) (step : FormSchritt E f c v w plan n) :
     E.fluss.ausgaben (n.lokal c) = E.fluss.ausgaben (v.lokal c) ++ AusgabeZuwachs E c v n :=
   (((Annahme.akzeptiert_fluss accepted.regeln).2 f).1 c v w plan n step).1.1
