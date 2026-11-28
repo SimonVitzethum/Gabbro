@@ -83,17 +83,8 @@ theorem antwort_fragen_leer (p : Fragment) (plattform : Plattform)
   intro t
   induction t with
   | zero =>
-      rw [lauf.2.2.2]
-      have ladenEq : (p.einheit plattform).laden =
-          Gabbro.Core.Ast.Semantik.laden p.eingang p.eintritte p.speicher plattform := rfl
-      rw [ladenEq]
-      unfold Gabbro.Core.Ast.Semantik.laden
-      split
-      · right
-        refine ⟨_, rfl, ?_⟩
-        rfl
-      · left
-        rfl
+      have geladen := fragment_geladen p plattform lauf.1 lauf.2.2.1
+      exact Or.inr ⟨_, lauf.2.2.2.trans geladen, rfl⟩
   | succ t ih =>
       cases ih with
       | inl noneq =>

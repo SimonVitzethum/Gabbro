@@ -44,7 +44,7 @@ theorem fragment_geladen (p : Fragment) (plattform : Plattform) {h : Umgebung}
   have start : (h.lade Ast.Semantik.bild).starts 0 = some 0 := lader_start zeile 0
   have byte : (h.lade Ast.Semantik.bild).bytes 0 = some 0 := (zeile.2.1 0 0 rfl).2
   change Ast.Semantik.laden p.eingang p.eintritte p.speicher plattform s (h.lade Ast.Semantik.bild) = _
-  rw [Ast.Semantik.laden, if_pos ⟨start, byte⟩]
+  rw [Ast.Semantik.laden_offen, if_pos ⟨start, byte⟩]
   rfl
 
 /-- Admitted fragment runs always have a state: the loader succeeds and steps
