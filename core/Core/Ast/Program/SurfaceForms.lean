@@ -318,21 +318,6 @@ theorem constant_syntax_erfuellbar (scope : Scope) :
 theorem constant_entry (scope : Scope) : (constant scope).Entry :=
   ⟨fun _ _ => constant_reads, constant_print, constant_syntax_erfuellbar scope⟩
 
-structure FunctionArgs (scope : Scope) where
-  name : Identifier
-  ordinary : directName name
-  parameters : List (Parameter scope)
-  result : Option WrittenType
-  valid : ∀ t ∈ result.toList, WrittenType.valid scope t
-  measure : Option (Measure (functionScope scope parameters))
-  body : BracedBlock (writtenResult result) (functionScope scope parameters)
-  distinct : (parameters.map (fun p => p.name.val)).Nodup
-  returns : result.isSome = true → body.returns = true
-  effects : Option (EffectClause scope parameters) := none
-
-def FunctionArgs.declaration (a : FunctionArgs scope) : Decl scope scope :=
-  .function a.name a.ordinary a.parameters a.result a.valid a.measure a.body a.distinct a.returns a.effects
-
 /-- syntax.fndecl and surface.SItemTief.fnT. -/
 def function (scope : Scope) : Rule (.declaration scope) (FunctionArgs scope) where
   tree := fun a => ⟨_, a.declaration⟩
@@ -360,6 +345,19 @@ theorem function_syntax_erfuellbar (scope : Scope) :
 -- Mirror Rule.Entry.parse, using the canonical printer and the joint syntax proof.
 theorem function_entry (scope : Scope) : (function scope).Entry :=
   ⟨fun _ _ => function_reads, function_print, function_syntax_erfuellbar scope⟩
+
+/-- The `async` prefix selects the cold declaration of the same function header and body. -/
+def asyncFunction (scope : Scope) : Rule (.declaration scope) (AsyncFunctionArgs scope) where
+  tree := fun a => ⟨scope, .asyncFunction a⟩
+  production := fun a tokens => DeclReads scope tokens ⟨scope, .asyncFunction a⟩ []
+
+theorem asyncFunction_entry (scope : Scope) : (asyncFunction scope).Entry := by
+  refine ⟨fun _ _ read => read, fun a => Category.reads_print (.declaration scope) ⟨scope, .asyncFunction a⟩, ?_⟩
+  let name : Identifier := keywordName 'f' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+  let a : AsyncFunctionArgs scope := ⟨⟨name, directName_of_singleton rfl, [], none,
+    (fun _ h => (List.not_mem_nil h).elim), none, .braces .done, List.nodup_nil,
+    (fun h => Bool.noConfusion h), none⟩, rfl⟩
+  exact Rule.satisfiableOfPrint a (Category.reads_print (.declaration scope) ⟨scope, .asyncFunction a⟩)
 
 structure ProgramArgs where
   middle : Scope

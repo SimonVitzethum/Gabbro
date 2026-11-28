@@ -13,6 +13,7 @@ open Gabbro.Core Ast.Semantik Katalog WaechterAnalyse
 private theorem prueferKombiniert_aus_code (t : Ast.Unit)
     (code : List Befehl) (elaboriert : (fragment Ast.Category.unit t).code = code)
     (checks : lokalPruefeCode code = true ∧ pruefeIntervalle code = true)
+    (calls : t.2.checkCalls = true := by rfl)
     (offen : (fragment Ast.Category.unit t).hatGeheimeLokale = false := by rfl) :
     prueferKombiniert.fragment Plattform.x86_64 t = true ∧
       prueferKombiniert.pruefe Plattform.x86_64 t = true := by
@@ -25,14 +26,14 @@ private theorem prueferKombiniert_aus_code (t : Ast.Unit)
   · change (lokalPruefeQuelle t &&
       ((fragment Ast.Category.unit t).code.all (pruefeBefehlErhalt [])) &&
       waechterFragment (fragment Ast.Category.unit t)) = true
-    rw [lokalPruefeQuelle_current, lokalPruefeFragment, offen, klauseln,
+    rw [lokalPruefeQuelle_eq_of_calls t calls, lokalPruefeFragment, offen, klauseln,
       waechterFragment_von_Intervallen intervals, elaboriert, checks.1] <;> rfl
   · have klauseln := pruefeEinheit_leer (fragment Ast.Category.unit t)
     change (lokalPruefeQuelle t &&
       pruefeEinheit (fragment Ast.Category.unit t) [] &&
       waechterPruefe (fragment Ast.Category.unit t)) = true
     have guard := waechterPruefe_von_Intervallen intervals
-    rw [lokalPruefeQuelle_current, lokalPruefeFragment, offen, klauseln, guard, elaboriert, checks.1] <;> rfl
+    rw [lokalPruefeQuelle_eq_of_calls t calls, lokalPruefeFragment, offen, klauseln, guard, elaboriert, checks.1] <;> rfl
 
 private theorem prueferKombiniert_druckform (B : FormBeleg) (f : B.Form) (t : Ast.Unit)
     (enthaelt : B.enthaelt (Ast.print (category := Ast.Category.unit) t) f)

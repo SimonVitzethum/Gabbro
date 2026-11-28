@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9),
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 546 inventory entries: 86 covered, 205 productions, 255 open
-  (115 sofort, 9 substrat, 1 pegel, 130 entwurf). The five L4 forms marked
+  Counts over the 546 inventory entries: 87 covered, 205 productions, 254 open
+  (115 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -179,7 +179,7 @@ def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 130 entries. -/
+/-- 129 entries. -/
 def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
@@ -277,7 +277,6 @@ def offenEntwurf : List OffeneForm :=
     ⟨"surface.SBoundedHeader.forRange", "ForRange", "Ast", .entwurf, "A loop binder, lower and exclusive upper bound, and optional label."⟩,
     ⟨"surface.SFunctionArgument.path", "Path", "Ast", .entwurf, "Refer to an existing static function by path."⟩,
     ⟨"surface.SFunctionArgument.literal", "Literal", "Ast", .entwurf, "Supply a capture-free function literal with its full signature and body."⟩,
-    ⟨"further.async.function", "Function", "Stmt / Decl (executor)", .entwurf, "An async function with its ordinary contract and explicit suspension points"⟩,
     ⟨"further.async.await", "Await", "Stmt / Decl (executor)", .entwurf, "Await a child call or a stored future"⟩,
     ⟨"further.async.join", "Join", "Stmt / Decl (executor)", .entwurf, "Join futures, including heterogeneous child results"⟩,
     ⟨"further.async.select", "Select", "Stmt / Decl (executor)", .entwurf, "Select a ready future and cancel the losers"⟩,
