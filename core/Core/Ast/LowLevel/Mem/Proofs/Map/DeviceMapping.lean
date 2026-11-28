@@ -8,8 +8,30 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog Maschine
 
-theorem mapDevice_origin : MapDeviceOriginAussage := by
-  intro k scope space virt name rights sp endpoint resolved
+private theorem elaborateMem_ne_mapDevice {scope : MemScope} {tree : MemTree form}
+    {sp virt : Nat} {endpoint : Endpunkt} {rights : List Speicherdienst} :
+    elaborateMem scope tree ≠ some (.mapDevice sp virt endpoint rights) := by
+  intro resolved
+  cases tree <;> simp only [elaborateMem, Option.map_eq_some_iff, Option.bind_eq_bind,
+    Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, reduceCtorEq, and_false,
+    exists_false] at resolved
+
+private theorem elaborateMemAt_ne_mapDevice {target : ZielDaten} {scope : MemScope}
+    {tree : MemTree form} {sp virt : Nat} {endpoint : Endpunkt} {rights : List Speicherdienst} :
+    elaborateMemAt target scope tree ≠ some (.mapDevice sp virt endpoint rights) := by
+  intro resolved
+  cases tree <;> simp only [elaborateMemAt] at resolved
+  all_goals first
+    | exact elaborateMem_ne_mapDevice resolved
+    | split at resolved <;> first | exact elaborateMem_ne_mapDevice resolved | cases resolved
+
+private theorem mapDeviceOrigin_of_source {k : Katalog} {scope : MemScope} {space name : Identifier}
+    {sourceVirt virt sp : Nat} {endpoint : Endpunkt} {sourceRights rights : List Speicherdienst}
+    (resolved : elaborateMemIn k scope (.mapSpace space sourceVirt name sourceRights .device) =
+      some (.mapDevice sp virt endpoint rights)) :
+    sourceVirt = virt ∧ sourceRights = rights ∧ scope.slotRaum space = some sp ∧
+      scope.deviceEndpoint name = some endpoint ∧ (k.deviceWindow endpoint).isSome = true ∧
+      .execute ∉ rights := by
   cases spFound : scope.slotRaum space with
   | none =>
     simp only [elaborateMemIn, spFound, Option.bind_eq_bind, Option.bind_none] at resolved
@@ -31,12 +53,28 @@ theorem mapDevice_origin : MapDeviceOriginAussage := by
           Option.bind_some] at resolved
         split at resolved
         · rename_i noExecute
-          obtain ⟨alignedSlot, _, alignedDevice, _⟩ :=
+          obtain ⟨alignedSlot, alignedVirt, alignedDevice, alignedRights⟩ :=
             MemInstruction.mapDevice.inj (Option.some.inj resolved)
           subst sp
           subst endpoint
-          exact ⟨rfl, rfl, by rw [windowFound]; rfl, noExecute⟩
+          subst rights
+          exact ⟨alignedVirt, rfl, rfl, rfl, by rw [windowFound]; rfl, noExecute⟩
         · cases resolved
+
+theorem mapDevice_origin : MapDeviceOriginAussage := by
+  intro form k scope tree sp virt endpoint rights resolved
+  cases tree
+  case mapSpace space sourceVirt name sourceRights kind =>
+    cases kind
+    case device =>
+      obtain ⟨rfl, rfl, slot, endpointFound, window, permitted⟩ := mapDeviceOrigin_of_source resolved
+      exact ⟨space, name, HEq.rfl, slot, endpointFound, window, permitted⟩
+    all_goals
+      simp only [elaborateMemIn] at resolved
+      exact (elaborateMemAt_ne_mapDevice resolved).elim
+  all_goals
+    simp only [elaborateMemIn] at resolved
+    exact (elaborateMemAt_ne_mapDevice resolved).elim
 
 theorem mapDevice_meaning : MapDeviceMeaningAussage := by
   intro target s c sp virt endpoint rights next evaluation
