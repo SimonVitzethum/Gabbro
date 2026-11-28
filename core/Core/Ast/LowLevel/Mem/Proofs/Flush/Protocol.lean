@@ -149,7 +149,7 @@ theorem memHead_singleton {target : ZielDaten} {op : MemInstruction} {s : MemSta
       cases atSite
   · rintro ⟨hs, rfl, hpc, he⟩
     simp only [memHead, hs, if_pos rfl, hpc, List.getElem?_cons_zero, Option.bind_eq_bind,
-      Option.bind_some, MemInstruction.dispatch, he]
+      Option.bind_some, MemInstruction.dispatch, he, if_true]
 
 theorem memHead_ack {target : ZielDaten} {code : List MemInstruction} {s : MemState}
     {c owner : Kontext} {core : Nat} {id : Nat × Nat} {token : Zuruecknahme}
