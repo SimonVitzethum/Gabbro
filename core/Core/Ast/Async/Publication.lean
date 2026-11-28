@@ -21,7 +21,7 @@ def AsyncPollReturnSite.publication (site : AsyncPollReturnSite) (s : Zustand) :
   | .pending continuation mask => .pending continuation mask (saveLiveLocals mask frame.lokale)
   | .ready resultSlot => .ready (resultSlot.bind frame.temp)
 
-abbrev AsyncPollLibrary := LockFreeEinheit Nat Zelle Int Nat Rahmen PUnit PUnit Befehl
+abbrev AsyncPollLibrary := LockFreeEinheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl
 
 /-- The decoders supplied by a concrete ownership-bearing executor binding. -/
 structure AsyncPollPublicationBinding (U : AsyncPollLibrary) (capacity : Nat) where
