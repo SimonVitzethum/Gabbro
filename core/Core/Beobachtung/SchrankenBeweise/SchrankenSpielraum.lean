@@ -125,9 +125,12 @@ def GebundenKHAussage : Prop :=
     (∀ (f : Befehl), KHRegelPflicht (einheitMitSchranken P u) f) ∧
       KHProtokollPflicht (einheitMitSchranken P u)
 
-theorem gebundenKH : GebundenKHAussage := by
-  intro P u ak
-  have sp := schrankenSpielraum P u ak.2
+/-- The decidable declaration line supplies both cost and hold preservation. -/
+theorem bindungKH_geprueft (P : Katalog.Plattform) (u : UnitMitSchranken)
+    (ok : pruefeSchrankenSpielraum u.deklaration Wirkungsklasse.kostenZeile = true) :
+    (∀ f, KHRegelPflicht (einheitMitSchranken P u) f) ∧
+      KHProtokollPflicht (einheitMitSchranken P u) := by
+  have sp := schrankenSpielraum P u ok
   refine ⟨?_, ?_⟩
   · intro f
     obtain ⟨hkostenSlack, hhalteSlack⟩ := sp.1 f
@@ -139,6 +142,9 @@ theorem gebundenKH : GebundenKHAussage := by
   · apply bindungKostenProtokoll_unterSlack P u
     intro h ρ t kostenP
     exact sp.2 (h := h) (ρ := ρ) t kostenP
+
+theorem gebundenKH : GebundenKHAussage :=
+  fun P u ak => bindungKH_geprueft P u ak.2
 
 /-- **The unconditional part of `SchrankenbindungOffenAussage`** (`SchrankenbindungTeilAussage`):
     the time and per-pass families close for every declaration because both stands stay empty,
