@@ -35,11 +35,11 @@ private theorem rahmenRestbudget_nichtAktiv {u : Ast.Unit} {r : Rahmen}
       intro same
       exact inactive ⟨stopped, same⟩
     cases marker : r.rueckgabe with
-    | none => exact (returned rfl).elim
+    | none => exact (returned marker).elim
     | some _ => simp only [stopped, marker, Option.isSome_none, Option.isSome_some,
         Bool.false_or, Bool.true_or, if_true]
   · cases marker : r.stopp with
-    | none => exact (stopped rfl).elim
+    | none => exact (stopped marker).elim
     | some _ => simp only [marker, Option.isSome_some, Bool.true_or, if_true]
 
 /-- The stack decomposition of a savings profile adds the topmost row. -/
@@ -49,12 +49,13 @@ private theorem gespeichertesRestbudget_cons {u : Ast.Unit} {k : Fortsetzung}
     (here : kostenRestAmOrt u depth k.pc k.funktion k.zaehler = some current) :
     gespeichertesRestbudget u (k :: stack) =
       some (depth - (if k.funktion.isSome then 1 else 0), saved + current) := by
-  simp only [gespeichertesRestbudget, base, Option.bind_eq_bind, Option.bind_some, here]
+  simp only [gespeichertesRestbudget, base, Option.bind_eq_bind, Option.bind_some, here,
+    Option.pure_def]
 
 /-- A live activation's residual budget always covers its next tick. -/
 private theorem rahmenRestbudget_positiv {u : Ast.Unit} {r : Rahmen} {rest : Nat}
     (active : r.Aktiv) (budget : rahmenRestbudget u r = some rest) : 1 ≤ rest := by
-  rw [rahmenRestbudget, aktiv_nichtBeendet active, if_false] at budget
+  rw [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False, if_false] at budget
   cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
   | none =>
       simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -81,7 +82,7 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
     ∃ next, rahmenRestbudget u out = some next ∧ next + 1 ≤ rest := by
   rcases outcome with restored | inactive
   · subst out
-    rw [rahmenRestbudget, aktiv_nichtBeendet active, if_false] at budget
+    rw [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False, if_false] at budget
     cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
     | none =>
         simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -144,7 +145,7 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
 /-- The return tick pays for itself: the restored continuation keeps exactly
     its saved budget and the removed function's row funds the tick. -/
 theorem kostenRestRueckkehr : KostenRestRueckkehrAussage := by
-  intro P u tab z E accepted estimate run t c s after b tick good ordered installed art
+  intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered installed art
   intro rest budget
   obtain ⟨spurv, seen⟩ := tick.spur
   obtain ⟨_, executed, _, _, _, head, active, _, _⟩ := kostenKopf_imTakt tick.erster seen
