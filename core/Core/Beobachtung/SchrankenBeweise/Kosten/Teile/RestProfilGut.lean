@@ -36,7 +36,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     before after s
   case refine_1 =>
     intros before after name ordinary value pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letValue name ordinary value) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -51,7 +50,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_2 =>
     intros before after ref visible writable value fits pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.assignVar ref visible writable value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -66,7 +64,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_3 =>
     intros before after declared value fits pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.ret declared value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -85,7 +82,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     sorry
   case refine_5 =>
     intros before after declared pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.retVoid declared) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -100,7 +96,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_6 =>
     intros before after name ordinary written valid value fits pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letMutable name ordinary written valid value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -115,7 +110,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_7 =>
     intros before after call pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.directCall call) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -134,7 +128,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
   case refine_8 =>
     intros before after name ordinary written valid call pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.bindDirect name ordinary written valid call) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -161,7 +154,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     sorry
   case refine_11 =>
     intros before after pattern annotation checked value pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.tupleBind pattern annotation checked value) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -176,7 +168,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_12 =>
     intros before after ref visible writable field index written value fits pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.assignField ref visible writable field index written value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -191,7 +182,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_13 =>
     intros before after name ordinary value pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letMutableValue name ordinary value) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -210,7 +200,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     sorry
   case refine_15 =>
     intros before after mutable name ordinary carrier resolved value pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letOption mutable name ordinary carrier resolved value) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -225,7 +214,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_16 =>
     intros before after declared value pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.retOption declared value) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -240,7 +228,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
       rw [eq, fragmentKosten_laenge]
   case refine_17 =>
     intros before after name ordinary region visible receiverOrdinary initializer pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letRegion name ordinary region visible receiverOrdinary initializer) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
@@ -259,7 +246,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     sorry
   case refine_19 =>
     intros before after form pc tail rows hrows
-    intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.access form) with
     | none => simp only [hsc, Option.bind_none] at hrows
     | some cost =>
