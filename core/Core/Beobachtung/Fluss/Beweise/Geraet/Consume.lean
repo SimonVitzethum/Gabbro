@@ -99,7 +99,7 @@ theorem geraete_consume_tick {binding : Binding k} {access : RegisterAccess}
       · simp only [hsverworfen, huvverworfen, Zustand.verbrauche]
       · simp only [hsbuchung, huvbuchung, Zustand.verbrauche]
       · simp only [hsepoche, huvepoche, Zustand.verbrauche]
-      · simp only [hsgeliefert, huvgeliefert, Zustand.verbrauche, Zustand.geliefert]
+      · rw [hsgeliefert, ← huvgeliefert] <;> rfl
       · simp only [hskerne, huvkerne, Zustand.verbrauche]
       · simp only [hsstatus, huvstatus, Zustand.verbrauche]
       · simp only [hslokal, hu, Zustand.verbrauche, setFrame, geraete_consume_rahmen]
