@@ -33,7 +33,7 @@ def Aktion.Still : Aktion L Bedingung → Prop
   | .wechsle _ _ => True
   | .maskiere _ _ => True
   | .prioritaet _ => True
-  | .sende _ _ => True
+  | .sende _ _ _ => True
   | .leite _ _ _ => True
   | .ruecknahmeAbschliessen _ => False
   | .intern => True
@@ -60,7 +60,7 @@ def Aktion.Ausfuehrbar (s u : Zustand L Ort Wert Raum Lok Grund) (c : Kontext) :
       (∀ k, (s.kerne k).laeuft ≠ some kind) ∧ kind ≠ c
   | .maskiere _ _ => True
   | .prioritaet _ => True
-  | .sende _ _ => True
+  | .sende _ _ _ => True
   | .leite _ _ _ => True
   | .ruecknahmeAbschliessen _ => False
   | .warte _ => False
@@ -95,7 +95,7 @@ theorem FuehrtAus.still_erhaelt {a : Aktion L Bedingung} {sperren : List (Speich
   | wechsle _ _ _ _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | maskiere _ _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | prioritaet _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  | sende _ _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  | sende _ _ _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | leite _ _ _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | ruecknahmeAbschliessen _ => exact False.elim ha
 
@@ -212,7 +212,7 @@ theorem FuehrtAus.prioritaet_genau {grenze sperren ereignisse}
     software queue. -/
 theorem FuehrtAus.sende_genau {vektor kern sperren ereignisse}
     (h : FuehrtAus e t c s u (.sende vektor kern) sperren ereignisse v) :
-    v.software = u.software ++ [(kern, .maskierbar vektor 0)] := by
+    v.software = u.software ++ [⟨t, kern, vektor, none⟩] := by
   cases h
   rfl
 

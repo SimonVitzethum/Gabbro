@@ -14,7 +14,7 @@ def Umgebung.referenz (k : Katalog) (cores : Nat) (sicht : Nat → AussenVerlauf
   systemAbi := k.plattform.systemAbi
   kernzahl := cores
   float := ⟨binary32.rechne, binary64.rechne⟩
-  lade := Bild.lade
+  ladeBild := Bild.lade
   translate := uebersetze k.plattform.ziel
   pages := SeitenSchritt k.plattform.ziel
   interrupt := unterbrechungen

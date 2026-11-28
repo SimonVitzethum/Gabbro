@@ -196,8 +196,10 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
       simp only [s1, MemFrame.advance, Function.update_self]
       rfl
     have status : s1.status entryContext = .laeuft := rfl
+    have dispatched : map.dispatch (s1.lokal entryContext) = some map := by
+      simp only [MemInstruction.dispatch, map, pc, Nat.reduceEqDiff, if_false]
     simp only [E, memProgram, memHead, status, pc, code, List.getElem?_cons_zero,
-      List.getElem?_cons_succ, ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
+      List.getElem?_cons_succ, ↓reduceIte, Option.bind_eq_bind, Option.bind_some, dispatched]
     rw [show map.evaluate k.plattform.ziel s1 entryContext = some f2 from maps]
     rfl
   have reach : E.system.IErreichbar s0 s2 := by

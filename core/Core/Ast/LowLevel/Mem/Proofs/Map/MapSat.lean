@@ -256,7 +256,7 @@ private theorem satEval1Some : ((MemInstruction.newSpace 0).evaluate satK.plattf
 
 private theorem satHead1 (kind : MemoryKind) : (satE kind).system.kopf satS0 entryContext = some (.newSpace 0) := by
   change memHead satK.plattform.ziel (satCode kind) satS0 entryContext = some (.newSpace 0)
-  simp only [memHead, satS0status, satS0pc, satCode, List.getElem?_cons_zero,
+  simp only [memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, satS0status, satS0pc, satCode, List.getElem?_cons_zero,
     Bind.bind, Option.bind, Option.bind_some, if_pos rfl, if_pos satEval1Some, ↓reduceIte]
 
 private theorem satHead2 (kind : MemoryKind) (allowed : satK.plattform.ziel.ramMappingKind kind = true) :
@@ -266,7 +266,7 @@ private theorem satHead2 (kind : MemoryKind) (allowed : satK.plattform.ziel.ramM
     rfl
   dsimp only [satOp] at ready
   change memHead satK.plattform.ziel (satCode kind) satS1 entryContext = some (satOp kind)
-  simp only [memHead, satS1status, satS1pc, satCode, List.getElem?_cons_succ,
+  simp only [memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, satS1status, satS1pc, satCode, List.getElem?_cons_succ,
     List.getElem?_cons_zero, Bind.bind, Option.bind, ite_eq_left ready, ↓reduceIte] <;> rfl
 
 private theorem satReach1 (kind : MemoryKind) : (satE kind).system.IErreichbar satS0 satS1 := by

@@ -59,7 +59,7 @@ theorem frageStelltKontext [DecidableEq L]
   | wechsle _ _ _ _ => exact (List.not_mem_nil hmem).elim
   | maskiere _ _ => exact (List.not_mem_nil hmem).elim
   | prioritaet _ => exact (List.not_mem_nil hmem).elim
-  | sende _ _ => exact (List.not_mem_nil hmem).elim
+  | sende _ _ _ => exact (List.not_mem_nil hmem).elim
   | leite _ _ _ => exact (List.not_mem_nil hmem).elim
   | ruecknahmeAbschliessen _ => cases List.mem_singleton.mp hmem
 

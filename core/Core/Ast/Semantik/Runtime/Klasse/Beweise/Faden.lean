@@ -35,7 +35,7 @@ structure Zustand.NurFaden (a b : Zustand) : Prop where
   kerne : a.kerne = b.kerne
   verbraucht : a.verbraucht = b.verbraucht
   verlauf : a.verlauf = b.verlauf
-  geliefert : a.geliefert = b.geliefert
+  zustellungen : a.zustellungen = b.zustellungen
   leihen : a.leihen = b.leihen
   initial : a.initial = b.initial
   persistenz : a.persistenz = b.persistenz
@@ -56,7 +56,7 @@ theorem Zustand.NurFaden.refl (s : Zustand) : s.NurFaden s := by
 
 /-- A lifecycle step keeps the framed fields the protocol keeps: it is a `Zustandsrahmen`. -/
 theorem Zustand.NurFaden.rahmen {a b : Zustand} (h : a.NurFaden b) : Zustandsrahmen b a :=
-  ⟨h.graph, h.kerne, h.sperren, h.fragen, h.antworten, h.verbraucht, h.verlauf, h.geliefert, h.initial,
+  ⟨h.graph, h.kerne, h.sperren, h.fragen, h.antworten, h.verbraucht, h.verlauf, h.zustellungen, h.initial,
     h.persistenz, h.epoche, h.verworfen, h.naechsterFaden, h.erzeuger, h.software, h.leitung⟩
 
 /-- The refusal of an access changes only the acting frame. -/

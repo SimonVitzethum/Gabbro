@@ -10,11 +10,55 @@ open Gabbro.Core.Katalog
 
 variable {L Ort Wert Raum Lok Grund : Type}
 
-/-- A delivery must name a pending interrupt from this hardware history. -/
+/-- The software identity uses the first slot beyond the hardware signals at the send cut.
+    Hardware raises always have an in-bounds slot. -/
+def SoftwareUrsprung (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
+    (t kern : Nat) (id : Nat × Nat) (irq : Unterbrechung) : Prop :=
+  id.1 < t ∧ id.2 = (run.angebot id.1).interrupts.length ∧
+    ∃ vektor shootdown, irq = .maskierbar vektor 0 ∧
+      ⟨id.1, kern, vektor, shootdown⟩ ∈ s.software
+
+theorem SoftwareUrsprung.kein_hardware_signal
+    {s : Zustand L Ort Wert Raum Lok Grund} {run t kern id irq}
+    (origin : SoftwareUrsprung s run t kern id irq) :
+    (run.angebot id.1).interrupts[id.2]? = none :=
+  List.getElem?_eq_none origin.2.1.symm.le
+
+/-- A pending selection names either an external raise or a queued machine send. -/
 def UnterbrechungAusstehend (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
     (t kern : Nat) (id : Nat × Nat) (irq : Unterbrechung) : Prop :=
-  s.epoche ≤ id.1 ∧ id.1 ≤ t ∧ (run.angebot id.1).interrupts[id.2]? = some (.erhoben kern irq) ∧
-    id ∉ s.geliefert ∧ (run.angebot t).interruptAuswahl = some (kern, id, irq)
+  s.epoche ≤ id.1 ∧ id.1 ≤ t ∧
+    (if (run.angebot t).softwareAuswahl then SoftwareUrsprung s run t kern id irq
+     else (run.angebot id.1).interrupts[id.2]? = some (.erhoben kern irq)) ∧
+    id ∉ s.geliefert ∧ (run.angebot t).zustellAuswahl = some (kern, id, irq)
+
+theorem UnterbrechungAusstehend.transport
+    {s u : Zustand L Ort Wert Raum Lok Grund} {run run' : HwLauf} {t kern id irq}
+    (epoche : s.epoche = u.epoche) (geliefert : s.geliefert = u.geliefert)
+    (software : s.software = u.software)
+    (auswahl : (run.angebot t).interrupts = (run'.angebot t).interrupts)
+    (ursprung : (run.angebot id.1).interrupts = (run'.angebot id.1).interrupts)
+    (pending : UnterbrechungAusstehend s run t kern id irq) :
+    UnterbrechungAusstehend u run' t kern id irq := by
+  have art : (run.angebot t).softwareAuswahl = (run'.angebot t).softwareAuswahl := by
+    simp only [Gelegenheit.softwareAuswahl, Gelegenheit.zustellSignal, auswahl]
+  have wahl : (run.angebot t).zustellAuswahl = (run'.angebot t).zustellAuswahl := by
+    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl,
+      Gelegenheit.zustellSignal, auswahl]
+  obtain ⟨alter, zeit, quelle, frisch, gewaehlt⟩ := pending
+  refine ⟨epoche ▸ alter, zeit, ?_, geliefert ▸ frisch, wahl ▸ gewaehlt⟩
+  cases eq : (run.angebot t).softwareAuswahl with
+  | false =>
+    have raise : (run.angebot id.1).interrupts[id.2]? = some (.erhoben kern irq) := by
+      simpa only [eq, Bool.false_eq_true, if_false] using quelle
+    simpa only [← art, eq, Bool.false_eq_true, if_false, ursprung] using raise
+  | true =>
+    have queued : SoftwareUrsprung s run t kern id irq := by
+      simpa only [eq, if_true] using quelle
+    obtain ⟨older, slot, vektor, shootdown, irqEq, mem⟩ := queued
+    have queued' : SoftwareUrsprung u run' t kern id irq :=
+      ⟨older, congrArg List.length ursprung ▸ slot, vektor, shootdown, irqEq, software ▸ mem⟩
+    simpa only [← art, eq, if_true] using queued'
 
 /-- Enter a normal handler or an NMI handler. The same mask translation supplies the pinned
     catalogue row, including the suppression of normal interrupts while an NMI is active. -/
@@ -42,11 +86,47 @@ theorem NimmtUnterbrechung.nmi_bei {z : KernZustand Raum} {k i}
 
 /-- Delivery starts a fresh handler on this physical core and records the consumed offer. -/
 def Zustandseintritt (s : Zustand L Ort Wert Raum Lok Grund) (k : Kern) (id : Nat × Nat)
-    (c : Kontext) (nmi : Bool) : Zustand L Ort Wert Raum Lok Grund :=
+    (c : Kontext) (nmi : Bool) (software : Option SoftwareUnterbrechung := none) :
+    Zustand L Ort Wert Raum Lok Grund :=
   { s with
     kerne := Function.update s.kerne k ((s.kerne k).unterbrechen c nmi)
     status := Function.update s.status c .laeuft
-    geliefert := s.geliefert ++ [id] }
+    zustellungen := s.zustellungen ++ [⟨id, software⟩] }
+
+def selectedSoftwareSend (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit)
+    (k : Kern) (id : Nat × Nat) (irq : Unterbrechung) : Option SoftwareUnterbrechung :=
+  if g.softwareAuswahl then
+    match irq with
+    | .maskierbar vektor _priority => s.software.find? (·.ist id.1 k vektor)
+    | .nmi | .machineCheck => none
+  else none
+
+/-- A software selection removes the named enqueue occurrence. An external selection
+    leaves all queued sends intact. -/
+def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit) (k : Kern) (id : Nat × Nat)
+    (irq : Unterbrechung) (c : Kontext) (nmi : Bool) : Zustand L Ort Wert Raum Lok Grund :=
+  { Zustandseintritt s k id c nmi (selectedSoftwareSend s g k id irq) with
+    software := if g.softwareAuswahl then
+      match irq with
+      | .maskierbar vektor _priority => s.software.eraseP (·.ist id.1 k vektor)
+      | .nmi | .machineCheck => s.software
+    else s.software }
+
+theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id irq c nmi}
+    (extern : g.softwareAuswahl = false) :
+    Zustellzustand s g k id irq c nmi = Zustandseintritt s k id c nmi := by
+  simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, extern,
+    Bool.false_eq_true, if_false]
+
+theorem zustellzustand_software_gleich {s u : Zustand L Ort Wert Raum Lok Grund}
+    {g g' : Gelegenheit} {k id irq c nmi}
+    (auswahl : g.softwareAuswahl = g'.softwareAuswahl) (queue : s.software = u.software) :
+    (Zustellzustand s g k id irq c nmi).software =
+      (Zustellzustand u g' k id irq c nmi).software := by
+  cases art : g.softwareAuswahl <;>
+    have art' := auswahl.symm.trans art <;>
+    cases irq <;>
+    simp only [Zustellzustand, art, art', Bool.false_eq_true, if_false, if_true, queue]
 
 /-- A return belongs to the handler currently running on its own core, with a frame to restore. -/
 inductive KehrtZurueck (s : Zustand L Ort Wert Raum Lok Grund) :

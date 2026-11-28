@@ -37,7 +37,7 @@ theorem FuehrtAus.verbrauch {t c aktion lock outside v}
   | wechsle _ _ _ _ => exact inner
   | maskiere _ _ => exact inner
   | prioritaet _ => exact inner
-  | sende _ _ => exact inner
+  | sende _ _ _ => exact inner
   | leite _ _ _ => exact inner
   | ruecknahmeAbschliessen _ => exact inner
 
