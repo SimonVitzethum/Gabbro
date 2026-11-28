@@ -202,6 +202,7 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Sicherheit.InvariantenErhalten, 8553679992027850082),
   (`Gabbro.Core.Sicherheit.Speichersicher, 479184951064435767),
   (`Gabbro.Core.Katalog.Hardware, 138292296655751765),
+  (`Gabbro.Core.Katalog.VirtUnitAussage, 0),
   (`Gabbro.Core.Katalog.FairLaeufe, 18094624891507840024),
   (`Gabbro.Core.Katalog.ZulStart, 10912798581463996654),
   (`Gabbro.Core.Katalog.KatalogWohlgeformt, 10884945701254693995),
