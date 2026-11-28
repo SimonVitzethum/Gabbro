@@ -142,16 +142,24 @@ private theorem step6 :
     ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
       List.not_mem_nil, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
 private theorem step7 :
-    ContextOccurs (.shootdownAck entryContext 0 (4, 0) token) 7 (handler 0 4) s7 :=
-  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+    ContextOccurs (.shootdownAck entryContext 0 (4, 0) token) 7 (handler 0 4) s7 := by
+  apply contextStep rfl ⟨0, rfl, rfl, rfl⟩ _ rfl
+  change memHead k.plattform.ziel flushCode s7 (handler 0 4) = _
+  simp only [memHead, show s7.status (handler 0 4) = .laeuft from rfl, handler, entryContext,
+    reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
+  rfl
 private theorem step8 :
     ImplSchritt memSetup E.system k hw 8 s8 (.interrupt (5, 0), deliverySpur 1) s9 :=
   deliveryStep s8Good rfl rfl
     ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
       by decide, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
 private theorem step9 :
-    ContextOccurs (.shootdownAck entryContext 1 (5, 0) token) 9 (handler 1 5) s9 :=
-  contextStep rfl ⟨1, rfl, rfl, rfl⟩ rfl rfl
+    ContextOccurs (.shootdownAck entryContext 1 (5, 0) token) 9 (handler 1 5) s9 := by
+  apply contextStep rfl ⟨1, rfl, rfl, rfl⟩ _ rfl
+  change memHead k.plattform.ziel flushCode s9 (handler 1 5) = _
+  simp only [memHead, show s9.status (handler 1 5) = .laeuft from rfl, handler, entryContext,
+    reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
+  rfl
 private theorem step10 : ContextOccurs (.flushSpace flushName) 10 entryContext s10 :=
   contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
 
