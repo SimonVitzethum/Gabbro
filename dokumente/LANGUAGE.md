@@ -134,6 +134,12 @@ existing notion costs more than a second site for an existing word.
 
 ## 3. Types and ranges — M1
 
+`@public(T)` and `@secret(T)` attach an information-flow level to a written type.
+Unannotated scalar types are public. A secret component classifies its containing
+value, including when an outer attribute says `public`. The attribute does not
+change the value representation. Elaboration carries the levels of typed bindings
+and parameters into the local frame's observation rows.
+
 ### 3.1 Declarations
 
 ```gabbro

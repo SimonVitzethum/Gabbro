@@ -44,7 +44,9 @@ theorem functionCode_prologKosten (z : Wirkungsklasse → KlassenKostenzeile)
     fragmentKosten z (functionCode result mass body) =
       (FunktionsKern.mk ⟨scope, writtenResult result, body⟩ mass).prologKosten z +
         fragmentKosten z (bracedBlock body) + (z .lokal).kosten := by
-  simp only [functionCode, fragmentKosten_anhaengen, fragmentKosten_einzel,
+  change fragmentKosten z (((measurePrologue mass).anhaengen (bracedBlock body)).anhaengen
+    (.einzel .rueckVoid)) = _
+  simp only [fragmentKosten_anhaengen, fragmentKosten_einzel,
     FunktionsKern.prologKosten, Befehl.klasse]
 
 /-- A cycle edge charges the target's prologue at that site. -/

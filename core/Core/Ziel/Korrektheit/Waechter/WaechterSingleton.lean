@@ -12,7 +12,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik Gabbro.Core.Katalog
 private def singletonIndexUnit : Ast.Unit :=
   let written : WrittenType := .integer false 8 none
   let value : Expr [] (.int 0 255) := Expr.textIndex (Expr.textLiteral ['x']) (Expr.lit 0)
-  ⟨[⟨indexName, .int 0 255, false, true⟩],
+  ⟨[⟨indexName, .int 0 255, false, true, false⟩],
     .step (.constant indexName indexName_ordinary written
       (by
         change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255 ∧ (255 : Int) ≤ 255

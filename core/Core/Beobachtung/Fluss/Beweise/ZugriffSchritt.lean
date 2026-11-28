@@ -62,24 +62,15 @@ theorem zugriffSchrittNI (p : Fragment) (plattform : Plattform) (f : Befehl)
     exact ⟨hquel, o₁.2.1.trans o₂.2.1.symm, o₁.2.2.trans o₂.2.2.symm⟩
 
 /-- An access instruction at the head transfers to a publicly equal source state with the same
-    machine status. The frame part comes from the unit's empty local labels, the status part from
-    the coupling (not from `QuellzustandGleich`, which compares only the public end view). -/
+    machine status. The visible frame determines the program counter and whether the context
+    has already returned or stopped. -/
 theorem zugriffKopfGleich (p : Fragment) (plattform : Plattform) {f : Befehl}
     {v w : Ast.Semantik.Zustand} {c : Kontext}
     (gleich : QuellzustandGleich (p.einheit plattform) v w)
     (statusEq : v.status = w.status)
     (kopf : (p.einheit plattform).system.kopf v c = some f) :
-    (p.einheit plattform).system.kopf w c = some f := by
-  have lokEqFun : v.lokal = w.lokal := by
-    funext d
-    exact gleich.1 d ⟨0, Nat.zero_lt_one⟩ rfl
-  have sysKopf : ∀ s d, (p.einheit plattform).system.kopf s d = Ast.Semantik.kopf p.code s d :=
-    fun s d => rfl
-  have h : Ast.Semantik.kopf p.code w c = Ast.Semantik.kopf p.code v c := by
-    rw [Ast.Semantik.kopf, Ast.Semantik.kopf]
-    rw [← lokEqFun, ← congrFun statusEq]
-  rw [sysKopf, h, ← sysKopf]
-  exact kopf
+    (p.einheit plattform).system.kopf w c = some f :=
+  (Fragment.kopf_aus_sicht p plattform gleich.1 statusEq c).symm.trans kopf
 
 /-- The unit labels nothing, so a public plan view records every read label. Equal plan views of
     two access steps therefore give equal read labels, including the value read. The remaining gap

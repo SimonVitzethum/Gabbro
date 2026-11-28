@@ -30,7 +30,7 @@ theorem zugriffNIFragmentAusTeilen
     have fmem : f ∈ p.code := Ast.Semantik.kopf_mem (code := p.code) kopf
     rcases klassenrein f fmem with hpriv | ⟨z, hz⟩
     · exact stummer_schritt_koppelt vergleich zustand kopf tick
-        (antwortNI p plattform h₂ ρ₂ vergleich.rechts t · ·) hpriv kopplung
+        (antwortNI p plattform h₂ ρ₂ vergleich.rechts t · ·) hpriv fluss kopplung
     · subst f
       exact zugriff p plattform z fluss vergleich predictor t c w spur vor
         zustand kopf tick kopplung

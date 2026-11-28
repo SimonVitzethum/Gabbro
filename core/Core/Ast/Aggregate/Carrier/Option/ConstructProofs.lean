@@ -199,7 +199,7 @@ private theorem returnOption_amOrt (ctx : OptionContext) : (optionReturnForm ctx
 
 private theorem letOption_keineInvarianten (ctx : OptionContext) (a : OptionLetArgs ctx) :
     ((optionLetForm ctx).fragment a).klauseln.invariant = [] := by
-  change (stmt (Stmt.letOption a.mutable a.name a.ordinary a.carrier a.resolved a.value)).klauseln.invariant = []
+  change (stmt ((optionLetForm ctx).produktion.tree a).2).klauseln.invariant = []
   exact stmt_keine_invarianten _
 
 private theorem returnOption_keineInvarianten (ctx : OptionContext) (a : OptionReturnArgs ctx) :
@@ -279,7 +279,7 @@ theorem optionConstructorRegelSicher : OptionConstructorRegelSicherAussage := by
 theorem optionLetErfuellbarAm : OptionLetErfuellbarAmAussage := by
   intro platform start
   let carrier : Identifier := keywordName 'c' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
-  let scope : Scope := [⟨carrier, .carrierSchema 0 [] .productEnd false, false, false⟩]
+  let scope : Scope := [⟨carrier, .carrierSchema 0 [] .productEnd false, false, false, false⟩]
   have resolved : scope.carrierCount carrier = some 0 := rfl
   let name : Identifier := keywordName 'x' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   have ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name := by
@@ -301,7 +301,7 @@ theorem optionLetErfuellbarAm : OptionLetErfuellbarAmAussage := by
 theorem optionReturnErfuellbarAm : OptionReturnErfuellbarAmAussage := by
   intro platform start
   let carrier : Identifier := keywordName 'c' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
-  let scope : Scope := [⟨carrier, .carrierSchema 1 [] .productEnd false, false, false⟩]
+  let scope : Scope := [⟨carrier, .carrierSchema 1 [] .productEnd false, false, false, false⟩]
   have resolved : scope.carrierCount carrier = some 1 := rfl
   let ctx : OptionContext := (scope, some (indexOptionType 1))
   have fits : Fits (.int 0 0) (indexType 1) := by

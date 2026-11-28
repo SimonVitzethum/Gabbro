@@ -197,7 +197,7 @@ theorem textLength_erfuellbarAm : TextLengthErfuellbarAmAussage := by
   · rfl
   · apply System.IErreichbar.schritt eintritt () [plan] System.IErreichbar.start
     refine ⟨b0, ?_, ?_⟩
-    · simp only [E, form, args, s0, b0, I.startzustand, Zustand.start, startdaten, Rahmen.start, kopf,
+    · simp only [Fragment.mitGrenzen_code, E, form, args, s0, b0, I.startzustand, Zustand.start, startdaten, Rahmen.start, kopf,
         system, Quellform.einheit, Quellform.fragment, fragment, Fragment.einheit, expr,
         Fragment.anhaengen, Fragment.einzel, textLengthForm, Expr.typed, Surface.textLength,
         if_pos rfl, if_true, Option.isNone, List.cons_append, List.nil_append,
@@ -207,7 +207,7 @@ theorem textLength_erfuellbarAm : TextLengthErfuellbarAmAussage := by
     · rfl
     · rfl
     · rfl
-    · simp only [E, form, args, s, s0, b0, textLengthForm, expr, Fragment.anhaengen,
+    · simp only [Fragment.mitGrenzen_code, E, form, args, s, s0, b0, textLengthForm, expr, Fragment.anhaengen,
         Fragment.einzel, Befehl.nach, Befehl.auswerten, Rahmen.schreibe, I.startzustand,
         Zustand.start, startdaten, Rahmen.start, Quellform.einheit, Quellform.fragment,
         fragment, Fragment.einheit, Function.update_self, if_pos rfl, if_true, Nat.zero_add,
