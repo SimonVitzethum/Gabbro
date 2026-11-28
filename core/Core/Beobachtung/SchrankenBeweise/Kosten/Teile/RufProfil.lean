@@ -58,9 +58,10 @@ theorem stmtRestProfil_laenge {result before after}
     simp only [Option.pure_def, Option.some.injEq] at hrows
     subst rows
     have innerLen := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := _) (b := body) xir
-    rw [List.length_append, List.length_append, List.length_cons, List.length_nil,
-      schleifenRestZeilen_laenge, innerLen]
-    simp only [stmt, schleifenRestZeilen_laenge]
+    simp only [List.length_append, List.length_cons, List.length_nil,
+      kostenRestZeile_vor_laenge, schleifenRestZeilen_laenge, innerLen]
+    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
+      List.length_append, List.length_cons, List.length_nil]
     omega
   | forRange name ordinary lo hi stat handler body =>
     obtain ⟨b, cost, built1⟩ := some_bind_some _ _ built
@@ -68,9 +69,10 @@ theorem stmtRestProfil_laenge {result before after}
     simp only [Option.pure_def, Option.some.injEq] at hrows
     subst rows
     have innerLen := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := _) (b := body) xir
-    rw [List.length_append, List.length_append, List.length_append, List.length_cons,
-      List.length_nil, schleifenRestZeilen_laenge, innerLen, kostenRestZeile_vor_laenge]
-    simp only [stmt, List.length_append, List.length_cons, List.length_nil]
+    simp only [List.length_append, List.length_cons, List.length_nil,
+      schleifenRestZeilen_laenge, innerLen, kostenRestZeile_vor_laenge]
+    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
+      List.length_append, List.length_cons, List.length_nil]
     omega
   | ite condition yes no =>
     obtain ⟨n, noCost, built1⟩ := some_bind_some _ _ built
@@ -85,7 +87,8 @@ theorem stmtRestProfil_laenge {result before after}
       (b := no) noRows
     simp only [List.length_append, List.length_cons, List.length_nil,
       kostenRestZeile_vor_laenge, yl, nl]
-    simp only [stmt, List.length_append, List.length_cons, List.length_nil]
+    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
+      List.length_append, List.length_cons, List.length_nil]
     omega
   | variantMatch value arms =>
     obtain ⟨a, armsCost, built1⟩ := some_bind_some _ _ built
