@@ -96,7 +96,7 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
       intro places eq
       change (funktionRestProfil inner (pc + 1) decreases body).bind
-        (fun rows => some (some ⟨none, continuation.zahle 1⟩ ::
+        (fun (rows : List (Option KostenRestZeile)) => some (some ⟨none, continuation.zahle 1⟩ ::
           rows.map (Option.map (KostenRestOrt.mk (some name))))) = some places at eq
       apply bind_some_orte
       intro rows hrows final hfinal
@@ -199,14 +199,14 @@ private theorem unitBodyRestProfil_positiv {before after : Scope}
     (inner : Option KostenTabelle) (pc dispatch : Nat)
     (dispatchPos : 1 ≤ dispatch) (body : UnitBody before after) :
     ∀ places, unitBodyRestProfil inner pc dispatch body = some places → OrtePositiv places := by
-  cases body with
+  induction body generalizing pc with
   | done =>
       intro places eq
       simp only [unitBodyRestProfil] at eq
       cases eq
       intro ort member
       simp only [List.not_mem_nil] at member
-  | step first rest =>
+  | step first rest ih =>
       let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
       have contPos : 1 ≤ continuation.fest := by
         simp only [continuation]
@@ -225,8 +225,8 @@ private theorem unitBodyRestProfil_positiv {before after : Scope}
           exact declRestProfil_positiv inner pc continuation contPos first leftRows hleft
             ort here place same
       | inr there =>
-          exact unitBodyRestProfil_positiv inner (pc + leftRows.length) dispatch dispatchPos
-            rest rightRows hright ort there place same
+          exact ih (pc + leftRows.length) rightRows hright ort there place same
+
 /-- Every loaded row of a unit profile reserves at least one tick. -/
 theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
     ∀ places, unitRestProfil u depth = some places → OrtePositiv places := by
