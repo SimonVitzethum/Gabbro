@@ -113,8 +113,6 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                     rw [savedStack] at stackBudget
                     change some (kostenTiefe u, 0) = some (depth, current) at stackBudget
                     rcases stackBudget with ⟨depthEq, savedEq⟩
-                    subst depth
-                    subst current
                     have stopped : rahmenRestbudget u (r.rueckkehr value) = some 0 := by
                       rw [rahmenRestbudget, Rahmen.rueckkehr, savedStack]
                       cases value <;> simp only [Option.isSome_none, Option.isSome_some,
@@ -137,11 +135,11 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                                 cases stackBudget
                             | some topValue =>
                                 rw [top] at stackBudget
+                                simp only [Option.bind_eq_bind, Option.bind_some,
+                                  Option.pure_def] at stackBudget
                                 change (depthSaved - (if k.funktion.isSome then 1 else 0),
                                   savedSaved + topValue) = (depth, current) at stackBudget
                                 rcases stackBudget with ⟨depthEq, savedEq⟩
-                                subst depth
-                                subst current
                                 have restoredActive : (r.rueckkehr value).Aktiv :=
                                   aktiv_rueckkehr_keep savedStack active
                                 have restoredBudget : rahmenRestbudget u
