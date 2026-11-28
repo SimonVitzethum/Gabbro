@@ -286,6 +286,11 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge oracle pc tail body h
 
+termination_by
+  stmtRestProfil_laenge _ _ _ s _ => sizeOf s
+  blockRestProfil_laenge _ _ _ b _ => sizeOf b
+  bracedRestProfil_laenge _ _ _ b _ => sizeOf b
+  armsRestProfil_laenge _ _ _ arms _ => sizeOf arms
 end
 
 end Gabbro.Core.Beobachtung
