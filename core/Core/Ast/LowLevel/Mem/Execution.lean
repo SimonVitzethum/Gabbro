@@ -105,9 +105,11 @@ theorem MemInstruction.interior_frame (op : MemInstruction) (frame : MemFrame) (
 theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
     (c d : Kontext) (s : MemState) :
     ((op.interior frame c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue ∧
-      ((op.interior frame c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
+      ((op.interior frame c s).lokal d).physicalCores = (s.lokal d).physicalCores ∧
+      ((op.interior frame c s).lokal d).virtHost = (s.lokal d).virtHost := by
   cases op <;>
-    try exact ⟨frame.advance_deviceCatalogue c d s, frame.advance_physicalCores c d s⟩
+    try exact ⟨frame.advance_deviceCatalogue c d s, frame.advance_physicalCores c d s,
+      frame.advance_virtHost c d s⟩
   case shootdownSend =>
     by_cases same : d = c
     · subst d
@@ -118,6 +120,10 @@ theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
     · subst d
       simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
     · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
+
+theorem MemInstruction.interior_kerne (op : MemInstruction) (frame : MemFrame)
+    (c : Kontext) (s : MemState) : (op.interior frame c s).kerne = s.kerne := by
+  cases op <;> rfl
 
 def MemInstruction.step (target : ZielDaten) (op : MemInstruction) (c : Kontext) (s : MemState)
     (_ : PUnit.{1}) (plans : List Plan) (next : MemState) : Prop :=
@@ -330,7 +336,7 @@ theorem MemInstruction.successor_physicalCores (op : MemInstruction) (frame : Me
     (t : Nat) (c d : Kontext) (s : MemState) :
     ((op.successor frame t c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
   rw [op.successor_lokal frame t c s]
-  exact (op.interior_loader frame c d s).2
+  exact (op.interior_loader frame c d s).2.1
 
 /-- A running memory frame keeps its catalogue count. Restart enters with no mapped memory and
     disables shootdown completion until there is a loaded physical topology. -/
