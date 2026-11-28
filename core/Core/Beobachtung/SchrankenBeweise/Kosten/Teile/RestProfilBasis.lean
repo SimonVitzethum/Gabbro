@@ -30,9 +30,7 @@ theorem KostenRestZeile.vor_an (tail : KostenRestZeile) (ticks offset : Nat) (h 
     (tail.vor ticks)[offset]? = some (tail.zahle (ticks - offset)) := by
   simp only [KostenRestZeile.vor]
   rw [List.getElem?_map, List.getElem?_range]
-  split
-  · rfl
-  · omega
+  rfl
 
 /-- A profile is aligned with its code, starts at one tick above its continuation
     tail, ends at least one tick above it, and spends one tick at every
