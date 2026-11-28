@@ -7,6 +7,8 @@ module
 public import Core.Waechter.RootImports
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun
 public import Core.Ast.LowLevel.Mem.GuestVcpuRun
+public import Core.Beobachtung.Unentscheidbar.Simulation.BlockForm
+public import Core.Beobachtung.Unentscheidbar.Simulation.BlockTreue
 public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungGeprueft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
@@ -72,6 +74,7 @@ public import Core.Ast.Semantik.Runtime.Faden.Aussagen
 public import Core.Ast.Semantik.Runtime.Faden.Offen
 public import Core.Ast.Semantik.Runtime.Faden.Beweise.Komponierbar
 public import Core.Ast.Semantik.Runtime.Faden.Beweise.VerbindeFortschritt
+public import Core.Ast.Semantik.Runtime.Faden.Beweise.Registry
 public import Core.Ast.Semantik.Runtime.Atom.Beweise.Update
 public import Core.Ast.Semantik.Runtime.Atom.Beweise.Bestimmt
 public import Core.Ast.Semantik.Runtime.Atom.Beweise.Komponierbar
