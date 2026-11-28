@@ -32,7 +32,7 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     ∀ pc tail rows, armsRestProfil oracle pc tail arms = some rows →
       RestProfilGut (variantArms arms).body.code tail ((schaetzeArme oracle arms).getD 0) rows
   refine @Stmt.rec result mStmt mBlock mBraced mArms
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     before after s
   case letValue name ordinary value =>
     simp only [mStmt]
