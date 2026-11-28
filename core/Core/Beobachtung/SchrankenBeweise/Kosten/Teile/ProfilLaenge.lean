@@ -1,8 +1,8 @@
 module
 
-set_option maxHeartbeats 800000
-
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restzeile
+
+set_option maxHeartbeats 800000
 
 @[expose] public section
 
