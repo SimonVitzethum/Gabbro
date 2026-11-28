@@ -64,11 +64,22 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction) :
       have sameToken : f.abschluss v₁ c = f.abschluss v₂ c := by
         cases f <;> first | rfl | simp only [MemInstruction.abschluss, localEq]
       have samePlan : f.schrittPlan v₁ c = f.schrittPlan v₂ c := by
-        simp only [MemInstruction.schrittPlan, sameToken]
-      refine ⟨⟨?_, ends, initial, rights, loans, answers⟩,
+        cases f <;> simp only [MemInstruction.schrittPlan, sameToken, localEq]
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
         congrArg (Beobachtung.PlanSicht (memProgram k code)) samePlan, rfl⟩
-      intro d _ _
-      simp only [MemFrame.advance, localEq]
+      · intro d _ _
+        cases f <;>
+          simp only [MemInstruction.interior, MemFrame.advance, MemFrame.installShootdown, localEq]
+      · intro d
+        cases f <;> try exact ends d
+        by_cases sameActor : d = c
+        · subst d
+          simp only [MemInstruction.interior, Function.update_self]
+        · simpa only [MemInstruction.interior, Function.update_of_ne sameActor] using ends d
+      · cases f <;> exact initial
+      · cases f <;> exact rights
+      · cases f <;> exact loans
+      · cases f <;> exact answers
 
 theorem memFlussLokal (k : Katalog) (op : MemInstruction) :
     Beobachtung.FlussLokal (memUnit k op) := memProgramFlussLokal k [op]
@@ -255,11 +266,11 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   have hstep : E.system.ISchritt entryContext s () [op.schrittPlan s entryContext]
       (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, heval, rfl, rfl⟩
+    exact ⟨next, heval, rfl, by cases guestPhysical <;> rfl⟩
   have himpl : E.system.ImplSchritt entryContext s () [op.schrittPlan s entryContext]
       (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, heval, rfl, rfl⟩
+    exact ⟨next, heval, rfl, by cases guestPhysical <;> rfl⟩
   have hnodup : (scope.regionen.map Subtype.val).Nodup := by
     dsimp [scope]
     exact List.nodup_singleton _
