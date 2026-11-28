@@ -44,6 +44,8 @@ theorem kostenRestZeile_startSchritt (base nextRow : KostenRestZeile)
       (base.zahle (cond + schleifenTestRest cond body cleanup passes + 1)).wert counts := by
   have tailLe := kostenStartSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hmono
+  have mulle : n * (body + 1 + cond + 1) ≤ passes * (body + 1 + cond + 1) :=
+    Nat.mul_le_mul_right _ hle
   rw [kostenStartZeile_wert_zahle]
   unfold KostenRestZeile.wert
   rw [hb, hn, hf, hcycle]
