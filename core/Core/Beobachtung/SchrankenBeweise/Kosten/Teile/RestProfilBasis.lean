@@ -29,7 +29,7 @@ theorem KostenRestZeile.vor_laenge (tail : KostenRestZeile) (ticks : Nat) :
 theorem KostenRestZeile.vor_an (tail : KostenRestZeile) (ticks offset : Nat) (h : offset < ticks) :
     (tail.vor ticks)[offset]? = some (tail.zahle (ticks - offset)) := by
   simp only [KostenRestZeile.vor]
-  rw [List.getElem?_map, List.getElem?_range]
+  rw [List.getElem?_map, List.getElem?_range h]
   rfl
 
 /-- A profile is aligned with its code, starts at one tick above its continuation
