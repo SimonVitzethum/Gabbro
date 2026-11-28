@@ -143,8 +143,9 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     omega
   have virtualZero : z.virtuell 0 := Or.inl (Nat.two_pow_pos _)
   have valid : validVirtualRange z 0 1 := by
-    simp only [validVirtualRange, show z.seitengranule = 4096 by rfl, show z.virtualBits = 48 by rfl]
-    decide
+    simp only [validVirtualRange, granule, Nat.zero_mod, Nat.zero_lt_one, true_and, decide_true,
+      List.range_one, List.all_cons, List.all_nil, Bool.true_and, zero_add, zero_mul,
+      decide_eq_true virtualZero]
   have maps : map.evaluate z s1 entryContext = some f2 := by
     have found : (s1.lokal entryContext).spaces[0]? = some space0 := by
       simp only [s1, MemFrame.advance, Function.update_self]
@@ -195,7 +196,13 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ supports entry.core entry.config = true ∧
       result = entry.perform h.ziel request⟩
   have row : VirtUnitAussage k h u := fun _ _ _ => Iff.rfl
-  have selected : k.enthaelt .virtUnit := by decide
+  have selected : k.enthaelt .virtUnit := by
+    change Zeile.virtUnit ∈ Plattform.x86_64.zeilen
+    apply List.mem_append_right
+    apply List.mem_cons_of_mem
+    apply List.mem_append_right
+    apply List.mem_append_right
+    exact List.mem_singleton_self _
   have found : (s2.lokal entryContext).spaces[0]? = some space2 := by
     simp only [s2, MemFrame.advance, Function.update_self]
     rfl
@@ -233,7 +240,7 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
   have bind : bindVirtEntry h.ziel s2 entryContext 0 0 config = some entry :=
     (stageTwoBinding _ _ _ _ _ _ _).mpr ⟨space2, found, ready, by rw [pc]⟩
   have hardware : Hardware k h :=
-    Katalog.Umgebung.referenz_hardware _ _ _ (Plattform.katalog_wohlgeformt .x86_64) (by decide)
+    Katalog.Umgebung.referenz_hardware _ _ _ (Plattform.katalog_wohlgeformt .x86_64) (Nat.zero_lt_succ 0)
   have admitted : E.ZulStart h start := by
     apply MemUnit.referenceStartAdmitted (k := k) (h := h) (regions := [root, ram]) hardware
       MemUnit.referenceImageValid
@@ -268,24 +275,28 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     change ¬ 4096 ≥ 2 ^ (52 : Nat)
     omega
   have readAllowed : Speicherdienst.read ∈ cell.rights := List.Mem.head _
-  have writeDenied : Speicherdienst.write ∉ cell.rights := by decide
+  have writeDenied : Speicherdienst.write ∉ cell.rights := by
+    change Speicherdienst.write ∉ [Speicherdienst.read]
+    simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
   have readTranslation : entry.translated z 0 .read = .ok (4096, 0) := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_pos readAllowed] <;> rfl
   have writeTranslation : entry.translated z 0 .write = .error .rights := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_neg writeDenied]
   refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .read)
     simp only [VirtEntry.perform, readTranslation]
-  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .write)
     simp only [VirtEntry.perform, writeTranslation] <;> rfl
-  · exact ⟨entry, bind, selected, by decide, rfl, rfl⟩
-  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+  · exact ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, rfl⟩
+  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
     have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
     simp only [VirtEntry.perform, if_pos intercept] <;> rfl
-  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
-    have pass : VirtIntercept.halt ∉ entry.config.intercepts := by decide
+  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+    have pass : VirtIntercept.halt ∉ entry.config.intercepts := by
+      change VirtIntercept.halt ∉ [VirtIntercept.hypercall]
+      simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
     simp only [VirtEntry.perform, if_neg pass]
 
 end Gabbro.Core.Ast.LowLevel
