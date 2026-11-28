@@ -1,6 +1,7 @@
 module
 
-public import Core.Ast.Semantik.Runtime.Faden.Async.Publication
+public import Core.Ast.Declaration.AsyncExecutorLibrary
+public import Core.Ast.Semantik.Elaborierung
 public import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 
 @[expose] public section
@@ -108,7 +109,8 @@ def AsyncExecutorUnit.sight (u : AsyncExecutorUnit capacity) :
   leer := rfl
   privat := fun _ _ => rfl
 
-def AsyncExecutorUnit.library (u : AsyncExecutorUnit capacity) : AsyncPollLibrary where
+def AsyncExecutorUnit.library (u : AsyncExecutorUnit capacity) :
+    LockFreeEinheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl where
   einheit := u.machine
   Id := Nat
   Arg := AsyncExecutorOp

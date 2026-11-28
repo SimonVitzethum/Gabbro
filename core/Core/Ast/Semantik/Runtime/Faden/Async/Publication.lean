@@ -1,7 +1,9 @@
 module
 
+public import Core.Ast.Declaration.FutureOwnershipSource
+public import Core.Ast.Declaration.UnitCalls
 public import Core.Ast.Semantik.Runtime.Faden.Async.Return
-public import Core.Ast.Declaration.AsyncExecutorLibrary
+public import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorAssembly
 
 @[expose] public section
 
@@ -21,68 +23,108 @@ def AsyncPollReturnSite.publication (site : AsyncPollReturnSite) (s : Zustand) :
   | .pending continuation mask => .pending continuation mask (saveLiveLocals mask frame.lokale)
   | .ready resultSlot => .ready (resultSlot.bind frame.temp)
 
-abbrev AsyncPollLibrary := LockFreeEinheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl
-
-/-- The decoders supplied by a concrete ownership-bearing executor binding. -/
-structure AsyncPollPublicationBinding (U : AsyncPollLibrary) (capacity : Nat) where
-  scheduler : U.S → AsyncExecutorState capacity
-  operation : U.Arg → AsyncExecutorOp
-  reply : U.Ergebnis → AsyncExecutorReply
+/-- The binding supplies the source and its return table. The return lookup
+    reads the commit's actual executor frame, since an ordinal can refer to
+    different workers in different executions. Commit decoding belongs to
+    the executor unit. -/
+structure AsyncPollPublicationBinding (u : AsyncExecutorUnit capacity) where
+  source : Ast.Unit
   owner : Nat → Kontext
-  returnSite : U.Id → Option AsyncPollReturnSite
-  published : Zustand → Nat → Option AsyncPublishedPoll
+  returnSite : Rahmen → Nat → Option AsyncPollReturnSite
+  published : Rahmen → Nat → Option AsyncPublishedPoll
+
+def AsyncPollPublicationBinding.siteAt {u : AsyncExecutorUnit capacity}
+    (binding : AsyncPollPublicationBinding u) (s : Zustand) (id : Nat) : Option AsyncPollReturnSite :=
+  binding.returnSite (s.lokal u.executor) id
+
+def AsyncPollPublicationBinding.payloadAt {u : AsyncExecutorUnit capacity}
+    (binding : AsyncPollPublicationBinding u) (s : Zustand) (task : Nat) : Option AsyncPublishedPoll :=
+  binding.published (s.lokal u.executor) task
+
+/-- The elaborated source passes call and ownership checking. Every successful
+    return commit selects a declared join instruction for its actual task,
+    worker and outcome. The same instruction must later be shown to execute. -/
+def AsyncPollPublicationSitesAussage (u : AsyncExecutorUnit capacity)
+    (binding : AsyncPollPublicationBinding u) : Prop :=
+  u.program = fragment .unit binding.source ∧
+    binding.source.2.checkCalls = true ∧ binding.source.2.checkFutureOwnership = true ∧
+    ∀ (ideal : I.Lauf u.machine), I.Laeufe u.machine ideal → ∀ tick id worker result task,
+      u.readCommit (ideal.zeit.spur tick) = some (id, .returnPoll worker result, .task task) →
+      ∃ site, binding.siteAt (ideal.zeit.zustand tick) id = some site ∧
+        site.instruction ∈ u.program.code ∧ site.owner = binding.owner task ∧
+        site.worker = worker ∧ site.task = task ∧ site.output.result = result
+
+/-- The site lookup and the actual atomic update identify the same return. -/
+def AsyncPollReturnCommitAt (u : AsyncExecutorUnit capacity) (binding : AsyncPollPublicationBinding u)
+    (ideal : I.Lauf u.machine) (commit : Nat) (site : AsyncPollReturnSite) : Prop :=
+  ∃ id, u.readCommit (ideal.zeit.spur commit) =
+      some (id, .returnPoll site.worker site.output.result, .task site.task) ∧
+    binding.siteAt (ideal.zeit.zustand commit) id = some site
 
 /-- A successful publication is preceded by the matching worker claim and
     the owner's real join. Authority and payload agree with the child at
     that cut, and the implementation executes the same join. -/
-def AsyncPollPublicationAt (U : AsyncPollLibrary) (binding : AsyncPollPublicationBinding U capacity)
-    (ideal : I.Lauf U.einheit) (concrete : Maschine.Lauf U.einheit)
+def AsyncPollPublicationAt (u : AsyncExecutorUnit capacity) (binding : AsyncPollPublicationBinding u)
+    (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine)
     (take join commit : Nat) (site : AsyncPollReturnSite) : Prop :=
-    take < join ∧ join < commit ∧
+  take < join ∧ join < commit ∧
     site.owner = binding.owner site.task ∧
-    asyncExecutorCommitTrace U binding.operation binding.reply ideal take =
-      some (.take site.worker, .task site.task) ∧
+    u.commits ideal.zeit.spur take = some (.take site.worker, .task site.task) ∧
     let before := ideal.zeit.zustand join
     let after := ideal.zeit.zustand (join + 1)
-    ∃ enabled : site.Enabled (binding.scheduler (U.abs before)) before,
-      U.einheit.system.kopf before site.owner = some site.instruction ∧
+    ∃ enabled : site.Enabled (u.localState before).scheduler before,
+      u.machine.system.kopf before site.owner = some site.instruction ∧
       ideal.zeit.spur join = some (.kontext site.owner (), ⟨[], []⟩) ∧
       concrete.zeit.spur join = some (.kontext site.owner (), ⟨[], []⟩) ∧
       after.buchung = ((site.handoff before).move before (.faden site.child) enabled.joins.authorized).buchung ∧
       after.erzeuger (.faden site.child) = none ∧
-      (∀ cut, take < cut → cut ≤ commit → binding.published (ideal.zeit.zustand cut) site.task = none) ∧
-      binding.published (ideal.zeit.zustand (commit + 1)) site.task = some (site.publication before)
+      (∀ cut, take < cut → cut ≤ commit → binding.payloadAt (ideal.zeit.zustand cut) site.task = none) ∧
+      binding.payloadAt (ideal.zeit.zustand (commit + 1)) site.task = some (site.publication before)
 
-/-- Each successful B20 poll return publishes the payload of the same
-    ended child whose authority its owner acquired at the join. -/
-def AsyncExecutorPollPublicationAussage (U : AsyncPollLibrary)
-    (binding : AsyncPollPublicationBinding U capacity) : Prop :=
-  ∀ (ideal : I.Lauf U.einheit) (concrete : Maschine.Lauf U.einheit),
-    I.Laeufe U.einheit ideal → Maschine.Laeufe U.einheit ideal.umgebung concrete →
+theorem AsyncExecutorUnit.crash_not_commit (u : AsyncExecutorUnit capacity) :
+    u.readCommit (some (.absturz, absturzSpur)) = none := rfl
+
+theorem AsyncExecutorUnit.noCrash (u : AsyncExecutorUnit capacity) (hw : Katalog.HwLauf)
+    (tick : Nat) : ¬ AbsturzAngeboten u.machine.katalog hw tick :=
+  fun crash => u.catalogue.2 crash.1
+
+theorem AsyncExecutorUnit.returnEffectMatches (u : AsyncExecutorUnit capacity)
+    {ideal : I.Lauf u.machine} {concrete : Maschine.Lauf u.machine}
+    (matched : Laufabgleich concrete ideal) (tick : Nat) :
+    u.readCommit (concrete.zeit.spur tick) = u.readCommit (ideal.zeit.spur tick) := by
+  rw [← u.decodedPoint, ← u.decodedPoint, matched.effekte u.sight tick]
+
+/-- Each successful return of the certified executor publishes the payload
+    of the same ended child whose authority its owner acquired at the join.
+    Runs use the selected volatile catalogue and the family commit rules. -/
+def AsyncExecutorPollPublicationAussage (u : AsyncExecutorUnit capacity)
+    (binding : AsyncPollPublicationBinding u) : Prop :=
+  AsyncExecutorCommitRulesAussage u → AsyncExecutorCommitStepsAussage u →
+  AsyncPollPublicationSitesAussage u binding →
+  ∀ (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine),
+    I.Laeufe u.machine ideal → Maschine.Laeufe u.machine ideal.umgebung concrete →
     Laufabgleich concrete ideal →
-    ∀ tick id argument reply worker result task,
-      (U.sicht.lesen (ideal.zeit.spur tick)).bind LockFreeTakt.punkt = some (id, argument, reply) →
-      binding.operation argument = .returnPoll worker result →
-      binding.reply reply = .task task →
-      ∃ site take join, binding.returnSite id = some site ∧ site.worker = worker ∧ site.task = task ∧
-        site.output.result = result ∧ AsyncPollPublicationAt U binding ideal concrete take join tick site
+    ∀ tick id worker result task,
+      u.readCommit (ideal.zeit.spur tick) = some (id, .returnPoll worker result, .task task) →
+      ∃ site take join, binding.siteAt (ideal.zeit.zustand tick) id = some site ∧
+        site.worker = worker ∧ site.task = task ∧ site.output.result = result ∧
+        AsyncPollPublicationAt u binding ideal concrete take join tick site
 
-/-- The binding must exhibit a matched run that parks and finishes the
-    same task, transferring real authority at both publications. -/
-def AsyncExecutorPollPublicationErfuellbarAussage (U : AsyncPollLibrary)
-    (binding : AsyncPollPublicationBinding U capacity) : Prop :=
-  ∃ (ideal : I.Lauf U.einheit) (concrete : Maschine.Lauf U.einheit) (pending ready : Nat)
+/-- The same certified binding parks and finishes one task in a matched
+    execution, transferring real authority at both publications. -/
+def AsyncExecutorPollPublicationErfuellbarAussage (u : AsyncExecutorUnit capacity)
+    (binding : AsyncPollPublicationBinding u) : Prop :=
+  AsyncExecutorCommitRulesAussage u ∧ AsyncExecutorCommitStepsAussage u ∧
+  AsyncPollPublicationSitesAussage u binding ∧
+  ∃ (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine) (pending ready : Nat)
     (park finish : AsyncPollReturnSite),
-    I.Laeufe U.einheit ideal ∧ Maschine.Laeufe U.einheit ideal.umgebung concrete ∧
+    I.Laeufe u.machine ideal ∧ Maschine.Laeufe u.machine ideal.umgebung concrete ∧
     Laufabgleich concrete ideal ∧ pending < ready ∧ park.task = finish.task ∧
     park.output.result = .pending ∧ finish.output.result = .ready ∧
     ∀ (tick : Nat) (site : AsyncPollReturnSite), (tick = pending ∧ site = park) ∨
         (tick = ready ∧ site = finish) → ∃ take join,
-      (∃ id argument reply,
-        (U.sicht.lesen (ideal.zeit.spur tick)).bind LockFreeTakt.punkt = some (id, argument, reply) ∧
-          binding.returnSite id = some site ∧ binding.operation argument = .returnPoll site.worker site.output.result ∧
-          binding.reply reply = .task site.task) ∧
-      AsyncPollPublicationAt U binding ideal concrete take join tick site ∧
+      AsyncPollReturnCommitAt u binding ideal tick site ∧
+      AsyncPollPublicationAt u binding ideal concrete take join tick site ∧
         let before := ideal.zeit.zustand join
         ∃ g ∈ (site.handoff before).handles (before.lokal (.faden site.child)),
           before.buchung.haelt (.faden site.child) g .freigeben
