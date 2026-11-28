@@ -168,4 +168,35 @@ def memSafetyUnit (k : Katalog) (op : MemInstruction) :
     Sicherheit.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction :=
   ⟨memUnit k op, []⟩
 
+/-- Only the current core's frame can supply the stage-two table. Both kinds of pending
+    invalidation must finish before the unit is given its next entry. -/
+def stageTwoReady (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
+    (space : Adressraum) : Prop :=
+  let frame := s.lokal c
+  (s.kerne core).laeuft = some c ∧ space.guestPhysical = true ∧
+    frame.active ≠ some slot ∧ space.Wohlgeformt z ∧ frame.covered s space.tabellen = true ∧
+    (space.entries.all fun (_, e) =>
+      frame.covered s ⟨e.frame * z.seitengranule, (e.frame + 1) * z.seitengranule⟩) = true ∧
+    space.ausstehend = [] ∧ (frame.verengt.all fun token => token.raum != slot) = true
+
+instance (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat) (space : Adressraum) :
+    Decidable (stageTwoReady z s c core slot space) := by
+  unfold stageTwoReady
+  infer_instance
+
+/-- Entry binds a live stage-two reservation and the continuation of the acting frame. It
+    acquires neither virtualization mode nor a vCPU. Those checks belong to the entry form. -/
+def bindVirtEntry (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
+    (config : VirtConfig) : Option VirtEntry := do
+  let space ← (s.lokal c).spaces[slot]?
+  if stageTwoReady z s c core slot space then
+    some ⟨core, config, space.tabellen, space.abbildung, (s.lokal c).pc + 1⟩
+  else none
+
+/-- Resolve the table at the point of the hardware action. The caller supplies a local slot,
+    never a translation view or a previously constructed entry packet. -/
+def BoundVirtStep (h : Katalog.Umgebung) (u : VirtUnit) (s : MemState) (c : Kontext)
+    (core slot : Nat) (config : VirtConfig) (request : VirtRequest) (result : VirtOutcome) : Prop :=
+  ∃ entry, bindVirtEntry h.ziel s c core slot config = some entry ∧ u.step entry request result
+
 end Gabbro.Core.Ast.LowLevel
