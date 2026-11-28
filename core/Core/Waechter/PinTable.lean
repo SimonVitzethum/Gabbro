@@ -399,6 +399,7 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.Semantik.UnterbrechungAussagen, 16603767415151827513),
   (`Gabbro.Core.Beobachtung.SchrankenbindungAussage, 1708587236751803484),
   (`Gabbro.Core.Beobachtung.SchrankenbindungOffenAussage, 9939001519319170981),
+  (`Gabbro.Core.Beobachtung.SchrankenbindungGeprueftAussage, 2463342664618196275),
   (`Gabbro.Core.Beobachtung.SchrankenSpielraumAussage, 9808044604929228997),
   (`Gabbro.Core.Beobachtung.GebundenAkzeptiertAussage, 2357267217393588263),
   (`Gabbro.Core.Beobachtung.GebundenKHAussage, 12172519414811971828),
