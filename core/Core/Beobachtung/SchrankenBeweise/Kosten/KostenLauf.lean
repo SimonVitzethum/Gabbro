@@ -214,9 +214,9 @@ def kostenSchreiborte (p : Fragment) {platform : Plattform}
     {bounds : Beobachtung.Schrankendaten Nat Rahmen} (ρ : Lauf (p.einheit platform bounds)) :
     KostenGrenzen where
   zaehler test n :=
-    (∃ (r : Rahmen) src distance a, kostenSchreibschritt p ρ (.setzePasszahl src distance) r ∧
+    (∃ r src distance a, kostenSchreibschritt p ρ (.setzePasszahl src distance) r ∧
       r.zahl src = some a ∧ test = r.pc + distance ∧ n ≤ a.zahl.wert.toNat) ∨
-    (∃ (r : Rahmen) lo hi ty skip shadow missing a b,
+    (∃ r lo hi ty skip shadow missing a b,
       kostenSchreibschritt p ρ (.forAnfang lo hi ty skip shadow missing) r ∧
       r.zahl lo = some a ∧ r.zahl hi = some b ∧ a.zahl.wert < b.zahl.wert ∧
       test = r.pc + 1 ∧ n ≤ (b.zahl.wert - a.zahl.wert).toNat)
@@ -228,10 +228,10 @@ def kostenSchreiborte (p : Fragment) {platform : Plattform}
     · exact .inr ⟨r, lo, hi, ty, skip, shadow, missing, a, b, step, lower, upper, ordered,
         address, smaller.trans value⟩
   obergrenze test b :=
-    ∃ (r : Rahmen) lo hi ty skip shadow missing,
+    ∃ r lo hi ty skip shadow missing,
       kostenSchreibschritt p ρ (.forAnfang lo hi ty skip shadow missing) r ∧
       r.zahl hi = some b ∧ test = r.pc + 1
-  mass name n := ∃ (r : Rahmen) (id : Identifier) slot a, name = some id ∧
+  mass name n := ∃ r id slot a, name = some id ∧
     kostenSchreibschritt p ρ (.pruefeMass slot) r ∧ r.funktion = some id ∧ r.zahl slot = some a ∧
     0 ≤ a.zahl.wert ∧ n = a.zahl.wert.toNat
 
