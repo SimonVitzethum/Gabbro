@@ -20,6 +20,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestprofilePositiv
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
