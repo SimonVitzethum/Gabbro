@@ -60,7 +60,7 @@ def ladeStartbuchung (scope : Scope) (eintritte : Kontext → Option Nat) (plan 
     (platform : Plattform) (start : AussenStart) (image : Ladung) (speicher : Option Nat) :
     Except RessourcenLadefehler Zustand :=
   if image.starts 0 = some 0 ∧ image.bytes 0 = some 0 then
-    if speicher.any (fun n => decide (n < Beobachtung.handoffByteFootprint start.regions)) then
+    if startRegionVoll speicher start then
       .error .regionVoll
     else
       .ok (startzustand scope eintritte plan platform start)

@@ -37,7 +37,7 @@ private def tlbCode : List MemInstruction :=
 
 private def tlbE : MemUnit := memProgram Plattform.x86_64.katalog tlbCode
 
-private def tlbS0 : MemState := (I.start tlbE tlbStart).2
+private def tlbS0 : MemState := (I.startzustand tlbE tlbStart).2
 
 private theorem tlbS0status : tlbS0.status entryContext = .laeuft := by
   rfl
@@ -240,7 +240,7 @@ theorem tlb_nichtvakant :
       code = [.newSpace 0, .mapSpace 0 0 1 [.read], .tlbFuellen 0 0 0,
         .unmapSpace 0 0 1, .bindToken name] ∧
       E = memProgram Plattform.x86_64.katalog code ∧
-      E.system.IErreichbar (I.start E start).2 s ∧
+      E.system.IErreichbar (I.startzustand E start).2 s ∧
       s.TlbGedeckt ∧
       (s.lokal entryContext).tlb.zellen ≠ [] ∧
       (MemInstruction.flushSpace name).evaluate Plattform.x86_64.katalog.plattform.ziel

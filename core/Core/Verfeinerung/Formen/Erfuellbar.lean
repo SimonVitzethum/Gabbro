@@ -31,7 +31,7 @@ theorem antwortabgleich_erfuellbar :
       exact ⟨fun _ mem => (List.not_mem_nil mem).elim, fun _ mem _ => (List.not_mem_nil mem).elim⟩
   have forms : ∀ f, RegelSimulation Hosted.einheit f :=
     fun _ => ⟨RegelSimSchritt.aus_gleicher_regel rfl (fun _ _ _ _ _ step => step), RegelStotterSchranke.null rfl⟩
-  obtain ⟨η, valid, sim, answers⟩ := sim_im_lauf_mit_antwortabgleich (basis.mit_formen forms) run
+  obtain ⟨η, valid, sim, answers⟩ := sim_im_lauf_mit_antwortabgleich (basis.mit_formen forms) run rfl
   let k : Maschine.Schnitt Hosted.einheit ρ := ⟨3, Or.inr ⟨2, _, rfl, ev2⟩⟩
   obtain ⟨_, _, _, book, _, _, _⟩ := answers k
   refine ⟨ρ, η, k, angekommen s [], run, valid, sim, answers, book.trans ?_⟩
@@ -57,7 +57,7 @@ theorem sim_formvoraussetzungen_erfuellbar (b : Befehl) (priv : b.Privat) :
     let E := (Fragment.einzel b).einheit .x86_64
     ∃ h s hw,
       Hardware E.katalog h ∧ E.ZulStart h s ∧ hw.konform E.katalog h ∧
-      let z := (I.start E s).2
+      let z := (I.startzustand E s).2
       I.Zustandsbezug E z z ∧ (hw.angebot 0).crash = false ∧ KannSchreiten hw 0 eintritt z ∧
       E.system.kopf z eintritt = some b ∧
       (E.system.regel b).impl eintritt z () [b.plan (z.lokal eintritt) 0] (b.nach eintritt z) ∧
@@ -70,13 +70,13 @@ theorem sim_formvoraussetzungen_erfuellbar (b : Befehl) (priv : b.Privat) :
   obtain ⟨k, assigned⟩ := zul.2.2.1 0 (Nat.zero_lt_succ _)
   have kZero : k = 0 := Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ (zul.2.2.2.1 0 k assigned).2)
   rw [kZero] at assigned
-  have ready : KannSchreiten (Hosted.hardware []) 0 eintritt (I.start E s).2 := by
+  have ready : KannSchreiten (Hosted.hardware []) 0 eintritt (I.startzustand E s).2 := by
     refine ⟨0, rfl, ?_, rfl⟩
     change (if some 0 = s.assignment 0 then some eintritt else none) = some eintritt
     rw [assigned, ite_eq_left rfl]
   exact ⟨Hosted.umgebung [], s, Hosted.hardware [], hardware, zul, Hosted.konform [],
     ⟨I.ProtokollBezug.refl _, rfl⟩, rfl, ready, rfl,
-    (b.impl_privat priv eintritt (I.start E s).2 () [_] (b.nach eintritt (I.start E s).2)).2 ⟨rfl, rfl⟩,
+    (b.impl_privat priv eintritt (I.startzustand E s).2 () [_] (b.nach eintritt (I.startzustand E s).2)).2 ⟨rfl, rfl⟩,
     b.vollzug _ _ _ _ priv⟩
 
 end Gabbro.Core.Ast.Semantik

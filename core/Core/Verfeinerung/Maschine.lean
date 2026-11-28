@@ -71,7 +71,9 @@ def BelegungGeprueft (η : Lauf E) : Prop :=
 structure AbgleichBasis (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F) : Prop where
   lokal_refl : ∀ l, E.lokalerBezug l l
   laden : ∀ h s, Hardware E.katalog h → E.ZulStart h s →
-    ∃ z, E.laden s (h.lade E.bild) = some z ∧ Zustandsbezug E z (start E s).2
+    match (start E s).2 with
+    | .ok i => ∃ z, E.laden s (h.lade E.bild) = some z ∧ Zustandsbezug E z i
+    | .error .regionVoll => E.laden s (h.lade E.bild) = none
   pause : ∀ hw t s i, Zustandsbezug E s i → KeinSchritt (Lauffolge E hw) t (some s) →
     KeinSchritt (Schritt E.einrichtung E.system E.katalog hw) t i
 
@@ -131,7 +133,8 @@ theorem SpurAbgleich.gedeckt {konkret : Option (SchrittWahl Wahl × SchrittSpur 
 /-- Lift the local M4 obligations to one maximal ideal run over the given
     concrete run, with the canonical start and matching finite/infinite status. -/
 theorem laufabgleich (pflicht : AbgleichPflichten E)
-    {h : Umgebung} {ρ : Maschine.Lauf E} (run : Maschine.Laeufe E h ρ) :
+    {h : Umgebung} {ρ : Maschine.Lauf E} (run : Maschine.Laeufe E h ρ)
+    (passt : startRegionVoll E.schranken.speicher ρ.start = false) :
     ∃ η : Lauf E, Laeufe E η ∧ Laufabgleich ρ η ∧ BelegungGeprueft η ∧ η.umgebung = h := by
   classical
   let bezug := fun (z : Option (Zustand L Ort Wert Raum Lok Grund)) i =>
@@ -142,7 +145,9 @@ theorem laufabgleich (pflicht : AbgleichPflichten E)
       (ρ.zeit.spur t ≠ none → label = none →
         ∃ c w f, ρ.zeit.spur t = some (.kontext c w, ⟨[], []⟩) ∧
           KannSchreiten ρ.hw t c i ∧ E.system.kopf i c = some f ∧ 0 < E.stotterLaenge f)
-  obtain ⟨z, loaded, init⟩ := pflicht.laden h ρ.start run.1 run.2.2.1
+  have load := pflicht.laden h ρ.start run.1 run.2.2.1
+  rw [start_ok E passt] at load
+  obtain ⟨z, loaded, init⟩ := load
   have folgt : Zeitlauf.Fortsetzung ρ.zeit bezug lokalTakt
       (Schritt E.einrichtung E.system E.katalog ρ.hw) (fun n _ => ¬ AbsturzAngeboten E.katalog ρ.hw n) := by
     rintro t i ⟨s, atCut, related⟩
@@ -223,7 +228,7 @@ theorem laufabgleich (pflicht : AbgleichPflichten E)
           obtain ⟨⟨_, ready⟩, _, f, _, head, _⟩ := occupied t c mark
           exact ⟨ready, f, head⟩) tail
       exact ⟨q, quiet⟩
-  exact ⟨η, ⟨run.1, run.2.1, run.2.2.1, idealStart, maximal, fun t c h => (occupied t c h).1⟩,
+  exact ⟨η, ⟨run.1, run.2.1, run.2.2.1, idealStart, maximal, (fun t c h => (occupied t c h).1), passt⟩,
     matched, checked, rfl⟩
 
 end Gabbro.Core.Maschine.I

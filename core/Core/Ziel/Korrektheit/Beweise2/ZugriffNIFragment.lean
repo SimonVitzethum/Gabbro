@@ -32,7 +32,7 @@ private theorem fragment_speicher_gut {p : Ast.Semantik.Fragment} {plattform : P
     ∃ z, ρ.zeit.zustand t = some z ∧ z.SpeicherGut := by
   induction t with
   | zero =>
-    refine ⟨(I.start (p.einheit plattform) ρ.start).2, ?_, ?_⟩
+    refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_, ?_⟩
     rw [lauf.2.2.2]
     exact fragment_geladen p plattform lauf.1 lauf.2.2.1
     change Speicher.Zustand.leer.graph.Konsistent ∧ Speicher.Zustand.leer.graph.Vollstaendig

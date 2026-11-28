@@ -56,14 +56,14 @@ theorem linearStart_halten (p : Fragment) (platform : Plattform)
   obtain ⟨k, assigned⟩ := legal.2.2.1 0 (Nat.zero_lt_succ _)
   let hw := txtHw ambient k
   have conform : hw.konform E.katalog ambient := txt_konformHw (P := platform) ambient start legal k assigned
-  obtain ⟨time, init⟩ := Zeitlauf.existiert (I.Schritt E.einrichtung E.system E.katalog hw) (I.start E start).2
+  obtain ⟨time, init⟩ := Zeitlauf.existiert (I.Schritt E.einrichtung E.system E.katalog hw) (I.startzustand E start).2
   have pause (t s) (_ : KeinSchritt (I.Schritt E.einrichtung E.system E.katalog hw) t s) :
       ¬ AbsturzAngeboten E.katalog hw t := fun offer => Bool.false_ne_true offer.2
   let ρ : I.Lauf E := ⟨start, ambient, hw, time.erlaubePausen pause, fun _ => none⟩
   have run : I.Laeufe E ρ :=
     ⟨hardware, conform, legal, init, time.erlaubePausen_maximal pause _ (fun _ => rfl),
-      fun _ _ h => nomatch h⟩
-  let initial := (I.start E start).2
+      (fun _ _ h => nomatch h), rfl⟩
+  let initial := (I.startzustand E start).2
   let Agrees (frame : Semantik.Rahmen) (cut : I.Schnitt E ρ) : Prop :=
     let current := ρ.zeit.zustand cut.val
     linearRahmen (current.lokal eintritt) = frame ∧ (current.lokal eintritt).funktionen = [] ∧

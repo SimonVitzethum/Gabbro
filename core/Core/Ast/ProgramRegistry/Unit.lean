@@ -103,7 +103,7 @@ theorem program_erfuellbar : programJoint := by
   let a : Surface.ProgramArgs := ⟨[], [], first, .done⟩
   let defIns : Befehl := .definiere name [] none 0 3 false [] none
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := defIns.nach eintritt s₀
   have reached : E.system.IErreichbar s₀ s₁ := .schritt eintritt () [plan] .start ⟨defIns, rfl, rfl, rfl⟩
   refine ⟨a, ?_, ?_⟩

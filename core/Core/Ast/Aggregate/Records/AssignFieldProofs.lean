@@ -242,7 +242,7 @@ public theorem AssignFieldErfuellbarAm : AssignFieldErfuellbarAmAussage := by
   let ctx : Scope × Option (Ty .value) := (scope, none)
   let form := assignFieldForm ctx
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   have h₁ : E.system.ISchritt eintritt s₀ () [_] s₁ := ⟨.literal 0 1, rfl, rfl, rfl⟩
   have reached : E.system.IErreichbar s₀ s₁ := .schritt eintritt () [_] .start h₁
@@ -293,10 +293,10 @@ public theorem AssignFieldProgram : AssignFieldProgramAussage := by
       none body List.nodup_nil (fun h => by cases h) none
   let tree : Ast.Unit := ⟨RecordExample.scope, .step schema (.step main .done)⟩
   let E := elaborieren platform (category := .unit) tree
-  have advance {s : Zustand} {b : Befehl} (reached : E.system.IErreichbar (I.start E start).2 s)
+  have advance {s : Zustand} {b : Befehl} (reached : E.system.IErreichbar (I.startzustand E start).2 s)
       (head : E.system.kopf s eintritt = some b)
       (priv : b.Privat := by first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Quellform.privat _ _) :
-      E.system.IErreichbar (I.start E start).2 (b.nach eintritt s) :=
+      E.system.IErreichbar (I.startzustand E start).2 (b.nach eintritt s) :=
     .schritt eintritt () [_] reached
       ⟨b, head, (b.ideal_privat priv eintritt s () [_] (b.nach eintritt s)).2 ⟨rfl, rfl⟩⟩
   let defineSchema := Befehl.definiereRecord name.val value.labels value.types
@@ -307,7 +307,7 @@ public theorem AssignFieldProgram : AssignFieldProgramAussage := by
   let build := Befehl.baueRecord 0 name.val value.labels value.types [0]
   let bindLocal := Befehl.bindeWert 0 recTy false
   let evalFalse := Befehl.wahrheitswert 0 false
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := defineSchema.nach eintritt s₀
   let s₂ := defineMain.nach eintritt s₁
   let s₃ := startMain.nach eintritt s₂

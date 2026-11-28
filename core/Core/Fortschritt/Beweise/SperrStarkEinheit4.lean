@@ -93,7 +93,7 @@ def E_4 : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
 /-- The ideal run starts from the canonical start with the same masked dispatch and an empty lock. -/
 noncomputable def s4_ideal0 : Zustand Unit Unit Unit Unit Bool Unit := s4_0
 
-theorem start_E_4 : (I.start E_4 s0).2 = s4_ideal0 := rfl
+theorem start_E_4 : (I.startzustand E_4 s0).2 = s4_ideal0 := rfl
 
 theorem s4_ideal0_lock : (s4_ideal0.sperren ()).besitzer = none := rfl
 

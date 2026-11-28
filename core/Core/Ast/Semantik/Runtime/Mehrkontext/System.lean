@@ -60,7 +60,7 @@ theorem zweiKontexte_eintritte : zweiKontexte.eintritte (.handler 0 0 0) = some 
 theorem mehrkontext_erfuellbar (platform : Plattform) (start : AussenStart) :
     let E := zweiKontexte.einheit platform
     let c : Kontext := .handler 0 0 0
-    let s₁ := Zustandseintritt (I.start E start).2 0 (0, 0) c false
+    let s₁ := Zustandseintritt (I.startzustand E start).2 0 (0, 0) c false
     let b₁ : Befehl := .literal 0 1
     let b₂ : Befehl := .literal 0 2
     E.system.kopf s₁ eintritt = some b₁ ∧ E.system.kopf s₁ c = some b₂ ∧

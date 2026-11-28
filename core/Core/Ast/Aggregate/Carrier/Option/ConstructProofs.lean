@@ -293,7 +293,7 @@ theorem optionLetErfuellbarAm : OptionLetErfuellbarAmAussage := by
   refine ⟨ctx, a, rfl, rfl, ?_⟩
   let form := optionLetForm ctx
   let E := form.einheit platform a
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   exact form.erfuellbar_aus_erreichbar platform start a s .start
     (form.realisiert (letOption_amOrt ctx) platform a s rfl rfl rfl rfl)
     (by intro g guard; cases guard)
@@ -312,7 +312,7 @@ theorem optionReturnErfuellbarAm : OptionReturnErfuellbarAmAussage := by
   · exact ⟨0, 0, Expr.lit 0, fits, rfl⟩
   · let form := optionReturnForm ctx
     let E := form.einheit platform a
-    let s₀ := (I.start E start).2
+    let s₀ := (I.startzustand E start).2
     let litCmd : Befehl := .literal 0 0
     let s₁ := litCmd.nach eintritt s₀
     have step : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨litCmd, rfl, rfl, rfl⟩

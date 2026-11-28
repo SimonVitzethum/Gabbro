@@ -21,8 +21,4 @@ def handoffBooking (bytes : Nat) (regions : List Katalog.Strecke)
     (booking : Sicherheit.Buchung Zelle) : Sicherheit.Buchung Zelle :=
   { booking with umfang := handoffCells bytes regions }
 
-/-- Number of physical bytes in the entire grant list. -/
-def handoffByteFootprint (regions : List Katalog.Strecke) : Nat :=
-  (regions.map (fun r => r.bis - r.von)).sum
-
 end Gabbro.Core.Beobachtung

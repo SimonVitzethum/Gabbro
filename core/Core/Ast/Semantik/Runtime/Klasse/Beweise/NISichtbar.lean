@@ -157,7 +157,7 @@ def NISichtbar.leakEinheit : Klasseneinheit Bool :=
 
 /-- The state of the leaking unit with public counter `p` and secret counter `s` in every context. -/
 def NISichtbar.leakZustand (p s : Nat) : Zustand :=
-  let v := (I.start NISichtbar.leakEinheit NISichtbar.start).2
+  let v := (I.startzustand NISichtbar.leakEinheit NISichtbar.start).2
   { v with lokal := fun _ => NISichtbar.leakRahmen p s }
 
 /-- Changing only the secret counter preserves the public state. -/

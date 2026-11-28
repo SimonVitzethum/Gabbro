@@ -24,7 +24,7 @@ theorem fragment_ni_form_erfuellbar (f : Befehl) (priv : f.Privat) :
   let E := p.einheit .x86_64
   obtain ⟨h, s, hw, hardware, zul, konform, _, normal, bereit, kopf, transfer, vollzug⟩ :=
     Ast.Semantik.sim_formvoraussetzungen_erfuellbar f priv
-  let vor := (I.start E s).2
+  let vor := (I.startzustand E s).2
   let nach := f.maschinennach eintritt vor (f.nach eintritt vor)
   let event : SchrittWahl PUnit × SchrittSpur Ast.Semantik.Zelle Int := (.kontext eintritt (), ⟨[], []⟩)
   have schritt : Lauffolge E hw 0 (some vor) event (some nach) :=
@@ -52,6 +52,6 @@ theorem fragment_ni_form_erfuellbar (f : Befehl) (priv : f.Privat) :
     rw [List.mem_singleton.mp hb]
     exact priv)
   exact ⟨h, ρ, vor, quelle.2 f, vergleich, rfl, kopf, rfl,
-    anfang_aus_lader E (fragment_lader_ni p .x86_64 quelle.1) vergleich⟩
+    anfang_aus_lader E (fragment_lader_ni p .x86_64 .leer quelle.1) vergleich⟩
 
 end Gabbro.Core.Beobachtung

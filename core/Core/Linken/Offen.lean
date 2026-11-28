@@ -127,7 +127,7 @@ def gegenHw : HwLauf :=
 /-- The entry state of the counterexample module: the entry context runs the division with zero
     temporaries. -/
 def gegenZustand : Zustand :=
-  let base := (I.start (gegenFragment.einheit .x86_64) gegenStart).2
+  let base := (I.startzustand (gegenFragment.einheit .x86_64) gegenStart).2
   { base with lokal := Function.update base.lokal eintritt gegenRahmen,
               status := Function.update base.status eintritt .laeuft }
 

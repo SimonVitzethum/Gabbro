@@ -78,8 +78,8 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction) :
     have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) same
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.start, memProgram, memBoot, Zustand.start, regions]
-    · simp only [I.start, memProgram, memBoot, Zustand.start, regions]
+      simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions]
+    · simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions]
   · intro f
     constructor
     · intro c v w p u _
@@ -239,7 +239,7 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   let pre : List MemInstruction := []
   let E : MemUnit := memProgram k (pre ++ [op])
   let text : RawText := tree.print
-  let s : MemState := (I.start E start).2
+  let s : MemState := (I.startzustand E start).2
   let space : Adressraum := ⟨extent, [], 0, [], guestPhysical⟩
   let next : MemFrame := { s.lokal entryContext with
     result := some (.space (s.lokal entryContext).spaces.length)
@@ -284,7 +284,7 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   have hhead : E.system.kopf s entryContext = some op := by
     change memHead target [op] s entryContext = some op
     exact (memHead_some_iff target op s entryContext).2 ⟨rfl, rfl, rfl, by rw [heval]; rfl⟩
-  have hreach : E.system.IErreichbar (I.start E start).2 s := by
+  have hreach : E.system.IErreichbar (I.startzustand E start).2 s := by
     change E.system.IErreichbar s s
     exact System.IErreichbar.start
   have hstep : E.system.ISchritt entryContext s () [op.schrittPlan s entryContext]

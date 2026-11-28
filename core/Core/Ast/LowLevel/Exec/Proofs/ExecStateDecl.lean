@@ -354,7 +354,7 @@ private theorem execStateDeclErfuellbar : ExecErfuellbarAussage .stateDecl := by
     ⟨0, (fun i => if i = 0 then some 0 else none), [], (fun _ => none), env.politik.sicht 0 []⟩
   let E : ExecUnit := execProgram k [op]
   let text : RawText := tree.print
-  let s : ExecState := (I.start E start).2
+  let s : ExecState := (I.startzustand E start).2
   let next : ExecFrame := (s.lokal entryContext).declare decl
   have wf : KatalogWohlgeformt k := by simpa [k] using Plattform.katalog_wohlgeformt .x86_64
   have hardware : Hardware k env := by
@@ -384,7 +384,7 @@ private theorem execStateDeclErfuellbar : ExecErfuellbarAussage .stateDecl := by
   have hhead : E.system.kopf s entryContext = some op := by
     change execHead [op] s entryContext = some op
     exact (execHead_some_iff op s entryContext).2 ⟨hstatus, rfl, hpc, by rw [heval]; rfl⟩
-  have hreach : E.system.IErreichbar (I.start E start).2 s := by
+  have hreach : E.system.IErreichbar (I.startzustand E start).2 s := by
     change E.system.IErreichbar s s
     exact System.IErreichbar.start
   have hstep : E.system.ISchritt entryContext s () [plan] (next.advance entryContext s) := by

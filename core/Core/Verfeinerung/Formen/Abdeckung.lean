@@ -9,26 +9,20 @@ namespace Gabbro.Core.Ast.Semantik
 open Maschine Annahme Katalog
 
 /-- Every instruction obtains its simulation obligation from the theorem of its class. -/
-theorem sim_formen (p : Fragment) (platform : Plattform) :
-    ∀ b, I.RegelSimulation (p.einheit platform) b :=
-  fun b => b.simulation p platform
+theorem sim_formen (p : Fragment) (platform : Plattform)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) :
+    ∀ b, I.RegelSimulation (p.einheit platform grenzen) b :=
+  fun b => b.simulation p platform grenzen
 
-theorem Fragment.simBasis (p : Fragment) (platform : Plattform) :
-    I.SimBasisPflichten (p.einheit platform) := by
+theorem Fragment.simBasis (p : Fragment) (platform : Plattform)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) :
+    I.SimBasisPflichten (p.einheit platform grenzen) := by
   apply I.SimBasisPflichten.aus_gleichen_regeln rfl
-  · intro h s hardware zul
-    have image : bild.gueltig h.ziel := hardware.ziel.symm ▸ zul.1
-    have loaded := hardware.lader bild image
-    have entry : (h.lade bild).starts 0 = some 0 := lader_start loaded 0
-    have byte : (h.lade bild).bytes 0 = some 0 := (loaded.2.1 0 0 rfl).2
-    change laden p.eingang p.eintritte p.speicher platform s (h.lade bild) = some _
-    rw [laden_offen]
-    rw [ite_eq_left ⟨entry, byte⟩]
-    rfl
+  · exact fun _ _ hardware zul => p.laden_ideal platform grenzen hardware zul
   · exact fun _ _ _ _ _ _ rule => rule
   · intro b c s w stepPlan u rule
-    exact (klassenSim b.klasse Befehl (p.einheit platform) b b.form rfl (b.eingebettet p platform) rfl rfl).2
-      c s u w stepPlan rule
+    exact (klassenSim b.klasse Befehl (p.einheit platform grenzen) b
+      (b.form.mitStapelgrenze grenzen.stapel) rfl ⟨rfl, rfl, rfl⟩ rfl rfl).2 c s u w stepPlan rule
 
 /-- Connect the form packets to the ordinary elaboration and run interfaces. -/
 theorem sim_elaborierter_lauf
@@ -39,6 +33,6 @@ theorem sim_elaborierter_lauf
   have same := elab_vollstaendig elaboriert
   subst E
   exact I.sim_akzeptierter_lauf akzeptiert (fun _ => (fragment category tree).simBasis platform)
-    (fun _ => sim_formen _ platform) lauf
+    (fun _ => sim_formen _ platform) lauf rfl
 
 end Gabbro.Core.Ast.Semantik
