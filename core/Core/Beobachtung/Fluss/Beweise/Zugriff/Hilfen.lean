@@ -245,7 +245,7 @@ theorem kopplung_nach_gleicher_beob
     (beobEq : schrittBeob ρ₁ predictor t = schrittBeob ρ₂ predictor t)
     (zustandPost : ∀ {v w}, ρ₁.zeit.zustand (t + 1) = some v → ρ₂.zeit.zustand (t + 1) = some w →
       QuellzustandGleich E v w ∧ v.epoche = w.epoche ∧ v.geliefert = w.geliefert ∧
-        v.kerne = w.kerne ∧ v.status = w.status) :
+        v.kerne = w.kerne ∧ v.status = w.status ∧ v.software = w.software) :
     Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1) := by
   obtain ⟨cov, st, len⟩ := kopplung
   refine ⟨?_, ?_, ?_⟩

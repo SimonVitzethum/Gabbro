@@ -72,10 +72,11 @@ private theorem memBoot_virtBinding {k code start host s}
     s.kerne = (I.startzustand (memProgram k code host) start).2.kerne := by
   induction reachable with
   | start => exact ⟨rfl, rfl, rfl⟩
-  | schritt c w plans _ step ih =>
+  | @schritt previous _ c w plans _ step ih =>
     obtain ⟨op, _, frame, _, _, rfl⟩ := step
-    exact ⟨(frame.advance_deviceCatalogue c entryContext _).trans ih.1,
-      (frame.advance_virtHost c entryContext _).trans ih.2.1, ih.2.2⟩
+    have loader := op.interior_loader frame c entryContext previous
+    exact ⟨loader.1.trans ih.1, loader.2.2.trans ih.2.1,
+      (op.interior_kerne frame c previous).trans ih.2.2⟩
 
 theorem vmNewRun : VmNewRunAussage := by
   intro k h unit code start hw t s next trace slot clauses E c config hardware row reachable head step
@@ -120,7 +121,7 @@ theorem vmNewRun : VmNewRunAussage := by
       Bool.and_eq_true, decide_eq_true_eq, true_and, eq_self] <;> exact and_assoc
   refine ⟨core, entry, assigned, choice, privilege, bound, ?_⟩
   rw [successor, made]
-  simp only [MemFrame.advance, Function.update_self]
+  simp only [MemInstruction.successor, MemInstruction.interior, MemFrame.advance, Function.update_self]
   unfold MemFrame.vmCreation
   split
   · rename_i enabled

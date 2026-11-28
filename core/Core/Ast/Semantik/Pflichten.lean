@@ -45,7 +45,7 @@ theorem Befehl.fortschritt (p : Fragment) (b : Befehl)
 theorem Befehl.vollzug (e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit)
     (b : Befehl) (t : Nat) (c : Kontext) (s : Zustand) (h : b.Privat) :
     FuehrtSchrittAus e t c s (b.nach c s) (b.plan (s.lokal c) 0) ⟨[], []⟩
-      (b.maschinennach c s (b.nach c s)) := by
+      (b.maschinennach t c s (b.nach c s)) := by
   have hrahmen : Zustandsrahmen s (b.nach c s) :=
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   obtain ⟨hlesen, hfuss⟩ := b.plan_privat_leer h (s.lokal c)
@@ -90,7 +90,7 @@ theorem Befehl.komponierbar (p : Fragment) (platform : Plattform) (b : Befehl)
   obtain ⟨same, after⟩ : plans = [b.plan (s.lokal c) 0] ∧ u = b.nach c s :=
     (b.ideal_privat h c s w plans u).1 step
   subst u
-  exact ⟨b.plan (s.lokal c) 0, ⟨[], []⟩, b.maschinennach c s (b.nach c s), same, b.vollzug _ t c s h⟩
+  exact ⟨b.plan (s.lokal c) 0, ⟨[], []⟩, b.maschinennach t c s (b.nach c s), same, b.vollzug _ t c s h⟩
 
 theorem Befehl.vollzug_genau (b : Befehl)
     (h : b.klasse = .lokal ∨ b.klasse = .ruf := by first | exact Or.inl rfl | exact Or.inr rfl)

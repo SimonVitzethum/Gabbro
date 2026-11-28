@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Erhaltung
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
 
@@ -127,7 +128,7 @@ theorem tabellenGedeckt_ohne_tabellen (target : ZielDaten) (op : MemInstruction)
 
 theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemState)
     (c : Kontext) {next : MemFrame} (h : op.evaluate target s c = some next)
-    (inv : (s.lokal c).TabellenGedeckt) : next.TabellenGedeckt := by
+    (inv : (s.lokal (op.frameOwner c)).TabellenGedeckt) : next.TabellenGedeckt := by
   cases op with
   | splitRegion slot point =>
     have keep := erhaelt_splitRegion target slot point s c next h
@@ -164,6 +165,12 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
     have keep := evaluateVmVcpu_frame (z := target) (s := s) (c := c) (vmId := vm)
       (id := id) (pc := pc) (width := width) h
     exact inv.aus_gleich keep.2.1 keep.2.2
+  | shootdownSend core token =>
+    rw [MemInstruction.shootdownSend_evaluate h]
+    exact inv.aus_gleich rfl rfl
+  | shootdownAck owner core id token =>
+    rw [(MemInstruction.shootdownAck_evaluate h).2]
+    exact inv.aus_gleich rfl rfl
 
 /-- Every context's frame of a state satisfies the table invariant. -/
 def MemState.TabellenGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TabellenGedeckt
@@ -173,22 +180,15 @@ theorem MemInstruction.tabellenGedeckt_schritt (target : ZielDaten) (op : MemIns
     (step : op.step target c s w plans next) (inv : s.TabellenGedeckt) :
     next.TabellenGedeckt := by
   obtain ⟨frame, evaluate, _, rfl⟩ := step
-  have covered := tabellenGedeckt_evaluate target op s c evaluate (inv c)
+  let owner := op.frameOwner c
+  have covered := tabellenGedeckt_evaluate target op s c evaluate (inv owner)
+  obtain ⟨installed, localEq, spaces, _, verengt⟩ := op.interior_frame frame c s
   intro d
-  by_cases same : d = c
-  · rw [same]
-    have eq : (frame.advance c s).lokal c =
-        { frame with
-          pc := (s.lokal c).pc + 1
-          deviceCatalogue := (s.lokal c).deviceCatalogue
-          virtHost := (s.lokal c).virtHost
-          arrivalRegions := (s.lokal c).arrivalRegions } := by
-      simp only [MemFrame.advance, Function.update_self]
-    rw [eq]
-    exact covered.aus_gleich rfl rfl
-  · have eq : (frame.advance c s).lokal d = s.lokal d := by
-      simp only [MemFrame.advance, Function.update_of_ne same]
-    rw [eq]
+  rw [localEq]
+  by_cases same : d = owner
+  · rw [same, Function.update_self]
+    exact covered.aus_gleich spaces verengt
+  · rw [Function.update_of_ne same]
     exact inv d
 
 theorem memBoot_tabellenGedeckt (regions : List Strecke) (core : Option Nat) (c : Kontext)

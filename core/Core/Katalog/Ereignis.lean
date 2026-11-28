@@ -112,11 +112,13 @@ def Bild.gueltig (z : ZielDaten) (b : Bild) : Prop :=
 structure Ladung where
   bytes : Nat → Option UInt8
   starts : Nat → Option Nat
+  /-- The physical core count supplied by the selected core row at the load boundary. -/
+  kernzahl : Nat := 0
 
 def Bild.beobachtung (b : Bild) (l : Ladung) : Ladebild :=
   ⟨b.format, b.bytes, l.bytes, b.entries, l.starts⟩
 
-def Bild.lade (b : Bild) : Ladung := ⟨b.bytes, laderStart b.entries⟩
+def Bild.lade (b : Bild) : Ladung := ⟨b.bytes, laderStart b.entries, 0⟩
 
 theorem Bild.lader_lade (b : Bild) (h : b.gueltig z) : lader z (b.beobachtung b.lade) :=
   ⟨h.1, fun a v hv => ⟨h.2.1 a v hv, hv⟩, h.2.2, fun _ => rfl⟩

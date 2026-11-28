@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Registry
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 public import Core.Ast.LowLevel.Mem.VirtSyntax
 public import Core.Annahme.AussenLauf
 
@@ -333,44 +334,7 @@ theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
 
 theorem memRealisiertActivate (form : MemForm) : MemRealisiertAussage form := by
   intro k scope tree op _ s c
-  let target := k.plattform.ziel
-  change (memHead target [op] s c = some op) ↔
-    (s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
-      (op.evaluate target s c).isSome = true)
-  constructor
-  · intro hhead
-    unfold memHead at hhead
-    by_cases hc : c = entryContext
-    · subst c
-      rw [if_pos rfl] at hhead
-      cases hs : s.status entryContext with
-      | laeuft =>
-          rw [hs] at hhead
-          cases hpc : (s.lokal entryContext).pc with
-          | zero =>
-              rw [hpc] at hhead
-              simp only [List.getElem?_cons_zero] at hhead
-              change (if (op.evaluate target s entryContext).isSome then some op else none) = some op at hhead
-              by_cases he : (op.evaluate target s entryContext).isSome
-              · rw [if_pos he] at hhead
-                exact ⟨rfl, rfl, rfl, he⟩
-              · rw [if_neg he] at hhead
-                cases hhead
-          | succ n =>
-              rw [hpc] at hhead
-              simp only [List.getElem?_cons_succ, List.getElem?_nil] at hhead
-              cases hhead
-      | ruht | beendet =>
-          rw [hs] at hhead
-          cases hhead
-    · rw [if_neg hc] at hhead
-      cases hhead
-  · rintro ⟨hs, hc, hpc, he⟩
-    subst c
-    unfold memHead
-    rw [if_pos rfl, hs, hpc]
-    simp only [List.getElem?_cons_zero]
-    exact if_pos he
+  exact memHead_singleton
 
 theorem memRegelLokalActivateUnit (k : Katalog) (op : MemInstruction) :
     Annahme.RegelLokal (memUnit k op) op := by
@@ -405,7 +369,7 @@ theorem memFortschrittActivate (form : MemForm) : MemFortschrittAussage form := 
   have hcond := (memRealisiertActivate form k scope tree op hop s c).mp hhead
   have heval : (op.evaluate k.plattform.ziel s c).isSome := hcond.2.2.2
   obtain ⟨frame, hframe⟩ := Option.isSome_iff_exists.mp heval
-  exact ⟨(), [op.schrittPlan s c], frame.advance c s, frame, hframe, rfl, rfl⟩
+  exact ⟨(), [op.schrittPlan s c], op.interior frame c s, frame, hframe, rfl, rfl⟩
 
 
 end Gabbro.Core.Ast.LowLevel

@@ -192,7 +192,7 @@ theorem fragmentForceStep (p : Fragment) (platform : Plattform)
   have stepT : I.Schritt (p.einheit platform).einrichtung (p.einheit platform).system
       (p.einheit platform).katalog ρ.hw t
       (ρ.zeit.zustand t) (.kontext eintritt (), ⟨[], []⟩)
-      (b.maschinennach eintritt (ρ.zeit.zustand t) (b.nach eintritt (ρ.zeit.zustand t))) :=
+      (b.maschinennach t eintritt (ρ.zeit.zustand t) (b.nach eintritt (ρ.zeit.zustand t))) :=
     .kontext hNoCrash hReadyT
       ⟨b, headT, (b.ideal_privat (hPriv.elim Or.inl (fun h => Or.inr (Or.inl h))) eintritt (ρ.zeit.zustand t) () [_] _).2 ⟨rfl, rfl⟩⟩
       (b.vollzug (p.einheit platform).einrichtung _ _ _ (hPriv.elim Or.inl (fun h => Or.inr (Or.inl h))))
@@ -276,8 +276,8 @@ theorem fragmentForceStep (p : Fragment) (platform : Plattform)
     | interrupt _ enters =>
       exfalso
       obtain ⟨kk, irq, cc, nmi, _, haus, _, _, _, _, _⟩ := enters
-      obtain ⟨_, _, hoffer, _, _⟩ := haus
-      rw [hNoInts _] at hoffer
+      have hoffer := haus.2.2.2.2
+      rw [Gelegenheit.zustellAuswahl_leer (hNoInts t)] at hoffer
       cases hoffer
     | absturz crash =>
       exfalso
