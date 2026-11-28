@@ -21,6 +21,7 @@ open Gabbro.Core.Katalog
 theorem linker_akzeptiert_aus_zustandsErreichbarkeit (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
     (hparts : ∀ m ∈ plan.module, Akzeptiert (m.fragment.einheit plan.plattform))
     (hreach : ∀ (ρ : I.Lauf (frag.einheit plan.plattform)) (hρ : I.Laeufe _ ρ)
         (t : I.Schnitt _ ρ) (op : PartielleOperation) (args : Operanden op),
@@ -31,7 +32,7 @@ theorem linker_akzeptiert_aus_zustandsErreichbarkeit (plan : Bauplan) (frag : Fr
           (hm : I.Laeufe (m.fragment.einheit plan.plattform) ρm) (tm : I.Schnitt _ ρm),
           ρm.zeit.zustand tm.val = s') :
     Akzeptiert (frag.einheit plan.plattform) := by
-  apply linker_akzeptiert_aus_teilLauf plan frag hlink hpriv hparts
+  apply linker_akzeptiert_aus_teilLauf plan frag hlink hpriv offen hparts
   intro ρ hρ t op args need
   obtain ⟨m, hm, s', needm, ρm, hρm, tm, heq⟩ := hreach ρ hρ t op args need
   refine ⟨m, hm, ρm, hρm, tm, ?_⟩
@@ -71,6 +72,7 @@ theorem zustandsErreichbarkeit_aus_laufErreichbarkeit (plan : Bauplan) (frag : F
 theorem linker_akzeptiert_framefrei_ohne_guard (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
     (hguard : ∀ b ∈ (verknuepfteFragmente plan).code, ∀ frame, b.guard frame = none) :
     Akzeptiert (frag.einheit plan.plattform) := by
   obtain ⟨hok, hfrag⟩ := linke_eq_some hlink
@@ -83,7 +85,7 @@ theorem linker_akzeptiert_framefrei_ohne_guard (plan : Bauplan) (frag : Fragment
   have hklauseln : (verknuepfteFragmente plan).klauseln = .leer :=
     verknuepfte_klauseln_leer hcompat
   exact Fragment.akzeptiert_ohne_bedarf (verknuepfteFragmente plan) plan.plattform
-    hklauseln hpriv hguard
+    hklauseln hpriv hguard offen
 
 /-- The guard uses of a sealed linked whole are attributed to a module at the level of states.
     This is proved from the seal-free concatenation alone; no property of the parts is used. -/

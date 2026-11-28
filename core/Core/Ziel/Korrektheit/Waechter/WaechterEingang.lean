@@ -15,10 +15,10 @@ private def eingangCode : List Befehl :=
   [.lesen 2 0, .setzePasszahl 2 0, .literal 0 0, .literal 1 0, .teilen 0]
 
 private def eingangFragment (scope : Scope) : Fragment :=
-  ⟨eingangCode, .leer, scope, fun _ => none, .leer, []⟩
+  { Fragment.leer with code := eingangCode, eingang := scope }
 
 private abbrev leererEingang := eingangFragment []
-private abbrev belegterEingang := eingangFragment [⟨indexName, .int 0 0, false, true⟩]
+private abbrev belegterEingang := eingangFragment [⟨indexName, .int 0 0, false, true, false⟩]
 
 /-- Without an incoming integer, setting the pass count halts before the division. -/
 private def LeererEingangsrahmen (r : Semantik.Rahmen) : Prop :=

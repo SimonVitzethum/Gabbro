@@ -151,7 +151,7 @@ theorem variable_erfuellbar : variableJoint := by
       Or.inl (Or.inl ⟨by change 97 ≤ 120; omega, by change 120 ≤ 122; omega⟩),
       fun _ member => (List.not_mem_nil member).elim⟩
   have ordinary : ordinaryLocal name := (directName_of_singleton (name := name) rfl).1
-  let scope : Scope := [⟨name, .bool, false, false⟩]
+  let scope : Scope := [⟨name, .bool, false, false, false⟩]
   let ref : Local scope .bool := .here
   let args : Surface.VariableArgs scope := ⟨ref, ⟨trivial, trivial⟩, ordinary⟩
   let form := variableForm scope

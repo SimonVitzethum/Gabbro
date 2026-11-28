@@ -50,6 +50,23 @@ def printPtr : PrintedToken := printProgramWord 'p' ['t', 'r'] (by decide) (by
   simp only [List.mem_cons, List.not_mem_nil, or_false]
   rintro c (rfl | rfl) <;> decide)
 
+def printTypeAttribute : PrintedToken := printPunctuation "@" (by
+  simp only [punctuation, List.mem_cons, String.reduceEq, true_or, false_or])
+  (fun _ same => tokenHead (c := '@') same (UnquotedStart.ofCodepoint (by decide) (by
+    simp only [isSpace, List.mem_cons, List.not_mem_nil, Char.reduceEq, or_self, not_false_eq_true])))
+
+def printTypeLevel (secret : Bool) : PrintedToken :=
+  if secret then printProgramWord 's' ['e', 'c', 'r', 'e', 't'] (by decide) (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro c (rfl | rfl | rfl | rfl | rfl) <;> decide)
+  else printProgramWord 'p' ['u', 'b', 'l', 'i', 'c'] (by decide) (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro c (rfl | rfl | rfl | rfl | rfl) <;> decide)
+
+theorem printTypeLevel_injective {left right : Bool}
+    (same : (printTypeLevel left).value = (printTypeLevel right).value) : left = right := by
+  cases left <;> cases right <;> first | rfl | cases same
+
 /-- The printed rights of a pointer type: `r`, `w`, or `rw`. -/
 def PtrRecht.print : PtrRecht → PrintedToken
   | .r => printProgramWord 'r' [] (by decide) (by
@@ -82,6 +99,8 @@ def WrittenType.printPieces : WrittenType → List PrintedToken
   | .ownedRegion => LowLevel.printOwnedRegion
   | .ptr space recht referent => [printPtr, Compare.lt.print, space.print, printComma,
       recht.print, Compare.gt.print] ++ referent.printPieces
+  | .classified secret base => [printTypeAttribute, printTypeLevel secret, printOpen] ++
+      base.printPieces ++ [printClose]
 
 def WrittenTypes.printTail : WrittenTypes → List PrintedToken
   | .empty => []
@@ -129,6 +148,10 @@ inductive TypeReads (scope : Scope) : List Token → WrittenType → List Token 
       TypeReads scope (keyword "ptr" :: .punctuation ['<'] ::
         keyword space.name :: comma :: recht.token :: .punctuation ['>'] :: input)
         (.ptr space recht referent) rest
+  | classified (secret : Bool) :
+      TypeReads scope input base (closeParen :: rest) →
+      TypeReads scope (.punctuation ['@'] :: (printTypeLevel secret).value :: openParen :: input)
+        (.classified secret base) rest
 
 inductive TypeItemsTail (scope : Scope) : List Token → WrittenTypes → List Token → Prop where
   | close : TypeItemsTail scope (closeParen :: rest) .empty rest

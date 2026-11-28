@@ -259,7 +259,7 @@ theorem optionTestRegelSicher : OptionTestRegelSicherAussage := by
 theorem optionTestErfuellbarAm : OptionTestErfuellbarAmAussage := by
   intro platform start
   let name : Identifier := keywordName 'x' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
-  let binding : Binding := ⟨name, indexOptionType 0, false, false⟩
+  let binding : Binding := ⟨name, indexOptionType 0, false, false, false⟩
   let scope : Scope := [binding]
   let ref : Local scope (indexOptionType 0) := .here
   have visible : ref.visible := by
@@ -287,7 +287,7 @@ theorem optionTestErfuellbarAm : OptionTestErfuellbarAmAussage := by
 theorem optionTestInitialized : OptionTestInitializedAussage := by
   intro platform start
   let cname : Identifier := keywordName 'c' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
-  let scope : Scope := [⟨cname, .carrierSchema 0 [] .productEnd false, false, false⟩]
+  let scope : Scope := [⟨cname, .carrierSchema 0 [] .productEnd false, false, false, false⟩]
   have resolved : scope.carrierCount cname = some 0 := rfl
   let xname : Identifier := keywordName 'x' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   have xOrdinary : xname.val ≠ "mut".toList ∧ ordinaryLocal xname := by
@@ -295,9 +295,9 @@ theorem optionTestInitialized : OptionTestInitializedAussage := by
     · intro same; cases same
     · exact (directName_of_singleton (name := xname) rfl).1
   let init : OptionInitializer scope 0 := .absent
-  let letOpt : Stmt none scope (⟨xname, indexOptionType 0, false, false⟩ :: scope) :=
+  let letOpt : Stmt none scope (⟨xname, indexOptionType 0, false, false, false⟩ :: scope) :=
     .letOption false xname xOrdinary cname resolved init
-  let extScope : Scope := ⟨xname, indexOptionType 0, false, false⟩ :: scope
+  let extScope : Scope := ⟨xname, indexOptionType 0, false, false, false⟩ :: scope
   let ref : Local extScope (indexOptionType 0) := .here
   have refVisible : ref.visible := by
     dsimp [ref, Local.visible, Ty.valueBinding, Local.nameVisible]
@@ -308,7 +308,7 @@ theorem optionTestInitialized : OptionTestInitializedAussage := by
   let yname : Identifier := keywordName 'y' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   have yOrdinary : yname.val ≠ "mut".toList := by
     intro same; cases same
-  let letY : Stmt none extScope (⟨yname, .bool, false, false⟩ :: extScope) :=
+  let letY : Stmt none extScope (⟨yname, .bool, false, false, false⟩ :: extScope) :=
     .letValue yname yOrdinary optExpr
   let tree : BracedBlock none scope :=
     .braces (.step letOpt (.step letY .done))
