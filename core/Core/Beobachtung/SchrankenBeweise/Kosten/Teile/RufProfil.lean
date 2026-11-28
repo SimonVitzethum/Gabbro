@@ -69,8 +69,9 @@ theorem stmtRestProfil_directCall_letzteZeile (result : Option (Ty .value))
     (Nat.sub_one_lt (Nat.ne_of_gt positive))]
   simp only [KostenRestZeile.zahle]
   congr 1
-  rw [← Nat.add_assoc, Nat.add_comm (callCode call none).code.length (site - (callCode call none).code.length),
-    Nat.sub_add_cancel hlen]
+  have hsub : (callCode call none).code.length - ((callCode call none).code.length - 1) = 1 := by
+    omega
+  rw [hsub]
 
 /-- The first row of a direct-call statement prices the whole call site. -/
 theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
