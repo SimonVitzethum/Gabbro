@@ -197,7 +197,9 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     rw [kostenRestZeile_vor_laenge]
 
 termination_by sizeOf s
-decreasing_by simp_all
+decreasing_by
+  simp only [sizeOf] at *
+  omega
 
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
@@ -224,7 +226,9 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     simp only [block, Fragment.anhaengen, List.length_append]
 
 termination_by sizeOf b
-decreasing_by simp_all
+decreasing_by
+  simp only [sizeOf] at *
+  omega
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
@@ -247,7 +251,9 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       Nat.add_zero, Nat.zero_add]
 
 termination_by sizeOf b
-decreasing_by simp_all
+decreasing_by
+  simp only [sizeOf] at *
+  omega
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
@@ -296,7 +302,9 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       bracedRestProfil_laenge oracle pc tail body h
 
 termination_by sizeOf arms
-decreasing_by simp_all
+decreasing_by
+  simp only [sizeOf] at *
+  omega
 
 end
 
