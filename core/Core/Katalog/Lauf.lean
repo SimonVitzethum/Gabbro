@@ -90,17 +90,17 @@ def Gelegenheit.zustellSignal (g : Gelegenheit) : Option InterruptSignal :=
 def Gelegenheit.interruptAuswahl (g : Gelegenheit) : Option (Nat × (Nat × Nat) × Unterbrechung) :=
   match g.zustellSignal with
   | some (.zustellen kern id irq) => some (kern, id, irq)
-  | _ => none
+  | some (.erhoben ..) | some (.softwareZustellen ..) | none => none
 
 def Gelegenheit.zustellAuswahl (g : Gelegenheit) : Option (Nat × (Nat × Nat) × Unterbrechung) :=
   match g.zustellSignal with
   | some (.softwareZustellen kern id vektor) => some (kern, id, .maskierbar vektor 0)
-  | _ => g.interruptAuswahl
+  | some (.erhoben ..) | some (.zustellen ..) | none => g.interruptAuswahl
 
 def Gelegenheit.softwareAuswahl (g : Gelegenheit) : Bool :=
   match g.zustellSignal with
   | some (.softwareZustellen ..) => true
-  | _ => false
+  | some (.erhoben ..) | some (.zustellen ..) | none => false
 
 theorem Gelegenheit.zustellAuswahl_leer {g : Gelegenheit} (leer : g.interrupts = []) :
     g.zustellAuswahl = none := by

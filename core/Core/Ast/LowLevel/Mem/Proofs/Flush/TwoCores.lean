@@ -139,8 +139,9 @@ private theorem step5 : ContextOccurs (.shootdownSend 1 token) 5 entryContext s5
 private theorem step6 :
     ImplSchritt memSetup E.system k hw 6 s6 (.interrupt (4, 0), deliverySpur 0) s7 :=
   deliveryStep s6Good rfl rfl
-    ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
-      List.not_mem_nil, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
+    ⟨Nat.zero_le 4, Nat.le_of_lt (show 4 < 6 by omega),
+      ⟨show 4 < 6 by omega, rfl, shootdownVector, some (4, token), rfl, List.mem_cons_self⟩,
+      List.not_mem_nil, rfl⟩ ⟨rfl, rfl⟩ (Nat.le_refl 0) rfl
 private theorem step7 :
     ContextOccurs (.shootdownAck entryContext 0 (4, 0) token) 7 (handler 0 4) s7 := by
   refine contextStep (t := 7) (s := s7) (c := handler 0 4) rfl ⟨0, rfl, rfl, rfl⟩ ?_ rfl
@@ -149,10 +150,15 @@ private theorem step7 :
     reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
   rfl
 private theorem step8 :
-    ImplSchritt memSetup E.system k hw 8 s8 (.interrupt (5, 0), deliverySpur 1) s9 :=
-  deliveryStep s8Good rfl rfl
-    ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
-      by decide, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
+    ImplSchritt memSetup E.system k hw 8 s8 (.interrupt (5, 0), deliverySpur 1) s9 := by
+  have fresh : (5, 0) ∉ s8.geliefert := by
+    change (5, 0) ∉ ([(4, 0)] : List (Nat × Nat))
+    intro delivered
+    exact (Nat.ne_of_gt (Nat.lt_succ_self 4)) (congrArg Prod.fst (List.mem_singleton.mp delivered))
+  exact deliveryStep s8Good rfl rfl
+    ⟨Nat.zero_le 5, Nat.le_of_lt (show 5 < 8 by omega),
+      ⟨show 5 < 8 by omega, rfl, shootdownVector, some (4, token), rfl, List.mem_cons_self⟩,
+      fresh, rfl⟩ ⟨rfl, rfl⟩ (Nat.le_refl 0) rfl
 private theorem step9 :
     ContextOccurs (.shootdownAck entryContext 1 (5, 0) token) 9 (handler 1 5) s9 := by
   refine contextStep (t := 9) (s := s9) (c := handler 1 5) rfl ⟨1, rfl, rfl, rfl⟩ ?_ rfl
