@@ -132,7 +132,8 @@ private theorem MemProtocolOrigins.contextStep {k code} {run : MemRun k code} {c
     obtain ⟨actor, installed⟩ := MemInstruction.shootdownAck_evaluate eval
     have findReceipt : (⟨id, some send⟩ : Zustellung) ∈ s.zustellungen := by
       obtain ⟨receipt, found, someSend⟩ := Option.bind_eq_some_iff.mp delivered
-      have keyEq := beq_iff_eq.mp (List.find?_some found)
+      have keyEq := beq_iff_eq.mp (List.find?_some
+        (p := fun delivery : Zustellung => delivery.id == id) found)
       have member := List.mem_of_find?_eq_some found
       cases receipt with
       | mk r payload =>
@@ -152,7 +153,7 @@ private theorem MemProtocolOrigins.contextStep {k code} {run : MemRun k code} {c
       · rw [← actor]
         exact active
       · rw [successor, installed]
-        simp only [MemInstruction.successor, MemInstruction.interior, Abschlussrueckkehr,
+        simp only [ack, MemInstruction.successor, MemInstruction.interior, Abschlussrueckkehr,
           MemFrame.installShootdown, Function.update_self]
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro candidate member
@@ -209,13 +210,14 @@ private theorem MemProtocolOrigins.interruptStep {k code} {run : MemRun k code}
       rcases member with old | wrong
       · exact prior.delivered foundId send old
       · cases wrong
-    · obtain ⟨actual, queued, key, before, receipts, handler⟩ := delivery.software_ursprung mode
+    · obtain ⟨actual, queued, key, before, receipts, handler⟩ :=
+        UnterbrechungsSchritt.software_ursprung memSetup delivery mode
       rw [receipts, List.mem_append, List.mem_singleton] at member
       rcases member with old | newest
       · exact prior.delivered foundId send old
       · cases newest
         exact ⟨(history.queued actual queued).2, cut, Nat.lt_succ_self cut,
-          s, next, spur, key, key ▸ before, event, receipts, handler⟩
+          s, next, spur, key, by rw [key]; exact before, event, receipts, handler⟩
   · rw [locals]
     exact prior.acknowledged
   · rw [locals]
@@ -306,8 +308,9 @@ theorem mem_shootdown_run : MemShootdownRunAussage := by
   intro k code h run cut before after token real completion core target
   obtain ⟨op, _, head, _, recorded, _⟩ := memKontextSchrittGenau completion.2.2.2
   have operation : ∃ name, op = .flushSpace name := by
-    cases op <;> try cases recorded
-    case flushSpace name => exact ⟨name, rfl⟩
+    cases op with
+    | flushSpace name => exact ⟨name, rfl⟩
+    | _ => cases recorded
   obtain ⟨name, rfl⟩ := operation
   let frame := before.lokal entryContext
   have bound : frame.boundToken name = some token := by
