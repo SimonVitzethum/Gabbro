@@ -45,7 +45,7 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.MapDeviceCoreAussage, 1028495595994629417),
   (`Gabbro.Core.Ast.LowLevel.MapIsolationAussage, 10073281125822771616),
   (`Gabbro.Core.Ast.LowLevel.MemShootdownAussage, 2368034502251306001),
-  (`Gabbro.Core.Ast.LowLevel.MemShootdownRunAussage, 1364720555166681297),
+  (`Gabbro.Core.Ast.LowLevel.MemShootdownRunAussage, 4270306823410984357),
   (`Gabbro.Core.Ast.LowLevel.MemInvalidationAussage, 13085828088320254377),
   (`Gabbro.Core.Ast.LowLevel.ProtectAussage, 459403351072627710),
   (`Gabbro.Core.Ast.LowLevel.UnmapAussage, 5631572055428690223),

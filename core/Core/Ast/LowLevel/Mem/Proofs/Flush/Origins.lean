@@ -9,15 +9,17 @@ namespace Gabbro.Core.Ast.LowLevel
 open Katalog Maschine
 
 abbrev MemRun (k : Katalog) (code : List MemInstruction)
-    (virtHost : Option MemVirtHost := none) := Lauf (memProgram k code virtHost)
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) :=
+  Lauf (memProgram k code virtHost iommu)
 abbrev MemLabel := SchrittWahl PUnit × SchrittSpur Nat UInt8
 
 def MemStepAt {k : Katalog} {code : List MemInstruction}
-    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
+    {virtHost : Option MemVirtHost} {iommu : Option (IommuDiscovery k)}
+    (run : MemRun k code virtHost iommu)
     (cut : Nat) (before : MemState) (event : MemLabel) (after : MemState) : Prop :=
   run.zeit.zustand cut = some before ∧ run.zeit.spur cut = some event ∧
     run.zeit.zustand (cut + 1) = some after ∧
-    ImplSchritt memSetup (memProgram k code virtHost).system k run.hw cut before event after
+    ImplSchritt memSetup (memProgram k code virtHost iommu).system k run.hw cut before event after
 
 def MemSendAt {k : Katalog} {code : List MemInstruction}
     {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
