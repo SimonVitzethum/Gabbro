@@ -72,6 +72,7 @@ theorem stmtRestProfil_directCall_letzteZeile (result : Option (Ty .value))
   have hsub : (callCode call none).code.length - ((callCode call none).code.length - 1) = 1 := by
     omega
   rw [hsub]
+  omega
 
 /-- The first row of a direct-call statement prices the whole call site. -/
 theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
