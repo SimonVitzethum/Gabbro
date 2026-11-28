@@ -31,22 +31,27 @@ theorem lokalPruefeCode_iff (p : Fragment) :
   simp only [lokalPruefeCode, List.all_eq_true, lokalPruefeBefehl_iff]
 
 theorem lokalAbstrakt (p : Fragment) (platform : Katalog.Plattform)
-    (checked : lokalPruefeCode p.code = true) : Annahme.Lokal (p.einheit platform) :=
-  p.lokal_rahmen platform ((lokalPruefeCode_iff p).mp checked)
+    (checked : lokalPruefeCode p.code = true)
+    (offen : p.hatGeheimeLokale = false := by rfl) : Annahme.Lokal (p.einheit platform) :=
+  p.lokal_rahmen platform ((lokalPruefeCode_iff p).mp checked) offen
+
+def lokalPruefeFragment (p : Fragment) : Bool :=
+  lokalPruefeCode p.code && !p.hatGeheimeLokale
 
 /-- The combined checker uses the frame-only fragment for locality, the clause
     checker for invariants and the interval analysis for guards. -/
 def prueferKombiniert : Pruefer where
-  pruefeLokal := fun _ t => lokalPruefeCode (fragment .unit t).code
+  pruefeLokal := fun _ t => lokalPruefeFragment (fragment .unit t)
   pruefeKlauseln := prueferKlauselnDecidierbar.pruefeKlauseln
   pruefeWaechter := prueferWaechterDecidierbar.pruefeWaechter
-  fragmentLokal := fun _ t => lokalPruefeCode (fragment .unit t).code
+  fragmentLokal := fun _ t => lokalPruefeFragment (fragment .unit t)
   fragmentKlauseln := prueferKlauselnDecidierbar.fragmentKlauseln
   fragmentWaechter := prueferWaechterDecidierbar.fragmentWaechter
 
 theorem prueferKombiniert_lokalKorrekt : PrueferLokalKorrektAussage prueferKombiniert := by
   intro P t checked
-  exact lokalAbstrakt (fragment .unit t) P checked
+  have h := Bool.and_eq_true_iff.mp checked
+  exact lokalAbstrakt (fragment .unit t) P h.1 (by simpa only [Bool.not_eq_true'] using h.2)
 
 theorem prueferKombiniert_lokalVollstaendig :
     PrueferLokalVollstaendigAussage prueferKombiniert :=

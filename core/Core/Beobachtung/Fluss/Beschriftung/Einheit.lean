@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.Fluss.Beschriftung.Sicht
+public import Core.Ast.Semantik.Runtime.Atom.Sicht
 public import Core.Beobachtung.Fluss.Quellfragment
 
 @[expose] public section
@@ -14,7 +14,7 @@ open Maschine Katalog Beobachtung
     The unit has no output journal and no released value yet; those belong to the next stage. -/
 def Fragment.beschriftet (p : Fragment) (platform : Plattform) (β : Beschriftung) : Einheit :=
   { p.einheit platform with
-    fluss := { fragmentFlussdaten with
+    fluss := { p.flussdaten with
       lokal := fun _ => ⟨1, fun _ => ∅, fun r _ => r.sicht β⟩ } }
 
 /-- The per-form duty of the labelled flow rule: at program counter `pc`, two frames with

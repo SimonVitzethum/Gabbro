@@ -47,6 +47,9 @@ mutual
     | .ptr space recht referent =>
         Code.pair (natZuCode 9) (Code.pair (natZuCode (Encodable.encode space))
           (Code.pair (natZuCode (Encodable.encode recht)) (writtenTypeZuCode referent)))
+    | .classified secret base =>
+        Code.pair (natZuCode 10) (Code.pair (natZuCode (Encodable.encode secret))
+          (writtenTypeZuCode base))
 
   def writtenTypesZuCode : WrittenTypes → Code
     | .empty => Code.pair (natZuCode 0) Code.zero
@@ -127,6 +130,14 @@ mutual
             let referent' ← writtenTypeVonCode referent
             some (.ptr space' recht' referent')
         | _ => none
+      | some 10 =>
+        match kids with
+        | Code.pair secret base => do
+            let level : Nat ← codeZuNat secret
+            let high : Bool ← Encodable.decode level
+            let base' ← writtenTypeVonCode base
+            some (.classified high base')
+        | _ => none
       | _ => none
     | _ => none
 
@@ -187,6 +198,13 @@ mutual
       have ih := writtenTypeCode_ofCode referent
       unfold writtenTypeVonCode writtenTypeZuCode
       simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, ih]
+  | .classified secret base => by
+      have ih := writtenTypeCode_ofCode base
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp only [codeZuNat_natZuCode, ih]
+      change (Encodable.decode (Encodable.encode secret) : Option Bool).bind
+        (fun high => some (WrittenType.classified high base)) = _
+      simp only [Encodable.encodek, Option.bind_some]
 
   theorem writtenTypesCode_ofCode : ∀ w : WrittenTypes,
     writtenTypesVonCode (writtenTypesZuCode w) = some w

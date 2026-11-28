@@ -87,11 +87,12 @@ theorem Zeitlauf.existiert_maximal {S Ev : Type} (schritt : Nat → S → Ev →
 theorem linker_akzeptiert_aus_guardsUeberall (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
     (hparts : ∀ m ∈ plan.module, Akzeptiert (m.fragment.einheit plan.plattform))
     (hguards : ∀ m ∈ plan.module, ∀ (s : Zustand) (op : PartielleOperation) (args : Operanden op),
       zustandsBedarf m.fragment s op args → waechterBedarf op args) :
     Akzeptiert (frag.einheit plan.plattform) := by
-  apply linker_akzeptiert_aus_guard_transfer plan frag hlink hparts hpriv
+  apply linker_akzeptiert_aus_guard_transfer plan frag hlink hparts hpriv offen
   intro ρ hρ t op args need
   obtain ⟨_hok, hfrag⟩ := linke_eq_some hlink
   subst frag

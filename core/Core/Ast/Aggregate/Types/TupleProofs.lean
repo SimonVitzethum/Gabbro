@@ -182,8 +182,7 @@ theorem tupleType_impl : TupleTypeImplAussage := by
 private theorem tupleTypeUse_keineInvarianten (ctx : Scope × Option (Ty .value))
     (args : {a : Surface.MutableLocalArgs ctx.1 ctx.2 // tupleTypeUse a.written}) :
     ((typeUseForm ctx tupleTypeUse).fragment args).klauseln.invariant = [] := by
-  change (stmt (Stmt.letMutable args.val.name args.val.ordinary args.val.written args.val.valid
-    args.val.value args.val.fits)).klauseln.invariant = []
+  change (stmt ((typeUseForm ctx tupleTypeUse).produktion.tree args).2).klauseln.invariant = []
   exact stmt_keine_invarianten _
 
 theorem tupleType_erhaltung : TupleTypeErhaltungAussage := by

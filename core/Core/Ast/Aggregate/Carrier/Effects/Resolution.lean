@@ -31,11 +31,11 @@ def WrittenCarrierEffect.resolve (scope : Scope) (publicUse : Bool) (written : W
     some ⟨position, written.carrier.val, written.access⟩
 
 def effectGroupBinding (name : Identifier) (effects : List CarrierEffect) : Binding :=
-  ⟨name, .effectGroupSchema effects, false, true⟩
+  ⟨name, .effectGroupSchema effects, false, true, false⟩
 
 def Scope.effectGroup (scope : Scope) (name : Identifier) : Option (List CarrierEffect) :=
   match scope.find? (fun binding => binding.name.val == name.val) with
-  | some ⟨_, .effectGroupSchema effects, _, _⟩ => some effects
+  | some ⟨_, .effectGroupSchema effects, _, _, _⟩ => some effects
   | _ => none
 
 structure EffectGroupDeclaration (before : Scope) where

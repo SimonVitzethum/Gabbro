@@ -240,7 +240,7 @@ theorem forRange_kostenEinrichtung {u : Ast.Unit} {low lowHi highLo high : Int}
         (stmt (.forRange name ordinary lower upper static handler body)).schleifen := by
     cases uses : BracedBlock.rangeUses name body with
     | mk shadows writes =>
-      simp only [stmt, uses]
+      simp only [Fragment.mitScope, Fragment.mitGrenzen, stmt, uses]
       apply loop_left
       apply loop_left
       apply loop_left
@@ -287,7 +287,7 @@ private theorem findeKern_prologImRumpf {source : UnitBody before after}
         let code := functionCode result measure body
         refine ⟨[], (bracedBlock body).code ++ [.rueckVoid] ++ (unitBody rest).code,
           functionInstruction before fn params result measure.isSome code (declaredEffects effects), ?_⟩
-        simp only [unitBody, decl, code, functionCode, Fragment.anhaengen,
+        simp only [Fragment.mitScope, Fragment.mitGrenzen, unitBody, decl, code, functionCode, Fragment.anhaengen,
           Fragment.einzel, List.nil_append, List.append_assoc]
       · exact next found
     | _ => exact next found
@@ -301,7 +301,7 @@ theorem findeKern_measurePrologue {u : Ast.Unit} {name : Identifier}
       (programm u).code = (pre ++ [header]) ++ (measurePrologue (some m)).code ++ post := by
   obtain ⟨pre, post, header, layout⟩ := findeKern_prologImRumpf found
   refine ⟨pre, post ++ [.starte mainName, .ende], header, ?_⟩
-  simp only [programm, Fragment.anhaengen, Fragment.einzel, layout, declared,
+  simp only [Fragment.mitScope, Fragment.mitGrenzen, programm, Fragment.anhaengen, Fragment.einzel, layout, declared,
     List.append_assoc, List.singleton_append]
 
 /-- Starting at the placed while statement, the actual bound expression
@@ -328,7 +328,7 @@ theorem whileBounded_kostenEinrichtung_am {u : Ast.Unit} {lo hi : Int}
   let tail := test.code ++ [whileInstruction condition inner handler] ++ inner.code ++
     [.zurueckSprung (test.code.length + inner.code.length + 1)] ++ post.code
   have layout : (programm u).code = pre.code ++ (expr 0 bound).code ++ (setup :: tail) := by
-    simpa only [stmt, Fragment.anhaengen, Fragment.einzel, setup, tail, inner, test,
+    simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, Fragment.anhaengen, Fragment.einzel, setup, tail, inner, test,
       List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using code
   obtain ⟨r, trace, operand⟩ :=
     expr_ergebnis_typ_am 0 bound env entry typed active pre.code (setup :: tail) position
@@ -371,7 +371,7 @@ theorem forRange_kostenEinrichtung_am {u : Ast.Unit} {low lowHi highLo high : In
   have layout : (programm u).code = earlierCode ++ ((expr 1 upper).code ++ (setup :: tail)) := by
     cases useCase : BracedBlock.rangeUses name body with
     | mk shadows writes =>
-      simpa only [stmt, useCase, Fragment.anhaengen, Fragment.einzel, earlierCode,
+      simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, useCase, Fragment.anhaengen, Fragment.einzel, earlierCode,
         setup, tail, inner, index, uses, List.append_assoc, List.singleton_append, List.cons_append,
         List.nil_append] using code
   obtain ⟨mid, lowTrace, lowValue⟩ :=

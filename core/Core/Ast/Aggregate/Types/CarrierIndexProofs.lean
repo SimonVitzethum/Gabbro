@@ -76,7 +76,7 @@ theorem carrierIndexInversion : CarrierIndexInversionAussage := by
   | indexOption carrier resolved => exact (indexToken_ne_option (List.cons.inj htok).1).elim
   | index carrier resolved =>
       exact ⟨carrier, _, (List.cons.inj htok).2, resolved, rfl⟩
-  | address _ | ownedRegion | ptr _ _ => cases (List.cons.inj htok).1
+  | address _ | ownedRegion | ptr _ _ | classified _ _ => cases (List.cons.inj htok).1
 
 theorem carrierIndexDerivation : CarrierIndexDerivationAussage := by
   intro scope carrier count rest resolved
@@ -166,11 +166,11 @@ private theorem carrierIndex_keine_invarianten (scope : Scope)
     intro s res measure body
     cases measure with
     | none =>
-        simp only [functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel,
+        simp only [Fragment.mitScope_code, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel,
           Quellklauseln.anhaengen, Quellklauseln.leer, List.append_nil, List.nil_append]
         exact bracedInv body
     | some m =>
-        simp only [functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel,
+        simp only [Fragment.mitScope_code, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel,
           Quellklauseln.anhaengen, Quellklauseln.leer, List.append_nil, List.nil_append]
         rw [expr_keine_invarianten]
         exact bracedInv body
@@ -210,7 +210,7 @@ theorem carrierIndexErfuellbarAm : CarrierIndexErfuellbarAmAussage := by
   let fnName : Identifier :=
     carrierIndex_singleIdent 'f' (by change 97 ≤ 102; omega) (by change 102 ≤ 122; omega)
   let count : Nat := 1
-  let scope : Scope := [⟨carrier, .carrierSchema count [] .productEnd false, false, false⟩]
+  let scope : Scope := [⟨carrier, .carrierSchema count [] .productEnd false, false, false, false⟩]
   have resolved : scope.carrierCount carrier = some count := rfl
   have paramOrdinary : ordinaryLocal paramName := (directName_of_singleton (name := paramName) rfl).1
   let param : Parameter scope := ⟨paramName, .index carrier count, resolved, paramOrdinary⟩

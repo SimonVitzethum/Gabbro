@@ -169,27 +169,17 @@ theorem stummer_schritt_koppelt
     (spurGlied : ρ₁.zeit.spur t = some (.kontext c w, spur))
     (keineAntwort₂ : ∀ a sp, ρ₂.zeit.spur t ≠ some (.antwort a, sp))
     (privat : f.Privat)
+    (fluss : RegelFluss (p.einheit plattform) f)
     (kopplung : Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor t t) :
     Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor (t + 1) (t + 1) := by
   classical
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨w₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
+  have quellGleich := (st vor w₂ zustand zustand₂).1
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
     epocheEq, geliefertEq, kerneEq, statusEq⟩ := st vor w₂ zustand zustand₂
-  -- public frame: full local equality
-  have lokEqFun : vor.lokal = w₂.lokal := by
-    funext d
-    have hpub : oeffentlich (((p.einheit plattform).fluss.lokal d).etikett ⟨0, Nat.zero_lt_one⟩) = true :=
-      rfl
-    exact lokGleich d ⟨0, Nat.zero_lt_one⟩ hpub
-  have sysKopf : ∀ s d, (p.einheit plattform).system.kopf s d = Ast.Semantik.kopf p.code s d :=
-    fun s d => rfl
-  -- head congruence through the coupled state
   have kopf₂ : (p.einheit plattform).system.kopf w₂ c = some f := by
-    have h : Ast.Semantik.kopf p.code w₂ c = Ast.Semantik.kopf p.code vor c := by
-      simp only [Ast.Semantik.kopf, lokEqFun.symm, statusEq.symm]
-    rw [sysKopf, h, ← sysKopf]
-    exact kopf
+    exact (Fragment.kopf_aus_sicht p plattform lokGleich statusEq c).symm.trans kopf
   -- left step analysis
   have takt₁ := ρ₁.zeit.takt t
   rw [spurGlied, zustand] at takt₁
@@ -303,17 +293,14 @@ theorem stummer_schritt_koppelt
                       NiedrigeBeob (p.einheit plattform) ρ₂ predictor t := by
                     change NiedrigeBeob _ ρ₂ predictor t ++ schrittBeob ρ₂ predictor t = _
                     rw [still₂, List.append_nil]
-                  -- post-state equality from the coupled pre-states
-                  have regionEq : Ast.Semantik.Zustand.regionLive vor =
-                      Ast.Semantik.Zustand.regionLive w₂ := by
-                    funext slot
-                    simp only [Ast.Semantik.Zustand.regionLive, rechteGleich, leihenGleich]
-                  have lokPost : (f.nach c vor).lokal = (f.nach c w₂).lokal := by
-                    show Function.update vor.lokal c
-                        (f.auswerten (vor.lokal c) (Ast.Semantik.Zustand.regionLive vor)) =
-                      Function.update w₂.lokal c
-                        (f.auswerten (w₂.lokal c) (Ast.Semantik.Zustand.regionLive w₂))
-                    rw [lokEqFun, regionEq]
+                  have formuliert₁ : FormSchritt (p.einheit plattform) f c vor w
+                      (f.plan (vor.lokal c) 0) (f.nach c vor) :=
+                    ⟨kopf, (f.ideal_privat privat c vor w _ _).2 ⟨rfl, rfl⟩⟩
+                  have formuliert₂ : FormSchritt (p.einheit plattform) f c w₂ w₂'
+                      (f.plan (w₂.lokal c) 0) (f.nach c w₂) :=
+                    ⟨kopf₂, (f.ideal_privat privat c w₂ w₂' _ _).2 ⟨rfl, rfl⟩⟩
+                  have lokPost := (fluss.2 rfl c vor w _ _ w₂ w₂' _ _
+                    quellGleich formuliert₁ formuliert₂).1.1
                   refine ⟨?_, ?_, ?_⟩
                   · -- prefix: both sides append nothing
                     rw [e₁, e₂]
@@ -322,12 +309,9 @@ theorem stummer_schritt_koppelt
                     intro a b ha hb
                     rw [nachEq₁] at ha
                     rw [nachEq₂] at hb
-                    have lokPost' : a.lokal = b.lokal := by
-                      rw [(Option.some.inj ha).symm, (Option.some.inj hb).symm, hlokal₁, hlokal₂]
-                      exact lokPost
                     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-                    · intro d p hp
-                      exact congrFun lokPost' d
+                    · rw [(Option.some.inj ha).symm, (Option.some.inj hb).symm, hlokal₁, hlokal₂]
+                      exact lokPost
                     · intro d
                       have s1 : a.status d = vor.status d := by rw [(Option.some.inj ha).symm, hstatus₁]; rfl
                       have s2 : b.status d = w₂.status d := by rw [(Option.some.inj hb).symm, hstatus₂]; rfl
@@ -366,7 +350,7 @@ theorem stummer_schritt_koppelt
                       have g2 : b.geliefert = w₂.geliefert := by rw [(Option.some.inj hb).symm, hgeliefert₂]; rfl
                       simp only [g1, g2, geliefertEq]
                     · have haktEq : (f.plan (vor.lokal c) 0).aktion = (f.plan (w₂.lokal c) 0).aktion := by
-                        rw [lokEqFun]
+                        exact congrArg SchrittPlan.aktion (f.plan_privat_unabhaengig privat _ _ _)
                       obtain ⟨_, _, _, v₁, aktion₁, _, stateEq₁⟩ := aus₁
                       obtain ⟨_, _, _, v₂, aktion₂, _, stateEq₂⟩ := aus₂'
                       subst hspur₁

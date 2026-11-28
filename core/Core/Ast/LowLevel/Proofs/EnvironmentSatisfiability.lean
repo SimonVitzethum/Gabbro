@@ -14,9 +14,10 @@ open Gabbro.Core.Text Annahme Katalog Maschine
 
 /-- Frame-only code satisfies locality independently of its clauses and guards. -/
 theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
-    (rein : ∀ b ∈ p.code, b.Privat) : Lokal (p.einheit platform) := by
+    (rein : ∀ b ∈ p.code, b.Privat)
+    (offen : p.hatGeheimeLokale = false := by rfl) : Lokal (p.einheit platform) := by
   refine ⟨platform.katalog_wohlgeformt, fun b => Befehl.regelLokal p platform b, ⟨Aussen.zulassung_m2 _, ?_⟩,
-    Beobachtung.fragment_fluss_lokal p platform rein, ?_, ?_, ?_⟩
+    Beobachtung.fragment_fluss_lokal p platform rein offen, ?_, ?_, ?_⟩
   · apply aussen_gueltig_aus_kontext
     intro run t s c w spur next step
     cases step with
@@ -58,9 +59,10 @@ theorem Fragment.waechter_ohne_bedarf (p : Fragment) (platform : Plattform)
 
 theorem Fragment.akzeptiert_ohne_bedarf (p : Fragment) (platform : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none) : Akzeptiert (p.einheit platform) := by
+    (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none)
+    (offen : p.hatGeheimeLokale = false := by rfl) : Akzeptiert (p.einheit platform) := by
   let E := p.einheit platform
-  refine ⟨p.lokal_rahmen platform rein, ?_, ?_⟩
+  refine ⟨p.lokal_rahmen platform rein offen, ?_, ?_⟩
   · intro run conforms
     change (∀ pred ∈ p.klauseln.voraus, _) ∧
       (∀ _ : I.Schnitt E run, ∀ pred ∈ p.klauseln.invariant, _) ∧

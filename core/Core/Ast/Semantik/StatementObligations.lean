@@ -61,7 +61,7 @@ theorem assignVar_erfuellbar : assignVarJoint := by
     ⟨['x'], 'x', [], rfl,
       Or.inl (Or.inl ⟨by change 97 ≤ 120; omega, by change 120 ≤ 122; omega⟩),
       fun _ member => (List.not_mem_nil member).elim⟩
-  let scope : Scope := [⟨name, .int 0 1, true, false⟩]
+  let scope : Scope := [⟨name, .int 0 1, true, false, false⟩]
   let ref : Local scope (.int 0 1) := .here
   let args : Surface.AssignArgs scope := ⟨ref, ⟨trivial, trivial⟩, rfl, .lit 0, ⟨by omega, by omega⟩⟩
   let form := assignVarForm (scope, none)
