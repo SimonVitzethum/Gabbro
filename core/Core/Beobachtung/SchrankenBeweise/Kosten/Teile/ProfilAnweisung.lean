@@ -16,10 +16,12 @@ def OracleGueltig (oracle : Identifier → Nat → Option Nat) : Prop :=
 theorem funktionOracle_gueltig (tab : KostenTabelle) :
     OracleGueltig (fun callee cost => (tab.lookup callee).map (cost + ·)) := by
   intro name site cost lookup
+  change Option.map (fun x => site + x) (tab.lookup name) = some cost at lookup
   cases h : tab.lookup name with
-  | none => cases lookup
+  | none => simp only [h, Option.map_none] at lookup; cases lookup
   | some value =>
-      simp only [h, Option.map_some] at lookup
+      rw [h] at lookup
+      simp only [Option.map_some] at lookup
       cases lookup
       omega
 
