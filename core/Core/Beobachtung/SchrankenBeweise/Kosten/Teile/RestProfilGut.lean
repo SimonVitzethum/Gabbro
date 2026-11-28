@@ -35,7 +35,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     before after s
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.letValue name ordinary value) with
@@ -51,7 +50,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.assignVar ref visible writable value fits) with
@@ -67,7 +65,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.ret declared value fits) with
@@ -83,11 +80,9 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.retVoid declared) with
@@ -103,7 +98,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.letMutable name ordinary written valid value fits) with
@@ -119,7 +113,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.directCall call) with
@@ -139,7 +132,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         have hle := hgut call.name (fragmentKosten (callCode call none)) v hcall
         simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.bindDirect name ordinary written valid call) with
@@ -159,15 +151,12 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         have hle := hgut call.name (fragmentKosten (callCode call (some written.type))) v hcall
         simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.tupleBind pattern annotation checked value) with
@@ -183,7 +172,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.assignField ref visible writable field index written value fits) with
@@ -199,7 +187,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.letMutableValue name ordinary value) with
@@ -215,11 +202,9 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.letOption mutable name ordinary carrier resolved value) with
@@ -235,7 +220,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.retOption declared value) with
@@ -251,7 +235,6 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.letRegion name ordinary region visible receiverOrdinary initializer) with
@@ -267,11 +250,9 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt]
     intro pc tail rows hrows
     simp only [stmtRestProfil] at hrows
     cases hsc : schaetzeStmt oracle (Stmt.access form) with
@@ -287,31 +268,24 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
   ·
-    simp only [mStmt, mBlock, mBraced, mArms]
     intros
     sorry
 
