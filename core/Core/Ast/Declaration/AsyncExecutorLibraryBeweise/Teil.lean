@@ -59,10 +59,9 @@ theorem asyncExecutorLibrarySequenz :
     · change s₄.step (.schedule 0) = (.accepted, s₅)
       exact Prod.ext rfl rfl
     · change s₅.step (.take 1) = (.task 0, s₆)
-      have idle : s₅.worker 1 = none := by rfl
-      have count : s₅.queue.count = 1 := by rfl
-      have phase : s₅.phase 0 = .queued := by rfl
-      simp [AsyncExecutorState.step, idle, count, phase, AsyncReadyQueue.pop]
+      simp [s₅, s₄, s₃, s₂, s₁, s₀, AsyncExecutorState.start, AsyncReadyQueue.empty,
+        AsyncExecutorState.step, AsyncExecutorState.enqueue, AsyncReadyQueue.push,
+        AsyncReadyQueue.pop, AsyncReadyQueue.slot, Function.update]
     · rfl
   · repeat' constructor <;> try decide <;> rfl
 
