@@ -161,11 +161,11 @@ def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option Me
     | .shootdownSend .. | .shootdownAck .. => none
     | _ => some op
 
-def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
+def memHandlerHeadFor (lookup : Nat → Option MemInstruction) (s : MemState) (c : Kontext) :
     Option MemInstruction := do
   let .handler core _ instanceId := c | none
   let frame := s.lokal entryContext
-  let .flushSpace name ← code[frame.pc]? | none
+  let .flushSpace name ← lookup frame.pc | none
   let token ← frame.boundToken name
   let id := Nat.unpair instanceId
   let send ← memDeliveredSend s id
@@ -174,6 +174,10 @@ def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
       send.shootdown = some (frame.pc, token) then
     some (.shootdownAck entryContext core id token)
   else none
+
+def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
+    Option MemInstruction :=
+  memHandlerHeadFor (fun pc => code[pc]?) s c
 
 def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
     Option MemInstruction :=
