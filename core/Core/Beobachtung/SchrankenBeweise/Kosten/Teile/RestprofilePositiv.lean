@@ -115,11 +115,11 @@ private theorem stmtRestProfil_positiv
         · exact bracedRestProfil_positiv oracle (pc + layout.1.length) layout.2
             (schleifenRueck_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi))
             body innerRows hinner
-      · intro row member
-        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] at member
-        rcases member with rfl | rfl
-        · exact schleifenRueck_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi)
-        · exact zahle_positiv tailPos
+      · change ZeilenPositiv ([_] ++ [_] : KostenRestProfil)
+        apply zeilenPositiv_append
+        · exact zeilenPositiv_single (schleifenRueck_positiv tail (pc + init) init 0 b 1
+            (forSchranke lo hi))
+        · exact zeilenPositiv_single (zahle_positiv tailPos)
   | .ite condition yes no => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
@@ -150,14 +150,111 @@ private theorem stmtRestProfil_positiv
       apply zeilenPositiv_append
       · exact vor_positiv (tail.zahle cost) _
       · exact armsRestProfil_positiv oracle _ _ tailPos arms innerRows hinner
-  | other => by
-      cases other <;>
-        simp only [stmtRestProfil] <;>
-        apply bind_some_positiv <;>
-        intro cost _ out eq <;>
-        change some (_ : KostenRestProfil) = some out at eq <;>
-        cases eq <;>
-        exact vor_positiv _ _
+  | .letValue .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .assignVar .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .ret .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .retVoid .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .letMutable .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .directCall .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .bindDirect .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .tupleBind .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .assignField .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .letMutableValue .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .letOption .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .retOption .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .letRegion .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .forever .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
+  | .access .. => by
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost _ out eq
+      change some (_ : KostenRestProfil) = some out at eq
+      cases eq
+      exact vor_positiv _ _
 
 private theorem blockRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -238,12 +335,10 @@ private theorem armsRestProfil_positiv
       · apply zeilenPositiv_append
         · exact bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
             body leftRows hleft
-        · intro row member
-          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] at member
-          rcases member with rfl | rfl
-          · simp only [KostenRestZeile.zahle]
-            omega
-          · exact zahle_positiv tailPos
+        · change ZeilenPositiv ([_] ++ [_] : KostenRestProfil)
+          apply zeilenPositiv_append
+          · exact zeilenPositiv_single (by simp only [KostenRestZeile.zahle]; omega)
+          · exact zeilenPositiv_single (zahle_positiv tailPos)
       · exact armsRestProfil_positiv oracle _ tail tailPos rest rightRows hright
   | .wildcard body _ _ =>
       bracedRestProfil_positiv oracle pc tail tailPos body
