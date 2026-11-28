@@ -25,12 +25,16 @@ structure Umgebung where
   systemAbi : SystemAbi
   kernzahl : Nat
   float : GleitHardware
-  lade : Bild → Ladung
+  ladeBild : Bild → Ladung
   translate : MmuSicht → Nat → Nat → Nat → Speicherdienst → Except MmuFehler (Nat × Nat)
   pages : Seitenbestand → SeitenEreignis → Seitenbestand → Prop
   interrupt : Maske → Unterbrechung → Eintritt
   medium : Strecke → PersistZustand → PersistEreignis → PersistZustand → Prop
   politik : AussenPolitik
+
+/-- The validated environment supplies topology independently of the image loader's contents. -/
+def Umgebung.lade (h : Umgebung) (bild : Bild) : Ladung :=
+  { h.ladeBild bild with kernzahl := h.kernzahl }
 
 /-- The entire outside policy is governed by the selected rows. A permitted DMA operation uses only
     the currently supplied loan. For replies, the row fixes both the mandatory answers and when silence

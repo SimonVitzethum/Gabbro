@@ -122,7 +122,7 @@ theorem ProtokollStartGutAussage.nichtTrivial :
   let E := einheitVon P trivialUnit
   let H : Umgebung :=
     { Umgebung.referenz E.katalog 1 (fun _ _ => AussenSicht.leer) with
-      lade := fun _ => ⟨fun _ => none, fun _ => none⟩ }
+      ladeBild := fun _ => ⟨fun _ => none, fun _ => none, 0⟩ }
   let s : AussenStart := ⟨0, fun _ => none, [], fun _ => none, AussenSicht.leer⟩
   refine ⟨P, trivialUnit, H, s, ?_⟩
   show Ast.Semantik.laden p.eingang p.eintritte p.speicher P s (H.lade E.bild) = none
