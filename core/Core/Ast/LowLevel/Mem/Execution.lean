@@ -24,33 +24,40 @@ def memStartBooking (start : AussenStart) : Sicherheit.Buchung Nat :=
     haelt := fun c handle _ =>
       c = entryContext ∧ handle.gen = 0 ∧ handle.objekt < start.regions.length }
 
-def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :=
+def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
+    (resume : Option Nat := none) : MemState :=
   let updated := { next with
-    pc := (s.lokal c).pc + 1
+    pc := match resume with
+      | none => (s.lokal c).pc + 1
+      | some handler => max ((s.lokal c).pc + 1) handler
     deviceCatalogue := (s.lokal c).deviceCatalogue
     physicalCores := (s.lokal c).physicalCores
     shootdownSent := 0
     shootdownAcks := []
     virtHost := (s.lokal c).virtHost
-    arrivalRegions := (s.lokal c).arrivalRegions }
+    arrivalRegions := (s.lokal c).arrivalRegions
+    ioLoad := (s.lokal c).ioLoad }
   { s with lokal := Function.update s.lokal c updated }
 
-theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
-    ((next.advance c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue := by
+theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState)
+    (resume : Option Nat := none) :
+    ((next.advance c s resume).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue := by
   by_cases same : d = c
   · subst d
     simp only [advance, Function.update_self]
   · simp only [advance, Function.update_of_ne same]
 
-theorem MemFrame.advance_physicalCores (next : MemFrame) (c d : Kontext) (s : MemState) :
-    ((next.advance c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
+theorem MemFrame.advance_physicalCores (next : MemFrame) (c d : Kontext) (s : MemState)
+    (resume : Option Nat := none) :
+    ((next.advance c s resume).lokal d).physicalCores = (s.lokal d).physicalCores := by
   by_cases same : d = c
   · subst d
     simp only [advance, Function.update_self]
   · simp only [advance, Function.update_of_ne same]
 
-theorem MemFrame.advance_virtHost (next : MemFrame) (c d : Kontext) (s : MemState) :
-    ((next.advance c s).lokal d).virtHost = (s.lokal d).virtHost := by
+theorem MemFrame.advance_virtHost (next : MemFrame) (c d : Kontext) (s : MemState)
+    (resume : Option Nat := none) :
+    ((next.advance c s resume).lokal d).virtHost = (s.lokal d).virtHost := by
   by_cases same : d = c
   · subst d
     simp only [advance, Function.update_self]
@@ -81,6 +88,7 @@ def MemFrame.installShootdown (frame : MemFrame) (owner : Kontext) (s : MemState
       pc := prior.pc
       deviceCatalogue := prior.deviceCatalogue
       virtHost := prior.virtHost
+      ioLoad := prior.ioLoad
       arrivalRegions := prior.arrivalRegions
       physicalCores := prior.physicalCores } }
 
@@ -92,6 +100,7 @@ def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontex
   | .shootdownSend .. => frame.installShootdown c s
   | .shootdownAck owner .. =>
     { frame.installShootdown owner s with status := Function.update s.status c (.beendet (.wert 0)) }
+  | .ioGroupOf .. => frame.advance c s frame.ioContinuation
   | _ => frame.advance c s
 
 def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
@@ -133,6 +142,9 @@ theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
     · subst d
       simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
     · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
+  case ioGroupOf =>
+    exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
+      frame.advance_virtHost c d s _⟩
 
 theorem MemInstruction.interior_kerne (op : MemInstruction) (frame : MemFrame)
     (c : Kontext) (s : MemState) : (op.interior frame c s).kerne = s.kerne := by
@@ -193,7 +205,8 @@ def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c 
   | .ruht | .beendet _ => none
 
 def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none)
-    (virtHost : Option MemVirtHost := none) (physicalCores : Option Nat := none) :
+    (virtHost : Option MemVirtHost := none) (physicalCores : Option Nat := none)
+    (ioLoad : Option IommuLoad := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
   ⟨fun c => if c = entryContext then
@@ -201,6 +214,7 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
         arrivalRegions := regions
         deviceCatalogue := catalogue
         physicalCores := physicalCores
+        ioLoad := ioLoad
         virtHost := virtHost.bind fun host => core.map fun n => (n, host) }
     else {},
     fun c => if c = entryContext then .laeuft else .ruht,
@@ -299,25 +313,26 @@ theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e
 end MemInstruction
 
 def memLoadedStart (k : Katalog) (start : AussenStart) (physicalCores : Nat)
-    (virtHost : Option MemVirtHost := none) : MemState :=
-  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores)
+    (virtHost : Option MemVirtHost := none) (ioLoad : Option IommuLoad := none) : MemState :=
+  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores) ioLoad
   { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)) with
     buchung := memStartBooking start }
 
 def memProgram (k : Katalog) (code : List MemInstruction)
-    (virtHost : Option MemVirtHost := none) : MemUnit :=
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) : MemUnit :=
   let target := k.plattform.ziel
+  let ioLoad := iommu.map IommuDiscovery.load
   { katalog := k
     bild := image
     einrichtung := memSetup
     system := ⟨MemInstruction.rule target, memHead target code,
       fun s c => memHead target code s c = none, fun _ _ _ => False⟩
     startdaten := fun start =>
-      memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount)
+      memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount) ioLoad
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        some (memLoadedStart k start load.kernzahl virtHost)
+        some (memLoadedStart k start load.kernzahl virtHost ioLoad)
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
@@ -326,23 +341,23 @@ def memProgram (k : Katalog) (code : List MemInstruction)
 
 /-- The loaded frame takes its core count from the same environment that justifies the run. -/
 theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Katalog.Umgebung} {start : AussenStart}
-    {virtHost : Option MemVirtHost} (hardware : Hardware k h)
-    (allowed : (memProgram k code virtHost).ZulStart h start) :
-    (memProgram k code virtHost).laden start (h.lade image) =
-      some (memLoadedStart k start h.kernzahl virtHost) := by
+    {virtHost : Option MemVirtHost} {iommu : Option (IommuDiscovery k)} (hardware : Hardware k h)
+    (allowed : (memProgram k code virtHost iommu).ZulStart h start) :
+    (memProgram k code virtHost iommu).laden start (h.lade image) =
+      some (memLoadedStart k start h.kernzahl virtHost (iommu.map IommuDiscovery.load)) := by
   have valid : image.gueltig h.ziel := hardware.ziel.symm ▸ allowed.1
   have row := hardware.lader image valid
   have starts : (h.lade image).starts 0 = some 0 := lader_start row 0
   have byte : (h.lade image).bytes 0 = some 0 := (row.2.1 0 0 rfl).2
   change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
-    some (memLoadedStart k start h.kernzahl virtHost) else none) = _
+    some (memLoadedStart k start h.kernzahl virtHost (iommu.map IommuDiscovery.load)) else none) = _
   rw [if_pos ⟨starts, byte⟩]
 
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
-    {virtHost : Option MemVirtHost}
+    {virtHost : Option MemVirtHost} {iommu : Option (IommuDiscovery k)}
     {t : Nat} {s next : MemState} {c : Kontext} {w : PUnit} {trace : SchrittSpur Nat UInt8}
-    (step : ImplSchritt memSetup (memProgram k code virtHost).system k hw t s (.kontext c w, trace) next) :
-    ∃ op frame, (memProgram k code virtHost).system.kopf s c = some op ∧
+    (step : ImplSchritt memSetup (memProgram k code virtHost iommu).system k hw t s (.kontext c w, trace) next) :
+    ∃ op frame, (memProgram k code virtHost iommu).system.kopf s c = some op ∧
       op.evaluate k.plattform.ziel s c = some frame ∧
       trace = op.schrittSpur s c ∧ next = op.successor frame t c s := by
   cases step with

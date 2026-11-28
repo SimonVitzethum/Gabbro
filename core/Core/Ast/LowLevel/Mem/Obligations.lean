@@ -107,8 +107,8 @@ def MemAussenLokalAussage (form : MemForm) : Prop :=
     Annahme.AussenLokal (memUnit k op)
 
 theorem memProgramAussenLokal (k : Katalog) (code : List MemInstruction)
-    (virtHost : Option MemVirtHost := none) :
-    Annahme.AussenLokal (memProgram k code virtHost) := by
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) :
+    Annahme.AussenLokal (memProgram k code virtHost iommu) := by
   refine ⟨Aussen.zulassung_m2 _, ?_⟩
   apply Annahme.aussen_gueltig_aus_kontext
   intro run t s c w spur next step
@@ -127,8 +127,8 @@ theorem memProgramAussenLokal (k : Katalog) (code : List MemInstruction)
 
 theorem memProgramRegelIsolation (k : Katalog) (code : List MemInstruction)
     (domain : Annahme.DomaenenPlan) (op : MemInstruction)
-    (virtHost : Option MemVirtHost := none) :
-    Annahme.RegelIsolation (memProgram k code virtHost) domain op := by
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) :
+    Annahme.RegelIsolation (memProgram k code virtHost iommu) domain op := by
   intro t c s u next w p trace rule execute
   have step : op.step k.plattform.ziel c s w [p] u := rule
   obtain ⟨_, eval, _, _⟩ := (show _ from step)

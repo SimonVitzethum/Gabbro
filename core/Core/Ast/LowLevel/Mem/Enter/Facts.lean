@@ -54,9 +54,9 @@ def GuestEnterFrameAussage : Prop :=
       (∃ request, w = .inr (.proceed request) ∧
         launch.entry.perform k.plattform.ziel request = .proceed ∧
         trace.speicher = [] ∧ next = s) ∨
-      (∃ request saved resume reason, w = .inr (.exit request saved) ∧
-        launch.entry.perform k.plattform.ziel request = .exit resume reason ∧
-        launch.cpu.SavedImage saved ∧ trace.speicher = [] ∧
+      (∃ request saved resume reason, w = .inr (.exit request reason saved) ∧
+        launch.entry.permits k.plattform.ziel request (.exit resume reason) ∧
+        reason.WordSized ∧ launch.cpu.SavedImage saved ∧ trace.speicher = [] ∧
         next = launch.save s c vmId saved reason))
 
 private theorem guestInternalExact {t c s u trace next} (frame : u.graph = s.graph)
@@ -96,10 +96,10 @@ theorem guestEnterFrame : GuestEnterFrameAussage := by
       | proceed continues =>
         obtain ⟨outside, events, next⟩ := guestInternalExact rfl execute
         exact ⟨outside, launch, bound, Or.inr (Or.inl ⟨_, rfl, continues, events, next⟩)⟩
-      | @exit request saved resume reason exits image =>
+      | @exit request reason saved exits sized image =>
         have frame : (launch.save s c vmId saved reason).graph = s.graph := rfl
         obtain ⟨outside, events, next⟩ := guestInternalExact frame execute
-        exact ⟨outside, launch, bound, Or.inr (Or.inr ⟨_, _, _, _, rfl, exits, image, events, next⟩)⟩
+        exact ⟨outside, launch, bound, Or.inr (Or.inr ⟨_, _, _, _, rfl, exits, sized, image, events, next⟩)⟩
 
 /-- Each machine decision uses the rule of the bound catalogue unit. The machine's
     executable guard reads the loader's catalogue and support predicate. -/
@@ -109,11 +109,11 @@ def GuestEnterRowAussage : Prop :=
     (s.lokal c).deviceCatalogue = some k →
     (s.lokal c).virtHost = some (launch.core, MemVirtHost.ofUnit h unit) →
     guestMachineLaunch k.plattform.ziel s c vmId cpuId = some launch →
-    ∀ request, BoundVirtStep h unit s c launch.core launch.vm.space launch.vm.config request
-      (launch.entry.perform k.plattform.ziel request)
+    ∀ request result, launch.entry.permits k.plattform.ziel request result →
+      BoundVirtStep h unit s c launch.core launch.vm.space launch.vm.config request result
 
 theorem guestEnterRow : GuestEnterRowAussage := by
-  intro k h unit s c vmId cpuId launch hardware row catalogue host selected request
+  intro k h unit s c vmId cpuId launch hardware row catalogue host selected request result permitted
   obtain ⟨_, _, _, _, _, _, supported, _, _, _, binding⟩ := guestMachineLaunch_exact.mp selected
   simp only [MemFrame.virtSupported, host, Option.any_some, catalogue, MemVirtHost.ofUnit] at supported
   obtain ⟨both, usable⟩ := Bool.and_eq_true_iff.mp supported
@@ -129,5 +129,50 @@ theorem guestEnterRow : GuestEnterRowAussage := by
   · rw [entry]
     exact usable
   · rw [hardware.ziel]
+    exact permitted
+
+/-- The completed entry exposes the neutral value selected by the catalogue and resumes
+    the host at its original continuation with precisely the selected vCPU saved. -/
+def GuestExitReturnAussage : Prop :=
+  ∀ {k code host vmId cpuId hw t s next c request reported saved trace},
+    let E := guestProgram k code host
+    E.system.kopf s c = some (.inr (.enterVm vmId cpuId)) →
+    ImplSchritt E.einrichtung E.system k hw t s
+      (.kontext c (.inr (.exit request reported saved)), trace) next →
+    ∃ launch resume reason,
+      guestMachineLaunch k.plattform.ziel s c vmId cpuId = some launch ∧
+      reason = reported ∧ launch.entry.permits k.plattform.ziel request (.exit resume reason) ∧ reason.WordSized ∧
+      resume = (s.lokal c).pc + 1 ∧ launch.cpu.SavedImage saved ∧
+      trace = ⟨[], []⟩ ∧
+      next = { s with lokal := Function.update s.lokal c { s.lokal c with
+        pc := resume
+        vms := (s.lokal c).vms.set vmId
+          { launch.vm with vcpus := launch.vm.vcpus.set launch.index saved }
+        result := some (.vmExit reason) } } ∧
+      ∃ vm, (next.lokal c).vms[vmId]? = some vm ∧ vm.vcpus[launch.index]? = some saved
+
+theorem guestExitReturn : GuestExitReturnAussage := by
+  intro k code host vmId cpuId hw t s next c request reported saved trace E head step
+  obtain ⟨outside, launch, launchReady, actions⟩ := guestEnterFrame head step
+  rcases actions with ⟨_, _, _, _, _, impossible, _⟩ |
+    ⟨_, impossible, _⟩ | ⟨req, image, resume, reason, choice, exits, sized, stored, empty, rfl⟩
+  · cases impossible
+  · cases impossible
+  · obtain ⟨rfl, rfl, rfl⟩ := GuestDecision.exit.inj (Sum.inr.inj choice)
+    obtain ⟨_, _, vmFound, _, cpuFound, _, _, _, _, _, binding⟩ :=
+      guestMachineLaunch_exact.mp launchReady
+    obtain ⟨_, _, _, entry⟩ := (stageTwoBinding _ _ _ _ _ _ _).mp binding
+    have savedPc : resume = (s.lokal c).pc + 1 := (VirtEntry.permits_exit_resume exits).trans
+      (congrArg VirtEntry.resumePc entry)
+    have traceEq : trace = ⟨[], []⟩ := by
+      cases trace
+      simp only [SchrittSpur.mk.injEq]
+      exact ⟨empty, outside⟩
+    refine ⟨launch, resume, _, launchReady, rfl, exits, sized, savedPc, stored, traceEq, ?_, ?_⟩
+    · rw [savedPc]
+      rfl
+    · simp only [GuestVcpuLaunch.save, Function.update_self]
+      exact ⟨_, List.getElem?_set_self (List.getElem?_eq_some_iff.mp vmFound).1,
+        List.getElem?_set_self (List.getElem?_eq_some_iff.mp cpuFound).1⟩
 
 end Gabbro.Core.Ast.LowLevel

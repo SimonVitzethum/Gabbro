@@ -62,7 +62,7 @@ private theorem guestSourceStep {k code host op c s w p u}
           simp only [GuestByteAccess.plan, PlanSicht, plan, guestProgram, guestCompartment_hidden,
             List.filter_nil, List.filter_cons, List.filterMap_nil, List.filterMap_cons,
             Bool.and_false, Bool.false_eq_true, if_false, Option.elim_none]
-      | proceed _ | exit _ _ => rfl
+      | proceed _ | exit _ _ _ => rfl
 
 theorem guestProgramFlussLokal (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) : FlussLokal (guestProgram k code host) := by
@@ -122,7 +122,7 @@ theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstructi
       have effects : next.buchung.wirkungen = s.buchung.wirkungen ∧
           (OffeneGriffeEigen s → OffeneGriffeEigen next) := by
         rcases action with ⟨_, _, _, _, _, _, _, _, _, eq⟩ |
-          ⟨_, _, _, _, eq⟩ | ⟨_, _, _, _, _, _, _, _, eq⟩ <;> rw [eq] <;> exact ⟨rfl, id⟩
+          ⟨_, _, _, _, eq⟩ | ⟨_, _, _, _, _, _, _, _, _, eq⟩ <;> rw [eq] <;> exact ⟨rfl, id⟩
       refine ⟨⟨?_, [], effects.1.trans (List.append_nil _).symm, fun _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
       · rw [outside]
         exact fun _ mem => (List.not_mem_nil mem).elim
