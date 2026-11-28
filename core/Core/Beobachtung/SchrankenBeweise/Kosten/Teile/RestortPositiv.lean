@@ -29,6 +29,14 @@ private theorem bind_some_list {α β : Type} {x : Option α} {f : α → Option
       simp only [h, Option.bind_eq_bind, Option.bind_some] at eq
       exact step a h rows eq
 
+private theorem bind_some_orte {α : Type} {x : Option α}
+    {f : α → Option (List (Option KostenRestOrt))}
+    (step : ∀ a, x = some a → ∀ rows, f a = some rows → OrtePositiv rows) :
+    ∀ rows, x.bind f = some rows → OrtePositiv rows :=
+  bind_some_list OrtePositiv step
+
+/-- Every defined cost row of a live activation reserves a tick for that
+    instruction. -/
 private theorem wert_ge_fest (row : KostenRestZeile) (counts : Nat → Option Nat) :
     row.fest ≤ row.wert counts := by
   simp only [KostenRestZeile.wert]
@@ -87,7 +95,9 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
   match decl with
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
       intro places eq
-      simp only [declRestProfil]
+      change (funktionRestProfil inner (pc + 1) decreases body).bind
+        (fun rows => some (some ⟨none, continuation.zahle 1⟩ ::
+          rows.map (Option.map (KostenRestOrt.mk (some name))))) = some places at eq
       apply bind_some_orte
       intro rows hrows final hfinal
       change some (some ⟨none, continuation.zahle 1⟩ ::
@@ -283,14 +293,6 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               · rw [last]
               · cases impossible
 
-private theorem bind_some_orte {α : Type} {x : Option α}
-    {f : α → Option (List (Option KostenRestOrt))}
-    (step : ∀ a, x = some a → ∀ rows, f a = some rows → OrtePositiv rows) :
-    ∀ rows, x.bind f = some rows → OrtePositiv rows :=
-  bind_some_list OrtePositiv step
-
-/-- Every defined cost row of a live activation reserves a tick for that
-    instruction. -/
 theorem kostenRestAmOrt_ge_eins {u : Ast.Unit} {depth pc : Nat}
     {name : Option Identifier} {counts : Nat → Option Nat} {v : Nat}
     (value : kostenRestAmOrt u depth pc name counts = some v) : 1 ≤ v := by
