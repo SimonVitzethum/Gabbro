@@ -166,7 +166,7 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (tail := tail) (a := rest) right
     simp only [List.length_append, List.length_cons, List.length_nil, ll, rl]
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope, List.length_cons, List.length_append]
+      Fragment.mitScope, List.length_cons, List.length_append, List.length_nil]
   | payload name binder type body rest =>
     obtain ⟨lr, left, built1⟩ := some_bind_some _ _ built
     obtain ⟨rr, right, hrows⟩ := some_bind_some _ _ built1
@@ -178,7 +178,7 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (tail := tail) (a := rest) right
     simp only [List.length_append, List.length_cons, List.length_nil, ll, rl]
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope, List.length_cons, List.length_append]
+      Fragment.mitScope, List.length_cons, List.length_append, List.length_nil]
   | wildcard body allowed labels =>
     have hl := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail)
       (b := body) built
