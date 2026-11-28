@@ -199,6 +199,7 @@ public import Core.Ast.Declaration.AsyncExecutorProgress
 public import Core.Ast.Declaration.AsyncExecutorReselection
 public import Core.Ast.Declaration.AsyncExecutorLibrary
 public import Core.Ast.Async.PollJoin
+public import Core.Ast.Async.Claim
 public import Core.Ast.Declaration.FutureOwnership
 public import Core.Ast.Declaration.FutureOwnershipPaths
 public import Core.Ast.Declaration.FutureOwnershipSource
