@@ -88,7 +88,7 @@ theorem geraete_issue_tick {binding : Binding k} {access : RegisterAccess}
       · simp only [hsverworfen, Zustand.frage, setFrame]
       · simp only [hsbuchung, Zustand.frage, setFrame]
       · simp only [hsepoche, Zustand.frage, setFrame]
-      · simp only [hsgeliefert, Zustand.frage, setFrame, Zustand.geliefert]
+      · rw [hsgeliefert] <;> rfl
       · simp only [hskerne, Zustand.frage, setFrame]
       · simp only [hsstatus, Zustand.frage, setFrame]
       · simp only [hslokal, Zustand.frage, setFrame]

@@ -315,8 +315,8 @@ theorem zugriff_schritt_koppelt
                 · have eL : postL.epoche = uL.epoche := by rw [s'EqL]
                   have eR : postR.epoche = uR.epoche := by rw [s'EqR]
                   exact eL.trans (rahmenL.epoche.trans (epocheEq.trans (rahmenR.epoche.symm.trans eR.symm)))
-                · have gL : postL.geliefert = uL.geliefert := by rw [s'EqL]
-                  have gR : postR.geliefert = uR.geliefert := by rw [s'EqR]
+                · have gL : postL.geliefert = uL.geliefert := by rw [s'EqL] <;> rfl
+                  have gR : postR.geliefert = uR.geliefert := by rw [s'EqR] <;> rfl
                   exact gL.trans (rahmenL.geliefert.trans (geliefertEq.trans (rahmenR.geliefert.symm.trans gR.symm)))
                 · have kL : postL.kerne = uL.kerne := by rw [s'EqL]
                   have kR : postR.kerne = uR.kerne := by rw [s'EqR]
