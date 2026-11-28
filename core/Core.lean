@@ -22,6 +22,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilEigenschaften
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilQuellen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilBau
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilKomposition
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
