@@ -305,6 +305,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungGeprueft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
+public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
