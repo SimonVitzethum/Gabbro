@@ -64,12 +64,14 @@ private theorem rahmenRestbudget_positiv {u : Ast.Unit} {r : Rahmen} {rest : Nat
   | some pair =>
       cases pair with
       | mk depth saved =>
+          rw [stackBudget] at budget
+          simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def] at budget
           cases here : kostenRestAmOrt u depth r.pc r.funktion r.zaehler with
           | none =>
-              simp only [here, Option.bind_eq_bind, Option.bind_none] at budget
+              rw [here] at budget
               cases budget
           | some current =>
-              rw [stackBudget, here] at budget
+              rw [here] at budget
               simp only [Option.bind_eq_bind, Option.bind_some, Option.some.injEq,
                 Option.pure_def] at budget
               subst rest
@@ -94,12 +96,14 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
     | some pair =>
         cases pair with
         | mk depth current =>
+            rw [stackBudget] at budget
+            simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def] at budget
             cases here : kostenRestAmOrt u depth r.pc r.funktion r.zaehler with
             | none =>
-                simp only [here, Option.bind_eq_bind, Option.bind_none] at budget
+                rw [here] at budget
                 cases budget
             | some currentValue =>
-                rw [stackBudget, here] at budget
+                rw [here] at budget
                 simp only [Option.bind_eq_bind, Option.bind_some, Option.some.injEq,
                   Option.pure_def] at budget
                 subst rest
