@@ -3,6 +3,8 @@ module
 public import Core.Ast.LowLevel.Mem.Meaning
 public import Core.Ast.LowLevel.Execution
 public import Core.Annahme.AussenLauf
+public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
+public import Mathlib.Data.Nat.Pairing
 public import Core.Maschine.Protokoll
 
 @[expose] public section
@@ -12,6 +14,15 @@ namespace Gabbro.Core.Ast.LowLevel
 open Katalog Maschine
 
 abbrev MemUnit := Maschine.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction
+
+/-- A byte is indexed by its original loader grant and its offset in that grant. -/
+def guestByte (grant offset : Nat) : Nat := Nat.pair grant offset
+
+def memStartBooking (start : AussenStart) : Sicherheit.Buchung Nat :=
+  { (Sicherheit.Buchung.leer : Sicherheit.Buchung Nat) with
+    umfang := Beobachtung.handoffCellsWith guestByte 1 start.regions
+    haelt := fun c handle _ =>
+      c = entryContext ∧ handle.gen = 0 ∧ handle.objekt < start.regions.length }
 
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     (resume : Option Nat := none) : MemState :=
@@ -24,6 +35,7 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     shootdownSent := 0
     shootdownAcks := []
     virtHost := (s.lokal c).virtHost
+    arrivalRegions := (s.lokal c).arrivalRegions
     ioLoad := (s.lokal c).ioLoad }
   { s with lokal := Function.update s.lokal c updated }
 
@@ -77,6 +89,7 @@ def MemFrame.installShootdown (frame : MemFrame) (owner : Kontext) (s : MemState
       deviceCatalogue := prior.deviceCatalogue
       virtHost := prior.virtHost
       ioLoad := prior.ioLoad
+      arrivalRegions := prior.arrivalRegions
       physicalCores := prior.physicalCores } }
 
 /-- Internal protocol steps leave the source position at the same flush. The handler updates
@@ -194,6 +207,7 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
   ⟨fun c => if c = entryContext then
       { regions := slots
+        arrivalRegions := regions
         deviceCatalogue := catalogue
         physicalCores := physicalCores
         ioLoad := ioLoad
@@ -297,7 +311,8 @@ end MemInstruction
 def memLoadedStart (k : Katalog) (start : AussenStart) (physicalCores : Nat)
     (virtHost : Option MemVirtHost := none) (ioLoad : Option IommuLoad := none) : MemState :=
   let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores) ioLoad
-  Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start))
+  { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)) with
+    buchung := memStartBooking start }
 
 def memProgram (k : Katalog) (code : List MemInstruction)
     (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) : MemUnit :=
@@ -317,7 +332,8 @@ def memProgram (k : Katalog) (code : List MemInstruction)
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
-    quelltabellen := ⟨.leer, fun _ _ _ => False⟩ }
+    quelltabellen := ⟨.leer, fun _ _ _ => False⟩
+    startbuchung := memStartBooking }
 
 /-- The loaded frame takes its core count from the same environment that justifies the run. -/
 theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Katalog.Umgebung} {start : AussenStart}
