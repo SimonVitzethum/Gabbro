@@ -229,14 +229,14 @@ private def newSpaceName : Identifier :=
       intro a h
       cases h⟩⟩
 private theorem newSpaceName_slot :
-    MemScope.slotRegion ⟨[newSpaceName], [], []⟩ newSpaceName = some 0 := by
+    MemScope.slotRegion ⟨[newSpaceName], [], [], []⟩ newSpaceName = some 0 := by
   change [newSpaceName.val].idxOf? newSpaceName.val = some 0
   simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
 private theorem newSpace_erfuellbar : MemErfuellbarAussage .newSpace := by
   let target := Plattform.x86_64.ziel
   let k : Katalog := Plattform.x86_64.katalog
   let extent : Strecke := ⟨0, 4096⟩
-  let scope : MemScope := ⟨[newSpaceName], [], []⟩
+  let scope : MemScope := ⟨[newSpaceName], [], [], []⟩
   let tree : MemTree .newSpace := .newSpace newSpaceName
   let op : MemInstruction := .newSpace 0
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer

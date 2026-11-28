@@ -128,20 +128,13 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
             exact hz
           · cases step
   | mapSpace sp virt slot rights kind =>
-      simp only [MemInstruction.evaluate] at step
-      cases hs : (s.lokal c).spaces[sp]? with
-      | none => simp only [hs, Option.bind_eq_bind, Option.bind_none] at step <;> cases step
-      | some space =>
-          cases hr : heldMemRegion target s c slot with
-          | none => simp only [hs, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none] at step <;> cases step
-          | some region =>
-              simp only [hs, hr, Option.bind_eq_bind, Option.bind_some] at step
-              split at step
-              · simp only [Option.pure_def, Option.some.injEq] at step
-                subst next
-                intro zelle hz
-                exact hz
-              · cases step
+      obtain ⟨_, _, _, _, installed⟩ := MemInstruction.mapSpaceExtent step
+      rw [(MemFrame.installMapping_keeps installed).1]
+      exact fun _ mem => mem
+  | mapDevice sp virt endpoint rights =>
+      obtain ⟨_, _, _, _, _, _, installed⟩ := MemInstruction.mapDeviceExtent step
+      rw [(MemFrame.installMapping_keeps installed).1]
+      exact fun _ mem => mem
   | protectSpace sp virt pages rights =>
       simp only [MemInstruction.evaluate] at step
       cases hs : (s.lokal c).spaces[sp]? with
@@ -272,6 +265,7 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | flushSpace name => exact rest (by intro a b d e; cases e)
   | activateSpace space => exact rest (by intro a b d e; cases e)
   | tlbVerdraengen core sp page => exact rest (by intro a b d e; cases e)
+  | mapDevice space virt endpoint rights => exact rest (by intro a b d e; cases e)
   | bindToken name => exact rest (by intro a b d e; cases e)
 
 end Gabbro.Core.Ast.LowLevel

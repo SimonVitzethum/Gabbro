@@ -28,6 +28,7 @@ inductive MemInstruction where
       table. No source form elaborates to it; it is what lets a completion step (`flush`) become
       enabled. -/
   | tlbVerdraengen (core space page : Nat)
+  | mapDevice (space virt : Nat) (endpoint : Endpunkt) (rights : List Speicherdienst)
 
 def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .splitAt region point => (scope.slotRegion region).map (fun slot => .splitRegion slot point)
@@ -58,6 +59,17 @@ def elaborateMemAt (target : ZielDaten) (scope : MemScope) (tree : MemTree form)
   | .mapSpace _ _ _ _ kind =>
       if target.ramMappingKind kind then elaborateMem scope tree else none
   | other => elaborateMem scope other
+
+/-- Resolve device operands in the declarations of the selected catalogue.
+    The textual operand is a name and the resulting instruction carries only the endpoint. -/
+def elaborateMemIn (k : Katalog) (scope : MemScope) (tree : MemTree form) : Option MemInstruction :=
+  match tree with
+  | .mapSpace space virt window rights .device => do
+    let sp ← scope.slotRaum space
+    let endpoint ← scope.deviceEndpoint window
+    let _ ← k.deviceWindow endpoint
+    if .execute ∉ rights then some (.mapDevice sp virt endpoint rights) else none
+  | other => elaborateMemAt k.plattform.ziel scope other
 
 /-- A single region cut supplies both the left and the right authority. -/
 def MemFrame.partition (frame : MemFrame) (slot : Nat) (region : MemRegion) (point : Nat) : MemFrame :=
@@ -201,6 +213,34 @@ theorem MemFrame.verengtFrei_eq_true {frame : MemFrame} {raum base pages : Nat} 
     · exact Or.inr fun i hi => h token mem same i hi
     · exact Or.inl same
 
+/-- Both RAM and device mappings install entries by the same range check. -/
+def MemFrame.installMapping (frame : MemFrame) (target : ZielDaten) (sp virt : Nat)
+    (space : Adressraum) (extent : Strecke) (rights : List Speicherdienst) (kind : MemoryKind)
+    (allowed : Bool) : Option MemFrame :=
+  let granule := target.seitengranule
+  let pages := (extent.bis - extent.von) / granule
+  let base := virt / granule
+  let range := List.range pages
+  if allowed = true ∧ rights ≠ [] ∧ extent.seiten target ∧
+      validVirtualRange target virt pages ∧
+      (range.all fun i => (space.abbildung (base + i)).isNone) ∧
+      (space.ausstehend.all fun token =>
+        range.all fun i => decide (¬ token.contains (base + i))) then
+    let entries := range.map fun i => (base + i, ⟨extent.von / granule + i, rights, space.generation, kind⟩)
+    some { frame with
+      result := some .mapped
+      spaces := frame.spaces.set sp { space with entries := space.entries ++ entries } }
+  else none
+
+theorem MemInstruction.elaborateMapInRam {k : Katalog} {scope : MemScope}
+    {space frames : Identifier} {virt : Nat} {rights : List Speicherdienst} {kind : MemoryKind}
+    (allowed : k.plattform.ziel.ramMappingKind kind = true) :
+    elaborateMemIn k scope (.mapSpace space virt frames rights kind) =
+      elaborateMemAt k.plattform.ziel scope (.mapSpace space virt frames rights kind) := by
+  cases kind with
+  | device => cases allowed
+  | normal | uncached | writeCombining => rfl
+
 /-- The operations use the acting frame as their authority source. Table
     updates and invalidation are reflected in a single successor frame. -/
 def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
@@ -240,20 +280,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .mapSpace sp virt slot rights kind => do
     let space ← frame.spaces[sp]?
     let region ← heldMemRegion target s c slot
-    let extent := region.extent
-    let pages := (extent.bis - extent.von) / granule
-    let base := virt / granule
-    let range := List.range pages
-    if target.ramMappingKind kind = true ∧ rights ≠ [] ∧ extent.seiten target ∧
-        validVirtualRange target virt pages ∧
-        (range.all fun i => (space.abbildung (base + i)).isNone) ∧
-        (space.ausstehend.all fun token =>
-          range.all fun i => decide (¬ token.contains (base + i))) then
-      let entries := range.map fun i => (base + i, ⟨extent.von / granule + i, rights, space.generation, kind⟩)
-      pure { frame with
-        result := some .mapped
-        spaces := frame.spaces.set sp { space with entries := space.entries ++ entries } }
-    else none
+    frame.installMapping target sp virt space region.extent rights kind (target.ramMappingKind kind)
   | .protectSpace sp virt pages rights => do
     let space ← frame.spaces[sp]?
     let base := virt / granule
@@ -324,6 +351,70 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .tlbVerdraengen core sp page =>
     some { frame with tlb := ⟨frame.tlb.zellen.filter fun zelle =>
       !decide (zelle.kern = core ∧ zelle.raum = sp ∧ zelle.seite = page)⟩ }
+  | .mapDevice sp virt endpoint rights => do
+    let space ← frame.spaces[sp]?
+    let catalogue ← frame.deviceCatalogue
+    let extent ← catalogue.deviceWindow endpoint
+    frame.installMapping target sp virt space extent rights .device
+      (decide (catalogue.plattform.ziel = target ∧ .execute ∉ rights))
+
+theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
+    {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}
+    (evaluated : (MemInstruction.mapSpace sp virt slot rights kind).evaluate target s c = some next) :
+    ∃ space region, (s.lokal c).spaces[sp]? = some space ∧
+      heldMemRegion target s c slot = some region ∧
+      (s.lokal c).installMapping target sp virt space region.extent rights kind
+        (target.ramMappingKind kind) = some next := by
+  cases space : (s.lokal c).spaces[sp]? with
+  | none =>
+    simp only [evaluate, space, Option.bind_eq_bind, Option.bind_none] at evaluated
+    cases evaluated
+  | some value =>
+    cases region : heldMemRegion target s c slot with
+    | none =>
+      simp only [evaluate, space, region, Option.bind_eq_bind,
+        Option.bind_some, Option.bind_none] at evaluated
+      cases evaluated
+    | some grant => exact ⟨value, grant, rfl, rfl, by
+        simpa only [evaluate, space, region, Option.bind_eq_bind, Option.bind_some] using evaluated⟩
+
+theorem MemInstruction.mapDeviceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
+    {sp virt : Nat} {endpoint : Endpunkt} {rights : List Speicherdienst} {next : MemFrame}
+    (evaluated : (MemInstruction.mapDevice sp virt endpoint rights).evaluate target s c = some next) :
+    ∃ space k extent, (s.lokal c).spaces[sp]? = some space ∧
+      (s.lokal c).deviceCatalogue = some k ∧ k.deviceWindow endpoint = some extent ∧
+      (s.lokal c).installMapping target sp virt space extent rights .device
+        (decide (k.plattform.ziel = target ∧ .execute ∉ rights)) = some next := by
+  cases space : (s.lokal c).spaces[sp]? with
+  | none =>
+    simp only [evaluate, space, Option.bind_eq_bind, Option.bind_none] at evaluated
+    cases evaluated
+  | some value =>
+    cases catalogue : (s.lokal c).deviceCatalogue with
+    | none =>
+      simp only [evaluate, space, catalogue, Option.bind_eq_bind,
+        Option.bind_some, Option.bind_none] at evaluated
+      cases evaluated
+    | some k =>
+      cases grant : k.deviceWindow endpoint with
+      | none =>
+        simp only [evaluate, space, catalogue, grant, Option.bind_eq_bind,
+          Option.bind_some, Option.bind_none] at evaluated
+        cases evaluated
+      | some extent => exact ⟨value, k, extent, rfl, rfl, grant, by
+          simpa only [evaluate, space, catalogue, grant, Option.bind_eq_bind,
+            Option.bind_some] using evaluated⟩
+
+theorem MemFrame.installMapping_keeps {target : ZielDaten} {frame next : MemFrame}
+    {sp virt : Nat} {space : Adressraum} {extent : Strecke}
+    {rights : List Speicherdienst} {kind : MemoryKind} {allowed : Bool}
+    (installed : frame.installMapping target sp virt space extent rights kind allowed = some next) :
+    next.tlb = frame.tlb ∧ next.deviceCatalogue = frame.deviceCatalogue := by
+  simp only [installMapping] at installed
+  split at installed
+  · cases Option.some.inj installed
+    exact ⟨rfl, rfl⟩
+  · cases installed
 
 /-- Evaluation reads only the acting frame, region rights and loans. -/
 theorem MemInstruction.evaluate_congr (op : MemInstruction) (target : ZielDaten) (c : Kontext)

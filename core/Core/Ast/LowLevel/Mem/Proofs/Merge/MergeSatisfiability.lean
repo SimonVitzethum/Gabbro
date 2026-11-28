@@ -119,7 +119,7 @@ private theorem memRegionOk (extent : Strecke)
 
 theorem merge_erfuellbar : MemErfuellbarAussage .merge := by
   let k : Katalog := Plattform.x86_64.katalog
-  let scope : MemScope := ⟨[memNameL, memNameR], [], []⟩
+  let scope : MemScope := ⟨[memNameL, memNameR], [], [], []⟩
   let tree : MemTree .merge := .merge memNameL memNameR
   let op : MemInstruction := .mergeRegions 0 1
   let extentL : Strecke := ⟨0x1000, 0x2000⟩

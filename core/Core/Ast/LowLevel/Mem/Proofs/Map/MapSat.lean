@@ -22,7 +22,7 @@ private def nameRegion0 : Identifier := satName 'a' (by decide)
 private def nameRegion1 : Identifier := satName 'b' (by decide)
 private def nameSpace : Identifier := satName 's' (by decide)
 
-private def satScope : MemScope := ⟨[nameRegion0, nameRegion1], [nameSpace], []⟩
+private def satScope : MemScope := ⟨[nameRegion0, nameRegion1], [nameSpace], [], []⟩
 
 private def satK : Katalog := Plattform.x86_64.katalog
 
@@ -225,7 +225,7 @@ private theorem frameRegion_seiten : frameRegion.extent.seiten satK.plattform.zi
 
 private theorem satEval2 (kind : MemoryKind) (allowed : satK.plattform.ziel.ramMappingKind kind = true) :
     (satOp kind).evaluate satK.plattform.ziel satS1 entryContext = some (s2frame kind) := by
-  simp only [satOp, MemInstruction.evaluate, satHeld1, satRights_ne, frameRegion_seiten, satValid,
+  simp only [satOp, MemInstruction.evaluate, MemFrame.installMapping, satHeld1, satRights_ne, frameRegion_seiten, satValid,
     satEmpty0, satPending0, allowed, true_and, Bind.bind, Option.bind, Option.bind_some, and_true,
     if_true, ↓reduceIte, List.range_one, List.map_cons, List.map_nil,
     List.nil_append, List.set_cons_zero]
@@ -233,9 +233,9 @@ private theorem satEval2 (kind : MemoryKind) (allowed : satK.plattform.ziel.ramM
   rfl
 
 private theorem satElab (kind : MemoryKind) (allowed : satK.plattform.ziel.ramMappingKind kind = true) :
-    elaborateMemAt satK.plattform.ziel satScope
+    elaborateMemIn satK satScope
       (MemTree.mapSpace nameSpace 0 nameRegion1 satRights kind) = some (satOp kind) := by
-  simp only [elaborateMemAt, allowed, if_true] <;> rfl
+  simp only [MemInstruction.elaborateMapInRam allowed, elaborateMemAt, allowed, if_true] <;> rfl
 
 private theorem satScopeNodup :
     (satScope.regionen.map Subtype.val).Nodup ∧ (satScope.raeume.map Subtype.val).Nodup ∧

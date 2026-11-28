@@ -7,6 +7,7 @@ public import Core.Ast.LowLevel.Mem.Proofs.SplitPages.SplitPagesSatisfiability
 public import Core.Ast.LowLevel.Mem.Proofs.Merge.Merge
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
 public import Core.Ast.LowLevel.Mem.Proofs.Map.Map
+public import Core.Ast.LowLevel.Mem.Proofs.Map.DeviceReachable
 public import Core.Ast.LowLevel.Mem.Proofs.Protect.Protect
 public import Core.Ast.LowLevel.Mem.Proofs.Unmap.UnmapSat
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.Flush
@@ -88,9 +89,13 @@ public def mapEntry : RegistryEntry ``MemTree.mapSpace (schemaMem ``MemTree.mapS
     hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
     hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
   exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
-    ⟨hAnnahme, hAussen, hMeaning, mapKind_aussage.1⟩, hIdeal, hEinheit, hImpl,
+    ⟨hAnnahme, hAussen, hMeaning, mapKind_aussage.1, mapDevice_origin, mapDevice_meaning, mapDevice_run⟩,
+    hIdeal, hEinheit, hImpl,
     ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
-      hEtiketten, hFluss⟩, ⟨hJoint, mapKind_aussage.2⟩⟩
+      hEtiketten, hFluss⟩, ⟨hJoint, mapKind_aussage.2, mapDevice_erfuellbar⟩⟩
+
+public def mapDeviceEntry : RegistryPacketProof ``MemInstruction.mapDevice MapDeviceAussage :=
+  ⟨mapDevice_aussage⟩
 
 public def protectEntry : RegistryEntry ``MemTree.protectSpace (schemaMem ``MemTree.protectSpace) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,

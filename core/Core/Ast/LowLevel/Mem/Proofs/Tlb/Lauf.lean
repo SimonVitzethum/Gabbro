@@ -45,6 +45,8 @@ theorem tlbGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemS
     exact tlbGedeckt_ohne_raeume target _ s c (erhaelt_bindToken target name s c) h inv
   | tlbFuellen core space page => exact tlbGedeckt_tlbFuellen target core space page s c h inv
   | tlbVerdraengen core space page => exact tlbGedeckt_tlbVerdraengen target core space page s c h inv
+  | mapDevice space virt endpoint rights =>
+    exact tlbGedeckt_mapDevice target space virt endpoint rights s c h inv
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbGedeckt
@@ -57,7 +59,8 @@ theorem MemInstruction.tlbGedeckt_schritt (target : ZielDaten) (op : MemInstruct
   intro d
   by_cases same : d = c
   · rw [same]
-    have eq : (frame.advance c s).lokal c = { frame with pc := (s.lokal c).pc + 1 } := by
+    have eq : (frame.advance c s).lokal c =
+        { frame with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl
@@ -66,8 +69,9 @@ theorem MemInstruction.tlbGedeckt_schritt (target : ZielDaten) (op : MemInstruct
     rw [eq]
     exact inv d
 
-theorem memBoot_tlbGedeckt (regions : List Strecke) (core : Option Nat) (c : Kontext) :
-    ((memBoot regions core).lokal c).TlbGedeckt := by
+theorem memBoot_tlbGedeckt (regions : List Strecke) (core : Option Nat) (c : Kontext)
+    (catalogue : Option Katalog := none) :
+    ((memBoot regions core catalogue).lokal c).TlbGedeckt := by
   apply MemFrame.TlbGedeckt.leer
   unfold memBoot
   by_cases h : c = entryContext
@@ -81,7 +85,7 @@ theorem tlbGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (start 
     (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s) :
     s.TlbGedeckt := by
   induction reach with
-  | start => exact fun c => memBoot_tlbGedeckt start.regions (start.assignment 0) c
+  | start => exact fun c => memBoot_tlbGedeckt start.regions (start.assignment 0) c (some k)
   | schritt c w es _ step ih =>
     obtain ⟨op, _, ideal⟩ := step
     exact MemInstruction.tlbGedeckt_schritt k.plattform.ziel op c _ w es _ ideal ih
