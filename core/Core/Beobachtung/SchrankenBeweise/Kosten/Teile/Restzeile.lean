@@ -25,4 +25,11 @@ theorem kostenRestZeile_vor_get (row : KostenRestZeile) {ticks i : Nat} (inside 
     (row.vor ticks)[i]? = some (row.zahle (ticks - i)) := by
   simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range inside, Option.map_some]
 
+/-- A successful option bind comes from some input and a successful body. -/
+theorem option_bind_some_exists {α β : Type} {x : Option α} {f : α → Option β} {y : β}
+    (h : x.bind f = some y) : ∃ a, x = some a ∧ f a = some y := by
+  cases x with
+  | none => simp only [Option.bind_none] at h
+  | some a => exact ⟨a, rfl, by simpa only [Option.bind_some] using h⟩
+
 end Gabbro.Core.Beobachtung
