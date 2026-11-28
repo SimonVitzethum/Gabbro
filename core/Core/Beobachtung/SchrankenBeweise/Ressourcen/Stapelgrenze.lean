@@ -10,17 +10,6 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Maschine
 
-/-- A bounded transfer keeps its result if the continuation stack fits. On overflow it keeps
-    the old frame and records the ordinary named overflow exit. -/
-def Rahmen.begrenzeStapel (r nach : Rahmen) (n : Nat) : Rahmen :=
-  if nach.fortsetzungen.length ≤ n then nach else r.halt (.ueberlauf none)
-
-/-- Stack enforcement changes only the frame transfer. Class operands and plans still come
-    from the original form. With an open ceiling the original form is used directly. -/
-def Schrittform.mitStapelgrenze (F : Schrittform) : Option Nat → Schrittform
-  | none => F
-  | some n => { F with uebertrag := fun r live v => r.begrenzeStapel (F.uebertrag r live v) n }
-
 theorem Schrittform.mitStapelgrenze_stapel {ι : Type} (E : Klasseneinheit ι) (F : Schrittform) :
     (F.mitStapelgrenze E.schranken.stapel).Stapelschranke E := by
   intro r live v n bound before

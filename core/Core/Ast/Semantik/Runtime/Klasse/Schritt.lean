@@ -34,6 +34,15 @@ structure Schrittform where
   operand : Rahmen → Operand
   uebertrag : Rahmen → (Nat → Bool) → Int → Rahmen
 
+/-- On stack overflow the refusing frame retains its previous continuation stack. -/
+def Rahmen.begrenzeStapel (r nach : Rahmen) (n : Nat) : Rahmen :=
+  if nach.fortsetzungen.length ≤ n then nach else r.halt (.ueberlauf none)
+
+/-- Stack enforcement changes the transfer while preserving the class and operands. -/
+def Schrittform.mitStapelgrenze (F : Schrittform) : Option Nat → Schrittform
+  | none => F
+  | some n => { F with uebertrag := fun r live v => r.begrenzeStapel (F.uebertrag r live v) n }
+
 /-- The plan of the step of the form at a frame, for the value `v` the memory returned. -/
 def Schrittform.plan (F : Schrittform) (r : Rahmen) (v : Int) : Plan :=
   F.klasse.plan (F.operand r) v
