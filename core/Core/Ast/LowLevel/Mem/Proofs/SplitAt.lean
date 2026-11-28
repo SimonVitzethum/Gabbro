@@ -1,5 +1,7 @@
 module
 
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
+
 public import Core.Ast.LowLevel.Mem.Registry
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 import Core.Ast.LowLevel.Mem.Proofs.NewSpace
@@ -48,44 +50,13 @@ private theorem memParseOfPrint {form} (tree : MemTree form)
 private theorem memImplTransfer {target : ZielDaten} {op : MemInstruction} {c : Kontext}
     {s : MemState} {w : PUnit} {plans : List Plan} {u : MemState}
     (h : MemInstruction.step target op c s w plans u) :
-    ∃ frame, op.evaluate target s c = some frame ∧ plans = [op.schrittPlan s c] ∧ u = frame.advance c s := h
+    ∃ frame, op.evaluate target s c = some frame ∧ plans = [op.schrittPlan s c] ∧ u = op.interior frame c s := h
 
 private theorem memHeadSingle {target : ZielDaten} {op : MemInstruction} {s : MemState}
     {c : Kontext} :
     memHead target [op] s c = some op ↔
       s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
-        (op.evaluate target s c).isSome = true := by
-  unfold memHead
-  constructor
-  · intro h
-    by_cases hc : c = entryContext
-    · subst c
-      cases hs : s.status entryContext with
-      | laeuft =>
-          simp only [if_pos rfl, hs, ↓reduceIte] at h
-          cases hp : (s.lokal entryContext).pc with
-          | zero =>
-              simp only [hp, List.getElem?_cons_zero, Option.bind_some] at h
-              change (if (op.evaluate target s entryContext).isSome = true then some op else none) = some op at h
-              cases he : (op.evaluate target s entryContext).isSome with
-              | true => exact ⟨rfl, rfl, rfl, rfl⟩
-              | false =>
-                  simp only [he, Bool.false_eq_true, ↓reduceIte] at h
-                  cases h
-          | succ n =>
-              simp only [hp, List.getElem?_cons_succ, List.getElem?_nil, Option.bind_none] at h
-              cases h
-      | ruht | beendet _ =>
-          simp only [if_pos rfl, hs, ↓reduceIte] at h
-          cases h
-    · simp only [if_neg hc] at h
-      cases h
-  · rintro ⟨hstatus, hc, hpc, heval⟩
-    subst c
-    simp only [if_pos rfl, hstatus]
-    rw [hpc]
-    change (if (op.evaluate target s entryContext).isSome = true then some op else none) = some op
-    rw [if_pos heval]
+        (op.evaluate target s c).isSome = true := memHead_singleton
 
 private theorem memRegelLokal (k : Katalog) (op : MemInstruction) :
     Annahme.RegelLokal (memUnit k op) op := by

@@ -321,26 +321,7 @@ theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
 
 theorem memRealisiertActivate (form : MemForm) : MemRealisiertAussage form := by
   intro k scope tree op _ s c
-  let target := k.plattform.ziel
-  change (memHead target [op] s c = some op) ↔
-    (s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
-      (op.evaluate target s c).isSome = true)
-  constructor
-  · intro hhead
-    obtain ⟨running, checked, chose⟩ := memHead_auswahl hhead
-    rcases chose with ⟨entry, source, atSite, _⟩ | ⟨_, handler⟩
-    · have inRange := (List.getElem?_eq_some_iff.mp atSite).1
-      change (s.lokal c).pc < 1 at inRange
-      exact ⟨running, entry, Nat.lt_one_iff.mp inRange, checked⟩
-    · obtain ⟨name, core, id, token, atSite, rfl⟩ := memHandlerHead_site handler
-      have inRange := (List.getElem?_eq_some_iff.mp atSite).1
-      change (s.lokal entryContext).pc < 1 at inRange
-      rw [Nat.lt_one_iff.mp inRange] at atSite
-      cases atSite
-  · rintro ⟨hs, hc, hpc, he⟩
-    subst c
-    simp only [memHead, hs, if_pos rfl, hpc, List.getElem?_cons_zero, Option.bind_eq_bind,
-      Option.bind_some, MemInstruction.dispatch, he]
+  exact memHead_singleton
 
 theorem memRegelLokalActivateUnit (k : Katalog) (op : MemInstruction) :
     Annahme.RegelLokal (memUnit k op) op := by

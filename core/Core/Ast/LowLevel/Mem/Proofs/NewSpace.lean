@@ -1,5 +1,7 @@
 module
 
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
+
 public import Core.Ast.LowLevel.Mem.Registry
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 
@@ -15,50 +17,13 @@ private theorem memHead_some_iff (target : ZielDaten) (op : MemInstruction)
     (s : MemState) (c : Kontext) :
     memHead target [op] s c = some op ↔
       s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
-        (op.evaluate target s c).isSome = true := by
-  unfold memHead
-  constructor
-  · intro h
-    by_cases hc : c = entryContext
-    · subst c
-      cases hs : s.status entryContext with
-      | laeuft =>
-          simp only [hs] at h
-          dsimp at h
-          cases hpc : [op][(s.lokal entryContext).pc]? with
-          | none =>
-              simp only [hpc, Option.bind_none] at h
-              cases h
-          | some instr =>
-              simp only [hpc, Option.bind_some] at h
-              cases hpci : (s.lokal entryContext).pc with
-              | zero =>
-                  simp only [hpci, List.getElem?_cons_zero] at hpc
-                  cases hpc
-                  split at h
-                  · rename_i hev
-                    exact ⟨rfl, rfl, rfl, hev⟩
-                  · cases h
-              | succ n =>
-                  simp only [hpci, List.getElem?_cons_succ, List.getElem?_nil] at hpc
-                  cases hpc
-      | ruht =>
-          simp only [hs] at h
-          cases h
-      | beendet e =>
-          simp only [hs] at h
-          cases h
-    · simp only [hc, ↓reduceIte] at h
-      cases h
-  · rintro ⟨hs, rfl, hpci, hev⟩
-    simp only [hs, hpci, List.getElem?_cons_zero, ↓reduceIte]
-    dsimp
-    rw [if_pos hev]
+        (op.evaluate target s c).isSome = true := memHead_singleton
+
 private theorem memRegelLokal (k : Katalog) (op : MemInstruction) :
     Annahme.RegelLokal (memUnit k op) op := by
   intro c s u w P hideal
   change ∃ frame, op.evaluate k.plattform.ziel s c = some frame ∧ [P] = [op.schrittPlan s c] ∧
-    u = frame.advance c s at hideal
+    u = op.interior frame c s at hideal
   rcases hideal with ⟨frame, heval, hP, hu⟩
   have hP' := (List.cons.inj hP).1
   subst P

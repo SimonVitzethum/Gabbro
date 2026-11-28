@@ -130,6 +130,27 @@ theorem memHandlerHead_site {code : List MemInstruction} {s : MemState} {c : Kon
       · exact ⟨name, k, Nat.unpair instanceId, token, site, (Option.some.inj head).symm⟩
       · cases head
 
+theorem memHead_singleton {target : ZielDaten} {op : MemInstruction} {s : MemState}
+    {c : Kontext} :
+    memHead target [op] s c = some op ↔
+      s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
+        (op.evaluate target s c).isSome = true := by
+  constructor
+  · intro head
+    obtain ⟨running, checked, chose⟩ := memHead_auswahl head
+    rcases chose with ⟨entry, source, atSite, _⟩ | ⟨_, handler⟩
+    · have inRange := (List.getElem?_eq_some_iff.mp atSite).1
+      change (s.lokal c).pc < 1 at inRange
+      exact ⟨running, entry, Nat.lt_one_iff.mp inRange, checked⟩
+    · obtain ⟨name, core, id, token, atSite, rfl⟩ := memHandlerHead_site handler
+      have inRange := (List.getElem?_eq_some_iff.mp atSite).1
+      change (s.lokal entryContext).pc < 1 at inRange
+      rw [Nat.lt_one_iff.mp inRange] at atSite
+      cases atSite
+  · rintro ⟨hs, rfl, hpc, he⟩
+    simp only [memHead, hs, if_pos rfl, hpc, List.getElem?_cons_zero, Option.bind_eq_bind,
+      Option.bind_some, MemInstruction.dispatch, he]
+
 theorem memHead_ack {target : ZielDaten} {code : List MemInstruction} {s : MemState}
     {c owner : Kontext} {core : Nat} {id : Nat × Nat} {token : Zuruecknahme}
     (head : memHead target code s c = some (.shootdownAck owner core id token)) :

@@ -215,7 +215,10 @@ private theorem MemProtocolOrigins.interruptStep {k code} {run : MemRun k code}
       rw [receipts, List.mem_append, List.mem_singleton] at member
       rcases member with old | newest
       · exact prior.delivered foundId send old
-      · cases newest
+      · have sameId := congrArg Zustellung.id newest
+        have sameSend := Option.some.inj (congrArg Zustellung.software newest)
+        subst foundId
+        subst send
         exact ⟨(history.queued actual queued).2, cut, Nat.lt_succ_self cut,
           s, next, spur, key, by rw [key]; exact before, event, receipts, handler⟩
   · rw [locals]

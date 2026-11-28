@@ -194,7 +194,7 @@ private theorem wideS0status : wideS0.status entryContext = .laeuft := by rfl
 
 private theorem wideS0pc : (wideS0.lokal entryContext).pc = 0 := by rfl
 private theorem wideHead0 : wideE.system.kopf wideS0 entryContext = some (.newSpace 0) := by
-  simp only [wideE, memProgram, memHead, wideS0status, wideS0pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS0status, wideS0pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -212,7 +212,7 @@ private theorem wideS1pc : (wideS1.lokal entryContext).pc = 1 := by
 
 private theorem wideHead1 : wideE.system.kopf wideS1 entryContext =
     some (.mapSpace 0 0 1 mapRightsW) := by
-  simp only [wideE, memProgram, memHead, wideS1status, wideS1pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS1status, wideS1pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -230,7 +230,7 @@ private theorem wideS2pc : (wideS2.lokal entryContext).pc = 2 := by
 
 private theorem wideHead2 : wideE.system.kopf wideS2 entryContext =
     some (.tlbFuellen 0 0 0) := by
-  simp only [wideE, memProgram, memHead, wideS2status, wideS2pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS2status, wideS2pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -248,7 +248,7 @@ private theorem wideS3pc : (wideS3.lokal entryContext).pc = 3 := by
 
 private theorem wideHead3 : wideE.system.kopf wideS3 entryContext =
     some (.protectSpace 0 0 1 narrowRightsW) := by
-  simp only [wideE, memProgram, memHead, wideS3status, wideS3pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS3status, wideS3pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -266,7 +266,7 @@ private theorem wideS4pc : (wideS4.lokal entryContext).pc = 4 := by
 
 private theorem wideHead4 : wideE.system.kopf wideS4 entryContext =
     some (.bindToken wideName) := by
-  simp only [wideE, memProgram, memHead, wideS4status, wideS4pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS4status, wideS4pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -283,7 +283,7 @@ private theorem wideS5pc : (wideS5.lokal entryContext).pc = 5 := by
   simp only [wideS5, MemFrame.advance, Function.update_self, wideS4pc]
 
 private theorem wideHead5 : wideE.system.kopf wideS5 entryContext = some wideEvict := by
-  simp only [wideE, memProgram, memHead, wideS5status, wideS5pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS5status, wideS5pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -300,7 +300,7 @@ private theorem wideS6pc : (wideS6.lokal entryContext).pc = 6 := by
   simp only [wideS6, MemFrame.advance, Function.update_self, wideS5pc]
 
 private theorem wideHead6 : wideE.system.kopf wideS6 entryContext = some wideOp := by
-  simp only [wideE, memProgram, memHead, wideS6status, wideS6pc, wideCode,
+  simp only [wideE, memProgram, memHead, MemInstruction.dispatch, wideS6status, wideS6pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
