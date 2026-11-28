@@ -17,6 +17,7 @@ meta import Core.Ast.LowLevel.Mem.Proofs.Entries
 meta import Core.Ast.LowLevel.Iommu.SpaceEntry
 meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
+meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
@@ -159,7 +160,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.vmVcpu, `Gabbro.Core.Ast.LowLevel.vmVcpuEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.newIoSpace, `Gabbro.Core.Ast.LowLevel.newIoSpaceEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.ioGroupOf, `Gabbro.Core.Ast.LowLevel.ioGroupOfEntry),
-    (`Gabbro.Core.Ast.LowLevel.MemTree.attachIoGroup, `Gabbro.Core.Ast.LowLevel.attachIoGroupEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.MemTree.attachIoGroup, `Gabbro.Core.Ast.LowLevel.attachIoGroupEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.dmaFaultEntry, `Gabbro.Core.Ast.LowLevel.dmaFaultEntryEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.ExecTree, `Gabbro.Core.Ast.LowLevel.schemaExec, #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stateDecl, `Gabbro.Core.Ast.LowLevel.stateDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.jump, `Gabbro.Core.Ast.LowLevel.jumpEntry),
@@ -315,6 +317,8 @@ private meta def auxiliaryEntries : Array RegistryPacket := #[
     some `Gabbro.Core.Ast.LowLevel.ioGroupOfCorePacket⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.attachIoGroup, `Gabbro.Core.Ast.LowLevel.AttachIoGroupCoreAussage,
     some `Gabbro.Core.Ast.LowLevel.attachIoGroupCorePacket⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.declareDmaFaultEntry,
+    `Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, some `Gabbro.Core.Ast.LowLevel.dmaFaultEntryCorePacket⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.address, `Gabbro.Core.Ast.Semantik.AddressTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.addressTypeRegistryEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.bool, `Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.boolTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.integer, `Gabbro.Core.Ast.Semantik.IntegerTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.integerTypeEntry⟩,

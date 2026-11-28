@@ -67,6 +67,7 @@ structure MemScope where
   ioHandlers : List (Identifier × Nat) := []
   ioGroupNames : List (Identifier × Nat) := []
   ioSpaceNames : List Identifier := []
+  ioFaultBody : Option Nat := none
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -112,6 +113,8 @@ inductive MemResult where
   | ioGroup (id : Nat)
   | ioNotIsolated (handler : Nat)
   | ioAttached (group domain : Nat)
+  | ioFaultDeclared (entry : Nat)
+  | ioFault (info : IommuFaultInfo)
 
 structure VirtVcpu where
   id : Nat
@@ -198,6 +201,7 @@ structure MemFrame where
   ioLoad : Option IommuLoad := none
   ioGroups : List Nat := []
   ioAttachments : List IoAttachment := []
+  ioFaultEntry : Option Nat := none
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 

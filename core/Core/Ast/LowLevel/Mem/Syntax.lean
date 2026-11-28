@@ -29,6 +29,7 @@ inductive MemForm where
   | newIoSpace
   | ioGroupOf
   | attachIoGroup
+  | dmaFaultEntry
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -67,6 +68,7 @@ inductive MemTree : MemForm → Type where
   | newIoSpace (tables : Identifier) : MemTree .newIoSpace
   | ioGroupOf (device handler : Identifier) : MemTree .ioGroupOf
   | attachIoGroup (group space : Identifier) (ats : Option Bool := none) : MemTree .attachIoGroup
+  | dmaFaultEntry (parameter : Identifier) : MemTree .dmaFaultEntry
 
 def ioAtsPrint : Option Bool → List PrintedToken
   | none => []
@@ -153,6 +155,9 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .attachIoGroup group space ats =>
       [lowWord 'a' "ttach", lowWord 'g' "roup", group.print, lowWord 't' "o", space.print] ++
         ioAtsPrint ats
+  | .dmaFaultEntry parameter =>
+      [lowWord 'e' "ntry", lowWord 'd' "ma_fault", printOpen, parameter.print,
+        printColon, lowWord 'd' "ma_fault_info", printClose]
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -194,6 +199,9 @@ def MemTree.production : MemTree form → List Token → Prop
   | .attachIoGroup group space ats => fun tokens =>
       tokens = [keyword "attach", keyword "group", .word group.val, keyword "to", .word space.val] ++
         (ioAtsPrint ats).map PrintedToken.value
+  | .dmaFaultEntry parameter => fun tokens =>
+      tokens = [keyword "entry", keyword "dma_fault", openParen, .word parameter.val,
+        colon, keyword "dma_fault_info", closeParen]
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree

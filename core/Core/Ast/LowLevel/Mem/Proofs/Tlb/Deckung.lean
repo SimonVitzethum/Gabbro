@@ -277,5 +277,7 @@ theorem erhaelt_bindToken (target : ZielDaten) (name : Identifier) (s : MemState
     | ioGroup _ => simp only [hres] at h <;> cases h
     | ioNotIsolated _ => simp only [hres] at h <;> cases h
     | ioAttached _ _ => simp only [hres] at h <;> cases h
+    | ioFaultDeclared _ => simp only [hres] at h <;> cases h
+    | ioFault _ => simp only [hres] at h <;> cases h
 
 end Gabbro.Core.Ast.LowLevel

@@ -5,6 +5,7 @@ public import Core.Ast.LowLevel.Mem.Translation
 public import Core.Ast.LowLevel.Iommu.Space
 public import Core.Ast.LowLevel.Iommu.Discovery
 public import Core.Ast.LowLevel.Iommu.Attachment
+public import Core.Ast.LowLevel.Iommu.Fault
 
 @[expose] public section
 
@@ -40,6 +41,7 @@ inductive MemInstruction where
   | newIoSpace (tables : Nat)
   | ioGroupOf (device : Objekt) (handler : Nat)
   | attachIoGroup (group domain : Nat) (ats : Bool)
+  | declareDmaFaultEntry (body : Nat)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -80,6 +82,7 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .attachIoGroup group space ats => do
     let id ← scope.ioGroup group
     (scope.ioSpace space).map fun domain => .attachIoGroup id domain (ats.getD false)
+  | .dmaFaultEntry _parameter => scope.ioFaultBody.map .declareDmaFaultEntry
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -279,6 +282,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .newIoSpace tables => allocateIoSpace target s c tables
   | .ioGroupOf device handler => frame.discoverIoGroup device handler
   | .attachIoGroup group domain ats => frame.attachIoGroup group domain ats
+  | .declareDmaFaultEntry body => frame.declareDmaFaultEntry body
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}

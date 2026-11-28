@@ -13,6 +13,23 @@ structure IommuRequester where
   pasid : Option Nat
   deriving DecidableEq
 
+structure IommuAccess where
+  device : Objekt
+  requester : IommuRequester
+  address : Nat
+  right : Speicherdienst
+
+inductive IommuFaultReason where
+  | blockedRequester
+  | missingRoot
+  | absent
+  | address
+  | rights
+
+structure IommuFaultInfo where
+  access : IommuAccess
+  reason : IommuFaultReason
+
 structure IommuGroup where
   id : Nat
   devices : List Objekt
@@ -67,5 +84,6 @@ structure IommuDiscovery (k : Katalog) where
   paths : IommuPaths
   load : IommuLoad
   covered : IommuDiscoveryAussage k paths load.topology
+  faultVector : Nat
 
 end Gabbro.Core.Katalog
