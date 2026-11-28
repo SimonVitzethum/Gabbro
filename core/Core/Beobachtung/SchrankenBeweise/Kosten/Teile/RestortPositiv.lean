@@ -87,7 +87,9 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
   match decl with
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
       intro places eq
-      simp only [declRestProfil]
+      change ∀ final, (funktionRestProfil inner (pc + 1) decreases body).bind
+        (fun rows => some (some ⟨none, continuation.zahle 1⟩ ::
+          rows.map (Option.map (KostenRestOrt.mk (some name))))) = some final → OrtePositiv final
       apply bind_some_list OrtePositiv
       intro rows hrows final hfinal
       change some (some ⟨none, continuation.zahle 1⟩ ::
@@ -252,8 +254,6 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               simp only [Option.some.injEq] at last
               rcases last with last | impossible
               · rw [last]
-                change 1 ≤ 1
-                omega
               · cases impossible
   | succ n =>
       apply bind_some_list OrtePositiv
@@ -282,8 +282,6 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               simp only [Option.some.injEq] at last
               rcases last with last | impossible
               · rw [last]
-                change 1 ≤ 1
-                omega
               · cases impossible
 
 /-- Every defined cost row of a live activation reserves a tick for that
