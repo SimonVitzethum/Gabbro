@@ -97,4 +97,46 @@ theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
   rw [← Nat.add_assoc, Nat.add_comm (callCode call none).code.length (site - (callCode call none).code.length),
     Nat.sub_add_cancel hlen]
 
+/-- Pushing a continuation prices it at the depth it inherits and lowers the
+    inherited depth by one precisely when it owns a function activation. -/
+theorem gespeichertesRestbudget_kons (u : Ast.Unit) (k : Fortsetzung) (stack : List Fortsetzung)
+    {depth saved current : Nat}
+    (hstack : gespeichertesRestbudget u stack = some (depth, saved))
+    (hcurrent : kostenRestAmOrt u depth k.pc k.funktion k.zaehler = some current) :
+    gespeichertesRestbudget u (k :: stack) =
+      some (depth - (if k.funktion.isSome then 1 else 0), saved + current) := by
+  simp only [gespeichertesRestbudget, hstack, hcurrent, Option.bind_some, Option.pure_def]
+
+/-- Once the call row pays the call tick, the target entry and the successor
+    row, the pushed continuation keeps its own level and the framed budget of
+    the callee is strictly smaller than the caller's. -/
+theorem rahmenRestbudget_ruf_abnahme (u : Ast.Unit) (r r' : Rahmen)
+    (depth saved tailVal calleeCost calleeEntry : Nat)
+    (hstack : gespeichertesRestbudget u r.fortsetzungen = some (depth, saved))
+    (hr'stopp : r'.stopp.isSome = false) (hr'rueckgabe : r'.rueckgabe.isSome = false)
+    (hk : ∃ k, r'.fortsetzungen = k :: r.fortsetzungen ∧ k.pc = r.pc + 1 ∧
+      k.funktion = r.funktion ∧ k.zaehler = r.zaehler)
+    (hbefore : kostenRestAmOrt u depth r.pc r.funktion r.zaehler =
+      some (tailVal + 1 + calleeCost))
+    (hnext : kostenRestAmOrt u depth (r.pc + 1) r.funktion r.zaehler = some tailVal)
+    (hafter : kostenRestAmOrt u (depth - (if r.funktion.isSome then 1 else 0))
+      r'.pc r'.funktion r'.zaehler = some calleeEntry)
+    (hle : calleeEntry ≤ calleeCost) :
+    ∃ next, rahmenRestbudget u r' = some next ∧
+      next + 1 ≤ saved + (tailVal + 1 + calleeCost) := by
+  obtain ⟨k, hkstack, hkpc, hkfun, hkz⟩ := hk
+  have hcurrent : kostenRestAmOrt u depth k.pc k.funktion k.zaehler = some tailVal := by
+    rw [hkpc, hkfun, hkz]
+    exact hnext
+  have hsaved := gespeichertesRestbudget_kons u k r.fortsetzungen hstack hcurrent
+  have hdec : (if k.funktion.isSome then 1 else 0) =
+      (if r.funktion.isSome then 1 else 0) := by rw [hkfun]
+  rw [hdec] at hsaved
+  have hbudget : rahmenRestbudget u r' = some (saved + tailVal + calleeEntry) := by
+    unfold rahmenRestbudget
+    rw [if_neg (by simp only [hr'stopp, hr'rueckgabe, Bool.or_eq_false])]
+    rw [hkstack, hsaved, hafter]
+    simp only [Option.bind_some, Option.pure_def]
+  exact ⟨saved + tailVal + calleeEntry, hbudget, by omega⟩
+
 end Gabbro.Core.Beobachtung
