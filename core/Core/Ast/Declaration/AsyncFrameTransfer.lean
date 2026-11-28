@@ -1,16 +1,11 @@
 module
 public import Core.Ast.Declaration.AsyncFrame
+import Core.Ast.Semantik.Pflichten
 import Core.Ast.Semantik.Runtime.ValueCoercion
 
 @[expose] public section
 namespace Gabbro.Core.Ast.Semantik
 open Maschine
-
-/-- The first instruction of each consuming poll arm overwrites the private
-    dispatch temporary before the continuation can execute. The Boolean
-    sentinel cannot be decoded as the generated frame variant. -/
-def AsyncFrameLayout.clearDispatch (slot : Nat) : Befehl :=
-  .wahrheitswert slot false
 
 /-- The proposed poll prologue uses two existing private instructions. At the
     continuation entry the payload has reached the locals and the dispatch
@@ -41,9 +36,9 @@ theorem asyncFrameTransfer : AsyncFrameTransferAussage := by
   refine ⟨rfl, rfl, ?_, ?_⟩
   · simp only [AsyncFrameLayout.clearDispatch, Befehl.auswerten, Rahmen.schreibe,
       Function.update_self, Option.bind_some]
-    change (wertAls (variantValueType layout.name.val (layout.phases.map AsyncPhase.label)
+    change (wertAls (variantValueType layout.tag (layout.phases.map AsyncPhase.label)
       layout.cases) ⟨.bool, false⟩) = none
-    have distinct : Ty.bool ≠ variantValueType layout.name.val
+    have distinct : Ty.bool ≠ variantValueType layout.tag
         (layout.phases.map AsyncPhase.label) layout.cases := by
       intro eq
       cases eq
@@ -74,5 +69,28 @@ theorem asyncFrameTransfer_erfuellbar : AsyncFrameTransferErfuellbarAussage := b
     exact ⟨payload, (layout.save 0 present).auswerten frame, take, rfl⟩
   · subst phase
     exact ⟨noPayload, (layout.save 0 empty).auswerten frame, skip, rfl⟩
+
+/-- Each frame instruction uses the same local transfer in the ideal and
+    implementation rules and executes with an empty protocol trace. -/
+def AsyncFrameMachineAussage : Prop :=
+  ∀ (layout : AsyncFrameLayout) (slot : Nat) (phase : Fin layout.cases.length)
+    (env : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit) (tick : Nat) (context : Kontext) (s : Zustand),
+    ∀ b ∈ [layout.save slot phase, layout.resume slot],
+      let plan := b.plan (s.lokal context) 0
+      let next := b.nach context s
+      (∀ plans u, b.ideal context s () plans u ↔ plans = [plan] ∧ u = next) ∧
+      (∀ plans u, b.impl context s () plans u ↔ plans = [plan] ∧ u = next) ∧
+      FuehrtSchrittAus env tick context s next plan ⟨[], []⟩ next
+
+theorem asyncFrameMachine : AsyncFrameMachineAussage := by
+  intro layout slot phase env tick context s b member
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  have localStep : b.klasse = .lokal := by
+    rcases member with rfl | rfl <;> rfl
+  have frameOnly : b.Privat := Or.inl localStep
+  refine ⟨b.ideal_privat frameOnly context s (), b.impl_privat frameOnly context s (), ?_⟩
+  have executed := b.vollzug env tick context s frameOnly
+  rw [b.maschinennach_lokal_ruf (Or.inl localStep)] at executed
+  exact executed
 
 end Gabbro.Core.Ast.Semantik

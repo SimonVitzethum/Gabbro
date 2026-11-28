@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.BindungKosten
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Fenster
 import Core.Ziel.Korrektheit.Beweise.BildGueltig
 
 @[expose] public section
@@ -79,5 +80,32 @@ theorem schrankenbindungOffen_falsch : ¬ SchrankenbindungOffenAussage := by
     ⟨⟨[], .done⟩, { Schrankendeklaration.leer with kosten := some 0 }⟩
   exact bindungGlobalKosten_falsch .x86_64 u rfl
     ⟨khStart_aus_bindung _ _, bindung.1 _ _, (bindung.2.2.2.2.1 _ _).1⟩
+
+/-- Replacing the global bounds line with finite per-window acceptance would
+    require admitted runs of those units to meet the existing global bounds. -/
+def EndlicheKostenAkzeptanzAussage : Prop :=
+  ∀ (P : Plattform) (u : UnitMitSchranken) (tab : KostenTabelle)
+    (z : Wirkungsklasse → KlassenKostenzeile),
+    EndlichAkzeptiertAussage P u tab z →
+    ∀ {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
+      Laeufe (einheitMitSchranken P u) h ρ → ImSchranken (einheitMitSchranken P u) ρ
+
+/-- Crashes can exhaust every finite lifetime ceiling, independently of any
+    bound on ordinary execution within a crash-free window. -/
+theorem bindungImSchranken_falsch (P : Plattform) (u : UnitMitSchranken) {K : Nat}
+    (finite : u.deklaration.kosten = some K) :
+    ∃ h ρ, Laeufe (einheitMitSchranken P u) h ρ ∧ ¬ ImSchranken (einheitMitSchranken P u) ρ := by
+  obtain ⟨h, ρ, run, costs⟩ := bindungLaufkostenAbsturz P u
+  refine ⟨h, ρ, run, ?_⟩
+  intro valid
+  have bound := valid.2.1 (K + 1) K ((einheitMitSchranken_kosten P u).trans finite)
+  rw [costs] at bound
+  exact (Nat.not_succ_le_self K) bound
+
+theorem endlicheKostenAkzeptanz_falsch : ¬ EndlicheKostenAkzeptanzAussage := by
+  intro korrekt
+  obtain ⟨u, _, _, akzeptiert, finite, _, _, _, _, _⟩ := leeresMain_kostenschaetzer_erfuellbar
+  obtain ⟨_, _, run, exceeded⟩ := bindungImSchranken_falsch .x86_64 u finite
+  exact exceeded (korrekt .x86_64 u [] Wirkungsklasse.kostenZeile akzeptiert run)
 
 end Gabbro.Core.Beobachtung

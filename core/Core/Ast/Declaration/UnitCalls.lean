@@ -14,6 +14,9 @@ def UnitBody.callSignatures : UnitBody before after → List CallSignature
   | .step (.function name _ parameters result _ _ _ _ _ _) rest =>
     ⟨name, parameters.map (fun p => p.written.type), writtenResult result, false⟩ ::
       rest.callSignatures
+  | .step (.asyncFunction args) rest =>
+    ⟨args.1.name, args.1.parameters.map (fun p => (Parameter.written p).type), writtenResult args.1.result, true⟩ ::
+      rest.callSignatures
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
     rest.callSignatures
@@ -53,6 +56,7 @@ end
 def UnitBody.callSites : UnitBody before after → List CallSite
   | .done => []
   | .step (.function _ _ _ _ _ _ body _ _ _) rest => body.callSites ++ rest.callSites
+  | .step (.asyncFunction args) rest => args.1.body.callSites ++ rest.callSites
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
     rest.callSites
