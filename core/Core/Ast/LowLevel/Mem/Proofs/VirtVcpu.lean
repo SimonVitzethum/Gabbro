@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
+public import Core.Ast.LowLevel.Mem.GuestVcpuRun
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -60,7 +61,20 @@ theorem memHead_append_of_some {z code s c op} (suffix : List MemInstruction)
     simp only [memHead, running, if_neg context, Option.bind_eq_bind, extended,
       Option.bind_some, checked, if_true]
 
-theorem vmVcpu_erfuellbar : VmVcpuJointAussage := by
+private theorem bindVirtEntry_updateVm {z s c core slot config entry}
+    (bound : bindVirtEntry z s c core slot config = some entry)
+    (vms : List MemVm) (result : Option MemResult) :
+    bindVirtEntry z (({ s.lokal c with vms, result } : MemFrame).advance c s)
+      c core slot config = some { entry with resumePc := entry.resumePc + 1 } := by
+  obtain ⟨table, found, ready, rfl⟩ := (stageTwoBinding _ _ _ _ _ _ _).mp bound
+  apply (stageTwoBinding _ _ _ _ _ _ _).mpr
+  refine ⟨table, ?_, ?_, ?_⟩
+  · simpa only [MemFrame.advance, Function.update_self] using found
+  · simpa only [stageTwoReady, stageTwoTableReady, MemFrame.advance, Function.update_self,
+      MemFrame.covered, MemFrame.stageTwoPageReady, MemRegion.live] using ready
+  · simp only [MemFrame.advance, Function.update_self]
+
+private theorem vmVcpu_joint : VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuellbarAussage := by
   obtain ⟨k, h, unit, start, hw, originalScope, originalTree, _, tables, newVm, before, made,
     hardware, row, admitted, _, _, _, _, resolved, started, loaded, _, first, _, reached,
     headVm, evalVm, _, second, result⟩ := vmNew_erfuellbar true
@@ -82,13 +96,15 @@ theorem vmVcpu_erfuellbar : VmVcpuJointAussage := by
       let tree := MemTree.vmVcpu name 0 65520 64
       let E := memProgram k [create, createVm, op] host
       let config := VirtConfig.ofClauses z.physicalBits clauses
-      obtain ⟨_, _, _, _, _, _, outcome⟩ := vmNewRun (start := start) hardware row reached headVm second
+      obtain ⟨core, entry, assigned, _, hyper, bound, outcome⟩ :=
+        vmNewRun (start := start) hardware row reached headVm second
       have output : (s.lokal c).result = some (.vm 0) := result
-      obtain ⟨appended, length⟩ :
+      obtain ⟨appended, length, unitStep⟩ :
           (s.lokal c).vms = (before.lokal c).vms ++ [{ space := guestSpace, config := config }] ∧
-          (before.lokal c).vms.length = 0 := by
+          (before.lokal c).vms.length = 0 ∧
+          (∀ request, unit.step entry request (entry.perform h.ziel request)) := by
         rcases outcome with success | unsupported
-        · exact ⟨success.2.1, MemResult.vm.inj (Option.some.inj (success.1.symm.trans output))⟩
+        · exact ⟨success.2.1, MemResult.vm.inj (Option.some.inj (success.1.symm.trans output)), success.2.2⟩
         · cases Option.some.inj (output.symm.trans unsupported.1)
       let vm : MemVm := { space := guestSpace, config := config }
       have found : (s.lokal c).vms[0]? = some vm := by
@@ -145,16 +161,72 @@ theorem vmVcpu_erfuellbar : VmVcpuJointAussage := by
       have elaborated : elaborateMemIn k scope tree = some op := by
         change (List.idxOf? name.val [name.val]).map (fun vm => .vmVcpu vm 0 65520 64) = some op
         simp only [List.idxOf?_cons, beq_self_eq_true, if_true, Option.map_some, op]
-      refine ⟨k, h, unit, start, scope, tree, tables, createVm, op, s, frame, hardware, row,
-        admitted, memProgramAkzeptiert k [create, createVm, op] hardware.katalog host, started, loaded,
-        ⟨tree, parsed, op, elaborated, rfl⟩, parsed, elaborated, ?_, ?_, lastHead, evaluated,
-        ⟨op, lastHead, rule⟩, ⟨op, lastHead, rule⟩, rfl⟩
-      · exact .schritt c () [createVm.schrittPlan before c]
+      have ideal : E.system.IErreichbar initial s :=
+        .schritt c () [createVm.schrittPlan before c]
           (.schritt c () [create.schrittPlan initial c] .start ⟨create, firstHead', firstRule⟩)
           ⟨createVm, middleHead', vmRule⟩
-      · exact .schritt c () [createVm.schrittPlan before c]
+      have impl : E.system.ImplErreichbar initial s :=
+        .schritt c () [createVm.schrittPlan before c]
           (.schritt c () [create.schrittPlan initial c] .start ⟨create, firstHead', firstRule⟩)
           ⟨createVm, middleHead', vmRule⟩
+      have accepted := memProgramAkzeptiert k [create, createVm, op] hardware.katalog host
+      constructor
+      · exact ⟨k, h, unit, start, scope, tree, tables, createVm, op, s, frame, hardware, row,
+          admitted, accepted, started, loaded, ⟨tree, parsed, op, elaborated, rfl⟩, parsed,
+          elaborated, ideal, impl, lastHead, evaluated, ⟨op, lastHead, rule⟩, ⟨op, lastHead, rule⟩, rfl⟩
+      · let cpu := initialVcpu z 0 65520 64
+        let populated := { vm with vcpus := [cpu] }
+        let post := frame.advance c s
+        let launch : GuestVcpuLaunch :=
+          ⟨core, populated, 0, cpu, { entry with resumePc := entry.resumePc + 1 + 1 }⟩
+        let saved := { cpu with pc := cpu.pc + 1 }
+        obtain ⟨_, _, _, _, _, _, _, _, _, creation⟩ := (vmNewMeaning _ _ _ _ _ _).mp evalVm
+        have madeShape : made = { before.lokal c with
+            vms := (before.lokal c).vms ++ [vm]
+            result := some (.vm (before.lokal c).vms.length) } := by
+          rw [creation]
+          unfold MemFrame.vmCreation
+          split
+          · rfl
+          · rename_i refused
+            have failed : (s.lokal c).result = some .virtUnsupported := by
+              simp only [s, MemFrame.advance, Function.update_self, creation, MemFrame.vmCreation,
+                if_neg refused]
+            cases Option.some.inj (output.symm.trans failed)
+        have boundAfterVm : bindVirtEntry h.ziel s c core guestSpace config =
+            some { entry with resumePc := entry.resumePc + 1 } := by
+          change bindVirtEntry h.ziel (made.advance c before) c core guestSpace config = _
+          rw [madeShape]
+          exact bindVirtEntry_updateVm bound _ _
+        have afterBootHost : (post.lokal c).virtHost = some (core, MemVirtHost.ofUnit h unit) := by
+          rw [frame.advance_virtHost c c s, made.advance_virtHost c c before, firstNext,
+            MemInstruction.successor_lokal, (create.interior_loader intermediate c c initial).2.2]
+          change (host.bind fun h => (start.assignment 0).map (·, h)) = _
+          rw [assigned]
+          rfl
+        have registered : (post.lokal c).vms[0]? = some populated := by
+          simp only [post, MemFrame.advance, Function.update_self, frame]
+          exact List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1
+        have selected : GuestVcpuSelected h unit post c 0 0 launch :=
+          ⟨live, afterBootHost, hyper, registered, rfl, rfl, rfl, rfl, bindVirtEntry_updateVm boundAfterVm _ _⟩
+        have returnRegisters : cpu.SavedImage saved :=
+          ⟨rfl, rfl, rfl, rfl, by change 65521 < 2 ^ (64 : Nat); omega⟩
+        have exitStep : BoundVirtStep h unit post c core guestSpace config .shutdown
+            (.exit launch.entry.resumePc .shutdown) := by
+          obtain ⟨catalogue, assignedCore, enabled, _⟩ := (row _ _ _).mp (unitStep .shutdown)
+          exact ⟨launch.entry, selected.2.2.2.2.2.2.2.2, (row _ _ _).mpr
+            ⟨catalogue, assignedCore, enabled, rfl⟩⟩
+        refine ⟨k, h, unit, start, tables, createVm, post, launch, saved, launch.entry.resumePc,
+          launch.save post c 0 saved .shutdown, hardware, row, admitted, accepted,
+          .schritt c () [op.schrittPlan s c] impl ⟨op, lastHead, rule⟩,
+          ⟨selected, returnRegisters, post, ⟨.nil 3 post, .shutdown, exitStep⟩, rfl⟩, ?_⟩
+        change 65521 ≠ 65520
+        omega
     · cases resolved
+
+theorem vmVcpu_erfuellbar : VmVcpuJointAussage := vmVcpu_joint.1
+
+theorem guestVcpuReturnFrame_erfuellbar : GuestVcpuReturnFrameErfuellbarAussage :=
+  vmVcpu_joint.2
 
 end Gabbro.Core.Ast.LowLevel
