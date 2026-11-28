@@ -136,9 +136,9 @@ private theorem stmtRestProfil_positiv
       · apply zeilenPositiv_append
         · apply zeilenPositiv_append
           · exact vor_positiv (tail.zahle (yesTicks + 1 + noTicks)) _
-          · exact bracedRestProfil_positiv oracle _ _ _ yes yesRows hyes
+          · exact bracedRestProfil_positiv oracle _ (tail.zahle 1) (zahle_positiv tailPos) yes yesRows hyes
         · exact zeilenPositiv_single (zahle_positiv tailPos)
-      · exact bracedRestProfil_positiv oracle _ _ _ no noRows hno
+      · exact bracedRestProfil_positiv oracle _ tail tailPos no noRows hno
   | .variantMatch value arms => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
