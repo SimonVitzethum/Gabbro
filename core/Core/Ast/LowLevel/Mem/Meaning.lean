@@ -30,6 +30,14 @@ inductive MemInstruction where
   | tlbVerdraengen (core space page : Nat)
   | newGuestSpace (tables : Nat)
   | mapDevice (space virt : Nat) (endpoint : Endpunkt) (rights : List Speicherdienst)
+  /-- Internal transitions of a loaded flush and of the handler admitted by its send. -/
+  | shootdownSend (core : Nat) (token : Zuruecknahme)
+  | shootdownAck (owner : Kontext) (core : Nat) (id : Nat × Nat) (token : Zuruecknahme)
+
+def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
+  match op with
+  | .shootdownAck owner _ _ _ => owner
+  | _ => actor
 
 def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .splitAt region point => (scope.slotRegion region).map (fun slot => .splitRegion slot point)
@@ -332,7 +340,9 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
         pure { frame with
           result := some .«protected»
           verengt := frame.verengt.filter (· != token)
-          marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
+          marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token)
+          shootdownSent := 0
+          shootdownAcks := [] }
       else none
     else if token ∈ space.ausstehend &&
         ((List.range token.seiten).all fun i => (space.abbildung (token.seite + i)).isNone) &&
@@ -341,7 +351,9 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
         result := some (.frames (token.frames granule))
         spaces := frame.spaces.set token.raum
           { space with ausstehend := space.ausstehend.filter (· != token) },
-        marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
+        marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token)
+        shootdownSent := 0,
+        shootdownAcks := [] }
     else none
   | .activateSpace sp => do
     let space ← frame.spaces[sp]?
@@ -364,6 +376,26 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     let extent ← catalogue.deviceWindow endpoint
     frame.installMapping target sp virt space extent rights .device
       (decide (catalogue.plattform.ziel = target ∧ .execute ∉ rights))
+  | .shootdownSend core token => do
+    let count ← frame.physicalCores
+    if core = frame.shootdownSent ∧ core < count ∧
+        (∃ binding ∈ frame.marken, binding.2 = token) then
+      some { frame with shootdownSent := core + 1 }
+    else none
+  | .shootdownAck owner core id token => do
+    let frame := s.lokal owner
+    let count ← frame.physicalCores
+    let send ← memDeliveredSend s id
+    if c = .handler core shootdownVector (Nat.pair id.1 id.2) ∧
+        (s.kerne core).laeuft = some c ∧
+        s.epoche ≤ id.1 ∧ core < count ∧ core < frame.shootdownSent ∧
+        send.ist id.1 core shootdownVector = true ∧
+        send.shootdown = some (frame.pc, token) ∧
+        frame.hasAcknowledged core = false ∧ (∃ binding ∈ frame.marken, binding.2 = token) then
+      some { frame with
+        tlb := frame.invalidate core token
+        shootdownAcks := (core, id) :: frame.shootdownAcks }
+    else none
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}

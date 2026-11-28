@@ -317,8 +317,9 @@ theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
     obtain ⟨cut, target, vector⟩ := decide_eq_true_eq.mp key
     refine ⟨send, List.mem_of_find?_eq_some chosen, cut, older, ?_, ?_⟩
     · rw [next]
-      simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, software, if_true,
-        ← matchKey, chosen]
+      simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, software, if_true]
+      change s.zustellungen ++ [⟨id, s.software.find? matchKey⟩] = _
+      rw [chosen]
     · cases enters
       rw [target, vector, next]
       simp only [Zustellzustand, Zustandseintritt, Function.update_self, KernZustand.unterbrechen]

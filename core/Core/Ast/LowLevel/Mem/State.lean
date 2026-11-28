@@ -122,8 +122,28 @@ structure MemFrame where
   deviceCatalogue : Option Katalog := none
   /-- Physical cores supplied by the catalogue at concrete load. -/
   physicalCores : Option Nat := none
+  /-- The next physical core to notify at the current flush site. -/
+  shootdownSent : Nat := 0
+  /-- The delivery identities acknowledged at the current flush site, by physical core. -/
+  shootdownAcks : List (Nat × (Nat × Nat)) := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
+
+def shootdownVector : Nat := 0
+
+def MemFrame.boundToken (frame : MemFrame) (name : Identifier) : Option Zuruecknahme :=
+  (frame.marken.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemFrame.hasAcknowledged (frame : MemFrame) (core : Nat) : Bool :=
+  frame.shootdownAcks.any (fun ack => ack.1 == core)
+
+def MemFrame.invalidate (frame : MemFrame) (core : Nat) (token : Zuruecknahme) : TranslationCache :=
+  ⟨frame.tlb.zellen.filter fun cell =>
+    !decide (cell.kern = core ∧ cell.raum = token.raum ∧ token.contains cell.seite)⟩
+
+def memDeliveredSend (s : MemState) (id : Nat × Nat) : Option SoftwareUnterbrechung := do
+  let receipt ← s.zustellungen.find? (fun delivery => delivery.id == id)
+  receipt.software
 
 instance (left right : Strecke) : Decidable (left.getrennt right) :=
   inferInstanceAs (Decidable (_ ∨ _))
