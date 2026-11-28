@@ -27,11 +27,9 @@ structure AsyncExecutorFair (state : Nat → AsyncExecutorState capacity)
     (∀ later, tick ≤ later → ∃ cut, later ≤ cut ∧ (state cut).queue.count < capacity + 1) →
     ∃ later, tick ≤ later ∧ trace later = some (.schedule task, .accepted)
 
-/-- M8 obligation. A wake posted during a poll is served by a subsequent
-    take unless the task finishes. To prove it, track the notification
-    until admission or completion. Once queued, its FIFO offset decreases
-    at each successful take until it reaches the head. Queue service opens
-    another admission opportunity whenever the ring fills. -/
+/-- M8 progress. An accepted wake is served by a subsequent take or by
+    the task returning Ready. FIFO removal brings a queued task closer to
+    the head and creates room for a notified task waiting for admission. -/
 def AsyncExecutorProgressAussage : Prop :=
   ∀ (capacity : Nat) (state : Nat → AsyncExecutorState capacity) (trace : AsyncExecutorTrace),
     AsyncExecutorRun state trace → AsyncExecutorFair state trace →
