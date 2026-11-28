@@ -134,6 +134,32 @@ theorem kostenRahmen_imTakt {P : Plattform} {u : UnitMitSchranken}
   have source := fragment_quellklassenrein .unit u.baum b (List.mem_of_getElem? lookup)
   exact quellform_rahmen source step
 
+/-- A counted instruction with a value-independent transfer reaches its
+    proposed frame, or stops the context on refusal or stack overflow. -/
+theorem kostenUebertrag_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int} {b : Befehl} {proposed : Rahmen}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some b)
+    (transfer : ∀ value, b.uebertrag (s.lokal c) s.regionLive value = proposed) :
+    ¬ (after.lokal c).Aktiv ∨ after.lokal c = proposed := by
+  obtain ⟨executed, atHead, _, moved | refused⟩ := kostenRahmen_imTakt first last tick
+  have same : executed = b := Option.some.inj (atHead.symm.trans lookup)
+  subst executed
+  · obtain ⟨value, frames⟩ := moved
+    rw [frames, Function.update_self]
+    cases cap : (schrankenAusDeklaration u.deklaration).stapel with
+    | none =>
+      exact .inr (by simpa only [Schrittform.mitStapelgrenze, cap, Befehl.form] using transfer value)
+    | some limit =>
+      simp only [Schrittform.mitStapelgrenze, Befehl.form, transfer, Rahmen.begrenzeStapel]
+      split
+      · exact .inr rfl
+      · exact .inl fun active => by cases active.1
+  · rw [refused, Function.update_self]
+    exact .inl fun active => by cases active.1
+
 /-- Idle ticks, replies, interrupts and other contexts' ticks preserve this
     context's frame. Crash ticks are excluded by the enclosing window. -/
 theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchranken}
