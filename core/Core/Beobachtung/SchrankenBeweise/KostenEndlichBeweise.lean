@@ -22,7 +22,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlich
-public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenLauf
+public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.SchrankenSpielraum
 public import Core.Ast.Semantik.Runtime.Mehrkontext.System
 
@@ -220,6 +220,19 @@ theorem KostenEinrichtung.gueltig {u : Ast.Unit} {b : Befehl} {r : Rahmen}
     rw [Int.toNat_of_nonneg nonneg]
     exact ⟨lower.trans a.zahl.unten, a.zahl.oben.trans upper⟩
 
+/-- The estimator's depth contribution of a measured function bounds the
+    number of its simultaneously installed measures, once the static
+    interval has been established for every frame. -/
+theorem kostenMassAktivierungen_le {u : Ast.Unit} {r : Rahmen} {name : Identifier}
+    {kern : FunktionsKern} {lo hi : Int}
+    (good : (kostenGrenzen u).RahmenGut r) (ordered : r.MassOrdnung)
+    (found : findeKern u.2 name = some kern) (interval : kern.massIntervall = some (lo, hi)) :
+    (r.aktiveMasse name.val).length ≤ kern.aktivierungen := by
+  simp only [FunktionsKern.aktivierungen, interval, Option.map_some, Option.getD_some, massSpanne]
+  apply ordered.aktivierungen_le
+  intro n member
+  exact (KostenGrenzen.aktiveMasse good name member) name kern lo hi rfl found interval
+
 /-- Once elaboration establishes the source-specific obligations at the three
     cost writes, the original correspondence follows over admitted machine runs. -/
 theorem kostenSchrittKorrespondenz_ausEinrichtung
@@ -227,12 +240,13 @@ theorem kostenSchrittKorrespondenz_ausEinrichtung
       {ρ : Lauf (einheitMitSchranken P u)}, Laeufe (einheitMitSchranken P u) h ρ →
       ∀ t s c b, ρ.zeit.zustand t = some s → (kostenGrenzen u.baum).ZustandGut s →
         (einheitMitSchranken P u).system.kopf s c = some b →
+        (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
         KostenEinrichtung u.baum b (s.lokal c)) : KostenSchrittKorrespondenzAussage := by
   intro P u _ _ _ _ _ h ρ run
   have good (t : Nat) (s : Zustand) (cut : ρ.zeit.zustand t = some s) :=
     KostenGrenzen.lauf (g := kostenGrenzen u.baum) (fragment .unit u.baum) P
       (schrankenAusDeklaration u.deklaration) (ρ := ρ) (h := h) run
-      (fun t s c b cut ok head => (installs P u run t s c b cut ok head).gueltig) t cut
+      (fun t s c b cut ok head tick => (installs P u run t s c b cut ok head tick).gueltig) t cut
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ head
     exact kostenKopf_mem P u head

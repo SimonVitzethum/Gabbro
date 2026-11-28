@@ -23,8 +23,6 @@ private def leeresMain : Ast.Unit :=
 private def leeresMainMitKosten (k : Nat) : UnitMitSchranken :=
   ⟨leeresMain, { Schrankendeklaration.leer with kosten := some k }⟩
 
-private def nullZeile (_ : Wirkungsklasse) : KlassenKostenzeile := ⟨0, none⟩
-
 private theorem leeresMain_akzeptiert (k : Nat) :
     Akzeptiert (einheitMitSchranken .x86_64 (leeresMainMitKosten k)) := by
   let p := fragment .unit leeresMain
@@ -60,11 +58,12 @@ private theorem leeresMain_akzeptiert (k : Nat) :
   · intro η lauf t l owner held
     exact waechter.2.2 (equivalent η) lauf t l owner held
 
-/-- A loaded empty main has four occupied ticks through its return. -/
+/-- A loaded empty main has four occupied ticks through its return and a
+    fifth tick for the closing loader instruction. -/
 private theorem leeresMain_lauf (k : Nat) :
     let E := einheitMitSchranken .x86_64 (leeresMainMitKosten k)
     ∃ ρ : Lauf E, Laeufe E (Hosted.umgebung []) ρ ∧
-      (∀ t, t < 4 → ρ.zeit.spur t = some (.kontext eintritt (), ⟨[], []⟩)) ∧
+      (∀ t, t < 5 → ρ.zeit.spur t = some (.kontext eintritt (), ⟨[], []⟩)) ∧
       AufrufFensterAussage .x86_64 (leeresMainMitKosten k) ρ eintritt mainName 2 4 := by
   let p := fragment .unit leeresMain
   let bounds := schrankenAusDeklaration (leeresMainMitKosten k).deklaration
@@ -105,20 +104,24 @@ private theorem leeresMain_lauf (k : Nat) :
   have second := step 1 (.starte mainName) nach rfl ⟨0, rfl, dispatch, rfl⟩ rfl (Or.inr rfl)
   have third := step 2 (.blockEnde 0) body rfl ⟨0, rfl, dispatch, rfl⟩ rfl (Or.inl rfl)
   have fourth := step 3 .rueckVoid returning rfl ⟨0, rfl, dispatch, rfl⟩ rfl (Or.inl rfl)
-  obtain ⟨rest, last⟩ := Zeitlauf.existiert (fun t => Lauffolge E hw (t + 1 + 1 + 1 + 1)) (some returned)
+  have fifth := step 4 .ende returned rfl ⟨0, rfl, dispatch, rfl⟩ rfl (Or.inl rfl)
+  obtain ⟨rest, last⟩ := Zeitlauf.existiert (fun t => Lauffolge E hw (t + 1 + 1 + 1 + 1 + 1))
+    (some (Befehl.ende.nach eintritt returned))
+  let afterEnd := Sicherheit.voran (schritt := fun t => Lauffolge E hw (t + 1 + 1 + 1 + 1))
+    rest (some returned) event (last.symm ▸ fifth)
   let afterReturn := Sicherheit.voran (schritt := fun t => Lauffolge E hw (t + 1 + 1 + 1))
-    rest (some returning) event (last.symm ▸ fourth)
+    afterEnd (some returning) event fourth
   let afterBody := Sicherheit.voran (schritt := fun t => Lauffolge E hw (t + 1 + 1))
     afterReturn (some body) event third
   let afterCall := Sicherheit.voran (schritt := fun t => Lauffolge E hw (t + 1))
     afterBody (some nach) event second
   let zeit := Sicherheit.voran afterCall (some vor) event first
   let ρ : Lauf E := ⟨s, hw, zeit⟩
-  have ticks (t : Nat) (before : t < 4) : ρ.zeit.spur t = some event := by
-    have casesTick : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
-    rcases casesTick with rfl | rfl | rfl | rfl <;> rfl
+  have ticks (t : Nat) (before : t < 5) : ρ.zeit.spur t = some event := by
+    have casesTick : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
+    rcases casesTick with rfl | rfl | rfl | rfl | rfl <;> rfl
   refine ⟨ρ, ⟨hardware, Hosted.konform [], zul, loaded.symm, rfl⟩, ticks,
-    0, body, returned, rfl, last, rfl, rfl, rfl, by decide, ?_, ?_⟩
+    0, body, returned, rfl, rfl, rfl, rfl, rfl, by decide, ?_, ?_⟩
   · intro t st after before cut
     have middle : t = 3 := by omega
     subst t
@@ -126,7 +129,7 @@ private theorem leeresMain_lauf (k : Nat) :
     obtain rfl := Option.some.inj cut
     exact Nat.le_refl _
   · intro t _ before spurv
-    rw [ticks t before]
+    rw [ticks t (before.trans (by decide : 4 < 5))]
     intro eq
     cases (congrArg Prod.fst (Option.some.inj eq))
 
@@ -160,29 +163,31 @@ theorem kostenFenster_erfuellbar :
         AufrufFensterAussage P u ρ eintritt mainName 2 4 ∧ EintrittSegmentAussage P u ρ 0 4 := by
   obtain ⟨ρ, run, ticks, invocation⟩ := leeresMain_lauf 3
   exact ⟨.x86_64, leeresMainMitKosten 3, Hosted.umgebung [], ρ, run, invocation,
-    (leeresMain_segment (by decide : 0 < 4) ticks).1⟩
+    (leeresMain_segment (by decide : 0 < 4)
+      (fun t before => ticks t (before.trans (by decide : 4 < 5)))).1⟩
 
-/-- Zero class rows underestimate a crash-free entry with the structural estimate. -/
-theorem kostenSchaetzerKorrekt_falsch : ¬ KostenSchaetzerKorrektAussage := by
-  intro korrekt
-  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 1
-  obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 4) ticks
-  have bound := (korrekt .x86_64 (leeresMainMitKosten 1) [] nullZeile 1
-    ⟨leeresMain_akzeptiert 1, rfl⟩ rfl run).2 0 4 segment
-  exact (by decide : ¬ 4 ≤ 1) (spent ▸ bound)
+/-- The computed estimate admits the empty main at its five-tick ceiling.
+    The accepted run reaches the invocation window and spends that ceiling
+    in its crash-free entry segment. -/
+theorem leeresMain_kostenschaetzer_erfuellbar :
+    ∃ (u : UnitMitSchranken) (h : Umgebung) (ρ : Lauf (einheitMitSchranken .x86_64 u)),
+      EndlichAkzeptiertAussage .x86_64 u [] Wirkungsklasse.kostenZeile ∧
+      u.deklaration.kosten = some 5 ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [] u.baum = some 5 ∧
+      Laeufe (einheitMitSchranken .x86_64 u) h ρ ∧
+      AufrufFensterAussage .x86_64 u ρ eintritt mainName 2 4 ∧
+      EintrittSegmentAussage .x86_64 u ρ 0 5 ∧
+      Kontextkosten ρ eintritt 0 5 = 5 := by
+  obtain ⟨ρ, run, ticks, invocation⟩ := leeresMain_lauf 5
+  obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 5) ticks
+  exact ⟨leeresMainMitKosten 5, Hosted.umgebung [], ρ, ⟨leeresMain_akzeptiert 5, rfl⟩,
+    rfl, rfl, run, invocation, segment, spent⟩
 
-/-- An unchecked per-function bound underestimates the entry even with the
-    catalogue-independent cost rows of one unit per instruction. -/
-theorem gebundenKHEndlich_falsch : ¬ GebundenKHEndlichAussage := by
-  intro korrekt
-  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 3
-  obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 4) ticks
-  have bound := ((korrekt .x86_64 (leeresMainMitKosten 3) [(mainName, 0)] Wirkungsklasse.kostenZeile
-    ⟨leeresMain_akzeptiert 3, rfl⟩ run).2 0 4 segment 4 (Nat.zero_le _) (Nat.le_refl _)).1 3 rfl
-  exact (by decide : ¬ 4 ≤ 3) (spent ▸ bound)
-
-/-- The pinned conjunction entails the refuted estimator statement. -/
-theorem kostenEndlichWurzel_falsch : ¬ KostenEndlichWurzelAussage :=
-  fun root => kostenSchaetzerKorrekt_falsch root.2.1
+/-- Proposing a smaller per-function entry cannot alter the computed bound. -/
+theorem leeresMain_untergrenze_nichtTrivial :
+    ∃ u : Ast.Unit, schaetzeEinheit Wirkungsklasse.kostenZeile [] u = some 5 ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [(mainName, 0)] u = none ∧
+      schaetzeEinheit (fun _ => ⟨0, none⟩) [] u = none := by
+  exact ⟨leeresMain, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Beobachtung
