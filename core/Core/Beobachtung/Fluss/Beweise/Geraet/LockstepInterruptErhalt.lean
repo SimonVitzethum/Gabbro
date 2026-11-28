@@ -227,7 +227,9 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                     · rw [nextEq₁, nextEqR]
                       simp only [Zustellzustand, Zustandseintritt, epocheEq]
                     · rw [nextEq₁, nextEqR]
-                      simp only [Zustellzustand, Zustandseintritt, geliefertEq]
+                      simp only [Zustand.geliefert] at geliefertEq
+                      simp only [Zustand.geliefert, Zustellzustand, Zustandseintritt, List.map_append,
+                        List.map_cons, List.map_nil, geliefertEq]
                     · rw [nextEq₁, nextEqR]
                       simp only [Zustellzustand, Zustandseintritt, Function.update_self, kerneEq]
                     · rw [nextEq₁, nextEqR]
