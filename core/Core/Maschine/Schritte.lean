@@ -307,11 +307,10 @@ theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
   have origin : SoftwareUrsprung s run t kern id irq := by
     simpa only [software, if_true] using pending.2.2.1
   obtain ⟨older, _, vektor, shootdown, rfl, mem⟩ := origin
-  let matches := fun entry : SoftwareUnterbrechung => entry.ist id.1 kern vektor
-  cases chosen : s.software.find? matches with
+  let matchKey := fun entry : SoftwareUnterbrechung => entry.ist id.1 kern vektor
+  cases chosen : s.software.find? matchKey with
   | none =>
-    have hit := List.find?_eq_none.mp chosen _ mem
-    simp only [matches, SoftwareUnterbrechung.ist, decide_true, and_self] at hit
+    exact (List.find?_eq_none.mp chosen _ mem (decide_eq_true ⟨rfl, rfl, rfl⟩)).elim
   | some send =>
     have key := List.find?_some chosen
     change decide (send.schnitt = id.1 ∧ send.kern = kern ∧ send.vektor = vektor) = true at key
@@ -319,7 +318,7 @@ theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
     refine ⟨send, List.mem_of_find?_eq_some chosen, cut, older, ?_, ?_⟩
     · rw [next]
       simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, software, if_true,
-        ← matches, chosen]
+        ← matchKey, chosen]
     · cases enters
       rw [target, vector, next]
       simp only [Zustellzustand, Zustandseintritt, Function.update_self, KernZustand.unterbrechen]
