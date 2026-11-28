@@ -1,7 +1,7 @@
 module
 
 public import Core.Beobachtung.Speicherverwaltung
-import Core.Ast.LowLevel.Mem.Proofs.Flush.Origins
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.Origins
 
 @[expose] public section
 
@@ -123,7 +123,6 @@ private theorem scheduledChoice {k code hw h t} {s next : MemState} {label : Mem
     change (hw.angebot t).core = some core at opportunity
     simp only [quiet, Bool.false_eq_true, if_false, opportunity, active, Option.map_some,
       Option.getD_some]
-    congr
   | antwort _ answer => exact (noAnswer empty answer).elim
   | interrupt quiet delivery =>
     obtain ⟨_, _, _, _, _, pending, _, _, _, _, _⟩ := delivery
@@ -304,7 +303,7 @@ theorem memKontrollgleich_amSchnitt {k code h₁ h₂} {ρ₁ ρ₂ : Lauf (memP
     | wartet _ sameL idleL =>
       cases tickR with
       | wartet _ sameR _ =>
-        exact ⟨s, u, nextL.trans sameL, nextR.trans sameR, same, emptyL, emptyR, graphL, graphR⟩
+        exact ⟨s, u, sameL, sameR, same, emptyL, emptyR, graphL, graphR⟩
       | schritt _ right =>
         cases right with
         | schritt step =>
@@ -320,7 +319,7 @@ theorem memKontrollgleich_amSchnitt {k code h₁ h₂} {ρ₁ ρ₂ : Lauf (memP
           cases right with
           | schritt step' =>
             have rightSame := sameChoiceSuccessor (pair.rechts.2.1.2 t) emptyR replay step'
-            exact ⟨_, _, nextL, nextR, equal.trans rightSame, mem_questions_empty step emptyL,
+            exact ⟨_, _, rfl, rfl, equal.trans rightSame, mem_questions_empty step emptyL,
               mem_questions_empty step' emptyR, impl_speicher_gut _ _ step graphL,
               impl_speicher_gut _ _ step' graphR⟩
 
