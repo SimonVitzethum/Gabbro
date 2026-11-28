@@ -19,7 +19,7 @@ theorem MemInstruction.shootdownSend_evaluate {target : ZielDaten} {s : MemState
   | some width =>
     simp only [MemInstruction.evaluate, count, Option.bind_eq_bind, Option.bind_some] at eval
     split at eval
-    · exact (Option.some.inj eval).symm
+    · simpa only [count] using (Option.some.inj eval).symm
     · cases eval
 
 theorem MemInstruction.shootdownAck_evaluate {target : ZielDaten} {s : MemState}
@@ -37,7 +37,7 @@ theorem MemInstruction.shootdownAck_evaluate {target : ZielDaten} {s : MemState}
     simp only [MemInstruction.evaluate, count, Option.bind_eq_bind, Option.bind_some] at eval
     split at eval
     · rename_i guard
-      exact ⟨guard.1, (Option.some.inj eval).symm⟩
+      exact ⟨guard.1, by simpa only [count] using (Option.some.inj eval).symm⟩
     · cases eval
 
 /-- The checked head exposes the instruction chosen from the source site, or the active handler. -/
@@ -53,7 +53,7 @@ theorem memHead_auswahl {target : ZielDaten} {code : List MemInstruction} {s : M
     rw [live] at head
     cases head
   | laeuft =>
-    rw [live] at head
+    simp only [live, Option.bind_eq_bind] at head
     obtain ⟨chosen, selected, evaluated⟩ := Option.bind_eq_some_iff.mp head
     split at evaluated
     · rename_i enabled
