@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Iommu.SpaceObligations
 public import Core.Ast.LowLevel.Iommu.DiscoveryObligations
+public import Core.Ast.LowLevel.Iommu.AttachmentObligations
 
 public import Core.Ast.LowLevel.Mem.RegionObligations
 public import Core.Ast.LowLevel.Mem.SpaceObligations
@@ -194,6 +195,7 @@ def MeaningAussageMem : MemForm → Prop
   | .vmVcpu => VmVcpuMeaningAussage
   | .newIoSpace => NewIoSpaceMeaningAussage ∧ NewIoSpaceReservationAussage
   | .ioGroupOf => IoGroupOfMeaningAussage ∧ IoGroupAuthorityAussage ∧ IoGroupContinuationAussage
+  | .attachIoGroup => AttachIoGroupMeaningAussage ∧ AttachIoGroupRoutingAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
@@ -205,6 +207,7 @@ def JointAussageMem : MemForm → Prop
   | .vmNew => VmNewJointAussage
   | .vmVcpu => VmVcpuJointAussage
   | .ioGroupOf => IoGroupOfJointAussage
+  | .attachIoGroup => AttachIoGroupJointAussage
   | form => MemErfuellbarAussage form
 
 def SplitAtAussage : Prop :=
@@ -264,6 +267,7 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.vmVcpu then MemForm.vmVcpu
     else if constructor == ``MemTree.newIoSpace then MemForm.newIoSpace
     else if constructor == ``MemTree.ioGroupOf then MemForm.ioGroupOf
+    else if constructor == ``MemTree.attachIoGroup then MemForm.attachIoGroup
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
 

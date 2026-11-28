@@ -65,6 +65,8 @@ structure MemScope where
   vmNames : List Identifier := []
   ioDevices : List (Identifier × Objekt) := []
   ioHandlers : List (Identifier × Nat) := []
+  ioGroupNames : List (Identifier × Nat) := []
+  ioSpaceNames : List Identifier := []
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -87,6 +89,12 @@ def MemScope.ioDevice (scope : MemScope) (name : Identifier) : Option Objekt :=
 def MemScope.ioHandler (scope : MemScope) (name : Identifier) : Option Nat :=
   (scope.ioHandlers.find? (fun p => p.1.val == name.val)).map Prod.snd
 
+def MemScope.ioGroup (scope : MemScope) (name : Identifier) : Option Nat :=
+  (scope.ioGroupNames.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemScope.ioSpace (scope : MemScope) (name : Identifier) : Option Nat :=
+  List.idxOf? name.val (scope.ioSpaceNames.map Subtype.val)
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -103,6 +111,7 @@ inductive MemResult where
   | ioSpace (slot : Nat)
   | ioGroup (id : Nat)
   | ioNotIsolated (handler : Nat)
+  | ioAttached (group domain : Nat)
 
 structure VirtVcpu where
   id : Nat
@@ -156,6 +165,11 @@ structure ShootdownAck where
   site : Nat
   token : Zuruecknahme
 
+structure IoAttachment where
+  group : IommuGroup
+  domain : Nat
+  ats : Bool
+
 structure MemFrame where
   pc : Nat := 0
   regions : List (Option MemRegion) := []
@@ -183,6 +197,7 @@ structure MemFrame where
   ioSpaces : List Adressraum := []
   ioLoad : Option IommuLoad := none
   ioGroups : List Nat := []
+  ioAttachments : List IoAttachment := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 

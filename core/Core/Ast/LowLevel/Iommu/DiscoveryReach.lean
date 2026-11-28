@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Iommu.DiscoveryProof
+public import Core.Ast.LowLevel.Iommu.AttachmentProof
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
@@ -28,7 +29,9 @@ private def exampleDevice : Objekt := ⟨.virtio, 0⟩
 
 private def exampleRequester : IommuRequester := ⟨0, none⟩
 
-private def exampleGroup : IommuGroup := ⟨0, [exampleDevice], [exampleRequester], false⟩
+private def examplePasid : IommuRequester := ⟨0, some 1⟩
+
+private def exampleGroup : IommuGroup := ⟨0, [exampleDevice], [exampleRequester, examplePasid], true⟩
 
 private theorem iommuSelected : Plattform.x86_64.katalog.enthaelt .iommu := by
   change Zeile.iommu ∈ Plattform.x86_64.zeilen
@@ -39,7 +42,8 @@ private theorem iommuSelected : Plattform.x86_64.katalog.enthaelt .iommu := by
   exact List.Mem.tail _ (List.mem_singleton_self _)
 
 private def exampleDiscovery (isolated : Bool) : IommuDiscovery Plattform.x86_64.katalog where
-  paths := ⟨fun d r => d = exampleDevice ∧ r = exampleRequester, fun _ _ => False, fun _ => False⟩
+  paths := ⟨fun d r => d = exampleDevice ∧ r ∈ exampleGroup.requesters,
+    fun _ _ => False, fun d => d = exampleDevice⟩
   load := ⟨⟨if isolated then [exampleGroup] else []⟩, [exampleDevice]⟩
   covered := by
     constructor
@@ -49,29 +53,30 @@ private def exampleDiscovery (isolated : Bool) : IommuDiscovery Plattform.x86_64
       · refine ⟨List.nodup_singleton _, ?_⟩
         intro group present
         cases List.mem_singleton.mp present
-        refine ⟨?_, ?_, List.nodup_singleton _, List.nodup_singleton _, ?_, ?_, ?_⟩
+        refine ⟨?_, ?_, List.nodup_singleton _, ?_, ?_, ?_, ?_⟩
         · intro h
           cases h
         · intro h
           cases h
+        · refine List.nodup_cons.mpr ⟨?_, List.nodup_singleton _⟩
+          intro found
+          cases List.mem_singleton.mp found
         · intro other found distinct
           exact (distinct (congrArg IommuGroup.id (List.mem_singleton.mp found))).elim
         · intro requester found
-          cases List.mem_singleton.mp found
-          exact ⟨_, List.mem_singleton_self _, rfl, rfl⟩
+          exact ⟨exampleDevice, List.mem_singleton_self _, rfl, found⟩
         · intro device found
           cases List.mem_singleton.mp found
-          refine ⟨⟨_, rfl, rfl⟩, ?_, ?_, ?_, ?_⟩
+          refine ⟨⟨exampleRequester, rfl, List.Mem.head _⟩, ?_, ?_, ?_, ?_⟩
           · intro requester eq
-            cases eq.2
-            exact List.mem_singleton_self _
+            exact eq.2
           · intro peer impossible
             exact (impossible.elim id id).elim
           · intro other requester otherRequester own matched sameRequester
             cases matched.1
             exact List.mem_singleton_self _
-          · intro impossible
-            cases impossible
+          · intro _
+            rfl
 
 theorem ioGroupOf_erfuellbar : IoGroupOfJointAussage := by
   intro isolated
@@ -114,5 +119,88 @@ theorem ioGroupOf_erfuellbar : IoGroupOfJointAussage := by
   cases isolated
   · exact ⟨rfl, rfl, rfl⟩
   · exact ⟨0, rfl, List.mem_singleton_self 0, rfl⟩
+
+private theorem ioHeadAt {k : Katalog} {code : List MemInstruction} {selection : IommuDiscovery k}
+    {s : MemState} {op : MemInstruction} {frame : MemFrame}
+    (running : s.status entryContext = .laeuft)
+    (here : code[(s.lokal entryContext).pc]? = some op)
+    (dispatch : op.dispatch (s.lokal entryContext) = some op)
+    (evaluated : op.evaluate k.plattform.ziel s entryContext = some frame) :
+    (memProgram k code (iommu := some selection)).system.kopf s entryContext = some op := by
+  change memHead k.plattform.ziel code s entryContext = some op
+  simp only [memHead, running, ↓reduceIte, here, dispatch, evaluated,
+    Option.bind_eq_bind, Option.bind_some, Option.isSome_some, if_true]
+
+theorem attachIoGroup_erfuellbar : AttachIoGroupJointAussage := by
+  intro policy
+  let k := Plattform.x86_64.katalog
+  let selected := exampleDiscovery true
+  let env := Katalog.Umgebung.referenz k 1 (fun _ _ => AussenSicht.leer)
+  let extent : Strecke := ⟨0, 4096⟩
+  let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [extent],
+    (fun _ => none), env.politik.sicht 0 []⟩
+  let scope : MemScope := {
+    regionen := []
+    raeume := []
+    marken := []
+    ioGroupNames := [(deviceName, 0)]
+    ioSpaceNames := [failureName] }
+  let tree := MemTree.attachIoGroup deviceName failureName policy
+  let op := MemInstruction.attachIoGroup 0 0 (policy.getD false)
+  let alloc := MemInstruction.newIoSpace 0
+  let discover := MemInstruction.ioGroupOf exampleDevice 2
+  let setup := [alloc, discover]
+  let E := memProgram k (setup ++ [op]) (iommu := some selected)
+  let s0 := (I.startzustand E start).2
+  let root : Adressraum := ⟨extent, [], 0, [], false⟩
+  let frame1 : MemFrame := { (s0.lokal entryContext) with result := some (.ioSpace 0), ioSpaces := [root] }
+  let s1 := alloc.interior frame1 entryContext s0
+  let frame2 := (s1.lokal entryContext).reportIoGroup 2 (some exampleGroup)
+  let s2 := discover.interior frame2 entryContext s1
+  let binding : IoAttachment := ⟨exampleGroup, 0, policy.getD false⟩
+  let frame3 := (s2.lokal entryContext).bindIoGroup binding
+  let after := op.interior frame3 entryContext s2
+  have wellFormed := Plattform.katalog_wohlgeformt .x86_64
+  have hardware : Hardware k env := Katalog.Umgebung.referenz_hardware _ _ _ wellFormed (Nat.zero_lt_succ 0)
+  have startOk : E.ZulStart env start := by
+    apply MemUnit.referenceStartAdmitted hardware MemUnit.referenceImageValid
+    · exact List.Pairwise.cons (by intro a absent; cases absent) List.Pairwise.nil
+    · intro region member
+      cases List.mem_singleton.mp member
+      refine ⟨by change 0 < 4096; omega, by change 4096 ≤ 2 ^ (52 : Nat); omega, ?_⟩
+      intro endpoint device enabled mmio
+      cases endpoint <;> cases enabled
+      · cases mmio
+      · exact Or.inl (by change 4096 ≤ 0x10000000; omega)
+  have accepted : Annahme.Akzeptiert E :=
+    memProgramAkzeptiert k (setup ++ [op]) wellFormed (iommu := some selected)
+  have aligned : extent.seiten k.plattform.ziel := by
+    change 0 < 4096 ∧ 4096 ≤ 2 ^ (52 : Nat) ∧ 0 % 4096 = 0 ∧ 4096 % 4096 = 0
+    omega
+  have eval0 : alloc.evaluate k.plattform.ziel s0 entryContext = some frame1 :=
+    allocateIoSpace_exact.mpr ⟨k, ⟨extent, [⟨0, 0⟩]⟩, rfl, rfl, rfl, iommuSelected, aligned, rfl⟩
+  have head0 : E.system.kopf s0 entryContext = some alloc :=
+    ioHeadAt rfl rfl rfl eval0
+  have run0 : E.system.IErreichbar s0 s1 :=
+    .schritt entryContext () [alloc.schrittPlan s0 entryContext] .start
+      ⟨alloc, head0, ⟨frame1, eval0, rfl, rfl⟩⟩
+  have eval1 : discover.evaluate k.plattform.ziel s1 entryContext = some frame2 :=
+    MemFrame.discoverIoGroup_exact.mpr ⟨k, selected.load, rfl, rfl, iommuSelected,
+      List.mem_singleton_self _, Nat.lt_succ_self 1, rfl⟩
+  have head1 : E.system.kopf s1 entryContext = some discover :=
+    ioHeadAt rfl rfl rfl eval1
+  have run1 : E.system.IErreichbar s0 s2 :=
+    .schritt entryContext () [discover.schrittPlan s1 entryContext] run0
+      ⟨discover, head1, ⟨frame2, eval1, rfl, rfl⟩⟩
+  have eval2 : op.evaluate k.plattform.ziel s2 entryContext = some frame3 := by
+    refine MemFrame.attachIoGroup_exact.mpr ⟨k, selected.load, root, exampleGroup, rfl, rfl, rfl, rfl,
+      ⟨iommuSelected, List.mem_singleton_self _, fun _ => rfl, rfl, rfl⟩, rfl⟩
+  have head2 : E.system.kopf s2 entryContext = some op :=
+    ioHeadAt rfl rfl (by cases policy <;> rfl) eval2
+  have step : op.step k.plattform.ziel entryContext s2 () [op.schrittPlan s2 entryContext] after :=
+    ⟨frame3, eval2, rfl, rfl⟩
+  refine ⟨k, selected, scope, tree, env, start, setup, s2, frame3, 0, 0, exampleGroup, hardware, startOk,
+    accepted, (memDruckKern _ tree).2, rfl, run1, head2, eval2, ⟨op, head2, step⟩, ⟨op, head2, step⟩,
+    rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel
