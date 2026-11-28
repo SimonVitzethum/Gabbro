@@ -12,11 +12,12 @@ open Katalog Maschine Speicher
 theorem GuestByteBinding.inside {grants s c physical byte}
     (binding : GuestByteBinding grants s c physical byte) :
     ∃ grant, grants[(Nat.unpair byte).1]? = some grant ∧ grant.drin physical := by
-  obtain ⟨grant, found, physicalEq, handle, held, _, _⟩ := binding
+  obtain ⟨grant, found, physicalEq, ⟨handle, held, _, _, _⟩, _⟩ := binding
   change guestByteHandle grants s c byte = some handle at held
   simp only [guestByteHandle, found, Option.bind_eq_bind, Option.bind_some] at held
   split at held
   · rename_i bounded
+    have fits := bounded.1
     refine ⟨grant, found, ?_⟩
     simp only [Strecke.drin, physicalEq]
     omega
@@ -40,8 +41,8 @@ theorem GuestByteBinding.unique {grants s c physical first second}
     simp only [Strecke.getrennt] at separated
     simp only [Strecke.drin] at gInside hInside
     omega
-  obtain ⟨leftGrant, leftFound, leftEq, _⟩ := left
-  obtain ⟨rightGrant, rightFound, rightEq, _⟩ := right
+  obtain ⟨leftGrant, leftFound, leftEq, _, _⟩ := left
+  obtain ⟨rightGrant, rightFound, rightEq, _, _⟩ := right
   rw [slot, rightFound] at leftFound
   cases Option.some.inj leftFound
   have offset : (Nat.unpair first).2 = (Nat.unpair second).2 := by omega

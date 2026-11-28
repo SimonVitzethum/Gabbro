@@ -325,7 +325,7 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
           ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
         ⟨map, head1, ⟨f2, maps, rfl, rfl⟩⟩
     have grantByte : GuestByteBinding start.regions s2 entryContext 4096 (guestByte 1 0) := by
-      refine ⟨ram, ?_, ?_, ⟨1, 0⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨ram, ?_, ?_, ⟨⟨1, 0⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · simp only [guestByte, Nat.unpair_pair] <;> rfl
       · simp only [guestByte, Nat.unpair_pair] <;> rfl
       · change guestByteHandle [root, ram] s2 entryContext (guestByte 1 0) = some ⟨1, 0⟩
@@ -334,6 +334,11 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
           simp only [s2, s1, f2, f1, MemFrame.advance, Function.update_self]
           rfl
         have nonempty : 0 < ram.bis - ram.von := by change 0 < 8192 - 4096; omega
+        have booked : (s2.buchung.umfang 1)[0]? = some (guestByte 1 0) := by
+          change (Beobachtung.handoffCellsWith guestByte 1 [root, ram] 1)[0]? = some (guestByte 1 0)
+          exact Beobachtung.handoffCellsWith_lookup guestByte (extent := ram) rfl
+            (by simpa only [Nat.div_one] using nonempty)
+        simp only [guestByte] at booked
         have rootMiss : ¬ root.enthaelt ⟨ram.von, ram.von + 1⟩ := by
           change ¬ (0 ≤ 4096 ∧ 4096 < 4096 + 1 ∧ 4096 + 1 ≤ 4096)
           omega
@@ -345,12 +350,14 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
             (⟨root, [⟨0, 0⟩]⟩ : MemRegion).live s2 = true) :=
           fun h => rootMiss h.1
         simp only [guestByteHandle, guestByte, Nat.unpair_pair, slots, List.getElem?_cons_succ,
-          List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some, if_pos nonempty,
+          List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some, if_pos (And.intro nonempty booked),
           Nat.add_zero, List.findSome?_cons, if_neg rootDenied,
           if_pos (And.intro ramHit live)] <;> rfl
       · simp only [guestMemSetup, guestByte, Nat.unpair_pair]
       · exact ⟨rfl, rfl⟩
       · trivial
+      · simp only [s2, s1, MemFrame.advance, Function.update_self]
+        rfl
     obtain ⟨value, trace, next, read⟩ := guestMemoryStep_exists (t := 2) reads grantByte
       Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
     exact ⟨k, h, u, code, start, s2, config, value, trace, next, hardware, row, admitted,
