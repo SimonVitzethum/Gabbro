@@ -80,6 +80,33 @@ public def newSpaceEntry : RegistryEntry ``MemTree.newSpace (schemaMem ``MemTree
     ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
       hEtiketten, hFluss⟩, hJoint⟩
 
+private def newGuestSpaceSurfaceProof : RegistryEntry ``MemTree.newGuestSpace
+    ⟨.surface, statementsMem ``MemTree.newGuestSpace .newGuestSpace⟩ := by
+  obtain ⟨kern, meaning, isolation, joint, reachable⟩ := newGuestSpace_aussage
+  obtain ⟨parse, inversion, unique, print, elaborated, realized, admitted, ideal, units,
+    implementation, progress, preservation, safe, answers, outside, cost, bounds, labels, flow⟩ := kernConj kern
+  exact ⟨.surface ⟨parse, inversion, unique, print⟩ elaborated realized,
+    ⟨admitted, outside, meaning, isolation⟩, ideal, units, implementation,
+    ⟨preservation, progress, safe, answers, cost, bounds, labels, flow⟩, ⟨joint, reachable⟩⟩
+
+public def newGuestSpaceEntry : RegistryEntry ``MemTree.newGuestSpace (schemaMem ``MemTree.newGuestSpace) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
+  exact newGuestSpaceSurfaceProof
+
+public def newGuestSpaceCoreEntry :
+    RegistryEntry ``MemInstruction.newGuestSpace newGuestSpaceCoreSchema where
+  realization := .core newGuestSpaceOrigin
+  acceptanceRule := newGuestSpaceSurfaceProof.acceptanceRule
+  idealRule := newGuestSpaceSurfaceProof.idealRule
+  unitsAndCommutation := newGuestSpaceSurfaceProof.unitsAndCommutation
+  implementationRule := newGuestSpaceSurfaceProof.implementationRule
+  preservation := newGuestSpaceSurfaceProof.preservation
+  jointlySatisfiable := newGuestSpaceSurfaceProof.jointlySatisfiable
+
+public theorem newGuestSpaceCorePacket :
+    RegistryPacketProof ``MemInstruction.newGuestSpace NewGuestSpaceCoreAussage :=
+  ⟨⟨newGuestSpace_aussage, ⟨newGuestSpaceCoreEntry⟩⟩⟩
+
 public def mapEntry : RegistryEntry ``MemTree.mapSpace (schemaMem ``MemTree.mapSpace) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
     ite_true, ite_false, statementsMem, MeaningAussageMem, JointAussageMem]
@@ -94,8 +121,19 @@ public def mapEntry : RegistryEntry ``MemTree.mapSpace (schemaMem ``MemTree.mapS
     ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
       hEtiketten, hFluss⟩, ⟨hJoint, mapKind_aussage.2, mapDevice_erfuellbar⟩⟩
 
-public def mapDeviceEntry : RegistryPacketProof ``MemInstruction.mapDevice MapDeviceAussage :=
-  ⟨mapDevice_aussage⟩
+public def mapDeviceCoreEntry :
+    RegistryEntry ``MemInstruction.mapDevice mapDeviceCoreSchema where
+  realization := .core mapDevice_origin
+  acceptanceRule := ⟨memAnnahmeKern .mapSpace, mapDevice_meaning⟩
+  idealRule := memIdealKern .mapSpace
+  unitsAndCommutation := memEinheitKern .mapSpace
+  implementationRule := memImplKern .mapSpace
+  preservation := ⟨memErhaltungKern .mapSpace, memRegelSicherKern .mapSpace, mapDevice_run⟩
+  jointlySatisfiable := mapDevice_erfuellbar
+
+public theorem mapDeviceCorePacket :
+    RegistryPacketProof ``MemInstruction.mapDevice MapDeviceCoreAussage :=
+  ⟨⟨mapDevice_aussage, ⟨mapDeviceCoreEntry⟩⟩⟩
 
 public def protectEntry : RegistryEntry ``MemTree.protectSpace (schemaMem ``MemTree.protectSpace) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,

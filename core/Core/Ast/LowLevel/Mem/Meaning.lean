@@ -28,6 +28,7 @@ inductive MemInstruction where
       table. No source form elaborates to it; it is what lets a completion step (`flush`) become
       enabled. -/
   | tlbVerdraengen (core space page : Nat)
+  | newGuestSpace (tables : Nat)
   | mapDevice (space virt : Nat) (endpoint : Endpunkt) (rights : List Speicherdienst)
 
 def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
@@ -50,6 +51,7 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
     pure (.unmapSpace sp virt pages)
   | .flushSpace name => (scope.slotMarke name).map (fun _ => .flushSpace name)
   | .activateSpace space => (scope.slotRaum space).map .activateSpace
+  | .newGuestSpace tables => (scope.slotRegion tables).map .newGuestSpace
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -243,6 +245,15 @@ theorem MemInstruction.elaborateMapInRam {k : Katalog} {scope : MemScope}
 
 /-- The operations use the acting frame as their authority source. Table
     updates and invalidation are reflected in a single successor frame. -/
+def allocateAddressSpace (target : ZielDaten) (guestPhysical : Bool) (s : MemState)
+    (c : Kontext) (tables : Nat) : Option MemFrame := do
+  let region ← heldMemRegion target s c tables
+  if region.extent.seiten target then
+    let frame := s.lokal c
+    let space : Adressraum := ⟨region.extent, [], 0, [], guestPhysical⟩
+    pure { frame with result := some (.space frame.spaces.length), spaces := frame.spaces ++ [space] }
+  else none
+
 def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     (s : MemState) (c : Kontext) : Option MemFrame :=
   let frame := s.lokal c
@@ -271,12 +282,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
         result := some (.merged joined)
         regions := (frame.regions.set first (some joined)).set second none }
     else none
-  | .newSpace tables => do
-    let region ← heldMemRegion target s c tables
-    if region.extent.seiten target then
-      let space : Adressraum := ⟨region.extent, [], 0, []⟩
-      pure { frame with result := some (.space frame.spaces.length), spaces := frame.spaces ++ [space] }
-    else none
+  | .newSpace tables => allocateAddressSpace target false s c tables
   | .mapSpace sp virt slot rights kind => do
     let space ← frame.spaces[sp]?
     let region ← heldMemRegion target s c slot
@@ -351,6 +357,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .tlbVerdraengen core sp page =>
     some { frame with tlb := ⟨frame.tlb.zellen.filter fun zelle =>
       !decide (zelle.kern = core ∧ zelle.raum = sp ∧ zelle.seite = page)⟩ }
+  | .newGuestSpace tables => allocateAddressSpace target true s c tables
   | .mapDevice sp virt endpoint rights => do
     let space ← frame.spaces[sp]?
     let catalogue ← frame.deviceCatalogue
