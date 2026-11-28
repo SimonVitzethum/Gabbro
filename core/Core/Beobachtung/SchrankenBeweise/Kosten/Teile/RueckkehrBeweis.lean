@@ -110,6 +110,7 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                 have positive := kostenRestAmOrt_ge_eins here
                 cases savedStack : r.fortsetzungen with
                 | nil =>
+                    rw [savedStack] at stackBudget
                     change some (kostenTiefe u, 0) = some (depth, current) at stackBudget
                     rcases stackBudget with ⟨depthEq, savedEq⟩
                     subst depth
@@ -136,7 +137,8 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                                 cases stackBudget
                             | some topValue =>
                                 rw [top] at stackBudget
-                                simp only [Option.some.injEq] at stackBudget
+                                change (depthSaved - (if k.funktion.isSome then 1 else 0),
+                                  savedSaved + topValue) = (depth, current) at stackBudget
                                 rcases stackBudget with ⟨depthEq, savedEq⟩
                                 subst depth
                                 subst current
