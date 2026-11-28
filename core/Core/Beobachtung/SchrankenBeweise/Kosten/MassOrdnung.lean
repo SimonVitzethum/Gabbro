@@ -101,57 +101,108 @@ private theorem Rahmen.MassOrdnung.eintragen {r : Rahmen} (ordered : r.MassOrdnu
 
 private theorem pureRahmen (r : Rahmen) : (pure r : Id Rahmen) = r := rfl
 
-private theorem Rahmen.MassOrdnung.setzeMass {r : Rahmen} (ordered : r.MassOrdnung) (slot : Nat) :
-    (r.setzeMass slot).MassOrdnung := by
+private theorem Rahmen.setzeMass_fall (r : Rahmen) (slot : Nat) :
+    (∃ reason, r.setzeMass slot = r.halt reason) ∨
+      ∃ name value, r.funktion = some name ∧
+        (match r.fortsetzungen.find? (fun k => (k.funktion.map Subtype.val) == some name.val) with
+        | none => True
+        | some k => ∃ old, k.mass = some old ∧ value < old) ∧
+        r.setzeMass slot = { r with pc := r.pc + 1, mass := some value } := by
   cases named : r.funktion with
   | none =>
-    simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-      named, pureRahmen] using ordered
+    exact .inl ⟨.ungueltigerWert, by simp only [Rahmen.setzeMass, Id.run, named, pureRahmen]⟩
   | some name =>
     cases read : r.zahl slot with
     | none =>
-      simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-        named, read, pureRahmen] using ordered
+      exact .inl ⟨.abstieg name, by simp only [Rahmen.setzeMass, Id.run, named, read, pureRahmen]⟩
     | some value =>
       by_cases negative : value.zahl.wert < 0
-      · simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-        named, read, if_pos negative, pureRahmen] using ordered
+      · exact .inl ⟨.abstieg name, by
+          simp only [Rahmen.setzeMass, Id.run, named, read, if_pos negative, pureRahmen]⟩
       · cases previous : r.fortsetzungen.find? (fun k => (k.funktion.map Subtype.val) == some name.val) with
         | none =>
-          have next := ordered.eintragen named value.zahl.wert.toNat (by rw [previous]; trivial)
-          simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-            named, read, if_neg negative, previous, pureRahmen] using next
+          refine .inr ⟨name, value.zahl.wert.toNat, rfl, ?_, ?_⟩
+          · rw [previous]
+            trivial
+          · simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative, previous, pureRahmen]
         | some saved =>
           cases measure : saved.mass with
           | none =>
-            simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-              named, read, if_neg negative, previous, measure,
-              pureRahmen] using ordered
+            exact .inl ⟨.abstieg name, by simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
+              previous, measure, pureRahmen]⟩
           | some old =>
             by_cases excessive : old ≤ value.zahl.wert.toNat
-            · simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-              named, read, if_neg negative, previous, measure,
-                if_pos excessive, pureRahmen] using ordered
-            · have next := ordered.eintragen named value.zahl.wert.toNat
-                (by rw [previous]; exact ⟨old, measure, Nat.lt_of_not_ge excessive⟩)
-              simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
-                named, read, if_neg negative, previous, measure,
-                if_neg excessive, pureRahmen] using next
+            · exact .inl ⟨.abstieg name, by simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
+                previous, measure, if_pos excessive, pureRahmen]⟩
+            · refine .inr ⟨name, value.zahl.wert.toNat, rfl, ?_, ?_⟩
+              · rw [previous]
+                exact ⟨old, measure, Nat.lt_of_not_ge excessive⟩
+              · simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative, previous, measure,
+                  if_neg excessive, pureRahmen]
+
+private theorem Rahmen.MassOrdnung.setzeMass {r : Rahmen} (ordered : r.MassOrdnung) (slot : Nat) :
+    (r.setzeMass slot).MassOrdnung := by
+  rcases r.setzeMass_fall slot with ⟨_, halted⟩ | ⟨_, value, named, smaller, installed⟩
+  · rw [halted]
+    exact ordered
+  · rw [installed]
+    exact ordered.eintragen named value smaller
+
+/-- A successful check in a fresh activation prepends just that activation's
+    measure to its function's sequence. Other functions retain their sequence. -/
+theorem Rahmen.setzeMass_aktiveMasse (r : Rahmen) (slot : Nat)
+    (fresh : r.mass = none) (active : (r.setzeMass slot).Aktiv) :
+    ∃ name value, r.funktion = some name ∧
+      (r.setzeMass slot).fortsetzungen = r.fortsetzungen ∧
+      ∀ wanted, (r.setzeMass slot).aktiveMasse wanted =
+        if wanted = name.val then value :: r.aktiveMasse wanted else r.aktiveMasse wanted := by
+  rcases r.setzeMass_fall slot with ⟨_, halted⟩ | ⟨name, value, named, _, installed⟩
+  · rw [halted] at active
+    cases active.1
+  · refine ⟨name, value, named, by rw [installed], ?_⟩
+    intro wanted
+    rw [installed]
+    change (massEintrag wanted r.funktion (some value)).toList ++ gespeicherteMasse wanted r.fortsetzungen = _
+    have empty : massEintrag wanted r.funktion r.mass = none := by
+      simp only [fresh, massEintrag, ite_self]
+    simp only [Rahmen.aktiveMasse, empty, Option.toList_none, List.nil_append]
+    by_cases same : wanted = name.val
+    · subst wanted
+      have current : massEintrag name.val r.funktion (some value) = some value := by
+        rw [named]
+        change (if (some name.val == some name.val) = true then some value else none) = some value
+        simp only [beq_self_eq_true, if_true]
+      simp only [current, if_true, Option.toList_some, List.singleton_append]
+    · have other : (some name.val == some wanted) = false :=
+        beq_eq_false_iff_ne.mpr fun eq => same (Option.some.inj eq).symm
+      have current : massEintrag wanted r.funktion (some value) = none := by
+        rw [named]
+        change (if (some name.val == some wanted) = true then some value else none) = none
+        simp only [other, Bool.false_eq_true, if_false]
+      simp only [current, if_neg same, Option.toList_none, List.nil_append]
+
+/-- Pushing a call saves the caller's measure and installs no measure for
+    the callee. A refused call also leaves the installed sequence intact. -/
+theorem Rahmen.ruf_aktiveMasse (r : Rahmen)
+    (name : Identifier) (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    ∀ wanted, (r.ruf name args bind).aktiveMasse wanted = r.aktiveMasse wanted := by
+  intro wanted
+  unfold Rahmen.ruf
+  cases bind <;> simp only [Id.run]
+  all_goals repeat' first | rfl | split
+  all_goals
+    have empty : massEintrag wanted (some name) none = none := by
+      simp only [massEintrag, ite_self]
+    cases measure : massEintrag wanted r.funktion r.mass <;>
+      simp only [pureRahmen, Rahmen.aktiveMasse, gespeicherteMasse, List.filterMap_cons, empty, measure,
+        Option.toList_none, Option.toList_some, List.nil_append, List.singleton_append]
 
 private theorem Rahmen.MassOrdnung.ruf {r : Rahmen} (ordered : r.MassOrdnung)
     (name : Identifier) (args : List (Ty .value)) (bind : Option (Ty .value)) :
     (r.ruf name args bind).MassOrdnung := by
-  unfold Rahmen.ruf
-  cases bind <;> simp only [Id.run]
-  all_goals repeat' first | exact ordered | split
-  all_goals
-    intro wanted
-    have old := ordered wanted
-    have empty : massEintrag wanted (some name) none = none := by
-      simp only [massEintrag, ite_self]
-    cases measure : massEintrag wanted r.funktion r.mass <;>
-      simpa only [pureRahmen, Rahmen.aktiveMasse, gespeicherteMasse, List.filterMap_cons, empty, measure,
-        Option.toList_none, Option.toList_some, List.nil_append, List.singleton_append] using old
+  intro wanted
+  rw [r.ruf_aktiveMasse name args bind wanted]
+  exact ordered wanted
 
 private theorem Rahmen.MassOrdnung.eintrittArgumente {r entry : Rahmen} {types : List (Ty .value)}
     (ordered : r.MassOrdnung) (prepared : r.eintrittArgumente types = some entry) :
@@ -163,18 +214,27 @@ private theorem Rahmen.MassOrdnung.eintrittArgumente {r entry : Rahmen} {types :
     · cases prepared; exact ordered
     · cases prepared
 
+/-- Returning to a caller removes the current activation from the measured
+    sequence and leaves exactly the previously saved measures. -/
+theorem Rahmen.rueckkehr_aktiveMasse (r : Rahmen) (value : Option Dynamisch)
+    (hasCaller : r.fortsetzungen ≠ []) (name : List Char) :
+    (r.rueckkehr value).aktiveMasse name = gespeicherteMasse name r.fortsetzungen := by
+  cases layout : r.fortsetzungen with
+  | nil => exact False.elim (hasCaller layout)
+  | cons saved stack =>
+    rw [Rahmen.rueckkehr, layout]
+    cases measure : massEintrag name saved.funktion saved.mass <;>
+      simp only [Rahmen.aktiveMasse, gespeicherteMasse, List.filterMap_cons, measure,
+        Option.toList_none, Option.toList_some, List.singleton_append, List.nil_append]
+
 private theorem Rahmen.MassOrdnung.rueckkehr {r : Rahmen} (ordered : r.MassOrdnung)
     (value : Option Dynamisch) : (r.rueckkehr value).MassOrdnung := by
-  unfold Rahmen.rueckkehr
-  split
-  · exact ordered
-  · rename_i saved stack layout
-    intro name
-    have rest := ordered.gespeichert name
-    rw [layout] at rest
-    cases measure : massEintrag name saved.funktion saved.mass <;>
-      simpa only [Rahmen.aktiveMasse, gespeicherteMasse, List.filterMap_cons, measure,
-        Option.toList_none, Option.toList_some, List.singleton_append, List.nil_append] using rest
+  intro name
+  by_cases empty : r.fortsetzungen = []
+  · rw [Rahmen.rueckkehr, empty]
+    simpa only [Rahmen.aktiveMasse, empty] using ordered name
+  · rw [r.rueckkehr_aktiveMasse value empty name]
+    exact ordered.gespeichert name
 
 private theorem Rahmen.MassOrdnung.zugriff {r : Rahmen} (ordered : r.MassOrdnung)
     (form : Zugriffsform) (v : Int) : (form.uebertrag r v).MassOrdnung := by
