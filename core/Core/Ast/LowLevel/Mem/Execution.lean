@@ -174,7 +174,7 @@ def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
     quelltabellen := ⟨.leer, fun _ _ _ => False⟩ }
 
 /-- The loaded frame takes its core count from the same environment that justifies the run. -/
-theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Umgebung} {start : AussenStart}
+theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Katalog.Umgebung} {start : AussenStart}
     (hardware : Hardware k h) (allowed : (memProgram k code).ZulStart h start) :
     (memProgram k code).laden start (h.lade image) =
       some (memLoadedStart k start h.kernzahl) := by
@@ -203,7 +203,7 @@ theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : 
 /-- A running memory frame keeps its catalogue count. Restart enters with no mapped memory and
     disables shootdown completion until there is a loaded physical topology. -/
 theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
-    {h : Umgebung} {run : Lauf (memProgram k code)} (real : Laeufe (memProgram k code) h run)
+    {h : Katalog.Umgebung} {run : Lauf (memProgram k code)} (real : Laeufe (memProgram k code) h run)
     {t : Nat} {s : MemState} (atCut : run.zeit.zustand t = some s) :
     (s.lokal entryContext).physicalCores = some h.kernzahl ∨
       (s.lokal entryContext).physicalCores = some 0 := by
