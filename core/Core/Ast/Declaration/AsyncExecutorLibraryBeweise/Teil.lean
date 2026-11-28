@@ -1,5 +1,6 @@
 module
 public import Core.Ast.Declaration.AsyncExecutorLibrary
+public import Core.Ast.Declaration.AsyncExecutorSteps
 public import Core.Verfeinerung.Erfuellbar
 
 @[expose] public section
