@@ -177,9 +177,9 @@ private theorem idle (t : Nat) : KeinSchritt (Lauffolge E hw) (t + 11) (some s11
       change none = some core at opportunity
       cases opportunity
     | antwort _ arrived =>
-      have opportunity := arrived.1.1.2.1
-      change false = true at opportunity
-      cases opportunity
+      obtain ⟨q, member, _⟩ := arrived.1.2.2.2.1
+      change q ∈ [] at member
+      exact List.not_mem_nil member
     | interrupt _ arrived =>
       obtain ⟨_, _, _, _, opportunity, _⟩ := arrived
       change false = true at opportunity
