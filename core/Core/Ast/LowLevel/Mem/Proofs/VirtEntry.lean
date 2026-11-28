@@ -102,7 +102,7 @@ def StageTwoEntryErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (code : List MemInstruction)
     (start : AussenStart) (s : MemState) (config : VirtConfig),
     Hardware k h ∧ VirtUnitAussage k h u ∧ (memProgram k code).ZulStart h start ∧
-    (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s ∧
+    (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s ∧
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .read) (.translated 4096 0) ∧
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights)) ∧
     BoundVirtStep h u s entryContext 0 0 config (.host .translationControl)
@@ -123,7 +123,7 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
   let map := MemInstruction.mapSpace 0 0 1 [.read]
   let code := [create, map]
   let E := memProgram k code
-  let s0 := (I.start E start).2
+  let s0 := (I.startzustand E start).2
   let space0 : Adressraum := ⟨root, [], 0, [], true⟩
   let f1 : MemFrame := { s0.lokal entryContext with result := some (.space 0), spaces := [space0] }
   have rootAligned : root.seiten z := by

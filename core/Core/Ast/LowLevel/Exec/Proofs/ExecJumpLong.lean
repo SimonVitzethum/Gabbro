@@ -329,7 +329,7 @@ private theorem jumpLongJoint : JumpLongJointAussage := by
       env.politik.sicht 0 []⟩
   let text : RawText := tree.print
   let E : ExecUnit := execProgram k (pre ++ [op])
-  let s0 := (I.start E start).2
+  let s0 := (I.startzustand E start).2
   let frame1 : ExecFrame := (s0.lokal entryContext).declare jlFirstDecl
   let s1 := frame1.advance entryContext s0
   let frame2 : ExecFrame := (s1.lokal entryContext).declare jlSecondDecl
@@ -393,10 +393,10 @@ private theorem jumpLongJoint : JumpLongJointAussage := by
     refine ⟨tree, hparse, ?_⟩
     exact ⟨op, hElab, rfl⟩
   have hs0lokal : s0.lokal entryContext = { pc := 0, stapel := [0] } := by
-    simp only [s0, I.start, E, execProgram, start, execBoot, Zustand.start, entryContext,
+    simp only [s0, I.startzustand, E, execProgram, start, execBoot, Zustand.start, entryContext,
       ↓reduceIte, List.length_cons, List.length_nil, Nat.zero_add, List.range_one]
   have hs0status : s0.status entryContext = .laeuft := by
-    simp only [s0, I.start, E, execProgram, start, execBoot, Zustand.start, entryContext,
+    simp only [s0, I.startzustand, E, execProgram, start, execBoot, Zustand.start, entryContext,
       ↓reduceIte]
   have heval0 : (ExecInstruction.declareState jlFirstDecl).evaluate s0 entryContext =
       some frame1 := by

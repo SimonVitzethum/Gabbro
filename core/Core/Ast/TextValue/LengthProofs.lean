@@ -189,7 +189,7 @@ theorem textLength_erfuellbarAm : TextLengthErfuellbarAmAussage := by
   let E := form.einheit platform args
   let b := form.befehl args
   let b0 : Befehl := .textLiteral 0 []
-  let s0 := (I.start E start).2
+  let s0 := (I.startzustand E start).2
   let s := b0.nach eintritt s0
   refine ⟨args, Ast.print (category := .expression []) (form.produktion.tree args), s,
     ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -197,7 +197,7 @@ theorem textLength_erfuellbarAm : TextLengthErfuellbarAmAussage := by
   · rfl
   · apply System.IErreichbar.schritt eintritt () [plan] System.IErreichbar.start
     refine ⟨b0, ?_, ?_⟩
-    · simp only [E, form, args, s0, b0, I.start, Zustand.start, startdaten, Rahmen.start, kopf,
+    · simp only [E, form, args, s0, b0, I.startzustand, Zustand.start, startdaten, Rahmen.start, kopf,
         system, Quellform.einheit, Quellform.fragment, fragment, Fragment.einheit, expr,
         Fragment.anhaengen, Fragment.einzel, textLengthForm, Expr.typed, Surface.textLength,
         if_pos rfl, if_true, Option.isNone, List.cons_append, List.nil_append,
@@ -208,7 +208,7 @@ theorem textLength_erfuellbarAm : TextLengthErfuellbarAmAussage := by
     · rfl
     · rfl
     · simp only [E, form, args, s, s0, b0, textLengthForm, expr, Fragment.anhaengen,
-        Fragment.einzel, Befehl.nach, Befehl.auswerten, Rahmen.schreibe, I.start,
+        Fragment.einzel, Befehl.nach, Befehl.auswerten, Rahmen.schreibe, I.startzustand,
         Zustand.start, startdaten, Rahmen.start, Quellform.einheit, Quellform.fragment,
         fragment, Fragment.einheit, Function.update_self, if_pos rfl, if_true, Nat.zero_add,
         List.length_cons, List.length_nil]
@@ -221,7 +221,7 @@ theorem textLength_erfuellbarAm : TextLengthErfuellbarAmAussage := by
     constructor
     · rfl
     · simp only [b, textLengthForm, args, s, s0, b0, Befehl.nach, Befehl.auswerten,
-        Rahmen.schreibe, Rahmen.start, wertAls, TextValue.literal, I.start, Zustand.start,
+        Rahmen.schreibe, Rahmen.start, wertAls, TextValue.literal, I.startzustand, Zustand.start,
         startdaten, Function.update_self, if_pos rfl, if_true]
       rfl
 

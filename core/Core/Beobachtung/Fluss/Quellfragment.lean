@@ -20,8 +20,8 @@ theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
     have regionen : s₁.regions = s₂.regions := congrArg (fun proj => proj.2.2.1) gleich
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.start, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
-    · simp only [I.start, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
+      simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
+    · simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
   · intro f
     constructor
     · intro c v w plan u _

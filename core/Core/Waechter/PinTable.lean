@@ -447,6 +447,12 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.blockRfindAussage, 12788718937498996416),
   (`Gabbro.Core.Ast.Semantik.regionStmtSchema, 5475984888545109028),
   (`Gabbro.Core.Ast.Semantik.regionBefehlSchema, 17563288837785856475),
-  (`Gabbro.Core.Ast.Semantik.AddressTypeRegistryAussage, 8736647676530582542)]
+  (`Gabbro.Core.Ast.Semantik.AddressTypeRegistryAussage, 8736647676530582542),
+  (`Gabbro.Core.Maschine.I.start, 15328224800189777726),
+  (`Gabbro.Core.Maschine.I.Startfehler, 15297888373346244000),
+  (`Gabbro.Core.Maschine.I.GesamtSim, 7574848677157874449),
+  (`Gabbro.Core.Maschine.I.GesamtBestimmt, 9752476582933889724),
+  (`Gabbro.Core.Beobachtung.GebundenerStartAussage, 10063287530461232545),
+  (`Gabbro.Core.Beobachtung.StartRegionNIAussage, 8454361400526641507)]
 
 end Gabbro.Core.Waechter

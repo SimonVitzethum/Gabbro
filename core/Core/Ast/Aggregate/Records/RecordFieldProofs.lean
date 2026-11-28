@@ -247,7 +247,7 @@ public theorem RecordFieldErfuellbarAm : RecordFieldErfuellbarAmAussage := by
     ⟨value.ref.name.val, value.labels, value.types, value.expression, RecordExample.field, index, checked⟩
   let form := recordFieldForm RecordExample.scope
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   let build := Befehl.baueRecord 0 value.ref.name.val value.labels value.types [0]
   let s₂ := build.nach eintritt s₁

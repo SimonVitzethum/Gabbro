@@ -42,8 +42,8 @@ theorem Fragment.beschriftet_fluss_lokal (p : Fragment) (platform : Plattform) (
     have regionen : s₁.regions = s₂.regions := congrArg (fun proj => proj.2.2.1) gleich
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.start, Fragment.beschriftet, Fragment.einheit, startdaten, Zustand.start, regionen]
-    · simp only [I.start, Fragment.beschriftet, Fragment.einheit, startdaten, Zustand.start, regionen]
+      simp only [I.startzustand, Fragment.beschriftet, Fragment.einheit, startdaten, Zustand.start, regionen]
+    · simp only [I.startzustand, Fragment.beschriftet, Fragment.einheit, startdaten, Zustand.start, regionen]
   · intro f
     constructor
     · intro c v w plan u _
