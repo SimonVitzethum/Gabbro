@@ -51,10 +51,10 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
       | none => simp only [hn, hy, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
       | some cy =>
         obtain ⟨yesRows, hyes⟩ := bracedRestProfil_erfolg
-          (oracle := oracle) (pc := pc + (expr 0 condition).code.length + 1)
+          (oracle := oracle) (pc := pc + ((expr 0 condition).code.length + 1))
           (tail := tail.zahle 1) (body := yes) hy
         obtain ⟨noRows, hno⟩ := bracedRestProfil_erfolg
-          (oracle := oracle) (pc := pc + (expr 0 condition).code.length + 1 + yesRows.length + 1)
+          (oracle := oracle) (pc := pc + ((expr 0 condition).code.length + 1) + yesRows.length + 1)
           (tail := tail) (body := no) hn
         refine ⟨(tail.zahle (cy + 1 + cn)).vor ((expr 0 condition).code.length + 1) ++
           yesRows ++ [tail.zahle 1] ++ noRows, ?_⟩
@@ -68,7 +68,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     | none => simp only [ha, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
     | some a =>
       obtain ⟨rows, hrows⟩ := armsRestProfil_erfolg
-        (oracle := oracle) (pc := pc + (expr 0 value).code.length + 1) (tail := tail) (arms := arms) ha
+        (oracle := oracle) (pc := pc + ((expr 0 value).code.length + 1)) (tail := tail) (arms := arms) ha
       refine ⟨(tail.zahle a).vor ((expr 0 value).code.length + 1) ++ rows, ?_⟩
       unfold stmtRestProfil
       dsimp only
@@ -79,7 +79,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     simp only [stmtRestProfil, schaetzeStmt, Option.some.injEq] at computed ⊢
     subst cost
     simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-termination_by structural s
+termination_by s => sizeOf s
 
 private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (block : Block result before after) {cost : Nat}
@@ -101,7 +101,7 @@ private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat
           (pc := pc + left.length) (tail := tail) (block := rest) hr
         refine ⟨left ++ right, ?_⟩
         simp only [blockRestProfil, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-termination_by structural block
+termination_by block => sizeOf block
 
 private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (body : BracedBlock result before) {cost : Nat}
@@ -117,7 +117,7 @@ private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         (pc := pc) (tail := tail.zahle 1) (block := block) hb
       refine ⟨rows ++ [tail.zahle 1], ?_⟩
       simp only [bracedRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-termination_by structural body
+termination_by body => sizeOf body
 
 private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (arms : VariantArms result scope allow labels payloads) {cost : Nat}
@@ -155,7 +155,7 @@ private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
         simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | wildcard body nonempty shape =>
     exact bracedRestProfil_erfolg (oracle := oracle) (pc := pc) (tail := tail) (body := body) computed
-termination_by structural arms
+termination_by arms => sizeOf arms
 
 end
 
