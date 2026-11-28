@@ -426,7 +426,8 @@ markorder  = "order" "{" identlist "}" ;
    because it is not a body: an order says which steps are admissible on the value. *)
 typeexpr   = intty | floatty | boolty | nevertype | path | array | ptrty | structty | fnptr | variants
              | indexty | stringty     (* lane 261 *)
-             | tupletype ;
+             | tupletype | classifiedtype ;
+classifiedtype = "@" ( "public" | "secret" ) "(" typeexpr ")" ;
 tupletype  = "(" typeexpr "," typeexpr { "," typeexpr } ")" ;
 stringty   = stringHead "max" int ;
 stringHead = ident ;

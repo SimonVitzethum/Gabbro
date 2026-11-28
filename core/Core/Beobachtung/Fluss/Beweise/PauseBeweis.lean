@@ -55,10 +55,6 @@ theorem pauseNI : PauseNIAussage := by
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
     epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
-  have lokEqFun : v₁.lokal = v₂.lokal := by
-    funext d
-    have hpub : oeffentlich ((E.fluss.lokal d).etikett ⟨0, Nat.zero_lt_one⟩) = true := rfl
-    exact lokGleich d ⟨0, Nat.zero_lt_one⟩ hpub
   have crashEq : (ρ₁.hw.angebot t).crash = (ρ₂.hw.angebot t).crash :=
     congrArg (fun pr => (pr.1 t).2.2.2.2.2.1) vergleich.politik
   have coreEq : (ρ₁.hw.angebot t).core = (ρ₂.hw.angebot t).core :=
@@ -67,9 +63,6 @@ theorem pauseNI : PauseNIAussage := by
     congrArg (fun pr => (pr.1 t).2.1) vergleich.politik
   have signaleEq : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
     congrArg (fun pr => (pr.1 t).2.2.1) vergleich.politik
-  have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
-    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signaleEq]
-  have sysKopf : ∀ s d, E.system.kopf s d = Ast.Semantik.kopf p.code s d := fun _ _ => rfl
   obtain ⟨wGut, atWGut, gutWGut⟩ := fragment_speicher_gut vergleich.links t
   have zustandGut₁ : v₁.SpeicherGut := by
     rw [Option.some.inj (zustand₁.symm.trans atWGut)]
@@ -114,11 +107,8 @@ theorem pauseNI : PauseNIAussage := by
         | kontext keinAbsturz₂ bereit₂ regel₂ aus₂ =>
           obtain ⟨f₂, kopf₂, _⟩ := regel₂
           obtain ⟨k, geleg₂, kern₂, stat₂⟩ := bereit₂
-          have kopf₁ : E.system.kopf v₁ c₂ = some f₂ := by
-            have h : Ast.Semantik.kopf p.code v₁ c₂ = Ast.Semantik.kopf p.code v₂ c₂ := by
-              simp only [Ast.Semantik.kopf, lokEqFun.symm, statusEq.symm]
-            rw [sysKopf, h, ← sysKopf]
-            exact kopf₂
+          have kopf₁ : E.system.kopf v₁ c₂ = some f₂ :=
+            (Fragment.kopf_aus_sicht p plattform lokGleich statusEq c₂).trans kopf₂
           have crash₁ : (ρ₁.hw.angebot t).crash = false := by
             rw [crashEq]
             exact keinAbsturz₂

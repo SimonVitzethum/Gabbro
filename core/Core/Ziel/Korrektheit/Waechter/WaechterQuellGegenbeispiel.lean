@@ -10,7 +10,7 @@ namespace Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
 open Gabbro.Core Ast Ast.Semantik Annahme Maschine Katalog
 
 private abbrev capacity := (sourceUtf8 ['x']).size
-private abbrev textScope : Scope := [⟨indexName, .text capacity, false, true⟩]
+private abbrev textScope : Scope := [(WrittenType.text capacity).binding indexName false true]
 
 private def teilfolgeUnit : Ast.Unit :=
   let value : Expr [] (.text capacity) := .substring (.textLiteral ['x']) (.lit 0) (.lit 1)

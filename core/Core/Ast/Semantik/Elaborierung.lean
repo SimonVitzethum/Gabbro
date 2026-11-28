@@ -4,6 +4,7 @@ public import Core.Ast.Grammar
 public import Core.Ast.Semantik.Runtime.ExpressionCode
 public import Core.Ast.LowLevel.Admission
 public import Core.Ast.Semantik.Runtime.Praedikat
+public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
 
 @[expose] public section
@@ -132,15 +133,18 @@ structure MatchCode where
   body : Fragment
   branches : List (Nat × Bool)
 
-def MatchCode.prepend (rest : MatchCode) (arm : Fragment) (bind : Bool) : MatchCode :=
-  let effective := if bind then arm.anhaengen (.einzel (.blockEnde 1)) else arm
+def MatchCode.prepend (rest : MatchCode) (arm : Fragment) (payloadScope : Option Scope) : MatchCode :=
+  let effective := match payloadScope with
+    | some scope => arm.anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope scope)
+    | none => arm
   let length := effective.code.length + 1
   let branch := effective.anhaengen (.einzel (.springe (rest.body.code.length + 1)))
-  ⟨branch.anhaengen rest.body, (1, bind) :: rest.branches.map (fun (offset, payload) => (length + offset, payload))⟩
+  ⟨branch.anhaengen rest.body,
+    (1, payloadScope.isSome) :: rest.branches.map (fun (offset, payload) => (length + offset, payload))⟩
 
 mutual
 
-def stmt : Stmt result before after → Fragment
+def stmt (tree : Stmt result before after) : Fragment := (match tree with
   | .letValue name _ value => (expr 0 value).anhaengen (.einzel (.binden name 0))
   | .assignVar ref _ _ value _ =>
     (expr 0 value).anhaengen (.einzel (.zuweisen 0 ref.index ref.binding.type))
@@ -167,6 +171,7 @@ def stmt : Stmt result before after → Fragment
     (((((expr 0 bound).anhaengen set).anhaengen test).anhaengen branch).anhaengen body).anhaengen again
   | @Stmt.forRange _ scope low _ _ high name _ lo hi _ overflow body =>
     let index := (rangeBinding name low high).type
+    let loopScope := rangeBinding name low high :: scope
     let (shadow, writes) := BracedBlock.rangeUses name body
     let body := bracedBlock body
     let endpoints := (expr 0 lo).anhaengen (expr 1 hi)
@@ -174,8 +179,8 @@ def stmt : Stmt result before after → Fragment
     let branch := { Fragment.einzel (forInstruction body overflow) with
       schleifen := [(0, SchleifenGrenze.forRange lo hi)] }
     let again := Fragment.einzel (.forNaechster (body.code.length + 1) index)
-    (((((endpoints.anhaengen setup).anhaengen branch).anhaengen body).anhaengen again).anhaengen
-      (.einzel (.blockEnde 1)))
+    ((((endpoints.anhaengen setup).anhaengen (branch.mitScope loopScope)).anhaengen body).anhaengen
+      (again.mitScope loopScope)).anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope)
 
   | .tupleBind (first := first) (second := second) (types := tail) pattern _ _ value =>
     (expr 0 value).anhaengen (.einzel (.bindeTupel 0
@@ -196,7 +201,7 @@ def stmt : Stmt result before after → Fragment
   | .forever _ body =>
     let pass := bracedBlock body
     pass.anhaengen (.einzel (.zurueckSprung pass.code.length))
-  | .access form => accessCode form
+  | .access form => accessCode form).mitScope before
 
 def block : Block result before after → Fragment
   | .done => .leer
@@ -204,12 +209,13 @@ def block : Block result before after → Fragment
 
 def bracedBlock : BracedBlock result before → Fragment
   | @BracedBlock.braces _ _ after body =>
-    (block body).anhaengen (.einzel (.blockEnde (after.length - before.length)))
+    (block body).anhaengen ((Fragment.einzel (.blockEnde (after.length - before.length))).mitScope after)
 
 def variantArms : VariantArms result scope allowed labels payloads → MatchCode
   | .done => ⟨.leer, []⟩
-  | .nullary _ _ body rest => (variantArms rest).prepend (bracedBlock body) false
-  | .payload _ _ _ body rest => (variantArms rest).prepend (bracedBlock body) true
+  | .nullary _ _ body rest => (variantArms rest).prepend (bracedBlock body) none
+  | .payload (type := type) _ binder _ body rest =>
+    (variantArms rest).prepend (bracedBlock body) (some (payloadBinding binder type :: scope))
   | .wildcard (labels := labels) body _ _ => ⟨bracedBlock body, List.replicate labels.length (1, false)⟩
 
 end
@@ -221,7 +227,7 @@ def measurePrologue : Option (Measure scope) → Fragment
 
 def functionCode (result : Option WrittenType) (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) : Fragment :=
-  ((measurePrologue measure).anhaengen (bracedBlock body)).anhaengen (.einzel .rueckVoid)
+  (((measurePrologue measure).anhaengen (bracedBlock body)).anhaengen (.einzel .rueckVoid)).mitScope scope
 
 def functionInstruction (before : Scope) (name : Identifier) (parameters : List (Parameter before))
     (result : Option WrittenType) (hasMeasure : Bool) (body : Fragment)
@@ -236,7 +242,7 @@ def tableInstruction (item : TableDeclaration before) : Befehl :=
   .definiereTraeger item.count ((recordLabels item.fields).map Subtype.val)
     (tupleType (recordTypes item.fields)) item.exported
 
-def decl : Decl before after → Fragment
+def decl (tree : Decl before after) : Fragment := (match tree with
   | .constant _ _ written _ value _ _ =>
     (expr 0 value).anhaengen (.einzel (.bindeWert 0 written.type true))
   | .function name _ parameters result _ measure body _ _ effects =>
@@ -251,7 +257,7 @@ def decl : Decl before after → Fragment
     .einzel (.definiereVariante name.val (variantLabels cases) (variantPayloads cases))
   | .table item => .einzel (tableInstruction item)
   | .effectGroup item => .einzel (.definiereEffektgruppe item.resolved)
-  | .environment name abi row => .einzel (.waehleUmgebung name abi row)
+  | .environment name abi row => .einzel (.waehleUmgebung name abi row)).mitScope before
 
 def unitBody : UnitBody before after → Fragment
   | .done => .leer
@@ -273,7 +279,8 @@ theorem mainName_direct : directName mainName := by
   rintro (same | same | same | same | same | same | same | same | same | same) <;> cases same
 
 def programm (tree : Ast.Unit) : Fragment :=
-  ((unitBody tree.2).anhaengen (.einzel (.starte mainName))).anhaengen (.einzel .ende)
+  ((unitBody tree.2).anhaengen ((Fragment.einzel (.starte mainName)).mitScope tree.1)).anhaengen
+    ((Fragment.einzel .ende).mitScope tree.1)
 
 /-- A source unit together with the invariants it declares. The observable state is the unit
     state `Zustand`; the declared invariants are expressions of the decidable predicate
@@ -295,11 +302,11 @@ theorem programmMitInvarianten_klauseln (u : UnitMitInvarianten) :
   rfl
 
 def fragment : (category : Category) → category.Tree → Fragment
-  | .expression scope, tree => { expr 0 tree.2 with eingang := scope }
-  | .statement scope _, tree => { stmt tree.2 with eingang := scope }
-  | .block scope _, tree => { bracedBlock tree with eingang := scope }
+  | .expression scope, tree => (expr 0 tree.2).mitGrenzen scope scope
+  | .statement scope _, tree => (stmt tree.2).mitGrenzen scope tree.1
+  | .block scope _, tree => (bracedBlock tree).mitGrenzen scope scope
   | .unit, tree => programmMitInvarianten ⟨tree, []⟩
-  | .declaration scope, tree => { decl tree.2 with eingang := scope }
+  | .declaration scope, tree => (decl tree.2).mitGrenzen scope tree.1
 
 /-- The whole checker for a fragment: the loader premise on the memory plan, the
     crash-recovery premise, and preservation per command. -/
@@ -356,11 +363,6 @@ def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
   ⟨p.klauseln, fun s op args => ∃ c b, kopf p.code s c = some b ∧
     b.guard (s.lokal c) = some ⟨op, args⟩⟩
 
-/-- The current source fragment has no classified local-place declarations. Its frame
-    and control are public, and no instruction declares an output or release journal. -/
-def fragmentFlussdaten : Beobachtung.Flussdaten Befehl Rahmen Zelle Int :=
-  { lokal := fun _ => .ganz ∅, kontrolle := fun _ => ∅ }
-
 /-- The current forms each take one concrete step at their linearisation point. State
     matching is equality at those points and the number of private steps is zero. -/
 def Fragment.einheit (p : Fragment) (platform : Plattform)
@@ -376,7 +378,7 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   stotterLaenge := fun _ => 0
   quelltabellen := p.tabellen
   schranken := { grenzen with stapelTiefe := fun r => r.fortsetzungen.length }
-  fluss := fragmentFlussdaten
+  fluss := p.flussdaten
   startbuchung := startbuchung
 
 theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
