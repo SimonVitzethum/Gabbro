@@ -99,6 +99,7 @@ inductive MemResult where
   | vm (id : Nat)
   | virtUnsupported
   | vcpu (vm id : Nat)
+  | vmExit (reason : VirtExit)
   | ioSpace (slot : Nat)
   | ioGroup (id : Nat)
   | ioNotIsolated (handler : Nat)
@@ -176,6 +177,8 @@ structure MemFrame where
   shootdownSent : Nat := 0
   /-- The delivery identities acknowledged at the current flush site, by physical core. -/
   shootdownAcks : List ShootdownAck := []
+  /-- The original loader extents, indexed by the permanent booking objects. -/
+  arrivalRegions : List Strecke := []
   /-- Device roots have their own namespace and never enter the CPU's table projection. -/
   ioSpaces : List Adressraum := []
   ioLoad : Option IommuLoad := none
