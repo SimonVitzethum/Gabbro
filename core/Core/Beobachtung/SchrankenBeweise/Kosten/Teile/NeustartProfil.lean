@@ -80,8 +80,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     simp only [stmtRestProfil, schaetzeStmt, Option.some.injEq] at computed ⊢
     subst cost
     simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-termination_by sizeOf s
-decreasing_by simp
+termination_by structural s
 
 private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (block : Block result before after) {cost : Nat}
@@ -103,8 +102,7 @@ private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat
           (pc := pc + left.length) (tail := tail) (block := rest) hr
         refine ⟨left ++ right, ?_⟩
         simp only [blockRestProfil, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-termination_by sizeOf block
-decreasing_by simp
+termination_by structural block
 
 private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (body : BracedBlock result before) {cost : Nat}
@@ -120,8 +118,7 @@ private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         (pc := pc) (tail := tail.zahle 1) (block := block) hb
       refine ⟨rows ++ [tail.zahle 1], ?_⟩
       simp only [bracedRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-termination_by sizeOf body
-decreasing_by simp
+termination_by structural body
 
 private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (arms : VariantArms result scope allow labels payloads) {cost : Nat}
@@ -159,8 +156,7 @@ private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
         simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | wildcard body nonempty shape =>
     exact bracedRestProfil_erfolg (oracle := oracle) (pc := pc) (tail := tail) (body := body) computed
-termination_by sizeOf arms
-decreasing_by simp
+termination_by structural arms
 
 end
 
