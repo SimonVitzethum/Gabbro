@@ -1,8 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Deckung
-public import Core.Ast.LowLevel.Mem.Execution
-public import Core.Katalog.Erfuellbar
+public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
 
 @[expose] public section
 
@@ -74,7 +73,7 @@ theorem stageTwoIsolation : StageTwoIsolationAussage := by
 def StageTwoEntryErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (code : List MemInstruction)
     (start : AussenStart) (s : MemState) (config : VirtConfig),
-    Hardware k h ∧ VirtUnitAussage k h u ∧
+    Hardware k h ∧ VirtUnitAussage k h u ∧ (memProgram k code).ZulStart h start ∧
     (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s ∧
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .read) (.translated 4096 0) ∧
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights)) ∧
@@ -206,6 +205,29 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     (stageTwoBinding _ _ _ _ _ _ _).mpr ⟨space2, found, ready, by rw [pc]⟩
   have hardware : Hardware k h :=
     Katalog.Umgebung.referenz_hardware _ _ _ (Plattform.katalog_wohlgeformt .x86_64) (by decide)
+  have admitted : E.ZulStart h start := by
+    apply memZulStart (k := k) (h := h) (regions := [root, ram]) hardware memImageGueltigX86
+    · refine List.Pairwise.cons ?_ (List.pairwise_singleton _ _)
+      intro other mem
+      obtain rfl := List.mem_singleton.mp mem
+      exact Or.inl (Nat.le_refl 4096)
+    · intro extent mem
+      have bounds : extent.seiten z := by
+        rcases List.mem_cons.mp mem with rfl | tail
+        · exact rootAligned
+        · obtain rfl := List.mem_singleton.mp tail
+          exact ramAligned
+      refine ⟨bounds.1, bounds.2.1, ?_⟩
+      intro endpoint device selected mmio
+      cases endpoint <;> cases selected
+      · cases mmio
+      · refine Or.inl ?_
+        rcases List.mem_cons.mp mem with rfl | tail
+        · change 4096 ≤ 0x10000000
+          omega
+        · obtain rfl := List.mem_singleton.mp tail
+          change 8192 ≤ 0x10000000
+          omega
   have hit : entry.table (0 / z.seitengranule) = some cell := by rw [Nat.zero_div]; rfl
   have physical : cell.frame * z.seitengranule + 0 % z.seitengranule = 4096 := by
     change 1 * z.seitengranule + 0 % z.seitengranule = 4096
@@ -221,7 +243,7 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_pos readAllowed] <;> rfl
   have writeTranslation : entry.translated z 0 .write = .error .rights := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_neg writeDenied]
-  refine ⟨k, h, u, code, start, s2, config, hardware, row, reach, ?_, ?_, ?_⟩
+  refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, ?_, ?_, ?_⟩
   · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .read)
     simp only [VirtEntry.perform, readTranslation]
