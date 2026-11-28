@@ -23,8 +23,6 @@ private def leeresMain : Ast.Unit :=
 private def leeresMainMitKosten (k : Nat) : UnitMitSchranken :=
   ⟨leeresMain, { Schrankendeklaration.leer with kosten := some k }⟩
 
-private def nullZeile (_ : Wirkungsklasse) : KlassenKostenzeile := ⟨0, none⟩
-
 private theorem leeresMain_akzeptiert (k : Nat) :
     Akzeptiert (einheitMitSchranken .x86_64 (leeresMainMitKosten k)) := by
   let p := fragment .unit leeresMain
@@ -162,27 +160,28 @@ theorem kostenFenster_erfuellbar :
   exact ⟨.x86_64, leeresMainMitKosten 3, Hosted.umgebung [], ρ, run, invocation,
     (leeresMain_segment (by decide : 0 < 4) ticks).1⟩
 
-/-- Zero class rows underestimate a crash-free entry with the structural estimate. -/
-theorem kostenSchaetzerKorrekt_falsch : ¬ KostenSchaetzerKorrektAussage := by
-  intro korrekt
-  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 1
+/-- The computed estimate admits the empty main at its five-tick ceiling.
+    The accepted run reaches both the invocation window and a four-tick
+    prefix of the crash-free entry segment. -/
+theorem leeresMain_kostenschaetzer_erfuellbar :
+    ∃ (u : UnitMitSchranken) (h : Umgebung) (ρ : Lauf (einheitMitSchranken .x86_64 u)),
+      EndlichAkzeptiertAussage .x86_64 u [] Wirkungsklasse.kostenZeile ∧
+      u.deklaration.kosten = some 5 ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [] u.baum = some 5 ∧
+      Laeufe (einheitMitSchranken .x86_64 u) h ρ ∧
+      AufrufFensterAussage .x86_64 u ρ eintritt mainName 2 4 ∧
+      EintrittSegmentAussage .x86_64 u ρ 0 4 ∧
+      Kontextkosten ρ eintritt 0 4 = 4 := by
+  obtain ⟨ρ, run, ticks, invocation⟩ := leeresMain_lauf 5
   obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 4) ticks
-  have bound := (korrekt .x86_64 (leeresMainMitKosten 1) [] nullZeile 1
-    ⟨leeresMain_akzeptiert 1, rfl⟩ rfl run).2 0 4 segment
-  exact (by decide : ¬ 4 ≤ 1) (spent ▸ bound)
+  exact ⟨leeresMainMitKosten 5, Hosted.umgebung [], ρ, ⟨leeresMain_akzeptiert 5, rfl⟩,
+    rfl, rfl, run, invocation, segment, spent⟩
 
-/-- An unchecked per-function bound underestimates the entry even with the
-    catalogue-independent cost rows of one unit per instruction. -/
-theorem gebundenKHEndlich_falsch : ¬ GebundenKHEndlichAussage := by
-  intro korrekt
-  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 3
-  obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 4) ticks
-  have bound := ((korrekt .x86_64 (leeresMainMitKosten 3) [(mainName, 0)] Wirkungsklasse.kostenZeile
-    ⟨leeresMain_akzeptiert 3, rfl⟩ run).2 0 4 segment 4 (Nat.zero_le _) (Nat.le_refl _)).1 3 rfl
-  exact (by decide : ¬ 4 ≤ 3) (spent ▸ bound)
-
-/-- The pinned conjunction entails the refuted estimator statement. -/
-theorem kostenEndlichWurzel_falsch : ¬ KostenEndlichWurzelAussage :=
-  fun root => kostenSchaetzerKorrekt_falsch root.2.1
+/-- Proposing a smaller per-function entry cannot alter the computed bound. -/
+theorem leeresMain_untergrenze_nichtTrivial :
+    ∃ u : Ast.Unit, schaetzeEinheit Wirkungsklasse.kostenZeile [] u = some 5 ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [(mainName, 0)] u = none ∧
+      schaetzeEinheit (fun _ => ⟨0, none⟩) [] u = none := by
+  exact ⟨leeresMain, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Beobachtung
