@@ -109,16 +109,25 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
           simp only [List.mem_cons] at member
           cases member with
           | inl head =>
-              subst ort
+              rw [head] at same
               simp only [Option.some.injEq] at same
               subst place
               exact zahle_positiv contPos
           | inr tail =>
               simp only [List.mem_map] at tail
               obtain ⟨row, rowMem, rowEq⟩ := tail
-              rw [← rowEq] at same
-              cases same
-              exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hcost row rowMem
+              cases row with
+              | none =>
+                  simp only [Option.map_none] at rowEq
+                  subst ort
+                  cases same
+              | some rowValue =>
+                  simp only [Option.map_some] at rowEq
+                  subst ort
+                  simp only [Option.some.injEq] at same
+                  subst place
+                  exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hcost
+                    (some rowValue) rowMem rfl
   | Decl.constant .. => by
       intro places eq
       simp only [declRestProfil] at eq
