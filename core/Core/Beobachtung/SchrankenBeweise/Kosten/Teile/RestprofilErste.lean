@@ -55,7 +55,6 @@ theorem stmtRestProfil_treu (oracle : Identifier → Nat → Option Nat)
         let init := (expr 0 bound).code.length + 1
         let check := (expr 0 condition).code.length
         let pair := schleifenRestZeilen T (pc + init + check) init check b 0 (boundSchranke bound)
-        dsimp only at built
         split at built
         next hrows =>
           subst rows
