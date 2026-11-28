@@ -115,6 +115,13 @@ theorem quellEndpunktAuswahl_erfuellbar : QuellEndpunktAuswahlAussage := by
 theorem quellEndpunktAussage_beweis : QuellEndpunktAussage quellEndpunktPegel :=
   ⟨quellEndpunktTabelle, quellEndpunktAuswahl_erfuellbar⟩
 
+theorem quellEndpunkt_frage {p : Fragment} {platform : Plattform} {q : Frage}
+    (secret : oeffentlich ((p.einheit platform).etiketten.endpunkt q.endpoint) = false) :
+    oeffentlich ((p.einheit platform).etiketten.frage q) = false := by
+  have compartment := Finset.nonempty_iff_ne_empty.mpr (decide_eq_false_iff_not.mp secret)
+  obtain ⟨level, member⟩ := compartment
+  exact ((p.einheit platform).etiketten.frage_hoch_iff q).mpr ⟨level, Or.inl member⟩
+
 /-- The source loader's two refusal tests depend on public image data and on
     the public size of the granted regions, including with a memory ceiling. -/
 def QuellLadeerfolgAussage : Prop :=
