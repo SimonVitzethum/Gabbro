@@ -62,7 +62,7 @@ private theorem vm_arms_inv (result : Option (Ty .value)) (scope : Scope) (allow
     (fun _ _ _ _ ar => (variantArms ar).body.klauseln.invariant = [])
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     scope allowed labels payloads arms
-  all_goals simp_all [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
+  all_goals simp_all [Fragment.mitScope_code, Fragment.mitScope_klauseln, stmt, block, bracedBlock, variantArms, MatchCode.prepend,
     Fragment.anhaengen, Fragment.einzel, Fragment.leer,
     Quellklauseln.anhaengen, Quellklauseln.leer]
   · intro before middle after a a_1 ih
@@ -121,7 +121,7 @@ private theorem vm_arms_length (result : Option (Ty .value)) (scope : Scope) (al
     (fun _ _ _ p ar => (variantArms ar).branches.length = p.length)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     scope allowed labels payloads arms
-  all_goals simp_all [variantArms, MatchCode.prepend]
+  all_goals simp_all [Fragment.mitScope_code, variantArms, MatchCode.prepend]
 
 private theorem vm_case_lt (cases : List (Option (Ty .value))) :
     ∀ value : Wert (variantLayout cases), (variantCase cases value).1 < cases.length := by
@@ -156,7 +156,7 @@ private theorem vm_arms_bind (result : Option (Ty .value)) (scope : Scope) (allo
       ((variantArms ar).branches[i]).2 = true → (p[i]?).join.isSome = true)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     scope allowed labels payloads arms
-  all_goals simp_all [variantArms, MatchCode.prepend]
+  all_goals simp_all [Fragment.mitScope_code, variantArms, MatchCode.prepend]
   · intro scope labels payloads label caseName body rest ih i hib hb
     cases i with
     | zero => simp at hb
@@ -330,7 +330,7 @@ theorem variantMatch_erfuellbarAm : VariantMatchErfuellbarAmAussage := by
   let labels : List Gabbro.Core.Ast.Identifier := Gabbro.Core.Ast.variantLabels [member]
   let payloads : List (Option (Ty .value)) := Gabbro.Core.Ast.variantPayloads [member]
   let schemaType : Ty .value := variantSchemaType name.val labels payloads
-  let binding : Gabbro.Core.Ast.Binding := ⟨name, schemaType, false, true⟩
+  let binding : Gabbro.Core.Ast.Binding := ⟨name, schemaType, false, true, false⟩
   let scope : Scope := [binding]
   let refSchema : Local scope schemaType := .here
   let ref : Gabbro.Core.Ast.VariantRef scope labels payloads :=

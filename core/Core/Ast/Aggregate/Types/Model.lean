@@ -102,6 +102,7 @@ structure Binding where
   type : Ty .value
   mutable : Bool
   constant : Bool
+  secret : Bool := false
 
 abbrev Scope := List Binding
 

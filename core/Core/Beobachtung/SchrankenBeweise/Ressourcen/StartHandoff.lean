@@ -134,9 +134,11 @@ theorem layout_positive_bytes (target : ZielDaten) (written : Gabbro.Core.Ast.Wr
           simpa using cond.1
         rcases widths with rfl | rfl | rfl | rfl <;> decide
       · cases h
+  | classified _ base => exact layout_positive_bytes target base shape h
   | _ =>
       simp only [Gabbro.Core.Ast.LowLevel.layout] at h
       cases h
+termination_by structural written
 
 /-- STATIC CONSISTENCY, SECOND HALF. For a fixed target and written type the
     layout is a function: two successful resolutions give the same shape, hence

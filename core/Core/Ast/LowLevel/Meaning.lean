@@ -51,6 +51,7 @@ def layout (target : ZielDaten) : WrittenType → Option Layout
     else none
   | .bool | .array .. | .tuple .. | .text .. | .index .. | .indexOption ..
   | .address .. | .ownedRegion | .ptr .. => none
+  | .classified _ base => layout target base
 
 def Layout.fits (shape : Layout) (extent : Strecke) : Prop :=
   extent.von % shape.alignment = 0 ∧ extent.von + shape.bytes ≤ extent.bis
