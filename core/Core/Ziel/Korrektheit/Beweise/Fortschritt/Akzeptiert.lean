@@ -210,10 +210,10 @@ private theorem trivialUnit_fair_verdraengt :
   let E := einheitVon .x86_64 trivialUnit
   obtain ⟨s, zul⟩ := zulStart_erfuellbar fairV.hardware
     (bildGueltig .x86_64 trivialUnit (trivialUnit_zugelassen .x86_64))
-  obtain ⟨ρ, lauf, startEq, hwEq⟩ := fairer_lauf E zul fairV
+  obtain ⟨ρ, lauf, startEq, hwEq⟩ := fairer_lauf E zul fairV rfl
   let z := (Maschine.I.startzustand E s).2
   have loaded : ρ.zeit.zustand 0 = some z := by
-    rw [lauf.2.2.2, startEq]
+    rw [lauf.anfang, startEq]
     exact Beobachtung.fragment_geladen (Ast.Semantik.fragment Ast.Category.unit trivialUnit)
       .x86_64 fairV.hardware zul
   obtain ⟨boot, assigned⟩ := zul.2.2.1 0 (Nat.zero_lt_succ 0)

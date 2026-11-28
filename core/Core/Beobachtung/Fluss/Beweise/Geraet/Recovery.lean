@@ -28,7 +28,7 @@ theorem geraete_schnitt_schranke {h : Umgebung} {ρ : Lauf (d.unit locals)}
   induction t with
   | zero =>
     intro v atV
-    have z0 := lauf.2.2.2
+    have z0 := lauf.anfang
     cases hload : (d.unit locals).laden ρ.start (h.lade (d.unit locals).bild) with
     | none =>
       rw [hload] at z0

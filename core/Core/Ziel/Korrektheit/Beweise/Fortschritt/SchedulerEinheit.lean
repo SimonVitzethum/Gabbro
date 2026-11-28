@@ -242,7 +242,7 @@ theorem einheitVon_fair_lauf_erfuellbar (P : Katalog.Plattform) (t : Ast.Unit)
     wohlgeformt (by decide)
   obtain ⟨s, zul⟩ := Katalog.zulStart_erfuellbar hardware gueltig
   obtain ⟨ρ, run, _, hwEq⟩ :=
-    Maschine.fairer_lauf (einheitVon P t) zul fair
+    Maschine.fairer_lauf (einheitVon P t) zul fair rfl
   refine ⟨h, ρ, run, ?_, einheitVon_schedulerFair P t run, ?_⟩
   · rw [← hwEq] at fair
     exact fair

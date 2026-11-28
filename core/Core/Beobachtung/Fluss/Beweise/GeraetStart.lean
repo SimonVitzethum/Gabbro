@@ -106,9 +106,9 @@ theorem geraete_start_kopplungAussage {k : Katalog} {scope : Gabbro.Core.Ast.Sco
     GeraeteKopplungAussage (d.unit locals) ρ₁ ρ₂ predictor 0 0 := by
   have ladenEq := geraete_laden_gleich (d := d) vergleich.umgebung vergleich.start
   have zustand₁ : ρ₁.zeit.zustand 0 = (d.unit locals).laden ρ₁.start (h₁.lade (d.unit locals).bild) :=
-    vergleich.links.2.2.2
+    vergleich.links.anfang
   have zustand₂ : ρ₂.zeit.zustand 0 = (d.unit locals).laden ρ₂.start (h₂.lade (d.unit locals).bild) :=
-    vergleich.rechts.2.2.2
+    vergleich.rechts.anfang
   have zustandEq : ρ₁.zeit.zustand 0 = ρ₂.zeit.zustand 0 := by
     simp only [zustand₁, zustand₂, ladenEq]
   have hpre : NiedrigeBeob (d.unit locals) ρ₁ predictor 0 =

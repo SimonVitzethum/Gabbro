@@ -184,7 +184,7 @@ theorem lauf_mit_letztem_privattakt {h : Umgebung} {s : AussenStart} {hw : HwLau
           subst g
           simpa only [mark, decide_true, ite_true] using allowed
         · simpa only [decide_eq_false mark, Bool.false_eq_true, ite_false] using Nat.zero_le (E.stotterLaenge g)
-  exact ⟨ρ, η, ⟨hardware, konform, zul, loaded.symm⟩, ideal, matched, unfair,
+  exact ⟨ρ, η, ⟨hardware, konform, zul, loaded.symm, passt⟩, ideal, matched, unfair,
     (matched.endlich ideal).mpr idealFinite, idealFinite, bound, rfl, rfl, fun _ => rfl, enabled, rfl, rfl⟩
 
 end Gabbro.Core.Maschine.I

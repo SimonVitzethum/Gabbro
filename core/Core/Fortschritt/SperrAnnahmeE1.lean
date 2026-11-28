@@ -251,7 +251,7 @@ theorem ρ_1_zustand (t : Nat) (s : Zustand Unit Unit Unit Unit Bool Unit)
   Option.some.inj (hzs.symm.trans rfl)
 
 theorem e1_lauf : Laeufe E_1 h2 ρ_1 :=
-  ⟨fair2.hardware, fair2.konform, zul_1, rfl⟩
+  ⟨fair2.hardware, fair2.konform, zul_1, rfl, rfl⟩
 
 /-- The witness run never waits behind a duplicate. -/
 theorem e1_nodup_Sc : (S_c.sperren ()).schlange.Nodup := by

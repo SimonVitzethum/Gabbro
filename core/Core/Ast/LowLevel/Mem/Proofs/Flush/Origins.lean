@@ -249,7 +249,7 @@ theorem memProtocolOrigins_amSchnitt {k code} {h : Katalog.Umgebung} {run : MemR
     (here : run.zeit.zustand cut = some s) : MemProtocolOrigins run cut s := by
   induction cut generalizing s with
   | zero =>
-    rw [real.2.2.2] at here
+    rw [real.anfang] at here
     change (memProgram k code).laden run.start (h.lade image) = some s at here
     rw [memProgram_geladen (k := k) (code := code) real.1 real.2.2.1] at here
     cases Option.some.inj here

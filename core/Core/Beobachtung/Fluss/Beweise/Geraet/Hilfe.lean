@@ -252,8 +252,8 @@ theorem geraete_zustand_gemeinsam {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (d.
   induction t with
   | zero =>
     have ladenEq := geraete_laden_gleich (d := d) vergleich.umgebung vergleich.start
-    have z1 := vergleich.links.2.2.2
-    have z2 := vergleich.rechts.2.2.2
+    have z1 := vergleich.links.anfang
+    have z2 := vergleich.rechts.anfang
     cases h : (d.unit locals).laden ρ₁.start (h₁.lade (d.unit locals).bild) with
     | none =>
       exact Or.inl ⟨z1.trans h, z2.trans (ladenEq.symm.trans h)⟩

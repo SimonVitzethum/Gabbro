@@ -22,6 +22,13 @@ def handoffByteFootprint (regions : List Strecke) : Nat :=
 def startRegionVoll (speicher : Option Nat) (s : AussenStart) : Bool :=
   speicher.any (fun n => decide (n < handoffByteFootprint s.regions))
 
+theorem startRegionVoll_leer (speicher : Option Nat) {s : AussenStart} (leer : s.regions = []) :
+    startRegionVoll speicher s = false := by
+  cases speicher with
+  | none => rfl
+  | some n => simp only [startRegionVoll, Option.any, leer, handoffByteFootprint,
+      List.map_nil, List.sum_nil, decide_eq_false (Nat.not_lt_zero n)]
+
 /-- Admissibility at the boundary, before either loader runs. RAM grants must
     avoid every device window in the platform profile, including unselected device rows. -/
 def ZulStart (k : Katalog) (h : Umgebung) (bild : Bild) (s : AussenStart) : Prop :=

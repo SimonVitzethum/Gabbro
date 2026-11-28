@@ -357,7 +357,7 @@ theorem quellLaufRennen (p : Fragment) (platform : Plattform) (klassenrein : p.K
     | zero =>
       intro s anfang
       exact quellStartSchnitt p platform H ρ.start
-        (lauf.2.2.2.symm.trans anfang)
+        (lauf.anfang.symm.trans anfang)
     | succ t ih =>
       intro s nachher
       cases ρ.zeit.takt t with
