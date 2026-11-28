@@ -21,7 +21,7 @@ private theorem kostenRestSummen_mono (l : List (Nat × Nat)) (f g : Nat → Nat
     (h : ∀ t, f t ≤ g t) :
     (l.map fun x => f x.1 * x.2).sum ≤ (l.map fun x => g x.1 * x.2).sum := by
   induction l with
-  | nil => simp only [List.map_nil, List.sum_nil]
+  | nil => simp only [List.map_nil, List.sum_nil]; exact le_rfl
   | cons x rest ih =>
       simp only [List.map_cons, List.sum_cons]
       exact Nat.add_le_add (Nat.mul_le_mul_right x.2 (h x.1)) ih
