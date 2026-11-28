@@ -286,7 +286,7 @@ private theorem wideHead5 : wideE.system.kopf wideS5 entryContext = some wideEvi
   simp only [wideE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, wideS5status, wideS5pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
-  rw [if_pos (by rfl)]
+  rfl
 private theorem wideEval5 : (wideEvict.evaluate
     Plattform.x86_64.katalog.plattform.ziel wideS5 entryContext).isSome = true := by rfl
 private def wideF6 := (wideEvict.evaluate
@@ -303,7 +303,7 @@ private theorem wideHead6 : wideE.system.kopf wideS6 entryContext = some wideOp 
   simp only [wideE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, wideS6status, wideS6pc, wideCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
-  rw [if_pos (by rfl)]
+  rfl
 private theorem wideEval6 : (wideOp.evaluate
     Plattform.x86_64.katalog.plattform.ziel wideS6 entryContext).isSome = true := by rfl
 private def wideF7 := (wideOp.evaluate
