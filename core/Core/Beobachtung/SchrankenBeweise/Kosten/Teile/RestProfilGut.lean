@@ -16,30 +16,32 @@ theorem vor_gut (code : List Befehl) (tail : KostenRestZeile) (kosten : Nat)
       ((tail.zahle (kosten - code.length)).vor code.length) := by
   refine ⟨KostenRestZeile.vor_laenge _ _, ?_, ?_, ?_⟩
   · intro nonempty counts
-    have h0 : 0 < code.length := List.length_pos.mpr nonempty
+    have h0 : 0 < code.length := List.length_pos_iff.mpr nonempty
     rw [vor_zeile (tail.zahle (kosten - code.length)) code.length 0 counts h0,
       KostenRestZeile.zahle_wert]
     omega
   · intro nonempty counts
-    have h0 : 0 < code.length := List.length_pos.mpr nonempty
+    have h0 : 0 < code.length := List.length_pos_iff.mpr nonempty
     have hlast : code.length - 1 < code.length := by omega
     rw [vor_zeile (tail.zahle (kosten - code.length)) code.length (code.length - 1)
       counts hlast, KostenRestZeile.zahle_wert]
     omega
   · intro counts i hi assign
     have hi0 : i < code.length := by omega
-    rw [vor_drop (tail.zahle (kosten - code.length)) code.length i counts hi0]
+    rw [vor_drop (tail.zahle (kosten - code.length)) code.length i counts hi]
     exact le_rfl
 
 /-- Blocks compose their statements' profiles and keep the same three legs. -/
 theorem blockRestProfil_gut {oracle : Identifier → Nat → Option Nat} (hgut : oracleGut oracle)
-    (stmtGut : ∀ (pc : Nat) (tail : KostenRestZeile) (s : Stmt), ∀ rows,
+    (stmtGut : ∀ {result : Option (Ty .value)} {before after : Scope}
+      (pc : Nat) (tail : KostenRestZeile) (s : Stmt result before after), ∀ rows,
       stmtRestProfil oracle pc tail s = some rows →
         RestProfilGut (stmt s).code tail (schaetzeStmt oracle s).getD 0 rows) :
-    ∀ (pc : Nat) (tail : KostenRestZeile) (blk : Block), ∀ rows,
+    ∀ {result : Option (Ty .value)} {before after : Scope}
+      (pc : Nat) (tail : KostenRestZeile) (blk : Block result before after), ∀ rows,
       blockRestProfil oracle pc tail blk = some rows →
         RestProfilGut (block blk).code tail (schaetzeBlock oracle blk).getD 0 rows := by
-  intro pc tail blk
+  intro result before after pc tail blk
   induction blk with
   | done =>
     intro rows hrows
@@ -93,7 +95,7 @@ theorem blockRestProfil_gut {oracle : Identifier → Nat → Option Nat} (hgut :
               have hlt : (stmt first).code.length <
                   ((stmt first).code ++ (block rest).code).length := by
                 simp only [List.length_append]
-                have : 0 < (block rest).code.length := List.length_pos.mpr hn
+                have : 0 < (block rest).code.length := List.length_pos_iff.mpr hn
                 omega
               rw [zeileWert, List.getElem?_append_left hlt] at h0 ⊢
               omega
@@ -122,7 +124,7 @@ theorem blockRestProfil_gut {oracle : Identifier → Nat → Option Nat} (hgut :
               have hlen : (stmt first).code.length <
                   ((stmt first).code ++ (block rest).code).length := by
                 simp only [List.length_append]
-                have : 0 < (block rest).code.length := List.length_pos.mpr hn
+                have : 0 < (block rest).code.length := List.length_pos_iff.mpr hn
                 omega
               rw [zeileWert, List.getElem?_append_right hlen]
               have hsub : ((stmt first).code ++ (block rest).code).length - 1 - (stmt first).code.length =
