@@ -196,13 +196,10 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     rw [kostenRestZeile_vor_laenge]
 
-termination_by (stmt s).code.length
+termination_by sizeOf s
 decreasing_by
   first
-  | simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]; omega
+  | simp only [sizeOf]; omega
   | omega
 
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -229,13 +226,10 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     rw [hrl, hrr]
     simp only [block, Fragment.anhaengen, List.length_append]
 
-termination_by (block b).code.length
+termination_by sizeOf b
 decreasing_by
   first
-  | simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]; omega
+  | simp only [sizeOf]; omega
   | omega
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -258,13 +252,10 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
 
-termination_by (bracedBlock b).code.length
+termination_by sizeOf b
 decreasing_by
   first
-  | simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]; omega
+  | simp only [sizeOf]; omega
   | omega
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -313,13 +304,10 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge oracle pc tail body h
 
-termination_by (variantArms arms).body.code.length
+termination_by sizeOf arms
 decreasing_by
   first
-  | simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]; omega
+  | simp only [sizeOf]; omega
   | omega
 
 end
