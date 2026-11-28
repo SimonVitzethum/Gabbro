@@ -185,10 +185,9 @@ private lemma profileErfolg (fuel : Nat) :
           rw [ha, hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
       | _ =>
-        refine ⟨_, ?_⟩
         simp only [stmtRestProfil, schaetzeStmt, Option.some.injEq] at computed ⊢
         subst cost
-        simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+        exact ⟨_, rfl⟩
     · intro result before after oracle pc tail block cost hsize computed
       cases block with
       | done => exact ⟨[], rfl⟩
