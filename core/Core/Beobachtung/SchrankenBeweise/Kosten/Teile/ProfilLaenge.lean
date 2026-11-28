@@ -32,7 +32,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle
+    have hr := bracedRestProfil_laenge oracle
       (pc + ((schleifenRestZeilen tail
         (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
         ((expr 0 bound).code.length + 1) (expr 0 condition).code.length b 0
@@ -52,7 +52,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle
+    have hr := bracedRestProfil_laenge oracle
       (pc + ((schleifenRestZeilen tail
         (pc + ((expr 0 lo).code.length + (expr 1 hi).code.length + 1))
         ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1
@@ -74,9 +74,9 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     obtain ⟨yesCost, hyesCost, hrows⟩ := option_bind_some_exists h
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hyr⟩ := bracedRestProfil_laenge oracle
+    have hyr := bracedRestProfil_laenge oracle
       (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes hyesRows
-    obtain ⟨_, hnr⟩ := bracedRestProfil_laenge oracle
+    have hnr := bracedRestProfil_laenge oracle
       (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no hnoRows
     simp only [List.length_append, kostenRestZeile_vor_laenge, List.length_singleton, hyr, hnr]
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
@@ -88,7 +88,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     obtain ⟨rowsArms, hRowsArms, hrows⟩ := option_bind_some_exists h
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hr⟩ := armsRestProfil_laenge oracle
+    have hr := armsRestProfil_laenge oracle
       (pc + (expr 0 value).code.length + 1) tail arms hRowsArms
     simp only [List.length_append, kostenRestZeile_vor_laenge, hr]
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
@@ -194,6 +194,7 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     cases h
     rfl
   case step =>
+    rename_i first rest
     simp only [blockRestProfil] at h
     obtain ⟨cost, hc, h⟩ := option_bind_some_exists h
     obtain ⟨left, hleft, h⟩ := option_bind_some_exists h
@@ -201,8 +202,8 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     simp only [Option.pure_def] at hrows
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hrl⟩ := stmtRestProfil_laenge oracle pc (tail.zahle cost) first hleft
-    obtain ⟨_, hrr⟩ := blockRestProfil_laenge oracle (pc + left.length) tail rest hright
+    have hrl := stmtRestProfil_laenge oracle pc (tail.zahle cost) first hleft
+    have hrr := blockRestProfil_laenge oracle (pc + left.length) tail rest hright
     simp only [block, Fragment.anhaengen, List.length_append]
     rw [List.length_append, hrl, hrr]
 
@@ -212,12 +213,13 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
     rows.length = (bracedBlock b).code.length := by
   cases b
   case braces =>
+    rename_i body
     simp only [bracedRestProfil] at h
     obtain ⟨inside, hinside, hrows⟩ := option_bind_some_exists h
     simp only [Option.pure_def] at hrows
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hr⟩ := blockRestProfil_laenge oracle pc (tail.zahle 1) body hinside
+    have hr := blockRestProfil_laenge oracle pc (tail.zahle 1) body hinside
     simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel, List.length_append,
       List.length_singleton]
     rw [List.length_append, List.length_singleton, hr]
@@ -232,33 +234,36 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     cases h
     rfl
   case nullary =>
+    rename_i label valid body rest
     simp only [armsRestProfil] at h
     obtain ⟨rs, hrs, h⟩ := option_bind_some_exists h
     obtain ⟨tailRows, htail, hrows⟩ := option_bind_some_exists h
     simp only [Option.pure_def] at hrows
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hbr⟩ := bracedRestProfil_laenge oracle pc (tail.zahle 1) body hrs
-    obtain ⟨_, hrr⟩ := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest htail
+    have hbr := bracedRestProfil_laenge oracle pc (tail.zahle 1) body hrs
+    have hrr := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest htail
     simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
       Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
       List.length_singleton, Nat.zero_add]
     rw [List.length_append, List.length_append, List.length_singleton, hbr, hrr]
   case payload =>
+    rename_i label binder ordinary body rest
     simp only [armsRestProfil] at h
     obtain ⟨rs, hrs, h⟩ := option_bind_some_exists h
     obtain ⟨tailRows, htail, hrows⟩ := option_bind_some_exists h
     simp only [Option.pure_def] at hrows
     have erow := Option.some.inj hrows
     subst rows
-    obtain ⟨_, hbr⟩ := bracedRestProfil_laenge oracle pc (tail.zahle 2) body hrs
-    obtain ⟨_, hrr⟩ := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest htail
+    have hbr := bracedRestProfil_laenge oracle pc (tail.zahle 2) body hrs
+    have hrr := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest htail
     simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
       Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
       List.length_singleton, Nat.zero_add]
     rw [List.length_append, List.length_append, List.length_append, List.length_singleton, hbr, hrr]
     omega
   case wildcard =>
+    rename_i body nonempty shape
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge oracle pc tail body h
 
