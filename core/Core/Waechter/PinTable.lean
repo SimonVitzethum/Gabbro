@@ -7,7 +7,10 @@ namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) :=
-#[(`Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, 1158215293783902917),
+#[(`Gabbro.Core.Ast.Semantik.AsyncFrameResumeAussage, 14291211563674426468),
+  (`Gabbro.Core.Ast.Semantik.AsyncFrameResumeErfuellbarAussage, 16491269363136752985),
+  (`Gabbro.Core.Ast.Semantik.AsyncFrameMachineAussage, 10510306279707555749),
+  (`Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, 1158215293783902917),
   (`Gabbro.Core.Ast.Semantik.IntegerTypeRegistryAussage, 10813799445902361316),
   (`Gabbro.Core.Ast.Semantik.OwnedRegionTypeRegistryAussage, 12386628130438501874),
   (`Gabbro.Core.Ast.Semantik.PointerTypeRegistryAussage, 13755835794060346916),
