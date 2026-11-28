@@ -103,8 +103,8 @@ private theorem deviceCatalogue_implReach {k : Katalog} {code : List MemInstruct
   induction reached with
   | start => rfl
   | schritt c _ _ _ step ih =>
-    obtain ⟨_, _, frame, _, _, rfl⟩ := step
-    rw [MemFrame.advance_deviceCatalogue]
+    obtain ⟨op, _, frame, _, _, rfl⟩ := step
+    rw [(op.interior_loader frame c entryContext _).1]
     exact ih
 
 theorem mapDevice_run : MapDeviceRunAussage := by
@@ -116,6 +116,7 @@ theorem mapDevice_run : MapDeviceRunAussage := by
   have same := Option.some.inj (stamp.symm.trans (deviceCatalogue_implReach reached))
   subst catalogue
   exact ⟨row, described, selected, mmio, aligned, by
-    simpa only [MemFrame.advance, Function.update_self] using result⟩
+    simpa only [MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using result⟩
 
 end Gabbro.Core.Ast.LowLevel

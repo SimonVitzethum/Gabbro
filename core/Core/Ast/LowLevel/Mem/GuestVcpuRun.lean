@@ -37,9 +37,10 @@ def GuestVcpuLaunch.save (launch : GuestVcpuLaunch) (last : MemState) (c : Konte
     (vmId : Nat) (saved : VirtVcpu) (reason : VirtExit) : MemState :=
   let vm := { launch.vm with vcpus := launch.vm.vcpus.set launch.index saved }
   let frame := { last.lokal c with
+    pc := (last.lokal c).pc + 1
     vms := (last.lokal c).vms.set vmId vm
     result := some (.vmExit reason) }
-  frame.advance c last
+  { last with lokal := Function.update last.lokal c frame }
 
 /-- A finite run of the chosen vCPU restores the original host continuation and exposes
     the unit's exit code. The returned register image is an input from the unverified guest. -/

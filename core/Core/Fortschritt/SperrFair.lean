@@ -403,8 +403,7 @@ theorem bleibt_bricht_bei_absturz {ρ : Maschine.Lauf E} {l : L} {c : Kontext} {
     nomatch hcontra
 
 /-- RELEASE, RESTATED (MK-11, non-vacuous): the release stays a voluntary step of the
-    holder. Fairness is bound to the ONE environment of the run; the old `∀ h'` form was
-    unsatisfiable (`faire_umgebung_nicht_eindeutig`) and is deleted. Two run premises close
+    holder. Fairness is bound to the selected environment of the run. Two run premises close
     the scheduling gap, both load-bearing: the impl bridge (ideal `geben` also fires on
     the implementation side — `E_wait` refutes the bridge without it) and the opportunity
     alignment (hardware fairness alone does not step a migrating holder).

@@ -5,6 +5,7 @@ public import Core.Ast.LowLevel.Execution
 public import Core.Annahme.AussenLauf
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Mathlib.Data.Nat.Pairing
+public import Core.Maschine.Protokoll
 
 @[expose] public section
 
@@ -27,12 +28,22 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :
   let updated := { next with
     pc := (s.lokal c).pc + 1
     deviceCatalogue := (s.lokal c).deviceCatalogue
+    physicalCores := (s.lokal c).physicalCores
+    shootdownSent := 0
+    shootdownAcks := []
     virtHost := (s.lokal c).virtHost
     arrivalRegions := (s.lokal c).arrivalRegions }
   { s with lokal := Function.update s.lokal c updated }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
     ((next.advance c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue := by
+  by_cases same : d = c
+  · subst d
+    simp only [advance, Function.update_self]
+  · simp only [advance, Function.update_of_ne same]
+
+theorem MemFrame.advance_physicalCores (next : MemFrame) (c d : Kontext) (s : MemState) :
+    ((next.advance c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
   by_cases same : d = c
   · subst d
     simp only [advance, Function.update_self]
@@ -54,38 +65,138 @@ def MemInstruction.abschluss (op : MemInstruction) (s : MemState) (c : Kontext) 
   | _ => none
 
 def MemInstruction.schrittPlan (op : MemInstruction) (s : MemState) (c : Kontext) : Plan :=
-  { plan with aktion := (op.abschluss s c).elim .intern .ruecknahmeAbschliessen }
+  { plan with aktion :=
+      match op with
+      | .shootdownSend core token => .sende shootdownVector core (some ((s.lokal c).pc, token))
+      | .shootdownAck .. => .beende
+      | _ => (op.abschluss s c).elim .intern .ruecknahmeAbschliessen }
 
 def MemInstruction.schrittSpur (op : MemInstruction) (s : MemState) (c : Kontext) :
     SchrittSpur Nat UInt8 :=
   ⟨[], ((op.abschluss s c).map (.ruecknahmeAbgeschlossen s.epoche)).toList⟩
 
+def MemFrame.installShootdown (frame : MemFrame) (owner : Kontext) (s : MemState) : MemState :=
+  let prior := s.lokal owner
+  { s with lokal := Function.update s.lokal owner { frame with
+      pc := prior.pc
+      deviceCatalogue := prior.deviceCatalogue
+      virtHost := prior.virtHost
+      arrivalRegions := prior.arrivalRegions
+      physicalCores := prior.physicalCores } }
+
+/-- Internal protocol steps leave the source position at the same flush. The handler updates
+    the shared address-space cache and ends only its own handler activation. -/
+def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontext)
+    (s : MemState) : MemState :=
+  match op with
+  | .shootdownSend .. => frame.installShootdown c s
+  | .shootdownAck owner .. =>
+    { frame.installShootdown owner s with status := Function.update s.status c (.beendet (.wert 0)) }
+  | _ => frame.advance c s
+
+def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
+    (s : MemState) : MemState :=
+  let u := op.interior frame c s
+  match op with
+  | .shootdownSend core token =>
+    { u with software := u.software ++ [⟨t, core, shootdownVector, some ((s.lokal c).pc, token)⟩] }
+  | .shootdownAck .. => Abschlussrueckkehr s u c
+  | _ => u
+
+theorem MemInstruction.successor_lokal (op : MemInstruction) (frame : MemFrame) (t : Nat)
+    (c : Kontext) (s : MemState) :
+    (op.successor frame t c s).lokal = (op.interior frame c s).lokal := by
+  cases op <;> rfl
+
+theorem MemInstruction.interior_frame (op : MemInstruction) (frame : MemFrame) (c : Kontext)
+    (s : MemState) :
+    ∃ installed, (op.interior frame c s).lokal =
+        Function.update s.lokal (op.frameOwner c) installed ∧
+      installed.spaces = frame.spaces ∧ installed.tlb = frame.tlb ∧ installed.verengt = frame.verengt := by
+  cases op <;> exact ⟨_, rfl, rfl, rfl, rfl⟩
+
+theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
+    (c d : Kontext) (s : MemState) :
+    ((op.interior frame c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue ∧
+      ((op.interior frame c s).lokal d).physicalCores = (s.lokal d).physicalCores ∧
+      ((op.interior frame c s).lokal d).virtHost = (s.lokal d).virtHost := by
+  cases op <;>
+    try exact ⟨frame.advance_deviceCatalogue c d s, frame.advance_physicalCores c d s,
+      frame.advance_virtHost c d s⟩
+  case shootdownSend =>
+    by_cases same : d = c
+    · subst d
+      simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
+    · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
+  case shootdownAck owner _ _ _ =>
+    by_cases same : d = owner
+    · subst d
+      simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
+    · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
+
+theorem MemInstruction.interior_kerne (op : MemInstruction) (frame : MemFrame)
+    (c : Kontext) (s : MemState) : (op.interior frame c s).kerne = s.kerne := by
+  cases op <;> rfl
+
 def MemInstruction.step (target : ZielDaten) (op : MemInstruction) (c : Kontext) (s : MemState)
     (_ : PUnit.{1}) (plans : List Plan) (next : MemState) : Prop :=
   ∃ frame, op.evaluate target s c = some frame ∧
-    plans = [op.schrittPlan s c] ∧ next = frame.advance c s
+    plans = [op.schrittPlan s c] ∧ next = op.interior frame c s
 
 def MemInstruction.rule (target : ZielDaten) (op : MemInstruction) : Regel MemState Plan PUnit :=
   ⟨op.step target, op.step target⟩
 
-def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
-    Option MemInstruction :=
-  if c = entryContext then
-    match s.status c with
-    | .laeuft => do
-      let op ← code[(s.lokal c).pc]?
-      if (op.evaluate target s c).isSome then some op else none
-    | .ruht | .beendet _ => none
+def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option MemInstruction :=
+  -- The entry rule is the standalone instruction rule. A live flush token requires a prefix.
+  if frame.pc = 0 then some op else
+    match op with
+    | .flushSpace name =>
+        match frame.physicalCores with
+        | none => some op
+        | some count => do
+          let token ← frame.boundToken name
+          if count = 0 then none
+          else if frame.shootdownSent < count then some (.shootdownSend frame.shootdownSent token)
+          else if (List.range count).all (frame.hasAcknowledged token) then some op else none
+    | .shootdownSend .. | .shootdownAck .. => none
+    | _ => some op
+
+def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
+    Option MemInstruction := do
+  let .handler core _ instanceId := c | none
+  let frame := s.lokal entryContext
+  let .flushSpace name ← code[frame.pc]? | none
+  let token ← frame.boundToken name
+  let id := Nat.unpair instanceId
+  let send ← memDeliveredSend s id
+  if (s.kerne core).laeuft = some c ∧ s.epoche ≤ id.1 ∧
+      send.ist id.1 core shootdownVector = true ∧
+      send.shootdown = some (frame.pc, token) then
+    some (.shootdownAck entryContext core id token)
   else none
 
+def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
+    Option MemInstruction :=
+  match s.status c with
+  | .laeuft => do
+    let op ←
+      if c = entryContext then do
+        let op ← code[(s.lokal c).pc]?
+        op.dispatch (s.lokal c)
+      else
+        memHandlerHead code s c
+    if (op.evaluate target s c).isSome then some op else none
+  | .ruht | .beendet _ => none
+
 def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none)
-    (virtHost : Option MemVirtHost := none) :
+    (virtHost : Option MemVirtHost := none) (physicalCores : Option Nat := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
   ⟨fun c => if c = entryContext then
       { regions := slots
         arrivalRegions := regions
         deviceCatalogue := catalogue
+        physicalCores := physicalCores
         virtHost := virtHost.bind fun host => core.map fun n => (n, host) }
     else {},
     fun c => if c = entryContext then .laeuft else .ruht,
@@ -95,53 +206,69 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
 
 def memSetup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit :=
   ⟨fun _ => 0, fun _ => 0, fun _ => 0, fun _ => 0, fun _ _ _ => False, fun _ _ => True,
-    ⟨0, 0⟩, ⟨entryContext, 0, fun _ => memBoot [] (some 0), fun _ _ => 0, id⟩,
+    ⟨0, 0⟩, ⟨entryContext, 0, fun _ => memBoot [] (some 0) (physicalCores := some 0), fun _ _ => 0, id⟩,
     fun _ => 0, fun _ _ _ => none⟩
 
 namespace MemInstruction
 
 private theorem graphEreignisse_schrittSpur (op : MemInstruction) (s : MemState) (c : Kontext) :
     (op.schrittPlan s c).aktion.graphEreignisse (op.schrittSpur s c).aussen = [] := by
-  cases h : op.abschluss s c <;> simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
+  cases op <;> try rfl
+  rename_i name
+  cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+    simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
 
-theorem vollzug (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext) (s : MemState) :
-    FuehrtSchrittAus memSetup t c s (frame.advance c s) (op.schrittPlan s c)
-      (op.schrittSpur s c) (frame.advance c s) := by
-  refine ⟨?_, ?_, [], frame.advance c s, ?_, ?_, rfl⟩
-  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · intro l hl
-    cases hl
-  · cases h : op.abschluss s c with
-    | none => simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
+theorem graph_successor (op : MemInstruction) (frame : MemFrame) (t : Nat)
+    (c : Kontext) (s : MemState) :
+    (op.successor frame t c s).graph = s.graph := by
+  cases op <;> rfl
+
+private theorem ausfuehrung (op : MemInstruction) (frame : MemFrame) (t : Nat)
+    (c : Kontext) (s : MemState) :
+    FuehrtAus memSetup t c s (op.interior frame c s) (op.schrittPlan s c).aktion []
+      (op.schrittSpur s c).aussen (op.successor frame t c s) := by
+  cases op with
+  | shootdownSend core token =>
+    exact .sende shootdownVector core (some ((s.lokal c).pc, token))
+  | shootdownAck owner core id token =>
+    exact FuehrtAus.beende (ausgang := .wert 0) (by simp only [interior, Function.update_self])
+  | flushSpace name =>
+    cases h : (MemInstruction.flushSpace name).abschluss s c with
+    | none =>
+      simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
+          Option.toList] using
         (FuehrtAus.intern (e := memSetup) (t := t) (c := c) (s := s) (u := frame.advance c s))
-    | some token => simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
+    | some token =>
+      simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
+          Option.toList] using
         (FuehrtAus.ruecknahmeAbschliessen (e := memSetup) (t := t) (c := c) (s := s)
           (u := frame.advance c s) token)
-  · rw [graphEreignisse_schrittSpur]
+  | _ => exact .intern
+
+theorem vollzug (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext) (s : MemState) :
+    FuehrtSchrittAus memSetup t c s (op.interior frame c s) (op.schrittPlan s c)
+      (op.schrittSpur s c) (op.successor frame t c s) := by
+  refine ⟨?_, ?_, [], op.successor frame t c s, op.ausfuehrung frame t c s, ?_, ?_⟩
+  · cases op <;> constructor <;> rfl
+  · intro l hl
+    change l ∈ [] at hl
+    exact (List.not_mem_nil hl).elim
+  · rw [graphEreignisse_schrittSpur, graph_successor]
     exact Speicherfolge.nil _
+  · cases op <;> rfl
 
 theorem vollzugGenau {target} {op : MemInstruction} {t : Nat} {c : Kontext}
     {s u : MemState} {w : PUnit} {p : Plan} {trace : SchrittSpur Nat UInt8} {next : MemState}
+    {frame : MemFrame} (evaluate : op.evaluate target s c = some frame)
     (rule : op.step target c s w [p] u) (execute : FuehrtSchrittAus memSetup t c s u p trace next) :
-    trace = op.schrittSpur s c ∧ next = u := by
-  obtain ⟨_, _, plans, _⟩ := rule
+    trace = op.schrittSpur s c ∧ next = op.successor frame t c s := by
+  obtain ⟨computed, eval, plans, rfl⟩ := rule
+  have exactFrame := Option.some.inj (eval.symm.trans evaluate)
+  subst computed
   cases (List.cons.inj plans).1
-  obtain ⟨rahmen, _, locks, v, action, memory, successor⟩ := execute
-  have effect : locks = [] ∧ trace.aussen = (op.schrittSpur s c).aussen ∧ v = u := by
-    cases h : op.abschluss s c with
-    | none =>
-      have step : FuehrtAus memSetup t c s u .intern locks trace.aussen v := by
-        simpa only [schrittPlan, h, Option.elim] using action
-      generalize trace.aussen = events at step
-      cases step
-      exact ⟨rfl, by simp only [schrittSpur, h, Option.map, Option.toList], rfl⟩
-    | some token =>
-      have step : FuehrtAus memSetup t c s u (.ruecknahmeAbschliessen token) locks trace.aussen v := by
-        simpa only [schrittPlan, h, Option.elim] using action
-      generalize trace.aussen = events at step
-      cases step
-      exact ⟨rfl, by simp only [schrittSpur, h, Option.map, Option.toList], rfl⟩
-  rw [effect.1, effect.2.1, graphEreignisse_schrittSpur] at memory
+  obtain ⟨_, _, locks, v, action, memory, successor⟩ := execute
+  obtain ⟨rfl, outside, rfl⟩ := action.bestimmt (op.ausfuehrung frame t c s)
+  rw [outside, graphEreignisse_schrittSpur] at memory
   have empty : Speicherfolge s.initial (.kontext c) s.graph [] trace.speicher next.graph := memory
   have unchanged : ∀ {events graph},
       Speicherfolge s.initial (.kontext c) s.graph [] events graph →
@@ -153,7 +280,7 @@ theorem vollzugGenau {target} {op : MemInstruction} {t : Nat} {c : Kontext}
   refine ⟨?_, ?_⟩
   · cases trace
     simp_all only [schrittSpur, SchrittSpur.mk.injEq]
-  · rw [successor, graph, effect.2.2, ← rahmen.graph]
+  · rw [successor, graph, ← op.graph_successor frame t c s]
 
 theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e : Ereignis}
     (mem : e ∈ (op.schrittSpur s c).aussen) :
@@ -167,6 +294,12 @@ theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e
 
 end MemInstruction
 
+def memLoadedStart (k : Katalog) (start : AussenStart) (physicalCores : Nat)
+    (virtHost : Option MemVirtHost := none) : MemState :=
+  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores)
+  { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)) with
+    buchung := memStartBooking start }
+
 def memProgram (k : Katalog) (code : List MemInstruction)
     (virtHost : Option MemVirtHost := none) : MemUnit :=
   let target := k.plattform.ziel
@@ -175,18 +308,31 @@ def memProgram (k : Katalog) (code : List MemInstruction)
     einrichtung := memSetup
     system := ⟨MemInstruction.rule target, memHead target code,
       fun s c => memHead target code s c = none, fun _ _ _ => False⟩
-    startdaten := fun start => memBoot start.regions (start.assignment 0) (some k) virtHost
+    startdaten := fun start =>
+      memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount)
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        let d := memBoot start.regions (start.assignment 0) (some k) virtHost
-        some { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start))
-          with buchung := memStartBooking start }
+        some (memLoadedStart k start load.kernzahl virtHost)
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
     quelltabellen := ⟨.leer, fun _ _ _ => False⟩
     startbuchung := memStartBooking }
+
+/-- The loaded frame takes its core count from the same environment that justifies the run. -/
+theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Katalog.Umgebung} {start : AussenStart}
+    {virtHost : Option MemVirtHost} (hardware : Hardware k h)
+    (allowed : (memProgram k code virtHost).ZulStart h start) :
+    (memProgram k code virtHost).laden start (h.lade image) =
+      some (memLoadedStart k start h.kernzahl virtHost) := by
+  have valid : image.gueltig h.ziel := hardware.ziel.symm ▸ allowed.1
+  have row := hardware.lader image valid
+  have starts : (h.lade image).starts 0 = some 0 := lader_start row 0
+  have byte : (h.lade image).bytes 0 = some 0 := (row.2.1 0 0 rfl).2
+  change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
+    some (memLoadedStart k start h.kernzahl virtHost) else none) = _
+  rw [if_pos ⟨starts, byte⟩]
 
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
     {virtHost : Option MemVirtHost}
@@ -194,14 +340,73 @@ theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : 
     (step : ImplSchritt memSetup (memProgram k code virtHost).system k hw t s (.kontext c w, trace) next) :
     ∃ op frame, (memProgram k code virtHost).system.kopf s c = some op ∧
       op.evaluate k.plattform.ziel s c = some frame ∧
-      trace = op.schrittSpur s c ∧ next = frame.advance c s := by
+      trace = op.schrittSpur s c ∧ next = op.successor frame t c s := by
   cases step with
   | kontext _ _ rule execute =>
     obtain ⟨op, head, impl⟩ := rule
+    obtain ⟨frame, eval, _, _⟩ := (show _ from impl)
     obtain ⟨traceEq, successor⟩ := MemInstruction.vollzugGenau
-      (target := k.plattform.ziel) (op := op) (w := w) impl execute
-    obtain ⟨frame, eval, _, advance⟩ := impl
-    exact ⟨op, frame, head, eval, traceEq, successor.trans advance⟩
+      (target := k.plattform.ziel) (op := op) (w := w) eval impl execute
+    exact ⟨op, frame, head, eval, traceEq, successor⟩
+
+theorem MemInstruction.successor_physicalCores (op : MemInstruction) (frame : MemFrame)
+    (t : Nat) (c d : Kontext) (s : MemState) :
+    ((op.successor frame t c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
+  rw [op.successor_lokal frame t c s]
+  exact (op.interior_loader frame c d s).2.1
+
+/-- A running memory frame keeps its catalogue count. Restart enters with no mapped memory and
+    disables shootdown completion until there is a loaded physical topology. -/
+theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
+    {virtHost : Option MemVirtHost} {h : Katalog.Umgebung}
+    {run : Lauf (memProgram k code virtHost)} (real : Laeufe (memProgram k code virtHost) h run)
+    {t : Nat} {s : MemState} (atCut : run.zeit.zustand t = some s) :
+    (s.lokal entryContext).physicalCores = some h.kernzahl ∨
+      (s.lokal entryContext).physicalCores = some 0 := by
+  induction t generalizing s with
+  | zero =>
+    rw [real.anfang] at atCut
+    change (memProgram k code virtHost).laden run.start (h.lade image) = some s at atCut
+    rw [memProgram_geladen (k := k) (code := code) real.1 real.2.2.1] at atCut
+    cases Option.some.inj atCut
+    exact Or.inl (by simp only [memLoadedStart, memBoot, Zustand.start, ↓reduceIte])
+  | succ t ih =>
+    have tick := run.zeit.takt t
+    rw [atCut] at tick
+    cases before : run.zeit.zustand t with
+    | none =>
+      rw [before] at tick
+      cases tick with
+      | wartet _ equal _ => cases equal
+      | schritt _ took => cases took
+    | some prev =>
+      rw [before] at tick
+      cases tick with
+      | wartet _ equal _ =>
+        cases Option.some.inj equal
+        exact ih before
+      | schritt _ took =>
+        cases took with
+        | schritt step =>
+          cases step with
+          | kontext quiet ready rule carried =>
+            obtain ⟨_, frame, _, _, _, rfl⟩ :=
+              memKontextSchrittGenau (.kontext quiet ready rule carried)
+            rw [MemInstruction.successor_physicalCores]
+            exact ih before
+          | antwort _ delivered =>
+            obtain ⟨_, _, _, installed⟩ := delivered
+            rw [installed]
+            exact ih (s := prev) before
+          | interrupt _ delivered =>
+            obtain ⟨_, _, _, _, _, _, _, _, _, _, installed⟩ := delivered
+            rw [installed]
+            exact ih (s := prev) before
+          | absturz crash =>
+            rw [crash.genau.2]
+            apply Or.inr
+            change ((memBoot [] (some 0) (physicalCores := some 0)).lokal entryContext).physicalCores = _
+            simp only [memBoot, ↓reduceIte]
 
 def memUnit (k : Katalog) (op : MemInstruction) : MemUnit := memProgram k [op]
 

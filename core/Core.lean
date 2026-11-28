@@ -86,6 +86,8 @@ public import Core.Verfeinerung.Abnahme.RegelStotterSchranke
 public import Core.Verfeinerung.Abnahme.Flush
 public import Core.Verfeinerung.Abnahme.Beweise.FlushFamilie
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.Shootdown
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.Origins
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.TwoCores
 public import Core.Ast.LowLevel.Mem.Proofs.Map.DeviceReachable
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Isolation
 public import Core.Ast.LowLevel.Mem.Proofs.VirtEntry
@@ -95,8 +97,6 @@ public import Core.Ast.LowLevel.Mem.VirtObligations
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNew
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
 public import Core.Ast.LowLevel.Mem.Proofs.VirtVcpu
-public import Core.Ast.LowLevel.Mem.Proofs.GuestMemory
-public import Core.Ast.LowLevel.Mem.Proofs.GuestRun
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun
 public import Core.Ast.LowLevel.Mem.GuestVcpuRun
 public import Core.Ast.LowLevel.Mem.VirtDeviceObligation
@@ -197,7 +197,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Offen.Quellanschluss
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FreigabeProjektion
 public import Core.Beobachtung.Speicherverwaltung
-public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung
+public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung.Beweis
 public import Core.Beobachtung.Fluss.Geraet
 public import Core.Beobachtung.SchrankenB8
 public import Core.Beobachtung.SchrankenB8Aussagen

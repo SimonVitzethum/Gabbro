@@ -138,6 +138,12 @@ def TranslationCache.Haelt (cache : TranslationCache) (core space page : Nat)
 def TranslationCache.fill (cache : TranslationCache) (zelle : TlbZelle) : TranslationCache :=
   ⟨zelle :: cache.zellen⟩
 
+structure ShootdownAck where
+  core : Nat
+  id : Nat × Nat
+  site : Nat
+  token : Zuruecknahme
+
 structure MemFrame where
   pc : Nat := 0
   regions : List (Option MemRegion) := []
@@ -153,10 +159,32 @@ structure MemFrame where
   deviceCatalogue : Option Katalog := none
   virtHost : Option (Nat × MemVirtHost) := none
   vms : List MemVm := []
+  /-- Physical cores supplied by the catalogue at concrete load. -/
+  physicalCores : Option Nat := none
+  /-- The next physical core to notify at the current flush site. -/
+  shootdownSent : Nat := 0
+  /-- The delivery identities acknowledged at the current flush site, by physical core. -/
+  shootdownAcks : List ShootdownAck := []
   /-- The original loader extents, indexed by the permanent booking objects. -/
   arrivalRegions : List Strecke := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
+
+def shootdownVector : Nat := 0
+
+def MemFrame.boundToken (frame : MemFrame) (name : Identifier) : Option Zuruecknahme :=
+  (frame.marken.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemFrame.hasAcknowledged (frame : MemFrame) (token : Zuruecknahme) (core : Nat) : Bool :=
+  frame.shootdownAcks.any (fun ack => decide (ack.core = core ∧ ack.site = frame.pc ∧ ack.token = token))
+
+def MemFrame.invalidate (frame : MemFrame) (core : Nat) (token : Zuruecknahme) : TranslationCache :=
+  ⟨frame.tlb.zellen.filter fun cell =>
+    !decide (cell.kern = core ∧ cell.raum = token.raum ∧ token.contains cell.seite)⟩
+
+def memDeliveredSend (s : MemState) (id : Nat × Nat) : Option SoftwareUnterbrechung := do
+  let receipt ← s.zustellungen.find? (fun delivery => delivery.id == id)
+  receipt.software
 
 instance (left right : Strecke) : Decidable (left.getrennt right) :=
   inferInstanceAs (Decidable (_ ∨ _))

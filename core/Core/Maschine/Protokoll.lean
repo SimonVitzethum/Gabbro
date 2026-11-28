@@ -53,7 +53,7 @@ theorem FuehrtAus.bestimmt [DecidableEq L] {t c s u aktion lock lock' outside ou
   | wechsle _ _ _ _ => cases b; exact ⟨rfl, rfl, rfl⟩
   | maskiere _ _ => cases b; exact ⟨rfl, rfl, rfl⟩
   | prioritaet _ => cases b; exact ⟨rfl, rfl, rfl⟩
-  | sende _ _ => cases b; exact ⟨rfl, rfl, rfl⟩
+  | sende _ _ _ => cases b; exact ⟨rfl, rfl, rfl⟩
   | leite _ _ _ => cases b; exact ⟨rfl, rfl, rfl⟩
   | ruecknahmeAbschliessen _ => cases b; exact ⟨rfl, rfl, rfl⟩
 
@@ -103,7 +103,7 @@ theorem UnterbrechungsSchritt.bestimmt {hw t id s spur spur' s' s''}
     (wahl : SpeicherWahlGleich s'.graph s''.graph) : spur = spur' ∧ s' = s'' := by
   obtain ⟨k, irq, _, _, _, pending, enter, _, trace, append, next⟩ := left
   obtain ⟨k', irq', _, _, _, pending', enter', _, trace', append', next'⟩ := right
-  have same := Option.some.inj (pending.2.2.1.symm.trans pending'.2.2.1)
+  have same := Option.some.inj (pending.2.2.2.2.symm.trans pending'.2.2.2.2)
   cases same
   obtain ⟨rfl, rfl⟩ := eintritt_bestimmt enter enter'
   exact append_bestimmt append append' (trace.trans trace'.symm) next next' wahl

@@ -1,5 +1,7 @@
 module
 
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
+
 public import Core.Ast.LowLevel.Mem.Registry
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 import Core.Ast.LowLevel.Mem.Proofs.NewSpace
@@ -29,38 +31,7 @@ theorem splitPagesHeadSingleton (target : ZielDaten) (op : MemInstruction)
     (s : MemState) (c : Kontext) :
     memHead target [op] s c = some op ↔
       s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
-        (op.evaluate target s c).isSome = true := by
-  constructor
-  · intro h
-    by_cases hc : c = entryContext
-    · subst c
-      cases hs : s.status entryContext with
-      | laeuft =>
-        cases hpc : (s.lokal entryContext).pc with
-        | zero =>
-          cases he : (op.evaluate target s entryContext).isSome with
-          | true => exact ⟨rfl, rfl, rfl, rfl⟩
-          | false =>
-            simp only [memHead, if_pos rfl, hs, hpc, List.getElem?_cons_zero, he,
-              Bool.false_eq_true, if_false, Option.bind_eq_bind, Option.bind_some,
-              Option.bind_none] at h
-            cases h
-        | succ n =>
-          simp only [memHead, if_pos rfl, hs, hpc, List.getElem?_cons_succ,
-            List.getElem?_nil, Option.bind_eq_bind, Option.bind_none] at h
-          cases h
-      | ruht =>
-        simp only [memHead, if_pos rfl, hs] at h
-        cases h
-      | beendet _ =>
-        simp only [memHead, if_pos rfl, hs] at h
-        cases h
-    · simp only [memHead, hc, if_false] at h
-      cases h
-  · rintro ⟨hs, rfl, hpc, he⟩
-    rw [memHead]
-    simp only [hs, hpc, List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some,
-      he, reduceIte]
+        (op.evaluate target s c).isSome = true := memHead_singleton
 
 theorem splitPagesProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
     (hwf : KatalogWohlgeformt k) : Annahme.Akzeptiert (memProgram k code) := by
