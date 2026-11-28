@@ -327,6 +327,15 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
       | vmVcpu other id' pc' width' =>
         have ⟨rfl, rfl, rfl, rfl⟩ := vmVcpuPrint_injective (ha.symm.trans hb)
         rfl
+  | newIoSpace tables =>
+      cases b with
+      | newIoSpace other =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, _, _, _, _, name, _⟩ := h
+        have same : tables = other := Subtype.ext name
+        cases same
+        rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree

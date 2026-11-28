@@ -219,7 +219,7 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
     apply List.mem_cons_of_mem
     apply List.mem_append_right
     apply List.mem_append_right
-    exact List.mem_singleton_self _
+    exact List.Mem.head _
   have found : (s2.lokal entryContext).spaces[0]? = some space2 := by
     simp only [s2, MemFrame.advance, Function.update_self]
     rfl
