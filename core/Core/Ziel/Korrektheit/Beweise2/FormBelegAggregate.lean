@@ -58,7 +58,7 @@ def aggregatUnit : AggregatForm → Ast.Unit
               simp only at hi
               subst val
               exact ⟨le_rfl, le_rfl⟩)
-      ⟨[⟨basisName, written.type, false, true⟩],
+      ⟨[written.binding basisName false true],
         .step (.constant basisName basisName_ordinary written
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 1 ∧ (1 : Int) ≤ 1 ∧ (1 : Int) ≤ 255; omega)
           value (by trivial) rfl) .done⟩
@@ -74,7 +74,7 @@ def aggregatUnit : AggregatForm → Ast.Unit
               subst val
               exact ⟨le_rfl, le_rfl⟩)
       let value : Expr [] (.int 5 5) := .arrayIndex base (.lit 0) (by omega) (by omega)
-      ⟨[⟨basisName, written.type, false, true⟩],
+      ⟨[written.binding basisName false true],
         .step (.constant basisName basisName_ordinary written
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 5 ∧ (5 : Int) ≤ 5 ∧ (5 : Int) ≤ 255; omega)
           value (by trivial) ⟨le_rfl, le_rfl⟩) .done⟩
@@ -82,7 +82,7 @@ def aggregatUnit : AggregatForm → Ast.Unit
       let written : WrittenType :=
         .tuple (.integer false 8 (some (1, 1))) (.integer false 8 (some (2, 2))) .empty
       let value : Expr [] (tupleType [.int 1 1, .int 2 2]) := .tupleValue (.lit 1) (.lit 2) .empty
-      ⟨[⟨basisName, written.type, false, true⟩],
+      ⟨[written.binding basisName false true],
         .step (.constant basisName basisName_ordinary written
           (by
             constructor
@@ -96,7 +96,7 @@ def aggregatUnit : AggregatForm → Ast.Unit
       let written : WrittenType := .integer false 8 (some (1, 1))
       let base : Expr [] (tupleType [.int 1 1, .int 2 2]) := .tupleValue (.lit 1) (.lit 2) .empty
       let value : Expr [] (.int 1 1) := .tupleField base 0
-      ⟨[⟨basisName, written.type, false, true⟩],
+      ⟨[written.binding basisName false true],
         .step (.constant basisName basisName_ordinary written
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 1 ∧ (1 : Int) ≤ 1 ∧ (1 : Int) ≤ 255; omega)
           value (by trivial) ⟨le_rfl, le_rfl⟩) .done⟩
@@ -186,9 +186,9 @@ private theorem aggregatUnit_guarded (f : AggregatForm) :
     unit; the clause component is discharged because every witness unit carries no written clauses. -/
 private theorem aggregatAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : pruefeIntervalle p.code = true) :
+    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
+  refine ⟨p.lokal_rahmen P rein offen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -203,7 +203,8 @@ theorem aggregatUnit_akzeptiert (f : AggregatForm) (P : Plattform) :
     Annahme.Akzeptiert (einheitVon P (aggregatUnit f)) := by
   let p := fragment Ast.Category.unit (aggregatUnit f)
   change Annahme.Akzeptiert (p.einheit P)
-  exact aggregatAkzeptiert p P rfl (aggregatUnit_rein f) (aggregatUnit_guarded f)
+  refine aggregatAkzeptiert p P rfl (aggregatUnit_rein f) (aggregatUnit_guarded f) ?_
+  cases f <;> rfl
 
 /-- The concrete source acceptance the frame `R₀` binds agrees with the elaborated acceptance on every
     witness unit, by `akzeptiert_elaboriert_iff`. -/
@@ -368,7 +369,7 @@ theorem basisUndAggregatBeleg_gedeckt :
     the operand slot; the flow-insensitive interval join therefore loses the constant and refuses the
     `.liesArray` guard. -/
 def aggregatUnitArrayIndexVariabel : Ast.Unit :=
-  let base : Expr [⟨basisName, .int 0 0, false, true⟩] (.array (.int 5 5) 1) :=
+  let base : Expr [⟨basisName, .int 0 0, false, true, false⟩] (.array (.int 5 5) 1) :=
     .arrayValue (.next (.lit 5) .empty) rfl (fun i => by
       have bound : i.val < 1 := by simpa only [List.length_cons, List.length_nil, Nat.zero_add] using i.isLt
       have hi : i.val = 0 := by omega
@@ -377,12 +378,12 @@ def aggregatUnitArrayIndexVariabel : Ast.Unit :=
           simp only at hi
           subst val
           exact ⟨le_rfl, le_rfl⟩)
-  let ref : Local [⟨basisName, .int 0 0, false, true⟩] (.int 0 0) := .here
-  let index : Expr [⟨basisName, .int 0 0, false, true⟩] (.int 0 0) :=
+  let ref : Local [⟨basisName, .int 0 0, false, true, false⟩] (.int 0 0) := .here
+  let index : Expr [⟨basisName, .int 0 0, false, true, false⟩] (.int 0 0) :=
     .variable ref ⟨trivial, trivial⟩ basisName_ordinary
-  let value : Expr [⟨basisName, .int 0 0, false, true⟩] (.int 5 5) :=
+  let value : Expr [⟨basisName, .int 0 0, false, true, false⟩] (.int 5 5) :=
     .arrayIndex base index (by omega) (by omega)
-  ⟨[⟨basisName, .int 5 5, false, true⟩, ⟨basisName, .int 0 0, false, true⟩],
+  ⟨[⟨basisName, .int 5 5, false, true, false⟩, ⟨basisName, .int 0 0, false, true, false⟩],
     .step (.constant basisName basisName_ordinary (.integer false 8 (some (0, 0)))
       (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255; omega)
       (.lit 0) (by trivial) ⟨le_rfl, le_rfl⟩)

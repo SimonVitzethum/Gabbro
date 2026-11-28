@@ -194,6 +194,7 @@ inductive WrittenType where
   /-- `ptr<space, recht> referent`: a checked capability. Execute rights and
       owner marks are refused at the surface (no `x`, no `own`). -/
   | ptr (space : LowLevel.AddressSpace) (recht : PtrRecht) (referent : WrittenType)
+  | classified (secret : Bool) (base : WrittenType)
 
 inductive WrittenTypes where
   | empty
@@ -220,6 +221,7 @@ def WrittenType.type : WrittenType → Ty .value
   | .address space => .address space
   | .ownedRegion => .ownedRegion
   | .ptr space recht referent => .ptr space recht referent.type
+  | .classified _ base => base.type
 
 def WrittenTypes.types : WrittenTypes → List (Ty .value)
   | .empty => []
@@ -241,12 +243,33 @@ def WrittenType.valid (scope : Scope) : WrittenType → Prop
   | .index carrier count | .indexOption carrier count => scope.carrierCount carrier = some count
   | .address _ | .ownedRegion => True
   | .ptr _ _ referent => referent.valid scope
+  | .classified _ base => base.valid scope
 
 def WrittenTypes.valid (scope : Scope) : WrittenTypes → Prop
   | .empty => True
   | .next head tail => head.valid scope ∧ tail.valid scope
 
 end
+
+mutual
+
+/-- A secret component classifies the whole value at this granularity. -/
+def WrittenType.secret : WrittenType → Bool
+  | .classified high base => high || base.secret
+  | .array element _ => element.secret
+  | .tuple first second rest => first.secret || second.secret || rest.secret
+  | .ptr _ _ referent => referent.secret
+  | .bool | .integer .. | .text .. | .index .. | .indexOption .. | .address .. | .ownedRegion => false
+
+def WrittenTypes.secret : WrittenTypes → Bool
+  | .empty => false
+  | .next head tail => head.secret || tail.secret
+
+end
+
+def WrittenType.binding (written : WrittenType) (name : Identifier) (mutable constant : Bool) :
+    Binding :=
+  ⟨name, written.type, mutable, constant, written.secret⟩
 
 /-- Region work occurs at the binding instruction. The ordinary expression
     grammar cannot duplicate an owned region or a typed view. -/
@@ -264,7 +287,7 @@ structure Parameter (scope : Scope) where
   valid : written.valid scope
   ordinary : ordinaryLocal name
 
-def Parameter.binding (p : Parameter scope) : Binding := ⟨p.name, p.written.type, false, false⟩
+def Parameter.binding (p : Parameter scope) : Binding := p.written.binding p.name false false
 
 def functionScope (outer : Scope) (parameters : List (Parameter outer)) : Scope :=
   (parameters.map Parameter.binding).reverse ++ outer
@@ -295,7 +318,7 @@ structure Measure (scope : Scope) where
 def rangeType (lo hi : Int) : Ty .value := .int (min lo hi) (max lo hi)
 
 def rangeBinding (name : Identifier) (lo hi : Int) : Binding :=
-  ⟨name, rangeType lo hi, true, false⟩
+  ⟨name, rangeType lo hi, true, false, false⟩
 
 /-- The written pattern has at least two positions. A blank position introduces no local. -/
 structure TuplePattern where
@@ -308,7 +331,7 @@ def TuplePattern.names (pattern : TuplePattern) : List (Option Identifier) :=
 
 def TuplePattern.bindings (pattern : TuplePattern) (types : List (Ty .value)) : Scope :=
   ((pattern.names.zip types).filterMap fun (name, type) =>
-    name.map fun id => ⟨id, type, false, false⟩).reverse
+    name.map fun id => ⟨id, type, false, false, false⟩).reverse
 
 def TuplePattern.valid (pattern : TuplePattern) (scope : Scope) (annotation : Option WrittenType)
     (types : List (Ty .value)) : Prop :=
@@ -318,7 +341,7 @@ def TuplePattern.valid (pattern : TuplePattern) (scope : Scope) (annotation : Op
     ∀ written ∈ annotation.toList, written.valid scope ∧ written.type = tupleType types
 
 def payloadBinding (name : Identifier) (type : Ty .value) : Binding :=
-  ⟨name, type, false, false⟩
+  ⟨name, type, false, false, false⟩
 
 /-- The destination supplies the carrier count for both option constructors. -/
 inductive OptionInitializer (scope : Scope) (count : Nat) where
@@ -350,7 +373,7 @@ inductive Access : Scope → Scope → Type where
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (index : Expr scope (.int lo hi)) (mode : AccessMode) :
-      Access scope (⟨name, written.type, false, false⟩ :: scope)
+      Access scope (written.binding name false false :: scope)
   /-- `mem store region, index, value, mode;` writes the value into the cell. -/
   | store (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name)
@@ -362,7 +385,7 @@ inductive Access : Scope → Scope → Type where
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (index : Expr scope (.int lo hi)) (value : Expr scope (.int valueLo valueHi)) (mode : AccessMode) :
-      Access scope (⟨name, written.type, false, false⟩ :: scope)
+      Access scope (written.binding name false false :: scope)
   /-- `mem cas name : T = region, index, expected, new, mode;` binds the value read and writes the new
       operand when the value read equals the expected operand. -/
   | vergleicheTausche (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
@@ -371,7 +394,7 @@ inductive Access : Scope → Scope → Type where
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (index : Expr scope (.int lo hi)) (expected : Expr scope (.int eLo eHi))
       (neu : Expr scope (.int nLo nHi)) (mode : AccessMode) :
-      Access scope (⟨name, written.type, false, false⟩ :: scope)
+      Access scope (written.binding name false false :: scope)
   /-- `mem fetch_add name : T = region, index, amount, mode;` binds the value read and adds the amount
       operand to it in one atomic update. -/
   | holeUndAddiere (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
@@ -379,7 +402,7 @@ inductive Access : Scope → Scope → Type where
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (index : Expr scope (.int lo hi))       (betrag : Expr scope (.int bLo bHi)) (mode : AccessMode) :
-      Access scope (⟨name, written.type, false, false⟩ :: scope)
+      Access scope (written.binding name false false :: scope)
   /-- `mem await name : T = region, index, marker, mode;` binds the value observed at the cell. It is the
       confirming acquire observation: the frame advances only when it observes the marker. -/
   | erwarte (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
@@ -387,7 +410,7 @@ inductive Access : Scope → Scope → Type where
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (index : Expr scope (.int lo hi)) (marker : Int) (mode : AccessMode) :
-      Access scope (⟨name, written.type, false, false⟩ :: scope)
+      Access scope (written.binding name false false :: scope)
   /-- `mem publish region, index, value, mode;` writes the operand into the cell as a release publication. It
       binds nothing. -/
   | veroeffentliche (region : Local scope .ownedRegion) (visible : region.nameVisible)

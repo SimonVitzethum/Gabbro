@@ -134,7 +134,7 @@ theorem addressTypeUnit_erfuellbar : AddressTypeUnitErfuellbarAussage := by
   let args := entryArgs
   let parameter : Parameter [] := ⟨args.region, .ownedRegion, True.intro, args.ordinaryRegion⟩
   let receiver : Local [parameter.binding] .ownedRegion := Local.here
-  let addressName : Binding := ⟨args.binder, .address .physical, false, false⟩
+  let addressName : Binding := ⟨args.binder, .address .physical, false, false, false⟩
   let address : Local (addressName :: [parameter.binding]) (.address .physical) := Local.here
   have ordinary : ordinaryLocal args.binder := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro impossible <;> cases impossible

@@ -461,6 +461,20 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Maschine.I.GesamtSim, 7574848677157874449),
   (`Gabbro.Core.Maschine.I.GesamtBestimmt, 9752476582933889724),
   (`Gabbro.Core.Beobachtung.GebundenerStartAussage, 10063287530461232545),
-  (`Gabbro.Core.Beobachtung.StartRegionNIAussage, 8454361400526641507)]
+  (`Gabbro.Core.Beobachtung.StartRegionNIAussage, 8454361400526641507),
+  (`Gabbro.Core.Ast.Semantik.QuellTypEtikettAussage, 16025777101404139357),
+  (`Gabbro.Core.Ast.Semantik.QuellTypEtikettErfuellbarAussage, 14945790036060668357),
+  (`Gabbro.Core.Ast.Semantik.QuellSprungEtikettAussage, 17499241116148141885),
+  (`Gabbro.Core.Ast.Semantik.QuellSprungEtikettErfuellbarAussage, 9372507250030508146),
+  (`Gabbro.Core.Ast.Semantik.ClassifiedTypeRegistryAussage, 2889926674338959876),
+  (`Gabbro.Core.Beobachtung.QuellFreigabeProjektionsAussage, 13499815998642371915),
+  (`Gabbro.Core.Beobachtung.QuellFreigabeProjektionsErfuellbarAussage, 4379698102485985592),
+  (`Gabbro.Core.Beobachtung.QuellAusgabeAussage, 8111575006043755058),
+  (`Gabbro.Core.Beobachtung.QuellFreigabeAussage, 3821916773769130293),
+  (`Gabbro.Core.Beobachtung.QuellAufrufEtikettAussage, 11810816334975996346),
+  (`Gabbro.Core.Beobachtung.QuellEndpunktAussage, 8218088743911532703),
+  (`Gabbro.Core.Beobachtung.QuellLadeerfolgAussage, 2627999181238537618),
+  (`Gabbro.Core.Beobachtung.QuellVergleichsgrundlageAussage, 18159467349368873623),
+  (`Gabbro.Core.Beobachtung.QuellVergleichslaufAussage, 578734575966884876)]
 
 end Gabbro.Core.Waechter

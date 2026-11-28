@@ -57,7 +57,7 @@ def recordZeugnisEinheit : Ast.Unit :=
     .record false RecordExample.name [⟨RecordExample.field, .bool⟩]
       (by intro m belongs; cases List.mem_singleton.mp belongs; trivial) (List.nodup_singleton _)
   let wert := recordFeldArgumente.expression
-  ⟨⟨basisName, .bool, false, true⟩ :: RecordExample.scope,
+  ⟨⟨basisName, .bool, false, true, false⟩ :: RecordExample.scope,
     .step schema (.step (.constant basisName basisName_ordinary .bool (by trivial) wert
       (by trivial) (by trivial)) .done)⟩
 
@@ -88,7 +88,7 @@ def variantZeugnisIndex : Fin variantZeugnisPayloads.length := ⟨0, Nat.zero_lt
 def variantZeugnisTyp : Ty .value :=
   variantSchemaType variantZeugnisName.val variantZeugnisLabels variantZeugnisPayloads
 
-def variantZeugnisBinding : Binding := ⟨variantZeugnisName, variantZeugnisTyp, false, true⟩
+def variantZeugnisBinding : Binding := ⟨variantZeugnisName, variantZeugnisTyp, false, true, false⟩
 
 def variantZeugnisScope : Scope := [variantZeugnisBinding]
 
@@ -242,9 +242,9 @@ theorem datensatzUnit_guarded (f : DatensatzForm) :
 /-- A fragment with empty clauses, frame-only code and a passing guard analysis yields an accepted unit. -/
 private theorem datensatzAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : pruefeIntervalle p.code = true) :
+    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
+  refine ⟨p.lokal_rahmen P rein offen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -258,7 +258,8 @@ theorem datensatzUnit_akzeptiert (f : DatensatzForm) (P : Plattform) :
     Annahme.Akzeptiert (einheitVon P (datensatzUnit f)) := by
   let p := fragment Ast.Category.unit (datensatzUnit f)
   change Annahme.Akzeptiert (p.einheit P)
-  exact datensatzAkzeptiert p P rfl (datensatzUnit_rein f) (datensatzUnit_guarded f)
+  refine datensatzAkzeptiert p P rfl (datensatzUnit_rein f) (datensatzUnit_guarded f) ?_
+  cases f <;> rfl
 
 /-- The concrete source acceptance `R₀` binds agrees with the elaborated acceptance on every witness. -/
 theorem datensatzUnit_quellAkzeptiert (f : DatensatzForm) (P : Plattform) :

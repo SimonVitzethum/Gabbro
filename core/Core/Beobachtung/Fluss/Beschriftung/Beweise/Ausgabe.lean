@@ -2,7 +2,7 @@ module
 
 public import Core.Beobachtung.Fluss.Quellregel
 public import Core.Beobachtung.Review.Spur
-public import Core.Beobachtung.Fluss.Beschriftung.Pegel
+public import Core.Ast.Semantik.Runtime.Atom.Pegel
 
 @[expose] public section
 
