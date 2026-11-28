@@ -186,6 +186,51 @@ theorem kostenMass_imTakt {P : Plattform} {u : UnitMitSchranken}
     · exact .inr ((s.lokal c).setzeMass_aktiveMasse slot fresh active)
     · exact .inl active
 
+/-- Once the installed value has its source interval, a successful prologue
+    consumes exactly one unit of the source declaration's depth allowance. -/
+theorem kostenMassTiefenbudget_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {t slot : Nat}
+    {s after : Zustand} {c : Kontext} {spurv : SchrittSpur Zelle Int} {name : Identifier}
+    {kern : FunktionsKern} {lo hi : Int}
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.pruefeMass slot))
+    (fresh : (s.lokal c).mass = none) (named : (s.lokal c).funktion = some name)
+    (found : findeKern u.baum.2 name = some kern) (interval : kern.massIntervall = some (lo, hi))
+    (typed : (kostenGrenzen u.baum).RahmenGut (after.lokal c)) :
+    ¬ (after.lokal c).Aktiv ∨
+      kern.aktivierungen - ((after.lokal c).aktiveMasse name.val).length + 1 =
+        kern.aktivierungen - ((s.lokal c).aktiveMasse name.val).length := by
+  rcases kostenMass_imTakt first last tick lookup fresh with stopped | ⟨actual, value, owner, _, count⟩
+  · exact .inl stopped
+  · cases Option.some.inj (owner.symm.trans named)
+    have ordered := massOrdnung_lauf (fragment .unit u.baum) P
+      (schrankenAusDeklaration u.deklaration) (ρ := ρ) run last c
+    have bounded := kostenMassAktivierungen_le typed ordered found interval
+    have added := count name.val
+    simp only [if_true, List.length_cons] at added
+    have length := congrArg List.length added
+    simp only [List.length_cons] at length
+    exact .inr (by omega)
+
+/-- A counted direct call, if it continues, carries all installed measures
+    into the callee unchanged. Its prologue is charged separately. -/
+theorem kostenRufMasse_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int} {name : Identifier} {args : List (Ty .value)}
+    {bind : Option (Ty .value)}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.rufe name args bind)) :
+    ¬ (after.lokal c).Aktiv ∨ ∀ wanted, (after.lokal c).aktiveMasse wanted = (s.lokal c).aktiveMasse wanted := by
+  have transfer : ∀ v, (Befehl.rufe name args bind).uebertrag (s.lokal c) s.regionLive v =
+      (s.lokal c).ruf name args bind := fun _ => rfl
+  rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
+  · exact .inl halted
+  · rw [moved]
+    exact .inr ((s.lokal c).ruf_aktiveMasse name args bind)
+
 /-- Idle ticks, replies, interrupts and other contexts' ticks preserve this
     context's frame. Crash ticks are excluded by the enclosing window. -/
 theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchranken}
