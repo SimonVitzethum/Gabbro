@@ -4,6 +4,7 @@ public import Core.Ast.Grammar
 public import Core.Ast.Semantik.Runtime.ExpressionCode
 public import Core.Ast.LowLevel.Admission
 public import Core.Ast.Semantik.Runtime.Praedikat
+public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
 
 @[expose] public section
 
@@ -350,44 +351,6 @@ theorem pruefeEinheit_leer (p : Fragment) : pruefeEinheit p [] = true := by
 abbrev Einheit := Maschine.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl
 
 
-/-- **Boot data of every context.** The entry context starts at the first instruction and owns the
-    arrival regions; every other context rests, with its frame at the entry of its own body (the
-    position `eintritte` gives, `0` if it has none). -/
-def startdaten (scope : Scope) (eintritte : Kontext → Option Nat) (kern : Option Nat)
-    (platform : Plattform := .x86_64) (regions : List Strecke := []) :
-    Startdaten Int Nat Rahmen PUnit :=
-  let bootFrame (c : Kontext) : Rahmen :=
-    { Rahmen.start scope with
-      platform := platform
-      pc := if c = eintritt then 0 else (eintritte c).getD 0
-      arrivalRegions := if c = eintritt then regions else [] }
-  ⟨bootFrame,
-    fun c => if c = eintritt then .laeuft else .ruht,
-    fun k => ⟨if some k = kern then some eintritt else none, .nutzer, 0, fun _ => false,
-      0, false, []⟩, ⟨fun i => decide (i < regions.length), fun _ => 0⟩⟩
-
-/-- **The unit's interpretation of memory** from its memory plan: the declared initial cells, the
-    lock words, the one event location, the region slot as the object of a cell, and the handle a
-    context holds. -/
-def einrichtung (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan) :
-    Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit :=
-  ⟨plan.initial, Zelle.sperre, fun _ => Zelle.aussen, fun _ => 0, fun _ _ _ => False, fun _ _ => True,
-    ⟨0, 0⟩, ⟨eintritt, 0, fun _ => startdaten scope eintritte (some 0), fun _ _ => 0, id⟩,
-    Zelle.objekt, Zustand.griff⟩
-
-/-- The model's entry slot. An image compiler and its byte-level proof are later milestones. -/
-def bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
-
-def startmedium (_ : AussenStart) (_ : Nat) : UInt8 := 0
-
-def laden (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan)
-    (platform : Plattform) (start : AussenStart) (image : Ladung) : Option Zustand :=
-  if image.starts 0 = some 0 ∧ image.bytes 0 = some 0 then
-    let d := startdaten scope eintritte (start.assignment 0) platform start.regions
-    some (Maschine.Zustand.start d.lokal d.status d.kerne d.rechte (einrichtung scope eintritte plan).initial
-      (.leer (startmedium start)))
-  else none
-
 /-- Guards are collected at the source head, including at a cut with no hardware opportunity. -/
 def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
   ⟨p.klauseln, fun s op args => ∃ c b, kopf p.code s c = some b ∧
@@ -400,21 +363,43 @@ def fragmentFlussdaten : Beobachtung.Flussdaten Befehl Rahmen Zelle Int :=
 
 /-- The current forms each take one concrete step at their linearisation point. State
     matching is equality at those points and the number of private steps is zero. -/
-def Fragment.einheit (p : Fragment) (platform : Plattform) : Einheit where
+def Fragment.einheit (p : Fragment) (platform : Plattform)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) : Einheit where
   katalog := platform.katalog
   bild := bild
   einrichtung := einrichtung p.eingang p.eintritte p.speicher
-  system := system p.code
+  system := system p.code grenzen.stapel
   startdaten := fun start => startdaten p.eingang p.eintritte (start.assignment 0) platform start.regions
   startmedium := startmedium
-  laden := laden p.eingang p.eintritte p.speicher platform
+  laden := fun start image => laden p.eingang p.eintritte p.speicher platform start image grenzen.speicher
   lokalerBezug := Eq
   stotterLaenge := fun _ => 0
   quelltabellen := p.tabellen
+  schranken := { grenzen with stapelTiefe := fun r => r.fortsetzungen.length }
   fluss := fragmentFlussdaten
+  startbuchung := startbuchung
 
-def elaborieren (platform : Plattform) {category : Category} (tree : category.Tree) : Einheit :=
-  (fragment category tree).einheit platform
+theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {a : AussenStart} {image : Ladung}
+    {s : Zustand} (geladen : (p.einheit platform grenzen).laden a image = some s) :
+    s = (I.start (p.einheit platform grenzen) a).2 ∧
+      ∀ n, grenzen.speicher = some n → Beobachtung.handoffByteFootprint a.regions ≤ n := by
+  change (laden p.eingang p.eintritte p.speicher platform a image grenzen.speicher) = some s at geladen
+  unfold laden ladeStartbuchung at geladen
+  split at geladen
+  · split at geladen
+    · cases geladen
+    · rename_i nichtVoll
+      refine ⟨(Option.some.inj geladen).symm, ?_⟩
+      intro n grenze
+      apply Nat.le_of_not_gt
+      intro voll
+      exact nichtVoll (by simp only [grenze, Option.any, decide_eq_true voll])
+  · cases geladen
+
+def elaborieren (platform : Plattform) {category : Category} (tree : category.Tree)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) : Einheit :=
+  (fragment category tree).einheit platform grenzen
 
 /-- A source unit with the invariants it declares denotes the elaborated unit of the fragment
     carrying the invariant denotations (`programmMitInvarianten`). -/

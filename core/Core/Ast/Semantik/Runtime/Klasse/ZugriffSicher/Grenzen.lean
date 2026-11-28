@@ -101,7 +101,7 @@ theorem fragmentGrenzen {p : Fragment} (platform : Plattform)
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro H start s _ _ h
     change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (H.lade Ast.Semantik.bild) = some s at h
-    unfold Ast.Semantik.laden at h
+    rw [Ast.Semantik.laden_offen] at h
     split at h
     · cases h
       refine ⟨rfl, rfl, rfl, ?_⟩
