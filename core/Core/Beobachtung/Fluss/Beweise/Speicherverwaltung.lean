@@ -3,27 +3,26 @@ public import Core.Beobachtung.Speicherverwaltung
 @[expose] public section
 namespace Gabbro.Core.Beobachtung
 open Katalog Maschine
-open Ast.LowLevel (MemInstruction MemState memSetup medium image MemFrame memProgram memHead)
+open Ast.LowLevel (MemInstruction MemState memSetup image MemFrame memProgram memHead memLoadedStart)
 variable (k : Katalog) (code : List MemInstruction)
 /-- The selected loader row yields the canonical initial state of a memory program. -/
 private theorem mem_geladen {h : Umgebung} {s : AussenStart}
     (hardware : Hardware (memProgram k code).katalog h)
     (zul : (memProgram k code).ZulStart h s) :
-    (memProgram k code).laden s (h.lade image) = some (I.start (memProgram k code) s).2 := by
+    (memProgram k code).laden s (h.lade image) = some (memLoadedStart k s h.kernzahl) := by
   have gueltig : image.gueltig h.ziel := hardware.ziel.symm ▸ zul.1
   have zeile := hardware.lader image gueltig
   have start : (h.lade image).starts 0 = some 0 := lader_start zeile 0
   have byte : (h.lade image).bytes 0 = some 0 := (zeile.2.1 0 0 rfl).2
   change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
-      some (Zustand.start _ _ _ _ memSetup.initial (.leer (medium s))) else none) = _
+      some (memLoadedStart k s h.kernzahl) else none) = _
   rw [if_pos ⟨start, byte⟩]
-  rfl
 /-- Admitted memory-program runs always have a state. -/
 private theorem mem_zustand_some {h : Umgebung} {ρ : Lauf (memProgram k code)}
     (lauf : Laeufe (memProgram k code) h ρ) (t : Nat) : ∃ s, ρ.zeit.zustand t = some s := by
   induction t with
   | zero =>
-    refine ⟨(I.start (memProgram k code) ρ.start).2, ?_⟩
+    refine ⟨memLoadedStart k ρ.start h.kernzahl, ?_⟩
     rw [lauf.2.2.2]
     change (memProgram k code).laden ρ.start (h.lade image) = _
     exact mem_geladen k code lauf.1 lauf.2.2.1
@@ -134,7 +133,7 @@ private theorem mem_fragen_leer {h : Umgebung} {ρ : Lauf (memProgram k code)}
   induction t with
   | zero =>
     right
-    refine ⟨(I.start (memProgram k code) ρ.start).2, ?_, ?_⟩
+    refine ⟨memLoadedStart k ρ.start h.kernzahl, ?_, ?_⟩
     · rw [lauf.2.2.2]
       change (memProgram k code).laden ρ.start (h.lade image) = _
       exact mem_geladen k code lauf.1 lauf.2.2.1

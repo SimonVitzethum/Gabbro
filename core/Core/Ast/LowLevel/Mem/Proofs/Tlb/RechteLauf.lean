@@ -92,7 +92,8 @@ theorem MemInstruction.tlbRechte_schritt (target : ZielDaten) (op : MemInstructi
   by_cases same : d = c
   · rw [same]
     have eq : (frame.advance c s).lokal c =
-        { frame with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue } := by
+        { frame with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue,
+          physicalCores := (s.lokal c).physicalCores } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl rfl
