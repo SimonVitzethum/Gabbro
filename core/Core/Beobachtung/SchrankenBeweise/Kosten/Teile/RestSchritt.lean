@@ -54,7 +54,7 @@ theorem kostenRestZeile_wert_umPass (row : KostenRestZeile)
     (fun t => (counts t).getD 0) hle
   unfold KostenRestZeile.wert
   rw [hpa]
-  simp only [List.map_cons, List.sum_cons, Function.update_self, read, Option.getD_some]
+  simp only [List.map_cons, List.sum_cons, Function.update_self, read, Option.getD_some, Nat.succ_mul]
   omega
 
 /-- The amortised step of a loop test: a body row with a bounded constant and
@@ -72,7 +72,7 @@ theorem kostenRestZeile_testSchritt (atTest bodyRow : KostenRestZeile)
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hle
   unfold KostenRestZeile.wert
   rw [hbpa, hpa]
-  simp only [List.map_cons, List.sum_cons, read0, read1, Option.getD_some]
+  simp only [List.map_cons, List.sum_cons, read0, read1, Option.getD_some, Nat.succ_mul]
   omega
 
 /-- Leaving a loop: a row on the outer tail fits under the test row. -/
@@ -88,7 +88,7 @@ theorem kostenRestZeile_testAusgang (atTest exitRow : KostenRestZeile)
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hle
   unfold KostenRestZeile.wert
   rw [hepa, hpa]
-  simp only [List.map_cons, List.sum_cons, read0, Option.getD_some]
+  simp only [List.map_cons, List.sum_cons, read0, Option.getD_some, Nat.succ_mul]
   omega
 
 end Gabbro.Core.Beobachtung
