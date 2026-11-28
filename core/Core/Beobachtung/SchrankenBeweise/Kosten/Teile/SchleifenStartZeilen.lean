@@ -26,8 +26,9 @@ theorem grenzenMax_mem {table : List (Nat × SchleifenGrenze)} {pc : Nat}
     simp only [grenzenMax]
     rcases mem with same | tail
     · cases same
+      rw [if_pos rfl]
       exact Nat.le_max_left _ _
-    · exact (Nat.le_max_right _ _).trans (ih tail)
+    · exact (ih tail).trans (Nat.le_max_right _ _)
 
 theorem grenzenMax_append (a b : List (Nat × SchleifenGrenze)) (pc : Nat) :
     grenzenMax (a ++ b) pc = max (grenzenMax a pc) (grenzenMax b pc) := by
@@ -93,7 +94,7 @@ private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (exp
     ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
-    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue e slot
+    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty e slot
   all_goals
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
   case lit => exact OhneStart.einzeln (by decide)
