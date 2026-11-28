@@ -464,6 +464,7 @@ public import Core.Ast.Declaration.AsyncExecutor
 public import Core.Ast.Declaration.AsyncExecutorSteps
 public import Core.Ast.Declaration.AsyncExecutorInvariant
 public import Core.Ast.Declaration.AsyncExecutorProgress
+public import Core.Ast.Declaration.AsyncExecutorReselection
 public import Core.Ast.Declaration.AsyncExecutorLibrary
 meta import Core.Waechter.Check
 
