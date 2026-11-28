@@ -35,10 +35,12 @@ theorem callCode_laenge_pos (call : DirectCall scope) (bind : Option (Ty .value)
   omega
 
 /-- A direct-call statement reserves one row per code instruction. -/
-theorem stmtRestProfil_directCall_laenge (oracle : Identifier → Nat → Option Nat)
+theorem stmtRestProfil_directCall_laenge (result : Option (Ty .value))
+    (oracle : Identifier → Nat → Option Nat)
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
-    (built : stmtRestProfil oracle pc tail (.directCall call) = some rows) :
+    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows) :
     rows.length = (callCode call none).code.length := by
+  simp only [stmtRestProfil, Option.bind_eq_bind] at built
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
   simp only [Option.pure_def, Option.some.injEq] at hrows
   subst rows
@@ -46,12 +48,14 @@ theorem stmtRestProfil_directCall_laenge (oracle : Identifier → Nat → Option
 
 /-- The call instruction is the last row of its statement. Its reservation pays
     the call tick, the target entry and the continuation at the following pc. -/
-theorem stmtRestProfil_directCall_letzteZeile (oracle : Identifier → Nat → Option Nat)
+theorem stmtRestProfil_directCall_letzteZeile (result : Option (Ty .value))
+    (oracle : Identifier → Nat → Option Nat)
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
-    (built : stmtRestProfil oracle pc tail (.directCall call) = some rows)
+    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
     (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
     rows[(callCode call none).code.length - 1]? =
       some (tail.zahle (site - (callCode call none).code.length + 1)) := by
+  simp only [stmtRestProfil, Option.bind_eq_bind] at built
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
   simp only [schaetzeStmt, Option.bind_eq_bind] at hcost
   rw [hsite] at hcost
@@ -67,11 +71,13 @@ theorem stmtRestProfil_directCall_letzteZeile (oracle : Identifier → Nat → O
   omega
 
 /-- The first row of a direct-call statement prices the whole call site. -/
-theorem stmtRestProfil_directCall_ersteZeile (oracle : Identifier → Nat → Option Nat)
+theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
+    (oracle : Identifier → Nat → Option Nat)
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
-    (built : stmtRestProfil oracle pc tail (.directCall call) = some rows)
+    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
     (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
     rows[0]? = some (tail.zahle site) := by
+  simp only [stmtRestProfil, Option.bind_eq_bind] at built
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
   simp only [schaetzeStmt, Option.bind_eq_bind] at hcost
   rw [hsite] at hcost
