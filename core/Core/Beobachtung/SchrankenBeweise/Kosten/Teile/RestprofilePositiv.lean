@@ -84,30 +84,42 @@ private theorem stmtRestProfil_positiv
       simp only [stmtRestProfil]
       apply bind_some_positiv
       intro b _
+      let init := (expr 0 bound).code.length + 1
+      let check := (expr 0 condition).code.length
+      let layout := schleifenRestZeilen tail (pc + init + check) init check b 0 (boundSchranke bound)
       apply bind_some_positiv
       intro innerRows hinner out eq
       change some (_ ++ innerRows ++ [_] : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
       · apply zeilenPositiv_append
-        · exact schleifenKopf_positiv tail _ _ _ _ _ _
-        · exact bracedRestProfil_positiv oracle _ _ _ body innerRows hinner
-      · exact zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)
+        · exact schleifenKopf_positiv tail (pc + init + check) init check b 0 (boundSchranke bound)
+        · exact bracedRestProfil_positiv oracle (pc + layout.1.length) layout.2
+            (schleifenRueck_positiv tail (pc + init + check) init check b 0 (boundSchranke bound))
+            body innerRows hinner
+      · exact zeilenPositiv_single (schleifenRueck_positiv tail (pc + init + check) init check b 0
+          (boundSchranke bound))
   | .forRange name ordinary lo hi static handler body => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
       intro b _
+      let init := (expr 0 lo).code.length + (expr 1 hi).code.length + 1
+      let layout := schleifenRestZeilen tail (pc + init) init 0 b 1 (forSchranke lo hi)
       apply bind_some_positiv
       intro innerRows hinner out eq
       change some (_ ++ innerRows ++ [_, _] : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
       · apply zeilenPositiv_append
-        · exact schleifenKopf_positiv tail _ _ _ _ _ _
-        · exact bracedRestProfil_positiv oracle _ _ _ body innerRows hinner
-      · apply zeilenPositiv_append
-        · exact zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)
-        · exact zeilenPositiv_single (zahle_positiv tailPos)
+        · exact schleifenKopf_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi)
+        · exact bracedRestProfil_positiv oracle (pc + layout.1.length) layout.2
+            (schleifenRueck_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi))
+            body innerRows hinner
+      · intro row member
+        simp only [List.mem_cons, List.mem_singleton] at member
+        rcases member with rfl | rfl
+        · exact schleifenRueck_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi)
+        · exact zahle_positiv tailPos
   | .ite condition yes no => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
@@ -139,13 +151,12 @@ private theorem stmtRestProfil_positiv
       · exact vor_positiv (tail.zahle cost) _
       · exact armsRestProfil_positiv oracle _ _ tailPos arms innerRows hinner
   | other => by
-      change ∀ rows, Option.bind (schaetzeStmt oracle other) (fun cost =>
-        some ((tail.zahle (cost - (stmt other).code.length)).vor (stmt other).code.length)) =
-          some rows → ZeilenPositiv rows
-      apply bind_some_positiv
-      intro cost _ out eq
-      cases eq
-      exact vor_positiv (tail.zahle (cost - (stmt other).code.length)) _
+      cases other <;>
+        simp only [stmtRestProfil] <;>
+        apply bind_some_positiv <;>
+        intro cost _ out eq <;>
+        cases eq <;>
+        apply vor_positiv
 
 private theorem blockRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -226,9 +237,12 @@ private theorem armsRestProfil_positiv
       · apply zeilenPositiv_append
         · exact bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
             body leftRows hleft
-        · apply zeilenPositiv_append
-          · exact zeilenPositiv_single (by simp only [KostenRestZeile.zahle]; omega)
-          · exact zeilenPositiv_single (zahle_positiv tailPos)
+        · intro row member
+          simp only [List.mem_cons, List.mem_singleton] at member
+          rcases member with rfl | rfl
+          · simp only [KostenRestZeile.zahle]
+            omega
+          · exact zahle_positiv tailPos
       · exact armsRestProfil_positiv oracle _ tail tailPos rest rightRows hright
   | .wildcard body _ _ =>
       bracedRestProfil_positiv oracle pc tail tailPos body
