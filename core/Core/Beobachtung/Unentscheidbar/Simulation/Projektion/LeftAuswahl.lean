@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.Lauf
+public import Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.Sqrt
 
 @[expose] public section
 

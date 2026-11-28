@@ -177,10 +177,7 @@ theorem leftArrivalThen (ein aus frei n : Nat) (r : Rahmen)
       some (frameL10t rE ein aus frei n) := by
     rw [Nat.add_comm kL 22]
     exact laufFolge hrunL' hrunT
-  have hpc' : (frameL10t rE ein aus frei n).pc = 50 := by
-    show (frameL10t rE ein aus frei n).pc = (leftBlk ein aus frei).length
-    rw [leftBlkLaenge]
-    rfl
+  have hpc' : (frameL10t rE ein aus frei n).pc = 50 := rfl
   refine ⟨kL + 22, _, hrun, hpc', hausT, ?_, ?_, ?_, ?_⟩
   · intro t ht hne
     rw [presSelT ein aus frei n rE t ht hne, hpresL t ht]
@@ -213,10 +210,7 @@ theorem leftArrivalElse (ein aus frei n : Nat) (r : Rahmen)
       some (frameL11e rE ein aus frei n) := by
     rw [Nat.add_comm kL 25]
     exact laufFolge hrunL' hrunE
-  have hpc' : (frameL11e rE ein aus frei n).pc = 50 := by
-    show (frameL11e rE ein aus frei n).pc = (leftBlk ein aus frei).length
-    rw [leftBlkLaenge]
-    rfl
+  have hpc' : (frameL11e rE ein aus frei n).pc = 50 := rfl
   refine ⟨kL + 25, _, hrun, hpc', hausE, ?_, ?_, ?_, ?_⟩
   · intro t ht hne
     rw [presSelE ein aus frei n rE t ht hne, hpresL t ht]
@@ -228,51 +222,32 @@ theorem leftArrivalElse (ein aus frei n : Nat) (r : Rahmen)
 theorem blockLeft (ein aus frei : Nat) (hein : ein < frei) (haus : aus < frei)
     (hunters : ein ≠ aus) :
     BlockKorrekt (leftBlk ein aus frei) .left ein aus frei := by
-  unfold BlockKorrekt
-  apply And.intro hein
-  apply And.intro haus
-  apply And.intro hunters
+  refine ⟨hein, haus, hunters, ?_⟩
   intro n r hpc hr
+  have arrival :
+      ∃ k r', (Schritt (leftBlk ein aus frei))^[k] (some r) = some r' ∧
+        r'.pc = (leftBlk ein aus frei).length ∧
+        r'.temp aus = some (natVal ((Nat.unpair n).1)) ∧
+        (∀ t, t < frei → t ≠ aus → r'.temp t = r.temp t) ∧
+        r'.lokale = r.lokale ∧ r'.rueckgabe = r.rueckgabe ∧ r'.stopp = r.stopp := by
+    rw [leftBlkLaenge]
+    by_cases hcond : n - Nat.sqrt n * Nat.sqrt n < Nat.sqrt n
+    · exact leftArrivalThen ein aus frei n r hpc hr hein haus hunters hcond
+    · exact leftArrivalElse ein aus frei n r hpc hr hein haus hunters hcond
+  obtain ⟨kFinal, rFinal, hrun, hpcFinal, hresult, hpres, hlok, hrueck, hstopp⟩ := arrival
+  have heval : Nat.Partrec.Code.eval .left n = Part.some ((Nat.unpair n).1) := rfl
   refine ⟨?_, ?_⟩
   · intro a ha
-    have ha0 : a = (Nat.unpair n).1 := by
-      have h0 : Part.some ((Nat.unpair n).1) = Part.some a := by
-        change Part.some ((Nat.unpair n).1) = Part.some a at ha
-        exact ha
-      exact (Part.some_injective h0).symm
-    subst ha0
-    by_cases hcond : n - Nat.sqrt n * Nat.sqrt n < Nat.sqrt n
-    · obtain ⟨k, r', hrun, hpc', haus', hpres, hlok, hrueck, hstopp⟩ :=
-        leftArrivalThen ein aus frei n r hpc hr hein haus hunters hcond
-      exact ⟨k, r', hrun, hpc', haus', hpres, hlok, hrueck, hstopp⟩
-    · obtain ⟨k, r', hrun, hpc', haus', hpres, hlok, hrueck, hstopp⟩ :=
-        leftArrivalElse ein aus frei n r hpc hr hein haus hunters hcond
-      exact ⟨k, r', hrun, hpc', haus', hpres, hlok, hrueck, hstopp⟩
+    have hout := Part.some_injective (heval.symm.trans ha)
+    subst a
+    exact ⟨kFinal, rFinal, hrun, hpcFinal, hresult, hpres, hlok, hrueck, hstopp⟩
   · intro k r' hk hpc'
-    by_cases hcond : n - Nat.sqrt n * Nat.sqrt n < Nat.sqrt n
-    · obtain ⟨kT, rT, hrunT, hpcT, hausT, hpresT, hlokT, hrueckT, hstoppT⟩ :=
-        leftArrivalThen ein aus frei n r hpc hr hein haus hunters hcond
-      rcases lt_trichotomy k kT with h | h | h
-      · exfalso
-        exact laufStirbtNach _ _ _ _ _ _ hk hpc' hrunT h
-      · subst h
-        have heq : r' = rT := Option.some.inj (hk.symm.trans hrunT)
-        subst heq
-        have heval : Nat.Partrec.Code.eval .left n = Part.some ((Nat.unpair n).1) := rfl
-        exact ⟨(Nat.unpair n).1, heval, hausT, hpresT, hlokT, hrueckT, hstoppT⟩
-      · exfalso
-        exact laufStirbtNach _ _ kT k _ _ hrunT hpcT hk h
-    · obtain ⟨kE, rE, hrunE, hpcE, hausE, hpresE, hlokE, hrueckE, hstoppE⟩ :=
-        leftArrivalElse ein aus frei n r hpc hr hein haus hunters hcond
-      rcases lt_trichotomy k kE with h | h | h
-      · exfalso
-        exact laufStirbtNach _ _ _ _ _ _ hk hpc' hrunE h
-      · subst h
-        have heq : r' = rE := Option.some.inj (hk.symm.trans hrunE)
-        subst heq
-        have heval : Nat.Partrec.Code.eval .left n = Part.some ((Nat.unpair n).1) := rfl
-        exact ⟨(Nat.unpair n).1, heval, hausE, hpresE, hlokE, hrueckE, hstoppE⟩
-      · exfalso
-        exact laufStirbtNach _ _ kE k _ _ hrunE hpcE hk h
+    rcases lt_trichotomy k kFinal with h | h | h
+    · exact False.elim (laufStirbtNach _ _ _ _ _ _ hk hpc' hrun h)
+    · subst k
+      have heq := Option.some.inj (hk.symm.trans hrun)
+      subst r'
+      exact ⟨(Nat.unpair n).1, heval, hresult, hpres, hlok, hrueck, hstopp⟩
+    · exact False.elim (laufStirbtNach _ _ _ _ _ _ hrun hpcFinal hk h)
 
 end Gabbro.Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer
