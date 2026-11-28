@@ -168,9 +168,8 @@ private theorem kein_interrupt_fertig {s : AussenStart} {bytes : List UInt8}
     (step : UnterbrechungsSchritt einrichtung (hardware bytes) t id
       (fertigLebendig s bytes g g') spur nach) : False := by
   obtain ⟨_, _, _, _, _, angeboten, _⟩ := step
-  have eq := angeboten.2.2.1
-  change ([] : List InterruptSignal)[id.2]? = some _ at eq
-  rw [List.getElem?_nil] at eq
+  have eq := angeboten.2.2.2.2
+  change none = some _ at eq
   cases eq
 
 private theorem kein_absturz_fertig {s : AussenStart} {bytes : List UInt8}
@@ -351,7 +350,7 @@ theorem schedulerFair_bei_endlichen_antworten {H : Umgebung} {ρ : Lauf E}
         | interrupt _ enters =>
           obtain ⟨_, _, _, _, _, pending, _⟩ := enters
           have reserved := (lauf.2.1.2 t).interrupt_reserviert pending.2.2.2.2
-          have impossible : none = some k := reserved.2.1.symm.trans geleg
+          have impossible : none = some k := reserved.1.symm.trans geleg
           cases impossible
       | absturz =>
         cases hstep' with

@@ -112,7 +112,9 @@ private theorem wiederanlauf_beobachtungsgleich
     (s₁.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₁.persistenz)).kerne =
         (s₂.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₂.persistenz)).kerne ∧
     (s₁.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₁.persistenz)).status =
-        (s₂.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₂.persistenz)).status := by
+        (s₂.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₂.persistenz)).status ∧
+    (s₁.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₁.persistenz)).software =
+        (s₂.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz s₂.persistenz)).software := by
   let w := E.einrichtung.wiederanlauf
   let p₁ := nachAbsturz s₁.persistenz
   let p₂ := nachAbsturz s₂.persistenz
@@ -126,7 +128,7 @@ private theorem wiederanlauf_beobachtungsgleich
     rfl
   have statusEq : (s₁.wiederanlauf w t p₁).status = (s₂.wiederanlauf w t p₂).status := by
     rfl
-  refine ⟨?_, by rfl, by rfl, kerneEq, statusEq⟩
+  refine ⟨?_, rfl, rfl, kerneEq, statusEq, rfl⟩
   unfold QuellzustandGleich
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c q hq

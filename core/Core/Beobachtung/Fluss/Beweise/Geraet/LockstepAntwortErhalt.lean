@@ -227,7 +227,7 @@ theorem geraete_antwort_erhalt (locals : Umgebung scope) (d : Denotation k scope
                     subst v
                     subst w
                     have hstate := (geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂
-                    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+                    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                     · have hq := hstate.1
                       unfold QuellzustandGleich at hq ⊢
                       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -243,7 +243,9 @@ theorem geraete_antwort_erhalt (locals : Umgebung scope) (d : Denotation k scope
                     · rw [hn1epoche, hn2epoche, hstate.2.1]
                     · rw [hn1geliefert, hn2geliefert, hstate.2.2.1]
                     · rw [hn1kerne, hn2kerne, hstate.2.2.2.1]
-                    · rw [hn1status, hn2status, hstate.2.2.2.2]
+                    · rw [hn1status, hn2status, hstate.2.2.2.2.1]
+                    · rw [stateEq₁, stateEq₂]
+                      exact hstate.2.2.2.2.2
                   · simp only [NiedrigeBeob, NiedrigeBeob.praefix, hbeob₁, hbeob₂,
                       List.length_append]
                     simp only [NiedrigeBeob] at hlen

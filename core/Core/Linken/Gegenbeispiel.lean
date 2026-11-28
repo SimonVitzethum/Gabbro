@@ -254,7 +254,7 @@ theorem lauf_temp1 (ρ : I.Lauf (fragA.einheit .x86_64))
           rw [hR] at fuehrt
           generalize hau : spur0.2 = au at fuehrt
           cases fuehrt with
-          | sende _ _ =>
+          | sende _ _ _ =>
             rw [hstate]
             exact hall c
         · have hR : (b.plan ((ρ.zeit.zustand t).lokal c0) 0).aktion = .leite l3 k3 p3 := hL
