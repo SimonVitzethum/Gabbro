@@ -72,7 +72,8 @@ theorem stageTwoIsolation : StageTwoIsolationAussage := by
 /-- The premises hold jointly after a reachable allocation and mapping. The same entry
     translates a granted read, faults on a denied write and traps mandatory host access. -/
 def StageTwoEntryErfuellbarAussage : Prop :=
-  ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) code start s config,
+  ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (code : List MemInstruction)
+    (start : AussenStart) (s : MemState) (config : VirtConfig),
     Hardware k h ∧ VirtUnitAussage k h u ∧
     (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s ∧
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .read) (.translated 4096 0) ∧
@@ -82,31 +83,82 @@ def StageTwoEntryErfuellbarAussage : Prop :=
 
 theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
   let k := Plattform.x86_64.katalog
+  let z := k.plattform.ziel
+  have granule : z.seitengranule = 4096 := rfl
   let h := Katalog.Umgebung.referenz k 1 (fun _ _ => AussenSicht.leer)
-  let start : AussenStart := ⟨0, (fun _ => some 0), [⟨0, 4096⟩, ⟨4096, 8192⟩],
+  let root : Strecke := ⟨0, 4096⟩
+  let ram : Strecke := ⟨4096, 8192⟩
+  let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [root, ram],
     (fun _ => none), AussenSicht.leer⟩
   let create := MemInstruction.newGuestSpace 0
   let map := MemInstruction.mapSpace 0 0 1 [.read]
   let code := [create, map]
   let E := memProgram k code
   let s0 := (I.start E start).2
-  have allocates : (create.evaluate h.ziel s0 entryContext).isSome = true := by rfl
-  let f1 := (create.evaluate h.ziel s0 entryContext).get allocates
-  let s1 := f1.advance entryContext s0
-  have maps : (map.evaluate h.ziel s1 entryContext).isSome = true := by
-    simp only [s1, MemFrame.advance, Function.update_self]
+  let space0 : Adressraum := ⟨root, [], 0, [], true⟩
+  let f1 : MemFrame := { s0.lokal entryContext with result := some (.space 0), spaces := [space0] }
+  have rootAligned : root.seiten z := by
+    change 0 < 4096 ∧ 4096 ≤ 2 ^ (52 : Nat) ∧ 0 % 4096 = 0 ∧ 4096 % 4096 = 0
+    omega
+  have allocates : create.evaluate z s0 entryContext = some f1 := by
+    have held : heldMemRegion z s0 entryContext 0 = some ⟨root, [⟨0, 0⟩]⟩ := rfl
+    simp only [create, MemInstruction.evaluate, allocateAddressSpace, held,
+      Option.bind_eq_bind, Option.bind_some, if_pos rootAligned]
     rfl
-  let f2 := (map.evaluate h.ziel s1 entryContext).get maps
+  let s1 := f1.advance entryContext s0
+  let cell : Seiteneintrag := ⟨1, [.read], 0, .normal⟩
+  let space2 : Adressraum := { space0 with entries := [(0, cell)] }
+  let f2 : MemFrame := { s1.lokal entryContext with result := some .mapped, spaces := [space2] }
+  have ramAligned : ram.seiten z := by
+    change 4096 < 8192 ∧ 8192 ≤ 2 ^ (52 : Nat) ∧ 4096 % 4096 = 0 ∧ 8192 % 4096 = 0
+    omega
+  have virtualZero : z.virtuell 0 := Or.inl (Nat.two_pow_pos _)
+  have valid : validVirtualRange z 0 1 := by
+    simp only [validVirtualRange, show z.seitengranule = 4096 by rfl, show z.virtualBits = 48 by rfl]
+    decide
+  have maps : map.evaluate z s1 entryContext = some f2 := by
+    have found : (s1.lokal entryContext).spaces[0]? = some space0 := by
+      simp only [s1, MemFrame.advance, Function.update_self]
+      rfl
+    have held : heldMemRegion z s1 entryContext 1 = some ⟨ram, [⟨1, 0⟩]⟩ := by
+      simp only [heldMemRegion, s1, MemFrame.advance, Function.update_self]
+      rfl
+    have enabled : z.ramMappingKind .normal = true ∧ ([.read] : List Speicherdienst) ≠ [] ∧
+        ram.seiten z ∧ (validVirtualRange z 0 1 = true ∧
+          ((List.range 1).all fun i => (space0.abbildung (0 / z.seitengranule + i)).isNone) = true ∧
+          (space0.ausstehend.all fun token =>
+            (List.range 1).all fun i => decide (¬ token.contains (0 / z.seitengranule + i))) = true) :=
+      ⟨rfl, List.cons_ne_nil _ _, ramAligned, valid, rfl, rfl⟩
+    simp only [map, MemInstruction.evaluate, found, held, Option.bind_eq_bind, Option.bind_some]
+    have pages : (ram.bis - ram.von) / z.seitengranule = 1 := by
+      change (8192 - 4096) / 4096 = 1
+      omega
+    have base : ram.von / z.seitengranule = 1 := by
+      change 4096 / 4096 = 1
+      omega
+    rw [pages, if_pos enabled]
+    simp only [s1, MemFrame.advance, Function.update_self, base, Nat.zero_div, Nat.zero_add,
+      Nat.add_zero, List.range_one, List.map_cons, List.map_nil]
+    rfl
   let s2 := f2.advance entryContext s1
   have reach : E.system.IErreichbar s0 s2 := by
-    have head0 : E.system.kopf s0 entryContext = some create := by rfl
+    have head0 : E.system.kopf s0 entryContext = some create := by
+      change (if (create.evaluate z s0 entryContext).isSome then some create else none) = some create
+      rw [allocates]
+      rfl
     have head1 : E.system.kopf s1 entryContext = some map := by
-      simp only [E, memProgram, memHead, s1, MemFrame.advance, Function.update_self]
+      have pc : (s1.lokal entryContext).pc = 1 := by
+        simp only [s1, MemFrame.advance, Function.update_self]
+        rfl
+      have status : s1.status entryContext = .laeuft := rfl
+      simp only [E, memProgram, memHead, status, pc, code, List.getElem?_cons_zero,
+        List.getElem?_cons_succ, ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
+      rw [show map.evaluate k.plattform.ziel s1 entryContext = some f2 from maps]
       rfl
     exact System.IErreichbar.schritt entryContext () [map.schrittPlan s1 entryContext]
       (System.IErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
-        ⟨create, head0, ⟨f1, Option.eq_some_iff_get_eq.mpr ⟨allocates, rfl⟩, rfl, rfl⟩⟩)
-      ⟨map, head1, ⟨f2, Option.eq_some_iff_get_eq.mpr ⟨maps, rfl⟩, rfl, rfl⟩⟩
+        ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
+      ⟨map, head1, ⟨f2, maps, rfl, rfl⟩⟩
   let config : VirtConfig := ⟨16, []⟩
   let supports := fun (core : Nat) (_ : VirtConfig) => core == 0
   let u : VirtUnit := ⟨supports, fun entry request result =>
@@ -114,15 +166,68 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
       result = entry.perform h.ziel request⟩
   have row : VirtUnitAussage k h u := fun _ _ _ => Iff.rfl
   have selected : k.enthaelt .virtUnit := by decide
-  have bound : (bindVirtEntry h.ziel s2 entryContext 0 0 config).isSome = true := by
-    simp only [bindVirtEntry, s2, MemFrame.advance, Function.update_self]
+  have found : (s2.lokal entryContext).spaces[0]? = some space2 := by
+    simp only [s2, MemFrame.advance, Function.update_self]
     rfl
-  let entry := (bindVirtEntry h.ziel s2 entryContext 0 0 config).get bound
+  have pc : (s2.lokal entryContext).pc = 2 := by
+    simp only [s2, s1, MemFrame.advance, Function.update_self]
+    rfl
+  have wf : space2.Wohlgeformt z := by
+    refine ⟨rootAligned, List.nodup_singleton _, ?_⟩
+    intro e mem
+    have eq : e = (0, cell) := List.mem_singleton.mp mem
+    subst e
+    refine ⟨?_, ?_, List.cons_ne_nil _ _, Nat.le_refl _, fun token absent => ?_⟩
+    · change z.virtuell (0 * z.seitengranule)
+      simpa only [Nat.zero_mul] using virtualZero
+    · change (1 + 1) * z.seitengranule ≤ 2 ^ z.physicalBits
+      rw [granule, show z.physicalBits = 52 by rfl]
+      omega
+    · cases absent
+  have ready : stageTwoReady z s2 entryContext 0 0 space2 := by
+    refine ⟨rfl, rfl, ?_, wf, ?_, ?_, rfl, ?_⟩
+    · simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
+      intro impossible
+      cases impossible
+    · simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
+      rfl
+    · simp only [space2, List.all_cons, List.all_nil, Bool.and_true]
+      change (s2.lokal entryContext).covered s2
+        ⟨1 * z.seitengranule, (1 + 1) * z.seitengranule⟩ = true
+      have frameExtent : (⟨1 * z.seitengranule, (1 + 1) * z.seitengranule⟩ : Strecke) = ram := by
+        rw [granule, show 1 * 4096 = 4096 by omega, show (1 + 1) * 4096 = 8192 by omega]
+      rw [frameExtent]
+      simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
+      rfl
+    · simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
+      rfl
+  let entry : VirtEntry := ⟨0, config, root, space2.abbildung, 3⟩
   have bind : bindVirtEntry h.ziel s2 entryContext 0 0 config = some entry :=
-    Option.eq_some_iff_get_eq.mpr ⟨bound, rfl⟩
+    (stageTwoBinding _ _ _ _ _ _ _).mpr ⟨space2, found, ready, by rw [pc]⟩
   have hardware : Hardware k h :=
     Katalog.Umgebung.referenz_hardware _ _ _ (Plattform.katalog_wohlgeformt .x86_64) (by decide)
+  have hit : entry.table (0 / z.seitengranule) = some cell := by rw [Nat.zero_div]; rfl
+  have physical : cell.frame * z.seitengranule + 0 % z.seitengranule = 4096 := by
+    change 1 * z.seitengranule + 0 % z.seitengranule = 4096
+    simp only [Nat.zero_mod, Nat.one_mul, Nat.add_zero, granule]
+  have guestRange : ¬ 0 ≥ 2 ^ entry.config.guestPhysicalBits :=
+    Nat.not_le_of_gt (Nat.two_pow_pos _)
+  have hostRange : ¬ 4096 ≥ 2 ^ z.physicalBits := by
+    change ¬ 4096 ≥ 2 ^ (52 : Nat)
+    omega
+  have readAllowed : Speicherdienst.read ∈ cell.rights := List.Mem.head _
+  have writeDenied : Speicherdienst.write ∉ cell.rights := by decide
+  have readTranslation : entry.translated z 0 .read = .ok (4096, 0) := by
+    simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_pos readAllowed] <;> rfl
+  have writeTranslation : entry.translated z 0 .write = .error .rights := by
+    simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_neg writeDenied]
   refine ⟨k, h, u, code, start, s2, config, hardware, row, reach, ?_, ?_, ?_⟩
-  all_goals exact ⟨entry, bind, selected, by decide, rfl, rfl⟩
+  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+    change _ = entry.perform z (.memory 0 .read)
+    simp only [VirtEntry.perform, readTranslation]
+  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+    change _ = entry.perform z (.memory 0 .write)
+    simp only [VirtEntry.perform, writeTranslation] <;> rfl
+  · exact ⟨entry, bind, selected, by decide, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel
