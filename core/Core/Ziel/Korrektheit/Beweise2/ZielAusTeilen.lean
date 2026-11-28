@@ -2,8 +2,8 @@
   File:      core/Core/Ziel/Korrektheit/Beweise2/ZielAusTeilen.lean
   Subject:   Composition of the goal theorem GabbroZielForm (R₀ P B) from its proof obligations.
 
-  The same ideal run carries simulation, answer accounting and progress. The remaining
-  progress obligation is return from preemption on fair hardware histories.
+  The same ideal run carries simulation, answer accounting and progress. Progress is
+  conditional on fair hardware and reinstatement of preempted live contexts.
 -/
 module
 
@@ -32,6 +32,14 @@ namespace Gabbro.Core.Ziel.Korrektheit
 open Gabbro.Core
 open Gabbro.Core.Maschine
 open Gabbro.Core.Fortschritt
+
+/-- The matching ideal run keeps the implementation environment. Its progress follows
+    on hardware-fair histories with crash-free preemption return. -/
+theorem fairSim_mitRueckkehr (P : Katalog.Plattform) : FairSimMitRueckkehrAussage P := by
+  intro t _ _ H ρ run
+  obtain ⟨η, valid, env, sim, _, _, progress⟩ :=
+    einheitVon_sim_ziel_fortschritt_absturzfrei zugriffSchrittExistiert P t run
+  exact ⟨η, valid, env, sim, fun fair returned => (progress fair returned).1⟩
 
 /-- Every non-vacuity clause of the concrete frame follows from image validity and form coverage. -/
 theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
@@ -68,8 +76,7 @@ theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
 
 /-- Every admissible start has a run, and every implementation run has one ideal run
     carrying all legs of `Verfeinert`. -/
-theorem zielAusTeilenVerfeinerung_mitFairSim {P : Katalog.Plattform} (B : FormBeleg)
-    (fairSim : FairSimOhneHaengenAussage P)
+theorem zielAusTeilenVerfeinerung {P : Katalog.Plattform} (B : FormBeleg)
     (schranken : SchrankenAkzeptiertAussage P) :
       (∀ a E, (R₀ P B).Bezeichnet a E → (R₀ P B).Akzeptiert E →
         (∀ H, (R₀ P B).Hardware ((R₀ P B).katalog E) H →
@@ -92,16 +99,7 @@ theorem zielAusTeilenVerfeinerung_mitFairSim {P : Katalog.Plattform} (B : FormBe
     have e't : E' = einheitVon P t := laufR.1.trans hElab
     subst E'
     subst E
-    have matched : ∃ η : Maschine.I.Lauf (einheitVon P t),
-        Maschine.I.Laeufe (einheitVon P t) η ∧ Maschine.I.Sim (einheitVon P t) ρ' η ∧
-          (Katalog.FairLaeufe (einheitVon P t).katalog H ρ'.hw →
-            ∀ c, ¬ Maschine.I.Haengt (einheitVon P t) ρ' η c) := by
-      by_cases fair : Katalog.FairLaeufe (einheitVon P t).katalog H ρ'.hw
-      · obtain ⟨η, valid, sim, noHang⟩ := fairSim t hZul hacc.regeln H ρ' run fair
-        exact ⟨η, valid, sim, fun _ => noHang⟩
-      · obtain ⟨η, valid, sim⟩ := verfeinerung_akzeptiert P t hacc.regeln H ρ' run
-        exact ⟨η, valid, sim, fun h => (fair h).elim⟩
-    obtain ⟨η, valid, sim, progress⟩ := matched
+    obtain ⟨η, valid, _, sim, progress⟩ := fairSim_mitRueckkehr P t hZul hacc.regeln H ρ' run
     refine ⟨⟨einheitVon P t, η⟩, ?_, ?_⟩
     · exact ⟨rfl, valid⟩
     · unfold Ziel.Verfeinert
@@ -113,50 +111,22 @@ theorem zielAusTeilenVerfeinerung_mitFairSim {P : Katalog.Plattform} (B : FormBe
       · intro fair
         refine ⟨?_, ?_⟩
         · intro c hc
-          obtain ⟨_, hEq, hAng⟩ := hc
+          obtain ⟨_, returned, hEq, hAng⟩ := hc
           cases hEq
-          exact progress fair c hAng
+          exact progress fair returned c hAng
         · refine ⟨rfl, ?_⟩
           change DeadlockFrei η
           exact deadlockfrei_aus_waechter valid hacc.2.2
       · exact ⟨rfl, schranken t hacc.regeln H ρ' run⟩
 
-variable {P : Katalog.Plattform} (rueckkehr :
-  ∀ (t : Ast.Unit), Annahme.Akzeptiert (einheitVon P t) →
-    ∀ (H : Katalog.Umgebung) (ρ : Maschine.Lauf (einheitVon P t)),
-      Maschine.Laeufe (einheitVon P t) H ρ →
-      Katalog.FairLaeufe (einheitVon P t).katalog H ρ.hw →
-      Maschine.VerdraengungKehrtZurueckAbsturzfrei ρ)
-
-include rueckkehr
-
-/-- Crash-free interrupt return suffices for fair simulation without hanging. -/
-theorem fairSim_aus_rueckkehr (existiert : ZugriffSchrittExistiertAussage) :
-    FairSimOhneHaengenAussage P := by
-  intro t _ accepted H ρ run fair
-  obtain ⟨η, valid, sim, _, _, progress⟩ :=
-    einheitVon_sim_ziel_fortschritt_absturzfrei existiert P t run (rueckkehr t accepted H ρ run)
-  exact ⟨η, valid, sim, (progress fair).1⟩
-
-theorem zielAusTeilenVerfeinerung (B : FormBeleg) (existiert : ZugriffSchrittExistiertAussage)
-    (schranken : SchrankenAkzeptiertAussage P) :
-      (∀ a E, (R₀ P B).Bezeichnet a E → (R₀ P B).Akzeptiert E →
-        (∀ H, (R₀ P B).Hardware ((R₀ P B).katalog E) H →
-          (∀ s, (R₀ P B).ZulStart E H s →
-            ∃ ρ, (R₀ P B).Laeufe E H ρ ∧ (R₀ P B).start ρ = s)
-          ∧ (∀ ρ, (R₀ P B).Laeufe E H ρ →
-            ∃ ι, (R₀ P B).IdealLaeufe E ι ∧
-              Ziel.Verfeinert (R₀ P B) E H ρ ι))) :=
-  zielAusTeilenVerfeinerung_mitFairSim B (fairSim_aus_rueckkehr rueckkehr existiert) schranken
-
 /-- The goal over `R₀` follows from the listed proof obligations. -/
-theorem zielAusTeilen (B : FormBeleg)
-    (formG : FormenGedecktAussage P B) : Ziel.GabbroZielForm (R₀ P B) := by
+theorem zielAusTeilen (P : Katalog.Plattform) (B : FormBeleg) : ZielAusTeilenAussage P B := by
+  intro bildG formG _ schranken _
   unfold Ziel.GabbroZielForm
   constructor
-  · exact zielAusTeilenNichtLeer P B (bildGueltig P) formG
+  · exact zielAusTeilenNichtLeer P B bildG formG
   · constructor
-    · exact zielAusTeilenVerfeinerung rueckkehr B zugriffSchrittExistiert (schrankenAkzeptiert P)
+    · exact zielAusTeilenVerfeinerung B schranken
     · exact (zielNI_iff_vergleich P B).2 vergleichSpuren
 
 end Gabbro.Core.Ziel.Korrektheit
