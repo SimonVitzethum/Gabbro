@@ -96,87 +96,13 @@ private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (exp
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty e slot
   all_goals
+    intros
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
-  case lit => exact OhneStart.einzeln (by decide)
-  case binary =>
-    intro slot left right ihl ihr
-    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-      (OhneStart.einzeln (by decide))
-  case trueLit => exact OhneStart.einzeln (by decide)
-  case falseLit => exact OhneStart.einzeln (by decide)
-  case «variable» => exact OhneStart.einzeln (by decide)
-  case negativeLit => exact OhneStart.einzeln (by decide)
-  case neg =>
-    intro slot operand ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case not =>
-    intro slot operand ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case div =>
-    intro slot left right ihl ihr
-    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-      (OhneStart.einzeln (by decide))
-  case compare =>
-    intro slot left right ihl ihr
-    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-      (OhneStart.einzeln (by decide))
-  case logic =>
-    intro slot left right ihl ihr
-    exact OhneStart.append (OhneStart.append (ihl slot) (OhneStart.einzeln (by decide))) (ihr slot)
-  case arrayValue =>
-    intro slot items ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case arrayIndex =>
-    intro slot base index ihb ihi
-    exact OhneStart.append (OhneStart.append (ihb slot) (ihi (slot + 1)))
-      (OhneStart.einzeln (by decide))
-  case tupleValue =>
-    intro slot first second rest ihf ihs ihr
-    exact OhneStart.append
-      (OhneStart.append (OhneStart.append (ihf slot) (ihs (slot + 1))) (ihr (slot + 2)))
-      (OhneStart.einzeln (by decide))
-  case tupleField =>
-    intro slot base ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case recordValue =>
-    intro slot args ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case recordField =>
-    intro slot base ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case variantValue =>
-    intro slot payload ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case textLiteral => exact OhneStart.einzeln (by decide)
-  case textConcat =>
-    intro slot left right ihl ihr
-    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-      (OhneStart.einzeln (by decide))
-  case textIndex =>
-    intro slot base offset ihb iho
-    exact OhneStart.append (OhneStart.append (ihb slot) (iho (slot + 1)))
-      (OhneStart.einzeln (by decide))
-  case substring =>
-    intro slot base first last ihb ihf ihl
-    exact OhneStart.append
-      (OhneStart.append (OhneStart.append (ihb slot) (ihf (slot + 1))) (ihl (slot + 2)))
-      (OhneStart.einzeln (by decide))
-  case textLength =>
-    intro slot base ih
-    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
-  case optionIsSome => exact OhneStart.einzeln (by decide)
-  case itemsEmpty => exact OhneStart.nil
-  case itemsNext =>
-    intro slot head tail ihh iht
-    exact OhneStart.append (ihh slot) (iht (slot + 1))
-  case labeledEmpty => exact OhneStart.nil
-  case labeledNext =>
-    intro slot label head tail ihh iht
-    exact OhneStart.append (ihh slot) (iht (slot + 1))
-  case payloadNullary => exact OhneStart.nil
-  case payloadValue =>
-    intro slot expression ih
-    exact ih slot
+    repeat' first
+      | apply OhneStart.append
+      | exact OhneStart.nil
+      | assumption
+      | (apply OhneStart.einzeln <;> simp only [kostenTaktart] <;> decide)
 
 private theorem args_ohneStart (slot : Nat) (args : List (TypedExpr scope)) :
     OhneStart (argsCode slot args).code := by
