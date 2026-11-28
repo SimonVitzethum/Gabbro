@@ -13,7 +13,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 def ZeilenPositiv (rows : KostenRestProfil) : Prop :=
   ∀ row ∈ rows, 1 ≤ row.fest
 
-private theorem zeilenPositiv_append {first second : KostenRestProfil}
+theorem zeilenPositiv_append {first second : KostenRestProfil}
     (left : ZeilenPositiv first) (right : ZeilenPositiv second) :
     ZeilenPositiv (first ++ second) := by
   intro row member
@@ -22,14 +22,14 @@ private theorem zeilenPositiv_append {first second : KostenRestProfil}
   | inl here => exact left row here
   | inr there => exact right row there
 
-private theorem zeilenPositiv_single {row : KostenRestZeile} (one : 1 ≤ row.fest) :
+theorem zeilenPositiv_single {row : KostenRestZeile} (one : 1 ≤ row.fest) :
     ZeilenPositiv [row] := by
   intro item member
   simp only [List.mem_singleton] at member
   subst item
   exact one
 
-private theorem vor_positiv (tail : KostenRestZeile) (ticks : Nat) :
+theorem vor_positiv (tail : KostenRestZeile) (ticks : Nat) :
     ZeilenPositiv (tail.vor ticks) := by
   intro row member
   simp only [KostenRestZeile.vor, List.mem_map] at member
@@ -38,12 +38,12 @@ private theorem vor_positiv (tail : KostenRestZeile) (ticks : Nat) :
   have less : offset < ticks := List.mem_range.mp inside
   omega
 
-private theorem zahle_positiv {tail : KostenRestZeile} {n : Nat}
+theorem zahle_positiv {tail : KostenRestZeile} {n : Nat}
     (tailPos : 1 ≤ tail.fest) : 1 ≤ (tail.zahle n).fest := by
   simp only [KostenRestZeile.zahle]
   omega
 
-private theorem bind_some_positiv {α : Type} {x : Option α} {f : α → Option KostenRestProfil}
+theorem bind_some_positiv {α : Type} {x : Option α} {f : α → Option KostenRestProfil}
     (step : ∀ a, x = some a → ∀ rows, f a = some rows → ZeilenPositiv rows) :
     ∀ rows, x.bind f = some rows → ZeilenPositiv rows := by
   intro rows eq
@@ -55,7 +55,7 @@ private theorem bind_some_positiv {α : Type} {x : Option α} {f : α → Option
       simp only [h, Option.bind_eq_bind, Option.bind_some] at eq
       exact step a h rows eq
 
-private theorem schleifenKopf_positiv (tail : KostenRestZeile)
+theorem schleifenKopf_positiv (tail : KostenRestZeile)
     (test init condition body cleanup passes : Nat) :
     ZeilenPositiv (schleifenRestZeilen tail test init condition body cleanup passes).1 := by
   simp only [schleifenRestZeilen]
@@ -67,7 +67,7 @@ private theorem schleifenKopf_positiv (tail : KostenRestZeile)
     change 1 ≤ 1 + cleanup + tail.fest
     omega
 
-private theorem schleifenRueck_positiv (tail : KostenRestZeile)
+theorem schleifenRueck_positiv (tail : KostenRestZeile)
     (test init condition body cleanup passes : Nat) :
     1 ≤ (schleifenRestZeilen tail test init condition body cleanup passes).2.fest := by
   simp only [schleifenRestZeilen, KostenRestZeile.zahle]
