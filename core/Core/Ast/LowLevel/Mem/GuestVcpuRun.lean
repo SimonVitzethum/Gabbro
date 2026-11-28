@@ -24,7 +24,7 @@ def GuestVcpuSelected (h : Katalog.Umgebung) (u : VirtUnit) (s : MemState) (c : 
   (s.kerne launch.core).stufe = .hyper ∧
   frame.vms[vmId]? = some launch.vm ∧
   (launch.vm.vcpus.map VirtVcpu.id).idxOf? cpuId = some launch.index ∧
-  launch.vm.vcpus[launch.index]? = some launch.cpu ∧ launch.cpu.id = cpuId ∧
+  launch.vm.vcpus[launch.index]? = some launch.cpu ∧ launch.cpu.id = cpuId ∧ launch.cpu.privilege = .system ∧
   bindVirtEntry h.ziel s c launch.core launch.vm.space launch.vm.config = some launch.entry
 
 /-- The register image returned by the guest may change its values. The vCPU's identity,
@@ -87,7 +87,7 @@ theorem guestVcpuReturnFrame : GuestVcpuReturnFrameAussage := by
             { launch.vm with vcpus := launch.vm.vcpus.set launch.index saved } } } := by
     rw [frameEq, resumeEq]
     rfl
-  obtain ⟨_, _, _, vm, _, cpu, _, _⟩ := selected
+  obtain ⟨_, _, _, vm, _, cpu, _, _, _⟩ := selected
   refine ⟨resumeEq, finalFrame, graphEq, ?_, ?_⟩
   · rw [finalFrame]
     simp only [Function.update_self]

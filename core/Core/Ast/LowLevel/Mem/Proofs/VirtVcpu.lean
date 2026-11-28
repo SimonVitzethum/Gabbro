@@ -209,13 +209,13 @@ private theorem vmVcpu_joint : VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuel
           simp only [post, MemFrame.advance, Function.update_self, frame]
           exact List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1
         have selected : GuestVcpuSelected h unit post c 0 0 launch :=
-          ⟨live, afterBootHost, hyper, registered, rfl, rfl, rfl, bindVirtEntry_updateVm boundAfterVm _ _⟩
+          ⟨live, afterBootHost, hyper, registered, rfl, rfl, rfl, rfl, bindVirtEntry_updateVm boundAfterVm _ _⟩
         have returnRegisters : cpu.SavedImage saved :=
           ⟨rfl, rfl, rfl, rfl, by change 65521 < 2 ^ (64 : Nat); omega⟩
         have exitStep : BoundVirtStep h unit post c core guestSpace config .shutdown
             (.exit launch.entry.resumePc .shutdown) := by
           obtain ⟨catalogue, assignedCore, enabled, _⟩ := (row _ _ _).mp (unitStep .shutdown)
-          exact ⟨launch.entry, selected.2.2.2.2.2.2.2, (row _ _ _).mpr
+          exact ⟨launch.entry, selected.2.2.2.2.2.2.2.2, (row _ _ _).mpr
             ⟨catalogue, assignedCore, enabled, rfl⟩⟩
         refine ⟨k, h, unit, start, tables, createVm, post, launch, saved, launch.entry.resumePc,
           launch.save post c 0 saved .shutdown, hardware, row, admitted, accepted,

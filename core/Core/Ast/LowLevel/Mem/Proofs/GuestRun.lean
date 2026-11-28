@@ -8,6 +8,16 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog Maschine Speicher
 
+/-- A running guest either commits one byte action or proceeds without a memory effect. -/
+inductive GuestRunAction (h : Katalog.Umgebung) (u : VirtUnit) (grants : List Strecke)
+    (c : Kontext) (core slot : Nat) (config : VirtConfig) (time : Nat) :
+    MemState → Option (SchrittSpur Nat UInt8) → MemState → Prop where
+  | memory {s address access trace next}
+      (step : GuestMemoryStep h u grants time s c core slot config address access trace next) :
+      GuestRunAction h u grants c core slot config time s (some trace) next
+  | proceed {s request} (step : BoundVirtStep h u s c core slot config request .proceed) :
+      GuestRunAction h u grants c core slot config time s none s
+
 /-- A prefix of non-exit guest actions on one stage-two binding. Requests that proceed
     without a memory effect leave no memory trace. The next outside action is taken only
     after the preceding action commits. -/
@@ -15,14 +25,10 @@ inductive GuestRunPrefix (h : Katalog.Umgebung) (u : VirtUnit) (grants : List St
     (c : Kontext) (core slot : Nat) (config : VirtConfig) :
     Nat → MemState → List (SchrittSpur Nat UInt8) → MemState → Prop
   | nil (time : Nat) (s : MemState) : GuestRunPrefix h u grants c core slot config time s [] s
-  | memory {time s mid next address access trace traces}
-      (step : GuestMemoryStep h u grants time s c core slot config address access trace mid)
+  | cons {time s mid next trace traces}
+      (step : GuestRunAction h u grants c core slot config time s trace mid)
       (tail : GuestRunPrefix h u grants c core slot config (time + 1) mid traces next) :
-      GuestRunPrefix h u grants c core slot config time s (trace :: traces) next
-  | proceed {time s next request traces}
-      (step : BoundVirtStep h u s c core slot config request .proceed)
-      (tail : GuestRunPrefix h u grants c core slot config (time + 1) s traces next) :
-      GuestRunPrefix h u grants c core slot config time s traces next
+      GuestRunPrefix h u grants c core slot config time s (trace.toList ++ traces) next
 
 /-- A recorded graph byte has both a stage-two translation and a live loader grant. -/
 def GuestRunByteAllowed (h : Katalog.Umgebung) (u : VirtUnit) (grants : List Strecke)
@@ -57,26 +63,29 @@ theorem guestRunFrame : GuestRunFrameAussage := by
     induction run with
     | nil time state =>
       exact ⟨rfl, (List.append_nil _).symm, fun _ mem => (List.not_mem_nil mem).elim⟩
-    | @memory time s mid next address access trace traces step tail ih =>
-      obtain ⟨_, _, physical, generation, byte, _, _, _, _, _, _, _, _, _, _, translated, binding, _,
-        noOutside, frame, memory, locations⟩ := guestMemoryIsolation row step
-      obtain ⟨tailFrame, tailGraph, tailAuthority⟩ := ih
-      refine ⟨tailFrame.trans (congrArg (fun state : MemState => { state with graph := next.graph })
-        frame), ?_, ?_⟩
-      · rw [tailGraph, memory.viele.ev, List.flatMap_cons, List.map_append, List.append_assoc]
-      · intro item member
-        rcases List.mem_cons.mp member with rfl | mem
-        · refine ⟨noOutside, ?_⟩
-          intro event eventMem
-          rw [locations event eventMem]
-          exact ⟨address, access.right, physical, generation, translated, binding⟩
-        · obtain ⟨outside, authority⟩ := tailAuthority item mem
-          refine ⟨outside, ?_⟩
-          intro event eventMem
-          have held := authority event eventMem
-          rw [frame] at held
-          exact held
-    | proceed _ _ ih => exact ih
+    | @cons time s mid next trace traces action _ ih =>
+      cases action with
+      | @memory address access trace _ step =>
+        obtain ⟨_, _, physical, generation, byte, _, _, _, _, _, _, _, _, _, _, translated, binding, _,
+          noOutside, frame, memory, locations⟩ := guestMemoryIsolation row step
+        obtain ⟨tailFrame, tailGraph, tailAuthority⟩ := ih
+        refine ⟨tailFrame.trans (congrArg (fun state : MemState => { state with graph := next.graph })
+          frame), ?_, ?_⟩
+        · simp only [Option.toList, List.cons_append, List.nil_append]
+          rw [tailGraph, memory.viele.ev, List.flatMap_cons, List.map_append, List.append_assoc]
+        · intro item member
+          rcases List.mem_cons.mp member with rfl | mem
+          · refine ⟨noOutside, ?_⟩
+            intro event eventMem
+            rw [locations event eventMem]
+            exact ⟨address, access.right, physical, generation, translated, binding⟩
+          · obtain ⟨outside, authority⟩ := tailAuthority item mem
+            refine ⟨outside, ?_⟩
+            intro event eventMem
+            have held := authority event eventMem
+            rw [frame] at held
+            exact held
+      | proceed _ => exact ih
   obtain ⟨frame, graph, authority⟩ := invariant
   refine ⟨frame, graph, authority, ?_⟩
   intro request resume reason exits
@@ -98,7 +107,7 @@ def GuestRunFrameErfuellbarAussage : Prop :=
 theorem guestRunFrame_erfuellbar : GuestRunFrameErfuellbarAussage := by
   obtain ⟨k, h, u, code, start, s, config, _, trace, next, hardware, row, admitted, accepted,
     _, reach, read, exit⟩ := guestMemory_erfuellbar
-  have run := GuestRunPrefix.memory read (.nil _ _)
+  have run := GuestRunPrefix.cons (.memory read) (.nil _ _)
   have frame := (guestRunFrame row run).1
   refine ⟨k, h, u, code, start, s, config, trace, next, hardware, row, admitted, accepted, reach, run, ?_⟩
   rw [frame]
