@@ -25,33 +25,28 @@ theorem fragment_lader_ni (p : Fragment) (plattform : Plattform)
   | true =>
     rw [I.start_regionVoll _ test, I.start_regionVoll _ (gleich.symm.trans test)]
 
-/-- A public refusal on one run fixes the complete low trace of both runs. -/
+/-- Low-equal catalogue starts agree on the public refusal and publish no initial memory. -/
 def StartRegionNIAussage (E : Ast.Semantik.Einheit) : Prop :=
-  ∀ {h₁ h₂ ρ₁ ρ₂}, Vergleich E h₁ h₂ ρ₁ ρ₂ →
-    (I.start E ρ₁.start).2 = .error .regionVoll →
-    (I.start E ρ₂.start).2 = .error .regionVoll ∧
-      ∀ p t, NiedrigeBeob E ρ₁ p t = [.regionVoll] ∧ NiedrigeBeob E ρ₂ p t = [.regionVoll]
+  ∀ {h₁ h₂ s₁ s₂}, Hardware E.katalog h₁ → Hardware E.katalog h₂ →
+    E.ZulStart h₁ s₁ → E.ZulStart h₂ s₂ → NiedrigGleich E s₁ s₂ →
+    startRegionVoll E.schranken.speicher s₁ = true →
+    (I.start E s₁).2 = .error .regionVoll ∧ (I.start E s₂).2 = .error .regionVoll ∧
+      LaderSicht E h₁ s₁ = none ∧ LaderSicht E h₂ s₂ = none ∧
+      ladefehlerBeob E s₁ = .regionVoll ∧ ladefehlerBeob E s₂ = .regionVoll
 
 theorem fragment_regionVoll_ni (p : Fragment) (plattform : Plattform) (grenzen : Schrankendaten Nat Rahmen) :
     StartRegionNIAussage (p.einheit plattform grenzen) := by
-  intro h₁ h₂ ρ₁ ρ₂ v links
+  intro h₁ h₂ s₁ s₂ hardware₁ hardware₂ zul₁ zul₂ niedrig voll₁
   let E := p.einheit plattform grenzen
-  have voll₁ : startRegionVoll E.schranken.speicher ρ₁.start = true := by
-    cases test : startRegionVoll E.schranken.speicher ρ₁.start with
-    | true => rfl
-    | false =>
-      rw [I.start_ok E test] at links
-      cases links
-  have voll₂ := (startRegionVoll_niedrig E v.start).symm.trans voll₁
+  have voll₂ := (startRegionVoll_niedrig E niedrig).symm.trans voll₁
+  have links := I.start_regionVoll E voll₁
   have rechts := I.start_regionVoll E voll₂
-  have leer₁ : ρ₁.zeit.zustand 0 = none := by
-    rw [v.links.2.2.2, p.laden_ideal plattform grenzen v.links.1 v.links.2.2.1, links]
+  refine ⟨links, rechts, ?_, ?_, ?_, ?_⟩
+  · rw [LaderSicht, p.laden_ideal plattform grenzen hardware₁ zul₁, links]
     rfl
-  have leer₂ : ρ₂.zeit.zustand 0 = none := by
-    rw [v.rechts.2.2.2, p.laden_ideal plattform grenzen v.rechts.1 v.rechts.2.2.1, rechts]
+  · rw [LaderSicht, p.laden_ideal plattform grenzen hardware₂ zul₂, rechts]
     rfl
-  refine ⟨rechts, fun p t => ⟨?_, ?_⟩⟩
-  · rw [niedrigeBeob_ladefehler E leer₁ p t, ladefehlerBeob, if_pos voll₁]
-  · rw [niedrigeBeob_ladefehler E leer₂ p t, ladefehlerBeob, if_pos voll₂]
+  · rw [ladefehlerBeob, if_pos voll₁]
+  · rw [ladefehlerBeob, if_pos voll₂]
 
 end Gabbro.Core.Beobachtung

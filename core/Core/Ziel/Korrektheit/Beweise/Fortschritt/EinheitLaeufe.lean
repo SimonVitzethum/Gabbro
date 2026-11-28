@@ -263,7 +263,7 @@ theorem einheitVon_keine_fragen (P : Katalog.Plattform) (t : Ast.Unit)
     have loaded := Beobachtung.fragment_geladen (Ast.Semantik.fragment Ast.Category.unit t) P
       lauf.1 lauf.2.2.1
     have start : ρ.zeit.zustand 0 = some (Maschine.I.startzustand (einheitVon P t) ρ.start).2 :=
-      lauf.2.2.2.trans loaded
+      lauf.anfang.trans loaded
     have eq := Option.some.inj (cut.symm.trans start)
     rw [eq]
     rfl

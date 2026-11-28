@@ -75,7 +75,7 @@ theorem spur2_kein_interrupt (t : Nat) (id : Nat × Nat)
 
 /-- The handover run is admissible. -/
 theorem e2_lauf : Laeufe E_2 h2 ρ_2 :=
-  ⟨fair2.hardware, fair2.konform, zul_2, rfl⟩
+  ⟨fair2.hardware, fair2.konform, zul_2, rfl, rfl⟩
 
 /-- The handover run is scheduler-fair: `A` and `B` step alternately forever. -/
 theorem e2_sched : SchedulerFair E_2 ρ_2 := by

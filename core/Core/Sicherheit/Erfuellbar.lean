@@ -57,7 +57,7 @@ theorem sicherheit_erfuellbar :
     cases lab
   have init (t : Nat) (s : Laufkonstruktion.Zustand) (hs : ρ.zeit.zustand t = some s) : start = s :=
     Option.some.inj hs
-  refine ⟨E, H, ρ, ⟨erlaubt leer, conform, zul, rfl⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨E, H, ρ, ⟨erlaubt leer, conform, zul, rfl, rfl⟩, ?_, ?_, ?_, ?_⟩
   · refine ⟨fun s h => ?_, fun t vor spur nach h => (keine t vor spur nach h).elim⟩
     rw [← init 0 s h]
     exact ⟨rfl, rfl⟩

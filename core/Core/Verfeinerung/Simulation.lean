@@ -95,28 +95,15 @@ theorem sim_im_lauf (pflicht : SimPflichten E) (run : Maschine.Laeufe E h ρ)
   obtain ⟨η, valid, sim, _⟩ := sim_im_lauf_mit_antwortabgleich pflicht run passt
   exact ⟨η, valid, sim⟩
 
-/-- Refinement compares a refused start at the original hardware history and gives
-    that branch no machine states or executed events. -/
+/-- Execution refinement relates a concrete run to an executing ideal run. -/
 def GesamtSim (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F) (ρ : Maschine.Lauf E) :
     Gesamtlauf E → Prop
   | .ausfuehrung η => Sim E ρ η
-  | .regionVoll s h hw =>
-      s = ρ.start ∧ hw = ρ.hw ∧ Maschine.Laeufe E h ρ ∧
-        (start E s).2 = .error .regionVoll ∧
-        (∀ t, ρ.zeit.zustand t = none ∧ ρ.zeit.spur t = none)
+  | .regionVoll _ _ _ => False
 
 theorem sim_gesamt_im_lauf (pflicht : SimPflichten E) (run : Maschine.Laeufe E h ρ) :
     ∃ η : Gesamtlauf E, GesamtLaeufe E η ∧ GesamtSim E ρ η := by
-  cases voll : startRegionVoll E.schranken.speicher ρ.start with
-  | false =>
-    obtain ⟨η, valid, sim⟩ := sim_im_lauf pflicht run voll
-    exact ⟨.ausfuehrung η, valid, sim⟩
-  | true =>
-    have refused := start_regionVoll E voll
-    have load := pflicht.abgleich.laden h ρ.start run.1 run.2.2.1
-    rw [refused] at load
-    have empty := ladefehler_leer E ρ (run.2.2.2.trans load)
-    exact ⟨.regionVoll ρ.start h ρ.hw, ⟨run.1, run.2.1, run.2.2.1, refused⟩,
-      ⟨rfl, rfl, run, refused, empty⟩⟩
+  obtain ⟨η, valid, sim⟩ := sim_im_lauf pflicht run run.start_erlaubt
+  exact ⟨.ausfuehrung η, valid, sim⟩
 
 end Gabbro.Core.Maschine.I
