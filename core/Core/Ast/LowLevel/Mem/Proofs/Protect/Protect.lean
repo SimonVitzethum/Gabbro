@@ -26,7 +26,7 @@ private def nameRegion0 : Identifier := satName 'a' (by decide)
 private def nameRegion1 : Identifier := satName 'b' (by decide)
 private def nameSpace : Identifier := satName 's' (by decide)
 
-private def satScope : MemScope := ⟨[nameRegion0, nameRegion1], [nameSpace], []⟩
+private def satScope : MemScope := ⟨[nameRegion0, nameRegion1], [nameSpace], [], []⟩
 
 private def satK : Katalog := Plattform.x86_64.katalog
 
@@ -232,7 +232,7 @@ private def satS2 : MemState := s2frame.advance entryContext satS1
 
 private theorem satEval2 :
     (MemInstruction.mapSpace 0 0 1 satRights).evaluate satK.plattform.ziel satS1 entryContext = some s2frame := by
-  simp only [MemInstruction.evaluate, satHeld1, satRights_ne, frameExtent_seiten, satValid,
+  simp only [MemInstruction.evaluate, MemFrame.installMapping, satHeld1, satRights_ne, frameExtent_seiten, satValid,
     satEmpty0, satPending0, Bind.bind, Option.bind, Option.bind_some, and_true,
     if_true, ↓reduceIte, List.range_one, List.map_cons, List.map_nil,
     List.nil_append, List.set_cons_zero]

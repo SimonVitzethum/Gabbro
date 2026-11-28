@@ -134,7 +134,7 @@ private theorem mapMeaningFor (kind : MemoryKind) : MapMeaningFor kind := by
         result := some MemResult.mapped
         spaces := frame.spaces.set sp mapped }
     refine ⟨next, mapped, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · unfold MemInstruction.evaluate
+    · unfold MemInstruction.evaluate MemFrame.installMapping
       simp only [hspace, hregion]
       rw [doSomeSomeMem]
       have hallAbb : (List.range pages).all (fun i => (space.abbildung (base + i)).isNone) = true := by
@@ -154,7 +154,6 @@ private theorem mapMeaningFor (kind : MemoryKind) : MapMeaningFor kind := by
               decide (¬ token.contains (virt / target.seitengranule + i))) = true :=
         ⟨hkind, hrights, hseiten, hvalid, hallAbb, hallTok⟩
       rw [if_pos hc]
-      rfl
     · change (frame.spaces.set sp mapped)[sp]? = some mapped
       exact set_self_mem frame.spaces sp space mapped hspace
     · rfl
@@ -174,7 +173,7 @@ private theorem mapMeaningFor (kind : MemoryKind) : MapMeaningFor kind := by
       subst pg
       exact hpg ⟨Nat.le_add_right base j, Nat.add_lt_add_left hlt base⟩
   · intro hex
-    unfold MemInstruction.evaluate
+    unfold MemInstruction.evaluate MemFrame.installMapping
     simp only [hspace, hregion]
     rw [doSomeSomeMem]
     rw [if_neg]
@@ -201,7 +200,7 @@ theorem mapKindMeaning : MapKindMeaningAussage := by
     cases hr : heldMemRegion target s c slot with
     | none => simp only [hs, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none]
     | some region =>
-      simp only [hs, hr, Option.bind_eq_bind, Option.bind_some, unsupported, Bool.false_eq_true,
+      simp only [hs, hr, Option.bind_eq_bind, Option.bind_some, MemFrame.installMapping, unsupported, Bool.false_eq_true,
         false_and, if_false]
 
 end Gabbro.Core.Ast.LowLevel

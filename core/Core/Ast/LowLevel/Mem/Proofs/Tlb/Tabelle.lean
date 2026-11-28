@@ -108,72 +108,81 @@ theorem tlbGedeckt_protectSpace (target : ZielDaten) (sp virt pages : Nat)
       · exact ⟨space0, MemFrame.TlbGedeckt.set_fern same found0, covered0⟩
     · cases h
 
+private theorem tlbGedeckt_installMapping (target : ZielDaten) (sp virt : Nat)
+    (rights : List Speicherdienst) (kind : MemoryKind) (s : MemState) (c : Kontext)
+    {space : Adressraum} {extent : Strecke} {allowed : Bool} {next : MemFrame}
+    (hs : (s.lokal c).spaces[sp]? = some space)
+    (h : (s.lokal c).installMapping target sp virt space extent rights kind allowed = some next)
+    (inv : (s.lokal c).TlbGedeckt) : next.TlbGedeckt := by
+  simp only [MemFrame.installMapping] at h
+  split at h
+  · rename_i cond
+    simp only [Option.pure_def, Option.some.injEq] at h
+    subst h
+    have hnone : ∀ i < (extent.bis - extent.von) / target.seitengranule,
+        space.abbildung (virt / target.seitengranule + i) = none := by
+      intro i hi
+      have hiMem : i ∈ List.range ((extent.bis - extent.von) / target.seitengranule) :=
+        List.mem_range.mpr hi
+      have hiT := (List.all_eq_true.mp cond.2.2.2.2.1) i hiMem
+      cases hfind : space.abbildung (virt / target.seitengranule + i) with
+      | none => rfl
+      | some entry =>
+          simp only [hfind, Option.isNone] at hiT
+          cases hiT
+    have htok : ∀ token ∈ space.ausstehend,
+        ∀ i < (extent.bis - extent.von) / target.seitengranule,
+        ¬ token.contains (virt / target.seitengranule + i) := by
+      intro token htmem i hi
+      have hiT := (List.all_eq_true.mp
+        ((List.all_eq_true.mp cond.2.2.2.2.2) token htmem)) i (List.mem_range.mpr hi)
+      simpa only [decide_eq_true_eq] using hiT
+    intro zelle mem
+    obtain ⟨space0, found0, covered0⟩ := inv zelle mem
+    by_cases same : zelle.raum = sp
+    · have unique : space0 = space := by
+        rw [same] at found0
+        exact Option.some.inj (found0.symm.trans hs)
+      rw [unique] at covered0
+      have lt : sp < (s.lokal c).spaces.length := (List.getElem?_eq_some_iff.mp hs).1
+      refine ⟨?w, ?hw, ?hd⟩
+      case hw =>
+        rw [same]
+        exact List.getElem?_set_self lt
+      case hd =>
+        refine Adressraum.deckt_mit (space := space) (fun entry found => ⟨entry, ?_, rfl⟩)
+          (fun token tmem own => ⟨token, tmem, own⟩) covered0
+        rw [abbildung_append_fern _ _ zelle.seite ?_]
+        · exact found
+        · intro e he
+          obtain ⟨i, hi, rfl⟩ := List.mem_map.mp he
+          intro heq
+          have htrue : zelle.imBereich sp (virt / target.seitengranule)
+              ((extent.bis - extent.von) / target.seitengranule) = true := by
+            simp only [TlbZelle.imBereich, decide_eq_true_eq, Bool.and_eq_true]
+            refine ⟨same, ?_⟩
+            unfold pageRange
+            have hlt : i < (extent.bis - extent.von) / target.seitengranule :=
+              List.mem_range.mp hi
+            omega
+          rw [MemFrame.TlbGedeckt.keine_Zelle inv hs hnone htok zelle mem] at htrue
+          cases htrue
+    · exact ⟨space0, MemFrame.TlbGedeckt.set_fern same found0, covered0⟩
+  · cases h
+
 theorem tlbGedeckt_mapSpace (target : ZielDaten) (sp virt slot : Nat)
     (rights : List Speicherdienst) (kind : MemoryKind) (s : MemState) (c : Kontext) {next : MemFrame}
     (h : (MemInstruction.mapSpace sp virt slot rights kind).evaluate target s c = some next)
     (inv : (s.lokal c).TlbGedeckt) : next.TlbGedeckt := by
-  simp only [MemInstruction.evaluate] at h
-  cases hs : (s.lokal c).spaces[sp]? with
-  | none => simp only [hs, Option.bind_eq_bind, Option.bind_none] at h <;> cases h
-  | some space =>
-    cases hr : heldMemRegion target s c slot with
-    | none => simp only [hs, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none] at h <;> cases h
-    | some region =>
-      simp only [hs, hr, Option.bind_eq_bind, Option.bind_some] at h
-      split at h
-      · rename_i cond
-        simp only [Option.pure_def, Option.some.injEq] at h
-        subst h
-        have hnone : ∀ i < (region.extent.bis - region.extent.von) / target.seitengranule,
-            space.abbildung (virt / target.seitengranule + i) = none := by
-          intro i hi
-          have hiMem : i ∈ List.range ((region.extent.bis - region.extent.von) / target.seitengranule) :=
-            List.mem_range.mpr hi
-          have hiT := (List.all_eq_true.mp cond.2.2.2.2.1) i hiMem
-          cases hfind : space.abbildung (virt / target.seitengranule + i) with
-          | none => rfl
-          | some entry =>
-              simp only [hfind, Option.isNone] at hiT
-              cases hiT
-        have htok : ∀ token ∈ space.ausstehend,
-            ∀ i < (region.extent.bis - region.extent.von) / target.seitengranule,
-            ¬ token.contains (virt / target.seitengranule + i) := by
-          intro token htmem i hi
-          have hiT := (List.all_eq_true.mp
-            ((List.all_eq_true.mp cond.2.2.2.2.2) token htmem)) i (List.mem_range.mpr hi)
-          simpa only [decide_eq_true_eq] using hiT
-        intro zelle mem
-        obtain ⟨space0, found0, covered0⟩ := inv zelle mem
-        by_cases same : zelle.raum = sp
-        · have unique : space0 = space := by
-            rw [same] at found0
-            exact Option.some.inj (found0.symm.trans hs)
-          rw [unique] at covered0
-          have lt : sp < (s.lokal c).spaces.length := (List.getElem?_eq_some_iff.mp hs).1
-          refine ⟨?w, ?hw, ?hd⟩
-          case hw =>
-            rw [same]
-            exact List.getElem?_set_self lt
-          case hd =>
-            refine Adressraum.deckt_mit (space := space) (fun entry found => ⟨entry, ?_, rfl⟩)
-              (fun token tmem own => ⟨token, tmem, own⟩) covered0
-            rw [abbildung_append_fern _ _ zelle.seite ?_]
-            · exact found
-            · intro e he
-              obtain ⟨i, hi, rfl⟩ := List.mem_map.mp he
-              intro heq
-              have htrue : zelle.imBereich sp (virt / target.seitengranule)
-                  ((region.extent.bis - region.extent.von) / target.seitengranule) = true := by
-                simp only [TlbZelle.imBereich, decide_eq_true_eq, Bool.and_eq_true]
-                refine ⟨same, ?_⟩
-                unfold pageRange
-                have hlt : i < (region.extent.bis - region.extent.von) / target.seitengranule :=
-                  List.mem_range.mp hi
-                omega
-              rw [MemFrame.TlbGedeckt.keine_Zelle inv hs hnone htok zelle mem] at htrue
-              cases htrue
-        · exact ⟨space0, MemFrame.TlbGedeckt.set_fern same found0, covered0⟩
-      · cases h
+  obtain ⟨_, _, space, _, installed⟩ := MemInstruction.mapSpaceExtent h
+  exact tlbGedeckt_installMapping target sp virt rights kind s c space installed inv
+
+theorem tlbGedeckt_mapDevice (target : ZielDaten) (sp virt : Nat) (endpoint : Endpunkt)
+    (rights : List Speicherdienst) (s : MemState) (c : Kontext) {next : MemFrame}
+    (h : (MemInstruction.mapDevice sp virt endpoint rights).evaluate target s c = some next)
+    (inv : (s.lokal c).TlbGedeckt) : next.TlbGedeckt := by
+  obtain ⟨_, _, _, space, _, _, installed⟩ := MemInstruction.mapDeviceExtent h
+  exact tlbGedeckt_installMapping target sp virt rights .device s c space installed inv
 
 theorem tlbGedeckt_unmapSpace (target : ZielDaten) (sp virt pages : Nat) (s : MemState)
     (c : Kontext) {next : MemFrame}
