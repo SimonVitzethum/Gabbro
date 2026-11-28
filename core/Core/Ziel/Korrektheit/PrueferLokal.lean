@@ -3,6 +3,7 @@ module
 public import Core.Ziel.Korrektheit.PrueferKlauseln
 public import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
 public import Core.Ast.Declaration.FutureOwnershipSource
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellSprung
 
 @[expose] public section
 
@@ -37,7 +38,19 @@ theorem lokalAbstrakt (p : Fragment) (platform : Katalog.Plattform)
   p.lokal_rahmen platform ((lokalPruefeCode_iff p).mp checked) offen
 
 def lokalPruefeFragment (p : Fragment) : Bool :=
-  lokalPruefeCode p.code && !p.hatGeheimeLokale
+  if p.hatGeheimeLokale then p.pruefeFluss p.quellFlusszeilen else lokalPruefeCode p.code
+
+theorem lokalPruefeFragment_korrekt (p : Fragment) (platform : Katalog.Plattform)
+    (checked : lokalPruefeFragment p = true) : Annahme.Lokal (p.einheit platform) := by
+  unfold lokalPruefeFragment at checked
+  split at checked
+  · have flow := (endlicheFlussAussage_beweis p p.quellFlusszeilen).mp checked
+    refine p.lokal_rahmen_aus_fluss platform ?_ (p.pruefeQuellFluss_lokal platform checked)
+    intro b member
+    obtain ⟨pc, instruction⟩ := List.mem_iff_getElem?.mp member
+    exact (flow pc b instruction).privat
+  · rename_i publicLocals
+    exact lokalAbstrakt p platform checked (Bool.eq_false_iff.mpr publicLocals)
 
 /-- Check the local instruction rules and the source ownership paths. -/
 def lokalPruefeQuelle (t : Ast.Unit) : Bool :=
@@ -59,8 +72,7 @@ def prueferKombiniert : Pruefer where
 
 theorem prueferKombiniert_lokalKorrekt : PrueferLokalKorrektAussage prueferKombiniert := by
   intro P t checked
-  have h := Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).1
-  exact lokalAbstrakt (fragment .unit t) P h.1 (by simpa only [Bool.not_eq_true'] using h.2)
+  exact lokalPruefeFragment_korrekt (fragment .unit t) P (Bool.and_eq_true_iff.mp checked).1
 
 theorem prueferKombiniert_lokalVollstaendig :
     PrueferLokalVollstaendigAussage prueferKombiniert :=
