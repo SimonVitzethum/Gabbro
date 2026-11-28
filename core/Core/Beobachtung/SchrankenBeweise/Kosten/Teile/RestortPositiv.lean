@@ -87,10 +87,8 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
   match decl with
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
       intro places eq
-      change (funktionRestProfil inner (pc + 1) decreases body).bind
-        (fun rows => some (some ⟨none, continuation.zahle 1⟩ ::
-          rows.map (Option.map (KostenRestOrt.mk (some name))))) = some places at eq
-      apply bind_some_list OrtePositiv
+      simp only [declRestProfil]
+      apply bind_some_orte
       intro rows hrows final hfinal
       change some (some ⟨none, continuation.zahle 1⟩ ::
         rows.map (Option.map (KostenRestOrt.mk (some name)))) = some final at hfinal
@@ -204,9 +202,9 @@ private theorem unitBodyRestProfil_positiv {before after : Scope}
         simp only [continuation]
         omega
       simp only [unitBodyRestProfil]
-      apply bind_some_list OrtePositiv
+      apply bind_some_orte
       intro leftRows hleft _
-      apply bind_some_list OrtePositiv
+      apply bind_some_orte
       intro rightRows hright final hfinal
       change some (leftRows ++ rightRows) = some final at hfinal
       cases hfinal
@@ -223,15 +221,15 @@ private theorem unitBodyRestProfil_positiv {before after : Scope}
 theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
     ∀ places, unitRestProfil u depth = some places → OrtePositiv places := by
   simp only [unitRestProfil]
-  apply bind_some_list OrtePositiv
+  apply bind_some_orte
   intro tbl _ _
-  apply bind_some_list OrtePositiv
+  apply bind_some_orte
   intro main _ _
   cases depth with
   | zero =>
-      apply bind_some_list OrtePositiv
+      apply bind_some_orte
       intro inner _ _
-      apply bind_some_list OrtePositiv
+      apply bind_some_orte
       intro declarations hdecls final hfinal
       change some (declarations ++ [_ , _] : List (Option KostenRestOrt)) = some final at hfinal
       cases hfinal
@@ -257,9 +255,9 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               · rw [last]
               · cases impossible
   | succ n =>
-      apply bind_some_list OrtePositiv
+      apply bind_some_orte
       intro inner _ _
-      apply bind_some_list OrtePositiv
+      apply bind_some_orte
       intro declarations hdecls final hfinal
       change some (declarations ++ [_ , _] : List (Option KostenRestOrt)) = some final at hfinal
       cases hfinal
@@ -284,6 +282,12 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               rcases last with last | impossible
               · rw [last]
               · cases impossible
+
+private theorem bind_some_orte {α : Type} {x : Option α}
+    {f : α → Option (List (Option KostenRestOrt))}
+    (step : ∀ a, x = some a → ∀ rows, f a = some rows → OrtePositiv rows) :
+    ∀ rows, x.bind f = some rows → OrtePositiv rows :=
+  bind_some_list OrtePositiv step
 
 /-- Every defined cost row of a live activation reserves a tick for that
     instruction. -/
