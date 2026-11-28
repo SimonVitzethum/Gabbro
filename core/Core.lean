@@ -294,6 +294,8 @@ public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Stapelgrenze
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Startbuchung
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Maschinengrenzen
 public import Core.Ast.Semantik.Runtime.Speicherplan.Zelle
+public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
+public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
 public import Core.Ast.Semantik.Runtime.Befehl
 public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Klasse.Klasse
