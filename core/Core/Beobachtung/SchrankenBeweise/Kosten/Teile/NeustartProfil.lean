@@ -30,7 +30,7 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
       obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
         (oracle := oracle) (pc := pc + pair.1.length) (tail := pair.2) hb
       refine ⟨pair.1 ++ rows ++ [pair.2], ?_⟩
-      simp only [stmtRestProfil, hb, hrows, Option.bind_some, Option.pure_def]
+      simp only [stmtRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .forRange name ordinary lo hi static handler body =>
     simp only [schaetzeStmt] at computed
     cases hb : schaetzeBracedBlock oracle body with
@@ -41,7 +41,7 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
       obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
         (oracle := oracle) (pc := pc + pair.1.length) (tail := pair.2) hb
       refine ⟨pair.1 ++ rows ++ [pair.2, tail.zahle 1], ?_⟩
-      simp only [stmtRestProfil, hb, hrows, Option.bind_some, Option.pure_def]
+      simp only [stmtRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .ite condition yes no =>
     simp only [schaetzeStmt] at computed
     cases hn : schaetzeBracedBlock oracle no with
@@ -56,7 +56,7 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         obtain ⟨noRows, hno⟩ := bracedRestProfil_erfolg
           (oracle := oracle) (pc := pc + head + yesRows.length + 1) (tail := tail) hn
         refine ⟨(tail.zahle (cy + 1 + cn)).vor head ++ yesRows ++ [tail.zahle 1] ++ noRows, ?_⟩
-        simp only [stmtRestProfil, hn, hy, hyes, hno, Option.bind_some, Option.pure_def]
+        simp only [stmtRestProfil, hn, hy, hyes, hno, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .variantMatch value arms =>
     simp only [schaetzeStmt] at computed
     cases ha : schaetzeArme oracle arms with
@@ -66,10 +66,10 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
       obtain ⟨rows, hrows⟩ := armsRestProfil_erfolg
         (oracle := oracle) (pc := pc + head) (tail := tail) ha
       refine ⟨(tail.zahle a).vor head ++ rows, ?_⟩
-      simp only [stmtRestProfil, ha, hrows, Option.bind_some, Option.pure_def]
+      simp only [stmtRestProfil, ha, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | s =>
     refine ⟨(tail.zahle (cost - (stmt s).code.length)).vor (stmt s).code.length, ?_⟩
-    simp only [stmtRestProfil, computed, Option.bind_some, Option.pure_def]
+    simp only [stmtRestProfil, computed, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {block : Block result before after} {cost : Nat}
@@ -90,7 +90,7 @@ private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option N
         obtain ⟨right, hright⟩ := blockRestProfil_erfolg (oracle := oracle)
           (pc := pc + left.length) (tail := tail) hr
         refine ⟨left ++ right, ?_⟩
-        simp only [blockRestProfil, hr, hleft, hright, Option.bind_some, Option.pure_def]
+        simp only [blockRestProfil, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 private theorem bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {body : BracedBlock result before} {cost : Nat}
@@ -105,7 +105,7 @@ private theorem bracedRestProfil_erfolg {oracle : Identifier → Nat → Option 
       obtain ⟨rows, hrows⟩ := blockRestProfil_erfolg (oracle := oracle)
         (pc := pc) (tail := tail.zahle 1) hb
       refine ⟨rows ++ [tail.zahle 1], ?_⟩
-      simp only [bracedRestProfil, hb, hrows, Option.bind_some, Option.pure_def]
+      simp only [bracedRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 private theorem armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {arms : VariantArms result scope allow labels payloads} {cost : Nat}
@@ -126,7 +126,7 @@ private theorem armsRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         obtain ⟨right, hright⟩ := armsRestProfil_erfolg (oracle := oracle)
           (pc := pc + left.length + 1) (tail := tail) hr
         refine ⟨left ++ [tail.zahle 1] ++ right, ?_⟩
-        simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_some, Option.pure_def]
+        simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | payload label binder ordinary body rest =>
     simp only [schaetzeArme] at computed
     cases hb : schaetzeBracedBlock oracle body with
@@ -140,7 +140,7 @@ private theorem armsRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         obtain ⟨right, hright⟩ := armsRestProfil_erfolg (oracle := oracle)
           (pc := pc + left.length + 2) (tail := tail) hr
         refine ⟨left ++ [tail.zahle 2, tail.zahle 1] ++ right, ?_⟩
-        simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_some, Option.pure_def]
+        simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | wildcard body nonempty shape =>
     exact bracedRestProfil_erfolg computed
 termination_by
