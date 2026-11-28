@@ -217,6 +217,8 @@ private theorem MemProtocolOrigins.interruptStep {k code} {run : MemRun k code}
       · exact prior.delivered foundId send old
       · have sameId := congrArg Zustellung.id newest
         have sameSend := Option.some.inj (congrArg Zustellung.software newest)
+        change foundId = id at sameId
+        change send = actual at sameSend
         subst foundId
         subst send
         exact ⟨(history.queued actual queued).2, cut, Nat.lt_succ_self cut,
