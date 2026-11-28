@@ -60,6 +60,14 @@ def Fragment.mitScope (p : Fragment) (scope : Scope) : Fragment :=
 def Fragment.mitGrenzen (p : Fragment) (before after : Scope) : Fragment :=
   { p.mitScope before with eingang := before, ausgangPegel := some (after.map Binding.secret) }
 
+def Fragment.functionHeader (body : Fragment) (name : Identifier) (params : List (Ty .value))
+    (result : Option (Ty .value)) (globals : Nat) (hasMeasure : Bool)
+    (effects : Option (List CarrierEffect)) : Befehl :=
+  .definiere name params result globals (body.code.length + 1) hasMeasure
+    (body.code.filterMap fun
+      | .rufe target args bind => some ⟨target, args, bind, effects⟩
+      | _ => none) effects
+
 theorem Fragment.mitScope_code (p : Fragment) (scope : Scope) :
     (p.mitScope scope).code = p.code := rfl
 
