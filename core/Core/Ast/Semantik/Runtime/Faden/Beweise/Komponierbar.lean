@@ -6,7 +6,7 @@
              condition and the memory sequence are empty, and the action of the plan is executed by the
              corresponding constructor of `FuehrtAus` -- the internal action after a refusal, the class
              action when the machine accepts it. This proves the five independent composability statements
-             pinned in `Faden/Offen.lean` and their common statement; the progress of a join stays open.
+             pinned in `Faden/Offen.lean` and their common statement.
 -/
 module
 
@@ -148,5 +148,61 @@ theorem fadenKomponierbar : FadenKomponierbarAussage := by
     plan.aktion haus
   exact ⟨_, _, fuehrtSchrittAus_still (p.einheit platform).einrichtung t c s u plan v
     rahmen hlesen hfuss hv⟩
+
+/-- Every protocol action covered by the composability packet occurs at a fragment head
+    with an ideal step and an executable plan. The internal action is a refusal. -/
+theorem fadenKomponierbar_erfuellbar :
+    ∀ a : Aktion Nat PUnit,
+      a ∈ [.intern, .starte, .verbinde (.faden 2), .beende, .wechsle 0 (.faden 3)] →
+      ∃ (p : Fragment) (platform : Plattform) (z : Fadenform) (s u : Zustand) (c : Kontext) (plan : Plan),
+        (p.einheit platform).system.kopf s c = some (.faden z) ∧
+        (Befehl.faden z).ideal c s () [plan] u ∧ plan.aktion = a ∧ a.Ausfuehrbar s u c := by
+  let frame : Rahmen := { (Leerzustand.lokal eintritt) with
+    pc := 0, rueckgabe := none, stopp := none
+    temp := fun
+      | 0 => some ⟨.int 0 0, Zahl.literal 0⟩
+      | 1 => some ⟨.int 2 2, Zahl.literal 2⟩
+      | 2 => some ⟨.int 3 3, Zahl.literal 3⟩
+      | _ => none }
+  let s : Zustand := { Leerzustand with
+    lokal := fun _ => frame
+    status := fun
+      | .faden 0 | .faden 3 => .laeuft
+      | .faden 2 => .beendet (.wert 2)
+      | _ => .ruht
+    kerne := fun k => { Leerzustand.kerne k with laeuft := none }
+    erzeuger := fun _ => some eintritt
+    naechsterFaden := 1 }
+  have head (z : Fadenform) :
+      ((Fragment.einzel (.faden z)).einheit .x86_64).system.kopf s eintritt = some (.faden z) :=
+    (kopf_laufend (code := [.faden z]) (s := s) (c := eintritt) rfl rfl rfl).trans rfl
+  intro a ha
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl | rfl | rfl
+  · let z : Fadenform := .beende 3
+    refine ⟨Fragment.einzel (.faden z), .x86_64, z, s, (Befehl.faden z).form.verweigert eintritt s,
+      eintritt, Semantik.plan, head z, Or.inl ⟨?_, rfl, rfl⟩, rfl, trivial⟩
+    exact Bool.false_ne_true
+  · let z : Fadenform := .starte 4 0 (.int 0 4) []
+    let b := Befehl.faden z
+    exact ⟨Fragment.einzel b, .x86_64, z, s, b.form.faedenNach eintritt s, eintritt,
+      b.plan frame 0, head z, Or.inr ⟨⟨rfl, fun _ h => (List.not_mem_nil h).elim⟩, rfl, rfl⟩,
+      rfl, rfl⟩
+  · let z : Fadenform := .verbinde 4 1 (.int 0 4)
+    let b := Befehl.faden z
+    exact ⟨Fragment.einzel b, .x86_64, z, s, b.form.faedenNach eintritt s, eintritt,
+      b.plan frame 0, head z, Or.inr ⟨rfl, rfl, rfl⟩, rfl, ⟨⟨.wert 2, rfl⟩, rfl⟩⟩
+  · let z : Fadenform := .beende 0
+    let b := Befehl.faden z
+    refine ⟨Fragment.einzel b, .x86_64, z, s, b.form.faedenNach eintritt s, eintritt,
+      b.plan frame 0, head z, Or.inr ⟨rfl, rfl, rfl⟩, rfl, .wert 0, ?_⟩
+    change Function.update s.status eintritt (.beendet (.wert 0)) eintritt = _
+    rw [Function.update_self]
+  · let z : Fadenform := .wechsle 0 2
+    let b := Befehl.faden z
+    exact ⟨Fragment.einzel b, .x86_64, z, s, b.form.faedenNach eintritt s, eintritt,
+      b.plan frame 0, head z, Or.inr ⟨rfl, rfl, rfl⟩, rfl,
+      ⟨Or.inr rfl, rfl, (fun _ h => by cases h),
+        fun h => Nat.succ_ne_zero 2 (Kontext.faden.inj h)⟩⟩
 
 end Gabbro.Core.Ast.Semantik
