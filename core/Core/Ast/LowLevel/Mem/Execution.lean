@@ -3,6 +3,8 @@ module
 public import Core.Ast.LowLevel.Mem.Meaning
 public import Core.Ast.LowLevel.Execution
 public import Core.Annahme.AussenLauf
+public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
+public import Mathlib.Data.Nat.Pairing
 
 @[expose] public section
 
@@ -11,6 +13,15 @@ namespace Gabbro.Core.Ast.LowLevel
 open Katalog Maschine
 
 abbrev MemUnit := Maschine.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction
+
+/-- A byte is indexed by its original loader grant and its offset in that grant. -/
+def guestByte (grant offset : Nat) : Nat := Nat.pair grant offset
+
+def memStartBooking (start : AussenStart) : Sicherheit.Buchung Nat :=
+  { (Sicherheit.Buchung.leer : Sicherheit.Buchung Nat) with
+    umfang := Beobachtung.handoffCellsWith guestByte 1 start.regions
+    haelt := fun c handle _ =>
+      c = entryContext ∧ handle.gen = 0 ∧ handle.objekt < start.regions.length }
 
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :=
   let updated := { next with
@@ -167,11 +178,13 @@ def memProgram (k : Katalog) (code : List MemInstruction)
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
         let d := memBoot start.regions (start.assignment 0) (some k) virtHost
-        some (Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)))
+        some { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start))
+          with buchung := memStartBooking start }
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
-    quelltabellen := ⟨.leer, fun _ _ _ => False⟩ }
+    quelltabellen := ⟨.leer, fun _ _ _ => False⟩
+    startbuchung := memStartBooking }
 
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
     {virtHost : Option MemVirtHost}
