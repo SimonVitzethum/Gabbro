@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.Unentscheidbar.Simulation.Programm
+public import Core.Beobachtung.Unentscheidbar.Simulation.Kodierung
 public import Mathlib.Logic.Function.Basic
 
 @[expose] public section
