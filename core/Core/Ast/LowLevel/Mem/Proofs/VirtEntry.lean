@@ -323,7 +323,7 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
           ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
         ⟨map, head1, ⟨f2, maps, rfl, rfl⟩⟩
     have grantByte : GuestByteBinding start.regions s2 entryContext 4096 (guestByte 1 0) := by
-      refine ⟨ram, ?_, ?_, ⟨1, 0⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨ram, ?_, ?_, ⟨⟨1, 0⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
       · simp only [guestByte, Nat.unpair_pair] <;> rfl
       · simp only [guestByte, Nat.unpair_pair] <;> rfl
       · change guestByteHandle [root, ram] s2 entryContext (guestByte 1 0) = some ⟨1, 0⟩
@@ -354,6 +354,8 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
       · simp only [guestMemSetup, guestByte, Nat.unpair_pair]
       · exact ⟨rfl, rfl⟩
       · trivial
+      · simp only [s2, s1, MemFrame.advance, Function.update_self]
+        rfl
     obtain ⟨value, trace, next, read⟩ := guestMemoryStep_exists (t := 2) reads grantByte
       Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
     exact ⟨k, h, u, code, start, s2, config, value, trace, next, hardware, row, admitted,

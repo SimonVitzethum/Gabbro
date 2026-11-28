@@ -181,7 +181,8 @@ theorem MemInstruction.tabellenGedeckt_schritt (target : ZielDaten) (op : MemIns
         { frame with
           pc := (s.lokal c).pc + 1
           deviceCatalogue := (s.lokal c).deviceCatalogue
-          virtHost := (s.lokal c).virtHost } := by
+          virtHost := (s.lokal c).virtHost
+          arrivalRegions := (s.lokal c).arrivalRegions } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl

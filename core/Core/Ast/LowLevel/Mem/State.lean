@@ -152,6 +152,8 @@ structure MemFrame where
   deviceCatalogue : Option Katalog := none
   virtHost : Option (Nat × MemVirtHost) := none
   vms : List MemVm := []
+  /-- The original loader extents, indexed by the permanent booking objects. -/
+  arrivalRegions : List Strecke := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 

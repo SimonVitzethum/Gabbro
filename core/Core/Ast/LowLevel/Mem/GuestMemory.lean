@@ -35,12 +35,13 @@ def guestMemSetup (grants : List Strecke) : Einrichtung PUnit Nat UInt8 PUnit Me
 def GuestByteBinding (grants : List Strecke) (s : MemState) (c : Kontext)
     (physical byte : Nat) : Prop :=
   ∃ grant, grants[(Nat.unpair byte).1]? = some grant ∧
-    physical = grant.von + (Nat.unpair byte).2 ∧ (guestMemSetup grants).Zugriff s c byte
+    physical = grant.von + (Nat.unpair byte).2 ∧ (guestMemSetup grants).Zugriff s c byte ∧
+    grants = (s.lokal c).arrivalRegions
 
 theorem GuestByteBinding.booked {grants s c physical byte}
     (binding : GuestByteBinding grants s c physical byte) :
     (s.buchung.umfang (Nat.unpair byte).1)[(Nat.unpair byte).2]? = some byte := by
-  obtain ⟨_, found, _, _, held, _, _⟩ := binding
+  obtain ⟨_, found, _, ⟨_, held, _, _, _⟩, _⟩ := binding
   change guestByteHandle grants s c byte = some _ at held
   simp only [guestByteHandle, found, Option.bind_eq_bind, Option.bind_some] at held
   split at held
