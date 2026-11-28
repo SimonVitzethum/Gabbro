@@ -22,7 +22,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlich
-public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenLauf
+public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.SchrankenSpielraum
 public import Core.Ast.Semantik.Runtime.Mehrkontext.System
 
@@ -219,6 +219,19 @@ theorem KostenEinrichtung.gueltig {u : Ast.Unit} {b : Befehl} {r : Rahmen}
     obtain ⟨lower, upper⟩ := typed id a kern lo hi named read nonneg find interval
     rw [Int.toNat_of_nonneg nonneg]
     exact ⟨lower.trans a.zahl.unten, a.zahl.oben.trans upper⟩
+
+/-- The estimator's depth contribution of a measured function bounds the
+    number of its simultaneously installed measures, once the static
+    interval has been established for every frame. -/
+theorem kostenMassAktivierungen_le {u : Ast.Unit} {r : Rahmen} {name : Identifier}
+    {kern : FunktionsKern} {lo hi : Int}
+    (good : (kostenGrenzen u).RahmenGut r) (ordered : r.MassOrdnung)
+    (found : findeKern u.2 name = some kern) (interval : kern.massIntervall = some (lo, hi)) :
+    (r.aktiveMasse name.val).length ≤ kern.aktivierungen := by
+  simp only [FunktionsKern.aktivierungen, interval, Option.map_some, Option.getD_some, massSpanne]
+  apply ordered.aktivierungen_le
+  intro n member
+  exact (KostenGrenzen.aktiveMasse good name member) name kern lo hi rfl found interval
 
 /-- Once elaboration establishes the source-specific obligations at the three
     cost writes, the original correspondence follows over admitted machine runs. -/
