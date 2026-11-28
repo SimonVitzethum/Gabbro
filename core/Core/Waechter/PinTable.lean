@@ -8,7 +8,17 @@ namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
-#[(`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 2926683245066621253),
+#[
+  (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 2926683245066621253),
+  (`Gabbro.Core.Ast.Semantik.AsyncPollJoinAussage, 16001368797867656969),
+  (`Gabbro.Core.Ast.Semantik.AsyncPollJoinErfuellbarAussage, 80834436464485881),
+  (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimAussage, 10926717284643289455),
+  (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimMachineAussage, 11218766190942393123),
+  (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimErfuellbarAussage, 8523572708972279299),
+  (`Gabbro.Core.Ast.Semantik.AsyncScheduledPollReturnAussage, 17414916470786500306),
+  (`Gabbro.Core.Ast.Semantik.AsyncScheduledPollReturnErfuellbarAussage, 18137804582335590598),
+  (`Gabbro.Core.Ast.Semantik.AsyncExecutorPollPublicationAussage, 16977264924173339126),
+  (`Gabbro.Core.Ast.Semantik.AsyncExecutorPollPublicationErfuellbarAussage, 13417055641005154397),
   (`Gabbro.Core.Beobachtung.SchrankenbindungOffenTeilAussage, 6579589492805496932),
   (`Gabbro.Core.Annahme.DomaenenTabellenAussage, 15588532784491517986),
   (`Gabbro.Core.Annahme.DomaenenKohaerenzUnentscheidbarAussage, 3338868224119802886),
