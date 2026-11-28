@@ -169,7 +169,7 @@ theorem hosted_domaenen : DomaenenLokal einheit := by
     clause and guard tables are empty. -/
 theorem akzeptiert_hosted : Akzeptiert einheit := by
   refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_,
-    ⟨Gabbro.Core.Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    ⟨Gabbro.Core.Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_, List.nodup_nil⟩, ?_, ?_⟩
   · intro i
     exact hosted_regel_lokal i
   · exact hosted_aussen_gueltig
