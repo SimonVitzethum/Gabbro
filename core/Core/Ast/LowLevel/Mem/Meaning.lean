@@ -23,15 +23,21 @@ inductive MemInstruction where
       elaborates to it: it stands for the translations hardware caches on its own, so that every
       statement over the unit also covers runs with stale translations. -/
   | tlbFuellen (core space page : Nat)
-  /-- A core drops every cached translation of one page of one space: an eviction the hardware does on
-      its own, or the work of the core's own shootdown handler. It is always enabled and changes no
-      table. No source form elaborates to it; it is what lets a completion step (`flush`) become
-      enabled. -/
+  /-- An independent hardware eviction drops one page of one space on one core.
+      The shootdown handler invalidates the entire requested range and records its acknowledgement. -/
   | tlbVerdraengen (core space page : Nat)
   | newGuestSpace (tables : Nat)
   | mapDevice (space virt : Nat) (endpoint : Endpunkt) (rights : List Speicherdienst)
   | vmNew (space : Nat) (clauses : List VirtInterceptClause)
   | vmVcpu (vm id pc width : Nat)
+  /-- Internal transitions of a loaded flush and of the handler admitted by its send. -/
+  | shootdownSend (core : Nat) (token : Zuruecknahme)
+  | shootdownAck (owner : Kontext) (core : Nat) (id : Nat × Nat) (token : Zuruecknahme)
+
+def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
+  match op with
+  | .shootdownAck owner _ _ _ => owner
+  | _ => actor
 
 def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .splitAt region point => (scope.slotRegion region).map (fun slot => .splitRegion slot point)
@@ -330,10 +336,9 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .flushSpace name => do
     let (_, token) ← frame.marken.find? (fun p => p.1.val == name.val)
     let space ← frame.spaces[token.raum]?
-    -- The release step of a shootdown: the frames return only when the table entries are gone AND no
-    -- core still caches a translation of them. The remote invalidations are steps of the handlers, never
-    -- implied by this step. The completion of a narrowing (`token.nurRechte`) is the same step for rights:
-    -- the token ends only when no core caches a translation of its range that is wider than the table.
+    -- Concrete dispatch checks the acknowledgements before this table and cache check.
+    -- A frame release requires absent translations. A rights narrowing requires every
+    -- remaining translation of the range to be covered by the narrowed table.
     if token.nurRechte then
       if token ∈ frame.verengt &&
           frame.tlb.nichtBreiter space token.raum token.seite token.seiten then
@@ -374,6 +379,23 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
       (decide (catalogue.plattform.ziel = target ∧ .execute ∉ rights))
   | .vmNew slot clauses => evaluateVmNew target s c slot clauses
   | .vmVcpu vm id pc width => evaluateVmVcpu target s c vm id pc width
+  | .shootdownSend core token => do
+    let count ← frame.physicalCores
+    if core = frame.shootdownSent ∧ core < count ∧
+        (∃ binding ∈ frame.marken, binding.2 = token) then
+      some { frame with shootdownSent := core + 1 }
+    else none
+  | .shootdownAck owner core id token => do
+    let frame := s.lokal owner
+    let count ← frame.physicalCores
+    if c = .handler core shootdownVector (Nat.pair id.1 id.2) ∧
+        core < count ∧ core < frame.shootdownSent ∧
+        frame.hasAcknowledged token core = false ∧
+        (∃ binding ∈ frame.marken, binding.2 = token) then
+      some { frame with
+        tlb := frame.invalidate core token
+        shootdownAcks := ⟨core, id, frame.pc, token⟩ :: frame.shootdownAcks }
+    else none
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}

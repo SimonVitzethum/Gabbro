@@ -25,7 +25,7 @@ noncomputable def stepV0 : ImplSchritt E_v.einrichtung E_v.system E_v.katalog hw
     (.interrupt (0, 0), ⟨esV, [Ereignis.interrupt 0 irqV Eintritt.handler]⟩) zV1 :=
   .interrupt rfl ⟨0, irqV, Hv, false, rfl,
     ⟨Nat.le_refl 0, Nat.le_refl 0, pendingV0,
-      (fun h => List.not_mem_nil (zV0_geliefert ▸ h)), auswahlV0⟩,
+      (fun h => List.not_mem_nil (zV0_geliefert ▸ h)), rfl⟩,
     NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl 0),
     zV0_ruht_Hv, rfl, by have h := hmemV; rw [rV_eq, ← labV] at h; exact h, rfl⟩
 
@@ -48,7 +48,7 @@ noncomputable def istepV0 : Maschine.I.Schritt E_v.einrichtung E_v.system E_v.ka
     (.interrupt (0, 0), ⟨esV, [Ereignis.interrupt 0 irqV Eintritt.handler]⟩) zV1 :=
   .interrupt rfl ⟨0, irqV, Hv, false, rfl,
     ⟨Nat.le_refl 0, Nat.le_refl 0, pendingV0,
-      (fun h => List.not_mem_nil (zV0_geliefert ▸ h)), auswahlV0⟩,
+      (fun h => List.not_mem_nil (zV0_geliefert ▸ h)), rfl⟩,
     NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl 0),
     zV0_ruht_Hv, rfl, by have h := hmemV; rw [rV_eq, ← labV] at h; exact h, rfl⟩
 

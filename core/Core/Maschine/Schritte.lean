@@ -57,7 +57,7 @@ inductive Aktion (L Bedingung : Type) where
   | wechsle (kern : Kern) (kind : Kontext)
   | maskiere (vektor : Nat) (aus : Bool)
   | prioritaet (grenze : Nat)
-  | sende (vektor kern : Nat)
+  | sende (vektor kern : Nat) (shootdown : Option (Nat × Zuruecknahme) := none)
   | leite (leitung kern prioritaet : Nat)
   | ruecknahmeAbschliessen (token : Zuruecknahme)
 
@@ -73,7 +73,7 @@ def Aktion.graphEreignisse {L Bedingung : Type} (action : Aktion L Bedingung)
     | .intern | .warte _bedingung | .sperre _lock _sperrAktion | .frage _frage
     | .verbrauche _antwort | .rueckkehr | .starte | .verbinde _kind | .beende
     | .wechsle _kern _kind | .maskiere _vektor _aus | .prioritaet _grenze
-    | .sende _vektor _kern | .leite _leitung _kern _prioritaet => events
+    | .sende _vektor _kern _shootdown | .leite _leitung _kern _prioritaet => events
 
 /-- One form step supplies its memory reads and the writes of its footprint in source order. -/
 structure SchrittPlan (L Ort Wert Bedingung : Type) where
@@ -127,7 +127,7 @@ structure Zustandsrahmen (s s' : Zustand L Ort Wert Raum Lok Grund) : Prop where
   antworten : s'.antworten = s.antworten
   verbraucht : s'.verbraucht = s.verbraucht
   verlauf : s'.verlauf = s.verlauf
-  geliefert : s'.geliefert = s.geliefert
+  zustellungen : s'.zustellungen = s.zustellungen
 
   initial : s'.initial = s.initial
   persistenz : s'.persistenz = s.persistenz
@@ -143,6 +143,10 @@ structure Zustandsrahmen (s s' : Zustand L Ort Wert Raum Lok Grund) : Prop where
   software : s'.software = s.software
   /-- The routing table is the machine's: a form never moves it (`FuehrtAus.leite` maps the line). -/
   leitung : s'.leitung = s.leitung
+
+theorem Zustandsrahmen.geliefert {s u : Zustand L Ort Wert Raum Lok Grund}
+    (rahmen : Zustandsrahmen s u) : u.geliefert = s.geliefert :=
+  congrArg (List.map Zustellung.id) rahmen.zustellungen
 
 variable (e : Einrichtung L Ort Wert Raum Lok Grund Bedingung)
 
@@ -211,10 +215,10 @@ inductive FuehrtAus [DecidableEq L] (t : Nat) (c : Kontext) (s u : Zustand L Ort
             { u.kerne k with untergrenze := grenze }
           else u.kerne k }
   /-- **Raise a vector on the target core** (MK-20). The machine appends the raised vector for `kern`
-      to the software queue; hardware delivery consumes hardware offers, the queue records the send. -/
-  | sende (vektor kern : Nat) :
-      FuehrtAus t c s u (.sende vektor kern) [] []
-        { u with software := u.software ++ [(kern, .maskierbar vektor 0)] }
+      to the pending software queue, recording the cut that identifies the send. -/
+  | sende (vektor kern : Nat) (shootdown : Option (Nat × Zuruecknahme) := none) :
+      FuehrtAus t c s u (.sende vektor kern shootdown) [] []
+        { u with software := u.software ++ [⟨t, kern, vektor, shootdown⟩] }
   /-- **Route a line to its target core and priority** (MK-20). -/
   | leite (leitung kern prioritaet : Nat) :
       FuehrtAus t c s u (.leite leitung kern prioritaet) [] []
@@ -242,6 +246,26 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
+def Aktion.softwareNach (a : Aktion L Bedingung) (t : Nat) (pending : List SoftwareUnterbrechung) :
+    List SoftwareUnterbrechung :=
+  match a with
+  | .sende vektor kern shootdown => pending ++ [⟨t, kern, vektor, shootdown⟩]
+  | _ => pending
+
+variable {e} in
+private theorem FuehrtAus.software [DecidableEq L] {t c s u a sperren ereignisse v}
+    (step : FuehrtAus e t c s u a sperren ereignisse v) (frame : u.software = s.software) :
+    v.software = a.softwareNach t s.software := by
+  cases step <;> first | exact frame | exact congrArg (· ++ _) frame
+
+variable {e} in
+theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
+    (step : FuehrtSchrittAus e t c s u plan spur s') :
+    s'.software = plan.aktion.softwareNach t s.software := by
+  obtain ⟨rahmen, _, _, _, aktion, _, next⟩ := step
+  rw [next]
+  exact aktion.software rahmen.software
+
 /-- An environmental arrival is a separate transition, even while the receiving context is
     preempted or owns a lock. -/
 def AntwortSchritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) (a : AntwortEreignis)
@@ -260,7 +284,66 @@ def UnterbrechungsSchritt (run : HwLauf) (t : Nat) (id : Nat × Nat)
     NimmtUnterbrechung (s.kerne k) k (Nat.pair id.1 id.2) irq c nmi ∧ s.status c = .ruht ∧
     spur.aussen = [.interrupt k irq .handler] ∧
     Speicherfolge s.initial .aussen s.graph [aussenEtikett e (.interrupt k irq .handler)]
-      spur.speicher s'.graph ∧ s' = { Zustandseintritt s k id c nmi with graph := s'.graph }
+      spur.speicher s'.graph ∧
+    s' = { Zustellzustand s (run.angebot t) k id irq c nmi with graph := s'.graph }
+
+/-- Every external delivery preserves the entire software queue, even at the same vector. -/
+theorem UnterbrechungsSchritt.extern_software {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s')
+    (extern : (run.angebot t).softwareAuswahl = false) : s'.software = s.software := by
+  obtain ⟨k, irq, c, nmi, _, _, _, _, _, _, next⟩ := step
+  rw [next, zustellzustand_extern extern]
+  rfl
+
+/-- Delivery records the same pending send occurrence that it consumes. -/
+theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s')
+    (software : (run.angebot t).softwareAuswahl = true) :
+    ∃ (send : SoftwareUnterbrechung),
+      send ∈ s.software ∧ send.schnitt = id.1 ∧ id.1 < t ∧
+      s'.zustellungen = s.zustellungen ++ [⟨id, some send⟩] ∧
+      (s'.kerne send.kern).laeuft = some (.handler send.kern send.vektor (Nat.pair id.1 id.2)) := by
+  obtain ⟨kern, irq, c, nmi, _, pending, enters, _, _, _, next⟩ := step
+  have origin : SoftwareUrsprung s run t kern id irq := by
+    simpa only [software, if_true] using pending.2.2.1
+  obtain ⟨older, _, vektor, shootdown, rfl, mem⟩ := origin
+  let matchKey := fun entry : SoftwareUnterbrechung => entry.ist id.1 kern vektor
+  cases chosen : s.software.find? matchKey with
+  | none =>
+    exact (List.find?_eq_none.mp chosen _ mem (decide_eq_true ⟨rfl, rfl, rfl⟩)).elim
+  | some send =>
+    have key := List.find?_some chosen
+    change decide (send.schnitt = id.1 ∧ send.kern = kern ∧ send.vektor = vektor) = true at key
+    obtain ⟨cut, target, vector⟩ := decide_eq_true_eq.mp key
+    refine ⟨send, List.mem_of_find?_eq_some chosen, cut, older, ?_, ?_⟩
+    · rw [next]
+      simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, software, if_true]
+      change s.zustellungen ++ [⟨id, s.software.find? matchKey⟩] = _
+      rw [chosen]
+    · cases enters
+      rw [target, vector, next]
+      simp only [Zustellzustand, Zustandseintritt, Function.update_self, KernZustand.unterbrechen]
+
+/-- A successful delivery records its offer once and leaves all other cores and contexts in place. -/
+theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s') :
+    ∃ k c,
+      id ∉ s.geliefert ∧ s'.geliefert = s.geliefert ++ [id] ∧
+      (∀ k', k' ≠ k → s'.kerne k' = s.kerne k') ∧
+      (∀ c', c' ≠ c → s'.status c' = s.status c') ∧ s'.lokal = s.lokal := by
+  obtain ⟨k, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
+  refine ⟨k, c, pending.2.2.2.1, ?_, ?_, ?_, ?_⟩
+  · rw [next]
+    simp only [Zustand.geliefert, Zustellzustand, Zustandseintritt, List.map_append,
+      List.map_cons, List.map_nil]
+  · intro k' other
+    rw [next]
+    simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]
+  · intro c' other
+    rw [next]
+    simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]
+  · rw [next]
+    rfl
 
 variable [DecidableEq L]
 variable (Sy : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι)

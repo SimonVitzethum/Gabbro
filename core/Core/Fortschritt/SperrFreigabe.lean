@@ -9,10 +9,7 @@
     keep the owner, and answers, interrupts and pauses preserve every lock);
   * the conditional release (`sperr_freigabe_bedingt`): if the holder accumulates `H + 1`
     own steps, one of them is the release — otherwise ownership never breaks and
-    `HalteSchranken` bounds the cost;
-  * the universal fairness premise is unsatisfiable (`faire_umgebung_nicht_eindeutig`):
-    widening the core count keeps admissibility but breaks `kerneSchreiten`, so the
-    substantive reading pins one fair environment.
+    `HalteSchranken` bounds the cost.
   The scheduling step itself — that the holder is actually stepped — is the missing
   premise named at `SperrFreigabeAussage` in `SperrFair`, not proved here.
 -/
@@ -162,48 +159,5 @@ theorem sperr_freigabe_bedingt {ρ : Maschine.Lauf E} {l : L} {h : Kontext} {H b
     rw [hvn]
     exact hg
   exact ⟨r, hbr, by omega, ⟨sr, st, hsr, hzk1, hg'⟩, by omega⟩
-
-/-- **Fairness over all admissible environments is unsatisfiable (MK-05 finding)**:
-    widening the core count preserves admissibility (`Laeufe`: hardware validity,
-    conformance, start admission and the loaded start only constrain the offered cores
-    from above) but breaks hardware fairness (`kerneSchreiten` demands every core be
-    offered). Hence a premise of the shape `∀ h', Laeufe E h' ρ → FairLaeufe …` never
-    holds on an admissible run — the old `SperrFreigabeAussage` was vacuously true, and
-    `halte_gibt_nicht_ab` (existential fairness) never engaged it. The substantive
-    reading pins one fair environment (`∃ h', Laeufe E h' ρ ∧ FairLaeufe …`); the
-    refutation `sperr_freigabe_ohne_abschnitt_widerlegt` uses that shape. -/
-theorem faire_umgebung_nicht_eindeutig {ρ : Maschine.Lauf E} {h : Umgebung}
-    (hrun : Laeufe E h ρ) :
-    ¬ ∀ h', Laeufe E h' ρ → FairLaeufe E.katalog h' ρ.hw := by
-  intro hall
-  let K := h.kernzahl + 1
-  let h' : Umgebung := { h with kernzahl := K }
-  have hkern : 0 < K := Nat.zero_lt_succ _
-  have hwiden : ∀ core, core < h.kernzahl → core < K := fun _ hc =>
-    Nat.lt_trans hc (Nat.lt_succ_self _)
-  have hhard : Hardware E.katalog h' := { hrun.1 with kerne := hkern }
-  have hkonf : ρ.hw.konform E.katalog h' := by
-    refine ⟨hrun.2.1.1, fun i => ?_⟩
-    obtain ⟨hcore, hint, hsig, hdel, hmed⟩ := hrun.2.1.2 i
-    refine ⟨fun core hc => hwiden _ (hcore core hc),
-      fun core hc => hwiden _ (hint core hc), fun signal hmem => ?_, hdel, hmed⟩
-    have hsg := hsig signal hmem
-    cases signal with
-    | erhoben kern irq =>
-      exact ⟨hwiden _ hsg.1, hsg.2⟩
-    | zustellen kern id irq =>
-      exact ⟨hwiden _ hsg.1, hsg.2.1, hsg.2.2.1, hsg.2.2.2.1, hsg.2.2.2.2.1,
-        hsg.2.2.2.2.2⟩
-  have hzul : E.ZulStart h' ρ.start := by
-    obtain ⟨hbild, hboot, hexists, hassign, hgetrennt, hphys, hbytes, haussen⟩ := hrun.2.2.1
-    exact ⟨hbild, hwiden _ hboot, hexists,
-      fun i c hc => ⟨(hassign i c hc).1, hwiden _ (hassign i c hc).2⟩,
-      hgetrennt, hphys, hbytes, haussen⟩
-  have hinit : ρ.zeit.zustand 0 = E.laden ρ.start (h'.lade E.bild) := hrun.anfang
-  have hrun' : Laeufe E h' ρ := ⟨hhard, hkonf, hzul, hinit, hrun.start_erlaubt⟩
-  have hfair := hall h' hrun'
-  obtain ⟨i, _, hi⟩ := hfair.kerne.2 h.kernzahl (Nat.lt_succ_self _) 0
-  have hlt := (hrun.2.1.2 i).1 h.kernzahl hi
-  exact absurd hlt (Nat.lt_irrefl _)
 
 end Gabbro.Core.Fortschritt

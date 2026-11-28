@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
 
@@ -46,21 +47,18 @@ theorem vmVcpuMeaning : VmVcpuMeaningAussage := by
 
 theorem memHead_append_of_some {z code s c op} (suffix : List MemInstruction)
     (head : memHead z code s c = some op) : memHead z (code ++ suffix) s c = some op := by
-  unfold memHead at head ⊢
-  by_cases context : c = entryContext
-  · simp only [if_pos context] at head ⊢
-    cases running : s.status c with
-    | ruht | beendet => simp only [running] at head; cases head
-    | laeuft =>
-      simp only [running] at head ⊢
-      cases fetched : code[(s.lokal c).pc]? with
-      | none => simp only [fetched, Option.bind_eq_bind, Option.bind_none] at head; cases head
-      | some instruction =>
-        rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1, fetched]
-        rw [fetched] at head
-        exact head
-  · rw [if_neg context] at head
-    cases head
+  obtain ⟨running, checked, selected⟩ := memHead_auswahl head
+  rcases selected with ⟨context, source, fetched, dispatched⟩ | ⟨context, handler⟩
+  · simp only [memHead, running, if_pos context, Option.bind_eq_bind,
+      List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1,
+      fetched, Option.bind_some, dispatched, checked, if_true]
+  · obtain ⟨name, _, _, _, fetched, _⟩ := memHandlerHead_site handler
+    have extended : memHandlerHead (code ++ suffix) s c = some op := by
+      cases c <;> try cases handler
+      simpa only [memHandlerHead, List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1]
+        using handler
+    simp only [memHead, running, if_neg context, Option.bind_eq_bind, extended,
+      Option.bind_some, checked, if_true]
 
 theorem vmVcpu_erfuellbar : VmVcpuJointAussage := by
   obtain ⟨k, h, unit, start, hw, originalScope, originalTree, _, tables, newVm, before, made,
@@ -124,7 +122,8 @@ theorem vmVcpu_erfuellbar : VmVcpuJointAussage := by
       have afterPc : (s.lokal c).pc = 2 := by
         simp only [s, MemFrame.advance, Function.update_self]
         rw [firstNext]
-        simp only [MemFrame.advance, Function.update_self]
+        simp only [create, MemInstruction.successor, MemInstruction.interior,
+          MemFrame.advance, Function.update_self]
         rfl
       have live : s.status c = .laeuft := by
         rw [show s.status c = before.status c from rfl, firstNext]
@@ -132,7 +131,7 @@ theorem vmVcpu_erfuellbar : VmVcpuJointAussage := by
       have lastHead : E.system.kopf s c = some op := by
         change memHead z [create, createVm, op] s c = some op
         unfold memHead
-        rw [if_pos rfl, live, afterPc]
+        rw [live, if_pos rfl, afterPc]
         change (if (op.evaluate z s c).isSome then some op else none) = some op
         rw [evaluated]
         rfl

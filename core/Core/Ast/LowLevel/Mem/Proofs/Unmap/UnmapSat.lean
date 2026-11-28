@@ -279,7 +279,7 @@ private theorem satEval1Some : ((MemInstruction.newSpace 0).evaluate satK.plattf
 
 private theorem satHead1 : satE.system.kopf satS0 entryContext = some (.newSpace 0) := by
   change memHead satK.plattform.ziel satCode satS0 entryContext = some (.newSpace 0)
-  simp only [memHead, satS0status, satS0pc, satCode, List.getElem?_cons_zero,
+  simp only [memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, satS0status, satS0pc, satCode, List.getElem?_cons_zero,
     Bind.bind, Option.bind, Option.bind_some, if_pos rfl, if_pos satEval1Some, ↓reduceIte]
 
 private theorem satEval2Some :
@@ -289,7 +289,7 @@ private theorem satEval2Some :
 
 private theorem satHead2 : satE.system.kopf satS1 entryContext = some (.mapSpace 0 0 1 satRights) := by
   change memHead satK.plattform.ziel satCode satS1 entryContext = some (.mapSpace 0 0 1 satRights)
-  simp only [memHead, satS1status, satS1pc, satCode, List.getElem?_cons_succ,
+  simp only [memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, satS1status, satS1pc, satCode, List.getElem?_cons_succ,
     List.getElem?_cons_zero, Bind.bind, Option.bind, Option.bind_some,
     if_pos rfl, if_pos satEval2Some, ↓reduceIte]
 
@@ -301,7 +301,7 @@ private theorem satEval3Some :
 
 private theorem satHead3 : satE.system.kopf satS2 entryContext = some satOp := by
   change memHead satK.plattform.ziel satCode satS2 entryContext = some satOp
-  simp only [memHead, satS2status, satS2pc, satCode, List.getElem?_cons_succ,
+  simp only [memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, satS2status, satS2pc, satCode, List.getElem?_cons_succ,
     List.getElem?_cons_succ, List.getElem?_cons_zero, Bind.bind, Option.bind,
     Option.bind_some, if_pos rfl, if_pos satEval3Some, ↓reduceIte]
   dsimp [satOp]

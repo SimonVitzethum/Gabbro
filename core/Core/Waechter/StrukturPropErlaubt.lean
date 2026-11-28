@@ -96,7 +96,7 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   (`Gabbro.Core.Maschine.Zustandsrahmen, `epoche),
   (`Gabbro.Core.Maschine.Zustandsrahmen, `erzeuger),
   (`Gabbro.Core.Maschine.Zustandsrahmen, `fragen),
-  (`Gabbro.Core.Maschine.Zustandsrahmen, `geliefert),
+  (`Gabbro.Core.Maschine.Zustandsrahmen, `zustellungen),
   (`Gabbro.Core.Maschine.Zustandsrahmen, `graph),
   (`Gabbro.Core.Maschine.Zustandsrahmen, `initial),
   (`Gabbro.Core.Maschine.Zustandsrahmen, `kerne),
