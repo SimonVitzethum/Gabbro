@@ -120,6 +120,7 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
               | none =>
                   simp only [Option.map_none] at rowEq
                   cases rowEq
+                  cases same
               | some rowValue =>
                   simp only [Option.map_some] at rowEq
                   have same' : some (KostenRestOrt.mk (some name) rowValue) = some place :=
@@ -127,7 +128,7 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
                   simp only [Option.some.injEq] at same'
                   subst place
                   exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hcost
-                    (some rowValue) rowMem rfl
+                    (some rowValue) rowMem rowValue rfl
   | Decl.constant .. => by
       intro places eq
       simp only [declRestProfil] at eq
