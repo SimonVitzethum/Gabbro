@@ -52,10 +52,10 @@ private theorem funktionRestProfil_positiv (inner : Option KostenTabelle) (pc : 
           obtain ⟨row, rowMem, rowEq⟩ := front
           rw [← rowEq] at same
           cases same
-          exact vor_positiv ⟨0, []⟩ (measurePrologue measure).code.length row rowMem
+          exact vor_positiv ⟨0, []⟩ (measurePrologue measure).code.length place rowMem
       | inr back =>
           have equalNone : ort = none := List.eq_of_mem_replicate back
-          subst ort
+          rw [equalNone] at same
           cases same
   | some table =>
       let oracle := fun callee cost => (table.lookup callee).map (cost + ·)
@@ -78,6 +78,22 @@ private theorem funktionRestProfil_positiv (inner : Option KostenTabelle) (pc : 
           (bracedRestProfil_positiv oracle (pc + (measurePrologue measure).code.length)
             returnRow (by simp only [returnRow]; omega) body innerRows rfl))
         (zeilenPositiv_single (by simp only [returnRow]; omega)) row rowMem
+
+
+/-- The non-function declaration branch only maps positive continuation rows. -/
+private theorem declRestProfil_default_positiv (inner : Option KostenTabelle) (pc : Nat)
+    (continuation : KostenRestZeile) (decl : Decl before after) :
+    ∀ places, declRestProfil inner pc continuation decl = some places → OrtePositiv places := by
+  intro places eq
+  simp only [declRestProfil] at eq
+  change some ((continuation.vor _).map (fun row => some ⟨none, row⟩)) = some places at eq
+  cases eq
+  intro ort member place same
+  simp only [List.mem_map] at member
+  obtain ⟨row, rowMem, rowEq⟩ := member
+  rw [← rowEq] at same
+  cases same
+  exact vor_positiv continuation _ row rowMem
 
 /-- A declaration profile keeps the positive reservation of every loaded row. -/
 private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
@@ -107,18 +123,20 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
           rw [← rowEq] at same
           cases same
           exact funktionRestProfil_positiv inner (pc + 1) decreases body rows rfl row rowMem
-  | constant .. | record .. | tagged .. | table .. | effectGroup .. | environment ..
-  | asyncFunction .. =>
-      intro places eq
-      simp only [declRestProfil] at eq
-      change some ((continuation.vor _).map (fun row => some ⟨none, row⟩)) = some places at eq
-      cases eq
-      intro ort member place same
-      simp only [List.mem_map] at member
-      obtain ⟨row, rowMem, rowEq⟩ := member
-      rw [← rowEq] at same
-      cases same
-      exact vor_positiv continuation _ row rowMem
+  | constant .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
+  | record .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
+  | tagged .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
+  | table .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
+  | effectGroup .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
+  | environment .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
+  | asyncFunction .. => by
+      exact declRestProfil_default_positiv inner pc continuation _
 
 /-- The whole declaration list of a unit keeps the same positive rows. -/
 private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc dispatch : Nat)
@@ -138,20 +156,20 @@ private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc di
         omega
       simp only [unitBodyRestProfil]
       apply bind_some_list OrtePositiv
-      intro leftRows _ leftEq
+      intro leftRows _ leftList hleft
       apply bind_some_list OrtePositiv
-      intro rightRows _ out eq
-      change some (leftRows ++ rightRows) = some out at eq
+      intro rightRows _ rightList hright out eq
+      change some (leftList ++ rightList) = some out at eq
       cases eq
       intro ort member place same
       simp only [List.mem_append] at member
       cases member with
       | inl here =>
-          exact declRestProfil_positiv inner pc continuation contPos first leftRows leftEq
+          exact declRestProfil_positiv inner pc continuation contPos first leftList hleft
             ort here place same
       | inr there =>
           exact unitBodyRestProfil_positiv inner (pc + leftRows.length) dispatch dispatchPos
-            rest rightRows rfl ort there place same
+            rest rightList hright ort there place same
 
 /-- Every loaded row of a unit profile reserves at least one tick. -/
 theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
@@ -174,7 +192,7 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
       cases member with
       | inl here =>
           exact unitBodyRestProfil_positiv none 0 (1 + main + 1) (by omega) u.2
-            declarations rfl ort here place same
+            declarations (by assumption) ort here place same
       | inr there =>
           simp only [List.mem_cons] at there
           cases there with
@@ -200,8 +218,8 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
       simp only [List.mem_append] at member
       cases member with
       | inl here =>
-          exact unitBodyRestProfil_positiv (some (kostenEbene u n)) 0 (1 + main + 1)
-            (by omega) u.2 declarations rfl ort here place same
+          exact unitBodyRestProfil_positiv inner 0 (1 + main + 1)
+            (by omega) u.2 declarations (by assumption) ort here place same
       | inr there =>
           simp only [List.mem_cons] at there
           cases there with
@@ -243,8 +261,8 @@ theorem kostenRestAmOrt_ge_eins {u : Ast.Unit} {depth pc : Nat}
               simp only [Option.join_some, Option.bind_eq_bind, Option.bind_some] at value
               split at value
               · rename_i agrees
-                have member : place ∈ profile := List.mem_of_getElem? hslot
-                have positive := unitRestProfil_positiv u depth profile rfl place member
+                have positive := unitRestProfil_positiv u depth profile rfl (some place)
+                  (List.mem_of_getElem? hslot)
                 have festPos : 1 ≤ place.zeile.fest := positive place.zeile rfl
                 have bound : 1 ≤ place.zeile.wert counts :=
                   festPos.trans (wert_ge_fest place.zeile counts)
