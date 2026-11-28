@@ -89,6 +89,8 @@ theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
   have positive := callCode_laenge_pos call none
   rw [kostenRestZeile_vor_get (tail.zahle (site - (callCode call none).code.length))
     (callCode call none).code.length 0 positive]
-  simp only [KostenRestZeile.zahle, Nat.sub_zero, Nat.sub_add_cancel hlen]
+  simp only [KostenRestZeile.zahle, Nat.sub_zero]
+  congr 1
+  omega
 
 end Gabbro.Core.Beobachtung
