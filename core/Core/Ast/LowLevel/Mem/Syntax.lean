@@ -1,7 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Syntax
-public import Core.Katalog.Seiten
+public import Core.Katalog.VirtUnit
 
 @[expose] public section
 
@@ -24,6 +24,8 @@ inductive MemForm where
   | flushSpace
   | activateSpace
   | newGuestSpace
+  | vmNew
+  | vmVcpu
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -54,6 +56,32 @@ inductive MemTree : MemForm → Type where
   | activateSpace (space : Identifier) : MemTree .activateSpace
   /-- `space.new_guest(tables)`: reserve owned tables for a guest-physical space. -/
   | newGuestSpace (tables : Identifier) : MemTree .newGuestSpace
+  /-- `vm.new(space, intercept { … }) else unsupported`. -/
+  | vmNew (space : Identifier) (clauses : List VirtInterceptClause) : MemTree .vmNew
+  /-- `v.vcpu(i, entry_pc = pc, width = bits)`. -/
+  | vmVcpu (vm : Identifier) (id pc width : Nat) : MemTree .vmVcpu
+
+def vmVcpuPrint (vm : Identifier) (id pc width : Nat) : List PrintedToken :=
+  [vm.print, printDot, lowWord 'v' "cpu", printOpen, printInteger id, printComma,
+    lowWord 'e' "ntry_pc", printAssignment, printInteger pc, printComma,
+    lowWord 'w' "idth", printAssignment, printInteger width, printClose]
+
+def virtClausePrint : VirtInterceptClause → List PrintedToken
+  | .ports first limit =>
+    [lowWord 'p' "orts", printInteger first, printSliceRange, printInteger limit]
+  | .systemRegisters => [lowWord 's' "ystem_registers", lowWord 'a' "ll"]
+  | .halt => [lowWord 'h' "alt"]
+  | .hypercall => [lowWord 'h' "ypercall"]
+
+def virtClausesPrint : List VirtInterceptClause → List PrintedToken
+  | [] => []
+  | [clause] => virtClausePrint clause
+  | clause :: next :: rest => virtClausePrint clause ++ printComma :: virtClausesPrint (next :: rest)
+
+def vmNewPrint (space : Identifier) (clauses : List VirtInterceptClause) : List PrintedToken :=
+  [lowWord 'v' "m", printDot, lowWord 'n' "ew", printOpen, space.print, printComma,
+    lowWord 'i' "ntercept", printOpenBrace] ++ virtClausesPrint clauses ++
+    [printCloseBrace, printClose, lowWord 'e' "lse", lowWord 'u' "nsupported"]
 
 def rightsToken : Speicherdienst → Token
   | .read => keyword "read"
@@ -102,6 +130,8 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .activateSpace space => [lowWord 'a' "ctivate", printOpen, space.print, printClose]
   | .newGuestSpace tables =>
       [lowWord 's' "pace", printDot, lowWord 'n' "ew_guest", printOpen, tables.print, printClose]
+  | .vmNew space clauses => vmNewPrint space clauses
+  | .vmVcpu vm id pc width => vmVcpuPrint vm id pc width
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -132,6 +162,8 @@ def MemTree.production : MemTree form → List Token → Prop
       tokens = [keyword "activate", openParen, .word space.val, closeParen]
   | .newGuestSpace tables => fun tokens =>
       tokens = [keyword "space", dot, keyword "new_guest", openParen, .word tables.val, closeParen]
+  | .vmNew space clauses => fun tokens => tokens = (vmNewPrint space clauses).map PrintedToken.value
+  | .vmVcpu vm id pc width => fun tokens => tokens = (vmVcpuPrint vm id pc width).map PrintedToken.value
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree
