@@ -155,6 +155,8 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
   | tlbVerdraengen core space page =>
     exact tabellenGedeckt_tlbVerdraengen target core space page s c h inv
   | newGuestSpace tables => exact tabellenGedeckt_allocateSpace target true tables s c h inv
+  | mapDevice space virt endpoint rights =>
+    exact tabellenGedeckt_mapDevice target space virt endpoint rights s c h inv
 
 /-- Every context's frame of a state satisfies the table invariant. -/
 def MemState.TabellenGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TabellenGedeckt
@@ -168,7 +170,8 @@ theorem MemInstruction.tabellenGedeckt_schritt (target : ZielDaten) (op : MemIns
   intro d
   by_cases same : d = c
   · rw [same]
-    have eq : (frame.advance c s).lokal c = { frame with pc := (s.lokal c).pc + 1 } := by
+    have eq : (frame.advance c s).lokal c =
+        { frame with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl
@@ -177,8 +180,9 @@ theorem MemInstruction.tabellenGedeckt_schritt (target : ZielDaten) (op : MemIns
     rw [eq]
     exact inv d
 
-theorem memBoot_tabellenGedeckt (regions : List Strecke) (core : Option Nat) (c : Kontext) :
-    ((memBoot regions core).lokal c).TabellenGedeckt := by
+theorem memBoot_tabellenGedeckt (regions : List Strecke) (core : Option Nat) (c : Kontext)
+    (catalogue : Option Katalog := none) :
+    ((memBoot regions core catalogue).lokal c).TabellenGedeckt := by
   apply MemFrame.TabellenGedeckt.leer
   · unfold memBoot
     by_cases h : c = entryContext
@@ -196,7 +200,7 @@ theorem tabellenGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (s
     (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s) :
     s.TabellenGedeckt := by
   induction reach with
-  | start => exact fun c => memBoot_tabellenGedeckt start.regions (start.assignment 0) c
+  | start => exact fun c => memBoot_tabellenGedeckt start.regions (start.assignment 0) c (some k)
   | schritt c w es _ step ih =>
     obtain ⟨op, _, ideal⟩ := step
     exact MemInstruction.tabellenGedeckt_schritt k.plattform.ziel op c _ w es _ ideal ih

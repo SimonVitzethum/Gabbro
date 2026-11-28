@@ -13,7 +13,15 @@ open Katalog Maschine
 abbrev MemUnit := Maschine.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction
 
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :=
-  { s with lokal := Function.update s.lokal c { next with pc := (s.lokal c).pc + 1 } }
+  let updated := { next with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue }
+  { s with lokal := Function.update s.lokal c updated }
+
+theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
+    ((next.advance c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue := by
+  by_cases same : d = c
+  · subst d
+    simp only [advance, Function.update_self]
+  · simp only [advance, Function.update_of_ne same]
 
 /-- The effect uses the same named token as evaluation of `flushSpace`. The evaluator
     remains the guard on whether the plan may execute. -/
@@ -48,10 +56,10 @@ def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c 
     | .ruht | .beendet _ => none
   else none
 
-def memBoot (regions : List Strecke) (core : Option Nat) :
+def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
-  ⟨fun c => if c = entryContext then { regions := slots } else {},
+  ⟨fun c => if c = entryContext then { regions := slots, deviceCatalogue := catalogue } else {},
     fun c => if c = entryContext then .laeuft else .ruht,
     fun n => ⟨if some n = core then some entryContext else none, .nutzer, (),
       fun _ => false, 0, false, []⟩, ⟨fun i => decide (i < regions.length), fun _ => 0⟩⟩
@@ -137,11 +145,11 @@ def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
     einrichtung := memSetup
     system := ⟨MemInstruction.rule target, memHead target code,
       fun s c => memHead target code s c = none, fun _ _ _ => False⟩
-    startdaten := fun start => memBoot start.regions (start.assignment 0)
+    startdaten := fun start => memBoot start.regions (start.assignment 0) (some k)
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        let d := memBoot start.regions (start.assignment 0)
+        let d := memBoot start.regions (start.assignment 0) (some k)
         some (Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)))
       else none
     lokalerBezug := Eq
