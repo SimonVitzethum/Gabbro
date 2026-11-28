@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.Meaning
 public import Core.Ast.LowLevel.Execution
 public import Core.Annahme.AussenLauf
+public import Core.Maschine.Protokoll
 
 @[expose] public section
 
@@ -42,29 +43,83 @@ def MemInstruction.abschluss (op : MemInstruction) (s : MemState) (c : Kontext) 
   | _ => none
 
 def MemInstruction.schrittPlan (op : MemInstruction) (s : MemState) (c : Kontext) : Plan :=
-  { plan with aktion := (op.abschluss s c).elim .intern .ruecknahmeAbschliessen }
+  { plan with aktion :=
+      match op with
+      | .shootdownSend core token => .sende shootdownVector core (some ((s.lokal c).pc, token))
+      | .shootdownAck .. => .beende
+      | _ => (op.abschluss s c).elim .intern .ruecknahmeAbschliessen }
 
 def MemInstruction.schrittSpur (op : MemInstruction) (s : MemState) (c : Kontext) :
     SchrittSpur Nat UInt8 :=
   ⟨[], ((op.abschluss s c).map (.ruecknahmeAbgeschlossen s.epoche)).toList⟩
 
+def MemFrame.installShootdown (frame : MemFrame) (owner : Kontext) (s : MemState) : MemState :=
+  let prior := s.lokal owner
+  { s with lokal := Function.update s.lokal owner { frame with
+      pc := prior.pc
+      deviceCatalogue := prior.deviceCatalogue
+      physicalCores := prior.physicalCores } }
+
+/-- Internal protocol steps leave the source position at the same flush. The handler updates
+    the shared address-space cache and ends only its own handler activation. -/
+def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontext)
+    (s : MemState) : MemState :=
+  match op with
+  | .shootdownSend .. => frame.installShootdown c s
+  | .shootdownAck owner .. =>
+    { frame.installShootdown owner s with status := Function.update s.status c (.beendet (.wert 0)) }
+  | _ => frame.advance c s
+
+def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
+    (s : MemState) : MemState :=
+  let u := op.interior frame c s
+  match op with
+  | .shootdownSend core token =>
+    { u with software := u.software ++ [⟨t, core, shootdownVector, some ((s.lokal c).pc, token)⟩] }
+  | .shootdownAck .. => Abschlussrueckkehr s u c
+  | _ => u
+
 def MemInstruction.step (target : ZielDaten) (op : MemInstruction) (c : Kontext) (s : MemState)
     (_ : PUnit.{1}) (plans : List Plan) (next : MemState) : Prop :=
   ∃ frame, op.evaluate target s c = some frame ∧
-    plans = [op.schrittPlan s c] ∧ next = frame.advance c s
+    plans = [op.schrittPlan s c] ∧ next = op.interior frame c s
 
 def MemInstruction.rule (target : ZielDaten) (op : MemInstruction) : Regel MemState Plan PUnit :=
   ⟨op.step target, op.step target⟩
 
+def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option MemInstruction :=
+  match op with
+  | .flushSpace name =>
+    match frame.physicalCores with
+    | none => some op
+    | some count =>
+      if count = 0 then none
+      else if frame.shootdownSent < count then
+        (frame.boundToken name).map (.shootdownSend frame.shootdownSent)
+      else if (List.range count).all frame.hasAcknowledged then some op else none
+  | .shootdownSend .. | .shootdownAck .. => none
+  | _ => some op
+
+def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
+    Option MemInstruction := do
+  let .handler core _ instanceId := c | none
+  let frame := s.lokal entryContext
+  let .flushSpace name ← code[frame.pc]? | none
+  let token ← frame.boundToken name
+  some (.shootdownAck entryContext core (Nat.unpair instanceId) token)
+
 def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
     Option MemInstruction :=
-  if c = entryContext then
-    match s.status c with
-    | .laeuft => do
-      let op ← code[(s.lokal c).pc]?
-      if (op.evaluate target s c).isSome then some op else none
-    | .ruht | .beendet _ => none
-  else none
+  match s.status c with
+  | .laeuft => do
+    let op ←
+      if c = entryContext then do
+        let op ← code[(s.lokal c).pc]?
+        op.dispatch (s.lokal c)
+      else
+        memHandlerHead code s c
+    if (op.evaluate target s c).isSome then some op else none
+  | .ruht | .beendet _ => none
 
 def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none)
     (physicalCores : Option Nat := none) :
@@ -87,46 +142,61 @@ namespace MemInstruction
 
 private theorem graphEreignisse_schrittSpur (op : MemInstruction) (s : MemState) (c : Kontext) :
     (op.schrittPlan s c).aktion.graphEreignisse (op.schrittSpur s c).aussen = [] := by
-  cases h : op.abschluss s c <;> simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
+  cases op <;> try rfl
+  rename_i name
+  cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+    simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
 
-theorem vollzug (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext) (s : MemState) :
-    FuehrtSchrittAus memSetup t c s (frame.advance c s) (op.schrittPlan s c)
-      (op.schrittSpur s c) (frame.advance c s) := by
-  refine ⟨?_, ?_, [], frame.advance c s, ?_, ?_, rfl⟩
-  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · intro l hl
-    cases hl
-  · cases h : op.abschluss s c with
-    | none => simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
+private theorem graph_successor (op : MemInstruction) (frame : MemFrame) (t : Nat)
+    (c : Kontext) (s : MemState) :
+    (op.successor frame t c s).graph = s.graph := by
+  cases op <;> rfl
+
+private theorem ausfuehrung (op : MemInstruction) (frame : MemFrame) (t : Nat)
+    (c : Kontext) (s : MemState) :
+    FuehrtAus memSetup t c s (op.interior frame c s) (op.schrittPlan s c).aktion []
+      (op.schrittSpur s c).aussen (op.successor frame t c s) := by
+  cases op with
+  | shootdownSend core token =>
+    exact .sende shootdownVector core (some ((s.lokal c).pc, token))
+  | shootdownAck owner core id token =>
+    apply FuehrtAus.beende
+    simp only [interior, Function.update_self]
+  | flushSpace name =>
+    cases h : (MemInstruction.flushSpace name).abschluss s c with
+    | none =>
+      simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
         (FuehrtAus.intern (e := memSetup) (t := t) (c := c) (s := s) (u := frame.advance c s))
-    | some token => simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
+    | some token =>
+      simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
         (FuehrtAus.ruecknahmeAbschliessen (e := memSetup) (t := t) (c := c) (s := s)
           (u := frame.advance c s) token)
-  · rw [graphEreignisse_schrittSpur]
+  | _ => exact .intern
+
+theorem vollzug (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext) (s : MemState) :
+    FuehrtSchrittAus memSetup t c s (op.interior frame c s) (op.schrittPlan s c)
+      (op.schrittSpur s c) (op.successor frame t c s) := by
+  refine ⟨?_, ?_, [], op.successor frame t c s, op.ausfuehrung frame t c s, ?_, ?_⟩
+  · cases op <;> constructor <;> rfl
+  · intro l hl
+    change l ∈ [] at hl
+    exact (List.not_mem_nil hl).elim
+  · rw [graphEreignisse_schrittSpur, graph_successor]
     exact Speicherfolge.nil _
+  · cases op <;> rfl
 
 theorem vollzugGenau {target} {op : MemInstruction} {t : Nat} {c : Kontext}
     {s u : MemState} {w : PUnit} {p : Plan} {trace : SchrittSpur Nat UInt8} {next : MemState}
+    {frame : MemFrame} (evaluate : op.evaluate target s c = some frame)
     (rule : op.step target c s w [p] u) (execute : FuehrtSchrittAus memSetup t c s u p trace next) :
-    trace = op.schrittSpur s c ∧ next = u := by
-  obtain ⟨_, _, plans, _⟩ := rule
+    trace = op.schrittSpur s c ∧ next = op.successor frame t c s := by
+  obtain ⟨computed, eval, plans, rfl⟩ := rule
+  have exactFrame := Option.some.inj (eval.symm.trans evaluate)
+  subst computed
   cases (List.cons.inj plans).1
-  obtain ⟨rahmen, _, locks, v, action, memory, successor⟩ := execute
-  have effect : locks = [] ∧ trace.aussen = (op.schrittSpur s c).aussen ∧ v = u := by
-    cases h : op.abschluss s c with
-    | none =>
-      have step : FuehrtAus memSetup t c s u .intern locks trace.aussen v := by
-        simpa only [schrittPlan, h, Option.elim] using action
-      generalize trace.aussen = events at step
-      cases step
-      exact ⟨rfl, by simp only [schrittSpur, h, Option.map, Option.toList], rfl⟩
-    | some token =>
-      have step : FuehrtAus memSetup t c s u (.ruecknahmeAbschliessen token) locks trace.aussen v := by
-        simpa only [schrittPlan, h, Option.elim] using action
-      generalize trace.aussen = events at step
-      cases step
-      exact ⟨rfl, by simp only [schrittSpur, h, Option.map, Option.toList], rfl⟩
-  rw [effect.1, effect.2.1, graphEreignisse_schrittSpur] at memory
+  obtain ⟨_, _, locks, v, action, memory, successor⟩ := execute
+  obtain ⟨rfl, outside, rfl⟩ := action.bestimmt (op.ausfuehrung frame t c s)
+  rw [outside, graphEreignisse_schrittSpur] at memory
   have empty : Speicherfolge s.initial (.kontext c) s.graph [] trace.speicher next.graph := memory
   have unchanged : ∀ {events graph},
       Speicherfolge s.initial (.kontext c) s.graph [] events graph →
@@ -138,7 +208,8 @@ theorem vollzugGenau {target} {op : MemInstruction} {t : Nat} {c : Kontext}
   refine ⟨?_, ?_⟩
   · cases trace
     simp_all only [schrittSpur, SchrittSpur.mk.injEq]
-  · rw [successor, graph, effect.2.2, ← rahmen.graph]
+  · rw [successor, graph, ← op.graph_successor frame t c s]
+    cases op <;> rfl
 
 theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e : Ereignis}
     (mem : e ∈ (op.schrittSpur s c).aussen) :
@@ -191,14 +262,29 @@ theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : 
     (step : ImplSchritt memSetup (memProgram k code).system k hw t s (.kontext c w, trace) next) :
     ∃ op frame, (memProgram k code).system.kopf s c = some op ∧
       op.evaluate k.plattform.ziel s c = some frame ∧
-      trace = op.schrittSpur s c ∧ next = frame.advance c s := by
+      trace = op.schrittSpur s c ∧ next = op.successor frame t c s := by
   cases step with
   | kontext _ _ rule execute =>
     obtain ⟨op, head, impl⟩ := rule
+    obtain ⟨frame, eval, _, _⟩ := impl
     obtain ⟨traceEq, successor⟩ := MemInstruction.vollzugGenau
-      (target := k.plattform.ziel) (op := op) (w := w) impl execute
-    obtain ⟨frame, eval, _, advance⟩ := impl
-    exact ⟨op, frame, head, eval, traceEq, successor.trans advance⟩
+      (target := k.plattform.ziel) (op := op) (w := w) eval impl execute
+    exact ⟨op, frame, head, eval, traceEq, successor⟩
+
+theorem MemInstruction.successor_physicalCores (op : MemInstruction) (frame : MemFrame)
+    (t : Nat) (c d : Kontext) (s : MemState) :
+    ((op.successor frame t c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
+  cases op <;> try exact frame.advance_physicalCores c d s
+  case shootdownSend =>
+    by_cases same : d = c
+    · simp only [successor, interior, MemFrame.installShootdown, same, Function.update_self]
+    · simp only [successor, interior, MemFrame.installShootdown, Function.update_of_ne same]
+  case shootdownAck owner =>
+    by_cases same : d = owner
+    · simp only [successor, interior, Abschlussrueckkehr, MemFrame.installShootdown, same,
+        Function.update_self]
+    · simp only [successor, interior, Abschlussrueckkehr, MemFrame.installShootdown,
+        Function.update_of_ne same]
 
 /-- A running memory frame keeps its catalogue count. Restart enters with no mapped memory and
     disables shootdown completion until there is a loaded physical topology. -/
@@ -236,7 +322,7 @@ theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
           | kontext quiet ready rule carried =>
             obtain ⟨_, frame, _, _, _, rfl⟩ :=
               memKontextSchrittGenau (.kontext quiet ready rule carried)
-            rw [MemFrame.advance_physicalCores]
+            rw [MemInstruction.successor_physicalCores]
             exact ih before
           | antwort _ delivered =>
             obtain ⟨_, _, _, installed⟩ := delivered
