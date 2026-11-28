@@ -5,7 +5,6 @@ public import Core.Verfeinerung.Erfuellbar
 @[expose] public section
 namespace Gabbro.Core.Ast.Semantik
 
-open Maschine
 open Maschine.I
 
 /-- A one-cell ring admits the B20 cut pattern: a spawn fills the cell, a take
@@ -46,7 +45,7 @@ theorem asyncExecutorLibrarySequenz :
     | _ => none
   refine ⟨state, trace, ⟨rfl, ?_⟩, 1, 2, 3, 4, 5, 0, 0, 1, ?_⟩
   · intro tick
-    rcases tick with _ | _ | _ | _ | _ | _ | tick <;> rfl
+    rcases tick with _ | _ | _ | _ | _ | _ | tick <;> simp only [state, trace]
   · repeat' constructor <;> try decide <;> rfl
 
 /-- Five of the six library duties are satisfiable together: the identity view
