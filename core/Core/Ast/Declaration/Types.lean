@@ -20,11 +20,11 @@ def recordTypes (fields : List RecordMember) : List (Ty .value) :=
   fields.map (fun field => field.written.type)
 
 def recordBinding (name : Identifier) (fields : List RecordMember) : Binding :=
-  ⟨name, recordSchemaType name.val (recordLabels fields) (recordTypes fields), false, true⟩
+  ⟨name, recordSchemaType name.val (recordLabels fields) (recordTypes fields), false, true, false⟩
 
 def carrierBinding (name : Identifier) (count : Nat) (fields : List RecordMember) (exported : Bool) : Binding :=
   ⟨name, .carrierSchema count ((recordLabels fields).map Subtype.val)
-    (tupleType (recordTypes fields)) exported, false, true⟩
+    (tupleType (recordTypes fields)) exported, false, true, false⟩
 
 /-- The count is available while the declared slot fields themselves are read. -/
 def carrierFieldScope (before : Scope) (name : Identifier) (count : Nat) : Scope :=
@@ -51,7 +51,7 @@ def variantPayloads (cases : List VariantMember) : List (Option (Ty .value)) :=
   cases.map (fun member => member.payload.map WrittenType.type)
 
 def variantBinding (name : Identifier) (cases : List VariantMember) : Binding :=
-  ⟨name, variantSchemaType name.val (variantLabels cases) (variantPayloads cases), false, true⟩
+  ⟨name, variantSchemaType name.val (variantLabels cases) (variantPayloads cases), false, true, false⟩
 
 def VariantMember.valid (member : VariantMember) (scope : Scope) : Prop :=
   ordinaryLocal member.label ∧ member.label.val ≠ ['_'] ∧ ∀ type ∈ member.payload.toList, type.valid scope
@@ -61,7 +61,7 @@ def VariantMember.valid (member : VariantMember) (scope : Scope) : Prop :=
 inductive Decl : Scope → Scope → Type where
   | constant (name : Identifier) (ordinary : ordinaryLocal name) (written : WrittenType)
       (valid : written.valid before) (value : Expr before type) (staticValue : value.static) (fits : Fits type written.type) :
-      Decl before (⟨name, written.type, false, true⟩ :: before)
+      Decl before (written.binding name false true :: before)
   | function (name : Identifier) (ordinary : directName name) (parameters : List (Parameter before))
       (result : Option WrittenType) (valid : ∀ t ∈ result.toList, WrittenType.valid before t)
       (decreases : Option (Measure (functionScope before parameters)))

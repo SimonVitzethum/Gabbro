@@ -103,8 +103,7 @@ private theorem arrayType_am_ort (ctx : Scope × Option (Ty .value)) :
 private theorem arrayType_keine_invarianten (ctx : Scope × Option (Ty .value))
     (args : {a : Surface.MutableLocalArgs ctx.1 ctx.2 // arrayTypeUse a.written}) :
     ((typeUseForm ctx arrayTypeUse).fragment args).klauseln.invariant = [] := by
-  change (stmt (Stmt.letMutable args.val.name args.val.ordinary args.val.written args.val.valid
-    args.val.value args.val.fits)).klauseln.invariant = []
+  change (stmt ((typeUseForm ctx arrayTypeUse).produktion.tree args).2).klauseln.invariant = []
   exact stmt_keine_invarianten _
 
 theorem arrayTypeParse : ArrayTypeParseAussage := by

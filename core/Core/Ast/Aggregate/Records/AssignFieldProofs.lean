@@ -210,7 +210,7 @@ public theorem AssignFieldErfuellbarAm : AssignFieldErfuellbarAmAussage := by
   let labels : List Identifier := [field]
   let types : List (Ty .value) := [.int 1 2]
   let recTy : Ty .value := recordValueType name labels types
-  let binding : Binding := ⟨field, recTy, true, false⟩
+  let binding : Binding := ⟨field, recTy, true, false, false⟩
   let scope : Scope := [binding]
   let ref : Local scope recTy := .here
   let index : Fin types.length := ⟨0, Nat.zero_lt_succ _⟩
@@ -274,7 +274,7 @@ public theorem AssignFieldProgram : AssignFieldProgramAussage := by
   let field := RecordExample.field
   let member : RecordMember := ⟨field, .bool⟩
   let recTy := recordValueType name.val value.labels value.types
-  let localScope : Scope := ⟨field, recTy, true, false⟩ :: RecordExample.scope
+  let localScope : Scope := ⟨field, recTy, true, false, false⟩ :: RecordExample.scope
   let ref : Local localScope recTy := .here
   let index : Fin value.types.length := ⟨0, Nat.zero_lt_succ _⟩
   let bind : Stmt none RecordExample.scope localScope :=
@@ -319,7 +319,7 @@ public theorem AssignFieldProgram : AssignFieldProgramAussage := by
   have programCode : (programm tree).code =
       [defineSchema, defineMain, evalTrue, build, bindLocal, evalFalse, updateField, .blockEnde 1,
         .rueckVoid, startMain, .ende] := by
-    simp only [tree, schema, main, body, bind, update, programm, unitBody, decl, functionCode, measurePrologue, bracedBlock,
+    simp only [Fragment.mitScope_code, Fragment.mitGrenzen_code, tree, schema, main, body, bind, update, programm, unitBody, decl, functionCode, measurePrologue, bracedBlock,
       block, stmt, RecordExample.value, Surface.RecordValueArgs.expression, expr, labeledCode,
       Fragment.anhaengen, Fragment.einzel, Fragment.leer, List.nil_append, List.cons_append, List.append_nil]
     rfl

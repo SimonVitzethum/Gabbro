@@ -33,7 +33,7 @@ theorem assignVar_reads (scope : Scope) (result : Option (Ty .value)) (args : As
 -- Mirror Rule.satisfiableOfPrint with a typed concrete constructor argument.
 theorem assignVar_erfuellbar  : ∃ (scope : Scope) (result : Option (Ty .value)), (assignVar scope result).Satisfiable := by
   let name : Identifier := keywordName 'x' [] (by decide) (by intro c h; cases h)
-  let scope : Scope := [⟨name, .int 1 1, true, false⟩]
+  let scope : Scope := [⟨name, .int 1 1, true, false, false⟩]
   let args : AssignArgs scope := ⟨.here, ⟨trivial, trivial⟩, rfl, .lit 1, ⟨Int.le_refl _, Int.le_refl _⟩⟩
   exact ⟨scope, none, Rule.satisfiableOfPrint args (assignVar_print args)⟩
 

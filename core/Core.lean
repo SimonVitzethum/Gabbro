@@ -140,7 +140,7 @@ public import Core.Beobachtung.Fluss.Beweise.Zugriff.Lauf
 public import Core.Ziel.Korrektheit.Beweise2.ZugriffFragmentAusTeilen
 public import Core.Ziel.Korrektheit.Beweise2.ZugriffNIFragmentBeweis
 public import Core.Beobachtung.Fluss.AufrufSchleifeBeweis
-public import Core.Beobachtung.Fluss.Beschriftung.Sicht
+public import Core.Ast.Semantik.Runtime.Atom.Sicht
 public import Core.Beobachtung.Fluss.Beschriftung.Einheit
 public import Core.Beobachtung.Fluss.Beschriftung.Regel
 public import Core.Beobachtung.Fluss.Beschriftung.Schreiben
@@ -172,8 +172,9 @@ public import Core.Beobachtung.Fluss.Erfuellbar
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Region
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.RegionBeweisHelpers
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.RegionBeweis
-public import Core.Beobachtung.Fluss.Beschriftung.Pegel
+public import Core.Ast.Semantik.Runtime.Atom.Pegel
 public import Core.Beobachtung.Fluss.Beschriftung.PegelSatz
+public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Entscheidung
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.EntscheidungErfuellbar
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe

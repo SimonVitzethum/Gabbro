@@ -102,6 +102,7 @@ theorem TextTypeInversion : TextTypeInversionAussage := by
   | address _ => exact (stringToken_ne_address (List.cons.inj htok).1).elim
   | ownedRegion => exact (stringToken_ne_region (List.cons.inj htok).1).elim
   | ptr _ _ => exact (stringToken_ne_ptr (List.cons.inj htok).1).elim
+  | classified _ _ => cases (List.cons.inj htok).1
 
 theorem TextTypeDerivation : TextTypeDerivationAussage := by
   intro scope capacity rest

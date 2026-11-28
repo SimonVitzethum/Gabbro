@@ -197,7 +197,7 @@ theorem tupleBind_impl : TupleBindImplAussage := by
 private theorem tupleBind_keineInvarianten (ctx : Scope × Option (Ty .value))
     (args : Surface.TupleBindArgs ctx.1) :
     ((tupleBindForm ctx).fragment args).klauseln.invariant = [] := by
-  change (stmt (Stmt.tupleBind args.pattern args.annotation args.checked args.value)).klauseln.invariant = []
+  change (stmt ((tupleBindForm ctx).produktion.tree args).2).klauseln.invariant = []
   exact stmt_keine_invarianten _
 
 theorem tupleBind_erhaltung : TupleBindErhaltungAussage := by
@@ -237,7 +237,7 @@ theorem tupleBind_locals : TupleBindLocalsAussage := by
       ((args.pattern.names.zip args.types).filterMap fun (name, _) => name).length := by
     simp only [TuplePattern.bindings, List.length_reverse]
     let z := args.pattern.names.zip args.types
-    change (z.filterMap (fun x => Option.map (fun id => (⟨id, x.2, false, false⟩ : Binding)) x.1)).length =
+    change (z.filterMap (fun x => Option.map (fun id => (⟨id, x.2, false, false, false⟩ : Binding)) x.1)).length =
       (z.filterMap fun x => x.1).length
     induction z with
     | nil => rfl

@@ -29,7 +29,7 @@ theorem swap_erfuellbar (platform : Plattform) (start : AussenStart) :
     change ['x'] ≠ ['m', 'u', 't']
     intro same
     cases same
-  let scope : Scope := [⟨rname, .ownedRegion, false, false⟩]
+  let scope : Scope := [⟨rname, .ownedRegion, false, false, false⟩]
   let region : Local scope .ownedRegion := .here
   let written := WrittenType.integer false 8 none
   have valid : written.valid scope := by
@@ -72,7 +72,7 @@ theorem cas_erfuellbar (platform : Plattform) (start : AussenStart) :
     change ['x'] ≠ ['m', 'u', 't']
     intro same
     cases same
-  let scope : Scope := [⟨rname, .ownedRegion, false, false⟩]
+  let scope : Scope := [⟨rname, .ownedRegion, false, false, false⟩]
   let region : Local scope .ownedRegion := .here
   let written := WrittenType.integer false 8 none
   have valid : written.valid scope := by
@@ -118,7 +118,7 @@ theorem fetch_add_erfuellbar (platform : Plattform) (start : AussenStart) :
     change ['x'] ≠ ['m', 'u', 't']
     intro same
     cases same
-  let scope : Scope := [⟨rname, .ownedRegion, false, false⟩]
+  let scope : Scope := [⟨rname, .ownedRegion, false, false, false⟩]
   let region : Local scope .ownedRegion := .here
   let written := WrittenType.integer false 8 none
   have valid : written.valid scope := by
@@ -160,7 +160,7 @@ theorem await_erfuellbar (platform : Plattform) (start : AussenStart) :
     change ['x'] ≠ ['m', 'u', 't']
     intro same
     cases same
-  let scope : Scope := [⟨rname, .ownedRegion, false, false⟩]
+  let scope : Scope := [⟨rname, .ownedRegion, false, false, false⟩]
   let region : Local scope .ownedRegion := .here
   let written := WrittenType.integer false 8 none
   have valid : written.valid scope := by
@@ -192,7 +192,7 @@ theorem publish_erfuellbar (platform : Plattform) (start : AussenStart) :
         ⟨_, .veroeffentliche region visible receiverOrdinary index value .ra⟩ := by
   let rname : Identifier := keywordName 'r' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   have ordinaryR : ordinaryLocal rname := (directName_of_singleton (name := rname) rfl).1
-  let scope : Scope := [⟨rname, .ownedRegion, false, false⟩]
+  let scope : Scope := [⟨rname, .ownedRegion, false, false, false⟩]
   let region : Local scope .ownedRegion := .here
   let index : Expr scope (.int 0 0) := Expr.lit 0
   let value : Expr scope (.int 5 5) := Expr.lit 5

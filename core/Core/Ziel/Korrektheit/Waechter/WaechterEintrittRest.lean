@@ -15,7 +15,7 @@ private def hinterHaltCode : List Befehl :=
   [.setzePasszahl 2 0, .literal 1 0, .liesArray 0 (.int 0 0) 0]
 
 private def hinterHalt (entries : Kontext → Option Nat) : Fragment :=
-  ⟨hinterHaltCode, .leer, [], entries, .leer, []⟩
+  { Fragment.leer with code := hinterHaltCode, eintritte := entries }
 
 private theorem hinterHalt_gueltig : WaechterHalten ((hinterHalt (fun _ => none)).einheit .x86_64) := by
   let p := hinterHalt (fun _ => none)

@@ -1,7 +1,7 @@
 module
 
 public import Core.Maschine.Messdaten
-public import Core.Beobachtung.Fluss.Beschriftung.Sicht
+public import Core.Ast.Semantik.Runtime.Atom.Sicht
 public import Mathlib.Data.Finset.Lattice.Basic
 
 @[expose] public section

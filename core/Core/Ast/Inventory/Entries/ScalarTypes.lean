@@ -191,4 +191,102 @@ public theorem boolTypeEntry : RegistryPacketProof ``WrittenType.bool BoolTypeRe
 public theorem integerTypeEntry : RegistryPacketProof ``WrittenType.integer IntegerTypeRegistryAussage :=
   ⟨integerTypeRegistry⟩
 
+@[expose] public section
+
+def classifiedTypeUse : WrittenType → Prop
+  | .classified .. => True
+  | _ => False
+
+def QuellTypEtikettAussage : Prop :=
+  (∀ scope secret base rest, base.valid scope →
+    TypeReads scope ((WrittenType.classified secret base).printPieces.map PrintedToken.value ++ rest)
+      (.classified secret base) rest) ∧
+  (∀ secret base, (WrittenType.classified secret base).type = base.type) ∧
+  (∀ scope (parameter : Parameter scope),
+    parameter.binding.secret = parameter.written.secret) ∧
+  (∀ scope (parameters : List (Parameter scope)),
+    (functionScope scope parameters).map Binding.secret =
+      (parameters.map (fun p => p.written.secret)).reverse ++ scope.map Binding.secret) ∧
+  (∀ scope result (args : Surface.MutableLocalArgs scope result),
+    let p := fragment (.statement scope result) ((Surface.mutableLocal scope result).tree args)
+    p.quellBeschriftung.lokal p.code.length 0 = quellEtikett args.written.secret) ∧
+  (∀ (p : Fragment) platform c frame, p.hatGeheimeLokale = true →
+    ((p.einheit platform).fluss.lokal c).lesen frame ⟨0, Nat.zero_lt_one⟩ =
+      frame.sicht p.quellBeschriftung)
+
+theorem quellTypEtikettAussage_beweis : QuellTypEtikettAussage := by
+  refine ⟨?_, fun _ _ => rfl, fun _ _ => rfl, ?_, ?_, ?_⟩
+  · intro scope secret base rest valid
+    have read := WrittenType.printReads base valid (rest := closeParen :: rest)
+      (by intro _ same; cases same)
+    simpa only [WrittenType.printPieces, List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append,
+      (show printTypeAttribute.value = .punctuation ['@'] from rfl),
+      (show printOpen.value = openParen from rfl), (show printClose.value = closeParen from rfl)] using
+      (TypeReads.classified secret read)
+  · intro scope parameters
+    simp only [functionScope, List.map_append, List.map_reverse, List.map_map]
+    rfl
+  · intro scope result args
+    simp only [Fragment.quellBeschriftung, Fragment.lokalePegelBei, if_pos rfl, if_true, fragment,
+      Fragment.mitGrenzen, Surface.mutableLocal, WrittenType.binding, List.map_cons,
+      List.getElem?_cons_zero, Option.getD_some]
+  · intro p platform c frame high
+    simp only [Fragment.einheit, Fragment.flussdaten, high, if_true]
+
+def QuellTypEtikettErfuellbarAussage : Prop :=
+  ∀ platform start secret,
+    ∃ args : {a : Surface.MutableLocalArgs [] none // classifiedTypeUse a.written},
+      args.val.written = .classified secret .bool ∧
+      (typeUseForm ([], none) classifiedTypeUse).ErfuellbarAm platform start args ∧
+      (secret = true → ∃ left right : Rahmen,
+        let p := (typeUseForm ([], none) classifiedTypeUse).fragment args
+        left.pc = p.code.length ∧ right.pc = p.code.length ∧ left.lokale ≠ right.lokale ∧
+          left.sicht p.quellBeschriftung = right.sicht p.quellBeschriftung)
+
+theorem quellTypEtikett_erfuellbar : QuellTypEtikettErfuellbarAussage := by
+  intro platform start secret
+  have ordinary : ordinaryLocal scalarName := (directName_of_singleton (name := scalarName) rfl).1
+  let argsVal : Surface.MutableLocalArgs [] none :=
+    ⟨scalarName, ordinary, .classified secret .bool, trivial, .bool, .trueLit, trivial⟩
+  let args : {a : Surface.MutableLocalArgs [] none // classifiedTypeUse a.written} := ⟨argsVal, trivial⟩
+  let form := typeUseForm ([], none) classifiedTypeUse
+  let E := form.einheit platform args
+  let s₀ := (I.start E start).2
+  let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
+  have step : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
+    ⟨.wahrheitswert 0 true, rfl, rfl, rfl⟩
+  have reached : E.system.IErreichbar s₀ s₁ := .schritt eintritt () [plan] .start step
+  refine ⟨args, rfl, form.erfuellbar_aus_erreichbar platform start args s₁ reached
+    (form.realisiert (scalarType_am_ort classifiedTypeUse ([], none)) platform args s₁ rfl rfl rfl rfl)
+    (by intro g guard; cases guard), ?_⟩
+  rintro rfl
+  let p := form.fragment args
+  let left : Rahmen := { Rahmen.start [] with pc := p.code.length, lokale := [some ⟨.bool, false⟩] }
+  let right : Rahmen := { left with lokale := [some ⟨.bool, true⟩] }
+  refine ⟨left, right, rfl, rfl, ?_⟩
+  constructor
+  · intro same
+    cases same
+  · rfl
+
+def ClassifiedTypeRegistryAussage : Prop :=
+  QuellTypEtikettAussage ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).ParseAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).ElaboriertAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).RealisiertAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).AnnahmeAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).IdealAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).EinheitAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).ImplAussage) ∧
+  (∀ ctx, (typeUseForm ctx classifiedTypeUse).ErhaltungsAussage) ∧
+  QuellTypEtikettErfuellbarAussage
+
+theorem classifiedTypeEntry : RegistryPacketProof ``WrittenType.classified ClassifiedTypeRegistryAussage :=
+  ⟨⟨quellTypEtikettAussage_beweis, scalarTypeParse _, scalarTypeElaboriert _, scalarTypeRealisiert _,
+    scalarTypeAnnahme _, scalarTypeIdeal _, scalarTypeEinheit _, scalarTypeImpl _,
+    scalarTypeErhaltung _, quellTypEtikett_erfuellbar⟩⟩
+
+end
+
 end Gabbro.Core.Ast.Semantik

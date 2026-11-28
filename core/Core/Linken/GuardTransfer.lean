@@ -22,6 +22,7 @@ open Gabbro.Core.Katalog
 theorem linker_akzeptiert_aus_teilLauf (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
     (hparts : ∀ m ∈ plan.module, Akzeptiert (m.fragment.einheit plan.plattform))
     (hcover : ∀ (ρ : I.Lauf (frag.einheit plan.plattform)) (hρ : I.Laeufe _ ρ)
       (t : I.Schnitt _ ρ) (op : PartielleOperation) (args : Operanden op),
@@ -31,7 +32,7 @@ theorem linker_akzeptiert_aus_teilLauf (plan : Bauplan) (frag : Fragment)
         (hm : I.Laeufe (m.fragment.einheit plan.plattform) ρm) (tm : I.Schnitt _ ρm),
         (kanonischeVerwendung (m.fragment.einheit plan.plattform)).bedarf ρm tm op args) :
     Akzeptiert (frag.einheit plan.plattform) := by
-  apply linker_akzeptiert_aus_guard_transfer plan frag hlink hparts hpriv
+  apply linker_akzeptiert_aus_guard_transfer plan frag hlink hparts hpriv offen
   intro ρ hρ t op args need
   obtain ⟨m, hm, ρm, hρm, tm, needm⟩ := hcover ρ hρ t op args need
   exact (hparts m hm).2.2.1 ρm hρm tm op args needm
