@@ -13,7 +13,7 @@ private theorem kostenStartSummen_mono (l : List (Nat × Nat)) (f g : Nat → Na
     (h : ∀ t, f t ≤ g t) :
     (l.map fun x => f x.1 * x.2).sum ≤ (l.map fun x => g x.1 * x.2).sum := by
   induction l with
-  | nil => simp only [List.map_nil, List.sum_nil]
+  | nil => simp only [List.map_nil, List.sum_nil]; exact le_rfl
   | cons x rest ih =>
     simp only [List.map_cons, List.sum_cons]
     exact Nat.add_le_add (Nat.mul_le_mul_right x.2 (h x.1)) ih
@@ -44,6 +44,7 @@ theorem kostenRestZeile_startSchritt (base nextRow : KostenRestZeile)
   have tailLe := kostenStartSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hmono
   unfold KostenRestZeile.wert
+  simp only [KostenRestZeile.zahle]
   rw [hb, hn, hf, hcycle]
   simp only [List.map_cons, List.sum_cons, read, Option.getD_some, Nat.succ_mul]
   unfold schleifenTestRest
@@ -58,8 +59,7 @@ theorem kostenRestZeile_startLeer (base : KostenRestZeile)
     base.wert counts' + 1 ≤
       (base.zahle (cond + schleifenTestRest cond body cleanup passes + 1)).wert counts := by
   have mono := kostenStartZeile_wert_mono base hmono
-  simp only [KostenRestZeile.zahle]
-  unfold KostenRestZeile.wert at mono ⊢
+  rw [kostenStartZeile_wert_zahle]
   unfold schleifenTestRest
   omega
 
@@ -102,7 +102,8 @@ theorem kostenRestSchleifenStart_ausZeilen (zeilen : schleifenStartZeilenPflicht
   · refine ⟨0, halted, ?_⟩
     rw [restEq]
     have wertPos : 1 ≤ (base.zahle (cond + schleifenTestRest cond body cleanup passes + 1)).wert counts := by
-      unfold KostenRestZeile.zahle KostenRestZeile.wert
+      rw [kostenStartZeile_wert_zahle]
+      unfold KostenRestZeile.wert
       unfold schleifenTestRest
       omega
     omega
