@@ -96,10 +96,9 @@ def FlushJointAussage : Prop :=
     the prefix here creates a space, maps a frame with rights, performs the staged `protect` that narrows
     the table and records a pending token (`nurRechte = true`), then binds that token. In the reached state
     `flushSpace` of the bound token completes the narrowing with `.protected`, and no pending token covers
-    any page of the range any more. The run is a real, reachable run of `memProgram`: no state is built by
-    hand. The translation cache of this run is empty throughout (`map` invalidates its range, `protect`
-    touches no cache and no `tlbFuellen` occurs), so the completion is enabled without an eviction step;
-    a run with a wider cached cell would need a `tlbVerdraengen` step before `flushSpace` (THEOREM-MAP §219). -/
+    any page of the range any more. The prefix is reachable through the ideal rules of `memProgram`.
+    Its cache remains empty. A loaded concrete run additionally waits for the handlers of all
+    physical cores before the same table and cache check. -/
 def FlushNarrowJointAussage : Prop :=
   ∃ (k : Katalog) (scope : MemScope) (tree : MemTree .flushSpace) (op : MemInstruction)
     (env : Katalog.Umgebung) (start : AussenStart) (text : RawText) («prefix» : List MemInstruction)
