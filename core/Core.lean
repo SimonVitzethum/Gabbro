@@ -86,6 +86,8 @@ public import Core.Verfeinerung.Abnahme.RegelStotterSchranke
 public import Core.Verfeinerung.Abnahme.Flush
 public import Core.Verfeinerung.Abnahme.Beweise.FlushFamilie
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.Shootdown
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.Origins
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.TwoCores
 public import Core.Ast.LowLevel.Mem.Proofs.Map.DeviceReachable
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Isolation
 public import Core.Ast.LowLevel.Mem.Proofs.VirtEntry
@@ -195,7 +197,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Offen.Quellanschluss
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FreigabeProjektion
 public import Core.Beobachtung.Speicherverwaltung
-public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung
+public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung.Beweis
 public import Core.Beobachtung.Fluss.Geraet
 public import Core.Beobachtung.SchrankenB8
 public import Core.Beobachtung.SchrankenB8Aussagen
@@ -225,11 +227,9 @@ public import Core.Beobachtung.Unentscheidbar.Reduktion
 public import Core.Beobachtung.Unentscheidbar.Rice
 public import Core.Beobachtung.Unentscheidbar.Beweise
 public import Core.Beobachtung.Unentscheidbar.Simulation.Kodierung
-public import Core.Beobachtung.Unentscheidbar.Simulation.Programm
 public import Core.Beobachtung.Unentscheidbar.Simulation.Substrat
 public import Core.Beobachtung.Unentscheidbar.Simulation.BlockForm
 public import Core.Beobachtung.Unentscheidbar.Simulation.BlockTreue
-public import Core.Beobachtung.Unentscheidbar.Simulation.Nummer
 public import Core.Beobachtung.Unentscheidbar.Simulation.SubstratBau
 public import Core.Beobachtung.Unentscheidbar.Simulation.Bruecke
 public import Core.Beobachtung.Unentscheidbar.Simulation.BrueckeRueck

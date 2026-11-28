@@ -86,15 +86,15 @@ private theorem spaterAngebot_pending (i : Nat) :
     if_pos (Nat.lt_succ_self i)]
 
 private theorem spaterAngebot_selected (i : Nat) :
-    (spaterAngebot i 0).interruptAuswahl = some (0, (0, i), irqV) := by
+    (spaterAngebot i 0).zustellSignal = some (.zustellen 0 (0, i) irqV) := by
   have scan (n : Nat) :
       ({ spaterAngebot i 0 with
         interrupts := List.replicate n (InterruptSignal.erhoben 0 irqV) ++
-          [InterruptSignal.zustellen 0 (0, i) irqV] }).interruptAuswahl =
-        some (0, (0, i), irqV) := by
+          [InterruptSignal.zustellen 0 (0, i) irqV] }).zustellSignal =
+        some (.zustellen 0 (0, i) irqV) := by
     induction n with
     | zero => rfl
-    | succ n ih => simpa only [Gelegenheit.interruptAuswahl, List.replicate_succ, List.cons_append,
+    | succ n ih => simpa only [Gelegenheit.zustellSignal, List.replicate_succ, List.cons_append,
         List.findSome?_cons] using ih
   exact scan (i + 1)
 
@@ -117,7 +117,10 @@ private theorem spaterHw_konform (i : Nat) : (spaterHw i).konform Plattform.x86_
       · cases (List.mem_replicate.mp repeated).2
         exact ⟨Nat.zero_lt_succ _, hsupV⟩
       · cases List.mem_singleton.mp last
-        exact ⟨Nat.zero_lt_succ _, hsupV, rfl, spaterAngebot_selected i,
+        exact ⟨Nat.zero_lt_succ _, hsupV, rfl,
+          by
+            change (spaterAngebot i 0).interruptAuswahl = some (0, (0, i), irqV)
+            simp only [Gelegenheit.interruptAuswahl, spaterAngebot_selected i],
           ⟨rfl, spaterAngebot_pending i⟩, rfl, fun _ => rfl⟩
     · intro e unavailable
       cases unavailable
@@ -151,11 +154,21 @@ private theorem hinterHalt_ungueltig (i : Nat) (entries : Kontext → Option Nat
     Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig .aussen label (fun h => nomatch h)
   let entered := { Zustandseintritt s 0 (0, i) c false with graph := graph }
   let ingress : SchrittSpur Zelle Int := ⟨[(.aussen, label)], [event]⟩
+  have external : (hw.angebot 0).softwareAuswahl = false := by
+    change (spaterAngebot i 0).softwareAuswahl = false
+    simp only [Gelegenheit.softwareAuswahl, spaterAngebot_selected i]
+  have selectedDelivery : (hw.angebot 0).zustellAuswahl = some (0, (0, i), irqV) := by
+    change (spaterAngebot i 0).zustellAuswahl = some (0, (0, i), irqV)
+    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, spaterAngebot_selected i]
   have interrupt : I.Schritt E.einrichtung E.system E.katalog hw 0 s (.interrupt (0, i), ingress) entered :=
     .interrupt rfl ⟨0, irqV, c, false, rfl,
-      ⟨Nat.le_refl _, Nat.le_refl _, spaterAngebot_pending i, List.not_mem_nil, spaterAngebot_selected i⟩,
+      ⟨Nat.le_refl _, Nat.le_refl _, by
+        rw [if_neg (fun yes => Bool.false_ne_true (external.symm.trans yes))]
+        exact spaterAngebot_pending i,
+        List.not_mem_nil, selectedDelivery⟩,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl,
-      .cons (.ohne (Or.inl rfl)) append (.nil _), rfl⟩
+      .cons (.ohne (Or.inl rfl)) append (.nil _),
+      by rw [zustellzustand_extern external]⟩
   let write := Befehl.literal 1 0
   let written := write.nach c entered
   have entry : (entered.lokal c).pc = 1 := by

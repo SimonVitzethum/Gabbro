@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tlb.Lauf
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
 
@@ -112,7 +113,7 @@ private theorem allocateAddressSpace_tlb (target : ZielDaten) (guestPhysical : B
 private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstruction) (s : MemState)
     (c : Kontext) {next : MemFrame} (step : op.evaluate target s c = some next)
     (keinFuellen : ∀ core sp page, op ≠ .tlbFuellen core sp page) :
-    ∀ zelle ∈ next.tlb.zellen, zelle ∈ (s.lokal c).tlb.zellen := by
+    ∀ zelle ∈ next.tlb.zellen, zelle ∈ (s.lokal (op.frameOwner c)).tlb.zellen := by
   cases op with
   | tlbFuellen core sp page => exact (keinFuellen core sp page rfl).elim
   | splitRegion slot point =>
@@ -218,6 +219,12 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
       intro zelle hz
       rw [allocateAddressSpace_tlb target true tables s c step] at hz
       exact hz
+  | shootdownSend core token =>
+      rw [MemInstruction.shootdownSend_evaluate step]
+      exact fun _ member => member
+  | shootdownAck owner core id token =>
+      rw [(MemInstruction.shootdownAck_evaluate step).2]
+      exact fun _ member => (List.mem_filter.mp member).1
   | vmNew slot clauses =>
       intro zelle hz
       rw [(evaluateVmNew_frame (z := target) (s := s) (c := c) (slot := slot) (clauses := clauses) step).1] at hz
@@ -237,13 +244,13 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
 theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : MemState) (c : Kontext)
     {next : MemFrame} (step : op.evaluate target s c = some next)
     {token : Zuruecknahme} {space : Adressraum}
-    (found : (s.lokal c).spaces[token.raum]? = some space)
+    (found : (s.lokal (op.frameOwner c)).spaces[token.raum]? = some space)
     (tmem : token ∈ space.ausstehend) (wf : space.FreiAusstehend) :
     ∀ zelle, zelle.raum = token.raum → token.contains zelle.seite →
-      zelle ∈ next.tlb.zellen → zelle ∈ (s.lokal c).tlb.zellen := by
+      zelle ∈ next.tlb.zellen → zelle ∈ (s.lokal (op.frameOwner c)).tlb.zellen := by
   have rest : (∀ core sp page, op ≠ .tlbFuellen core sp page) →
       ∀ zelle, zelle.raum = token.raum → token.contains zelle.seite →
-        zelle ∈ next.tlb.zellen → zelle ∈ (s.lokal c).tlb.zellen := by
+        zelle ∈ next.tlb.zellen → zelle ∈ (s.lokal (op.frameOwner c)).tlb.zellen := by
     intro hne zelle _ _ hz
     exact tlb_subset_ohne_fuellen target op s c step hne zelle hz
   cases op with
@@ -289,6 +296,8 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | mapDevice space virt endpoint rights => exact rest (by intro a b d e; cases e)
   | bindToken name => exact rest (by intro a b d e; cases e)
   | newGuestSpace tables => exact rest (by intro a b d e; cases e)
+  | shootdownSend core token => exact rest (by intro a b d e; cases e)
+  | shootdownAck owner core id token => exact rest (by intro a b d e; cases e)
   | vmNew slot clauses => exact rest (by intro a b d e; cases e)
   | vmVcpu vm id pc width => exact rest (by intro a b d e; cases e)
 

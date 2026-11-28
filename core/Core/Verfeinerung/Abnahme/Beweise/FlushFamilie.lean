@@ -130,14 +130,22 @@ def memFlushSicht : FlushSicht Nat UInt8 PUnit (Nat × Zuruecknahme) where
   leer := rfl
   privat _ _ := rfl
 
-/-- Mem steps, including completion, leave the software interrupt queue intact. -/
-theorem memKontextSoftwareUnveraendert {k : Katalog.Katalog} {code : List MemInstruction}
+/-- A memory context changes the software queue only by its checked send plan. -/
+theorem memKontextSoftwareNach {k : Katalog.Katalog} {code : List MemInstruction}
     {hw : Katalog.HwLauf} {t : Nat} {s next : MemState} {c : Kontext} {w : PUnit}
     {trace : SchrittSpur Nat UInt8}
     (step : ImplSchritt (memProgram k code).einrichtung (memProgram k code).system k hw t
-      s (.kontext c w, trace) next) : next.software = s.software := by
-  obtain ⟨_, _, _, _, _, rfl⟩ := memKontextSchrittGenau step
-  rfl
+      s (.kontext c w, trace) next) :
+    ∃ op, (memProgram k code).system.kopf s c = some op ∧
+      next.software = (op.schrittPlan s c).aktion.softwareNach t s.software := by
+  obtain ⟨op, _, head, _, _, rfl⟩ := memKontextSchrittGenau step
+  refine ⟨op, head, ?_⟩
+  cases op with
+  | flushSpace name =>
+    cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+      simp only [MemInstruction.successor, MemInstruction.interior, MemInstruction.schrittPlan,
+        MemFrame.advance, h, Option.elim, Aktion.softwareNach]
+  | _ => rfl
 
 private theorem memZustandGleich {k : Katalog.Katalog} {code : List MemInstruction}
     {s i : MemState} (related : Zustandsbezug (memProgram k code) s i) : s = i := by
@@ -158,7 +166,7 @@ private theorem memKontextAmSchnitt {k : Katalog.Katalog} {code : List MemInstru
     let next := η.zeit.zustand (t + 1)
     ρ.zeit.zustand t = some s ∧ ρ.zeit.zustand (t + 1) = some next ∧
     ∃ frame, op.evaluate k.plattform.ziel s c = some frame ∧
-      trace = op.schrittSpur s c ∧ next = frame.advance c s := by
+      trace = op.schrittSpur s c ∧ next = op.successor frame t c s := by
   obtain ⟨s, atBefore, relatedBefore⟩ := matched.zustand t
   obtain ⟨next, atAfter, relatedAfter⟩ := matched.zustand (t + 1)
   have before := atBefore.trans (congrArg some (memZustandGleich relatedBefore))
@@ -211,8 +219,10 @@ theorem memFlushKennungImLauf {k : Katalog.Katalog} {code : List MemInstruction}
     flushLabelGleich memFlushSicht (matched.spur t) observed, observed⟩
   · rw [advance]
     rfl
-  · simpa only [advance, MemFrame.advance, Function.update_self] using result
-  · simpa only [advance, MemFrame.advance, Function.update_self] using removed
+  · simpa only [advance, MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using result
+  · simpa only [advance, MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using removed
 
 /-- At consecutive named bind and completion cuts the key comes from the original pending result,
     with its epoch preserved. The bind is silent and the matched completion records that key. -/
@@ -240,7 +250,8 @@ theorem memBindFlushKennungImLauf {k : Katalog.Katalog} {code : List MemInstruct
     memFlushKennungImLauf matched flushCut flushHead
   have bound : (((η.zeit.zustand (t + 1)).lokal c).marken.find?
       (fun p => p.1.val == name.val)).map Prod.snd = some token := by
-    simpa only [advance, MemFrame.advance, Function.update_self] using lookup
+    simpa only [advance, MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using lookup
   have sameToken : finished = token := Option.some.inj (selected.symm.trans bound)
   subst finished
   have sameEpoch : (η.zeit.zustand (t + 1)).epoche = (η.zeit.zustand t).epoche := by

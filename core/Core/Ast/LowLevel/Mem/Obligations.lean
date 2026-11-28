@@ -87,16 +87,17 @@ theorem memAnswersForInstruction (k : Katalog) (op : MemInstruction) :
       (∀ ev : AntwortEreignis, Ereignis.antwort ev ∉ trace.aussen) ∧ next.verbraucht = s.verbraucht := by
   constructor
   · intro t c w vor zwischen nach p trace _ impl execute befugt
-    have same := (MemInstruction.vollzugGenau (w := w) impl execute).2
-    obtain ⟨_, _, _, advance⟩ := impl
-    rw [same, advance]
-    exact befugt
+    obtain ⟨_, eval, _, _⟩ := (show _ from impl)
+    rw [(MemInstruction.vollzugGenau (w := w) eval impl execute).2]
+    cases op <;> exact befugt
   · intro t c s w middle next p trace impl execute
-    obtain ⟨rfl, rfl⟩ := MemInstruction.vollzugGenau (w := w) impl execute
-    refine ⟨?_, execute.1.verbraucht⟩
-    intro _ mem
-    obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
-    cases eq
+    obtain ⟨_, eval, _, _⟩ := (show _ from impl)
+    obtain ⟨rfl, rfl⟩ := MemInstruction.vollzugGenau (w := w) eval impl execute
+    refine ⟨?_, ?_⟩
+    · intro _ mem
+      obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
+      cases eq
+    · cases op <;> rfl
 
 theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage form :=
   fun k _ _ op _ => memAnswersForInstruction k op
@@ -115,13 +116,14 @@ theorem memProgramAussenLokal (k : Katalog) (code : List MemInstruction)
   | kontext _ _ rule execute =>
     obtain ⟨op, _, impl⟩ := rule
     have step : op.step k.plattform.ziel c s w [_] _ := impl
-    obtain ⟨rfl, rfl⟩ := MemInstruction.vollzugGenau step execute
-    obtain ⟨_, _, _, rfl⟩ := step
-    refine ⟨⟨?_, [], (List.append_nil _).symm, fun _ mem => (List.not_mem_nil mem).elim⟩,
-      fun h => h⟩
-    intro _ mem
-    obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
-    cases eq
+    obtain ⟨_, eval, _, _⟩ := (show _ from step)
+    obtain ⟨rfl, rfl⟩ := MemInstruction.vollzugGenau eval step execute
+    refine ⟨⟨?_, [], ?_, fun _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
+    · intro _ mem
+      obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
+      cases eq
+    · cases op <;> exact (List.append_nil _).symm
+    · cases op <;> exact fun h => h
 
 theorem memProgramRegelIsolation (k : Katalog) (code : List MemInstruction)
     (domain : Annahme.DomaenenPlan) (op : MemInstruction)
@@ -129,7 +131,8 @@ theorem memProgramRegelIsolation (k : Katalog) (code : List MemInstruction)
     Annahme.RegelIsolation (memProgram k code virtHost) domain op := by
   intro t c s u next w p trace rule execute
   have step : op.step k.plattform.ziel c s w [p] u := rule
-  obtain ⟨rfl, _⟩ := MemInstruction.vollzugGenau step execute
+  obtain ⟨_, eval, _, _⟩ := (show _ from step)
+  obtain ⟨rfl, _⟩ := MemInstruction.vollzugGenau eval step execute
   refine ⟨fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
   intro _ mem
   obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem

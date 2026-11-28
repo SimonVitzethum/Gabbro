@@ -80,7 +80,7 @@ theorem FuehrtAus_initial {L Ort Wert Raum Lok Grund Bedingung : Type} [Decidabl
   | wechsle _ _ _ _ => exact rahmen.initial
   | maskiere _ _ => exact rahmen.initial
   | prioritaet _ => exact rahmen.initial
-  | sende _ _ => exact rahmen.initial
+  | sende _ _ _ => exact rahmen.initial
   | leite _ _ _ => exact rahmen.initial
   | ruecknahmeAbschliessen _ => exact rahmen.initial
 

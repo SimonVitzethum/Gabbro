@@ -1,5 +1,7 @@
 module
 
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
+
 public import Core.Ast.LowLevel.Mem.Registry
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 
@@ -15,50 +17,13 @@ private theorem memHead_some_iff (target : ZielDaten) (op : MemInstruction)
     (s : MemState) (c : Kontext) :
     memHead target [op] s c = some op ↔
       s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
-        (op.evaluate target s c).isSome = true := by
-  unfold memHead
-  constructor
-  · intro h
-    by_cases hc : c = entryContext
-    · subst c
-      cases hs : s.status entryContext with
-      | laeuft =>
-          simp only [hs] at h
-          dsimp at h
-          cases hpc : [op][(s.lokal entryContext).pc]? with
-          | none =>
-              simp only [hpc, Option.bind_none] at h
-              cases h
-          | some instr =>
-              simp only [hpc, Option.bind_some] at h
-              cases hpci : (s.lokal entryContext).pc with
-              | zero =>
-                  simp only [hpci, List.getElem?_cons_zero] at hpc
-                  cases hpc
-                  split at h
-                  · rename_i hev
-                    exact ⟨rfl, rfl, rfl, hev⟩
-                  · cases h
-              | succ n =>
-                  simp only [hpci, List.getElem?_cons_succ, List.getElem?_nil] at hpc
-                  cases hpc
-      | ruht =>
-          simp only [hs] at h
-          cases h
-      | beendet e =>
-          simp only [hs] at h
-          cases h
-    · simp only [hc, ↓reduceIte] at h
-      cases h
-  · rintro ⟨hs, rfl, hpci, hev⟩
-    simp only [hs, hpci, List.getElem?_cons_zero, ↓reduceIte]
-    dsimp
-    rw [if_pos hev]
+        (op.evaluate target s c).isSome = true := memHead_singleton
+
 private theorem memRegelLokal (k : Katalog) (op : MemInstruction) :
     Annahme.RegelLokal (memUnit k op) op := by
   intro c s u w P hideal
   change ∃ frame, op.evaluate k.plattform.ziel s c = some frame ∧ [P] = [op.schrittPlan s c] ∧
-    u = frame.advance c s at hideal
+    u = op.interior frame c s at hideal
   rcases hideal with ⟨frame, heval, hP, hu⟩
   have hP' := (List.cons.inj hP).1
   subst P
@@ -103,11 +68,22 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
       have sameToken : f.abschluss v₁ c = f.abschluss v₂ c := by
         cases f <;> first | rfl | simp only [MemInstruction.abschluss, localEq]
       have samePlan : f.schrittPlan v₁ c = f.schrittPlan v₂ c := by
-        simp only [MemInstruction.schrittPlan, sameToken]
-      refine ⟨⟨?_, ends, initial, rights, loans, answers⟩,
+        cases f <;> simp only [MemInstruction.schrittPlan, sameToken, localEq]
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
         congrArg (Beobachtung.PlanSicht (memProgram k code virtHost)) samePlan, rfl⟩
-      intro d _ _
-      simp only [MemFrame.advance, localEq]
+      · intro d _ _
+        cases f <;>
+          simp only [MemInstruction.interior, MemFrame.advance, MemFrame.installShootdown, localEq]
+      · intro d
+        cases f <;> try exact ends d
+        by_cases sameActor : d = c
+        · subst d
+          simp only [MemInstruction.interior, Function.update_self]
+        · simpa only [MemInstruction.interior, Function.update_of_ne sameActor] using ends d
+      · cases f <;> exact initial
+      · cases f <;> exact rights
+      · cases f <;> exact loans
+      · cases f <;> exact answers
 
 theorem memFlussLokal (k : Katalog) (op : MemInstruction) :
     Beobachtung.FlussLokal (memUnit k op) := memProgramFlussLokal k [op]
@@ -335,11 +311,11 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   have hstep : E.system.ISchritt entryContext s () [op.schrittPlan s entryContext]
       (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, heval, rfl, rfl⟩
+    exact ⟨next, heval, rfl, by cases guestPhysical <;> rfl⟩
   have himpl : E.system.ImplSchritt entryContext s () [op.schrittPlan s entryContext]
       (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, heval, rfl, rfl⟩
+    exact ⟨next, heval, rfl, by cases guestPhysical <;> rfl⟩
   have hnodup : (scope.regionen.map Subtype.val).Nodup := by
     dsimp [scope]
     exact List.nodup_singleton _
