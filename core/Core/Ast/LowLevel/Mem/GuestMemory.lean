@@ -1,7 +1,6 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Execution
-public import Mathlib.Data.Nat.Pairing
 
 @[expose] public section
 
@@ -9,18 +8,14 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog Maschine Speicher
 
-/-- A graph location identifies one byte relative to its original loader grant. Partitioning
-    or merging region slots does not change that identity. -/
-def guestByte (grant offset : Nat) : Nat := Nat.pair grant offset
-
-/-- Resolve the original grant and require a current local region covering the entire byte.
-    The returned handle has to occur in that region's backing, even after a split or merge. -/
+/-- Resolve the booked byte and require a current local region covering it. The handle must
+    occur in that region's backing, including after a split or merge. -/
 def guestByteHandle (grants : List Strecke) (s : MemState) (c : Kontext) (byte : Nat) :
     Option Griff := do
   let id := (Nat.unpair byte).1
   let offset := (Nat.unpair byte).2
   let grant ← grants[id]?
-  if offset < grant.bis - grant.von then
+  if offset < grant.bis - grant.von ∧ (s.buchung.umfang id)[offset]? = some byte then
     let physical := grant.von + offset
     (s.lokal c).regions.findSome? fun slot => do
       let region ← slot
@@ -41,6 +36,17 @@ def GuestByteBinding (grants : List Strecke) (s : MemState) (c : Kontext)
     (physical byte : Nat) : Prop :=
   ∃ grant, grants[(Nat.unpair byte).1]? = some grant ∧
     physical = grant.von + (Nat.unpair byte).2 ∧ (guestMemSetup grants).Zugriff s c byte
+
+theorem GuestByteBinding.booked {grants s c physical byte}
+    (binding : GuestByteBinding grants s c physical byte) :
+    (s.buchung.umfang (Nat.unpair byte).1)[(Nat.unpair byte).2]? = some byte := by
+  obtain ⟨_, found, _, _, held, _, _⟩ := binding
+  change guestByteHandle grants s c byte = some _ at held
+  simp only [guestByteHandle, found, Option.bind_eq_bind, Option.bind_some] at held
+  split at held
+  · rename_i ready
+    exact ready.2
+  · cases held
 
 /-- Fetches and data reads record the value supplied by the RC11 graph. Stores record only
     their write. The address of all three operations comes exclusively from stage two. -/

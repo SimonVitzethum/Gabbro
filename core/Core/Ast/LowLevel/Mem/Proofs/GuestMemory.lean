@@ -17,6 +17,7 @@ theorem GuestByteBinding.inside {grants s c physical byte}
   simp only [guestByteHandle, found, Option.bind_eq_bind, Option.bind_some] at held
   split at held
   · rename_i bounded
+    have fits := bounded.1
     refine ⟨grant, found, ?_⟩
     simp only [Strecke.drin, physicalEq]
     omega
