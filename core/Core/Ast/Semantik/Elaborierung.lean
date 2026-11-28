@@ -257,7 +257,8 @@ def decl (tree : Decl before after) : Fragment := (match tree with
     .einzel (.definiereVariante name.val (variantLabels cases) (variantPayloads cases))
   | .table item => .einzel (tableInstruction item)
   | .effectGroup item => .einzel (.definiereEffektgruppe item.resolved)
-  | .environment name abi row => .einzel (.waehleUmgebung name abi row)).mitScope before
+  | .environment name abi row _ => { Fragment.einzel (.waehleUmgebung name abi row) with
+      geheimeEndpunkte := tree.geheimerEndpunkt.toList }).mitScope before
 
 def unitBody : UnitBody before after → Fragment
   | .done => .leer
@@ -378,6 +379,7 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   stotterLaenge := fun _ => 0
   quelltabellen := p.tabellen
   schranken := { grenzen with stapelTiefe := fun r => r.fortsetzungen.length }
+  etiketten := { endpunkt := p.endpunktEtikett }
   fluss := p.flussdaten
   startbuchung := startbuchung
 

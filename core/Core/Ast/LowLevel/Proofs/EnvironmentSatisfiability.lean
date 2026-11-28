@@ -85,7 +85,7 @@ theorem environmentUnit_erfuellbar : EnvironmentUnitErfuellbarAussage := by
     decide)
   let entry : Decl [] [] := .function mainName mainName_direct [] none
     (fun _ h => (List.not_mem_nil h).elim) none (.braces .done) .nil (fun h => nomatch h) none
-  let args : EnvironmentArgs := ⟨name, .biosInterrupt, .biosServices, [], .step entry .done⟩
+  let args : EnvironmentArgs := ⟨name, .biosInterrupt, .biosServices, [], .step entry .done, true⟩
   let E := environmentUnitForm.einheit .x86_64 args
   have image : E.bild.gueltig E.katalog.plattform.ziel := by
     refine ⟨List.Mem.head _, ?_, ?_⟩

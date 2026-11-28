@@ -77,6 +77,44 @@ def QuellEndpunktAussage (pegel : Ast.Unit → Endpunkt → Etikett) : Prop :=
       (name, abi, row) ∈ (fragment .unit tree).environment ∧
       oeffentlich (pegel tree row.endpunkt) = false)
 
+/-- Read endpoint labels from the declarations, including aliases of a selected endpoint. -/
+def quellEndpunktPegel (tree : Ast.Unit) (e : Endpunkt) : Etikett :=
+  (fragment .unit tree).endpunktEtikett e
+
+def QuellEndpunktTabelleAussage : Prop :=
+  ∀ platform (tree : Ast.Unit) (E : Ast.Semantik.Einheit),
+    ZugelassenElaboriert (category := .unit) platform tree E →
+      ∀ e, E.etiketten.endpunkt e = quellEndpunktPegel tree e
+
+theorem quellEndpunktTabelle : QuellEndpunktTabelleAussage := by
+  intro platform tree E elaborated e
+  rw [elab_vollstaendig elaborated.1] <;> rfl
+
+def QuellEndpunktAuswahlAussage : Prop :=
+  ∃ (platform : Plattform) (tree : Ast.Unit) (E : Ast.Semantik.Einheit)
+      (name : Ast.Identifier) (abi : DienstAbi) (row : FirmwareZeile),
+    ZugelassenElaboriert (category := .unit) platform tree E ∧
+      (name, abi, row) ∈ (fragment .unit tree).environment ∧
+      oeffentlich (quellEndpunktPegel tree row.endpunkt) = false
+
+theorem quellEndpunktAuswahl_erfuellbar : QuellEndpunktAuswahlAussage := by
+  let tree : Ast.Unit := ⟨[], .step (.environment mainName .biosInterrupt .biosServices true) .done⟩
+  let E := elaborieren .x86_64 (category := .unit) tree
+  refine ⟨.x86_64, tree, E, mainName, .biosInterrupt, .biosServices, ⟨rfl, ?_, rfl⟩,
+    List.mem_cons_self, pegel_secret_verborgen⟩
+  change ([mainName.val] : List Text.RawText).Nodup ∧
+    ∀ e ∈ [(mainName, DienstAbi.biosInterrupt, FirmwareZeile.biosServices)],
+      e.2.2.zugelassen Plattform.x86_64.katalog e.2.1
+  refine ⟨List.nodup_singleton _, ?_⟩
+  intro e present
+  obtain rfl := List.mem_singleton.mp present
+  refine ⟨?_, rfl⟩
+  simp only [Katalog.enthaelt, Plattform.katalog, Plattform.zeilen, Plattform.endpunkte,
+    FirmwareZeile.endpunkt, List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
+
+theorem quellEndpunktAussage_beweis : QuellEndpunktAussage quellEndpunktPegel :=
+  ⟨quellEndpunktTabelle, quellEndpunktAuswahl_erfuellbar⟩
+
 /-- The source loader's two refusal tests depend on public image data and on
     the public size of the granted regions, including with a memory ceiling. -/
 def QuellLadeerfolgAussage : Prop :=

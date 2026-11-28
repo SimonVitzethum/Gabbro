@@ -63,9 +63,10 @@ inductive DeclReads (before : Scope) : List Token → Declaration before → Lis
       EffectListReads CarrierEffectReads input item.written (semicolon :: rest) →
       DeclReads before (item.header.map PrintedToken.value ++ input) ⟨_, .effectGroup item⟩ rest
 
-  | environment (name : Identifier) (abi : Katalog.DienstAbi) (row : Katalog.FirmwareZeile) :
-      DeclReads before (LowLevel.environmentTokens name abi row ++ rest)
-        ⟨before, .environment name abi row⟩ rest
+  | environment (name : Identifier) (abi : Katalog.DienstAbi) (row : Katalog.FirmwareZeile)
+      (secret : Bool := false) :
+      DeclReads before (LowLevel.environmentTokens name abi row secret ++ rest)
+        ⟨before, .environment name abi row secret⟩ rest
 
 def resultPieces : Option WrittenType → List PrintedToken
   | none => []
@@ -93,6 +94,6 @@ def Decl.printPieces : Decl before after → List PrintedToken
   | .effectGroup item =>
     item.header ++ commaSeparated (item.written.map WrittenCarrierEffect.printPieces) ++
       [printCloseBrace, printSemicolon]
-  | .environment name abi row => (LowLevel.Tree.environment name abi row).printPieces
+  | .environment name abi row secret => LowLevel.printEnvironment name abi row secret
 
 end Gabbro.Core.Ast
