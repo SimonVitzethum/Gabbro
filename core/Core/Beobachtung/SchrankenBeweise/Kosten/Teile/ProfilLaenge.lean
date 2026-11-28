@@ -15,7 +15,6 @@ theorem schleifenRestZeilen_kopf_laenge (tail : KostenRestZeile)
       init + condition + 1 := by
   simp only [schleifenRestZeilen, kostenRestZeile_vor_laenge, List.length_append,
     List.length_singleton]
-  omega
 
 mutual
 
@@ -28,6 +27,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [stmtRestProfil] at h
     obtain ⟨b, hb, h⟩ := option_bind_some_exists h
     obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle
       (pc + ((schleifenRestZeilen tail
@@ -46,6 +46,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [stmtRestProfil] at h
     obtain ⟨b, hb, h⟩ := option_bind_some_exists h
     obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle
       (pc + ((schleifenRestZeilen tail
@@ -66,6 +67,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     obtain ⟨yesRows, hyesRows, h⟩ := option_bind_some_exists h
     obtain ⟨noRows, hnoRows, h⟩ := option_bind_some_exists h
     obtain ⟨yesCost, hyesCost, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hyr⟩ := bracedRestProfil_laenge oracle
       (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes hyesRows
@@ -78,6 +80,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [stmtRestProfil] at h
     obtain ⟨armsCost, hArmCost, h⟩ := option_bind_some_exists h
     obtain ⟨rowsArms, hRowsArms, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hr⟩ := armsRestProfil_laenge oracle
       (pc + (expr 0 value).code.length + 1) tail arms hRowsArms
@@ -87,76 +90,91 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
   case letValue =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case assignVar =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case ret =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case retVoid =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case letMutable =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case directCall =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case bindDirect =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case tupleBind =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case assignField =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case letMutableValue =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case letOption =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case retOption =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case letRegion =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case forever =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
   case access =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
 
@@ -173,7 +191,8 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     simp only [blockRestProfil] at h
     obtain ⟨cost, hc, h⟩ := option_bind_some_exists h
     obtain ⟨left, hleft, h⟩ := option_bind_some_exists h
-    obtain ⟨right, hright, h⟩ := option_bind_some_exists h
+    obtain ⟨right, hright, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hrl⟩ := stmtRestProfil_laenge oracle pc (tail.zahle cost) first hleft
     obtain ⟨_, hrr⟩ := blockRestProfil_laenge oracle (pc + left.length) tail rest hright
@@ -187,7 +206,8 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
   cases b
   case braces =>
     simp only [bracedRestProfil] at h
-    obtain ⟨inside, hinside, h⟩ := option_bind_some_exists h
+    obtain ⟨inside, hinside, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hr⟩ := blockRestProfil_laenge oracle pc (tail.zahle 1) body hinside
     simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel, List.length_append,
@@ -206,7 +226,8 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
   case nullary =>
     simp only [armsRestProfil] at h
     obtain ⟨rs, hrs, h⟩ := option_bind_some_exists h
-    obtain ⟨tailRows, htail, h⟩ := option_bind_some_exists h
+    obtain ⟨tailRows, htail, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hbr⟩ := bracedRestProfil_laenge oracle pc (tail.zahle 1) body hrs
     obtain ⟨_, hrr⟩ := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest htail
@@ -217,7 +238,8 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
   case payload =>
     simp only [armsRestProfil] at h
     obtain ⟨rs, hrs, h⟩ := option_bind_some_exists h
-    obtain ⟨tailRows, htail, h⟩ := option_bind_some_exists h
+    obtain ⟨tailRows, htail, hrows⟩ := option_bind_some_exists h
+    simp only [Option.pure_def] at hrows
     subst rows
     obtain ⟨_, hbr⟩ := bracedRestProfil_laenge oracle pc (tail.zahle 2) body hrs
     obtain ⟨_, hrr⟩ := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest htail
