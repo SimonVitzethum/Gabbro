@@ -173,7 +173,7 @@ private theorem aggregatUnit_rein (f : AggregatForm) :
 /-- The static guard verdict accepts every literal-index witness code: the array-read witness uses a
     literal zero offset, so the checker's endpoint analysis discharges the pinned index guard. -/
 private theorem aggregatUnit_guarded (f : AggregatForm) :
-    waechterPruefeCode (fragment Ast.Category.unit (aggregatUnit f)).code = true := by
+    pruefeIntervalle (fragment Ast.Category.unit (aggregatUnit f)).code = true := by
   cases f <;>
     first
     | rw [aggregatUnit_code_arrayValue]
@@ -186,9 +186,9 @@ private theorem aggregatUnit_guarded (f : AggregatForm) :
     unit; the clause component is discharged because every witness unit carries no written clauses. -/
 private theorem aggregatAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : waechterPruefeCode p.code = true) :
+    (guarded : pruefeIntervalle p.code = true) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P guarded⟩
+  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -406,13 +406,15 @@ theorem aggregatUnitArrayIndexVariabel_umgebungInt :
   constructor <;> rfl
 
 theorem aggregatUnitArrayIndexVariabel_nichtStatisch :
-    waechterPruefeCode (fragment Ast.Category.unit aggregatUnitArrayIndexVariabel).code = false := by
+    pruefeIntervalle (fragment Ast.Category.unit aggregatUnitArrayIndexVariabel).code = false := by
   rw [aggregatUnitArrayIndexVariabel_code]
   rfl
 
-/-- The gap is an incompleteness, not an unsafety: at the value-dependent occurrence the actual offset
-    is the declared constant zero and the array holds one element, so the registry's pinned index guard
-    is satisfied. The stronger registry evidence proves exactly this guard at a reachable state. -/
+/-- The fragment checker follows the prior binding and reads the concrete index. -/
+theorem aggregatUnitArrayIndexVariabel_waechter :
+    waechterPruefe (fragment Ast.Category.unit aggregatUnitArrayIndexVariabel) = true := rfl
+
+/-- The declared constant zero is in bounds for the singleton array. -/
 theorem aggregatUnitArrayIndexVariabel_guardErfuellbar : waechterBedarf .index (0, 1) := by
   change (0 : Nat) < 1
   omega

@@ -2,7 +2,7 @@
   File:      core/Core/Ziel/Korrektheit/Waechter/WaechterAbstrakt.lean
   Subject:   ABSTRACTION from the computable guard analysis to `WaechterHalten`.
 
-  If the static check accepts the code (`waechterPruefeCode`), every generated guard
+  If the fragment check accepts (`waechterPruefe`), every generated guard
   holds on every ideal run of the unit, no reachable cut contains an internal
   deadlock or a closed waiting set, and every lock held under a declared hold bound
   stays checker-eligible: `waechterAbstrakt`.
@@ -14,14 +14,14 @@
   (`blockiert` is constantly false). The holder conjunct is vacuous: locks stay
   free, so its premise never holds.
 
-  `WaechterFragmentVollstaendigAussage` asks for completeness on the named fragment.
-  `waechterCode_keinEntscheider` records the entrance-scope obstruction.
+  Concrete forward paths use the separate frame invariant in `WaechterLinearKorrekt`.
 -/
 module
 
 public import Core.Ziel.Korrektheit.Waechter.WaechterRahmen
 public import Core.Ziel.Korrektheit.Waechter.WaechterBedarf
 public import Core.Ziel.Korrektheit.Waechter.WaechterVorwaerts
+public import Core.Ziel.Korrektheit.Waechter.WaechterLinearKorrekt
 public import Core.Maschine.Start
 public import Core.Annahme.Waechter
 public import Core.Ast.Semantik.Elaborierung
@@ -109,14 +109,14 @@ theorem pruefeBedarf_gilt (code : List Befehl) (b : Befehl) (frame : Gabbro.Core
   | sendeUnterbrechung _ _ => exact guard_none_absurd hg rfl
   | leiteLeitung _ _ _ => exact guard_none_absurd hg rfl
 
-/-- The abstraction lemma: acceptance of the static analysis gives `WaechterHalten`
+/-- Acceptance of the interval analysis gives `WaechterHalten`
     over all ideal runs of the unit. The guard conjunct uses the appropriate frame
     invariant and `pruefeBedarf_gilt`. Deadlock freedom is vacuous because the
     elaborated system never blocks; the holder conjunct is vacuous because locks
     stay free. -/
-theorem waechterAbstrakt (p : Fragment) (platform : Katalog.Plattform)
-    (h : waechterPruefeCode p.code = true) : WaechterHalten (p.einheit platform) := by
-  simp only [waechterPruefeCode, Bool.and_eq_true, Bool.or_eq_true] at h
+theorem waechterIntervalle_korrekt (p : Fragment) (platform : Katalog.Plattform)
+    (h : pruefeIntervalle p.code = true) : WaechterHalten (p.einheit platform) := by
+  simp only [pruefeIntervalle, Bool.and_eq_true, Bool.or_eq_true] at h
   obtain ⟨hfre, guards⟩ := h
   refine ⟨?_, ?_, ?_⟩
   · intro ρ hρ t op args hbed
@@ -149,44 +149,34 @@ theorem waechterAbstrakt (p : Fragment) (platform : Katalog.Plattform)
     rw [hfree] at hbes
     cases hbes
 
-/-- The pinned completeness statement for the named fragment. Its premise refers
-    to guards at reachable heads of a particular unit, which can depend on the
-    unit's entrance scope even when the code is fixed. -/
+/-- Soundness of the deployed verdict over the whole elaborated fragment. -/
+theorem waechterAbstrakt (p : Fragment) (platform : Katalog.Plattform)
+    (checked : waechterPruefe p = true) : WaechterHalten (p.einheit platform) := by
+  simp only [waechterPruefe, Bool.or_eq_true, Bool.and_eq_true] at checked
+  rcases checked with intervals | ⟨member, entry⟩
+  · exact waechterIntervalle_korrekt p platform intervals
+  · exact waechterLinear_korrekt p platform member entry
+
+/-- The checker accepts every valid unit on its decidable fragment. -/
 def WaechterFragmentVollstaendigAussage : Prop :=
   ∀ (p : Fragment) (platform : Katalog.Plattform),
-    waechterFragmentCode p.code = true → WaechterHalten (p.einheit platform) →
-      waechterPruefeCode p.code = true
+    waechterFragment p = true → WaechterHalten (p.einheit platform) →
+      waechterPruefe p = true
 
 /-- The fragment statement is about a nonempty set of fragments: the empty unit
     lies on the fragment, its guards hold, and the analysis accepts it. -/
 theorem WaechterFragmentVollstaendigAussage.erfuellbar :
     ∃ (p : Fragment) (platform : Katalog.Plattform),
-      waechterFragmentCode p.code = true ∧ WaechterHalten (p.einheit platform) ∧
-        waechterPruefeCode p.code = true := by
-  refine ⟨fragment Ast.Category.unit trivialUnit, Katalog.Plattform.x86_64, ?_, ?_, ?_⟩
-  · show waechterFragmentCode (fragment Ast.Category.unit trivialUnit).code = true
-    have hcode : (fragment Ast.Category.unit trivialUnit).code =
-        [Befehl.starte mainName, Befehl.ende] := rfl
-    rw [hcode]
-    rfl
-  · exact (trivialUnit_akzeptiert Katalog.Plattform.x86_64).2.2
-  · show waechterPruefeCode (fragment Ast.Category.unit trivialUnit).code = true
-    have hcode : (fragment Ast.Category.unit trivialUnit).code =
-        [Befehl.starte mainName, Befehl.ende] := rfl
-    rw [hcode]
-    rfl
+      waechterFragment p = true ∧ WaechterHalten (p.einheit platform) ∧
+        waechterPruefe p = true := by
+  exact ⟨fragment Ast.Category.unit trivialUnit, .x86_64, rfl,
+    (trivialUnit_akzeptiert .x86_64).2.2, rfl⟩
 
 /-- The fragment statement is load-bearing: the witness unit lies on the fragment
     while the analysis refuses it, so completeness does not hold vacuously. -/
 theorem WaechterFragmentVollstaendigAussage.nichtTrivial :
     ∃ (p : Fragment) (platform : Katalog.Plattform),
-      waechterFragmentCode p.code = true ∧ waechterPruefeCode p.code = false := by
-  refine ⟨fragment Ast.Category.unit textIndexUnit, Katalog.Plattform.x86_64, ?_, ?_⟩
-  · show waechterFragmentCode textIndexCode = true
-    rw [textIndexUnit_code]
-    rfl
-  · show waechterPruefeCode textIndexCode = false
-    rw [textIndexUnit_code]
-    rfl
+      waechterFragment p = true ∧ waechterPruefe p = false :=
+  ⟨fragment Ast.Category.unit textIndexUnit, .x86_64, textIndexFragment, textIndexRefusiert⟩
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

@@ -223,17 +223,17 @@ theorem datensatzUnit_rein (f : DatensatzForm) :
 
 /-- The static guard verdict accepts both codes: record and variant instructions carry no guard. -/
 private theorem recordZeugnisEinheit_guarded :
-    waechterPruefeCode (fragment Ast.Category.unit recordZeugnisEinheit).code = true := by
+    pruefeIntervalle (fragment Ast.Category.unit recordZeugnisEinheit).code = true := by
   rw [recordZeugnisEinheit_code]
   rfl
 
 private theorem variantZeugnisEinheit_guarded :
-    waechterPruefeCode (fragment Ast.Category.unit variantZeugnisEinheit).code = true := by
+    pruefeIntervalle (fragment Ast.Category.unit variantZeugnisEinheit).code = true := by
   rw [variantZeugnisEinheit_code]
   rfl
 
 theorem datensatzUnit_guarded (f : DatensatzForm) :
-    waechterPruefeCode (fragment Ast.Category.unit (datensatzUnit f)).code = true := by
+    pruefeIntervalle (fragment Ast.Category.unit (datensatzUnit f)).code = true := by
   cases f
   · exact recordZeugnisEinheit_guarded
   · exact recordZeugnisEinheit_guarded
@@ -242,9 +242,9 @@ theorem datensatzUnit_guarded (f : DatensatzForm) :
 /-- A fragment with empty clauses, frame-only code and a passing guard analysis yields an accepted unit. -/
 private theorem datensatzAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : waechterPruefeCode p.code = true) :
+    (guarded : pruefeIntervalle p.code = true) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P guarded⟩
+  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧

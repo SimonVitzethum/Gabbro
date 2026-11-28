@@ -149,4 +149,21 @@ theorem waechterCode_keinEntscheider (verdict : List Befehl → Bool)
     complete leererEingang .x86_64 rfl leererEingang_halt
   exact belegterEingang_guardVersagt (sound belegterEingang .x86_64 checked)
 
+/-- The conservative secondary-entry check can refuse a safe fragment on the original domain.
+    Starting at position two would pass the halt, but this fragment has no such entry. -/
+theorem waechterPruefe_nichtVollstaendigAlt : ¬ (∀ (p : Fragment) (platform : Plattform),
+    waechterFragmentCode p.code = true → WaechterHalten (p.einheit platform) →
+      waechterPruefe p = true) := by
+  intro complete
+  have checked := complete leererEingang .x86_64 rfl leererEingang_halt
+  exact Bool.false_ne_true checked
+
+/-- The forward checker distinguishes identical code depending on whether the division's
+    left operand is supplied by the incoming local. Both fragments have decided verdicts. -/
+theorem waechterPruefe_unterscheidetEingang :
+    ∃ p q : Fragment, p.code = q.code ∧ waechterFragment p = true ∧ waechterFragment q = true ∧
+      waechterPruefe p = true ∧ waechterPruefe q = false := by
+  let code := [Befehl.lesen 0 0, .literal 1 0, .teilen 0]
+  exact ⟨{ leererEingang with code }, { belegterEingang with code }, rfl, rfl, rfl, rfl, rfl⟩
+
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
