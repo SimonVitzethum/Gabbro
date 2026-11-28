@@ -75,7 +75,7 @@ theorem schleifenRueck_positiv (tail : KostenRestZeile)
 
 mutual
 
-private theorem stmtRestProfil_positiv
+theorem stmtRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (tailPos : 1 ≤ tail.fest) (statement : Stmt result before after) :
     ∀ rows, stmtRestProfil oracle pc tail statement = some rows → ZeilenPositiv rows :=
@@ -256,7 +256,7 @@ private theorem stmtRestProfil_positiv
       cases eq
       exact vor_positiv _ _
 
-private theorem blockRestProfil_positiv
+theorem blockRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (tailPos : 1 ≤ tail.fest) (block : Block result before after) :
     ∀ rows, blockRestProfil oracle pc tail block = some rows → ZeilenPositiv rows :=
@@ -282,7 +282,7 @@ private theorem blockRestProfil_positiv
           first leftRows hleft
       · exact blockRestProfil_positiv oracle _ tail tailPos rest rightRows hright
 
-private theorem bracedRestProfil_positiv
+theorem bracedRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (tailPos : 1 ≤ tail.fest) (body : BracedBlock result before) :
     ∀ rows, bracedRestProfil oracle pc tail body = some rows → ZeilenPositiv rows :=
@@ -298,7 +298,7 @@ private theorem bracedRestProfil_positiv
           block innerRows hinner
       · exact zeilenPositiv_single (zahle_positiv tailPos)
 
-private theorem armsRestProfil_positiv
+theorem armsRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (tailPos : 1 ≤ tail.fest) (arms : VariantArms result scope allowWildcard labels payloads) :
     ∀ rows, armsRestProfil oracle pc tail arms = some rows → ZeilenPositiv rows :=
