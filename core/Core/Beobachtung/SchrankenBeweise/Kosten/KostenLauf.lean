@@ -116,7 +116,7 @@ theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
   induction t generalizing s with
   | zero =>
-    rw [(p.laden_start P bounds (run.2.2.2.symm.trans cut)).1]
+    rw [(p.laden_start P bounds (run.anfang.symm.trans cut)).1]
     exact fun _ => g.start p.eingang
   | succ t ih =>
     have tick := ρ.zeit.takt t

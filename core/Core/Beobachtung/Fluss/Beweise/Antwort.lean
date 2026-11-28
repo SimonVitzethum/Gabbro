@@ -84,7 +84,7 @@ theorem antwort_fragen_leer (p : Fragment) (plattform : Plattform)
   induction t with
   | zero =>
       have geladen := fragment_geladen p plattform lauf.1 lauf.2.2.1
-      exact Or.inr ⟨_, lauf.2.2.2.trans geladen, rfl⟩
+      exact Or.inr ⟨_, lauf.anfang.trans geladen, rfl⟩
   | succ t ih =>
       cases ih with
       | inl noneq =>

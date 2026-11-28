@@ -155,7 +155,7 @@ theorem ni_aus_pflichten (pflicht : NIPflichten E) {h₁ h₂ ρ₁ s₂}
     (∃ ρ₂, Laeufe E h₂ ρ₂ ∧ ρ₂.start = s₂ ∧ GleichePolitik E ρ₁ ρ₂) ∧
     ∀ ρ₂, Laeufe E h₂ ρ₂ → ρ₂.start = s₂ → GleichePolitik E ρ₁ ρ₂ →
       NiedrigAequiv E (NiedrigeBeob E ρ₁) (NiedrigeBeob E ρ₂) :=
-  ⟨vergleichslauf E run hardware umgebung zul, fun ρ₂ run₂ start₂ politik =>
+  ⟨vergleichslauf E run hardware umgebung zul start, fun ρ₂ run₂ start₂ politik =>
     ni_spur_aus_pflichten pflicht ⟨run, run₂, umgebung, start₂.symm ▸ start, politik⟩⟩
 
 end Gabbro.Core.Beobachtung
