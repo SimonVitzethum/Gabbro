@@ -20,7 +20,8 @@ theorem grenzenMax_mem {table : List (Nat × SchleifenGrenze)} {pc : Nat}
     bound.paesse ≤ grenzenMax table pc := by
   induction table with
   | nil => cases mem
-  | cons (q, row) rest ih =>
+  | cons head tail ih =>
+    rcases head with ⟨q, row⟩
     simp only [List.mem_cons] at mem
     simp only [grenzenMax]
     rcases mem with same | tail
@@ -32,7 +33,8 @@ theorem grenzenMax_append (a b : List (Nat × SchleifenGrenze)) (pc : Nat) :
     grenzenMax (a ++ b) pc = max (grenzenMax a pc) (grenzenMax b pc) := by
   induction a with
   | nil => simp only [List.nil_append, grenzenMax, Nat.zero_max]
-  | cons (q, row) rest ih =>
+  | cons head tail ih =>
+    rcases head with ⟨q, row⟩
     simp only [List.cons_append, grenzenMax, ih]
     exact (max_assoc _ _ _).symm
 
@@ -40,7 +42,8 @@ theorem grenzenMax_shift (a : List (Nat × SchleifenGrenze)) (pc shift : Nat) :
     grenzenMax (a.map (fun (q, row) => (q + shift, row))) (pc + shift) = grenzenMax a pc := by
   induction a with
   | nil => simp only [List.map_nil, grenzenMax]
-  | cons (q, row) rest ih =>
+  | cons head tail ih =>
+    rcases head with ⟨q, row⟩
     simp only [List.map_cons, grenzenMax]
     have eq : q + shift = pc + shift ↔ q = pc := by omega
     rw [eq, ih]
@@ -87,7 +90,7 @@ private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (exp
     ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
-    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue slot e
+    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty slot e
   all_goals
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
   case lit => exact OhneStart.einzeln (by decide)
@@ -203,9 +206,9 @@ theorem StartZeilenFolge.ohne {code : List Befehl} {rows : KostenRestProfil}
     StartZeilenFolge code rows table := by
   refine ⟨len, ?_, ?_⟩
   · intro i src distance bound head
-    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by decide)).elim
+    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by rfl)).elim
   · intro i lo hi index skip sh mi bound head
-    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by decide)).elim
+    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by rfl)).elim
 
 theorem StartZeilenFolge.vor (tail : KostenRestZeile) (code : List Befehl)
     (table : List (Nat × SchleifenGrenze)) (h : OhneStart code) :
