@@ -95,7 +95,8 @@ theorem stmtRestProfil_laenge {result before after}
     subst rows
     have al := armsRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail) (a := arms) xar
     simp only [List.length_append, kostenRestZeile_vor_laenge, al]
-    simp only [stmt, List.length_append, List.length_cons, List.length_nil]
+    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
+      List.length_append, List.length_cons, List.length_nil]
     omega
   | letValue name ordinary value => exact default_case _ built
   | assignVar ref visible writable value fits => exact default_case _ built
@@ -185,10 +186,10 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
     simpa only [variantArms] using hl
 
 termination_by
-  stmtRestProfil_laenge oracle pc tail s built => sizeOf s
-  blockRestProfil_laenge oracle pc tail b built => sizeOf b
-  bracedRestProfil_laenge oracle pc tail b built => sizeOf b
-  armsRestProfil_laenge oracle pc tail a built => sizeOf a
+  stmtRestProfil_laenge => sizeOf s
+  blockRestProfil_laenge => sizeOf b
+  bracedRestProfil_laenge => sizeOf b
+  armsRestProfil_laenge => sizeOf a
 end
 
 end Gabbro.Core.Beobachtung
