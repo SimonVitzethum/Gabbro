@@ -48,6 +48,9 @@ theorem tlbGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemS
   | newGuestSpace tables => exact tlbGedeckt_allocateSpace target true tables s c h inv
   | mapDevice space virt endpoint rights =>
     exact tlbGedeckt_mapDevice target space virt endpoint rights s c h inv
+  | vmNew slot clauses =>
+    have keep := evaluateVmNew_frame (z := target) (s := s) (c := c) (slot := slot) (clauses := clauses) h
+    exact inv.aus_gleich keep.1 keep.2.1
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbGedeckt
@@ -61,7 +64,10 @@ theorem MemInstruction.tlbGedeckt_schritt (target : ZielDaten) (op : MemInstruct
   by_cases same : d = c
   · rw [same]
     have eq : (frame.advance c s).lokal c =
-        { frame with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue } := by
+        { frame with
+          pc := (s.lokal c).pc + 1
+          deviceCatalogue := (s.lokal c).deviceCatalogue
+          virtHost := (s.lokal c).virtHost } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl

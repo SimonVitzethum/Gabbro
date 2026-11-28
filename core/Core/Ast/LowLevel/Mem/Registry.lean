@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.RegionObligations
 public import Core.Ast.LowLevel.Mem.SpaceObligations
+public import Core.Ast.LowLevel.Mem.VirtObligations
 
 @[expose] public section
 
@@ -187,6 +188,7 @@ def MeaningAussageMem : MemForm → Prop
   | .flushSpace => FlushMeaningAussage
   | .activateSpace => ActivateMeaningAussage
   | .newGuestSpace => NewGuestSpaceMeaningAussage ∧ GuestSpaceHostIsolationAussage
+  | .vmNew => VmNewMeaningAussage ∧ VmNewRunAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
@@ -195,6 +197,7 @@ def JointAussageMem : MemForm → Prop
   | .flushSpace => FlushJointAussage ∧ FlushNarrowJointAussage ∧ FlushNarrowWideJointAussage
   | .activateSpace => ActivateJointAussage
   | .newGuestSpace => MemErfuellbarAussage .newGuestSpace ∧ GuestSpaceHostIsolationErfuellbarAussage
+  | .vmNew => VmNewJointAussage
   | form => MemErfuellbarAussage form
 
 def SplitAtAussage : Prop :=
@@ -250,6 +253,7 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.unmapSpace then MemForm.unmapSpace
     else if constructor == ``MemTree.flushSpace then MemForm.flushSpace
     else if constructor == ``MemTree.newGuestSpace then MemForm.newGuestSpace
+    else if constructor == ``MemTree.vmNew then MemForm.vmNew
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
 
@@ -266,5 +270,19 @@ def newGuestSpaceCoreSchema : RegistrySchema ``MemInstruction.newGuestSpace :=
 
 def NewGuestSpaceCoreAussage : Prop :=
   NewGuestSpaceAussage ∧ Nonempty (RegistryEntry ``MemInstruction.newGuestSpace newGuestSpaceCoreSchema)
+
+def vmNewCoreSchema : RegistrySchema ``MemInstruction.vmNew :=
+  let surface := statementsMem ``MemTree.vmNew .vmNew
+  ⟨.core, {
+    realization := .core VmNewOriginAussage
+    acceptanceRule := surface.acceptanceRule
+    idealRule := surface.idealRule
+    unitsAndCommutation := surface.unitsAndCommutation
+    implementationRule := surface.implementationRule
+    preservation := surface.preservation
+    jointlySatisfiable := surface.jointlySatisfiable }⟩
+
+def VmNewCoreAussage : Prop :=
+  Nonempty (RegistryEntry ``MemInstruction.vmNew vmNewCoreSchema)
 
 end Gabbro.Core.Ast.LowLevel

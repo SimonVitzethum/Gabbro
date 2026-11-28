@@ -14,6 +14,7 @@ public import Core.Ast.LowLevel.Mem.Proofs.Flush.Flush
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushNarrowJoint
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushNarrowWide
 public import Core.Ast.LowLevel.Mem.Proofs.Activate.Activate
+public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
 
 namespace Gabbro.Core.Ast.LowLevel
 
@@ -106,6 +107,31 @@ public def newGuestSpaceCoreEntry :
 public theorem newGuestSpaceCorePacket :
     RegistryPacketProof ``MemInstruction.newGuestSpace NewGuestSpaceCoreAussage :=
   ⟨⟨newGuestSpace_aussage, ⟨newGuestSpaceCoreEntry⟩⟩⟩
+
+private def vmNewSurfaceProof : RegistryEntry ``MemTree.vmNew
+    ⟨.surface, statementsMem ``MemTree.vmNew .vmNew⟩ := by
+  obtain ⟨parse, inversion, unique, print, elaborated, realized, admitted, ideal, units,
+    implementation, progress, preservation, safe, answers, outside, cost, bounds, labels, flow⟩ :=
+    kernConj (memObligationsKern_alle .vmNew)
+  exact ⟨.surface ⟨parse, inversion, unique, print⟩ elaborated realized,
+    ⟨admitted, outside, vmNewMeaning, vmNewRun⟩, ideal, units, implementation,
+    ⟨preservation, progress, safe, answers, cost, bounds, labels, flow⟩, vmNew_erfuellbar⟩
+
+public def vmNewEntry : RegistryEntry ``MemTree.vmNew (schemaMem ``MemTree.vmNew) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
+  exact vmNewSurfaceProof
+
+public def vmNewCoreEntry : RegistryEntry ``MemInstruction.vmNew vmNewCoreSchema where
+  realization := .core vmNewOrigin
+  acceptanceRule := vmNewSurfaceProof.acceptanceRule
+  idealRule := vmNewSurfaceProof.idealRule
+  unitsAndCommutation := vmNewSurfaceProof.unitsAndCommutation
+  implementationRule := vmNewSurfaceProof.implementationRule
+  preservation := vmNewSurfaceProof.preservation
+  jointlySatisfiable := vmNewSurfaceProof.jointlySatisfiable
+
+public theorem vmNewCorePacket : RegistryPacketProof ``MemInstruction.vmNew VmNewCoreAussage :=
+  ⟨⟨vmNewCoreEntry⟩⟩
 
 public def mapEntry : RegistryEntry ``MemTree.mapSpace (schemaMem ``MemTree.mapSpace) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,

@@ -217,7 +217,8 @@ private theorem mem_zustand_gleich {c : Kontext} {vor w₂ : MemState} {frame : 
 
 private theorem memHead_congr {s₁ s₂ : MemState} {c : Kontext}
     (st : s₁.status = s₂.status) (lok : s₁.lokal = s₂.lokal)
-    (rechte : s₁.rechte = s₂.rechte) (leihen : s₁.leihen = s₂.leihen) :
+    (rechte : s₁.rechte = s₂.rechte) (leihen : s₁.leihen = s₂.leihen)
+    (cores : s₁.kerne = s₂.kerne) :
     memHead k.plattform.ziel code s₁ c = memHead k.plattform.ziel code s₂ c := by
   unfold memHead
   rw [congrFun st c]
@@ -234,7 +235,7 @@ private theorem memHead_congr {s₁ s₂ : MemState} {c : Kontext}
           then some op else none) =
           (if (MemInstruction.evaluate k.plattform.ziel op s₂ c).isSome = true
           then some op else none)
-        rw [MemInstruction.evaluate_congr op k.plattform.ziel c lok rechte leihen]
+        rw [MemInstruction.evaluate_congr_cores op k.plattform.ziel c lok rechte leihen cores]
     | ruht | beendet _ => rfl
   · rw [if_neg hc, if_neg hc]
 
@@ -295,7 +296,7 @@ theorem speicherverwaltungNI : SpeicherverwaltungsNIAussage := by
               memHead k.plattform.ziel code s d := fun _ _ => rfl
           have kopf₂ : (memProgram k code).system.kopf w₂ c = some f := by
             have hHead : memHead k.plattform.ziel code w₂ c = memHead k.plattform.ziel code vor c :=
-              memHead_congr k code (c := c) statusEq.symm lokEqFun.symm rechteEq.symm leihenEq.symm
+              memHead_congr k code (c := c) statusEq.symm lokEqFun.symm rechteEq.symm leihenEq.symm kerneEq.symm
             rw [sysKopf, hHead, ← sysKopf]
             exact kopf
           have e₁ : NiedrigeBeob (memProgram k code) ρ₁ predictor (t + 1) =
@@ -311,7 +312,7 @@ theorem speicherverwaltungNI : SpeicherverwaltungsNIAussage := by
             | none => cases _gleich
             | some _ =>
               have eval₂neu : MemInstruction.evaluate k.plattform.ziel f w₂ c = some frame₁ := by
-                rw [(MemInstruction.evaluate_congr f k.plattform.ziel c lokEqFun rechteEq leihenEq).symm]
+                rw [(MemInstruction.evaluate_congr_cores f k.plattform.ziel c lokEqFun rechteEq leihenEq kerneEq).symm]
                 exact eval₁
               have regel₂neu : (memProgram k code).system.ImplSchritt c w₂ w
                   [f.schrittPlan w₂ c] (frame₁.advance c w₂) := by
@@ -363,8 +364,8 @@ theorem speicherverwaltungNI : SpeicherverwaltungsNIAussage := by
                     obtain ⟨f₂, frame₂, kopf₂', eval₂, _, hNach₂⟩ := Ast.LowLevel.memKontextSchrittGenau stepCopy
                     have hf₂ : f = f₂ := Option.some.inj (kopf₂.symm.trans kopf₂')
                     subst f₂
-                    have evalEq := MemInstruction.evaluate_congr f k.plattform.ziel c
-                      lokEqFun rechteEq leihenEq
+                    have evalEq := MemInstruction.evaluate_congr_cores f k.plattform.ziel c
+                      lokEqFun rechteEq leihenEq kerneEq
                     have frameEq : frame₁ = frame₂ :=
                       Option.some.inj (eval₁.symm.trans (evalEq.trans eval₂))
                     rw [← frameEq] at hNach₂
