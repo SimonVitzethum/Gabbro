@@ -236,17 +236,18 @@ theorem kostenMassAktivierungen_le {u : Ast.Unit} {r : Rahmen} {name : Identifie
 /-- Once elaboration establishes the source-specific obligations at the three
     cost writes, the original correspondence follows over admitted machine runs. -/
 theorem kostenSchrittKorrespondenz_ausEinrichtung
-    (installs : ∀ (P : Plattform) (u : UnitMitSchranken) {h : Umgebung}
+    (installs : ∀ (P : Plattform) (u : UnitMitSchranken),
+      Akzeptiert (einheitMitSchranken P u) → ∀ {h : Umgebung}
       {ρ : Lauf (einheitMitSchranken P u)}, Laeufe (einheitMitSchranken P u) h ρ →
       ∀ t s c b, ρ.zeit.zustand t = some s → (kostenGrenzen u.baum).ZustandGut s →
         (einheitMitSchranken P u).system.kopf s c = some b →
         (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
         KostenEinrichtung u.baum b (s.lokal c)) : KostenSchrittKorrespondenzAussage := by
-  intro P u _ _ _ _ _ h ρ run
+  intro P u _ _ _ accepted _ h ρ run
   have good (t : Nat) (s : Zustand) (cut : ρ.zeit.zustand t = some s) :=
     KostenGrenzen.lauf (g := kostenGrenzen u.baum) (fragment .unit u.baum) P
       (schrankenAusDeklaration u.deklaration) (ρ := ρ) (h := h) run
-      (fun t s c b cut ok head tick => (installs P u run t s c b cut ok head tick).gueltig) t cut
+      (fun t s c b cut ok head tick => (installs P u accepted.1 run t s c b cut ok head tick).gueltig) t cut
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ head
     exact kostenKopf_mem P u head
