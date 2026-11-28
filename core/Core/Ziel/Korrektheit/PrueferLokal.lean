@@ -74,8 +74,8 @@ def prueferKombiniert : Pruefer where
 
 theorem prueferKombiniert_lokalKorrekt : PrueferLokalKorrektAussage prueferKombiniert := by
   intro P t checked
-  have local := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).2).1
-  exact lokalPruefeFragment_korrekt (fragment .unit t) P local
+  have checkedCode := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).2).1
+  exact lokalPruefeFragment_korrekt (fragment .unit t) P checkedCode
 
 theorem prueferKombiniert_lokalVollstaendig :
     PrueferLokalVollstaendigAussage prueferKombiniert :=
