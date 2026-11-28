@@ -124,8 +124,10 @@ private theorem deviceHead0 : deviceProgram.system.kopf deviceS0 entryContext = 
 private theorem deviceHead1 : deviceProgram.system.kopf deviceS1 entryContext = some deviceOp := by
   have live : deviceS1.status entryContext = .laeuft := rfl
   have pc : (deviceS1.lokal entryContext).pc = 1 := rfl
+  have dispatched : deviceOp.dispatch (deviceS1.lokal entryContext) = some deviceOp := by
+    simp only [MemInstruction.dispatch, deviceOp, pc, Nat.reduceEqDiff, if_false]
   change memHead deviceK.plattform.ziel (devicePrefix ++ [deviceOp]) deviceS1 entryContext = _
-  simp only [memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
+  simp only [memHead, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append, dispatched,
     List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some,
     deviceStep2, Option.isSome_some, if_true]
 
