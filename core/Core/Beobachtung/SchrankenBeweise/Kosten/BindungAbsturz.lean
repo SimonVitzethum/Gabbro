@@ -92,13 +92,20 @@ def EndlicheKostenAkzeptanzAussage : Prop :=
 
 /-- Crashes can exhaust every finite lifetime ceiling, independently of any
     bound on ordinary execution within a crash-free window. -/
+theorem bindungImSchranken_falsch (P : Plattform) (u : UnitMitSchranken) {K : Nat}
+    (finite : u.deklaration.kosten = some K) :
+    ∃ h ρ, Laeufe (einheitMitSchranken P u) h ρ ∧ ¬ ImSchranken (einheitMitSchranken P u) ρ := by
+  obtain ⟨h, ρ, run, costs⟩ := bindungLaufkostenAbsturz P u
+  refine ⟨h, ρ, run, ?_⟩
+  intro valid
+  have bound := valid.2.1 (K + 1) K ((einheitMitSchranken_kosten P u).trans finite)
+  rw [costs] at bound
+  exact (Nat.not_succ_le_self K) bound
+
 theorem endlicheKostenAkzeptanz_falsch : ¬ EndlicheKostenAkzeptanzAussage := by
   intro korrekt
   obtain ⟨u, _, _, akzeptiert, finite, _, _, _, _, _⟩ := leeresMain_kostenschaetzer_erfuellbar
-  obtain ⟨_, ρ, run, costs⟩ := bindungLaufkostenAbsturz .x86_64 u
-  have bound := (korrekt .x86_64 u [] Wirkungsklasse.kostenZeile akzeptiert run).2.1 6
-    5 ((einheitMitSchranken_kosten .x86_64 u).trans finite)
-  rw [costs] at bound
-  exact (Nat.not_succ_le_self 5) bound
+  obtain ⟨_, _, run, exceeded⟩ := bindungImSchranken_falsch .x86_64 u finite
+  exact exceeded (korrekt .x86_64 u [] Wirkungsklasse.kostenZeile akzeptiert run)
 
 end Gabbro.Core.Beobachtung
