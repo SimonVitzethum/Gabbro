@@ -29,7 +29,7 @@ theorem kostenRestZeile_vor_get (row : KostenRestZeile) {ticks i : Nat} (inside 
 theorem option_bind_some_exists {α β : Type} {x : Option α} {f : α → Option β} {y : β}
     (h : x.bind f = some y) : ∃ a, x = some a ∧ f a = some y := by
   cases x with
-  | none => simp only [Option.bind_none] at h
+  | none => simp only [Option.bind_none] at h; cases h
   | some a => exact ⟨a, rfl, by simpa only [Option.bind_some] using h⟩
 
 end Gabbro.Core.Beobachtung
