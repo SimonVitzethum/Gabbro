@@ -2,7 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restzeile
 
-set_option maxHeartbeats 800000
+set_option maxHeartbeats 3000000
 
 @[expose] public section
 
@@ -222,7 +222,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     rw [kostenRestZeile_vor_laenge]
 
 termination_by profilGroesseStmt s
-decreasing_by simp only [profilGroesseStmt]
+decreasing_by simp_all
 
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
@@ -249,7 +249,7 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     simp only [block, Fragment.anhaengen, List.length_append]
 
 termination_by profilGroesseBlock b
-decreasing_by simp only [profilGroesseStmt]
+decreasing_by simp_all
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
@@ -272,7 +272,7 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       Nat.add_zero, Nat.zero_add]
 
 termination_by profilGroesseBraced b
-decreasing_by simp only [profilGroesseStmt]
+decreasing_by simp_all
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
@@ -321,7 +321,7 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       bracedRestProfil_laenge oracle pc tail body h
 
 termination_by profilGroesseArms arms
-decreasing_by simp only [profilGroesseStmt]
+decreasing_by simp_all
 
 end
 
