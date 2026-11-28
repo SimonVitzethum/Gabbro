@@ -60,12 +60,12 @@ private theorem schleifenKopf_positiv (tail : KostenRestZeile)
     ZeilenPositiv (schleifenRestZeilen tail test init condition body cleanup passes).1 := by
   simp only [schleifenRestZeilen]
   apply zeilenPositiv_append
-  · exact vor_positiv _ _
   · apply zeilenPositiv_append
     · exact vor_positiv _ _
-    · apply zeilenPositiv_single
-      change 1 ≤ 1 + cleanup + tail.fest
-      omega
+    · exact vor_positiv _ _
+  · apply zeilenPositiv_single
+    change 1 ≤ 1 + cleanup + tail.fest
+    omega
 
 private theorem schleifenRueck_positiv (tail : KostenRestZeile)
     (test init condition body cleanup passes : Nat) :
@@ -89,10 +89,10 @@ private theorem stmtRestProfil_positiv
       change some (_ ++ innerRows ++ [_] : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
-      · exact schleifenKopf_positiv tail _ _ _ _ _ _
       · apply zeilenPositiv_append
+        · exact schleifenKopf_positiv tail _ _ _ _ _ _
         · exact bracedRestProfil_positiv oracle _ _ _ body innerRows hinner
-        · exact zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)
+      · exact zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)
   | .forRange name ordinary lo hi static handler body => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
@@ -102,12 +102,12 @@ private theorem stmtRestProfil_positiv
       change some (_ ++ innerRows ++ [_, _] : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
-      · exact schleifenKopf_positiv tail _ _ _ _ _ _
       · apply zeilenPositiv_append
+        · exact schleifenKopf_positiv tail _ _ _ _ _ _
         · exact bracedRestProfil_positiv oracle _ _ _ body innerRows hinner
-        · apply zeilenPositiv_append
-          · exact zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)
-          · exact zeilenPositiv_single (zahle_positiv tailPos)
+      · apply zeilenPositiv_append
+        · exact zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)
+        · exact zeilenPositiv_single (zahle_positiv tailPos)
   | .ite condition yes no => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
@@ -121,12 +121,12 @@ private theorem stmtRestProfil_positiv
       change some (_ ++ yesRows ++ [_] ++ noRows : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
-      · exact vor_positiv (tail.zahle (yesTicks + 1 + noTicks)) _
       · apply zeilenPositiv_append
-        · exact bracedRestProfil_positiv oracle _ _ _ yes yesRows hyes
         · apply zeilenPositiv_append
-          · exact zeilenPositiv_single (zahle_positiv tailPos)
-          · exact bracedRestProfil_positiv oracle _ _ _ no noRows hno
+          · exact vor_positiv (tail.zahle (yesTicks + 1 + noTicks)) _
+          · exact bracedRestProfil_positiv oracle _ _ _ yes yesRows hyes
+        · exact zeilenPositiv_single (zahle_positiv tailPos)
+      · exact bracedRestProfil_positiv oracle _ _ _ no noRows hno
   | .variantMatch value arms => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
@@ -139,9 +139,9 @@ private theorem stmtRestProfil_positiv
       · exact vor_positiv (tail.zahle cost) _
       · exact armsRestProfil_positiv oracle _ _ tailPos arms innerRows hinner
   | other => by
-      change ∀ rows, (schaetzeStmt oracle other).bind (fun cost =>
-        some ((tail.zahle (cost - (stmt other).code.length)).vor (stmt other).code.length) :
-          Option KostenRestProfil) = some rows → ZeilenPositiv rows
+      change ∀ rows, Option.bind (schaetzeStmt oracle other) (fun cost =>
+        some ((tail.zahle (cost - (stmt other).code.length)).vor (stmt other).code.length)) =
+          some rows → ZeilenPositiv rows
       apply bind_some_positiv
       intro cost _ out eq
       cases eq
@@ -209,11 +209,11 @@ private theorem armsRestProfil_positiv
       change some (_ ++ [_] ++ rightRows : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
-      · exact bracedRestProfil_positiv oracle pc (tail.zahle 1) (zahle_positiv tailPos)
-          body leftRows hleft
       · apply zeilenPositiv_append
+        · exact bracedRestProfil_positiv oracle pc (tail.zahle 1) (zahle_positiv tailPos)
+            body leftRows hleft
         · exact zeilenPositiv_single (zahle_positiv tailPos)
-        · exact armsRestProfil_positiv oracle _ tail tailPos rest rightRows hright
+      · exact armsRestProfil_positiv oracle _ tail tailPos rest rightRows hright
   | .payload label binder payloadType body rest => by
       simp only [armsRestProfil]
       apply bind_some_positiv
@@ -223,13 +223,13 @@ private theorem armsRestProfil_positiv
       change some (_ ++ [_, _] ++ rightRows : KostenRestProfil) = some out at eq
       cases eq
       apply zeilenPositiv_append
-      · exact bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
-          body leftRows hleft
       · apply zeilenPositiv_append
+        · exact bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
+            body leftRows hleft
         · apply zeilenPositiv_append
           · exact zeilenPositiv_single (by simp only [KostenRestZeile.zahle]; omega)
           · exact zeilenPositiv_single (zahle_positiv tailPos)
-        · exact armsRestProfil_positiv oracle _ tail tailPos rest rightRows hright
+      · exact armsRestProfil_positiv oracle _ tail tailPos rest rightRows hright
   | .wildcard body _ _ =>
       bracedRestProfil_positiv oracle pc tail tailPos body
 
