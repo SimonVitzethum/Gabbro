@@ -43,7 +43,8 @@ def StageTwoIsolationAussage : Prop :=
       ∃ space cell, (s.lokal c).spaces[slot]? = some space ∧
         space.guestPhysical = true ∧ space.abbildung (addr / h.ziel.seitengranule) = some cell ∧
         right ∈ cell.rights ∧ phys = cell.frame * h.ziel.seitengranule + addr % h.ziel.seitengranule ∧
-        gen = cell.generation ∧ (s.lokal c).unreserved h.ziel.seitengranule ⟨phys, phys + 1⟩ = false) ∧
+        gen = cell.generation ∧ (s.lokal c).unreserved h.ziel.seitengranule ⟨phys, phys + 1⟩ = false ∧
+        (∀ other ∈ (s.lokal c).spaces, ¬ other.tabellen.drin phys)) ∧
     (∀ request resume reason,
       BoundVirtStep h u s c core slot config request (.exit resume reason) →
       resume = (s.lokal c).pc + 1) ∧
@@ -59,8 +60,35 @@ theorem stageTwoIsolation : StageTwoIsolationAussage := by
     obtain ⟨cell, hit, rights, physical, generation, _, _⟩ :=
       VirtEntry.translated_source (VirtEntry.memory_translated exactStep.symm)
     have positive : 0 < h.ziel.seitengranule := Nat.two_pow_pos _
-    have reserved := Adressraum.eintrag_reserviert found hit physical (Nat.mod_lt addr positive)
-    exact ⟨space, cell, found, ready.2.1, hit, rights, physical, generation, reserved⟩
+    have offset := Nat.mod_lt addr positive
+    have reserved := Adressraum.eintrag_reserviert found hit physical offset
+    refine ⟨space, cell, found, ready.2.1, hit, rights, physical, generation, reserved, ?_⟩
+    intro other otherMem
+    have cells := ready.2.2.2.2.2.1
+    unfold Adressraum.abbildung at hit
+    cases lookup : space.entries.find? (fun e => e.1 == addr / h.ziel.seitengranule) with
+    | some pair =>
+      have member := List.mem_of_find?_eq_some lookup
+      have covered := List.all_eq_true.mp cells pair member
+      simp only [lookup, Option.map_some] at hit
+      change (s.lokal c).stageTwoPageReady h.ziel s pair.2 = true at covered
+      rw [Option.some.inj hit] at covered
+      simp only [MemFrame.stageTwoPageReady, Bool.and_eq_true] at covered
+      have separated := decide_eq_true_eq.mp (List.all_eq_true.mp covered.2 other otherMem)
+      change (cell.frame + 1) * h.ziel.seitengranule ≤ other.tabellen.von ∨
+        other.tabellen.bis ≤ cell.frame * h.ziel.seitengranule at separated
+      have pageLow : cell.frame * h.ziel.seitengranule ≤ phys := by
+        rw [physical]
+        exact Nat.le_add_right _ _
+      have pageHigh : phys < (cell.frame + 1) * h.ziel.seitengranule := by
+        rw [physical, Nat.add_mul, Nat.one_mul]
+        omega
+      intro inside
+      obtain ⟨lo, hi⟩ := inside
+      rcases separated with before | after
+      · omega
+      · omega
+    | none => simp only [lookup, Option.map_none] at hit; cases hit
   · rintro request resume reason ⟨entry, bind, step⟩
     obtain ⟨_, _, _, rfl⟩ := (stageTwoBinding _ _ _ _ _ _ _).mp bind
     exact VirtEntry.exit_resume (((row _ _ _).mp step).2.2.2).symm
@@ -130,7 +158,8 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
           (space0.ausstehend.all fun token =>
             (List.range 1).all fun i => decide (¬ token.contains (0 / z.seitengranule + i))) = true) :=
       ⟨rfl, List.cons_ne_nil _ _, ramAligned, valid, rfl, rfl⟩
-    simp only [map, MemInstruction.evaluate, found, held, Option.bind_eq_bind, Option.bind_some]
+    simp only [map, MemInstruction.evaluate, found, held, Option.bind_eq_bind, Option.bind_some,
+      MemFrame.installMapping]
     have pages : (ram.bis - ram.von) / z.seitengranule = 1 := by
       change (8192 - 4096) / 4096 = 1
       omega
@@ -193,12 +222,10 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     · simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
       rfl
     · simp only [space2, List.all_cons, List.all_nil, Bool.and_true]
-      change (s2.lokal entryContext).covered s2
-        ⟨1 * z.seitengranule, (1 + 1) * z.seitengranule⟩ = true
       have frameExtent : (⟨1 * z.seitengranule, (1 + 1) * z.seitengranule⟩ : Strecke) = ram := by
         rw [granule, show 1 * 4096 = 4096 by omega, show (1 + 1) * 4096 = 8192 by omega]
-      rw [frameExtent]
-      simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
+      simp only [MemFrame.stageTwoPageReady, show cell.frame = 1 by rfl, frameExtent, s2, s1,
+        f2, MemFrame.advance, Function.update_self]
       rfl
     · simp only [s2, s1, f2, MemFrame.advance, Function.update_self]
       rfl
