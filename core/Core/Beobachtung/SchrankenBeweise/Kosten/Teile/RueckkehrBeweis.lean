@@ -55,7 +55,8 @@ private theorem gespeichertesRestbudget_cons {u : Ast.Unit} {k : Fortsetzung}
 /-- A live activation's residual budget always covers its next tick. -/
 private theorem rahmenRestbudget_positiv {u : Ast.Unit} {r : Rahmen} {rest : Nat}
     (active : r.Aktiv) (budget : rahmenRestbudget u r = some rest) : 1 ≤ rest := by
-  rw [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False, if_false] at budget
+  simp only [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False,
+      if_false] at budget
   cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
   | none =>
       simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -82,7 +83,8 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
     ∃ next, rahmenRestbudget u out = some next ∧ next + 1 ≤ rest := by
   rcases outcome with restored | inactive
   · subst out
-    rw [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False, if_false] at budget
+    simp only [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False,
+      if_false] at budget
     cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
     | none =>
         simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -155,7 +157,7 @@ theorem kostenRestRueckkehr : KostenRestRueckkehrAussage := by
   have budgetR : rahmenRestbudget u.baum r = some rest := by
     simpa only [zustandRestbudget, r] using budget
   have isReturn : (∃ src target, b = .zurueck src target) ∨ b = .rueckVoid := by
-    cases b <;> simp only [kostenTaktart] at art ⊢
+    cases b <;> simp only [kostenTaktart, reduceCtorEq] at art ⊢
   have funding : ∀ value : Option Dynamisch,
       (∀ transferred : Option Dynamisch,
         b.uebertrag r s.regionLive transferred = r.rueckkehr value) →
