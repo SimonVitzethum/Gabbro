@@ -209,4 +209,21 @@ theorem isolation_zugriff_erfuellbar :
   exact ⟨einheit, umgebung [], ρ, akzeptiert_hosted, lauf, hosted_isolation,
     ⟨1, .kontext kontext (), frageSpur s, ea₁, hmem⟩⟩
 
+/-- An accepted unit records a question between distinct domains on a channel in
+    its own table. The rule-to-run bridge therefore applies to an actual crossing. -/
+theorem isolation_frage_erfuellbar :
+    ∃ (E : Hosted.Modell) (H : Umgebung) (ρ : Lauf E),
+      Akzeptiert E ∧ Laeufe E H ρ ∧ LaufIsolation E (tabellePlan E.domaenen) ∧
+      ∃ (t : Nat) (c : Kontext) (spur : Hosted.Spur) (ev : FrageEreignis),
+        ρ.zeit.spur t = some (.kontext c (), spur) ∧ Ereignis.frage ev ∈ spur.aussen ∧
+        ev.context = c.nummer ∧
+        let plan := tabellePlan E.domaenen
+        plan.kontextDomaene c ≠ plan.geraetDomaene ev.question.objekt ∧
+          (plan.kontextDomaene c, plan.geraetDomaene ev.question.objekt) ∈ plan.kanaele := by
+  obtain ⟨s, zul⟩ := zulStart_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
+  obtain ⟨ρ, _, _, lauf, _, _, _, _, _, _, _, frageCut, _, _⟩ := konkreter_lauf zul []
+  exact ⟨einheit, umgebung [], ρ, akzeptiert_hosted, lauf, hosted_isolation,
+    1, kontext, frageSpur s, gestellt s, frageCut, List.mem_singleton.mpr rfl, rfl,
+    Nat.zero_ne_one, List.mem_singleton.mpr rfl⟩
+
 end Gabbro.Core.Annahme
