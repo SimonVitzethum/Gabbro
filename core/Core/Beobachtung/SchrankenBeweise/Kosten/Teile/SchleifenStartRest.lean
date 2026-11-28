@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
 
 @[expose] public section
 
@@ -44,7 +45,6 @@ theorem kostenRestZeile_startSchritt (base nextRow : KostenRestZeile)
   have tailLe := kostenStartSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hmono
   unfold KostenRestZeile.wert
-  simp only [KostenRestZeile.zahle]
   rw [hb, hn, hf, hcycle]
   simp only [List.map_cons, List.sum_cons, read, Option.getD_some, Nat.succ_mul]
   unfold schleifenTestRest
