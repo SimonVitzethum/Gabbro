@@ -2,6 +2,8 @@ module
 public import Core.Ast.Declaration.AsyncExecutorLibrary
 public import Core.Verfeinerung.Erfuellbar
 
+set_option maxHeartbeats 500000
+
 @[expose] public section
 namespace Gabbro.Core.Ast.Semantik
 
@@ -10,7 +12,6 @@ open Maschine.I
 /-- A one-cell ring admits the B20 cut pattern: a spawn fills the cell, a take
     reserves the worker, a wake during the poll is kept by a Pending return,
     the notified task is admitted again and a second worker takes it. -/
-set_option maxHeartbeats 500000 in
 theorem asyncExecutorLibrarySequenz :
     ∃ (state : Nat → AsyncExecutorState 0) (trace : AsyncExecutorTrace),
       AsyncExecutorRun state trace ∧
