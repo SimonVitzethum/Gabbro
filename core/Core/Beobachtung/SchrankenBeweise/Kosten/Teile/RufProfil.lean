@@ -113,7 +113,7 @@ theorem stmtRestProfil_laenge {result before after}
   | forever label body => exact default_case _ built
   | access form => exact default_case _ built
 
-termination_by sizeOf s
+termination_by structural s
 
 theorem blockRestProfil_laenge {result before after}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -134,7 +134,7 @@ theorem blockRestProfil_laenge {result before after}
       (b := rest) right
     simp only [List.length_append, ll, rl, block, Fragment.anhaengen]
 
-termination_by sizeOf b
+termination_by structural b
 
 theorem bracedRestProfil_laenge {result before}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -152,7 +152,7 @@ theorem bracedRestProfil_laenge {result before}
     simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel,
       List.length_append, List.length_cons, List.length_nil]
 
-termination_by sizeOf b
+termination_by structural b
 
 theorem armsRestProfil_laenge {result scope allowed labels payloads}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -190,7 +190,7 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (b := body) built
     simpa only [variantArms] using hl
 
-termination_by sizeOf a
+termination_by structural a
 
 end
 
