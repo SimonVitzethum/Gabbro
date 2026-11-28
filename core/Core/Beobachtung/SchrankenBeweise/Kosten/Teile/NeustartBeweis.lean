@@ -1,0 +1,95 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.NeustartProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+private theorem volleAufrufEbenen_letzte {kerne : List (Identifier × FunktionsKern)}
+    {n : Nat} {inner out : KostenTabelle}
+    (h : volleAufrufEbenen kerne (n + 1) inner = some out) :
+    ∃ mid, volleAufrufEbenen kerne n inner = some mid ∧
+      schaetzeAufrufebene kerne mid = some out := by
+  induction n generalizing inner with
+  | zero =>
+    exact ⟨inner, rfl, by simpa only [volleAufrufEbenen] using h⟩
+  | succ n ih =>
+    simp only [volleAufrufEbenen] at h
+    cases layer : schaetzeAufrufebene kerne inner with
+    | none => simp only [layer, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+    | some mid =>
+      simp only [layer, Option.bind_eq_bind, Option.bind_some] at h
+      obtain ⟨mid2, prefix, last⟩ := ih h
+      refine ⟨mid2, ?_, last⟩
+      simp only [volleAufrufEbenen, layer, Option.bind_eq_bind, Option.bind_some]
+      exact prefix
+
+private theorem schaetzeAufrufebene_finite {kerne mid derived : KostenTabelle}
+    (layer : schaetzeAufrufebene kerne mid = some derived)
+    {name : Identifier} {kern : FunktionsKern} (member : (name, kern) ∈ kerne) :
+    ∃ b, schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
+      kern.koerper.2.2 = some b := by
+  unfold schaetzeAufrufebene at layer
+  induction kerne with
+  | nil => cases member
+  | cons ⟨name', kern'⟩ rest ih =>
+    simp only [List.mem_cons] at member
+    rcases member with found | member
+    · cases found
+      cases hb : schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
+          kern.koerper.2.2 with
+      | none =>
+        simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
+      | some b => exact ⟨b, hb⟩
+    · rw [List.mapM_cons] at layer
+      cases hfirst : schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
+          kern'.koerper.2.2 with
+      | none => simp only [hfirst, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at layer
+      | some _ =>
+        cases hrest : rest.mapM (fun row =>
+          do let b ← schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·)) row.2.koerper.2.2
+             some (row.1, row.2.prologKosten + b + befehlKosten .rueckVoid)) with
+        | none => simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
+        | some _ =>
+          simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+            Option.some.injEq] at layer
+          exact ih hrest member
+
+private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
+    start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
+  induction l generalizing start with
+  | nil => simp only [List.foldl_nil]
+  | cons e rest ih =>
+    simp only [List.foldl_cons]
+    exact (Nat.le_add_right start e.2.aktivierungen).trans (ih (start + e.2.aktivierungen))
+
+private theorem kostenTiefe_pos {u : Ast.Unit} {z tab} {E : Nat}
+    (estimate : schaetzeEinheit z tab u = some E) : 0 < kostenTiefe u := by
+  obtain ⟨derived, entry, computed, ent, _, _⟩ := schaetzeEinheit_teilgrenzen estimate
+  have hkerne : funktionsKerne u.2 ≠ [] := by
+    intro hnil
+    unfold berechneKostenTabelle at computed
+    dsimp only at computed
+    rw [hnil] at computed
+    simp only [List.map_nil, List.nodup_nil, Bool.true_eq_true, if_true, List.foldl_nil,
+      schaetzeEbenen, Option.pure_def, Option.some.injEq] at computed
+    subst derived
+    simp only [schaetzeEintritt, KostenTabelle.lookup, List.find?_nil, Option.map_none,
+      Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at ent
+  unfold kostenTiefe
+  cases hk : funktionsKerne u.2 with
+  | nil => exact False.elim (hkerne hk)
+  | cons e rest =>
+    simp only [hk, List.foldl_cons, Nat.zero_add]
+    have he : 0 < e.2.aktivierungen := by
+      simp only [FunktionsKern.aktivierungen]
+      omega
+    have hle := foldl_kosten_nichtkleiner rest e.2.aktivierungen
+    omega
+
+end Gabbro.Core.Beobachtung
