@@ -8,8 +8,7 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-/-- A simple statement reserves exactly its code length, unless it is a call
-    whose oracle adds the callee's cost on top. -/
+/-- A simple statement reserves at least its code length. -/
 private theorem schlicht_kosten_ge {oracle : Identifier → Nat → Option Nat}
     (hgut : oracleGut oracle) {result : Option (Ty .value)} {before after : Scope}
     (s : Stmt result before after) (cost : Nat)
@@ -17,21 +16,27 @@ private theorem schlicht_kosten_ge {oracle : Identifier → Nat → Option Nat}
   cases s with
   | directCall call =>
     simp only [schaetzeStmt] at hcost
-    simp only [stmt, Fragment.mitScope]
-    simpa only [fragmentKosten_laenge] using
-      (hgut call.name (fragmentKosten (callCode call none)) cost hcost)
+    cases h : oracle call.name (fragmentKosten (callCode call none)) with
+    | none => simp only [h] at hcost
+    | some v =>
+      simp only [h] at hcost
+      have eqv : v = cost := Option.some.inj hcost
+      subst cost
+      have hle := hgut call.name (fragmentKosten (callCode call none)) v h
+      simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
   | bindDirect name ordinary written valid call =>
     simp only [schaetzeStmt] at hcost
-    simp only [stmt, Fragment.mitScope]
-    simpa only [fragmentKosten_laenge] using
-      (hgut call.name (fragmentKosten (callCode call (some written.type))) cost hcost)
+    cases h : oracle call.name (fragmentKosten (callCode call (some written.type))) with
+    | none => simp only [h] at hcost
+    | some v =>
+      simp only [h] at hcost
+      have eqv : v = cost := Option.some.inj hcost
+      subst cost
+      have hle := hgut call.name (fragmentKosten (callCode call (some written.type))) v h
+      simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
   | _ =>
     simp only [schaetzeStmt] at hcost
-    subst cost
-    exact (fragmentKosten_laenge (stmt s)).ge
+    have eq : fragmentKosten (stmt s) = cost := Option.some.inj hcost
+    rw [← eq, fragmentKosten_laenge]
 
 end Gabbro.Core.Beobachtung
-
-private theorem testInd {result : Option (Ty .value)} {before after : Scope}
-    (s : Stmt result before after) : True := by
-  induction s using Stmt.rec <;> trivial
