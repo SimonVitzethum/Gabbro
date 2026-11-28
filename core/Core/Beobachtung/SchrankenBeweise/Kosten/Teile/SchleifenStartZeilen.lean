@@ -13,7 +13,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 /-- The largest static pass bound recorded at a test address. -/
 def grenzenMax : List (Nat × SchleifenGrenze) → Nat → Nat
   | [], _ => 0
-  | (pc, bound) :: rest, at => max (if pc = at then bound.paesse else 0) (grenzenMax rest at)
+  | (pc, bound) :: rest, target => max (if pc = target then bound.paesse else 0) (grenzenMax rest target)
 
 theorem grenzenMax_mem {table : List (Nat × SchleifenGrenze)} {pc : Nat}
     {bound : SchleifenGrenze} (mem : (pc, bound) ∈ table) :
@@ -42,7 +42,7 @@ theorem grenzenMax_shift (a : List (Nat × SchleifenGrenze)) (pc shift : Nat) :
   | nil => simp only [List.map_nil, grenzenMax]
   | cons (q, row) rest ih =>
     simp only [List.map_cons, grenzenMax]
-    have eq : q + shift = pc + shift ↔ q = pc := Nat.add_right_cancel_iff
+    have eq : q + shift = pc + shift ↔ q = pc := by omega
     rw [eq, ih]
 
 theorem kostenRestZeile_wert_zahle (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
@@ -69,7 +69,7 @@ theorem OhneStart.append {a b : List Befehl} (left : OhneStart a) (right : OhneS
   · exact left instr inside
   · exact right instr inside
 
-theorem OhneStart.single {b : Befehl} (h : kostenTaktart b ≠ .schleifenStart) : OhneStart [b] := by
+theorem OhneStart.einzeln {b : Befehl} (h : kostenTaktart b ≠ .schleifenStart) : OhneStart [b] := by
   intro c mem
   rw [List.mem_singleton] at mem
   simpa only [mem] using h
@@ -78,125 +78,109 @@ theorem OhneStart.not_at {code : List Befehl} {i : Nat} {b : Befehl}
     (free : OhneStart code) (head : code[i]? = some b) (start : kostenTaktart b = .schleifenStart) : False :=
   free b (List.mem_iff_getElem?.mpr ⟨i, head⟩) start
 
-/-- The two instructions that open a statically bounded loop. -/
-def ohneStartBefehl (b : Befehl) : Prop := kostenTaktart b ≠ .schleifenStart
-
-private theorem ohneStartBefehl_einzel {b : Befehl} (h : ohneStartBefehl b) :
-    ∀ c, c ∈ [b] → ohneStartBefehl c := by
-  intro c mem
-  rw [List.mem_singleton] at mem
-  simpa only [mem] using h
-
-private theorem ohneStartBefehl_literal (slot : Nat) (v : Int) : ohneStartBefehl (.literal slot v) := by
-  simp only [ohneStartBefehl, kostenTaktart]
-
-private theorem ohneStartBefehl_blockEnde (n : Nat) : ohneStartBefehl (.blockEnde n) := by
-  simp only [ohneStartBefehl, kostenTaktart]
-
-mutual
-
 private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (expr slot e).code := by
-  induction e generalizing slot with
-  | lit v => exact ⟨fun c mem => ohneStartBefehl_einzel (ohneStartBefehl_literal slot v) c mem⟩
-  | binary _ l r ihl ihr =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | trueLit => exact ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | falseLit => exact ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | variable ref _ _ => exact ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | negativeLit v => exact ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | neg e ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | not e ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | div l r _ ihl ihr =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | compare _ l r ihl ihr =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | logic _ l r ihl ihr =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihl slot)
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩) (ihr slot)
-  | arrayValue items _ _ ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | arrayIndex base index _ _ ihb ihi =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihb slot) (ihi (slot + 1)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | tupleValue first second rest ihf ihs ihr =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (OhneStart.append (ihf slot) (ihs (slot + 1))) (ihr (slot + 2)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | tupleField base _ _ ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | recordValue args _ _ _ _ _ iha =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (iha slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | recordField base _ _ _ _ _ ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | variantValue payload _ _ _ _ _ ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | textLiteral _ => exact ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | textConcat l r ihl ihr =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | textIndex base offset ihb iho =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (ihb slot) (iho (slot + 1)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | substring base first last ihb ihf ihl =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (OhneStart.append (OhneStart.append (ihb slot) (ihf (slot + 1))) (ihl (slot + 2)))
-        ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | textLength base ih =>
-    simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
-      OhneStart.append (ih slot) ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-  | optionIsSome ref _ _ => exact ⟨fun c mem => ohneStartBefehl_einzel (by simp only [ohneStartBefehl, kostenTaktart]) c mem⟩
-
-private theorem itemCode_ohneStart (slot : Nat) (items : ExprItems scope types) :
-    OhneStart (itemCode slot items).code := by
-  induction items generalizing slot with
-  | empty => simp only [itemCode, Fragment.leer]; exact ⟨fun _ h => h⟩
-  | next head tail ih =>
-    simpa only [itemCode, Fragment.anhaengen] using OhneStart.append (expr_ohneStart slot head) (ih (slot + 1))
-
-private theorem labeledCode_ohneStart (slot : Nat) (items : LabeledItems scope labels types) :
-    OhneStart (labeledCode slot items).code := by
-  induction items generalizing slot with
-  | empty => simp only [labeledCode, Fragment.leer]; exact ⟨fun _ h => h⟩
-  | next _ head tail ih =>
-    simpa only [labeledCode, Fragment.anhaengen] using OhneStart.append (expr_ohneStart slot head) (ih (slot + 1))
-
-private theorem caseCode_ohneStart (slot : Nat) (payload : CasePayload scope payload) :
-    OhneStart (caseCode slot payload).code := by
-  cases payload with
-  | nullary => simp only [caseCode, Fragment.leer]; exact ⟨fun _ h => h⟩
-  | value e => exact expr_ohneStart slot e
-
-end
+  refine @Expr.rec scope
+    (fun _ tree => ∀ slot, OhneStart (expr slot tree).code)
+    (fun _ items => ∀ slot, OhneStart (itemCode slot items).code)
+    (fun _ _ items => ∀ slot, OhneStart (labeledCode slot items).code)
+    (fun _ payload => ∀ slot, OhneStart (caseCode slot payload).code)
+    ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
+    ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
+    ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
+    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue slot e
+  all_goals
+    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
+  case lit => exact OhneStart.einzeln (by decide)
+  case binary =>
+    intro slot left right ihl ihr
+    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
+      (OhneStart.einzeln (by decide))
+  case trueLit => exact OhneStart.einzeln (by decide)
+  case falseLit => exact OhneStart.einzeln (by decide)
+  case «variable» => exact OhneStart.einzeln (by decide)
+  case negativeLit => exact OhneStart.einzeln (by decide)
+  case neg =>
+    intro slot operand ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case not =>
+    intro slot operand ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case div =>
+    intro slot left right ihl ihr
+    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
+      (OhneStart.einzeln (by decide))
+  case compare =>
+    intro slot left right ihl ihr
+    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
+      (OhneStart.einzeln (by decide))
+  case logic =>
+    intro slot left right ihl ihr
+    exact OhneStart.append (OhneStart.append (ihl slot) (OhneStart.einzeln (by decide))) (ihr slot)
+  case arrayValue =>
+    intro slot items ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case arrayIndex =>
+    intro slot base index ihb ihi
+    exact OhneStart.append (OhneStart.append (ihb slot) (ihi (slot + 1)))
+      (OhneStart.einzeln (by decide))
+  case tupleValue =>
+    intro slot first second rest ihf ihs ihr
+    exact OhneStart.append
+      (OhneStart.append (OhneStart.append (ihf slot) (ihs (slot + 1))) (ihr (slot + 2)))
+      (OhneStart.einzeln (by decide))
+  case tupleField =>
+    intro slot base ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case recordValue =>
+    intro slot args ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case recordField =>
+    intro slot base ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case variantValue =>
+    intro slot payload ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case textLiteral => exact OhneStart.einzeln (by decide)
+  case textConcat =>
+    intro slot left right ihl ihr
+    exact OhneStart.append (OhneStart.append (ihl slot) (ihr (slot + 1)))
+      (OhneStart.einzeln (by decide))
+  case textIndex =>
+    intro slot base offset ihb iho
+    exact OhneStart.append (OhneStart.append (ihb slot) (iho (slot + 1)))
+      (OhneStart.einzeln (by decide))
+  case substring =>
+    intro slot base first last ihb ihf ihl
+    exact OhneStart.append
+      (OhneStart.append (OhneStart.append (ihb slot) (ihf (slot + 1))) (ihl (slot + 2)))
+      (OhneStart.einzeln (by decide))
+  case textLength =>
+    intro slot base ih
+    exact OhneStart.append (ih slot) (OhneStart.einzeln (by decide))
+  case optionIsSome => exact OhneStart.einzeln (by decide)
+  case itemsEmpty => exact OhneStart.nil
+  case itemsNext =>
+    intro slot head tail ihh iht
+    exact OhneStart.append (ihh slot) (iht (slot + 1))
+  case labeledEmpty => exact OhneStart.nil
+  case labeledNext =>
+    intro slot label head tail ihh iht
+    exact OhneStart.append (ihh slot) (iht (slot + 1))
+  case payloadNullary => exact OhneStart.nil
+  case payloadValue =>
+    intro slot expression ih
+    exact ih slot
 
 private theorem args_ohneStart (slot : Nat) (args : List (TypedExpr scope)) :
     OhneStart (argsCode slot args).code := by
   induction args generalizing slot with
-  | nil => simp only [argsCode, Fragment.leer]; exact ⟨fun _ h => h⟩
+  | nil => simpa only [argsCode, Fragment.leer] using OhneStart.nil
   | cons arg args ih =>
-    simpa only [argsCode, Fragment.anhaengen] using OhneStart.append (expr_ohneStart slot arg.2) (ih (slot + 1))
+    simpa only [argsCode, Fragment.anhaengen] using
+      OhneStart.append (expr_ohneStart slot arg.2) (ih (slot + 1))
 
-/-- A profile follows its code: at every loop-start instruction the row is the
-    static reservation, the successor row is reached by the installed counter,
-    and an empty range lands on the enclosing continuation row. -/
+/-- At a loop-start instruction the profile row is the static reservation and
+    the row after the instruction is the installed counter's reservation. -/
 def StartZeilenFolge (code : List Befehl) (rows : KostenRestProfil)
     (table : List (Nat × SchleifenGrenze)) : Prop :=
   rows.length = code.length ∧
@@ -214,16 +198,16 @@ def StartZeilenFolge (code : List Befehl) (rows : KostenRestProfil)
        rows[i + skip]? = some base ∧
        skip = body + 4 ∧ grenzenMax table (i + 1) = passes)
 
-private theorem StartZeilenFolge.ohne {code : List Befehl} {rows : KostenRestProfil}
+theorem StartZeilenFolge.ohne {code : List Befehl} {rows : KostenRestProfil}
     {table : List (Nat × SchleifenGrenze)} (free : OhneStart code) (len : rows.length = code.length) :
     StartZeilenFolge code rows table := by
   refine ⟨len, ?_, ?_⟩
   · intro i src distance bound head
-    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by simp only [ohneStartBefehl, kostenTaktart])).elim
+    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by decide)).elim
   · intro i lo hi index skip sh mi bound head
-    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by simp only [ohneStartBefehl, kostenTaktart])).elim
+    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by decide)).elim
 
-private theorem StartZeilenFolge.vor (tail : KostenRestZeile) (code : List Befehl)
+theorem StartZeilenFolge.vor (tail : KostenRestZeile) (code : List Befehl)
     (table : List (Nat × SchleifenGrenze)) (h : OhneStart code) :
     StartZeilenFolge code (tail.vor code.length) table := by
   exact .ohne h (by simp only [KostenRestZeile.vor, List.length_map, List.length_range])
