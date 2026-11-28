@@ -31,8 +31,8 @@ def ProfilTreu (code : List Befehl) (base : Nat) (tail : KostenRestZeile)
       2 ≤ cycle ∧ 1 ≤ atTest.fest ∧
       (∃ bodyRow, rows[i + 1]? = some bodyRow ∧
         bodyRow.paesse = atTest.paesse ∧ bodyRow.fest + 1 ≤ atTest.fest + cycle) ∧
-      (let exitRow := restZeileOderEnde rows tail (i + skip)
-        exitRow.paesse = tailP ∧ exitRow.fest + 1 ≤ atTest.fest)
+      (restZeileOderEnde rows tail (i + skip)).paesse = tailP ∧
+      (restZeileOderEnde rows tail (i + skip)).fest + 1 ≤ atTest.fest
 
 /-- A run of leading rows pays out its ticks from front to back. -/
 private theorem vor_bei (tail : KostenRestZeile) (ticks pos : Nat) (h : pos < ticks) :
@@ -40,7 +40,6 @@ private theorem vor_bei (tail : KostenRestZeile) (ticks pos : Nat) (h : pos < ti
   simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range, h,
     Option.some.injEq]
   congr 1
-  omega
 
 theorem stmtRestProfil_treu (oracle : Identifier → Nat → Option Nat)
     (pc : Nat) (T : KostenRestZeile) (s : Stmt result before after)
