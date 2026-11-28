@@ -40,7 +40,7 @@ theorem stmtRestProfil_directCall_laenge (result : Option (Ty .value))
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
     (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows) :
     rows.length = (callCode call none).code.length := by
-  simp only [stmtRestProfil, Option.bind_eq_bind] at built
+  simp only [stmt, stmtRestProfil, Option.bind_eq_bind] at built ⊢
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
   simp only [Option.pure_def, Option.some.injEq] at hrows
   subst rows
@@ -55,7 +55,7 @@ theorem stmtRestProfil_directCall_letzteZeile (result : Option (Ty .value))
     (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
     rows[(callCode call none).code.length - 1]? =
       some (tail.zahle (site - (callCode call none).code.length + 1)) := by
-  simp only [stmtRestProfil, Option.bind_eq_bind] at built
+  simp only [stmt, stmtRestProfil, Option.bind_eq_bind] at built ⊢
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
   simp only [schaetzeStmt, Option.bind_eq_bind] at hcost
   rw [hsite] at hcost
@@ -77,7 +77,7 @@ theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
     (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
     (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
     rows[0]? = some (tail.zahle site) := by
-  simp only [stmtRestProfil, Option.bind_eq_bind] at built
+  simp only [stmt, stmtRestProfil, Option.bind_eq_bind] at built ⊢
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
   simp only [schaetzeStmt, Option.bind_eq_bind] at hcost
   rw [hsite] at hcost
