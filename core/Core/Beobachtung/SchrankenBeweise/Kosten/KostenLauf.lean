@@ -12,80 +12,91 @@ open Maschine Katalog
 def KostenGrenzen.ZustandGut (g : KostenGrenzen) (s : Zustand) : Prop :=
   ∀ c, g.RahmenGut (s.lokal c)
 
-variable {g : KostenGrenzen} {s u : Zustand} {b : Befehl} {c : Kontext} {stapel : Option Nat}
+variable {Gut : Rahmen → Prop} {s u : Zustand} {b : Befehl} {c : Kontext} {stapel : Option Nat}
 
 private theorem update_rahmen {frames : Kontext → Rahmen} {r : Rahmen}
-    (ok : ∀ d, g.RahmenGut (frames d)) (new : g.RahmenGut r) :
-    ∀ d, g.RahmenGut (Function.update frames c r d) := by
+    (ok : ∀ d, Gut (frames d)) (new : Gut r) :
+    ∀ d, Gut (Function.update frames c r d) := by
   intro d
   by_cases h : d = c
   · subst d
     simpa only [Function.update_self] using new
   · simpa only [Function.update_of_ne h] using ok d
 
-private theorem transfer_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) (v : Int) :
-    g.RahmenGut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v) := by
-  have transfer := KostenGrenzen.uebertrag (ok c) install s.regionLive v
+private theorem transfer_gut (ok : Gut (s.lokal c))
+    (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
+    (transfer : ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v)) (v : Int) :
+    Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v) := by
   cases stapel with
-  | none => exact transfer
+  | none => exact transfer v
   | some n =>
-    change g.RahmenGut ((s.lokal c).begrenzeStapel _ n)
+    change Gut ((s.lokal c).begrenzeStapel _ n)
     unfold Rahmen.begrenzeStapel
     split
-    · exact transfer
-    · exact ok c
+    · exact transfer v
+    · exact halt _ ok _
 
-private theorem nach_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) (v : Int) :
-    g.ZustandGut ((b.form.mitStapelgrenze stapel).nach c s v) :=
-  update_rahmen ok (transfer_gut (stapel := stapel) ok install v)
+private theorem nach_gut (ok : ∀ d, Gut (s.lokal d))
+    (transfer : ∀ v, Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v))
+    (v : Int) : ∀ d, Gut (((b.form.mitStapelgrenze stapel).nach c s v).lokal d) :=
+  update_rahmen ok (transfer v)
 
-private theorem verbrauche_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) :
-    g.ZustandGut ((b.form.mitStapelgrenze stapel).verbraucheNach c s) := by
+private theorem verbrauche_gut (ok : ∀ d, Gut (s.lokal d))
+    (transfer : ∀ v, Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v))
+    (reply : ∀ dst q a, Gut (verbraucheSchreibe dst q (s.lokal c) a))
+    (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
+    (advance : ∀ r, Gut r → Gut r.weiter) :
+    ∀ d, Gut (((b.form.mitStapelgrenze stapel).verbraucheNach c s).lokal d) := by
   unfold Schrittform.verbraucheNach
   split
-  · exact nach_gut ok install 0
+  · exact nach_gut ok transfer 0
   · split
     · split
-      · unfold verbraucheSchreibe
-        split <;> exact update_rahmen ok (ok c)
-      · exact update_rahmen ok (ok c)
-    · exact update_rahmen ok (ok c)
+      · exact update_rahmen ok (reply _ _ _)
+      · exact update_rahmen ok (advance _ (ok c))
+    · exact update_rahmen ok (halt _ (ok c) _)
 
-private theorem faeden_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) :
-    g.ZustandGut ((b.form.mitStapelgrenze stapel).faedenNach c s) := by
-  have transfer := transfer_gut (stapel := stapel) ok install
-  have child : g.RahmenGut { (b.form.operand (s.lokal c)).faden.anfang with fortsetzungen := [] } := by
-    cases b <;> try exact g.start []
+private theorem faeden_gut (ok : ∀ d, Gut (s.lokal d))
+    (transfer : ∀ v, Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v))
+    (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
+    (start : Gut (Rahmen.start [])) :
+    ∀ d, Gut (((b.form.mitStapelgrenze stapel).faedenNach c s).lokal d) := by
+  have child : Gut { (b.form.operand (s.lokal c)).faden.anfang with fortsetzungen := [] } := by
+    cases b <;> try exact start
     case zugriff z =>
       cases z <;> simp only [Befehl.form, Befehl.operand, Zugriffsform.operand]
-      all_goals repeat' first | exact g.start [] | split | unfold Rahmen.zugriffOperand
-    case aussen z => cases z <;> exact g.start []
-    case faden z =>
-      cases z <;> exact g.start []
+      all_goals repeat' first | exact start | split | unfold Rahmen.zugriffOperand
+    case aussen z => cases z <;> exact start
+    case faden z => cases z <;> exact start
   unfold Schrittform.faedenNach
   dsimp only
   split
-  all_goals try exact nach_gut ok install 0
+  all_goals try exact nach_gut ok transfer 0
   · apply update_rahmen (update_rahmen ok (transfer _)) child
   · split
     · exact update_rahmen ok (transfer _)
-    · exact update_rahmen ok (ok c)
-    · exact ok
+    · exact update_rahmen ok (halt _ (ok c) _)
     · exact ok
 
-private theorem ideal_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c))
-    (step : (b.form.mitStapelgrenze stapel).ideal c s w plans u) : g.ZustandGut u := by
+private theorem ideal_gut (ok : ∀ d, Gut (s.lokal d))
+    (transfer : ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
+    (reply : ∀ dst q a, Gut (verbraucheSchreibe dst q (s.lokal c) a))
+    (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
+    (advance : ∀ r, Gut r → Gut r.weiter)
+    (start : Gut (Rahmen.start []))
+    (step : (b.form.mitStapelgrenze stapel).ideal c s w plans u) : ∀ d, Gut (u.lokal d) := by
+  have next := transfer_gut (stapel := stapel) (ok c) halt transfer
   unfold Schrittform.ideal at step
   split at step
   all_goals first
-  | (obtain ⟨_, rfl⟩ := step; exact nach_gut ok install 0)
-  | (obtain ⟨_, rfl⟩ := step; exact verbrauche_gut ok install)
+  | (obtain ⟨_, rfl⟩ := step; exact nach_gut ok next 0)
+  | (obtain ⟨_, rfl⟩ := step; exact verbrauche_gut ok next reply halt advance)
   | (rcases step with ⟨_, _, rfl⟩ | ⟨_, v, _, _, rfl⟩
-     · exact update_rahmen ok (ok c)
-     · exact nach_gut ok install v)
+     · exact update_rahmen ok (halt _ (ok c) _)
+     · exact nach_gut ok next v)
   | (rcases step with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
-     · exact update_rahmen ok (ok c)
-     · exact faeden_gut ok install)
+     · exact update_rahmen ok (halt _ (ok c) _)
+     · exact faeden_gut ok next halt start)
 
 private theorem protokoll_lokal {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit}
     {v : Zustand} (action : FuehrtAus e t c s u a labels events v) : v.lokal = u.lokal := by
@@ -106,18 +117,24 @@ theorem kopf_position {code : List Befehl} (head : kopf code s c = some b) :
       case none => exact head
 
 
-/-- At every observed cut, all active and saved frames obey the cost limits if the
-    three installing instructions have valid operands and site metadata. -/
-theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.Schrankendaten Nat Rahmen)
+/-- A frame invariant transports through every admitted step, saved frame,
+    loader start and crash reset. The invariant specifies its own preservation
+    under a frame transfer, a refused step or a consumed answer. -/
+theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.Schrankendaten Nat Rahmen)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
-    (installs : ∀ t s c b, ρ.zeit.zustand t = some s → g.ZustandGut s →
-      kopf p.code s c = some b → g.Einrichtung b (s.lokal c))
-    (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
+    (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke),
+      Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions })
+    (transfer : ∀ t s c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
+      kopf p.code s c = some b → ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
+    (reply : ∀ r, Gut r → ∀ dst q a, Gut (verbraucheSchreibe dst q r a))
+    (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
+    (advance : ∀ r, Gut r → Gut r.weiter)
+    (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, Gut (s.lokal c) := by
   induction t generalizing s with
   | zero =>
     rw [(p.laden_start P bounds (run.anfang.symm.trans cut)).1]
-    exact fun _ => g.start p.eingang
+    exact fun _ => start p.eingang _ _ _
   | succ t ih =>
     have tick := ρ.zeit.takt t
     rw [cut] at tick
@@ -139,11 +156,12 @@ theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.
           | kontext _ _ rule effect =>
             obtain ⟨b, head, instruction⟩ := rule
             have good := ideal_gut (stapel := bounds.stapel) (w := PUnit.unit) ok
-              (installs t _ _ _ before ok head) instruction
+              (transfer t _ _ _ before ok head) (reply _ (ok _)) halt advance
+              (start [] 0 .x86_64 []) instruction
             obtain ⟨_, _, _, v, protocol, _, after⟩ := effect
             rw [after]
             intro d
-            change g.RahmenGut (v.lokal d)
+            change Gut (v.lokal d)
             rw [protokoll_lokal protocol]
             exact good d
           | antwort _ answer =>
@@ -156,7 +174,24 @@ theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.
             exact ok
           | absturz crash =>
             obtain ⟨_, _, _, _, rfl⟩ := crash
-            exact fun _ => g.start p.eingang
+            exact fun _ => start p.eingang _ _ _
+
+/-- At every observed cut, all active and saved frames obey the cost limits if the
+    three installing instructions have valid operands and site metadata. -/
+theorem KostenGrenzen.lauf {g : KostenGrenzen} (p : Fragment) (P : Plattform)
+    (bounds : Beobachtung.Schrankendaten Nat Rahmen)
+    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe (p.einheit P bounds) h ρ)
+    (installs : ∀ t s c b, ρ.zeit.zustand t = some s → g.ZustandGut s →
+      kopf p.code s c = some b → g.Einrichtung b (s.lokal c))
+    (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
+  refine rahmenInvariant_lauf p P bounds run (fun scope _ _ _ => g.start scope) ?_ ?_
+    (fun _ ok _ => ok) (fun _ ok => ok) t cut
+  · intro t s c b before ok head v
+    exact KostenGrenzen.uebertrag (ok c) (installs t s c b before ok head) s.regionLive v
+  · intro r ok dst q a
+    unfold verbraucheSchreibe
+    split <;> exact ok
 
 /-- Every populated loop slot comes from an installer targeting that address in
     the executed fragment, and an installed measure has an owning function. -/

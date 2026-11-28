@@ -208,18 +208,60 @@ def schaetzeEintritt (tab : KostenTabelle) (u : Ast.Unit) : Option Nat := do
   let main ← tab.lookup mainName
   pure (summeDeklarationen u.2 + befehlKosten (.starte mainName) + main + befehlKosten .ende)
 
+/-- A mismatching confirming read consumes a tick without advancing the
+    instruction pointer. It has no source-level retry bound. -/
+def endlicherBefehl : Befehl → Bool
+  | .zugriff (.erwarte ..) => false
+  | _ => true
+
 /-- Rows and table entries supplied at the statement interface are checked
     against the pinned costs and the computed table. They cannot lower or
     raise the estimator's result. The empty proposed table supplies no claims. -/
 def schaetzeEinheit (z : Wirkungsklasse → KlassenKostenzeile) (tab : KostenTabelle)
     (u : Ast.Unit) : Option Nat := do
-  if !(programm u).code.all (fun b => (z b.klasse).kosten == befehlKosten b) then none
-  else
+  if (programm u).code.all (fun b => endlicherBefehl b && ((z b.klasse).kosten == befehlKosten b)) then
     let derived ← berechneKostenTabelle u
-    if !tab.all (fun (name, cost) => derived.lookup name == some cost) then none
-    else
+    if tab.all (fun (name, cost) => derived.lookup name == some cost) then
       let entry ← schaetzeEintritt derived u
       pure (max entry (derived.foldl (fun acc (_, cost) => max acc cost) 0))
+    else none
+  else none
+
+theorem schaetzeEinheit_gepruefteBefehle {z : Wirkungsklasse → KlassenKostenzeile}
+    {tab : KostenTabelle} {u : Ast.Unit} {E : Nat} (estimate : schaetzeEinheit z tab u = some E)
+    {b : Befehl} (present : b ∈ (programm u).code) :
+    endlicherBefehl b = true ∧ (z b.klasse).kosten = befehlKosten b := by
+  unfold schaetzeEinheit at estimate
+  split at estimate
+  · rename_i prueft
+    have valid := Bool.and_eq_true_iff.mp (List.all_eq_true.mp prueft b present)
+    exact ⟨valid.1, beq_iff_eq.mp valid.2⟩
+  · cases estimate
+
+/-- A successful estimate is unchanged when the caller supplies only the
+    pinned rows and makes no claims about the table. -/
+theorem schaetzeEinheit_ohneVorgaben {z : Wirkungsklasse → KlassenKostenzeile}
+    {tab : KostenTabelle} {u : Ast.Unit} {E : Nat} (estimate : schaetzeEinheit z tab u = some E) :
+    schaetzeEinheit Wirkungsklasse.kostenZeile [] u = some E := by
+  have canonical : (programm u).code.all (fun b =>
+      endlicherBefehl b && (b.klasse.kostenZeile.kosten == befehlKosten b)) = true := by
+    apply List.all_eq_true.mpr
+    intro b present
+    have checks := (schaetzeEinheit_gepruefteBefehle estimate present).1
+    simp only [checks, befehlKosten, beq_self_eq_true, Bool.and_self]
+  unfold schaetzeEinheit at estimate ⊢
+  split at estimate
+  · rw [if_pos canonical]
+    cases derived : berechneKostenTabelle u with
+    | none =>
+      rw [derived] at estimate
+      cases estimate
+    | some table =>
+      simp only [derived, Option.bind_some, List.all_nil, if_true] at estimate ⊢
+      split at estimate
+      · exact estimate
+      · cases estimate
+  · cases estimate
 
 /-- The decidable checker line for finite cost bounds: the open declaration
     passes exactly as the slack line says; a finite ceiling passes exactly when
