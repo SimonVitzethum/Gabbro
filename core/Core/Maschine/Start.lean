@@ -35,6 +35,8 @@ structure Einheit (L Ort Wert Raum Lok Grund Bedingung Wahl ι : Type) where
   schranken : Beobachtung.Schrankendaten L Lok := .leer
   etiketten : Beobachtung.Etiketten Ort := .leer
   fluss : Beobachtung.Flussdaten ι Lok Ort Wert := .leer
+  /-- Canonical initial booking, computed from the start handed to both machines. -/
+  startbuchung : AussenStart → Sicherheit.Buchung Ort := fun _ => .leer
 
 variable (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι)
 
@@ -44,11 +46,12 @@ def Einheit.ZulStart (h : Umgebung) (s : AussenStart) : Prop :=
 
 namespace I
 
-/-- Canonical ideal initialisation keeps the entire catalogue start at the initial cut. -/
+/-- Canonical ideal initialisation keeps the entire catalogue start at the initial cut
+    and installs the unit's initial booking. -/
 def start (s : AussenStart) : AussenStart × Zustand L Ort Wert Raum Lok Grund :=
   let d := E.startdaten s
-  (s, Zustand.start d.lokal d.status d.kerne d.rechte E.einrichtung.initial
-    (.leer (E.startmedium s)))
+  (s, { Zustand.start d.lokal d.status d.kerne d.rechte E.einrichtung.initial
+    (.leer (E.startmedium s)) with buchung := E.startbuchung s })
 
 theorem start_grenze (s : AussenStart) :
     (start E s).1.inputBytes = s.inputBytes ∧ (start E s).1.assignment = s.assignment ∧

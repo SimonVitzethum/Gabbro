@@ -331,7 +331,8 @@ theorem Praedikat.gilt_nach (q : Praedikat) (b : Befehl) (c : Kontext) (s : Zust
 
 
 
-def system (code : List Befehl) : LokalSystem :=
-  ⟨Befehl.regel, kopf code, fun s c => kopf code s c = none, fun _ _ _ => False⟩
+def system (code : List Befehl) (stapel : Option Nat := none) : LokalSystem :=
+  ⟨fun b => (b.form.mitStapelgrenze stapel).regel,
+    kopf code, fun s c => kopf code s c = none, fun _ _ _ => False⟩
 
 end Gabbro.Core.Ast.Semantik

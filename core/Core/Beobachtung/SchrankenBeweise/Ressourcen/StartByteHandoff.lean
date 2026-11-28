@@ -8,15 +8,8 @@ import Mathlib.Algebra.BigOperators.Fin
 namespace Gabbro.Core.Beobachtung
 
 open Katalog Maschine
-open Ast.Semantik (Rahmen Zelle)
+open Ast.Semantik (Fragment Rahmen Zelle)
 open Ziel.Korrektheit (einheitVon)
-
-/-- PHYSICALLY CANONICAL START ACCOUNTING. The byte footprint of all granted
-    extents, independent of every typed view width: width one books one cell per
-    physical byte. This is kept separate from the productive loader connection
-    until the intended B21 count interface is reconciled. -/
-def handoffByteFootprint (regions : List Strecke) : Nat :=
-  (regions.map (fun r => r.bis - r.von)).sum
 
 /-- At width one the live cells are exactly a grant slot together with a byte
     offset inside that grant. All granted slots are live after a successful
@@ -77,19 +70,29 @@ theorem handoffBooking_byte_encard {L Wert Raum Lok Grund : Type}
     simpa [foot, handoffByteFootprint] using (Fin.sum_univ_fun_getElem regions (fun r : Strecke => r.bis - r.von))
   rw [cells, code_injective.encard_range, ENat.card_eq_coe_fintype_card, card]
 
+
+/-- The canonical ideal start contains exactly the bytes of the granted extents. -/
+theorem fragment_start_bytes (p : Fragment) (P : Plattform)
+    (grenzen : Schrankendaten Nat Ast.Semantik.Rahmen) (a : AussenStart) :
+    (LebendeZellen (I.start (p.einheit P grenzen) a).2).encard =
+      handoffByteFootprint a.regions := by
+  let s : Ast.Semantik.Zustand := Ast.Semantik.startzustand p.eingang p.eintritte p.speicher P a
+  apply handoffBooking_byte_encard s
+  intro i hi
+  exact decide_eq_true hi
+
 /-- Canonical accounting at the actual loader cut of an admitted source run,
     for the entire list of handoff grants. -/
 theorem quelllauf_start_byte_encard (P : Plattform) (u : UnitMitSchranken)
     (H : Umgebung) (ρ : Lauf (einheitVon P u.baum))
     (lauf : Laeufe (einheitVon P u.baum) H ρ)
     {s : Zustand Nat Zelle Int Nat Rahmen PUnit} (schnitt : ρ.zeit.zustand 0 = some s) :
-    (LebendeZellen { s with buchung := handoffBooking 1 ρ.start.regions s.buchung }).encard =
-      handoffByteFootprint ρ.start.regions := by
+    (LebendeZellen s).encard = handoffByteFootprint ρ.start.regions := by
   have geladen : (einheitVon P u.baum).laden ρ.start (H.lade (einheitVon P u.baum).bild) = some s :=
     lauf.2.2.2.symm.trans schnitt
-  apply handoffBooking_byte_encard
-  intro slot valid
-  exact (geladeneRegion_lebt_leer P u ρ.start _ geladen slot valid).1
+  let p := Ast.Semantik.fragment .unit u.baum
+  rw [(p.laden_start P .leer geladen).1]
+  exact fragment_start_bytes p P .leer ρ.start
 
 /-- The single byte of physical storage addressed by a canonical cell. -/
 def handoffByteCell (extent : Strecke) (offset : Nat) : Strecke :=

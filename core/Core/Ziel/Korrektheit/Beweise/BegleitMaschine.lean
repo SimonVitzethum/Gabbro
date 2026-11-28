@@ -129,7 +129,7 @@ theorem ProtokollStartGutAussage.nichtTrivial :
   have hcond : ¬ ((H.lade E.bild).starts 0 = some 0 ∧ (H.lade E.bild).bytes 0 = some 0) := by
     rintro ⟨h1, _⟩
     exact nomatch h1
-  unfold Ast.Semantik.laden
+  rw [Ast.Semantik.laden_offen]
   rw [if_neg hcond]
 
 /-- The premises of the implementation-run statement hold jointly: a fair run of the empty unit
