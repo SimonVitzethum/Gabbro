@@ -47,7 +47,20 @@ theorem asyncExecutorLibrarySequenz :
     | _ => none
   refine ⟨state, trace, ⟨rfl, ?_⟩, 1, 2, 3, 4, 5, 0, 0, 1, ?_⟩
   · intro tick
-    rcases tick with _ | _ | _ | _ | _ | _ | tick <;> simp only [state, trace] <;> rfl
+    rcases tick with _ | _ | _ | _ | _ | _ | tick
+    · change s₀.step (.spawn 0) = (.accepted, s₁)
+      exact Prod.ext rfl rfl
+    · change s₁.step (.take 0) = (.task 0, s₂)
+      exact Prod.ext rfl rfl
+    · change s₂.step (.wake 0) = (.accepted, s₃)
+      exact Prod.ext rfl rfl
+    · change s₃.step (.returnPoll 0 .pending) = (.task 0, s₄)
+      exact Prod.ext rfl rfl
+    · change s₄.step (.schedule 0) = (.accepted, s₅)
+      exact Prod.ext rfl rfl
+    · change s₅.step (.take 1) = (.task 0, s₆)
+      exact Prod.ext rfl rfl
+    · rfl
   · repeat' constructor <;> try decide <;> rfl
 
 /-- Five of the six library duties are satisfiable together: the identity view
