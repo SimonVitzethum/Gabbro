@@ -196,7 +196,13 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     rw [kostenRestZeile_vor_laenge]
 
-termination_by structural s
+termination_by (stmt s).code.length
+decreasing_by
+  simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+    Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+    Nat.add_zero, Nat.zero_add]
+  omega
 
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
@@ -222,7 +228,13 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     rw [hrl, hrr]
     simp only [block, Fragment.anhaengen, List.length_append]
 
-termination_by structural b
+termination_by (block b).code.length
+decreasing_by
+  simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+    Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+    Nat.add_zero, Nat.zero_add]
+  omega
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
@@ -244,7 +256,13 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
 
-termination_by structural b
+termination_by (block b).code.length
+decreasing_by
+  simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+    Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+    Nat.add_zero, Nat.zero_add]
+  omega
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
@@ -292,7 +310,13 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge oracle pc tail body h
 
-termination_by structural arms
+termination_by (variantArms arms).body.code.length
+decreasing_by
+  simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+    Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+    Nat.add_zero, Nat.zero_add]
+  omega
 
 end
 
