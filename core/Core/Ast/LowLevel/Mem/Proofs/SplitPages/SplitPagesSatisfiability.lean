@@ -76,7 +76,7 @@ theorem splitPagesErfuellbar : MemErfuellbarAussage .splitPages := by
     ⟨0, (fun i => if i = 0 then some 0 else none), [extent], (fun _ => none), env.politik.sicht 0 []⟩
   let pre : List MemInstruction := []
   let E := memProgram k (pre ++ [op])
-  let s : MemState := (I.start E start).2
+  let s : MemState := (I.startzustand E start).2
   let cut := extent.von + pages * granule
   let next := (s.lokal entryContext).partition 0 region cut
   have hwf : KatalogWohlgeformt k := by
@@ -125,7 +125,7 @@ theorem splitPagesErfuellbar : MemErfuellbarAussage .splitPages := by
   have helab : elaborateMem scope tree = some op := by
     simp only [tree, op, elaborateMem, hslot, Option.map_some]
   have held : heldMemRegion target s entryContext 0 = some region := by
-    dsimp [s, I.start, E, pre, memProgram, memBoot, Zustand.start, heldMemRegion,
+    dsimp [s, I.startzustand, E, pre, memProgram, memBoot, Zustand.start, heldMemRegion,
       region, extent, target, k, start]
     simp only [List.zipIdx_cons, List.zipIdx_nil, List.map_cons, List.map_nil,
       List.getElem?_cons_zero, Option.join_some, Option.bind_some, MemRegion.live,
@@ -160,7 +160,7 @@ theorem splitPagesErfuellbar : MemErfuellbarAussage .splitPages := by
     exact ⟨op, helab, rfl⟩
   · exact splitPagesParseOfPrint tree (splitPagesPrints name pages)
   · exact helab
-  · change (memProgram k [op]).system.IErreichbar (I.start (memProgram k [op]) start).2 s
+  · change (memProgram k [op]).system.IErreichbar (I.startzustand (memProgram k [op]) start).2 s
     exact System.IErreichbar.start
   · change memHead target [op] s entryContext = some op
     exact (splitPagesHeadSingleton target op s entryContext).2

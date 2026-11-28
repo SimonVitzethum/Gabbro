@@ -281,7 +281,7 @@ theorem arrayValueErfuellbarAm : ArrayValueErfuellbarAmAussage := by
   let form := arrayValueForm []
   let args : Surface.ArrayValueArgs [] := ⟨[], .productEnd, .empty, rfl, fun i => Fin.elim0 i⟩
   let E := form.einheit platform args
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   refine ⟨args, form.erfuellbar_aus_erreichbar platform start args s .start
     (form.realisiert (arrayValue_am_ort []) platform args s rfl rfl rfl rfl) ?_⟩
   intro g guard

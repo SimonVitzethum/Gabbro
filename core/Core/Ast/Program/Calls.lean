@@ -35,7 +35,7 @@ theorem callForms_erfuellbar (platform : Plattform) (start : AussenStart) :
     List.nodup_nil (by intro h; cases h) none
   let unit : Ast.Unit := ⟨[], .step target (.step main .done)⟩
   let E := elaborieren platform (category := .unit) unit
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let defTarget : Befehl := .definiere name [] (some .bool) 0 5 false [] none
   let defMain : Befehl := .definiere mainName [] none 0 5 false
     [⟨name, [], none, none⟩, ⟨name, [], some .bool, none⟩] none

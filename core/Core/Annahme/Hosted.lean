@@ -100,7 +100,7 @@ private theorem quellzustand_gleich (v u : Zustand) (initial : v.initial = u.ini
   · rw [initial]
 
 theorem fluss_lokal : FlussLokal einheit := by
-  refine ⟨fun s₁ s₂ _ => quellzustand_gleich (I.start einheit s₁).2 (I.start einheit s₂).2
+  refine ⟨fun s₁ s₂ _ => quellzustand_gleich (I.startzustand einheit s₁).2 (I.startzustand einheit s₂).2
       rfl rfl rfl (fun _ => rfl),
     fun _ => ⟨?_, fun low => (Bool.false_ne_true (hoch_verborgen.symm.trans low)).elim⟩⟩
   intro c v w p u step

@@ -82,18 +82,18 @@ def txtHw (h : Umgebung) (k : Nat) : HwLauf :=
 
 /-- The boot status at the entry context. -/
 theorem txt_status_entry (s : AussenStart) :
-    ((I.start (textIndexEinheit P) s).2).status eintritt = .laeuft :=
+    ((I.startzustand (textIndexEinheit P) s).2).status eintritt = .laeuft :=
   rfl
 
 /-- The boot status away from the entry context. -/
 theorem txt_status_other (s : AussenStart) (c : Kontext) (hne : c ≠ eintritt) :
-    ((I.start (textIndexEinheit P) s).2).status c = .ruht := by
+    ((I.startzustand (textIndexEinheit P) s).2).status c = .ruht := by
   show (if c = eintritt then Status.laeuft else Status.ruht) = .ruht
   rw [if_neg hne]
 
 /-- The boot dispatch runs the entry context on its assigned core. -/
 theorem txt_dispatch (s : AussenStart) (k : Nat) (assigned : s.assignment 0 = some k) :
-    (((I.start (textIndexEinheit P) s).2).kerne k).laeuft = some eintritt := by
+    (((I.startzustand (textIndexEinheit P) s).2).kerne k).laeuft = some eintritt := by
   show (if some k = s.assignment 0 then some eintritt else none) = some eintritt
   rw [assigned]
   exact if_pos rfl
@@ -144,7 +144,7 @@ theorem txt_konformHw (h : Umgebung) (s : AussenStart) (zul : (textIndexEinheit 
 
 /-- The prefix states of the witness run. -/
 def sTxt (P : Plattform) (s : AussenStart) : Zustand :=
-  (I.start (textIndexEinheit P) s).2
+  (I.startzustand (textIndexEinheit P) s).2
 
 def sTxt1 (P : Plattform) (s : AussenStart) : Zustand :=
   (Befehl.textLiteral 0 []).nach eintritt (sTxt P s)
@@ -318,7 +318,7 @@ theorem textIndexUnit_guardVersagt
   obtain ⟨zeit, init⟩ := Zeitlauf.existiert
     (I.Schritt (textIndexEinheit P).einrichtung (textIndexEinheit P).system (textIndexEinheit P).katalog
       (txtHw h k))
-    (I.start (textIndexEinheit P) s).2
+    (I.startzustand (textIndexEinheit P) s).2
   have pauseOk : ∀ t z,
       KeinSchritt (I.Schritt (textIndexEinheit P).einrichtung (textIndexEinheit P).system
         (textIndexEinheit P).katalog (txtHw h k)) t z →
@@ -328,25 +328,25 @@ theorem textIndexUnit_guardVersagt
     ⟨s, h, txtHw h k, zeit.erlaubePausen pauseOk, fun _ => none⟩
   have hρ : I.Laeufe (textIndexEinheit P) ρ :=
     ⟨hardwareH, txt_konformHw (P := P) h s zul k assigned, zul, init,
-      zeit.erlaubePausen_maximal pauseOk _ (fun _ => rfl), fun _ _ h => nomatch h⟩
+      zeit.erlaubePausen_maximal pauseOk _ (fun _ => rfl), (fun _ _ h => nomatch h), rfl⟩
   have baseL : (ρ.zeit.zustand 0).lokal = (sTxt P s).lokal := by
-    have e : ρ.zeit.zustand 0 = (I.start (textIndexEinheit P) s).2 := init
+    have e : ρ.zeit.zustand 0 = (I.startzustand (textIndexEinheit P) s).2 := init
     rw [e]
     rfl
   have baseS : (ρ.zeit.zustand 0).status = (sTxt P s).status := by
-    have e : ρ.zeit.zustand 0 = (I.start (textIndexEinheit P) s).2 := init
+    have e : ρ.zeit.zustand 0 = (I.startzustand (textIndexEinheit P) s).2 := init
     rw [e]
     rfl
   have baseK : (ρ.zeit.zustand 0).kerne = (sTxt P s).kerne := by
-    have e : ρ.zeit.zustand 0 = (I.start (textIndexEinheit P) s).2 := init
+    have e : ρ.zeit.zustand 0 = (I.startzustand (textIndexEinheit P) s).2 := init
     rw [e]
     rfl
   have baseF : (ρ.zeit.zustand 0).fragen = (sTxt P s).fragen := by
-    have e : ρ.zeit.zustand 0 = (I.start (textIndexEinheit P) s).2 := init
+    have e : ρ.zeit.zustand 0 = (I.startzustand (textIndexEinheit P) s).2 := init
     rw [e]
     rfl
   have baseR : Zustand.regionLive (ρ.zeit.zustand 0) = Zustand.regionLive (sTxt P s) := by
-    have e : ρ.zeit.zustand 0 = (I.start (textIndexEinheit P) s).2 := init
+    have e : ρ.zeit.zustand 0 = (I.startzustand (textIndexEinheit P) s).2 := init
     rw [e]
     rfl
   have hwCrash : ∀ t, (ρ.hw.angebot t).crash = false := fun t => rfl
@@ -356,13 +356,13 @@ theorem textIndexUnit_guardVersagt
   have hwDel : ∀ t, (ρ.hw.angebot t).delivery = fun _ => false := fun t => rfl
   have hwFrei : ∀ t, ρ.belegt t = none := fun t => rfl
   have hStPre : ∀ (sPre : Zustand) (c : Kontext), c ≠ eintritt →
-      sPre.status = ((I.start (textIndexEinheit P) s).2).status → sPre.status c = .ruht := by
+      sPre.status = ((I.startzustand (textIndexEinheit P) s).2).status → sPre.status c = .ruht := by
     intro sPre c hne heq
     rw [heq]
     exact txt_status_other (P := P) s c hne
   have readyAt : ∀ (sPre : Zustand) (t : Nat),
-      sPre.kerne = ((I.start (textIndexEinheit P) s).2).kerne →
-      sPre.status = ((I.start (textIndexEinheit P) s).2).status →
+      sPre.kerne = ((I.startzustand (textIndexEinheit P) s).2).kerne →
+      sPre.status = ((I.startzustand (textIndexEinheit P) s).2).status →
       KannSchreiten ρ.hw t eintritt sPre := by
     intro sPre t hK hS
     refine ⟨k, hwCore t, ?_, ?_⟩

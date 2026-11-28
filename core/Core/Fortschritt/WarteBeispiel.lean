@@ -58,7 +58,7 @@ def E_1 : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
     Eq, fun _ => 1, .leer, eineTabelle, e1Schranken, .leer,
     { lokal := fun _ => .ganz e1Hoch, kontrolle := fun _ => e1Hoch }, fun _ => .leer⟩
 
-def zE0 : Zustand Unit Unit Unit Unit Bool Unit := (I.start E_1 s0).2
+def zE0 : Zustand Unit Unit Unit Unit Bool Unit := (I.startzustand E_1 s0).2
 
 def e1Upd (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) :
     Zustand Unit Unit Unit Unit Bool Unit :=

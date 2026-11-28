@@ -14,7 +14,7 @@ theorem schranken_erfuellbar (grenze : Nat) :
     ∃ (E : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit) (h : Umgebung) (ρ : Lauf E),
       Laeufe E h ρ ∧ E.schranken.stapel = some grenze ∧ (ImSchranken E ρ ↔ 1 ≤ grenze) := by
   let E := { trivialeEinheit with
-    laden := fun s _ => some (I.start trivialeEinheit s).2
+    laden := fun s _ => some (I.startzustand trivialeEinheit s).2
     schranken := { Schrankendaten.leer with stapel := some grenze, stapelTiefe := fun _ => 1 } }
   have image : E.bild.gueltig E.katalog.plattform.ziel := by
     exact ⟨List.Mem.head _, (fun _ _ h => nomatch h), fun _ h => (List.not_mem_nil h).elim⟩

@@ -41,7 +41,7 @@ theorem swap_erfuellbar (platform : Plattform) (start : AussenStart) :
   let a : AccessStatement scope :=
     ⟨_, .swap xname ⟨xne, ordinaryX⟩ written valid region trivial ordinaryR index value .ra⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   let s₂ := (Befehl.literal 1 5).nach eintritt s₁
   have reached : E.system.IErreichbar s₀ s₂ :=
@@ -86,7 +86,7 @@ theorem cas_erfuellbar (platform : Plattform) (start : AussenStart) :
     ⟨_, .vergleicheTausche xname ⟨xne, ordinaryX⟩ written valid region trivial ordinaryR
       index expected neu .ra⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   let s₂ := (Befehl.literal 1 5).nach eintritt s₁
   let s₃ := (Befehl.literal 2 7).nach eintritt s₂
@@ -130,7 +130,7 @@ theorem fetch_add_erfuellbar (platform : Plattform) (start : AussenStart) :
   let a : AccessStatement scope :=
     ⟨_, .holeUndAddiere xname ⟨xne, ordinaryX⟩ written valid region trivial ordinaryR index betrag .ra⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   let s₂ := (Befehl.literal 1 3).nach eintritt s₁
   have reached : E.system.IErreichbar s₀ s₂ :=
@@ -172,7 +172,7 @@ theorem await_erfuellbar (platform : Plattform) (start : AussenStart) :
   let a : AccessStatement scope :=
     ⟨_, .erwarte xname ⟨xne, ordinaryX⟩ written valid region trivial ordinaryR index marker .ra⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   have reached : E.system.IErreichbar s₀ s₁ :=
     .schritt eintritt () [plan] .start ⟨Befehl.literal 0 0, rfl, rfl, rfl⟩
@@ -200,7 +200,7 @@ theorem publish_erfuellbar (platform : Plattform) (start : AussenStart) :
   let a : AccessStatement scope :=
     ⟨_, .veroeffentliche region trivial ordinaryR index value .ra⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   let s₂ := (Befehl.literal 1 5).nach eintritt s₁
   have reached : E.system.IErreichbar s₀ s₂ :=
