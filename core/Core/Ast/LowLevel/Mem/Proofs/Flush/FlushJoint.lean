@@ -78,7 +78,7 @@ private theorem memProgramAkzeptiert (code : List MemInstruction) :
     · intro ρ lauf t l h _ hne
       exact (hne rfl).elim
 
-private def flushName : Identifier :=
+def flushName : Identifier :=
   keywordName 't' [] (by decide) (by intro c h; cases h)
 
 private theorem flushElaborate :
@@ -90,13 +90,13 @@ private theorem flushElaborate :
   rw [h]
   rfl
 
-private def flushEnv : Katalog.Umgebung :=
+def flushEnv : Katalog.Umgebung :=
   Umgebung.referenz Plattform.x86_64.katalog 2 (fun _ _ => AussenSicht.leer)
 
-private theorem flushHardware : Hardware Plattform.x86_64.katalog flushEnv :=
+theorem flushHardware : Hardware Plattform.x86_64.katalog flushEnv :=
   Umgebung.referenz_hardware _ 2 _ (Plattform.katalog_wohlgeformt .x86_64) (by decide)
 
-private def flushStart : AussenStart :=
+def flushStart : AussenStart :=
   ⟨0, (fun i => if i = 0 then some 0 else none),
     [⟨0, 4096⟩, ⟨4096, 8192⟩], (fun _ => none), flushEnv.politik.sicht 0 []⟩
 
@@ -105,7 +105,7 @@ private def flushPref : List MemInstruction :=
 
 private def flushOp : MemInstruction := .flushSpace flushName
 
-private def flushCode : List MemInstruction :=
+def flushCode : List MemInstruction :=
   [.newSpace 0, .mapSpace 0 0 1 [.read], .unmapSpace 0 0 1, .bindToken flushName, flushOp]
 
 private theorem flushPrefEq : flushPref ++ [flushOp] = flushCode := by rfl
@@ -127,7 +127,7 @@ private theorem flushImage : image.gueltig Plattform.x86_64.katalog.plattform.zi
     obtain rfl := List.mem_singleton.mp hm
     exact ⟨0, rfl⟩
 
-private theorem flushZul : flushE.ZulStart flushEnv flushStart := by
+theorem flushZul : (memProgram Plattform.x86_64.katalog flushCode).ZulStart flushEnv flushStart := by
   refine ⟨flushImage, flushHardware.kerne, ?_, ?_, ?_, ?_, ?_, rfl⟩
   · intro i hi
     change i < 1 at hi
