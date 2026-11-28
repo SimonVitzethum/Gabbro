@@ -455,6 +455,7 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.GebundenKHEndlichAussage, 15736262887893114269),
   (`Gabbro.Core.Beobachtung.KostenEndlichWurzelAussage, 5106793983083877057),
   (`Gabbro.Core.Beobachtung.KostenSchrittKorrespondenzAussage, 859683658555279695),
+  (`Gabbro.Core.Beobachtung.EndlicheKostenAkzeptanzAussage, 0),
   (`Gabbro.Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.precRumpfRueckAussage, 8199922602112496028),
   (`Gabbro.Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.precSchleifeRueckAussage, 17807210670398661593),
   (`Gabbro.Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.blockPrecAussage, 5561007945306611495),
