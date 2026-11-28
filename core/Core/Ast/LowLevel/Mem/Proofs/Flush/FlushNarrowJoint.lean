@@ -311,7 +311,7 @@ private theorem narrowHead4 : narrowE.system.kopf narrowS4 entryContext = some n
   simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, narrowS4status, narrowS4pc, narrowCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
-  rw [if_pos (by rfl)]
+  rfl
 
 private theorem narrowEval4 :
     (narrowOp.evaluate Plattform.x86_64.katalog.plattform.ziel narrowS4 entryContext).isSome = true := by rfl
