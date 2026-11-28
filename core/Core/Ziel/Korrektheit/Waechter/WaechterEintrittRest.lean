@@ -51,6 +51,25 @@ private theorem spaterKontext_injektiv : Function.Injective spaterKontext := by
   have same := (Kontext.handler.inj eq).2.2
   exact (Nat.pair_eq_pair.mp same).2
 
+private theorem spaterKontext_ausserhalb (observed : List Kontext) :
+    ∃ i : Nat, spaterKontext i ∉ observed := by
+  by_contra all
+  have image : Set.range spaterKontext ⊆ {c | c ∈ observed} := by
+    rintro _ ⟨i, rfl⟩
+    exact Classical.byContradiction (fun absent => all ⟨i, absent⟩)
+  exact (Set.infinite_range_of_injective spaterKontext_injektiv).not_finite
+    (observed.finite_toSet.subset image)
+
+private theorem spaterEintrag_gleich {observed : List Kontext} {i : Nat}
+    (fresh : spaterKontext i ∉ observed) :
+    ∀ c ∈ observed, Function.update (fun _ => (none : Option Nat)) (spaterKontext i) (some 1) c = none := by
+  intro c mem
+  have different : c ≠ spaterKontext i := by
+    intro eq
+    rw [eq] at mem
+    exact fresh mem
+  exact Function.update_of_ne different _ _
+
 private def spaterAngebot (i : Nat) : Nat → Gelegenheit
   | 0 => ⟨none, fun c => decide (c = 0),
       List.replicate (i + 1) (.erhoben 0 irqV) ++ [.zustellen 0 (0, i) irqV],
@@ -115,12 +134,11 @@ private theorem spaterHw_konform (i : Nat) : (spaterHw i).konform Plattform.x86_
       cases unavailable
     · rintro (unavailable | unavailable) <;> cases unavailable
 
-private theorem hinterHalt_ungueltig (i : Nat) :
-    ¬ WaechterHalten ((hinterHalt (Function.update (fun _ => none) (spaterKontext i) (some 1))).einheit
-      .x86_64) := by
+private theorem hinterHalt_ungueltig (i : Nat) (entries : Kontext → Option Nat)
+    (selected : entries (spaterKontext i) = some 1) : ¬ WaechterHalten ((hinterHalt entries).einheit .x86_64) := by
   intro safe
   let c := spaterKontext i
-  let p := hinterHalt (Function.update (fun _ => none) c (some 1))
+  let p := hinterHalt entries
   let E := p.einheit .x86_64
   let hw := spaterHw i
   obtain ⟨start, admitted⟩ := zulStart_erfuellbar fairV.hardware
@@ -141,8 +159,8 @@ private theorem hinterHalt_ungueltig (i : Nat) :
   let written := write.nach c entered
   have entry : (entered.lokal c).pc = 1 := by
     have different : c ≠ eintritt := fun eq => Kontext.noConfusion eq
-    change (if c = eintritt then 0 else (Function.update (fun _ => none) c (some 1) c).getD 0) = 1
-    rw [if_neg different, Function.update_self]
+    change (if c = eintritt then 0 else (entries c).getD 0) = 1
+    rw [if_neg different, selected]
     rfl
   have enteredLive : entered.status c = .laeuft := by
     simp only [entered, Zustandseintritt, Function.update_self]
@@ -204,6 +222,12 @@ def EndlicheEintrittsbeobachtung (verdict : Fragment → Bool) : Prop :=
   ∀ p : Fragment, ∃ observed : List Kontext, ∀ entries : Kontext → Option Nat,
     (∀ c ∈ observed, entries c = p.eintritte c) → verdict { p with eintritte := entries } = verdict p
 
+theorem waechterPruefe_endlicheEintrittsbeobachtung : EndlicheEintrittsbeobachtung waechterPruefe :=
+  fun _ => ⟨[], fun _ _ => rfl⟩
+
+theorem waechterFragment_endlicheEintrittsbeobachtung : EndlicheEintrittsbeobachtung waechterFragment :=
+  fun _ => ⟨[], fun _ _ => rfl⟩
+
 /-- The original guard domain outside the forward fragment contains an undecidable entry-table
     problem for finite observations: an unqueried interrupt context can enter behind a halt. -/
 def WaechterEintrittRestUnentscheidbarAussage : Prop :=
@@ -215,27 +239,45 @@ theorem waechterEintrittRestUnentscheidbar : WaechterEintrittRestUnentscheidbarA
   intro verdict finite decides
   let p := hinterHalt (fun _ => none)
   obtain ⟨observed, stable⟩ := finite p
-  have fresh : ∃ i : Nat, spaterKontext i ∉ observed := by
-    by_contra all
-    have image : Set.range spaterKontext ⊆ {c | c ∈ observed} := by
-      rintro _ ⟨i, rfl⟩
-      exact Classical.byContradiction (fun absent => all ⟨i, absent⟩)
-    exact (Set.infinite_range_of_injective spaterKontext_injektiv).not_finite
-      (observed.finite_toSet.subset image)
-  obtain ⟨i, missing⟩ := fresh
+  obtain ⟨i, missing⟩ := spaterKontext_ausserhalb observed
   let changed := Function.update (fun _ : Kontext => (none : Option Nat)) (spaterKontext i) (some 1)
-  have same := stable changed (by
-    intro c mem
-    have different : c ≠ spaterKontext i := by
-      intro eq
-      rw [eq] at mem
-      exact missing mem
-    exact Function.update_of_ne different _ _)
+  have same := stable changed (spaterEintrag_gleich missing)
   have accepted : verdict p = true := (decides p rfl rfl).mpr hinterHalt_gueltig
-  exact hinterHalt_ungueltig i ((decides (hinterHalt changed) rfl rfl).mp (same.trans accepted))
+  exact hinterHalt_ungueltig i changed (Function.update_self ..)
+    ((decides (hinterHalt changed) rfl rfl).mp (same.trans accepted))
 
 theorem WaechterEintrittRestUnentscheidbarAussage.erfuellbar :
     ∃ verdict : Fragment → Bool, EndlicheEintrittsbeobachtung verdict :=
   ⟨fun _ => false, fun _ => ⟨[], fun _ _ => rfl⟩⟩
+
+/-- Even with code and scope fixed, no decidable domain with finite entry observations is greatest.
+    Any such domain omits an assignment in a family that a single entry lookup decides. -/
+theorem waechterEintritt_keineGroessteDomaene (member verdict : Fragment → Bool)
+    (finiteMember : EndlicheEintrittsbeobachtung member)
+    (finiteVerdict : EndlicheEintrittsbeobachtung verdict)
+    (decides : ∀ p : Fragment, waechterFragmentCode p.code = true → member p = true →
+      (verdict p = true ↔ WaechterHalten (p.einheit .x86_64))) :
+    ∃ (p : Fragment) (c : Kontext) (pc : Nat), waechterFragmentCode p.code = true ∧
+      member p = false ∧ p.eintritte c = some pc ∧
+      ∀ entries : Kontext → Option Nat, entries c = some pc →
+        ¬ WaechterHalten ({ p with eintritte := entries }.einheit .x86_64) := by
+  let base := hinterHalt (fun _ => none)
+  obtain ⟨tests, keepMember⟩ := finiteMember base
+  obtain ⟨queries, keepVerdict⟩ := finiteVerdict base
+  obtain ⟨i, fresh⟩ := spaterKontext_ausserhalb (tests ++ queries)
+  let entries := Function.update (fun _ : Kontext => (none : Option Nat)) (spaterKontext i) (some 1)
+  let p := hinterHalt entries
+  have memberEq : member p = member base := keepMember entries
+    (spaterEintrag_gleich (fun present => fresh (List.mem_append.mpr (.inl present))))
+  have verdictEq : verdict p = verdict base := keepVerdict entries
+    (spaterEintrag_gleich (fun present => fresh (List.mem_append.mpr (.inr present))))
+  have selected : entries (spaterKontext i) = some 1 := Function.update_self ..
+  refine ⟨p, spaterKontext i, 1, rfl, ?_, selected, hinterHalt_ungueltig i⟩
+  cases result : member base with
+  | false => exact memberEq.trans result
+  | true =>
+    have accepts := (decides base rfl result).mpr hinterHalt_gueltig
+    have valid := (decides p rfl (memberEq.trans result)).mp (verdictEq.trans accepts)
+    exact (hinterHalt_ungueltig i entries selected valid).elim
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

@@ -14,7 +14,7 @@
   and restarts. For forward-only code, a second check joins only writes strictly before
   each instruction, so a guard can use an input whose slot the instruction itself overwrites.
 
-  The named fragment (`waechterFragmentCode`) excludes access and lifecycle instructions.
+  The original code-only domain (`waechterFragmentCode`) excludes access and lifecycle instructions.
   Its guards sit in the linear prefix and each guard input has a preceding constant writer,
   unique among the other instructions. This describes the input writes but does not
   guarantee that a guard is reached (see `waechterCode_keinEntscheider`).
@@ -172,8 +172,8 @@ def istSteuerung : Befehl → Bool
   | .starte .. | .ende | .waehleVariante .. | .zugriff _ | .faden _ => true
   | _ => false
 
-/-- Instructions allowed in the linear prefix: linear `pc` advance and no halt. Region
-    binding can halt on a bad region, so it is excluded from the exact prefix. -/
+/-- Instructions used in the original prefix test. A missing operand can halt the frame.
+    Region binding is excluded because it can read the environment's arrival regions. -/
 def prefixRein : Befehl → Bool
   | b => !istSteuerung b && match b with
     | .bindeRegion .. => false
@@ -254,7 +254,7 @@ def waechterFragmentCodeAux : List Befehl → List Befehl → Nat → Bool → B
     ((bedarfStellen b).all (operandAbgedeckt code pos)) &&
     waechterFragmentCodeAux rest code (pos + 1) inPrefix'
 
-/-- The named fragment of the guard completeness statement. -/
+/-- The original syntactic guard domain used to state the remaining decision obstruction. -/
 def waechterFragmentCode (code : List Befehl) : Bool :=
   code.all keinFremdzugriff && waechterFragmentCodeAux code code 0 true
 
