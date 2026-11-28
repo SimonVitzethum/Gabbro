@@ -107,16 +107,7 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
           rw [← rowEq] at same
           cases same
           exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hrows row rowMem
-  | Decl.constant .. => defaultDecl _
-  | Decl.record .. => defaultDecl _
-  | Decl.tagged .. => defaultDecl _
-  | Decl.table .. => defaultDecl _
-  | Decl.effectGroup .. => defaultDecl _
-  | Decl.environment .. => defaultDecl _
-  | Decl.asyncFunction .. => defaultDecl _
-  where
-    defaultDecl (decl : Decl before after) : ∀ places,
-      declRestProfil inner pc continuation decl = some places → OrtePositiv places := by
+  | Decl.constant .. => by
       intro places eq
       simp only [declRestProfil] at eq
       change some (_ : List (Option KostenRestOrt)) = some places at eq
@@ -127,7 +118,72 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
       rw [← rowEq] at same
       cases same
       exact vor_positiv continuation _ row rowMem
-
+  | Decl.record .. => by
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
+  | Decl.tagged .. => by
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
+  | Decl.table .. => by
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
+  | Decl.effectGroup .. => by
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
+  | Decl.environment .. => by
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
+  | Decl.asyncFunction .. => by
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
 /-- The whole declaration list of a unit keeps the same positive rows. -/
 private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc dispatch : Nat)
     (dispatchPos : 1 ≤ dispatch) (body : UnitBody before after) :
@@ -160,8 +216,6 @@ private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc di
       | inr there =>
           exact unitBodyRestProfil_positiv inner (pc + leftRows.length) dispatch dispatchPos
             rest rightRows hright ort there place same
-termination_by body => sizeOf body
-
 /-- Every loaded row of a unit profile reserves at least one tick. -/
 theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
     ∀ places, unitRestProfil u depth = some places → OrtePositiv places := by
@@ -196,9 +250,11 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
           | inr last =>
               rw [same] at last
               simp only [Option.some.injEq] at last
-              subst place
-              change 1 ≤ 1
-              omega
+              rcases last with last | impossible
+              · rw [last]
+                change 1 ≤ 1
+                omega
+              · cases impossible
   | succ n =>
       apply bind_some_list OrtePositiv
       intro inner _ _
@@ -224,9 +280,11 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
           | inr last =>
               rw [same] at last
               simp only [Option.some.injEq] at last
-              subst place
-              change 1 ≤ 1
-              omega
+              rcases last with last | impossible
+              · rw [last]
+                change 1 ≤ 1
+                omega
+              · cases impossible
 
 /-- Every defined cost row of a live activation reserves a tick for that
     instruction. -/
