@@ -107,17 +107,16 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
           rw [← rowEq] at same
           cases same
           exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hrows row rowMem
-  | Decl.constant .. => by defaultDecl
-  | Decl.record .. => by defaultDecl
-  | Decl.tagged .. => by defaultDecl
-  | Decl.table .. => by defaultDecl
-  | Decl.effectGroup .. => by defaultDecl
-  | Decl.environment .. => by defaultDecl
-  | Decl.asyncFunction .. => by defaultDecl
+  | Decl.constant .. => defaultDecl _
+  | Decl.record .. => defaultDecl _
+  | Decl.tagged .. => defaultDecl _
+  | Decl.table .. => defaultDecl _
+  | Decl.effectGroup .. => defaultDecl _
+  | Decl.environment .. => defaultDecl _
+  | Decl.asyncFunction .. => defaultDecl _
   where
-    defaultDecl : ∀ places,
-      declRestProfil inner pc continuation (Decl.constant (by exact ⟨[], by simp⟩)) = some places →
-        OrtePositiv places := by
+    defaultDecl (decl : Decl before after) : ∀ places,
+      declRestProfil inner pc continuation decl = some places → OrtePositiv places := by
       intro places eq
       simp only [declRestProfil] at eq
       change some (_ : List (Option KostenRestOrt)) = some places at eq
@@ -161,7 +160,7 @@ private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc di
       | inr there =>
           exact unitBodyRestProfil_positiv inner (pc + leftRows.length) dispatch dispatchPos
             rest rightRows hright ort there place same
-termination_by unitBodyRestProfil_positiv _ _ _ _ body => sizeOf body
+termination_by body => sizeOf body
 
 /-- Every loaded row of a unit profile reserves at least one tick. -/
 theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
@@ -186,7 +185,7 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
           exact unitBodyRestProfil_positiv inner 0 (1 + main + 1) (by omega) u.2
             declarations hdecls ort here place same
       | inr there =>
-          simp only [List.mem_cons] at there
+          simp only [List.mem_cons, List.mem_singleton] at there
           cases there with
           | inl first =>
               rw [same] at first
@@ -195,7 +194,6 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               change 1 ≤ 1 + main + 1
               omega
           | inr last =>
-              simp only [List.mem_singleton] at last
               rw [same] at last
               simp only [Option.some.injEq] at last
               subst place
@@ -215,7 +213,7 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
           exact unitBodyRestProfil_positiv inner 0 (1 + main + 1)
             (by omega) u.2 declarations hdecls ort here place same
       | inr there =>
-          simp only [List.mem_cons] at there
+          simp only [List.mem_cons, List.mem_singleton] at there
           cases there with
           | inl first =>
               rw [same] at first
@@ -224,7 +222,6 @@ theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
               change 1 ≤ 1 + main + 1
               omega
           | inr last =>
-              simp only [List.mem_singleton] at last
               rw [same] at last
               simp only [Option.some.injEq] at last
               subst place
@@ -251,7 +248,6 @@ theorem kostenRestAmOrt_ge_eins {u : Ast.Unit} {depth pc : Nat}
           simp only [hslot, Option.bind_eq_bind, Option.bind_some] at value
           cases slot with
           | none =>
-              simp only [Option.join_none, Option.bind_eq_bind, Option.bind_none] at value
               cases value
           | some place =>
               simp only [Option.join_some, Option.bind_eq_bind, Option.bind_some] at value
