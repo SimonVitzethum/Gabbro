@@ -48,7 +48,8 @@ theorem kostenRestZeile_wert_umPass (row : KostenRestZeile)
     by_cases eq : t = pc
     · subst t
       simp only [Function.update_self, read, Option.getD_some]
-    · simp only [Function.update_noteq (Ne.symm eq)]
+      omega
+    · rw [Function.update_of_ne eq]
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (Function.update counts pc (some n) t).getD 0)
     (fun t => (counts t).getD 0) hle
