@@ -143,7 +143,7 @@ private theorem step6 :
       List.not_mem_nil, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
 private theorem step7 :
     ContextOccurs (.shootdownAck entryContext 0 (4, 0) token) 7 (handler 0 4) s7 := by
-  apply contextStep rfl ⟨0, rfl, rfl, rfl⟩ _ rfl
+  refine contextStep (t := 7) (s := s7) (c := handler 0 4) rfl ⟨0, rfl, rfl, rfl⟩ ?_ rfl
   change memHead k.plattform.ziel flushCode s7 (handler 0 4) = _
   simp only [memHead, show s7.status (handler 0 4) = .laeuft from rfl, handler, entryContext,
     reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
@@ -155,7 +155,7 @@ private theorem step8 :
       by decide, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
 private theorem step9 :
     ContextOccurs (.shootdownAck entryContext 1 (5, 0) token) 9 (handler 1 5) s9 := by
-  apply contextStep rfl ⟨1, rfl, rfl, rfl⟩ _ rfl
+  refine contextStep (t := 9) (s := s9) (c := handler 1 5) rfl ⟨1, rfl, rfl, rfl⟩ ?_ rfl
   change memHead k.plattform.ziel flushCode s9 (handler 1 5) = _
   simp only [memHead, show s9.status (handler 1 5) = .laeuft from rfl, handler, entryContext,
     reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
