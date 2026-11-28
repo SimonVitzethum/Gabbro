@@ -68,8 +68,8 @@ theorem stageTwoIsolation : StageTwoIsolationAussage := by
     obtain ⟨_, _, _, rfl⟩ := (stageTwoBinding _ _ _ _ _ _ _).mp bind
     exact ((row _ _ _).mp step).2.2.2
 
-/-- The premises hold jointly after a reachable allocation and mapping. The same entry
-    translates a granted read, faults on a denied write and traps mandatory host access. -/
+/-- The premises hold jointly after a reachable allocation and mapping. The entry distinguishes
+    granted and denied access, mandatory isolation and configured intercepts. -/
 def StageTwoEntryErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (code : List MemInstruction)
     (start : AussenStart) (s : MemState) (config : VirtConfig),
@@ -78,7 +78,9 @@ def StageTwoEntryErfuellbarAussage : Prop :=
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .read) (.translated 4096 0) ∧
     BoundVirtStep h u s entryContext 0 0 config (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights)) ∧
     BoundVirtStep h u s entryContext 0 0 config (.host .translationControl)
-      (.exit 3 (.mandatory .translationControl))
+      (.exit 3 (.mandatory .translationControl)) ∧
+    BoundVirtStep h u s entryContext 0 0 config (.operation .hypercall) (.exit 3 (.requested .hypercall)) ∧
+    BoundVirtStep h u s entryContext 0 0 config (.operation .halt) .proceed
 
 theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
   let k := Plattform.x86_64.katalog
@@ -158,7 +160,7 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
       (System.IErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
         ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
       ⟨map, head1, ⟨f2, maps, rfl, rfl⟩⟩
-  let config : VirtConfig := ⟨16, []⟩
+  let config : VirtConfig := ⟨16, [.hypercall]⟩
   let supports := fun (core : Nat) (_ : VirtConfig) => core == 0
   let u : VirtUnit := ⟨supports, fun entry request result =>
     k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ supports entry.core entry.config = true ∧
@@ -243,7 +245,7 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_pos readAllowed] <;> rfl
   have writeTranslation : entry.translated z 0 .write = .error .rights := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_neg writeDenied]
-  refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, ?_, ?_, ?_⟩
+  refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .read)
     simp only [VirtEntry.perform, readTranslation]
@@ -251,5 +253,11 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     change _ = entry.perform z (.memory 0 .write)
     simp only [VirtEntry.perform, writeTranslation] <;> rfl
   · exact ⟨entry, bind, selected, by decide, rfl, rfl⟩
+  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+    have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
+    simp only [VirtEntry.perform, if_pos intercept] <;> rfl
+  · refine ⟨entry, bind, selected, by decide, rfl, ?_⟩
+    have pass : VirtIntercept.halt ∉ entry.config.intercepts := by decide
+    simp only [VirtEntry.perform, if_neg pass]
 
 end Gabbro.Core.Ast.LowLevel
