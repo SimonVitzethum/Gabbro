@@ -19,13 +19,12 @@ theorem kostenRestZeile_wert_zahle (row : KostenRestZeile) (n : Nat)
 /-- Summation over the pass list is monotone in the counter map. -/
 private theorem kostenRestSummen_mono (l : List (Nat × Nat)) (f g : Nat → Nat)
     (h : ∀ t, f t ≤ g t) :
-    (l.map fun (t, pass) => f t * pass).sum ≤
-      (l.map fun (t, pass) => g t * pass).sum := by
+    (l.map fun x => f x.1 * x.2).sum ≤ (l.map fun x => g x.1 * x.2).sum := by
   induction l with
   | nil => simp only [List.map_nil, List.sum_nil]
-  | cons (t, pass) rest ih =>
+  | cons x rest ih =>
       simp only [List.map_cons, List.sum_cons]
-      exact Nat.add_le_add (Nat.mul_le_mul_right pass (h t)) ih
+      exact Nat.add_le_add (Nat.mul_le_mul_right x.2 (h x.1)) ih
 
 /-- The value of a row cannot go down when no counter goes down. -/
 theorem kostenRestZeile_wert_mono (row : KostenRestZeile)
@@ -50,8 +49,6 @@ theorem kostenRestZeile_wert_umPass (row : KostenRestZeile)
     · subst t
       simp only [Function.update_self, read, Option.getD_some]
     · simp only [Function.update_noteq eq]
-  rw [KostenRestZeile.wert, hpa]
-  simp only [List.map_cons, List.sum_cons, Function.update_self, read, Option.getD_some]
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (Function.update counts pc (some n) t).getD 0)
     (fun t => (counts t).getD 0) hle
@@ -72,10 +69,8 @@ theorem kostenRestZeile_testSchritt (atTest bodyRow : KostenRestZeile)
     bodyRow.wert counts' + 1 ≤ atTest.wert counts := by
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hle
-  rw [KostenRestZeile.wert, hpa, hbpa]
+  rw [KostenRestZeile.wert, hbpa, hpa]
   simp only [List.map_cons, List.sum_cons, read0, read1, Option.getD_some]
-  rw [KostenRestZeile.wert, hpa]
-  simp only [List.map_cons, List.sum_cons, read0, Option.getD_some]
   omega
 
 /-- Leaving a loop: a row on the outer tail fits under the test row. -/
