@@ -24,7 +24,7 @@ private theorem virtSelected : Plattform.x86_64.katalog.enthaelt .virtUnit := by
   apply List.mem_cons_of_mem
   apply List.mem_append_right
   apply List.mem_append_right
-  exact List.mem_singleton_self _
+  exact List.Mem.head _
 
 theorem vmNew_erfuellbar : VmNewJointAussage := by
   intro available
