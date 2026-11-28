@@ -227,6 +227,8 @@ public import Core.Beobachtung.Unentscheidbar.Beweise
 public import Core.Beobachtung.Unentscheidbar.Simulation.Kodierung
 public import Core.Beobachtung.Unentscheidbar.Simulation.Programm
 public import Core.Beobachtung.Unentscheidbar.Simulation.Substrat
+public import Core.Beobachtung.Unentscheidbar.Simulation.BlockForm
+public import Core.Beobachtung.Unentscheidbar.Simulation.BlockTreue
 public import Core.Beobachtung.Unentscheidbar.Simulation.Nummer
 public import Core.Beobachtung.Unentscheidbar.Simulation.SubstratBau
 public import Core.Beobachtung.Unentscheidbar.Simulation.Bruecke
@@ -468,7 +470,6 @@ public import Core.Linken.GegenbeispielVerknuepft
 public import Core.Linken.Abgeschottet
 public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
 public import Core.Linken.GuardTransfer
-public import Core.Linken.GuardTransfer
 public import Core.Linken.DeckungsZustand
 public import Core.Linken.DeckungsSchluss
 public import Core.Linken.LaufChirurgie
@@ -478,7 +479,6 @@ public import Core.Linken.Relativ
 public import Core.Linken.RelativSchritt
 public import Core.Linken.RelativBindeRegion
 public import Core.Linken.RelativBefehl
-public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
