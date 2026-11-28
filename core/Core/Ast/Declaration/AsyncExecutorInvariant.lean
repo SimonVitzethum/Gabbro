@@ -68,7 +68,7 @@ private theorem enqueue (consistent : AsyncExecutorCoherent s) {task : Nat}
       exact ⟨s.queue.count, (s.queue.push_at queue pushed).mpr (Or.inl ⟨rfl, rfl⟩)⟩
     · obtain ⟨offset, prior⟩ :=
         consistent.offset ((Function.update_of_ne same _ _).symm.trans queued)
-      exact ⟨offset, s.queue.push_old queue pushed prior⟩
+      exact ⟨offset, (s.queue.push_at queue pushed).mpr (Or.inr prior)⟩
   · intro a b other aAt bAt
     rcases (s.queue.push_at queue pushed).mp aAt with ⟨aNew, rfl⟩ | aOld
     · rcases (s.queue.push_at queue pushed).mp bAt with ⟨bNew, _⟩ | bOld

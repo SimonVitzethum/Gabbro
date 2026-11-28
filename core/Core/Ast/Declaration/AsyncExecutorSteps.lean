@@ -128,11 +128,6 @@ theorem AsyncReadyQueue.push_at (q next : AsyncReadyQueue capacity) {added task 
       · exact False.elim (old prior)
     · cases pushed
 
-theorem AsyncReadyQueue.push_old (q next : AsyncReadyQueue capacity) {added task offset : Nat}
-    (pushed : q.push added = some next) (prior : q.At offset task) : next.At offset task := by
-  exact ⟨by rw [q.push_count next pushed]; exact Nat.lt_succ_of_lt prior.1,
-    (q.push_preserves next prior.1 pushed).trans prior.2⟩
-
 theorem AsyncReadyQueue.pop_at (q next : AsyncReadyQueue capacity) {head task offset : Nat}
     (popped : q.pop = some (head, next)) : next.At offset task ↔ q.At (offset + 1) task := by
   obtain ⟨_, count, cells⟩ := q.pop_removes_head next popped
