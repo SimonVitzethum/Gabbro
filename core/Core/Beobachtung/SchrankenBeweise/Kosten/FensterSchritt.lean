@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlichBeweise
 public import Core.Beobachtung.SchrankenBeweise.BindungKosten
+import Core.Ast.Semantik.Runtime.Atom.Klassenrein
 import Core.Ziel.Korrektheit.Waechter.WaechterVorwaerts
 
 @[expose] public section
@@ -89,5 +90,81 @@ theorem FensterOhneAbsturzAussage.kontextkosten_potenzial {P : Plattform} {u : U
             simp only [event, Bool.false_eq_true, if_false, Nat.add_zero]
       rw [same]
       exact (Nat.add_le_add_left (other (a + n) inside before (window _ inside before) counted) _).trans spent
+
+
+private theorem quellform_rahmen {b : Befehl} {c : Kontext} {s u : Zustand}
+    {plans : List Plan} {stapel : Option Nat}
+    (source : (b.klasse = .lokal ∨ b.klasse = .ruf) ∨ ∃ z, b = .zugriff z)
+    (step : (b.form.mitStapelgrenze stapel).ideal c s () plans u) :
+    let transfer := (b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive
+    (∃ value, u.lokal = Function.update s.lokal c (transfer value)) ∨
+      u.lokal = Function.update s.lokal c ((s.lokal c).halt .ungueltigerBereich) := by
+  intro transfer
+  rcases source with plain | ⟨z, rfl⟩
+  · let f := b.form.mitStapelgrenze stapel
+    have privateClass : f.klasse = .lokal ∨ f.klasse = .ruf ∨ f.klasse = .maskiere ∨
+        f.klasse = .prioritaet ∨ f.klasse = .sendeUnterbrechung ∨ f.klasse = .leiteLeitung :=
+      plain.elim Or.inl (fun call => .inr (.inl call))
+    have transferred := ((f.ideal_privat privateClass c s () plans u).mp step).2
+    exact .inl ⟨0, congrArg Zustand.lokal transferred⟩
+  · have access : ((Befehl.zugriff z).form.mitStapelgrenze stapel).zugriffsschritt c s plans u := by
+      cases z <;> exact step
+    rcases access with ⟨_, _, refused⟩ | ⟨_, value, _, _, transferred⟩
+    · exact .inr (congrArg Zustand.lokal refused)
+    · exact .inl ⟨value, congrArg Zustand.lokal transferred⟩
+
+/-- The frame transfer at a counted source tick changes only its acting
+    frame. It either performs the instruction with the chosen read value
+    or records a refused access. -/
+theorem kostenRahmen_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv)) :
+    ∃ b, (programm u.baum).code[(s.lokal c).pc]? = some b ∧ (s.lokal c).Aktiv ∧
+      ((∃ value, after.lokal = Function.update s.lokal c
+        ((b.form.mitStapelgrenze (schrankenAusDeklaration u.deklaration).stapel).uebertrag
+          (s.lokal c) s.regionLive value)) ∨
+        after.lokal = Function.update s.lokal c ((s.lokal c).halt .ungueltigerBereich)) := by
+  obtain ⟨next, b, _, _, cut, lookup, active, step, locals⟩ := kostenKopf_imTakt first tick
+  have same := Option.some.inj (last.symm.trans cut)
+  subst next
+  refine ⟨b, lookup, active, ?_⟩
+  rw [locals]
+  have source := fragment_quellklassenrein .unit u.baum b (List.mem_of_getElem? lookup)
+  exact quellform_rahmen source step
+
+/-- Idle ticks, replies, interrupts and other contexts' ticks preserve this
+    context's frame. Crash ticks are excluded by the enclosing window. -/
+theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b t : Nat} {c : Kontext} {s after : Zustand}
+    (window : FensterOhneAbsturzAussage P u ρ a b) (lower : a ≤ t) (upper : t < b)
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (foreign : ∀ spurv, ρ.zeit.spur t ≠ some (.kontext c (), spurv)) :
+    after.lokal c = s.lokal c := by
+  have step := ρ.zeit.takt t
+  rw [first, last] at step
+  cases step with
+  | wartet _ same _ => cases same; rfl
+  | schritt label step =>
+    cases step with
+    | schritt step =>
+      cases step with
+      | @kontext _ _ _ _ d w _ _ _ _ =>
+        cases w
+        have different : c ≠ d := fun same => foreign _ (same ▸ label)
+        obtain ⟨b, _, _, update | update⟩ := kostenRahmen_imTakt first last label
+        · obtain ⟨_, update⟩ := update
+          rw [update, Function.update_of_ne different]
+        · rw [update, Function.update_of_ne different]
+      | antwort _ answer =>
+        obtain ⟨_, _, _, committed⟩ := answer
+        rw [committed]
+        rfl
+      | interrupt _ interrupt =>
+        obtain ⟨_, _, _, _, _, _, _, _, _, _, committed⟩ := interrupt
+        rw [committed]
+        rfl
+      | absturz _ => exact False.elim (window t lower upper _ label)
 
 end Gabbro.Core.Beobachtung
