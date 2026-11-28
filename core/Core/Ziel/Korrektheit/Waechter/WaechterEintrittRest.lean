@@ -118,7 +118,9 @@ private theorem spaterHw_konform (i : Nat) : (spaterHw i).konform Plattform.x86_
         exact ⟨Nat.zero_lt_succ _, hsupV⟩
       · cases List.mem_singleton.mp last
         exact ⟨Nat.zero_lt_succ _, hsupV, rfl,
-          by simp only [Gelegenheit.interruptAuswahl, spaterAngebot_selected i],
+          by
+            change (spaterAngebot i 0).interruptAuswahl = some (0, (0, i), irqV)
+            simp only [Gelegenheit.interruptAuswahl, spaterAngebot_selected i],
           ⟨rfl, spaterAngebot_pending i⟩, rfl, fun _ => rfl⟩
     · intro e unavailable
       cases unavailable
@@ -161,7 +163,8 @@ private theorem hinterHalt_ungueltig (i : Nat) (entries : Kontext → Option Nat
   have interrupt : I.Schritt E.einrichtung E.system E.katalog hw 0 s (.interrupt (0, i), ingress) entered :=
     .interrupt rfl ⟨0, irqV, c, false, rfl,
       ⟨Nat.le_refl _, Nat.le_refl _, by
-        simpa only [external, Bool.false_eq_true, if_false] using spaterAngebot_pending i,
+        rw [external, Bool.false_eq_true, if_false]
+        exact spaterAngebot_pending i,
         List.not_mem_nil, selectedDelivery⟩,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl,
       .cons (.ohne (Or.inl rfl)) append (.nil _),
