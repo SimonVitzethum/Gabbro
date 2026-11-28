@@ -98,6 +98,7 @@ public import Core.Ast.LowLevel.Mem.Proofs.VirtVcpu
 public import Core.Ast.LowLevel.Mem.Proofs.GuestMemory
 public import Core.Ast.LowLevel.Mem.Proofs.GuestRun
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun
+public import Core.Ast.LowLevel.Mem.GuestVcpuRun
 public import Core.Ast.LowLevel.Mem.VirtDeviceObligation
 public import Core.Verfeinerung.Abnahme.LockFree
 public import Core.Verfeinerung.Abnahme.LockFreeRmw
