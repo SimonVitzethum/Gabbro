@@ -1,35 +1,9 @@
-/-
-  File:      core/Core/Beobachtung/SchrankenBeweise/KostenSchaetzer.lean
-  Subject:   THE DECIDABLE STRUCTURAL COST ESTIMATOR FOR FINITE BOUNDS (M9, MK-12).
-              `pruefeSchrankenSpielraum` accepts a bound unit only with an open cost
-              ceiling and no hold entry, because every class row costs one tick and a
-              finite ceiling is reached by a run. This file makes finite cost ceilings
-              usable: the bound applies per invocation (from entry to exit of one
-              function invocation). The estimator computes a candidate bound
-              from the source structure.
-
-              The estimator (`schaetzeEinheit`) sums the class costs
-              (`Wirkungsklasse.kostenZeile`) over the elaborated instructions of each
-              source form, multiplies loop bodies by their static trip bound
-              (`whileBounded` upper endpoint, `forRange` static span), resolves calls
-              through the declared per-function table (`KostenTabelle`) or
-              structurally, and uses the declared measure span in the recursive
-              estimate; anything
-              else (`forever`, unknown callees, recursion without `decreases`,
-              exhausted fuel) is refused with `none`. The checker line
-              (`pruefeSchrankenEndlich`) keeps the open case of the slack line as a
-              special case and accepts a finite ceiling exactly when no hold entry
-              is declared and the estimator is defined and below it. Finite hold
-              entries stay refused: ownership can span invocations, so no
-              per-invocation estimator covers them. Acceptance
-              (`EndlichAkzeptiertAussage`, pinned) is the perfect checker with the
-              new line, so everything accepted before stays accepted with the same
-              guarantees (`endlichAkzeptiert_verstaerkt`).
-              The estimator charges the elaborated measure prologue at function
-              entry and on calls within the estimated cycle. Bounding all
-              activations of a branching or mutually recursive cycle remains
-              part of the run-level proof obligation.
--/
+/- The finite cost line bounds a context's own ticks per invocation and per
+   crash-free entry segment. The estimate uses the pinned instruction costs.
+   Each table layer evaluates every function with the preceding layer as its
+   call oracle. A successful prologue consumes one activation of the named
+   function, bounded by its decreases interval. The base layer charges the
+   prologue of the final attempted, rejected re-entry. -/
 module
 
 public import Core.Beobachtung.SchrankenBeweise.SchrankenSpielraum
@@ -46,18 +20,18 @@ open Katalog Maschine Annahme
 open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 
-/-- Declared per-function bounds from entry to exit. The estimator uses these
-    values directly. Their verification is a separate obligation. -/
+/-- Per-function costs. A caller-supplied table may be checked against the
+    estimator's table. Only estimates computed from the program are used. -/
 abbrev KostenTabelle := List (Identifier × Nat)
 
-/-- Lookup of a declared function bound by name. -/
 def KostenTabelle.lookup (tab : KostenTabelle) (name : Identifier) : Option Nat :=
   (tab.find? (fun p => p.1.val == name.val)).map Prod.snd
 
-/-- The cost of an elaborated fragment under the class rows: every instruction
-    costs its class row. With the reviewed rows each step costs one tick. -/
-def fragmentKosten (z : Wirkungsklasse → KlassenKostenzeile) (p : Fragment) : Nat :=
-  p.code.foldl (fun acc b => acc + (z b.klasse).kosten) 0
+def befehlKosten (b : Befehl) : Nat := b.klasse.kostenZeile.kosten
+
+/-- The cost of an elaborated fragment under the pinned class rows. -/
+def fragmentKosten (p : Fragment) : Nat :=
+  p.code.foldl (fun acc b => acc + befehlKosten b) 0
 
 /-- The static trip bound of a `whileBounded` loop: the upper endpoint of the
     static bound expression, which the bound value never exceeds. -/
@@ -77,98 +51,68 @@ mutual
     name and the call-site cost (arguments and the call instruction) and returns
     the whole call cost. Loops multiply the body estimator by the static trip
     bound; `forever` has no bound and is refused. -/
-def schaetzeStmt (z : Wirkungsklasse → KlassenKostenzeile)
+def schaetzeStmt
     (oracle : Identifier → Nat → Option Nat) :
     Stmt result before after → Option Nat
   | .whileBounded condition bound _ _ _ body => do
-    let b ← schaetzeBracedBlock z oracle body
-    let kl := (z .lokal).kosten
-    let econd := fragmentKosten z (expr 0 condition)
-    let ebound := fragmentKosten z (expr 0 bound)
+    let b ← schaetzeBracedBlock oracle body
+    let kl := Wirkungsklasse.lokal.kostenZeile.kosten
+    let econd := fragmentKosten (expr 0 condition)
+    let ebound := fragmentKosten (expr 0 bound)
     let trips := boundSchranke bound
-    some (ebound + kl + (trips + 1) * (econd + kl) + trips * (b + kl) + kl)
+    some (ebound + kl + (trips + 1) * (econd + kl) + trips * (b + kl))
   | .forRange _ _ lo hi _ _ body => do
-    let b ← schaetzeBracedBlock z oracle body
-    let kl := (z .lokal).kosten
-    let elo := fragmentKosten z (expr 0 lo)
-    let ehi := fragmentKosten z (expr 1 hi)
+    let b ← schaetzeBracedBlock oracle body
+    let kl := Wirkungsklasse.lokal.kostenZeile.kosten
+    let elo := fragmentKosten (expr 0 lo)
+    let ehi := fragmentKosten (expr 1 hi)
     let trips := forSchranke lo hi
     some (elo + ehi + kl + (trips + 1) * kl + trips * (b + kl) + kl)
   | .ite condition yes no => do
-    let y ← schaetzeBracedBlock z oracle yes
-    let n ← schaetzeBracedBlock z oracle no
-    let kl := (z .lokal).kosten
-    some (fragmentKosten z (expr 0 condition) + kl + y + kl + n)
+    let y ← schaetzeBracedBlock oracle yes
+    let n ← schaetzeBracedBlock oracle no
+    let kl := Wirkungsklasse.lokal.kostenZeile.kosten
+    some (fragmentKosten (expr 0 condition) + kl + y + kl + n)
   | .variantMatch value arms => do
-    let a ← schaetzeArme z oracle arms
-    let kl := (z .lokal).kosten
-    some (fragmentKosten z (expr 0 value) + kl + a)
+    let a ← schaetzeArme oracle arms
+    let kl := Wirkungsklasse.lokal.kostenZeile.kosten
+    some (fragmentKosten (expr 0 value) + kl + a)
   | .directCall call =>
-    oracle call.name (fragmentKosten z (callCode call none))
-  | .bindDirect _ _ _ _ call =>
-    oracle call.name (fragmentKosten z (callCode call none))
+    oracle call.name (fragmentKosten (callCode call none))
+  | .bindDirect _ _ written _ call =>
+    oracle call.name (fragmentKosten (callCode call (some written.type)))
   | .forever _ _ => none
-  | s => some (fragmentKosten z (stmt s))
+  | s => some (fragmentKosten (stmt s))
 
-def schaetzeBlock (z : Wirkungsklasse → KlassenKostenzeile)
+def schaetzeBlock
     (oracle : Identifier → Nat → Option Nat) :
     Block result before after → Option Nat
   | .done => some 0
   | .step first rest => do
-    let a ← schaetzeStmt z oracle first
-    let b ← schaetzeBlock z oracle rest
+    let a ← schaetzeStmt oracle first
+    let b ← schaetzeBlock oracle rest
     some (a + b)
 
-def schaetzeBracedBlock (z : Wirkungsklasse → KlassenKostenzeile)
+def schaetzeBracedBlock
     (oracle : Identifier → Nat → Option Nat) :
     BracedBlock result before → Option Nat
   | .braces body => do
-    let b ← schaetzeBlock z oracle body
-    some (b + (z .lokal).kosten)
+    let b ← schaetzeBlock oracle body
+    some (b + Wirkungsklasse.lokal.kostenZeile.kosten)
 
-def schaetzeArme (z : Wirkungsklasse → KlassenKostenzeile)
+def schaetzeArme
     (oracle : Identifier → Nat → Option Nat) :
     VariantArms result scope allowWildcard labels payloads → Option Nat
   | .done => some 0
   | .nullary _ _ body rest => do
-    let a ← schaetzeBracedBlock z oracle body
-    let b ← schaetzeArme z oracle rest
-    some (a + b)
+    let a ← schaetzeBracedBlock oracle body
+    let b ← schaetzeArme oracle rest
+    some (a + befehlKosten (.springe 1) + b)
   | .payload _ _ _ body rest => do
-    let a ← schaetzeBracedBlock z oracle body
-    let b ← schaetzeArme z oracle rest
-    some (a + b)
-  | .wildcard body _ _ => schaetzeBracedBlock z oracle body
-
-end
-
-mutual
-
-/-- The syntactic direct callees of a statement: every `directCall` and
-    `bindDirect` target occurring in it. -/
-def aufrufeStmt : Stmt result before after → List Identifier
-  | .directCall call => [call.name]
-  | .bindDirect _ _ _ _ call => [call.name]
-  | .whileBounded _ _ _ _ _ body => aufrufeBracedBlock body
-  | .forRange _ _ _ _ _ _ body => aufrufeBracedBlock body
-  | .ite _ yes no => aufrufeBracedBlock yes ++ aufrufeBracedBlock no
-  | .variantMatch _ arms => aufrufeArme arms
-  | .forever _ body => aufrufeBracedBlock body
-  | _ => []
-
-def aufrufeBlock : Block result before after → List Identifier
-  | .done => []
-  | .step first rest => aufrufeStmt first ++ aufrufeBlock rest
-
-def aufrufeBracedBlock : BracedBlock result before → List Identifier
-  | .braces body => aufrufeBlock body
-
-def aufrufeArme : VariantArms result scope allowWildcard labels payloads →
-    List Identifier
-  | .done => []
-  | .nullary _ _ body rest => aufrufeBracedBlock body ++ aufrufeArme rest
-  | .payload _ _ _ body rest => aufrufeBracedBlock body ++ aufrufeArme rest
-  | .wildcard body _ _ => aufrufeBracedBlock body
+    let a ← schaetzeBracedBlock oracle body
+    let b ← schaetzeArme oracle rest
+    some (a + befehlKosten (.blockEnde 1) + befehlKosten (.springe 1) + b)
+  | .wildcard body _ _ => schaetzeBracedBlock oracle body
 
 end
 
@@ -180,9 +124,8 @@ structure FunktionsKern where
 def FunktionsKern.massIntervall (kern : FunktionsKern) : Option (Int × Int) :=
   kern.mass.map (fun m => (m.lo, m.hi))
 
-def FunktionsKern.prologKosten (z : Wirkungsklasse → KlassenKostenzeile)
-    (kern : FunktionsKern) : Nat :=
-  fragmentKosten z (measurePrologue kern.mass)
+def FunktionsKern.prologKosten (kern : FunktionsKern) : Nat :=
+  fragmentKosten (measurePrologue kern.mass)
 
 /-- The `decreases` span of a measure: values stay inside the interval, so a
     strictly decreasing chain can make at most this many decreases. -/
@@ -198,125 +141,127 @@ def findeKern : UnitBody before after → Identifier → Option FunktionsKern
     else findeKern next want
   | .step _ next, want => findeKern next want
 
-/-- The direct callees of a named function, empty when the name is unknown. -/
-def calleesVon (u : Ast.Unit) (name : Identifier) : List Identifier :=
-  match findeKern u.2 name with
-  | none => []
-  | some kern => aufrufeBracedBlock kern.koerper.2.2
-
 /-- The names of all functions declared by a unit body. -/
 def alleFunktionen : UnitBody before after → List Identifier
   | .done => []
   | .step (.function name _ _ _ _ _ _ _ _ _) next => name :: alleFunktionen next
   | .step _ next => alleFunktionen next
 
-/-- The number of function declarations of a unit body: the fuel bound for the
-    call-graph closure. -/
-def funktionsAnzahl : UnitBody before after → Nat
+/-- Definitions are retained in source order, as in the top-level program.
+    The finite line refuses duplicate names before using this table. -/
+def funktionsKerne : UnitBody before after → List (Identifier × FunktionsKern)
+  | .done => []
+  | .step (.function name _ _ _ _ decreases body _ _ _) next =>
+    (name, ⟨⟨_, _, body⟩, decreases⟩) :: funktionsKerne next
+  | .step _ next => funktionsKerne next
+
+/-- Maximum number of simultaneously entered activations that can execute
+    their bodies. An unmeasured function refuses re-entry. A measured
+    function can enter at each value of its interval at most once along the
+    active call stack. -/
+def FunktionsKern.aktivierungen (kern : FunktionsKern) : Nat :=
+  (kern.massIntervall.map massSpanne).getD 0 + 1
+
+/-- Compute the per-function table for one more activation. All call sites
+    consult the previous computed layer, including calls in branches and
+    repeated calls in the same body. -/
+def schaetzeAufrufebene (kerne : List (Identifier × FunktionsKern))
+    (inner : KostenTabelle) : Option KostenTabelle :=
+  kerne.mapM fun (name, kern) => do
+    let body ← schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+      kern.koerper.2.2
+    pure (name, kern.prologKosten + body + befehlKosten .rueckVoid)
+
+/-- Compute successive depth bounds. Equal costs at consecutive layers are a
+    fixed point because every layer retains the same names in the same order. -/
+def schaetzeEbenen (kerne : List (Identifier × FunktionsKern)) :
+    Nat → KostenTabelle → Option KostenTabelle
+  | 0, inner => some inner
+  | n + 1, inner => do
+    let outer ← schaetzeAufrufebene kerne inner
+    if outer.map Prod.snd == inner.map Prod.snd then some outer
+    else schaetzeEbenen kerne n outer
+
+/-- Derive the table from the program. At depth zero only the prologue of an
+    attempted entry can run. The recursion limit counts body activations. -/
+def berechneKostenTabelle (u : Ast.Unit) : Option KostenTabelle := do
+  let kerne := funktionsKerne u.2
+  if (kerne.map (fun entry => entry.1.val)).Nodup then
+    let depth := kerne.foldl (fun acc (_, kern) => acc + kern.aktivierungen) 0
+    let prolog := kerne.map (fun (name, kern) => (name, kern.prologKosten))
+    schaetzeEbenen kerne depth prolog
+  else none
+
+/-- A function declaration executes its header and skips its body. Other
+    declarations execute their elaborated fragments. -/
+def schaetzeDekl : Decl before after → Nat
+  | .function _ _ _ _ _ _ _ _ _ _ => Wirkungsklasse.lokal.kostenZeile.kosten
+  | d => fragmentKosten (decl d)
+
+def summeDeklarationen : UnitBody before after → Nat
   | .done => 0
-  | .step (.function _ _ _ _ _ _ _ _ _ _) next => funktionsAnzahl next + 1
-  | .step _ next => funktionsAnzahl next
+  | .step first rest => schaetzeDekl first + summeDeklarationen rest
 
-/-- The fuel-bounded transitive callee closure of a seed set. -/
-def erreichbar (u : Ast.Unit) : Nat → List Identifier → List Identifier
-  | 0, seen => seen
-  | fuel + 1, seen =>
-    let neu := (seen.flatMap (calleesVon u)).filter
-      (fun m => !(seen.any (fun x => x.val == m.val)))
-    match neu with
-    | [] => seen
-    | _ :: _ => erreichbar u fuel (seen ++ neu)
+/-- Cost of the loader code, including entry dispatch, the whole main
+    invocation and the final instruction after it returns. -/
+def schaetzeEintritt (tab : KostenTabelle) (u : Ast.Unit) : Option Nat := do
+  let main ← tab.lookup mainName
+  pure (summeDeklarationen u.2 + befehlKosten (.starte mainName) + main + befehlKosten .ende)
 
-/-- A function is self-recursive when its own name is reachable from its
-    direct callees. -/
-def selbstRekursiv (u : Ast.Unit) (name : Identifier) : Bool :=
-  (erreichbar u (funktionsAnzahl u.2 + 1) (calleesVon u name)).any
-    (fun x => x.val == name.val)
+/-- A mismatching confirming read consumes a tick without advancing the
+    instruction pointer. It has no source-level retry bound. -/
+def endlicherBefehl : Befehl → Bool
+  | .zugriff (.erwarte ..) => false
+  | _ => true
 
-/-- The cycle set of a function: every function reachable from it that can
-    reach it back. -/
-def zyklusMenge (u : Ast.Unit) (name : Identifier) : List Identifier :=
-  let fuel := funktionsAnzahl u.2 + 1
-  (erreichbar u fuel [name]).filter
-    (fun m => (erreichbar u fuel [m]).any (fun x => x.val == name.val))
-
-/-- The estimate for a call within a cycle. The target starts its own
-    prologue even if the measure check rejects the re-entry. -/
-def zyklusAufrufKosten (z : Wirkungsklasse → KlassenKostenzeile)
-    (u : Ast.Unit) (name : Identifier) (site : Nat) : Option Nat :=
-  (findeKern u.2 name).map (fun kern => site + kern.prologKosten z + 1)
-
-/-- The estimate of one call, including its site cost. A declared entry is
-    a bound for the whole invocation and must be verified separately. The
-    elaborated prologue provides a lower bound on the estimate for a known
-    callee. In the structural branch the initial prologue is charged once.
-    The cycle body estimate charges a separate prologue at each cycle edge
-    and is scaled by the declared span plus one. -/
-def aufrufKosten (z : Wirkungsklasse → KlassenKostenzeile) (tab : KostenTabelle)
-    (u : Ast.Unit) : Nat → Identifier → Nat → Option Nat
-  | 0, _, _ => none
-  | fuel + 1, name, site =>
-    match tab.lookup name with
-    | some K =>
-      let prolog := ((findeKern u.2 name).map (FunktionsKern.prologKosten z)).getD 0
-      some (site + max K prolog)
-    | none =>
-      match findeKern u.2 name with
-      | none => none
-      | some kern =>
-        if selbstRekursiv u name then
-          match kern.massIntervall.map massSpanne with
-          | none => none
-          | some span =>
-            let zyk := zyklusMenge u name
-            let oracle : Identifier → Nat → Option Nat :=
-              fun m s => if zyk.any (fun x => x.val == m.val) then zyklusAufrufKosten z u m s
-                else aufrufKosten z tab u fuel m s
-            match schaetzeBracedBlock z oracle kern.koerper.2.2 with
-            | none => none
-            | some b => some (site + kern.prologKosten z + (span + 1) * b + 1)
-        else
-          match schaetzeBracedBlock z (aufrufKosten z tab u fuel) kern.koerper.2.2 with
-          | none => none
-          | some b => some (site + kern.prologKosten z + b + 1)
-
-/-- The top-level declaration cost: a function binds one instruction; every
-    other declaration costs its elaborated fragment, which runs once at load. -/
-def schaetzeDekl (z : Wirkungsklasse → KlassenKostenzeile) :
-    Decl before after → Nat
-  | .function _ _ _ _ _ _ _ _ _ _ => (z .lokal).kosten
-  | d => fragmentKosten z (decl d)
-
-/-- The summed top-level cost of a unit body. -/
-def summeDeklarationen (z : Wirkungsklasse → KlassenKostenzeile) :
-    UnitBody before after → Nat
-  | .done => 0
-  | .step first rest => schaetzeDekl z first + summeDeklarationen z rest
-
-/-- The entry estimate: top-level declarations, the entry call instruction,
-    one `main` invocation and the final instruction. -/
-def schaetzeEintritt (z : Wirkungsklasse → KlassenKostenzeile) (tab : KostenTabelle)
-    (u : Ast.Unit) : Option Nat := do
-  let decls := summeDeklarationen z u.2
-  let main ← aufrufKosten z tab u (funktionsAnzahl u.2 + 2) mainName 0
-  some (decls + (z .ruf).kosten + main + (z .lokal).kosten)
-
-/-- The worst invocation bound over all declared functions, each with an empty
-    site cost. This also estimates handlers that no caller reaches. -/
-def schaetzeAlleFunktionen (z : Wirkungsklasse → KlassenKostenzeile)
-    (tab : KostenTabelle) (u : Ast.Unit) : Option Nat :=
-  (alleFunktionen u.2).foldl (fun acc name => do
-    let a ← acc
-    let b ← aufrufKosten z tab u (funktionsAnzahl u.2 + 2) name 0
-    pure (max a b)) (some 0)
-
-/-- The structural cost estimator of a unit: the maximum of the entry estimate
-    and every function invocation bound. `none` refuses the finite bound. -/
+/-- Rows and table entries supplied at the statement interface are checked
+    against the pinned costs and the computed table. They cannot lower or
+    raise the estimator's result. The empty proposed table supplies no claims. -/
 def schaetzeEinheit (z : Wirkungsklasse → KlassenKostenzeile) (tab : KostenTabelle)
     (u : Ast.Unit) : Option Nat := do
-  let e ← schaetzeEintritt z tab u
-  let m ← schaetzeAlleFunktionen z tab u
-  pure (max e m)
+  if (programm u).code.all (fun b => endlicherBefehl b && ((z b.klasse).kosten == befehlKosten b)) then
+    let derived ← berechneKostenTabelle u
+    if tab.all (fun (name, cost) => derived.lookup name == some cost) then
+      let entry ← schaetzeEintritt derived u
+      pure (max entry (derived.foldl (fun acc (_, cost) => max acc cost) 0))
+    else none
+  else none
+
+theorem schaetzeEinheit_gepruefteBefehle {z : Wirkungsklasse → KlassenKostenzeile}
+    {tab : KostenTabelle} {u : Ast.Unit} {E : Nat} (estimate : schaetzeEinheit z tab u = some E)
+    {b : Befehl} (present : b ∈ (programm u).code) :
+    endlicherBefehl b = true ∧ (z b.klasse).kosten = befehlKosten b := by
+  unfold schaetzeEinheit at estimate
+  split at estimate
+  · rename_i prueft
+    have valid := Bool.and_eq_true_iff.mp (List.all_eq_true.mp prueft b present)
+    exact ⟨valid.1, beq_iff_eq.mp valid.2⟩
+  · cases estimate
+
+/-- A successful estimate is unchanged when the caller supplies only the
+    pinned rows and makes no claims about the table. -/
+theorem schaetzeEinheit_ohneVorgaben {z : Wirkungsklasse → KlassenKostenzeile}
+    {tab : KostenTabelle} {u : Ast.Unit} {E : Nat} (estimate : schaetzeEinheit z tab u = some E) :
+    schaetzeEinheit Wirkungsklasse.kostenZeile [] u = some E := by
+  have canonical : (programm u).code.all (fun b =>
+      endlicherBefehl b && (b.klasse.kostenZeile.kosten == befehlKosten b)) = true := by
+    apply List.all_eq_true.mpr
+    intro b present
+    have checks := (schaetzeEinheit_gepruefteBefehle estimate present).1
+    simp only [checks, befehlKosten, beq_self_eq_true, Bool.and_self]
+  unfold schaetzeEinheit at estimate ⊢
+  split at estimate
+  · rw [if_pos canonical]
+    cases derived : berechneKostenTabelle u with
+    | none =>
+      rw [derived] at estimate
+      cases estimate
+    | some table =>
+      simp only [derived, Option.bind_eq_bind, Option.bind_some, List.all_nil, if_true] at estimate ⊢
+      split at estimate
+      · exact estimate
+      · cases estimate
+  · cases estimate
 
 /-- The decidable checker line for finite cost bounds: the open declaration
     passes exactly as the slack line says; a finite ceiling passes exactly when

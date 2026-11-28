@@ -165,19 +165,12 @@ theorem boundedWhile_terminiert (a : Surface.BoundedWhileArgs scope result) (fra
     (checked : frame.WaechterHalten ((boundedWhileForm scope result).fragment a).code)
     (body : let f := (boundedWhileForm scope result).fragment a
       let test := (boundedWhileForm scope result).position a
-      SchleifenKoerper f.code frame 0 f.code.length (test + 1) (f.code.length - 1) bodyBudget)
-    (condition : let f := (boundedWhileForm scope result).fragment a
-      let test := (boundedWhileForm scope result).position a
-      ∀ atTest, (∃ n, Rahmen.LaufN f.code n frame atTest) →
-        atTest.pc = test → atTest.fortsetzungen.length = frame.fortsetzungen.length →
-        atTest.Aktiv → ((atTest.temp 0).bind alsBoolean).isSome = true) :
+      SchleifenKoerper f.code frame 0 f.code.length (test + 1) (f.code.length - 1) bodyBudget) :
     let f := (boundedWhileForm scope result).fragment a
     let N := (a.bound.wert env).wert.toNat
     let bound := (expr 0 a.bound).code.length + 1 +
       (N + 1) * ((expr 0 a.condition).code.length + 1) + N * (bodyBudget + 1)
     Binnen f.code bound frame (SchleifenAusgang 0 f.code.length frame) := by
-  -- A failed condition read also ends the loop within the test budget.
-  clear condition
   let lower := (expr 0 a.bound).code
   let condition := (expr 0 a.condition).code
   let inner := (bracedBlock a.body).code
@@ -318,18 +311,11 @@ theorem forRange_terminiert (a : Surface.ForRangeArgs scope result) (frame : Rah
     (checked : frame.WaechterHalten ((forRangeForm scope result).fragment a).code)
     (body : let f := (forRangeForm scope result).fragment a
       let test := (forRangeForm scope result).position a
-      SchleifenKoerper f.code frame 0 f.code.length (test + 1) (f.code.length - 2) bodyBudget)
-    (backEdge : let f := (forRangeForm scope result).fragment a
-      ∀ back, (∃ n, Rahmen.LaufN f.code n frame back) →
-        back.pc = f.code.length - 2 → back.fortsetzungen.length = frame.fortsetzungen.length →
-        back.Aktiv → ∀ instruction, f.code[back.pc]? = some instruction →
-        (instruction.auswerten back).Aktiv) :
+      SchleifenKoerper f.code frame 0 f.code.length (test + 1) (f.code.length - 2) bodyBudget) :
     let f := (forRangeForm scope result).fragment a
     let N := ((a.upper.wert env).wert - (a.lower.wert env).wert).toNat
     let bound := (expr 0 a.lower).code.length + (expr 1 a.upper).code.length + 3 + N * (bodyBudget + 2)
     Binnen f.code bound frame (SchleifenAusgang 0 f.code.length frame) := by
-  -- An increment that stops the frame also spends at most one instruction.
-  clear backEdge
   let low := (expr 0 a.lower).code
   let high := (expr 1 a.upper).code
   let inner := (bracedBlock a.body).code
