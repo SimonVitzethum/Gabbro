@@ -64,7 +64,7 @@ private theorem funktionRestProfil_positiv (inner : Option KostenTabelle) (pc : 
       apply bind_some_list ZeilenOptionPositiv
       intro bodyCost _
       apply bind_some_list ZeilenOptionPositiv
-      intro innerRows _ out eq
+      intro innerRows hinnerRows out eq
       change some (List.map some (_ ++ innerRows ++ [_] : KostenRestProfil)) = some out at eq
       cases eq
       intro ort member place same
@@ -76,24 +76,8 @@ private theorem funktionRestProfil_positiv (inner : Option KostenTabelle) (pc : 
         (zeilenPositiv_append
           (vor_positiv (returnRow.zahle bodyCost) (measurePrologue measure).code.length)
           (bracedRestProfil_positiv oracle (pc + (measurePrologue measure).code.length)
-            returnRow (by simp only [returnRow]; omega) body innerRows rfl))
-        (zeilenPositiv_single (by simp only [returnRow]; omega)) row rowMem
-
-
-/-- The non-function declaration branch only maps positive continuation rows. -/
-private theorem declRestProfil_default_positiv (inner : Option KostenTabelle) (pc : Nat)
-    (continuation : KostenRestZeile) (decl : Decl before after) :
-    ∀ places, declRestProfil inner pc continuation decl = some places → OrtePositiv places := by
-  intro places eq
-  simp only [declRestProfil] at eq
-  change some ((continuation.vor _).map (fun row => some ⟨none, row⟩)) = some places at eq
-  cases eq
-  intro ort member place same
-  simp only [List.mem_map] at member
-  obtain ⟨row, rowMem, rowEq⟩ := member
-  rw [← rowEq] at same
-  cases same
-  exact vor_positiv continuation _ row rowMem
+            returnRow (by simp only [returnRow]; omega) body innerRows hinnerRows))
+        (zeilenPositiv_single (by simp only [returnRow]; omega)) place rowMem
 
 /-- A declaration profile keeps the positive reservation of every loaded row. -/
 private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
@@ -105,10 +89,10 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
       intro places eq
       simp only [declRestProfil]
       apply bind_some_list OrtePositiv
-      intro rows _ out eqOut
+      intro rows hrows final hfinal
       change some (some ⟨none, continuation.zahle 1⟩ ::
-        rows.map (Option.map (KostenRestOrt.mk (some name)))) = some out at eqOut
-      cases eqOut
+        rows.map (Option.map (KostenRestOrt.mk (some name)))) = some final at hfinal
+      cases hfinal
       intro ort member place same
       simp only [List.mem_cons] at member
       cases member with
@@ -122,21 +106,84 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
           obtain ⟨row, rowMem, rowEq⟩ := tail
           rw [← rowEq] at same
           cases same
-          exact funktionRestProfil_positiv inner (pc + 1) decreases body rows rfl row rowMem
+          exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hrows row rowMem
   | constant .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
   | record .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
   | tagged .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
   | table .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
   | effectGroup .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
   | environment .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
   | asyncFunction .. => by
-      exact declRestProfil_default_positiv inner pc continuation _
+      intro places eq
+      simp only [declRestProfil] at eq
+      change some (_ : List (Option KostenRestOrt)) = some places at eq
+      cases eq
+      intro ort member place same
+      simp only [List.mem_map] at member
+      obtain ⟨row, rowMem, rowEq⟩ := member
+      rw [← rowEq] at same
+      cases same
+      exact vor_positiv continuation _ row rowMem
 
 /-- The whole declaration list of a unit keeps the same positive rows. -/
 private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc dispatch : Nat)
@@ -156,82 +203,86 @@ private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc di
         omega
       simp only [unitBodyRestProfil]
       apply bind_some_list OrtePositiv
-      intro leftRows _ leftList hleft
+      intro leftRows hleft _
       apply bind_some_list OrtePositiv
-      intro rightRows _ rightList hright out eq
-      change some (leftList ++ rightList) = some out at eq
-      cases eq
+      intro rightRows hright final hfinal
+      change some (leftRows ++ rightRows) = some final at hfinal
+      cases hfinal
       intro ort member place same
       simp only [List.mem_append] at member
       cases member with
       | inl here =>
-          exact declRestProfil_positiv inner pc continuation contPos first leftList hleft
+          exact declRestProfil_positiv inner pc continuation contPos first leftRows hleft
             ort here place same
       | inr there =>
           exact unitBodyRestProfil_positiv inner (pc + leftRows.length) dispatch dispatchPos
-            rest rightList hright ort there place same
+            rest rightRows hright ort there place same
 
 /-- Every loaded row of a unit profile reserves at least one tick. -/
 theorem unitRestProfil_positiv (u : Ast.Unit) (depth : Nat) :
     ∀ places, unitRestProfil u depth = some places → OrtePositiv places := by
   simp only [unitRestProfil]
   apply bind_some_list OrtePositiv
-  intro tbl _
+  intro tbl _ _
   apply bind_some_list OrtePositiv
-  intro main _
+  intro main _ _
   cases depth with
   | zero =>
       apply bind_some_list OrtePositiv
-      intro inner _
+      intro inner _ _
       apply bind_some_list OrtePositiv
-      intro declarations _ out eq
-      change some (declarations ++ [_ , _] : List (Option KostenRestOrt)) = some out at eq
-      cases eq
+      intro declarations hdecls final hfinal
+      change some (declarations ++ [_ , _] : List (Option KostenRestOrt)) = some final at hfinal
+      cases hfinal
       intro ort member place same
       simp only [List.mem_append] at member
       cases member with
       | inl here =>
           exact unitBodyRestProfil_positiv none 0 (1 + main + 1) (by omega) u.2
-            declarations (by assumption) ort here place same
+            declarations hdecls ort here place same
       | inr there =>
           simp only [List.mem_cons] at there
           cases there with
           | inl first =>
-              subst ort
-              cases same
+              rw [← same] at first
+              simp only [Option.some.injEq] at first
+              subst place
               change 1 ≤ 1 + main + 1
               omega
           | inr last =>
               simp only [List.mem_singleton] at last
-              subst ort
-              cases same
+              rw [← same] at last
+              simp only [Option.some.injEq] at last
+              subst place
               change 1 ≤ 1
               omega
   | succ n =>
       apply bind_some_list OrtePositiv
-      intro inner _
+      intro inner _ _
       apply bind_some_list OrtePositiv
-      intro declarations _ out eq
-      change some (declarations ++ [_ , _] : List (Option KostenRestOrt)) = some out at eq
-      cases eq
+      intro declarations hdecls final hfinal
+      change some (declarations ++ [_ , _] : List (Option KostenRestOrt)) = some final at hfinal
+      cases hfinal
       intro ort member place same
       simp only [List.mem_append] at member
       cases member with
       | inl here =>
           exact unitBodyRestProfil_positiv inner 0 (1 + main + 1)
-            (by omega) u.2 declarations (by assumption) ort here place same
+            (by omega) u.2 declarations hdecls ort here place same
       | inr there =>
           simp only [List.mem_cons] at there
           cases there with
           | inl first =>
-              subst ort
-              cases same
+              rw [← same] at first
+              simp only [Option.some.injEq] at first
+              subst place
               change 1 ≤ 1 + main + 1
               omega
           | inr last =>
               simp only [List.mem_singleton] at last
-              subst ort
-              cases same
+              rw [← same] at last
+              simp only [Option.some.injEq] at last
+              subst place
               change 1 ≤ 1
               omega
 
@@ -261,7 +312,7 @@ theorem kostenRestAmOrt_ge_eins {u : Ast.Unit} {depth pc : Nat}
               simp only [Option.join_some, Option.bind_eq_bind, Option.bind_some] at value
               split at value
               · rename_i agrees
-                have positive := unitRestProfil_positiv u depth profile rfl (some place)
+                have positive := unitRestProfil_positiv u depth profile hrows (some place)
                   (List.mem_of_getElem? hslot)
                 have festPos : 1 ≤ place.zeile.fest := positive place.zeile rfl
                 have bound : 1 ≤ place.zeile.wert counts :=
