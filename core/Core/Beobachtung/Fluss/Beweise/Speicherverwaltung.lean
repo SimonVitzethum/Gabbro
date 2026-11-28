@@ -190,14 +190,7 @@ private theorem mem_zustand_gleich {c : Kontext} {vor w₂ : MemState} {frame : 
     exact lokGleich d ⟨0, Nat.zero_lt_one⟩ rfl
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · intro d p hp
-    change Function.update vor.lokal c {frame with pc := (vor.lokal c).pc + 1} d =
-      Function.update w₂.lokal c {frame with pc := (w₂.lokal c).pc + 1} d
-    by_cases hdc : d = c
-    · subst d
-      simp only [Function.update_self]
-      rw [congrFun lokEqFun c]
-    · rw [Function.update_of_ne hdc, Function.update_of_ne hdc]
-      exact congrFun lokEqFun d
+    simp only [MemFrame.advance, lokEqFun]
   · intro d
     change EndeSicht (memProgram k code) d (vor.status d) =
       EndeSicht (memProgram k code) d (w₂.status d)

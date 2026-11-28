@@ -139,6 +139,62 @@ theorem mem_invalidation : MemInvalidationAussage := by
   intro cell
   simp only [List.mem_filter, Bool.not_eq_true', decide_eq_false_iff_not]
 
+/-- A pending revocation is closed under concrete steps: neither a context
+    transition nor interrupt delivery can restore one of its retired cells. -/
+theorem mem_noRefill_implStep {k : Katalog} {code : List MemInstruction} {hw : HwLauf} {t : Nat}
+    {s next : MemState} {label : SchrittWahl PUnit × SchrittSpur Nat UInt8}
+    (step : ImplSchritt memSetup (memProgram k code).system k hw t s label next)
+    {owner : Kontext} {token : Zuruecknahme} {space : Adressraum}
+    (found : (s.lokal owner).spaces[token.raum]? = some space)
+    (pending : token ∈ space.ausstehend) (covered : space.FreiAusstehend)
+    {cell : TlbZelle} (inSpace : cell.raum = token.raum) (inRange : token.contains cell.seite)
+    (stillCached : cell ∈ (next.lokal owner).tlb.zellen) :
+    cell ∈ (s.lokal owner).tlb.zellen := by
+  cases step with
+  | kontext quiet ready rule carried =>
+    rename_i _ _ _ actor _
+    obtain ⟨op, frame, _, evaluated, _, rfl⟩ :=
+      memKontextSchrittGenau (.kontext quiet ready rule carried)
+    by_cases same : owner = actor
+    · subst owner
+      simp only [MemFrame.advance, Function.update_self] at stillCached
+      exact keineFuellung_speicher _ op s actor evaluated found pending covered
+        cell inSpace inRange stillCached
+    · simpa only [MemFrame.advance, Function.update_of_ne same] using stillCached
+  | antwort _ delivered =>
+    obtain ⟨_, _, _, installed⟩ := delivered
+    rw [installed] at stillCached
+    exact stillCached
+  | interrupt _ delivered =>
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, installed⟩ := delivered
+    rw [installed] at stillCached
+    exact stillCached
+  | absturz crash =>
+    rw [crash.genau.2] at stillCached
+    change cell ∈ ((memBoot [] (some 0)).lokal owner).tlb.zellen at stillCached
+    by_cases same : owner = entryContext
+    · simp only [memBoot, same, if_true, List.not_mem_nil] at stillCached
+    · simp only [memBoot, if_neg same, List.not_mem_nil] at stillCached
+
+/-- The same no-refill condition holds between consecutive cuts of an actual
+    execution, including a cut where the hardware only waits. -/
+theorem mem_noRefill_implCut {k : Katalog} {code : List MemInstruction}
+    (run : Lauf (memProgram k code)) {t : Nat} {s next : MemState}
+    (before : run.zeit.zustand t = some s) (after : run.zeit.zustand (t + 1) = some next)
+    {owner : Kontext} {token : Zuruecknahme} {space : Adressraum}
+    (found : (s.lokal owner).spaces[token.raum]? = some space)
+    (pending : token ∈ space.ausstehend) (covered : space.FreiAusstehend)
+    {cell : TlbZelle} (inSpace : cell.raum = token.raum) (inRange : token.contains cell.seite)
+    (stillCached : cell ∈ (next.lokal owner).tlb.zellen) :
+    cell ∈ (s.lokal owner).tlb.zellen := by
+  have tick := run.zeit.takt t
+  rw [before, after] at tick
+  cases tick with
+  | schritt _ took =>
+    cases took with
+    | schritt step => exact mem_noRefill_implStep step found pending covered inSpace inRange stillCached
+  | wartet _ equal _ => cases Option.some.inj equal; exact stillCached
+
 theorem mem_shootdown_erfuellbar :
     ∃ k code hw t s next name token,
       (memProgram k code).system.kopf s entryContext = some (.flushSpace name) ∧
