@@ -330,7 +330,7 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.PausenNIPflicht, 9870639842475875178),
   (`Gabbro.Core.Beobachtung.Kopplung, 4949076764123212954),
   (`Gabbro.Core.Beobachtung.PauseNIAussage, 13148379384689534883),
-  (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 16161324114160825288),
+  (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 13679262312531785913),
   (`Gabbro.Core.Ziel.Korrektheit.VergleichSpurenAussage, 4392850412667020003),
   (`Gabbro.Core.Ziel.Korrektheit.FairSimOhneHaengenAussage, 9664785431055890553),
   (`Gabbro.Core.Beobachtung.ZugriffFormNIAussage, 15702549210768882099),
