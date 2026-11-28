@@ -90,13 +90,15 @@ def MemInstruction.rule (target : ZielDaten) (op : MemInstruction) : Regel MemSt
 def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option MemInstruction :=
   match op with
   | .flushSpace name =>
-    match frame.physicalCores with
-    | none => some op
-    | some count =>
-      if count = 0 then none
-      else if frame.shootdownSent < count then
-        (frame.boundToken name).map (.shootdownSend frame.shootdownSent)
-      else if (List.range count).all frame.hasAcknowledged then some op else none
+    -- A flush token can first be available after an earlier source instruction.
+    if frame.pc = 0 then some op else
+      match frame.physicalCores with
+      | none => some op
+      | some count => do
+        let token ← frame.boundToken name
+        if count = 0 then none
+        else if frame.shootdownSent < count then some (.shootdownSend frame.shootdownSent token)
+        else if (List.range count).all (frame.hasAcknowledged token) then some op else none
   | .shootdownSend .. | .shootdownAck .. => none
   | _ => some op
 
@@ -106,7 +108,13 @@ def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
   let frame := s.lokal entryContext
   let .flushSpace name ← code[frame.pc]? | none
   let token ← frame.boundToken name
-  some (.shootdownAck entryContext core (Nat.unpair instanceId) token)
+  let id := Nat.unpair instanceId
+  let send ← memDeliveredSend s id
+  if (s.kerne core).laeuft = some c ∧ s.epoche ≤ id.1 ∧
+      send.ist id.1 core shootdownVector = true ∧
+      send.shootdown = some (frame.pc, token) then
+    some (.shootdownAck entryContext core id token)
+  else none
 
 def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
     Option MemInstruction :=

@@ -107,6 +107,12 @@ def TranslationCache.Haelt (cache : TranslationCache) (core space page : Nat)
 def TranslationCache.fill (cache : TranslationCache) (zelle : TlbZelle) : TranslationCache :=
   ⟨zelle :: cache.zellen⟩
 
+structure ShootdownAck where
+  core : Nat
+  id : Nat × Nat
+  site : Nat
+  token : Zuruecknahme
+
 structure MemFrame where
   pc : Nat := 0
   regions : List (Option MemRegion) := []
@@ -125,7 +131,7 @@ structure MemFrame where
   /-- The next physical core to notify at the current flush site. -/
   shootdownSent : Nat := 0
   /-- The delivery identities acknowledged at the current flush site, by physical core. -/
-  shootdownAcks : List (Nat × (Nat × Nat)) := []
+  shootdownAcks : List ShootdownAck := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 
@@ -134,8 +140,8 @@ def shootdownVector : Nat := 0
 def MemFrame.boundToken (frame : MemFrame) (name : Identifier) : Option Zuruecknahme :=
   (frame.marken.find? (fun p => p.1.val == name.val)).map Prod.snd
 
-def MemFrame.hasAcknowledged (frame : MemFrame) (core : Nat) : Bool :=
-  frame.shootdownAcks.any (fun ack => ack.1 == core)
+def MemFrame.hasAcknowledged (frame : MemFrame) (token : Zuruecknahme) (core : Nat) : Bool :=
+  frame.shootdownAcks.any (fun ack => decide (ack.core = core ∧ ack.site = frame.pc ∧ ack.token = token))
 
 def MemFrame.invalidate (frame : MemFrame) (core : Nat) (token : Zuruecknahme) : TranslationCache :=
   ⟨frame.tlb.zellen.filter fun cell =>

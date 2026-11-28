@@ -385,16 +385,13 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .shootdownAck owner core id token => do
     let frame := s.lokal owner
     let count ← frame.physicalCores
-    let send ← memDeliveredSend s id
     if c = .handler core shootdownVector (Nat.pair id.1 id.2) ∧
-        (s.kerne core).laeuft = some c ∧
-        s.epoche ≤ id.1 ∧ core < count ∧ core < frame.shootdownSent ∧
-        send.ist id.1 core shootdownVector = true ∧
-        send.shootdown = some (frame.pc, token) ∧
-        frame.hasAcknowledged core = false ∧ (∃ binding ∈ frame.marken, binding.2 = token) then
+        core < count ∧ core < frame.shootdownSent ∧
+        frame.hasAcknowledged token core = false ∧
+        (∃ binding ∈ frame.marken, binding.2 = token) then
       some { frame with
         tlb := frame.invalidate core token
-        shootdownAcks := (core, id) :: frame.shootdownAcks }
+        shootdownAcks := ⟨core, id, frame.pc, token⟩ :: frame.shootdownAcks }
     else none
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
