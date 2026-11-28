@@ -11,6 +11,29 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+private theorem stmtSizePos (s : Stmt result before after) : 0 < sizeOf s := by
+  cases s <;>
+    simp only [Stmt.letValue.sizeOf_spec, Stmt.assignVar.sizeOf_spec, Stmt.ret.sizeOf_spec,
+      Stmt.ite.sizeOf_spec, Stmt.retVoid.sizeOf_spec, Stmt.letMutable.sizeOf_spec,
+      Stmt.directCall.sizeOf_spec, Stmt.bindDirect.sizeOf_spec, Stmt.whileBounded.sizeOf_spec,
+      Stmt.forRange.sizeOf_spec, Stmt.tupleBind.sizeOf_spec, Stmt.assignField.sizeOf_spec,
+      Stmt.letMutableValue.sizeOf_spec, Stmt.variantMatch.sizeOf_spec, Stmt.letOption.sizeOf_spec,
+      Stmt.retOption.sizeOf_spec, Stmt.letRegion.sizeOf_spec, Stmt.forever.sizeOf_spec,
+      Stmt.access.sizeOf_spec, sizeOf_default] <;> omega
+
+private theorem blockSizePos (block : Block result before after) : 0 < sizeOf block := by
+  cases block <;> simp only [Block.done.sizeOf_spec, Block.step.sizeOf_spec, sizeOf_default] <;> omega
+
+private theorem bracedSizePos (body : BracedBlock result before) : 0 < sizeOf body := by
+  cases body <;> simp only [BracedBlock.braces.sizeOf_spec, sizeOf_default] <;> omega
+
+private theorem armsSizePos (arms : VariantArms result scope allow labels payloads) :
+    0 < sizeOf arms := by
+  cases arms <;>
+    simp only [VariantArms.done.sizeOf_spec, VariantArms.nullary.sizeOf_spec,
+      VariantArms.payload.sizeOf_spec, VariantArms.wildcard.sizeOf_spec,
+      sizeOf_default] <;> omega
+
 /-- Every profile function succeeds on estimator-finite syntax. The shared fuel
     bounds syntax size, so the four mutually dependent functions are proved by one
     induction on a natural number instead of a mutual recursion. -/
@@ -35,20 +58,16 @@ private lemma profileErfolg (fuel : Nat) :
   | zero =>
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro oracle pc tail s cost hsize computed
-      have positive : 0 < sizeOf s := by
-        cases s <;> simp only [sizeOf] <;> omega
+      have positive := stmtSizePos s
       omega
     · intro oracle pc tail block cost hsize computed
-      have positive : 0 < sizeOf block := by
-        cases block <;> simp only [sizeOf] <;> omega
+      have positive := blockSizePos block
       omega
     · intro oracle pc tail body cost hsize computed
-      have positive : 0 < sizeOf body := by
-        cases body <;> simp only [sizeOf] <;> omega
+      have positive := bracedSizePos body
       omega
     · intro oracle pc tail arms cost hsize computed
-      have positive : 0 < sizeOf arms := by
-        cases arms <;> simp only [sizeOf] <;> omega
+      have positive := armsSizePos arms
       omega
   | succ fuel ih =>
     rcases ih with ⟨ihStmt, ihBlock, ihBraced, ihArms⟩
@@ -61,13 +80,13 @@ private lemma profileErfolg (fuel : Nat) :
         | none => simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
         | some b =>
           have smaller : sizeOf body ≤ fuel := by
-            have strict : sizeOf body < sizeOf (.whileBounded condition bound static
-                nonnegative handler body) := by
-              simp only [sizeOf]
+            have strict : sizeOf body < sizeOf
+                (Stmt.whileBounded condition bound static nonnegative handler body) := by
+              simp only [Stmt.whileBounded.sizeOf_spec, sizeOf_default]
               omega
             omega
           obtain ⟨rows, hrows⟩ := ihBraced oracle
-            (pc + (expr 0 bound).code.length + 1 +
+            (pc +
               ((schleifenRestZeilen tail
                 (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
                 ((expr 0 bound).code.length + 1) (expr 0 condition).code.length b 0
@@ -93,9 +112,9 @@ private lemma profileErfolg (fuel : Nat) :
         | none => simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
         | some b =>
           have smaller : sizeOf body ≤ fuel := by
-            have strict : sizeOf body < sizeOf (.forRange name ordinary lo hi static
-                handler body) := by
-              simp only [sizeOf]
+            have strict : sizeOf body < sizeOf
+                (Stmt.forRange name ordinary lo hi static handler body) := by
+              simp only [Stmt.forRange.sizeOf_spec, sizeOf_default]
               omega
             omega
           let pair := schleifenRestZeilen tail
@@ -119,12 +138,12 @@ private lemma profileErfolg (fuel : Nat) :
           | some cy =>
             have smallerYes : sizeOf yes ≤ fuel := by
               have strict : sizeOf yes < sizeOf (.ite condition yes no) := by
-                simp only [sizeOf]
+                simp only [Stmt.ite.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerNo : sizeOf no ≤ fuel := by
               have strict : sizeOf no < sizeOf (.ite condition yes no) := by
-                simp only [sizeOf]
+                simp only [Stmt.ite.sizeOf_spec, sizeOf_default]
                 omega
               omega
             obtain ⟨yesRows, hyes⟩ := ihBraced oracle
@@ -148,7 +167,7 @@ private lemma profileErfolg (fuel : Nat) :
         | some a =>
           have smaller : sizeOf arms ≤ fuel := by
             have strict : sizeOf arms < sizeOf (.variantMatch value arms) := by
-              simp only [sizeOf]
+              simp only [Stmt.variantMatch.sizeOf_spec, sizeOf_default]
               omega
             omega
           obtain ⟨rows, hrows⟩ := ihArms oracle
@@ -176,12 +195,12 @@ private lemma profileErfolg (fuel : Nat) :
           | some cr =>
             have smallerFirst : sizeOf first ≤ fuel := by
               have strict : sizeOf first < sizeOf (.step first rest) := by
-                simp only [sizeOf]
+                simp only [Block.step.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
               have strict : sizeOf rest < sizeOf (.step first rest) := by
-                simp only [sizeOf]
+                simp only [Block.step.sizeOf_spec, sizeOf_default]
                 omega
               omega
             obtain ⟨left, hleft⟩ := ihStmt oracle pc (tail.zahle cr) first cf smallerFirst hf
@@ -198,7 +217,7 @@ private lemma profileErfolg (fuel : Nat) :
         | some b =>
           have smaller : sizeOf block ≤ fuel := by
             have strict : sizeOf block < sizeOf (.braces block) := by
-              simp only [sizeOf]
+              simp only [BracedBlock.braces.sizeOf_spec, sizeOf_default]
               omega
             omega
           obtain ⟨rows, hrows⟩ := ihBlock oracle pc (tail.zahle 1) block b smaller hb
@@ -218,12 +237,12 @@ private lemma profileErfolg (fuel : Nat) :
           | some cr =>
             have smallerBody : sizeOf body ≤ fuel := by
               have strict : sizeOf body < sizeOf (.nullary label caseName body rest) := by
-                simp only [sizeOf]
+                simp only [VariantArms.nullary.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
               have strict : sizeOf rest < sizeOf (.nullary label caseName body rest) := by
-                simp only [sizeOf]
+                simp only [VariantArms.nullary.sizeOf_spec, sizeOf_default]
                 omega
               omega
             obtain ⟨left, hleft⟩ := ihBraced oracle pc (tail.zahle 1) body b smallerBody hb
@@ -241,12 +260,12 @@ private lemma profileErfolg (fuel : Nat) :
           | some cr =>
             have smallerBody : sizeOf body ≤ fuel := by
               have strict : sizeOf body < sizeOf (.payload label binder ordinary body rest) := by
-                simp only [sizeOf]
+                simp only [VariantArms.payload.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
               have strict : sizeOf rest < sizeOf (.payload label binder ordinary body rest) := by
-                simp only [sizeOf]
+                simp only [VariantArms.payload.sizeOf_spec, sizeOf_default]
                 omega
               omega
             obtain ⟨left, hleft⟩ := ihBraced oracle pc (tail.zahle 2) body b smallerBody hb
@@ -257,7 +276,7 @@ private lemma profileErfolg (fuel : Nat) :
       | wildcard body nonempty shape =>
         have smaller : sizeOf body ≤ fuel := by
           have strict : sizeOf body < sizeOf (.wildcard body nonempty shape) := by
-            simp only [sizeOf]
+            simp only [VariantArms.wildcard.sizeOf_spec, sizeOf_default]
             omega
           omega
         exact ihBraced oracle pc tail body cost smaller computed
