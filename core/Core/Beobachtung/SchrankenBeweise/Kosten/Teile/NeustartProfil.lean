@@ -235,6 +235,7 @@ private lemma profileErfolg (fuel : Nat) :
           simp only [bracedRestProfil, hb, hrows,
             Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     · intro result scope allow labels payloads oracle pc tail arms cost hsize computed
+      generalize hg : sizeOf arms = g at hsize ⊢
       cases arms with
       | done => exact ⟨[], rfl⟩
       | nullary label caseName body rest =>
@@ -246,12 +247,14 @@ private lemma profileErfolg (fuel : Nat) :
           | none => simp only [hb, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
           | some cr =>
             have smallerBody : sizeOf body ≤ fuel := by
-              have strict : sizeOf body < sizeOf (@VariantArms.nullary result _ _ _ _ label caseName body rest) := by
+              have strict : sizeOf body < g := by
+                rw [← hg]
                 simp only [VariantArms.nullary.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
-              have strict : sizeOf rest < sizeOf (@VariantArms.nullary result _ _ _ _ label caseName body rest) := by
+              have strict : sizeOf rest < g := by
+                rw [← hg]
                 simp only [VariantArms.nullary.sizeOf_spec, sizeOf_default]
                 omega
               omega
@@ -271,12 +274,14 @@ private lemma profileErfolg (fuel : Nat) :
           | none => simp only [hb, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
           | some cr =>
             have smallerBody : sizeOf body ≤ fuel := by
-              have strict : sizeOf body < sizeOf (@VariantArms.payload result _ _ _ _ _ label binder ordinary body rest) := by
+              have strict : sizeOf body < g := by
+                rw [← hg]
                 simp only [VariantArms.payload.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
-              have strict : sizeOf rest < sizeOf (@VariantArms.payload result _ _ _ _ _ label binder ordinary body rest) := by
+              have strict : sizeOf rest < g := by
+                rw [← hg]
                 simp only [VariantArms.payload.sizeOf_spec, sizeOf_default]
                 omega
               omega
@@ -289,7 +294,8 @@ private lemma profileErfolg (fuel : Nat) :
               Option.bind_eq_bind, Option.bind_some, Option.pure_def]
       | wildcard body nonempty shape =>
         have smaller : sizeOf body ≤ fuel := by
-          have strict : sizeOf body < sizeOf (@VariantArms.wildcard result _ _ _ _ body nonempty shape) := by
+          have strict : sizeOf body < g := by
+            rw [← hg]
             simp only [VariantArms.wildcard.sizeOf_spec, sizeOf_default]
             omega
           omega
