@@ -182,6 +182,12 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (b := body) built
     simpa only [variantArms] using hl
 
+termination_by
+  stmtRestProfil_laenge => sizeOf s
+  blockRestProfil_laenge => sizeOf b
+  bracedRestProfil_laenge => sizeOf b
+  armsRestProfil_laenge => sizeOf a
+
 end
 
 end Gabbro.Core.Beobachtung
