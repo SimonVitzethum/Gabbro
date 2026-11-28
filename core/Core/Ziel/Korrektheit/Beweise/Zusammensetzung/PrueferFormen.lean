@@ -22,16 +22,17 @@ private theorem prueferKombiniert_aus_code (t : Ast.Unit)
     rw [elaboriert]
     exact checks.2
   constructor
-  · change (lokalPruefeFragment (fragment Ast.Category.unit t) &&
+  · change (lokalPruefeQuelle t &&
       ((fragment Ast.Category.unit t).code.all (pruefeBefehlErhalt [])) &&
       waechterFragment (fragment Ast.Category.unit t)) = true
-    rw [lokalPruefeFragment, offen, klauseln, waechterFragment_von_Intervallen intervals, elaboriert, checks.1] <;> rfl
+    rw [lokalPruefeQuelle_current, lokalPruefeFragment, offen, klauseln,
+      waechterFragment_von_Intervallen intervals, elaboriert, checks.1] <;> rfl
   · have klauseln := pruefeEinheit_leer (fragment Ast.Category.unit t)
-    change (lokalPruefeFragment (fragment Ast.Category.unit t) &&
+    change (lokalPruefeQuelle t &&
       pruefeEinheit (fragment Ast.Category.unit t) [] &&
       waechterPruefe (fragment Ast.Category.unit t)) = true
     have guard := waechterPruefe_von_Intervallen intervals
-    rw [lokalPruefeFragment, offen, klauseln, guard, elaboriert, checks.1] <;> rfl
+    rw [lokalPruefeQuelle_current, lokalPruefeFragment, offen, klauseln, guard, elaboriert, checks.1] <;> rfl
 
 private theorem prueferKombiniert_druckform (B : FormBeleg) (f : B.Form) (t : Ast.Unit)
     (enthaelt : B.enthaelt (Ast.print (category := Ast.Category.unit) t) f)
