@@ -9,6 +9,7 @@ public import Core.Ast.LowLevel.Iommu.SpaceEntry
 public import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 public import Core.Ast.LowLevel.Iommu.AttachmentEntry
 public import Core.Ast.LowLevel.Iommu.FaultEntry
+public import Core.Ast.LowLevel.Iommu.Routing
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun
 public import Core.Ast.LowLevel.Mem.GuestVcpuRun
 public import Core.Beobachtung.Unentscheidbar.Simulation.BlockForm
