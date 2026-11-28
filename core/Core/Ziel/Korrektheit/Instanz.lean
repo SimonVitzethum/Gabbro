@@ -11,7 +11,8 @@
     denotation of text is `Ast.Semantik.Bezeichnet P .unit` on the selected platform `P`, the catalogue is the
     unit's own `katalog`, hardware, fair histories and starts are those of `Katalog`;
   * the runs are the maximal implementation runs `Maschine.Laeufe`, the ideal runs `Maschine.I.Laeufe`, the
-    refinement `Maschine.I.Sim`, today's guarantee `Maschine.ZielFX`, hanging `Maschine.I.Haengt`, bounds
+    refinement `Maschine.I.Sim`, today's guarantee `Maschine.ZielFX`, hanging under reinstatement of
+    preempted contexts on crash-free suffixes, bounds
     `Beobachtung.ImSchranken`, noninterference the projections of `Beobachtung/Projektion` and the low trace
     `Beobachtung.NiedrigeBeob`.
 
@@ -96,7 +97,8 @@ def sicherheitVon (E : Ast.Semantik.Einheit) :
   Sim := fun E ρ ι => ρ.1 = E ∧ ∃ h : ι.1 = ρ.1, Maschine.I.Sim ρ.1 ρ.2 (h ▸ ι.2)
   ZielFX := fun E H ρ t => ρ.1 = E ∧ Maschine.ZielFX ρ.1 H ρ.2 t
   Kontext := Maschine.Kontext
-  Haengt := fun E ρ ι c => ρ.1 = E ∧ ∃ h : ι.1 = ρ.1, Maschine.I.Haengt ρ.1 ρ.2 (h ▸ ι.2) c
+  Haengt := fun E ρ ι c => ρ.1 = E ∧ Maschine.VerdraengungKehrtZurueckAbsturzfrei ρ.2 ∧
+    ∃ h : ι.1 = ρ.1, Maschine.I.Haengt ρ.1 ρ.2 (h ▸ ι.2) c
   Klasse := Gabbro.Core.Fortschritt.Klasse Ast.Semantik.Befehl
   klasse := fun _ => Gabbro.Core.Fortschritt.Klasse.deadlockFree
   Fortschritt := fun k ρ ι =>

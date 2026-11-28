@@ -342,6 +342,7 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 14963194380277513150),
   (`Gabbro.Core.Ziel.Korrektheit.VergleichSpurenAussage, 10492367495981599195),
   (`Gabbro.Core.Ziel.Korrektheit.FairSimOhneHaengenAussage, 7412786228870006304),
+  (`Gabbro.Core.Ziel.Korrektheit.FairSimMitRueckkehrAussage, 0),
   (`Gabbro.Core.Beobachtung.ZugriffFormNIAussage, 16172050469133306691),
   (`Gabbro.Core.Ast.Semantik.AnkunftUnveraendertAussage, 9319740293710160447),
   (`Gabbro.Core.Linken.LinkAkzeptanzAussage, 14498296143801852732),
