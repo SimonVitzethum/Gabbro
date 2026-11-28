@@ -9,14 +9,14 @@ namespace Gabbro.Core.Beobachtung
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- Adding a constant to a row adds exactly that constant to its value. -/
-theorem KostenRestZeile.zahle_wert (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
+theorem KostenRestZeile.wertZahle (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
     (row.zahle n).wert counts = n + row.wert counts := by
   unfold KostenRestZeile.zahle KostenRestZeile.wert
   simp only
   omega
 
 /-- The rows of a sequential prefix count down to the tail reservation. -/
-theorem KostenRestZeile.vor_laenge (tail : KostenRestZeile) (ticks : Nat) :
+theorem KostenRestZeile.laengeVor (tail : KostenRestZeile) (ticks : Nat) :
     (tail.vor ticks).length = ticks := by
   simp only [KostenRestZeile.vor, List.length_map, List.length_range]
 
@@ -24,11 +24,12 @@ theorem KostenRestZeile.vor_get? (tail : KostenRestZeile) (ticks offset : Nat) :
     (tail.vor ticks)[offset]? = if offset < ticks then some (tail.zahle (ticks - offset)) else none := by
   by_cases below : offset < ticks
   · rw [if_pos below]
-    simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range]
-    simp [below]
+    simp only [KostenRestZeile.vor]
+    rw [List.getElem?_map, List.getElem?_range below]
+    rfl
   · rw [if_neg below]
     rw [List.getElem?_eq_none_iff]
-    rw [KostenRestZeile.vor_laenge]
+    rw [KostenRestZeile.laengeVor]
     exact Nat.not_lt.mp below
 
 theorem KostenRestZeile.vor_wert? (tail : KostenRestZeile) (ticks offset : Nat)
@@ -37,7 +38,7 @@ theorem KostenRestZeile.vor_wert? (tail : KostenRestZeile) (ticks offset : Nat)
       some (tail.wert counts + (ticks - offset)) := by
   rw [KostenRestZeile.vor_get?]
   simp only [if_pos below, Option.map_some]
-  rw [KostenRestZeile.zahle_wert]
+  rw [KostenRestZeile.wertZahle]
   congr 1
   omega
 

@@ -24,6 +24,9 @@ def Fragment.hatGeheimeLokale (p : Fragment) : Bool :=
 def quellEtikett (secret : Bool) : Beobachtung.Etikett :=
   (if secret then Beobachtung.Pegel.geheim else Beobachtung.Pegel.offen).zuEtikett
 
+def Fragment.endpunktEtikett (p : Fragment) (e : Katalog.Endpunkt) : Etikett :=
+  quellEtikett (p.geheimeEndpunkte.contains e)
+
 def Fragment.quellBeschriftung (p : Fragment) : Beschriftung where
   lokal pc slot := quellEtikett (((p.lokalePegelBei pc)[slot]?).getD false)
 

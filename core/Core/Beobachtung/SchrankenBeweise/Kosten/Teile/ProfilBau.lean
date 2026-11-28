@@ -16,26 +16,26 @@ theorem ProfilGueltig_vor (code : List Befehl) (tail : KostenRestZeile)
     ProfilGueltig code ((tail.zahle extra).vor code.length) pc tail cost counts := by
   unfold ProfilGueltig
   constructor
-  · exact KostenRestZeile.vor_laenge _ _
+  · exact KostenRestZeile.laengeVor _ _
   constructor
   · intro i below
-    rw [KostenRestZeile.vor_laenge] at below
+    rw [KostenRestZeile.laengeVor] at below
     have value := KostenRestZeile.vor_wert? (tail.zahle extra) code.length i below counts
     rw [value]
-    simp only [Option.getD_some, KostenRestZeile.zahle_wert]
+    simp only [Option.getD_some, KostenRestZeile.wertZahle]
     omega
   · intro offset b target below head targetMember advance
-    rw [KostenRestZeile.vor_laenge] at below
+    rw [KostenRestZeile.laengeVor] at below
     have srcValue := KostenRestZeile.vor_wert? (tail.zahle extra) code.length offset below counts
     rw [srcValue]
-    simp only [Option.getD_some, KostenRestZeile.zahle_wert]
+    simp only [Option.getD_some, KostenRestZeile.wertZahle]
     constructor
     · intro inside
-      rw [KostenRestZeile.vor_laenge] at inside
+      rw [KostenRestZeile.laengeVor] at inside
       have targetBelow : target - pc < code.length := by omega
       have dstValue := KostenRestZeile.vor_wert? (tail.zahle extra) code.length (target - pc) targetBelow counts
       rw [dstValue]
-      simp only [Option.getD_some, KostenRestZeile.zahle_wert]
+      simp only [Option.getD_some, KostenRestZeile.wertZahle]
       omega
     · intro outside
       omega
