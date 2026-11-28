@@ -120,6 +120,8 @@ structure MemFrame where
   verengt : List Zuruecknahme := []
   /-- The selected loader catalogue. A memory instruction cannot create a device grant. -/
   deviceCatalogue : Option Katalog := none
+  /-- Physical cores supplied by the catalogue at concrete load. -/
+  physicalCores : Option Nat := none
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 

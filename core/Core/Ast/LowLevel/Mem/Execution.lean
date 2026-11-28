@@ -13,11 +13,21 @@ open Katalog Maschine
 abbrev MemUnit := Maschine.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction
 
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :=
-  let updated := { next with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue }
+  let updated := { next with
+    pc := (s.lokal c).pc + 1
+    deviceCatalogue := (s.lokal c).deviceCatalogue
+    physicalCores := (s.lokal c).physicalCores }
   { s with lokal := Function.update s.lokal c updated }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
     ((next.advance c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue := by
+  by_cases same : d = c
+  · subst d
+    simp only [advance, Function.update_self]
+  · simp only [advance, Function.update_of_ne same]
+
+theorem MemFrame.advance_physicalCores (next : MemFrame) (c d : Kontext) (s : MemState) :
+    ((next.advance c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
   by_cases same : d = c
   · subst d
     simp only [advance, Function.update_self]
@@ -56,10 +66,14 @@ def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c 
     | .ruht | .beendet _ => none
   else none
 
-def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none) :
+def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none)
+    (physicalCores : Option Nat := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
-  ⟨fun c => if c = entryContext then { regions := slots, deviceCatalogue := catalogue } else {},
+  ⟨fun c =>
+    if c = entryContext then
+      { regions := slots, deviceCatalogue := catalogue, physicalCores }
+    else {},
     fun c => if c = entryContext then .laeuft else .ruht,
     fun n => ⟨if some n = core then some entryContext else none, .nutzer, (),
       fun _ => false, 0, false, []⟩, ⟨fun i => decide (i < regions.length), fun _ => 0⟩⟩
@@ -138,6 +152,10 @@ theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e
 
 end MemInstruction
 
+def memLoadedStart (k : Katalog) (start : AussenStart) (physicalCores : Nat) : MemState :=
+  let d := memBoot start.regions (start.assignment 0) (some k) (some physicalCores)
+  Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start))
+
 def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
   let target := k.plattform.ziel
   { katalog := k
@@ -149,8 +167,7 @@ def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        let d := memBoot start.regions (start.assignment 0) (some k)
-        some (Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)))
+        some (memLoadedStart k start load.kernzahl)
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
