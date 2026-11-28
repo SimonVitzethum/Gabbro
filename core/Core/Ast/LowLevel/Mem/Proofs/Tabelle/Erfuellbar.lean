@@ -46,7 +46,7 @@ private theorem tabS0pc : (tabS0.lokal entryContext).pc = 0 := by
   rfl
 
 private theorem tabHead0 : tabE.system.kopf tabS0 entryContext = some (.newSpace 0) := by
-  simp only [tabE, memProgram, memHead, tabS0status, tabS0pc, tabCode,
+  simp only [tabE, memProgram, memHead, MemInstruction.dispatch, tabS0status, tabS0pc, tabCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -72,7 +72,7 @@ private theorem tabS1pc : (tabS1.lokal entryContext).pc = 1 := by
 
 private theorem tabHead1 : tabE.system.kopf tabS1 entryContext =
     some (.mapSpace 0 0 1 [.read]) := by
-  simp only [tabE, memProgram, memHead, tabS1status, tabS1pc, tabCode,
+  simp only [tabE, memProgram, memHead, MemInstruction.dispatch, tabS1status, tabS1pc, tabCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -97,7 +97,7 @@ private theorem tabS2pc : (tabS2.lokal entryContext).pc = 2 := by
   simp only [tabS2, MemFrame.advance, Function.update_self, tabS1pc]
 
 private theorem tabHead2 : tabE.system.kopf tabS2 entryContext = some (.tlbFuellen 0 0 0) := by
-  simp only [tabE, memProgram, memHead, tabS2status, tabS2pc, tabCode,
+  simp only [tabE, memProgram, memHead, MemInstruction.dispatch, tabS2status, tabS2pc, tabCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]

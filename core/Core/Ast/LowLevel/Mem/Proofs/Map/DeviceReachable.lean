@@ -117,7 +117,7 @@ private theorem deviceHead0 : deviceProgram.system.kopf deviceS0 entryContext = 
   have live : deviceS0.status entryContext = .laeuft := rfl
   have pc : (deviceS0.lokal entryContext).pc = 0 := rfl
   change memHead deviceK.plattform.ziel (devicePrefix ++ [deviceOp]) deviceS0 entryContext = _
-  simp only [memHead, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
+  simp only [memHead, MemInstruction.dispatch, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
     List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some, deviceStep1,
     Option.isSome_some, if_true]
 
@@ -125,7 +125,7 @@ private theorem deviceHead1 : deviceProgram.system.kopf deviceS1 entryContext = 
   have live : deviceS1.status entryContext = .laeuft := rfl
   have pc : (deviceS1.lokal entryContext).pc = 1 := rfl
   change memHead deviceK.plattform.ziel (devicePrefix ++ [deviceOp]) deviceS1 entryContext = _
-  simp only [memHead, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
+  simp only [memHead, MemInstruction.dispatch, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
     List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some,
     deviceStep2, Option.isSome_some, if_true]
 
