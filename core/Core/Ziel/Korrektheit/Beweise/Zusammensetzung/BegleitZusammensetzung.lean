@@ -302,23 +302,28 @@ theorem PrueferDecktFormenAussage.nichtTrivial :
   change (false && false && false) = true at fragment
   cases fragment
 
-/-- The same one-byte grant succeeds at its ceiling and is refused at zero.
-    The source is accepted with either ceiling on every platform. -/
+/-- The same one-byte grant has matching executions at its ceiling and is refused
+    at zero. The source is accepted with either ceiling on every platform. -/
 theorem gebundenerStart_erfuellbar :
     let p := Ast.Semantik.fragment .unit trivialUnit
     (∀ P n, Annahme.Akzeptiert (p.einheit P { speicher := some n })) ∧
     let E := p.einheit .x86_64 { speicher := some 1 }
     let F := p.einheit .x86_64 { speicher := some 0 }
     ∃ h ρ s, Laeufe E h ρ ∧ ρ.zeit.zustand 0 = some s ∧ (I.start E ρ.start).2 = .ok s ∧
+      (∃ η : I.Lauf E, I.Laeufe E η ∧ I.Sim E ρ η) ∧
       F.ZulStart h ρ.start ∧ startRegionVoll F.schranken.speicher ρ.start = true ∧
       (I.start F ρ.start).2 = .error .regionVoll ∧ F.laden ρ.start (h.lade F.bild) = none ∧
-      (¬ ∃ rejected, Laeufe F h rejected ∧ rejected.start = ρ.start) := by
+      (¬ ∃ rejected, Laeufe F h rejected ∧ rejected.start = ρ.start) ∧
+      (¬ ∃ rejected, I.Laeufe F rejected ∧ rejected.start = ρ.start) := by
   intro p
   refine ⟨fun P n => Beobachtung.fragment_akzeptiert_speicher p P n (trivialUnit_akzeptiert P), ?_⟩
   obtain ⟨h, ρ, s, lauf, geladen, _, _, erfolg, zul, voll⟩ :=
     Beobachtung.ressourcenschutz_erfuellbar trivialUnit none
-  obtain ⟨_, abgelehnt, leer, keinLauf, _⟩ :=
+  obtain ⟨_, abgelehnt, leer, keinLauf, keinIdealLauf⟩ :=
     Beobachtung.startAblehnung p .x86_64 { speicher := some 0 } lauf.1 zul voll
-  exact ⟨h, ρ, s, lauf, geladen, erfolg, zul, voll, abgelehnt, leer, keinLauf⟩
+  let grenzen : Beobachtung.Schrankendaten Nat Ast.Semantik.Rahmen := { speicher := some 1 }
+  have sim := I.sim_im_lauf ((p.simBasis .x86_64 grenzen).mit_formen
+    (Ast.Semantik.sim_formen p .x86_64 grenzen)) lauf lauf.start_erlaubt
+  exact ⟨h, ρ, s, lauf, geladen, erfolg, sim, zul, voll, abgelehnt, leer, keinLauf, keinIdealLauf⟩
 
 end Gabbro.Core.Ziel.Korrektheit
