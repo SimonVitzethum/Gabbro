@@ -115,10 +115,11 @@ theorem stmtRestProfil_laenge {result before after}
     | none => simp only [armsCost, Option.bind_none, reduceCtorEq] at built
     | some a =>
       simp only [armsCost, Option.bind_some] at built
-      cases rows' : armsRestProfil oracle _ _ arms with
+      cases rows' : armsRestProfil oracle (pc + ((expr 0 value).code.length + 1)) tail arms with
       | none => simp only [rows', Option.bind_none, reduceCtorEq] at built
       | some ar =>
-        simp only [rows', Option.pure_def, Option.some.injEq] at built
+        simp only [rows', Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+          Option.some.injEq] at built
         subst rows
         have al := armsRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail) (a := arms) rows'
         simp only [List.length_append, kostenRestZeile_vor_laenge, al]
@@ -187,7 +188,7 @@ theorem bracedRestProfil_laenge {result before}
         (b := body) inner
       simp only [List.length_append, List.length_cons, List.length_nil, il]
       simp only [bracedBlock, Fragment.anhaengen, List.length_append, List.length_cons,
-        List.length_nil, Fragment.einzel]
+        List.length_nil, Fragment.einzel, Fragment.mitScope]
 
 theorem armsRestProfil_laenge {result scope allowed labels payloads before}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
