@@ -51,6 +51,10 @@ def printConst : PrintedToken := printProgramWord 'c' ['o', 'n', 's', 't'] (by d
 def printFn : PrintedToken := printProgramWord 'f' ['n'] (by decide) (by
   intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl <;> decide)
+def printAsync : PrintedToken := printProgramWord 'a' ['s', 'y', 'n', 'c'] (by decide) (by
+  intro c member
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with rfl | rfl | rfl | rfl <;> decide)
 def printBoolType : PrintedToken := printProgramWord 'b' ['o', 'o', 'l'] (by decide) (by
   intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl <;> decide)
