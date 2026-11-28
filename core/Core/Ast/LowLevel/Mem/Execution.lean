@@ -176,6 +176,13 @@ def memSafetyUnit (k : Katalog) (op : MemInstruction) :
     Sicherheit.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction :=
   ⟨memUnit k op, []⟩
 
+/-- A guest RAM page must have live backing and lie outside every table reservation. -/
+def MemFrame.stageTwoPageReady (frame : MemFrame) (z : ZielDaten) (s : MemState)
+    (entry : Seiteneintrag) : Bool :=
+  let extent : Strecke := ⟨entry.frame * z.seitengranule, (entry.frame + 1) * z.seitengranule⟩
+  z.ramMappingKind entry.kind && frame.covered s extent &&
+    frame.spaces.all (fun space => decide (extent.getrennt space.tabellen))
+
 /-- Only the current core's frame can supply the stage-two table. Both kinds of pending
     invalidation must finish before the unit is given its next entry. -/
 def stageTwoReady (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
@@ -183,8 +190,7 @@ def stageTwoReady (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
   let frame := s.lokal c
   (s.kerne core).laeuft = some c ∧ space.guestPhysical = true ∧
     frame.active ≠ some slot ∧ space.Wohlgeformt z ∧ frame.covered s space.tabellen = true ∧
-    (space.entries.all fun (_, e) =>
-      frame.covered s ⟨e.frame * z.seitengranule, (e.frame + 1) * z.seitengranule⟩) = true ∧
+    (space.entries.all fun (_, e) => frame.stageTwoPageReady z s e) = true ∧
     space.ausstehend = [] ∧ (frame.verengt.all fun token => token.raum != slot) = true
 
 instance (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat) (space : Adressraum) :
