@@ -149,4 +149,8 @@ theorem waechterCode_keinEntscheider (verdict : List Befehl → Bool)
     complete leererEingang .x86_64 rfl leererEingang_halt
   exact belegterEingang_guardVersagt (sound belegterEingang .x86_64 checked)
 
+/-- The pinned code-only completeness obligation contradicts the deployed verdict's soundness. -/
+theorem waechterFragment_nichtVollstaendig : ¬ WaechterFragmentVollstaendigAussage :=
+  waechterCode_keinEntscheider waechterPruefeCode waechterAbstrakt
+
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
