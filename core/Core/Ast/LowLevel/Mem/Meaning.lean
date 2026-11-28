@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Mem.State
+public import Core.Ast.LowLevel.Mem.VirtState
 
 @[expose] public section
 
@@ -28,6 +28,8 @@ inductive MemInstruction where
   | tlbVerdraengen (core space page : Nat)
   | newGuestSpace (tables : Nat)
   | mapDevice (space virt : Nat) (endpoint : Endpunkt) (rights : List Speicherdienst)
+  | vmNew (space : Nat) (clauses : List VirtInterceptClause)
+  | vmVcpu (vm id pc width : Nat)
   /-- Internal transitions of a loaded flush and of the handler admitted by its send. -/
   | shootdownSend (core : Nat) (token : Zuruecknahme)
   | shootdownAck (owner : Kontext) (core : Nat) (id : Nat × Nat) (token : Zuruecknahme)
@@ -58,6 +60,12 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .flushSpace name => (scope.slotMarke name).map (fun _ => .flushSpace name)
   | .activateSpace space => (scope.slotRaum space).map .activateSpace
   | .newGuestSpace tables => (scope.slotRegion tables).map .newGuestSpace
+  | .vmNew space clauses =>
+    if clauses.all VirtInterceptClause.valid then
+      (scope.slotRaum space).map fun slot => .vmNew slot clauses
+    else none
+  | .vmVcpu name id pc width =>
+    (scope.slotVm name).map fun vm => .vmVcpu vm id pc width
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -369,6 +377,8 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     let extent ← catalogue.deviceWindow endpoint
     frame.installMapping target sp virt space extent rights .device
       (decide (catalogue.plattform.ziel = target ∧ .execute ∉ rights))
+  | .vmNew slot clauses => evaluateVmNew target s c slot clauses
+  | .vmVcpu vm id pc width => evaluateVmVcpu target s c vm id pc width
   | .shootdownSend core token => do
     let count ← frame.physicalCores
     if core = frame.shootdownSent ∧ core < count ∧
@@ -445,16 +455,42 @@ theorem MemFrame.installMapping_keeps {target : ZielDaten} {frame next : MemFram
     exact ⟨rfl, rfl⟩
   · cases installed
 
-/-- Evaluation reads only the acting frame, region rights and loans. -/
+def MemInstruction.coreReady (op : MemInstruction) (s : MemState) (c : Kontext) : Bool :=
+  match op with
+  | .vmNew .. | .vmVcpu .. => MemFrame.virtCoreReady s c
+  | _ => true
+
+theorem MemInstruction.coreReady_of_evaluate {op : MemInstruction} {target s c frame}
+    (evaluated : op.evaluate target s c = some frame) : op.coreReady s c = true := by
+  cases op <;> try rfl
+  all_goals
+    cases guard : MemFrame.virtCoreReady s c
+    · simp only [evaluate, evaluateVmNew, evaluateVmVcpu, guard, Bool.false_eq_true, ↓reduceIte] at evaluated
+      cases evaluated
+    · exact guard
+
+/-- Evaluation reads the acting frame, region rights, loans and the instruction's core guard. -/
 theorem MemInstruction.evaluate_congr (op : MemInstruction) (target : ZielDaten) (c : Kontext)
     {s₁ s₂ : MemState} (locals : s₁.lokal = s₂.lokal)
-    (rights : s₁.rechte = s₂.rechte) (loans : s₁.leihen = s₂.leihen) :
+    (rights : s₁.rechte = s₂.rechte) (loans : s₁.leihen = s₂.leihen)
+    (ready : op.coreReady s₁ c = op.coreReady s₂ c) :
     op.evaluate target s₁ c = op.evaluate target s₂ c := by
   cases s₁
   cases s₂
   cases locals
   cases rights
   cases loans
-  cases op <;> rfl
+  cases op <;> try rfl
+  all_goals
+    simp only [evaluate, evaluateVmNew, evaluateVmVcpu, coreReady] at ready ⊢
+    rw [ready] <;> rfl
+
+theorem MemInstruction.evaluate_congr_cores (op : MemInstruction) (target : ZielDaten) (c : Kontext)
+    {s₁ s₂ : MemState} (locals : s₁.lokal = s₂.lokal)
+    (rights : s₁.rechte = s₂.rechte) (loans : s₁.leihen = s₂.leihen)
+    (cores : s₁.kerne = s₂.kerne) : op.evaluate target s₁ c = op.evaluate target s₂ c := by
+  apply op.evaluate_congr target c locals rights loans
+  cases op <;> try rfl
+  all_goals simp only [coreReady, MemFrame.virtCoreReady, locals, cores]
 
 end Gabbro.Core.Ast.LowLevel

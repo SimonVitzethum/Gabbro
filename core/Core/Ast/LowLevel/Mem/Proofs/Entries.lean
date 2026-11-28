@@ -14,6 +14,8 @@ public import Core.Ast.LowLevel.Mem.Proofs.Flush.Flush
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushNarrowJoint
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushNarrowWide
 public import Core.Ast.LowLevel.Mem.Proofs.Activate.Activate
+public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
+public import Core.Ast.LowLevel.Mem.Proofs.VirtVcpu
 
 namespace Gabbro.Core.Ast.LowLevel
 
@@ -106,6 +108,56 @@ public def newGuestSpaceCoreEntry :
 public theorem newGuestSpaceCorePacket :
     RegistryPacketProof ``MemInstruction.newGuestSpace NewGuestSpaceCoreAussage :=
   ⟨⟨newGuestSpace_aussage, ⟨newGuestSpaceCoreEntry⟩⟩⟩
+
+private def vmNewSurfaceProof : RegistryEntry ``MemTree.vmNew
+    ⟨.surface, statementsMem ``MemTree.vmNew .vmNew⟩ := by
+  obtain ⟨parse, inversion, unique, print, elaborated, realized, admitted, ideal, units,
+    implementation, progress, preservation, safe, answers, outside, cost, bounds, labels, flow⟩ :=
+    kernConj (memObligationsKern_alle .vmNew)
+  exact ⟨.surface ⟨parse, inversion, unique, print⟩ elaborated realized,
+    ⟨admitted, outside, vmNewMeaning, vmNewRun⟩, ideal, units, implementation,
+    ⟨preservation, progress, safe, answers, cost, bounds, labels, flow⟩, vmNew_erfuellbar⟩
+
+public def vmNewEntry : RegistryEntry ``MemTree.vmNew (schemaMem ``MemTree.vmNew) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
+  exact vmNewSurfaceProof
+
+public def vmNewCoreEntry : RegistryEntry ``MemInstruction.vmNew vmNewCoreSchema where
+  realization := .core vmNewOrigin
+  acceptanceRule := vmNewSurfaceProof.acceptanceRule
+  idealRule := vmNewSurfaceProof.idealRule
+  unitsAndCommutation := vmNewSurfaceProof.unitsAndCommutation
+  implementationRule := vmNewSurfaceProof.implementationRule
+  preservation := vmNewSurfaceProof.preservation
+  jointlySatisfiable := vmNewSurfaceProof.jointlySatisfiable
+
+public theorem vmNewCorePacket : RegistryPacketProof ``MemInstruction.vmNew VmNewCoreAussage :=
+  ⟨⟨vmNewCoreEntry⟩⟩
+
+private def vmVcpuSurfaceProof : RegistryEntry ``MemTree.vmVcpu
+    ⟨.surface, statementsMem ``MemTree.vmVcpu .vmVcpu⟩ := by
+  obtain ⟨parse, inversion, unique, print, elaborated, realized, admitted, ideal, units,
+    implementation, progress, preservation, safe, answers, outside, cost, bounds, labels, flow⟩ :=
+    kernConj (memObligationsKern_alle .vmVcpu)
+  exact ⟨.surface ⟨parse, inversion, unique, print⟩ elaborated realized,
+    ⟨admitted, outside, vmVcpuMeaning⟩, ideal, units, implementation,
+    ⟨preservation, progress, safe, answers, cost, bounds, labels, flow⟩, vmVcpu_erfuellbar⟩
+
+public def vmVcpuEntry : RegistryEntry ``MemTree.vmVcpu (schemaMem ``MemTree.vmVcpu) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
+  exact vmVcpuSurfaceProof
+
+public def vmVcpuCoreEntry : RegistryEntry ``MemInstruction.vmVcpu vmVcpuCoreSchema where
+  realization := .core vmVcpuOrigin
+  acceptanceRule := vmVcpuSurfaceProof.acceptanceRule
+  idealRule := vmVcpuSurfaceProof.idealRule
+  unitsAndCommutation := vmVcpuSurfaceProof.unitsAndCommutation
+  implementationRule := vmVcpuSurfaceProof.implementationRule
+  preservation := vmVcpuSurfaceProof.preservation
+  jointlySatisfiable := vmVcpuSurfaceProof.jointlySatisfiable
+
+public theorem vmVcpuCorePacket : RegistryPacketProof ``MemInstruction.vmVcpu VmVcpuCoreAussage :=
+  ⟨⟨vmVcpuCoreEntry⟩⟩
 
 public def mapEntry : RegistryEntry ``MemTree.mapSpace (schemaMem ``MemTree.mapSpace) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,

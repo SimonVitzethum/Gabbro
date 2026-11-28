@@ -135,7 +135,7 @@ private def memWitnessExtent : Strecke := ⟨0, 4096⟩
 private def memWitnessPoint : Nat := 2048
 
 private def memWitnessScope : MemScope :=
-  ⟨[memWitnessName], [], [], []⟩
+  { regionen := [memWitnessName], raeume := [], marken := [] }
 
 private def memWitnessTree : MemTree .splitAt := .splitAt memWitnessName memWitnessPoint
 

@@ -192,7 +192,7 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
       (System.IErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
         ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
       ⟨map, head1, ⟨f2, maps, rfl, rfl⟩⟩
-  let config : VirtConfig := ⟨16, [.hypercall]⟩
+  let config : VirtConfig := { guestPhysicalBits := 16, intercepts := [.hypercall] }
   let supports := fun (core : Nat) (_ : VirtConfig) => core == 0
   let u : VirtUnit := ⟨supports, fun entry request result =>
     k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ supports entry.core entry.config = true ∧

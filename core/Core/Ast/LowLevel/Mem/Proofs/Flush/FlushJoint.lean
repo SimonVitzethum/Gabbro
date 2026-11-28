@@ -39,45 +39,6 @@ private theorem memParseOfPrintJ {form : MemForm} (tree : MemTree form)
   rw [aligned]
   exact prints
 
-private theorem memProgramAkzeptiert (code : List MemInstruction) :
-    Annahme.Akzeptiert (memProgram Plattform.x86_64.katalog code) := by
-  let E := memProgram Plattform.x86_64.katalog code
-  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_,
-    ⟨Aussen.zulassung_m2 _, ?_⟩, memProgramFlussLokal _ code, ?_, ?_, ?_⟩, ?_, ?_⟩
-  · intro i c s u w P hstep
-    simp only [memProgram, MemInstruction.rule, MemInstruction.step] at hstep
-    rcases hstep with ⟨frame, heval, hP, hu⟩
-    have hPlan := (List.cons.inj hP).1
-    subst P
-    rw [Annahme.Befugt]
-    constructor
-    · intro x hx
-      cases hx
-    · intro l hl
-      cases hl
-  · exact (memProgramAussenLokal _ code).2
-  · exact schrankenLokal_leer rfl rfl rfl
-  · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
-  · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert, fun _ _ i _ => memProgramRegelIsolation _ code _ i⟩
-  · intro ρ lauf
-    change (∀ p ∈ ([] : List (MemState → Prop)), p (I.startzustand E ρ.start).2) ∧
-      (∀ t : I.Schnitt E ρ, ∀ p ∈ ([] : List (MemState → Prop)), p (ρ.zeit.zustand t.val)) ∧
-      (∀ t : I.Schnitt E ρ, (∀ c, E.system.fertig (ρ.zeit.zustand t.val) c) →
-        ∀ p ∈ ([] : List (MemState → Prop)), p (ρ.zeit.zustand t.val))
-    exact ⟨fun _ h => (List.not_mem_nil h).elim,
-      fun _ _ h => (List.not_mem_nil h).elim,
-      fun _ _ _ h => (List.not_mem_nil h).elim⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · intro ρ lauf t op args need
-      exact False.elim need
-    · intro ρ lauf t waiting
-      obtain ⟨C, nonEmpty, blocked⟩ := waiting
-      obtain ⟨c, hc⟩ := nonEmpty
-      obtain ⟨b, hb, _⟩ := blocked c hc
-      simpa only [memProgram] using hb
-    · intro ρ lauf t l h _ hne
-      exact (hne rfl).elim
-
 def flushName : Identifier :=
   keywordName 't' [] (by decide) (by intro c h; cases h)
 
@@ -340,7 +301,8 @@ theorem flushJointAussage : FlushJointAussage := by
     memParseOfPrintJ _ (memFlushPrintsJ flushName), flushElaborate, ?_, flushHead4,
     flushF5eq, ?_, ?_⟩
   · refine ⟨0, 0, 1, [.read], 1, flushName, ?_, ?_⟩ <;> rfl
-  · simpa only [flushPrefEq] using memProgramAkzeptiert flushCode
+  · simpa only [flushPrefEq] using
+      memProgramAkzeptiert _ flushCode (Plattform.katalog_wohlgeformt .x86_64)
   · change ([] : List RawText).Nodup
     exact List.nodup_nil
   · change ([] : List RawText).Nodup
@@ -390,7 +352,8 @@ theorem memFlushFreigabe_erfuellbar :
   have key : (MemInstruction.flushSpace flushName).abschluss flushS4 entryContext = some token := by rfl
   refine ⟨_, flushCode, flushEnv, flushStart, hw, 8, flushS4, flushF5, flushName, token,
     Umgebung.referenz_fair _ 2 _ (Plattform.katalog_wohlgeformt .x86_64) (by decide),
-    flushZul, memProgramAkzeptiert _, flushReach, flushHead4, key, rfl, ?_⟩
+    flushZul, memProgramAkzeptiert _ _ (Plattform.katalog_wohlgeformt .x86_64),
+    flushReach, flushHead4, key, rfl, ?_⟩
   have steps := memFlushAbschluss (hw := hw) (t := 8) rfl ⟨0, rfl, rfl, flushS4status⟩ flushHead4 flushF5eq
   simpa only [MemInstruction.schrittSpur, key, Option.map, Option.toList] using steps
 

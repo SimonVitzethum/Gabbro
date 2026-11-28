@@ -8,24 +8,28 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog Maschine
 
-abbrev MemRun (k : Katalog) (code : List MemInstruction) := Lauf (memProgram k code)
+abbrev MemRun (k : Katalog) (code : List MemInstruction)
+    (virtHost : Option MemVirtHost := none) := Lauf (memProgram k code virtHost)
 abbrev MemLabel := SchrittWahl PUnit × SchrittSpur Nat UInt8
 
-def MemStepAt {k : Katalog} {code : List MemInstruction} (run : MemRun k code)
+def MemStepAt {k : Katalog} {code : List MemInstruction}
+    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
     (cut : Nat) (before : MemState) (event : MemLabel) (after : MemState) : Prop :=
   run.zeit.zustand cut = some before ∧ run.zeit.spur cut = some event ∧
     run.zeit.zustand (cut + 1) = some after ∧
-    ImplSchritt memSetup (memProgram k code).system k run.hw cut before event after
+    ImplSchritt memSetup (memProgram k code virtHost).system k run.hw cut before event after
 
-def MemSendAt {k : Katalog} {code : List MemInstruction} (run : MemRun k code)
+def MemSendAt {k : Katalog} {code : List MemInstruction}
+    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
     (send : SoftwareUnterbrechung) : Prop :=
   ∃ before after c spur token,
     MemStepAt run send.schnitt before (.kontext c (), spur) after ∧
-    (memProgram k code).system.kopf before c = some (.shootdownSend send.kern token) ∧
+    (memProgram k code virtHost).system.kopf before c = some (.shootdownSend send.kern token) ∧
     send.vektor = shootdownVector ∧ send.shootdown = some ((before.lokal c).pc, token) ∧
     after.software = before.software ++ [send]
 
-def MemDeliveryBefore {k : Katalog} {code : List MemInstruction} (run : MemRun k code)
+def MemDeliveryBefore {k : Katalog} {code : List MemInstruction}
+    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
     (bound : Nat) (id : Nat × Nat) (send : SoftwareUnterbrechung) : Prop :=
   MemSendAt run send ∧ ∃ cut < bound, ∃ before after spur,
     send.schnitt = id.1 ∧ send.schnitt < cut ∧
@@ -34,19 +38,21 @@ def MemDeliveryBefore {k : Katalog} {code : List MemInstruction} (run : MemRun k
     (after.kerne send.kern).laeuft =
       some (.handler send.kern send.vektor (Nat.pair id.1 id.2))
 
-def MemAckBefore {k : Katalog} {code : List MemInstruction} (run : MemRun k code)
+def MemAckBefore {k : Katalog} {code : List MemInstruction}
+    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
     (bound : Nat) (owner : Kontext) (ack : ShootdownAck) : Prop :=
   ∃ cut < bound, ∃ before after spur send,
     let handler := Kontext.handler ack.core shootdownVector (Nat.pair ack.id.1 ack.id.2)
     MemDeliveryBefore run cut ack.id send ∧
     send.ist ack.id.1 ack.core shootdownVector = true ∧ send.shootdown = some (ack.site, ack.token) ∧
     MemStepAt run cut before (.kontext handler (), spur) after ∧
-    (memProgram k code).system.kopf before handler =
+    (memProgram k code virtHost).system.kopf before handler =
       some (.shootdownAck owner ack.core ack.id ack.token) ∧
     (before.kerne ack.core).laeuft = some handler ∧
     (after.lokal owner).tlb = (before.lokal owner).invalidate ack.core ack.token
 
-structure MemProtocolOrigins {k : Katalog} {code : List MemInstruction} (run : MemRun k code)
+structure MemProtocolOrigins {k : Katalog} {code : List MemInstruction}
+    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
     (cut : Nat) (s : MemState) : Prop where
   queued : ∀ send ∈ s.software, send.schnitt < cut ∧ MemSendAt run send
   delivered : ∀ id send, (⟨id, some send⟩ : Zustellung) ∈ s.zustellungen →
@@ -54,26 +60,26 @@ structure MemProtocolOrigins {k : Katalog} {code : List MemInstruction} (run : M
   acknowledged : ∀ c ack, ack ∈ (s.lokal c).shootdownAcks → MemAckBefore run cut c ack
   entry : (s.lokal entryContext).pc = 0 → (s.lokal entryContext).marken = []
 
-private theorem MemDeliveryBefore.later {k code} {run : MemRun k code}
+private theorem MemDeliveryBefore.later {k code virtHost} {run : MemRun k code virtHost}
     {cut next id send} (history : MemDeliveryBefore run cut id send) (le : cut ≤ next) :
     MemDeliveryBefore run next id send := by
   obtain ⟨sent, external, earlier, rest⟩ := history
   exact ⟨sent, external, Nat.lt_of_lt_of_le earlier le, rest⟩
 
-private theorem MemAckBefore.later {k code} {run : MemRun k code} {cut next c ack}
+private theorem MemAckBefore.later {k code virtHost} {run : MemRun k code virtHost} {cut next c ack}
     (history : MemAckBefore run cut c ack) (le : cut ≤ next) :
     MemAckBefore run next c ack := by
   obtain ⟨handled, earlier, rest⟩ := history
   exact ⟨handled, Nat.lt_of_lt_of_le earlier le, rest⟩
 
-private theorem MemProtocolOrigins.later {k code} {run : MemRun k code} {cut next s}
+private theorem MemProtocolOrigins.later {k code virtHost} {run : MemRun k code virtHost} {cut next s}
     (history : MemProtocolOrigins run cut s) (le : cut ≤ next) :
     MemProtocolOrigins run next s :=
   ⟨fun send mem => ⟨Nat.lt_of_lt_of_le (history.queued send mem).1 le, (history.queued send mem).2⟩,
     fun id send mem => (history.delivered id send mem).later le,
     fun c ack mem => (history.acknowledged c ack mem).later le, history.entry⟩
 
-private theorem MemProtocolOrigins.advance {k code} {run : MemRun k code} {cut s}
+private theorem MemProtocolOrigins.advance {k code virtHost} {run : MemRun k code virtHost} {cut s}
     (history : MemProtocolOrigins run cut s) (c : Kontext) (frame : MemFrame) :
     MemProtocolOrigins run cut (frame.advance c s) := by
   refine ⟨history.queued, history.delivered, ?_, ?_⟩
@@ -89,7 +95,7 @@ private theorem MemProtocolOrigins.advance {k code} {run : MemRun k code} {cut s
     · simp only [MemFrame.advance, Function.update_of_ne same] at atEntry ⊢
       exact history.entry atEntry
 
-private theorem MemProtocolOrigins.contextStep {k code} {run : MemRun k code} {cut s next c spur}
+private theorem MemProtocolOrigins.contextStep {k code virtHost} {run : MemRun k code virtHost} {cut s next c spur}
     (history : MemProtocolOrigins run cut s) (event : MemStepAt run cut s (.kontext c (), spur) next) :
     MemProtocolOrigins run (cut + 1) next := by
   have prior := history.later (Nat.le_succ cut)
@@ -183,7 +189,7 @@ private theorem MemProtocolOrigins.contextStep {k code} {run : MemRun k code} {c
     rw [successor]
     exact prior.advance c frame
 
-private theorem MemProtocolOrigins.interruptStep {k code} {run : MemRun k code}
+private theorem MemProtocolOrigins.interruptStep {k code virtHost} {run : MemRun k code virtHost}
     {cut s next id spur} (history : MemProtocolOrigins run cut s)
     (event : MemStepAt run cut s (.interrupt id, spur) next)
     (delivery : UnterbrechungsSchritt memSetup run.hw cut id s spur next) :
@@ -228,7 +234,7 @@ private theorem MemProtocolOrigins.interruptStep {k code} {run : MemRun k code}
   · rw [locals]
     exact prior.entry
 
-private theorem MemProtocolOrigins.blank {k code} {run : MemRun k code} {cut s}
+private theorem MemProtocolOrigins.blank {k code virtHost} {run : MemRun k code virtHost} {cut s}
     (queue : s.software = []) (delivered : s.zustellungen = [])
     (acks : ∀ c, (s.lokal c).shootdownAcks = [])
     (marks : (s.lokal entryContext).marken = []) :
@@ -244,13 +250,13 @@ private theorem MemProtocolOrigins.blank {k code} {run : MemRun k code} {cut s}
     rw [acks c] at member
     exact (List.not_mem_nil member).elim
 
-theorem memProtocolOrigins_amSchnitt {k code} {h : Katalog.Umgebung} {run : MemRun k code}
-    (real : Laeufe (memProgram k code) h run) {cut s}
+theorem memProtocolOrigins_amSchnitt {k code virtHost} {h : Katalog.Umgebung} {run : MemRun k code virtHost}
+    (real : Laeufe (memProgram k code virtHost) h run) {cut s}
     (here : run.zeit.zustand cut = some s) : MemProtocolOrigins run cut s := by
   induction cut generalizing s with
   | zero =>
     rw [real.anfang] at here
-    change (memProgram k code).laden run.start (h.lade image) = some s at here
+    change (memProgram k code virtHost).laden run.start (h.lade image) = some s at here
     rw [memProgram_geladen (k := k) (code := code) real.1 real.2.2.1] at here
     cases Option.some.inj here
     refine MemProtocolOrigins.blank rfl rfl ?_ ?_
@@ -293,16 +299,16 @@ theorem memProtocolOrigins_amSchnitt {k code} {h : Katalog.Umgebung} {run : MemR
             rw [crash.genau.2]
             refine MemProtocolOrigins.blank rfl rfl ?_ ?_
             · intro c
-              change ((memBoot [] (some 0) none (some 0)).lokal c).shootdownAcks = []
+              change ((memBoot [] (some 0) (physicalCores := some 0)).lokal c).shootdownAcks = []
               by_cases entry : c = entryContext <;> simp only [memBoot, entry, if_true, if_false]
-            · change ((memBoot [] (some 0) none (some 0)).lokal entryContext).marken = []
+            · change ((memBoot [] (some 0) (physicalCores := some 0)).lokal entryContext).marken = []
               simp only [memBoot, ↓reduceIte]
 
 /-- Every concrete flush completion requires a matching send, delivery and local invalidation
     for each physical core supplied by the catalogue. Only actual cuts of the same run count. -/
 def MemShootdownRunAussage : Prop :=
-  ∀ {k code} {h : Katalog.Umgebung} {run : MemRun k code} {cut before after token},
-    Laeufe (memProgram k code) h run →
+  ∀ {k code virtHost} {h : Katalog.Umgebung} {run : MemRun k code virtHost} {cut before after token},
+    Laeufe (memProgram k code virtHost) h run →
     MemStepAt run cut before
       (.kontext entryContext (), ⟨[], [.ruecknahmeAbgeschlossen before.epoche token]⟩) after →
     ∀ core < h.kernzahl, ∃ ack ∈ (before.lokal entryContext).shootdownAcks,
