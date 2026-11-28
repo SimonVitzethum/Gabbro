@@ -110,7 +110,7 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                 have positive := kostenRestAmOrt_ge_eins here
                 cases savedStack : r.fortsetzungen with
                 | nil =>
-                    simp only [gespeichertesRestbudget, Option.some.injEq] at stackBudget
+                    change some (kostenTiefe u, 0) = some (depth, current) at stackBudget
                     rcases stackBudget with ⟨depthEq, savedEq⟩
                     subst depth
                     subst current
@@ -122,20 +122,20 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                 | cons k stack =>
                     cases base : gespeichertesRestbudget u stack with
                     | none =>
-                        simp only [gespeichertesRestbudget, base, Option.bind_eq_bind,
-                          Option.bind_none] at stackBudget
+                        rw [savedStack, gespeichertesRestbudget, base] at stackBudget
                         cases stackBudget
                     | some basePair =>
                         cases basePair with
                         | mk depthSaved savedSaved =>
+                            rw [savedStack, gespeichertesRestbudget, base] at stackBudget
+                            simp only [Option.bind_eq_bind, Option.bind_some,
+                              Option.pure_def] at stackBudget
                             cases top : kostenRestAmOrt u depthSaved k.pc k.funktion k.zaehler with
                             | none =>
-                                simp only [gespeichertesRestbudget, base, top,
-                                  Option.bind_eq_bind, Option.bind_none] at stackBudget
+                                rw [top] at stackBudget
                                 cases stackBudget
                             | some topValue =>
-                                have combined := gespeichertesRestbudget_cons base top
-                                rw [savedStack, combined] at stackBudget
+                                rw [top] at stackBudget
                                 simp only [Option.some.injEq] at stackBudget
                                 rcases stackBudget with ⟨depthEq, savedEq⟩
                                 subst depth
@@ -144,9 +144,11 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                                   aktiv_rueckkehr_keep savedStack active
                                 have restoredBudget : rahmenRestbudget u
                                     (r.rueckkehr value) = some (savedSaved + topValue) := by
-                                  rw [rahmenRestbudget, aktiv_nichtBeendet restoredActive, if_false,
-                                    Rahmen.rueckkehr, savedStack]
-                                  simp only [base, Option.bind_eq_bind, Option.bind_some, top]
+                                  rw [rahmenRestbudget, aktiv_nichtBeendet restoredActive]
+                                  rw [if_neg Bool.false_eq_true_eq_False]
+                                  rw [Rahmen.rueckkehr, savedStack]
+                                  simp only [base, Option.bind_eq_bind, Option.bind_some,
+                                    top, Option.pure_def]
                                 exact ⟨savedSaved + topValue, restoredBudget, by omega⟩
   · have stopped : rahmenRestbudget u out = some 0 := rahmenRestbudget_nichtAktiv inactive
     exact ⟨0, stopped, by have funded := rahmenRestbudget_positiv active budget; omega⟩
