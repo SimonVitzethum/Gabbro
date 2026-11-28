@@ -14,8 +14,7 @@ open Ast.Semantik (Befehl Rahmen Schrittform Zelle)
 
 /-- The bounded machine uses the existing class rules with a bounded frame transfer, charges
     the actual initial grants at load, and explicitly clears volatile continuations at restart.
-    Its implementation-side loader has an exact byte charge. The ideal start connection requires
-    a shared initial booking, since the current `I.start` always creates an empty one. -/
+    Both machines use the same canonical byte booking. -/
 def einheitMitRessourcenschutz (P : Plattform) (u : UnitMitSchranken) : Ast.Semantik.Einheit :=
   let E := einheitMitSchranken P u
   let w := E.einrichtung.wiederanlauf
@@ -25,7 +24,8 @@ def einheitMitRessourcenschutz (P : Plattform) (u : UnitMitSchranken) : Ast.Sema
     einrichtung := { E.einrichtung with
       wiederanlauf := { w with
         verwerfen := fun r => { w.verwerfen r with fortsetzungen := [] } } }
-    laden := fun a p => (ladeStartbuchung P u a p).toOption }
+    laden := fun a p => (ladeStartbuchung P u a p).toOption
+    startbuchung := fun a => handoffBooking 1 a.regions .leer }
 
 private theorem ressourcenschutz_laden {P : Plattform} {u : UnitMitSchranken}
     {a : AussenStart} {p : Ladung} {s : Ast.Semantik.Zustand}
@@ -118,38 +118,13 @@ theorem ressourcenschutz (P : Plattform) (u : UnitMitSchranken) :
     RessourcenPflichten (einheitMitRessourcenschutz P u) :=
   ⟨ressourcenschutz_start P u, ressourcenschutz_regel P u, ressourcenschutz_protokoll P u⟩
 
-/-- An implementation run with a positive booked grant cannot match the current ideal start.
-    The protocol relation fixes both liveness and the complete booking extent. -/
-theorem ressourcenschutz_start_bezug_unmoeglich (P : Plattform) (u : UnitMitSchranken)
-    {h : Umgebung} {ρ : Lauf (einheitMitRessourcenschutz P u)} (lauf : Laeufe _ h ρ)
-    {s : Ast.Semantik.Zustand} (schnitt : ρ.zeit.zustand 0 = some s)
-    (bytes : 0 < handoffByteFootprint ρ.start.regions) :
-    ¬ I.ProtokollBezug s (I.start (einheitMitRessourcenschutz P u) ρ.start).2 := by
-  intro bezug
-  let ideal := (I.start (einheitMitRessourcenschutz P u) ρ.start).2
-  have eq : { s with lokal := ideal.lokal } = ideal := bezug
-  have extent : s.buchung.umfang = ideal.buchung.umfang :=
-    congrArg (fun z => z.buchung.umfang) eq
-  have empty : LebendeZellen s = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro z mem
-    have hlt := mem.2
-    rw [extent] at hlt
-    change z.2 < 0 at hlt
-    exact Nat.not_lt_zero _ hlt
-  have count := ressourcenschutz_start_bytes P u lauf schnitt
-  rw [empty, Set.encard_empty] at count
-  have zero : 0 = handoffByteFootprint ρ.start.regions := congrArg ENat.toNat count
-  exact (Nat.ne_of_lt bytes) zero
-
-/-- Both finite ceilings hold on a run that loads a positive grant. This run also exercises
-    the initial-state mismatch with the current ideal machine. -/
+/-- Both finite ceilings hold on a run that loads a positive grant and matches the ideal start. -/
 theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
     let u : UnitMitSchranken := ⟨baum, { stapel := some 1, speicher := some 1 }⟩
     let E := einheitMitRessourcenschutz .x86_64 u
     ∃ (h : Umgebung) (ρ : Lauf E) (s : Ast.Semantik.Zustand),
       Laeufe E h ρ ∧ ρ.zeit.zustand 0 = some s ∧ (LebendeZellen s).encard = 1 ∧
-      (∀ t, RessourcenPrefix E ρ t) ∧ ¬ I.ProtokollBezug s (I.start E ρ.start).2 := by
+      (∀ t, RessourcenPrefix E ρ t) ∧ I.ProtokollBezug s (I.start E ρ.start).2 := by
   intro u E
   let h := Sicherheit.Laufkonstruktion.umgebung Sicherheit.Laufkonstruktion.leer
   have hardware : Hardware E.katalog h := Sicherheit.Laufkonstruktion.erlaubt _
@@ -182,11 +157,10 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
     simp only [ladeStartbuchung, preloaded, cap, charge, Option.any,
       decide_eq_false (Nat.lt_irrefl 1), Bool.false_eq_true, ite_false, Except.toOption, s]
   have schnitt : ρ.zeit.zustand 0 = some s := lauf.2.2.2.trans (startEq.symm ▸ geladen)
-  have bytes : 0 < handoffByteFootprint ρ.start.regions := by
-    rw [startEq, charge] <;> exact Nat.zero_lt_one
   have count := ressourcenschutz_start_bytes .x86_64 u lauf schnitt
   rw [startEq, charge] at count
-  exact ⟨h, ρ, s, lauf, schnitt, count, b9_b21_aus_pflichten (ressourcenschutz .x86_64 u) lauf,
-    ressourcenschutz_start_bezug_unmoeglich .x86_64 u lauf schnitt bytes⟩
+  refine ⟨h, ρ, s, lauf, schnitt, count, b9_b21_aus_pflichten (ressourcenschutz .x86_64 u) lauf, ?_⟩
+  rw [startEq]
+  rfl
 
 end Gabbro.Core.Beobachtung
