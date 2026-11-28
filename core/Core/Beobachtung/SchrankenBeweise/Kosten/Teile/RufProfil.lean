@@ -22,180 +22,65 @@ theorem kostenRestZeile_vor_get (tail : KostenRestZeile) (ticks i : Nat) (lt : i
     (tail.vor ticks)[i]? = some (tail.zahle (ticks - i)) := by
   simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range lt, Option.map_some]
 
-private theorem schleifenRestZeilen_laenge (tail : KostenRestZeile) (test init condition body
-    cleanup passes : Nat) :
-    (schleifenRestZeilen tail test init condition body cleanup passes).1.length =
-      init + condition + 1 := by
-  simp only [schleifenRestZeilen, kostenRestZeile_vor_laenge, List.length_append, List.length_cons,
-    List.length_nil, Nat.add_zero]
-
 private theorem some_bind_some {α β} (x : Option α) (f : α → Option β) {b : β}
     (h : x.bind f = some b) : ∃ a, x = some a ∧ f a = some b := by
   cases x with
   | none => simp only [Option.bind_none, reduceCtorEq] at h
   | some a => exact ⟨a, rfl, h⟩
 
-mutual
+theorem callCode_laenge_pos (call : DirectCall scope) (bind : Option (Ty .value)) :
+    0 < (callCode call bind).code.length := by
+  simp only [callCode, Fragment.anhaengen, Fragment.einzel, List.length_append,
+    List.length_cons, List.length_nil]
+  omega
 
-theorem stmtRestProfil_laenge {result before after}
-    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
-    (s : Stmt result before after) {rows : KostenRestProfil}
-    (built : stmtRestProfil oracle pc tail s = some rows) :
-    rows.length = (stmt s).code.length := by
-  have default_case {result before after} (s : Stmt result before after)
-      {rows : KostenRestProfil}
-      (built : ((do let cost ← schaetzeStmt oracle s
-                    let len := (stmt s).code.length
-                    pure ((tail.zahle (cost - len)).vor len)) = some rows)) :
-      rows.length = (stmt s).code.length := by
-    obtain ⟨c, cost, hrows⟩ := some_bind_some _ _ built
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    simp only [kostenRestZeile_vor_laenge]
-  cases s with
-  | whileBounded condition bound static nonnegative handler body =>
-    obtain ⟨b, cost, built1⟩ := some_bind_some _ _ built
-    obtain ⟨ir, xir, hrows⟩ := some_bind_some _ _ built1
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have innerLen := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := _) (b := body) xir
-    simp only [List.length_append, List.length_cons, List.length_nil,
-      kostenRestZeile_vor_laenge, schleifenRestZeilen_laenge, innerLen]
-    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
-      List.length_append, List.length_cons, List.length_nil]
-  | forRange name ordinary lo hi stat handler body =>
-    obtain ⟨b, cost, built1⟩ := some_bind_some _ _ built
-    obtain ⟨ir, xir, hrows⟩ := some_bind_some _ _ built1
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have innerLen := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := _) (b := body) xir
-    simp only [List.length_append, List.length_cons, List.length_nil,
-      schleifenRestZeilen_laenge, innerLen, kostenRestZeile_vor_laenge]
-    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
-      List.length_append, List.length_cons, List.length_nil]
-  | ite condition yes no =>
-    obtain ⟨n, noCost, built1⟩ := some_bind_some _ _ built
-    obtain ⟨yr, yesRows, built2⟩ := some_bind_some _ _ built1
-    obtain ⟨nr, noRows, built3⟩ := some_bind_some _ _ built2
-    obtain ⟨y, yesCost, hrows⟩ := some_bind_some _ _ built3
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have yl := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail.zahle 1)
-      (b := yes) yesRows
-    have nl := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail)
-      (b := no) noRows
-    simp only [List.length_append, List.length_cons, List.length_nil,
-      kostenRestZeile_vor_laenge, yl, nl]
-    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
-      List.length_append, List.length_cons, List.length_nil]
-  | variantMatch value arms =>
-    obtain ⟨a, armsCost, built1⟩ := some_bind_some _ _ built
-    obtain ⟨ar, xar, hrows⟩ := some_bind_some _ _ built1
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have al := armsRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail) (a := arms) xar
-    simp only [List.length_append, kostenRestZeile_vor_laenge, al]
-    simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
-      List.length_append, List.length_cons, List.length_nil]
-  | letValue name ordinary value => exact default_case _ built
-  | assignVar ref visible writable value fits => exact default_case _ built
-  | ret declared value fits => exact default_case _ built
-  | retVoid declared => exact default_case _ built
-  | letMutable name ordinary written valid value fits => exact default_case _ built
-  | directCall call => exact default_case _ built
-  | bindDirect name ordinary written valid call => exact default_case _ built
-  | tupleBind pattern annotation checked value => exact default_case _ built
-  | assignField ref visible writable field index written value fits => exact default_case _ built
-  | letMutableValue name ordinary value => exact default_case _ built
-  | letOption mutable name ordinary carrier resolved value => exact default_case _ built
-  | retOption declared value => exact default_case _ built
-  | letRegion name ordinary region visible receiverOrdinary initializer => exact default_case _ built
-  | forever label body => exact default_case _ built
-  | access form => exact default_case _ built
+/-- A direct-call statement reserves one row per code instruction. -/
+theorem stmtRestProfil_directCall_laenge (oracle : Identifier → Nat → Option Nat)
+    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail (.directCall call) = some rows) :
+    rows.length = (callCode call none).code.length := by
+  obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
+  simp only [Option.pure_def, Option.some.injEq] at hrows
+  subst rows
+  simp only [kostenRestZeile_vor_laenge]
 
-termination_by sizeOf s
-  decreasing_by simp [sizeOf] <;> omega
+/-- The call instruction is the last row of its statement. Its reservation pays
+    the call tick, the target entry and the continuation at the following pc. -/
+theorem stmtRestProfil_directCall_letzteZeile (oracle : Identifier → Nat → Option Nat)
+    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail (.directCall call) = some rows)
+    (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
+    rows[(callCode call none).code.length - 1]? =
+      some (tail.zahle (site - (callCode call none).code.length + 1)) := by
+  obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
+  simp only [schaetzeStmt, Option.bind_eq_bind] at hcost
+  rw [hsite] at hcost
+  cases hcost
+  simp only [Option.pure_def, Option.some.injEq] at hrows
+  subst rows
+  have positive := callCode_laenge_pos call none
+  rw [kostenRestZeile_vor_get (tail.zahle (site - (callCode call none).code.length))
+    (callCode call none).code.length ((callCode call none).code.length - 1)
+    (Nat.sub_one_lt positive)]
+  simp only [KostenRestZeile.zahle]
+  congr 1
+  omega
 
-theorem blockRestProfil_laenge {result before after}
-    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
-    (b : Block result before after) {rows : KostenRestProfil}
-    (built : blockRestProfil oracle pc tail b = some rows) :
-    rows.length = (block b).code.length := by
-  cases b with
-  | done => simp only [blockRestProfil, block, Option.some.injEq] at built; subst rows; rfl
-  | step first rest =>
-    obtain ⟨c, cost, built1⟩ := some_bind_some _ _ built
-    obtain ⟨lr, left, built2⟩ := some_bind_some _ _ built1
-    obtain ⟨rr, right, hrows⟩ := some_bind_some _ _ built2
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have ll := stmtRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle c)
-      (s := first) left
-    have rl := blockRestProfil_laenge (oracle := oracle) (pc := pc + lr.length) (tail := tail)
-      (b := rest) right
-    simp only [List.length_append, ll, rl, block, Fragment.anhaengen]
-
-termination_by sizeOf b
-  decreasing_by simp [sizeOf] <;> omega
-
-theorem bracedRestProfil_laenge {result before}
-    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
-    (b : BracedBlock result before) {rows : KostenRestProfil}
-    (built : bracedRestProfil oracle pc tail b = some rows) :
-    rows.length = (bracedBlock b).code.length := by
-  cases b with
-  | braces body =>
-    obtain ⟨ir, inner, hrows⟩ := some_bind_some _ _ built
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have il := blockRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 1)
-      (b := body) inner
-    simp only [List.length_append, List.length_cons, List.length_nil, il]
-    simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel,
-      List.length_append, List.length_cons, List.length_nil]
-
-termination_by sizeOf b
-  decreasing_by simp [sizeOf] <;> omega
-
-theorem armsRestProfil_laenge {result scope allowed labels payloads}
-    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
-    (a : VariantArms result scope allowed labels payloads) {rows : KostenRestProfil}
-    (built : armsRestProfil oracle pc tail a = some rows) :
-    rows.length = (variantArms a).body.code.length := by
-  cases a with
-  | done => simp only [armsRestProfil, variantArms, Option.some.injEq] at built; subst rows; rfl
-  | nullary name label body rest =>
-    obtain ⟨lr, left, built1⟩ := some_bind_some _ _ built
-    obtain ⟨rr, right, hrows⟩ := some_bind_some _ _ built1
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have ll := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 1)
-      (b := body) left
-    have rl := armsRestProfil_laenge (oracle := oracle) (pc := pc + lr.length + 1)
-      (tail := tail) (a := rest) right
-    simp only [List.length_append, List.length_cons, List.length_nil, ll, rl]
-    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope, List.length_cons, List.length_append, List.length_nil]
-  | payload name binder type body rest =>
-    obtain ⟨lr, left, built1⟩ := some_bind_some _ _ built
-    obtain ⟨rr, right, hrows⟩ := some_bind_some _ _ built1
-    simp only [Option.pure_def, Option.some.injEq] at hrows
-    subst rows
-    have ll := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 2)
-      (b := body) left
-    have rl := armsRestProfil_laenge (oracle := oracle) (pc := pc + lr.length + 2)
-      (tail := tail) (a := rest) right
-    simp only [List.length_append, List.length_cons, List.length_nil, ll, rl]
-    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope, List.length_cons, List.length_append, List.length_nil]
-  | wildcard body allowed labels =>
-    have hl := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail)
-      (b := body) built
-    simpa only [variantArms] using hl
-
-termination_by sizeOf a
-  decreasing_by simp [sizeOf] <;> omega
-
-end
+/-- The first row of a direct-call statement prices the whole call site. -/
+theorem stmtRestProfil_directCall_ersteZeile (oracle : Identifier → Nat → Option Nat)
+    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail (.directCall call) = some rows)
+    (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
+    rows[0]? = some (tail.zahle site) := by
+  obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
+  simp only [schaetzeStmt, Option.bind_eq_bind] at hcost
+  rw [hsite] at hcost
+  cases hcost
+  simp only [Option.pure_def, Option.some.injEq] at hrows
+  subst rows
+  have positive := callCode_laenge_pos call none
+  rw [kostenRestZeile_vor_get (tail.zahle (site - (callCode call none).code.length))
+    (callCode call none).code.length 0 positive]
+  simp only [KostenRestZeile.zahle, Nat.sub_zero, Nat.sub_add_cancel (Nat.le_of_lt positive)]
 
 end Gabbro.Core.Beobachtung
