@@ -213,6 +213,7 @@ public import Core.Ast.Declaration.FutureOwnershipSource
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.NeustartProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.NeustartBeweis
 meta import Core.Waechter.Check
 
 #check_core
