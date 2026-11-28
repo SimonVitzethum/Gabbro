@@ -42,17 +42,29 @@ def printFirmwareAbi : DienstAbi → PrintedToken
   | .psciSmc => lowWord 'p' "sci_smc"
   | .sbiEcall => lowWord 's' "bi_ecall"
 
-def environmentTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile) : List Token :=
+def environmentTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
+    (secret : Bool := false) : List Token :=
   [keyword "environment", .word name.val, keyword "abi", keyword abi.name,
-    assignment, keyword "catalogue", keyword row.name, semicolon]
+    assignment, keyword "catalogue", keyword row.name] ++
+    (if secret then [.punctuation ['@'], keyword "secret", semicolon] else [semicolon])
+
+def printEnvironment (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
+    (secret : Bool) : List PrintedToken :=
+  [lowWord 'e' "nvironment", name.print, lowWord 'a' "bi", printFirmwareAbi abi,
+    printAssignment, lowWord 'c' "atalogue", printFirmwareRow row] ++
+    (if secret then [printTypeAttribute, printTypeLevel true, printSemicolon] else [printSemicolon])
+
+theorem printEnvironment_tokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
+    (secret : Bool) :
+    (printEnvironment name abi row secret).map PrintedToken.value =
+      environmentTokens name abi row secret := by
+  cases abi <;> cases row <;> cases secret <;> rfl
 
 def Tree.printPieces : Tree form → List PrintedToken
   | .addressType space => space.printPieces
   | .regionAddress region => [region.print, printDot, lowWord 'a' "ddress", printOpen, printClose]
   | .view region type => [region.print, printDot, lowWord 'v' "iew", lowWord 'a' "s"] ++ type.printPieces
-  | .environment name abi row =>
-    [lowWord 'e' "nvironment", name.print, lowWord 'a' "bi", printFirmwareAbi abi,
-      printAssignment, lowWord 'c' "atalogue", printFirmwareRow row, printSemicolon]
+  | .environment name abi row => printEnvironment name abi row false
 
 /-- Exact productions over canonical tokens. The type in a view uses the
     existing type grammar rather than a second interpretation of type syntax. -/
@@ -70,7 +82,7 @@ def Tree.production : Tree form → List Token → Prop
 theorem environment_printTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile) :
     ((Tree.environment name abi row).printPieces.map PrintedToken.value) =
       environmentTokens name abi row := by
-  cases abi <;> cases row <;> rfl
+  exact printEnvironment_tokens name abi row false
 
 /-- Both initializers share the receiver and dispatch at the word after the dot. -/
 inductive RegionReads (region : Identifier) : List Token → RegionInitializer → List Token → Prop where
