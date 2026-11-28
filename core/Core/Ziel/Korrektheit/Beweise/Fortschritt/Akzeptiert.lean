@@ -161,25 +161,56 @@ theorem handler_abschluss_erfuellbar :
     rw [Function.update_of_ne different]
     exact write.nach_lokal_anderer different entered
 
-/-- The accepted empty source unit can lose its entry dispatch on a hardware-fair run.
-    Hardware selects a maskable interrupt at tick zero and offers the core thereafter.
-    The empty unit supplies no handler body with an explicit end, so no later transition
-    reaches the interrupt return. -/
-theorem einheitVon_fair_ohne_rueckkehr :
-    ∃ (t : Ast.Unit) (H : Katalog.Umgebung) (ρ : Maschine.Lauf (einheitVon .x86_64 t)),
-      Annahme.Akzeptiert (einheitVon .x86_64 t) ∧
-      Maschine.Laeufe (einheitVon .x86_64 t) H ρ ∧
-      Katalog.FairLaeufe (einheitVon .x86_64 t).katalog H ρ.hw ∧
-      Maschine.SchedulerFair (einheitVon .x86_64 t) ρ ∧
-      ¬ Maschine.VerdraengungKehrtZurueck (einheitVon .x86_64 t) ρ := by
+open Ast.Semantik in
+/-- A step in another context of the empty unit preserves the saved entry frame. -/
+private theorem trivialUnit_fremder_schritt {c : Kontext} {s u s' : Zustand} {w : PUnit}
+    {plan : Plan} {tick : Nat} {spur : SchrittSpur Zelle Int}
+    (verschieden : eintritt ≠ c)
+    (regel : (einheitVon .x86_64 trivialUnit).system.ImplSchritt c s w [plan] u)
+    (aus : FuehrtSchrittAus (einheitVon .x86_64 trivialUnit).einrichtung tick c s u plan spur s') :
+    s'.lokal eintritt = s.lokal eintritt := by
+  obtain ⟨b, head, step⟩ := regel
+  have present := kopf_mem head
+  have code : (fragment Ast.Category.unit trivialUnit).code = [.starte mainName, .ende] := rfl
+  rw [code] at present
+  have lr : b.klasse = .lokal ∨ b.klasse = .ruf := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at present
+    rcases present with rfl | rfl
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  have hp : b.Privat := lr.elim Or.inl (fun h => Or.inr (Or.inl h))
+  have body := (b.impl_privat hp c s w [plan] u).1 step
+  have hp' : plan = Ast.Semantik.plan :=
+    (List.cons.inj body.1).1.trans (b.plan_lokal_ruf lr _ _)
+  obtain ⟨_, _, _, _, action, _, post⟩ := aus
+  have intern : plan.aktion = .intern := by rw [hp']; rfl
+  generalize haussen : spur.aussen = aussen at action
+  rw [intern] at action
+  cases action with
+  | intern =>
+    rw [post, body.2]
+    exact b.nach_lokal_anderer verschieden s
+
+/-- Hardware selects a maskable interrupt at tick zero. The empty unit has no
+    handler exit, and no later transition advances or discharges its entry. -/
+private theorem trivialUnit_fair_verdraengt :
+    ∃ (ρ : Maschine.Lauf (einheitVon .x86_64 trivialUnit)) (z : Ast.Semantik.Zustand),
+      Maschine.Laeufe (einheitVon .x86_64 trivialUnit) HV ρ ∧ ρ.hw = hwV ∧
+      ρ.zeit.zustand 0 = some z ∧ (z.kerne 0).laeuft = some Ast.Semantik.eintritt ∧
+      z.status Ast.Semantik.eintritt = .laeuft ∧
+      (einheitVon .x86_64 trivialUnit).system.kopf z Ast.Semantik.eintritt =
+        some (.starte Ast.Semantik.mainName) ∧
+      (∃ id spur, ρ.zeit.spur 0 = some (.interrupt id, spur)) ∧
+      (∀ n, ∃ u, ρ.zeit.zustand (n + 1) = some u ∧
+        u.status Ast.Semantik.eintritt = z.status Ast.Semantik.eintritt ∧
+        u.lokal Ast.Semantik.eintritt = z.lokal Ast.Semantik.eintritt ∧
+        ∀ k, (u.kerne k).laeuft ≠ some Ast.Semantik.eintritt) ∧
+      (∀ n, ρ.zeit.spur n ≠ some (.absturz, absturzSpur) ∧
+        ∀ w spur, ρ.zeit.spur n ≠ some (.kontext Ast.Semantik.eintritt w, spur)) := by
   let E := einheitVon .x86_64 trivialUnit
-  have accepted := trivialUnit_akzeptiert Plattform.x86_64
   obtain ⟨s, zul⟩ := zulStart_erfuellbar fairV.hardware
     (bildGueltig .x86_64 trivialUnit (trivialUnit_zugelassen .x86_64))
   obtain ⟨ρ, lauf, startEq, hwEq⟩ := fairer_lauf E zul fairV
-  refine ⟨trivialUnit, HV, ρ, accepted, lauf, hwEq ▸ fairV,
-    einheitVon_schedulerFair .x86_64 trivialUnit lauf, ?_⟩
-  intro ret
   let z := (Maschine.I.start E s).2
   have loaded : ρ.zeit.zustand 0 = some z := by
     rw [lauf.2.2.2, startEq]
@@ -214,7 +245,10 @@ theorem einheitVon_fair_ohne_rueckkehr :
     · exact List.not_mem_nil
     · exact .cons (.ohne (Or.inl rfl)) append (.nil _)
   have first : ∃ id spur next, ρ.zeit.spur 0 = some (.interrupt id, spur) ∧
-      ρ.zeit.zustand 1 = some next ∧ (next.kerne 0).laeuft ≠ some Ast.Semantik.eintritt ∧
+      ρ.zeit.zustand 1 = some next ∧
+      next.status Ast.Semantik.eintritt = z.status Ast.Semantik.eintritt ∧
+      next.lokal Ast.Semantik.eintritt = z.lokal Ast.Semantik.eintritt ∧
+      (next.kerne 0).laeuft ≠ some Ast.Semantik.eintritt ∧
       ∀ k, k ≠ 0 → (next.kerne k).laeuft ≠ some Ast.Semantik.eintritt := by
     obtain ⟨next, hn⟩ := Beobachtung.fragment_zustand_some
       (p := Ast.Semantik.fragment Ast.Category.unit trivialUnit) (plattform := .x86_64) lauf 1
@@ -246,9 +280,15 @@ theorem einheitVon_fair_ohne_rueckkehr :
           have changed : (next.kerne 0).laeuft = some c := by
             rw [state]
             simp only [Zustandseintritt, Function.update_self, KernZustand.unterbrechen]
-          refine ⟨_, _, next, recorded, hn, ?_, ?_⟩
-          · rw [changed]
+          have other : Ast.Semantik.eintritt ≠ c := by
             cases takes <;> intro h <;> cases h
+          refine ⟨_, _, next, recorded, hn, ?_, ?_, ?_, ?_⟩
+          · rw [state]
+            simp only [Zustandseintritt, Function.update_of_ne other]
+          · rw [state]
+            rfl
+          · rw [changed]
+            exact fun h => other (Option.some.inj h).symm
           · intro k hk h
             have old : (next.kerne k).laeuft = (z.kerne k).laeuft := by
               rw [state]
@@ -258,51 +298,150 @@ theorem einheitVon_fair_ohne_rueckkehr :
         | absturz crash =>
           have impossible := (crashFree 0).symm.trans crash.1.2
           cases impossible
-  obtain ⟨id, spur, next, record, hn, absentZero, absentOther⟩ := first
-  have absent (m : Nat) : ∀ v, ρ.zeit.zustand (m + 1) = some v →
-      ∀ k, (v.kerne k).laeuft ≠ some Ast.Semantik.eintritt := by
+  obtain ⟨id, spur, next, record, hn, status, frame, absentZero, absentOther⟩ := first
+  let saved (u : Ast.Semantik.Zustand) :=
+    u.status Ast.Semantik.eintritt = z.status Ast.Semantik.eintritt ∧
+    u.lokal Ast.Semantik.eintritt = z.lokal Ast.Semantik.eintritt ∧
+    ∀ k, (u.kerne k).laeuft ≠ some Ast.Semantik.eintritt
+  let openTick (n : Nat) :=
+    ρ.zeit.spur n ≠ some (.absturz, absturzSpur) ∧
+    ∀ w spur, ρ.zeit.spur n ≠ some (.kontext Ast.Semantik.eintritt w, spur)
+  have advance (m : Nat) {u v : Ast.Semantik.Zustand}
+      (hu : ρ.zeit.zustand (m + 1) = some u) (hv : ρ.zeit.zustand (m + 2) = some v)
+      (rest : saved u) : saved v ∧ openTick (m + 1) := by
+    have ht := ρ.zeit.takt (m + 1)
+    rw [hu, hv] at ht
+    cases ht with
+    | wartet idle eq _ =>
+      refine ⟨(Option.some.inj eq) ▸ rest, ?_, ?_⟩
+      · rw [idle]; exact fun h => nomatch h
+      · intro w trace
+        rw [idle]; exact fun h => nomatch h
+    | schritt recorded step =>
+      cases step with
+      | schritt trans =>
+        cases trans with
+        | kontext _ ready regel aus =>
+          obtain ⟨k, _, current, _⟩ := ready
+          have other {c : Kontext} (dispatch : (u.kerne k).laeuft = some c) :
+              Ast.Semantik.eintritt ≠ c := by
+            intro eq
+            rw [← eq] at dispatch
+            exact rest.2.2 k dispatch
+          have different := other current
+          obtain ⟨cores, status⟩ := einheitVon_kontext_erhaelt_impl .x86_64 trivialUnit regel aus
+          refine ⟨⟨?_, (trivialUnit_fremder_schritt different regel aus).trans rest.2.1, ?_⟩, ?_, ?_⟩
+          · rw [status]; exact rest.1
+          · rw [cores]; exact rest.2.2
+          · rw [recorded]; exact fun h => nomatch h
+          · intro w trace eq
+            have same := congrArg Prod.fst (Option.some.inj (recorded.symm.trans eq))
+            exact different (SchrittWahl.kontext.inj same).1.symm
+        | antwort _ arrives =>
+          obtain ⟨a, present, _⟩ := arrives.1.2.2.2.1
+          have empty := einheitVon_keine_fragen .x86_64 trivialUnit lauf (m + 1) hu
+          rw [empty] at present
+          exact (List.not_mem_nil present).elim
+        | interrupt _ enters =>
+          obtain ⟨_, _, _, _, _, pending, _, _, _, _, _⟩ := enters
+          have selected := pending.2.2.2.2
+          rw [hwEq] at selected
+          cases selected
+        | absturz crash =>
+          have impossible := (crashFree (m + 1)).symm.trans crash.1.2
+          cases impossible
+  have tail (m : Nat) : ∃ u, ρ.zeit.zustand (m + 1) = some u ∧ saved u := by
     induction m with
     | zero =>
-      intro v cut k
-      have eq := Option.some.inj (cut.symm.trans hn)
-      subst v
+      refine ⟨next, hn, status, frame, fun k => ?_⟩
       by_cases hk : k = 0
-      · subst k
-        exact absentZero
+      · exact hk ▸ absentZero
       · exact absentOther k hk
     | succ m ih =>
-      intro v cut k
-      obtain ⟨u, hu⟩ := Beobachtung.fragment_zustand_some
-        (p := Ast.Semantik.fragment Ast.Category.unit trivialUnit) (plattform := .x86_64) lauf (m + 1)
-      have ht := ρ.zeit.takt (m + 1)
-      rw [hu, cut] at ht
-      cases ht with
-      | wartet _ eq _ =>
-        rw [Option.some.inj eq]
-        exact ih u hu k
-      | schritt _ step =>
-        cases step with
-        | schritt trans =>
-          cases trans with
-          | kontext _ _ regel aus =>
-            rw [(einheitVon_kontext_erhaelt_impl .x86_64 trivialUnit regel aus).1]
-            exact ih u hu k
-          | antwort _ arrives =>
-            rw [(einheitVon_antwort_erhaelt arrives.2.2.2).1]
-            exact ih u hu k
-          | interrupt _ enters =>
-            obtain ⟨_, _, _, _, _, pending, _, _, _, _, _⟩ := enters
-            have selected := pending.2.2.2.2
-            rw [hwEq] at selected
-            cases selected
-          | absturz crash =>
-            have impossible := (crashFree (m + 1)).symm.trans crash.1.2
-            cases impossible
+      obtain ⟨u, hu, rest⟩ := ih
+      obtain ⟨v, hv⟩ := Beobachtung.fragment_zustand_some
+        (p := Ast.Semantik.fragment Ast.Category.unit trivialUnit) (plattform := .x86_64) lauf (m + 2)
+      exact ⟨v, hv, (advance m hu hv rest).1⟩
   have dispatch : (z.kerne 0).laeuft = some Ast.Semantik.eintritt := by
     rw [bootDispatch, if_pos rfl]
+  refine ⟨ρ, z, lauf, hwEq, loaded, dispatch, entryLive, rfl, ⟨id, spur, record⟩, tail, ?_⟩
+  intro n
+  cases n with
+  | zero =>
+    refine ⟨?_, ?_⟩
+    · rw [record]; exact fun h => nomatch h
+    · intro w trace
+      rw [record]; exact fun h => nomatch h
+  | succ m =>
+    obtain ⟨u, hu, rest⟩ := tail m
+    obtain ⟨v, hv, _⟩ := tail (m + 1)
+    exact (advance m hu hv rest).2
+
+/-- The accepted empty source unit can lose its entry dispatch on a hardware-fair run. -/
+theorem einheitVon_fair_ohne_rueckkehr :
+    ∃ (t : Ast.Unit) (H : Katalog.Umgebung) (ρ : Maschine.Lauf (einheitVon .x86_64 t)),
+      Annahme.Akzeptiert (einheitVon .x86_64 t) ∧
+      Maschine.Laeufe (einheitVon .x86_64 t) H ρ ∧
+      Katalog.FairLaeufe (einheitVon .x86_64 t).katalog H ρ.hw ∧
+      Maschine.SchedulerFair (einheitVon .x86_64 t) ρ ∧
+      ¬ Maschine.VerdraengungKehrtZurueck (einheitVon .x86_64 t) ρ := by
+  obtain ⟨ρ, z, lauf, hwEq, loaded, dispatch, live, _, interrupt, tail, _⟩ :=
+    trivialUnit_fair_verdraengt
+  refine ⟨trivialUnit, HV, ρ, trivialUnit_akzeptiert .x86_64, lauf, hwEq ▸ fairV,
+    einheitVon_schedulerFair .x86_64 trivialUnit lauf, ?_⟩
+  intro ret
   obtain ⟨n, later, k, v, cut, dispatched⟩ :=
-    ret Ast.Semantik.eintritt 0 0 ⟨z, loaded, dispatch, entryLive⟩ ⟨id, spur, record⟩
+    ret Ast.Semantik.eintritt 0 0 ⟨z, loaded, dispatch, live⟩ interrupt
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt later)
-  exact absent m v cut k dispatched
+  obtain ⟨u, hu, _, _, absent⟩ := tail m
+  exact absent k ((Option.some.inj (cut.symm.trans hu)) ▸ dispatched)
+
+open Ast.Semantik in
+/-- With the environment fixed, every ideal run matching this fair implementation run hangs
+    at the initial entry. Hardware fairness alone cannot establish progress for accepted source. -/
+theorem fairSim_gleiche_umgebung_widerlegt :
+    ∃ (t : Ast.Unit) (H : Umgebung) (ρ : Maschine.Lauf (einheitVon .x86_64 t)),
+      zugelassen .x86_64 Ast.Category.unit t ∧ Annahme.Akzeptiert (einheitVon .x86_64 t) ∧
+      Maschine.Laeufe (einheitVon .x86_64 t) H ρ ∧ FairLaeufe (einheitVon .x86_64 t).katalog H ρ.hw ∧
+      ∀ η, η.umgebung = H → Maschine.I.Sim (einheitVon .x86_64 t) ρ η →
+        Maschine.I.Haengt (einheitVon .x86_64 t) ρ η eintritt := by
+  obtain ⟨ρ, z, lauf, hwEq, loaded, dispatch, live, head, _, tail, trace⟩ :=
+    trivialUnit_fair_verdraengt
+  refine ⟨trivialUnit, HV, ρ, trivialUnit_zugelassen .x86_64, trivialUnit_akzeptiert .x86_64, lauf,
+    hwEq ▸ fairV, ?_⟩
+  rintro η env ⟨_, matched, _⟩
+  have initial := einheitVon_zustand_gleich .x86_64 trivialUnit matched 0 z loaded
+  have saved (n : Nat) : (η.zeit.zustand n).status eintritt = z.status eintritt ∧
+      (η.zeit.zustand n).lokal eintritt = z.lokal eintritt := by
+    cases n with
+    | zero => rw [← initial]; exact ⟨rfl, rfl⟩
+    | succ m =>
+      obtain ⟨u, hu, status, frame, _⟩ := tail m
+      rw [← einheitVon_zustand_gleich .x86_64 trivialUnit matched (m + 1) u hu]
+      exact ⟨status, frame⟩
+  have headAt (n : Nat) :
+      (einheitVon .x86_64 trivialUnit).system.kopf (η.zeit.zustand n) eintritt =
+        some (.starte mainName) := (kopf_kontextgleich (saved n).1 (saved n).2).trans head
+  have eventMatched {n event} (atCut : η.zeit.spur n = some event) :
+      ρ.zeit.spur n = some event := by
+    have h := matched.spur n
+    rw [atCut] at h
+    generalize ρ.zeit.spur n = upstream at h ⊢
+    cases h <;> rfl
+  refine ⟨?_, 0, .starte mainName, ⟨⟨0, initial ▸ dispatch⟩, ?_⟩, Or.inl ?_⟩
+  · rw [env, hwEq]
+    exact fairV
+  · intro n _
+    refine ⟨headAt n, (saved n).1.trans live, ?_⟩
+    rintro (⟨w, spur, step⟩ | crash | ⟨e, exit⟩)
+    · exact (trace n).2 w spur (eventMatched step)
+    · exact (trace n).1 (eventMatched crash)
+    · rw [(saved (n + 1)).1, live] at exit
+      cases exit
+  · intro n _
+    let b : Befehl := .starte mainName
+    let s := η.zeit.zustand n
+    refine ⟨(), [b.plan (s.lokal eintritt) 0], b.nach eintritt s, b, headAt n, ?_⟩
+    exact (b.ideal_privat (Or.inr (Or.inl rfl)) eintritt s () _ _).2 ⟨rfl, rfl⟩
 
 end Gabbro.Core.Ziel.Korrektheit
