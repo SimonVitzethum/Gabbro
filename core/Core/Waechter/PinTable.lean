@@ -195,6 +195,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.InternalState.GuardedNumericFactAgreementAussage, 7312695470137889629),
   (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsAussage, 12854814443017672163),
   (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsErfuellbarAussage, 10109243006240339733),
-  (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 13034683042581340138)]
+  (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 13034683042581340138),
+  (`Gabbro.Core.Beobachtung.QuellKanonischerAufrufAussage, 8255484561761753566),
+  (`Gabbro.Core.Beobachtung.QuellAntwortAuswahlAussage, 4253790510196338386),
+  (`Gabbro.Core.Ast.Semantik.QuellDienstrufAnfrageAussage, 6132562252420813661),
+  (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692)]
 
 end Gabbro.Core.Waechter
