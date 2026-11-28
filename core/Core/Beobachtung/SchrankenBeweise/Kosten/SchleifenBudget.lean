@@ -16,7 +16,8 @@ theorem fragmentKosten_laenge (p : Fragment) : fragmentKosten p = p.code.length 
     induction code generalizing start with
     | nil => exact (Nat.add_zero start).symm
     | cons b rest ih =>
-      simp only [List.foldl_cons, befehlKosten, Wirkungsklasse.kostenZeile_kosten, ih, List.length_cons]
+      rw [List.foldl_cons, ih]
+      simp only [befehlKosten, Wirkungsklasse.kostenZeile_kosten, List.length_cons]
       omega
   exact (count p.code 0).trans (Nat.zero_add _)
 
