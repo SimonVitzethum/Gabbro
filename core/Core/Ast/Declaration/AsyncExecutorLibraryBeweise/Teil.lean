@@ -45,7 +45,7 @@ theorem asyncExecutorLibrarySequenz :
     | _ => none
   refine ⟨state, trace, ⟨rfl, ?_⟩, 1, 2, 3, 4, 5, 0, 0, 1, ?_⟩
   · intro tick
-    rcases tick with _ | _ | _ | _ | _ | _ | tick <;> simp only [state, trace]
+    rcases tick with _ | _ | _ | _ | _ | _ | tick <;> simp only [state, trace] <;> rfl
   · repeat' constructor <;> try decide <;> rfl
 
 /-- Five of the six library duties are satisfiable together: the identity view
