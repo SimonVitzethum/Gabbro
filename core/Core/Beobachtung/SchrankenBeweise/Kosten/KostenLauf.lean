@@ -59,6 +59,7 @@ private theorem verbrauche_gut (ok : ∀ d, Gut (s.lokal d))
 private theorem faeden_gut (ok : ∀ d, Gut (s.lokal d))
     (transfer : ∀ v, Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
+    (kind : ∀ r pc, Gut (r.kindRahmen pc))
     (start : Gut (Rahmen.start [])) :
     ∀ d, Gut (((b.form.mitStapelgrenze stapel).faedenNach c s).lokal d) := by
   have child : Gut { (b.form.operand (s.lokal c)).faden.anfang with fortsetzungen := [] } := by
@@ -67,7 +68,7 @@ private theorem faeden_gut (ok : ∀ d, Gut (s.lokal d))
       cases z <;> simp only [Befehl.form, Befehl.operand, Zugriffsform.operand]
       all_goals repeat' first | exact start | split | unfold Rahmen.zugriffOperand
     case aussen z => cases z <;> exact start
-    case faden z => cases z <;> exact start
+    case faden z => cases z <;> first | exact start | exact kind _ _
   unfold Schrittform.faedenNach
   dsimp only
   split
@@ -76,13 +77,14 @@ private theorem faeden_gut (ok : ∀ d, Gut (s.lokal d))
   · split
     · exact update_rahmen ok (transfer _)
     · exact update_rahmen ok (halt _ (ok c) _)
-    · exact ok
+    all_goals exact ok
 
 private theorem ideal_gut (ok : ∀ d, Gut (s.lokal d))
     (transfer : ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
     (reply : ∀ dst q a, Gut (verbraucheSchreibe dst q (s.lokal c) a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
     (advance : ∀ r, Gut r → Gut r.weiter)
+    (kind : ∀ r pc, Gut (r.kindRahmen pc))
     (start : Gut (Rahmen.start []))
     (step : (b.form.mitStapelgrenze stapel).ideal c s w plans u) : ∀ d, Gut (u.lokal d) := by
   have next := transfer_gut (stapel := stapel) (ok c) halt transfer
@@ -96,7 +98,7 @@ private theorem ideal_gut (ok : ∀ d, Gut (s.lokal d))
      · exact nach_gut ok next v)
   | (rcases step with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
      · exact update_rahmen ok (halt _ (ok c) _)
-     · exact faeden_gut ok next halt start)
+     · exact faeden_gut ok next halt kind start)
 
 private theorem protokoll_lokal {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit}
     {v : Zustand} (action : FuehrtAus e t c s u a labels events v) : v.lokal = u.lokal := by
@@ -125,11 +127,12 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
     (run : Laeufe (p.einheit P bounds) h ρ)
     (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke),
       Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions })
-    (transfer : ∀ t s c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
+    (transfer : ∀ t (s : Zustand) c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
       kopf p.code s c = some b → ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
     (reply : ∀ r, Gut r → ∀ dst q a, Gut (verbraucheSchreibe dst q r a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
     (advance : ∀ r, Gut r → Gut r.weiter)
+    (kind : ∀ r pc, Gut (r.kindRahmen pc))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, Gut (s.lokal c) := by
   induction t generalizing s with
   | zero =>
@@ -156,7 +159,7 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
           | kontext _ _ rule effect =>
             obtain ⟨b, head, instruction⟩ := rule
             have good := ideal_gut (stapel := bounds.stapel) (w := PUnit.unit) ok
-              (transfer t _ _ _ before ok head) (reply _ (ok _)) halt advance
+              (transfer t _ _ _ before ok head) (reply _ (ok _)) halt advance kind
               (start [] 0 .x86_64 []) instruction
             obtain ⟨_, _, _, v, protocol, _, after⟩ := effect
             rw [after]
@@ -186,9 +189,10 @@ theorem KostenGrenzen.lauf {g : KostenGrenzen} (p : Fragment) (P : Plattform)
       kopf p.code s c = some b → g.Einrichtung b (s.lokal c))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
   refine rahmenInvariant_lauf p P bounds run (fun scope _ _ _ => g.start scope) ?_ ?_
-    (fun _ ok _ => ok) (fun _ ok => ok) t cut
-  · intro t s c b before ok head v
-    exact KostenGrenzen.uebertrag (ok c) (installs t s c b before ok head) s.regionLive v
+    (fun _ ok _ => ok) (fun _ ok => ok) (fun _ _ => g.start []) t cut
+  · intro t frameState c b before ok head v
+    exact KostenGrenzen.uebertrag (ok c) (installs t frameState c b before ok head)
+      (Zustand.regionLive frameState) v
   · intro r ok dst q a
     unfold verbraucheSchreibe
     split <;> exact ok

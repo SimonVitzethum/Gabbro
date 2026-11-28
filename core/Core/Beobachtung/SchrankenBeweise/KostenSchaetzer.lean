@@ -257,7 +257,7 @@ theorem schaetzeEinheit_ohneVorgaben {z : Wirkungsklasse → KlassenKostenzeile}
       rw [derived] at estimate
       cases estimate
     | some table =>
-      simp only [derived, Option.bind_some, List.all_nil, if_true] at estimate ⊢
+      simp only [derived, Option.bind_eq_bind, Option.bind_some, List.all_nil, if_true] at estimate ⊢
       split at estimate
       · exact estimate
       · cases estimate
