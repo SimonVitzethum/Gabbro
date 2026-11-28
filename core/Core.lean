@@ -9,6 +9,7 @@ public import Core.Ast.LowLevel.Iommu.SpaceEntry
 public import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 public import Core.Ast.LowLevel.Iommu.AttachmentEntry
 public import Core.Ast.LowLevel.Iommu.FaultEntry
+public import Core.Ast.LowLevel.Iommu.Routing
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun
 public import Core.Ast.LowLevel.Mem.GuestVcpuRun
 public import Core.Beobachtung.Unentscheidbar.Simulation.BlockForm
@@ -227,6 +228,11 @@ public import Core.Ast.Declaration.FutureOwnership
 public import Core.Ast.Declaration.FutureOwnershipPaths
 public import Core.Ast.Declaration.FutureOwnershipSource
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFortsetzung
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.KanonischerAufruf
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAntwortAuswahl
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellDienstruf
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabePunkt
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
