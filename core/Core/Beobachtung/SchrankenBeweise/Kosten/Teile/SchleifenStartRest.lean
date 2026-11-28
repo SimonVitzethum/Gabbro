@@ -49,7 +49,6 @@ theorem kostenRestZeile_startSchritt (base nextRow : KostenRestZeile)
   rw [hb, hn, hf, hcycle]
   simp only [List.map_cons, List.sum_cons, read, Option.getD_some, Nat.succ_mul]
   unfold schleifenTestRest
-  simp only [Nat.add_zero, Nat.succ_mul]
   omega
 
 /-- An empty range lands on the continuation row without installing a counter.
