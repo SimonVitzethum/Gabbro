@@ -55,8 +55,8 @@ private theorem gespeichertesRestbudget_cons {u : Ast.Unit} {k : Fortsetzung}
 /-- A live activation's residual budget always covers its next tick. -/
 private theorem rahmenRestbudget_positiv {u : Ast.Unit} {r : Rahmen} {rest : Nat}
     (active : r.Aktiv) (budget : rahmenRestbudget u r = some rest) : 1 ≤ rest := by
-  simp only [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False,
-      if_false] at budget
+  rw [rahmenRestbudget, aktiv_nichtBeendet active] at budget
+    rw [if_neg Bool.false_eq_true_eq_False] at budget
   cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
   | none =>
       simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -83,8 +83,8 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
     ∃ next, rahmenRestbudget u out = some next ∧ next + 1 ≤ rest := by
   rcases outcome with restored | inactive
   · subst out
-    simp only [rahmenRestbudget, aktiv_nichtBeendet active, Bool.false_eq_true_eq_False,
-      if_false] at budget
+    rw [rahmenRestbudget, aktiv_nichtBeendet active] at budget
+    rw [if_neg Bool.false_eq_true_eq_False] at budget
     cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
     | none =>
         simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -158,15 +158,17 @@ theorem kostenRestRueckkehr : KostenRestRueckkehrAussage := by
     simpa only [zustandRestbudget, r] using budget
   have isReturn : (∃ src target, b = .zurueck src target) ∨ b = .rueckVoid := by
     cases b <;> simp only [kostenTaktart, reduceCtorEq] at art ⊢
+    · exact Or.inl ⟨_, _, rfl⟩
+    · exact Or.inr trivial
   have funding : ∀ value : Option Dynamisch,
-      (∀ transferred : Option Dynamisch,
-        b.uebertrag r s.regionLive transferred = r.rueckkehr value) →
+      (∀ read : Int,
+        b.uebertrag r s.regionLive read = r.rueckkehr value) →
       ∃ next, zustandRestbudget u.baum c after = some next ∧ next + 1 ≤ rest := by
     intro value transfer
     have out := kostenUebertrag_imTakt tick.erster tick.letzter seen
       (by simpa only [r] using tick.kopf) (by
-        intro transferred
-        simpa only [r] using transfer transferred)
+        intro read
+        simpa only [r] using transfer read)
     have outcome : after.lokal c = r.rueckkehr value ∨ ¬ (after.lokal c).Aktiv :=
       out.elim Or.inr Or.inl
     obtain ⟨next, nextBudget, le⟩ := kostenRestAbnahme_rueckkehr outcome active budgetR
