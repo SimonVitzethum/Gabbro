@@ -110,15 +110,17 @@ noncomputable def buendelUnterZulStart (B : Zufallsbindung) (S : Scheduler)
     (E : Maschine.Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (h : Umgebung) (hardware : Hardware E.katalog h)
     (start : ∃ s : AussenStart, E.ZulStart h s) : Hebebuendel B S E h := by
-  let s := Classical.choose start
-  have zul := Classical.choose_spec start
+  let leer := zulStart_leer_erfuellbar hardware (Classical.choose_spec start).1
+  let s := Classical.choose leer
+  have zul := (Classical.choose_spec leer).1
+  have passt := startRegionVoll_leer E.schranken.speicher (Classical.choose_spec leer).2
   let hw := idlerHwlauf h
   have konform := idlerHwlauf_konform E h hardware
   let rest := Zeitlauf.existiert (Lauffolge E hw) (E.laden s (h.lade E.bild))
   let zeit := Classical.choose rest
   have init := Classical.choose_spec rest
   let ρ : Maschine.Lauf E := ⟨s, hw, zeit⟩
-  have zulaessig : Maschine.Laeufe E h ρ := ⟨hardware, konform, zul, init⟩
+  have zulaessig : Maschine.Laeufe E h ρ := ⟨hardware, konform, zul, init, passt⟩
   have spurKein (t : Nat) : ρ.zeit.spur t = none := by
     change zeit.spur t = none
     exact idlerHwlauf_zeitPause E h s hardware zul zeit init t

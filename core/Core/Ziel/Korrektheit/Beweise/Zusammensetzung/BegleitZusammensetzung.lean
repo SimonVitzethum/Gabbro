@@ -309,15 +309,16 @@ theorem gebundenerStart_erfuellbar :
     (∀ P n, Annahme.Akzeptiert (p.einheit P { speicher := some n })) ∧
     let E := p.einheit .x86_64 { speicher := some 1 }
     let F := p.einheit .x86_64 { speicher := some 0 }
-    ∃ h ρ s abgelehnt, Laeufe E h ρ ∧ (I.start E ρ.start).2 = .ok s ∧
-      Laeufe F h abgelehnt ∧ abgelehnt.start = ρ.start ∧
-      (I.start F abgelehnt.start).2 = .error .regionVoll ∧
-      Beobachtung.Vergleich F h h abgelehnt abgelehnt := by
+    ∃ h ρ s, Laeufe E h ρ ∧ ρ.zeit.zustand 0 = some s ∧ (I.start E ρ.start).2 = .ok s ∧
+      F.ZulStart h ρ.start ∧ startRegionVoll F.schranken.speicher ρ.start = true ∧
+      (I.start F ρ.start).2 = .error .regionVoll ∧ F.laden ρ.start (h.lade F.bild) = none ∧
+      (¬ ∃ rejected, Laeufe F h rejected ∧ rejected.start = ρ.start) := by
   intro p
   refine ⟨fun P n => Beobachtung.fragment_akzeptiert_speicher p P n (trivialUnit_akzeptiert P), ?_⟩
-  obtain ⟨h, ρ, s, lauf, _, _, _, erfolg, abgelehnt, zweiter, start, _, voll⟩ :=
+  obtain ⟨h, ρ, s, lauf, geladen, _, _, erfolg, zul, voll⟩ :=
     Beobachtung.ressourcenschutz_erfuellbar trivialUnit none
-  exact ⟨h, ρ, s, abgelehnt, lauf, erfolg, zweiter, start, voll,
-    ⟨zweiter, zweiter, rfl, rfl, rfl⟩⟩
+  obtain ⟨_, abgelehnt, leer, keinLauf, _⟩ :=
+    Beobachtung.startAblehnung p .x86_64 { speicher := some 0 } lauf.1 zul voll
+  exact ⟨h, ρ, s, lauf, geladen, erfolg, zul, voll, abgelehnt, leer, keinLauf⟩
 
 end Gabbro.Core.Ziel.Korrektheit

@@ -28,7 +28,7 @@ theorem ressourcenschutz_start_bytes (P : Plattform) (p : Fragment)
     {h : Umgebung} {ρ : Lauf (p.einheit P grenzen)} (lauf : Laeufe _ h ρ)
     {s : Ast.Semantik.Zustand} (schnitt : ρ.zeit.zustand 0 = some s) :
     (LebendeZellen s).encard = handoffByteFootprint ρ.start.regions := by
-  have geladen := lauf.2.2.2.symm.trans schnitt
+  have geladen := lauf.anfang.symm.trans schnitt
   rw [(p.laden_start P grenzen geladen).1]
   exact fragment_start_bytes p P grenzen ρ.start
 
@@ -113,8 +113,7 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) (stapel : Option Nat := so
       Laeufe E h ρ ∧ ρ.zeit.zustand 0 = some s ∧ (LebendeZellen s).encard = 1 ∧
       (∀ t, RessourcenPrefix E ρ t) ∧ (I.start E ρ.start).2 = .ok s ∧
       let voll := p.einheit .x86_64 { grenzen with speicher := some 0 }
-      ∃ abgelehnt : Lauf voll, Laeufe voll h abgelehnt ∧ abgelehnt.start = ρ.start ∧
-        abgelehnt.zeit.zustand 0 = none ∧ (I.start voll abgelehnt.start).2 = .error .regionVoll := by
+      voll.ZulStart h ρ.start ∧ startRegionVoll voll.schranken.speicher ρ.start = true := by
   intro p grenzen E
   let h := Sicherheit.Laufkonstruktion.umgebung Sicherheit.Laufkonstruktion.leer
   have hardware : Hardware E.katalog h := Sicherheit.Laufkonstruktion.erlaubt _
@@ -144,27 +143,21 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) (stapel : Option Nat := so
     simp only [startRegionVoll, Option.any, charge,
       decide_eq_false (Nat.lt_irrefl 1), Bool.false_eq_true, ite_false]
     first | rfl | assumption
-  obtain ⟨ρ, lauf, startEq⟩ := lauf_ab_start E hardware startOk
-  have schnitt : ρ.zeit.zustand 0 = some s := lauf.2.2.2.trans (startEq.symm ▸ geladen)
+  have passt : startRegionVoll E.schranken.speicher a = false := by
+    change decide (1 < handoffByteFootprint a.regions) = false
+    rw [charge]
+    exact decide_eq_false (Nat.lt_irrefl 1)
+  obtain ⟨ρ, lauf, startEq⟩ := lauf_ab_start E hardware startOk passt
+  have schnitt : ρ.zeit.zustand 0 = some s := lauf.anfang.trans (startEq.symm ▸ geladen)
   have count := ressourcenschutz_start_bytes .x86_64 p grenzen lauf schnitt
   rw [startEq, charge] at count
   refine ⟨h, ρ, s, lauf, schnitt, count,
     b9_b21_aus_pflichten (ressourcenschutz .x86_64 p grenzen) lauf, ?_, ?_⟩
+  · exact startEq.symm ▸ I.start_ok E passt
   · rw [startEq]
-    apply I.start_ok E
-    change decide (1 < handoffByteFootprint a.regions) = false
+    refine ⟨startOk, ?_⟩
+    change decide (0 < handoffByteFootprint a.regions) = true
     rw [charge]
-    exact decide_eq_false (Nat.lt_irrefl 1)
-  · let zuKlein := { grenzen with speicher := some 0 }
-    let voll := p.einheit .x86_64 zuKlein
-    obtain ⟨abgelehnt, laeuft, startVoll⟩ := lauf_ab_start voll hardware startOk
-    have overflow : 0 < handoffByteFootprint a.regions := charge.symm ▸ Nat.zero_lt_one
-    have leer : voll.laden a (h.lade voll.bild) = none :=
-      ressourcenschutz_regionVoll p .x86_64 zuKlein a _ bild rfl overflow
-    refine ⟨abgelehnt, laeuft, startVoll.trans startEq.symm, ?_, ?_⟩
-    · exact laeuft.2.2.2.trans (startVoll.symm ▸ leer)
-    · apply I.start_regionVoll voll
-      rw [startVoll]
-      exact decide_eq_true overflow
+    exact decide_eq_true Nat.zero_lt_one
 
 end Gabbro.Core.Beobachtung

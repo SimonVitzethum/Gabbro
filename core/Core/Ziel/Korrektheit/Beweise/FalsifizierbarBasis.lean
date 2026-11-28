@@ -193,7 +193,7 @@ theorem falsifizierbar_konfiguration :
     zustand := fun _ => some z
     spur := fun _ => some label
     takt := fun t => .schritt rfl (step t) }⟩
-  have konkret : Maschine.Laeufe E₀ h ρ := ⟨fair.hardware, fair.konform, admissible, rfl⟩
+  have konkret : Maschine.Laeufe E₀ h ρ := ⟨fair.hardware, fair.konform, admissible, rfl, rfl⟩
   have ready : KannSchreiten hw 0 entry z := ⟨0, opportunity 0, dispatch, live⟩
   have normal : (hw.angebot 0).crash = false := rfl
   have implSchritt : (E₀.system.regel ()).impl entry z () [plan] z := by

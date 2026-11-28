@@ -184,7 +184,7 @@ theorem fortschritt_erfuellbar :
     zustand := fun t => some (zustand t)
     spur := fun _ => some label
     takt := fun t => .schritt rfl (step t) }⟩
-  have konkret : Maschine.Laeufe E₀ h ρ := ⟨fair.hardware, fair.konform, admissible, rfl⟩
+  have konkret : Maschine.Laeufe E₀ h ρ := ⟨fair.hardware, fair.konform, admissible, rfl, rfl⟩
   obtain ⟨η, ideal, matched, checked, env⟩ := laufabgleich abgleich konkret rfl
   have sim := matched.sim ideal (abgleich.schranke h ρ η konkret matched checked)
     (pflicht.autoritaet h ρ konkret) pflicht.fortsetzung

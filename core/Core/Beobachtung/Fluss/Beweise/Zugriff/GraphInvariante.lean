@@ -109,7 +109,7 @@ theorem speicherGraphInvariant : SpeicherGraphInvariantAussage := by
     cases hz0 : ρ.zeit.zustand 0 with
     | none => simp only
     | some s =>
-      have hload := lauf.2.2.2
+      have hload := lauf.anfang
       have hgel := fragment_geladen p plattform lauf.1 lauf.2.2.1
       have hs : s = (I.startzustand E ρ.start).2 := Option.some.inj (hz0.symm.trans (hload.trans hgel))
       have hgraphLeer : s.graph = Speicher.Zustand.leer := by

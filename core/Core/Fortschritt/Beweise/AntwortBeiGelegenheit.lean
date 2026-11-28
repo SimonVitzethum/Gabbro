@@ -263,7 +263,7 @@ theorem antwort_bei_bereitem_kern
   let ρ : Lauf wettbewerbEinheit :=
     ⟨s, hardware bytes, dreiTakte h₀ h₁ h₂ (fun t => fertigLebendig_still s bytes g g' (t + 3))⟩
   refine ⟨ρ, g, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨erlaubt bytes, konform bytes, wettbewerb_zul zul, rfl⟩
+  · exact ⟨erlaubt bytes, konform bytes, wettbewerb_zul zul, rfl, rfl⟩
   · exact wettbewerb_bereit s g bytes
   · rfl
   · exact decide_eq_true ausgewaehlt

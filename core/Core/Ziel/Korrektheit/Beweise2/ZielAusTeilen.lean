@@ -69,8 +69,11 @@ theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
     subst E
     exact Katalog.zulStart_erfuellbar hwH img
   · intro a E hbez hacc H s hwLauf hw zul fair
-    obtain ⟨ρ, run, st, hwEq⟩ := fairer_lauf E zul fair
-    exact ⟨⟨E, ρ⟩, ⟨rfl, run⟩, st, hwEq⟩
+    obtain ⟨t, _, hElab, _⟩ := hbez
+    change E = einheitVon P t at hElab
+    subst E
+    obtain ⟨ρ, run, st, hwEq⟩ := fairer_lauf (einheitVon P t) zul fair rfl
+    exact ⟨⟨einheitVon P t, ρ⟩, ⟨rfl, run⟩, st, hwEq⟩
   · intro E hacc
     obtain ⟨bestimmt, fortschritt⟩ := ideal_akzeptiert_quellbindung hacc
     exact ⟨Maschine.I.gesamtBestimmt_aus_schritten bestimmt, fortschritt⟩
@@ -89,8 +92,11 @@ theorem zielAusTeilenVerfeinerung {P : Katalog.Plattform} (B : FormBeleg)
   intro a E hbez hacc H hwH
   constructor
   · intro s zul
-    obtain ⟨ρ, run, st⟩ := lauf_ab_start E hwH zul
-    exact ⟨⟨E, ρ⟩, ⟨rfl, run⟩, st⟩
+    obtain ⟨t, _, hElab, _⟩ := hbez
+    change E = einheitVon P t at hElab
+    subst E
+    obtain ⟨ρ, run, st⟩ := lauf_ab_start (einheitVon P t) hwH zul rfl
+    exact ⟨⟨einheitVon P t, ρ⟩, ⟨rfl, run⟩, st⟩
   · intro ρ laufR
     obtain ⟨t, _, hElab, hZul⟩ := hbez
     change E = einheitVon P t at hElab

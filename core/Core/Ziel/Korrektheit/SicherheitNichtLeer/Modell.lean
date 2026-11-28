@@ -86,7 +86,7 @@ theorem laeuft {z : Zustand} {form : Formular} {qt : Quelltabellen Zustand} {sic
     (boot : zeit.zustand 0 = some z) :
     ∃ a, Maschine.Laeufe (einheit z form qt) (umgebung sicht) ⟨a, hardware sicht, zeit⟩ := by
   obtain ⟨a, zul⟩ := zulStart_erfuellbar (erlaubt sicht) bild_gueltig
-  exact ⟨a, erlaubt sicht, konform sicht, zul, boot⟩
+  exact ⟨a, erlaubt sicht, konform sicht, zul, boot, rfl⟩
 
 def ruhigerPlan : Plan := ⟨.intern, [], [], fun _ => false, fun _ => .na, fun _ => 0⟩
 

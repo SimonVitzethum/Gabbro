@@ -115,7 +115,7 @@ private theorem leeresMain_lauf (k : Nat) :
   have ticks (t : Nat) (before : t < 4) : ρ.zeit.spur t = some event := by
     have casesTick : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
     rcases casesTick with rfl | rfl | rfl | rfl <;> rfl
-  refine ⟨ρ, ⟨hardware, Hosted.konform [], zul, loaded.symm⟩, ticks,
+  refine ⟨ρ, ⟨hardware, Hosted.konform [], zul, loaded.symm, rfl⟩, ticks,
     0, body, returned, rfl, last, rfl, rfl, rfl, by decide, ?_, ?_⟩
   · intro t st after before cut
     have middle : t = 3 := by omega
