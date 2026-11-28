@@ -105,6 +105,14 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.GuestVcpuReturnFrameAussage, 16248823422737156326),
   (`Gabbro.Core.Ast.LowLevel.GuestVcpuReturnFrameErfuellbarAussage, 5660532550119098173),
   (`Gabbro.Core.Ast.Semantik.FadenRegistryJointAussage, 5276712622600975664),
-  (`Gabbro.Core.Ast.Semantik.fadenBefehlSchema, 18005963042151713267)]
+  (`Gabbro.Core.Ast.Semantik.fadenBefehlSchema, 18005963042151713267),
+  (`Gabbro.Core.Ast.UnitCallTypingAussage, 10304542516432912068),
+  (`Gabbro.Core.Ast.UnitCallRoundTripAussage, 5429076186099143942),
+  (`Gabbro.Core.Ast.UnitForwardCallErfuellbarAussage, 13912666917378977625),
+  (`Gabbro.Core.Ast.Semantik.AsyncFunctionRegistrationAussage, 15674501258758248094),
+  (`Gabbro.Core.Ast.Semantik.AsyncFunctionErfuellbarAussage, 3011413968743953307),
+  (`Gabbro.Core.Ast.Semantik.AsyncFunctionPollEntryAussage, 17402975409269817232),
+  (`Gabbro.Core.Ast.Semantik.AsyncResumeLocalsAussage, 17054721945467718201),
+  (`Gabbro.Core.Ast.Semantik.AsyncPollAuthorityAussage, 14991552089819343932)]
 
 end Gabbro.Core.Waechter

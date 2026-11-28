@@ -43,6 +43,7 @@ end
 def UnitBody.futureFlows : UnitBody before after → List Flow
   | .done => []
   | .step (.function _ _ _ _ _ _ body _ _ _) rest => body.futureFlow :: rest.futureFlows
+  | .step (.asyncFunction args) rest => args.1.body.futureFlow :: rest.futureFlows
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
       rest.futureFlows
@@ -97,6 +98,10 @@ theorem UnitBody.checkFutureOwnership_current (unit : UnitBody before after) :
       change (body.futureFlow.check && rest.checkFutureOwnership) = true
       exact Bool.and_eq_true_iff.mpr
         ⟨(futureOwnershipComplete _).mpr body.futureFlow_closed, ih⟩
+    | asyncFunction args =>
+      change (args.1.body.futureFlow.check && rest.checkFutureOwnership) = true
+      exact Bool.and_eq_true_iff.mpr
+        ⟨(futureOwnershipComplete _).mpr args.1.body.futureFlow_closed, ih⟩
     | constant | record | tagged | table | effectGroup | environment => exact ih
 
 end Gabbro.Core.Ast

@@ -197,7 +197,7 @@ private theorem functionCode_keine_invarianten {result : Option WrittenType} {sc
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         expr_keine_invarianten, bracedBlock_keine_invarianten]
 
-private theorem decl_keine_invarianten {before after : Scope} (d : Decl before after) :
+theorem decl_keine_invarianten {before after : Scope} (d : Decl before after) :
     (decl d).klauseln.invariant = [] := by
   cases d with
   | constant name ordinary written valid value staticValue fits =>
@@ -213,6 +213,10 @@ private theorem decl_keine_invarianten {before after : Scope} (d : Decl before a
   | table item => rfl
   | effectGroup item => rfl
   | environment name abi row => rfl
+  | asyncFunction args =>
+    simp only [decl, Fragment.mitScope_klauseln, asyncFunctionFragment, asyncPollBody,
+      Fragment.anhaengen, Fragment.einzel, Fragment.leer, Quellklauseln.anhaengen,
+      Quellklauseln.leer, List.nil_append, functionCode_keine_invarianten]
 
 private theorem unitBody_keine_invarianten {before after : Scope} (body : UnitBody before after) :
     (unitBody body).klauseln.invariant = [] := by

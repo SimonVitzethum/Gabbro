@@ -9,28 +9,6 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Maschine
 
-/-- Entry layout for a body with no suspension points. The payload contains
-the already evaluated arguments, if any. -/
-structure AsyncColdCall where
-  name : Identifier
-  arguments : Option (Ty .value)
-
-def AsyncColdCall.layout (call : AsyncColdCall) : AsyncFrameLayout :=
-  ⟨call.name, [⟨call.name, call.arguments, 1⟩]⟩
-
-def AsyncColdCall.initial (call : AsyncColdCall) : Fin call.layout.cases.length :=
-  ⟨0, Nat.zero_lt_succ _⟩
-
-/-- The caller creates a cold frame with the existing private variant instruction. -/
-def AsyncColdCall.create (call : AsyncColdCall) (slot : Nat) : Befehl :=
-  call.layout.save slot call.initial
-
-/-- The poll entry transfers the saved arguments to the body, then invalidates
-the private dispatch temporary before entering the body. -/
-def AsyncColdCall.pollCode (call : AsyncColdCall) (slot : Nat) (body : List Befehl) :
-    List Befehl :=
-  call.layout.resume slot :: AsyncFrameLayout.clearDispatch slot :: body
-
 def AsyncColdCallAussage : Prop :=
   ∀ (call : AsyncColdCall) (slot : Nat) (body : List Befehl) (caller : Rahmen)
     (arguments : Wert (call.arguments.getD .productEnd)),

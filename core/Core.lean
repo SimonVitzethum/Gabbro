@@ -189,6 +189,9 @@ public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
 public import Core.Ast.Declaration.AsyncCallLowering
 public import Core.Ast.Declaration.CallTyping
+public import Core.Ast.Declaration.UnitCalls
+public import Core.Ast.ProgramRegistry.AsyncFunction
+public import Core.Ast.Tree.Liveness
 public import Core.Ast.Declaration.AsyncExecutor
 public import Core.Ast.Declaration.AsyncExecutorSteps
 public import Core.Ast.Declaration.AsyncExecutorInvariant
