@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.VirtState
 public import Core.Ast.LowLevel.Mem.Translation
 public import Core.Ast.LowLevel.Iommu.Space
+public import Core.Ast.LowLevel.Iommu.Discovery
 
 @[expose] public section
 
@@ -36,6 +37,7 @@ inductive MemInstruction where
   | shootdownSend (core : Nat) (token : Zuruecknahme)
   | shootdownAck (owner : Kontext) (core : Nat) (id : Nat × Nat) (token : Zuruecknahme)
   | newIoSpace (tables : Nat)
+  | ioGroupOf (device : Objekt) (handler : Nat)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -70,6 +72,9 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .vmVcpu name id pc width =>
     (scope.slotVm name).map fun vm => .vmVcpu vm id pc width
   | .newIoSpace tables => (scope.slotRegion tables).map .newIoSpace
+  | .ioGroupOf device handler => do
+    let object ← scope.ioDevice device
+    (scope.ioHandler handler).map (.ioGroupOf object)
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -267,6 +272,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
         shootdownAcks := ⟨core, id, frame.pc, token⟩ :: frame.shootdownAcks }
     else none
   | .newIoSpace tables => allocateIoSpace target s c tables
+  | .ioGroupOf device handler => frame.discoverIoGroup device handler
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}

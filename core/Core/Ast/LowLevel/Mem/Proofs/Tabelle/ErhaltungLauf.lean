@@ -174,6 +174,9 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
   | newIoSpace tables =>
     have kept := allocateIoSpace_frame h
     exact inv.aus_gleich kept.2.1 kept.2.2
+  | ioGroupOf device handler =>
+    have kept := MemFrame.discoverIoGroup_frame h
+    exact inv.aus_gleich kept.2.1 kept.2.2
 
 /-- Every context's frame of a state satisfies the table invariant. -/
 def MemState.TabellenGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TabellenGedeckt

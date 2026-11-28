@@ -6,6 +6,7 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Ast.LowLevel.Iommu.SpaceEntry
+public import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungGeprueft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung

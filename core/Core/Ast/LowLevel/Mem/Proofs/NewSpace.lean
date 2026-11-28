@@ -37,8 +37,8 @@ private theorem memRegelLokal (k : Katalog) (op : MemInstruction) :
     cases hl
 /-- Every memory instruction uses the public frame and region authority and emits no output. -/
 theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
-    (virtHost : Option MemVirtHost := none) :
-    Beobachtung.FlussLokal (memProgram k code virtHost) := by
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) :
+    Beobachtung.FlussLokal (memProgram k code virtHost iommu) := by
   constructor
   · intro s₁ s₂ same
     have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) same
@@ -70,7 +70,7 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
       have samePlan : f.schrittPlan v₁ c = f.schrittPlan v₂ c := by
         cases f <;> simp only [MemInstruction.schrittPlan, sameToken, localEq]
       refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
-        congrArg (Beobachtung.PlanSicht (memProgram k code virtHost)) samePlan, rfl⟩
+        congrArg (Beobachtung.PlanSicht (memProgram k code virtHost iommu)) samePlan, rfl⟩
       · intro d _ _
         cases f <;>
           simp only [MemInstruction.interior, MemFrame.advance, MemFrame.installShootdown, localEq]
@@ -89,10 +89,11 @@ theorem memFlussLokal (k : Katalog) (op : MemInstruction) :
     Beobachtung.FlussLokal (memUnit k op) := memProgramFlussLokal k [op]
 
 theorem memProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
-    (hwf : KatalogWohlgeformt k) (virtHost : Option MemVirtHost := none) :
-    Annahme.Akzeptiert (memProgram k code virtHost) := by
-  let E := memProgram k code virtHost
-  refine ⟨⟨hwf, ?_, ⟨Aussen.zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code virtHost,
+    (hwf : KatalogWohlgeformt k) (virtHost : Option MemVirtHost := none)
+    (iommu : Option (IommuDiscovery k) := none) :
+    Annahme.Akzeptiert (memProgram k code virtHost iommu) := by
+  let E := memProgram k code virtHost iommu
+  refine ⟨⟨hwf, ?_, ⟨Aussen.zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code virtHost iommu,
     ?_, ?_, ?_⟩, ?_, ?_⟩
   · intro i c s u w P hideal
     simp only [E, memProgram, MemInstruction.rule, MemInstruction.step] at hideal
@@ -106,11 +107,11 @@ theorem memProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
     constructor
     · intro x hx; cases hx
     · intro l hl; cases hl
-  · exact (memProgramAussenLokal _ code virtHost).2
+  · exact (memProgramAussenLokal _ code virtHost iommu).2
   · exact schrankenLokal_leer rfl rfl rfl
   · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
   · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert,
-      fun _ _ i _ => memProgramRegelIsolation _ code _ i virtHost⟩
+      fun _ _ i _ => memProgramRegelIsolation _ code _ i virtHost iommu⟩
   · intro run conforms
     change (∀ pred ∈ (E.quelltabellen.klauseln).voraus, _) ∧
       (∀ _ : I.Schnitt E run, ∀ pred ∈ (E.quelltabellen.klauseln).invariant, _) ∧
