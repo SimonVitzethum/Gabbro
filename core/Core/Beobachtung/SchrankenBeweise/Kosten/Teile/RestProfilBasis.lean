@@ -78,33 +78,26 @@ theorem gut_append {codeL codeR : List Befehl} {tailL tailR : KostenRestZeile}
     rw [htail, KostenRestZeile.zahle_wert] at start
     omega
   · intro hne counts
+    have htot : (codeL ++ codeR).length = (rowsL ++ rowsR).length := by
+      simp only [List.length_append, gL.1, gR.1]
+    rw [htot]
     by_cases hright : codeR = []
     · have last := gL.2.2.1 hleft counts
       have h0code : 0 < codeL.length := List.length_pos_iff.mpr hleft
-      have h0rows : 0 < rowsL.length := by simpa only [gL.1] using h0code
-      have hidx : (codeL ++ codeR).length - 1 = codeL.length - 1 := by
-        simp only [List.length_append, hright, List.length_nil, Nat.add_zero]
-      have hrowidx : (rowsL.length - 1) < rowsL.length := by omega
-      rw [hidx, zeileWert, List.getElem?_append_left hrowidx]
+      have h0rows : 0 < rowsL.length := by rw [gL.1]; exact h0code
+      have hrowidx : rowsL.length - 1 < rowsL.length := by omega
+      rw [zeileWert, List.getElem?_append_left hrowidx]
       simp only [zeileWert] at last
       omega
     · have last := gR.2.2.1 hright counts
-      have hlt : codeL.length < (codeL ++ codeR).length := by
-        simp only [List.length_append]
-        have : 0 < codeR.length := List.length_pos_iff.mpr hright
-        omega
       have hrowlt : rowsL.length < (rowsL ++ rowsR).length := by
-        simp only [List.length_append, gL.1, gR.1]
-        have : 0 < codeR.length := List.length_pos_iff.mpr hright
+        simp only [List.length_append]
+        have : 0 < rowsR.length := by rw [gR.1]; exact List.length_pos_iff.mpr hright
         omega
-      rw [zeileWert, List.getElem?_append_right hrowlt]
-      have hsub : (codeL ++ codeR).length - 1 - codeL.length = codeR.length - 1 := by
+      rw [zeileWert, List.getElem?_append_right (Nat.le_of_lt hrowlt)]
+      have hrowsub : (rowsL ++ rowsR).length - 1 - rowsL.length = rowsR.length - 1 := by
         simp only [List.length_append]
         omega
-      have hrowsub : (rowsL ++ rowsR).length - 1 - rowsL.length = rowsR.length - 1 := by
-        simp only [List.length_append, gL.1, gR.1]
-        omega
-      rw [hsub] at hrowsub
       rw [hrowsub]
       simp only [zeileWert] at last ⊢
       omega
@@ -127,9 +120,10 @@ theorem gut_append {codeL codeR : List Befehl} {tailL tailR : KostenRestZeile}
         simpa only [List.getElem?_append_right hge] using head
       have hiR : i - codeL.length + 1 < codeR.length := by omega
       have drop := gR.2.2.2 counts (i - codeL.length) hiR ⟨b, headR, isasg⟩
-      have hgeRows : rowsL.length ≤ i := by simpa only [gL.1] using hge
+      have hgeRows : rowsL.length ≤ i := by rw [gL.1]; exact hge
       have hgeNextRows : rowsL.length ≤ i + 1 := by omega
       have hidx : i + 1 - rowsL.length = i - rowsL.length + 1 := by omega
+      rw [← gL.1] at drop
       simp only [zeileWert] at drop ⊢
       rw [List.getElem?_append_right hgeNextRows, List.getElem?_append_right hgeRows]
       rw [hidx]
