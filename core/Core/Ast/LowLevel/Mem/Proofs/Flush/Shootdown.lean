@@ -175,7 +175,7 @@ theorem mem_noRefill_implStep {k : Katalog} {code : List MemInstruction} {hw : H
     exact stillCached
   | absturz crash =>
     rw [crash.genau.2] at stillCached
-    change cell ∈ ((memBoot [] (some 0)).lokal owner).tlb.zellen at stillCached
+    change cell ∈ ((memBoot [] (some 0) none (some 0)).lokal owner).tlb.zellen at stillCached
     by_cases same : owner = entryContext
     · simp only [memBoot, same, if_true, List.not_mem_nil] at stillCached
     · simp only [memBoot, if_neg same, List.not_mem_nil] at stillCached
