@@ -98,8 +98,11 @@ private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (exp
   all_goals
     intros
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
-    apply_rules [OhneStart.append, OhneStart.nil, OhneStart.einzeln]
-    all_goals decide
+    repeat' first
+      | apply OhneStart.append
+      | exact OhneStart.nil
+      | solve_by_elim
+      | (apply OhneStart.einzeln <;> simp only [kostenTaktart] <;> decide)
 
 private theorem args_ohneStart (slot : Nat) (args : List (TypedExpr scope)) :
     OhneStart (argsCode slot args).code := by
