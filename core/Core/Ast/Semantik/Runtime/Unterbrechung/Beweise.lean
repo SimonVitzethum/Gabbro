@@ -64,7 +64,7 @@ private def witnessZustand (k : Kern) (d : Kontext) : Zustand :=
   { Leerzustand with
     kerne := Function.update Leerzustand.kerne k (witnessKern (Leerzustand.kerne k))
     status := Function.update Leerzustand.status d .ruht
-    geliefert := [] }
+    zustellungen := [] }
 
 /-- A witness offer: a raise at cut `0`, its selection at cut `1`, silence elsewhere. -/
 private def witnessAngebot (kern : Nat) (irq : Unterbrechung) : Nat → Gelegenheit
@@ -218,7 +218,7 @@ theorem maskeSim_nichtTrivial :
     ∃ (s : Zustand) (k : Kern) (id : Nat × Nat) (c : Kontext) (nmi : Bool),
       (Zustandseintritt s k id c nmi).geliefert ≠ s.geliefert := by
   refine ⟨Leerzustand, 0, (0, 0), eintritt, false, ?_⟩
-  show (Leerzustand.geliefert ++ [(0, 0)]) ≠ Leerzustand.geliefert
+  change [(0, 0)] ≠ []
   intro h
   have hlen := congrArg List.length h
   simp only [List.length_append, List.length_cons, List.length_nil] at hlen

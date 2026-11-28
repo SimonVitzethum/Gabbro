@@ -57,7 +57,7 @@ inductive Aktion (L Bedingung : Type) where
   | wechsle (kern : Kern) (kind : Kontext)
   | maskiere (vektor : Nat) (aus : Bool)
   | prioritaet (grenze : Nat)
-  | sende (vektor kern : Nat)
+  | sende (vektor kern : Nat) (shootdown : Option (Nat × Zuruecknahme) := none)
   | leite (leitung kern prioritaet : Nat)
   | ruecknahmeAbschliessen (token : Zuruecknahme)
 
@@ -73,7 +73,7 @@ def Aktion.graphEreignisse {L Bedingung : Type} (action : Aktion L Bedingung)
     | .intern | .warte _bedingung | .sperre _lock _sperrAktion | .frage _frage
     | .verbrauche _antwort | .rueckkehr | .starte | .verbinde _kind | .beende
     | .wechsle _kern _kind | .maskiere _vektor _aus | .prioritaet _grenze
-    | .sende _vektor _kern | .leite _leitung _kern _prioritaet => events
+    | .sende _vektor _kern _shootdown | .leite _leitung _kern _prioritaet => events
 
 /-- One form step supplies its memory reads and the writes of its footprint in source order. -/
 structure SchrittPlan (L Ort Wert Bedingung : Type) where
@@ -127,7 +127,7 @@ structure Zustandsrahmen (s s' : Zustand L Ort Wert Raum Lok Grund) : Prop where
   antworten : s'.antworten = s.antworten
   verbraucht : s'.verbraucht = s.verbraucht
   verlauf : s'.verlauf = s.verlauf
-  geliefert : s'.geliefert = s.geliefert
+  zustellungen : s'.zustellungen = s.zustellungen
 
   initial : s'.initial = s.initial
   persistenz : s'.persistenz = s.persistenz
@@ -143,6 +143,10 @@ structure Zustandsrahmen (s s' : Zustand L Ort Wert Raum Lok Grund) : Prop where
   software : s'.software = s.software
   /-- The routing table is the machine's: a form never moves it (`FuehrtAus.leite` maps the line). -/
   leitung : s'.leitung = s.leitung
+
+theorem Zustandsrahmen.geliefert {s u : Zustand L Ort Wert Raum Lok Grund}
+    (rahmen : Zustandsrahmen s u) : u.geliefert = s.geliefert :=
+  congrArg (List.map Zustellung.id) rahmen.zustellungen
 
 variable (e : Einrichtung L Ort Wert Raum Lok Grund Bedingung)
 
@@ -212,9 +216,9 @@ inductive FuehrtAus [DecidableEq L] (t : Nat) (c : Kontext) (s u : Zustand L Ort
           else u.kerne k }
   /-- **Raise a vector on the target core** (MK-20). The machine appends the raised vector for `kern`
       to the pending software queue, recording the cut that identifies the send. -/
-  | sende (vektor kern : Nat) :
-      FuehrtAus t c s u (.sende vektor kern) [] []
-        { u with software := u.software ++ [⟨t, kern, vektor⟩] }
+  | sende (vektor kern : Nat) (shootdown : Option (Nat × Zuruecknahme) := none) :
+      FuehrtAus t c s u (.sende vektor kern shootdown) [] []
+        { u with software := u.software ++ [⟨t, kern, vektor, shootdown⟩] }
   /-- **Route a line to its target core and priority** (MK-20). -/
   | leite (leitung kern prioritaet : Nat) :
       FuehrtAus t c s u (.leite leitung kern prioritaet) [] []
@@ -245,7 +249,7 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
 def Aktion.softwareNach (a : Aktion L Bedingung) (t : Nat) (pending : List SoftwareUnterbrechung) :
     List SoftwareUnterbrechung :=
   match a with
-  | .sende vektor kern => pending ++ [⟨t, kern, vektor⟩]
+  | .sende vektor kern shootdown => pending ++ [⟨t, kern, vektor, shootdown⟩]
   | _ => pending
 
 variable {e} in
@@ -291,28 +295,34 @@ theorem UnterbrechungsSchritt.extern_software {run t id s spur s'}
   rw [next, zustellzustand_extern extern]
   rfl
 
-/-- The selected software origin is a pending send at the named cut. Delivery removes one
-    occurrence, preserving the entire prefix and suffix in order. -/
+/-- Delivery records the same pending send occurrence that it consumes. -/
 theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
     (step : UnterbrechungsSchritt e run t id s spur s')
     (software : (run.angebot t).softwareAuswahl = true) :
-    ∃ kern vektor vor nach,
-      SoftwareUrsprung s run t kern id (.maskierbar vektor 0) ∧
-      s.software = vor ++ ⟨id.1, kern, vektor⟩ :: nach ∧
-      s'.software = vor ++ nach := by
-  obtain ⟨kern, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
+    ∃ (send : SoftwareUnterbrechung),
+      send ∈ s.software ∧ send.schnitt = id.1 ∧ id.1 < t ∧
+      s'.zustellungen = s.zustellungen ++ [⟨id, some send⟩] ∧
+      (s'.kerne send.kern).laeuft = some (.handler send.kern send.vektor (Nat.pair id.1 id.2)) := by
+  obtain ⟨kern, irq, c, nmi, _, pending, enters, _, _, _, next⟩ := step
   have origin : SoftwareUrsprung s run t kern id irq := by
     simpa only [software, if_true] using pending.2.2.1
-  obtain ⟨older, slot, vektor, rfl, mem⟩ := origin
-  let wanted : SoftwareUnterbrechung := ⟨id.1, kern, vektor⟩
-  have hWanted : decide (wanted = wanted) = true := decide_eq_true rfl
-  obtain ⟨entry, vor, nach, _, hit, queue, removed⟩ :=
-    List.exists_of_eraseP (p := fun a => decide (a = wanted)) (a := wanted) mem hWanted
-  have same : entry = wanted := decide_eq_true_eq.mp hit
-  subst entry
-  refine ⟨kern, vektor, vor, nach, ⟨older, slot, vektor, rfl, mem⟩, queue, ?_⟩
-  rw [next]
-  simpa only [Zustellzustand, software, if_true] using removed
+  obtain ⟨older, _, vektor, shootdown, rfl, mem⟩ := origin
+  let matches := fun entry : SoftwareUnterbrechung => entry.ist id.1 kern vektor
+  cases chosen : s.software.find? matches with
+  | none =>
+    have hit := List.find?_eq_none.mp chosen _ mem
+    simp only [matches, SoftwareUnterbrechung.ist, decide_true, and_self] at hit
+  | some send =>
+    have key := List.find?_some chosen
+    change decide (send.schnitt = id.1 ∧ send.kern = kern ∧ send.vektor = vektor) = true at key
+    obtain ⟨cut, target, vector⟩ := decide_eq_true_eq.mp key
+    refine ⟨send, List.mem_of_find?_eq_some chosen, cut, older, ?_, ?_⟩
+    · rw [next]
+      simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, software, if_true,
+        ← matches, chosen]
+    · cases enters
+      rw [target, vector, next]
+      simp only [Zustellzustand, Zustandseintritt, Function.update_self, KernZustand.unterbrechen]
 
 /-- A successful delivery records its offer once and leaves all other cores and contexts in place. -/
 theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
@@ -324,7 +334,8 @@ theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
   obtain ⟨k, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
   refine ⟨k, c, pending.2.2.2.1, ?_, ?_, ?_, ?_⟩
   · rw [next]
-    rfl
+    simp only [Zustand.geliefert, Zustellzustand, Zustandseintritt, List.map_append,
+      List.map_cons, List.map_nil]
   · intro k' other
     rw [next]
     simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]

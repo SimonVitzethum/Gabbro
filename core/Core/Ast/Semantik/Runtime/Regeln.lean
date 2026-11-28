@@ -161,7 +161,7 @@ def Befehl.maschinennach (b : Befehl) (t : Nat) (c : Kontext) (s u : Zustand) : 
     { u with kerne := fun k =>
       if _ : (s.kerne k).laeuft = some c then { u.kerne k with untergrenze := grenze }
       else u.kerne k }
-  | .sende vektor kern => { u with software := u.software ++ [⟨t, kern, vektor⟩] }
+  | .sende vektor kern shootdown => { u with software := u.software ++ [⟨t, kern, vektor, shootdown⟩] }
   | .leite leitung kern prio =>
     { u with leitung := Function.update u.leitung leitung (kern, prio) }
   | .warte _ | .sperre _ _ | .frage _ | .verbrauche _ | .rueckkehr | .starte | .verbinde _ |

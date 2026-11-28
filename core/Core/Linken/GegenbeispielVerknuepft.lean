@@ -225,7 +225,7 @@ theorem forceStep (ρ : I.Lauf E_linked) (hρ : I.Laeufe E_linked ρ)
           rw [hR] at fuehrt
           generalize hau : spur0.2 = au at fuehrt
           cases fuehrt with
-          | sende _ _ =>
+          | sende _ _ _ =>
           have hI : (b.plan ((ρ.zeit.zustand t).lokal eintritt) 0).aktion = .intern := by
             rcases hPriv with h|h <;> simp only [Befehl.plan, Schrittform.plan, Befehl.form, Wirkungsklasse.plan, h, Semantik.plan]
           rw [hI] at hL
