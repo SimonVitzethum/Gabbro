@@ -61,6 +61,7 @@ structure MemScope where
   raeume : List Identifier
   marken : List Identifier
   deviceWindows : List (Identifier × Endpunkt) := []
+  vmNames : List Identifier := []
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -74,6 +75,9 @@ def MemScope.slotRaum (scope : MemScope) (name : Identifier) : Option Nat :=
 def MemScope.slotMarke (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.marken.map Subtype.val)
 
+def MemScope.slotVm (scope : MemScope) (name : Identifier) : Option Nat :=
+  List.idxOf? name.val (scope.vmNames.map Subtype.val)
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -85,11 +89,22 @@ inductive MemResult where
   | activated
   | vm (id : Nat)
   | virtUnsupported
+  | vcpu (vm id : Nat)
+
+structure VirtVcpu where
+  id : Nat
+  pc : Nat
+  sp : Nat := 0
+  flags : Nat := 0
+  width : Nat
+  privilege : Stufe := .system
+  registers : List (String × Nat)
 
 /-- Resolve the slot again at entry to obtain the current table view. -/
 structure MemVm where
   space : Nat
   config : VirtConfig
+  vcpus : List VirtVcpu := []
 
 /-- The virtualization observation supplied to the machine by the selected hardware row. -/
 structure MemVirtHost where

@@ -40,7 +40,7 @@ theorem vmNew_erfuellbar : VmNewJointAussage := by
   let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [root],
     (fun _ => none), AussenSicht.leer⟩
   let hw : HwLauf := ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
-  let scope : MemScope := ⟨[], [guestName], [], []⟩
+  let scope : MemScope := { regionen := [], raeume := [guestName], marken := [] }
   let clauses : List VirtInterceptClause := [.hypercall]
   let tree := MemTree.vmNew guestName clauses
   let create := MemInstruction.newGuestSpace 0

@@ -38,7 +38,7 @@ def VmNewRunAussage : Prop :=
       (s.kerne core).stufe = .hyper ∧
       bindVirtEntry h.ziel s c core slot config = some entry ∧
       (((next.lokal c).result = some (.vm (s.lokal c).vms.length) ∧
-          (next.lokal c).vms = (s.lokal c).vms ++ [⟨slot, config⟩] ∧
+          (next.lokal c).vms = (s.lokal c).vms ++ [{ space := slot, config := config }] ∧
           ∀ request, u.step entry request (entry.perform h.ziel request)) ∨
        ((next.lokal c).result = some .virtUnsupported ∧
           (next.lokal c).vms = (s.lokal c).vms ∧
@@ -66,5 +66,37 @@ def VmNewJointAussage : Prop :=
       I.Schritt memSetup E.system k hw 1 s (.kontext c (), op.schrittSpur s c) next ∧
       ImplSchritt memSetup E.system k hw 1 s (.kontext c (), op.schrittSpur s c) next ∧
       (next.lokal c).result = some (if available then .vm 0 else .virtUnsupported)
+
+def VmVcpuOriginAussage : Prop :=
+  ∀ {form k scope} {tree : MemTree form} {vm id pc width},
+    elaborateMemIn k scope tree = some (.vmVcpu vm id pc width) →
+    ∃ name, HEq tree (MemTree.vmVcpu name id pc width) ∧ scope.slotVm name = some vm
+
+def VmVcpuMeaningAussage : Prop :=
+  ∀ z s c vmId id pc width next,
+    (MemInstruction.vmVcpu vmId id pc width).evaluate z s c = some next →
+      ∃ vm cpu, (s.lokal c).vms[vmId]? = some vm ∧
+        MemFrame.virtCoreReady s c = true ∧ z.vcpuWidth width = true ∧ pc < 2 ^ width ∧
+        (∀ old ∈ vm.vcpus, old.id ≠ id) ∧
+        cpu.id = id ∧ cpu.pc = pc ∧ cpu.sp = 0 ∧ cpu.flags = 0 ∧ cpu.width = width ∧
+        cpu.privilege = .system ∧ cpu.registers = z.vcpuRegisterNames.map (·, 0) ∧
+        next.vms[vmId]? = some { vm with vcpus := vm.vcpus ++ [cpu] } ∧
+        next.result = some (.vcpu vmId id)
+
+def VmVcpuJointAussage : Prop :=
+  ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (start : AussenStart) (scope : MemScope)
+    (tree : MemTree .vmVcpu) (tables : Nat) (newVm op : MemInstruction) (s : MemState) (frame : MemFrame),
+    let c := entryContext
+    let E := memProgram k [.newGuestSpace tables, newVm, op] (some (MemVirtHost.ofUnit h u))
+    let initial := (I.startzustand E start).2
+    Hardware k h ∧ VirtUnitAussage k h u ∧ E.ZulStart h start ∧ Annahme.Akzeptiert E ∧
+    (I.start E start).2 = .ok initial ∧ E.laden start (h.lade E.bild) = some initial ∧
+    BezeichnetMem k scope tree.print (memUnit k op) .vmVcpu ∧
+    MemParse tree.print tree ∧ elaborateMemIn k scope tree = some op ∧
+    E.system.IErreichbar initial s ∧ E.system.ImplErreichbar initial s ∧
+    E.system.kopf s c = some op ∧ op.evaluate k.plattform.ziel s c = some frame ∧
+    E.system.ISchritt c s () [op.schrittPlan s c] (frame.advance c s) ∧
+    E.system.ImplSchritt c s () [op.schrittPlan s c] (frame.advance c s) ∧
+    frame.result = some (.vcpu 0 0)
 
 end Gabbro.Core.Ast.LowLevel

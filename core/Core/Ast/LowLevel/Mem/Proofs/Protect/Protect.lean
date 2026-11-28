@@ -26,7 +26,7 @@ private def nameRegion0 : Identifier := satName 'a' (by decide)
 private def nameRegion1 : Identifier := satName 'b' (by decide)
 private def nameSpace : Identifier := satName 's' (by decide)
 
-private def satScope : MemScope := ⟨[nameRegion0, nameRegion1], [nameSpace], [], []⟩
+private def satScope : MemScope := { regionen := [nameRegion0, nameRegion1], raeume := [nameSpace], marken := [] }
 
 private def satK : Katalog := Plattform.x86_64.katalog
 

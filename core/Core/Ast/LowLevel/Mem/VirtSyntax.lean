@@ -87,4 +87,20 @@ theorem vmNewPrint_injective {space other : Identifier} {clauses more : List Vir
   refine ⟨Subtype.ext ?_, virtClausesPrint_inj (List.append_cancel_right eq.2.2.2.2.2.2.2.2)⟩
   exact Token.word.inj eq.2.2.2.2.1
 
+theorem vmVcpuPrint_injective {vm other : Identifier} {id pc width id' pc' width' : Nat}
+    (eq : (vmVcpuPrint vm id pc width).map PrintedToken.value =
+      (vmVcpuPrint other id' pc' width').map PrintedToken.value) :
+    vm = other ∧ id = id' ∧ pc = pc' ∧ width = width' := by
+  have receiver : some (Token.word vm.val) = some (.word other.val) :=
+    congrArg (fun tokens : List Token => tokens[0]?) eq
+  have cpuId : some (Token.natural id) = some (.natural id') :=
+    congrArg (fun tokens : List Token => tokens[4]?) eq
+  have programCounter : some (Token.natural pc) = some (.natural pc') :=
+    congrArg (fun tokens : List Token => tokens[8]?) eq
+  have bits : some (Token.natural width) = some (.natural width') :=
+    congrArg (fun tokens : List Token => tokens[12]?) eq
+  exact ⟨Subtype.ext (Token.word.inj (Option.some.inj receiver)),
+    Token.natural.inj (Option.some.inj cpuId), Token.natural.inj (Option.some.inj programCounter),
+    Token.natural.inj (Option.some.inj bits)⟩
+
 end Gabbro.Core.Ast.LowLevel

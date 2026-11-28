@@ -25,6 +25,7 @@ inductive MemForm where
   | activateSpace
   | newGuestSpace
   | vmNew
+  | vmVcpu
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -57,6 +58,13 @@ inductive MemTree : MemForm → Type where
   | newGuestSpace (tables : Identifier) : MemTree .newGuestSpace
   /-- `vm.new(space, intercept { … }) else unsupported`. -/
   | vmNew (space : Identifier) (clauses : List VirtInterceptClause) : MemTree .vmNew
+  /-- `v.vcpu(i, entry_pc = pc, width = bits)`. -/
+  | vmVcpu (vm : Identifier) (id pc width : Nat) : MemTree .vmVcpu
+
+def vmVcpuPrint (vm : Identifier) (id pc width : Nat) : List PrintedToken :=
+  [vm.print, printDot, lowWord 'v' "cpu", printOpen, printInteger id, printComma,
+    lowWord 'e' "ntry_pc", printAssignment, printInteger pc, printComma,
+    lowWord 'w' "idth", printAssignment, printInteger width, printClose]
 
 def virtClausePrint : VirtInterceptClause → List PrintedToken
   | .ports first limit =>
@@ -123,6 +131,7 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .newGuestSpace tables =>
       [lowWord 's' "pace", printDot, lowWord 'n' "ew_guest", printOpen, tables.print, printClose]
   | .vmNew space clauses => vmNewPrint space clauses
+  | .vmVcpu vm id pc width => vmVcpuPrint vm id pc width
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -154,6 +163,7 @@ def MemTree.production : MemTree form → List Token → Prop
   | .newGuestSpace tables => fun tokens =>
       tokens = [keyword "space", dot, keyword "new_guest", openParen, .word tables.val, closeParen]
   | .vmNew space clauses => fun tokens => tokens = (vmNewPrint space clauses).map PrintedToken.value
+  | .vmVcpu vm id pc width => fun tokens => tokens = (vmVcpuPrint vm id pc width).map PrintedToken.value
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree

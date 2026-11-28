@@ -41,7 +41,9 @@ def MemFrame.virtSupported (frame : MemFrame) (z : ZielDaten) (config : VirtConf
 def MemFrame.vmCreation (frame : MemFrame) (z : ZielDaten) (slot : Nat)
     (config : VirtConfig) : MemFrame :=
   if frame.virtSupported z config then
-    { frame with vms := frame.vms ++ [⟨slot, config⟩], result := some (.vm frame.vms.length) }
+    { frame with
+      vms := frame.vms ++ [{ space := slot, config := config }]
+      result := some (.vm frame.vms.length) }
   else { frame with result := some .virtUnsupported }
 
 def evaluateVmNew (z : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat)
@@ -53,6 +55,55 @@ def evaluateVmNew (z : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat)
       some (frame.vmCreation z slot (VirtConfig.ofClauses z.physicalBits clauses))
     else none
   else none
+
+def initialVcpu (z : ZielDaten) (id pc width : Nat) : VirtVcpu :=
+  { id := id, pc := pc, width := width, registers := z.vcpuRegisterNames.map fun name => (name, 0) }
+
+def evaluateVmVcpu (z : ZielDaten) (s : MemState) (c : Kontext) (vmId id pc width : Nat) :
+    Option MemFrame := do
+  let frame := s.lokal c
+  if MemFrame.virtCoreReady s c then
+    let vm ← frame.vms[vmId]?
+    if z.vcpuWidth width ∧ pc < 2 ^ width ∧ (vm.vcpus.all fun vcpu => vcpu.id != id) then
+      let updated := { vm with vcpus := vm.vcpus ++ [initialVcpu z id pc width] }
+      some { frame with vms := frame.vms.set vmId updated, result := some (.vcpu vmId id) }
+    else none
+  else none
+
+theorem evaluateVmVcpu_exact {z s c vmId id pc width next} :
+    evaluateVmVcpu z s c vmId id pc width = some next ↔
+      ∃ vm, MemFrame.virtCoreReady s c = true ∧ (s.lokal c).vms[vmId]? = some vm ∧
+        z.vcpuWidth width = true ∧ pc < 2 ^ width ∧
+        (vm.vcpus.all fun vcpu => vcpu.id != id) = true ∧
+        next = { s.lokal c with
+          vms := (s.lokal c).vms.set vmId
+            { vm with vcpus := vm.vcpus ++ [initialVcpu z id pc width] }
+          result := some (.vcpu vmId id) } := by
+  constructor
+  · intro evaluated
+    unfold evaluateVmVcpu at evaluated
+    split at evaluated
+    · rename_i authorized
+      cases found : (s.lokal c).vms[vmId]? with
+      | none => simp only [found, Option.bind_eq_bind, Option.bind_none] at evaluated; cases evaluated
+      | some vm =>
+        simp only [found, Option.bind_eq_bind, Option.bind_some] at evaluated
+        split at evaluated
+        · rename_i ready
+          exact ⟨vm, authorized, rfl, ready.1, ready.2.1, ready.2.2,
+            (Option.some.inj evaluated).symm⟩
+        · cases evaluated
+    · cases evaluated
+  · rintro ⟨vm, authorized, found, bits, entry, unique, rfl⟩
+    simp only [evaluateVmVcpu, authorized, if_true, found, Option.bind_eq_bind,
+      Option.bind_some, if_pos (And.intro bits (And.intro entry unique))]
+
+theorem evaluateVmVcpu_frame {z s c vmId id pc width next}
+    (eval : evaluateVmVcpu z s c vmId id pc width = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  obtain ⟨_, _, _, _, _, _, rfl⟩ := evaluateVmVcpu_exact.mp eval
+  exact ⟨rfl, rfl, rfl⟩
 
 theorem evaluateVmNew_frame {z s c slot clauses next}
     (eval : evaluateVmNew z s c slot clauses = some next) :
