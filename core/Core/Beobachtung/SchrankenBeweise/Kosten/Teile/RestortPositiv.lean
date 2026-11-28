@@ -87,9 +87,9 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
   match decl with
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
       intro places eq
-      change ∀ final, (funktionRestProfil inner (pc + 1) decreases body).bind
+      change (funktionRestProfil inner (pc + 1) decreases body).bind
         (fun rows => some (some ⟨none, continuation.zahle 1⟩ ::
-          rows.map (Option.map (KostenRestOrt.mk (some name))))) = some final → OrtePositiv final
+          rows.map (Option.map (KostenRestOrt.mk (some name))))) = some places at eq
       apply bind_some_list OrtePositiv
       intro rows hrows final hfinal
       change some (some ⟨none, continuation.zahle 1⟩ ::
@@ -187,7 +187,8 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
       cases same
       exact vor_positiv continuation _ row rowMem
 /-- The whole declaration list of a unit keeps the same positive rows. -/
-private theorem unitBodyRestProfil_positiv (inner : Option KostenTabelle) (pc dispatch : Nat)
+private theorem unitBodyRestProfil_positiv {before after : Scope}
+    (inner : Option KostenTabelle) (pc dispatch : Nat)
     (dispatchPos : 1 ≤ dispatch) (body : UnitBody before after) :
     ∀ places, unitBodyRestProfil inner pc dispatch body = some places → OrtePositiv places := by
   cases body with
