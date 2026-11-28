@@ -74,14 +74,17 @@ def MemRegelSicherAussage (form : MemForm) : Prop :=
     Sicherheit.RegelSicher (memSafetyUnit k op) op
 
 def MemRegelAntwortSicherAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
     Sicherheit.RegelAntwortSicher (memSafetyUnit k op) op ∧
     ∀ t c s w middle next p trace, op.step k.plattform.ziel c s w [p] middle →
       FuehrtSchrittAus (memUnit k op).einrichtung t c s middle p trace next →
       (∀ ev : AntwortEreignis, Ereignis.antwort ev ∉ trace.aussen) ∧ next.verbraucht = s.verbraucht
 
-theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage form := by
-  intro k scope tree op _
+theorem memAnswersForInstruction (k : Katalog) (op : MemInstruction) :
+    Sicherheit.RegelAntwortSicher (memSafetyUnit k op) op ∧
+    ∀ t c s w middle next p trace, op.step k.plattform.ziel c s w [p] middle →
+      FuehrtSchrittAus (memUnit k op).einrichtung t c s middle p trace next →
+      (∀ ev : AntwortEreignis, Ereignis.antwort ev ∉ trace.aussen) ∧ next.verbraucht = s.verbraucht := by
   constructor
   · intro t c w vor zwischen nach p trace _ impl execute befugt
     have same := (MemInstruction.vollzugGenau (w := w) impl execute).2
@@ -94,6 +97,9 @@ theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage fo
     intro _ mem
     obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
     cases eq
+
+theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage form :=
+  fun k _ _ op _ => memAnswersForInstruction k op
 
 def MemAussenLokalAussage (form : MemForm) : Prop :=
   ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
