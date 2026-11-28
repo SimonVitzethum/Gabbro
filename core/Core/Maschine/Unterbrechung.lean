@@ -98,7 +98,7 @@ def selectedSoftwareSend (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenhei
   if g.softwareAuswahl then
     match irq with
     | .maskierbar vektor _priority => s.software.find? (·.ist id.1 k vektor)
-    | .nmi => none
+    | .nmi | .machineCheck => none
   else none
 
 /-- A software selection removes the named enqueue occurrence. An external selection
@@ -109,7 +109,7 @@ def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit) (k 
     software := if g.softwareAuswahl then
       match irq with
       | .maskierbar vektor _priority => s.software.eraseP (·.ist id.1 k vektor)
-      | .nmi => s.software
+      | .nmi | .machineCheck => s.software
     else s.software }
 
 theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id irq c nmi}
