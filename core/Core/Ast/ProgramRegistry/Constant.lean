@@ -92,7 +92,7 @@ theorem constant_erfuellbar : constantJoint := by
   have ordinaryName : ordinaryLocal name := (directName_of_singleton (name := name) rfl).1
   let a : Surface.ConstantArgs [] := ⟨name, ordinaryName, .bool, trivial, .bool, Expr.trueLit, trivial, trivial⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   have initStep : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
     ⟨.wahrheitswert 0 true, rfl, rfl, rfl⟩

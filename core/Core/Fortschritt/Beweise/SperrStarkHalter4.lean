@@ -266,7 +266,7 @@ theorem e4_ideal_halter_erfuellbar :
   have fair := Umgebung.referenz_fair Plattform.x86_64.katalog 1 sicht0
     Plattform.x86_64.katalog_wohlgeformt (by decide)
   obtain ⟨start, hstart⟩ := zulStart_erfuellbar fair.hardware wBild_gueltig
-  let i0 := (I.start E_4 start).2
+  let i0 := (I.startzustand E_4 start).2
   have hgraph : i0.graph.graph.Konsistent ∧ i0.graph.graph.Vollstaendig :=
     ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
   let i1 := { toggleUpdate A i0 with sperren := Function.update i0.sperren () ⟨none, [A]⟩ }
@@ -313,7 +313,7 @@ theorem e4_ideal_halter_erfuellbar :
         ⟨e4_frame i3, fun _ h => (List.not_mem_nil h).elim, [], i3, .intern, .nil _, rfl⟩
   let ρ : I.Lauf E_4 := ⟨start, h1, hw1, ⟨z, fun t => some (trace t),
     fun t => .schritt rfl (ticks t)⟩, fun _ => none⟩
-  refine ⟨ρ, ⟨fair.hardware, fair.konform, hstart, rfl, ⟨?_, ?_⟩, ?_⟩,
+  refine ⟨ρ, ⟨fair.hardware, fair.konform, hstart, rfl, ⟨?_, ?_⟩, ?_, rfl⟩,
     rfl, hg, ⟨_, rfl, hgAus⟩⟩
   · intro t ht _
     cases ht

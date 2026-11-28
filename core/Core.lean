@@ -295,6 +295,7 @@ public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Stapelgrenze
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Startbuchung
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Maschinengrenzen
+public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartRegionVoll
 public import Core.Ast.Semantik.Runtime.Speicherplan.Zelle
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader

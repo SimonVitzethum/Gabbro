@@ -111,7 +111,7 @@ def Quellform.ErfuellbarAm (platform : Plattform) (start : AussenStart) (args : 
   let E := form.einheit platform args
   ∃ (text : RawText) (s : Zustand),
     Ast.Parse text (form.produktion.tree args) ∧ Elaboriert platform (form.produktion.tree args) E ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ Realisiert form platform args s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ Realisiert form platform args s ∧
     ∀ (g : Bedarf), (form.befehl args).guard (s.lokal eintritt) = some g →
       waechterBedarf g.1 g.2
 ```
@@ -179,7 +179,7 @@ environment steps.
    the four fields from unchanged graph, locks, rights and journal. A step with effects
    must prove the actual address, handoff, access order and commit obligations it triggers.
 7. Build the actual source occurrence using the syntax proof. Show that executing
-   its children reaches the declared head from `I.start`. Prove the guard for the
+   its children reaches the declared head from `I.startzustand`. Prove the guard for the
    resulting operands and the joint premise for the registry. Assemble the typed
    entry, activate its constructor in `Core/Waechter/Check.lean`, measure changed pins,
    and run the full Core guards.
@@ -221,7 +221,7 @@ theorem literal_am_ort (scope : Scope) : (literalForm scope).RegelAmOrt :=
 theorem literal_erfuellbar : LiteralErfuellbar := by
   intro platform start
   let form := literalForm []
-  let s := (I.start (form.einheit platform 1) start).2
+  let s := (I.startzustand (form.einheit platform 1) start).2
   refine ⟨1, form.erfuellbar_aus_erreichbar platform start 1 s .start
     (form.realisiert (literal_am_ort []) platform 1 s rfl rfl rfl) ?_⟩
   intro g guard

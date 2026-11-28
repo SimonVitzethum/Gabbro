@@ -62,30 +62,6 @@ private theorem laderLeck_umgebung :
   rw [policy]
   rfl
 
-private theorem ladefehler_bleibt {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type}
-    [DecidableEq L] {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
-    {ρ : Lauf E} (init : ρ.zeit.zustand 0 = none)
-    (p : Praediktor) (t : Nat) :
-    NiedrigeBeob E ρ p t = [.ladefehler] := by
-  have leer (u : Nat) : ρ.zeit.zustand u = none ∧ ρ.zeit.spur u = none := by
-    have zustandLeer (i : Nat) : ρ.zeit.zustand i = none := by
-      induction i with
-      | zero => exact init
-      | succ i ih =>
-        have takt := ρ.zeit.takt i
-        rw [ih] at takt
-        cases takt with
-        | schritt _ step => cases step
-        | wartet _ same _ => exact same
-    have takt := ρ.zeit.takt u
-    rw [zustandLeer u] at takt
-    cases takt with
-    | schritt _ step => cases step
-    | wartet idle _ _ => exact ⟨zustandLeer u, idle⟩
-  induction t with
-  | zero => simp only [NiedrigeBeob, NiedrigeBeob.praefix, init]
-  | succ t ih => exact (beob_pause ρ p t (leer t).2).trans ih
-
 /-- A loaded run and a loader failure have incompatible low traces under the same public policy. -/
 theorem vergleich_mit_ladefehler {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type}
     [DecidableEq L] {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
@@ -114,11 +90,14 @@ theorem vergleich_mit_ladefehler {L Ort Wert Raum Lok Grund Bedingung Wahl Form 
     have erster : NiedrigeBeob E links predictor 0 =
         [.anfangsspeicher (fun x => sichtbar (E.etiketten.ort x) (z.initial x))] := by
       simp only [NiedrigeBeob, NiedrigeBeob.praefix, init₁]
-    rw [erster, ladefehler_bleibt init₂ predictor u] at related
+    rw [erster, niedrigeBeob_ladefehler E init₂ predictor u] at related
     change List.Forall₂ (EreignisAequiv E.fluss.freigabe)
-      [.anfangsspeicher (fun x => sichtbar (E.etiketten.ort x) (z.initial x))] [.ladefehler] at related
-    cases related with
-    | cons head _ => cases head
+      [.anfangsspeicher (fun x => sichtbar (E.etiketten.ort x) (z.initial x))]
+      [ladefehlerBeob E rechts.start] at related
+    cases test : startRegionVoll E.schranken.speicher rechts.start <;>
+      simp only [ladefehlerBeob, test, Bool.false_eq_true, if_false, if_true] at related <;>
+      cases related with
+      | cons head _ => cases head
 
 /-- A generic machine unit whose loader publicly succeeds or fails according to a private object. -/
 theorem niRefutierbar :

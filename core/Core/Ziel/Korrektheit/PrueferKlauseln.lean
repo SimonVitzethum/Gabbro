@@ -260,7 +260,7 @@ theorem elaboriert_idealLauf (P : Katalog.Plattform) (u : UnitMitInvarianten) :
     elaboriert_bild_gueltig P u
   obtain ⟨s, hstart⟩ := Katalog.zulStart_erfuellbar fair.hardware hbild
   obtain ⟨ρ, hρ, _, _⟩ := Maschine.I.lauf_mit_hw (E := elaborierenMitInvarianten P u)
-    fair.hardware hstart fair.konform
+    fair.hardware hstart fair.konform rfl
   exact ⟨ρ, hρ⟩
 
 /-- Every elaborated unit with invariants has an ideal run that crashes at the first cut. -/
@@ -279,7 +279,7 @@ theorem elaboriert_absturzLauf (P : Katalog.Plattform) (u : UnitMitInvarianten) 
   obtain ⟨crashHw, fairCrash, offer⟩ :=
     Maschine.fairer_absturz_erfuellbar fair (plattform_enthaelt_persistence P) 0
   obtain ⟨ρ, hρ, _, hwEq⟩ := Maschine.I.lauf_mit_hw (E := elaborierenMitInvarianten P u)
-    fairCrash.hardware hstart fairCrash.konform
+    fairCrash.hardware hstart fairCrash.konform rfl
   have offer' : Maschine.AbsturzAngeboten P.katalog ρ.hw 0 := by
     rw [hwEq]
     exact offer
@@ -364,7 +364,7 @@ theorem verletzteInvariante_verletzt (P : Katalog.Plattform) :
   have hq := hcut _ hmem
   rw [hρ.2.2.2.1] at hq
   simp only [Praedikat.gilt, Praedikat.haelt, Vergleich.haelt, Ausdruck.wert] at hq
-  have hzero : ((Maschine.I.start (elaborierenMitInvarianten P verletzteInvariante)
+  have hzero : ((Maschine.I.startzustand (elaborierenMitInvarianten P verletzteInvariante)
       ρ.start).2).initial (Zelle.region 0 0) = 0 := rfl
   omega
 

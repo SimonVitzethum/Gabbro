@@ -35,11 +35,11 @@ theorem elaboriert_form (form : Form) : ElaboriertAussage form := by
 
 theorem realisiert_form (form : Form) : RealisiertAussage form := by
   intro k scope tree op start _ heval
-  let s := (I.start (unit op) start).2
+  let s := (I.startzustand (unit op) start).2
   have hs : s.status entryContext = .laeuft := by
-    simp only [s, I.start, unit, bootData, entryContext, Zustand.start, ↓reduceIte]
+    simp only [s, I.startzustand, unit, bootData, entryContext, Zustand.start, ↓reduceIte]
   have hp : (s.lokal entryContext).pc = 0 := by
-    simp only [s, I.start, unit, bootData, entryContext, Zustand.start, ↓reduceIte]
+    simp only [s, I.startzustand, unit, bootData, entryContext, Zustand.start, ↓reduceIte]
   have heval' : (op.evaluate s entryContext).isSome := by
     simpa [s] using heval
   have hhead : head op s entryContext = some op := by

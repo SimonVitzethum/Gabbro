@@ -244,7 +244,7 @@ private theorem jumpJoint : JumpJointAussage := by
   let start := jumpStart env
   let text : RawText := tree.print
   let E : ExecUnit := execProgram k (pre ++ [op])
-  let s0 : ExecState := (I.start E start).2
+  let s0 : ExecState := (I.startzustand E start).2
   have hw : Hardware k env := by
     apply Katalog.Umgebung.referenz_hardware k 1 sicht
     · simpa [k] using Plattform.katalog_wohlgeformt .x86_64
@@ -279,7 +279,7 @@ private theorem jumpJoint : JumpJointAussage := by
     change 64 = 16 ∨ 64 = 32 ∨ 64 = 64
     omega
   have hs0status : s0.status entryContext = .laeuft := by
-    simp only [s0, I.start, E, execProgram, execBoot, jumpStart, Zustand.start,
+    simp only [s0, I.startzustand, E, execProgram, execBoot, jumpStart, Zustand.start,
       entryContext, ↓reduceIte]
   have hs0pc : (s0.lokal entryContext).pc = 0 := by
     rfl
@@ -307,13 +307,13 @@ private theorem jumpJoint : JumpJointAussage := by
     simp only [s, ExecFrame.advance, Function.update_self, hs0pc]
   have hscurrent : (s.lokal entryContext).current = some 0 := by
     simp only [s, ExecFrame.advance, frame0, ExecFrame.declare, Function.update_self,
-      s0, I.start, E, execProgram, execBoot, jumpStart, Zustand.start, entryContext, ↓reduceIte]
+      s0, I.startzustand, E, execProgram, execBoot, jumpStart, Zustand.start, entryContext, ↓reduceIte]
   have hshalted : (s.lokal entryContext).halted = false := by
     simp only [s, ExecFrame.advance, frame0, ExecFrame.declare, Function.update_self,
-      s0, I.start, E, execProgram, execBoot, jumpStart, Zustand.start, entryContext, ↓reduceIte]
+      s0, I.startzustand, E, execProgram, execBoot, jumpStart, Zustand.start, entryContext, ↓reduceIte]
   have hsstates : (s.lokal entryContext).states = [decl] := by
     simp only [s, ExecFrame.advance, frame0, ExecFrame.declare, Function.update_self,
-      List.nil_append, s0, I.start, E, execProgram, execBoot, jumpStart, Zustand.start,
+      List.nil_append, s0, I.startzustand, E, execProgram, execBoot, jumpStart, Zustand.start,
       entryContext, ↓reduceIte]
   let next : ExecFrame := { (s.lokal entryContext) with result := some (ExecResult.jumped 0 0) }
   have hcond : true = true ∧ ¬ (s.lokal entryContext).halted ∧

@@ -152,7 +152,7 @@ def Zugriffsquelle.ErfuellbarAm (platform : Plattform) (start : AussenStart) (ar
   let E := quelle.einheit platform args
   ∃ (text : RawText) (s : Zustand),
     Ast.Parse text (quelle.produktion.tree args) ∧ Elaboriert platform (quelle.produktion.tree args) E ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ quelle.Realisiert platform args s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ quelle.Realisiert platform args s ∧
     ∀ (g : Bedarf), (quelle.befehl args).guard (s.lokal eintritt) = some g →
       waechterBedarf g.1 g.2
 

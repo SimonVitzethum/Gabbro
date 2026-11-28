@@ -166,7 +166,7 @@ theorem einheitVon_sim_ziel_fortschritt_absturzfrei (existiert : ZugriffSchrittE
   have pflicht : Maschine.I.SimPflichten (einheitVon P t) :=
     (Ast.Semantik.Fragment.simBasis (Ast.Semantik.fragment Ast.Category.unit t) P).mit_formen
       (Ast.Semantik.sim_formen (Ast.Semantik.fragment Ast.Category.unit t) P)
-  apply Maschine.I.sim_ziel_fortschritt_im_lauf pflicht lauf
+  apply Maschine.I.sim_ziel_fortschritt_im_lauf pflicht lauf rfl
   intro η valid matched environment _ returned
   exact einheitVon_scheduler_pflichten existiert P t lauf returned valid matched environment
 

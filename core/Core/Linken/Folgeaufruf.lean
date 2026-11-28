@@ -38,7 +38,7 @@ def folgeSchritt (b : Befehl) (s : Zustand) : Zustand :=
   b.maschinennach eintritt s (b.nach eintritt s)
 
 def folgeZustand (s : AussenStart) (t : Nat) : Zustand :=
-  let boot := (I.start folgeEinheit s).2
+  let boot := (I.startzustand folgeEinheit s).2
   let library := folgeSchritt (.definiere mainName [] none 0 3 false [] none) boot
   let caller := folgeSchritt (.springe 1) library
   let callee := folgeSchritt (.rufe mainName [] none) caller
@@ -147,7 +147,7 @@ theorem folgeaufruf_erfuellbar :
     fun _ _ _ offer => Bool.false_ne_true offer.2
   let ρ : I.Lauf folgeEinheit := ⟨s, h, folgeHw h k, zeit.erlaubePausen pause, fun _ => none⟩
   refine ⟨ρ, ⟨hardware, folgeHw_konform h s zul k assigned, zul, rfl,
-    zeit.erlaubePausen_maximal pause _ (fun _ => rfl), fun _ _ h => nomatch h⟩,
+    zeit.erlaubePausen_maximal pause _ (fun _ => rfl), (fun _ _ h => nomatch h), rfl⟩,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro t ht
     exact if_pos ht

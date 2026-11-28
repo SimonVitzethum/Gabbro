@@ -163,7 +163,7 @@ theorem recordDecl_erfuellbar : RecordDeclErfuellbarAmAussage := by
     ⟨false, name, [], (fun m h => (List.not_mem_nil h).elim), List.nodup_nil⟩
   let form := recordDeclForm []
   let E := form.einheit platform args
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   refine ⟨args, form.erfuellbar_aus_erreichbar platform start args s .start
     (form.realisiert (rd_amOrt []) platform args s rfl rfl rfl rfl) ?_⟩
   intro g guard

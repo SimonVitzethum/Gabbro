@@ -74,8 +74,8 @@ theorem bootRahmen_erfuellt (code : List Befehl) (scope : Scope)
 /-- The ideal start cut carries empty frames on every context. -/
 theorem startRahmen_erfuellt (p : Fragment) (platform : Plattform)
     (s : AussenStart) (c : Kontext) :
-    RahmenErfuellt p.code (((Maschine.I.start (p.einheit platform) s).2).lokal c) := by
-  have h : (((Maschine.I.start (p.einheit platform) s).2).lokal c) =
+    RahmenErfuellt p.code (((Maschine.I.startzustand (p.einheit platform) s).2).lokal c) := by
+  have h : (((Maschine.I.startzustand (p.einheit platform) s).2).lokal c) =
       ((startdaten p.eingang p.eintritte (s.assignment 0) platform s.regions).lokal c) := rfl
   rw [h]
   exact bootRahmen_erfuellt p.code p.eingang p.eintritte (s.assignment 0) platform s.regions c
@@ -95,7 +95,7 @@ theorem absturzRahmen_erfuellt (p : Fragment) (platform : Plattform)
 /-- The ideal start cut holds no lock. -/
 theorem startSperren_frei (p : Fragment) (platform : Plattform)
     (s : AussenStart) (l : Nat) :
-    (((((Maschine.I.start (p.einheit platform) s).2).sperren) l).besitzer) = none := rfl
+    (((((Maschine.I.startzustand (p.einheit platform) s).2).sperren) l).besitzer) = none := rfl
 
 /-- A crash reset holds no lock. -/
 theorem absturzSperren_frei (p : Fragment) (platform : Plattform)

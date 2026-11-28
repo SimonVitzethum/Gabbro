@@ -178,7 +178,7 @@ theorem taggedDecl_erfuellbarAm : Gabbro.Core.Ast.Semantik.TaggedDeclErfuellbarA
   let a : Gabbro.Core.Ast.Surface.TaggedDeclArgs [] := ⟨false, name, member, [], valid, distinct⟩
   refine ⟨a, ?_⟩
   let form := taggedDeclForm []
-  let s := (I.start (form.einheit platform a) start).2
+  let s := (I.startzustand (form.einheit platform a) start).2
   dsimp [Quellform.ErfuellbarAm]
   refine ⟨Ast.print (category := .declaration []) (form.produktion.tree a), s,
     Ast.parse_print _, rfl, .start, ?_, ?_⟩

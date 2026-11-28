@@ -130,7 +130,7 @@ theorem merge_erfuellbar : MemErfuellbarAussage .merge := by
     ⟨0, (fun i => if i = 0 then some 0 else none), [extentL, extentR], (fun _ => none),
       env.politik.sicht 0 []⟩
   let E : MemUnit := memProgram k [op]
-  let s : MemState := (I.start E start).2
+  let s : MemState := (I.startzustand E start).2
   let text : RawText := tree.print
   let frame : MemFrame := s.lokal entryContext
   let joined : MemRegion :=
@@ -149,10 +149,10 @@ theorem merge_erfuellbar : MemErfuellbarAussage .merge := by
     dsimp [memNameL, memNameR]
     rfl
   have hleft : heldMemRegion k.plattform.ziel s entryContext 0 = some ⟨extentL, [⟨0, 0⟩]⟩ := by
-    dsimp [s, E, I.start, memProgram, heldMemRegion, memBoot]
+    dsimp [s, E, I.startzustand, memProgram, heldMemRegion, memBoot]
     rfl
   have hright : heldMemRegion k.plattform.ziel s entryContext 1 = some ⟨extentR, [⟨1, 0⟩]⟩ := by
-    dsimp [s, E, I.start, memProgram, heldMemRegion, memBoot]
+    dsimp [s, E, I.startzustand, memProgram, heldMemRegion, memBoot]
     rfl
   have hElab : elaborateMem scope tree = some op := by
     dsimp [tree, op, elaborateMem]
@@ -248,9 +248,9 @@ theorem merge_erfuellbar : MemErfuellbarAussage .merge := by
   constructor
   · apply (memRealisiertKern .merge k scope tree op hElab s entryContext).2
     refine ⟨?_, rfl, ?_, ?_⟩
-    · dsimp [s, E, I.start, memBoot]
+    · dsimp [s, E, I.startzustand, memBoot]
       rfl
-    · dsimp [s, E, I.start, memBoot]
+    · dsimp [s, E, I.startzustand, memBoot]
       rfl
     · rw [heval]
       rfl

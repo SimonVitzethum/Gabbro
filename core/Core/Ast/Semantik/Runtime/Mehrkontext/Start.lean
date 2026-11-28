@@ -62,12 +62,12 @@ end Startdaten
 theorem handler_beginnt_im_rumpf (p : Fragment) (platform : Plattform) (start : AussenStart)
     (k : Kern) (id : Nat × Nat) (c : Kontext) (nmi : Bool) (hc : c ≠ eintritt) {pos : Nat}
     (entry : p.eintritte c = some pos) :
-    kopf p.code (Zustandseintritt (I.start (p.einheit platform) start).2 k id c nmi) c =
+    kopf p.code (Zustandseintritt (I.startzustand (p.einheit platform) start).2 k id c nmi) c =
       p.code[pos]? := by
-  have status : (Zustandseintritt (I.start (p.einheit platform) start).2 k id c nmi).status c =
+  have status : (Zustandseintritt (I.startzustand (p.einheit platform) start).2 k id c nmi).status c =
       .laeuft := by
     simp only [Zustandseintritt, Function.update_self]
-  have frame : (Zustandseintritt (I.start (p.einheit platform) start).2 k id c nmi).lokal c =
+  have frame : (Zustandseintritt (I.startzustand (p.einheit platform) start).2 k id c nmi).lokal c =
       (startdaten p.eingang p.eintritte (start.assignment 0) platform start.regions).lokal c := rfl
   rw [kopf_laufend status (by rw [frame]; exact (startdaten_unbewegt ..).1)
     (by rw [frame]; exact (startdaten_unbewegt ..).2), frame,

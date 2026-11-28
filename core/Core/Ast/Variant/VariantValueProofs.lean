@@ -208,7 +208,7 @@ theorem variantValue_erfuellbarAm : VariantValueErfuellbarAmAussage := by
     ⟨labels, payloads, ref, lbl, index, written, ordinary, available, .nullary false⟩
   refine ⟨scope, a, ?_⟩
   let form := variantValueForm scope
-  let s := (I.start (form.einheit platform a) start).2
+  let s := (I.startzustand (form.einheit platform a) start).2
   dsimp [Quellform.ErfuellbarAm]
   refine ⟨Ast.print (category := .expression scope) (form.produktion.tree a), s,
     Ast.parse_print _, rfl, .start, ?_, ?_⟩

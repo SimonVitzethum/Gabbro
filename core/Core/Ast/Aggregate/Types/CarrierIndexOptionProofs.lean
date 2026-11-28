@@ -249,7 +249,7 @@ theorem carrierIndexOptionErfuellbarAm : CarrierIndexOptionErfuellbarAmAussage :
   refine ⟨scope, witness, ?_⟩
   let form := carrierTypeForm scope indexOptionTypeUse
   let E := form.einheit platform witness
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   refine ⟨Ast.print (category := .declaration scope) (form.produktion.tree witness), s,
     Ast.parse_print _, rfl, .start, ?_, ?_, ?_⟩
   · exact form.realisiert (carrier_am_ort scope _) platform witness s rfl rfl rfl rfl

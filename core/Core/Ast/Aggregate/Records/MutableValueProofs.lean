@@ -158,7 +158,7 @@ theorem mutableValue_erfuellbar : MutableValueErfuellbarAmAussage := by
   let args : Surface.MutableValueArgs [] := ⟨name, ordinary, .int 1 1, .lit 1⟩
   let form := mutableValueForm ([], none)
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   have first : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
     ⟨.literal 0 1, rfl, rfl, rfl⟩

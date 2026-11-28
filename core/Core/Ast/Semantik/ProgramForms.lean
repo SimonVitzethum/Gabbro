@@ -38,7 +38,7 @@ def LaufenderRuf (platform : Plattform) (start : AussenStart) (b : Befehl) : Pro
     Ast.Parse (category := .unit) text unit ∧
     let E := elaborieren platform (category := .unit) unit
     let next := b.nach eintritt s
-    E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s eintritt = some b ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s eintritt = some b ∧
       E.system.ISchritt eintritt s () [b.plan (s.lokal eintritt) 0] next ∧
       E.system.ImplSchritt eintritt s () [b.plan (s.lokal eintritt) 0] next ∧
       (next.lokal eintritt).stopp = none ∧

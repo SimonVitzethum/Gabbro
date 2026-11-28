@@ -174,7 +174,7 @@ theorem activateJoint : ActivateJointAussage := by
   let start := lowStart env [extent]
   let text : RawText := tree.print
   let E := memProgram k (pre ++ [op])
-  let s0 := (I.start E start).2
+  let s0 := (I.startzustand E start).2
   have hw : Hardware k env := Katalog.Umgebung.referenz_hardware k 1 sicht
     (by simpa [k, Plattform.katalog] using Plattform.katalog_wohlgeformt .x86_64) (by omega)
   have hbounds : extent.von < extent.bis ∧ extent.bis ≤ 2 ^ (Plattform.x86_64).ziel.physicalBits := by
@@ -213,7 +213,7 @@ theorem activateJoint : ActivateJointAussage := by
     change ([] : List (List Char)).Nodup
     exact List.nodup_nil
   have hs0status : s0.status entryContext = .laeuft := by
-    simp only [s0, I.start, E, memProgram, lowStart, memBoot, Zustand.start, entryContext,
+    simp only [s0, I.startzustand, E, memProgram, lowStart, memBoot, Zustand.start, entryContext,
       ↓reduceIte]
   have hs0pc : (s0.lokal entryContext).pc = 0 := by
     rfl
@@ -231,7 +231,7 @@ theorem activateJoint : ActivateJointAussage := by
     · change 0x2000 % 4096 = 0
       rfl
   have liveTable : (⟨extent, [⟨0, 0⟩]⟩ : MemRegion).live s0 = true := by
-    simp only [MemRegion.live, s0, I.start, E, memProgram, lowStart, memBoot, Zustand.start,
+    simp only [MemRegion.live, s0, I.startzustand, E, memProgram, lowStart, memBoot, Zustand.start,
       entryContext, ↓reduceIte, start, List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceLT,
       decide_true, List.isEmpty_cons, Bool.not_true, Bool.false_and,
       List.all_cons, List.all_nil, Bool.true_and, and_true]

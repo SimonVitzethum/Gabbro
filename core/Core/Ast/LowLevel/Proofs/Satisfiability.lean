@@ -140,17 +140,17 @@ private theorem erfuellbar_von {form : Form} {k : Katalog} {scope : RegionScope}
     (hZul : (unit op).ZulStart env start)
     (hParse : Parse text tree)
     (hElab : elaborate k scope tree = some op)
-    (hEval : op.evaluate (I.start (unit op) start).2 entryContext = some transfer) :
+    (hEval : op.evaluate (I.startzustand (unit op) start).2 entryContext = some transfer) :
     ErfuellbarAussage form := by
-  let s := (I.start (unit op) start).2
+  let s := (I.startzustand (unit op) start).2
   have hEvalS : op.evaluate s entryContext = some transfer := hEval
   refine ⟨k, scope, tree, op, env, start, text, transfer, hWF, hNodup, hLen, hZul, hParse,
     hElab, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨op, hElab, rfl⟩
   · have hs : s.status entryContext = .laeuft := by
-      simp only [s, I.start, unit, bootData, entryContext, Zustand.start, ↓reduceIte, reduceCtorEq]
+      simp only [s, I.startzustand, unit, bootData, entryContext, Zustand.start, ↓reduceIte, reduceCtorEq]
     have hp : (s.lokal entryContext).pc = 0 := by
-      simp only [s, I.start, unit, bootData, entryContext, Zustand.start, ↓reduceIte, reduceCtorEq]
+      simp only [s, I.startzustand, unit, bootData, entryContext, Zustand.start, ↓reduceIte, reduceCtorEq]
     change head op s entryContext = some op
     unfold head
     rw [hs]
@@ -245,7 +245,7 @@ theorem regionAddress_erfuellbar : ErfuellbarAussage .regionAddress := by
   · have hslot : scope.slot name = some 0 := by
       simpa [scope, name] using lowName_slot
     simp only [elaborate, hslot, op, tree, Option.map_some]
-  · let s := (I.start (unit op) start).2
+  · let s := (I.startzustand (unit op) start).2
     have hhr : heldRegion s entryContext 0 = some ((⟨0, 0⟩ : Griff), extent) := by
       rfl
     have hlt : extent.von < 2 ^ k.plattform.ziel.physicalBits := by
@@ -309,7 +309,7 @@ theorem view_erfuellbar : ErfuellbarAussage .view := by
       rfl
     simp only [elaborate, hslot, hlayout, op, tree, Option.bind, Option.bind_some]
     rfl
-  · let s := (I.start (unit op) start).2
+  · let s := (I.startzustand (unit op) start).2
     have hhr : heldRegion s entryContext 0 = some ((⟨0, 0⟩ : Griff), extent) := by
       rfl
     have hcond : shape.fits extent := by

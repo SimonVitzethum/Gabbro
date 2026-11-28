@@ -27,7 +27,7 @@ open Gabbro.Core Maschine
     consumption of a fresh state) and `SperrZustand.frei` (an empty, duplicate-free queue with no owner).
     Kept separate from the loader so both machines can use it at their initial cut. -/
 theorem zustand_start_protokoll_gut (E : Ast.Semantik.Einheit) (a : Katalog.AussenStart)
-    (sicht : Nat → Katalog.AussenSicht) : ProtokollGut (I.start E a).2 := by
+    (sicht : Nat → Katalog.AussenSicht) : ProtokollGut (I.startzustand E a).2 := by
   let d := E.startdaten a
   have g := Zustand.start_gut (L := Nat) (Ort := Ast.Semantik.Zelle) (Wert := Int)
     (Raum := Nat) (Lok := Ast.Semantik.Rahmen) (Grund := PUnit)
@@ -86,9 +86,9 @@ theorem protokoll_gut_im_lauf_aus (h : ProtokollSchrittErhaeltAussage) : Protoko
               exact ih z (current.trans eq.symm)
 
 /-- THE INVARIANTS HOLD AT EVERY CUT OF EVERY IDEAL RUN (`IdealProtokollGutImLaufAussage`), given the same step
-    preservation statement. Feeds: `zustand_start_protokoll_gut`, `Maschine.I.start`,
+    preservation statement. Feeds: `zustand_start_protokoll_gut`, `Maschine.I.startzustand`,
     `ProtokollSchrittErhaeltAussage`. Proof sketch: the same induction over the ticks; the initial state is the
-    canonical `I.start`, and an ideal step is discharged by the second conjunct of the step premise. -/
+    canonical `I.startzustand`, and an ideal step is discharged by the second conjunct of the step premise. -/
 theorem ideal_protokoll_gut_im_lauf_aus (h : ProtokollSchrittErhaeltAussage) :
     IdealProtokollGutImLaufAussage := by
   intro P t η lauf n

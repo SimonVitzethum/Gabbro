@@ -10,9 +10,9 @@
   * the units are the elaborated units (`Ast.Semantik.Einheit`), acceptance is `Annahme.Quelle.Akzeptiert`, the
     denotation of text is `Ast.Semantik.Bezeichnet P .unit` on the selected platform `P`, the catalogue is the
     unit's own `katalog`, hardware, fair histories and starts are those of `Katalog`;
-  * the runs are the maximal implementation runs `Maschine.Laeufe`, the ideal runs `Maschine.I.Laeufe`, the
-    refinement `Maschine.I.Sim`, today's guarantee `Maschine.ZielFX`, hanging under reinstatement of
-    preempted contexts on crash-free suffixes, bounds
+  * the runs are the maximal implementation runs `Maschine.Laeufe` and the whole ideal runs
+    `Maschine.I.GesamtLaeufe`, with refinement `Maschine.I.GesamtSim`, today's guarantee `Maschine.ZielFX`,
+    hanging for executing runs under reinstatement of preempted contexts on crash-free suffixes, bounds
     `Beobachtung.ImSchranken`, noninterference the projections of `Beobachtung/Projektion` and the low trace
     `Beobachtung.NiedrigeBeob`.
 
@@ -90,19 +90,25 @@ def sicherheitVon (E : Ast.Semantik.Einheit) :
   Start := Katalog.AussenStart
   start := fun ρ => ρ.2.start
   ZulStart := fun E H s => E.ZulStart H s
-  IdealLauf := Σ E : Ast.Semantik.Einheit, Maschine.I.Lauf E
-  IdealLaeufe := fun E ι => ι.1 = E ∧ Maschine.I.Laeufe ι.1 ι.2
-  Bestimmt := fun E => Maschine.I.Bestimmt E.einrichtung E.system
+  IdealLauf := Σ E : Ast.Semantik.Einheit, Maschine.I.Gesamtlauf E
+  IdealLaeufe := fun E ι => ι.1 = E ∧ Maschine.I.GesamtLaeufe ι.1 ι.2
+  Bestimmt := Maschine.I.GesamtBestimmt
   IdealFortschritt := fun E => Maschine.I.Fortschritt E.einrichtung E.system
-  Sim := fun E ρ ι => ρ.1 = E ∧ ∃ h : ι.1 = ρ.1, Maschine.I.Sim ρ.1 ρ.2 (h ▸ ι.2)
+  Sim := fun E ρ ι => ρ.1 = E ∧ ∃ h : ι.1 = ρ.1, Maschine.I.GesamtSim ρ.1 ρ.2 (h ▸ ι.2)
   ZielFX := fun E H ρ t => ρ.1 = E ∧ Maschine.ZielFX ρ.1 H ρ.2 t
   Kontext := Maschine.Kontext
   Haengt := fun E ρ ι c => ρ.1 = E ∧ Maschine.VerdraengungKehrtZurueckAbsturzfrei ρ.2 ∧
-    ∃ h : ι.1 = ρ.1, Maschine.I.Haengt ρ.1 ρ.2 (h ▸ ι.2) c
+    ∃ h : ι.1 = ρ.1,
+    match h ▸ ι.2 with
+    | .ausfuehrung η => Maschine.I.Haengt ρ.1 ρ.2 η c
+    | .regionVoll _ _ _ => False
   Klasse := Gabbro.Core.Fortschritt.Klasse Ast.Semantik.Befehl
   klasse := fun _ => Gabbro.Core.Fortschritt.Klasse.deadlockFree
   Fortschritt := fun k ρ ι =>
-    ∃ h : ι.1 = ρ.1, Gabbro.Core.Fortschritt.KlassenFortschritt k ρ.2 (h ▸ ι.2)
+    ∃ h : ι.1 = ρ.1,
+      match h ▸ ι.2 with
+      | .ausfuehrung η => Gabbro.Core.Fortschritt.KlassenFortschritt k ρ.2 η
+      | .regionVoll _ _ _ => ∀ t, ρ.2.zeit.zustand t = none ∧ ρ.2.zeit.spur t = none
   ImSchranken := fun E ρ => ρ.1 = E ∧ Beobachtung.ImSchranken ρ.1 ρ.2
   NiedrigGleich := fun E s₁ s₂ => Beobachtung.NiedrigGleich E s₁ s₂
   GleicheNiedrigeUmgebung := fun E h₁ h₂ => Beobachtung.GleicheNiedrigeUmgebung E h₁ h₂
