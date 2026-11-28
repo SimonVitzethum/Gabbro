@@ -45,6 +45,24 @@ theorem kostenKopf_imTakt {P : Plattform} {u : UnitMitSchranken}
         exact protokoll_lokal protocol
       | antwort _ _ | interrupt _ _ | absturz _ => cases label
 
+theorem kontextkosten_fremderTakt {P : Plattform} {u : UnitMitSchranken}
+    (ρ : Lauf (einheitMitSchranken P u)) {a n : Nat} {c : Kontext}
+    (foreign : ∀ spurv, ρ.zeit.spur (a + n) ≠ some (.kontext c (), spurv)) :
+    Kontextkosten ρ c a (n + 1) = Kontextkosten ρ c a n := by
+  unfold Kontextkosten
+  rw [I.zaehle]
+  cases event : ρ.zeit.spur (a + n) with
+  | none => simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
+  | some label =>
+    obtain ⟨kind, spurv⟩ := label
+    cases kind with
+    | kontext d w =>
+      cases w
+      have different : c ≠ d := fun same => foreign spurv (same ▸ event)
+      simp only [decide_eq_false different, Bool.false_eq_true, ite_false, Nat.add_zero]
+    | antwort _ | interrupt _ | absturz =>
+      simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
+
 /-- The tick cost of a crash-free interval follows from a potential consumed
     by counted ticks and preserved or reduced by all other ticks. The initial
     potential pays for every prefix, with the residual potential left over. -/
@@ -74,21 +92,8 @@ theorem FensterOhneAbsturzAussage.kontextkosten_potenzial {P : Plattform} {u : U
       rw [kontextkosten_schritt_gleich rfl tick]
       have drop := own (a + n) inside before ⟨spurv, tick⟩
       omega
-    · have same : Kontextkosten ρ c a (n + 1) = Kontextkosten ρ c a n := by
-        unfold Kontextkosten
-        rw [I.zaehle]
-        cases event : ρ.zeit.spur (a + n) with
-        | none => simp only [event, Bool.false_eq_true, if_false, Nat.add_zero]
-        | some label =>
-          rcases label with ⟨choice, spurv⟩
-          cases choice with
-          | kontext d w =>
-            cases w
-            have different : c ≠ d := fun same => counted ⟨spurv, same ▸ event⟩
-            simp only [event, decide_eq_false different, Bool.false_eq_true, if_false, Nat.add_zero]
-          | antwort _ | interrupt _ | absturz =>
-            simp only [event, Bool.false_eq_true, if_false, Nat.add_zero]
-      rw [same]
+    · have foreign := fun spurv tick => counted ⟨spurv, tick⟩
+      rw [kontextkosten_fremderTakt ρ foreign]
       exact (Nat.add_le_add_left (other (a + n) inside before (window _ inside before) counted) _).trans spent
 
 
@@ -316,7 +321,7 @@ theorem schaetzeZugriff_imTakt {P : Plattform} {u : UnitMitSchranken}
     exact .inr (fun active => by cases active.1)
 
 
-private theorem geladenerSchnitt_bleibt {P : Plattform} {u : UnitMitSchranken}
+theorem geladenerSchnitt_bleibt {P : Plattform} {u : UnitMitSchranken}
     {ρ : Lauf (einheitMitSchranken P u)} {a : Nat} {s : Zustand}
     (start : ρ.zeit.zustand a = some s) (n : Nat) :
     ∃ frameState, ρ.zeit.zustand (a + n) = some frameState := by

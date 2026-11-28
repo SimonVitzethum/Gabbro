@@ -15,6 +15,10 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
 public import Core.Beobachtung.SchrankenBeweise.Kosten.AufrufEbenen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
