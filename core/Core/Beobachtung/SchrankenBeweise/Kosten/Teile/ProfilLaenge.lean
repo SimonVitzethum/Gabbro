@@ -196,6 +196,8 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     rw [kostenRestZeile_vor_laenge]
 
+termination_by sizeOf s
+
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
     (h : blockRestProfil oracle pc tail b = some rows) :
@@ -220,6 +222,8 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     rw [hrl, hrr]
     simp only [block, Fragment.anhaengen, List.length_append]
 
+termination_by sizeOf b
+
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
     (h : bracedRestProfil oracle pc tail b = some rows) :
@@ -239,6 +243,8 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
+
+termination_by sizeOf b
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
@@ -286,12 +292,8 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge oracle pc tail body h
 
-end
+termination_by sizeOf arms
 
-termination_by
-  stmtRestProfil_laenge _ _ _ s _ => sizeOf s
-  blockRestProfil_laenge _ _ _ b _ => sizeOf b
-  bracedRestProfil_laenge _ _ _ b _ => sizeOf b
-  armsRestProfil_laenge _ _ _ arms _ => sizeOf arms
+end
 
 end Gabbro.Core.Beobachtung
