@@ -68,9 +68,11 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         (oracle := oracle) (pc := pc + (expr 0 value).code.length + 1) (tail := tail) ha
       refine ⟨(tail.zahle a).vor ((expr 0 value).code.length + 1) ++ rows, ?_⟩
       simp only [stmtRestProfil, ha, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-  | s =>
-    cases s <;>
-      simp only [stmtRestProfil, computed, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+  | _ =>
+    refine ⟨_, ?_⟩
+    simp only [stmtRestProfil, schaetzeStmt, Option.some.injEq] at computed ⊢
+    subst cost
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by structural s
 
 private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
