@@ -19,6 +19,7 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.NewSpaceAussage, 13470507345159476226),
   (`Gabbro.Core.Ast.LowLevel.MapAussage, 4724672565164523447),
   (`Gabbro.Core.Ast.LowLevel.MapKindAussage, 558631824293887424),
+  (`Gabbro.Core.Ast.LowLevel.MapDeviceAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.MapIsolationAussage, 2557194147146512170),
   (`Gabbro.Core.Ast.LowLevel.MemShootdownAussage, 12767764930807332120),
   (`Gabbro.Core.Ast.LowLevel.MemInvalidationAussage, 14580250824955455601),

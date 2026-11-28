@@ -17,6 +17,48 @@ def MapUncachedJointAussage : Prop :=
   MemErfuellbarNach .mapSpace fun «prefix» op =>
     ∃ tables virt frames rights, «prefix» = [.newSpace tables] ∧ op = .mapSpace 0 virt frames rights .uncached
 
+/-- A mapped device window is a named declaration resolved against the loader's selected MMIO row.
+    Neither the source nor the core instruction supplies a physical address. -/
+def MapDeviceOriginAussage : Prop :=
+  ∀ {k scope space virt name rights sp endpoint},
+    elaborateMemIn k scope (.mapSpace space virt name rights .device) =
+      some (.mapDevice sp virt endpoint rights) →
+    scope.slotRaum space = some sp ∧ scope.deviceEndpoint name = some endpoint ∧
+    (k.deviceWindow endpoint).isSome = true ∧ .execute ∉ rights
+
+def MapDeviceMeaningAussage : Prop :=
+  ∀ {target s c sp virt endpoint rights next},
+    (MemInstruction.mapDevice sp virt endpoint rights).evaluate target s c = some next →
+    ∃ (k : Katalog) (row : GeraeteDaten) (space mapped : Adressraum),
+      (s.lokal c).deviceCatalogue = some k ∧ k.plattform.ziel = target ∧
+      k.plattform.geraet endpoint = some row ∧ k.enthaelt (.endpoint endpoint) ∧
+      row.bus = .mmio ∧ .execute ∉ rights ∧ row.window.seiten target ∧
+      (s.lokal c).spaces[sp]? = some space ∧ next.spaces[sp]? = some mapped ∧
+      next.result = some .mapped ∧ next.tlb = (s.lokal c).tlb ∧
+      next.regions = (s.lokal c).regions ∧
+      mapped.entries = space.entries ++
+        (List.range ((row.window.bis - row.window.von) / target.seitengranule)).map
+          (fun i => (virt / target.seitengranule + i,
+            ⟨row.window.von / target.seitengranule + i, rights, space.generation, .device⟩))
+
+def MapDeviceJointAussage : Prop :=
+  MemErfuellbarNach .mapSpace fun «prefix» op =>
+    ∃ tables virt endpoint rights, «prefix» = [.newSpace tables] ∧
+      op = .mapDevice 0 virt endpoint rights
+
+def MapDeviceRunAussage : Prop :=
+  ∀ {k code start hw t s next trace sp virt endpoint rights},
+    let E := memProgram k code
+    E.system.ImplErreichbar (I.start E start).2 s →
+    E.system.kopf s entryContext = some (.mapDevice sp virt endpoint rights) →
+    ImplSchritt memSetup E.system k hw t s (.kontext entryContext (), trace) next →
+    ∃ row, k.plattform.geraet endpoint = some row ∧ k.enthaelt (.endpoint endpoint) ∧
+      row.bus = .mmio ∧ row.window.seiten k.plattform.ziel ∧
+      (next.lokal entryContext).result = some .mapped
+
+def MapDeviceAussage : Prop :=
+  MapDeviceOriginAussage ∧ MapDeviceMeaningAussage ∧ MapDeviceRunAussage ∧ MapDeviceJointAussage
+
 def ProtectJointAussage : Prop :=
   MemErfuellbarNach .protectSpace fun «prefix» op =>
     ∃ tables virt frames original narrowed pages,
@@ -112,14 +154,16 @@ def MeaningAussageMem : MemForm → Prop
   | .splitPages => SplitPagesMeaningAussage
   | .merge => MergeMeaningAussage
   | .newSpace => NewSpaceMeaningAussage
-  | .mapSpace => MapMeaningAussage ∧ MapKindMeaningAussage
+  | .mapSpace =>
+    MapMeaningAussage ∧ MapKindMeaningAussage ∧ MapDeviceOriginAussage ∧
+      MapDeviceMeaningAussage ∧ MapDeviceRunAussage
   | .protectSpace => ProtectMeaningAussage
   | .unmapSpace => UnmapMeaningAussage
   | .flushSpace => FlushMeaningAussage
   | .activateSpace => ActivateMeaningAussage
 
 def JointAussageMem : MemForm → Prop
-  | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage
+  | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
   | .protectSpace => ProtectJointAussage
   | .unmapSpace => UnmapJointAussage
   | .flushSpace => FlushJointAussage ∧ FlushNarrowJointAussage ∧ FlushNarrowWideJointAussage

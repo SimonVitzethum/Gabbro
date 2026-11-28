@@ -115,57 +115,62 @@ private theorem neue_rechte_map (space : Adressraum) (rights : List Speicherdien
   · obtain ⟨i, _, rfl⟩ := List.mem_map.mp hnew
     exact ⟨hne, hgen⟩
 
+private theorem tabellenGedeckt_installMapping (target : ZielDaten) (sp virt : Nat)
+    (rights : List Speicherdienst) (kind : MemoryKind) (s : MemState) (c : Kontext)
+    {space : Adressraum} {extent : Strecke} {allowed : Bool} {next : MemFrame}
+    (hs : (s.lokal c).spaces[sp]? = some space)
+    (h : (s.lokal c).installMapping target sp virt space extent rights kind allowed = some next)
+    (inv : (s.lokal c).TabellenGedeckt) : next.TabellenGedeckt := by
+  simp only [MemFrame.installMapping] at h
+  split at h
+  · rename_i cond
+    simp only [Option.pure_def, Option.some.injEq] at h
+    subst h
+    obtain ⟨hspaces, hnarrow⟩ := inv
+    have hlt : sp < (s.lokal c).spaces.length :=
+      (List.getElem?_eq_some_iff.mp hs).1
+    have hall := cond.2.2.2.2.2
+    have hne := cond.2.1
+    refine ⟨?spaces, ?narrow⟩
+    · intro sp' space' found
+      by_cases same : sp' = sp
+      · subst same
+        simp only [List.getElem?_set_self hlt] at found
+        have heq : space' = _ := (Option.some.inj found).symm
+        subst heq
+        have hspace := hspaces sp' space hs
+        obtain ⟨hfrei, hflags, hrights⟩ := hspace
+        refine ⟨?frei, ?flags, ?rights⟩
+        · exact Adressraum.mapFreiAusstehend space _ hfrei
+            (mapSpace_neue_eintraege_fern space (virt / target.seitengranule)
+              ((extent.bis - extent.von) / target.seitengranule)
+              hall rights kind (extent.von / target.seitengranule) space.generation)
+        · exact hflags
+        · intro entry hmem
+          exact neue_rechte_map space rights kind hne _ _ _ _ (Nat.le_refl _) hrights entry hmem
+      · have found0 : (s.lokal c).spaces[sp']? = some space' := by
+          have : ((s.lokal c).spaces.set sp _)[sp']? = some space' := found
+          rw [List.getElem?_set_ne (Ne.symm same)] at this
+          exact this
+        exact hspaces sp' space' found0
+    · intro token mem
+      have hmem : token ∈ (s.lokal c).verengt := mem
+      exact hnarrow token hmem
+  · cases h
+
 theorem tabellenGedeckt_mapSpace (target : ZielDaten) (sp virt slot : Nat)
     (rights : List Speicherdienst) (kind : MemoryKind) (s : MemState) (c : Kontext) {next : MemFrame}
     (h : (MemInstruction.mapSpace sp virt slot rights kind).evaluate target s c = some next)
     (inv : (s.lokal c).TabellenGedeckt) : next.TabellenGedeckt := by
-  simp only [MemInstruction.evaluate] at h
-  cases hs : (s.lokal c).spaces[sp]? with
-  | none =>
-    simp only [hs, Option.bind_eq_bind, Option.bind_none] at h
-    cases h
-  | some space =>
-    cases hr : heldMemRegion target s c slot with
-    | none =>
-      simp only [hs, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none] at h
-      cases h
-    | some region =>
-      simp only [hs, hr, Option.bind_eq_bind, Option.bind_some] at h
-      split at h
-      · rename_i cond
-        simp only [Option.pure_def, Option.some.injEq] at h
-        subst h
-        obtain ⟨hspaces, hnarrow⟩ := inv
-        have hlt : sp < (s.lokal c).spaces.length :=
-          (List.getElem?_eq_some_iff.mp hs).1
-        have hall := cond.2.2.2.2.2
-        have hne := cond.2.1
-        refine ⟨?spaces, ?narrow⟩
-        · intro sp' space' found
-          by_cases same : sp' = sp
-          · subst same
-            simp only [List.getElem?_set_self hlt] at found
-            have heq : space' = _ := (Option.some.inj found).symm
-            subst heq
-            have hspace := hspaces sp' space hs
-            obtain ⟨hfrei, hflags, hrights⟩ := hspace
-            refine ⟨?frei, ?flags, ?rights⟩
-            · exact Adressraum.mapFreiAusstehend space _ hfrei
-                (mapSpace_neue_eintraege_fern space (virt / target.seitengranule)
-                  ((region.extent.bis - region.extent.von) / target.seitengranule)
-                  hall rights kind (region.extent.von / target.seitengranule) space.generation)
-            · exact hflags
-            · intro entry hmem
-              exact neue_rechte_map space rights kind hne _ _ _ _ (Nat.le_refl _) hrights entry hmem
-          · have found0 : (s.lokal c).spaces[sp']? = some space' := by
-              have : ((s.lokal c).spaces.set sp _)[sp']? = some space' := found
-              rw [List.getElem?_set_ne (Ne.symm same)] at this
-              exact this
-            exact hspaces sp' space' found0
-        · intro token mem
-          have hmem : token ∈ (s.lokal c).verengt := mem
-          exact hnarrow token hmem
-      · cases h
+  obtain ⟨_, _, space, _, installed⟩ := MemInstruction.mapSpaceExtent h
+  exact tabellenGedeckt_installMapping target sp virt rights kind s c space installed inv
+
+theorem tabellenGedeckt_mapDevice (target : ZielDaten) (sp virt : Nat) (endpoint : Endpunkt)
+    (rights : List Speicherdienst) (s : MemState) (c : Kontext) {next : MemFrame}
+    (h : (MemInstruction.mapDevice sp virt endpoint rights).evaluate target s c = some next)
+    (inv : (s.lokal c).TabellenGedeckt) : next.TabellenGedeckt := by
+  obtain ⟨_, _, _, space, _, _, installed⟩ := MemInstruction.mapDeviceExtent h
+  exact tabellenGedeckt_installMapping target sp virt rights .device s c space installed inv
 
 theorem tabellenGedeckt_protectSpace (target : ZielDaten) (sp virt pages : Nat)
     (rights : List Speicherdienst) (s : MemState) (c : Kontext) {next : MemFrame}

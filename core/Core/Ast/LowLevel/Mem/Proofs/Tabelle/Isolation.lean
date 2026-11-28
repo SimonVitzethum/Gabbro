@@ -13,7 +13,7 @@ private theorem map_foreign_view {target : ZielDaten} {s : MemState} {c : Kontex
     (eval : (MemInstruction.mapSpace sp virt slot rights kind).evaluate target s c = some next) :
     next.tlb = (s.lokal c).tlb ∧
       ∀ other, other ≠ sp → next.spaces[other]? = (s.lokal c).spaces[other]? := by
-  simp only [MemInstruction.evaluate] at eval
+  simp only [MemInstruction.evaluate, MemFrame.installMapping] at eval
   cases hs : (s.lokal c).spaces[sp]? with
   | none => simp only [hs, Option.bind_eq_bind, Option.bind_none] at eval <;> cases eval
   | some space =>

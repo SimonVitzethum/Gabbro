@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Syntax
+public import Core.Ast.LowLevel.Mem.DeviceWindow
 public import Core.Maschine.Start
 
 @[expose] public section
@@ -50,9 +51,6 @@ def Adressraum.Wohlgeformt (z : ZielDaten) (space : Adressraum) : Prop :=
     entry.2.rights ≠ [] ∧ entry.2.generation ≤ space.generation ∧
     ∀ token ∈ space.ausstehend, ¬ token.contains entry.1
 
-instance (z : ZielDaten) (extent : Strecke) : Decidable (extent.seiten z) :=
-  inferInstanceAs (Decidable (_ ∧ _))
-
 instance (z : ZielDaten) (space : Adressraum) : Decidable (space.Wohlgeformt z) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
@@ -60,6 +58,10 @@ structure MemScope where
   regionen : List Identifier
   raeume : List Identifier
   marken : List Identifier
+  deviceWindows : List (Identifier × Endpunkt) := []
+
+def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
+  (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
 
 def MemScope.slotRegion (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.regionen.map Subtype.val)
@@ -114,6 +116,8 @@ structure MemFrame where
   /-- The narrowings of rights whose shootdown is still running: the table is already narrow, cores may
       still cache a wider translation. At most one token covers a page. -/
   verengt : List Zuruecknahme := []
+  /-- The selected loader catalogue. A memory instruction cannot create a device grant. -/
+  deviceCatalogue : Option Katalog := none
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 
@@ -147,10 +151,20 @@ def MemFrame.covered (frame : MemFrame) (s : MemState) (extent : Strecke) : Bool
   frame.regions.any fun slot =>
     slot.any fun region => region.live s && decide (region.extent.enthaelt extent)
 
+def MemFrame.coversMapping (frame : MemFrame) (z : ZielDaten) (s : MemState)
+    (entry : Seiteneintrag) : Bool :=
+  let extent : Strecke := ⟨entry.frame * z.seitengranule, (entry.frame + 1) * z.seitengranule⟩
+  if entry.kind = .device then
+    frame.deviceCatalogue.any fun k =>
+      k.zeilen.any fun
+        | .endpoint endpoint =>
+          (k.deviceWindow endpoint).any fun window => decide (window.enthaelt extent)
+        | _ => false
+  else frame.covered s extent
+
 def Adressraum.Aktivierbar (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) : Prop :=
   space.Wohlgeformt z ∧ (s.lokal c).covered s space.tabellen ∧
-  space.entries.all fun (_, entry) =>
-    (s.lokal c).covered s ⟨entry.frame * z.seitengranule, (entry.frame + 1) * z.seitengranule⟩
+  space.entries.all fun (_, entry) => (s.lokal c).coversMapping z s entry
 
 instance (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) :
     Decidable (space.Aktivierbar z s c) :=
