@@ -34,6 +34,7 @@ def PraefixAbgedeckt (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
 /-- Coupling of two compared runs: the flexible prefix cover as before, plus the
     source-state equality and the machine-field equalities (epoch, delivered, cores,
     status, pending software sends) at the SAME cut on both sides, plus prefix-length equality.
+    A software delivery cannot be transported through the state equalities without its queue.
 
     The state part is deliberately same-cut (t, t), not (t, u): with the flexible
     cut pair the silent-step obligation would be unprovable — a right run that
@@ -49,6 +50,24 @@ def Kopplung (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (ρ₁ 
       QuellzustandGleich E v w ∧ v.epoche = w.epoche ∧ v.geliefert = w.geliefert ∧
       v.kerne = w.kerne ∧ v.status = w.status ∧ v.software = w.software)
   ∧ (NiedrigeBeob E ρ₁ predictor t).length = (NiedrigeBeob E ρ₂ predictor u).length
+
+/-- The previous state comparison does not determine an enabled software delivery.
+    Clearing only the pending sends preserves every field of that comparison and disables
+    the same selection. -/
+theorem softwareAusstehend_nicht_aus_alten_Feldern
+    {s : Zustand L Ort Wert Raum Lok Grund} {hw : HwLauf} {t kern id irq}
+    (software : (hw.angebot t).softwareAuswahl = true)
+    (pending : UnterbrechungAusstehend s hw t kern id irq) :
+    ∃ u, (QuellzustandGleich E s u ∧ s.epoche = u.epoche ∧ s.geliefert = u.geliefert ∧
+      s.kerne = u.kerne ∧ s.status = u.status) ∧
+      UnterbrechungAusstehend s hw t kern id irq ∧ ¬ UnterbrechungAusstehend u hw t kern id irq := by
+  refine ⟨{ s with software := [] }, ⟨?_, rfl, rfl, rfl, rfl⟩, pending, ?_⟩
+  · exact ⟨fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl⟩
+  · rintro ⟨_, _, source, _, _⟩
+    have queued : SoftwareUrsprung { s with software := [] } hw t kern id irq := by
+      simpa only [software, if_true] using source
+    obtain ⟨_, _, _, _, _, member⟩ := queued
+    exact List.not_mem_nil member
 
 /-- The coupling implies the old prefix cover (witness: the coupling cut). -/
 theorem kopplung_prefix {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
