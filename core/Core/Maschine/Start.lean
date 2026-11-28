@@ -307,6 +307,21 @@ def VerdraengungKehrtZurueck (ρ : Lauf E) : Prop :=
     (∃ id spur, ρ.zeit.spur t = some (.interrupt id, spur)) →
     ∃ t', t < t' ∧ ∃ k', ∃ z', ρ.zeit.zustand t' = some z' ∧ (z'.kerne k').laeuft = some c
 
+variable {E} in
+/-- Return is required on suffixes without a crash offer. A restart may erase the saved context on
+    other suffixes. This premise applies only to progress. -/
+def VerdraengungKehrtZurueckAbsturzfrei (ρ : Lauf E) : Prop :=
+  ∀ (c : Kontext) (k : Kern) (t : Nat),
+    (∀ i, t ≤ i → ¬ AbsturzAngeboten E.katalog ρ.hw i) →
+    (∃ z, ρ.zeit.zustand t = some z ∧ (z.kerne k).laeuft = some c ∧ z.status c = .laeuft) →
+    (∃ id spur, ρ.zeit.spur t = some (.interrupt id, spur)) →
+    ∃ t', t < t' ∧ ∃ k', ∃ z', ρ.zeit.zustand t' = some z' ∧ (z'.kerne k').laeuft = some c
+
+variable {E} in
+theorem VerdraengungKehrtZurueck.absturzfrei {ρ : Lauf E}
+    (ret : VerdraengungKehrtZurueck E ρ) : VerdraengungKehrtZurueckAbsturzfrei ρ :=
+  fun c k t _ dispatch interrupt => ret c k t dispatch interrupt
+
 /-- A preferred step serves the context the opportunity core dispatches. -/
 def BevorzugtSchritt (hw : HwLauf) (t : Nat) (s : Option (Zustand L Ort Wert Raum Lok Grund))
     (ev : SchrittWahl Wahl × SchrittSpur Ort Wert) : Prop :=
