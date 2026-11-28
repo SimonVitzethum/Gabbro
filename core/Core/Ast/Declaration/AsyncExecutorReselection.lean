@@ -60,7 +60,7 @@ private theorem position_after {s next : AsyncExecutorState capacity}
       exact ⟨offset, Nat.le_succ _, (s.queue.pop_at queue popped).mpr atCell,
         fun _ => Nat.lt_succ_self _⟩
   | enqueue _ _ queue _ pushed =>
-    exact ⟨offset, Nat.le_refl _, s.queue.push_old queue pushed atCell,
+    exact ⟨offset, Nat.le_refl _, (s.queue.push_at queue pushed).mpr (Or.inr atCell),
       fun ⟨_, _, wrong⟩ => by cases wrong⟩
   | refused | coalesce | notifyWaiting | notifyPolling | returnPoll =>
     exact ⟨offset, Nat.le_refl _, atCell, fun ⟨_, _, wrong⟩ => by cases wrong⟩
