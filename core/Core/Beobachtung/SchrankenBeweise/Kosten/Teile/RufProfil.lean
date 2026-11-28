@@ -52,7 +52,8 @@ theorem stmtRestProfil_directCall_letzteZeile (result : Option (Ty .value))
     (oracle : Identifier → Nat → Option Nat)
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
     (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
-    (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
+    (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site)
+    (hlen : (callCode call none).code.length ≤ site) :
     rows[(callCode call none).code.length - 1]? =
       some (tail.zahle (site - (callCode call none).code.length + 1)) := by
   simp only [stmt, stmtRestProfil, Fragment.mitScope, Option.bind_eq_bind] at built ⊢
@@ -75,7 +76,8 @@ theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
     (oracle : Identifier → Nat → Option Nat)
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope) {rows : KostenRestProfil}
     (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
-    (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site) :
+    (hsite : oracle call.name (fragmentKosten (callCode call none)) = some site)
+    (hlen : (callCode call none).code.length ≤ site) :
     rows[0]? = some (tail.zahle site) := by
   simp only [stmt, stmtRestProfil, Fragment.mitScope, Option.bind_eq_bind] at built ⊢
   obtain ⟨cost, hcost, hrows⟩ := some_bind_some _ _ built
@@ -87,6 +89,6 @@ theorem stmtRestProfil_directCall_ersteZeile (result : Option (Ty .value))
   have positive := callCode_laenge_pos call none
   rw [kostenRestZeile_vor_get (tail.zahle (site - (callCode call none).code.length))
     (callCode call none).code.length 0 positive]
-  simp only [KostenRestZeile.zahle, Nat.sub_zero, Nat.sub_add_cancel (Nat.le_of_lt positive)]
+  simp only [KostenRestZeile.zahle, Nat.sub_zero, Nat.sub_add_cancel hlen]
 
 end Gabbro.Core.Beobachtung
