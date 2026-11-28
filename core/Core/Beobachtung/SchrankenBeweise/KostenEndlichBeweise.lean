@@ -34,6 +34,81 @@ open Katalog Maschine Annahme
 open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 
+/-- A subinterval inherits the absence of crash ticks. -/
+theorem FensterOhneAbsturzAussage.intervall {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b i j : Nat}
+    (window : FensterOhneAbsturzAussage P u ρ a b) (start : a ≤ i) (last : j ≤ b) :
+    FensterOhneAbsturzAussage P u ρ i j :=
+  fun t lower upper => window t (start.trans lower) (Nat.lt_of_lt_of_le upper last)
+
+/-- A loaded cut of a crash-free window cannot have an offered crash. -/
+theorem FensterOhneAbsturzAussage.keinAngebot {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b t : Nat} {s : Zustand}
+    (window : FensterOhneAbsturzAussage P u ρ a b) (lower : a ≤ t) (upper : t < b)
+    (cut : ρ.zeit.zustand t = some s) :
+    ¬ AbsturzAngeboten (einheitMitSchranken P u).katalog ρ.hw t := by
+  intro offer
+  obtain ⟨_, tick, _, _⟩ := absturz_am_schnitt cut offer
+  exact window t lower upper _ tick
+
+/-- The left edge can move forward to a cut at the same stack depth and function. -/
+theorem AufrufFensterAussage.suffix {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {c : Kontext} {f : Identifier} {a b i : Nat}
+    {s sa : Zustand} (window : AufrufFensterAussage P u ρ c f a b)
+    (lower : a ≤ i) (upper : i < b)
+    (first : ρ.zeit.zustand a = some sa) (cut : ρ.zeit.zustand i = some s)
+    (name : (s.lokal c).funktion = some f)
+    (depth : (s.lokal c).fortsetzungen.length = (sa.lokal c).fortsetzungen.length) :
+    AufrufFensterAussage P u ρ c f i b := by
+  obtain ⟨d, ta, tb, start, last, _, firstDepth, lastDepth, _, inside, crashFree⟩ := window
+  have same := Option.some.inj (first.symm.trans start)
+  subst ta
+  exact ⟨d, s, tb, cut, last, name, depth.trans firstDepth, lastDepth, upper,
+    fun t st after => inside t st (Nat.lt_of_le_of_lt lower after),
+    crashFree.intervall lower (Nat.le_refl _)⟩
+
+/-- Every nonempty prefix of an entry segment starts at the same loader or restart cut. -/
+theorem EintrittSegmentAussage.praefix {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b i : Nat}
+    (segment : EintrittSegmentAussage P u ρ a b) (lower : a < i) (upper : i ≤ b) :
+    EintrittSegmentAussage P u ρ a i :=
+  ⟨lower, segment.2.1.intervall (Nat.le_refl _) upper, segment.2.2⟩
+
+/-- At any cut the latest crash, if any, determines a crash-free suffix. -/
+theorem eintrittAbschnitt_existiert {P : Plattform} {u : UnitMitSchranken}
+    (ρ : Lauf (einheitMitSchranken P u)) (b : Nat) :
+    ∃ a ≤ b, FensterOhneAbsturzAussage P u ρ a b ∧
+      (a = 0 ∨ ∃ k spurv, a = k + 1 ∧ ρ.zeit.spur k = some (.absturz, spurv)) := by
+  induction b with
+  | zero =>
+    exact ⟨0, Nat.le_refl _, fun t _ upper => (Nat.not_lt_zero t upper).elim, Or.inl rfl⟩
+  | succ b ih =>
+    by_cases crash : ∃ spurv, ρ.zeit.spur b = some (.absturz, spurv)
+    · obtain ⟨spurv, tick⟩ := crash
+      exact ⟨b + 1, Nat.le_refl _, fun _ lower upper => (Nat.not_lt_of_ge lower upper).elim,
+        Or.inr ⟨b, spurv, rfl, tick⟩⟩
+    · obtain ⟨a, lower, window, start⟩ := ih
+      refine ⟨a, Nat.le_trans lower (Nat.le_succ _), ?_, start⟩
+      intro t after before spurv tick
+      by_cases earlier : t < b
+      · exact window t after earlier spurv tick
+      · have same : t = b := by omega
+        exact crash ⟨spurv, same ▸ tick⟩
+
+/-- The latest crash or loader cut starts an entry segment if any ticks follow it. -/
+theorem eintrittSegment_oderRand {P : Plattform} {u : UnitMitSchranken}
+    (ρ : Lauf (einheitMitSchranken P u)) (b : Nat) :
+    ∃ a, FensterOhneAbsturzAussage P u ρ a b ∧
+      (a = b ∨ EintrittSegmentAussage P u ρ a b) := by
+  obtain ⟨a, lower, window, start⟩ := eintrittAbschnitt_existiert ρ b
+  refine ⟨a, window, ?_⟩
+  rcases Nat.lt_or_eq_of_le lower with lt | eq
+  · refine Or.inr ⟨lt, window, ?_⟩
+    rcases start with loader | ⟨k, spurv, rfl, tick⟩
+    · exact Or.inl loader
+    · exact Or.inr ⟨spurv, Nat.zero_lt_succ _, tick⟩
+  · exact Or.inl eq
+
 /-- The code-membership leg holds for every head of the elaborated unit. -/
 theorem kostenKopf_mem (P : Katalog.Plattform) (u : UnitMitSchranken)
     {s : Zustand} {c : Kontext} {b : Befehl}
