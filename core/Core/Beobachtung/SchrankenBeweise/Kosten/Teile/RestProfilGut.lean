@@ -34,7 +34,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
   refine @Stmt.rec result mStmt mBlock mBraced mArms
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     before after s
-  case refine_1 name ordinary value =>
+  case refine_1 =>
+    intros name ordinary value
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letValue name ordinary value) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -48,7 +49,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_2 ref visible writable value fits =>
+  case refine_2 =>
+    intros ref visible writable value fits
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.assignVar ref visible writable value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -62,7 +64,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_3 declared value fits =>
+  case refine_3 =>
+    intros declared value fits
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.ret declared value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -76,10 +79,12 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_4 condition yes no =>
+  case refine_4 =>
+    intros condition yes no
     intros
     sorry
-  case refine_5 declared =>
+  case refine_5 =>
+    intros declared
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.retVoid declared) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -93,7 +98,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_6 name ordinary written valid value fits =>
+  case refine_6 =>
+    intros name ordinary written valid value fits
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letMutable name ordinary written valid value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -107,7 +113,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_7 call =>
+  case refine_7 =>
+    intros call
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.directCall call) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -125,7 +132,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         subst cost
         have hle := hgut call.name (fragmentKosten (callCode call none)) v hcall
         simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
-  case refine_8 name ordinary written valid call =>
+  case refine_8 =>
+    intros name ordinary written valid call
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.bindDirect name ordinary written valid call) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -143,13 +151,16 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         subst cost
         have hle := hgut call.name (fragmentKosten (callCode call (some written.type))) v hcall
         simpa only [stmt, Fragment.mitScope, fragmentKosten_laenge] using hle
-  case refine_9 condition bound static nonnegative overflow body =>
+  case refine_9 =>
+    intros condition bound static nonnegative overflow body
     intros
     sorry
-  case refine_10 name ordinary lo hi staticBounds overflow body =>
+  case refine_10 =>
+    intros name ordinary lo hi staticBounds overflow body
     intros
     sorry
-  case refine_11 pattern annotation checked value =>
+  case refine_11 =>
+    intros pattern annotation checked value
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.tupleBind pattern annotation checked value) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -163,7 +174,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_12 ref visible writable field index written value fits =>
+  case refine_12 =>
+    intros ref visible writable field index written value fits
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.assignField ref visible writable field index written value fits) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -177,7 +189,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_13 name ordinary value =>
+  case refine_13 =>
+    intros name ordinary value
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letMutableValue name ordinary value) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -191,10 +204,12 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_14 value arms =>
+  case refine_14 =>
+    intros value arms
     intros
     sorry
-  case refine_15 mutable name ordinary carrier resolved value =>
+  case refine_15 =>
+    intros mutable name ordinary carrier resolved value
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letOption mutable name ordinary carrier resolved value) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -208,7 +223,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_16 declared value =>
+  case refine_16 =>
+    intros declared value
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.retOption declared value) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -222,7 +238,8 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_17 name ordinary region visible receiverOrdinary initializer =>
+  case refine_17 =>
+    intros name ordinary region visible receiverOrdinary initializer
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.letRegion name ordinary region visible receiverOrdinary initializer) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -236,10 +253,12 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         simp only [schaetzeStmt] at hsc
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
-  case refine_18 label body =>
+  case refine_18 =>
+    intros label body
     intros
     sorry
-  case refine_19 form =>
+  case refine_19 =>
+    intros form
     intro pc tail rows hrows
     cases hsc : schaetzeStmt oracle (Stmt.access form) with
     | none => simp only [hsc, Option.bind_none] at hrows
@@ -254,24 +273,31 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
         exact (Option.some.inj hsc).symm
       rw [eq, fragmentKosten_laenge]
   case refine_20 =>
+    intros 
     intros
     sorry
-  case refine_21 first rest ihFirst ihRest =>
+  case refine_21 =>
+    intros first rest ihFirst ihRest
     intros
     sorry
-  case refine_22 body ihBody =>
+  case refine_22 =>
+    intros body ihBody
     intros
     sorry
   case refine_23 =>
+    intros 
     intros
     sorry
-  case refine_24 label caseName body rest ihBody ihRest =>
+  case refine_24 =>
+    intros label caseName body rest ihBody ihRest
     intros
     sorry
-  case refine_25 label binder ordinary body rest ihBody ihRest =>
+  case refine_25 =>
+    intros label binder ordinary body rest ihBody ihRest
     intros
     sorry
-  case refine_26 body nonempty shape ihBody =>
+  case refine_26 =>
+    intros body nonempty shape ihBody
     intros
     sorry
 
