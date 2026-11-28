@@ -13,7 +13,7 @@ open Text Katalog Maschine Annahme
 private def tableName : Identifier := keywordName 't' [] (by decide) (by intro c mem; cases mem)
 private def spaceName : Identifier := keywordName 's' [] (by decide) (by intro c mem; cases mem)
 private def deviceName : Identifier := keywordName 'd' [] (by decide) (by intro c mem; cases mem)
-private def deviceScope : MemScope := ⟨[tableName], [spaceName], [], [(deviceName, .uart)]⟩
+private def deviceScope : MemScope := { regionen := [tableName], raeume := [spaceName], marken := [], deviceWindows := [(deviceName, .uart)] }
 private def deviceTree : MemTree .mapSpace := .mapSpace spaceName 0 deviceName [.read] .device
 private def deviceK : Katalog := Plattform.aarch64.katalog
 private def deviceEnv : Katalog.Umgebung := .referenz deviceK 1 (fun _ _ => AussenSicht.leer)

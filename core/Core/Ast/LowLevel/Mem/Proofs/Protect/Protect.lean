@@ -26,7 +26,7 @@ private def nameRegion0 : Identifier := satName 'a' (by decide)
 private def nameRegion1 : Identifier := satName 'b' (by decide)
 private def nameSpace : Identifier := satName 's' (by decide)
 
-private def satScope : MemScope := ⟨[nameRegion0, nameRegion1], [nameSpace], [], []⟩
+private def satScope : MemScope := { regionen := [nameRegion0, nameRegion1], raeume := [nameSpace], marken := [] }
 
 private def satK : Katalog := Plattform.x86_64.katalog
 
@@ -296,44 +296,6 @@ private theorem satEval3 :
   simp only [satSpaces2, List.set_cons_zero]
   dsimp [s3frame]
   rfl
-
-theorem memProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
-    (hwf : KatalogWohlgeformt k) : Annahme.Akzeptiert (memProgram k code) := by
-  let E := memProgram k code
-  refine ⟨⟨hwf, ?_, ⟨Aussen.zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code, ?_, ?_, ?_⟩, ?_, ?_⟩
-  · intro i c s u w P hideal
-    simp only [E, memProgram, MemInstruction.rule, MemInstruction.step] at hideal
-    obtain ⟨_, _, hP, _⟩ := hideal
-    have hPlan := (List.cons.inj hP).1
-    subst P
-    rw [Annahme.Befugt]
-    have hfuss : (i.schrittPlan s c).fuss = [] := rfl
-    have hlesen : (i.schrittPlan s c).lesen = [] := rfl
-    rw [hfuss, hlesen]
-    constructor
-    · intro x hx; cases hx
-    · intro l hl; cases hl
-  · exact (memProgramAussenLokal _ code).2
-  · exact schrankenLokal_leer rfl rfl rfl
-  · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
-  · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert, fun _ _ i _ => memProgramRegelIsolation _ code _ i⟩
-  · intro run conforms
-    change (∀ pred ∈ (E.quelltabellen.klauseln).voraus, _) ∧
-      (∀ _ : I.Schnitt E run, ∀ pred ∈ (E.quelltabellen.klauseln).invariant, _) ∧
-      ∀ _ : I.Schnitt E run, _ → ∀ pred ∈ (E.quelltabellen.klauseln).sicher, _
-    simp only [E, memProgram]
-    exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ _ h => (List.not_mem_nil h).elim,
-      fun _ _ _ h => (List.not_mem_nil h).elim⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · intro run conforms t o args need
-      change E.quelltabellen.guard (run.zeit.zustand t.val) o args at need
-      simp only [E, memProgram] at need
-    · intro run conforms t waiting
-      obtain ⟨C, ⟨c, hc⟩, blocked⟩ := waiting
-      obtain ⟨b, hb, _, _, _⟩ := blocked c hc
-      simp only [E, memProgram] at hb
-    · intro run conforms t l h _ hne
-      exact (hne rfl).elim
 
 private theorem satScopeNodup :
     (satScope.regionen.map Subtype.val).Nodup ∧ (satScope.raeume.map Subtype.val).Nodup ∧

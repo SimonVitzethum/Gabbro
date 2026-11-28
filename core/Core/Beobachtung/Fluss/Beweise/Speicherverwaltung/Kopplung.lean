@@ -42,7 +42,7 @@ theorem MemKontrollgleich.geliefert {s u : MemState} (same : MemKontrollgleich s
 theorem MemKontrollgleich.eval {s u : MemState} (same : MemKontrollgleich s u)
     (target : ZielDaten) (op : MemInstruction) (c : Kontext) :
     op.evaluate target s c = op.evaluate target u c :=
-  op.evaluate_congr target c same.lokal same.rechte same.leihen
+  op.evaluate_congr_cores target c same.lokal same.rechte same.leihen same.kerne
 
 theorem MemKontrollgleich.head {s u : MemState} (same : MemKontrollgleich s u)
     (target : ZielDaten) (code : List MemInstruction) (c : Kontext) :

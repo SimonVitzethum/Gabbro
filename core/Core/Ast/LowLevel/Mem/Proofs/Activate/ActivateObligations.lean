@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.Registry
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
+public import Core.Ast.LowLevel.Mem.VirtSyntax
 public import Core.Annahme.AussenLauf
 
 @[expose] public section
@@ -314,6 +315,18 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
           have heq : tables = tables' := Subtype.ext names
           subst tables'
           rfl
+
+  | vmNew space clauses =>
+      cases b with
+      | vmNew other more =>
+        have ⟨rfl, rfl⟩ := vmNewPrint_injective (ha.symm.trans hb)
+        rfl
+
+  | vmVcpu vm id pc width =>
+      cases b with
+      | vmVcpu other id' pc' width' =>
+        have ⟨rfl, rfl, rfl, rfl⟩ := vmVcpuPrint_injective (ha.symm.trans hb)
+        rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree

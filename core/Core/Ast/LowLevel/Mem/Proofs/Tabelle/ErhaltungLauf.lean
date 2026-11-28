@@ -158,6 +158,13 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
   | newGuestSpace tables => exact tabellenGedeckt_allocateSpace target true tables s c h inv
   | mapDevice space virt endpoint rights =>
     exact tabellenGedeckt_mapDevice target space virt endpoint rights s c h inv
+  | vmNew slot clauses =>
+    have keep := evaluateVmNew_frame (z := target) (s := s) (c := c) (slot := slot) (clauses := clauses) h
+    exact inv.aus_gleich keep.2.1 keep.2.2.2
+  | vmVcpu vm id pc width =>
+    have keep := evaluateVmVcpu_frame (z := target) (s := s) (c := c) (vmId := vm)
+      (id := id) (pc := pc) (width := width) h
+    exact inv.aus_gleich keep.2.1 keep.2.2
   | shootdownSend core token =>
     rw [MemInstruction.shootdownSend_evaluate h]
     exact inv.aus_gleich rfl rfl
