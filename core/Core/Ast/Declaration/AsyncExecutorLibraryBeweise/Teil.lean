@@ -62,8 +62,7 @@ theorem asyncExecutorLibrarySequenz :
       have idle : s₅.worker 1 = none := by rfl
       have count : s₅.queue.count = 1 := by rfl
       have phase : s₅.phase 0 = .queued := by rfl
-      have popped : s₅.queue.pop = some (0, _) := by rfl
-      simp only [AsyncExecutorState.step, idle, popped, phase]
+      simp [AsyncExecutorState.step, idle, count, phase, AsyncReadyQueue.pop]
     · rfl
   · repeat' constructor <;> try decide <;> rfl
 
