@@ -174,6 +174,17 @@ private theorem funktionsKerne_lookup (body : UnitBody before after) (name : Ide
       · rename_i different
         simpa only [different, Bool.false_eq_true, if_false] using ih
 
+/-- Before any body can run, lookup charges only the source prologue. -/
+theorem prologTabelle_lookup (u : Ast.Unit) (name : Identifier) :
+    KostenTabelle.lookup ((funktionsKerne u.2).map (fun (id, kern) => (id, kern.prologKosten))) name =
+      (findeKern u.2 name).map FunktionsKern.prologKosten := by
+  rw [← funktionsKerne_lookup u.2 name]
+  unfold KostenTabelle.lookup
+  rw [List.find?_map]
+  change ((List.find? (fun p => p.1.val == name.val) (funktionsKerne u.2)).map
+    (fun (id, kern) => (id, kern.prologKosten))).map Prod.snd = _
+  cases (funktionsKerne u.2).find? (fun p => p.1.val == name.val) <;> rfl
+
 /-- The call oracle at the next depth spends exactly the callee's prologue,
     estimated body and implicit return. Missing source declarations give no entry. -/
 theorem schaetzeAufrufebene_lookup {u : Ast.Unit} {inner outer : KostenTabelle}
