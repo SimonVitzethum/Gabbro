@@ -55,10 +55,9 @@ theorem stmtRestProfil_treu (oracle : Identifier → Nat → Option Nat)
         let init := (expr 0 bound).code.length + 1
         let check := (expr 0 condition).code.length
         let pair := schleifenRestZeilen T (pc + init + check) init check b 0 (boundSchranke bound)
-        cases hrows : bracedRestProfil oracle (pc + pair.1.length) pair.2 body with
-        | none => simp [hrows, init, check, pair] at built
-        | some inner =>
-          simp only [hrows, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at built
+        dsimp only at built
+        split at built
+        next hrows =>
           subst rows
           refine ⟨fragmentKosten (expr 0 bound) + 1 +
             (boundSchranke bound + 1) * (fragmentKosten (expr 0 condition) + 1) +
