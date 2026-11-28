@@ -269,14 +269,14 @@ theorem lueckenEinheit_nicht_fortschritt :
   let sicht : Nat → Katalog.AussenVerlauf → Katalog.AussenSicht := fun _ _ => Katalog.AussenSicht.leer
   let h : Katalog.Umgebung := Katalog.Umgebung.referenz k 1 sicht
   let hw : Katalog.HwLauf := Katalog.Umgebung.referenzLauf k 1 sicht
-  let s := (I.start lueckenEinheit lueckenStart).2
+  let s := (I.startzustand lueckenEinheit lueckenStart).2
   let c := Kontext.faden 0
   have konf : hw.konform k h := by
     refine ⟨rfl, ?_⟩
     exact (Katalog.Umgebung.referenz_fair k 1 sicht
       (Katalog.Plattform.katalog_wohlgeformt .x86_64) (by omega)).gueltig
   have gut : s.SpeicherGut := by
-    dsimp [s, I.start, Zustand.start]
+    dsimp [s, I.startzustand, Zustand.start]
     exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
   have am := hf k h hw 0 s c konf gut rfl ⟨0, rfl⟩
   rcases am with crash | done | blocked | step | wait

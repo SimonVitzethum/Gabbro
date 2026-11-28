@@ -146,7 +146,7 @@ theorem function_erfuellbar : functionJoint := by
     cases mem
   let a : Surface.FunctionArgs [] := ⟨name, ordinaryName, [], none, validNone, none, .braces .done, List.nodup_nil, (by intro h; cases h), none⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   refine ⟨ctx, a, Ast.print (form.produktion.tree a), s₀,
     Ast.parse_print (form.produktion.tree a), rfl, .start,
     form.realisiert (fun args => by

@@ -424,7 +424,7 @@ theorem effectGroup_erfuellbarAm : EffectGroupErfuellbarAmAussage := by
   · simpa [item, eff]
   · let form := effectGroupForm scope
     let E := form.einheit platform item
-    let s := (I.start E start).2
+    let s := (I.startzustand E start).2
     refine form.erfuellbar_aus_erreichbar platform start item s .start
       (form.realisiert (eg_amOrt scope) platform item s rfl rfl rfl rfl) ?_
     intro g guard
@@ -461,18 +461,18 @@ theorem effectGroup_useErfuellbar : EffectGroupUseErfuellbarAussage := by
   let bt : Befehl := tableInstruction carrier
   let bg : Befehl := .definiereEffektgruppe group.resolved
   let b : Befehl := (functionForm scope).befehl a
-  let s0 := (I.start E start).2
+  let s0 := (I.startzustand E start).2
   let s1 := bt.nach eintritt s0
   let s := bg.nach eintritt s1
   have hhead0 : E.system.kopf s0 eintritt = some bt := by
     change kopf (programm tree).code s0 eintritt = some bt
-    simpa [Fragment.mitScope_code, E, tree, kopf, programm, unitBody, decl, tableInstruction, s0, I.start, Zustand.start, startdaten, Fragment.einheit, Fragment.anhaengen, Fragment.einzel, Fragment.leer, elaborieren, fragment, eintritt, Rahmen.start, bt]
+    simpa [Fragment.mitScope_code, E, tree, kopf, programm, unitBody, decl, tableInstruction, s0, I.startzustand, Zustand.start, startdaten, Fragment.einheit, Fragment.anhaengen, Fragment.einzel, Fragment.leer, elaborieren, fragment, eintritt, Rahmen.start, bt]
   have hhead1 : E.system.kopf s1 eintritt = some bg := by
     change kopf (programm tree).code s1 eintritt = some bg
-    simpa [Fragment.mitScope_code, E, tree, kopf, programm, unitBody, decl, tableInstruction, s1, s0, I.start, Zustand.start, startdaten, Fragment.einheit, Fragment.anhaengen, Fragment.einzel, Fragment.leer, elaborieren, fragment, eintritt, Rahmen.start, Rahmen.installSchema, Befehl.nach, Befehl.auswerten, EffectGroupDeclaration.binding, effectGroupBinding, bt, bg]
+    simpa [Fragment.mitScope_code, E, tree, kopf, programm, unitBody, decl, tableInstruction, s1, s0, I.startzustand, Zustand.start, startdaten, Fragment.einheit, Fragment.anhaengen, Fragment.einzel, Fragment.leer, elaborieren, fragment, eintritt, Rahmen.start, Rahmen.installSchema, Befehl.nach, Befehl.auswerten, EffectGroupDeclaration.binding, effectGroupBinding, bt, bg]
   have hhead2 : E.system.kopf s eintritt = some b := by
     change kopf (programm tree).code s eintritt = some b
-    simpa [Fragment.mitScope_code, E, tree, kopf, programm, unitBody, decl, tableInstruction, s, s1, s0, I.start, Zustand.start, startdaten, Fragment.einheit, Fragment.anhaengen, Fragment.einzel, Fragment.leer, elaborieren, fragment, eintritt, Rahmen.start, Rahmen.installSchema, Befehl.nach, Befehl.auswerten, EffectGroupDeclaration.binding, effectGroupBinding, functionForm, functionInstruction, bt, bg, b, scope, a, Surface.FunctionArgs.declaration]
+    simpa [Fragment.mitScope_code, E, tree, kopf, programm, unitBody, decl, tableInstruction, s, s1, s0, I.startzustand, Zustand.start, startdaten, Fragment.einheit, Fragment.anhaengen, Fragment.einzel, Fragment.leer, elaborieren, fragment, eintritt, Rahmen.start, Rahmen.installSchema, Befehl.nach, Befehl.auswerten, EffectGroupDeclaration.binding, effectGroupBinding, functionForm, functionInstruction, bt, bg, b, scope, a, Surface.FunctionArgs.declaration]
   have hstep0 : E.system.ISchritt eintritt s0 () [plan] s1 := ⟨bt, hhead0, rfl, rfl⟩
   have hstep1 : E.system.ISchritt eintritt s1 () [plan] s := ⟨bg, hhead1, rfl, rfl⟩
   have hstep2 : E.system.ISchritt eintritt s () [plan] (b.nach eintritt s) :=

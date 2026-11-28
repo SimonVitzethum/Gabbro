@@ -87,7 +87,7 @@ theorem quellhandler_rueckkehr_erfuellbar :
     rw [HV1] at bound
     omega
   subst kern
-  let z := (I.start E start).2
+  let z := (I.startzustand E start).2
   have loaded : E.laden start (HV.lade E.bild) = some z :=
     Beobachtung.fragment_geladen p .x86_64 fairV.hardware zul
   have dispatch : (z.kerne 0).laeuft = some eintritt := by

@@ -309,7 +309,7 @@ theorem tableErfuellbarAm : TableErfuellbarAmAussage := by
   let rest : UnitBody [item.binding] scope := .step argsVal.declaration .done
   let tree : Ast.Unit := ⟨scope, .step (.table item) rest⟩
   let E := elaborieren (category := .unit) platform tree
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   refine ⟨item, scope, rest, Ast.print (category := .unit) tree, s, ?_⟩
   dsimp only
   refine ⟨Nat.zero_lt_succ _, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

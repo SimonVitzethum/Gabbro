@@ -65,7 +65,7 @@ private theorem leererEingang_halt :
 
 private def eingangZustand (start : AussenStart) (t : Nat) : Semantik.Zustand :=
   (eingangCode.take t).foldl (fun s b => b.nach eintritt s)
-    (I.start (belegterEingang.einheit .x86_64) start).2
+    (I.startzustand (belegterEingang.einheit .x86_64) start).2
 
 private theorem belegterEingang_guardVersagt :
     ¬ WaechterHalten (belegterEingang.einheit .x86_64) := by
@@ -81,14 +81,14 @@ private theorem belegterEingang_guardVersagt :
   have conform : hw.konform E.katalog ambient :=
     txt_konformHw (P := .x86_64) ambient start legal k assigned
   obtain ⟨time, init⟩ := Zeitlauf.existiert
-    (I.Schritt E.einrichtung E.system E.katalog hw) (I.start E start).2
+    (I.Schritt E.einrichtung E.system E.katalog hw) (I.startzustand E start).2
   have pause (t s) (_ : KeinSchritt (I.Schritt E.einrichtung E.system E.katalog hw) t s) :
       ¬ AbsturzAngeboten E.katalog hw t :=
     fun offer => Bool.false_ne_true offer.2
   let ρ : I.Lauf E := ⟨start, ambient, hw, time.erlaubePausen pause, fun _ => none⟩
   have run : I.Laeufe E ρ :=
     ⟨hardware, conform, legal, init, time.erlaubePausen_maximal pause _ (fun _ => rfl),
-      fun _ _ h => nomatch h⟩
+      (fun _ _ h => nomatch h), rfl⟩
   let Agrees (t : Nat) :=
     let s := eingangZustand start t
     (ρ.zeit.zustand t).lokal = s.lokal ∧ (ρ.zeit.zustand t).status = s.status ∧
@@ -101,8 +101,8 @@ private theorem belegterEingang_guardVersagt :
   have advance (t : Nat) (b : Befehl) (agree : Agrees t)
       (head : kopf eingangCode (eingangZustand start t) eintritt = some b)
       (internal : b.klasse = .lokal)
-      (status : (eingangZustand start t).status = (I.start E start).2.status)
-      (cores : (eingangZustand start t).kerne = (I.start E start).2.kerne)
+      (status : (eingangZustand start t).status = (I.startzustand E start).2.status)
+      (cores : (eingangZustand start t).kerne = (I.startzustand E start).2.kerne)
       (noRequests : (eingangZustand start t).fragen = [])
       (next : eingangZustand start (t + 1) = b.nach eintritt (eingangZustand start t)) :
       (∃ ev, ρ.zeit.spur t = some ev) ∧ Agrees (t + 1) := by

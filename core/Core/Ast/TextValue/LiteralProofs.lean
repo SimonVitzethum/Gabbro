@@ -151,7 +151,7 @@ theorem textLiteralErfuellbarAm : TextLiteralErfuellbarAmAussage := by
   refine ⟨decoded, ?_⟩
   let form := textLiteralForm []
   let E := form.einheit platform decoded
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   refine ⟨Ast.print (category := .expression []) (form.produktion.tree decoded), s, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact Ast.parse_print _
   · rfl

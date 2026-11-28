@@ -20,7 +20,7 @@ open Gabbro.Core.Beobachtung
 -- The starvation run: `A` steps on even ticks, `B` waits with an enabled step. --
 
 
-def zAB0 : Zustand Unit Unit Unit Unit Bool Unit := (I.start (E_w dispatch2) s0).2
+def zAB0 : Zustand Unit Unit Unit Unit Bool Unit := (I.startzustand (E_w dispatch2) s0).2
 
 def ctxAB : Nat → Kontext := fun t => if t % 2 = 0 then A else B
 

@@ -51,14 +51,14 @@ def ProgramInstructionPremises (constructor : Name) (platform : Plattform) (star
   ∃ (category : Category) (tree : category.Tree) (text : Text.RawText) (s : Zustand) (b : Befehl),
     b.programConstructor = some constructor ∧ Ast.Parse text tree ∧
     let E := elaborieren platform tree
-    E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s eintritt = some b ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s eintritt = some b ∧
       E.system.ISchritt eintritt s () [b.plan (s.lokal eintritt) 0] (b.nach eintritt s) ∧
       E.system.ImplSchritt eintritt s () [b.plan (s.lokal eintritt) 0] (b.nach eintritt s)
 
 private theorem at_source {category : Category} {tree : category.Tree}
     {platform : Plattform} {start : AussenStart} {s : Zustand} {b : Befehl}
     (tag : b.programConstructor = some constructor)
-    (reach : (elaborieren platform tree).system.IErreichbar (I.start (elaborieren platform tree) start).2 s)
+    (reach : (elaborieren platform tree).system.IErreichbar (I.startzustand (elaborieren platform tree) start).2 s)
     (head : (elaborieren platform tree).system.kopf s eintritt = some b) :
     ProgramInstructionPremises constructor platform start :=
   ⟨category, tree, Ast.print tree, s, b, tag, Ast.parse_print tree, reach, head,
@@ -93,7 +93,7 @@ private theorem while_occurrences :
   let test : Befehl := form.befehl a
   have cut (platform : Plattform) (start : AussenStart) :
       let E := form.einheit platform a
-      let s₀ := (I.start E start).2
+      let s₀ := (I.startzustand E start).2
       let s₁ := (Befehl.literal 0 1).nach eintritt s₀
       E.system.IErreichbar s₀ s₁ ∧ E.system.kopf s₁ eintritt = some setup := by
     dsimp only
@@ -122,7 +122,7 @@ private theorem for_occurrences :
   let setup : Befehl := .forAnfang 0 1 index 5 false false
   have cut (platform : Plattform) (start : AussenStart) :
       let E := form.einheit platform a
-      let s₀ := (I.start E start).2
+      let s₀ := (I.startzustand E start).2
       let s₂ := (Befehl.literal 1 3).nach eintritt ((Befehl.literal 0 1).nach eintritt s₀)
       E.system.IErreichbar s₀ s₂ ∧ E.system.kopf s₂ eintritt = some setup := by
     dsimp only
@@ -148,7 +148,7 @@ private theorem unit_occurrences :
   let define : Befehl := .definiere mainName [] none 0 5 true [] none
   have cut (platform : Plattform) (start : AussenStart) :
       let E := elaborieren platform (category := .unit) unit
-      let s₀ := (I.start E start).2
+      let s₀ := (I.startzustand E start).2
       let s₁ := define.nach eintritt s₀
       let s₂ := (Befehl.starte mainName).nach eintritt s₁
       let s₃ := (Befehl.literal 0 0).nach eintritt s₂

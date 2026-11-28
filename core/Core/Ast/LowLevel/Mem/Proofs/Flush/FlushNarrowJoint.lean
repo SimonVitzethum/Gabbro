@@ -61,7 +61,7 @@ private theorem memProgramAkzeptiertN (code : List MemInstruction) :
   · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
   · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert, fun _ _ i _ => memProgramRegelIsolation _ code _ i⟩
   · intro ρ lauf
-    change (∀ p ∈ ([] : List (MemState → Prop)), p (I.start E ρ.start).2) ∧
+    change (∀ p ∈ ([] : List (MemState → Prop)), p (I.startzustand E ρ.start).2) ∧
       (∀ t : I.Schnitt E ρ, ∀ p ∈ ([] : List (MemState → Prop)), p (ρ.zeit.zustand t.val)) ∧
       (∀ t : I.Schnitt E ρ, (∀ c, E.system.fertig (ρ.zeit.zustand t.val) c) →
         ∀ p ∈ ([] : List (MemState → Prop)), p (ρ.zeit.zustand t.val))
@@ -116,7 +116,7 @@ private theorem narrowPrefEq : narrowPref ++ [narrowOp] = narrowCode := by rfl
 
 private def narrowE : MemUnit := memProgram Plattform.x86_64.katalog narrowCode
 
-private def narrowS0 : MemState := (I.start narrowE narrowStart).2
+private def narrowS0 : MemState := (I.startzustand narrowE narrowStart).2
 
 private theorem narrowImage : image.gueltig Plattform.x86_64.katalog.plattform.ziel := by
   refine ⟨List.Mem.head _, ?_, ?_⟩
@@ -413,7 +413,7 @@ theorem memFlushVerengung_erfuellbar :
       let label : SchrittWahl PUnit × SchrittSpur Nat UInt8 :=
         (.kontext entryContext (), ⟨[], [.ruecknahmeAbgeschlossen s.epoche token]⟩)
       FairLaeufe k env hw ∧ E.ZulStart env start ∧ Annahme.Akzeptiert E ∧
-      E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s entryContext = some (.flushSpace name) ∧
+      E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s entryContext = some (.flushSpace name) ∧
       token ∈ (s.lokal entryContext).verengt ∧ token ∉ next.verengt ∧ next.result = some .«protected» ∧
       ImplSchritt E.einrichtung E.system k hw t s label (next.advance entryContext s) ∧
       I.Schritt E.einrichtung E.system k hw t s label (next.advance entryContext s) := by

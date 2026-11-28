@@ -94,20 +94,6 @@ theorem variantValue_impl : VariantValueImplAussage := by
   intro scope args c s w plans u
   rfl
 
-private theorem vv_case_inject (cases : List (Option (Ty .value))) (index : Fin cases.length)
-    (payload : Wert ((cases.get index).getD .productEnd)) :
-    (variantCase cases (variantInject cases index payload)).1 = index.val := by
-  induction cases with
-  | nil => exact Fin.elim0 index
-  | cons head tail ih =>
-      cases index with
-      | mk n bound =>
-        cases n with
-        | zero => rfl
-        | succ n =>
-            have h := ih ⟨n, Nat.lt_of_succ_lt_succ bound⟩ payload
-            simpa [variantCase, variantInject, h]
-
 theorem variantValue_payload : VariantValuePayloadAussage := by
   intro scope a frame payload h
   constructor
@@ -118,7 +104,7 @@ theorem variantValue_payload : VariantValuePayloadAussage := by
         variantInject a.payloads a.index payload⟩ : Option Dynamisch)
     rw [h]
     rfl
-  · exact vv_case_inject a.payloads a.index payload
+  · exact congrArg Prod.fst (variantCase_inject a.payloads a.index payload)
 
 open Gabbro.Core.Text
 open Surface
@@ -222,7 +208,7 @@ theorem variantValue_erfuellbarAm : VariantValueErfuellbarAmAussage := by
     ⟨labels, payloads, ref, lbl, index, written, ordinary, available, .nullary false⟩
   refine ⟨scope, a, ?_⟩
   let form := variantValueForm scope
-  let s := (I.start (form.einheit platform a) start).2
+  let s := (I.startzustand (form.einheit platform a) start).2
   dsimp [Quellform.ErfuellbarAm]
   refine ⟨Ast.print (category := .expression scope) (form.produktion.tree a), s,
     Ast.parse_print _, rfl, .start, ?_, ?_⟩

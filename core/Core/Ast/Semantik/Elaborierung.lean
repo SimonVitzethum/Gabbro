@@ -384,8 +384,8 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
 theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {a : AussenStart} {image : Ladung}
     {s : Zustand} (geladen : (p.einheit platform grenzen).laden a image = some s) :
-    s = (I.start (p.einheit platform grenzen) a).2 ∧
-      ∀ n, grenzen.speicher = some n → Beobachtung.handoffByteFootprint a.regions ≤ n := by
+    s = (I.startzustand (p.einheit platform grenzen) a).2 ∧
+      ∀ n, grenzen.speicher = some n → handoffByteFootprint a.regions ≤ n := by
   change (laden p.eingang p.eintritte p.speicher platform a image grenzen.speicher) = some s at geladen
   unfold laden ladeStartbuchung at geladen
   split at geladen
@@ -396,8 +396,43 @@ theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
       intro n grenze
       apply Nat.le_of_not_gt
       intro voll
-      exact nichtVoll (by simp only [grenze, Option.any, decide_eq_true voll])
+      exact nichtVoll (by simp only [startRegionVoll, grenze, Option.any, decide_eq_true voll])
   · cases geladen
+
+/-- A catalogue-admissible image passes the image check. The loader and ideal
+    start then publish the same state or report the same named refusal. -/
+theorem Fragment.ladeStartbuchung_ideal (p : Fragment) (platform : Plattform)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {h : Katalog.Umgebung} {a : AussenStart}
+    (hardware : Hardware platform.katalog h) (zul : (p.einheit platform grenzen).ZulStart h a) :
+    ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild) grenzen.speicher =
+      match (I.start (p.einheit platform grenzen) a).2 with
+      | .ok s => .ok s
+      | .error .regionVoll => .error .regionVoll := by
+  have image : bild.gueltig h.ziel := hardware.ziel.symm ▸ zul.1
+  have loaded := hardware.lader bild image
+  have entry : (h.lade bild).starts 0 = some 0 := lader_start loaded 0
+  have byte : (h.lade bild).bytes 0 = some 0 := (loaded.2.1 0 0 rfl).2
+  rw [ladeStartbuchung, if_pos ⟨entry, byte⟩]
+  cases test : startRegionVoll grenzen.speicher a with
+  | false =>
+    have ideal := I.start_ok (p.einheit platform grenzen) test
+    simp only [test, Bool.false_eq_true, if_false, ideal] <;> rfl
+  | true =>
+    have ideal := I.start_regionVoll (p.einheit platform grenzen) test
+    simp only [test, if_true, ideal]
+
+/-- Running-state projection of the typed load result. -/
+theorem Fragment.laden_ideal (p : Fragment) (platform : Plattform)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {h : Katalog.Umgebung} {a : AussenStart}
+    (hardware : Hardware platform.katalog h) (zul : (p.einheit platform grenzen).ZulStart h a) :
+    (p.einheit platform grenzen).laden a (h.lade (p.einheit platform grenzen).bild) =
+      (I.start (p.einheit platform grenzen) a).2.toOption := by
+  change (ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild)
+    grenzen.speicher).toOption = _
+  rw [p.ladeStartbuchung_ideal platform grenzen hardware zul]
+  cases (I.start (p.einheit platform grenzen) a).2 with
+  | ok s => rfl
+  | error e => cases e; rfl
 
 def elaborieren (platform : Plattform) {category : Category} (tree : category.Tree)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) : Einheit :=

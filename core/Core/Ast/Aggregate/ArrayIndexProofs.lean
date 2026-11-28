@@ -257,7 +257,7 @@ theorem arrayIndexErfuellbarAm : ArrayIndexErfuellbarAmAussage := by
     ⟨.int 0 0, 1, 0, 0, base, .lit 0, le_rfl, by omega⟩
   let form := arrayIndexForm []
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   let s₂ := (Befehl.baueArray 0 (.int 0 0) 1).nach eintritt s₁
   let s₃ := (Befehl.literal 1 0).nach eintritt s₂

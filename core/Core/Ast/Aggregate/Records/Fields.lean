@@ -97,7 +97,7 @@ def AssignFieldProgramAussage : Prop :=
     Ast.Parse (category := .unit) text tree ∧
     let E := elaborieren platform (category := .unit) tree
     let b := Befehl.setzeRecordFeld src indexLocal name labels types i
-    E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s eintritt = some b ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s eintritt = some b ∧
     ∃ (before after : Wert (recordValueType name labels types)),
       (s.lokal eintritt).lokale[indexLocal]? = some (some ⟨recordValueType name labels types, before⟩) ∧
       ((b.nach eintritt s).lokal eintritt).lokale[indexLocal]? =

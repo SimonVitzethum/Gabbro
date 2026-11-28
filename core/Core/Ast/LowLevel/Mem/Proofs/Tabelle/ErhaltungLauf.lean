@@ -197,7 +197,7 @@ theorem memBoot_tabellenGedeckt (regions : List Strecke) (core : Option Nat) (c 
     instruction keeps the invariant, so every machine state a Mem unit reaches satisfies it. -/
 theorem tabellenGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (start : AussenStart)
     {s : MemState}
-    (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s) :
+    (reach : (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s) :
     s.TabellenGedeckt := by
   induction reach with
   | start => exact fun c => memBoot_tabellenGedeckt start.regions (start.assignment 0) c (some k)

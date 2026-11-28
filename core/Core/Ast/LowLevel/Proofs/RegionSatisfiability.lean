@@ -78,7 +78,7 @@ private theorem regionUnit_joint (init : RegionInitializer) (value : Wert init.t
       rw [instructions] at occurs
       simp only [List.mem_cons, List.not_mem_nil, or_false] at occurs
       rcases occurs with same | same | same | same | same | same <;> cases same <;> rfl
-  let initial := (I.start E start).2
+  let initial := (I.startzustand E start).2
   let defined := definition.nach eintritt initial
   let s := (Befehl.starte mainName).nach eintritt defined
   have state : E.system.IErreichbar initial s := by
