@@ -284,7 +284,7 @@ private theorem entryZulStart {k : Katalog} {h : Katalog.Umgebung}
 
 private theorem entryUnitAkzeptiert (k : Katalog) (op : ExecInstruction)
     (hwf : KatalogWohlgeformt k) : Annahme.Akzeptiert (execUnit k op) := by
-  refine ⟨⟨hwf, ?_, execAussenLokalUnit k op, execFlussLokal k op, ?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨hwf, ?_, execAussenLokalUnit k op, execFlussLokal k op, ?_, ?_, ?_, List.nodup_nil⟩, ?_, ?_⟩
   · intro i
     exact execRegelLokal k i
   · exact schrankenLokal_leer rfl rfl rfl
