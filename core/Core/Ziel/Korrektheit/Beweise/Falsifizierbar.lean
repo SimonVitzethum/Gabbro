@@ -71,8 +71,8 @@ theorem simTrennt : SimTrenntAussage := by
       system := syTrenn
       lokalerBezug := fun l i => ∀ c, c ≠ falsifizierbarerEintrag → l c = i c
       stotterLaenge := fun _ => 0 }
-  have startZ : (start ETrenn s).2 = z := by
-    change (start falsifizierbareEinheit s).2 = z
+  have startZ : (startzustand ETrenn s).2 = z := by
+    change (startzustand falsifizierbareEinheit s).2 = z
     exact zStart
   have initial : Zustandsbezug ETrenn z z := ⟨ProtokollBezug.refl z, fun _ _ => rfl⟩
   have final : Zustandsbezug ETrenn z z := initial
@@ -129,7 +129,7 @@ theorem simTrennt : SimTrenntAussage := by
       | t + 1 => .wartet rfl rfl (fun h => Bool.false_ne_true h.2) },
     fun | 0 => some falsifizierbarerEintrag | _ + 1 => none⟩
   have valid₂ : Laeufe ETrenn η₂ := by
-    refine ⟨konkret.1, konformLetztes, zul, startZ.symm, ?_, ?_⟩
+    refine ⟨konkret.1, konformLetztes, zul, startZ.symm, ?_, ?_, rfl⟩
     · constructor
       · intro t still frei
         cases t with
@@ -157,7 +157,7 @@ theorem simTrennt : SimTrenntAussage := by
       | t + 1 => .wartet rfl rfl (fun h => Bool.false_ne_true h.2) },
     fun _ => none⟩
   have valid₁ : Laeufe ETrenn η₁ := by
-    refine ⟨konkret.1, konformLetztes, zul, startZ.symm, ?_, ?_⟩
+    refine ⟨konkret.1, konformLetztes, zul, startZ.symm, ?_, ?_, rfl⟩
     · constructor
       · intro t still frei
         cases t with

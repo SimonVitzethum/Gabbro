@@ -51,6 +51,7 @@ theorem beispielPlattformZufall : Zeile.zufall 0 ∈ Plattform.x86_64.zeilen := 
   apply List.mem_append_right
   apply List.mem_cons_of_mem
   apply List.mem_append_right
+  apply List.mem_append_left
   exact List.mem_singleton_self _
 
 /-- Declaration discipline, proved (B11(d), model side): every `.zufall` row

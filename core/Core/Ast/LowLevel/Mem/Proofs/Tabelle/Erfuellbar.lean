@@ -37,7 +37,7 @@ private def tabCode : List MemInstruction :=
 
 private def tabE : MemUnit := memProgram Plattform.x86_64.katalog tabCode
 
-private def tabS0 : MemState := (I.start tabE tabStart).2
+private def tabS0 : MemState := (I.startzustand tabE tabStart).2
 
 private theorem tabS0status : tabS0.status entryContext = .laeuft := by
   rfl
@@ -153,7 +153,7 @@ theorem tabelle_nichtvakant :
     ∃ (E : MemUnit) (start : AussenStart) (code : List MemInstruction) (s : MemState),
       code = [.newSpace 0, .mapSpace 0 0 1 [.read], .tlbFuellen 0 0 0] ∧
       E = memProgram Plattform.x86_64.katalog code ∧
-      E.system.IErreichbar (I.start E start).2 s ∧
+      E.system.IErreichbar (I.startzustand E start).2 s ∧
       s.TlbGedeckt ∧ s.TlbRechteGedeckt ∧ s.TabellenGedeckt ∧
       (s.lokal entryContext).tlb.zellen ≠ [] ∧
       (s.lokal entryContext).tabellenSicht 0 0 ≠ none ∧

@@ -112,7 +112,7 @@ private theorem waitProgramAkzeptiert (code : List ExecInstruction) :
   · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
   · exact execDomaenenLokal _ _
   · intro ρ lauf
-    change (∀ p ∈ ([] : List (ExecState → Prop)), p (I.start E ρ.start).2) ∧
+    change (∀ p ∈ ([] : List (ExecState → Prop)), p (I.startzustand E ρ.start).2) ∧
       (∀ t : I.Schnitt E ρ, ∀ p ∈ ([] : List (ExecState → Prop)), p (ρ.zeit.zustand t.val)) ∧
       (∀ t : I.Schnitt E ρ, (∀ c, E.system.fertig (ρ.zeit.zustand t.val) c) →
         ∀ p ∈ ([] : List (ExecState → Prop)), p (ρ.zeit.zustand t.val))
@@ -150,9 +150,9 @@ private theorem waitErfuellbar : WaitJointAussage := by
     · omega
   obtain ⟨start, hstart⟩ :=
     Katalog.zulStart_erfuellbar (k := k) (h := env) (bild := image) hardware waitImageGueltig
-  let s0 : ExecState := (I.start E start).2
+  let s0 : ExecState := (I.startzustand E start).2
   have hs0status : s0.status entryContext = .laeuft := by
-    simp only [s0, I.start, E, execProgram, execBoot, Zustand.start, entryContext, ↓reduceIte]
+    simp only [s0, I.startzustand, E, execProgram, execBoot, Zustand.start, entryContext, ↓reduceIte]
   have hs0pc : (s0.lokal entryContext).pc = 0 := by
     rfl
   have hs0states : (s0.lokal entryContext).states = [] := by
@@ -208,7 +208,7 @@ private theorem waitErfuellbar : WaitJointAussage := by
       (.declareState decl : ExecInstruction).evaluate s0 entryContext = some frame ∧
       [plan] = [plan] ∧ s = frame.advance entryContext s0
     exact ⟨frame0, heval0, rfl, rfl⟩
-  have hreach : E.system.IErreichbar (I.start E start).2 s := by
+  have hreach : E.system.IErreichbar (I.startzustand E start).2 s := by
     change E.system.IErreichbar s0 s
     exact System.IErreichbar.schritt entryContext () [plan] System.IErreichbar.start
       ⟨.declareState decl, hhead0, hstep0⟩

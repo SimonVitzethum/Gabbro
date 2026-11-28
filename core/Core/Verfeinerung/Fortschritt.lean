@@ -180,11 +180,12 @@ theorem Laufabgleich.fortschritt (matched : Laufabgleich ρ η) (valid : Laeufe 
 /-- Simulation, outside answers and fair progress refer to the same whole ideal run. -/
 theorem sim_ziel_fortschritt_im_lauf {h : Umgebung} (pflicht : SimPflichten E)
     (run : Maschine.Laeufe E h ρ)
+    (passt : startRegionVoll E.schranken.speicher ρ.start = false)
     (fortschritt : ∀ η, Laeufe E η → Laufabgleich ρ η → η.umgebung = h →
       FairLaeufe E.katalog h ρ.hw → ∃ nutzbar, FortschrittsPflichten klasse ρ η nutzbar) :
     ∃ η, Laeufe E η ∧ Sim E ρ η ∧ Antwortabgleich ρ η ∧ (∀ k, ZielFX E h ρ k) ∧
       (FairLaeufe E.katalog h ρ.hw → (∀ c, ¬ Haengt E ρ η c) ∧ FortschrittDerKlasse klasse η) := by
-  obtain ⟨η, valid, matched, checked, environment⟩ := laufabgleich pflicht.abgleich run
+  obtain ⟨η, valid, matched, checked, environment⟩ := laufabgleich pflicht.abgleich run passt
   have bound := pflicht.abgleich.schranke h ρ η run matched checked
   have sim := matched.sim valid bound (pflicht.autoritaet h ρ run) pflicht.fortsetzung
   refine ⟨η, valid, sim, matched.antwortabgleich valid, pflicht.zielFX run, fun fair => ?_⟩

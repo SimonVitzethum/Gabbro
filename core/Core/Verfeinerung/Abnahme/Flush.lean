@@ -376,7 +376,7 @@ theorem FlushFamilienAussage_erfuellbar :
       subst a
       exact ⟨0, rfl⟩
   obtain ⟨s, admissible⟩ := zulStart_erfuellbar fair.hardware image
-  obtain ⟨η, valid, _, _⟩ := I.lauf_mit_hw E fair.hardware admissible fair.konform
+  obtain ⟨η, valid, _, _⟩ := I.lauf_mit_hw E fair.hardware admissible fair.konform rfl
   let U : FlushEinheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
     ⟨E, ⟨Nat, fun _ => False, { lesen := fun _ => none, leer := rfl, privat := fun _ _ => rfl }⟩⟩
   refine ⟨U, ?_, ?_⟩
@@ -457,7 +457,7 @@ theorem FlushFamilienAussage_nichtTrivial :
     change .persistence ∈ (ZielZeilen ++ .persistence :: _ : List Zeile)
     exact List.mem_append.mpr (Or.inr (List.Mem.head _))
   obtain ⟨_, η, _, valid, _, _, _, _, _, crash0⟩ :=
-    absturz_laeufe_erfuellbar (E := E) admissible fair persistence rfl
+    absturz_laeufe_erfuellbar (E := E) admissible fair persistence rfl rfl
   let decoder : EffektSicht Unit Unit Unit (Nat × FlushPhase) :=
     { lesen := fun
         | none => none

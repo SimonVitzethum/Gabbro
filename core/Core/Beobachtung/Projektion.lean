@@ -29,6 +29,11 @@ def startProjektion (s : AussenStart) :=
 def NiedrigGleich (s₁ s₂ : AussenStart) : Prop :=
   startProjektion E s₁ = startProjektion E s₂
 
+theorem startRegionVoll_niedrig {s₁ s₂ : AussenStart} (gleich : NiedrigGleich E s₁ s₂) :
+    startRegionVoll E.schranken.speicher s₁ = startRegionVoll E.schranken.speicher s₂ := by
+  have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) gleich
+  simp only [startRegionVoll, regions]
+
 /-- The public history is a sequence of low requests and low answers, in order. Outside policy
     inputs are total, including public histories no admitted run ever visits. -/
 def niedrigerVerlauf (label : Etiketten Ort) (history : AussenVerlauf) : AussenVerlauf :=

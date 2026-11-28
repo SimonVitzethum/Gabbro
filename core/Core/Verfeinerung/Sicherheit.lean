@@ -65,14 +65,14 @@ variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι}
 /-- The M4 graph and answer-consumption invariants hold on every hardware cut
     from a load with the canonical protocol state, including at crashes. -/
 theorem speicher_verbrauch_im_lauf {ρ : Lauf E}
-    (init : ∃ z, ρ.zeit.zustand 0 = some z ∧ I.ProtokollBezug z (I.start E ρ.start).2) (t : Nat) :
+    (init : ∃ z, ρ.zeit.zustand 0 = some z ∧ I.ProtokollBezug z (I.startzustand E ρ.start).2) (t : Nat) :
     ∃ z, ρ.zeit.zustand t = some z ∧ z.SpeicherGut ∧ z.Verbrauch := by
   induction t with
   | zero =>
     obtain ⟨z, load, related⟩ := init
-    have canonical : (I.start E ρ.start).2.SpeicherGut ∧ (I.start E ρ.start).2.Verbrauch :=
+    have canonical : (I.startzustand E ρ.start).2.SpeicherGut ∧ (I.startzustand E ρ.start).2.Verbrauch :=
       ⟨⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩, fun _ => Nat.zero_le _⟩
-    change { z with lokal := (I.start E ρ.start).2.lokal } = (I.start E ρ.start).2 at related
+    change { z with lokal := (I.startzustand E ρ.start).2.lokal } = (I.startzustand E ρ.start).2 at related
     rw [← related] at canonical
     exact ⟨z, load, canonical⟩
   | succ t ih =>

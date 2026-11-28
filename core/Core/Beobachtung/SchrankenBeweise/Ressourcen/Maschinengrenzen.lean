@@ -22,21 +22,6 @@ theorem ressourcenschutz_regionVoll (p : Fragment) (P : Plattform)
   rw [grenze, ladeStartbuchung_regionVoll p P a image bild voll]
   rfl
 
-/-- If a catalogue-admissible grant exceeds the declared ceiling, the ideal start still
-    books the full grant, so the ideal acceptance rule rejects that unit. -/
-theorem ressourcenschutz_uebergrosser_start_nicht_akzeptiert (p : Fragment) (P : Plattform)
-    (grenzen : Schrankendaten Nat Rahmen) {h : Umgebung} {ρ : Lauf (p.einheit P grenzen)}
-    (lauf : Laeufe _ h ρ) {n : Nat} (grenze : grenzen.speicher = some n)
-    (voll : n < handoffByteFootprint ρ.start.regions) :
-    ¬ Annahme.Akzeptiert (p.einheit P grenzen) := by
-  obtain ⟨η, ideal, startEq, _⟩ := I.lauf_mit_hw (p.einheit P grenzen)
-    lauf.1 lauf.2.2.1 lauf.2.1
-  intro akzeptiert
-  have gebunden : Annahme.SchrankenLokal (p.einheit P grenzen) := akzeptiert.1.2.2.2.2.1
-  have speicher := (gebunden.start ideal).2 n grenze
-  rw [ideal.2.2.2.1, startEq, fragment_start_bytes] at speicher
-  exact (Nat.not_le_of_lt voll) (ENat.natCast_le_natCast.mp speicher)
-
 /-- The load cut of a concrete run carries the full canonical charge of its grants. -/
 theorem ressourcenschutz_start_bytes (P : Plattform) (p : Fragment)
     (grenzen : Schrankendaten Nat Rahmen)
@@ -75,17 +60,38 @@ theorem ressourcenschutz_regelSchranken (P : Plattform) (p : Fragment) (grenzen 
   exact @Ast.Semantik.klassenSchranken F.klasse Befehl E b F rfl
     ⟨rfl, rfl, rfl⟩ (Schrittform.mitStapelgrenze_stapel E b.form) (fun _ => rfl) η
 
-/-- Crash recovery discards the continuation stack and uses the existing empty restart
-    booking. Replies and interrupts preserve both resources through the shared protocol. -/
-theorem ressourcenschutz_protokoll (P : Plattform) (p : Fragment) (grenzen : Schrankendaten Nat Rahmen) :
-    ressourcenProtokollAussage (p.einheit P grenzen) := by
-  apply ressourcenProtokoll_unterWiederanlauf
-  intro t s medium c
+private theorem fragmentWiederanlaufSchranken (P : Plattform) (p : Fragment)
+    (grenzen : Schrankendaten Nat Rahmen) :
+    let E := p.einheit P grenzen
+    ∀ (t : Nat) (s : Ast.Semantik.Zustand) (medium : PersistZustand) (c : Kontext),
+      UnterGrenze E.schranken.stapel
+        (E.schranken.stapelTiefe (E.einrichtung.wiederanlauf.verwerfen
+          ((E.einrichtung.wiederanlauf.daten medium.dauerhaft).lokal c))) ∧
+      ∀ z, z ∈ LebendeZellen { s.wiederanlauf E.einrichtung.wiederanlauf t medium with
+        rechte := (E.einrichtung.wiederanlauf.daten medium.dauerhaft).rechte } → False := by
+  intro E t s medium c
   refine ⟨fun _ _ => Nat.zero_le _, ?_⟩
   intro z hz
   have hlt := hz.2
   change z.2 < 0 at hlt
   exact Nat.not_lt_zero _ hlt
+
+/-- Crash recovery clears the continuation stack and starts without live cells. -/
+theorem ressourcenschutz_protokoll (P : Plattform) (p : Fragment) (grenzen : Schrankendaten Nat Rahmen) :
+    ressourcenProtokollAussage (p.einheit P grenzen) :=
+  ressourcenProtokoll_unterWiederanlauf (fragmentWiederanlaufSchranken P p grenzen)
+
+theorem ressourcenschutz_schrankenLokal (P : Plattform) (p : Fragment)
+    (grenzen : Schrankendaten Nat Rahmen) : Annahme.SchrankenLokal (p.einheit P grenzen) := by
+  let E := p.einheit P grenzen
+  refine ⟨fragmentIdealSchranken p P grenzen, ressourcenschutz_regelSchranken P p grenzen,
+    ?_, Annahme.tiefenBezug_eq rfl⟩
+  intro η lauf t w spur vor nach vorEq spurEq wahl nachEq step stapelVor speicherVor
+  cases step with
+  | kontext => exact wahl.elim
+  | antwort _ s => exact antwortErhalten E stapelVor speicherVor s
+  | interrupt _ s => exact unterbrechungErhalten E stapelVor speicherVor s
+  | absturz s => exact absturzSchranken E (fragmentWiederanlaufSchranken P p grenzen t vor) stapelVor speicherVor s
 
 theorem ressourcenschutz (P : Plattform) (p : Fragment) (grenzen : Schrankendaten Nat Rahmen) :
     RessourcenPflichten (p.einheit P grenzen) :=
@@ -99,16 +105,16 @@ theorem elaborierteRessourcen (P : Plattform) (t : Ast.Unit) :
     ressourcenschutz_regelSchranken P (Ast.Semantik.fragment .unit t) .leer⟩
 
 /-- A positive handoff matches the ideal start and satisfies both finite ceilings at every cut. -/
-theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
+theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) (stapel : Option Nat := some 1) :
     let p := Ast.Semantik.fragment .unit baum
-    let grenzen : Schrankendaten Nat Rahmen := { stapel := some 1, speicher := some 1 }
+    let grenzen : Schrankendaten Nat Rahmen := { stapel := stapel, speicher := some 1 }
     let E := p.einheit .x86_64 grenzen
     ∃ (h : Umgebung) (ρ : Lauf E) (s : Ast.Semantik.Zustand),
       Laeufe E h ρ ∧ ρ.zeit.zustand 0 = some s ∧ (LebendeZellen s).encard = 1 ∧
-      (∀ t, RessourcenPrefix E ρ t) ∧ I.ProtokollBezug s (I.start E ρ.start).2 ∧
+      (∀ t, RessourcenPrefix E ρ t) ∧ (I.start E ρ.start).2 = .ok s ∧
       let voll := p.einheit .x86_64 { grenzen with speicher := some 0 }
       ∃ abgelehnt : Lauf voll, Laeufe voll h abgelehnt ∧ abgelehnt.start = ρ.start ∧
-        abgelehnt.zeit.zustand 0 = none ∧ ¬ Annahme.Akzeptiert voll := by
+        abgelehnt.zeit.zustand 0 = none ∧ (I.start voll abgelehnt.start).2 = .error .regionVoll := by
   intro p grenzen E
   let h := Sicherheit.Laufkonstruktion.umgebung Sicherheit.Laufkonstruktion.leer
   have hardware : Hardware E.katalog h := Sicherheit.Laufkonstruktion.erlaubt _
@@ -127,7 +133,7 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
       cases endpoint <;> cases selected
       · cases mmio
       · exact Or.inl (by change 1 ≤ 0x10000000; omega)
-  let s := (I.start E a).2
+  let s := (I.startzustand E a).2
   have bild : (h.lade E.bild).starts 0 = some 0 ∧ (h.lade E.bild).bytes 0 = some 0 :=
     ⟨rfl, rfl⟩
   have charge : handoffByteFootprint a.regions = 1 := rfl
@@ -135,7 +141,7 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
     change (Ast.Semantik.ladeStartbuchung p.eingang p.eintritte p.speicher .x86_64 a
       (h.lade E.bild) (some 1)).toOption = some s
     rw [Ast.Semantik.ladeStartbuchung, if_pos bild]
-    simp only [Option.any, charge,
+    simp only [startRegionVoll, Option.any, charge,
       decide_eq_false (Nat.lt_irrefl 1), Bool.false_eq_true, ite_false]
     first | rfl | assumption
   obtain ⟨ρ, lauf, startEq⟩ := lauf_ab_start E hardware startOk
@@ -145,7 +151,10 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
   refine ⟨h, ρ, s, lauf, schnitt, count,
     b9_b21_aus_pflichten (ressourcenschutz .x86_64 p grenzen) lauf, ?_, ?_⟩
   · rw [startEq]
-    rfl
+    apply I.start_ok E
+    change decide (1 < handoffByteFootprint a.regions) = false
+    rw [charge]
+    exact decide_eq_false (Nat.lt_irrefl 1)
   · let zuKlein := { grenzen with speicher := some 0 }
     let voll := p.einheit .x86_64 zuKlein
     obtain ⟨abgelehnt, laeuft, startVoll⟩ := lauf_ab_start voll hardware startOk
@@ -154,8 +163,8 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) :
       ressourcenschutz_regionVoll p .x86_64 zuKlein a _ bild rfl overflow
     refine ⟨abgelehnt, laeuft, startVoll.trans startEq.symm, ?_, ?_⟩
     · exact laeuft.2.2.2.trans (startVoll.symm ▸ leer)
-    · apply ressourcenschutz_uebergrosser_start_nicht_akzeptiert p .x86_64 zuKlein laeuft rfl
+    · apply I.start_regionVoll voll
       rw [startVoll]
-      exact overflow
+      exact decide_eq_true overflow
 
 end Gabbro.Core.Beobachtung

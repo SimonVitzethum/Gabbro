@@ -152,7 +152,7 @@ private def satOp (kind : MemoryKind) : MemInstruction := .mapSpace 0 0 1 satRig
 
 private def satE (kind : MemoryKind) : MemUnit := memProgram satK (satCode kind)
 
-private def satS0 : MemState := (I.start (satE .normal) satStart).2
+private def satS0 : MemState := (I.startzustand (satE .normal) satStart).2
 
 private def tableRegion : MemRegion := ⟨tableExtent, [⟨0, 0⟩]⟩
 private def frameRegion : MemRegion := ⟨frameExtent, [⟨1, 0⟩]⟩

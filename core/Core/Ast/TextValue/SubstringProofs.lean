@@ -392,7 +392,7 @@ theorem substringErfuellbarAm : SubstringErfuellbarAmAussage := by
   refine ⟨args, ?_⟩
   let form := substringForm []
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (.textLiteral 0 [] : Befehl).nach eintritt s₀
   let s₂ := (.literal 1 0 : Befehl).nach eintritt s₁
   let s₃ := (.literal 2 0 : Befehl).nach eintritt s₂
@@ -434,7 +434,7 @@ theorem substringErfuellbarAm : SubstringErfuellbarAmAussage := by
           Rahmen.start]
       simpa [form, substringForm, args, b, s₃, s₂, s₁, s₀, Befehl.nach,
         Befehl.auswerten, Rahmen.schreibe, Rahmen.zahl, alsGanzzahl, waechterBedarf,
-        wertAls, TextValue.literal, Zahl.literal, I.start, Zustand.start, startdaten,
+        wertAls, TextValue.literal, Zahl.literal, I.startzustand, Zustand.start, startdaten,
         hstartstopp, cap]
     · have ht := hgood.1
       have hsame : (b.nach eintritt s₃).lokal eintritt =
