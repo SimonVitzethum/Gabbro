@@ -256,7 +256,7 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
 
-termination_by (block b).code.length
+termination_by (bracedBlock b).code.length
 decreasing_by
   simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
     Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
