@@ -35,7 +35,7 @@ open Katalog
 private theorem trivial_akzeptiert :
     Annahme.Akzeptiert (einheitVon Plattform.x86_64 trivialUnit) := by
   unfold einheitVon Ast.Semantik.elaborieren
-  apply Ast.Semantik.Fragment.akzeptiert_ohne_bedarf
+  apply Ast.Semantik.Fragment.akzeptiert_ohne_bedarf (offen := by rfl)
   · rfl
   · intro b present
     change b ∈ ([Ast.Semantik.Befehl.starte Ast.Semantik.mainName,
