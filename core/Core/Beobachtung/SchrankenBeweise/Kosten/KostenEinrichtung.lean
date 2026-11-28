@@ -93,22 +93,17 @@ private theorem lauf_ende_eindeutig {code : List Befehl} (walk : Rahmen.Lauf cod
 theorem pruefeMass_kostenEinrichtung_amEnde {u : Ast.Unit} {name : Identifier}
     {kern : FunktionsKern} {m : Measure kern.koerper.1}
     (found : findeKern u.2 name = some kern) (declared : kern.mass = some m)
-    (env : Umgebung kern.koerper.1) (pre post : List Befehl)
-    (code : (programm u).code = pre ++ (measurePrologue (some m)).code ++ post)
+    (env : Umgebung kern.koerper.1) (pre : List Befehl)
     {entry r : Rahmen} (entryPC : entry.pc = pre.length)
     (atCheck : r.pc = pre.length + (expr 0 m.expression).code.length)
     (active : entry.Aktiv) (typed : entry.traegt env) (owner : entry.funktion = some name)
-    (checked : entry.WaechterHalten (programm u).code)
+    (checked : entry.WaechterHalten (pre ++ (expr 0 m.expression).code))
     (walk : Rahmen.Lauf (pre ++ (expr 0 m.expression).code) entry r) :
     r.funktion = some name ∧ KostenEinrichtung u (.pruefeMass 0) r := by
   let prefixCode := pre ++ (expr 0 m.expression).code
-  have layout : (programm u).code = prefixCode ++ (.pruefeMass 0 :: post) := by
-    simpa only [prefixCode, measurePrologue, Fragment.anhaengen, Fragment.einzel,
-      List.append_assoc, List.singleton_append] using code
-  have guarded : entry.WaechterHalten prefixCode := (layout ▸ checked).prefix
   obtain ⟨out, trace, operand⟩ :=
     expr_ergebnis_typ_am 0 m.expression env entry typed active pre [] entryPC
-      (by simpa only [List.append_nil, prefixCode] using guarded)
+      (by simpa only [List.append_nil] using checked)
   have outWalk : Rahmen.Lauf prefixCode entry out := by
     simpa only [List.append_nil, prefixCode] using trace.walk
   have atEnd (frame : Rahmen) (position : frame.pc = pre.length + (expr 0 m.expression).code.length) :
@@ -318,7 +313,7 @@ theorem whileBounded_kostenEinrichtung_amEnde {u : Ast.Unit} {lo hi : Int}
         post).schleifen)
     (env : Umgebung scope) {entry r : Rahmen} (position : entry.pc = pre.code.length)
     (active : entry.Aktiv) (typed : entry.traegt env)
-    (checked : entry.WaechterHalten (programm u).code)
+    (checked : entry.WaechterHalten (pre.code ++ (expr 0 bound).code))
     (walk : Rahmen.Lauf (pre.code ++ (expr 0 bound).code) entry r)
     (atSetup : r.pc = (pre.code ++ (expr 0 bound).code).length) :
     let setup := Befehl.setzePasszahl 0 ((expr 0 condition).code.length + 1)
@@ -333,10 +328,9 @@ theorem whileBounded_kostenEinrichtung_amEnde {u : Ast.Unit} {lo hi : Int}
     simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, Fragment.anhaengen, Fragment.einzel,
       prefixCode, setup, tail, inner, test, List.append_assoc, List.singleton_append, List.cons_append,
       List.nil_append] using code
-  have guarded : entry.WaechterHalten prefixCode := (layout ▸ checked).prefix
   obtain ⟨out, trace, operand⟩ :=
     expr_ergebnis_typ_am 0 bound env entry typed active pre.code [] position
-      (by simpa only [prefixCode, List.append_nil] using guarded)
+      (by simpa only [List.append_nil] using checked)
   have expected : out.pc = prefixCode.length := trace.position.trans List.length_append.symm
   have outWalk : Rahmen.Lauf prefixCode entry out := by
     simpa only [prefixCode, List.append_nil] using trace.walk
@@ -363,7 +357,7 @@ theorem forRange_kostenEinrichtung_amEnde {u : Ast.Unit} {low lowHi highLo high 
         post).schleifen)
     (env : Umgebung scope) {entry r : Rahmen} (position : entry.pc = pre.code.length)
     (active : entry.Aktiv) (typed : entry.traegt env)
-    (checked : entry.WaechterHalten (programm u).code)
+    (checked : entry.WaechterHalten (pre.code ++ (expr 0 lower).code ++ (expr 1 upper).code))
     (walk : Rahmen.Lauf (pre.code ++ (expr 0 lower).code ++ (expr 1 upper).code) entry r)
     (atSetup : r.pc = (pre.code ++ (expr 0 lower).code ++ (expr 1 upper).code).length) :
     let uses := BracedBlock.rangeUses name body
@@ -384,13 +378,12 @@ theorem forRange_kostenEinrichtung_amEnde {u : Ast.Unit} {low lowHi highLo high 
       simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, useCase, Fragment.anhaengen,
         Fragment.einzel, prefixCode, earlierCode, setup, tail, inner, index, uses, List.append_assoc,
         List.singleton_append, List.cons_append, List.nil_append] using code
-  have guarded : entry.WaechterHalten prefixCode := (layout ▸ checked).prefix
   obtain ⟨mid, lowTrace, lowValue⟩ :=
-    expr_ergebnis_typ_am 0 lower env entry typed active pre.code (expr 1 upper).code position guarded
+    expr_ergebnis_typ_am 0 lower env entry typed active pre.code (expr 1 upper).code position checked
   have middle : mid.pc = earlierCode.length := lowTrace.position.trans List.length_append.symm
   obtain ⟨out, highTrace, highValue⟩ :=
     expr_ergebnis_typ_am 1 upper env mid (lowTrace.traegt typed) (lowTrace.aktiv active) earlierCode
-      [] middle (by simpa only [List.append_nil, prefixCode] using guarded.after lowTrace.walk)
+      [] middle (by simpa only [List.append_nil, prefixCode] using checked.after lowTrace.walk)
   have expected : out.pc = prefixCode.length := highTrace.position.trans List.length_append.symm
   have highWalk : Rahmen.Lauf prefixCode mid out := by
     simpa only [prefixCode, List.append_nil] using highTrace.walk
