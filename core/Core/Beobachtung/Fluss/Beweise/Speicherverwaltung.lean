@@ -15,9 +15,8 @@ private theorem mem_geladen {h : Umgebung} {s : AussenStart}
   have start : (h.lade image).starts 0 = some 0 := lader_start zeile 0
   have byte : (h.lade image).bytes 0 = some 0 := (zeile.2.1 0 0 rfl).2
   change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
-      some (Zustand.start _ _ _ _ memSetup.initial (.leer (medium s))) else none) = _
+      some (I.startzustand (memProgram k code) s).2 else none) = _
   rw [if_pos ⟨start, byte⟩]
-  rfl
 /-- Admitted memory-program runs always have a state. -/
 private theorem mem_zustand_some {h : Umgebung} {ρ : Lauf (memProgram k code)}
     (lauf : Laeufe (memProgram k code) h ρ) (t : Nat) : ∃ s, ρ.zeit.zustand t = some s := by
