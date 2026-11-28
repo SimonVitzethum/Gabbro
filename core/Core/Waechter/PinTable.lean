@@ -176,6 +176,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.AttachIoGroupCoreAussage, 10261087241650661014),
   (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryAussage, 2843079336744206387),
   (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, 8597207393827866195),
+  (`Gabbro.Core.Ast.LowLevel.IommuGroupRouteAussage, 511291588556203902),
+  (`Gabbro.Core.Ast.LowLevel.IommuGroupRouteJointAussage, 15825073256960541946),
   (`Gabbro.Core.Ast.InternalState.SpanCheckAussage, 18038809672768837317),
   (`Gabbro.Core.Ast.InternalState.IndexCheckAussage, 13152602258492626575),
   (`Gabbro.Core.Ast.InternalState.PublicationInvariantAussage, 4932639688382681346),
@@ -195,6 +197,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.InternalState.GuardedNumericFactAgreementAussage, 7312695470137889629),
   (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsAussage, 13042214954489594793),
   (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsErfuellbarAussage, 15161157229608233491),
-  (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 17954606557765904672)]
+  (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 17954606557765904672),
+  (`Gabbro.Core.Beobachtung.QuellKanonischerAufrufAussage, 6966567248027314474),
+  (`Gabbro.Core.Beobachtung.QuellAntwortAuswahlAussage, 4253790510196338386),
+  (`Gabbro.Core.Ast.Semantik.QuellDienstrufAnfrageAussage, 6132562252420813661),
+  (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692)]
 
 end Gabbro.Core.Waechter
