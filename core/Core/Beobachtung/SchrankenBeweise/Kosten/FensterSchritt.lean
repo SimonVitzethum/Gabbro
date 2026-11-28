@@ -134,6 +134,103 @@ theorem kostenRahmen_imTakt {P : Plattform} {u : UnitMitSchranken}
   have source := fragment_quellklassenrein .unit u.baum b (List.mem_of_getElem? lookup)
   exact quellform_rahmen source step
 
+/-- A counted instruction with a value-independent transfer reaches its
+    proposed frame, or stops the context on refusal or stack overflow. -/
+theorem kostenUebertrag_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int} {b : Befehl} {proposed : Rahmen}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some b)
+    (transfer : ∀ value, b.uebertrag (s.lokal c) s.regionLive value = proposed) :
+    ¬ (after.lokal c).Aktiv ∨ after.lokal c = proposed := by
+  obtain ⟨executed, atHead, _, moved | refused⟩ := kostenRahmen_imTakt first last tick
+  have same : executed = b := Option.some.inj (atHead.symm.trans lookup)
+  subst executed
+  · obtain ⟨value, frames⟩ := moved
+    rw [frames, Function.update_self]
+    cases cap : (schrankenAusDeklaration u.deklaration).stapel with
+    | none =>
+      exact .inr (by simpa only [Schrittform.mitStapelgrenze, cap, Befehl.form] using transfer value)
+    | some limit =>
+      simp only [Schrittform.mitStapelgrenze, Befehl.form, transfer, Rahmen.begrenzeStapel]
+      split
+      · exact .inr rfl
+      · exact .inl fun active => by cases active.1
+  · rw [refused, Function.update_self]
+    exact .inl fun active => by cases active.1
+
+/-- On a real prologue check, a fresh invocation either stops after this
+    tick or consumes one activation of its declared function. The measure
+    sequences of other functions and the saved stack stay unchanged. -/
+theorem kostenMass_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t slot : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.pruefeMass slot))
+    (fresh : (s.lokal c).mass = none) :
+    let before := s.lokal c
+    let out := after.lokal c
+    ¬ out.Aktiv ∨ ∃ name value, before.funktion = some name ∧
+      out.fortsetzungen = before.fortsetzungen ∧
+      ∀ wanted, out.aktiveMasse wanted =
+        if wanted = name.val then value :: before.aktiveMasse wanted else before.aktiveMasse wanted := by
+  dsimp only
+  have transfer : ∀ v, (Befehl.pruefeMass slot).uebertrag (s.lokal c) s.regionLive v =
+      (s.lokal c).setzeMass slot := fun _ => rfl
+  rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
+  · exact .inl halted
+  · rw [moved]
+    by_cases active : ((s.lokal c).setzeMass slot).Aktiv
+    · exact .inr ((s.lokal c).setzeMass_aktiveMasse slot fresh active)
+    · exact .inl active
+
+/-- Once the installed value has its source interval, a successful prologue
+    consumes exactly one unit of the source declaration's depth allowance. -/
+theorem kostenMassTiefenbudget_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {t slot : Nat}
+    {s after : Zustand} {c : Kontext} {spurv : SchrittSpur Zelle Int} {name : Identifier}
+    {kern : FunktionsKern} {lo hi : Int}
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.pruefeMass slot))
+    (fresh : (s.lokal c).mass = none) (named : (s.lokal c).funktion = some name)
+    (found : findeKern u.baum.2 name = some kern) (interval : kern.massIntervall = some (lo, hi))
+    (typed : (kostenGrenzen u.baum).RahmenGut (after.lokal c)) :
+    ¬ (after.lokal c).Aktiv ∨
+      kern.aktivierungen - ((after.lokal c).aktiveMasse name.val).length + 1 =
+        kern.aktivierungen - ((s.lokal c).aktiveMasse name.val).length := by
+  rcases kostenMass_imTakt first last tick lookup fresh with stopped | ⟨actual, value, owner, _, count⟩
+  · exact .inl stopped
+  · cases Option.some.inj (owner.symm.trans named)
+    have ordered := massOrdnung_lauf (fragment .unit u.baum) P
+      (schrankenAusDeklaration u.deklaration) (ρ := ρ) run last c
+    have bounded := kostenMassAktivierungen_le typed ordered found interval
+    have added := count name.val
+    simp only [if_true, List.length_cons] at added
+    have length := congrArg List.length added
+    simp only [List.length_cons] at length
+    exact .inr (by omega)
+
+/-- A counted direct call, if it continues, carries all installed measures
+    into the callee unchanged. Its prologue is charged separately. -/
+theorem kostenRufMasse_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int} {name : Identifier} {args : List (Ty .value)}
+    {bind : Option (Ty .value)}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.rufe name args bind)) :
+    ¬ (after.lokal c).Aktiv ∨ ∀ wanted, (after.lokal c).aktiveMasse wanted = (s.lokal c).aktiveMasse wanted := by
+  have transfer : ∀ v, (Befehl.rufe name args bind).uebertrag (s.lokal c) s.regionLive v =
+      (s.lokal c).ruf name args bind := fun _ => rfl
+  rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
+  · exact .inl halted
+  · rw [moved]
+    exact .inr ((s.lokal c).ruf_aktiveMasse name args bind)
+
 /-- Idle ticks, replies, interrupts and other contexts' ticks preserve this
     context's frame. Crash ticks are excluded by the enclosing window. -/
 theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchranken}
@@ -236,6 +333,46 @@ private theorem geladenerSchnitt_bleibt {P : Plattform} {u : UnitMitSchranken}
     | schritt _ step =>
       cases step
       exact ⟨_, rfl⟩
+
+/-- An active endpoint of a crash-free interval projects to the local walk
+    of its counted instructions. The projection can stop at an operand
+    prefix when every counted instruction stays inside that prefix and uses
+    ordinary local evaluation. Refusal cannot lead to an active endpoint. -/
+theorem FensterOhneAbsturzAussage.rahmenLauf {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {c : Kontext} {start : Zustand}
+    {prefixCode suffix : List Befehl}
+    (window : FensterOhneAbsturzAussage P u ρ a b)
+    (loaded : ρ.zeit.zustand a = some start)
+    (code : (programm u.baum).code = prefixCode ++ suffix)
+    (localStep : ∀ t, a ≤ t → t < b → ∀ {s : Zustand} {spurv instruction},
+      ρ.zeit.zustand t = some s → ρ.zeit.spur t = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s.lokal c).pc]? = some instruction →
+      (s.lokal c).pc < prefixCode.length ∧
+        ∀ value, instruction.uebertrag (s.lokal c) s.regionLive value = instruction.auswerten (s.lokal c))
+    {n : Nat} (upper : a + n ≤ b) {out : Zustand}
+    (last : ρ.zeit.zustand (a + n) = some out) (active : (out.lokal c).Aktiv) :
+    Rahmen.Lauf prefixCode (start.lokal c) (out.lokal c) := by
+  induction n generalizing out with
+  | zero =>
+    cases Option.some.inj (loaded.symm.trans last)
+    exact .start
+  | succ n ih =>
+    obtain ⟨before, first⟩ := geladenerSchnitt_bleibt loaded n
+    have lower : a ≤ a + n := Nat.le_add_right _ _
+    have inside : a + n < b := by omega
+    by_cases own : ∃ spurv, ρ.zeit.spur (a + n) = some (.kontext c (), spurv)
+    · obtain ⟨spurv, tick⟩ := own
+      obtain ⟨instruction, lookup, running, _⟩ := kostenRahmen_imTakt first last tick
+      obtain ⟨position, transfer⟩ := localStep (a + n) lower inside first tick lookup
+      rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
+      · exact False.elim (halted active)
+      · have prefixLookup := lookup
+        rw [code, List.getElem?_append_left position] at prefixLookup
+        exact .schritt (ih (Nat.le_of_lt inside) first running)
+          ⟨instruction, running.1, running.2, prefixLookup, moved⟩
+    · have same := window.fremd_lokal lower inside first last (fun spurv tick => own ⟨spurv, tick⟩)
+      rw [same] at active ⊢
+      exact ih (Nat.le_of_lt inside) first active
 
 /-- A frame budget needs a decrease proof only for the observed context's
     own steps. The rest of the run preserves its budget automatically. -/

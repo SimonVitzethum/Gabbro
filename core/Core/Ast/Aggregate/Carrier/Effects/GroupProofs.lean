@@ -194,7 +194,7 @@ theorem effectGroup_inversion : EffectGroupInversionAussage := by
   | table item =>
       by_cases he : head.exported <;> by_cases ex : item.exported <;>
         simp_all [EffectGroupDeclaration.header, he, printPub, printEffects, ppwVal, identPrintVal, printOpenBraceVal, TableDeclaration.header, printTable, printCount, printSlot, keywordName, Identifier.print, PrintedToken.unquoted, ppwVal, keyword, ex]
-  | environment =>
+  | environment | asyncFunction =>
       cases head with
       | mk exported => cases exported <;> cases (List.cons.inj hh).1
 theorem effectGroup_derivation : EffectGroupDerivationAussage := by
@@ -491,7 +491,7 @@ theorem effectGroup_useErfuellbar : EffectGroupUseErfuellbarAussage := by
     let sig : Funktion := ⟨a.name, (s.lokal eintritt).pc + 1, [], none, scope.length,
       false, [], some [eff]⟩
     refine ⟨sig, ?_, ?_⟩
-    · simpa [Fragment.mitScope_code, after, sig, b, functionForm, functionInstruction, Befehl.auswerten,
+    · simpa [Fragment.mitScope_code, after, sig, b, functionForm, functionInstruction, Fragment.functionHeader, Befehl.auswerten,
         a, scope, clause, body, functionCode, measurePrologue, bracedBlock, Fragment.anhaengen, Fragment.einzel,
         Fragment.leer, block, writtenResult, declaredEffects]
     · simpa [sig, group, eff]

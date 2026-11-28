@@ -166,6 +166,8 @@ def declSchema (constructor : Name) : RegistrySchema constructor :=
   else if constructor = ``Decl.environment then
     ⟨.surface, Quellform.statements (Context := PUnit) (fun _ => environmentUnitForm)
       EnvironmentUnitErfuellbarAussage constructor⟩
+  else if constructor = ``Decl.asyncFunction then
+    ⟨.surface, Quellform.statements asyncFunctionForm AsyncFunctionErfuellbarAussage constructor⟩
   else nichtSpezifiziert constructor
 
 def bracedSchema (constructor : Name) : RegistrySchema constructor :=
