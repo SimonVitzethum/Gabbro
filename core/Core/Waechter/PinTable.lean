@@ -154,6 +154,26 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Beobachtung.QuellVergleichAntwortAussage, 12178713857804249016),
   (`Gabbro.Core.Beobachtung.QuellVergleichPauseAussage, 9255739334963474639),
   (`Gabbro.Core.Beobachtung.QuellVergleichSpurAussage, 6000877622275919382),
-  (`Gabbro.Core.Beobachtung.QuellVergleichAntwortLaufAussage, 17568257380003926871)]
+  (`Gabbro.Core.Beobachtung.QuellVergleichAntwortLaufAussage, 17568257380003926871),
+  (`Gabbro.Core.Ast.InternalState.SpanCheckAussage, 18038809672768837317),
+  (`Gabbro.Core.Ast.InternalState.IndexCheckAussage, 13152602258492626575),
+  (`Gabbro.Core.Ast.InternalState.PublicationInvariantAussage, 18430718805359135203),
+  (`Gabbro.Core.Ast.InternalState.PublicationInvariantErfuellbarAussage, 12689138487553551767),
+  (`Gabbro.Core.Ast.InternalState.IntegerIngressAussage, 799084805398914134),
+  (`Gabbro.Core.Ast.InternalState.NumericReplyIngressAussage, 2500025385331681904),
+  (`Gabbro.Core.Ast.InternalState.ReplyCursorAussage, 17336199916238644563),
+  (`Gabbro.Core.Ast.InternalState.NumericReplyTransferAussage, 17149628429869458540),
+  (`Gabbro.Core.Ast.InternalState.NumericReplyTransferErfuellbarAussage, 18068169247235175278),
+  (`Gabbro.Core.Ast.InternalState.DirectArrayReadAussage, 11015341819008670532),
+  (`Gabbro.Core.Ast.InternalState.DirectTextReadAussage, 4366685306188733824),
+  (`Gabbro.Core.Ast.InternalState.DirectSliceAussage, 10351778441002428568),
+  (`Gabbro.Core.Ast.InternalState.DirectSlotLoweringAussage, 761997766735913964),
+  (`Gabbro.Core.Ast.InternalState.NarrowGuardAussage, 12480782312017878288),
+  (`Gabbro.Core.Ast.InternalState.NarrowResultAussage, 9388102603786634481),
+  (`Gabbro.Core.Ast.InternalState.NarrowFrameAussage, 2866735724745925430),
+  (`Gabbro.Core.Ast.InternalState.GuardedNumericFactAgreementAussage, 7312695470137889629),
+  (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsAussage, 10283228796250534392),
+  (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsErfuellbarAussage, 15368213533312590642),
+  (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 12992422804483197405)]
 
 end Gabbro.Core.Waechter
