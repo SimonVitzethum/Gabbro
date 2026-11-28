@@ -36,6 +36,19 @@ theorem stmtRestProfil_laenge {result before after}
     (s : Stmt result before after) {rows : KostenRestProfil}
     (built : stmtRestProfil oracle pc tail s = some rows) :
     rows.length = (stmt s).code.length := by
+  have default_case {result before after} (s : Stmt result before after)
+      {rows : KostenRestProfil}
+      (built : ((do let cost ← schaetzeStmt oracle s
+                    let len := (stmt s).code.length
+                    pure ((tail.zahle (cost - len)).vor len)) = some rows)) :
+      rows.length = (stmt s).code.length := by
+    cases cost : schaetzeStmt oracle s with
+    | none => simp only [cost, Option.bind_none, reduceCtorEq] at built
+    | some c =>
+      simp only [cost, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+        Option.some.injEq] at built
+      subst rows
+      simp only [kostenRestZeile_vor_laenge]
   cases s with
   | whileBounded condition bound static nonnegative handler body =>
     simp only [stmtRestProfil, Option.bind_eq_bind] at built
@@ -43,13 +56,7 @@ theorem stmtRestProfil_laenge {result before after}
     | none => simp only [cost, Option.bind_none, reduceCtorEq] at built
     | some b =>
       simp only [cost, Option.bind_some] at built
-      cases rest : bracedRestProfil oracle
-          (pc + (schleifenRestZeilen tail ((expr 0 bound).code.length + 1 +
-            (expr 0 condition).code.length) ((expr 0 bound).code.length + 1)
-            (expr 0 condition).code.length b 0 (boundSchranke bound)).1.length)
-          (schleifenRestZeilen tail ((expr 0 bound).code.length + 1 +
-            (expr 0 condition).code.length) ((expr 0 bound).code.length + 1)
-            (expr 0 condition).code.length b 0 (boundSchranke bound)).2 body with
+      cases rest : bracedRestProfil oracle _ _ body with
       | none => simp only [rest, Option.bind_none, reduceCtorEq] at built
       | some innerRows =>
         simp only [rest, Option.pure_def, Option.some.injEq] at built
@@ -81,12 +88,11 @@ theorem stmtRestProfil_laenge {result before after}
     | none => simp only [noCost, Option.bind_none, reduceCtorEq] at built
     | some n =>
       simp only [noCost, Option.bind_some] at built
-      cases yesRows : bracedRestProfil oracle (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes with
+      cases yesRows : bracedRestProfil oracle _ _ yes with
       | none => simp only [yesRows, Option.bind_none, reduceCtorEq] at built
       | some yr =>
         simp only [yesRows, Option.bind_some] at built
-        cases noRows : bracedRestProfil oracle
-            (pc + (expr 0 condition).code.length + 1 + yr.length + 1) tail no with
+        cases noRows : bracedRestProfil oracle _ _ no with
         | none => simp only [noRows, Option.bind_none, reduceCtorEq] at built
         | some nr =>
           simp only [noRows, Option.bind_some] at built
@@ -95,10 +101,12 @@ theorem stmtRestProfil_laenge {result before after}
           | some y =>
             simp only [yesCost, Option.pure_def, Option.some.injEq] at built
             subst rows
-            have yl := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail.zahle 1) (b := yes) yesRows
-            have nl := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail) (b := no) noRows
-            simp only [List.length_append, List.length_cons, List.length_nil, kostenRestZeile_vor_laenge,
-              yl, nl]
+            have yl := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail.zahle 1)
+              (b := yes) yesRows
+            have nl := bracedRestProfil_laenge (oracle := oracle) (pc := _) (tail := tail)
+              (b := no) noRows
+            simp only [List.length_append, List.length_cons, List.length_nil,
+              kostenRestZeile_vor_laenge, yl, nl]
             simp only [stmt, List.length_append, List.length_cons, List.length_nil]
             omega
   | variantMatch value arms =>
@@ -107,7 +115,7 @@ theorem stmtRestProfil_laenge {result before after}
     | none => simp only [armsCost, Option.bind_none, reduceCtorEq] at built
     | some a =>
       simp only [armsCost, Option.bind_some] at built
-      cases rows' : armsRestProfil oracle (pc + (expr 0 value).code.length + 1) tail arms with
+      cases rows' : armsRestProfil oracle _ _ arms with
       | none => simp only [rows', Option.bind_none, reduceCtorEq] at built
       | some ar =>
         simp only [rows', Option.pure_def, Option.some.injEq] at built
@@ -116,14 +124,9 @@ theorem stmtRestProfil_laenge {result before after}
         simp only [List.length_append, kostenRestZeile_vor_laenge, al]
         simp only [stmt, List.length_append, List.length_cons, List.length_nil]
         omega
-  | s =>
-    simp only [stmtRestProfil, Option.bind_eq_bind] at built
-    cases cost : schaetzeStmt oracle s with
-    | none => simp only [cost, Option.bind_none, reduceCtorEq] at built
-    | some c =>
-      simp only [cost, Option.pure_def, Option.some.injEq] at built
-      subst rows
-      simp only [kostenRestZeile_vor_laenge]
+  all_goals
+    simp only [stmtRestProfil] at built
+    exact default_case _ built
 
 theorem blockRestProfil_laenge {result before after}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -145,7 +148,8 @@ theorem blockRestProfil_laenge {result before after}
         cases right : blockRestProfil oracle (pc + lr.length) tail rest with
         | none => simp only [right, Option.bind_none, reduceCtorEq] at built
         | some rr =>
-          simp only [right, Option.pure_def, Option.some.injEq] at built
+          simp only [right, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+            Option.some.injEq] at built
           subst rows
           have ll := stmtRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle c)
             (s := first) left
@@ -164,7 +168,8 @@ theorem bracedRestProfil_laenge {result before}
     cases inner : blockRestProfil oracle pc (tail.zahle 1) body with
     | none => simp only [inner, Option.bind_none, reduceCtorEq] at built
     | some ir =>
-      simp only [inner, Option.pure_def, Option.some.injEq] at built
+      simp only [inner, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+        Option.some.injEq] at built
       subst rows
       have il := blockRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 1)
         (b := body) inner
@@ -188,7 +193,8 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads before}
       cases right : armsRestProfil oracle (pc + lr.length + 1) tail rest with
       | none => simp only [right, Option.bind_none, reduceCtorEq] at built
       | some rr =>
-        simp only [right, Option.pure_def, Option.some.injEq] at built
+        simp only [right, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+          Option.some.injEq] at built
         subst rows
         have ll := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 1)
           (b := body) left
@@ -205,7 +211,8 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads before}
       cases right : armsRestProfil oracle (pc + lr.length + 2) tail rest with
       | none => simp only [right, Option.bind_none, reduceCtorEq] at built
       | some rr =>
-        simp only [right, Option.pure_def, Option.some.injEq] at built
+        simp only [right, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+          Option.some.injEq] at built
         subst rows
         have ll := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 2)
           (b := body) left
