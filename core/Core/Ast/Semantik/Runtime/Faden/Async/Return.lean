@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.Async.PollJoin
+public import Core.Ast.Semantik.Runtime.Faden.Async.PollJoin
 public import Core.Ast.Declaration.AsyncExecutorSteps
 public import Core.Ast.Semantik.Elaborierung
 
