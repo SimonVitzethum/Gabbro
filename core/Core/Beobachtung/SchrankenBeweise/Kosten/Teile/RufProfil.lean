@@ -113,9 +113,8 @@ theorem stmtRestProfil_laenge {result before after}
   | forever label body => exact default_case _ built
   | access form => exact default_case _ built
 
-termination_by (stmt s).code.length
-  decreasing_by (set_option maxHeartbeats 600000 in simp_all [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
-    Fragment.anhaengen, Fragment.einzel, Fragment.mitScope]); omega
+termination_by sizeOf s
+  decreasing_by simp [sizeOf] <;> omega
 
 theorem blockRestProfil_laenge {result before after}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -136,9 +135,8 @@ theorem blockRestProfil_laenge {result before after}
       (b := rest) right
     simp only [List.length_append, ll, rl, block, Fragment.anhaengen]
 
-termination_by (block b).code.length
-  decreasing_by (set_option maxHeartbeats 600000 in simp_all [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
-    Fragment.anhaengen, Fragment.einzel, Fragment.mitScope]); omega
+termination_by sizeOf b
+  decreasing_by simp [sizeOf] <;> omega
 
 theorem bracedRestProfil_laenge {result before}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -156,9 +154,8 @@ theorem bracedRestProfil_laenge {result before}
     simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel,
       List.length_append, List.length_cons, List.length_nil]
 
-termination_by (bracedBlock b).code.length
-  decreasing_by (set_option maxHeartbeats 600000 in simp_all [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
-    Fragment.anhaengen, Fragment.einzel, Fragment.mitScope]); omega
+termination_by sizeOf b
+  decreasing_by simp [sizeOf] <;> omega
 
 theorem armsRestProfil_laenge {result scope allowed labels payloads}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -196,9 +193,8 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (b := body) built
     simpa only [variantArms] using hl
 
-termination_by (variantArms a).body.code.length
-  decreasing_by (set_option maxHeartbeats 600000 in simp_all [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
-    Fragment.anhaengen, Fragment.einzel, Fragment.mitScope]); omega
+termination_by sizeOf a
+  decreasing_by simp [sizeOf] <;> omega
 
 end
 
