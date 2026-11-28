@@ -39,7 +39,7 @@ def oracleGut (oracle : Identifier → Nat → Option Nat) : Prop :=
 theorem vor_zeile (tail : KostenRestZeile) (ticks i : Nat) (counts : Nat → Option Nat)
     (h : i < ticks) : zeileWert (tail.vor ticks) i counts = tail.wert counts + (ticks - i) := by
   simp only [zeileWert, KostenRestZeile.vor_an tail ticks i h, Option.map_some,
-    Option.getD_some, KostenRestZeile.zahle_wert]
+    Option.getD_some, KostenRestZeile.zahle_wert, Nat.add_comm]
 
 theorem vor_drop (tail : KostenRestZeile) (ticks i : Nat) (counts : Nat → Option Nat)
     (h : i + 1 < ticks) :
