@@ -184,12 +184,11 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (b := body) built
     simpa only [variantArms] using hl
 
-end
-
 termination_by
-  stmtRestProfil_laenge => sizeOf s
-  blockRestProfil_laenge => sizeOf b
-  bracedRestProfil_laenge => sizeOf b
-  armsRestProfil_laenge => sizeOf a
+  stmtRestProfil_laenge oracle pc tail s built => sizeOf s
+  blockRestProfil_laenge oracle pc tail b built => sizeOf b
+  bracedRestProfil_laenge oracle pc tail b built => sizeOf b
+  armsRestProfil_laenge oracle pc tail a built => sizeOf a
+end
 
 end Gabbro.Core.Beobachtung
