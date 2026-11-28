@@ -42,7 +42,8 @@ theorem kostenRestSchleifenTest_ausZeilen (zeilen : schleifenTestZeilenPflicht) 
   obtain ⟨pc, skip, cycle, n, saved, tailP, atTest, bodyRow, exitRow, counts, counts',
     _, budgetVor, hpa, hcycle, hfest, readVor, outcome⟩ :=
     zeilen P u c s after b t ρ tick art
-  have restEq : rest = saved + atTest.wert counts := by omega
+  have restEq : rest = saved + atTest.wert counts :=
+    Option.some.inj (hrest.symm.trans budgetVor)
   rcases outcome with halt | exited | entered
   · refine ⟨0, halt, ?_⟩
     rw [restEq]
@@ -53,8 +54,8 @@ theorem kostenRestSchleifenTest_ausZeilen (zeilen : schleifenTestZeilenPflicht) 
   · obtain ⟨budgetNach, hepa, hefest, hle⟩ := exited
     refine ⟨saved + exitRow.wert counts', budgetNach, ?_⟩
     rw [restEq]
-    have step := kostenRestZeile_testAusgang atTest exitRow counts counts' pc n
-      cycle tailP hpa hepa hefest readVor hle
+    have step := kostenRestZeile_testAusgang atTest exitRow counts counts' pc cycle n
+      tailP hpa hepa hefest readVor hle
     omega
   · obtain ⟨budgetNach, hbpa, hbfest, readNach, hle⟩ := entered
     refine ⟨saved + bodyRow.wert counts', budgetNach, ?_⟩
