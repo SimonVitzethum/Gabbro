@@ -218,8 +218,10 @@ theorem memFlushKennungImLauf {k : Katalog.Katalog} {code : List MemInstruction}
     flushLabelGleich memFlushSicht (matched.spur t) observed, observed⟩
   · rw [advance]
     rfl
-  · simpa only [advance, MemFrame.advance, Function.update_self] using result
-  · simpa only [advance, MemFrame.advance, Function.update_self] using removed
+  · simpa only [advance, MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using result
+  · simpa only [advance, MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using removed
 
 /-- At consecutive named bind and completion cuts the key comes from the original pending result,
     with its epoch preserved. The bind is silent and the matched completion records that key. -/
@@ -247,7 +249,8 @@ theorem memBindFlushKennungImLauf {k : Katalog.Katalog} {code : List MemInstruct
     memFlushKennungImLauf matched flushCut flushHead
   have bound : (((η.zeit.zustand (t + 1)).lokal c).marken.find?
       (fun p => p.1.val == name.val)).map Prod.snd = some token := by
-    simpa only [advance, MemFrame.advance, Function.update_self] using lookup
+    simpa only [advance, MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using lookup
   have sameToken : finished = token := Option.some.inj (selected.symm.trans bound)
   subst finished
   have sameEpoch : (η.zeit.zustand (t + 1)).epoche = (η.zeit.zustand t).epoche := by

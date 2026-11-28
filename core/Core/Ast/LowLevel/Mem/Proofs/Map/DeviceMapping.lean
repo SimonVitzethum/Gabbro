@@ -115,6 +115,7 @@ theorem mapDevice_run : MapDeviceRunAussage := by
   have same := Option.some.inj (stamp.symm.trans (deviceCatalogue_implReach reached))
   subst catalogue
   exact ⟨row, described, selected, mmio, aligned, by
-    simpa only [MemFrame.advance, Function.update_self] using result⟩
+    simpa only [MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using result⟩
 
 end Gabbro.Core.Ast.LowLevel
