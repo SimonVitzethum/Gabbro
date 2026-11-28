@@ -184,7 +184,7 @@ private lemma profileErfolg (fuel : Nat) :
           dsimp only
           rw [ha, hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-      case _ =>
+      | _ =>
         refine ⟨_, ?_⟩
         simp only [stmtRestProfil, schaetzeStmt, Option.some.injEq] at computed ⊢
         subst cost
