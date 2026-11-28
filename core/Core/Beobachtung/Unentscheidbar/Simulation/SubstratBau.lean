@@ -35,8 +35,15 @@ def substratDekodiere (n : Nat) : Option (List Befehl) :=
   if n % 2 = 0 then (Encodable.decode (α := Code) (n / 2)).map programm else dekodiere (n / 2)
 
 theorem substratDekodiere_links (p : List Befehl) : substratDekodiere (substratKodiere p) = some p := by
+  have htwo : 0 < (2 : Nat) := Nat.zero_lt_succ 1
   have hodd : substratDekodiere (2 * kodiere p + 1) = some p := by
-    rw [substratDekodiere, if_neg (by omega), show (2 * kodiere p + 1) / 2 = kodiere p by omega]
+    have hmod : (2 * kodiere p + 1) % 2 = 1 := by
+      rw [Nat.add_mod, Nat.mul_mod_right]
+    have hne : (2 * kodiere p + 1) % 2 ≠ 0 :=
+      fun h => Nat.succ_ne_zero 0 (hmod.symm.trans h)
+    have hdiv : (2 * kodiere p + 1) / 2 = kodiere p :=
+      (Nat.mul_add_div htwo (kodiere p) 1).trans (Nat.add_zero _)
+    rw [substratDekodiere, if_neg hne, hdiv]
     exact dekodiere_links p
   cases htag : quellnummer p with
   | none => simpa only [substratKodiere, htag] using hodd
@@ -51,7 +58,8 @@ theorem substratDekodiere_links (p : List Befehl) : substratDekodiere (substratK
           have hinj := congrArg dekodiere h
           rw [dekodiere_links, dekodiere_links] at hinj
           exact Option.some.inj hinj
-        rw [hnum, substratDekodiere, if_pos (by omega), show 2 * n / 2 = n by omega, hdecode]
+        rw [hnum, substratDekodiere, if_pos (Nat.mul_mod_right 2 n),
+          Nat.mul_div_cancel_left n htwo, hdecode]
         exact congrArg some heq
       · simpa only [substratKodiere, htag, hdecode, if_neg h] using hodd
 
