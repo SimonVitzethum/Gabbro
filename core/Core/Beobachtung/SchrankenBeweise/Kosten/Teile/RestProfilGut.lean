@@ -13,22 +13,22 @@ theorem profilGutBundle {oracle : Identifier → Nat → Option Nat} (hgut : ora
     (s : Stmt result before after) :
     ∀ pc tail rows, stmtRestProfil oracle pc tail s = some rows →
       RestProfilGut (stmt s).code tail ((schaetzeStmt oracle s).getD 0) rows := by
-  let mStmt : (result : Option (Ty .value)) → (before after : Scope) →
-      Stmt result before after → Prop := fun result before after s =>
+  let mStmt : (before after : Scope) →
+      Stmt result before after → Prop := fun before after s =>
     ∀ pc tail rows, stmtRestProfil oracle pc tail s = some rows →
       RestProfilGut (stmt s).code tail ((schaetzeStmt oracle s).getD 0) rows
-  let mBlock : (result : Option (Ty .value)) → (before after : Scope) →
-      Block result before after → Prop := fun result before after blk =>
+  let mBlock : (before after : Scope) →
+      Block result before after → Prop := fun before after blk =>
     ∀ pc tail rows, blockRestProfil oracle pc tail blk = some rows →
       RestProfilGut (block blk).code tail ((schaetzeBlock oracle blk).getD 0) rows
-  let mBraced : (result : Option (Ty .value)) → (before : Scope) →
-      BracedBlock result before → Prop := fun result before body =>
+  let mBraced : (before : Scope) →
+      BracedBlock result before → Prop := fun before body =>
     ∀ pc tail rows, bracedRestProfil oracle pc tail body = some rows →
       RestProfilGut (bracedBlock body).code tail ((schaetzeBracedBlock oracle body).getD 0) rows
-  let mArms : (result : Option (Ty .value)) → (before : Scope) → (allowed : Bool) →
+  let mArms : (before : Scope) → (allowed : Bool) →
       (labels : List Identifier) → (payloads : List (Option (Ty .value))) →
       VariantArms result before allowed labels payloads → Prop :=
-    fun result before allowed labels payloads arms =>
+    fun before allowed labels payloads arms =>
     ∀ pc tail rows, armsRestProfil oracle pc tail arms = some rows →
       RestProfilGut (variantArms arms).body.code tail ((schaetzeArme oracle arms).getD 0) rows
   refine @Stmt.rec result mStmt mBlock mBraced mArms
