@@ -212,7 +212,7 @@ private theorem decl_keine_invarianten {before after : Scope} (d : Decl before a
   | tagged exported name first tail valid distinct => rfl
   | table item => rfl
   | effectGroup item => rfl
-  | environment name abi row => rfl
+  | environment name abi row secret => rfl
 
 private theorem unitBody_keine_invarianten {before after : Scope} (body : UnitBody before after) :
     (unitBody body).klauseln.invariant = [] := by
