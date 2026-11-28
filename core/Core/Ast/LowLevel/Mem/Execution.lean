@@ -80,7 +80,7 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
 
 def memSetup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit :=
   ⟨fun _ => 0, fun _ => 0, fun _ => 0, fun _ => 0, fun _ _ _ => False, fun _ _ => True,
-    ⟨0, 0⟩, ⟨entryContext, 0, fun _ => memBoot [] (some 0), fun _ _ => 0, id⟩,
+    ⟨0, 0⟩, ⟨entryContext, 0, fun _ => memBoot [] (some 0) none (some 0), fun _ _ => 0, id⟩,
     fun _ => 0, fun _ _ _ => none⟩
 
 namespace MemInstruction
@@ -173,6 +173,19 @@ def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
     stotterLaenge := fun _ => 0
     quelltabellen := ⟨.leer, fun _ _ _ => False⟩ }
 
+/-- The loaded frame takes its core count from the same environment that justifies the run. -/
+theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Umgebung} {start : AussenStart}
+    (hardware : Hardware k h) (allowed : (memProgram k code).ZulStart h start) :
+    (memProgram k code).laden start (h.lade image) =
+      some (memLoadedStart k start h.kernzahl) := by
+  have valid : image.gueltig h.ziel := hardware.ziel.symm ▸ allowed.1
+  have row := hardware.lader image valid
+  have starts : (h.lade image).starts 0 = some 0 := lader_start row 0
+  have byte : (h.lade image).bytes 0 = some 0 := (row.2.1 0 0 rfl).2
+  change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
+    some (memLoadedStart k start h.kernzahl) else none) = _
+  rw [if_pos ⟨starts, byte⟩]
+
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
     {t : Nat} {s next : MemState} {c : Kontext} {w : PUnit} {trace : SchrittSpur Nat UInt8}
     (step : ImplSchritt memSetup (memProgram k code).system k hw t s (.kontext c w, trace) next) :
@@ -186,6 +199,55 @@ theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : 
       (target := k.plattform.ziel) (op := op) (w := w) impl execute
     obtain ⟨frame, eval, _, advance⟩ := impl
     exact ⟨op, frame, head, eval, traceEq, successor.trans advance⟩
+
+/-- A running memory frame keeps its catalogue count. Restart enters with no mapped memory and
+    disables shootdown completion until there is a loaded physical topology. -/
+theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
+    {h : Umgebung} {run : Lauf (memProgram k code)} (real : Laeufe (memProgram k code) h run)
+    {t : Nat} {s : MemState} (atCut : run.zeit.zustand t = some s) :
+    (s.lokal entryContext).physicalCores = some h.kernzahl ∨
+      (s.lokal entryContext).physicalCores = some 0 := by
+  induction t generalizing s with
+  | zero =>
+    rw [real.2.2.2, memProgram_geladen real.1 real.2.2.1] at atCut
+    cases Option.some.inj atCut
+    exact Or.inl (by simp only [memLoadedStart, memBoot, Zustand.start, ↓reduceIte])
+  | succ t ih =>
+    have tick := run.zeit.takt t
+    rw [atCut] at tick
+    cases before : run.zeit.zustand t with
+    | none =>
+      rw [before] at tick
+      cases tick with
+      | wartet _ equal _ => cases equal
+      | schritt _ took => cases took
+    | some prev =>
+      rw [before] at tick
+      cases tick with
+      | wartet _ equal _ =>
+        cases Option.some.inj equal
+        exact ih before
+      | schritt _ took =>
+        cases took with
+        | schritt step =>
+          cases step with
+          | kontext quiet ready rule carried =>
+            obtain ⟨_, frame, _, _, _, rfl⟩ :=
+              memKontextSchrittGenau (.kontext quiet ready rule carried)
+            rw [MemFrame.advance_physicalCores]
+            exact ih before
+          | antwort _ delivered =>
+            obtain ⟨_, _, _, installed⟩ := delivered
+            rw [installed]
+            exact ih before
+          | interrupt _ delivered =>
+            obtain ⟨_, _, _, _, _, _, _, _, _, _, installed⟩ := delivered
+            rw [installed]
+            exact ih before
+          | absturz crash =>
+            rw [crash.genau.2]
+            exact Or.inr (by
+              simp only [Zustand.wiederanlauf, Zustand.start, memSetup, memBoot, ↓reduceIte])
 
 def memUnit (k : Katalog) (op : MemInstruction) : MemUnit := memProgram k [op]
 
