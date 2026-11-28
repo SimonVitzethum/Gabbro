@@ -253,17 +253,25 @@ theorem DeclReads.deterministic (left : DeclReads before input a rest)
         cases other with | mk otherExported => cases exported <;> cases otherExported <;> deny_declaration same
       | _ => cases exported <;> deny_declaration same
 
-  | environment name abi row =>
-    generalize same : (LowLevel.environmentTokens name abi row ++ _) = tokens at right
+  | environment name abi row secret =>
+    generalize same : (LowLevel.environmentTokens name abi row secret ++ _) = tokens at right
     cases right with
-    | environment otherName otherAbi otherRow =>
+    | environment otherName otherAbi otherRow otherSecret =>
       simp only [LowLevel.environmentTokens, List.cons_append, List.nil_append, List.cons.injEq,
         Token.word.injEq, true_and] at same
-      obtain ⟨nameEq, abiEq, rowEq, rfl⟩ := same
+      obtain ⟨nameEq, abiEq, rowEq, tailEq⟩ := same
       cases Subtype.ext nameEq
       cases Katalog.DienstAbi.name_injective (String.toList_injective (Token.word.inj abiEq))
       cases Katalog.FirmwareZeile.name_injective (String.toList_injective (Token.word.inj rowEq))
-      exact ⟨rfl, rfl⟩
+      cases secret <;> cases otherSecret <;>
+        simp only [Bool.false_eq_true, if_false, if_true, List.cons_append, List.nil_append,
+          List.cons.injEq, eq_self, true_and] at tailEq
+      · cases tailEq
+        exact ⟨rfl, rfl⟩
+      · exact absurd tailEq.1 (by intro impossible; cases impossible)
+      · exact absurd tailEq.1 (by intro impossible; cases impossible)
+      · cases tailEq
+        exact ⟨rfl, rfl⟩
     | record exported => cases exported <;> deny_declaration same
     | tagged exported => cases exported <;> deny_declaration same
     | table item => cases item with | mk exported => cases exported <;> deny_declaration same
@@ -330,7 +338,7 @@ theorem DeclReads.consumes (read : DeclReads before input tree rest) : rest <:+ 
     exact ((List.suffix_cons _ _).trans
       (EffectListReads.consumes CarrierEffectReads.consumes effects)).trans (List.suffix_append _ _)
 
-  | environment name abi row => exact List.suffix_append _ _
+  | environment name abi row secret => exact List.suffix_append _ _
   | asyncFunction _ _ ih => exact ih.trans (List.suffix_cons _ _)
 
 theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (rest : List Token) :
@@ -447,9 +455,9 @@ theorem Decl.printReads (tree : Decl before after) (rest : List Token) :
       item.written WrittenCarrierEffect.printPieces (fun item _ suffix => CarrierEffectReads.printReads item suffix)
     simpa only [Decl.printPieces, List.map_append, List.map_cons, List.map_nil, List.cons_append,
       List.nil_append, List.append_assoc, hpCloseBrace, hpSemi] using (DeclReads.effectGroup item body)
-  | environment name abi row =>
-    simpa only [Decl.printPieces, LowLevel.environment_printTokens] using
-      (DeclReads.environment (before := before) (rest := rest) name abi row)
+  | environment name abi row secret =>
+    simpa only [Decl.printPieces, LowLevel.printEnvironment_tokens] using
+      (DeclReads.environment (before := before) (rest := rest) name abi row secret)
 
   | asyncFunction args =>
     exact DeclReads.asyncFunction args (args.1.printReads rest)
