@@ -24,7 +24,7 @@ def ProfilTreu (code : List Befehl) (base : Nat) (tail : KostenRestZeile)
   rows.length = code.length ∧
   (∃ row, rows[0]? = some row ∧ row.paesse = tail.paesse ∧ row.fest = tail.fest + cost) ∧
   ∀ i b skip, code[i]? = some b →
-    (b = .whileTest _ skip _ ∨ b = .forTest skip _) →
+    ((∃ src handler, b = .whileTest src skip handler) ∨ ∃ handler, b = .forTest skip handler) →
     ∃ atTest cycle tailP,
       rows[i]? = some atTest ∧
       atTest.paesse = (base + i, cycle) :: tailP ∧
@@ -38,7 +38,7 @@ def ProfilTreu (code : List Befehl) (base : Nat) (tail : KostenRestZeile)
 private theorem vor_bei (tail : KostenRestZeile) (ticks pos : Nat) (h : pos < ticks) :
     (tail.vor ticks)[pos]? = some (tail.zahle (ticks - pos)) := by
   simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range, h,
-    ↓reduceDIte, Option.some.injEq]
+    Option.some.injEq]
   congr 1
   omega
 
@@ -64,7 +64,7 @@ theorem stmtRestProfil_treu (oracle : Identifier → Nat → Option Nat)
           refine ⟨fragmentKosten (expr 0 bound) + 1 +
             (boundSchranke bound + 1) * (fragmentKosten (expr 0 condition) + 1) +
             boundSchranke bound * (b + 1), ?_, ?_⟩
-          · simp only [schleifenRestZeilen, h, check, init, ih]
+          · simp only [schleifenRestZeilen, h, check, init]
             sorry
           · sorry
   | _ => sorry
