@@ -148,7 +148,7 @@ theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstructio
     cases (List.cons.inj eq).1
     cases action with
     | byte _ authority _ => exact guestMachineByte_local authority _ rfl
-    | proceed _ | exit _ _ =>
+    | proceed _ | exit _ _ _ =>
       exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
 
 theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruction)
@@ -157,10 +157,10 @@ theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruc
   intro s c head
   obtain ⟨launch, ready⟩ := guestProgramHead_launch head
   obtain ⟨_, _, _, _, _, _, _, _, _, pc, _⟩ := guestMachineLaunch_exact.mp ready
-  let w := GuestDecision.exit .shutdown launch.cpu
+  let w := GuestDecision.exit .shutdown .shutdown launch.cpu
   have saved : launch.cpu.SavedImage launch.cpu := ⟨rfl, rfl, rfl, rfl, pc⟩
   refine Or.inl ⟨.inr w, [plan], launch.save s c vmId launch.cpu .shutdown, ?_⟩
-  exact ⟨launch, plan, ready, rfl, .exit (resume := launch.entry.resumePc) rfl saved⟩
+  exact ⟨launch, plan, ready, rfl, .exit rfl (Nat.two_pow_pos _) saved⟩
 
 /-- In a prefix of ordinary instructions, the guest-capable machine selects exactly the same
     host instruction as the host-only machine, including shootdown handlers. -/

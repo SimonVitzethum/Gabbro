@@ -102,7 +102,7 @@ theorem guestEnterBooking : GuestEnterBookingAussage := by
   intro k code host vmId cpuId hw t s next c w trace E head step
   obtain ⟨_, _, _, action⟩ := guestEnterFrame head step
   rcases action with ⟨_, _, _, _, _, _, _, right, memory, state⟩ |
-    ⟨_, _, _, empty, _⟩ | ⟨_, _, _, _, _, _, _, empty, _⟩
+    ⟨_, _, _, empty, _⟩ | ⟨_, _, _, _, _, _, _, _, empty, _⟩
   · exact guestByteBookedTrace right memory state
   · intro i actor label recorded _
     rw [empty] at recorded

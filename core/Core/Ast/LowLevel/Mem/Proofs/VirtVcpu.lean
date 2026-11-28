@@ -86,13 +86,17 @@ def GuestEnterSeedAussage : Prop :=
     (s.lokal entryContext).pc = code.length ∧ s.status entryContext = .laeuft ∧
     guestMachineLaunch k.plattform.ziel s entryContext 0 0 = some launch ∧
     (s.kerne launch.core).laeuft = some entryContext ∧ launch.core < h.kernzahl ∧
-    launch.cpu.SavedImage saved ∧ saved.pc ≠ launch.cpu.pc
+    launch.cpu.SavedImage saved ∧ saved.pc ≠ launch.cpu.pc ∧
+    VirtIntercept.hypercall ∈ launch.entry.config.intercepts ∧
+    VirtIntercept.halt ∈ launch.entry.config.intercepts ∧ launch.entry.config.guestPhysicalBits = 52 ∧
+    (s.lokal entryContext).deviceCatalogue = some k ∧
+    (s.lokal entryContext).virtHost = some (launch.core, MemVirtHost.ofUnit h unit)
 
 private theorem vmVcpu_joint :
     VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuellbarAussage ∧ GuestEnterSeedAussage := by
   obtain ⟨k, h, unit, start, hw, originalScope, originalTree, _, tables, newVm, before, made,
     hardware, row, admitted, _, _, _, _, resolved, started, loaded, _, first, _, reached,
-    headVm, evalVm, _, second, result⟩ := vmNew_erfuellbar true
+    headVm, evalVm, _, second, result, canonical, physicalBits⟩ := vmNewExitSetup_erfuellbar true
   cases originalTree with
   | vmNew name clauses =>
     simp only [elaborateMemIn, elaborateMemAt, elaborateMem] at resolved
@@ -273,9 +277,24 @@ private theorem vmVcpu_joint :
               rfl, rfl, by change 65520 < 2 ^ (64 : Nat); omega, zBinding⟩
           have atEntry : (post.lokal c).pc = 3 := by
             simp only [post, MemFrame.advance, Function.update_self, afterPc]
+          have clausesEq : clauses = [.hypercall, .halt] := (MemInstruction.vmNew.inj canonical).2
+          have configEq : launch.entry.config = config := by rw [installedEntry]
+          have hypercall : VirtIntercept.hypercall ∈ launch.entry.config.intercepts := by
+            rw [configEq]
+            change VirtIntercept.hypercall ∈ (VirtConfig.ofClauses z.physicalBits clauses).intercepts
+            rw [clausesEq]
+            exact List.Mem.head _
+          have halt : VirtIntercept.halt ∈ launch.entry.config.intercepts := by
+            rw [configEq]
+            change VirtIntercept.halt ∈ (VirtConfig.ofClauses z.physicalBits clauses).intercepts
+            rw [clausesEq]
+            exact List.Mem.tail _ (List.Mem.head _)
+          have width : launch.entry.config.guestPhysicalBits = 52 := by
+            rw [configEq]
+            exact physicalBits
           exact ⟨k, h, unit, start, name, [create, createVm, op], post, launch, saved, hardware, row,
             admitted, reached, atEntry, live, machineBound, tableReady.1, coreBound', returnRegisters,
-            changedPc⟩
+            changedPc, hypercall, halt, width, catalogue, afterBootHost⟩
     · cases resolved
 
 theorem vmVcpu_erfuellbar : VmVcpuJointAussage := vmVcpu_joint.1

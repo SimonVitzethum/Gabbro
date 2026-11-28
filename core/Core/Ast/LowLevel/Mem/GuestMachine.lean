@@ -11,11 +11,12 @@ open Katalog Maschine Speicher
 
 /-- The shared machine selects the next guest action. A byte choice supplies the data and
     the graph location to be checked against the current translation and booking. An exit
-    supplies the saved register image, while the unit determines the exit and continuation. -/
+    carries the reported reason and the saved image; the unit constrains both the neutral
+    exit and the host continuation. -/
 inductive GuestDecision where
   | byte (address : Nat) (access : GuestByteAccess) (location : Nat)
   | proceed (request : VirtRequest)
-  | exit (request : VirtRequest) (saved : VirtVcpu)
+  | exit (request : VirtRequest) (reason : VirtExit) (saved : VirtVcpu)
 
 /-- A composed rule resolves booking authority from the executing context at each cut. -/
 def guestMachineSetup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit :=
@@ -105,10 +106,11 @@ inductive GuestMachineAction (z : ZielDaten) (vmId : Nat) (s : MemState) (c : Ko
         (bookGuestByte s c location)
   | proceed {request} (continues : launch.entry.perform z request = .proceed) :
       GuestMachineAction z vmId s c launch (.proceed request) plan s
-  | exit {request saved resume reason}
-      (exits : launch.entry.perform z request = .exit resume reason)
+  | exit {request reason saved}
+      (exits : launch.entry.permits z request (.exit launch.entry.resumePc reason))
+      (wordSized : reason.WordSized)
       (image : launch.cpu.SavedImage saved) :
-      GuestMachineAction z vmId s c launch (.exit request saved) plan (launch.save s c vmId saved reason)
+      GuestMachineAction z vmId s c launch (.exit request reason saved) plan (launch.save s c vmId saved reason)
 
 def guestMachineStep (z : ZielDaten) (vmId cpuId : Nat) (c : Kontext) (s : MemState)
     (w : GuestDecision) (plans : List Plan) (next : MemState) : Prop :=
@@ -131,13 +133,9 @@ theorem guestMachineRule_bestimmt (z : ZielDaten) (vmId cpuId : Nat) :
   | proceed continues =>
     cases right
     exact ⟨rfl, rfl⟩
-  | exit exits image =>
+  | exit exits sized image =>
     cases right with
-    | exit exits' image' =>
-      cases VirtOutcome.exit.inj (exits.symm.trans exits') with
-      | intro sameResume sameReason =>
-        cases sameReason
-        exact ⟨rfl, rfl⟩
+    | exit _ _ _ => exact ⟨rfl, rfl⟩
 
 theorem guestMachineByte_local {s c access physical location}
     (authority : GuestMachineByteRight s c access physical location)
@@ -187,7 +185,7 @@ theorem GuestMachineAction.execute {z vmId s c launch w p u}
     exact ⟨⟨[], []⟩, s, ⟨
       ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
       fun _ mem => (List.not_mem_nil mem).elim, [], _, .intern, .nil _, rfl⟩⟩
-  | @exit request saved resume reason _ _ =>
+  | @exit request reason saved _ _ _ =>
     exact ⟨⟨[], []⟩, launch.save s c vmId saved reason, ⟨
       ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
       fun _ mem => (List.not_mem_nil mem).elim, [], _, .intern, .nil _, rfl⟩⟩
