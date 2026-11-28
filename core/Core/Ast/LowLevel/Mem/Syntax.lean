@@ -26,6 +26,7 @@ inductive MemForm where
   | newGuestSpace
   | vmNew
   | vmVcpu
+  | newIoSpace
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -60,6 +61,8 @@ inductive MemTree : MemForm → Type where
   | vmNew (space : Identifier) (clauses : List VirtInterceptClause) : MemTree .vmNew
   /-- `v.vcpu(i, entry_pc = pc, width = bits)`. -/
   | vmVcpu (vm : Identifier) (id pc width : Nat) : MemTree .vmVcpu
+  /-- `io.space.new(tables)`: reserve owned tables for device translation. -/
+  | newIoSpace (tables : Identifier) : MemTree .newIoSpace
 
 def vmVcpuPrint (vm : Identifier) (id pc width : Nat) : List PrintedToken :=
   [vm.print, printDot, lowWord 'v' "cpu", printOpen, printInteger id, printComma,
@@ -132,6 +135,9 @@ def MemTree.printPieces : MemTree form → List PrintedToken
       [lowWord 's' "pace", printDot, lowWord 'n' "ew_guest", printOpen, tables.print, printClose]
   | .vmNew space clauses => vmNewPrint space clauses
   | .vmVcpu vm id pc width => vmVcpuPrint vm id pc width
+  | .newIoSpace tables =>
+      [lowWord 'i' "o", printDot, lowWord 's' "pace", printDot, lowWord 'n' "ew",
+        printOpen, tables.print, printClose]
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -164,6 +170,9 @@ def MemTree.production : MemTree form → List Token → Prop
       tokens = [keyword "space", dot, keyword "new_guest", openParen, .word tables.val, closeParen]
   | .vmNew space clauses => fun tokens => tokens = (vmNewPrint space clauses).map PrintedToken.value
   | .vmVcpu vm id pc width => fun tokens => tokens = (vmVcpuPrint vm id pc width).map PrintedToken.value
+  | .newIoSpace tables => fun tokens =>
+      tokens = [keyword "io", dot, keyword "space", dot, keyword "new", openParen,
+        .word tables.val, closeParen]
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree
