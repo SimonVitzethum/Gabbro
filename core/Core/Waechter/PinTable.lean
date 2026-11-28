@@ -10,6 +10,8 @@ public meta def pinTable : Array (Name × UInt64) :=
 #[(`Gabbro.Core.Ast.Semantik.AsyncFrameResumeAussage, 14291211563674426468),
   (`Gabbro.Core.Ast.Semantik.AsyncFrameResumeErfuellbarAussage, 16491269363136752985),
   (`Gabbro.Core.Ast.Semantik.AsyncFrameMachineAussage, 10510306279707555749),
+  (`Gabbro.Core.Ast.Semantik.AsyncFrameTransferAussage, 13737118627131865173),
+  (`Gabbro.Core.Ast.Semantik.AsyncFrameTransferErfuellbarAussage, 14380349051430708114),
   (`Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, 16731073040192322633),
   (`Gabbro.Core.Ast.Semantik.IntegerTypeRegistryAussage, 12785436401714212252),
   (`Gabbro.Core.Ast.Semantik.OwnedRegionTypeRegistryAussage, 4144841186520904839),
