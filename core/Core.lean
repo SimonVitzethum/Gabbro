@@ -23,6 +23,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
