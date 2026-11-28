@@ -98,25 +98,27 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
       change (funktionRestProfil inner (pc + 1) decreases body).bind
         (fun (rows : List (Option KostenRestZeile)) => some (some ⟨none, continuation.zahle 1⟩ ::
           rows.map (Option.map (KostenRestOrt.mk (some name))))) = some places at eq
-      apply bind_some_orte
-      intro rows hrows final hfinal
-      change some (some ⟨none, continuation.zahle 1⟩ ::
-        rows.map (Option.map (KostenRestOrt.mk (some name)))) = some final at hfinal
-      cases hfinal
-      intro ort member place same
-      simp only [List.mem_cons] at member
-      cases member with
-      | inl head =>
-          subst ort
-          simp only [Option.some.injEq] at same
-          subst place
-          exact zahle_positiv contPos
-      | inr tail =>
-          simp only [List.mem_map] at tail
-          obtain ⟨row, rowMem, rowEq⟩ := tail
-          rw [← rowEq] at same
-          cases same
-          exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hrows row rowMem
+      cases hcost : funktionRestProfil inner (pc + 1) decreases body with
+      | none =>
+          simp only [hcost, Option.bind_eq_bind, Option.bind_none] at eq
+          cases eq
+      | some rows =>
+          simp only [hcost, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at eq
+          subst places
+          intro ort member place same
+          simp only [List.mem_cons] at member
+          cases member with
+          | inl head =>
+              subst ort
+              simp only [Option.some.injEq] at same
+              subst place
+              exact zahle_positiv contPos
+          | inr tail =>
+              simp only [List.mem_map] at tail
+              obtain ⟨row, rowMem, rowEq⟩ := tail
+              rw [← rowEq] at same
+              cases same
+              exact funktionRestProfil_positiv inner (pc + 1) decreases body rows hcost row rowMem
   | Decl.constant .. => by
       intro places eq
       simp only [declRestProfil] at eq
