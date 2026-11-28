@@ -24,10 +24,10 @@ theorem ioGroupAuthority : IoGroupAuthorityAussage := by
     · rename_i every
       cases Option.some.inj granted
       have represented : group ∈ discovery.load.topology.groups := List.mem_of_find?_eq_some found
-      have belongs : device ∈ group.devices := of_decide_eq_true
+      have belongs : device ∈ group.devices := decide_eq_true_eq.mp
         (List.find?_some (p := fun candidate : IommuGroup => decide (device ∈ candidate.devices)) found)
       have allowed : ∀ member ∈ group.devices, member ∈ discovery.load.devices :=
-        fun member present => of_decide_eq_true (List.all_eq_true.mp every member present)
+        fun member present => decide_eq_true_eq.mp (List.all_eq_true.mp every member present)
       have memberFacts := (discovery.covered.2.2 group represented).2.2.2.2.2.2
       exact ⟨represented, belongs, allowed, fun member mem => (memberFacts member mem).2.1,
         fun member mem => (memberFacts member mem).2.2.1⟩
