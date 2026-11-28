@@ -488,6 +488,8 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.VmNewCoreAussage, 16639714770062862032),
   (`Gabbro.Core.Ast.LowLevel.VmVcpuCoreAussage, 11558133601022127016),
   (`Gabbro.Core.Ast.LowLevel.GuestMemoryIsolationAussage, 1095657979562915181),
-  (`Gabbro.Core.Ast.LowLevel.GuestMemoryErfuellbarAussage, 16302820712452892264)]
+  (`Gabbro.Core.Ast.LowLevel.GuestMemoryErfuellbarAussage, 16302820712452892264),
+  (`Gabbro.Core.Ast.LowLevel.GuestRunFrameAussage, 11507942246766662392),
+  (`Gabbro.Core.Ast.LowLevel.GuestRunFrameErfuellbarAussage, 4042074634613849528)]
 
 end Gabbro.Core.Waechter
