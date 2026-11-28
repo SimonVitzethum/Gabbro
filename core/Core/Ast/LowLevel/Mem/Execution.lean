@@ -17,7 +17,9 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :
   let updated := { next with
     pc := (s.lokal c).pc + 1
     deviceCatalogue := (s.lokal c).deviceCatalogue
-    physicalCores := (s.lokal c).physicalCores }
+    physicalCores := (s.lokal c).physicalCores
+    shootdownSent := 0
+    shootdownAcks := [] }
   { s with lokal := Function.update s.lokal c updated }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
@@ -168,15 +170,16 @@ private theorem ausfuehrung (op : MemInstruction) (frame : MemFrame) (t : Nat)
   | shootdownSend core token =>
     exact .sende shootdownVector core (some ((s.lokal c).pc, token))
   | shootdownAck owner core id token =>
-    apply FuehrtAus.beende
-    simp only [interior, Function.update_self]
+    exact FuehrtAus.beende (ausgang := .wert 0) (by simp only [interior, Function.update_self])
   | flushSpace name =>
     cases h : (MemInstruction.flushSpace name).abschluss s c with
     | none =>
-      simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
+      simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
+          Option.toList] using
         (FuehrtAus.intern (e := memSetup) (t := t) (c := c) (s := s) (u := frame.advance c s))
     | some token =>
-      simpa only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] using
+      simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
+          Option.toList] using
         (FuehrtAus.ruecknahmeAbschliessen (e := memSetup) (t := t) (c := c) (s := s)
           (u := frame.advance c s) token)
   | _ => exact .intern
@@ -217,7 +220,6 @@ theorem vollzugGenau {target} {op : MemInstruction} {t : Nat} {c : Kontext}
   · cases trace
     simp_all only [schrittSpur, SchrittSpur.mk.injEq]
   · rw [successor, graph, ← op.graph_successor frame t c s]
-    cases op <;> rfl
 
 theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e : Ereignis}
     (mem : e ∈ (op.schrittSpur s c).aussen) :
@@ -274,7 +276,7 @@ theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : 
   cases step with
   | kontext _ _ rule execute =>
     obtain ⟨op, head, impl⟩ := rule
-    obtain ⟨frame, eval, _, _⟩ := impl
+    obtain ⟨frame, eval, _, _⟩ := (show _ from impl)
     obtain ⟨traceEq, successor⟩ := MemInstruction.vollzugGenau
       (target := k.plattform.ziel) (op := op) (w := w) eval impl execute
     exact ⟨op, frame, head, eval, traceEq, successor⟩
@@ -287,7 +289,7 @@ theorem MemInstruction.successor_physicalCores (op : MemInstruction) (frame : Me
     by_cases same : d = c
     · simp only [successor, interior, MemFrame.installShootdown, same, Function.update_self]
     · simp only [successor, interior, MemFrame.installShootdown, Function.update_of_ne same]
-  case shootdownAck owner =>
+  case shootdownAck owner _ _ _ =>
     by_cases same : d = owner
     · simp only [successor, interior, Abschlussrueckkehr, MemFrame.installShootdown, same,
         Function.update_self]

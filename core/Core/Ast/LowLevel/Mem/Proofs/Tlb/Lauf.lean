@@ -64,7 +64,9 @@ theorem MemInstruction.tlbGedeckt_schritt (target : ZielDaten) (op : MemInstruct
         { frame with
           pc := (s.lokal c).pc + 1
           deviceCatalogue := (s.lokal c).deviceCatalogue
-          physicalCores := (s.lokal c).physicalCores } := by
+          physicalCores := (s.lokal c).physicalCores
+          shootdownSent := 0
+          shootdownAcks := [] } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl

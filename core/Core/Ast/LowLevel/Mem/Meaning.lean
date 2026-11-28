@@ -340,9 +340,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
         pure { frame with
           result := some .«protected»
           verengt := frame.verengt.filter (· != token)
-          marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token)
-          shootdownSent := 0
-          shootdownAcks := [] }
+          marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
       else none
     else if token ∈ space.ausstehend &&
         ((List.range token.seiten).all fun i => (space.abbildung (token.seite + i)).isNone) &&
@@ -351,9 +349,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
         result := some (.frames (token.frames granule))
         spaces := frame.spaces.set token.raum
           { space with ausstehend := space.ausstehend.filter (· != token) },
-        marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token)
-        shootdownSent := 0,
-        shootdownAcks := [] }
+        marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
     else none
   | .activateSpace sp => do
     let space ← frame.spaces[sp]?
