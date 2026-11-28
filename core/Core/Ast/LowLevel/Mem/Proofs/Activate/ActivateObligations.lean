@@ -174,6 +174,19 @@ theorem memInversionActivate (form : MemForm) : MemInversionAussage form := by
   cases tree <;> simp only [MemTree.production] at prod pp ⊢
   all_goals exact pp.trans prod.symm
 
+private theorem ioAtsPrint_injective {first second : Option Bool}
+    (same : (ioAtsPrint first).map PrintedToken.value = (ioAtsPrint second).map PrintedToken.value) :
+    first = second := by
+  cases first with
+  | none =>
+    cases second with
+    | none => rfl
+    | some policy => cases policy <;> cases same
+  | some policy =>
+    cases second with
+    | none => cases policy <;> cases same
+    | some other => cases policy <;> cases other <;> first | rfl | cases same
+
 theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
   intro a b tokens ha hb
   cases a with
@@ -346,6 +359,19 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         have sameHandler : handler = failure := Subtype.ext handlerEq.1
         cases sameDevice
         cases sameHandler
+        rfl
+  | attachIoGroup group space ats =>
+      cases b with
+      | attachIoGroup other domain policy =>
+        have h := ha.symm.trans hb
+        simp only [MemTree.production, List.cons_append, List.nil_append,
+          List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, groupEq, _, spaceEq, atsEq⟩ := h
+        have sameGroup : group = other := Subtype.ext groupEq
+        have sameSpace : space = domain := Subtype.ext spaceEq
+        cases sameGroup
+        cases sameSpace
+        cases ioAtsPrint_injective atsEq
         rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by

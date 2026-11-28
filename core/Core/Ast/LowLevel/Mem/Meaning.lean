@@ -4,6 +4,7 @@ public import Core.Ast.LowLevel.Mem.VirtState
 public import Core.Ast.LowLevel.Mem.Translation
 public import Core.Ast.LowLevel.Iommu.Space
 public import Core.Ast.LowLevel.Iommu.Discovery
+public import Core.Ast.LowLevel.Iommu.Attachment
 
 @[expose] public section
 
@@ -38,6 +39,7 @@ inductive MemInstruction where
   | shootdownAck (owner : Kontext) (core : Nat) (id : Nat × Nat) (token : Zuruecknahme)
   | newIoSpace (tables : Nat)
   | ioGroupOf (device : Objekt) (handler : Nat)
+  | attachIoGroup (group domain : Nat) (ats : Bool)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -75,6 +77,9 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .ioGroupOf device handler => do
     let object ← scope.ioDevice device
     (scope.ioHandler handler).map (.ioGroupOf object)
+  | .attachIoGroup group space ats => do
+    let id ← scope.ioGroup group
+    (scope.ioSpace space).map fun domain => .attachIoGroup id domain (ats.getD false)
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -273,6 +278,7 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     else none
   | .newIoSpace tables => allocateIoSpace target s c tables
   | .ioGroupOf device handler => frame.discoverIoGroup device handler
+  | .attachIoGroup group domain ats => frame.attachIoGroup group domain ats
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}

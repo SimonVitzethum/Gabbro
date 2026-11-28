@@ -28,6 +28,7 @@ inductive MemForm where
   | vmVcpu
   | newIoSpace
   | ioGroupOf
+  | attachIoGroup
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -65,6 +66,12 @@ inductive MemTree : MemForm → Type where
   /-- `io.space.new(tables)`: reserve owned tables for device translation. -/
   | newIoSpace (tables : Identifier) : MemTree .newIoSpace
   | ioGroupOf (device handler : Identifier) : MemTree .ioGroupOf
+  | attachIoGroup (group space : Identifier) (ats : Option Bool := none) : MemTree .attachIoGroup
+
+def ioAtsPrint : Option Bool → List PrintedToken
+  | none => []
+  | some false => [lowWord 'a' "ts", lowWord 'o' "ff"]
+  | some true => [lowWord 'a' "ts", lowWord 'o' "n"]
 
 def vmVcpuPrint (vm : Identifier) (id pc width : Nat) : List PrintedToken :=
   [vm.print, printDot, lowWord 'v' "cpu", printOpen, printInteger id, printComma,
@@ -143,6 +150,9 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .ioGroupOf device handler =>
       [lowWord 'i' "o", printDot, lowWord 'g' "roup_of", printOpen, device.print, printClose,
         lowWord 'e' "lse", handler.print]
+  | .attachIoGroup group space ats =>
+      [lowWord 'a' "ttach", lowWord 'g' "roup", group.print, lowWord 't' "o", space.print] ++
+        ioAtsPrint ats
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -181,6 +191,9 @@ def MemTree.production : MemTree form → List Token → Prop
   | .ioGroupOf device handler => fun tokens =>
       tokens = [keyword "io", dot, keyword "group_of", openParen, .word device.val, closeParen,
         keyword "else", .word handler.val]
+  | .attachIoGroup group space ats => fun tokens =>
+      tokens = [keyword "attach", keyword "group", .word group.val, keyword "to", .word space.val] ++
+        (ioAtsPrint ats).map PrintedToken.value
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree
