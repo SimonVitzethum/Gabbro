@@ -160,6 +160,32 @@ theorem kostenUebertrag_imTakt {P : Plattform} {u : UnitMitSchranken}
   · rw [refused, Function.update_self]
     exact .inl fun active => by cases active.1
 
+/-- On a real prologue check, a fresh invocation either stops after this
+    tick or consumes one activation of its declared function. The measure
+    sequences of other functions and the saved stack stay unchanged. -/
+theorem kostenMass_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t slot : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int}
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.pruefeMass slot))
+    (fresh : (s.lokal c).mass = none) :
+    let before := s.lokal c
+    let out := after.lokal c
+    ¬ out.Aktiv ∨ ∃ name value, before.funktion = some name ∧
+      out.fortsetzungen = before.fortsetzungen ∧
+      ∀ wanted, out.aktiveMasse wanted =
+        if wanted = name.val then value :: before.aktiveMasse wanted else before.aktiveMasse wanted := by
+  dsimp only
+  have transfer : ∀ v, (Befehl.pruefeMass slot).uebertrag (s.lokal c) s.regionLive v =
+      (s.lokal c).setzeMass slot := fun _ => rfl
+  rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
+  · exact .inl halted
+  · rw [moved]
+    by_cases active : ((s.lokal c).setzeMass slot).Aktiv
+    · exact .inr ((s.lokal c).setzeMass_aktiveMasse slot fresh active)
+    · exact .inl active
+
 /-- Idle ticks, replies, interrupts and other contexts' ticks preserve this
     context's frame. Crash ticks are excluded by the enclosing window. -/
 theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchranken}
