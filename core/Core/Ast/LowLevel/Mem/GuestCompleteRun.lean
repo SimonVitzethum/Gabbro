@@ -16,16 +16,6 @@ def GuestRunExit (h : Katalog.Umgebung) (u : VirtUnit) (grants : List Strecke)
   GuestRunPrefix h u grants c core slot config time s traces last ∧
     ∃ request, BoundVirtStep h u last c core slot config request (.exit resume reason)
 
-/-- One non-exit action, with a trace exactly when it accesses a byte. -/
-inductive GuestRunAction (h : Katalog.Umgebung) (u : VirtUnit) (grants : List Strecke)
-    (c : Kontext) (core slot : Nat) (config : VirtConfig) (time : Nat) :
-    MemState → Option (SchrittSpur Nat UInt8) → MemState → Prop where
-  | memory {s address access trace next}
-      (step : GuestMemoryStep h u grants time s c core slot config address access trace next) :
-      GuestRunAction h u grants c core slot config time s (some trace) next
-  | proceed {s request} (step : BoundVirtStep h u s c core slot config request .proceed) :
-      GuestRunAction h u grants c core slot config time s none s
-
 /-- A guest that does not return still has a non-exit action at every cut. -/
 def GuestRunInfinite (h : Katalog.Umgebung) (u : VirtUnit) (grants : List Strecke)
     (c : Kontext) (core slot : Nat) (config : VirtConfig) (time : Nat)
@@ -47,14 +37,8 @@ theorem GuestRunInfinite.prefix {h u grants c core slot config time states trace
     have rest := ih (offset + 1)
     have ticks : offset + 1 + count = offset + (count + 1) := by omega
     rw [ticks, ← Nat.add_assoc] at rest
-    have step := run offset
     rw [guestTracePrefix]
-    generalize trace offset = currentTrace at step ⊢
-    generalize states offset = current at step ⊢
-    generalize states (offset + 1) = mid at step rest
-    cases step with
-    | memory action => exact .memory action rest
-    | proceed action => exact .proceed action rest
+    exact .cons (run offset) rest
 
 /-- A full finite guest run preserves the host frame, returns to its continuation and records
     only real accesses to booked bytes. -/
