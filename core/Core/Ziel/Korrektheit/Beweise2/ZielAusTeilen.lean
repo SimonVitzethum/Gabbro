@@ -75,8 +75,7 @@ theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
     obtain ⟨ρ, run, st, hwEq⟩ := fairer_lauf (einheitVon P t) zul fair rfl
     exact ⟨⟨einheitVon P t, ρ⟩, ⟨rfl, run⟩, st, hwEq⟩
   · intro E hacc
-    obtain ⟨bestimmt, fortschritt⟩ := ideal_akzeptiert_quellbindung hacc
-    exact ⟨Maschine.I.gesamtBestimmt_aus_schritten bestimmt, fortschritt⟩
+    exact ideal_akzeptiert_quellbindung hacc
 
 /-- Every admissible start has a run, and every implementation run has one ideal run
     carrying all legs of `Verfeinert`. -/
@@ -107,7 +106,7 @@ theorem zielAusTeilenVerfeinerung {P : Katalog.Plattform} (B : FormBeleg)
     subst E'
     subst E
     obtain ⟨η, valid, _, sim, progress⟩ := fairSim_mitRueckkehr P t hZul hacc.regeln H ρ' run
-    refine ⟨⟨einheitVon P t, .ausfuehrung η⟩, ?_, ?_⟩
+    refine ⟨⟨einheitVon P t, η⟩, ?_, ?_⟩
     · exact ⟨rfl, valid⟩
     · unfold Ziel.Verfeinert
       dsimp only [R₀]
