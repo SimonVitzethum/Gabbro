@@ -59,7 +59,7 @@ theorem asyncExecutorLibrarySequenz :
     · change s₄.step (.schedule 0) = (.accepted, s₅)
       exact Prod.ext rfl rfl
     · change s₅.step (.take 1) = (.task 0, s₆)
-      simp [s₅, s₄, s₃, s₂, s₁, s₀, AsyncExecutorState.start, AsyncReadyQueue.empty,
+      simp [s₆, s₅, s₄, s₃, s₂, s₁, s₀, AsyncExecutorState.start, AsyncReadyQueue.empty,
         AsyncExecutorState.step, AsyncExecutorState.enqueue, AsyncReadyQueue.push,
         AsyncReadyQueue.pop, AsyncReadyQueue.slot, Function.update]
     · rfl
