@@ -105,30 +105,37 @@ private theorem Rahmen.MassOrdnung.setzeMass {r : Rahmen} (ordered : r.MassOrdnu
     (r.setzeMass slot).MassOrdnung := by
   cases named : r.funktion with
   | none =>
-    simpa only [Rahmen.setzeMass, Id.run, named, pureRahmen] using ordered
+    simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+      named, pureRahmen] using ordered
   | some name =>
     cases read : r.zahl slot with
     | none =>
-      simpa only [Rahmen.setzeMass, Id.run, named, read, pureRahmen] using ordered
+      simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+        named, read, pureRahmen] using ordered
     | some value =>
       by_cases negative : value.zahl.wert < 0
-      · simpa only [Rahmen.setzeMass, Id.run, named, read, if_pos negative, pureRahmen] using ordered
+      · simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+        named, read, if_pos negative, pureRahmen] using ordered
       · cases previous : r.fortsetzungen.find? (fun k => (k.funktion.map Subtype.val) == some name.val) with
         | none =>
           have next := ordered.eintragen named value.zahl.wert.toNat (by rw [previous]; trivial)
-          simpa only [Rahmen.setzeMass, Id.run, named, read, if_neg negative, previous, pureRahmen] using next
+          simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+            named, read, if_neg negative, previous, pureRahmen] using next
         | some saved =>
           cases measure : saved.mass with
           | none =>
-            simpa only [Rahmen.setzeMass, Id.run, named, read, if_neg negative, previous, measure,
+            simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+              named, read, if_neg negative, previous, measure,
               pureRahmen] using ordered
           | some old =>
             by_cases excessive : old ≤ value.zahl.wert.toNat
-            · simpa only [Rahmen.setzeMass, Id.run, named, read, if_neg negative, previous, measure,
+            · simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+              named, read, if_neg negative, previous, measure,
                 if_pos excessive, pureRahmen] using ordered
             · have next := ordered.eintragen named value.zahl.wert.toNat
                 (by rw [previous]; exact ⟨old, measure, Nat.lt_of_not_ge excessive⟩)
-              simpa only [Rahmen.setzeMass, Id.run, named, read, if_neg negative, previous, measure,
+              simpa only [Rahmen.setzeMass, Id.run, Rahmen.MassOrdnung, Rahmen.aktiveMasse, Rahmen.halt,
+                named, read, if_neg negative, previous, measure,
                 if_neg excessive, pureRahmen] using next
 
 private theorem Rahmen.MassOrdnung.ruf {r : Rahmen} (ordered : r.MassOrdnung)
