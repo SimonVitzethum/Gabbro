@@ -116,7 +116,7 @@ private theorem stmtRestProfil_positiv
             (schleifenRueck_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi))
             body innerRows hinner
       · intro row member
-        simp only [List.mem_cons, List.mem_singleton] at member
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] at member
         rcases member with rfl | rfl
         · exact schleifenRueck_positiv tail (pc + init) init 0 b 1 (forSchranke lo hi)
         · exact zahle_positiv tailPos
@@ -155,8 +155,9 @@ private theorem stmtRestProfil_positiv
         simp only [stmtRestProfil] <;>
         apply bind_some_positiv <;>
         intro cost _ out eq <;>
+        change some (_ : KostenRestProfil) = some out at eq <;>
         cases eq <;>
-        apply vor_positiv
+        exact vor_positiv _ _
 
 private theorem blockRestProfil_positiv
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -238,7 +239,7 @@ private theorem armsRestProfil_positiv
         · exact bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
             body leftRows hleft
         · intro row member
-          simp only [List.mem_cons, List.mem_singleton] at member
+          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] at member
           rcases member with rfl | rfl
           · simp only [KostenRestZeile.zahle]
             omega
