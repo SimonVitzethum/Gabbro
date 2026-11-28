@@ -176,6 +176,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.AttachIoGroupCoreAussage, 13528013401861114566),
   (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryAussage, 11244694470782847575),
   (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, 8673466187707318727),
+  (`Gabbro.Core.Ast.LowLevel.IommuGroupRouteAussage, 511291588556203902),
+  (`Gabbro.Core.Ast.LowLevel.IommuGroupRouteJointAussage, 9582158578695273250),
   (`Gabbro.Core.Ast.InternalState.SpanCheckAussage, 18038809672768837317),
   (`Gabbro.Core.Ast.InternalState.IndexCheckAussage, 13152602258492626575),
   (`Gabbro.Core.Ast.InternalState.PublicationInvariantAussage, 3704753953459414844),
