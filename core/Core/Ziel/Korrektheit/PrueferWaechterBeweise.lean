@@ -6,8 +6,8 @@
 
   Soundness is the abstraction lemma `waechterAbstrakt` (`Waechter/WaechterAbstrakt.lean`):
   the static analysis implies `Annahme.WaechterHalten` over all ideal runs.
-  Completeness rests on the pinned fragment statement
-  `WaechterFragmentVollstaendigAussage`, handed to provers. Non-triviality uses the
+  The forward completeness theorem applies to the elaborated fragment.
+  Non-triviality uses the
   accepted empty unit (`BegleitZusammensetzung`) for the first half; the second
   half needs a source unit whose elaboration is not accepted, which
   `NichtAkzeptierteEinheit.lean` supplies. The classical placeholder
@@ -17,6 +17,7 @@ module
 
 public import Core.Ziel.Korrektheit.Pruefer
 public import Core.Ziel.Korrektheit.Waechter.WaechterAbstrakt
+public import Core.Ziel.Korrektheit.Waechter.WaechterLinearVollstaendig
 public import Core.Ziel.Korrektheit.Beweise.Zusammensetzung.BegleitZusammensetzung
 
 @[expose] public section
@@ -25,11 +26,10 @@ namespace Gabbro.Core.Ziel.Korrektheit
 
 open Gabbro.Core
 
-/-- The guard verdict of the deployed checker unfolds to the static analysis. -/
+/-- The guard verdict of the deployed checker consumes the whole elaborated fragment. -/
 theorem pruefeWaechter_decidierbar (P : Katalog.Plattform) (t : Ast.Unit) :
     prueferWaechterDecidierbar.pruefeWaechter P t =
-      WaechterAnalyse.waechterPruefeCode
-        (Ast.Semantik.fragment Ast.Category.unit t).code := rfl
+      WaechterAnalyse.waechterPruefe (Ast.Semantik.fragment Ast.Category.unit t) := rfl
 
 /-- The fragment verdict of the deployed checker unfolds to the named fragment. -/
 theorem fragmentWaechter_decidierbar (P : Katalog.Plattform) (t : Ast.Unit) :
@@ -43,15 +43,12 @@ theorem prueferWaechterKorrekt : PrueferWaechterKorrektAussage := by
   rw [pruefeWaechter_decidierbar] at accepted
   exact WaechterAnalyse.waechterAbstrakt (Ast.Semantik.fragment Ast.Category.unit t) P accepted
 
-/-- COMPLETENESS of the deployed guard checker on its fragment, from the pinned
-    fragment statement. -/
-theorem prueferWaechterVollstaendig
-    (h : WaechterAnalyse.WaechterFragmentVollstaendigAussage) :
-    PrueferWaechterVollstaendigAussage := by
-  intro P t hfrag hwahr
-  rw [fragmentWaechter_decidierbar] at hfrag
-  rw [pruefeWaechter_decidierbar]
-  exact h (Ast.Semantik.fragment Ast.Category.unit t) P hfrag hwahr
+/-- Every valid source unit in the forward fragment passes the deployed guard checker. -/
+theorem prueferWaechterLinearVollstaendig (P : Katalog.Plattform) (t : Ast.Unit)
+    (member : WaechterAnalyse.waechterLinearFragment (Ast.Semantik.fragment .unit t) = true)
+    (valid : Annahme.WaechterHalten (einheitVon P t)) :
+    prueferWaechterDecidierbar.pruefeWaechter P t = true :=
+  WaechterAnalyse.waechterLinear_vollstaendig (Ast.Semantik.fragment .unit t) P member valid
 
 /-- The pinned soundness statement holds: it is realised by the deployed checker. -/
 theorem PrueferWaechterKorrektAussage.erfuellbar : PrueferWaechterKorrektAussage :=
@@ -82,14 +79,7 @@ theorem prueferWaechterVollstaendigNichtFuerAlle :
 
 /-- The deployed checker accepts the accepted empty unit. -/
 theorem prueferWaechterDecidierbar_akzeptiertTrivial :
-    prueferWaechterDecidierbar.pruefeWaechter Katalog.Plattform.x86_64 trivialUnit = true := by
-  rw [pruefeWaechter_decidierbar]
-  show WaechterAnalyse.waechterPruefeCode
-    (Ast.Semantik.fragment Ast.Category.unit trivialUnit).code = true
-  have hcode : (Ast.Semantik.fragment Ast.Category.unit trivialUnit).code =
-      [Ast.Semantik.Befehl.starte Ast.Semantik.mainName, Ast.Semantik.Befehl.ende] := rfl
-  rw [hcode]
-  rfl
+    prueferWaechterDecidierbar.pruefeWaechter Katalog.Plattform.x86_64 trivialUnit = true := rfl
 
 /-- The first half of non-triviality: the deployed checker accepts the empty source
     unit, because its elaboration is accepted on every platform. -/

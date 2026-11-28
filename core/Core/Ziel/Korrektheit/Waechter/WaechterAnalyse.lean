@@ -207,8 +207,8 @@ def pruefeVorwaerts (code : List Befehl) : Bool :=
   code.all vorwaertsBefehl && code.zipIdx.all fun (b, pos) =>
     (bedarfStellen b).isEmpty || pruefeBedarf (code.take pos) b
 
-/-- The computable guard verdict over an instruction sequence. -/
-def waechterPruefeCode (code : List Befehl) : Bool :=
+/-- The interval-analysis fast path for the fragment checker. -/
+def pruefeIntervalle (code : List Befehl) : Bool :=
   code.all keinFremdzugriff && (code.all (pruefeBedarf code) || pruefeVorwaerts code)
 
 /-- Constant integer writes: their runtime value is exactly the analysed one. -/

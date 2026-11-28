@@ -24,11 +24,10 @@ namespace Gabbro.Core.Ziel.Korrektheit
 
 open Gabbro.Core
 
-/-- The guard verdict of the combined checker unfolds to the static analysis. -/
+/-- The guard verdict of the combined checker consumes the whole elaborated fragment. -/
 theorem prueferKombiniert_pruefeWaechter (P : Katalog.Plattform) (t : Ast.Unit) :
     prueferKombiniert.pruefeWaechter P t =
-      WaechterAnalyse.waechterPruefeCode
-        (Ast.Semantik.fragment Ast.Category.unit t).code := rfl
+      WaechterAnalyse.waechterPruefe (Ast.Semantik.fragment Ast.Category.unit t) := rfl
 
 /-- The guard fragment of the combined checker unfolds to the named fragment. -/
 theorem prueferKombiniert_fragmentWaechter (P : Katalog.Plattform) (t : Ast.Unit) :
@@ -124,20 +123,26 @@ theorem PrueferKlauselnVollstaendigAussage.nichtTrivial :
       Annahme.Akzeptiert E :=
   Annahme.akzeptiert_erfuellbar
 
-theorem prueferKombiniert_vollstaendig
-    (h : WaechterAnalyse.WaechterFragmentVollstaendigAussage) :
-    PrueferVollstaendigAussage prueferKombiniert := by
-  apply pruefer_vollstaendig_aus_teilen
-  · exact prueferKombiniert_lokalVollstaendig
-  · intro P u hfrag clauses
-    exact prueferKlauselnVollstaendig_fuerDecidierbar P u hfrag clauses
-  · intro P t hfrag hwahr
-    exact prueferWaechterVollstaendig h P t hfrag hwahr
+/-- The combined checker is complete where the local, clause and forward guard checks decide. -/
+theorem prueferKombiniert_vollstaendigLinear (P : Katalog.Plattform) (t : Ast.Unit)
+    (localFragment : prueferKombiniert.fragmentLokal P t = true)
+    (clauseFragment : prueferKombiniert.fragmentKlauseln P ⟨t, []⟩ = true)
+    (guardFragment : WaechterAnalyse.waechterLinearFragment (Ast.Semantik.fragment .unit t) = true)
+    (accepted : Annahme.Akzeptiert (einheitVon P t)) :
+    prueferKombiniert.pruefe P t = true := by
+  obtain ⟨localRule, clauses, guards⟩ := accepted
+  simp only [Pruefer.pruefe, Bool.and_eq_true]
+  rw [einheitVon_mitInvarianten] at clauses
+  exact ⟨⟨prueferKombiniert_lokalVollstaendig P t localFragment localRule,
+    prueferKlauselnVollstaendig_fuerDecidierbar P ⟨t, []⟩ clauseFragment clauses⟩,
+    prueferWaechterLinearVollstaendig P t guardFragment guards⟩
 
-theorem PrueferVollstaendigAussage.erfuellbar
-    (h : WaechterAnalyse.WaechterFragmentVollstaendigAussage) :
-    ∃ C : Pruefer, PrueferVollstaendigAussage C :=
-  ⟨prueferKombiniert, prueferKombiniert_vollstaendig h⟩
+theorem prueferKombiniert_vollstaendigLinear_erfuellbar :
+    ∃ P t, prueferKombiniert.fragmentLokal P t = true ∧
+      prueferKombiniert.fragmentKlauseln P ⟨t, []⟩ = true ∧
+      WaechterAnalyse.waechterLinearFragment (Ast.Semantik.fragment .unit t) = true ∧
+      Annahme.Akzeptiert (einheitVon P t) :=
+  ⟨.x86_64, trivialUnit, rfl, rfl, rfl, trivialUnit_akzeptiert .x86_64⟩
 
 theorem PrueferVollstaendigAussage.nichtTrivial :
     ∃ E : Maschine.Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit,
@@ -164,14 +169,7 @@ theorem prueferKombiniert_nichtTrivial : PrueferNichtTrivialAussage prueferKombi
         Katalog.Plattform.x86_64 ⟨trivialUnit, []⟩ = true :=
       Ast.Semantik.pruefeEinheit_leer _
     have hW : prueferKombiniert.pruefeWaechter
-        Katalog.Plattform.x86_64 trivialUnit = true := by
-      rw [prueferKombiniert_pruefeWaechter]
-      show WaechterAnalyse.waechterPruefeCode
-        (Ast.Semantik.fragment Ast.Category.unit trivialUnit).code = true
-      have hcode : (Ast.Semantik.fragment Ast.Category.unit trivialUnit).code =
-          [Ast.Semantik.Befehl.starte Ast.Semantik.mainName, Ast.Semantik.Befehl.ende] := rfl
-      rw [hcode]
-      rfl
+        Katalog.Plattform.x86_64 trivialUnit = true := prueferWaechterDecidierbar_akzeptiertTrivial
     simp only [Pruefer.pruefe, hL, hK, hW]
     rfl
   · have hFL : prueferKombiniert.fragmentLokal
@@ -193,10 +191,7 @@ theorem prueferKombiniert_nichtTrivial : PrueferNichtTrivialAussage prueferKombi
       show WaechterAnalyse.waechterFragmentCode textIndexCode = true
       exact textIndexFragment
     have hPW : prueferKombiniert.pruefeWaechter
-        Katalog.Plattform.x86_64 textIndexUnit = false := by
-      rw [prueferKombiniert_pruefeWaechter]
-      show WaechterAnalyse.waechterPruefeCode textIndexCode = false
-      exact textIndexRefusiert
+        Katalog.Plattform.x86_64 textIndexUnit = false := textIndexRefusiert
     refine ⟨Katalog.Plattform.x86_64, textIndexUnit, ?_, ?_, textIndexUnit_nicht_akzeptiert⟩
     · simp only [Pruefer.fragment, hFL, hFK, hFW]
       rfl

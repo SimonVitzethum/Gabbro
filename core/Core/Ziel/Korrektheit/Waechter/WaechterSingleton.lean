@@ -38,7 +38,7 @@ private theorem singletonImFragment : waechterFragmentCode singletonFragment.cod
   rfl
 
 /-- Indexing the first byte of a one-byte literal satisfies the deployed guard check. -/
-private theorem singletonWaechter : waechterPruefeCode singletonFragment.code = true := by
+private theorem singletonWaechter : pruefeIntervalle singletonFragment.code = true := by
   rw [singletonCode]
   rfl
 
@@ -59,10 +59,10 @@ private abbrev teilfolgeCode : List Befehl :=
   [.textLiteral 0 ['x'], .literal 1 1, .literal 2 1, .substring 0 (sourceUtf8 ['x']).size]
 
 /-- A slice can overwrite the text it just read in forward-only code. -/
-private theorem waechterPruefe_akzeptiertTeilfolge : waechterPruefeCode teilfolgeCode = true := rfl
+private theorem waechterPruefe_akzeptiertTeilfolge : pruefeIntervalle teilfolgeCode = true := rfl
 
 /-- Reentering the same slice would use the now empty result as input. -/
 private theorem waechterPruefe_verweigertTeilfolgeRuecksprung :
-    waechterPruefeCode (teilfolgeCode ++ [.zurueckSprung 1]) = false := rfl
+    pruefeIntervalle (teilfolgeCode ++ [.zurueckSprung 1]) = false := rfl
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

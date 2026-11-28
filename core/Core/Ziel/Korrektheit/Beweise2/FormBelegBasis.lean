@@ -261,7 +261,7 @@ private theorem basisUnit_rein (f : BasisForm) :
 /-- The static guard verdict accepts every witness code (the division witness has a nonzero literal
     divisor, so the checker discharges its generated guard). -/
 private theorem basisUnit_guarded (f : BasisForm) :
-    waechterPruefeCode (fragment Ast.Category.unit (basisUnit f)).code = true := by
+    pruefeIntervalle (fragment Ast.Category.unit (basisUnit f)).code = true := by
   cases f <;>
     first
     | rw [basisUnit_code_lit]
@@ -281,9 +281,9 @@ private theorem basisUnit_guarded (f : BasisForm) :
     unit. The clause component is discharged because every witness unit carries no written clauses. -/
 private theorem basisAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : waechterPruefeCode p.code = true) :
+    (guarded : pruefeIntervalle p.code = true) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P guarded⟩
+  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧

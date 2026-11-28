@@ -1,6 +1,6 @@
 module
 
-public import Core.Ziel.Korrektheit.Waechter.WaechterLinearKorrekt
+public import Core.Ziel.Korrektheit.Waechter.WaechterAbstrakt
 public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
 import Core.Ziel.Korrektheit.Beweise.BildGueltig
 
@@ -123,5 +123,25 @@ theorem waechterLinear_vollstaendig (p : Fragment) (platform : Plattform)
   have checked := linearPruefe_vollstaendig instructions p.code.length (linearStart p 0)
     (Nat.sub_le _ _) rfl (linearStart_halten p platform instructions valid)
   simp only [waechterPruefe, member, checked, Bool.and_self, Bool.or_true]
+
+/-- The deployed checker decides ideal guard validity on the forward fragment. -/
+def WaechterLinearVollstaendigAussage : Prop :=
+  ∀ (p : Fragment) (platform : Plattform), waechterLinearFragment p = true →
+    (waechterPruefe p = true ↔ WaechterHalten (p.einheit platform))
+
+theorem waechterLinear_entscheidet : WaechterLinearVollstaendigAussage := by
+  intro p platform member
+  exact ⟨waechterAbstrakt p platform, waechterLinear_vollstaendig p platform member⟩
+
+theorem WaechterLinearVollstaendigAussage.erfuellbar :
+    ∃ (p : Fragment) (platform : Plattform),
+      waechterLinearFragment p = true ∧ WaechterHalten (p.einheit platform) := by
+  refine ⟨Fragment.leer, .x86_64, rfl, ?_⟩
+  exact waechterAbstrakt Fragment.leer .x86_64 rfl
+
+theorem WaechterLinearVollstaendigAussage.nichtTrivial :
+    ∃ (p : Fragment) (platform : Plattform),
+      waechterLinearFragment p = true ∧ ¬ WaechterHalten (p.einheit platform) :=
+  ⟨fragment .unit textIndexUnit, .x86_64, rfl, textIndexUnit_nicht_waechter⟩
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

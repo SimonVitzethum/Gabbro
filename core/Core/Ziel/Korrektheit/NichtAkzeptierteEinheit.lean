@@ -435,9 +435,8 @@ theorem textIndexFragment : WaechterAnalyse.waechterFragmentCode textIndexCode =
   rfl
 
 /-- The computable guard checker refuses the witness unit. -/
-theorem textIndexRefusiert : WaechterAnalyse.waechterPruefeCode textIndexCode = false := by
-  rw [textIndexUnit_code]
-  rfl
+theorem textIndexRefusiert :
+    WaechterAnalyse.waechterPruefe (fragment Ast.Category.unit textIndexUnit) = false := rfl
 
 /-- The witness: a source unit whose elaboration is not accepted. -/
 theorem nichtAkzeptierteEinheit :
