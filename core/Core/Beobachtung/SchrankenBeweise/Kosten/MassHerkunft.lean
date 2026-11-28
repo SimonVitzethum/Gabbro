@@ -88,6 +88,17 @@ private theorem OhneMass.not_at {code : List Befehl} {pc slot : Nat} (free : Ohn
     False :=
   free slot (List.mem_iff_getElem?.mpr ⟨pc, atPC⟩)
 
+private theorem asyncDeclaration_ohneMass (args : Surface.AsyncFunctionArgs before) :
+    OhneMass (decl (.asyncFunction args)).code := by
+  simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, asyncPollBody, functionCode,
+    measurePrologue, Fragment.anhaengen, Fragment.einzel, Fragment.leer, List.nil_append]
+  refine .append (.single (fun _ same => by cases same)) (.append ?_
+    (.append (braced_ohneMass args.1.body) (.single (fun _ same => by cases same))))
+  intro slot member
+  simp only [asyncPollPrologue, AsyncColdCall.pollCode, List.mem_cons, List.not_mem_nil, or_false]
+    at member
+  rcases member with h | h | h | h | h | h | h | h <;> cases h
+
 private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
     (atPC : (unitBody source).code[pc]? = some (.pruefeMass slot)) :
     ∃ (name : Identifier) (kern : FunktionsKern) (m : Measure kern.koerper.1)
@@ -159,6 +170,7 @@ private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
       | constant _ _ _ _ value _ _ =>
         exact False.elim (OhneMass.not_at (atPC := localPC)
           (.append (expr_ohneMass 0 value) (.single (fun _ same => by cases same))))
+      | asyncFunction args => exact False.elim (OhneMass.not_at (asyncDeclaration_ohneMass args) localPC)
       | record | tagged | table | effectGroup | environment =>
         exact False.elim (OhneMass.not_at (atPC := localPC) (.single (fun _ same => by cases same)))
     · have outside := Nat.le_of_not_gt inside
