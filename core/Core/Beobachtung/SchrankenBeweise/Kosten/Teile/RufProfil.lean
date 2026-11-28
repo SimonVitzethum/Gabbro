@@ -97,7 +97,6 @@ theorem stmtRestProfil_laenge {result before after}
     simp only [List.length_append, kostenRestZeile_vor_laenge, al]
     simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
       List.length_append, List.length_cons, List.length_nil]
-    omega
   | letValue name ordinary value => exact default_case _ built
   | assignVar ref visible writable value fits => exact default_case _ built
   | ret declared value fits => exact default_case _ built
@@ -113,6 +112,8 @@ theorem stmtRestProfil_laenge {result before after}
   | letRegion name ordinary region visible receiverOrdinary initializer => exact default_case _ built
   | forever label body => exact default_case _ built
   | access form => exact default_case _ built
+
+termination_by sizeOf s
 
 theorem blockRestProfil_laenge {result before after}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -133,6 +134,8 @@ theorem blockRestProfil_laenge {result before after}
       (b := rest) right
     simp only [List.length_append, ll, rl, block, Fragment.anhaengen]
 
+termination_by sizeOf b
+
 theorem bracedRestProfil_laenge {result before}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (b : BracedBlock result before) {rows : KostenRestProfil}
@@ -148,6 +151,8 @@ theorem bracedRestProfil_laenge {result before}
     simp only [List.length_append, List.length_cons, List.length_nil, il]
     simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel,
       List.length_append, List.length_cons, List.length_nil]
+
+termination_by sizeOf b
 
 theorem armsRestProfil_laenge {result scope allowed labels payloads}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -185,11 +190,8 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
       (b := body) built
     simpa only [variantArms] using hl
 
-termination_by
-  stmtRestProfil_laenge => sizeOf s
-  blockRestProfil_laenge => sizeOf b
-  bracedRestProfil_laenge => sizeOf b
-  armsRestProfil_laenge => sizeOf a
+termination_by sizeOf a
+
 end
 
 end Gabbro.Core.Beobachtung
