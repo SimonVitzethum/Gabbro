@@ -135,8 +135,10 @@ theorem rahmenRestbudget_ruf_abnahme (u : Ast.Unit) (r r' : Rahmen)
   have hbudget : rahmenRestbudget u r' = some (saved + tailVal + calleeEntry) := by
     unfold rahmenRestbudget
     rw [if_neg (by simp only [hr'stopp, hr'rueckgabe, Bool.or_eq_false])]
-    rw [hkstack, hsaved, hafter]
-    simp only [Option.bind_some, Option.pure_def]
+    rw [hkstack, hsaved]
+    simp only [Option.bind_some]
+    rw [hafter]
+    simp only [Option.pure_def]
   exact ⟨saved + tailVal + calleeEntry, hbudget, by omega⟩
 
 end Gabbro.Core.Beobachtung
