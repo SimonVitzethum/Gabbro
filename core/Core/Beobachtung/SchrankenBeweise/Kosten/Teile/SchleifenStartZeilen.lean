@@ -113,9 +113,10 @@ private theorem args_ohneStart (slot : Nat) (args : List (TypedExpr scope)) :
       OhneStart.append (expr_ohneStart slot arg.2) (ih (slot + 1))
 
 /-- At a loop-start instruction the profile row is the static reservation and
-    the row after the instruction is the installed counter's reservation. -/
+    the row after the instruction is the installed counter's reservation. An
+    empty range at the end of this code lands on the continuation row. -/
 def StartZeilenFolge (code : List Befehl) (rows : KostenRestProfil)
-    (table : List (Nat × SchleifenGrenze)) : Prop :=
+    (table : List (Nat × SchleifenGrenze)) (cont : KostenRestZeile) : Prop :=
   rows.length = code.length ∧
   (∀ i src distance, i < code.length → code[i]? = some (.setzePasszahl src distance) →
      ∃ (base : KostenRestZeile) (cond cleanup body passes : Nat),
@@ -128,12 +129,14 @@ def StartZeilenFolge (code : List Befehl) (rows : KostenRestProfil)
      ∃ (base : KostenRestZeile) (body passes : Nat),
        rows[i]? = some (base.zahle (schleifenTestRest 0 body 1 passes + 1)) ∧
        rows[i + 1]? = some (KostenRestZeile.mk (2 + base.fest) ((i + 1, body + 2) :: base.paesse)) ∧
-       rows[i + skip]? = some base ∧
-       skip = body + 4 ∧ grenzenMax table (i + 1) = passes)
+       skip = body + 4 ∧ grenzenMax table (i + 1) = passes ∧
+       (i + skip < code.length → rows[i + skip]? = some base) ∧
+       (code.length ≤ i + skip → cont = base))
 
 theorem StartZeilenFolge.ohne {code : List Befehl} {rows : KostenRestProfil}
-    {table : List (Nat × SchleifenGrenze)} (free : OhneStart code) (len : rows.length = code.length) :
-    StartZeilenFolge code rows table := by
+    {table : List (Nat × SchleifenGrenze)} {cont : KostenRestZeile}
+    (free : OhneStart code) (len : rows.length = code.length) :
+    StartZeilenFolge code rows table cont := by
   refine ⟨len, ?_, ?_⟩
   · intro i src distance bound head
     exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by rfl)).elim
@@ -141,8 +144,8 @@ theorem StartZeilenFolge.ohne {code : List Befehl} {rows : KostenRestProfil}
     exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by rfl)).elim
 
 theorem StartZeilenFolge.vor (tail : KostenRestZeile) (code : List Befehl)
-    (table : List (Nat × SchleifenGrenze)) (h : OhneStart code) :
-    StartZeilenFolge code (tail.vor code.length) table := by
+    (table : List (Nat × SchleifenGrenze)) (cont : KostenRestZeile) (h : OhneStart code) :
+    StartZeilenFolge code (tail.vor code.length) table cont := by
   exact .ohne h (by simp only [KostenRestZeile.vor, List.length_map, List.length_range])
 
 end Gabbro.Core.Beobachtung
