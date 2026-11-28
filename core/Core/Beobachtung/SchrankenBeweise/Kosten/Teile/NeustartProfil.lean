@@ -82,8 +82,8 @@ private lemma profileErfolg (fuel : Nat) :
     rcases ih with ⟨ihStmt, ihBlock, ihBraced, ihArms⟩
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro result before after oracle pc tail s cost hsize computed
-      match s with
-      | .whileBounded condition bound static nonnegative handler body =>
+      cases s with
+      | whileBounded condition bound static nonnegative handler body =>
         simp only [schaetzeStmt] at computed
         cases hb : schaetzeBracedBlock oracle body with
         | none => simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
@@ -108,7 +108,7 @@ private lemma profileErfolg (fuel : Nat) :
           simp only [Option.bind_eq_bind, Option.bind_some]
           rw [hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-      | .forRange name ordinary lo hi static handler body =>
+      | forRange name ordinary lo hi static handler body =>
         simp only [schaetzeStmt] at computed
         cases hb : schaetzeBracedBlock oracle body with
         | none => simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
@@ -132,7 +132,7 @@ private lemma profileErfolg (fuel : Nat) :
           simp only [Option.bind_eq_bind, Option.bind_some]
           rw [hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-      | .ite condition yes no =>
+      | ite condition yes no =>
         simp only [schaetzeStmt] at computed
         cases hn : schaetzeBracedBlock oracle no with
         | none =>
@@ -167,7 +167,7 @@ private lemma profileErfolg (fuel : Nat) :
             simp only [Option.bind_eq_bind, Option.bind_some]
             rw [hno, hy]
             simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-      | .variantMatch value arms =>
+      | variantMatch value arms =>
         simp only [schaetzeStmt] at computed
         cases ha : schaetzeArme oracle arms with
         | none => simp only [ha, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
@@ -184,7 +184,7 @@ private lemma profileErfolg (fuel : Nat) :
           dsimp only
           rw [ha, hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-      | _ =>
+      all_goals
         refine ⟨_, ?_⟩
         simp only [stmtRestProfil, schaetzeStmt, Option.some.injEq] at computed ⊢
         subst cost
