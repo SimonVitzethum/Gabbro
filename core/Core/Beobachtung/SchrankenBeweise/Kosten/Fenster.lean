@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlichBeweise
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
 import Core.Sicherheit.Praefix
 import Core.Sicherheit.Laufkonstruktion
@@ -189,5 +190,127 @@ theorem leeresMain_untergrenze_nichtTrivial :
       schaetzeEinheit Wirkungsklasse.kostenZeile [(mainName, 0)] u = none ∧
       schaetzeEinheit (fun _ => ⟨0, none⟩) [] u = none := by
   exact ⟨leeresMain, rfl, rfl, rfl⟩
+
+private theorem leeresMain_startSchnitt {k : Nat} {h : Katalog.Umgebung}
+    {ρ : Lauf (einheitMitSchranken .x86_64 (leeresMainMitKosten k))}
+    (run : Laeufe (einheitMitSchranken .x86_64 (leeresMainMitKosten k)) h ρ) :
+    ρ.zeit.zustand 0 = some (I.startzustand (einheitMitSchranken .x86_64
+      (leeresMainMitKosten k)) ρ.start).2 := by
+  let p := fragment .unit leeresMain
+  let bounds := schrankenAusDeklaration (leeresMainMitKosten k).deklaration
+  rw [run.anfang]
+  change (p.einheit .x86_64 bounds).laden ρ.start (h.lade (p.einheit .x86_64 bounds).bild) = _
+  rw [p.laden_ideal .x86_64 bounds run.1 run.2.2.1]
+  exact congrArg Except.toOption (I.start_ok (p.einheit .x86_64 bounds) run.start_erlaubt)
+
+/-- The common tick, cost-field, measure-order and budget premises hold
+    jointly at a live header of an accepted finite unit. -/
+theorem kostenRestTakt_erfuellbar :
+    ∃ (u : UnitMitSchranken) (h : Katalog.Umgebung) (ρ : Lauf (einheitMitSchranken .x86_64 u)),
+      EndlichAkzeptiertAussage .x86_64 u [] Wirkungsklasse.kostenZeile ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [] u.baum = some 5 ∧
+      Laeufe (einheitMitSchranken .x86_64 u) h ρ ∧
+      ∃ s after b, KostenEigentakt ρ 0 eintritt s after b ∧
+        (kostenGrenzen u.baum).ZustandGut s ∧ (s.lokal eintritt).MassOrdnung ∧
+        KostenEinrichtung u.baum b (s.lokal eintritt) ∧
+        kostenTaktart b = .vorwaertskante ∧ zustandRestbudget u.baum eintritt s = some 5 := by
+  let u := leeresMainMitKosten 5
+  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 5
+  have first := leeresMain_startSchnitt run
+  have tick := ticks 0 (by decide)
+  obtain ⟨after, b, _, _, last, head, _, _, _⟩ := kostenKopf_imTakt first tick
+  have header : b = .definiere mainName [] none 0 3 false [] none :=
+    Option.some.inj (head.symm.trans (by rfl))
+  subst b
+  refine ⟨u, Hosted.umgebung [], ρ, ⟨leeresMain_akzeptiert 5, rfl⟩, rfl, run,
+    _, after, _, ⟨first, last, ⟨_, tick⟩, head⟩, ?_, ?_, True.intro, rfl, rfl⟩
+  · exact fun _ => (kostenGrenzen u.baum).start []
+  · exact fun _ => List.Pairwise.nil
+
+/-- The startup premises have a loaded, positive-length entry segment. -/
+theorem kostenRestLader_erfuellbar :
+    ∃ (u : UnitMitSchranken) (h : Katalog.Umgebung) (ρ : Lauf (einheitMitSchranken .x86_64 u)),
+      EndlichAkzeptiertAussage .x86_64 u [] Wirkungsklasse.kostenZeile ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [] u.baum = some 5 ∧
+      Laeufe (einheitMitSchranken .x86_64 u) h ρ ∧
+      EintrittSegmentAussage .x86_64 u ρ 0 5 ∧
+      ∃ s, ρ.zeit.zustand 0 = some s ∧ KostenRestInvariant u.baum eintritt s 5 0 := by
+  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 5
+  obtain ⟨segment, _⟩ := leeresMain_segment (by decide : 0 < 5) ticks
+  exact ⟨leeresMainMitKosten 5, Hosted.umgebung [], ρ, ⟨leeresMain_akzeptiert 5, rfl⟩,
+    rfl, run, segment, _, leeresMain_startSchnitt run, 5, rfl, Nat.le_refl _⟩
+
+/-- The entry context's first tick is foreign to the resting handler. -/
+theorem kostenRestFremdtakt_erfuellbar :
+    ∃ (u : UnitMitSchranken) (ρ : Lauf (einheitMitSchranken .x86_64 u)) (s after : Zustand),
+      FensterOhneAbsturzAussage .x86_64 u ρ 0 1 ∧
+      ρ.zeit.zustand 0 = some s ∧ ρ.zeit.zustand 1 = some after ∧
+      ∀ spurv, ρ.zeit.spur 0 ≠ some (.kontext (.handler 0 0 0) (), spurv) := by
+  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 5
+  have first := leeresMain_startSchnitt run
+  have tick := ticks 0 (by decide)
+  obtain ⟨after, _, _, _, last, _, _, _, _⟩ := kostenKopf_imTakt first tick
+  obtain ⟨segment, _⟩ := leeresMain_segment (by decide : 0 < 1)
+    (fun t lower => ticks t (lower.trans (by decide)))
+  refine ⟨leeresMainMitKosten 5, ρ, _, after, segment.2.1, first, last, ?_⟩
+  intro spurv same
+  rw [tick] at same
+  cases congrArg Prod.fst (Option.some.inj same)
+
+/-- An admitted crash at zero opens a fresh segment with a funded entry
+    frame when the next tick is crash-free. -/
+theorem kostenRestNeustart_erfuellbar :
+    ∃ (u : UnitMitSchranken) (h : Katalog.Umgebung) (ρ : Lauf (einheitMitSchranken .x86_64 u)),
+      EndlichAkzeptiertAussage .x86_64 u [] Wirkungsklasse.kostenZeile ∧
+      schaetzeEinheit Wirkungsklasse.kostenZeile [] u.baum = some 5 ∧
+      Laeufe (einheitMitSchranken .x86_64 u) h ρ ∧
+      EintrittSegmentAussage .x86_64 u ρ 1 2 ∧
+      ∃ s, ρ.zeit.zustand 1 = some s ∧ KostenRestInvariant u.baum eintritt s 5 0 := by
+  let u := leeresMainMitKosten 5
+  let E := einheitMitSchranken .x86_64 u
+  let H := Hosted.umgebung []
+  obtain ⟨ρ, run, _, _⟩ := leeresMain_lauf 5
+  let hw : HwLauf := { ρ.hw with angebot := fun t => { ρ.hw.angebot t with crash := t == 0 } }
+  have persistence : E.katalog.enthaelt .persistence :=
+    List.mem_append_right _ List.mem_cons_self
+  have conforms : hw.konform E.katalog H := by
+    refine ⟨run.2.1.1, fun t => ?_⟩
+    have permitted := run.2.1.2 t
+    exact ⟨permitted.1, permitted.2.1, permitted.2.2.1, permitted.2.2.2.1, fun _ => persistence⟩
+  obtain ⟨next, admitted, sameStart, sameHw⟩ :=
+    lauf_mit_hw E run.1 run.2.2.1 conforms run.start_erlaubt
+  have loaded : next.zeit.zustand 0 = some (I.startzustand E ρ.start).2 := by
+    rw [admitted.anfang, sameStart, ← run.anfang]
+    exact leeresMain_startSchnitt run
+  have crashes : AbsturzAngeboten E.katalog next.hw 0 := by
+    rw [sameHw]
+    exact ⟨persistence, rfl⟩
+  obtain ⟨s, crash, first, _⟩ := absturz_am_schnitt loaded crashes
+  have normal : FensterOhneAbsturzAussage .x86_64 u next 1 2 := by
+    intro t lower upper spurv seen
+    have atOne : t = 1 := by omega
+    subst t
+    have step := next.zeit.takt 1
+    rw [first, seen] at step
+    generalize endpoint : next.zeit.zustand (1 + 1) = out at step
+    cases step with
+    | wartet impossible _ _ => cases impossible
+    | schritt label step =>
+      cases step with
+      | schritt step =>
+        cases step with
+        | absturz fault =>
+          have offer := fault.1.2
+          rw [sameHw] at offer
+          change false = true at offer
+          cases offer
+        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ => cases label
+  have segment : EintrittSegmentAussage .x86_64 u next 1 2 :=
+    ⟨by decide, normal, Or.inr ⟨_, by decide, crash⟩⟩
+  obtain ⟨platform, regions, frame⟩ := segment.startRahmen admitted first
+  refine ⟨u, H, next, ⟨leeresMain_akzeptiert 5, rfl⟩, rfl, admitted, segment, s, first,
+    5, ?_, Nat.le_refl _⟩
+  rw [zustandRestbudget, frame]
+  rfl
 
 end Gabbro.Core.Beobachtung
