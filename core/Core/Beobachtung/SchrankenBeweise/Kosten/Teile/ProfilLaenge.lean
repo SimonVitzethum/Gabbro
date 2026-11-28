@@ -10,11 +10,11 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-private mutual
+mutual
 
 def profilGroesseStmt {result before after} : Stmt result before after → Nat
   | .whileBounded _ _ _ _ _ body => 1 + profilGroesseBraced body
-  | .forRange _ _ _ _ _ _ _ body => 1 + profilGroesseBraced body
+  | .forRange _ _ _ _ _ _ body => 1 + profilGroesseBraced body
   | .ite _ yes no => 1 + profilGroesseBraced yes + profilGroesseBraced no
   | .variantMatch _ arms => 1 + profilGroesseArms arms
   | _ => 1
@@ -30,7 +30,7 @@ def profilGroesseArms {result scope allow labels payloads} :
     VariantArms result scope allow labels payloads → Nat
   | .done => 0
   | .nullary _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
-  | .payload _ _ _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
+  | .payload _ _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
   | .wildcard body _ _ => 1 + profilGroesseBraced body
 
 end
