@@ -13,11 +13,21 @@ open Katalog Maschine
 abbrev MemUnit := Maschine.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction
 
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :=
-  let updated := { next with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue }
+  let updated := { next with
+    pc := (s.lokal c).pc + 1
+    deviceCatalogue := (s.lokal c).deviceCatalogue
+    virtHost := (s.lokal c).virtHost }
   { s with lokal := Function.update s.lokal c updated }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
     ((next.advance c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue := by
+  by_cases same : d = c
+  · subst d
+    simp only [advance, Function.update_self]
+  · simp only [advance, Function.update_of_ne same]
+
+theorem MemFrame.advance_virtHost (next : MemFrame) (c d : Kontext) (s : MemState) :
+    ((next.advance c s).lokal d).virtHost = (s.lokal d).virtHost := by
   by_cases same : d = c
   · subst d
     simp only [advance, Function.update_self]
@@ -56,12 +66,18 @@ def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c 
     | .ruht | .beendet _ => none
   else none
 
-def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none) :
+def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Katalog := none)
+    (virtHost : Option MemVirtHost := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
-  ⟨fun c => if c = entryContext then { regions := slots, deviceCatalogue := catalogue } else {},
+  ⟨fun c => if c = entryContext then
+      { regions := slots
+        deviceCatalogue := catalogue
+        virtHost := virtHost.bind fun host => core.map fun n => (n, host) }
+    else {},
     fun c => if c = entryContext then .laeuft else .ruht,
-    fun n => ⟨if some n = core then some entryContext else none, .nutzer, (),
+    fun n => ⟨if some n = core then some entryContext else none,
+      if virtHost.isSome && decide (some n = core) then .hyper else .nutzer, (),
       fun _ => false, 0, false, []⟩, ⟨fun i => decide (i < regions.length), fun _ => 0⟩⟩
 
 def memSetup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit :=
@@ -138,18 +154,19 @@ theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e
 
 end MemInstruction
 
-def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
+def memProgram (k : Katalog) (code : List MemInstruction)
+    (virtHost : Option MemVirtHost := none) : MemUnit :=
   let target := k.plattform.ziel
   { katalog := k
     bild := image
     einrichtung := memSetup
     system := ⟨MemInstruction.rule target, memHead target code,
       fun s c => memHead target code s c = none, fun _ _ _ => False⟩
-    startdaten := fun start => memBoot start.regions (start.assignment 0) (some k)
+    startdaten := fun start => memBoot start.regions (start.assignment 0) (some k) virtHost
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        let d := memBoot start.regions (start.assignment 0) (some k)
+        let d := memBoot start.regions (start.assignment 0) (some k) virtHost
         some (Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)))
       else none
     lokalerBezug := Eq
@@ -157,9 +174,10 @@ def memProgram (k : Katalog) (code : List MemInstruction) : MemUnit :=
     quelltabellen := ⟨.leer, fun _ _ _ => False⟩ }
 
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
+    {virtHost : Option MemVirtHost}
     {t : Nat} {s next : MemState} {c : Kontext} {w : PUnit} {trace : SchrittSpur Nat UInt8}
-    (step : ImplSchritt memSetup (memProgram k code).system k hw t s (.kontext c w, trace) next) :
-    ∃ op frame, (memProgram k code).system.kopf s c = some op ∧
+    (step : ImplSchritt memSetup (memProgram k code virtHost).system k hw t s (.kontext c w, trace) next) :
+    ∃ op frame, (memProgram k code virtHost).system.kopf s c = some op ∧
       op.evaluate k.plattform.ziel s c = some frame ∧
       trace = op.schrittSpur s c ∧ next = frame.advance c s := by
   cases step with
@@ -176,22 +194,11 @@ def memSafetyUnit (k : Katalog) (op : MemInstruction) :
     Sicherheit.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction :=
   ⟨memUnit k op, []⟩
 
-/-- A guest RAM page must have live backing and lie outside every table reservation. -/
-def MemFrame.stageTwoPageReady (frame : MemFrame) (z : ZielDaten) (s : MemState)
-    (entry : Seiteneintrag) : Bool :=
-  let extent : Strecke := ⟨entry.frame * z.seitengranule, (entry.frame + 1) * z.seitengranule⟩
-  z.ramMappingKind entry.kind && frame.covered s extent &&
-    frame.spaces.all (fun space => decide (extent.getrennt space.tabellen))
-
 /-- Only the current core's frame can supply the stage-two table. Both kinds of pending
     invalidation must finish before the unit is given its next entry. -/
 def stageTwoReady (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
     (space : Adressraum) : Prop :=
-  let frame := s.lokal c
-  (s.kerne core).laeuft = some c ∧ space.guestPhysical = true ∧
-    frame.active ≠ some slot ∧ space.Wohlgeformt z ∧ frame.covered s space.tabellen = true ∧
-    (space.entries.all fun (_, e) => frame.stageTwoPageReady z s e) = true ∧
-    space.ausstehend = [] ∧ (frame.verengt.all fun token => token.raum != slot) = true
+  (s.kerne core).laeuft = some c ∧ stageTwoTableReady z s c slot space
 
 instance (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat) (space : Adressraum) :
     Decidable (stageTwoReady z s c core slot space) := by
