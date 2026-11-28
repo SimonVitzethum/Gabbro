@@ -155,8 +155,8 @@ theorem kostenSchrittKorrespondenz_ausEinrichtung
         KostenEinrichtung u.baum b (s.lokal c)) : KostenSchrittKorrespondenzAussage := by
   intro P u _ _ _ _ _ h ρ run
   have good (t : Nat) (s : Zustand) (cut : ρ.zeit.zustand t = some s) :=
-    KostenGrenzen.lauf (g := kostenGrenzen u.baum) (programm u.baum) P
-      (schrankenAusDeklaration u.deklaration) run
+    KostenGrenzen.lauf (g := kostenGrenzen u.baum) (fragment .unit u.baum) P
+      (schrankenAusDeklaration u.deklaration) (ρ := ρ) (h := h) run
       (fun t s c b cut ok head => (installs P u run t s c b cut ok head).gueltig) t cut
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ head

@@ -26,35 +26,22 @@ open Gabbro.Core Maschine
 /-- A start state satisfies the protocol invariants. Feeds: `Zustand.start_gut` (consistent complete graph and
     consumption of a fresh state) and `SperrZustand.frei` (an empty, duplicate-free queue with no owner).
     Kept separate from the loader so both machines can use it at their initial cut. -/
-theorem zustand_start_protokoll_gut
-    (lok : Kontext → Ast.Semantik.Rahmen) (st : Kontext → Status Int PUnit)
-    (kerne : Kern → KernZustand Nat) (r : Rechte)
-    (initial : Ast.Semantik.Zelle → Int) (medium : Katalog.PersistZustand)
-    (k : Katalog.Katalog) (sicht : Nat → Katalog.AussenSicht) :
-    ProtokollGut (Zustand.start (L := Nat) (Ort := Ast.Semantik.Zelle) (Wert := Int)
-      (Raum := Nat) (Lok := Ast.Semantik.Rahmen) (Grund := PUnit)
-      lok st kerne r initial medium) := by
+theorem zustand_start_protokoll_gut (E : Ast.Semantik.Einheit) (a : Katalog.AussenStart)
+    (sicht : Nat → Katalog.AussenSicht) : ProtokollGut (I.start E a).2 := by
+  let d := E.startdaten a
   have g := Zustand.start_gut (L := Nat) (Ort := Ast.Semantik.Zelle) (Wert := Int)
     (Raum := Nat) (Lok := Ast.Semantik.Rahmen) (Grund := PUnit)
-    lok st kerne r initial medium k sicht
+    d.lokal d.status d.kerne d.rechte E.einrichtung.initial (.leer (E.startmedium a)) E.katalog sicht
   refine ⟨g.1, g.2.1, ?_⟩
   intro l
   change ([] : List Kontext).Nodup ∧ ∀ c : Kontext, none = some c → c ∉ ([] : List Kontext)
   exact ⟨List.nodup_nil, fun c hc => by cases hc⟩
 
-/-- THE LOADED START SATISFIES THE INVARIANTS (`ProtokollStartGutAussage`). Feeds:
-    `zustand_start_protokoll_gut`, `Ast.Semantik.laden`, `Ast.Semantik.Fragment.einheit`. Proof sketch: unfold
-    the elaborated loader; a successful load has a condition that selects the `Zustand.start` branch, so the
-    loaded state is a start state; a failed load cannot equal `some z`. -/
+/-- A successful load has the same protocol invariants as the ideal start. -/
 theorem protokoll_start_gut : ProtokollStartGutAussage := by
   intro P t H s z loaded
-  simp only [einheitVon, Ast.Semantik.elaborieren, Ast.Semantik.Fragment.einheit] at loaded
-  unfold Ast.Semantik.laden at loaded
-  split at loaded
-  · cases loaded
-    exact zustand_start_protokoll_gut _ _ _ _ _ _ (einheitVon P t).katalog
-      (fun n => H.politik.sicht n [])
-  · cases loaded
+  rw [((Ast.Semantik.fragment .unit t).laden_start P .leer loaded).1]
+  exact zustand_start_protokoll_gut (einheitVon P t) s (fun n => H.politik.sicht n [])
 
 /-- THE INVARIANTS HOLD AT EVERY CUT OF EVERY IMPLEMENTATION RUN (`ProtokollGutImLaufAussage`), given the step
     preservation statement. Feeds: `protokoll_start_gut`, `ProtokollSchrittErhaeltAussage`,
@@ -108,8 +95,7 @@ theorem ideal_protokoll_gut_im_lauf_aus (h : ProtokollSchrittErhaeltAussage) :
   induction n with
   | zero =>
       rw [lauf.2.2.2.1]
-      change ProtokollGut (Zustand.start _ _ _ _ _ _)
-      exact zustand_start_protokoll_gut _ _ _ _ _ _ (einheitVon P t).katalog
+      exact zustand_start_protokoll_gut (einheitVon P t) η.start
         (fun m => η.umgebung.politik.sicht m [])
   | succ n ih =>
       cases η.zeit.takt n with
