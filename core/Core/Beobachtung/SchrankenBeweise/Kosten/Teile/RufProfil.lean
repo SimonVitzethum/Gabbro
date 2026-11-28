@@ -165,7 +165,8 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
     have rl := armsRestProfil_laenge (oracle := oracle) (pc := pc + lr.length + 1)
       (tail := tail) (a := rest) right
     simp only [List.length_append, List.length_cons, List.length_nil, ll, rl]
-    simp only [variantArms, MatchCode.prepend, List.length_cons, List.length_append]
+    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+      Fragment.mitScope, List.length_cons, List.length_append]
   | payload name binder type body rest =>
     obtain ⟨lr, left, built1⟩ := some_bind_some _ _ built
     obtain ⟨rr, right, hrows⟩ := some_bind_some _ _ built1
@@ -176,18 +177,19 @@ theorem armsRestProfil_laenge {result scope allowed labels payloads}
     have rl := armsRestProfil_laenge (oracle := oracle) (pc := pc + lr.length + 2)
       (tail := tail) (a := rest) right
     simp only [List.length_append, List.length_cons, List.length_nil, ll, rl]
-    simp only [variantArms, MatchCode.prepend, List.length_cons, List.length_append]
+    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+      Fragment.mitScope, List.length_cons, List.length_append]
   | wildcard body allowed labels =>
     have hl := bracedRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail)
       (b := body) built
     simpa only [variantArms] using hl
+
+end
 
 termination_by
   stmtRestProfil_laenge => sizeOf s
   blockRestProfil_laenge => sizeOf b
   bracedRestProfil_laenge => sizeOf b
   armsRestProfil_laenge => sizeOf a
-
-end
 
 end Gabbro.Core.Beobachtung
