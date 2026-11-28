@@ -59,7 +59,7 @@ private theorem verbrauche_gut (ok : ∀ d, Gut (s.lokal d))
 private theorem faeden_gut (ok : ∀ d, Gut (s.lokal d))
     (transfer : ∀ v, Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
-    (kind : ∀ r pc, Gut (r.kindRahmen pc))
+    (kind : ∀ (r : Rahmen) pc, Gut (r.kindRahmen pc))
     (start : Gut (Rahmen.start [])) :
     ∀ d, Gut (((b.form.mitStapelgrenze stapel).faedenNach c s).lokal d) := by
   have child : Gut { (b.form.operand (s.lokal c)).faden.anfang with fortsetzungen := [] } := by
@@ -84,7 +84,7 @@ private theorem ideal_gut (ok : ∀ d, Gut (s.lokal d))
     (reply : ∀ dst q a, Gut (verbraucheSchreibe dst q (s.lokal c) a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
     (advance : ∀ r, Gut r → Gut r.weiter)
-    (kind : ∀ r pc, Gut (r.kindRahmen pc))
+    (kind : ∀ (r : Rahmen) pc, Gut (r.kindRahmen pc))
     (start : Gut (Rahmen.start []))
     (step : (b.form.mitStapelgrenze stapel).ideal c s w plans u) : ∀ d, Gut (u.lokal d) := by
   have next := transfer_gut (stapel := stapel) (ok c) halt transfer
@@ -128,11 +128,12 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
     (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke),
       Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions })
     (transfer : ∀ t (s : Zustand) c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
-      kopf p.code s c = some b → ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
+      kopf p.code s c = some b → (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
+      ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
     (reply : ∀ r, Gut r → ∀ dst q a, Gut (verbraucheSchreibe dst q r a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
     (advance : ∀ r, Gut r → Gut r.weiter)
-    (kind : ∀ r pc, Gut (r.kindRahmen pc))
+    (kind : ∀ (r : Rahmen) pc, Gut (r.kindRahmen pc))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, Gut (s.lokal c) := by
   induction t generalizing s with
   | zero =>
@@ -152,14 +153,14 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
       have ok := ih before
       cases tick with
       | wartet _ same _ => cases same; exact ok
-      | schritt _ step =>
+      | schritt label step =>
         cases step with
         | schritt step =>
           cases step with
           | kontext _ _ rule effect =>
             obtain ⟨b, head, instruction⟩ := rule
             have good := ideal_gut (stapel := bounds.stapel) (w := PUnit.unit) ok
-              (transfer t _ _ _ before ok head) (reply _ (ok _)) halt advance kind
+              (transfer t _ _ _ before ok head ⟨_, label⟩) (reply _ (ok _)) halt advance kind
               (start [] 0 .x86_64 []) instruction
             obtain ⟨_, _, _, v, protocol, _, after⟩ := effect
             rw [after]
@@ -186,54 +187,77 @@ theorem KostenGrenzen.lauf {g : KostenGrenzen} (p : Fragment) (P : Plattform)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
     (installs : ∀ t s c b, ρ.zeit.zustand t = some s → g.ZustandGut s →
-      kopf p.code s c = some b → g.Einrichtung b (s.lokal c))
+      kopf p.code s c = some b → (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
+      g.Einrichtung b (s.lokal c))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
   refine rahmenInvariant_lauf p P bounds run (fun scope _ _ _ => g.start scope) ?_ ?_
     (fun _ ok _ => ok) (fun _ ok => ok) (fun _ _ => g.start []) t cut
-  · intro t frameState c b before ok head v
-    exact KostenGrenzen.uebertrag (ok c) (installs t frameState c b before ok head)
+  · intro t frameState c b before ok head tick v
+    exact KostenGrenzen.uebertrag (ok c) (installs t frameState c b before ok head tick)
       (Zustand.regionLive frameState) v
   · intro r ok dst q a
     unfold verbraucheSchreibe
     split <;> exact ok
 
-/-- Every populated loop slot comes from an installer targeting that address in
-    the executed fragment, and an installed measure has an owning function. -/
-def kostenSchreiborte (code : List Befehl) : KostenGrenzen where
-  zaehler test _ :=
-    (∃ pc src distance, code[pc]? = some (Befehl.setzePasszahl src distance) ∧ test = pc + distance) ∨
-    (∃ pc lo hi ty skip shadow missing,
-      code[pc]? = some (Befehl.forAnfang lo hi ty skip shadow missing) ∧ test = pc + 1)
-  zaehlerKleiner := by
-    intro _ _ _ _ origin
-    exact origin
-  obergrenze test _ :=
-    ∃ pc lo hi ty skip shadow missing,
-      code[pc]? = some (Befehl.forAnfang lo hi ty skip shadow missing) ∧ test = pc + 1
-  mass name _ := ∃ (id : Identifier) (slot pc : Nat), name = some id ∧ code[pc]? = some (Befehl.pruefeMass slot)
+/-- The instruction was observed executing at the stated frame of this run. -/
+def kostenSchreibschritt (p : Fragment) {platform : Plattform}
+    {bounds : Beobachtung.Schrankendaten Nat Rahmen} (ρ : Lauf (p.einheit platform bounds))
+    (instruction : Befehl) (frame : Rahmen) : Prop :=
+  ∃ t s c spurv, ρ.zeit.zustand t = some s ∧
+    ρ.zeit.spur t = some (.kontext c (), spurv) ∧ kopf p.code s c = some instruction ∧
+    s.lokal c = frame
 
-/-- Installer provenance holds unconditionally in every frame of every
-    admitted fragment run, including frames suspended under nested calls. -/
+/-- A loop counter belongs to the address and initial value of its installer,
+    a range endpoint is the exact operand of its installer, and an installed
+    measure is the nonnegative operand of its named activation's check. -/
+def kostenSchreiborte (p : Fragment) {platform : Plattform}
+    {bounds : Beobachtung.Schrankendaten Nat Rahmen} (ρ : Lauf (p.einheit platform bounds)) :
+    KostenGrenzen where
+  zaehler test n :=
+    (∃ (r : Rahmen) src distance a, kostenSchreibschritt p ρ (.setzePasszahl src distance) r ∧
+      r.zahl src = some a ∧ test = r.pc + distance ∧ n ≤ a.zahl.wert.toNat) ∨
+    (∃ (r : Rahmen) lo hi ty skip shadow missing a b,
+      kostenSchreibschritt p ρ (.forAnfang lo hi ty skip shadow missing) r ∧
+      r.zahl lo = some a ∧ r.zahl hi = some b ∧ a.zahl.wert < b.zahl.wert ∧
+      test = r.pc + 1 ∧ n ≤ (b.zahl.wert - a.zahl.wert).toNat)
+  zaehlerKleiner := by
+    intro _ _ _ smaller origin
+    rcases origin with ⟨r, src, dist, a, step, operand, address, value⟩ |
+        ⟨r, lo, hi, ty, skip, shadow, missing, a, b, step, lower, upper, ordered, address, value⟩
+    · exact .inl ⟨r, src, dist, a, step, operand, address, smaller.trans value⟩
+    · exact .inr ⟨r, lo, hi, ty, skip, shadow, missing, a, b, step, lower, upper, ordered,
+        address, smaller.trans value⟩
+  obergrenze test b :=
+    ∃ (r : Rahmen) lo hi ty skip shadow missing,
+      kostenSchreibschritt p ρ (.forAnfang lo hi ty skip shadow missing) r ∧
+      r.zahl hi = some b ∧ test = r.pc + 1
+  mass name n := ∃ (r : Rahmen) (id : Identifier) slot a, name = some id ∧
+    kostenSchreibschritt p ρ (.pruefeMass slot) r ∧ r.funktion = some id ∧ r.zahl slot = some a ∧
+    0 ≤ a.zahl.wert ∧ n = a.zahl.wert.toNat
+
+/-- Runtime provenance holds in all admitted runs, including for frames saved
+    across other calls. Decrementing a counter preserves its initial bound. -/
 theorem kostenSchreiborte_lauf (p : Fragment) (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ) (t : Nat)
-    (cut : ρ.zeit.zustand t = some s) : (kostenSchreiborte p.code).ZustandGut s := by
+    (cut : ρ.zeit.zustand t = some s) : (kostenSchreiborte p ρ).ZustandGut s := by
   apply KostenGrenzen.lauf p P bounds run _ t cut
-  intro _ before c b _ _ current
-  have head := kopf_position current
+  intro t before c b atCut _ head tick
+  obtain ⟨spurv, event⟩ := tick
+  have step : kostenSchreibschritt p ρ b (before.lokal c) := ⟨t, before, c, spurv, atCut, event, head, rfl⟩
   cases b <;> simp only [KostenGrenzen.Einrichtung]
   all_goals try trivial
   case setzePasszahl src distance =>
-    intro _ _
-    exact Or.inl ⟨(before.lokal c).pc, src, distance, head, rfl⟩
+    intro a read
+    exact Or.inl ⟨_, src, distance, a, step, read, rfl, Nat.le_refl _⟩
   case forAnfang lower upper ty skip shadow missing =>
-    intro _ endpoint _ _ _
-    have origin : (kostenSchreiborte p.code).obergrenze ((before.lokal c).pc + 1) endpoint :=
-      ⟨(before.lokal c).pc, lower, upper, ty, skip, shadow, missing, head, rfl⟩
-    exact ⟨Or.inr origin, origin⟩
+    intro a endpoint low high ordered
+    exact ⟨Or.inr ⟨_, lower, upper, ty, skip, shadow, missing, a, endpoint, step,
+      low, high, ordered, rfl, Nat.le_refl _⟩,
+      ⟨_, lower, upper, ty, skip, shadow, missing, step, high, rfl⟩⟩
   case pruefeMass slot =>
-    intro id _ _ _ _
-    exact ⟨id, slot, (before.lokal c).pc, rfl, head⟩
+    intro id a named read nonnegative
+    exact ⟨_, id, slot, a, rfl, step, named, read, nonnegative, rfl⟩
 
 end Gabbro.Core.Ast.Semantik
