@@ -81,6 +81,18 @@ def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) 
   | .shootdownAck .. => Abschlussrueckkehr s u c
   | _ => u
 
+theorem MemInstruction.successor_lokal (op : MemInstruction) (frame : MemFrame) (t : Nat)
+    (c : Kontext) (s : MemState) :
+    (op.successor frame t c s).lokal = (op.interior frame c s).lokal := by
+  cases op <;> rfl
+
+theorem MemInstruction.interior_frame (op : MemInstruction) (frame : MemFrame) (c : Kontext)
+    (s : MemState) :
+    ∃ installed, (op.interior frame c s).lokal =
+        Function.update s.lokal (op.frameOwner c) installed ∧
+      installed.spaces = frame.spaces ∧ installed.tlb = frame.tlb ∧ installed.verengt = frame.verengt := by
+  cases op <;> exact ⟨_, rfl, rfl, rfl, rfl⟩
+
 def MemInstruction.step (target : ZielDaten) (op : MemInstruction) (c : Kontext) (s : MemState)
     (_ : PUnit.{1}) (plans : List Plan) (next : MemState) : Prop :=
   ∃ frame, op.evaluate target s c = some frame ∧
@@ -90,19 +102,19 @@ def MemInstruction.rule (target : ZielDaten) (op : MemInstruction) : Regel MemSt
   ⟨op.step target, op.step target⟩
 
 def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option MemInstruction :=
-  match op with
-  | .flushSpace name =>
-    -- A flush token can first be available after an earlier source instruction.
-    if frame.pc = 0 then some op else
-      match frame.physicalCores with
-      | none => some op
-      | some count => do
-        let token ← frame.boundToken name
-        if count = 0 then none
-        else if frame.shootdownSent < count then some (.shootdownSend frame.shootdownSent token)
-        else if (List.range count).all (frame.hasAcknowledged token) then some op else none
-  | .shootdownSend .. | .shootdownAck .. => none
-  | _ => some op
+  -- The entry rule is the standalone instruction rule. A live flush token requires a prefix.
+  if frame.pc = 0 then some op else
+    match op with
+    | .flushSpace name =>
+        match frame.physicalCores with
+        | none => some op
+        | some count => do
+          let token ← frame.boundToken name
+          if count = 0 then none
+          else if frame.shootdownSent < count then some (.shootdownSend frame.shootdownSent token)
+          else if (List.range count).all (frame.hasAcknowledged token) then some op else none
+    | .shootdownSend .. | .shootdownAck .. => none
+    | _ => some op
 
 def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
     Option MemInstruction := do

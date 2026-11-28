@@ -25,13 +25,14 @@ theorem memErhaltungActivate (form : MemForm) : MemErhaltungAussage form := by
   · intro t s c w plans u head gut ideal
     obtain ⟨frame, evaluate, planEq, hu⟩ := ideal
     subst u
-    exact ⟨op.schrittPlan s c, op.schrittSpur s c, frame.advance c s, planEq, op.vollzug frame t c s⟩
+    exact ⟨op.schrittPlan s c, op.schrittSpur s c, op.successor frame t c s,
+      planEq, op.vollzug frame t c s⟩
 
 theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     Gabbro.Core.Sicherheit.RegelSicher (memSafetyUnit k op) op := by
   intro H ρ t c w vor zwischen nach plan spur head impl execute
-  obtain ⟨spurEq, nextEq⟩ := MemInstruction.vollzugGenau (target := k.plattform.ziel) (w := w) impl execute
-  obtain ⟨frame, _, planEq, _⟩ := impl
+  obtain ⟨frame, eval, planEq, _⟩ := (show _ from impl)
+  obtain ⟨spurEq, nextEq⟩ := MemInstruction.vollzugGenau (w := w) eval impl execute
   subst zwischen
   cases (List.cons.inj planEq).1
   subst spur
@@ -40,14 +41,17 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     intro mem
     obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
     cases eq
-  have wirkungen : NeueWirkungen vor (frame.advance c vor)
-      (op.schrittSpur vor c) [] :=
-    Or.inr ⟨ohneAbsturz, (List.append_nil _).symm⟩
+  have wirkungen : NeueWirkungen vor (op.successor frame t c vor) (op.schrittSpur vor c) [] := by
+    refine Or.inr ⟨ohneAbsturz, ?_⟩
+    cases op <;> exact (List.append_nil _).symm
+  have rights : (op.successor frame t c vor).rechte = vor.rechte := by cases op <;> rfl
+  have locks : (op.successor frame t c vor).sperren = vor.sperren := by cases op <;> rfl
   refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
     intro _ obj alive lost
+    rw [rights] at lost
     exact nomatch alive.symm.trans lost
   · intro _
     refine ⟨fun _ _ => trivial, ?_⟩
@@ -55,7 +59,7 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     change [][i]? = some d at declared
     cases declared
   · intro _ l changeOwner
-    exact (changeOwner rfl).elim
+    exact (changeOwner (congrArg SperrZustand.besitzer (congrFun locks _)).symm).elim
   · refine ⟨?_, [], wirkungen, fun _ mem => (List.not_mem_nil mem).elim⟩
     intro event mem
     obtain ⟨_, rfl⟩ := MemInstruction.schrittSpur_aussen mem
@@ -79,6 +83,7 @@ theorem memAussenLokalActivate (form : MemForm) : MemAussenLokalAussage form := 
 theorem memKostenActivate (form : MemForm) : MemKostenAussage form := by
   intro k scope tree op _
   intro t c s w middle next p trace impl execute
-  exact ⟨(MemInstruction.vollzugGenau (w := w) impl execute).1, rfl⟩
+  obtain ⟨_, eval, _, _⟩ := (show _ from impl)
+  exact ⟨(MemInstruction.vollzugGenau (w := w) eval impl execute).1, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel

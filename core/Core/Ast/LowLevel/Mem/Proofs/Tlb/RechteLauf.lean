@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tlb.Rechte
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
 
@@ -48,7 +49,7 @@ theorem tlbRechte_tlbVerdraengen (target : ZielDaten) (core sp page : Nat) (s : 
 
 theorem tlbRechte_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemState)
     (c : Kontext) {next : MemFrame} (h : op.evaluate target s c = some next)
-    (cover : (s.lokal c).TlbGedeckt) (inv : (s.lokal c).TlbRechteGedeckt) :
+    (cover : (s.lokal (op.frameOwner c)).TlbGedeckt) (inv : (s.lokal (op.frameOwner c)).TlbRechteGedeckt) :
     next.TlbRechteGedeckt := by
   cases op with
   | splitRegion slot point =>
@@ -78,6 +79,12 @@ theorem tlbRechte_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemSt
   | newGuestSpace tables => exact tlbRechte_allocateSpace target true tables s c h cover inv
   | mapDevice space virt endpoint rights =>
     exact tlbRechte_mapDevice target space virt endpoint rights s c h cover inv
+  | shootdownSend core token =>
+    rw [MemInstruction.shootdownSend_evaluate h]
+    exact inv.aus_gleich rfl rfl rfl
+  | shootdownAck owner core id token =>
+    rw [(MemInstruction.shootdownAck_evaluate h).2]
+    exact inv.verdraengt (fun _ member => (List.mem_filter.mp member).1) rfl rfl
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbRechteGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbRechteGedeckt
@@ -87,23 +94,15 @@ theorem MemInstruction.tlbRechte_schritt (target : ZielDaten) (op : MemInstructi
     (step : op.step target c s w plans next) (cover : s.TlbGedeckt) (inv : s.TlbRechteGedeckt) :
     next.TlbRechteGedeckt := by
   obtain ⟨frame, evaluate, _, rfl⟩ := step
-  have covered := tlbRechte_evaluate target op s c evaluate (cover c) (inv c)
+  let owner := op.frameOwner c
+  have covered := tlbRechte_evaluate target op s c evaluate (cover owner) (inv owner)
+  obtain ⟨installed, localEq, spaces, tlb, verengt⟩ := op.interior_frame frame c s
   intro d
-  by_cases same : d = c
-  · rw [same]
-    have eq : (frame.advance c s).lokal c =
-        { frame with
-          pc := (s.lokal c).pc + 1
-          deviceCatalogue := (s.lokal c).deviceCatalogue
-          physicalCores := (s.lokal c).physicalCores
-          shootdownSent := 0
-          shootdownAcks := [] } := by
-      simp only [MemFrame.advance, Function.update_self]
-    rw [eq]
-    exact covered.aus_gleich rfl rfl rfl
-  · have eq : (frame.advance c s).lokal d = s.lokal d := by
-      simp only [MemFrame.advance, Function.update_of_ne same]
-    rw [eq]
+  rw [localEq]
+  by_cases same : d = owner
+  · rw [same, Function.update_self]
+    exact covered.aus_gleich tlb spaces verengt
+  · rw [Function.update_of_ne same]
     exact inv d
 
 theorem memBoot_tlbRechte (regions : List Strecke) (core : Option Nat) (c : Kontext)

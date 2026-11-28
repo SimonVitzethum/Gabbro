@@ -53,18 +53,24 @@ theorem memHead_auswahl {target : ZielDaten} {code : List MemInstruction} {s : M
     rw [live] at head
     cases head
   | laeuft =>
-    simp only [live, Option.bind_eq_bind] at head
-    obtain ⟨chosen, selected, evaluated⟩ := Option.bind_eq_some_iff.mp head
-    split at evaluated
-    · rename_i enabled
-      cases Option.some.inj evaluated
-      refine ⟨rfl, enabled, ?_⟩
-      by_cases entry : c = entryContext
-      · rw [if_pos entry] at selected
-        exact Or.inl ⟨entry, Option.bind_eq_some_iff.mp selected⟩
-      · rw [if_neg entry] at selected
-        exact Or.inr ⟨entry, selected⟩
-    · cases evaluated
+    have checked (chosen : MemInstruction)
+        (evaluated : (if (chosen.evaluate target s c).isSome then some chosen else none) =
+          some op) : chosen = op ∧ (op.evaluate target s c).isSome = true := by
+      split at evaluated
+      · rename_i enabled
+        cases Option.some.inj evaluated
+        exact ⟨rfl, enabled⟩
+      · cases evaluated
+    by_cases entry : c = entryContext
+    · simp only [live, if_pos entry, Option.bind_eq_bind] at head
+      obtain ⟨source, atSite, chose⟩ := Option.bind_eq_some_iff.mp head
+      obtain ⟨chosen, selected, evaluated⟩ := Option.bind_eq_some_iff.mp chose
+      obtain ⟨rfl, enabled⟩ := checked chosen evaluated
+      exact ⟨rfl, enabled, Or.inl ⟨entry, source, atSite, selected⟩⟩
+    · simp only [live, if_neg entry, Option.bind_eq_bind] at head
+      obtain ⟨chosen, selected, evaluated⟩ := Option.bind_eq_some_iff.mp head
+      obtain ⟨rfl, enabled⟩ := checked chosen evaluated
+      exact ⟨rfl, enabled, Or.inr ⟨entry, selected⟩⟩
 
 theorem MemInstruction.dispatch_flush {source : MemInstruction} {frame : MemFrame}
     {name : Identifier} {count : Nat} (site : frame.pc ≠ 0)
@@ -72,9 +78,10 @@ theorem MemInstruction.dispatch_flush {source : MemInstruction} {frame : MemFram
     (selected : source.dispatch frame = some (.flushSpace name)) :
     source = .flushSpace name ∧ ∃ token, frame.boundToken name = some token ∧
       count ≠ 0 ∧ (List.range count).all (frame.hasAcknowledged token) = true := by
+  simp only [dispatch, if_neg site] at selected
   cases source <;> try cases selected
   case flushSpace original =>
-    simp only [dispatch, if_neg site, topology] at selected
+    simp only [topology] at selected
     obtain ⟨token, bound, selected⟩ := Option.bind_eq_some_iff.mp selected
     split at selected
     · cases selected
@@ -86,28 +93,6 @@ theorem MemInstruction.dispatch_flush {source : MemInstruction} {frame : MemFram
           cases Option.some.inj selected
           exact ⟨rfl, token, bound, positive, acknowledged⟩
         · cases selected
-
-theorem MemInstruction.dispatch_ne_ack {source : MemInstruction} {frame : MemFrame} {owner : Kontext}
-    {core : Nat} {id : Nat × Nat} {token : Zuruecknahme} :
-    source.dispatch frame ≠ some (.shootdownAck owner core id token) := by
-  intro selected
-  cases source <;> try cases selected
-  case flushSpace name =>
-    simp only [dispatch] at selected
-    split at selected
-    · cases selected
-    · cases selectedCores : frame.physicalCores with
-      | none =>
-        rw [selectedCores] at selected
-        cases selected
-      | some count =>
-        rw [selectedCores] at selected
-        obtain ⟨_, _, selected⟩ := Option.bind_eq_some_iff.mp selected
-        split at selected
-        · cases selected
-        · split at selected
-          · cases selected
-          · split at selected <;> cases selected
 
 theorem memHandlerHead_ack {code : List MemInstruction} {s : MemState} {c owner : Kontext}
     {core : Nat} {id : Nat × Nat} {token : Zuruecknahme}
@@ -129,14 +114,34 @@ theorem memHandlerHead_ack {code : List MemInstruction} {s : MemState} {c owner 
         exact ⟨rfl, send, delivered, guard.2.2.1, guard.2.2.2, guard.1⟩
       · cases head
 
+theorem memHandlerHead_site {code : List MemInstruction} {s : MemState} {c : Kontext}
+    {op : MemInstruction} (head : memHandlerHead code s c = some op) :
+    ∃ name core id token, code[(s.lokal entryContext).pc]? = some (.flushSpace name) ∧
+      op = .shootdownAck entryContext core id token := by
+  cases c <;> try cases head
+  case handler k vector instanceId =>
+    simp only [memHandlerHead, Option.bind_eq_bind] at head
+    obtain ⟨source, site, head⟩ := Option.bind_eq_some_iff.mp head
+    cases source <;> try cases head
+    case flushSpace name =>
+      obtain ⟨token, _, head⟩ := Option.bind_eq_some_iff.mp head
+      obtain ⟨_, _, head⟩ := Option.bind_eq_some_iff.mp head
+      split at head
+      · exact ⟨name, k, Nat.unpair instanceId, token, site, (Option.some.inj head).symm⟩
+      · cases head
+
 theorem memHead_ack {target : ZielDaten} {code : List MemInstruction} {s : MemState}
     {c owner : Kontext} {core : Nat} {id : Nat × Nat} {token : Zuruecknahme}
     (head : memHead target code s c = some (.shootdownAck owner core id token)) :
     owner = entryContext ∧ ∃ send, memDeliveredSend s id = some send ∧
       send.ist id.1 core shootdownVector = true ∧
       send.shootdown = some ((s.lokal owner).pc, token) ∧ (s.kerne core).laeuft = some c := by
-  rcases (memHead_auswahl head).2.2 with ⟨_, _, _, selected⟩ | ⟨_, handler⟩
-  · exact (MemInstruction.dispatch_ne_ack selected).elim
+  obtain ⟨_, enabled, choice⟩ := memHead_auswahl head
+  rcases choice with ⟨entry, _, _, _⟩ | ⟨_, handler⟩
+  · obtain ⟨frame, eval⟩ := Option.isSome_iff_exists.mp enabled
+    have actor := (MemInstruction.shootdownAck_evaluate eval).1
+    rw [entry] at actor
+    cases actor
   · exact memHandlerHead_ack handler
 
 end Gabbro.Core.Ast.LowLevel

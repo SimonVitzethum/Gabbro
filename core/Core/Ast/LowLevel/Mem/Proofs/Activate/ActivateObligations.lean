@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Registry
+import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 public import Core.Annahme.AussenLauf
 
 @[expose] public section
@@ -326,38 +327,20 @@ theorem memRealisiertActivate (form : MemForm) : MemRealisiertAussage form := by
       (op.evaluate target s c).isSome = true)
   constructor
   · intro hhead
-    unfold memHead at hhead
-    by_cases hc : c = entryContext
-    · subst c
-      rw [if_pos rfl] at hhead
-      cases hs : s.status entryContext with
-      | laeuft =>
-          rw [hs] at hhead
-          cases hpc : (s.lokal entryContext).pc with
-          | zero =>
-              rw [hpc] at hhead
-              simp only [List.getElem?_cons_zero] at hhead
-              change (if (op.evaluate target s entryContext).isSome then some op else none) = some op at hhead
-              by_cases he : (op.evaluate target s entryContext).isSome
-              · rw [if_pos he] at hhead
-                exact ⟨rfl, rfl, rfl, he⟩
-              · rw [if_neg he] at hhead
-                cases hhead
-          | succ n =>
-              rw [hpc] at hhead
-              simp only [List.getElem?_cons_succ, List.getElem?_nil] at hhead
-              cases hhead
-      | ruht | beendet =>
-          rw [hs] at hhead
-          cases hhead
-    · rw [if_neg hc] at hhead
-      cases hhead
+    obtain ⟨running, checked, chose⟩ := memHead_auswahl hhead
+    rcases chose with ⟨entry, source, atSite, _⟩ | ⟨_, handler⟩
+    · have inRange := (List.getElem?_eq_some_iff.mp atSite).1
+      change (s.lokal c).pc < 1 at inRange
+      exact ⟨running, entry, Nat.lt_one_iff.mp inRange, checked⟩
+    · obtain ⟨name, core, id, token, atSite, rfl⟩ := memHandlerHead_site handler
+      have inRange := (List.getElem?_eq_some_iff.mp atSite).1
+      change (s.lokal entryContext).pc < 1 at inRange
+      rw [Nat.lt_one_iff.mp inRange] at atSite
+      cases atSite
   · rintro ⟨hs, hc, hpc, he⟩
     subst c
-    unfold memHead
-    rw [if_pos rfl, hs, hpc]
-    simp only [List.getElem?_cons_zero]
-    exact if_pos he
+    simp only [memHead, hs, if_pos rfl, hpc, List.getElem?_cons_zero, Option.bind_eq_bind,
+      Option.bind_some, MemInstruction.dispatch, he]
 
 theorem memRegelLokalActivateUnit (k : Katalog) (op : MemInstruction) :
     Annahme.RegelLokal (memUnit k op) op := by
@@ -392,7 +375,7 @@ theorem memFortschrittActivate (form : MemForm) : MemFortschrittAussage form := 
   have hcond := (memRealisiertActivate form k scope tree op hop s c).mp hhead
   have heval : (op.evaluate k.plattform.ziel s c).isSome := hcond.2.2.2
   obtain ⟨frame, hframe⟩ := Option.isSome_iff_exists.mp heval
-  exact ⟨(), [op.schrittPlan s c], frame.advance c s, frame, hframe, rfl, rfl⟩
+  exact ⟨(), [op.schrittPlan s c], op.interior frame c s, frame, hframe, rfl, rfl⟩
 
 
 end Gabbro.Core.Ast.LowLevel
