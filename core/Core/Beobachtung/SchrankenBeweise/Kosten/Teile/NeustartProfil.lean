@@ -246,12 +246,12 @@ private lemma profileErfolg (fuel : Nat) :
           | none => simp only [hb, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
           | some cr =>
             have smallerBody : sizeOf body ≤ fuel := by
-              have strict : sizeOf body < sizeOf (VariantArms.nullary label caseName body rest) := by
+              have strict : sizeOf body < sizeOf (@VariantArms.nullary result scope allow labels payloads label caseName body rest) := by
                 simp only [VariantArms.nullary.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
-              have strict : sizeOf rest < sizeOf (VariantArms.nullary label caseName body rest) := by
+              have strict : sizeOf rest < sizeOf (@VariantArms.nullary result scope allow labels payloads label caseName body rest) := by
                 simp only [VariantArms.nullary.sizeOf_spec, sizeOf_default]
                 omega
               omega
@@ -271,12 +271,12 @@ private lemma profileErfolg (fuel : Nat) :
           | none => simp only [hb, hr, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
           | some cr =>
             have smallerBody : sizeOf body ≤ fuel := by
-              have strict : sizeOf body < sizeOf (VariantArms.payload label binder ordinary body rest) := by
+              have strict : sizeOf body < sizeOf (@VariantArms.payload result scope allow labels payloads label binder ordinary body rest) := by
                 simp only [VariantArms.payload.sizeOf_spec, sizeOf_default]
                 omega
               omega
             have smallerRest : sizeOf rest ≤ fuel := by
-              have strict : sizeOf rest < sizeOf (VariantArms.payload label binder ordinary body rest) := by
+              have strict : sizeOf rest < sizeOf (@VariantArms.payload result scope allow labels payloads label binder ordinary body rest) := by
                 simp only [VariantArms.payload.sizeOf_spec, sizeOf_default]
                 omega
               omega
@@ -289,7 +289,7 @@ private lemma profileErfolg (fuel : Nat) :
               Option.bind_eq_bind, Option.bind_some, Option.pure_def]
       | wildcard body nonempty shape =>
         have smaller : sizeOf body ≤ fuel := by
-          have strict : sizeOf body < sizeOf (VariantArms.wildcard body nonempty shape) := by
+          have strict : sizeOf body < sizeOf (@VariantArms.wildcard result scope labels payloads body nonempty shape) := by
             simp only [VariantArms.wildcard.sizeOf_spec, sizeOf_default]
             omega
           omega
