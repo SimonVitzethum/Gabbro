@@ -165,7 +165,7 @@ theorem activateJoint : ActivateJointAussage := by
   let extent : Strecke := ⟨0x1000, 0x2000⟩
   let tablesName : Identifier := lowName
   let space : Identifier := spaceName
-  let scope : MemScope := ⟨[tablesName], [space], [], []⟩
+  let scope : MemScope := { regionen := [tablesName], raeume := [space], marken := [] }
   let op : MemInstruction := .activateSpace 0
   let pre : List MemInstruction := [.newSpace 0]
   let tree : MemTree .activateSpace := .activateSpace space

@@ -321,6 +321,12 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         have ⟨rfl, rfl⟩ := vmNewPrint_injective (ha.symm.trans hb)
         rfl
 
+  | vmVcpu vm id pc width =>
+      cases b with
+      | vmVcpu other id' pc' width' =>
+        have ⟨rfl, rfl, rfl, rfl⟩ := vmVcpuPrint_injective (ha.symm.trans hb)
+        rfl
+
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree
   exact ⟨memProductionPrint tree, memParsePrint tree⟩

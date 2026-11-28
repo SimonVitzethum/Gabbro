@@ -45,6 +45,18 @@ def VirtConfig.ofClauses (bits : Nat) (clauses : List VirtInterceptClause) : Vir
     | .systemRegisters => true
     | .ports .. | .halt | .hypercall => false
 
+/-- Widths and names of the neutral VM register file supplied by the target profile. -/
+def ZielDaten.vcpuWidth (z : ZielDaten) (width : Nat) : Bool :=
+  width == 64 || (match z.page with
+    | .x86FourLevel => width == 16 || width == 32
+    | .arm4KiB48 | .sv39 => false)
+
+def ZielDaten.vcpuRegisterNames (z : ZielDaten) : List String :=
+  match z.page with
+  | .x86FourLevel => ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
+      "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
+  | .arm4KiB48 | .sv39 => (List.range z.registerCount).map fun i => "x" ++ toString i
+
 /-- Effects on these host resources always exit before accessing the resource. -/
 inductive VirtHostAccess where
   | translationControl

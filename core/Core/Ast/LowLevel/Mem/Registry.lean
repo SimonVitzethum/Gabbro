@@ -189,6 +189,7 @@ def MeaningAussageMem : MemForm → Prop
   | .activateSpace => ActivateMeaningAussage
   | .newGuestSpace => NewGuestSpaceMeaningAussage ∧ GuestSpaceHostIsolationAussage
   | .vmNew => VmNewMeaningAussage ∧ VmNewRunAussage
+  | .vmVcpu => VmVcpuMeaningAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
@@ -198,6 +199,7 @@ def JointAussageMem : MemForm → Prop
   | .activateSpace => ActivateJointAussage
   | .newGuestSpace => MemErfuellbarAussage .newGuestSpace ∧ GuestSpaceHostIsolationErfuellbarAussage
   | .vmNew => VmNewJointAussage
+  | .vmVcpu => VmVcpuJointAussage
   | form => MemErfuellbarAussage form
 
 def SplitAtAussage : Prop :=
@@ -254,6 +256,7 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.flushSpace then MemForm.flushSpace
     else if constructor == ``MemTree.newGuestSpace then MemForm.newGuestSpace
     else if constructor == ``MemTree.vmNew then MemForm.vmNew
+    else if constructor == ``MemTree.vmVcpu then MemForm.vmVcpu
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
 
@@ -284,5 +287,19 @@ def vmNewCoreSchema : RegistrySchema ``MemInstruction.vmNew :=
 
 def VmNewCoreAussage : Prop :=
   Nonempty (RegistryEntry ``MemInstruction.vmNew vmNewCoreSchema)
+
+def vmVcpuCoreSchema : RegistrySchema ``MemInstruction.vmVcpu :=
+  let surface := statementsMem ``MemTree.vmVcpu .vmVcpu
+  ⟨.core, {
+    realization := .core VmVcpuOriginAussage
+    acceptanceRule := surface.acceptanceRule
+    idealRule := surface.idealRule
+    unitsAndCommutation := surface.unitsAndCommutation
+    implementationRule := surface.implementationRule
+    preservation := surface.preservation
+    jointlySatisfiable := surface.jointlySatisfiable }⟩
+
+def VmVcpuCoreAussage : Prop :=
+  Nonempty (RegistryEntry ``MemInstruction.vmVcpu vmVcpuCoreSchema)
 
 end Gabbro.Core.Ast.LowLevel
