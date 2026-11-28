@@ -69,8 +69,7 @@ theorem zugriff_schritt_koppelt
         obtain ⟨f₁, kopfL, implL⟩ := regel₁
         have ff : Befehl.zugriff z = f₁ := Option.some.inj (kopf₁.symm.trans kopfL)
         subst f₁
-        have idealL : Befehl.ideal (Befehl.zugriff z) c vor w [planL] uL := by
-          simpa only [Befehl.impl, Befehl.ideal, Schrittform.impl, Befehl.regel, Ast.Semantik.system, Ast.Semantik.Fragment.einheit] using implL
+        have idealL : Befehl.ideal (Befehl.zugriff z) c vor w [planL] uL := implL
         have fsL : FormSchritt E (Befehl.zugriff z) c vor w planL uL := ⟨kopf₁, idealL⟩
         have crashEq : (ρ₁.hw.angebot t).crash = (ρ₂.hw.angebot t).crash :=
           congrArg (fun pr => (pr.1 t).2.2.2.2.2.1) vergleich.politik
@@ -113,10 +112,7 @@ theorem zugriff_schritt_koppelt
           obtain ⟨spurR, sR, runR⟩ :=
             Ast.Semantik.zugriffKomponierbar p plattform z t v₂ c wu planR uR es g kopf₂ step folge
           have regelR : E.system.ImplSchritt c v₂ wu [planR] uR := by
-            refine ⟨Befehl.zugriff z, kopf₂, ?_⟩
-            dsimp [E]
-            simpa only [Befehl.impl, Befehl.ideal, Schrittform.impl, Befehl.regel,
-              Ast.Semantik.system, Ast.Semantik.Fragment.einheit] using step
+            exact ⟨Befehl.zugriff z, kopf₂, step⟩
           have crash₂ : (ρ₂.hw.angebot t).crash = false := by
             rw [← crashEq]; exact keinAbsturz₁
           have stepR : ImplSchritt E.einrichtung E.system E.katalog ρ₂.hw t v₂
@@ -171,8 +167,7 @@ theorem zugriff_schritt_koppelt
                 rw [cEq] at kopfR implR
                 have ff₂ : f₂ = Befehl.zugriff z := (Option.some.inj (kopf₂.symm.trans kopfR)).symm
                 subst f₂
-                have idealR : Befehl.ideal (Befehl.zugriff z) c v₂ wChoice₂ [planR] uR := by
-                  simpa only [Befehl.impl, Befehl.ideal, Schrittform.impl, Befehl.regel, Ast.Semantik.system, Ast.Semantik.Fragment.einheit] using implR
+                have idealR : Befehl.ideal (Befehl.zugriff z) c v₂ wChoice₂ [planR] uR := implR
                 have fsR : FormSchritt E (Befehl.zugriff z) c v₂ wChoice₂ planR uR := ⟨kopf₂, idealR⟩
                 obtain ⟨postGleich, planSichtEq, ausgabeSichtEq⟩ :=
                   zugriffSchrittNI p plattform (Befehl.zugriff z) rfl fluss

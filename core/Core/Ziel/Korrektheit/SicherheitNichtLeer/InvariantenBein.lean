@@ -97,15 +97,9 @@ theorem invariantenBein_nichtVakuum :
   obtain ⟨start, zul⟩ := zulStart_erfuellbar hwOk (elaboriert_bild_gueltig P u)
   obtain ⟨ρ, run, hstart, _⟩ := Maschine.fairer_lauf (E := E) zul fair
   have safe := invariantenBein_nichtLeer P u (konstruierteEinheit_akzeptiert P) H ρ run
-  let d := startdaten (programmMitInvarianten u).eingang (programmMitInvarianten u).eintritte
-    (start.assignment 0) P start.regions
-  let z : Zustand := Maschine.Zustand.start d.lokal d.status d.kerne d.rechte
-    (einrichtung (programmMitInvarianten u).eingang (programmMitInvarianten u).eintritte
-      (programmMitInvarianten u).speicher).initial
-    (.leer (startmedium start))
-  have hz : E.laden start (H.lade E.bild) = some z := by
-    dsimp [E, H, elaborierenMitInvarianten, Fragment.einheit, Umgebung.referenz]
-    rw [Ast.Semantik.laden, if_pos ⟨rfl, rfl⟩]
+  let z : Zustand := startzustand (programmMitInvarianten u).eingang
+    (programmMitInvarianten u).eintritte (programmMitInvarianten u).speicher P start
+  have hz : E.laden start (H.lade E.bild) = some z := rfl
   have atStart : ρ.zeit.zustand 0 = E.laden start (H.lade E.bild) := by
     rw [← hstart]
     exact run.2.2.2
