@@ -66,7 +66,7 @@ theorem assignVar_erfuellbar : assignVarJoint := by
   let args : Surface.AssignArgs scope := ⟨ref, ⟨trivial, trivial⟩, rfl, .lit 0, ⟨by omega, by omega⟩⟩
   let form := assignVarForm (scope, none)
   let E := form.einheit platform args
-  let s₀ := (Maschine.I.start E start).2
+  let s₀ := (Maschine.I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   have first : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.literal 0 0, rfl, rfl, rfl⟩
   have reached : E.system.IErreichbar s₀ s₁ := .schritt eintritt () [plan] .start first
@@ -134,7 +134,7 @@ theorem returnValue_erfuellbar : returnValueJoint := by
   let args : Surface.ReturnArgs [] expected := ⟨.lit 0, ⟨by omega, by omega⟩⟩
   let form := returnValueForm ([], expected)
   let E := form.einheit platform args
-  let s₀ := (Maschine.I.start E start).2
+  let s₀ := (Maschine.I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   have first : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.literal 0 0, rfl, rfl, rfl⟩
   have reached : E.system.IErreichbar s₀ s₁ := .schritt eintritt () [plan] .start first
@@ -230,7 +230,7 @@ theorem ifElse_erfuellbar : ifElseJoint := by
   cases bit
   · let args : Surface.IfArgs [] none := ⟨.falseLit, .braces .done, .braces .done⟩
     let E := form.einheit platform args
-    let s₀ := (Maschine.I.start E start).2
+    let s₀ := (Maschine.I.startzustand E start).2
     let s₁ := (Befehl.wahrheitswert 0 false).nach eintritt s₀
     have first : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
       ⟨.wahrheitswert 0 false, rfl, rfl, rfl⟩
@@ -259,7 +259,7 @@ theorem ifElse_erfuellbar : ifElseJoint := by
     cases guard
   · let args : Surface.IfArgs [] none := ⟨.trueLit, .braces .done, .braces .done⟩
     let E := form.einheit platform args
-    let s₀ := (Maschine.I.start E start).2
+    let s₀ := (Maschine.I.startzustand E start).2
     let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
     have first : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
       ⟨.wahrheitswert 0 true, rfl, rfl, rfl⟩
@@ -342,7 +342,7 @@ theorem braced_erfuellbar : bracedJoint := by
   intro platform start
   let args : Statements none [] := ⟨[], .done⟩
   let form := bracedForm ([], none)
-  let s := (Maschine.I.start (form.einheit platform args) start).2
+  let s := (Maschine.I.startzustand (form.einheit platform args) start).2
   refine ⟨args, form.erfuellbar_aus_erreichbar platform start args s .start
     (form.realisiert (fun args => by
       change ((block args.2).code ++ [Befehl.blockEnde (args.1.length - ([], none).1.length)])[
@@ -430,7 +430,7 @@ theorem thenJump_erfuellbar : thenJumpJoint := by
   let form := thenJumpForm ([], none)
   let args : Surface.IfArgs [] none := ⟨.trueLit, .braces .done, .braces .done⟩
   let E := form.einheit platform args
-  let s₀ := (Maschine.I.start E start).2
+  let s₀ := (Maschine.I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   let s₂ := (Befehl.springeWenn 0 false 3).nach eintritt s₁
   let s₃ := (Befehl.blockEnde 0).nach eintritt s₂

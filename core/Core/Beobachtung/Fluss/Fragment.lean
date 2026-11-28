@@ -38,7 +38,7 @@ theorem fragment_geladen (p : Fragment) (plattform : Plattform) {h : Umgebung}
     {s : AussenStart} (hardware : Hardware (p.einheit plattform).katalog h)
     (zul : (p.einheit plattform).ZulStart h s) :
     (p.einheit plattform).laden s (h.lade (p.einheit plattform).bild) =
-      some (I.start (p.einheit plattform) s).2 := by
+      some (I.startzustand (p.einheit plattform) s).2 := by
   have gueltig : Ast.Semantik.bild.gueltig h.ziel := hardware.ziel.symm ▸ zul.1
   have zeile := hardware.lader Ast.Semantik.bild gueltig
   have start : (h.lade Ast.Semantik.bild).starts 0 = some 0 := lader_start zeile 0
@@ -54,7 +54,7 @@ theorem fragment_zustand_some {p : Fragment} {plattform : Plattform}
     ∃ s, ρ.zeit.zustand t = some s := by
   induction t with
   | zero =>
-    refine ⟨(I.start (p.einheit plattform) ρ.start).2, ?_⟩
+    refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_⟩
     rw [lauf.2.2.2]
     exact fragment_geladen p plattform lauf.1 lauf.2.2.1
   | succ t ih =>
@@ -442,9 +442,9 @@ theorem fragment_start_ni (p : Fragment) (plattform : Plattform) :
   intro quelle h₁ h₂ ρ₁ ρ₂ vergleich predictor
   have lad₁ := fragment_geladen p plattform vergleich.links.1 vergleich.links.2.2.1
   have lad₂ := fragment_geladen p plattform vergleich.rechts.1 vergleich.rechts.2.2.1
-  have z₁ : ρ₁.zeit.zustand 0 = some (I.start (p.einheit plattform) ρ₁.start).2 := by
+  have z₁ : ρ₁.zeit.zustand 0 = some (I.startzustand (p.einheit plattform) ρ₁.start).2 := by
     rw [vergleich.links.2.2.2, lad₁]
-  have z₂ : ρ₂.zeit.zustand 0 = some (I.start (p.einheit plattform) ρ₂.start).2 := by
+  have z₂ : ρ₂.zeit.zustand 0 = some (I.startzustand (p.einheit plattform) ρ₂.start).2 := by
     rw [vergleich.rechts.2.2.2, lad₂]
   have q := quelle ρ₁.start ρ₂.start vergleich.start
   have assignEq : ρ₁.start.assignment = ρ₂.start.assignment :=
@@ -461,20 +461,21 @@ theorem fragment_start_ni (p : Fragment) (plattform : Plattform) :
     exact congrArg some (funext fun x => q.2.2.1 x)
   have anf₁ := anfangsbeob (p.einheit plattform) ρ₁ h₁ vergleich.links predictor
   have anf₂ := anfangsbeob (p.einheit plattform) ρ₂ h₂ vergleich.rechts predictor
+  have fehler := ladefehlerBeob_niedrig vergleich.start
   refine ⟨?_, ?_, ?_⟩
-  · rw [anf₁, anf₂, laderEq, List.take_length]
+  · rw [anf₁, anf₂, laderEq, fehler, List.take_length]
     exact .cons (.gleich _) .nil
   · intro v w hv hw
     rw [z₁] at hv
     rw [z₂] at hw
     obtain rfl := Option.some.inj hv
     obtain rfl := Option.some.inj hw
-    have kerneEq : (I.start (p.einheit plattform) ρ₁.start).2.kerne =
-        (I.start (p.einheit plattform) ρ₂.start).2.kerne := by
+    have kerneEq : (I.startzustand (p.einheit plattform) ρ₁.start).2.kerne =
+        (I.startzustand (p.einheit plattform) ρ₂.start).2.kerne := by
       show ((p.einheit plattform).startdaten ρ₁.start).kerne =
         ((p.einheit plattform).startdaten ρ₂.start).kerne
       rw [startdatenEq]
     refine ⟨q, rfl, rfl, kerneEq, rfl⟩
-  · rw [anf₁, anf₂, laderEq]
+  · rw [anf₁, anf₂, laderEq, fehler]
 
 end Gabbro.Core.Beobachtung

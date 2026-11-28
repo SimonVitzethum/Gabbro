@@ -311,7 +311,7 @@ theorem textIndexErfuellbarAm : TextIndexErfuellbarAmAussage := by
   let args : Surface.TextIndexArgs [] := ⟨capacity, 0, 0, .textLiteral decoded, .lit 0⟩
   let form := textIndexForm []
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.textLiteral 0 decoded).nach eintritt s₀
   let s₂ := (Befehl.literal 1 0).nach eintritt s₁
   let frame₂ := s₂.lokal eintritt
@@ -340,7 +340,7 @@ theorem textIndexErfuellbarAm : TextIndexErfuellbarAmAussage := by
     simp only [Befehl.auswerten, htext, hzahl, hnonneg', hbyte, Zahl.literal, if_false, Id.run]
     rfl
   have hstop₂ : (s₂.lokal eintritt).stopp = none := by
-    simp only [s₂, s₁, s₀, E, form, I.start, Zustand.start, Quellform.einheit, Fragment.einheit,
+    simp only [s₂, s₁, s₀, E, form, I.startzustand, Zustand.start, Quellform.einheit, Fragment.einheit,
       startdaten, Rahmen.start, Befehl.nach, Rahmen.schreibe, Befehl.auswerten,
       Function.update_self, Nat.zero_add]
   refine ⟨args, ?_⟩

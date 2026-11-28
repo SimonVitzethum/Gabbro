@@ -214,7 +214,7 @@ theorem TextTypeErfuellbarAm : TextTypeErfuellbarAmAussage := by
     ⟨argsVal, by simp only [argsVal, written, textTypeUse]⟩
   let form := typeUseForm ([], none) textTypeUse
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.textLiteral 0 []).nach eintritt s₀
   have initializer : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
     ⟨.textLiteral 0 [], rfl, rfl, rfl⟩

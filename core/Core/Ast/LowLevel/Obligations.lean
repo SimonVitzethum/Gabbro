@@ -38,8 +38,8 @@ def ElaboriertAussage (form : Form) : Prop :=
 def RealisiertAussage (form : Form) : Prop :=
   ∀ k scope (tree : Tree form) op start,
     elaborate k scope tree = some op →
-    (op.evaluate (I.start (unit op) start).2 entryContext).isSome →
-    (unit op).system.kopf (I.start (unit op) start).2 entryContext = some op
+    (op.evaluate (I.startzustand (unit op) start).2 entryContext).isSome →
+    (unit op).system.kopf (I.startzustand (unit op) start).2 entryContext = some op
 
 def AnnahmeAussage (form : Form) : Prop :=
   ∀ k scope (tree : Tree form) op, elaborate k scope tree = some op →
@@ -102,7 +102,7 @@ def ErfuellbarAussage (form : Form) : Prop :=
     KatalogWohlgeformt k ∧ (scope.map Subtype.val).Nodup ∧ scope.length = start.regions.length ∧
     (unit op).ZulStart env start ∧ Parse text tree ∧ elaborate k scope tree = some op ∧
     Elaboriert k scope tree (unit op) ∧
-    let s := (I.start (unit op) start).2
+    let s := (I.startzustand (unit op) start).2
     (unit op).system.kopf s entryContext = some op ∧ op.evaluate s entryContext = some transfer ∧
     op.ideal entryContext s () [plan] (transfer.apply entryContext s) ∧
     op.impl entryContext s () [plan] (transfer.apply entryContext s)

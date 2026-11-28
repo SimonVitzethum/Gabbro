@@ -357,7 +357,7 @@ theorem variantMatch_erfuellbarAm : VariantMatchErfuellbarAmAussage := by
     ⟨name.val, labels, payloads, valueArgs.expression, arms⟩
   refine ⟨(scope, none), a, ?_⟩
   let form := variantMatchForm (scope, none)
-  let s₀ := (I.start (form.einheit platform a) start).2
+  let s₀ := (I.startzustand (form.einheit platform a) start).2
   let vb : Befehl := .baueVariante 0 name.val labels payloads index
   let s₁ := vb.nach eintritt s₀
   have vbhead : kopf (form.fragment a).code s₀ eintritt = some vb := by

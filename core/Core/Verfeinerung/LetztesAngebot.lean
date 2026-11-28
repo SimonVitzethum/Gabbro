@@ -85,13 +85,14 @@ theorem lauf_mit_letztem_privattakt {h : Umgebung} {s : AussenStart} {hw : HwLau
     {z z' : Zustand L Ort Wert Raum Lok Grund} {c : Kontext} {w : Wahl} {f : F}
     (hardware : Hardware E.katalog h) (zul : E.ZulStart h s) (valid : hw.konform E.katalog h)
     (loaded : E.laden s (h.lade E.bild) = some z)
-    (initial : Zustandsbezug E z (start E s).2) (final : Zustandsbezug E z' (start E s).2)
+    (passt : startRegionVoll E.schranken.speicher s = false)
+    (initial : Zustandsbezug E z (startzustand E s).2) (final : Zustandsbezug E z' (startzustand E s).2)
     (first : ImplSchritt E.einrichtung E.system E.katalog (letztesAngebot hw) 0 z (.kontext c w, ⟨[], []⟩) z')
     (normal : (hw.angebot 0).crash = false)
-    (ready : KannSchreiten (letztesAngebot hw) 0 c (start E s).2)
-    (head : E.system.kopf (start E s).2 c = some f)
+    (ready : KannSchreiten (letztesAngebot hw) 0 c (startzustand E s).2)
+    (head : E.system.kopf (startzustand E s).2 c = some f)
     (enabled : ∃ w' spur next, Schritt E.einrichtung E.system E.katalog (letztesAngebot hw)
-      0 (start E s).2 (.kontext c w', spur) next) :
+      0 (startzustand E s).2 (.kontext c w', spur) next) :
     ∃ (ρ : Maschine.Lauf E) (η : Lauf E),
       Maschine.Laeufe E h ρ ∧ Laeufe E η ∧ Laufabgleich ρ η ∧
       ¬ FairLaeufe E.katalog h ρ.hw ∧ ρ.zeit.Endlich ∧ η.zeit.Endlich ∧
@@ -108,7 +109,7 @@ theorem lauf_mit_letztem_privattakt {h : Umgebung} {s : AussenStart} {hw : HwLau
       | 0 => .schritt rfl (.schritt first)
       | t + 1 => .wartet rfl rfl (letztesAngebot_konkret t z') }⟩
   let η : Lauf E := ⟨s, h, letztesAngebot hw, {
-    zustand := fun _ => (start E s).2
+    zustand := fun _ => (startzustand E s).2
     spur := fun _ => none
     takt := fun
       | 0 => .wartet rfl rfl (fun h => Bool.false_ne_true (normal.symm.trans h.2))
@@ -116,7 +117,7 @@ theorem lauf_mit_letztem_privattakt {h : Umgebung} {s : AussenStart} {hw : HwLau
     fun | 0 => some c | _ + 1 => none⟩
   have konform := letztesAngebot_konform valid
   have ideal : Laeufe E η := by
-    refine ⟨hardware, konform, zul, rfl, ⟨?_, ?_⟩, ?_⟩
+    refine ⟨hardware, konform, zul, rfl, ⟨?_, ?_⟩, ?_, passt⟩
     · intro t _ vacant
       cases t with
       | zero => exact (Option.some_ne_none _ vacant).elim

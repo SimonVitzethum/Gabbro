@@ -42,7 +42,7 @@ theorem einheitVon_dispatch_gueltig (P : Katalog.Plattform) (t : Ast.Unit)
   obtain ⟨k₀, assign0⟩ := zul.2.2.1 0 (by rw [hbild]; show (0 : Nat) < 1; exact Nat.zero_lt_succ 0)
   have k0lt : k₀ < H.kernzahl := (zul.2.2.2.1 0 k₀ assign0).2
   -- The canonical initial state dispatches the entry context on its assigned core only.
-  have startkerne : ∀ k c, (((Maschine.I.start (einheitVon P t) ρ.start).2.kerne k).laeuft =
+  have startkerne : ∀ k c, (((Maschine.I.startzustand (einheitVon P t) ρ.start).2.kerne k).laeuft =
       some c) → k = k₀ := by
     intro k c h
     have hif : (if some k = ρ.start.assignment 0 then some Ast.Semantik.eintritt
@@ -53,9 +53,9 @@ theorem einheitVon_dispatch_gueltig (P : Katalog.Plattform) (t : Ast.Unit)
     · rw [if_neg hk] at hif
       cases hif
   have startstapel : ∀ k v n, (v, n) ∈
-      ((Maschine.I.start (einheitVon P t) ρ.start).2.kerne k).stapel → False := by
+      ((Maschine.I.startzustand (einheitVon P t) ρ.start).2.kerne k).stapel → False := by
     intro k v n h
-    have hempty : ((Maschine.I.start (einheitVon P t) ρ.start).2.kerne k).stapel = [] :=
+    have hempty : ((Maschine.I.startzustand (einheitVon P t) ρ.start).2.kerne k).stapel = [] :=
       rfl
     rw [hempty] at h
     exact List.not_mem_nil h
@@ -211,9 +211,9 @@ theorem einheitVon_dispatch_eindeutig (P : Katalog.Plattform) (t : Ast.Unit)
   have hbild : (einheitVon P t).bild.entries = [0] := rfl
   have zul : (einheitVon P t).ZulStart η.umgebung η.start := valid.2.2.1
   obtain ⟨k₀, assign0⟩ := zul.2.2.1 0 (by rw [hbild]; show (0 : Nat) < 1; exact Nat.zero_lt_succ 0)
-  have hinit : η.zeit.zustand 0 = (Maschine.I.start (einheitVon P t) η.start).2 := valid.2.2.2.1
+  have hinit : η.zeit.zustand 0 = (Maschine.I.startzustand (einheitVon P t) η.start).2 := valid.2.2.2.1
   have startkerne : ∀ k c,
-      ((((Maschine.I.start (einheitVon P t) η.start).2).kerne k).laeuft = some c) →
+      ((((Maschine.I.startzustand (einheitVon P t) η.start).2).kerne k).laeuft = some c) →
       k = k₀ ∧ c = Ast.Semantik.eintritt := by
     intro k c h
     have hif : (if some k = η.start.assignment 0 then some Ast.Semantik.eintritt
@@ -227,7 +227,7 @@ theorem einheitVon_dispatch_eindeutig (P : Katalog.Plattform) (t : Ast.Unit)
     · rw [if_neg hk] at hif
       cases hif
   have startstatus : ∀ c, c = Ast.Semantik.eintritt →
-      ((Maschine.I.start (einheitVon P t) η.start).2.status c) = .laeuft := by
+      ((Maschine.I.startzustand (einheitVon P t) η.start).2.status c) = .laeuft := by
     intro c hc
     subst hc
     rfl

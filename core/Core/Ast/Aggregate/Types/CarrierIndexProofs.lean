@@ -242,7 +242,7 @@ theorem carrierIndexErfuellbarAm : CarrierIndexErfuellbarAmAussage := by
         trivial⟩
   let form := carrierTypeForm scope indexTypeUse
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   refine ⟨scope, args, ?_⟩
   refine ⟨Ast.print (form.produktion.tree args), s₀, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact Ast.parse_print (form.produktion.tree args)

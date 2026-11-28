@@ -14,6 +14,14 @@ structure AussenStart where
   inputBytes : Nat → Option UInt8
   outside : AussenSicht
 
+/-- The byte charge of the complete physical grant list. -/
+def handoffByteFootprint (regions : List Strecke) : Nat :=
+  (regions.map (fun r => r.bis - r.von)).sum
+
+/-- Both machines check the declared ceiling against the same complete charge. -/
+def startRegionVoll (speicher : Option Nat) (s : AussenStart) : Bool :=
+  speicher.any (fun n => decide (n < handoffByteFootprint s.regions))
+
 /-- Admissibility at the boundary, before either loader runs. RAM grants must
     avoid every device window in the platform profile, including unselected device rows. -/
 def ZulStart (k : Katalog) (h : Umgebung) (bild : Bild) (s : AussenStart) : Prop :=
@@ -28,11 +36,11 @@ def ZulStart (k : Katalog) (h : Umgebung) (bild : Bild) (s : AussenStart) : Prop
     (∀ a byte, s.inputBytes a = some byte → ∃ r ∈ s.regions, r.drin a) ∧
     s.outside = h.politik.sicht 0 []
 
-theorem zulStart_erfuellbar {k h bild} (hw : Hardware k h) (image : bild.gueltig k.plattform.ziel) :
-    ∃ s, ZulStart k h bild s := by
+theorem zulStart_leer_erfuellbar {k h bild} (hw : Hardware k h) (image : bild.gueltig k.plattform.ziel) :
+    ∃ s, ZulStart k h bild s ∧ s.regions = [] := by
   let assignment := fun i => if i < bild.entries.length then some 0 else none
   refine ⟨⟨0, assignment, [], fun _ => none, h.politik.sicht 0 []⟩,
-    image, hw.kerne, ?_, ?_, .nil, ?_, ?_, rfl⟩
+    ⟨image, hw.kerne, ?_, ?_, .nil, ?_, ?_, rfl⟩, rfl⟩
   · intro i valid
     exact ⟨0, ite_eq_left valid⟩
   · intro i c assigned
@@ -46,5 +54,10 @@ theorem zulStart_erfuellbar {k h bild} (hw : Hardware k h) (image : bild.gueltig
     cases hr
   · intro a byte absent
     cases absent
+
+theorem zulStart_erfuellbar {k h bild} (hw : Hardware k h) (image : bild.gueltig k.plattform.ziel) :
+    ∃ s, ZulStart k h bild s := by
+  obtain ⟨s, valid, _⟩ := zulStart_leer_erfuellbar hw image
+  exact ⟨s, valid⟩
 
 end Gabbro.Core.Katalog

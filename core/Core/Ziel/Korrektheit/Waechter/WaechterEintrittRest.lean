@@ -144,7 +144,7 @@ private theorem hinterHalt_ungueltig (i : Nat) (entries : Kontext → Option Nat
   let hw := spaterHw i
   obtain ⟨start, admitted⟩ := zulStart_erfuellbar fairV.hardware
     (bildGueltig_einheitVon .x86_64 trivialUnit)
-  let s := (I.start E start).2
+  let s := (I.startzustand E start).2
   let event := Ereignis.interrupt 0 irqV .handler
   let label := aussenEtikett E.einrichtung event
   obtain ⟨graph, append⟩ := Speicher.Zustand.schritt_ohne_lesen (Z := s.graph)
@@ -199,7 +199,7 @@ private theorem hinterHalt_ungueltig (i : Nat) (entries : Kontext → Option Nat
   let run : I.Lauf E := ⟨start, HV, hw, time.erlaubePausen pause, fun _ => none⟩
   have legal : I.Laeufe E run :=
     ⟨fairV.hardware, spaterHw_konform i, admitted, rfl,
-      time.erlaubePausen_maximal pause _ (fun _ => rfl), fun _ _ h => nomatch h⟩
+      time.erlaubePausen_maximal pause _ (fun _ => rfl), (fun _ _ h => nomatch h), rfl⟩
   let cut : I.Schnitt E run := ⟨2, .inr ⟨1, (.kontext c (), ⟨[], []⟩), rfl, rfl⟩⟩
   have state : run.zeit.zustand cut.val = written := begins
   have head' : kopf p.code (run.zeit.zustand cut.val) c = some (.liesArray 0 (.int 0 0) 0) := by

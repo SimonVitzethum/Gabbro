@@ -97,7 +97,7 @@ theorem mapDevice_meaning : MapDeviceMeaningAussage := by
 
 private theorem deviceCatalogue_implReach {k : Katalog} {code : List MemInstruction}
     {start : AussenStart} {s : MemState}
-    (reached : (memProgram k code).system.ImplErreichbar (I.start (memProgram k code) start).2 s) :
+    (reached : (memProgram k code).system.ImplErreichbar (I.startzustand (memProgram k code) start).2 s) :
     (s.lokal entryContext).deviceCatalogue = some k := by
   induction reached with
   | start => rfl

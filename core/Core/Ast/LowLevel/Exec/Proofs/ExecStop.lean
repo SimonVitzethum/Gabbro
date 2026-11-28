@@ -185,16 +185,16 @@ private theorem stopJoint : StopJointAussage := by
   let tree : ExecTree .stopCore := .stopCore
   let text : RawText := tree.print
   let E : ExecUnit := execProgram k (pre ++ [op])
-  let s0 : ExecState := (I.start E start).2
+  let s0 : ExecState := (I.startzustand E start).2
   have hardware : Hardware k env := Katalog.Umgebung.referenz_hardware k 1 sicht
     (by simpa only [k] using Plattform.katalog_wohlgeformt .x86_64) (by omega)
   have hdeclWell : decl.wellformed := by
     change (64 = 16 ∨ 64 = 32 ∨ 64 = 64)
     exact Or.inr (Or.inr rfl)
   have hs0status : s0.status entryContext = .laeuft := by
-    simp only [s0, I.start, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
+    simp only [s0, I.startzustand, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
   have hs0pc : (s0.lokal entryContext).pc = 0 := by
-    simp only [s0, I.start, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
+    simp only [s0, I.startzustand, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
   let frame0 : ExecFrame := (s0.lokal entryContext).declare decl
   have heval0 : (ExecInstruction.declareState decl).evaluate s0 entryContext = some frame0 := by
     simp only [ExecInstruction.evaluate]
@@ -217,7 +217,7 @@ private theorem stopJoint : StopJointAussage := by
   have hstep0 : E.system.ISchritt entryContext s0 () [plan] s := by
     refine ⟨.declareState decl, hhead0, ?_⟩
     exact ⟨frame0, heval0, rfl, rfl⟩
-  have hreach : E.system.IErreichbar (I.start E start).2 s := by
+  have hreach : E.system.IErreichbar (I.startzustand E start).2 s := by
     exact System.IErreichbar.schritt entryContext () [plan] System.IErreichbar.start hstep0
   have hsstatus : s.status entryContext = .laeuft := by
     simpa only [s, ExecFrame.advance] using hs0status
@@ -225,10 +225,10 @@ private theorem stopJoint : StopJointAussage := by
     simp only [s, ExecFrame.advance, Function.update_self, hs0pc]
   have hcurrent0 : (s.lokal entryContext).current = some 0 := by
     simp only [s, ExecFrame.advance, Function.update_self, frame0, ExecFrame.declare,
-      s0, I.start, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
+      s0, I.startzustand, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
   have hhalted0 : (s.lokal entryContext).halted = false := by
     simp only [s, ExecFrame.advance, Function.update_self, frame0, ExecFrame.declare,
-      s0, I.start, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
+      s0, I.startzustand, E, execProgram, Zustand.start, execBoot, start, entryContext, ↓reduceIte]
   have hcond : (s.lokal entryContext).current.isSome ∧ ¬ (s.lokal entryContext).halted := by
     constructor
     · rw [hcurrent0]

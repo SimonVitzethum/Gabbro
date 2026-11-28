@@ -60,7 +60,7 @@ theorem eins_plus_zwei :
 theorem literal_erfuellbar : LiteralErfuellbar := by
   intro platform start
   let form := literalForm []
-  let s := (I.start (form.einheit platform 1) start).2
+  let s := (I.startzustand (form.einheit platform 1) start).2
   refine ⟨1, form.erfuellbar_aus_erreichbar platform start 1 s .start
     (form.realisiert (literal_am_ort []) platform 1 s rfl rfl rfl rfl) ?_⟩
   intro g guard
@@ -71,7 +71,7 @@ theorem binary_erfuellbar : BinaryErfuellbar := by
   let form := binaryForm []
   let args : Surface.BinaryArgs [] := ⟨op, .lit 1, .lit 2⟩
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   let s₂ := (Befehl.literal 1 2).nach eintritt s₁
   have left : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
@@ -97,7 +97,7 @@ theorem let_erfuellbar : LetErfuellbar := by
   let form := letForm []
   let args : Surface.LetArgs [] := ⟨name, ordinary, .lit 1⟩
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   have initializer : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
     ⟨.literal 0 1, rfl, rfl, rfl⟩

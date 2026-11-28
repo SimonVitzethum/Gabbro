@@ -87,7 +87,7 @@ def TableErfuellbarAmAussage : Prop :=
         (∃ p ∈ args.parameters, p.written = .index item.name item.count) ∧
         (∃ p ∈ args.parameters, p.written = .indexOption item.name item.count)) ∧
       Ast.Parse (category := .unit) text tree ∧ Elaboriert (category := .unit) platform tree E ∧
-      E.system.IErreichbar (I.start E start).2 s ∧
+      E.system.IErreichbar (I.startzustand E start).2 s ∧
       E.system.kopf s eintritt = some (tableInstruction item) ∧
       E.system.ISchritt eintritt s () [plan] ((tableInstruction item).nach eintritt s) ∧
       E.system.ImplSchritt eintritt s () [plan] ((tableInstruction item).nach eintritt s)

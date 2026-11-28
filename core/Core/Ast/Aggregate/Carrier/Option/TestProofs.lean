@@ -271,7 +271,7 @@ theorem optionTestErfuellbarAm : OptionTestErfuellbarAmAussage := by
   refine ⟨scope, a, ?_⟩
   let form := optionTestForm scope
   let lesen : Befehl := .lesen 0 ref.index
-  let s₀ := (I.start (form.einheit platform a) start).2
+  let s₀ := (I.startzustand (form.einheit platform a) start).2
   let s₁ := lesen.nach eintritt s₀
   have first : (form.einheit platform a).system.ISchritt eintritt s₀ () [plan] s₁ :=
     ⟨lesen, rfl, rfl, rfl⟩
@@ -313,7 +313,7 @@ theorem optionTestInitialized : OptionTestInitializedAussage := by
   let tree : BracedBlock none scope :=
     .braces (.step letOpt (.step letY .done))
   let E := elaborieren (category := .block scope none) platform tree
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (optionInstruction 0 init).nach eintritt s₀
   let s₂ := (Befehl.bindeWert 0 (indexOptionType 0) false).nach eintritt s₁
   let s₃ := (Befehl.lesen 0 ref.index).nach eintritt s₂
