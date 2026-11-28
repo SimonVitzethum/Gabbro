@@ -105,7 +105,8 @@ theorem gespeichertesRestbudget_kons (u : Ast.Unit) (k : Fortsetzung) (stack : L
     (hcurrent : kostenRestAmOrt u depth k.pc k.funktion k.zaehler = some current) :
     gespeichertesRestbudget u (k :: stack) =
       some (depth - (if k.funktion.isSome then 1 else 0), saved + current) := by
-  simp only [gespeichertesRestbudget, hstack, hcurrent, Option.bind_some, Option.pure_def]
+  simp only [gespeichertesRestbudget, hstack, hcurrent, Option.bind_eq_bind, Option.bind_some,
+    Option.pure_def]
 
 /-- Once the call row pays the call tick, the target entry and the successor
     row, the pushed continuation keeps its own level and the framed budget of
@@ -133,8 +134,7 @@ theorem rahmenRestbudget_ruf_abnahme (u : Ast.Unit) (r r' : Rahmen)
       (if r.funktion.isSome then 1 else 0) := by rw [hkfun]
   rw [hdec] at hsaved
   have hbudget : rahmenRestbudget u r' = some (saved + tailVal + calleeEntry) := by
-    simp only [rahmenRestbudget, hr'stopp, hr'rueckgabe, Bool.or_eq_false, if_false,
-      hkstack, hsaved, Option.bind_eq_bind, Option.bind_some, hafter, Option.pure_def]
+    simp [rahmenRestbudget, hr'stopp, hr'rueckgabe, hkstack, hsaved, hafter]
   exact ⟨saved + tailVal + calleeEntry, hbudget, by omega⟩
 
 end Gabbro.Core.Beobachtung
