@@ -150,7 +150,7 @@ theorem bracedRestProfil_laenge {result before}
 
 theorem armsRestProfil_laenge {result scope allowed labels payloads}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
-    (a : VariantArms result scope allowed labels payloads before) {rows : KostenRestProfil}
+    (a : VariantArms result scope allowed labels payloads) {rows : KostenRestProfil}
     (built : armsRestProfil oracle pc tail a = some rows) :
     rows.length = (variantArms a).body.code.length := by
   cases a with
