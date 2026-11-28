@@ -50,7 +50,7 @@ theorem RestZeilenEnde.vor (tail : KostenRestZeile) (code : List Befehl)
     (length : code.length = n) (positive : 0 < n) : RestZeilenEnde code (tail.vor n) tail := by
   intro form last
   refine ⟨tail.zahle 1, ?_, ?_, rfl⟩
-  · rw [show List.length (tail.vor n) = n by simp [KostenRestZeile.vor]]
+  · rw [show List.length (tail.vor n) = n by simp only [KostenRestZeile.vor, List.length_map, List.length_range]]
     rw [vor_get tail n (n - 1) (Nat.sub_lt (by omega) (by decide : 0 < 1))]
     simp only [KostenRestZeile.zahle]
     have pred : n - (n - 1) = 1 := by omega
@@ -87,11 +87,11 @@ private theorem folge_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
         refine ⟨row, next, ?_, ?_, fest, paesse⟩
         · rwa [List.getElem?_append_left (by omega : i < r1.length)]
         · rwa [List.getElem?_append_left (by omega : i + 1 < r1.length)]
-      · have bnd := boundary form (by simpa [show i = c1.length - 1 by omega] using access1)
+      · have bnd := boundary form (by simpa only [show i = c1.length - 1 by omega] using access1)
         obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := bnd
         refine ⟨row, next, ?_, ?_, fest, paesse⟩
         · rw [List.getElem?_append_left (by omega : i < r1.length)]
-          simpa [show i = r1.length - 1 by omega] using hrow
+          simpa only [show i = r1.length - 1 by omega] using hrow
         · rw [show i + 1 = r1.length by omega, List.getElem?_append_right (Nat.le_refl _),
             Nat.sub_self]
           exact hnext
@@ -99,7 +99,7 @@ private theorem folge_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
       have lowerRows : r1.length ≤ i := by omega
       have access2 : c2[i - r1.length]? = some (.zugriff form) := by
         rw [List.getElem?_append_right lower1] at access
-        simpa [len1] using access
+        simpa only [len1] using access
       obtain ⟨row, next, hrow, hnext, fest, paesse⟩ :=
         step2 (i - r1.length) (by omega) form access2
       refine ⟨row, next, ?_, ?_, fest, paesse⟩
@@ -120,9 +120,9 @@ theorem RestZeilenEnde.append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
   have r2pos : 0 < r2.length := by omega
   intro form last
   have last2 : c2[c2.length - 1]? = some (.zugriff form) := by
-    rw [List.getElem?_append_right (by simp [List.length_append]; omega)] at last
+    rw [List.getElem?_append_right (by simp only [List.length_append]; omega)] at last
     have idx : (c1 ++ c2).length - 1 - c1.length = c2.length - 1 := by
-      simp [List.length_append]
+      simp only [List.length_append]
       omega
     rw [idx] at last
     exact last
@@ -209,13 +209,13 @@ theorem RestZeilenBandGut.ein (tail row : KostenRestZeile) (b : Befehl)
     RestZeilenBandGut [b] [row] tail (row.fest - tail.fest) := by
   refine ⟨?_, ?_, ?_⟩
   · constructor
-    · simp
-    · intro i hi; simp at hi
+    · simp only [List.length_singleton]
+    · intro i hi; simp only [List.length_singleton] at hi; omega
   · intro form last
-    refine ⟨row, by simp, ?_, paesse⟩
+    refine ⟨row, by simp only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero], ?_, paesse⟩
     exact fest
   · intro nonempty
-    refine ⟨row, by simp, ?_, paesse⟩
+    refine ⟨row, by simp only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero], ?_, paesse⟩
     omega
 
 end Gabbro.Core.Beobachtung
