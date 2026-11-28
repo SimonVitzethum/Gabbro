@@ -7,7 +7,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 
 namespace Gabbro.Core.Beobachtung
 
-open Katalog Maschine
+open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- The mass cost class selects exactly the measure-check instruction. -/
@@ -16,6 +16,7 @@ theorem kostenTaktart_mass_iff (b : Befehl) :
   constructor
   · intro art
     cases b <;> simp only [kostenTaktart] at art ⊢
+    all_goals first | exact ⟨_, rfl⟩ | cases art
   · rintro ⟨slot, rfl⟩
     rfl
 
@@ -36,10 +37,12 @@ theorem kostenMass_statisch {P : Plattform} {u : UnitMitSchranken} {t : Nat}
     programm_pruefeMass_herkunft (u := u.baum) head
   exact ⟨name, kern, m, pre, post, mem, found, declared, code, position, zero⟩
 
-/-- The static part of the measure-installation obligation: every reached check
-    yields a source declaration and the exact prologue layout, provided the
-    dynamic origin and the table lookup are supplied. -/
-theorem kostenMassEinrichtung_ausUrsprung
+/-- The static part of the measure-installation obligation. Two pieces remain
+    dynamic: uniqueness of the declaration names, so the conditional table
+    lookup becomes a lookup, and the typed source prefix of the reached check
+    in the same crash-free window. -/
+theorem kostenMassEinrichtung_ausTeilen
+    (names : ∀ u : UnitMitSchranken, ((alleFunktionen u.baum.2).map Subtype.val).Nodup)
     (origin : ∀ (P : Plattform) (u : UnitMitSchranken), Akzeptiert (einheitMitSchranken P u) →
       ∀ {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
       Laeufe (einheitMitSchranken P u) h ρ →
@@ -53,11 +56,11 @@ theorem kostenMassEinrichtung_ausUrsprung
         (fun entry => entry.funktion = some name)) :
     KostenMassEinrichtungAussage := by
   intro P u accepted h ρ run t s c b first good head tick art
-  obtain ⟨slot, rfl⟩ := kostenTaktart_mass_iff b |>.mp art
+  obtain ⟨slot, rfl⟩ := (kostenTaktart_mass_iff b).mp art
   obtain ⟨name, kern, m, pre, post, mem, found, declared, code, position, zero⟩ :=
     kostenMass_statisch (P := P) (u := u) (t := t) (c := c) (s := s) head
   subst slot
-  exact .mass name kern m found declared pre post code
-    (origin P u accepted run t s c first found declared code position)
+  exact .mass name kern m (found (names u)) declared pre post code
+    (origin P u accepted run t s c first (found (names u)) declared code position)
 
 end Gabbro.Core.Beobachtung
