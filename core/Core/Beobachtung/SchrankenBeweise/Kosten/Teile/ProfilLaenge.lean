@@ -1,5 +1,7 @@
 module
 
+set_option maxHeartbeats 800000
+
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restzeile
 
 @[expose] public section
@@ -24,6 +26,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     rows.length = (stmt s).code.length := by
   cases s
   case whileBounded =>
+    rename_i lo hi nonnegative overflow condition bound staticBound body
     simp only [stmtRestProfil] at h
     obtain ⟨b, hb, h⟩ := option_bind_some_exists h
     obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
@@ -43,6 +46,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
   case forRange =>
+    rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
     simp only [stmtRestProfil] at h
     obtain ⟨b, hb, h⟩ := option_bind_some_exists h
     obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
@@ -62,6 +66,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
   case ite =>
+    rename_i condition yes no
     simp only [stmtRestProfil] at h
     obtain ⟨noCost, hnoCost, h⟩ := option_bind_some_exists h
     obtain ⟨yesRows, hyesRows, h⟩ := option_bind_some_exists h
@@ -77,6 +82,7 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
   case variantMatch =>
+    rename_i matchName labels payloads value arms
     simp only [stmtRestProfil] at h
     obtain ⟨armsCost, hArmCost, h⟩ := option_bind_some_exists h
     obtain ⟨rowsArms, hRowsArms, hrows⟩ := option_bind_some_exists h
