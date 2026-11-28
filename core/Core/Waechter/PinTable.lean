@@ -113,6 +113,19 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Semantik.AsyncFunctionErfuellbarAussage, 3011413968743953307),
   (`Gabbro.Core.Ast.Semantik.AsyncFunctionPollEntryAussage, 17402975409269817232),
   (`Gabbro.Core.Ast.Semantik.AsyncResumeLocalsAussage, 17054721945467718201),
-  (`Gabbro.Core.Ast.Semantik.AsyncPollAuthorityAussage, 14991552089819343932)]
+  (`Gabbro.Core.Ast.Semantik.AsyncPollAuthorityAussage, 14991552089819343932),
+  (`Gabbro.Core.Beobachtung.QuellEndpunktTabelleAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellEndpunktAuswahlAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellAufrufGeheimAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellAusgabeLaufAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellFreigabeTabelleAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellFreigabeSchrittAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellFreigabeLaufAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellVergleichFadenAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellVergleichAussenAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellVergleichAntwortAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellVergleichPauseAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellVergleichSpurAussage, 0),
+  (`Gabbro.Core.Beobachtung.QuellVergleichAntwortLaufAussage, 0)]
 
 end Gabbro.Core.Waechter
