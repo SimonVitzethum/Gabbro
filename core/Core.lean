@@ -459,6 +459,7 @@ public import Core.Linken.RelativBindeRegion
 public import Core.Linken.RelativBefehl
 public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
 public import Core.Ast.Declaration.AsyncFrame
+public import Core.Ast.Declaration.AsyncFrameTransfer
 meta import Core.Waechter.Check
 
 #check_core
