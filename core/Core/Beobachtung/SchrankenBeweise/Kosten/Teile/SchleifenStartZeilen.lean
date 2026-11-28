@@ -26,8 +26,8 @@ theorem grenzenMax_mem {table : List (Nat × SchleifenGrenze)} {pc : Nat}
     simp only [grenzenMax]
     rcases mem with same | tail
     · cases same
-      exact le_max_left _ _
-    · exact (le_max_right _ _).trans (ih tail)
+      exact Nat.le_max_left _ _
+    · exact (Nat.le_max_right _ _).trans (ih tail)
 
 theorem grenzenMax_append (a b : List (Nat × SchleifenGrenze)) (pc : Nat) :
     grenzenMax (a ++ b) pc = max (grenzenMax a pc) (grenzenMax b pc) := by
@@ -45,8 +45,11 @@ theorem grenzenMax_shift (a : List (Nat × SchleifenGrenze)) (pc shift : Nat) :
   | cons head tail ih =>
     rcases head with ⟨q, row⟩
     simp only [List.map_cons, grenzenMax]
-    have eq : q + shift = pc + shift ↔ q = pc := by omega
-    rw [eq, ih]
+    by_cases h : q = pc
+    · subst q
+      rw [if_pos rfl, if_pos rfl, ih]
+    · have hne : q + shift ≠ pc + shift := by omega
+      rw [if_neg hne, if_neg h, ih]
 
 theorem kostenRestZeile_wert_zahle (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
     (row.zahle n).wert counts = row.wert counts + n := by
@@ -90,7 +93,7 @@ private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (exp
     ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
-    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty slot e
+    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue e slot
   all_goals
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
   case lit => exact OhneStart.einzeln (by decide)
