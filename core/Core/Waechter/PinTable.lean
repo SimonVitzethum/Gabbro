@@ -201,6 +201,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Beobachtung.QuellKanonischerAufrufAussage, 6966567248027314474),
   (`Gabbro.Core.Beobachtung.QuellAntwortAuswahlAussage, 4253790510196338386),
   (`Gabbro.Core.Ast.Semantik.QuellDienstrufAnfrageAussage, 6132562252420813661),
-  (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692)]
+  (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsSoundAussage, 1425136409650586056),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsErfuellbarAussage, 11336629023106932919)]
 
 end Gabbro.Core.Waechter
