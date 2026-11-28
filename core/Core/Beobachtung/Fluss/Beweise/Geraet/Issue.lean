@@ -70,7 +70,7 @@ theorem geraete_issue_tick {binding : Binding k} {access : RegisterAccess}
     have hsverworfen : s'.verworfen = v.verworfen := by rw [nEqState]
     have hsbuchung : s'.buchung = v.buchung := by rw [nEqState]
     have hsepoche : s'.epoche = v.epoche := by rw [nEqState]
-    have hsgeliefert : s'.geliefert = v.geliefert := by rw [nEqState]
+    have hsgeliefert : s'.geliefert = v.geliefert := by rw [nEqState] <;> rfl
     have hskerne : s'.kerne = v.kerne := by rw [nEqState]
     have hsstatus : s'.status = v.status := by rw [nEqState]
     have hslokal : s'.lokal = v.lokal := by rw [nEqState]
@@ -88,7 +88,7 @@ theorem geraete_issue_tick {binding : Binding k} {access : RegisterAccess}
       · simp only [hsverworfen, Zustand.frage, setFrame]
       · simp only [hsbuchung, Zustand.frage, setFrame]
       · simp only [hsepoche, Zustand.frage, setFrame]
-      · simp only [hsgeliefert, Zustand.frage, setFrame]
+      · simp only [hsgeliefert, Zustand.frage, setFrame, Zustand.geliefert]
       · simp only [hskerne, Zustand.frage, setFrame]
       · simp only [hsstatus, Zustand.frage, setFrame]
       · simp only [hslokal, Zustand.frage, setFrame]
