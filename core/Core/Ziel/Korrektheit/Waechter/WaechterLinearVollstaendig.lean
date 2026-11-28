@@ -108,7 +108,7 @@ theorem linearStart_halten (p : Fragment) (platform : Plattform)
       rw [congrFun locals eintritt, b.nach_lokal_eigener]
       refine ⟨?_, (vorwaerts_auswerten b forward _ _ empty).1,
         postStatus.trans status, postCores.trans cores, postQuiet⟩
-      rw [linearRahmen_auswerten b forward _ _ empty, frameEq]
+      rw [linearRahmen_auswerten b forward _ _ (fun _ => empty), frameEq]
   intro r path active noReturn b lookup g guard
   obtain ⟨cut, agrees⟩ := realized r path
   have head := headAt agrees ⟨active, noReturn⟩ lookup

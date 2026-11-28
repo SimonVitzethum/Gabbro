@@ -47,7 +47,7 @@ theorem linearRahmen_guard (b : Befehl) (r : Semantik.Rahmen) :
   cases b <;> rfl
 
 theorem linearRahmen_auswerten (b : Befehl) (allowed : vorwaertsBefehl b = true)
-    (r : Semantik.Rahmen) (live : Nat → Bool) (empty : r.funktionen = []) :
+    (r : Semantik.Rahmen) (live : Nat → Bool) (empty : b.klasse = .ruf → r.funktionen = []) :
     linearRahmen (b.auswerten r live) = b.auswerten (linearRahmen r) := by
   have tempEq : (linearRahmen r).temp = r.temp := rfl
   have zahlEq (i : Nat) : (linearRahmen r).zahl i = r.zahl i := rfl
@@ -55,11 +55,12 @@ theorem linearRahmen_auswerten (b : Befehl) (allowed : vorwaertsBefehl b = true)
     Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and] at allowed
   all_goals first | contradiction | rfl | skip
   case starte name =>
+    have functions := empty rfl
     have halt (frame : Semantik.Rahmen) (functions : frame.funktionen = []) (liveness : Nat → Bool) :
         (Befehl.starte name).auswerten frame liveness = frame.halt (.ungueltigerRuf name) := by
       simp only [Befehl.auswerten, Id.run, functions, List.map_nil, List.nodup_nil, not_true_eq_false,
         if_false, List.find?_nil, List.flatMap_nil, Funktion.finde] <;> rfl
-    rw [halt r empty live, halt (linearRahmen r) empty (fun _ => false)]
+    rw [halt r functions live, halt (linearRahmen r) functions (fun _ => false)]
     rfl
   all_goals
     simp only [Befehl.auswerten, Id.run, tempEq, zahlEq]
@@ -76,7 +77,7 @@ theorem linearRahmen_auswerten (b : Befehl) (allowed : vorwaertsBefehl b = true)
     all_goals repeat first | rfl | split
   all_goals repeat first | rfl | split
 
-private theorem linearPruefe_head {code : List Befehl} {r : Semantik.Rahmen} {b : Befehl}
+theorem linearPruefe_head {code : List Befehl} {r : Semantik.Rahmen} {b : Befehl}
     (safe : ∃ fuel, linearPruefe code fuel r = true) (head : linearKopf code r = some b) :
     linearBedarf b r = true ∧ ∃ fuel, linearPruefe code fuel (b.auswerten r) = true := by
   obtain ⟨fuel, checked⟩ := safe
@@ -125,7 +126,7 @@ theorem waechterLinear_korrekt (p : Fragment) (platform : Plattform)
       have forward : vorwaertsBefehl b = true := (Bool.and_eq_true_iff.mp allowed).1
       refine ⟨(waechterLinear_klasse allowed).elim Or.inl (fun h => Or.inr (Or.inl h)),
         (vorwaerts_auswerten b forward r live before.1).1, ?_⟩
-      rw [linearRahmen_auswerten b forward r live before.1]
+      rw [linearRahmen_auswerten b forward r live (fun _ => before.1)]
       apply (linearPruefe_head before.2 ?_).2
       have normalized : (linearRahmen r).Aktiv := active
       exact (linearKopf_aktiv normalized).trans lookup

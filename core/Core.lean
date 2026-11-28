@@ -370,6 +370,7 @@ public import Core.Ziel.Korrektheit.Waechter.WaechterEintrittRest
 public import Core.Ziel.Korrektheit.Waechter.WaechterLinear
 public import Core.Ziel.Korrektheit.Waechter.WaechterLinearKorrekt
 public import Core.Ziel.Korrektheit.Waechter.WaechterLinearVollstaendig
+public import Core.Ziel.Korrektheit.Waechter.WaechterQuellGegenbeispiel
 public import Core.Ziel.Korrektheit.Frontend
 public import Core.Ziel.Korrektheit.Instanz
 public import Core.Ziel.Korrektheit.Speicher
