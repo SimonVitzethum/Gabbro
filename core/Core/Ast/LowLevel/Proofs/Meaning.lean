@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Obligations
+public import Core.Ast.LowLevel.Proofs.Satisfiability
 
 /-!
 # Low-level form-specific proofs
@@ -186,6 +186,22 @@ theorem environmentMeaning : EnvironmentMeaningAussage := by
     refine ⟨.selectEnvironment name abi row hz, ?_⟩
     simp only [elaborate]
     rw [dif_pos hz]
+
+/-- The form-specific meaning holds at every index of the low-level family. -/
+theorem meaning_aussage (form : Form) : MeaningAussage form :=
+  match form with
+  | .addressType => addressTypeMeaning
+  | .regionAddress => regionAddressMeaning
+  | .view => viewMeaning
+  | .environment => environmentMeaning
+
+/-- Every meaning has a parsed, admitted occurrence with a successful transfer. -/
+theorem meaning_erfuellbar (form : Form) : ErfuellbarAussage form :=
+  match form with
+  | .addressType => addressType_erfuellbar
+  | .regionAddress => regionAddress_erfuellbar
+  | .view => view_erfuellbar
+  | .environment => environment_erfuellbar
 
 end
 
