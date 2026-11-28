@@ -209,7 +209,9 @@ theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
       (s.lokal entryContext).physicalCores = some 0 := by
   induction t generalizing s with
   | zero =>
-    rw [real.2.2.2, memProgram_geladen real.1 real.2.2.1] at atCut
+    rw [real.2.2.2] at atCut
+    change (memProgram k code).laden run.start (h.lade image) = some s at atCut
+    rw [memProgram_geladen (k := k) (code := code) real.1 real.2.2.1] at atCut
     cases Option.some.inj atCut
     exact Or.inl (by simp only [memLoadedStart, memBoot, Zustand.start, ↓reduceIte])
   | succ t ih =>
@@ -239,15 +241,16 @@ theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
           | antwort _ delivered =>
             obtain ⟨_, _, _, installed⟩ := delivered
             rw [installed]
-            exact ih before
+            exact ih (s := prev) before
           | interrupt _ delivered =>
             obtain ⟨_, _, _, _, _, _, _, _, _, _, installed⟩ := delivered
             rw [installed]
-            exact ih before
+            exact ih (s := prev) before
           | absturz crash =>
             rw [crash.genau.2]
-            exact Or.inr (by
-              simp only [Zustand.wiederanlauf, Zustand.start, memSetup, memBoot, ↓reduceIte])
+            apply Or.inr
+            change ((memBoot [] (some 0) none (some 0)).lokal entryContext).physicalCores = _
+            simp only [memBoot, ↓reduceIte]
 
 def memUnit (k : Katalog) (op : MemInstruction) : MemUnit := memProgram k [op]
 

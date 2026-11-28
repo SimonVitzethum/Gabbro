@@ -37,7 +37,16 @@ structure SoftwareUnterbrechung where
   schnitt : Nat
   kern : Kern
   vektor : Nat
+  /-- A checked memory protocol send identifies its flush site and revocation. -/
+  shootdown : Option (Nat × Zuruecknahme) := none
   deriving DecidableEq
+
+def SoftwareUnterbrechung.ist (entry : SoftwareUnterbrechung) (schnitt kern vektor : Nat) : Bool :=
+  decide (entry.schnitt = schnitt ∧ entry.kern = kern ∧ entry.vektor = vektor)
+
+structure Zustellung where
+  id : Nat × Nat
+  software : Option SoftwareUnterbrechung := none
 
 /-- **A state of the machines.** `L` the locks, `Ort`/`Wert` the
     locations and values of memory events, `Raum` the address spaces, `Lok` the local state of a
@@ -53,7 +62,7 @@ structure Zustand (L Ort Wert Raum Lok Grund : Type) where
   antworten : List AntwortEreignis
   verlauf : AussenVerlauf
   verbraucht : Kontext → Nat
-  geliefert : List (Nat × Nat)
+  zustellungen : List Zustellung
   leihen : Nat → Leihe Objekt
   initial : Ort → Wert
   persistenz : PersistZustand
@@ -76,6 +85,9 @@ structure Zustand (L Ort Wert Raum Lok Grund : Type) where
 namespace Zustand
 
 variable {L Ort Wert Raum Lok Grund : Type}
+
+def geliefert (s : Zustand L Ort Wert Raum Lok Grund) : List (Nat × Nat) :=
+  s.zustellungen.map (·.id)
 
 /-- The answers that arrived for a context, in arrival order. -/
 def angekommen (z : Zustand L Ort Wert Raum Lok Grund) (c : Kontext) :
@@ -109,7 +121,7 @@ def start (lok : Kontext → Lok) (st : Kontext → Status Wert Grund) (kerne : 
   antworten := []
   verlauf := []
   verbraucht := fun _context => 0
-  geliefert := []
+  zustellungen := []
   leihen := fun _region => .eigen
   initial := initial
   persistenz := medium

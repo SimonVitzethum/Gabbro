@@ -63,7 +63,7 @@ theorem software_zustellung_erfuellbar :
       (hw.angebot 0).interrupts = [] ∧
       (hw.angebot 1).zustellSignal = some (.softwareZustellen 0 (0, 0) 0) ∧
       SoftwareUrsprung queued hw 1 0 (0, 0) (.maskierbar 0 0) ∧
-      z.software = [] ∧ queued.software = [⟨0, 0, 0⟩] ∧ entered.software = [] ∧
+      z.software = [] ∧ queued.software = [⟨0, 0, 0, none⟩] ∧ entered.software = [] ∧
       entered.geliefert = [(0, 0)] ∧ (entered.kerne 0).laeuft = some Fortschritt.Hv := by
   let b := Befehl.sendeUnterbrechung 0 0
   let p := Fragment.einzel b
@@ -93,7 +93,7 @@ theorem software_zustellung_erfuellbar :
   let entered := { Zustellzustand queued (softwareLauf.angebot 1) 0 (0, 0) Fortschritt.irqV Fortschritt.Hv false with graph := graph }
   let ingress : SchrittSpur Zelle Int := ⟨[(.aussen, label)], [event]⟩
   have origin : SoftwareUrsprung queued softwareLauf 1 0 (0, 0) Fortschritt.irqV :=
-    ⟨Nat.zero_lt_succ 0, rfl, 0, rfl, List.mem_cons_self⟩
+    ⟨Nat.zero_lt_succ 0, rfl, 0, none, rfl, List.mem_cons_self⟩
   have delivery : UnterbrechungsSchritt E.einrichtung softwareLauf 1 (0, 0) queued ingress entered :=
     ⟨0, Fortschritt.irqV, Fortschritt.Hv, false, rfl,
       ⟨Nat.le_refl _, Nat.zero_le _, origin, List.not_mem_nil, rfl⟩,

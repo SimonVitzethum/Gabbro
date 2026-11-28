@@ -15,7 +15,8 @@ variable {L Ort Wert Raum Lok Grund : Type}
 def SoftwareUrsprung (s : Zustand L Ort Wert Raum Lok Grund) (run : HwLauf)
     (t kern : Nat) (id : Nat × Nat) (irq : Unterbrechung) : Prop :=
   id.1 < t ∧ id.2 = (run.angebot id.1).interrupts.length ∧
-    ∃ vektor, irq = .maskierbar vektor 0 ∧ ⟨id.1, kern, vektor⟩ ∈ s.software
+    ∃ vektor shootdown, irq = .maskierbar vektor 0 ∧
+      ⟨id.1, kern, vektor, shootdown⟩ ∈ s.software
 
 theorem SoftwareUrsprung.kein_hardware_signal
     {s : Zustand L Ort Wert Raum Lok Grund} {run t kern id irq}
@@ -54,9 +55,9 @@ theorem UnterbrechungAusstehend.transport
   | true =>
     have queued : SoftwareUrsprung s run t kern id irq := by
       simpa only [eq, if_true] using quelle
-    obtain ⟨older, slot, vektor, irqEq, mem⟩ := queued
+    obtain ⟨older, slot, vektor, shootdown, irqEq, mem⟩ := queued
     have queued' : SoftwareUrsprung u run' t kern id irq :=
-      ⟨older, congrArg List.length ursprung ▸ slot, vektor, irqEq, software ▸ mem⟩
+      ⟨older, congrArg List.length ursprung ▸ slot, vektor, shootdown, irqEq, software ▸ mem⟩
     simpa only [← art, eq, if_true] using queued'
 
 /-- Enter a normal handler or an NMI handler. The same mask translation supplies the pinned
@@ -85,27 +86,37 @@ theorem NimmtUnterbrechung.nmi_bei {z : KernZustand Raum} {k i}
 
 /-- Delivery starts a fresh handler on this physical core and records the consumed offer. -/
 def Zustandseintritt (s : Zustand L Ort Wert Raum Lok Grund) (k : Kern) (id : Nat × Nat)
-    (c : Kontext) (nmi : Bool) : Zustand L Ort Wert Raum Lok Grund :=
+    (c : Kontext) (nmi : Bool) (software : Option SoftwareUnterbrechung := none) :
+    Zustand L Ort Wert Raum Lok Grund :=
   { s with
     kerne := Function.update s.kerne k ((s.kerne k).unterbrechen c nmi)
     status := Function.update s.status c .laeuft
-    geliefert := s.geliefert ++ [id] }
+    zustellungen := s.zustellungen ++ [⟨id, software⟩] }
+
+def selectedSoftwareSend (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit)
+    (k : Kern) (id : Nat × Nat) (irq : Unterbrechung) : Option SoftwareUnterbrechung :=
+  if g.softwareAuswahl then
+    match irq with
+    | .maskierbar vektor _ => s.software.find? (·.ist id.1 k vektor)
+    | _ => none
+  else none
 
 /-- A software selection removes the named enqueue occurrence. An external selection
     leaves all queued sends intact. -/
 def Zustellzustand (s : Zustand L Ort Wert Raum Lok Grund) (g : Gelegenheit) (k : Kern) (id : Nat × Nat)
     (irq : Unterbrechung) (c : Kontext) (nmi : Bool) : Zustand L Ort Wert Raum Lok Grund :=
-  { Zustandseintritt s k id c nmi with
+  { Zustandseintritt s k id c nmi (selectedSoftwareSend s g k id irq) with
     software := if g.softwareAuswahl then
       match irq with
-      | .maskierbar vektor _ => s.software.eraseP (fun entry => decide (entry = ⟨id.1, k, vektor⟩))
+      | .maskierbar vektor _ => s.software.eraseP (·.ist id.1 k vektor)
       | _ => s.software
     else s.software }
 
 theorem zustellzustand_extern {s : Zustand L Ort Wert Raum Lok Grund} {g k id irq c nmi}
     (extern : g.softwareAuswahl = false) :
     Zustellzustand s g k id irq c nmi = Zustandseintritt s k id c nmi := by
-  simp only [Zustellzustand, Zustandseintritt, extern, Bool.false_eq_true, if_false]
+  simp only [Zustellzustand, Zustandseintritt, selectedSoftwareSend, extern,
+    Bool.false_eq_true, if_false]
 
 theorem zustellzustand_software_gleich {s u : Zustand L Ort Wert Raum Lok Grund}
     {g g' : Gelegenheit} {k id irq c nmi}
