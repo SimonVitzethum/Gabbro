@@ -69,8 +69,9 @@ private theorem rahmenRestbudget_positiv {u : Ast.Unit} {r : Rahmen} {rest : Nat
               simp only [here, Option.bind_eq_bind, Option.bind_none] at budget
               cases budget
           | some current =>
-              simp only [stackBudget, here, Option.bind_eq_bind, Option.bind_some,
-                Option.some.injEq, Option.pure_def] at budget
+              rw [stackBudget, here] at budget
+              simp only [Option.bind_eq_bind, Option.bind_some, Option.some.injEq,
+                Option.pure_def] at budget
               subst rest
               have positive := kostenRestAmOrt_ge_eins here
               omega
@@ -85,7 +86,7 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
   rcases outcome with restored | inactive
   · subst out
     rw [rahmenRestbudget, aktiv_nichtBeendet active] at budget
-  rw [if_neg Bool.false_eq_true_eq_False] at budget
+    rw [if_neg Bool.false_eq_true_eq_False] at budget
     cases stackBudget : gespeichertesRestbudget u r.fortsetzungen with
     | none =>
         simp only [stackBudget, Option.bind_eq_bind, Option.bind_none] at budget
@@ -98,8 +99,9 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                 simp only [here, Option.bind_eq_bind, Option.bind_none] at budget
                 cases budget
             | some currentValue =>
-                simp only [stackBudget, here, Option.bind_eq_bind, Option.bind_some,
-                  Option.some.injEq, Option.pure_def] at budget
+                rw [stackBudget, here] at budget
+                simp only [Option.bind_eq_bind, Option.bind_some, Option.some.injEq,
+                  Option.pure_def] at budget
                 subst rest
                 have positive := kostenRestAmOrt_ge_eins here
                 cases savedStack : r.fortsetzungen with
