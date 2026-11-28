@@ -43,6 +43,18 @@ private theorem zahle_positiv {tail : KostenRestZeile} {n : Nat}
   simp only [KostenRestZeile.zahle]
   omega
 
+private theorem bind_some_positiv {α : Type} {x : Option α} {f : α → Option KostenRestProfil}
+    (step : ∀ a rows, f a = some rows → ZeilenPositiv rows) :
+    ∀ rows, x.bind f = some rows → ZeilenPositiv rows := by
+  intro rows eq
+  cases h : x with
+  | none =>
+      simp only [h, Option.bind_eq_bind, Option.bind_none] at eq
+      cases eq
+  | some a =>
+      simp only [h, Option.bind_eq_bind, Option.bind_some] at eq
+      exact step a rows eq
+
 private theorem schleifenKopf_positiv (tail : KostenRestZeile)
     (test init condition body cleanup passes : Nat) :
     ZeilenPositiv (schleifenRestZeilen tail test init condition body cleanup passes).1 := by
@@ -69,69 +81,69 @@ private theorem stmtRestProfil_positiv
     ∀ rows, stmtRestProfil oracle pc tail statement = some rows → ZeilenPositiv rows :=
   match statement with
   | .whileBounded condition bound static nonnegative handler body => by
-      simp only [stmtRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · intro out eq
-          cases eq
-          exact zeilenPositiv_append
-            (zeilenPositiv_append
-              (schleifenKopf_positiv tail _ _ _ _ _ _)
-              (bracedRestProfil_positiv oracle _ _ _ body _ (by rfl)))
-            (zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _))
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro b
+      apply bind_some_positiv
+      intro innerRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (zeilenPositiv_append
+          (schleifenKopf_positiv tail _ _ _ _ _ _)
+          (bracedRestProfil_positiv oracle _ _ _ body innerRows (by rfl)))
+        (zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _))
   | .forRange name ordinary lo hi static handler body => by
-      simp only [stmtRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · intro out eq
-          cases eq
-          exact zeilenPositiv_append
-            (zeilenPositiv_append
-              (zeilenPositiv_append
-                (schleifenKopf_positiv tail _ _ _ _ _ _)
-                (bracedRestProfil_positiv oracle _ _ _ body _ (by rfl)))
-              (zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)))
-            (zeilenPositiv_single (zahle_positiv tailPos))
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro b
+      apply bind_some_positiv
+      intro innerRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (zeilenPositiv_append
+          (zeilenPositiv_append
+            (schleifenKopf_positiv tail _ _ _ _ _ _)
+            (bracedRestProfil_positiv oracle _ _ _ body innerRows (by rfl)))
+          (zeilenPositiv_single (schleifenRueck_positiv tail _ _ _ _ _ _)))
+        (zeilenPositiv_single (zahle_positiv tailPos))
   | .ite condition yes no => by
-      simp only [stmtRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · split
-          · intro rows h; cases h
-          · split
-            · intro rows h; cases h
-            · intro out eq
-              cases eq
-              exact zeilenPositiv_append
-                (zeilenPositiv_append
-                  (vor_positiv (tail.zahle _ ) _)
-                  (bracedRestProfil_positiv oracle _ _ _ yes _ (by rfl)))
-                (zeilenPositiv_append
-                  (zeilenPositiv_single (zahle_positiv tailPos))
-                  (bracedRestProfil_positiv oracle _ _ _ no _ (by rfl)))
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro noTicks
+      apply bind_some_positiv
+      intro yesRows
+      apply bind_some_positiv
+      intro noRows
+      apply bind_some_positiv
+      intro yesTicks out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (zeilenPositiv_append
+          (vor_positiv (tail.zahle (yesTicks + 1 + noTicks)) _)
+          (bracedRestProfil_positiv oracle _ _ _ yes yesRows (by rfl)))
+        (zeilenPositiv_append
+          (zeilenPositiv_single (zahle_positiv tailPos))
+          (bracedRestProfil_positiv oracle _ _ _ no noRows (by rfl)))
   | .variantMatch value arms => by
-      simp only [stmtRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · intro out eq
-          cases eq
-          exact zeilenPositiv_append (vor_positiv (tail.zahle _) _)
-            (armsRestProfil_positiv oracle _ _ tailPos arms _ (by rfl))
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost
+      apply bind_some_positiv
+      intro innerRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append (vor_positiv (tail.zahle cost) _)
+        (armsRestProfil_positiv oracle _ _ tailPos arms innerRows (by rfl))
   | other => by
-      simp only [stmtRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · intro out eq
-        cases eq
-        exact vor_positiv (tail.zahle _) _
+      simp only [stmtRestProfil]
+      apply bind_some_positiv
+      intro cost out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact vor_positiv (tail.zahle (cost - (stmt other).code.length)) _
 
 termination_by stmtRestProfil_positiv _ _ _ _ statement => sizeOf statement
 
@@ -147,19 +159,19 @@ private theorem blockRestProfil_positiv
       intro row member
       simp only [List.not_mem_nil] at member
   | .step first rest => by
-      simp only [blockRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · split
-          · intro rows h; cases h
-          · intro out eq
-            cases eq
-            exact zeilenPositiv_append
-              (stmtRestProfil_positiv oracle pc (tail.zahle _) (zahle_positiv tailPos)
-                first _ (by rfl))
-              (blockRestProfil_positiv oracle _ tail tailPos rest _ (by rfl))
+      simp only [blockRestProfil]
+      apply bind_some_positiv
+      intro ticks
+      apply bind_some_positiv
+      intro leftRows
+      apply bind_some_positiv
+      intro rightRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (stmtRestProfil_positiv oracle pc (tail.zahle ticks) (zahle_positiv tailPos)
+          first leftRows (by rfl))
+        (blockRestProfil_positiv oracle _ tail tailPos rest rightRows (by rfl))
 
 termination_by blockRestProfil_positiv _ _ _ _ block => sizeOf block
 
@@ -169,15 +181,15 @@ private theorem bracedRestProfil_positiv
     ∀ rows, bracedRestProfil oracle pc tail body = some rows → ZeilenPositiv rows :=
   match body with
   | .braces block => by
-      simp only [bracedRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · intro out eq
-        cases eq
-        exact zeilenPositiv_append
-          (blockRestProfil_positiv oracle pc (tail.zahle 1) (zahle_positiv tailPos)
-            block _ (by rfl))
-          (zeilenPositiv_single (zahle_positiv tailPos))
+      simp only [bracedRestProfil]
+      apply bind_some_positiv
+      intro innerRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (blockRestProfil_positiv oracle pc (tail.zahle 1) (zahle_positiv tailPos)
+          block innerRows (by rfl))
+        (zeilenPositiv_single (zahle_positiv tailPos))
 
 termination_by bracedRestProfil_positiv _ _ _ _ body => sizeOf body
 
@@ -193,35 +205,35 @@ private theorem armsRestProfil_positiv
       intro row member
       simp only [List.not_mem_nil] at member
   | .nullary label payload body rest => by
-      simp only [armsRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · intro out eq
-          cases eq
-          exact zeilenPositiv_append
-            (zeilenPositiv_append
-              (bracedRestProfil_positiv oracle pc (tail.zahle 1) (zahle_positiv tailPos)
-                body _ (by rfl))
-              (zeilenPositiv_single (zahle_positiv tailPos)))
-            (armsRestProfil_positiv oracle _ tail tailPos rest _ (by rfl))
+      simp only [armsRestProfil]
+      apply bind_some_positiv
+      intro leftRows
+      apply bind_some_positiv
+      intro rightRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (zeilenPositiv_append
+          (bracedRestProfil_positiv oracle pc (tail.zahle 1) (zahle_positiv tailPos)
+            body leftRows (by rfl))
+          (zeilenPositiv_single (zahle_positiv tailPos)))
+        (armsRestProfil_positiv oracle _ tail tailPos rest rightRows (by rfl))
   | .payload label binder payloadType body rest => by
-      simp only [armsRestProfil, Option.bind]
-      split
-      · intro rows h; cases h
-      · split
-        · intro rows h; cases h
-        · intro out eq
-          cases eq
-          exact zeilenPositiv_append
-            (zeilenPositiv_append
-              (bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
-                body _ (by rfl))
-              (zeilenPositiv_append
-                (zeilenPositiv_single (by simp only [KostenRestZeile.zahle]; omega))
-                (zeilenPositiv_single (zahle_positiv tailPos))))
-            (armsRestProfil_positiv oracle _ tail tailPos rest _ (by rfl))
+      simp only [armsRestProfil]
+      apply bind_some_positiv
+      intro leftRows
+      apply bind_some_positiv
+      intro rightRows out eq
+      simp only [Option.pure_def, Option.some.injEq] at eq
+      subst out
+      exact zeilenPositiv_append
+        (zeilenPositiv_append
+          (bracedRestProfil_positiv oracle pc (tail.zahle 2) (zahle_positiv tailPos)
+            body leftRows (by rfl))
+          (zeilenPositiv_append
+            (zeilenPositiv_single (by simp only [KostenRestZeile.zahle]; omega))
+            (zeilenPositiv_single (zahle_positiv tailPos))))
+        (armsRestProfil_positiv oracle _ tail tailPos rest rightRows (by rfl))
   | .wildcard body _ _ =>
       bracedRestProfil_positiv oracle pc tail tailPos body
 
