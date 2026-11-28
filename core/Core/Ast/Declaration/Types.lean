@@ -100,8 +100,10 @@ inductive Decl : Scope → Scope → Type where
   | table (item : TableDeclaration before) : Decl before (item.binding :: before)
   | effectGroup (item : EffectGroupDeclaration before) : Decl before (item.binding :: before)
 
-  /-- A firmware interface whose contract comes from the selected catalogue. -/
-  | environment (name : Identifier) (abi : Katalog.DienstAbi) (row : Katalog.FirmwareZeile) :
+  /-- A firmware interface whose contract comes from the selected catalogue.
+      The optional source annotation classifies observations of its endpoint. -/
+  | environment (name : Identifier) (abi : Katalog.DienstAbi) (row : Katalog.FirmwareZeile)
+      (secret : Bool := false) :
       Decl before before
   /-- Register the poll entry of a cold function. Calling it constructs
       a future with the captured parameters, and polling starts the body. -/
@@ -115,6 +117,10 @@ def Decl.functionArgs : Decl before after → Option (Surface.FunctionArgs befor
     some ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects⟩
   | .constant .. | .record .. | .tagged .. | .table .. | .effectGroup .. | .environment ..
   | .asyncFunction .. => none
+
+def Decl.geheimerEndpunkt : Decl before after → Option Katalog.Endpunkt
+  | .environment _ _ row true => some row.endpunkt
+  | _ => none
 
 /-- A source unit is an ordered sequence of declarations, initially in the empty scope. -/
 inductive UnitBody : Scope → Scope → Type where
