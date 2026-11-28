@@ -48,7 +48,6 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
   case forRange =>
     rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
     simp only [stmtRestProfil] at h
@@ -72,7 +71,6 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
   case ite =>
     rename_i condition yes no
     simp only [stmtRestProfil] at h
@@ -92,7 +90,6 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
   case variantMatch =>
     rename_i matchName labels payloads value arms
     simp only [stmtRestProfil] at h
@@ -108,7 +105,6 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
   case letValue =>
     simp only [stmtRestProfil] at h
     obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
@@ -222,6 +218,7 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     have hrr := blockRestProfil_laenge oracle (pc + left.length) tail rest hright
     simp only [List.length_append]
     rw [hrl, hrr]
+    simp only [block, Fragment.anhaengen, List.length_append]
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
@@ -242,7 +239,6 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
@@ -269,7 +265,6 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
   case payload =>
     rename_i label binder ordinary body rest
     simp only [armsRestProfil] at h
@@ -286,7 +281,6 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-    omega
   case wildcard =>
     rename_i body nonempty shape
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
