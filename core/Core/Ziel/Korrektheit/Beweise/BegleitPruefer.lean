@@ -166,7 +166,7 @@ theorem prueferKombiniert_nichtTrivial : PrueferNichtTrivialAussage prueferKombi
         Katalog.Plattform.x86_64 textIndexUnit = true := by
       change lokalPruefeQuelle textIndexUnit = true
       have offen : (Ast.Semantik.fragment .unit textIndexUnit).hatGeheimeLokale = false := rfl
-      rw [lokalPruefeQuelle_current, lokalPruefeFragment, offen]
+      rw [lokalPruefeQuelle_eq_of_calls textIndexUnit rfl, lokalPruefeFragment, offen]
       change (lokalPruefeCode textIndexCode && !false) = true
       rw [textIndexUnit_code]
       rfl
