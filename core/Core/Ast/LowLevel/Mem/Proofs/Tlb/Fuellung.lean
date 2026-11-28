@@ -218,6 +218,16 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
       intro zelle hz
       rw [allocateAddressSpace_tlb target true tables s c step] at hz
       exact hz
+  | vmNew slot clauses =>
+      intro zelle hz
+      rw [(evaluateVmNew_frame (z := target) (s := s) (c := c) (slot := slot) (clauses := clauses) step).1] at hz
+      exact hz
+  | vmVcpu vm id pc width =>
+      intro zelle hz
+      have keep := evaluateVmVcpu_frame (z := target) (s := s) (c := c) (vmId := vm)
+        (id := id) (pc := pc) (width := width) step
+      rw [keep.1] at hz
+      exact hz
 
 /-- **The memory machine's `keineFuellung` law.** While a token is pending, every cell of its range
     that is cached after one more step was already cached before the step. No step can newly create a
@@ -279,5 +289,7 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | mapDevice space virt endpoint rights => exact rest (by intro a b d e; cases e)
   | bindToken name => exact rest (by intro a b d e; cases e)
   | newGuestSpace tables => exact rest (by intro a b d e; cases e)
+  | vmNew slot clauses => exact rest (by intro a b d e; cases e)
+  | vmVcpu vm id pc width => exact rest (by intro a b d e; cases e)
 
 end Gabbro.Core.Ast.LowLevel
