@@ -90,6 +90,7 @@ inductive MemResult where
   | vm (id : Nat)
   | virtUnsupported
   | vcpu (vm id : Nat)
+  | vmExit (reason : VirtExit)
 
 structure VirtVcpu where
   id : Nat
@@ -164,6 +165,8 @@ structure MemFrame where
   shootdownSent : Nat := 0
   /-- The delivery identities acknowledged at the current flush site, by physical core. -/
   shootdownAcks : List ShootdownAck := []
+  /-- The original loader extents, indexed by the permanent booking objects. -/
+  arrivalRegions : List Strecke := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 
