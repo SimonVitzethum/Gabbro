@@ -66,7 +66,10 @@ def mapDeviceCoreSchema : RegistrySchema ``MemInstruction.mapDevice :=
     idealRule := MemIdealAussage .mapSpace
     unitsAndCommutation := MemEinheitAussage .mapSpace
     implementationRule := MemImplAussage .mapSpace
-    preservation := MemErhaltungAussage .mapSpace ∧ MemRegelSicherAussage .mapSpace ∧ MapDeviceRunAussage
+    preservation := MemErhaltungAussage .mapSpace ∧ MemRegelSicherAussage .mapSpace ∧
+      MapDeviceRunAussage ∧ ∀ k sp virt endpoint rights,
+        let op := MemInstruction.mapDevice sp virt endpoint rights
+        Sicherheit.RegelAntwortSicher (memSafetyUnit k op) op
     jointlySatisfiable := MapDeviceJointAussage }⟩
 
 def MapDeviceCoreAussage : Prop :=

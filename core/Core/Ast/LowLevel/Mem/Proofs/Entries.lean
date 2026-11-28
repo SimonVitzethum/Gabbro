@@ -128,7 +128,8 @@ public def mapDeviceCoreEntry :
   idealRule := memIdealKern .mapSpace
   unitsAndCommutation := memEinheitKern .mapSpace
   implementationRule := memImplKern .mapSpace
-  preservation := ⟨memErhaltungKern .mapSpace, memRegelSicherKern .mapSpace, mapDevice_run⟩
+  preservation := ⟨memErhaltungKern .mapSpace, memRegelSicherKern .mapSpace, mapDevice_run,
+    fun k sp virt endpoint rights => (memAnswersForInstruction k (.mapDevice sp virt endpoint rights)).1⟩
   jointlySatisfiable := mapDevice_erfuellbar
 
 public theorem mapDeviceCorePacket :
