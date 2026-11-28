@@ -212,7 +212,7 @@ theorem decl_keine_invarianten {before after : Scope} (d : Decl before after) :
   | tagged exported name first tail valid distinct => rfl
   | table item => rfl
   | effectGroup item => rfl
-  | environment name abi row => rfl
+  | environment name abi row secret => rfl
   | asyncFunction args =>
     simp only [decl, Fragment.mitScope_klauseln, asyncFunctionFragment, asyncPollBody,
       Fragment.anhaengen, Fragment.einzel, Fragment.leer, Quellklauseln.anhaengen,

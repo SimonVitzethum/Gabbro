@@ -80,9 +80,9 @@ theorem Adressraum.eintrag_reserviert {frame : MemFrame} {sp : Nat} {space : Adr
   by_contra hne
   have htrue : frame.unreserved granule ⟨phys, phys + 1⟩ = true := by
     simpa only [Bool.not_eq_false] using hne
-  unfold MemFrame.unreserved at htrue
-  have hall := List.all_eq_true.mp htrue space spaceMem
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hall
+  simp only [MemFrame.unreserved, Bool.and_eq_true] at htrue
+  have hall := List.all_eq_true.mp htrue.1 space spaceMem
+  simp only [Adressraum.unreserved, Bool.and_eq_true, decide_eq_true_eq] at hall
   obtain ⟨⟨_, hentries⟩, _⟩ := hall
   unfold Adressraum.abbildung at hit
   cases hfind : space.entries.find? (fun e => e.1 == page) with

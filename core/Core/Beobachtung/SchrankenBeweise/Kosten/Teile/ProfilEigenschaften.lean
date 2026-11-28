@@ -21,10 +21,10 @@ theorem ProfilObergrenze.vor (tail : KostenRestZeile) (ticks extra : Nat)
     ProfilObergrenze ((tail.zahle extra).vor ticks) (tail.zahle extra) (ticks + extra) counts := by
   unfold ProfilObergrenze
   intro i below
-  rw [KostenRestZeile.vor_laenge] at below
+  rw [KostenRestZeile.laengeVor] at below
   rw [KostenRestZeile.vor_get?]
   simp only [if_pos below, Option.map_some, Option.getD_some]
-  rw [KostenRestZeile.zahle_wert, KostenRestZeile.zahle_wert]
+  rw [KostenRestZeile.wertZahle, KostenRestZeile.wertZahle]
   omega
 
 theorem ProfilObergrenze.append {left right : List KostenRestZeile} {tail : KostenRestZeile}
@@ -50,7 +50,7 @@ theorem ProfilObergrenze.zahle {rows : List KostenRestZeile} {tail : KostenRestZ
   unfold ProfilObergrenze
   intro i below
   have bound := h i below
-  rw [KostenRestZeile.zahle_wert]
+  rw [KostenRestZeile.wertZahle]
   omega
 
 theorem ProfilObergrenze.einzel (row : KostenRestZeile) (counts : Nat → Option Nat) :

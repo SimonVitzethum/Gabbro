@@ -23,7 +23,7 @@ theorem ProfilGueltig.append {codeL codeR : List Befehl} {rowsL rowsR : List Kos
   unfold ProfilGueltig at left right ⊢
   rcases left with ⟨lenL, upperL, edgesL⟩
   rcases right with ⟨lenR, upperR, edgesR⟩
-  have lenEq : (rowsL ++ rowsR).length = rowsL.length + rowsR.length := by simp
+  have lenEq : (rowsL ++ rowsR).length = rowsL.length + rowsR.length := by simp only [List.length_append]
   constructor
   · simpa only [List.length_append, lenL, lenR]
   constructor
@@ -32,7 +32,7 @@ theorem ProfilGueltig.append {codeL codeR : List Befehl} {rowsL rowsR : List Kos
     by_cases inLeft : i < rowsL.length
     · rw [List.getElem?_append_left inLeft]
       have bound := upperL i inLeft
-      rw [tailMatch, KostenRestZeile.zahle_wert] at bound
+      rw [tailMatch, KostenRestZeile.wertZahle] at bound
       omega
     · rw [getRight rowsL rowsR (Nat.le_of_not_gt inLeft)]
       have bound := upperR (i - rowsL.length) (by omega)
@@ -56,7 +56,7 @@ theorem ProfilGueltig.append {codeL codeR : List Befehl} {rowsL rowsR : List Kos
           rw [List.getElem?_append_left targetInL]
           exact edges.1 insideL
         · have tailBound := edges.2 (by omega)
-          rw [tailMatch, KostenRestZeile.zahle_wert] at tailBound
+          rw [tailMatch, KostenRestZeile.wertZahle] at tailBound
           have dstBelow : target - (pcStart + rowsL.length) < rowsR.length := by omega
           have upper := upperR (target - (pcStart + rowsL.length)) dstBelow
           have idxEq : target - pcStart - rowsL.length = target - (pcStart + rowsL.length) := by omega
@@ -65,7 +65,7 @@ theorem ProfilGueltig.append {codeL codeR : List Befehl} {rowsL rowsR : List Kos
       · intro outside
         rw [lenEq] at outside
         have tailBound := edges.2 (by omega)
-        rw [tailMatch, KostenRestZeile.zahle_wert] at tailBound
+        rw [tailMatch, KostenRestZeile.wertZahle] at tailBound
         omega
     · have offsetGe : codeL.length ≤ offset := by
         rw [← lenL]

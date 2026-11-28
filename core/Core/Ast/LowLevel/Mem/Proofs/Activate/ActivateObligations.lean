@@ -142,7 +142,7 @@ private theorem memProductionPrint {form : MemForm} (tree : MemTree form) :
   cases tree <;>
     simp only [MemTree.production, MemTree.printPieces, rightsPrints_value, word, keyword,
       Identifier.print, PrintedToken.unquoted, printPunctuation, printDot, printOpen, printClose,
-      printComma, printOpenBrace, printCloseBrace, printInteger, dot, comma, openParen, closeParen,
+      printComma, printOpenBrace, printCloseBrace, printInteger, printColon, colon, dot, comma, openParen, closeParen,
       openBrace, closeBrace, String.reduceToList, List.map_cons, List.map_nil, List.map_append]
 
 private theorem memParsePrint {form : MemForm} (tree : MemTree form) : MemParse tree.print tree := by
@@ -173,6 +173,19 @@ theorem memInversionActivate (form : MemForm) : MemInversionAussage form := by
   have pp := memProductionPrint tree
   cases tree <;> simp only [MemTree.production] at prod pp ⊢
   all_goals exact pp.trans prod.symm
+
+private theorem ioAtsPrint_injective {first second : Option Bool}
+    (same : (ioAtsPrint first).map PrintedToken.value = (ioAtsPrint second).map PrintedToken.value) :
+    first = second := by
+  cases first with
+  | none =>
+    cases second with
+    | none => rfl
+    | some policy => cases policy <;> cases same
+  | some policy =>
+    cases second with
+    | none => cases policy <;> cases same
+    | some other => cases policy <;> cases other <;> first | rfl | cases same
 
 theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
   intro a b tokens ha hb
@@ -326,6 +339,48 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
       cases b with
       | vmVcpu other id' pc' width' =>
         have ⟨rfl, rfl, rfl, rfl⟩ := vmVcpuPrint_injective (ha.symm.trans hb)
+        rfl
+  | newIoSpace tables =>
+      cases b with
+      | newIoSpace other =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, _, _, _, _, name, _⟩ := h
+        have same : tables = other := Subtype.ext name
+        cases same
+        rfl
+  | ioGroupOf device handler =>
+      cases b with
+      | ioGroupOf other failure =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, _, _, deviceEq, _, _, handlerEq⟩ := h
+        have sameDevice : device = other := Subtype.ext deviceEq
+        have sameHandler : handler = failure := Subtype.ext handlerEq.1
+        cases sameDevice
+        cases sameHandler
+        rfl
+  | attachIoGroup group space ats =>
+      cases b with
+      | attachIoGroup other domain policy =>
+        have h := ha.symm.trans hb
+        simp only [MemTree.production, List.cons_append, List.nil_append,
+          List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, groupEq, _, spaceEq, atsEq⟩ := h
+        have sameGroup : group = other := Subtype.ext groupEq
+        have sameSpace : space = domain := Subtype.ext spaceEq
+        cases sameGroup
+        cases sameSpace
+        cases ioAtsPrint_injective atsEq
+        rfl
+  | dmaFaultEntry parameter =>
+      cases b with
+      | dmaFaultEntry other =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, _, parameterEq, _⟩ := h
+        have same : parameter = other := Subtype.ext parameterEq
+        cases same
         rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
