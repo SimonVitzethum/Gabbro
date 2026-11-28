@@ -60,50 +60,45 @@ private theorem loop_budget
       rw [Nat.succ_mul]
       omega
 
-private def TestCut (before : Rahmen) (skip count : Nat) (out : Rahmen) : Prop :=
+/-- A loop test stops, leaves the loop, or enters its body using one pass.
+    An absent counter may leave the loop but cannot enter the body. -/
+def Rahmen.Schleifentest (before : Rahmen) (skip : Nat) (out : Rahmen) : Prop :=
   ¬ out.Aktiv ∨
     (out.Aktiv ∧ out.pc = before.pc + skip ∧ out.fortsetzungen = before.fortsetzungen) ∨
-    ∃ next, count = next + 1 ∧ out.Aktiv ∧ out.pc = before.pc + 1 ∧
+    ∃ next, before.zaehler before.pc = some (next + 1) ∧ out.Aktiv ∧ out.pc = before.pc + 1 ∧
       out.fortsetzungen = before.fortsetzungen ∧ out.zaehler before.pc = some next
-
-private theorem pass_cut (frame : Rahmen) (active : frame.Aktiv) (read : frame.zaehler frame.pc = some count)
-    (bit : Bool) (skip : Nat) (handler : Option Identifier) :
-    TestCut frame skip count (frame.pass bit skip handler) := by
-  cases bit
-  · exact .inr (.inl ⟨active, rfl, rfl⟩)
-  cases count with
-  | zero =>
-    apply Or.inl
-    simp only [Rahmen.pass, Bool.not_true, Bool.false_eq_true, if_false, read, Rahmen.halt,
-      Rahmen.Aktiv, reduceCtorEq, false_and, not_false_eq_true]
-  | succ n =>
-    apply Or.inr
-    apply Or.inr
-    refine ⟨n, rfl, ?_⟩
-    simp only [Rahmen.pass, Bool.not_true, Bool.false_eq_true, if_false, read, Function.update_self,
-      and_true, true_and]
-    exact active
 
 private theorem halt_inactive (frame : Rahmen) (reason : Abschluss) : ¬ (frame.halt reason).Aktiv := by
   intro live
   have impossible : some reason = none := live.1
   cases impossible
 
-private theorem while_cut (frame : Rahmen) (active : frame.Aktiv)
-    (read : frame.zaehler frame.pc = some count) (skip : Nat) (handler : Identifier) :
-    TestCut frame skip count ((Befehl.whileTest 0 skip handler).auswerten frame) := by
+private theorem pass_cut (frame : Rahmen) (active : frame.Aktiv)
+    (bit : Bool) (skip : Nat) (handler : Option Identifier) :
+    frame.Schleifentest skip (frame.pass bit skip handler) := by
+  cases bit
+  · exact .inr (.inl ⟨active, rfl, rfl⟩)
+  simp only [Rahmen.pass, Bool.not_true, Bool.false_eq_true, if_false]
+  split
+  · rename_i n read
+    exact .inr (.inr ⟨n, read, active, rfl, rfl, Function.update_self ..⟩)
+  all_goals exact .inl (halt_inactive frame _)
+
+theorem whileTest_schleifentest (frame : Rahmen) (active : frame.Aktiv)
+    (src skip : Nat) (handler : Identifier) :
+    frame.Schleifentest skip ((Befehl.whileTest src skip handler).auswerten frame) := by
   simp only [Befehl.auswerten]
   split
-  · exact pass_cut frame active read _ _ _
+  · exact pass_cut frame active _ _ _
   · exact .inl (halt_inactive frame _)
 
-private theorem for_cut (frame : Rahmen) (active : frame.Aktiv)
-    (read : frame.zaehler frame.pc = some count) (skip : Nat) (handler : Option Identifier) :
-    TestCut frame skip count ((Befehl.forTest skip handler).auswerten frame) := by
+theorem forTest_schleifentest (frame : Rahmen) (active : frame.Aktiv)
+    (skip : Nat) (handler : Option Identifier) :
+    frame.Schleifentest skip ((Befehl.forTest skip handler).auswerten frame) := by
   simp only [Befehl.auswerten, Id.run]
   repeat' first
   | exact .inl (halt_inactive frame _)
-  | exact pass_cut frame active read _ _ _
+  | exact pass_cut frame active _ _ _
   | split
 
 private theorem loop_round
@@ -114,8 +109,8 @@ private theorem loop_round
       ¬ out.Aktiv ∨ out.Aktiv ∧ out.pc = test ∧ out.fortsetzungen = frame.fortsetzungen ∧
         out.zaehler test = some count))
     (testAt : code[test]? = some instruction)
-    (classify : ∀ atTest, atTest.Aktiv → atTest.zaehler atTest.pc = some count →
-      TestCut atTest skip count (instruction.auswerten atTest))
+    (classify : ∀ (atTest : Rahmen), atTest.Aktiv →
+      atTest.Schleifentest skip (instruction.auswerten atTest))
     (leave : ∀ out, out.Aktiv → out.pc = test + skip →
       out.fortsetzungen.length = origin.fortsetzungen.length →
       Binnen code leaveBudget out (SchleifenAusgang 0 code.length origin))
@@ -135,7 +130,7 @@ private theorem loop_round
   have through := eval.trans testStep
   let tested := instruction.auswerten atTest
   have reach := reachable_append head.1 through
-  rcases classify atTest live (pc.symm ▸ counter) with halted | ⟨live, atExit, same⟩ | ⟨next, countEq, live, atBody, same, remaining⟩
+  rcases classify atTest live with halted | ⟨live, atExit, same⟩ | ⟨next, consumed, live, atBody, same, remaining⟩
   · exact .inl ⟨n + 1, _, by omega, through, SchleifenAusgang.stopped halted⟩
   · have depth : tested.fortsetzungen.length = origin.fortsetzungen.length := by
       rw [same, stack, head.2.2.2.1]
@@ -143,6 +138,8 @@ private theorem loop_round
     exact .inl ⟨n + 1 + m, out, by omega, through.trans exitWalk, exited⟩
   · have depth : tested.fortsetzungen.length = origin.fortsetzungen.length := by
       rw [same, stack, head.2.2.2.1]
+    rw [pc] at consumed
+    have countEq := Option.some.inj (counter.symm.trans consumed)
     obtain ⟨m, out, bodyCost, run, exited | ⟨live, atBack, depth, countOut⟩⟩ :=
       body.zaehler shape (Nat.lt_succ_self _) reach live (atBody.trans (by rw [pc])) depth
         (pc ▸ remaining)
@@ -255,7 +252,7 @@ theorem boundedWhile_terminiert (a : Surface.BoundedWhileArgs scope result) (fra
         · exact .inl fun active => by rw [active.1] at stopped; cases stopped
     · simpa only [code, bodyPre, List.append_assoc] using
         code_lookup_middle pre test (inner ++ [jump]) rfl
-    · exact fun atTest live count => while_cut atTest live count _ _
+    · exact fun atTest live => whileTest_schleifentest atTest live _ _ _
     · intro out _ pc stack
       exact ⟨0, out, Nat.zero_le _, .null, .inr (.inr (.inr ⟨stack, .inr (by omega)⟩))⟩
     · intro remaining out live pc stack count
@@ -293,7 +290,7 @@ private theorem for_setup_cut (frame : Rahmen) (active : frame.Aktiv) (a b : Gan
   | exact .inr (.inr ⟨active, rfl, rfl, Function.update_self _ _ _⟩)
   | split
 
-private theorem for_back_cut (frame : Rahmen) (active : frame.Aktiv) (jump : Nat) (index : Ty .value) :
+theorem forNaechster_rueckkante (frame : Rahmen) (active : frame.Aktiv) (jump : Nat) (index : Ty .value) :
     let out := (Befehl.forNaechster jump index).auswerten frame
     ¬ out.Aktiv ∨ (out.Aktiv ∧ out.pc = frame.pc - jump ∧
       out.fortsetzungen = frame.fortsetzungen ∧ out.zaehler = frame.zaehler) := by
@@ -402,7 +399,7 @@ theorem forRange_terminiert (a : Surface.ForRangeArgs scope result) (frame : Rah
     · exact ⟨0, start, Nat.le_refl _, .null, .inr ⟨head.2.1, head.2.2.1, rfl, head.2.2.2.2⟩⟩
     · simpa only [code, bodyPre, List.append_assoc] using
         code_lookup_middle pre test (inner ++ [jump] ++ [pop]) rfl
-    · exact fun atTest live count => for_cut atTest live count _ _
+    · exact fun atTest live => forTest_schleifentest atTest live _ _
     · intro out live pc stack
       let front := bodyPre ++ inner ++ [jump]
       have atPop : out.pc = front.length := by
@@ -419,7 +416,7 @@ theorem forRange_terminiert (a : Surface.ForRangeArgs scope result) (frame : Rah
         code_lookup_middle (bodyPre ++ inner) jump [pop] (pc.trans List.length_append.symm)
       have step := Rahmen.LaufN.eins live jumpAt
       refine ⟨1, jump.auswerten out, Nat.le_refl _, step, ?_⟩
-      rcases for_back_cut out live (inner.length + 1) index with halted | ⟨live, ret, same, counts⟩
+      rcases forNaechster_rueckkante out live (inner.length + 1) index with halted | ⟨live, ret, same, counts⟩
       · exact .inl (SchleifenAusgang.stopped halted)
       · refine .inr ⟨live, ?_, (congrArg List.length same).trans stack, counts ▸ count⟩
         change ((Befehl.forNaechster (inner.length + 1) index).auswerten out).pc = pre.length

@@ -98,18 +98,6 @@ def FortschrittAkzeptiertAussage : Prop :=
         Maschine.I.FortschrittDerKlasse
           (Maschine.I.FortschrittsKlasse.blockierend : Maschine.I.FortschrittsKlasse Ast.Semantik.Befehl) η
 
-/-- The original fair-history obligation does not constrain the ideal environment.
-    The fixed-environment counterexample is `fairSim_gleiche_umgebung_widerlegt`.
-    The concrete progress leg uses `FairSimMitRueckkehrAussage`. -/
-def FairSimOhneHaengenAussage (P : Katalog.Plattform) : Prop :=
-  ∀ (t : Ast.Unit), Ast.Semantik.zugelassen P Ast.Category.unit t →
-    Annahme.Akzeptiert (einheitVon P t) →
-    ∀ (H : Katalog.Umgebung) (ρ : Maschine.Lauf (einheitVon P t)),
-      Maschine.Laeufe (einheitVon P t) H ρ → Katalog.FairLaeufe (einheitVon P t).katalog H ρ.hw →
-      ∃ η : Maschine.I.Lauf (einheitVon P t),
-        Maschine.I.Laeufe (einheitVon P t) η ∧ Maschine.I.Sim (einheitVon P t) ρ η ∧
-          ∀ c, ¬ Maschine.I.Haengt (einheitVon P t) ρ η c
-
 /-- One ideal run matches in the implementation environment. Hardware fairness and
     reinstatement of preempted contexts on crash-free suffixes are premises of progress. -/
 def FairSimMitRueckkehrAussage (P : Katalog.Plattform) : Prop :=

@@ -129,6 +129,13 @@ theorem schrittAmEnde (blk : List Befehl) (r : Rahmen) (h : r.pc = blk.length) :
   show (match blk[r.pc]? with | none => none | some b => some (b.auswerten r)) = none
   rw [hget]
 
+/-- Compose runs without reducing the step function or the intermediate state. -/
+theorem laufFolge {α : Type*} {f : α → α} {start middle finish : α} {first next : Nat}
+    (hfirst : (f^[first]) start = middle) (hnext : (f^[next]) middle = finish) :
+    (f^[next + first]) start = finish :=
+  (Function.iterate_add_apply f next first start).trans
+    ((congrArg (f^[next]) hfirst).trans hnext)
+
 /-- The failed run stays failed. -/
 theorem laufKein (blk : List Befehl) (t : Nat) :
     (Schritt blk)^[t] none = none := by
