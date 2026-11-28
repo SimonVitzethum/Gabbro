@@ -101,6 +101,9 @@ theorem tlbRechte_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemSt
   | attachIoGroup group domain ats =>
     have kept := MemFrame.attachIoGroup_frame h
     exact inv.aus_gleich kept.1 kept.2.1 kept.2.2
+  | declareDmaFaultEntry body =>
+    have kept := MemFrame.declareDmaFaultEntry_frame h
+    exact inv.aus_gleich kept.1 kept.2.1 kept.2.2
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbRechteGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbRechteGedeckt

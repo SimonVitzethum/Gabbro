@@ -142,7 +142,7 @@ private theorem memProductionPrint {form : MemForm} (tree : MemTree form) :
   cases tree <;>
     simp only [MemTree.production, MemTree.printPieces, rightsPrints_value, word, keyword,
       Identifier.print, PrintedToken.unquoted, printPunctuation, printDot, printOpen, printClose,
-      printComma, printOpenBrace, printCloseBrace, printInteger, dot, comma, openParen, closeParen,
+      printComma, printOpenBrace, printCloseBrace, printInteger, printColon, colon, dot, comma, openParen, closeParen,
       openBrace, closeBrace, String.reduceToList, List.map_cons, List.map_nil, List.map_append]
 
 private theorem memParsePrint {form : MemForm} (tree : MemTree form) : MemParse tree.print tree := by
@@ -372,6 +372,15 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         cases sameGroup
         cases sameSpace
         cases ioAtsPrint_injective atsEq
+        rfl
+  | dmaFaultEntry parameter =>
+      cases b with
+      | dmaFaultEntry other =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, _, parameterEq, _⟩ := h
+        have same : parameter = other := Subtype.ext parameterEq
+        cases same
         rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by

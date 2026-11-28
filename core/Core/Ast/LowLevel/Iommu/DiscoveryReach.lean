@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Iommu.DiscoveryProof
 public import Core.Ast.LowLevel.Iommu.AttachmentProof
+public import Core.Ast.LowLevel.Iommu.FaultActivation
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
@@ -9,7 +10,7 @@ public section
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Text Katalog Maschine
+open Text Katalog Maschine Speicher
 
 private def deviceName : Identifier :=
   ⟨['d'], ⟨'d', [], rfl, by
@@ -77,6 +78,7 @@ private def exampleDiscovery (isolated : Bool) : IommuDiscovery Plattform.x86_64
             exact List.mem_singleton_self _
           · intro _
             rfl
+  faultVector := 1
 
 theorem ioGroupOf_erfuellbar : IoGroupOfJointAussage := by
   intro isolated
@@ -202,5 +204,98 @@ theorem attachIoGroup_erfuellbar : AttachIoGroupJointAussage := by
   refine ⟨k, selected, scope, tree, env, start, setup, s2, frame3, 0, 0, exampleGroup, hardware, startOk,
     accepted, (memDruckKern _ tree).2, rfl, run1, head2, eval2, ⟨op, head2, step⟩, ⟨op, head2, step⟩,
     rfl, rfl, rfl⟩
+
+theorem dmaFaultEntryMeaning : DmaFaultEntryMeaningAussage :=
+  fun _ _ _ _ _ => MemFrame.declareDmaFaultEntry_exact
+
+theorem dmaFaultEntryOrigin : DmaFaultEntryOriginAussage := by
+  intro form k scope tree body checked
+  cases tree
+  case dmaFaultEntry parameter =>
+    obtain ⟨offset, binding, equal⟩ := Option.map_eq_some_iff.mp checked
+    cases equal
+    exact ⟨parameter, HEq.rfl, binding⟩
+  case mapSpace space address frames rights kind =>
+    cases kind <;> simp only [elaborateMemIn, elaborateMemAt] at checked
+    all_goals first
+      | (split at checked <;> simp only [elaborateMem, Option.bind_eq_bind,
+          Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, reduceCtorEq, and_false,
+          exists_false] at checked)
+      | simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+          Option.some.injEq, reduceCtorEq, and_false, exists_false, ite_eq_right_iff] at checked
+  all_goals
+    simp only [elaborateMemIn, elaborateMemAt, elaborateMem, Option.map_eq_some_iff,
+      Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
+      reduceCtorEq, and_false, exists_false] at checked
+  case vmNew =>
+    split at checked
+    · simp only [Option.map_eq_some_iff, reduceCtorEq, and_false, exists_false] at checked
+    · cases checked
+
+theorem dmaFaultEntry_erfuellbar : DmaFaultEntryJointAussage := by
+  let k := Plattform.x86_64.katalog
+  let unit := exampleDiscovery true
+  let env := Katalog.Umgebung.referenz k 1 (fun _ _ => AussenSicht.leer)
+  let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [],
+    (fun _ => none), env.politik.sicht 0 []⟩
+  let scope : MemScope := { regionen := [], raeume := [], marken := [], ioFaultBody := some 1 }
+  let tree := MemTree.dmaFaultEntry failureName
+  let op := MemInstruction.declareDmaFaultEntry 1
+  let code := [op, .newIoSpace 0]
+  let E := memProgram k code (iommu := some unit)
+  let initial := (I.startzustand E start).2
+  let frame : MemFrame := { (initial.lokal entryContext) with
+    ioFaultEntry := some 1, result := some (.ioFaultDeclared 1) }
+  let installed := op.interior frame entryContext initial
+  let irq := Unterbrechung.maskierbar unit.faultVector 0
+  let event := Ereignis.interrupt 0 irq .handler
+  let info : IommuFaultInfo := ⟨⟨exampleDevice, exampleRequester, 0, .read⟩, .blockedRequester⟩
+  let cut : Gelegenheit :=
+    ⟨none, fun _ => true, [.erhoben 0 irq, .zustellen 0 (1, 0) irq], fun _ => false, false, false, 0⟩
+  let hw : HwLauf := ⟨fun _ => cut, env.politik⟩
+  let handler := Kontext.handler 0 unit.faultVector (Nat.pair 1 0)
+  have wellFormed := Plattform.katalog_wohlgeformt .x86_64
+  have hardware : Hardware k env := Katalog.Umgebung.referenz_hardware _ _ _ wellFormed (Nat.zero_lt_succ 0)
+  have startOk : E.ZulStart env start :=
+    MemUnit.referenceStartAdmitted hardware MemUnit.referenceImageValid List.Pairwise.nil
+      (fun _ member => (List.not_mem_nil member).elim)
+  have accepted : Annahme.Akzeptiert E := memProgramAkzeptiert k code wellFormed (iommu := some unit)
+  have evaluated : op.evaluate k.plattform.ziel initial entryContext = some frame :=
+    MemFrame.declareDmaFaultEntry_exact.mpr
+      ⟨k, unit.load, rfl, rfl, iommuSelected, rfl, Nat.zero_lt_succ 0, rfl⟩
+  have head : E.system.kopf initial entryContext = some op :=
+    ioHeadAt rfl rfl rfl evaluated
+  have localStep : op.step k.plattform.ziel entryContext initial () [op.schrittPlan initial entryContext] installed :=
+    ⟨frame, evaluated, rfl, rfl⟩
+  have initialGraph : installed.graph = Speicher.Zustand.leer := rfl
+  have consistent : installed.graph.graph.Konsistent := by
+    rw [initialGraph]
+    exact Speicher.Zustand.leer_konsistent
+  have complete : installed.graph.graph.Vollstaendig := by
+    rw [initialGraph]
+    exact Speicher.Zustand.leer_vollstaendig
+  let label := aussenEtikett memSetup event
+  obtain ⟨graph, written⟩ := Speicher.Zustand.schritt_ohne_lesen consistent complete
+    (.aussen : SpeicherAkteur Nat) label (by intro impossible; cases impossible)
+  let spur : SchrittSpur Nat UInt8 := ⟨[(.aussen, label)], [event]⟩
+  let delivered := { Zustellzustand installed cut 0 (1, 0) irq handler false with graph := graph }
+  have recorded : Speicherfolge installed.initial .aussen installed.graph [label] spur.speicher graph :=
+    .cons (.ohne (Or.inl rfl)) written (.nil _)
+  have pending : UnterbrechungAusstehend installed hw 1 0 (1, 0) irq := by
+    refine ⟨Nat.zero_le 1, Nat.le_refl 1, rfl, ?_, rfl⟩
+    intro absent
+    cases absent
+  have actual : UnterbrechungsSchritt memSetup hw 1 (1, 0) installed spur delivered :=
+    ⟨0, irq, handler, false, rfl, pending, NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl 0),
+      rfl, rfl, recorded, rfl⟩
+  let after := installFaultArgument delivered handler 1 info
+  have activated : DmaFaultEntryStep unit hw (fun _ => some info) (fun _ => installed) 1 0 unit.faultVector
+      (1, 0) installed info spur after :=
+    ⟨rfl, ⟨rfl, ⟨rfl, List.Mem.head _⟩, rfl⟩, rfl, rfl, Nat.succ_ne_zero 0,
+      1, 0, delivered, rfl, rfl, actual, rfl⟩
+  refine ⟨k, unit, scope, tree, env, start, 1, frame, hw, info, spur, after, hardware, startOk, accepted,
+    (memDruckKern _ tree).2, rfl, evaluated, ⟨op, head, localStep⟩, ⟨op, head, localStep⟩, activated, ?_⟩
+  change (after.lokal handler).result = some (.ioFault info)
+  simp only [after, installFaultArgument, Function.update_self]
 
 end Gabbro.Core.Ast.LowLevel
