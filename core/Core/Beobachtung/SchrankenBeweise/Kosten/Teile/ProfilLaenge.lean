@@ -25,84 +25,93 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     rows.length = (stmt s).code.length := by
   cases s with
   | whileBounded condition bound static nonnegative handler body =>
-    simp only [stmtRestProfil] at h
-    cases hb : schaetzeBracedBlock oracle body with
-    | none => cases h
+    let init := (expr 0 bound).code.length + 1
+    let check := (expr 0 condition).code.length
+    cases hcost : schaetzeBracedBlock oracle body with
+    | none => simp only [stmtRestProfil, hcost] at h
     | some b =>
-      simp only [hb, bind_some] at h
-      cases h
-      simp only [Fragment.anhaengen, Fragment.einzel, List.append_assoc, List.length_append,
-        List.length_singleton]
-      rw [schleifenRestZeilen_kopf_laenge]
-      obtain ⟨rowsBody, hrows⟩ := bracedRestProfil_laenge oracle (pc +
-        (schleifenRestZeilen tail (pc + (expr 0 bound).code.length + 1 +
-          (expr 0 condition).code.length) ((expr 0 bound).code.length + 1)
-          (expr 0 condition).code.length b 0 (boundSchranke bound)).1.length)
-        (schleifenRestZeilen tail (pc + (expr 0 bound).code.length + 1 +
-          (expr 0 condition).code.length) ((expr 0 bound).code.length + 1)
-          (expr 0 condition).code.length b 0 (boundSchranke bound)).2 body
-        (by simpa only using (Option.some.inj h).symm)
-      rw [hrows]
-      omega
+      let head := (schleifenRestZeilen tail (pc + init + check) init check b 0
+        (boundSchranke bound)).1
+      let back := (schleifenRestZeilen tail (pc + init + check) init check b 0
+        (boundSchranke bound)).2
+      cases hrows : bracedRestProfil oracle (pc + head.length) back body with
+      | none => simp only [stmtRestProfil, hcost, hrows, Option.bind_eq_bind] at h
+      | some rs =>
+        have eq : rows = head ++ rs ++ [back] := by
+          simpa only [stmtRestProfil, hcost, Option.bind_eq_bind, Option.bind_some, hrows] using h
+        subst rows
+        obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle (pc + head.length) back body hrows
+        rw [List.length_append, List.length_append, List.length_singleton, hr]
+        rw [schleifenRestZeilen_kopf_laenge]
+        simp only [init, check, Fragment.anhaengen, Fragment.einzel, List.length_append,
+          List.length_singleton]
+        omega
   | forRange name ordinary lo hi static overflow body =>
-    simp only [stmtRestProfil] at h
-    cases hb : schaetzeBracedBlock oracle body with
-    | none => cases h
+    let init := (expr 0 lo).code.length + (expr 1 hi).code.length + 1
+    cases hcost : schaetzeBracedBlock oracle body with
+    | none => simp only [stmtRestProfil, hcost] at h
     | some b =>
-      simp only [hb, bind_some] at h
-      cases h
-      simp only [Fragment.anhaengen, Fragment.einzel, List.append_assoc, List.length_append,
-        List.length_singleton]
-      rw [schleifenRestZeilen_kopf_laenge]
-      obtain ⟨rowsBody, hrows⟩ := bracedRestProfil_laenge oracle (pc +
-        (schleifenRestZeilen tail (pc + (expr 0 lo).code.length + (expr 1 hi).code.length + 1)
-          ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1
-          (forSchranke lo hi)).1.length)
-        (schleifenRestZeilen tail (pc + (expr 0 lo).code.length + (expr 1 hi).code.length + 1)
-          ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1
-          (forSchranke lo hi)).2 body
-        (by simpa only using (Option.some.inj h).symm)
-      rw [hrows]
-      omega
+      let head := (schleifenRestZeilen tail (pc + init) init 0 b 1 (forSchranke lo hi)).1
+      let back := (schleifenRestZeilen tail (pc + init) init 0 b 1 (forSchranke lo hi)).2
+      cases hrows : bracedRestProfil oracle (pc + head.length) back body with
+      | none => simp only [stmtRestProfil, hcost, hrows, Option.bind_eq_bind] at h
+      | some rs =>
+        have eq : rows = head ++ rs ++ [back, tail.zahle 1] := by
+          simpa only [stmtRestProfil, hcost, Option.bind_eq_bind, Option.bind_some, hrows] using h
+        subst rows
+        obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle (pc + head.length) back body hrows
+        rw [List.length_append, List.length_append, List.length_append, List.length_singleton, hr]
+        rw [schleifenRestZeilen_kopf_laenge]
+        simp only [init, Fragment.anhaengen, Fragment.einzel, List.length_append,
+          List.length_singleton]
+        omega
   | ite condition yes no =>
-    simp only [stmtRestProfil] at h
-    cases hy : schaetzeBracedBlock oracle yes with
-    | none => cases h
-    | some y =>
-      simp only [hy, bind_some] at h
-      cases hn : schaetzeBracedBlock oracle no with
-      | none => cases h
-      | some n =>
-        simp only [hn, bind_some] at h
-        obtain ⟨yesRows, hyes⟩ := bracedRestProfil_laenge oracle (pc +
-          (expr 0 condition).code.length + 1) (tail.zahle 1) yes rfl
-        obtain ⟨noRows, hno⟩ := bracedRestProfil_laenge oracle (pc +
-          (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no
-          (by simpa only [Option.some.injEq] using (Option.some.inj h).symm)
-        simp only [List.length_append, kostenRestZeile_vor_laenge, List.length_singleton] at h ⊢
-        rw [hy, hno]
+    cases hno : schaetzeBracedBlock oracle no with
+    | none => simp only [stmtRestProfil, hno] at h
+    | some noCost =>
+      cases hyes : schaetzeBracedBlock oracle yes with
+      | none => simp only [stmtRestProfil, hno, hyes, Option.bind_eq_bind] at h
+      | some yesCost =>
+        let yesPc := pc + (expr 0 condition).code.length + 1
+        cases hyRows : bracedRestProfil oracle yesPc (tail.zahle 1) yes with
+        | none => simp only [stmtRestProfil, hno, hyes, hyRows, Option.bind_eq_bind] at h
+        | some yesRows =>
+          cases hnRows : bracedRestProfil oracle (yesPc + yesRows.length + 1) tail no with
+          | none => simp only [stmtRestProfil, hno, hyes, hyRows, hnRows, Option.bind_eq_bind] at h
+          | some noRows =>
+            have eq : rows = (tail.zahle (yesCost + 1 + noCost)).vor
+                ((expr 0 condition).code.length + 1) ++ yesRows ++ [tail.zahle 1] ++ noRows := by
+              simpa only [stmtRestProfil, hno, hyes, hyRows, hnRows, Option.bind_eq_bind,
+                Option.bind_some] using h
+            subst rows
+            obtain ⟨_, hyr⟩ := bracedRestProfil_laenge oracle yesPc (tail.zahle 1) yes hyRows
+            obtain ⟨_, hnr⟩ := bracedRestProfil_laenge oracle (yesPc + yesRows.length + 1) tail no hnRows
+            simp only [List.length_append, kostenRestZeile_vor_laenge, List.length_singleton, hyr, hnr]
+            simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
+            omega
+  | variantMatch value arms =>
+    cases hArmCost : schaetzeArme oracle arms with
+    | none => simp only [stmtRestProfil, hArmCost] at h
+    | some armsCost =>
+      cases hArms : armsRestProfil oracle (pc + (expr 0 value).code.length + 1) tail arms with
+      | none => simp only [stmtRestProfil, hArmCost, hArms, Option.bind_eq_bind] at h
+      | some rowsArms =>
+        have eq : rows = (tail.zahle armsCost).vor ((expr 0 value).code.length + 1) ++ rowsArms := by
+          simpa only [stmtRestProfil, hArmCost, hArms, Option.bind_eq_bind, Option.bind_some] using h
+        subst rows
+        obtain ⟨_, hr⟩ := armsRestProfil_laenge oracle (pc + (expr 0 value).code.length + 1)
+          tail arms hArms
+        simp only [List.length_append, kostenRestZeile_vor_laenge, hr]
         simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
         omega
-  | variantMatch value arms =>
-    simp only [stmtRestProfil] at h
-    cases ha : schaetzeArme oracle arms with
-    | none => cases h
-    | some a =>
-      simp only [ha, bind_some] at h
-      obtain ⟨rowsArms, hArms⟩ := armsRestProfil_laenge oracle (pc +
-        (expr 0 value).code.length + 1) tail arms rfl
-      simp only [List.length_append, kostenRestZeile_vor_laenge] at h ⊢
-      rw [hArms]
-      simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
-      omega
-  | s =>
-    simp only [stmtRestProfil] at h
-    cases hc : schaetzeStmt oracle s with
-    | none => cases h
-    | some c =>
-      simp only [hc, bind_some] at h
+  all_goals
+    cases hcost : schaetzeStmt oracle _ with
+    | none => simp only [stmtRestProfil, hcost] at h
+    | some cost =>
+      have eq : rows = (tail.zahle (cost - (stmt _).code.length)).vor (stmt _).code.length := by
+        simpa only [stmtRestProfil, hcost, Option.bind_eq_bind, Option.bind_some] using h
+      subst rows
       rw [kostenRestZeile_vor_laenge]
-      exact (Option.some.inj h).symm
 
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
@@ -110,25 +119,26 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     rows.length = (block b).code.length := by
   cases b with
   | done =>
-    simp only [blockRestProfil, block, Fragment.leer, List.length_nil] at h ⊢
-    exact (Option.some.inj h).symm
+    simp only [blockRestProfil, block, Fragment.leer, List.length_nil] at h
+    cases h
+    rfl
   | step first rest =>
-    simp only [blockRestProfil] at h
     cases hc : schaetzeBlock oracle rest with
-    | none => cases h
-    | some c =>
-      simp only [hc, bind_some] at h
-      cases hl : stmtRestProfil oracle pc (tail.zahle c) first with
-      | none => cases h
+    | none => simp only [blockRestProfil, hc] at h
+    | some cost =>
+      cases hl : stmtRestProfil oracle pc (tail.zahle cost) first with
+      | none => simp only [blockRestProfil, hc, hl, Option.bind_eq_bind] at h
       | some left =>
-        simp only [hl, bind_some] at h
-        obtain ⟨right, hr⟩ := blockRestProfil_laenge oracle (pc + left.length) tail rest
-          (by simpa only using (Option.some.inj h).symm)
-        simp only [List.length_append] at h ⊢
-        rw [hr]
-        have hleft := stmtRestProfil_laenge oracle pc (tail.zahle c) first hl
-        simp only [block, Fragment.anhaengen, List.length_append]
-        omega
+        cases hr : blockRestProfil oracle (pc + left.length) tail rest with
+        | none => simp only [blockRestProfil, hc, hl, hr, Option.bind_eq_bind] at h
+        | some right =>
+          have eq : rows = left ++ right := by
+            simpa only [blockRestProfil, hc, hl, hr, Option.bind_eq_bind, Option.bind_some] using h
+          subst rows
+          obtain ⟨_, hrl⟩ := stmtRestProfil_laenge oracle pc (tail.zahle cost) first hl
+          obtain ⟨_, hrr⟩ := blockRestProfil_laenge oracle (pc + left.length) tail rest hr
+          simp only [block, Fragment.anhaengen, List.length_append]
+          rw [List.length_append, hrl, hrr]
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
@@ -136,16 +146,16 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
     rows.length = (bracedBlock b).code.length := by
   cases b with
   | braces body =>
-    simp only [bracedRestProfil] at h
     cases hb : blockRestProfil oracle pc (tail.zahle 1) body with
-    | none => cases h
-    | some rows =>
-      simp only [hb, bind_some] at h
+    | none => simp only [bracedRestProfil, hb] at h
+    | some inside =>
+      have eq : rows = inside ++ [tail.zahle 1] := by
+        simpa only [bracedRestProfil, hb, Option.bind_eq_bind] using h
+      subst rows
       obtain ⟨_, hr⟩ := blockRestProfil_laenge oracle pc (tail.zahle 1) body hb
-      simp only [List.length_append, List.length_singleton] at h ⊢
-      rw [(Option.some.inj h).symm, hr]
       simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel, List.length_append,
         List.length_singleton]
+      rw [List.length_append, List.length_singleton, hr]
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
@@ -153,41 +163,48 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     rows.length = (variantArms arms).body.code.length := by
   cases arms with
   | done =>
-    simp only [armsRestProfil, variantArms, MatchCode.body, Fragment.leer, List.length_nil] at h ⊢
-    exact (Option.some.inj h).symm
+    simp only [armsRestProfil, variantArms, MatchCode.body, Fragment.leer, List.length_nil] at h
+    cases h
+    rfl
   | nullary label valid body rest =>
-    simp only [armsRestProfil] at h
-    cases hb : bracedRestProfil oracle pc (tail.zahle 1) body with
-    | none => cases h
-    | some rows =>
-      simp only [hb, bind_some] at h
-      obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle pc (tail.zahle 1) body hb
-      obtain ⟨_, hrRest⟩ := armsRestProfil_laenge oracle (pc + rows.length + 1) tail rest
-        (by simpa only using (Option.some.inj h).symm)
-      simp only [List.length_append, List.length_singleton] at h ⊢
-      rw [(Option.some.inj h).symm, hr, hrRest]
-      simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
-        Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
-        List.length_singleton, Nat.zero_add]
-      omega
+    let unit := tail.zahle 1
+    cases hb : bracedRestProfil oracle pc unit body with
+    | none => simp only [armsRestProfil, hb] at h
+    | some rs =>
+      cases hr : armsRestProfil oracle (pc + rs.length + 1) tail rest with
+      | none => simp only [armsRestProfil, hb, hr, Option.bind_eq_bind] at h
+      | some tailRows =>
+        have eq : rows = rs ++ [unit] ++ tailRows := by
+          simpa only [armsRestProfil, hb, hr, Option.bind_eq_bind, unit] using h
+        subst rows
+        obtain ⟨_, hbr⟩ := bracedRestProfil_laenge oracle pc unit body hb
+        obtain ⟨_, hrr⟩ := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest hr
+        simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
+          Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
+          List.length_singleton, Nat.zero_add]
+        rw [List.length_append, List.length_append, List.length_singleton, hbr, hrr]
   | payload label binder ordinary body rest =>
-    simp only [armsRestProfil] at h
-    cases hb : bracedRestProfil oracle pc (tail.zahle 2) body with
-    | none => cases h
-    | some rows =>
-      simp only [hb, bind_some] at h
-      obtain ⟨_, hr⟩ := bracedRestProfil_laenge oracle pc (tail.zahle 2) body hb
-      obtain ⟨_, hrRest⟩ := armsRestProfil_laenge oracle (pc + rows.length + 2) tail rest
-        (by simpa only using (Option.some.inj h).symm)
-      simp only [List.length_append, List.length_singleton] at h ⊢
-      rw [(Option.some.inj h).symm, hr, hrRest]
-      simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
-        Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
-        List.length_singleton, Nat.zero_add]
-      omega
+    let unit := tail.zahle 2
+    let unitOne := tail.zahle 1
+    cases hb : bracedRestProfil oracle pc unit body with
+    | none => simp only [armsRestProfil, hb] at h
+    | some rs =>
+      cases hr : armsRestProfil oracle (pc + rs.length + 2) tail rest with
+      | none => simp only [armsRestProfil, hb, hr, Option.bind_eq_bind] at h
+      | some tailRows =>
+        have eq : rows = rs ++ [unit, unitOne] ++ tailRows := by
+          simpa only [armsRestProfil, hb, hr, Option.bind_eq_bind, unit, unitOne] using h
+        subst rows
+        obtain ⟨_, hbr⟩ := bracedRestProfil_laenge oracle pc unit body hb
+        obtain ⟨_, hrr⟩ := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest hr
+        simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
+          Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
+          List.length_singleton, Nat.zero_add]
+        rw [List.length_append, List.length_append, List.length_append, List.length_singleton, hbr, hrr]
+        omega
   | wildcard body nonempty shape =>
-    simp only [armsRestProfil, variantArms, MatchCode.body] at h ⊢
-    exact bracedRestProfil_laenge oracle pc tail body h
+    exact bracedRestProfil_laenge oracle pc tail body (by simpa only [armsRestProfil,
+      variantArms, MatchCode.body] using h)
 
 end
 
