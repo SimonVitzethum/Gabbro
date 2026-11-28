@@ -297,6 +297,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Fenster
 public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungAbsturz
 public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungGeprueft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
