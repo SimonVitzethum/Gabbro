@@ -9,8 +9,8 @@
   the isolation row of `Lokal` constrains the recorded implementation steps, so acceptance reaches them. Meaning change (MK-17):
   the isolation row of `Lokal` constrains the recorded implementation steps, so acceptance reaches them.
   Meaning change (guard checker): the guard component is the computable checker
-  `prueferWaechterDecidierbar` whose verdict is the static guard analysis
-  `waechterPruefeCode` over the elaborated code; the guard statements below speak
+  `prueferWaechterDecidierbar` whose verdict is `waechterPruefe` over the
+  elaborated fragment; the guard statements below speak
   about this deployed checker instead of a classical placeholder. This only
   strengthens the package: a real checker replaces the placeholder.
 
@@ -29,7 +29,7 @@ module
 public import Core.Ast.Semantik.Elaborierung
 public import Core.Annahme.Annahme
 public import Core.Beobachtung.Unentscheidbar.Rice
-public import Core.Ziel.Korrektheit.Waechter.WaechterAnalyse
+public import Core.Ziel.Korrektheit.Waechter.WaechterLinear
 
 @[expose] public section
 
@@ -70,15 +70,14 @@ stores no invariant and the two elaborations coincide. -/
 theorem einheitVon_mitInvarianten (P : Katalog.Plattform) (t : Ast.Unit) :
     einheitVon P t = Ast.Semantik.elaborierenMitInvarianten P ⟨t, []⟩ := rfl
 
-/-- The deployed guard checker: a computable checker whose guard verdict is the static
-    interval analysis `waechterPruefeCode` over the elaborated code and whose fragment
-    is the named decidable fragment `waechterFragmentCode`. The local and clause
+/-- The deployed guard checker receives the elaborated fragment through `waechterPruefe`.
+    Its named domain is `waechterFragmentCode`. The local and clause
     components are constantly true: this checker decides guards only. Its Lean body
     is an ordinary `Bool` function, so computability is carried by the definition. -/
 def prueferWaechterDecidierbar : Pruefer where
   pruefeLokal := fun _ _ => true
   pruefeKlauseln := fun _ _ => true
-  pruefeWaechter := fun P t => waechterPruefeCode (Ast.Semantik.fragment Ast.Category.unit t).code
+  pruefeWaechter := fun _ t => waechterPruefe (Ast.Semantik.fragment Ast.Category.unit t)
   fragmentLokal := fun _ _ => true
   fragmentKlauseln := fun _ _ => true
   fragmentWaechter := fun P t => waechterFragmentCode (Ast.Semantik.fragment Ast.Category.unit t).code
@@ -126,8 +125,7 @@ def PrueferWaechterKorrektAussage : Prop :=
     Annahme.WaechterHalten (einheitVon P t)
 
 /-- COMPLETENESS of the guard component on its fragment, stated about the deployed
-    computable checker. Proved in `PrueferWaechterBeweise.lean` from the pinned
-    `WaechterFragmentVollstaendigAussage`. -/
+    computable checker. This obligation is restricted to elaborated source units. -/
 def PrueferWaechterVollstaendigAussage : Prop :=
   ∀ P t, prueferWaechterDecidierbar.fragmentWaechter P t = true →
     Annahme.WaechterHalten (einheitVon P t) →

@@ -149,8 +149,11 @@ theorem waechterCode_keinEntscheider (verdict : List Befehl → Bool)
     complete leererEingang .x86_64 rfl leererEingang_halt
   exact belegterEingang_guardVersagt (sound belegterEingang .x86_64 checked)
 
-/-- The pinned code-only completeness obligation contradicts the deployed verdict's soundness. -/
-theorem waechterFragment_nichtVollstaendig : ¬ WaechterFragmentVollstaendigAussage :=
-  waechterCode_keinEntscheider waechterPruefeCode waechterAbstrakt
+/-- The conservative secondary-entry check can refuse a safe fragment on the original domain.
+    Starting at position two would pass the halt, but this fragment has no such entry. -/
+theorem waechterFragment_nichtVollstaendig : ¬ WaechterFragmentVollstaendigAussage := by
+  intro complete
+  have checked := complete leererEingang .x86_64 rfl leererEingang_halt
+  exact Bool.false_ne_true checked
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

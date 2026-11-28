@@ -12,7 +12,7 @@ open Gabbro.Core Ast.Semantik Katalog WaechterAnalyse
 
 private theorem prueferKombiniert_aus_code (t : Ast.Unit)
     (code : List Befehl) (elaboriert : (fragment Ast.Category.unit t).code = code)
-    (checks : lokalPruefeCode code = true ∧ waechterFragmentCode code = true ∧ waechterPruefeCode code = true) :
+    (checks : lokalPruefeCode code = true ∧ waechterFragmentCode code = true ∧ pruefeIntervalle code = true) :
     prueferKombiniert.fragment Plattform.x86_64 t = true ∧
       prueferKombiniert.pruefe Plattform.x86_64 t = true := by
   have klauseln : (fragment Ast.Category.unit t).code.all (pruefeBefehlErhalt []) = true :=
@@ -25,8 +25,12 @@ private theorem prueferKombiniert_aus_code (t : Ast.Unit)
   · have klauseln := pruefeEinheit_leer (fragment Ast.Category.unit t)
     change (lokalPruefeCode (fragment Ast.Category.unit t).code &&
       pruefeEinheit (fragment Ast.Category.unit t) [] &&
-      waechterPruefeCode (fragment Ast.Category.unit t).code) = true
-    rw [klauseln, elaboriert, checks.1, checks.2.2] <;> rfl
+      waechterPruefe (fragment Ast.Category.unit t)) = true
+    have guard : waechterPruefe (fragment Ast.Category.unit t) = true := by
+      apply waechterPruefe_von_Intervallen
+      rw [elaboriert]
+      exact checks.2.2
+    rw [klauseln, guard, elaboriert, checks.1] <;> rfl
 
 private theorem prueferKombiniert_druckform (B : FormBeleg) (f : B.Form) (t : Ast.Unit)
     (enthaelt : B.enthaelt (Ast.print (category := Ast.Category.unit) t) f)

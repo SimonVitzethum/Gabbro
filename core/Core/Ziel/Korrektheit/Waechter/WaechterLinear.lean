@@ -61,7 +61,11 @@ def waechterLinearFragment (p : Fragment) : Bool :=
 /-- Check the initial context after admitting the forward fragment. The static interval
     analysis also supports code outside that fragment. -/
 def waechterPruefe (p : Fragment) : Bool :=
-  waechterPruefeCode p.code ||
+  pruefeIntervalle p.code ||
     (waechterLinearFragment p && linearPruefe p.code p.code.length (linearStart p 0))
+
+theorem waechterPruefe_von_Intervallen {p : Fragment} (checked : pruefeIntervalle p.code = true) :
+    waechterPruefe p = true := by
+  simp only [waechterPruefe, checked, Bool.true_or]
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
