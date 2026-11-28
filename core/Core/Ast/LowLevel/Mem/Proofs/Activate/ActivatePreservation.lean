@@ -46,7 +46,7 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     cases op <;> exact (List.append_nil _).symm
   have rights : (op.successor frame t c vor).rechte = vor.rechte := by cases op <;> rfl
   have locks : (op.successor frame t c vor).sperren = vor.sperren := by cases op <;> rfl
-  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_⟩
+  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
@@ -60,6 +60,9 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     cases declared
   · intro _ l changeOwner
     exact (changeOwner (congrArg SperrZustand.besitzer (congrFun locks _)).symm).elim
+  · intro ordered
+    rw [op.graph_successor]
+    exact ordered
   · refine ⟨?_, [], wirkungen, fun _ mem => (List.not_mem_nil mem).elim⟩
     intro event mem
     obtain ⟨_, rfl⟩ := MemInstruction.schrittSpur_aussen mem

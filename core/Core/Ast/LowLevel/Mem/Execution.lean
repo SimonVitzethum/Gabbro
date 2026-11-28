@@ -169,7 +169,7 @@ private theorem graphEreignisse_schrittSpur (op : MemInstruction) (s : MemState)
   cases h : (MemInstruction.flushSpace name).abschluss s c <;>
     simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
 
-private theorem graph_successor (op : MemInstruction) (frame : MemFrame) (t : Nat)
+theorem graph_successor (op : MemInstruction) (frame : MemFrame) (t : Nat)
     (c : Kontext) (s : MemState) :
     (op.successor frame t c s).graph = s.graph := by
   cases op <;> rfl

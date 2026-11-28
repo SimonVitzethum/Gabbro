@@ -182,7 +182,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Entscheidung
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.EntscheidungErfuellbar
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe
 public import Core.Beobachtung.Speicherverwaltung
-public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung
+public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung.Beweis
 public import Core.Beobachtung.Fluss.Geraet
 public import Core.Beobachtung.SchrankenB8
 public import Core.Beobachtung.SchrankenB8Aussagen
