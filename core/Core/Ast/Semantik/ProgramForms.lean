@@ -131,6 +131,17 @@ def functionForm (scope : Scope) : Quellform (.declaration scope) (Surface.Funct
 def functionJoint : Prop :=
   ∀ platform start, ∃ (ctx : Scope), ∃ a, ((functionForm) ctx).ErfuellbarAm platform start a
 
+def asyncFunctionForm (scope : Scope) : Quellform (.declaration scope) (Surface.AsyncFunctionArgs scope) where
+  produktion := Surface.asyncFunction scope
+  befehl := fun a =>
+    let params := a.1.parameters.map (fun p => (Parameter.written p).type)
+    asyncFunctionHeader a.1.name params (writtenResult a.1.result) scope.length
+      (declaredEffects a.1.effects) (asyncPollBody a.1.name params (functionCode a.1.result none a.1.body))
+  position := fun _ => 0
+
+def AsyncFunctionErfuellbarAussage : Prop :=
+  ∀ platform start, ∃ args, (asyncFunctionForm []).ErfuellbarAm platform start args
+
 def programForm  : Quellform (.unit) (Surface.ProgramArgs) where
   produktion := Surface.program
   befehl := fun _ => .starte mainName

@@ -304,9 +304,9 @@ theorem findeKern_measurePrologue {u : Ast.Unit} {name : Identifier}
   simp only [Fragment.mitScope, Fragment.mitGrenzen, programm, Fragment.anhaengen, Fragment.einzel, layout, declared,
     List.append_assoc, List.singleton_append]
 
-/-- Starting at the placed while statement, the actual bound expression
-    produces the operand for the next instruction and its relocated table row. -/
-theorem whileBounded_kostenEinrichtung_am {u : Ast.Unit} {lo hi : Int}
+/-- A reached while installer reads the declared bound if its frame walked
+    from the typed source entry along the prefix ending at the installer. -/
+theorem whileBounded_kostenEinrichtung_amEnde {u : Ast.Unit} {lo hi : Int}
     (condition : Expr scope .bool) (bound : Expr scope (.int lo hi))
     (static : bound.static) (nonnegative : 0 ≤ lo) (handler : Identifier)
     (body : BracedBlock result scope) (pre post : Fragment)
@@ -316,32 +316,40 @@ theorem whileBounded_kostenEinrichtung_am {u : Ast.Unit} {lo hi : Int}
     (table : (programm u).schleifen =
       ((pre.anhaengen (stmt (.whileBounded condition bound static nonnegative handler body))).anhaengen
         post).schleifen)
-    (env : Umgebung scope) (entry : Rahmen) (position : entry.pc = pre.code.length)
+    (env : Umgebung scope) {entry r : Rahmen} (position : entry.pc = pre.code.length)
     (active : entry.Aktiv) (typed : entry.traegt env)
-    (checked : entry.WaechterHalten (programm u).code) :
+    (checked : entry.WaechterHalten (programm u).code)
+    (walk : Rahmen.Lauf (pre.code ++ (expr 0 bound).code) entry r)
+    (atSetup : r.pc = (pre.code ++ (expr 0 bound).code).length) :
     let setup := Befehl.setzePasszahl 0 ((expr 0 condition).code.length + 1)
-    ∃ r, Rahmen.Lauf (programm u).code entry r ∧
-      (programm u).code[r.pc]? = some setup ∧ KostenEinrichtung u setup r := by
+    (programm u).code[r.pc]? = some setup ∧ KostenEinrichtung u setup r := by
+  let prefixCode := pre.code ++ (expr 0 bound).code
   let test := expr 0 condition
   let inner := bracedBlock body
   let setup := Befehl.setzePasszahl 0 (test.code.length + 1)
   let tail := test.code ++ [whileInstruction condition inner handler] ++ inner.code ++
     [.zurueckSprung (test.code.length + inner.code.length + 1)] ++ post.code
-  have layout : (programm u).code = pre.code ++ (expr 0 bound).code ++ (setup :: tail) := by
-    simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, Fragment.anhaengen, Fragment.einzel, setup, tail, inner, test,
-      List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using code
-  obtain ⟨r, trace, operand⟩ :=
-    expr_ergebnis_typ_am 0 bound env entry typed active pre.code (setup :: tail) position
-      (layout ▸ checked)
-  rw [← layout] at trace
-  refine ⟨r, trace.walk, ?_, whileBounded_kostenEinrichtung condition bound static nonnegative handler
-    body pre post r table trace.position (bound.wert env) operand⟩
-  rw [layout, trace.position, ← List.length_append,
-    List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+  have layout : (programm u).code = prefixCode ++ (setup :: tail) := by
+    simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, Fragment.anhaengen, Fragment.einzel,
+      prefixCode, setup, tail, inner, test, List.append_assoc, List.singleton_append, List.cons_append,
+      List.nil_append] using code
+  have guarded : entry.WaechterHalten prefixCode := (layout ▸ checked).prefix
+  obtain ⟨out, trace, operand⟩ :=
+    expr_ergebnis_typ_am 0 bound env entry typed active pre.code [] position
+      (by simpa only [prefixCode, List.append_nil] using guarded)
+  have expected : out.pc = prefixCode.length := trace.position.trans List.length_append.symm
+  have outWalk : Rahmen.Lauf prefixCode entry out := by
+    simpa only [prefixCode, List.append_nil] using trace.walk
+  have noNext {frame : Rahmen} (pos : frame.pc = prefixCode.length) : prefixCode[frame.pc]? = none :=
+    List.getElem?_eq_none_iff.mpr (Nat.le_of_eq pos.symm)
+  have same := lauf_ende_eindeutig outWalk (noNext expected) walk (noNext atSetup)
+  refine ⟨?_, same ▸ whileBounded_kostenEinrichtung condition bound static nonnegative handler
+    body pre post out table trace.position (bound.wert env) operand⟩
+  rw [layout, atSetup, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
 
-/-- Starting at the placed range statement, evaluation of the upper operand
-    preserves the lower temporary and reaches the actual two-operand setup. -/
-theorem forRange_kostenEinrichtung_am {u : Ast.Unit} {low lowHi highLo high : Int}
+/-- Both operands at a reached range installer agree with their declared
+    source expressions. Evaluating the upper operand preserves the lower one. -/
+theorem forRange_kostenEinrichtung_amEnde {u : Ast.Unit} {low lowHi highLo high : Int}
     (name : Identifier) (ordinary : ordinaryLocal name)
     (lower : Expr scope (.int low lowHi)) (upper : Expr scope (.int highLo high))
     (static : lower.static ∧ upper.static) (handler : Option Identifier)
@@ -353,14 +361,15 @@ theorem forRange_kostenEinrichtung_am {u : Ast.Unit} {low lowHi highLo high : In
     (table : (programm u).schleifen =
       ((pre.anhaengen (stmt (.forRange name ordinary lower upper static handler body))).anhaengen
         post).schleifen)
-    (env : Umgebung scope) (entry : Rahmen) (position : entry.pc = pre.code.length)
+    (env : Umgebung scope) {entry r : Rahmen} (position : entry.pc = pre.code.length)
     (active : entry.Aktiv) (typed : entry.traegt env)
-    (checked : entry.WaechterHalten (programm u).code) :
+    (checked : entry.WaechterHalten (programm u).code)
+    (walk : Rahmen.Lauf (pre.code ++ (expr 0 lower).code ++ (expr 1 upper).code) entry r)
+    (atSetup : r.pc = (pre.code ++ (expr 0 lower).code ++ (expr 1 upper).code).length) :
     let uses := BracedBlock.rangeUses name body
     let setup := Befehl.forAnfang 0 1 (rangeBinding name low high).type
       ((bracedBlock body).code.length + 4) uses.1 (uses.2 && handler.isNone)
-    ∃ r, Rahmen.Lauf (programm u).code entry r ∧
-      (programm u).code[r.pc]? = some setup ∧ KostenEinrichtung u setup r := by
+    (programm u).code[r.pc]? = some setup ∧ KostenEinrichtung u setup r := by
   let inner := bracedBlock body
   let index := (rangeBinding name low high).type
   let uses := BracedBlock.rangeUses name body
@@ -368,30 +377,32 @@ theorem forRange_kostenEinrichtung_am {u : Ast.Unit} {low lowHi highLo high : In
   let tail := [forInstruction inner handler] ++ inner.code ++
     [.forNaechster (inner.code.length + 1) index, .blockEnde 1] ++ post.code
   let earlierCode := pre.code ++ (expr 0 lower).code
-  have layout : (programm u).code = earlierCode ++ ((expr 1 upper).code ++ (setup :: tail)) := by
+  let prefixCode := earlierCode ++ (expr 1 upper).code
+  have layout : (programm u).code = prefixCode ++ (setup :: tail) := by
     cases useCase : BracedBlock.rangeUses name body with
     | mk shadows writes =>
-      simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, useCase, Fragment.anhaengen, Fragment.einzel, earlierCode,
-        setup, tail, inner, index, uses, List.append_assoc, List.singleton_append, List.cons_append,
-        List.nil_append] using code
+      simpa only [Fragment.mitScope, Fragment.mitGrenzen, stmt, useCase, Fragment.anhaengen,
+        Fragment.einzel, prefixCode, earlierCode, setup, tail, inner, index, uses, List.append_assoc,
+        List.singleton_append, List.cons_append, List.nil_append] using code
+  have guarded : entry.WaechterHalten prefixCode := (layout ▸ checked).prefix
   obtain ⟨mid, lowTrace, lowValue⟩ :=
-    expr_ergebnis_typ_am 0 lower env entry typed active pre.code
-      ((expr 1 upper).code ++ (setup :: tail)) position (layout ▸ checked)
-  rw [← layout] at lowTrace
-  have layoutUpper : (programm u).code = earlierCode ++ (expr 1 upper).code ++ (setup :: tail) := by
-    rw [List.append_assoc, ← layout]
+    expr_ergebnis_typ_am 0 lower env entry typed active pre.code (expr 1 upper).code position guarded
   have middle : mid.pc = earlierCode.length := lowTrace.position.trans List.length_append.symm
-  obtain ⟨r, highTrace, highValue⟩ :=
+  obtain ⟨out, highTrace, highValue⟩ :=
     expr_ergebnis_typ_am 1 upper env mid (lowTrace.traegt typed) (lowTrace.aktiv active) earlierCode
-      (setup :: tail) middle (layoutUpper ▸ checked.after lowTrace.walk)
-  rw [← layoutUpper] at highTrace
-  have atSetup : r.pc = pre.code.length + ((expr 0 lower).code.length + (expr 1 upper).code.length) := by
+      [] middle (by simpa only [List.append_nil, prefixCode] using guarded.after lowTrace.walk)
+  have expected : out.pc = prefixCode.length := highTrace.position.trans List.length_append.symm
+  have highWalk : Rahmen.Lauf prefixCode mid out := by
+    simpa only [prefixCode, List.append_nil] using highTrace.walk
+  have noNext {frame : Rahmen} (pos : frame.pc = prefixCode.length) : prefixCode[frame.pc]? = none :=
+    List.getElem?_eq_none_iff.mpr (Nat.le_of_eq pos.symm)
+  have same := lauf_ende_eindeutig (lowTrace.walk.trans highWalk) (noNext expected) walk (noNext atSetup)
+  have layoutPC : out.pc = pre.code.length + ((expr 0 lower).code.length + (expr 1 upper).code.length) := by
     simpa only [earlierCode, List.length_append, Nat.add_assoc] using highTrace.position
   have lowRetained := (highTrace.lower 0 (Nat.zero_lt_succ _)).trans lowValue
-  refine ⟨r, lowTrace.walk.trans highTrace.walk, ?_,
-    forRange_kostenEinrichtung name ordinary lower upper static handler body pre post r table atSetup
+  refine ⟨?_, same ▸
+    forRange_kostenEinrichtung name ordinary lower upper static handler body pre post out table layoutPC
       (lower.wert env) (upper.wert env) lowRetained highValue⟩
-  rw [layoutUpper, highTrace.position, ← List.length_append,
-    List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+  rw [layout, atSetup, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
 
 end Gabbro.Core.Beobachtung
