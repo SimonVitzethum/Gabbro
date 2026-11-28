@@ -36,17 +36,41 @@ structure Fragment where
       cells of its regions. -/
   speicher : Speicherplan
   schleifen : List (Nat × SchleifenGrenze) := []
+  /-- Local-stack classifications on half-open instruction spans, innermost scope first. -/
+  lokalePegel : List (Nat × Nat × List Bool) := []
+  ausgangPegel : Option (List Bool) := none
 
-def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, []⟩
+def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none⟩
 
-def Fragment.einzel (b : Befehl) : Fragment := ⟨[b], .leer, [], fun _ => none, .leer, []⟩
+def Fragment.einzel (b : Befehl) : Fragment :=
+  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none⟩
 
 /-- Sequencing shifts the entries of the second fragment behind the first one's instructions; the
     first fragment's entry of a context wins. -/
 def Fragment.anhaengen (a b : Fragment) : Fragment :=
   ⟨a.code ++ b.code, a.klauseln.anhaengen b.klauseln, a.eingang,
     fun c => (a.eintritte c).or ((b.eintritte c).map (· + a.code.length)), a.speicher.anhaengen b.speicher,
-    a.schleifen ++ b.schleifen.map (fun (pc, grenze) => (pc + a.code.length, grenze))⟩
+    a.schleifen ++ b.schleifen.map (fun (pc, grenze) => (pc + a.code.length, grenze)),
+    a.lokalePegel ++ b.lokalePegel.map (fun (start, stop, row) =>
+      (start + a.code.length, stop + a.code.length, row)), b.ausgangPegel⟩
+
+def Fragment.mitScope (p : Fragment) (scope : Scope) : Fragment :=
+  { p with lokalePegel := p.lokalePegel ++ [(0, p.code.length, scope.map Binding.secret)] }
+
+def Fragment.mitGrenzen (p : Fragment) (before after : Scope) : Fragment :=
+  { p.mitScope before with eingang := before, ausgangPegel := some (after.map Binding.secret) }
+
+theorem Fragment.mitScope_code (p : Fragment) (scope : Scope) :
+    (p.mitScope scope).code = p.code := rfl
+
+theorem Fragment.mitScope_klauseln (p : Fragment) (scope : Scope) :
+    (p.mitScope scope).klauseln = p.klauseln := rfl
+
+theorem Fragment.mitGrenzen_code (p : Fragment) (before after : Scope) :
+    (p.mitGrenzen before after).code = p.code := rfl
+
+theorem Fragment.mitGrenzen_klauseln (p : Fragment) (before after : Scope) :
+    (p.mitGrenzen before after).klauseln = p.klauseln := rfl
 
 /-- **A body for the contexts selected by `gilt`**: the whole fragment is what each of them runs
     from its first instruction (handlers, NMI handlers and threads started by the program). -/

@@ -50,6 +50,9 @@ theorem Fragment.rein_einzel_iff (b : Befehl) : (Fragment.einzel b).Rein ↔ b.P
 theorem Fragment.rein_anhaengen_iff (a b : Fragment) : (a.anhaengen b).Rein ↔ a.Rein ∧ b.Rein :=
   Fragment.alle_anhaengen_iff _ a b
 
+theorem Fragment.mitScope_rein (p : Fragment) (scope : Scope) :
+    (p.mitScope scope).Rein ↔ p.Rein := Iff.rfl
+
 theorem expr_lokal_ruf (slot : Nat) (tree : Expr scope type) :
     (expr slot tree).alle (fun b => b.klasse = .lokal ∨ b.klasse = .ruf) := by
   refine @Expr.rec scope
@@ -75,7 +78,8 @@ theorem expr_rein (slot : Nat) (tree : Expr scope type) : (expr slot tree).Rein 
 /-- A binding statement is frame-only. -/
 theorem stmt_letValue_rein (name : Identifier) (ordinary : name.val ≠ "mut".toList) (value : Expr scope type) :
     (stmt (Stmt.letValue (result := result) name ordinary value)).Rein := by
-  simp only [stmt, Fragment.rein_anhaengen_iff, Fragment.rein_einzel_iff, expr_rein, true_and]
+  simp only [stmt, Fragment.mitScope_rein, Fragment.rein_anhaengen_iff, Fragment.rein_einzel_iff,
+    expr_rein, true_and]
   exact Or.inl rfl
 
 private theorem argsCode_rein (slot : Nat) (args : List (TypedExpr scope)) : (argsCode slot args).Rein := by

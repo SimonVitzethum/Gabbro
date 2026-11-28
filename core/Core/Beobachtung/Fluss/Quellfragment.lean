@@ -11,10 +11,40 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine
 open Ast.Semantik (Fragment)
 
+/-- Frame projection retains everything needed to select the next instruction. -/
+theorem Fragment.kopf_aus_sicht (p : Fragment) (platform : Plattform)
+    {v u : Ast.Semantik.Zustand} (sicht : LokaleGleich (p.einheit platform) v.lokal u.lokal)
+    (status : v.status = u.status) (c : Kontext) :
+    (p.einheit platform).system.kopf v c = (p.einheit platform).system.kopf u c := by
+  have lokal := sicht c
+  change ((p.flussdaten).lokal c).gleich (v.lokal c) (u.lokal c) at lokal
+  have rahmen := lokal ⟨0, Nat.zero_lt_one⟩ rfl
+  change ((if p.hatGeheimeLokale then (v.lokal c).sicht p.quellBeschriftung else v.lokal c) =
+    if p.hatGeheimeLokale then (u.lokal c).sicht p.quellBeschriftung else u.lokal c) at rahmen
+  by_cases geheim : p.hatGeheimeLokale = true
+  · have gleich : (v.lokal c).sicht p.quellBeschriftung =
+        (u.lokal c).sicht p.quellBeschriftung := by simpa only [geheim, if_true] using rahmen
+    have pc := Ast.Semantik.sicht_pc gleich
+    have stopp := congrArg Ast.Semantik.Rahmen.stopp gleich
+    change (v.lokal c).stopp = (u.lokal c).stopp at stopp
+    have ergebnis : (v.lokal c).rueckgabe = (u.lokal c).rueckgabe := by
+      have h := congrArg Ast.Semantik.Rahmen.rueckgabe gleich
+      simpa only [Ast.Semantik.Rahmen.sicht, Ast.Semantik.Fragment.quellBeschriftung,
+        Ast.Semantik.oeffentlich_leer, if_true] using h
+    change Ast.Semantik.kopf p.code v c = Ast.Semantik.kopf p.code u c
+    simp only [Ast.Semantik.kopf, status, pc, stopp, ergebnis]
+  · have gleich : v.lokal c = u.lokal c := by simpa only [if_neg geheim] using rahmen
+    change Ast.Semantik.kopf p.code v c = Ast.Semantik.kopf p.code u c
+    simp only [Ast.Semantik.kopf, status, gleich]
+
 /-- The fragment reads its public region grants at boot. Its forms change only
     the current frame, using the declared local and region-authority inputs. -/
 theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
-    (rein : ∀ f ∈ p.code, f.Privat) : FlussLokal (p.einheit plattform) := by
+    (rein : ∀ f ∈ p.code, f.Privat)
+    (offen : p.hatGeheimeLokale = false := by rfl) : FlussLokal (p.einheit plattform) := by
+  have sicht (c : Kontext) : (p.einheit plattform).fluss.lokal c = .ganz ∅ := by
+    simp only [Ast.Semantik.Fragment.einheit, Ast.Semantik.Fragment.flussdaten, offen,
+      Bool.false_eq_true, if_false, LokaleEtiketten.ganz]
   constructor
   · intro s₁ s₂ gleich
     have regionen : s₁.regions = s₂.regions := congrArg (fun proj => proj.2.2.1) gleich
@@ -34,13 +64,19 @@ theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
       rw [(List.cons.inj transfer₁.1).1, (List.cons.inj transfer₂.1).1, transfer₁.2, transfer₂.2]
       obtain ⟨lokale, ende, initial, rechte, leihen, antwort⟩ := gleich
       have lokal : v₁.lokal = v₂.lokal :=
-        funext fun d => lokale d ⟨0, Nat.zero_lt_succ _⟩ rfl
+        funext fun d => by
+          have gleich := lokale d
+          rw [sicht d] at gleich
+          exact gleich ⟨0, Nat.zero_lt_succ _⟩ rfl
       have region : Ast.Semantik.Zustand.regionLive v₁ = Ast.Semantik.Zustand.regionLive v₂ := by
         funext slot
         simp only [Ast.Semantik.Zustand.regionLive, rechte, leihen]
       have hplan : f.plan (v₁.lokal c) 0 = f.plan (v₂.lokal c) 0 := by rw [lokal]
       refine ⟨⟨?_, ende, initial, rechte, leihen, antwort⟩, by rw [hplan], rfl⟩
-      intro d _ _
+      intro d
+      change ((p.einheit plattform).fluss.lokal d).gleich _ _
+      rw [sicht d]
+      intro _ _
       change Function.update v₁.lokal c (f.auswerten (v₁.lokal c) (Ast.Semantik.Zustand.regionLive v₁)) d =
         Function.update v₂.lokal c (f.auswerten (v₂.lokal c) (Ast.Semantik.Zustand.regionLive v₂)) d
       rw [lokal, region]

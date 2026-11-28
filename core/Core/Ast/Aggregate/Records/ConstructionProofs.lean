@@ -179,7 +179,7 @@ open Gabbro.Core.Text
   keywordName 'x' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
 
 @[expose] public def RecordExample.scope : Scope :=
-  [⟨RecordExample.name, recordSchemaType RecordExample.name.val [RecordExample.field] [.bool], false, true⟩]
+  [⟨RecordExample.name, recordSchemaType RecordExample.name.val [RecordExample.field] [.bool], false, true, false⟩]
 
 @[expose] public def RecordExample.value : Surface.RecordValueArgs RecordExample.scope := by
   let localRef : Local RecordExample.scope

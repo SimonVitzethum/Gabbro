@@ -56,6 +56,7 @@ theorem offener_guard_haelt (plan : Bauplan) (frag : Fragment)
 theorem linker_akzeptiert_aus_offen (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
     (hoff : ∀ m ∈ plan.module, OffenAkzeptiertAussage m plan.plattform)
     (hchir : OffeneLaufChirurgieAussage plan) :
     Akzeptiert (frag.einheit plan.plattform) := by
@@ -80,7 +81,7 @@ theorem linker_akzeptiert_aus_offen (plan : Bauplan) (frag : Fragment)
     obtain ⟨rfl, _⟩ := i.vollzug_genau_privat hpriv_i (w := w) himpl haus
     exact spurRespektiert_leer _ _ _
   refine ⟨⟨Plattform.katalog_wohlgeformt plan.plattform, fun b => Befehl.regelLokal _ _ b,
-    ⟨Aussen.zulassung_m2 _, ?_⟩, Beobachtung.fragment_fluss_lokal _ _ hpriv,
+    ⟨Aussen.zulassung_m2 _, ?_⟩, Beobachtung.fragment_fluss_lokal _ _ hpriv offen,
     schrankenLokal_leer (E := E) rfl rfl rfl,
     abschnittWartefrei_ohne_blockade E (fun _ _ _ hb => hb), hdom⟩, ?_, ?_⟩
   · apply aussen_gueltig_aus_kontext

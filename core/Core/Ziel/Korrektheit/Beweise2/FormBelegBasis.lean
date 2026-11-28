@@ -63,7 +63,7 @@ def basisUnit : BasisForm → Ast.Unit
   | .lit =>
       let written : WrittenType := .integer false 8 none
       let value : Expr [] (.int 1 1) := .lit 1
-      ⟨[⟨basisName, .int 0 255, false, true⟩],
+      ⟨[⟨basisName, .int 0 255, false, true, false⟩],
         .step (.constant basisName basisName_ordinary written
           (by
             change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255 ∧ (255 : Int) ≤ 255
@@ -75,7 +75,7 @@ def basisUnit : BasisForm → Ast.Unit
   | .binary =>
       let written : WrittenType := .integer false 8 none
       let value : Expr [] (.int 3 3) := .binary .add (.lit 1) (.lit 2)
-      ⟨[⟨basisName, .int 0 255, false, true⟩],
+      ⟨[⟨basisName, .int 0 255, false, true, false⟩],
         .step (.constant basisName basisName_ordinary written
           (by
             change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255 ∧ (255 : Int) ≤ 255
@@ -86,19 +86,19 @@ def basisUnit : BasisForm → Ast.Unit
             omega)) .done⟩
   | .trueLit =>
       let value : Expr [] .bool := .trueLit
-      ⟨[⟨basisName, .bool, false, true⟩],
+      ⟨[⟨basisName, .bool, false, true, false⟩],
         .step (.constant basisName basisName_ordinary .bool trivial value
           (by trivial) (by trivial)) .done⟩
   | .falseLit =>
       let value : Expr [] .bool := .falseLit
-      ⟨[⟨basisName, .bool, false, true⟩],
+      ⟨[⟨basisName, .bool, false, true, false⟩],
         .step (.constant basisName basisName_ordinary .bool trivial value
           (by trivial) (by trivial)) .done⟩
   | .variable =>
-      let b0 : Binding := ⟨basisName, .int 0 255, false, true⟩
+      let b0 : Binding := ⟨basisName, .int 0 255, false, true, false⟩
       let ref : Local [b0] (.int 0 255) := .here
       let value : Expr [b0] (.int 0 255) := .variable ref ⟨trivial, trivial⟩ basisName_ordinary
-      ⟨[⟨basisName, .int 0 255, false, true⟩, ⟨basisName, .int 0 255, false, true⟩],
+      ⟨[⟨basisName, .int 0 255, false, true, false⟩, ⟨basisName, .int 0 255, false, true, false⟩],
         .step (.constant basisName basisName_ordinary (.integer false 8 none)
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255 ∧ (255 : Int) ≤ 255; omega)
           (.lit 1) (by trivial) (by change (0 : Int) ≤ 1 ∧ (1 : Int) ≤ 255; omega))
@@ -107,35 +107,35 @@ def basisUnit : BasisForm → Ast.Unit
           (by trivial) (by change (0 : Int) ≤ 0 ∧ (255 : Int) ≤ 255; omega)) .done)⟩
   | .negativeLit =>
       let value : Expr [] (.int (-1) (-1)) := .negativeLit 1
-      ⟨[⟨basisName, .int (-128) 127, false, true⟩],
+      ⟨[⟨basisName, .int (-128) 127, false, true, false⟩],
         .step (.constant basisName basisName_ordinary (.integer true 8 none)
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (-128 : Int) ≤ -128 ∧ (-128 : Int) ≤ 127 ∧ (127 : Int) ≤ 127; omega)
           value (by trivial) (by change (-128 : Int) ≤ -1 ∧ (-1 : Int) ≤ 127; omega)) .done⟩
   | .neg =>
       let value : Expr [] (.int (-1) (-1)) := .neg (.lit 1)
-      ⟨[⟨basisName, .int (-128) 127, false, true⟩],
+      ⟨[⟨basisName, .int (-128) 127, false, true, false⟩],
         .step (.constant basisName basisName_ordinary (.integer true 8 none)
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (-128 : Int) ≤ -128 ∧ (-128 : Int) ≤ 127 ∧ (127 : Int) ≤ 127; omega)
           value (by trivial) (by change (-128 : Int) ≤ -1 ∧ (-1 : Int) ≤ 127; omega)) .done⟩
   | .not =>
       let value : Expr [] .bool := .not .trueLit
-      ⟨[⟨basisName, .bool, false, true⟩],
+      ⟨[⟨basisName, .bool, false, true, false⟩],
         .step (.constant basisName basisName_ordinary .bool trivial value
           (by trivial) (by trivial)) .done⟩
   | .div =>
       let value : Expr [] (.int 0 4) := .div (.lit 4) (.lit 2) (Or.inl (by omega))
-      ⟨[⟨basisName, .int 0 255, false, true⟩],
+      ⟨[⟨basisName, .int 0 255, false, true, false⟩],
         .step (.constant basisName basisName_ordinary (.integer false 8 none)
           (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255 ∧ (255 : Int) ≤ 255; omega)
           value (by trivial) (by change (0 : Int) ≤ 0 ∧ (4 : Int) ≤ 255; omega)) .done⟩
   | .compare =>
       let value : Expr [] .bool := .compare .lt (.lit 1) (.lit 2)
-      ⟨[⟨basisName, .bool, false, true⟩],
+      ⟨[⟨basisName, .bool, false, true, false⟩],
         .step (.constant basisName basisName_ordinary .bool trivial value
           (by trivial) (by trivial)) .done⟩
   | .logic =>
       let value : Expr [] .bool := .logic .and .trueLit .falseLit
-      ⟨[⟨basisName, .bool, false, true⟩],
+      ⟨[⟨basisName, .bool, false, true, false⟩],
         .step (.constant basisName basisName_ordinary .bool trivial value
           (by trivial) (by trivial)) .done⟩
 
@@ -281,9 +281,9 @@ private theorem basisUnit_guarded (f : BasisForm) :
     unit. The clause component is discharged because every witness unit carries no written clauses. -/
 private theorem basisAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : pruefeIntervalle p.code = true) :
+    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
+  refine ⟨p.lokal_rahmen P rein offen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -298,7 +298,8 @@ theorem basisUnit_akzeptiert (f : BasisForm) (P : Plattform) :
     Annahme.Akzeptiert (einheitVon P (basisUnit f)) := by
   let p := fragment Ast.Category.unit (basisUnit f)
   change Annahme.Akzeptiert (p.einheit P)
-  exact basisAkzeptiert p P rfl (basisUnit_rein f) (basisUnit_guarded f)
+  refine basisAkzeptiert p P rfl (basisUnit_rein f) (basisUnit_guarded f) ?_
+  cases f <;> rfl
 
 /-- The concrete source acceptance the frame `R₀` actually uses agrees with the acceptance statement of
     `FormenGedecktAussage` on every witness unit, by `akzeptiert_elaboriert_iff`. -/

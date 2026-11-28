@@ -172,7 +172,7 @@ theorem stmt_keine_invarianten (tree : Stmt result before after) :
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
   all_goals
     intros
-    simp_all only [stmt, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
+    simp_all only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, stmt, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
       ↓reduceIte, Fragment.leer, Fragment.anhaengen_invariant, Fragment.einzel, Quellklauseln.anhaengen,
       Quellklauseln.leer, expr_keine_invarianten, accessCode_keine_invarianten, argsCode_keine_invarianten,
       optionCode_keine_invarianten, List.nil_append]
@@ -180,7 +180,7 @@ theorem stmt_keine_invarianten (tree : Stmt result before after) :
 theorem bracedBlock_keine_invarianten (tree : BracedBlock result scope) :
     (bracedBlock tree).klauseln.invariant = [] := by
   have both := stmt_keine_invarianten (Stmt.ite .trueLit tree tree)
-  simp only [stmt, expr, Fragment.anhaengen, Fragment.einzel, Quellklauseln.anhaengen,
+  simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, stmt, expr, Fragment.anhaengen, Fragment.einzel, Quellklauseln.anhaengen,
     Quellklauseln.leer, List.nil_append, List.append_nil] at both
   exact (List.eq_nil_of_append_eq_nil both).1
 
@@ -189,11 +189,11 @@ private theorem functionCode_keine_invarianten {result : Option WrittenType} {sc
     (functionCode result measure body).klauseln.invariant = [] := by
   cases measure with
   | none =>
-      simp only [functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         bracedBlock_keine_invarianten]
   | some m =>
-      simp only [functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         expr_keine_invarianten, bracedBlock_keine_invarianten]
 
@@ -201,11 +201,11 @@ private theorem decl_keine_invarianten {before after : Scope} (d : Decl before a
     (decl d).klauseln.invariant = [] := by
   cases d with
   | constant name ordinary written valid value staticValue fits =>
-      simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, decl, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         expr_keine_invarianten]
   | function name ordinary parameters result valid decreases body distinct returns effects =>
-      simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, decl, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         functionCode_keine_invarianten]
   | record exported name fields valid distinct => rfl

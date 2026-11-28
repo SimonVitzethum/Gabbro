@@ -125,6 +125,7 @@ def binaryEntry : RegistryEntry ``Expr.binary (exprSchema ``Expr.binary) := by
 def letEntry : RegistryEntry ``Stmt.letValue (stmtSchema ``Stmt.letValue) := by
   rw [stmtSchema, ite_eq_left rfl]
   exact Quellform.eintrag letForm LetErfuellbar ``Stmt.letValue Surface.letValue_entry let_am_ort
-    (fun _ args => stmt_keine_invarianten (.letValue args.name args.ordinary args.value)) let_erfuellbar
+    (fun _ args => stmt_keine_invarianten (.letValue (result := none) args.name args.ordinary args.value))
+    let_erfuellbar
 
 end Gabbro.Core.Ast.Semantik
