@@ -49,7 +49,7 @@ theorem Plattform.zufallZeilen_inhalt (p : Plattform) : p.zufallZeilen = [.zufal
   cases p <;> rfl
 
 def Plattform.zeilen (p : Plattform) : List Zeile :=
-  ZielZeilen ++ .persistence :: (p.endpunkte.map Zeile.endpoint ++ p.dauerZeilen ++ p.zufallZeilen ++ [.virtUnit])
+  ZielZeilen ++ .persistence :: (p.endpunkte.map Zeile.endpoint ++ p.dauerZeilen ++ (p.zufallZeilen ++ [.virtUnit]))
 
 structure Katalog where
   plattform : Plattform
