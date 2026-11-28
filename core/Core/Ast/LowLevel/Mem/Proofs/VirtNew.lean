@@ -74,8 +74,9 @@ private theorem memBoot_virtBinding {k code start host s}
   | start => exact ⟨rfl, rfl, rfl⟩
   | schritt c w plans _ step ih =>
     obtain ⟨op, _, frame, _, _, rfl⟩ := step
-    exact ⟨(frame.advance_deviceCatalogue c entryContext _).trans ih.1,
-      (frame.advance_virtHost c entryContext _).trans ih.2.1, ih.2.2⟩
+    have loader := op.interior_loader frame c entryContext _
+    exact ⟨loader.1.trans ih.1, loader.2.2.trans ih.2.1,
+      (op.interior_kerne frame c _).trans ih.2.2⟩
 
 theorem vmNewRun : VmNewRunAussage := by
   intro k h unit code start hw t s next trace slot clauses E c config hardware row reachable head step
