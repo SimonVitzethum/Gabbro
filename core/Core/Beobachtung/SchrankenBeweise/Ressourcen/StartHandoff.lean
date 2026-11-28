@@ -21,7 +21,7 @@ theorem handoffBooking_lookup (bytes : Nat) (regions : List Strecke)
     ((handoffBooking bytes regions booking).umfang slot)[offset]? =
       some (.region slot offset) ↔ offset < (extent.bis - extent.von) / bytes := by
   change (handoffCells bytes regions slot)[offset]? = _ ↔ _
-  rw [handoffCells, grant]
+  rw [handoffCells, handoffCellsWith, grant]
   constructor
   · intro h
     have bound := (List.getElem?_eq_some_iff.mp h).1
