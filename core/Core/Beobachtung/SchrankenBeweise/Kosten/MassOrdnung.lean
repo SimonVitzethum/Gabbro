@@ -201,7 +201,7 @@ theorem massOrdnung_lauf (p : Fragment) (platform : Plattform)
     (fun _ _ _ => List.Pairwise.nil) t cut c
   · intro scope pc platform regions name
     exact List.Pairwise.nil
-  · intro _ _ acting b _ ordered _ v
+  · intro _ _ acting b _ ordered _ _ v
     exact (ordered acting).uebertrag b _ v
   · intro r ordered dst q a
     unfold verbraucheSchreibe
