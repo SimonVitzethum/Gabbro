@@ -14,7 +14,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 /-- The profile of an estimator-finite statement still produces its row list. -/
 mutual
 
-private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
+private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {s : Stmt result before after} {cost : Nat}
     (computed : schaetzeStmt oracle s = some cost) :
     ∃ rows, stmtRestProfil oracle pc tail s = some rows := by
@@ -27,8 +27,8 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
       let init := (expr 0 bound).code.length + 1
       let check := (expr 0 condition).code.length
       let pair := schleifenRestZeilen tail (pc + init + check) init check b 0 (boundSchranke bound)
-        obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
-          (oracle := oracle) (pc := pc + pair.1.length) (tail := pair.2) (body := body) hb
+      obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
+        (oracle := oracle) (pc := pc + pair.1.length) (tail := pair.2) (body := body) hb
       refine ⟨pair.1 ++ rows ++ [pair.2], ?_⟩
       simp only [stmtRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .forRange name ordinary lo hi static handler body =>
@@ -38,8 +38,8 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
     | some b =>
       let init := (expr 0 lo).code.length + (expr 1 hi).code.length + 1
       let pair := schleifenRestZeilen tail (pc + init) init 0 b 1 (forSchranke lo hi)
-        obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
-          (oracle := oracle) (pc := pc + pair.1.length) (tail := pair.2) (body := body) hb
+      obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
+        (oracle := oracle) (pc := pc + pair.1.length) (tail := pair.2) (body := body) hb
       refine ⟨pair.1 ++ rows ++ [pair.2, tail.zahle 1], ?_⟩
       simp only [stmtRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .ite condition yes no =>
@@ -79,7 +79,7 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
     simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by structural s
 
-private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
+private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {block : Block result before after} {cost : Nat}
     (computed : schaetzeBlock oracle block = some cost) :
     ∃ rows, blockRestProfil oracle pc tail block = some rows := by
@@ -101,7 +101,7 @@ private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option N
         simp only [blockRestProfil, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by structural block
 
-private theorem bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
+private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {body : BracedBlock result before} {cost : Nat}
     (computed : schaetzeBracedBlock oracle body = some cost) :
     ∃ rows, bracedRestProfil oracle pc tail body = some rows := by
@@ -117,7 +117,7 @@ private theorem bracedRestProfil_erfolg {oracle : Identifier → Nat → Option 
       simp only [bracedRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by structural body
 
-private theorem armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
+private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {arms : VariantArms result scope allow labels payloads} {cost : Nat}
     (computed : schaetzeArme oracle arms = some cost) :
     ∃ rows, armsRestProfil oracle pc tail arms = some rows := by
