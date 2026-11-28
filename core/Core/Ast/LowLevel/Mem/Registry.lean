@@ -49,7 +49,7 @@ def MapDeviceJointAussage : Prop :=
 def MapDeviceRunAussage : Prop :=
   ∀ {k code start hw t s next trace sp virt endpoint rights},
     let E := memProgram k code
-    E.system.ImplErreichbar (I.start E start).2 s →
+    E.system.ImplErreichbar (I.startzustand E start).2 s →
     E.system.kopf s entryContext = some (.mapDevice sp virt endpoint rights) →
     ImplSchritt memSetup E.system k hw t s (.kontext entryContext (), trace) next →
     ∃ row, k.plattform.geraet endpoint = some row ∧ k.enthaelt (.endpoint endpoint) ∧
@@ -113,7 +113,7 @@ def FlushNarrowJointAussage : Prop :=
     (scope.marken.map Subtype.val).Nodup ∧
     BezeichnetMem k scope text (memUnit k op) .flushSpace ∧ MemParse text tree ∧
     elaborateMem scope tree = some op ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s entryContext = some op ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s entryContext = some op ∧
     op.evaluate k.plattform.ziel s entryContext = some next ∧
     token.nurRechte = true ∧ token ∈ (s.lokal entryContext).verengt ∧
     next.result = some .«protected» ∧ token ∉ next.verengt ∧
@@ -145,7 +145,7 @@ def FlushNarrowWideJointAussage : Prop :=
     (scope.marken.map Subtype.val).Nodup ∧
     BezeichnetMem k scope text (memUnit k op) .flushSpace ∧ MemParse text tree ∧
     elaborateMem scope tree = some op ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s entryContext = some evict ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s entryContext = some evict ∧
     (∃ zelle, zelle ∈ (s.lokal entryContext).tlb.zellen ∧ zelle.raum = sp ∧
       pageRange (virt / k.plattform.ziel.seitengranule) pages zelle.seite ∧
       ∃ right ∈ zelle.eintrag.rights, right ∉ narrowed) ∧
@@ -154,7 +154,7 @@ def FlushNarrowWideJointAussage : Prop :=
       ¬ (s.lokal entryContext).tlb.NichtBreiter space token.raum token.seite token.seiten) ∧
     token.nurRechte = true ∧ token ∈ (s.lokal entryContext).verengt ∧
     op.evaluate k.plattform.ziel s entryContext = none ∧
-    E.system.IErreichbar (I.start E start).2 s' ∧ E.system.kopf s' entryContext = some op ∧
+    E.system.IErreichbar (I.startzustand E start).2 s' ∧ E.system.kopf s' entryContext = some op ∧
     op.evaluate k.plattform.ziel s' entryContext = some next ∧
     next.result = some .«protected» ∧ token ∉ next.verengt ∧
     (∀ t ∈ next.verengt, ∀ pg, token.contains pg → ¬ t.contains pg) ∧
@@ -170,7 +170,7 @@ def GuestSpaceHostIsolationErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (code : List MemInstruction) (start : AussenStart) (s : MemState)
     (slot : Nat) (space : Adressraum),
     let E := memProgram k code
-    E.system.IErreichbar (I.start E start).2 s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧
     (s.lokal entryContext).spaces[slot]? = some space ∧ space.guestPhysical = true ∧
     (MemInstruction.activateSpace slot).evaluate k.plattform.ziel s entryContext = none
 

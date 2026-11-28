@@ -93,7 +93,7 @@ theorem returnVoid_erfuellbar : returnVoidJoint := by
   intro platform start
   let form := returnVoidForm [] none
   let a : Surface.ReturnVoidArgs [] none := ⟨rfl⟩
-  let s := (I.start (form.einheit platform a) start).2
+  let s := (I.startzustand (form.einheit platform a) start).2
   refine ⟨a, Ast.print (form.produktion.tree a), s,
     Ast.parse_print (form.produktion.tree a), rfl, .start,
     form.realisiert (fun _ => rfl) platform a s rfl rfl rfl rfl, ?_⟩
@@ -188,7 +188,7 @@ theorem mutableLocal_erfuellbar : mutableLocalJoint := by
   have ordinaryName : ordinaryLocal name := (directName_of_singleton (name := name) rfl).1
   let a : Surface.MutableLocalArgs [] none := ⟨name, ordinaryName, .bool, trivial, .bool, Expr.trueLit, trivial⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   have initStep : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
     ⟨.wahrheitswert 0 true, rfl, rfl, rfl⟩

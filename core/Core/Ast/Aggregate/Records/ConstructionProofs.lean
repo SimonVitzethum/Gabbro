@@ -198,7 +198,7 @@ public theorem recordValue_erfuellbarAm : RecordValueErfuellbarAmAussage := by
   let args := RecordExample.value
   let form := recordValueForm RecordExample.scope
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   have step : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.wahrheitswert 0 true, rfl, rfl, rfl⟩
   refine ⟨RecordExample.scope, args, form.erfuellbar_aus_erreichbar platform start args s₁

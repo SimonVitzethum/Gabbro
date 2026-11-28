@@ -145,7 +145,7 @@ theorem falsifizierbar_konfiguration :
       (plan : SchrittPlan Unit Unit Unit Unit) (spur : SchrittSpur Unit Unit)
       (ρ : Maschine.Lauf falsifizierbareEinheit),
       falsifizierbareEinheit.ZulStart falsifizierbareUmgebung s ∧
-      (Maschine.I.start falsifizierbareEinheit s).2 = z ∧
+      (Maschine.I.startzustand falsifizierbareEinheit s).2 = z ∧
       plan = falsifizierbarerPlan ∧ u = z' ∧
       z' = falsifizierbareAenderung falsifizierbarerEintrag z ∧
       ρ.start = s ∧ ρ.hw = falsifizierbarerHw ∧
@@ -172,7 +172,7 @@ theorem falsifizierbar_konfiguration :
     exact falsifizierbaresBild_gueltig
   obtain ⟨s, admissible⟩ := zulStart_erfuellbar fair.hardware bild
   have boot : s.bootCore = 0 := Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ admissible.2.1)
-  let z := (Maschine.I.start E₀ s).2
+  let z := (Maschine.I.startzustand E₀ s).2
   let z' := falsifizierbareAenderung entry z
   let label : SchrittWahl Unit × SchrittSpur Unit Unit := (.kontext entry (), ⟨[], []⟩)
   have execute (t : Nat) (c : Kontext) (x : Zustand Unit Unit Unit Unit Unit Unit) :

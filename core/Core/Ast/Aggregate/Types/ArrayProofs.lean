@@ -172,7 +172,7 @@ theorem arrayTypeErfuellbarAm : ArrayTypeErfuellbarAmAussage := by
     ⟨argsVal, by change arrayTypeUse (WrittenType.array .bool 1); simp only [arrayTypeUse]⟩
   let form := typeUseForm ([], none) arrayTypeUse
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   let s₂ := (Befehl.baueArray 0 .bool 1).nach eintritt s₁
   have step1 : E.system.ISchritt eintritt s₀ () [plan] s₁ :=

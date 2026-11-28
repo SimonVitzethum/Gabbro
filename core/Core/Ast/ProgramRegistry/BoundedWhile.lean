@@ -112,7 +112,7 @@ theorem boundedWhile_erfuellbar : boundedWhileJoint := by
   have ordinaryName : ordinaryLocal name := (directName_of_singleton (name := name) rfl).1
   let a : Surface.BoundedWhileArgs [] none := ⟨Expr.trueLit, 1, 1, Expr.lit 1, trivial, by omega, name, .braces .done⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   let s₂ := (Befehl.setzePasszahl 0 2).nach eintritt s₁
   let s₃ := (Befehl.wahrheitswert 0 true).nach eintritt s₂

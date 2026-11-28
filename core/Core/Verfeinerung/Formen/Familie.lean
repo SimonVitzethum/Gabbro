@@ -47,9 +47,11 @@ theorem Befehl.eingebettet (p : Fragment) (platform : Plattform) (b : Befehl) :
   ⟨rfl, rfl, rfl⟩
 
 /-- **Simulation of an instruction, from its class.** -/
-theorem Befehl.simulation (p : Fragment) (platform : Plattform) (b : Befehl) :
-    I.RegelSimulation (p.einheit platform) b :=
-  (klassenSim b.klasse Befehl (p.einheit platform) b b.form rfl (b.eingebettet p platform) rfl rfl).1
+theorem Befehl.simulation (p : Fragment) (platform : Plattform) (b : Befehl)
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) :
+    I.RegelSimulation (p.einheit platform grenzen) b :=
+  (klassenSim b.klasse Befehl (p.einheit platform grenzen) b
+    (b.form.mitStapelgrenze grenzen.stapel) rfl ⟨rfl, rfl, rfl⟩ rfl rfl).1
 
 /-- An instruction that is not in the family of access instructions is frame-only. -/
 theorem Befehl.privat_von_familie {b : Befehl} (h : b.familie ≠ .zugriff) : b.Privat :=

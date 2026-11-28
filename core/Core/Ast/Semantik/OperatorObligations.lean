@@ -66,7 +66,7 @@ theorem subtraction_erfuellbar : subtractionJoint := by
   let form := subtractionForm []
   let args : Surface.SubtractArgs [] := ⟨⟨.sub, .lit 1, .lit 2⟩, rfl⟩
   let E := form.einheit platform args
-  let s₀ := (Maschine.I.start E start).2
+  let s₀ := (Maschine.I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   let s₂ := (Befehl.literal 1 2).nach eintritt s₁
   have first : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.literal 0 1, rfl, rfl, rfl⟩
@@ -151,7 +151,7 @@ theorem division_erfuellbar : divisionJoint := by
   by_cases h : unsigned = true
   · let args : Surface.DivisionArgs [] := ⟨.lit 1, .lit 2, Or.inl (by omega)⟩
     let E := form.einheit platform args
-    let s₀ := (Maschine.I.start E start).2
+    let s₀ := (Maschine.I.startzustand E start).2
     let s₁ := (Befehl.literal 0 1).nach eintritt s₀
     let s₂ := (Befehl.literal 1 2).nach eintritt s₁
     have first : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.literal 0 1, rfl, rfl, rfl⟩
@@ -181,7 +181,7 @@ theorem division_erfuellbar : divisionJoint := by
       omega
   · let args : Surface.DivisionArgs [] := ⟨.negativeLit 1, .lit 2, Or.inl (by omega)⟩
     let E := form.einheit platform args
-    let s₀ := (Maschine.I.start E start).2
+    let s₀ := (Maschine.I.startzustand E start).2
     let s₁ := (Befehl.negativ 0 1).nach eintritt s₀
     let s₂ := (Befehl.literal 1 2).nach eintritt s₁
     have first : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.negativ 0 1, rfl, rfl, rfl⟩
@@ -269,7 +269,7 @@ theorem comparison_erfuellbar : comparisonJoint := by
   let form := comparisonForm []
   let args : Surface.CompareArgs [] := ⟨op, .lit 1, .lit 2⟩
   let E := form.einheit platform args
-  let s₀ := (Maschine.I.start E start).2
+  let s₀ := (Maschine.I.startzustand E start).2
   let s₁ := (Befehl.literal 0 1).nach eintritt s₀
   let s₂ := (Befehl.literal 1 2).nach eintritt s₁
   have first : E.system.ISchritt eintritt s₀ () [plan] s₁ := ⟨.literal 0 1, rfl, rfl, rfl⟩
@@ -362,7 +362,7 @@ theorem logic_erfuellbar : logicJoint := by
   cases bit
   · let args : Surface.LogicArgs [] := ⟨op, .falseLit, .trueLit⟩
     let E := form.einheit platform args
-    let s₀ := (Maschine.I.start E start).2
+    let s₀ := (Maschine.I.startzustand E start).2
     let s₁ := (Befehl.wahrheitswert 0 false).nach eintritt s₀
     have first : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
       ⟨.wahrheitswert 0 false, rfl, rfl, rfl⟩
@@ -373,7 +373,7 @@ theorem logic_erfuellbar : logicJoint := by
     cases guard
   · let args : Surface.LogicArgs [] := ⟨op, .trueLit, .trueLit⟩
     let E := form.einheit platform args
-    let s₀ := (Maschine.I.start E start).2
+    let s₀ := (Maschine.I.startzustand E start).2
     let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
     have first : E.system.ISchritt eintritt s₀ () [plan] s₁ :=
       ⟨.wahrheitswert 0 true, rfl, rfl, rfl⟩

@@ -17,9 +17,12 @@ variable {ρ : Maschine.Lauf E} {η : Lauf E}
 /-- Every concrete cut of a run covered by the M4 obligations has its graph
     and answer-consumption invariants. -/
 theorem AbgleichPflichten.sicherheit_am_schnitt (pflicht : AbgleichPflichten E)
-    {h : Umgebung} (run : Maschine.Laeufe E h ρ) (k : Maschine.Schnitt E ρ) :
+    {h : Umgebung} (run : Maschine.Laeufe E h ρ)
+    (passt : startRegionVoll E.schranken.speicher ρ.start = false) (k : Maschine.Schnitt E ρ) :
     ∃ z, ρ.zeit.zustand k.val = some z ∧ z.SpeicherGut ∧ z.Verbrauch := by
-  obtain ⟨z, loaded, related⟩ := pflicht.laden h ρ.start run.1 run.2.2.1
+  have load := pflicht.laden h ρ.start run.1 run.2.2.1
+  rw [start_ok E passt] at load
+  obtain ⟨z, loaded, related⟩ := load
   exact speicher_verbrauch_im_lauf ⟨z, run.2.2.2.trans loaded, related.1⟩ k.val
 
 /-- At the image of each concrete cut, the ideal state is the state at that
@@ -48,8 +51,14 @@ theorem Laufabgleich.endlich (h : Laufabgleich ρ η) (run : Laeufe E η) :
     · exact (used (idle t ((Nat.le_max_left _ _).trans after))).elim
 
 theorem Laufabgleich.anfang (h : Laufabgleich ρ η) (run : Laeufe E η) :
-    ZustandAm E η (Zeitlauf.schnittBild ρ.zeit η.zeit ⟨0, Or.inl rfl⟩) = I.start E ρ.start :=
-  (I.anfang E η run).trans (congrArg (I.start E) h.start)
+    let z := ZustandAm E η (Zeitlauf.schnittBild ρ.zeit η.zeit ⟨0, Or.inl rfl⟩)
+    I.start E ρ.start = (z.1, .ok z.2) := by
+  have initial := (I.anfang E η run).trans (congrArg (I.startzustand E) h.start)
+  have same : ZustandAm E η (Zeitlauf.schnittBild ρ.zeit η.zeit ⟨0, Or.inl rfl⟩) =
+      startzustand E ρ.start := initial
+  have startEq : I.start E ρ.start = ((startzustand E ρ.start).1, .ok (startzustand E ρ.start).2) :=
+    Prod.ext rfl (start_ok E (h.start ▸ Laeufe.start_erlaubt E run))
+  exact startEq.trans (congrArg (fun z => (z.1, Except.ok z.2)) same.symm)
 
 theorem Laufabgleich.aussen_am_schnitt (h : Laufabgleich ρ η) (k : Maschine.Schnitt E ρ) :
     ∃ s, ρ.zeit.zustand k.val = some s ∧

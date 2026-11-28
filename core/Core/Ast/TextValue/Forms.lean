@@ -135,7 +135,7 @@ def Quellform.TextErfuellbar (form : Quellform category Args) (platform : Plattf
   let b := form.befehl args
   ∃ (text : Text.RawText) (s : Zustand),
     Ast.Parse text (form.produktion.tree args) ∧ Elaboriert platform (form.produktion.tree args) E ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ Realisiert form platform args s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ Realisiert form platform args s ∧
     (∀ g : Bedarf, b.guard (s.lokal eintritt) = some g → Annahme.waechterBedarf g.1 g.2) ∧
     let next := b.nach eintritt s
     (next.lokal eintritt).stopp = none ∧ ((next.lokal eintritt).temp 0).isSome = true

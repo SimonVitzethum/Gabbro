@@ -25,6 +25,7 @@ public import Core.Maschine.Start
 public import Core.Annahme.Annahme
 public import Core.Sicherheit.Erfuellbar
 public import Core.Beobachtung.NichtinterferenzErfuellbar
+public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartRegionVoll
 public import Core.Linken.Aussage
 public import Core.Linken.OffenSchluss
 
@@ -300,5 +301,23 @@ theorem PrueferDecktFormenAussage.nichtTrivial :
   obtain ⟨P, t, a, fragment, _, _, _⟩ := h ()
   change (false && false && false) = true at fragment
   cases fragment
+
+/-- The same one-byte grant succeeds at its ceiling and is refused at zero.
+    The source is accepted with either ceiling on every platform. -/
+theorem gebundenerStart_erfuellbar :
+    let p := Ast.Semantik.fragment .unit trivialUnit
+    (∀ P n, Annahme.Akzeptiert (p.einheit P { speicher := some n })) ∧
+    let E := p.einheit .x86_64 { speicher := some 1 }
+    let F := p.einheit .x86_64 { speicher := some 0 }
+    ∃ h ρ s abgelehnt, Laeufe E h ρ ∧ (I.start E ρ.start).2 = .ok s ∧
+      Laeufe F h abgelehnt ∧ abgelehnt.start = ρ.start ∧
+      (I.start F abgelehnt.start).2 = .error .regionVoll ∧
+      Beobachtung.Vergleich F h h abgelehnt abgelehnt := by
+  intro p
+  refine ⟨fun P n => Beobachtung.fragment_akzeptiert_speicher p P n (trivialUnit_akzeptiert P), ?_⟩
+  obtain ⟨h, ρ, s, lauf, _, _, _, erfolg, abgelehnt, zweiter, start, _, voll⟩ :=
+    Beobachtung.ressourcenschutz_erfuellbar trivialUnit none
+  exact ⟨h, ρ, s, abgelehnt, lauf, erfolg, zweiter, start, voll,
+    ⟨zweiter, zweiter, rfl, rfl, rfl⟩⟩
 
 end Gabbro.Core.Ziel.Korrektheit

@@ -132,7 +132,7 @@ def EffectGroupUseErfuellbarAussage : Prop :=
       group.resolved ≠ [] ∧
       (∃ clause, a.effects = some clause ∧ clause.written = [.group group.name]) ∧
       Ast.Parse (category := .unit) text tree ∧ Elaboriert (category := .unit) platform tree E ∧
-      E.system.IErreichbar (I.start E start).2 s ∧ E.system.kopf s eintritt = some b ∧
+      E.system.IErreichbar (I.startzustand E start).2 s ∧ E.system.kopf s eintritt = some b ∧
       E.system.ISchritt eintritt s () [plan] (b.nach eintritt s) ∧
       E.system.ImplSchritt eintritt s () [plan] (b.nach eintritt s) ∧
       (∃ signature, after.funktionen.head? = some signature ∧ signature.effects = some group.resolved)

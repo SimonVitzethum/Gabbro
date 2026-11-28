@@ -82,7 +82,7 @@ def OptionTestInitializedAussage : Prop :=
     let b := Befehl.optionIstBesetzt 0 0
     let absent : Wert (indexOptionType 0) := .inr (.inl PUnit.unit)
     Ast.Parse (category := .block scope none) text tree ∧
-    E.system.IErreichbar (I.start E start).2 s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧
     E.system.kopf s eintritt = some b ∧ (s.lokal eintritt).temp 0 = some ⟨indexOptionType 0, absent⟩ ∧
     E.system.ISchritt eintritt s () [plan] (b.nach eintritt s) ∧
     E.system.ImplSchritt eintritt s () [plan] (b.nach eintritt s)
