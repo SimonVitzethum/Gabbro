@@ -14,7 +14,7 @@ mutual
 inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
   /-- `let name = value;`. The name enters scope after the initializer. -/
   | letValue (name : Identifier) (ordinary : name.val ≠ "mut".toList)
-      (value : Expr scope type) : Stmt result scope (⟨name, type, false, false⟩ :: scope)
+      (value : Expr scope type) : Stmt result scope (⟨name, type, false, false, false⟩ :: scope)
   /-- Assignment to a mutable range local, with SG-1 interval containment. -/
   | assignVar (ref : Local scope (.int lo hi)) (visible : ref.visible)
       (writable : ref.binding.mutable = true) (value : Expr scope (.int valueLo valueHi))
@@ -29,13 +29,13 @@ inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
   /-- SYNTAX §7, a scalar mutable local with a written type. -/
   | letMutable (name : Identifier) (ordinary : ordinaryLocal name)
       (written : WrittenType) (valid : written.valid scope) (value : Expr scope type)
-      (fits : Fits type written.type) : Stmt result scope (⟨name, written.type, true, false⟩ :: scope)
+      (fits : Fits type written.type) : Stmt result scope (written.binding name true false :: scope)
   /-- SYNTAX §6, direct call whose ordinary result is discarded. -/
   | directCall (call : DirectCall scope) : Stmt result scope scope
   /-- SYNTAX §7, direct call with a written result-binding type. -/
   | bindDirect (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
       (written : WrittenType) (valid : written.valid scope) (call : DirectCall scope) :
-      Stmt result scope (⟨name, written.type, false, false⟩ :: scope)
+      Stmt result scope (written.binding name false false :: scope)
   /-- SYNTAX §8, O18. The operation spelling bounds passes and the condition is retested. -/
   | whileBounded (condition : Expr scope .bool)
       (bound : Expr scope (.int lo hi)) (staticBound : bound.static) (nonnegative : 0 ≤ lo)
@@ -58,14 +58,14 @@ inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
       (fits : Fits source (types.get index)) : Stmt result scope scope
   /-- The inferred mutable binding uses the initializer's exact type. -/
   | letMutableValue (name : Identifier) (ordinary : ordinaryLocal name)
-      (value : Expr scope type) : Stmt result scope (⟨name, type, true, false⟩ :: scope)
+      (value : Expr scope type) : Stmt result scope (⟨name, type, true, false, false⟩ :: scope)
   /-- Each arm consumes exactly the next declared tag and payload shape. -/
   | variantMatch (value : Expr scope (variantValueType name labels payloads))
       (arms : VariantArms result scope false labels payloads) : Stmt result scope scope
   | letOption (mutable : Bool) (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
       (carrier : Identifier) (resolved : scope.carrierCount carrier = some count)
       (value : OptionInitializer scope count) :
-      Stmt result scope (⟨name, indexOptionType count, mutable, false⟩ :: scope)
+      Stmt result scope (⟨name, indexOptionType count, mutable, false, false⟩ :: scope)
   | retOption (declared : result = some (indexOptionType count))
       (value : OptionInitializer scope count) : Stmt result scope scope
 
@@ -74,7 +74,7 @@ inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (initializer : RegionInitializer) :
-      Stmt result scope (⟨name, initializer.type, false, false⟩ :: scope)
+      Stmt result scope (⟨name, initializer.type, false, false, false⟩ :: scope)
   /-- Inventory keys `surface.SAnw.loop` and `syntax.forever`, SYNTAX §8: the unbounded service loop
       `forever [label] { body }`. The body repeats without end; every pass starts in the loop's own
       scope and drops the body's locals before the next pass. No `progress` assumption exists (PERFECT-MODEL

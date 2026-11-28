@@ -57,6 +57,12 @@ theorem Fragment.klassenrein_anhaengen_iff (a b : Fragment) :
 def Fragment.QuellklassenRein (p : Fragment) : Prop :=
   p.alle (fun b => (b.klasse = .lokal ∨ b.klasse = .ruf) ∨ ∃ z, b = .zugriff z)
 
+theorem Fragment.mitScope_quellklassenRein (p : Fragment) (scope : Scope) :
+    (p.mitScope scope).QuellklassenRein ↔ p.QuellklassenRein := Iff.rfl
+
+theorem Fragment.mitGrenzen_quellklassenRein (p : Fragment) (before after : Scope) :
+    (p.mitGrenzen before after).QuellklassenRein ↔ p.QuellklassenRein := Iff.rfl
+
 theorem Fragment.QuellklassenRein.klassenrein {p : Fragment} (h : p.QuellklassenRein) :
     p.KlassenRein := by
   intro b mem
@@ -141,7 +147,7 @@ private theorem stmt_quellklassenrein (tree : Stmt result before after) : (stmt 
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
   all_goals
     intros
-    simp_all only [stmt, accessCode_quellklassenrein, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
+    simp_all only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, accessCode_quellklassenrein, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
       ↓reduceIte, Fragment.quellklassenrein_leer, Fragment.quellklassenrein_einzel_iff, Fragment.quellklassenrein_anhaengen_iff, expr_quellklassenrein,
       argsCode_quellklassenrein, optionCode_quellklassenrein, true_and, and_true]
   all_goals
@@ -153,7 +159,7 @@ private theorem stmt_quellklassenrein (tree : Stmt result before after) : (stmt 
 
 private theorem bracedBlock_quellklassenrein (tree : BracedBlock result scope) : (bracedBlock tree).QuellklassenRein := by
   have both := stmt_quellklassenrein (Stmt.ite .trueLit tree tree)
-  simp only [stmt, expr, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff] at both
+  simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, expr, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff] at both
   exact both.1.1.2
 
 private theorem functionCode_quellklassenrein {result : Option WrittenType} {scope : Scope}
@@ -161,11 +167,11 @@ private theorem functionCode_quellklassenrein {result : Option WrittenType} {sco
     (functionCode result measure body).QuellklassenRein := by
   cases measure with
   | none =>
-    simp only [functionCode, measurePrologue, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, Fragment.quellklassenrein_leer,
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, functionCode, measurePrologue, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, Fragment.quellklassenrein_leer,
       bracedBlock_quellklassenrein, true_and]
     exact Or.inl (Or.inl rfl)
   | some m =>
-    simp only [functionCode, measurePrologue, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, expr_quellklassenrein,
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, functionCode, measurePrologue, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, expr_quellklassenrein,
       bracedBlock_quellklassenrein, true_and]
     repeat' first
       | exact Or.inl (Or.inl rfl)
@@ -176,25 +182,25 @@ private theorem functionCode_quellklassenrein {result : Option WrittenType} {sco
 private theorem decl_quellklassenrein {before after : Scope} (d : Decl before after) : (decl d).QuellklassenRein := by
   cases d with
   | constant name ordinary written valid value staticValue fits =>
-    simp only [decl, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, expr_quellklassenrein, true_and]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, expr_quellklassenrein, true_and]
     exact Or.inl (Or.inl rfl)
   | function name ordinary parameters result valid decreases body distinct returns effects =>
-    simp only [decl, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, functionCode_quellklassenrein, and_true]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, functionCode_quellklassenrein, and_true]
     exact Or.inl (Or.inl rfl)
   | record exported name fields valid distinct =>
-    simp only [decl, Fragment.quellklassenrein_einzel_iff]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
     exact Or.inl (Or.inl rfl)
   | tagged exported name first tail valid distinct =>
-    simp only [decl, Fragment.quellklassenrein_einzel_iff]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
     exact Or.inl (Or.inl rfl)
   | table item =>
-    simp only [decl, Fragment.quellklassenrein_einzel_iff]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
     exact Or.inl (Or.inl rfl)
   | effectGroup item =>
-    simp only [decl, Fragment.quellklassenrein_einzel_iff]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
     exact Or.inl (Or.inl rfl)
   | environment name abi row =>
-    simp only [decl, Fragment.quellklassenrein_einzel_iff]
+    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
     exact Or.inl (Or.inl rfl)
 
 private theorem unitBody_quellklassenrein {before after : Scope} (body : UnitBody before after) : (unitBody body).QuellklassenRein := by
@@ -205,7 +211,7 @@ private theorem unitBody_quellklassenrein {before after : Scope} (body : UnitBod
     exact ⟨decl_quellklassenrein first, ih⟩
 
 private theorem programm_quellklassenrein (tree : Ast.Unit) : (programm tree).QuellklassenRein := by
-  simp only [programm, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, unitBody_quellklassenrein, true_and]
+  simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, programm, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, unitBody_quellklassenrein, true_and]
   exact ⟨Or.inl (Or.inr rfl), Or.inl (Or.inl rfl)⟩
 
 /-- Every elaborated category emits local operations, calls and accesses. -/

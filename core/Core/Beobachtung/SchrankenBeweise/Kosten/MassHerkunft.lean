@@ -72,7 +72,7 @@ private theorem braced_ohneMass (tree : BracedBlock result before) :
     first
     | assumption
     | apply access_ohneMass
-    | (simp only [stmt, block, bracedBlock, variantArms, callCode, callInstruction, whileInstruction,
+    | (simp only [Fragment.mitScope, Fragment.mitGrenzen, stmt, block, bracedBlock, variantArms, callCode, callInstruction, whileInstruction,
         forInstruction, MatchCode.prepend, Bool.false_eq_true, if_false, if_true, Fragment.anhaengen,
         Fragment.einzel]
        try split
@@ -119,7 +119,7 @@ private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
           .append (braced_ohneMass body) (.single (fun _ same => by cases same))
         have layout : (decl (.function name ordinary params result valid measure body distinct returns effects)).code =
             [header] ++ (measurePrologue measure).code ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
-          simp only [decl, code, header, functionCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc]
+          simp only [Fragment.mitScope, Fragment.mitGrenzen, decl, code, header, functionCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc]
         rw [layout] at localPC
         by_cases prolog : pc < ([header] ++ (measurePrologue measure).code).length
         · rw [List.getElem?_append_left prolog] at localPC
@@ -210,7 +210,7 @@ theorem programm_pruefeMass_herkunft {u : Ast.Unit} {pc slot : Nat}
     refine ⟨name, kern, m, pre, post ++ [.starte mainName, .ende], mem, found, declared, header, ?_, ?_,
       position, zeroSlot⟩
     · exact ⟨later ++ [.starte mainName, .ende], by rw [tail, List.append_assoc, List.cons_append]⟩
-    · simp only [programm, Fragment.anhaengen, Fragment.einzel, layout, List.append_assoc,
+    · simp only [Fragment.mitScope, Fragment.mitGrenzen, programm, Fragment.anhaengen, Fragment.einzel, layout, List.append_assoc,
         List.singleton_append]
   · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at atPC
     have free : OhneMass ([.starte mainName] ++ [.ende]) :=

@@ -31,9 +31,11 @@ private lemma layout_endian (target : ZielDaten) (t : WrittenType) (shape : Layo
         subst shape
         rfl
       · cases h
+  | classified _ base => exact layout_endian target base shape h
   | _ =>
     simp only [layout] at h
     cases h
+termination_by structural t
 
 private lemma heldRegion_borrowed_none {k : Katalog} (s : State k) (c : Kontext) (slot : Nat)
     (h : (⟨slot, 0⟩ : Griff) ∈ (s.lokal c).borrowed) :

@@ -66,15 +66,15 @@ private theorem om_arms_inv (result : Option (Ty .value)) (scope : Scope) (allow
     match ar with
     | .done => rfl
     | .nullary _ _ body rest => by
-        simp only [variantArms, MatchCode.prepend, Bool.false_eq_true, Bool.true_eq_false,
+        simp only [Fragment.mitScope_klauseln, variantArms, MatchCode.prepend, Bool.false_eq_true, Bool.true_eq_false,
           eq_self_iff_true, if_false, if_true, Fragment.anhaengen, Fragment.einzel, bracedInv,
           go rest, Quellklauseln.anhaengen, Quellklauseln.leer, List.append_nil, List.nil_append]
     | .payload _ _ _ body rest => by
-        simp only [variantArms, MatchCode.prepend, Bool.false_eq_true, Bool.true_eq_false,
+        simp only [Fragment.mitScope_klauseln, variantArms, MatchCode.prepend, Bool.false_eq_true, Bool.true_eq_false,
           eq_self_iff_true, if_false, if_true, Fragment.anhaengen, Fragment.einzel, bracedInv,
           go rest, Quellklauseln.anhaengen, Quellklauseln.leer, List.append_nil, List.nil_append]
     | .wildcard body _ _ => by
-        simp only [variantArms, bracedInv, Quellklauseln.leer]
+        simp only [Fragment.mitScope_code, variantArms, bracedInv, Quellklauseln.leer]
   exact go arms
 
 private theorem om_keine_invarianten (ctx : OptionContext) (a : OptionMatchArgs ctx) :
@@ -223,7 +223,7 @@ theorem optionMatchErfuellbarAm : OptionMatchErfuellbarAmAussage := by
   intro platform start
   let count : Nat := 0
   let name : Identifier := keywordName 'o' [] (by decide) (by intro c hc; cases hc)
-  let scope : Scope := [⟨name, indexOptionType count, false, true⟩]
+  let scope : Scope := [⟨name, indexOptionType count, false, true, false⟩]
   let ref : Local scope (indexOptionType count) := .here
   have visible : ref.visible := by
     constructor

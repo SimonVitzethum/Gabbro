@@ -82,11 +82,11 @@ private theorem carrier_keine_invarianten (scope : Scope) (belongs : WrittenType
     intro s res measure body
     cases measure with
     | none =>
-        simp only [functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Quellklauseln.anhaengen,
+        simp only [Fragment.mitScope_code, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Quellklauseln.anhaengen,
           Quellklauseln.leer, List.append_nil, List.nil_append]
         exact bracedInv body
     | some m =>
-        simp only [functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Quellklauseln.anhaengen,
+        simp only [Fragment.mitScope_code, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Quellklauseln.anhaengen,
           Quellklauseln.leer, List.append_nil, List.nil_append]
         rw [expr_keine_invarianten]
         exact bracedInv body
@@ -129,7 +129,7 @@ theorem carrierIndexOptionInversion : CarrierIndexOptionInversionAussage := by
   | index carrier resolved => exact (optionToken_ne_index (List.cons.inj htok).1).elim
   | indexOption carrier resolved =>
       exact ⟨carrier, _, (List.cons.inj htok).2, resolved, rfl⟩
-  | address _ | ownedRegion | ptr _ _ => cases (List.cons.inj htok).1
+  | address _ | ownedRegion | ptr _ _ | classified _ _ => cases (List.cons.inj htok).1
 
 theorem carrierIndexOptionDerivation : CarrierIndexOptionDerivationAussage := by
   intro scope carrier count rest resolved
@@ -215,7 +215,7 @@ theorem carrierIndexOptionRegelSicher : CarrierIndexOptionRegelSicherAussage := 
 theorem carrierIndexOptionErfuellbarAm : CarrierIndexOptionErfuellbarAmAussage := by
   intro platform start
   let carrier : Identifier := keywordName 'c' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
-  let scope : Scope := [⟨carrier, .carrierSchema 1 [] .productEnd false, false, false⟩]
+  let scope : Scope := [⟨carrier, .carrierSchema 1 [] .productEnd false, false, false, false⟩]
   have resolved : scope.carrierCount carrier = some 1 := rfl
   let pname : Identifier := keywordName 'p' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   have pOrdinary : ordinaryLocal pname := (directName_of_singleton (name := pname) rfl).1

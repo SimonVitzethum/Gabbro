@@ -114,7 +114,7 @@ theorem TypeReads.deterministic (left : TypeReads scope input a rest) (right : T
     (motive_2 := fun input tree rest _ =>
       ∀ input' tree' rest', TypeItemsTail scope input' tree' rest' →
         input = input' → tree = tree' ∧ rest = rest')
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ left) input b more right rfl
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ left) input b more right rfl
   · intro rest input' b' more' rightDeriv hEq
     cases rightDeriv
     case bool => injection hEq with hword htail; exact ⟨rfl, htail⟩
@@ -227,6 +227,14 @@ theorem TypeReads.deterministic (left : TypeReads scope input a rest) (right : T
     | integer => different_integer_head equality
     | interval => different_integer_head equality
     | _ => different_type_head equality
+  · intro _ _ _ secret read ih input' out rest' other equality
+    cases other with
+    | classified otherSecret otherRead =>
+      have suffix := (List.cons.inj equality).2
+      cases printTypeLevel_injective (List.cons.inj suffix).1
+      obtain ⟨rfl, same⟩ := ih _ _ _ otherRead (List.cons.inj (List.cons.inj suffix).2).2
+      exact ⟨rfl, (List.cons.inj same).2⟩
+    | _ => different_type_head equality
   · intro rest input' out rest' other equality
     cases other with
     | close => exact ⟨rfl, (List.cons.inj equality).2⟩
@@ -250,7 +258,7 @@ theorem TypeReads.consumes (read : TypeReads scope input a rest) : rest <:+ inpu
   refine TypeReads.rec
     (motive_1 := fun input _ rest _ => rest <:+ input)
     (motive_2 := fun input _ rest _ => rest <:+ input)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ read
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ read
   · intros; exact List.suffix_cons _ _
   · intros; exact List.suffix_cons _ _
   · intros
@@ -278,6 +286,9 @@ theorem TypeReads.consumes (read : TypeReads scope input a rest) : rest <:+ inpu
   · intro space recht referent input rest valid read ih
     exact ih.trans (List.suffix_append
       [keyword "ptr", .punctuation ['<'], keyword space.name, comma, recht.token, .punctuation ['>']] _)
+  · intro _ _ rest secret read ih
+    exact ((List.suffix_cons _ _).trans ih).trans
+      (List.suffix_append [.punctuation ['@'], (printTypeLevel secret).value, openParen] _)
   · intros; exact List.suffix_cons _ _
   · intros
     rename_i headSuffix tailSuffix
@@ -322,7 +333,7 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
         TypeReads scope (tree.printPieces.map PrintedToken.value ++ rest) tree rest)
     (motive_2 := fun trees => trees.valid scope → ∀ rest,
       TypeItemsTail scope (trees.printTail.map PrintedToken.value ++ closeParen :: rest) trees rest)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ tree valid rest closed
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ tree valid rest closed
   · intro _ rest _
     have hp : printBoolType.value = keyword "bool" := by rfl
     simpa only [WrittenType.printPieces, hp, List.map_cons, List.map_nil, List.singleton_append] using
@@ -385,6 +396,12 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
       List.map_append, List.map_cons, List.map_nil,
       List.append_assoc, List.cons_append, List.nil_append] using
       (TypeReads.ptr (space := space) (recht := recht) valid referentRead)
+  · intro secret base basePrint valid rest _
+    have read := basePrint valid (closeParen :: rest) (by intro more same; cases same)
+    simpa only [WrittenType.printPieces, List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append, hpOpen, hpClose,
+      (show printTypeAttribute.value = .punctuation ['@'] from rfl)] using
+      (TypeReads.classified secret read)
   · intro _ rest
     exact .close
   · intro head tail headPrint tailPrint valid rest
