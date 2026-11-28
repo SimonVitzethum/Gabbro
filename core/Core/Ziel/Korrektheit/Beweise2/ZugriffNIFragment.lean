@@ -74,7 +74,7 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
   obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
-    epocheEq, geliefertEq, kerneEq, statusEq⟩ := st v₁ v₂ zustand₁ zustand₂
+    epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
   have lokEqFun : v₁.lokal = v₂.lokal := by
     funext d
     have hpub : oeffentlich ((E.fluss.lokal d).etikett ⟨0, Nat.zero_lt_one⟩) = true := rfl
@@ -87,8 +87,8 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
     congrArg (fun pr => (pr.1 t).2.1) vergleich.politik
   have signaleEq : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
     congrArg (fun pr => (pr.1 t).2.2.1) vergleich.politik
-  have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl := by
-    simp only [Gelegenheit.interruptAuswahl, signaleEq]
+  have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
+    simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signaleEq]
   have sysKopf : ∀ s d, E.system.kopf s d = Ast.Semantik.kopf p.code s d := fun _ _ => rfl
   obtain ⟨wGut, atWGut, gutWGut⟩ := fragment_speicher_gut vergleich.links t
   have zustandGut₁ : v₁.SpeicherGut := by
@@ -156,7 +156,7 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
                 FuehrtSchrittAus E.einrichtung t c₂ v₁ u plan spur s' := by
             by_cases hpriv : f₂.Privat
             · refine ⟨f₂.plan (v₁.lokal c₂) 0, f₂.nach c₂ v₁, ⟨[], []⟩,
-                f₂.maschinennach c₂ v₁ (f₂.nach c₂ v₁), ?_, ?_⟩
+                f₂.maschinennach t c₂ v₁ (f₂.nach c₂ v₁), ?_, ?_⟩
               · exact ⟨f₂, by rw [kopf₁_gleich]; exact kopf₂,
                   (f₂.impl_privat hpriv c₂ v₁ w₂ _ _).2 ⟨rfl, rfl⟩⟩
               · exact f₂.vollzug _ t c₂ v₁ hpriv
@@ -190,18 +190,11 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
           have intOffer₁ : (ρ₁.hw.angebot t).interrupt k = true := by
             rw [interruptEq]
             exact intOffer₂
-          have pending₁ : UnterbrechungAusstehend v₁ ρ₁.hw t k irqId irq := by
-            refine ⟨?_, pending₂.2.1, ?_, ?_, ?_⟩
-            · rw [epocheEq]
-              exact pending₂.1
-            · have signaleEqId : (ρ₁.hw.angebot irqId.1).interrupts =
-                  (ρ₂.hw.angebot irqId.1).interrupts :=
-                 congrArg (fun pr => (pr.1 irqId.1).2.2.1) vergleich.politik
-              rw [signaleEqId]
-              exact pending₂.2.2.1
-            · intro mem
-              exact pending₂.2.2.2.1 (by rw [geliefertEq] at mem; exact mem)
-            · exact auswahlEq.trans pending₂.2.2.2.2
+          have signaleEqId : (ρ₁.hw.angebot irqId.1).interrupts =
+              (ρ₂.hw.angebot irqId.1).interrupts :=
+            congrArg (fun pr => (pr.1 irqId.1).2.2.1) vergleich.politik
+          have pending₁ := pending₂.transport epocheEq.symm geliefertEq.symm softwareEq.symm
+            signaleEq.symm signaleEqId.symm
           have nimmt₁ : NimmtUnterbrechung (v₁.kerne k) k (Nat.pair irqId.1 irqId.2) irq c₂ nmi := by
             rw [kerneEq]
             exact nimmt₂
@@ -221,7 +214,7 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
               [(.aussen, label)] graph' :=
             .cons (.ohne (Or.inl (by simp only [label, aussenEtikett]))) stepGraph (.nil _)
           let spur₁ : SchrittSpur Ast.Semantik.Zelle Int := ⟨[(.aussen, label)], [.interrupt k irq .handler]⟩
-          let nach₁ := { Zustandseintritt v₁ k irqId c₂ nmi with graph := graph' }
+          let nach₁ := { Zustellzustand v₁ (ρ₁.hw.angebot t) k irqId irq c₂ nmi with graph := graph' }
           have enters₁ : UnterbrechungsSchritt E.einrichtung ρ₁.hw t irqId v₁ spur₁ nach₁ := by
             refine ⟨k, irq, c₂, nmi, intOffer₁, pending₁, nimmt₁, ruht₁, ?_, ?_, rfl⟩
             · rfl

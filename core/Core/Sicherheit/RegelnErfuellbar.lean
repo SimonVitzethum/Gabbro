@@ -161,8 +161,8 @@ private theorem arithmetik_schritt
     Lauffolge (p.einheit platform) hw t (some s) (.kontext eintritt (), ⟨[], []⟩)
       (some (b.nach eintritt s)) := by
   have hp : b.Privat := priv.elim Or.inl (Or.inr ∘ Or.inl)
-  have hmasch : b.maschinennach eintritt s (b.nach eintritt s) = b.nach eintritt s :=
-    b.maschinennach_lokal_ruf priv _ _ _
+  have hmasch : b.maschinennach t eintritt s (b.nach eintritt s) = b.nach eintritt s :=
+    b.maschinennach_lokal_ruf priv t _ _ _
   have voll := b.vollzug (p.einheit platform).einrichtung t eintritt s hp
   rw [hmasch] at voll
   exact .schritt (.kontext normal bereit

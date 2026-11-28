@@ -105,7 +105,7 @@ theorem geraete_absturz_erhalt (locals : Umgebung scope) (d : Denotation k scope
                     obtain ⟨hfragen, hverlauf, hantworten, hverbraucht, hverworfen⟩ :=
                       geraeteKopplung_ledger hkopp hz₁ hz₂
                     have hbuch := geraeteKopplung_buchung hkopp hz₁ hz₂
-                    obtain ⟨hq₁, hepoche, hgeliefert, hkerne, hstatus⟩ :=
+                    obtain ⟨hq₁, hepoche, hgeliefert, hkerne, hstatus, _⟩ :=
                       (geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂
                     have hneu₁ : ∀ c, ¬ ∃ e, n₁.status c = .beendet e := by
                       intro c h
@@ -161,7 +161,7 @@ theorem geraete_absturz_erhalt (locals : Umgebung scope) (d : Denotation k scope
                           (nachAbsturz s₁.persistenz)).geliefert =
                           (s₂.wiederanlauf E.einrichtung.wiederanlauf t
                           (nachAbsturz s₂.persistenz)).geliefert := rfl
-                      refine ⟨?_, hEP, hGel, ?_, ?_⟩
+                      refine ⟨?_, hEP, hGel, ?_, ?_, rfl⟩
                       · refine ⟨?_, ?_, ?_, rfl, rfl, ?_⟩
                         · dsimp only [LokaleGleich, Denotation.unit,
                             Gabbro.Core.Ast.LowLevel.Device.unit, Einheit.fluss, Flussdaten.leer,

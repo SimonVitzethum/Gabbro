@@ -62,7 +62,7 @@ theorem sim_formvoraussetzungen_erfuellbar (b : Befehl) (priv : b.Privat) :
       E.system.kopf z eintritt = some b ∧
       (E.system.regel b).impl eintritt z () [b.plan (z.lokal eintritt) 0] (b.nach eintritt z) ∧
       FuehrtSchrittAus E.einrichtung 0 eintritt z (b.nach eintritt z) (b.plan (z.lokal eintritt) 0) ⟨[], []⟩
-        (b.maschinennach eintritt z (b.nach eintritt z)) := by
+        (b.maschinennach 0 eintritt z (b.nach eintritt z)) := by
   let E := (Fragment.einzel b).einheit .x86_64
   have image : E.bild.gueltig E.katalog.plattform.ziel := Sicherheit.Laufkonstruktion.bild_gueltig
   have hardware := Hosted.erlaubt []

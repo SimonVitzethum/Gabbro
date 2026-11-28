@@ -33,7 +33,7 @@ def PraefixAbgedeckt (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
 
 /-- Coupling of two compared runs: the flexible prefix cover as before, plus the
     source-state equality and the machine-field equalities (epoch, delivered, cores,
-    status) at the SAME cut on both sides, plus prefix-length equality.
+    status, pending software sends) at the SAME cut on both sides, plus prefix-length equality.
 
     The state part is deliberately same-cut (t, t), not (t, u): with the flexible
     cut pair the silent-step obligation would be unprovable — a right run that
@@ -47,7 +47,7 @@ def Kopplung (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (ρ₁ 
     ((NiedrigeBeob E ρ₂ predictor u).take (NiedrigeBeob E ρ₁ predictor t).length)
   ∧ (∀ v w, ρ₁.zeit.zustand t = some v → ρ₂.zeit.zustand t = some w →
       QuellzustandGleich E v w ∧ v.epoche = w.epoche ∧ v.geliefert = w.geliefert ∧
-      v.kerne = w.kerne ∧ v.status = w.status)
+      v.kerne = w.kerne ∧ v.status = w.status ∧ v.software = w.software)
   ∧ (NiedrigeBeob E ρ₁ predictor t).length = (NiedrigeBeob E ρ₂ predictor u).length
 
 /-- The coupling implies the old prefix cover (witness: the coupling cut). -/

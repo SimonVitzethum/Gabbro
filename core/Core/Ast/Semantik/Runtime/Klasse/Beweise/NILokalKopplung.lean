@@ -90,7 +90,7 @@ theorem klassenNI_stumm_unter {ι : Type} (E : Klasseneinheit ι) (f : ι) (F : 
     zustand kopf spurGlied kopplung
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨w₂, zustand₂⟩ := einheit_zustand_some geladen vergleich.rechts t
-  obtain ⟨qgleich, epocheEq, geliefertEq, kerneEq, statusEq⟩ := st vor w₂ zustand zustand₂
+  obtain ⟨qgleich, epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st vor w₂ zustand zustand₂
   obtain ⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩ := qgleich
   have kopf₂ : E.system.kopf w₂ c = some f :=
     kopfSicht c vor w₂ ⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩ kopf
@@ -114,10 +114,10 @@ theorem klassenNI_stumm_unter {ι : Type} (E : Klasseneinheit ι) (f : ι) (F : 
                 congrArg (fun p => (p.1 t).2.2.2.2.2.1) vergleich.politik
               have coreEq : (ρ₁.hw.angebot t).core = (ρ₂.hw.angebot t).core :=
                 congrArg (fun p => (p.1 t).1) vergleich.politik
-              have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl := by
+              have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
                 have signale : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
                   congrArg (fun p => (p.1 t).2.2.1) vergleich.politik
-                simp only [Gelegenheit.interruptAuswahl, signale]
+                simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signale]
               have crash₂ : (ρ₂.hw.angebot t).crash = false := by
                 rw [← crashEq]
                 exact keinAbsturz₁
@@ -156,16 +156,16 @@ theorem klassenNI_stumm_unter {ι : Type} (E : Klasseneinheit ι) (f : ι) (F : 
               have step₂ : ImplSchritt E.einrichtung E.system E.katalog ρ₂.hw t w₂
                   (.kontext c w, ⟨[], []⟩) (F.nach c w₂ 0) :=
                 .kontext crash₂ bereit₂ regel₂ aus₂
-              have auswahl₁none : (ρ₁.hw.angebot t).interruptAuswahl = none := by
+              have auswahl₁none : (ρ₁.hw.angebot t).zustellAuswahl = none := by
                 obtain ⟨k, geleg₁, _, _⟩ := bereit₁
                 have core₁ : (ρ₁.hw.angebot t).core = some k := geleg₁
-                cases haus : (ρ₁.hw.angebot t).interruptAuswahl with
+                cases haus : (ρ₁.hw.angebot t).zustellAuswahl with
                 | some _ =>
                     have res := (vergleich.links.2.1.2 t).interrupt_reserviert haus
-                    rw [res.2.1] at core₁
+                    rw [res.1] at core₁
                     cases core₁
                 | none => rfl
-              have auswahl₂none : (ρ₂.hw.angebot t).interruptAuswahl = none := by
+              have auswahl₂none : (ρ₂.hw.angebot t).zustellAuswahl = none := by
                 rw [← auswahlEq]
                 exact auswahl₁none
               have takt₂ := ρ₂.zeit.takt t
@@ -224,11 +224,12 @@ theorem klassenNI_stumm_unter {ι : Type} (E : Klasseneinheit ι) (f : ι) (F : 
                                     rw [nachEq₂, nach₂Eq] at hb
                                     obtain rfl := Option.some.inj ha
                                     obtain rfl := Option.some.inj hb
-                                    refine ⟨postGleich, ?_, ?_, ?_, ?_⟩
+                                    refine ⟨postGleich, ?_, ?_, ?_, ?_, ?_⟩
                                     · simp only [Schrittform.nach, epocheEq]
                                     · simp only [Schrittform.nach, geliefertEq]
                                     · simp only [Schrittform.nach, kerneEq]
                                     · simp only [Schrittform.nach, statusEq]
+                                    · exact softwareEq
                                   · rw [e₁, e₂]
                                     exact len
                       | antwort a =>

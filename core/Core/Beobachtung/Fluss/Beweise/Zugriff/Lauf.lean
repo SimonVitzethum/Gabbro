@@ -39,7 +39,7 @@ theorem zugriff_schritt_koppelt
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
   obtain ⟨⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
-    epocheEq, geliefertEq, kerneEq, statusEq⟩ := st vor v₂ zustand₁ zustand₂
+    epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st vor v₂ zustand₁ zustand₂
   have quellGleich₁₂ : QuellzustandGleich E vor v₂ :=
     ⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩
   have kopf₂ : E.system.kopf v₂ c = some (Befehl.zugriff z) :=
@@ -79,8 +79,8 @@ theorem zugriff_schritt_koppelt
           congrArg (fun pr => (pr.1 t).2.1) vergleich.politik
         have signaleEq : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
           congrArg (fun pr => (pr.1 t).2.2.1) vergleich.politik
-        have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl := by
-          simp only [Gelegenheit.interruptAuswahl, signaleEq]
+        have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
+          simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signaleEq]
         have bereit₂ : KannSchreiten ρ₂.hw t c v₂ := by
           obtain ⟨k, geleg₁, kern₁, stat₁⟩ := bereit₁
           refine ⟨k, ?_, ?_, ?_⟩
@@ -89,16 +89,16 @@ theorem zugriff_schritt_koppelt
             exact geleg₁
           · rw [← kerneEq]; exact kern₁
           · rw [← statusEq]; exact stat₁
-        have auswahl₁none : (ρ₁.hw.angebot t).interruptAuswahl = none := by
+        have auswahl₁none : (ρ₁.hw.angebot t).zustellAuswahl = none := by
           obtain ⟨k₁, geleg₁, _, _⟩ := bereit₁
           have core₁ : (ρ₁.hw.angebot t).core = some k₁ := geleg₁
-          cases haus : (ρ₁.hw.angebot t).interruptAuswahl with
+          cases haus : (ρ₁.hw.angebot t).zustellAuswahl with
           | some _ =>
             have res := (vergleich.links.2.1.2 t).interrupt_reserviert haus
-            rw [res.2.1] at core₁
+            rw [res.1] at core₁
             cases core₁
           | none => rfl
-        have auswahl₂none : (ρ₂.hw.angebot t).interruptAuswahl = none := by
+        have auswahl₂none : (ρ₂.hw.angebot t).zustellAuswahl = none := by
           rw [← auswahlEq]; exact auswahl₁none
         have crash₂false : (ρ₂.hw.angebot t).crash = false := by
           rw [← crashEq]; exact keinAbsturz₁
@@ -295,7 +295,7 @@ theorem zugriff_schritt_koppelt
                 rw [hNext2] at hw
                 obtain rfl := Option.some.inj hv
                 obtain rfl := Option.some.inj hw
-                refine ⟨?_, ?_, ?_, ?_, ?_⟩
+                refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                 · have qgl : QuellzustandGleich E postL uL := by
                     rw [s'EqL]
                     refine ⟨?_, ?_, ?_, rfl, rfl, ?_⟩
@@ -325,6 +325,8 @@ theorem zugriff_schritt_koppelt
                   have sR : postR.status = uR.status := by rw [s'EqR]
                   exact sL.trans ((zugriff_status_gleich z idealL).trans
                     (statusEq.trans ((zugriff_status_gleich z idealR).symm.trans sR.symm)))
+                · rw [s'EqL, s'EqR]
+                  exact rahmenL.software.trans (softwareEq.trans rahmenR.software.symm)
 
 end Gabbro.Core.Beobachtung
 
