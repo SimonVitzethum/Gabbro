@@ -21,6 +21,7 @@ inductive Zeile where
   | dauer (id maximum : Nat)
   | zufall (id : Nat)
   | virtUnit
+  | iommu
   deriving DecidableEq, Repr
 
 def ZielZeilen : List Zeile := [.target, .cores, .interrupts, .mmu, .nativeFloat, .loader]
@@ -49,7 +50,8 @@ theorem Plattform.zufallZeilen_inhalt (p : Plattform) : p.zufallZeilen = [.zufal
   cases p <;> rfl
 
 def Plattform.zeilen (p : Plattform) : List Zeile :=
-  ZielZeilen ++ .persistence :: (p.endpunkte.map Zeile.endpoint ++ p.dauerZeilen ++ (p.zufallZeilen ++ [.virtUnit]))
+  ZielZeilen ++ .persistence ::
+    (p.endpunkte.map Zeile.endpoint ++ p.dauerZeilen ++ (p.zufallZeilen ++ [.virtUnit, .iommu]))
 
 structure Katalog where
   plattform : Plattform
@@ -108,6 +110,6 @@ def Katalog.dauerMaximum (k : Katalog) (id : Nat) : Option Nat :=
   k.zeilen.findSome? fun
     | .dauer n max => if n = id then some max else none
     | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader | .endpoint _ | .persistence
-    | .zufall _ | .virtUnit => none
+    | .zufall _ | .virtUnit | .iommu => none
 
 end Gabbro.Core.Katalog

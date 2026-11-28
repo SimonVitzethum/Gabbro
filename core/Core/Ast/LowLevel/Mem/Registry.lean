@@ -1,5 +1,10 @@
 module
 
+public import Core.Ast.LowLevel.Iommu.SpaceObligations
+public import Core.Ast.LowLevel.Iommu.DiscoveryObligations
+public import Core.Ast.LowLevel.Iommu.AttachmentObligations
+public import Core.Ast.LowLevel.Iommu.FaultActivation
+
 public import Core.Ast.LowLevel.Mem.RegionObligations
 public import Core.Ast.LowLevel.Mem.SpaceObligations
 public import Core.Ast.LowLevel.Mem.VirtObligations
@@ -189,6 +194,10 @@ def MeaningAussageMem : MemForm → Prop
   | .newGuestSpace => NewGuestSpaceMeaningAussage ∧ GuestSpaceHostIsolationAussage
   | .vmNew => VmNewMeaningAussage ∧ VmNewRunAussage
   | .vmVcpu => VmVcpuMeaningAussage
+  | .newIoSpace => NewIoSpaceMeaningAussage ∧ NewIoSpaceReservationAussage
+  | .ioGroupOf => IoGroupOfMeaningAussage ∧ IoGroupAuthorityAussage ∧ IoGroupContinuationAussage
+  | .attachIoGroup => AttachIoGroupMeaningAussage ∧ AttachIoGroupRoutingAussage
+  | .dmaFaultEntry => DmaFaultEntryMeaningAussage ∧ DmaFaultEntryDeliveryAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
@@ -199,6 +208,9 @@ def JointAussageMem : MemForm → Prop
   | .newGuestSpace => MemErfuellbarAussage .newGuestSpace ∧ GuestSpaceHostIsolationErfuellbarAussage
   | .vmNew => VmNewJointAussage
   | .vmVcpu => VmVcpuJointAussage
+  | .ioGroupOf => IoGroupOfJointAussage
+  | .attachIoGroup => AttachIoGroupJointAussage
+  | .dmaFaultEntry => DmaFaultEntryJointAussage
   | form => MemErfuellbarAussage form
 
 def SplitAtAussage : Prop :=
@@ -256,6 +268,10 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.newGuestSpace then MemForm.newGuestSpace
     else if constructor == ``MemTree.vmNew then MemForm.vmNew
     else if constructor == ``MemTree.vmVcpu then MemForm.vmVcpu
+    else if constructor == ``MemTree.newIoSpace then MemForm.newIoSpace
+    else if constructor == ``MemTree.ioGroupOf then MemForm.ioGroupOf
+    else if constructor == ``MemTree.attachIoGroup then MemForm.attachIoGroup
+    else if constructor == ``MemTree.dmaFaultEntry then MemForm.dmaFaultEntry
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
 

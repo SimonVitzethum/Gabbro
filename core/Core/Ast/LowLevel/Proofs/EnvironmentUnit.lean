@@ -15,28 +15,28 @@ structure EnvironmentArgs where
   row : FirmwareZeile
   after : Scope
   rest : UnitBody [] after
+  secret : Bool := false
 
 def EnvironmentArgs.unit (args : EnvironmentArgs) : Ast.Unit :=
-  ⟨args.after, .step (.environment args.name args.abi args.row) args.rest⟩
+  ⟨args.after, .step (.environment args.name args.abi args.row args.secret) args.rest⟩
 
 def environmentInUnit : Surface.Rule .unit EnvironmentArgs where
   tree := EnvironmentArgs.unit
   production := fun args tokens => ∃ head tail,
     tokens = head ++ tail ∧
-    (LowLevel.Tree.environment args.name args.abi args.row).production head ∧
+    head = LowLevel.environmentTokens args.name args.abi args.row args.secret ∧
     UnitReads [] tail ⟨args.after, args.rest⟩
 
 theorem environmentInUnit_reads (args : EnvironmentArgs) (tokens : List Token)
     (read : environmentInUnit.production args tokens) :
     Category.unit.reads tokens (environmentInUnit.tree args) := by
   obtain ⟨head, tail, rfl, spelling, rest⟩ := read
-  change head = _ at spelling
   subst head
-  exact .step (.environment args.name args.abi args.row) rest
+  exact .step (.environment args.name args.abi args.row args.secret) rest
 
 theorem environmentInUnit_printProduction (args : EnvironmentArgs) :
     environmentInUnit.production args (args.unit.2.printPieces.map PrintedToken.value) := by
-  refine ⟨_, _, List.map_append, LowLevel.environment_printTokens args.name args.abi args.row,
+  refine ⟨_, _, List.map_append, LowLevel.printEnvironment_tokens args.name args.abi args.row args.secret,
     args.rest.printReads⟩
 
 def environmentUnitForm : Quellform .unit EnvironmentArgs where
