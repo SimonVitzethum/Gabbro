@@ -124,9 +124,21 @@ theorem stmtRestProfil_laenge {result before after}
         simp only [List.length_append, kostenRestZeile_vor_laenge, al]
         simp only [stmt, List.length_append, List.length_cons, List.length_nil]
         omega
-  all_goals
-    simp only [stmtRestProfil] at built
-    exact default_case _ built
+  | letValue name ordinary value => exact default_case _ built
+  | assignVar ref visible writable value fits => exact default_case _ built
+  | ret declared value fits => exact default_case _ built
+  | retVoid declared => exact default_case _ built
+  | letMutable name ordinary written valid value fits => exact default_case _ built
+  | directCall call => exact default_case _ built
+  | bindDirect name ordinary written valid call => exact default_case _ built
+  | tupleBind pattern annotation checked value => exact default_case _ built
+  | assignField ref visible writable field index written value fits => exact default_case _ built
+  | letMutableValue name ordinary value => exact default_case _ built
+  | letOption mutable name ordinary carrier resolved value => exact default_case _ built
+  | retOption declared value => exact default_case _ built
+  | letRegion name ordinary region visible receiverOrdinary initializer => exact default_case _ built
+  | forever label body => exact default_case _ built
+  | access form => exact default_case _ built
 
 theorem blockRestProfil_laenge {result before after}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -155,7 +167,7 @@ theorem blockRestProfil_laenge {result before after}
             (s := first) left
           have rl := blockRestProfil_laenge (oracle := oracle) (pc := pc + lr.length) (tail := tail)
             (b := rest) right
-          simp only [List.length_append, ll, rl, block, List.length_append]
+          simp only [List.length_append, ll, rl, block, Fragment.anhaengen]
 
 theorem bracedRestProfil_laenge {result before}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
@@ -174,8 +186,8 @@ theorem bracedRestProfil_laenge {result before}
       have il := blockRestProfil_laenge (oracle := oracle) (pc := pc) (tail := tail.zahle 1)
         (b := body) inner
       simp only [List.length_append, List.length_cons, List.length_nil, il]
-      simp only [bracedBlock, Fragment.code_anhaengen, List.length_append, List.length_cons,
-        List.length_nil]
+      simp only [bracedBlock, Fragment.anhaengen, List.length_append, List.length_cons,
+        List.length_nil, Fragment.einzel]
 
 theorem armsRestProfil_laenge {result scope allowed labels payloads before}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
