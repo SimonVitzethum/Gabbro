@@ -235,7 +235,8 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
   have hardware : Hardware k h :=
     Katalog.Umgebung.referenz_hardware _ _ _ (Plattform.katalog_wohlgeformt .x86_64) (by decide)
   have admitted : E.ZulStart h start := by
-    apply memZulStart (k := k) (h := h) (regions := [root, ram]) hardware memImageGueltigX86
+    apply MemUnit.referenceStartAdmitted (k := k) (h := h) (regions := [root, ram]) hardware
+      MemUnit.referenceImageValid
     · refine List.Pairwise.cons ?_ (List.pairwise_singleton _ _)
       intro other mem
       obtain rfl := List.mem_singleton.mp mem
