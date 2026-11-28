@@ -210,7 +210,7 @@ theorem lauf_temp1 (ρ : I.Lauf (fragA.einheit .x86_64))
   induction t with
   | zero =>
     intro c
-    have h0 : ρ.zeit.zustand 0 = (I.start _ ρ.start).2 := hρ.2.2.2.1
+    have h0 : ρ.zeit.zustand 0 = (I.startzustand _ ρ.start).2 := hρ.2.2.2.1
     rw [h0]
     exact start_temp1 _ c
   | succ t ih =>

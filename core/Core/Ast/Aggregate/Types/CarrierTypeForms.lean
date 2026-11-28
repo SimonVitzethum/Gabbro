@@ -41,7 +41,7 @@ def CarrierParameterErfuellbar (scope : Scope) (belongs : WrittenType → Prop)
   let E := form.einheit platform args
   ∃ (text : RawText) (s : Zustand),
     Ast.Parse text (form.produktion.tree args) ∧ Elaboriert platform (form.produktion.tree args) E ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ Realisiert form platform args s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ Realisiert form platform args s ∧
     (∀ g : Bedarf, (form.befehl args).guard (s.lokal eintritt) = some g → waechterBedarf g.1 g.2) ∧
     CarrierParameterEffect scope args.val (s.lokal eintritt)
 

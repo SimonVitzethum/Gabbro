@@ -29,7 +29,7 @@ def rahmenGeheim (x : Bool) : Rahmen :=
 
 /-- The unit's state with the entry context holding `rahmenGeheim x`. -/
 def zustandGeheim (E : Einheit) (x : Bool) : Zustand :=
-  let v := (I.start E leererStart).2
+  let v := (I.startzustand E leererStart).2
   { v with lokal := Function.update v.lokal eintritt (rahmenGeheim x) }
 
 /-- Local 0 is secret at every position, every temporary is public. -/

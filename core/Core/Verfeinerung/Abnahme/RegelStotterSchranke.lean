@@ -84,8 +84,8 @@ theorem RegelStotterSchranke.nichtTrivial :
           fun _ h => (Bool.false_ne_true h).elim,
           fun h => (h.elim Bool.false_ne_true Bool.false_ne_true).elim⟩
   have boot : s.bootCore = 0 := Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ admissible.2.1)
-  have zStartE : (start E s).2 = z := by
-    change (start falsifizierbareEinheit s).2 = z
+  have zStartE : (startzustand E s).2 = z := by
+    change (startzustand falsifizierbareEinheit s).2 = z
     exact zStart
   have dispatch : (z.kerne 0).laeuft = some entry := by
     rw [← zStart]
@@ -161,8 +161,8 @@ theorem RegelStotterSchranke.nichtTrivial :
       | 1 => some entry
       | _ + 2 => none⟩
   have validη : Laeufe E η := by
-    refine ⟨hardware, hw2konform, admissible, ?_, ?_, ?_⟩
-    · change z = (start E s).2
+    refine ⟨hardware, hw2konform, admissible, ?_, ?_, ?_, rfl⟩
+    · change z = (startzustand E s).2
       exact zStartE.symm
     · refine ⟨?_, ?_⟩
       · intro t still frei

@@ -27,11 +27,22 @@ inductive NiedrigesEreignis (Ort Wert Grund Form : Type) where
   | zeit (kontext : Kontext) (block dauer : Nat) (late : Bool)
   | konstanteZeit (kontext : Kontext) (form : Form) (adressen : List Ort) (kosten : Nat)
   | spekulation (kontext : Kontext) (adresse : Ort)
+  | regionVoll
 
 variable {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
 variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
 
 abbrev Beob (Ort Wert Grund Form : Type) := Praediktor → Nat → List (NiedrigesEreignis Ort Wert Grund Form)
+
+/-- The reason attached to an absent initial state is public boot metadata. -/
+def ladefehlerBeob (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
+    (s : AussenStart) : NiedrigesEreignis Ort Wert Grund Form :=
+  if startRegionVoll E.schranken.speicher s then .regionVoll else .ladefehler
+
+theorem ladefehlerBeob_niedrig {s₁ s₂ : AussenStart} (gleich : NiedrigGleich E s₁ s₂) :
+    ladefehlerBeob E s₁ = ladefehlerBeob E s₂ := by
+  unfold ladefehlerBeob
+  rw [startRegionVoll_niedrig E gleich]
 
 def registerAdresse (p : Plattform) (q : Frage) : Option (GeratBus × Nat) := do
   let d ← p.geraet q.endpoint
@@ -147,10 +158,19 @@ noncomputable def NiedrigeBeob (E : Einheit L Ort Wert Raum Lok Grund Bedingung 
     let rec praefix : Nat → List (NiedrigesEreignis Ort Wert Grund Form)
       | 0 =>
         match ρ.zeit.zustand 0 with
-        | none => [.ladefehler]
+        | none => [ladefehlerBeob E ρ.start]
         | some s => [.anfangsspeicher (fun ort => sichtbar (E.etiketten.ort ort) (s.initial ort))]
       | t + 1 => praefix t ++ schrittBeob ρ predictor t
     praefix
+
+theorem niedrigeBeob_ladefehler (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
+    {ρ : Lauf E} (init : ρ.zeit.zustand 0 = none) (p : Praediktor) (t : Nat) :
+    NiedrigeBeob E ρ p t = [ladefehlerBeob E ρ.start] := by
+  induction t with
+  | zero => simp only [NiedrigeBeob, NiedrigeBeob.praefix, init]
+  | succ t ih =>
+    change NiedrigeBeob E ρ p t ++ schrittBeob ρ p t = _
+    simp only [ih, schrittBeob, (ladefehler_leer E ρ init t).2, List.append_nil]
 
 /-- Only an occurrence of the same declared release can hide a difference in payload. -/
 inductive EreignisAequiv (d : Nat → Option (Freigabe Wert)) :

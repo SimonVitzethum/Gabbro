@@ -156,7 +156,7 @@ theorem fortschritt_erfuellbar :
       exact ⟨0, rfl⟩
   obtain ⟨s, admissible⟩ := zulStart_erfuellbar fair.hardware image
   have boot : s.bootCore = 0 := Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ admissible.2.1)
-  let z := (start E₀ s).2
+  let z := (startzustand E₀ s).2
   let z' := update entry z
   let label : SchrittWahl Unit × SchrittSpur Unit Unit := (.kontext entry (), ⟨[], []⟩)
   have execute (t : Nat) (c : Kontext) (x : Zustand Unit Unit Unit Unit Bool Unit) :
@@ -185,7 +185,7 @@ theorem fortschritt_erfuellbar :
     spur := fun _ => some label
     takt := fun t => .schritt rfl (step t) }⟩
   have konkret : Maschine.Laeufe E₀ h ρ := ⟨fair.hardware, fair.konform, admissible, rfl⟩
-  obtain ⟨η, ideal, matched, checked, env⟩ := laufabgleich abgleich konkret
+  obtain ⟨η, ideal, matched, checked, env⟩ := laufabgleich abgleich konkret rfl
   have sim := matched.sim ideal (abgleich.schranke h ρ η konkret matched checked)
     (pflicht.autoritaet h ρ konkret) pflicht.fortsetzung
   have idealState (t : Nat) : η.zeit.zustand t = zustand t := by
@@ -242,7 +242,7 @@ theorem fortschritt_erfuellbar :
           fun _ hn => (List.not_mem_nil hn).elim, [], z, .intern, .nil _, rfl⟩
     obtain ⟨ρ', η', run, valid, aligned, unfair, finite, idealFinite, bound, step, mark, pause, possible, atZero, atOne⟩ :=
       lauf_mit_letztem_privattakt (E := E') (z := z) (z' := z')
-        fair.hardware admissible fair.konform rfl ⟨ProtokollBezug.refl z, fun _ _ => rfl⟩
+        fair.hardware admissible fair.konform rfl rfl ⟨ProtokollBezug.refl z, fun _ _ => rfl⟩
         ⟨(show ProtokollBezug z' z from rfl), fun c h => Function.update_of_ne h _ _⟩ privateStep rfl
         lastReady (f := ()) rfl ⟨(), label.2, z, idealStep⟩
     refine ⟨E', rfl, ρ', η', run, valid, aligned, unfair, finite, idealFinite, bound, ?_, ?_,

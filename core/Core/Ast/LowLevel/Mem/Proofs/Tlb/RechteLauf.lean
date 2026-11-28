@@ -113,7 +113,7 @@ theorem memBoot_tlbRechte (regions : List Strecke) (core : Option Nat) (c : Kont
 /-- Both cache invariants hold in every state a Mem unit reaches. -/
 theorem tlbInvarianten_erreichbar (k : Katalog) (code : List MemInstruction) (start : AussenStart)
     {s : MemState}
-    (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s) :
+    (reach : (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s) :
     s.TlbGedeckt ∧ s.TlbRechteGedeckt := by
   induction reach with
   | start =>
@@ -128,7 +128,7 @@ theorem tlbInvarianten_erreichbar (k : Katalog) (code : List MemInstruction) (st
     narrowing of its page is pending.** Over every program of the unit, every fill and every drop. -/
 theorem tlbRechteGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (start : AussenStart)
     {s : MemState}
-    (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s) :
+    (reach : (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s) :
     s.TlbRechteGedeckt :=
   (tlbInvarianten_erreichbar k code start reach).2
 

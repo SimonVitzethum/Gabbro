@@ -92,7 +92,7 @@ theorem ZielFXAkzeptiertAussage.nichtTrivial :
   let s : AussenStart := ⟨0, fun _ => none, [], fun _ => none, AussenSicht.leer⟩
   let H := Umgebung.referenz E.katalog 1 (fun _ _ => AussenSicht.leer)
   let hw := Umgebung.referenzLauf E.katalog 1 (fun _ _ => AussenSicht.leer)
-  let z : Zustand Unit Unit Unit Unit Unit Unit := (I.start E s).2
+  let z : Zustand Unit Unit Unit Unit Unit Unit := (I.startzustand E s).2
   obtain ⟨zeit, init⟩ := Zeitlauf.existiert (Lauffolge E hw) (some z)
   refine ⟨E, H, ⟨s, hw, zeit⟩, ⟨0, Or.inl rfl⟩, ?_⟩
   intro gut
@@ -128,7 +128,7 @@ theorem SchedulerFortschrittVoraussetzungAussage.erfuellbar :
   have pflicht : Maschine.I.SimPflichten (einheitVon Plattform.x86_64 trivialUnit) :=
     (Ast.Semantik.Fragment.simBasis (Ast.Semantik.fragment Ast.Category.unit trivialUnit) Plattform.x86_64).mit_formen
       (Ast.Semantik.sim_formen (Ast.Semantik.fragment Ast.Category.unit trivialUnit) Plattform.x86_64)
-  obtain ⟨η, valid, matched, _, environment⟩ := Maschine.I.laufabgleich pflicht.abgleich run
+  obtain ⟨η, valid, matched, _, environment⟩ := Maschine.I.laufabgleich pflicht.abgleich run rfl
   exact ⟨Plattform.x86_64, trivialUnit, H, ρ, η, trivial_akzeptiert, run, fair, sched, ret,
     valid, matched, environment⟩
 

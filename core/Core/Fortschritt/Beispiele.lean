@@ -80,7 +80,7 @@ def sicht0 : Nat → AussenVerlauf → AussenSicht :=
 
 def s0 : AussenStart := ⟨0, fun _ => some 0, [], fun _ => none, sicht0 0 []⟩
 
-def z1 : Zustand Unit Unit Unit Unit Bool Unit := (I.start (E_w dispatch1) s0).2
+def z1 : Zustand Unit Unit Unit Unit Bool Unit := (I.startzustand (E_w dispatch1) s0).2
 
 theorem z1_dispatch0 : (z1.kerne Nat.zero).laeuft = some A := rfl
 

@@ -49,7 +49,7 @@ def Nichtinterferent : Prop :=
 theorem anfangsbeob (ρ : Lauf E) (h : Umgebung) (lauf : Laeufe E h ρ) (p : Praediktor) :
     NiedrigeBeob E ρ p 0 =
       [match LaderSicht E h ρ.start with
-        | none => .ladefehler
+        | none => ladefehlerBeob E ρ.start
         | some inhalt => .anfangsspeicher inhalt] := by
   simp only [NiedrigeBeob, NiedrigeBeob.praefix, lauf.2.2.2, LaderSicht]
   cases E.laden ρ.start (h.lade E.bild) <;> rfl
@@ -60,7 +60,8 @@ theorem anfang_aus_lader (pflicht : LaderNIPflicht E) {h₁ h₂ ρ₁ ρ₂}
     v.links.1 v.rechts.1 v.links.2.2.1 v.rechts.2.2.1 v.umgebung v.start
   unfold PraefixAbgedeckt
   refine ⟨0, ?_⟩
-  rw [anfangsbeob E ρ₁ h₁ v.links p, anfangsbeob E ρ₂ h₂ v.rechts p, gleich, List.take_length]
+  have fehler := ladefehlerBeob_niedrig v.start
+  rw [anfangsbeob E ρ₁ h₁ v.links p, anfangsbeob E ρ₂ h₂ v.rechts p, gleich, fehler, List.take_length]
   exact .cons (.gleich _) .nil
 
 /-- Source acceptance supplies the initialization and form rules. The two implementation

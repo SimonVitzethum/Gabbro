@@ -43,9 +43,10 @@ theorem SimBasisPflichten.mit_formen (basis : SimBasisPflichten E)
 theorem sim_akzeptierter_lauf
     (akzeptiert : Akzeptiert E) (basis : Akzeptiert E → SimBasisPflichten E)
     (formen : Akzeptiert E → ∀ f, RegelSimulation E f)
-    {h : Umgebung} {ρ : Maschine.Lauf E} (lauf : Maschine.Laeufe E h ρ) :
+    {h : Umgebung} {ρ : Maschine.Lauf E} (lauf : Maschine.Laeufe E h ρ)
+    (passt : startRegionVoll E.schranken.speicher ρ.start = false) :
     ∃ η : Lauf E, Laeufe E η ∧ Sim E ρ η := by
-  exact sim_im_lauf ((basis akzeptiert).mit_formen (formen akzeptiert)) lauf
+  exact sim_im_lauf ((basis akzeptiert).mit_formen (formen akzeptiert)) lauf passt
 
 /-- A zero budget rules out every marked tick of this head in the interval. -/
 theorem RegelStotterSchranke.null {f : F} (null : E.stotterLaenge f = 0) :
@@ -90,14 +91,23 @@ theorem RegelSimSchritt.aus_gleicher_regel {f : F} (lokal : E.lokalerBezug = Eq)
     would give a concrete transition at the very same tick. -/
 theorem SimBasisPflichten.aus_gleichen_regeln (lokal : E.lokalerBezug = Eq)
     (laden : ∀ h s, Hardware E.katalog h → E.ZulStart h s →
-      E.laden s (h.lade E.bild) = some (start E s).2)
+      E.laden s (h.lade E.bild) = (start E s).2.toOption)
     (regel : ∀ f c s w plans u, (E.system.regel f).ideal c s w plans u →
       (E.system.regel f).impl c s w plans u)
     (autoritaet : ∀ f c s w plan u, (E.system.regel f).impl c s w [plan] u →
       plan.Autorisiert E.einrichtung s c) :
     SimBasisPflichten E := by
   have refl l : E.lokalerBezug l l := lokal.symm ▸ rfl
-  refine ⟨⟨refl, fun h s hw zul => ⟨_, laden h s hw zul, ProtokollBezug.refl _, refl _⟩, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨refl, ?_, ?_⟩, ?_, ?_⟩
+  · intro h s hardware zul
+    have load := laden h s hardware zul
+    cases test : startRegionVoll E.schranken.speicher s with
+    | false =>
+      rw [start_ok E test] at load ⊢
+      exact ⟨_, load, ProtokollBezug.refl _, refl _⟩
+    | true =>
+      rw [start_regionVoll E test] at load ⊢
+      exact load
   · intro hw t s i rel stuck label next step
     have same := rel.gleich lokal
     subst i

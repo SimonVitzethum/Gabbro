@@ -36,7 +36,7 @@ def QuellzustandGleich (v u : Zustand L Ort Wert Raum Lok Grund) : Prop :=
     The actual loader is related to this specification in the implementation proof. -/
 def StartFlussLokal : Prop :=
   ∀ s₁ s₂, NiedrigGleich E s₁ s₂ →
-    QuellzustandGleich E (I.start E s₁).2 (I.start E s₂).2
+    QuellzustandGleich E (I.startzustand E s₁).2 (I.startzustand E s₂).2
 
 def PlanSicht (p : SchrittPlan L Ort Wert Bedingung) :
     List (Speicher.Etikett Ort Wert) × List (Ort × Speicher.Modus × Wert) × Option Frage :=

@@ -83,7 +83,7 @@ theorem memBoot_tlbGedeckt (regions : List Strecke) (core : Option Nat) (c : Kon
     owns.** The statement is over every program of the unit. -/
 theorem tlbGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (start : AussenStart)
     {s : MemState}
-    (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s) :
+    (reach : (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s) :
     s.TlbGedeckt := by
   induction reach with
   | start => exact fun c => memBoot_tlbGedeckt start.regions (start.assignment 0) c (some k)
@@ -97,7 +97,7 @@ theorem tlbGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (start 
     losing a guarantee; it described no hardware step. -/
 theorem tlbGedeckt_map_invalidate_erreichbar (k : Katalog) (code : List MemInstruction)
     (start : AussenStart) {s : MemState}
-    (reach : (memProgram k code).system.IErreichbar (I.start (memProgram k code) start).2 s)
+    (reach : (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s)
     (c : Kontext) (sp base pages : Nat) {space : Adressraum}
     (found : (s.lokal c).spaces[sp]? = some space)
     (habb : ∀ i < pages, space.abbildung (base + i) = none)

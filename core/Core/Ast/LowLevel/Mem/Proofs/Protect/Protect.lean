@@ -162,7 +162,7 @@ private def satOp : MemInstruction := .protectSpace 0 0 1 protRights
 
 private def satE : MemUnit := memProgram satK satCode
 
-private def satS0 : MemState := (I.start satE satStart).2
+private def satS0 : MemState := (I.startzustand satE satStart).2
 
 private def tableRegion : MemRegion := ⟨tableExtent, [⟨0, 0⟩]⟩
 private def frameRegion : MemRegion := ⟨frameExtent, [⟨1, 0⟩]⟩

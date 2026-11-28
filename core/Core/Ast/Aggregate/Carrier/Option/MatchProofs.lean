@@ -253,7 +253,7 @@ theorem optionMatchErfuellbarAm : OptionMatchErfuellbarAmAussage := by
   refine ⟨(scope, none), a, ?_⟩
   let form := optionMatchForm (scope, none)
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let vb : Befehl := .lesen 0 ref.index
   let s₁ := vb.nach eintritt s₀
   have vbhead : kopf (form.fragment a).code s₀ eintritt = some vb := by

@@ -191,7 +191,7 @@ private theorem memWitnessElab : elaborateMem memWitnessScope memWitnessTree = s
 theorem memErfuellbarSplitAt : MemErfuellbarAussage .splitAt := by
   let k : Katalog := Plattform.x86_64.katalog
   let E := memUnit k memWitnessOp
-  let s : MemState := (I.start E (memWitnessStart k)).2
+  let s : MemState := (I.startzustand E (memWitnessStart k)).2
   let region : MemRegion := ⟨memWitnessExtent, [⟨0, 0⟩]⟩
   let next : MemFrame := (s.lokal entryContext).partition 0 region memWitnessPoint
   have hbounds : memWitnessExtent.von < memWitnessExtent.bis ∧
@@ -275,7 +275,7 @@ theorem memErfuellbarSplitAt : MemErfuellbarAussage .splitAt := by
     · exact ⟨memWitnessOp, memWitnessElab, rfl⟩
   · exact memParseOfPrint memWitnessTree (memPrintsSplitAt memWitnessName memWitnessPoint)
   · exact memWitnessElab
-  · change E.system.IErreichbar (I.start E (memWitnessStart k)).2 s
+  · change E.system.IErreichbar (I.startzustand E (memWitnessStart k)).2 s
     exact System.IErreichbar.start
   · exact hhead
   · exact heval

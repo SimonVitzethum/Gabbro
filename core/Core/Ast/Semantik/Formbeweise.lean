@@ -62,7 +62,7 @@ theorem let_am_ort (scope : Scope) : (letForm scope).RegelAmOrt :=
 
 theorem Quellform.erfuellbar_aus_erreichbar (form : Quellform category Arguments)
     (platform : Plattform) (start : AussenStart) (args : Arguments) (s : Zustand)
-    (reachable : (form.einheit platform args).system.IErreichbar (I.start (form.einheit platform args) start).2 s)
+    (reachable : (form.einheit platform args).system.IErreichbar (I.startzustand (form.einheit platform args) start).2 s)
     (occurrence : Realisiert form platform args s)
     (safeGuard : ∀ g, (form.befehl args).guard (s.lokal eintritt) = some g →
       waechterBedarf g.1 g.2) :

@@ -105,7 +105,7 @@ def ExecErfuellbarNach (form : ExecForm) (precedes : List ExecInstruction → Ex
     (scope.states.map Subtype.val).Nodup ∧ (scope.spaces.map Subtype.val).Nodup ∧
     (scope.stapel.map Subtype.val).Nodup ∧ (scope.entries.map Subtype.val).Nodup ∧
     BezeichnetExec k scope text (execUnit k op) form ∧ ExecParse text tree ∧
-    elaborateExec scope tree = some op ∧ E.system.IErreichbar (I.start E start).2 s ∧
+    elaborateExec scope tree = some op ∧ E.system.IErreichbar (I.startzustand E start).2 s ∧
     E.system.kopf s entryContext = some op ∧ op.evaluate s entryContext = some next ∧
     E.system.ISchritt entryContext s () [plan] (next.advance entryContext s) ∧
     E.system.ImplSchritt entryContext s () [plan] (next.advance entryContext s)

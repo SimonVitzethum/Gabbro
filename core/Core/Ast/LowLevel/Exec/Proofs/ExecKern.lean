@@ -281,8 +281,8 @@ theorem execProgramFlussLokal (k : Katalog) (code : List ExecInstruction) :
     have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) same
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.start, execProgram, execBoot, Zustand.start, regions]
-    · simp only [I.start, execProgram, execBoot, Zustand.start, regions]
+      simp only [I.startzustand, execProgram, execBoot, Zustand.start, regions]
+    · simp only [I.startzustand, execProgram, execBoot, Zustand.start, regions]
   · intro f
     constructor
     · intro c v w p u _
