@@ -49,6 +49,7 @@ theorem stmtRestProfil_laenge {result before after}
                     pure ((tail.zahle (cost - len)).vor len)) = some rows)) :
       rows.length = (stmt s).code.length := by
     obtain ⟨c, cost, hrows⟩ := some_bind_some _ _ built
+    simp only [Option.pure_def, Option.some.injEq] at hrows
     subst rows
     simp only [kostenRestZeile_vor_laenge]
   cases s with
@@ -62,7 +63,6 @@ theorem stmtRestProfil_laenge {result before after}
       kostenRestZeile_vor_laenge, schleifenRestZeilen_laenge, innerLen]
     simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
       List.length_append, List.length_cons, List.length_nil]
-    omega
   | forRange name ordinary lo hi stat handler body =>
     obtain ⟨b, cost, built1⟩ := some_bind_some _ _ built
     obtain ⟨ir, xir, hrows⟩ := some_bind_some _ _ built1
@@ -73,7 +73,6 @@ theorem stmtRestProfil_laenge {result before after}
       schleifenRestZeilen_laenge, innerLen, kostenRestZeile_vor_laenge]
     simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
       List.length_append, List.length_cons, List.length_nil]
-    omega
   | ite condition yes no =>
     obtain ⟨n, noCost, built1⟩ := some_bind_some _ _ built
     obtain ⟨yr, yesRows, built2⟩ := some_bind_some _ _ built1
@@ -89,7 +88,6 @@ theorem stmtRestProfil_laenge {result before after}
       kostenRestZeile_vor_laenge, yl, nl]
     simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
       List.length_append, List.length_cons, List.length_nil]
-    omega
   | variantMatch value arms =>
     obtain ⟨a, armsCost, built1⟩ := some_bind_some _ _ built
     obtain ⟨ar, xar, hrows⟩ := some_bind_some _ _ built1
@@ -150,7 +148,7 @@ theorem bracedRestProfil_laenge {result before}
     simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel,
       List.length_append, List.length_cons, List.length_nil]
 
-theorem armsRestProfil_laenge {result scope allowed labels payloads before}
+theorem armsRestProfil_laenge {result scope allowed labels payloads}
     (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (a : VariantArms result scope allowed labels payloads before) {rows : KostenRestProfil}
     (built : armsRestProfil oracle pc tail a = some rows) :
