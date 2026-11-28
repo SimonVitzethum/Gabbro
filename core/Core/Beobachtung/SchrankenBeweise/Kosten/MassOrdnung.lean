@@ -232,6 +232,34 @@ theorem massOrdnung_lauf (p : Fragment) (platform : Plattform)
     unfold verbraucheSchreibe
     split <;> exact ordered
 
+/-- A per-frame measure bound covers every measure of that function in the
+    active chain, including values read from saved continuations. -/
+theorem KostenGrenzen.aktiveMasse {g : KostenGrenzen} {r : Rahmen} (good : g.RahmenGut r)
+    (name : Identifier) {n : Nat} (member : n ∈ r.aktiveMasse name.val) :
+    g.mass (some name) n := by
+  have gelesen {owner : Option Identifier} {value : Option Nat}
+      (stored : massEintrag name.val owner value = some n) :
+      owner = some name ∧ value = some n := by
+    unfold massEintrag at stored
+    split at stored
+    · rename_i same
+      have selected : owner.map Subtype.val = some name.val := beq_iff_eq.mp same
+      cases owner with
+      | none => cases selected
+      | some actual =>
+        change some actual.val = some name.val at selected
+        have eq : actual = name := Subtype.ext (Option.some.inj selected)
+        subst actual
+        exact ⟨rfl, stored⟩
+    · cases stored
+  simp only [Rahmen.aktiveMasse, List.mem_append, Option.mem_toList, gespeicherteMasse,
+    List.mem_filterMap] at member
+  rcases member with active | ⟨saved, present, selected⟩
+  · obtain ⟨owner, value⟩ := gelesen active
+    exact owner ▸ good.1.2.2 n value
+  · obtain ⟨owner, value⟩ := gelesen selected
+    exact owner ▸ (good.2 saved present).2.2 n value
+
 /-- Strictly ordered measures inside an integer interval occupy at most one
     activation per integer. The interval premise includes saved activations. -/
 theorem Rahmen.MassOrdnung.aktivierungen_le {r : Rahmen} (ordered : r.MassOrdnung)
