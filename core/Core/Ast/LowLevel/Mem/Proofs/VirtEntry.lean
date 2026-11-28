@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Deckung
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
+public import Core.Ast.LowLevel.Mem.GuestMemory
 
 @[expose] public section
 
@@ -110,7 +111,21 @@ def StageTwoEntryErfuellbarAussage : Prop :=
     BoundVirtStep h u s entryContext 0 0 config (.operation .hypercall) (.exit 3 (.requested .hypercall)) ∧
     BoundVirtStep h u s entryContext 0 0 config (.operation .halt) .proceed
 
-theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
+/-- An admitted execution reaches a stage-two mapping and a real byte read through it.
+    The read-only mapping reaches a rights fault on the corresponding store request. -/
+def GuestMemoryErfuellbarAussage : Prop :=
+  ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (code : List MemInstruction)
+    (start : AussenStart) (s : MemState) (config : VirtConfig)
+    (value : UInt8) (trace : SchrittSpur Nat UInt8) (next : MemState),
+    Hardware k h ∧ VirtUnitAussage k h u ∧ (memProgram k code).ZulStart h start ∧
+    Annahme.Akzeptiert (memProgram k code) ∧
+    (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s ∧
+    (memProgram k code).system.ImplErreichbar (I.startzustand (memProgram k code) start).2 s ∧
+    GuestMemoryStep h u start.regions 2 s entryContext 0 0 config 0 (.read value) trace next ∧
+    BoundVirtStep h u s entryContext 0 0 config (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights))
+
+private theorem stageTwoEntryAndGuestMemory_erfuellbar :
+    StageTwoEntryErfuellbarAussage ∧ GuestMemoryErfuellbarAussage := by
   let k := Plattform.x86_64.katalog
   let z := k.plattform.ziel
   have granule : z.seitengranule = 4096 := rfl
@@ -172,22 +187,22 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
       Nat.add_zero, List.range_one, List.map_cons, List.map_nil]
     rfl
   let s2 := f2.advance entryContext s1
+  have head0 : E.system.kopf s0 entryContext = some create := by
+    change (if (create.evaluate z s0 entryContext).isSome then some create else none) = some create
+    rw [allocates]
+    rfl
+  have head1 : E.system.kopf s1 entryContext = some map := by
+    have pc : (s1.lokal entryContext).pc = 1 := by
+      simp only [s1, MemFrame.advance, Function.update_self]
+      rfl
+    have status : s1.status entryContext = .laeuft := rfl
+    have dispatched : map.dispatch (s1.lokal entryContext) = some map := by
+      simp only [MemInstruction.dispatch, map, pc, Nat.reduceEqDiff, if_false]
+    simp only [E, memProgram, memHead, status, pc, code, List.getElem?_cons_zero,
+      List.getElem?_cons_succ, ↓reduceIte, Option.bind_eq_bind, Option.bind_some, dispatched]
+    rw [show map.evaluate k.plattform.ziel s1 entryContext = some f2 from maps]
+    rfl
   have reach : E.system.IErreichbar s0 s2 := by
-    have head0 : E.system.kopf s0 entryContext = some create := by
-      change (if (create.evaluate z s0 entryContext).isSome then some create else none) = some create
-      rw [allocates]
-      rfl
-    have head1 : E.system.kopf s1 entryContext = some map := by
-      have pc : (s1.lokal entryContext).pc = 1 := by
-        simp only [s1, MemFrame.advance, Function.update_self]
-        rfl
-      have status : s1.status entryContext = .laeuft := rfl
-      have dispatched : map.dispatch (s1.lokal entryContext) = some map := by
-        simp only [MemInstruction.dispatch, map, pc, Nat.reduceEqDiff, if_false]
-      simp only [E, memProgram, memHead, status, pc, code, List.getElem?_cons_zero,
-        List.getElem?_cons_succ, ↓reduceIte, Option.bind_eq_bind, Option.bind_some, dispatched]
-      rw [show map.evaluate k.plattform.ziel s1 entryContext = some f2 from maps]
-      rfl
     exact System.IErreichbar.schritt entryContext () [map.schrittPlan s1 entryContext]
       (System.IErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
         ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
@@ -284,21 +299,67 @@ theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_pos readAllowed] <;> rfl
   have writeTranslation : entry.translated z 0 .write = .error .rights := by
     simp only [VirtEntry.translated, if_neg guestRange, hit, physical, if_neg hostRange, if_neg writeDenied]
-  refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+  have reads : BoundVirtStep h u s2 entryContext 0 0 config (.memory 0 .read) (.translated 4096 0) := by
+    refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .read)
     simp only [VirtEntry.perform, readTranslation]
-  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+  have writeFault : BoundVirtStep h u s2 entryContext 0 0 config
+      (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights)) := by
+    refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .write)
     simp only [VirtEntry.perform, writeTranslation] <;> rfl
-  · exact ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, rfl⟩
-  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
-    have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
-    simp only [VirtEntry.perform, if_pos intercept] <;> rfl
-  · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
-    have pass : VirtIntercept.halt ∉ entry.config.intercepts := by
-      change VirtIntercept.halt ∉ [VirtIntercept.hypercall]
-      simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
-    simp only [VirtEntry.perform, if_neg pass]
+  constructor
+  · refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, reads, writeFault,
+      ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, rfl⟩, ?_, ?_⟩
+    · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+      have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
+      simp only [VirtEntry.perform, if_pos intercept] <;> rfl
+    · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+      have pass : VirtIntercept.halt ∉ entry.config.intercepts := by
+        change VirtIntercept.halt ∉ [VirtIntercept.hypercall]
+        simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
+      simp only [VirtEntry.perform, if_neg pass]
+  · have implReach : E.system.ImplErreichbar s0 s2 :=
+      System.ImplErreichbar.schritt entryContext () [map.schrittPlan s1 entryContext]
+        (System.ImplErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
+          ⟨create, head0, ⟨f1, allocates, rfl, rfl⟩⟩)
+        ⟨map, head1, ⟨f2, maps, rfl, rfl⟩⟩
+    have grantByte : GuestByteBinding start.regions s2 entryContext 4096 (guestByte 1 0) := by
+      refine ⟨ram, ?_, ?_, ⟨1, 0⟩, ?_, ?_, ?_, ?_⟩
+      · simp only [guestByte, Nat.unpair_pair] <;> rfl
+      · simp only [guestByte, Nat.unpair_pair] <;> rfl
+      · change guestByteHandle [root, ram] s2 entryContext (guestByte 1 0) = some ⟨1, 0⟩
+        have slots : (s2.lokal entryContext).regions =
+            [some ⟨root, [⟨0, 0⟩]⟩, some ⟨ram, [⟨1, 0⟩]⟩] := by
+          simp only [s2, s1, f2, f1, MemFrame.advance, Function.update_self]
+          rfl
+        have nonempty : 0 < ram.bis - ram.von := by change 0 < 8192 - 4096; omega
+        have rootMiss : ¬ root.enthaelt ⟨ram.von, ram.von + 1⟩ := by
+          change ¬ (0 ≤ 4096 ∧ 4096 < 4096 + 1 ∧ 4096 + 1 ≤ 4096)
+          omega
+        have ramHit : ram.enthaelt ⟨ram.von, ram.von + 1⟩ := by
+          change 4096 ≤ 4096 ∧ 4096 < 4096 + 1 ∧ 4096 + 1 ≤ 8192
+          omega
+        have live : (⟨ram, [⟨1, 0⟩]⟩ : MemRegion).live s2 = true := rfl
+        have rootDenied : ¬ (root.enthaelt ⟨ram.von, ram.von + 1⟩ ∧
+            (⟨root, [⟨0, 0⟩]⟩ : MemRegion).live s2 = true) :=
+          fun h => rootMiss h.1
+        simp only [guestByteHandle, guestByte, Nat.unpair_pair, slots, List.getElem?_cons_succ,
+          List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some, if_pos nonempty,
+          Nat.add_zero, List.findSome?_cons, if_neg rootDenied,
+          if_pos (And.intro ramHit live)] <;> rfl
+      · simp only [guestMemSetup, guestByte, Nat.unpair_pair]
+      · exact ⟨rfl, rfl⟩
+      · trivial
+    obtain ⟨value, trace, next, read⟩ := guestMemoryStep_exists (t := 2) reads grantByte
+      Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
+    exact ⟨k, h, u, code, start, s2, config, value, trace, next, hardware, row, admitted,
+      memProgramAkzeptiert k code hardware.katalog, reach, implReach, read, writeFault⟩
+
+theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage :=
+  stageTwoEntryAndGuestMemory_erfuellbar.1
+
+theorem guestMemory_erfuellbar : GuestMemoryErfuellbarAussage :=
+  stageTwoEntryAndGuestMemory_erfuellbar.2
 
 end Gabbro.Core.Ast.LowLevel
