@@ -8,8 +8,7 @@ namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
-#[
-  (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 2331945005538377971),
+#[(`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 2331945005538377971),
   (`Gabbro.Core.Ast.Semantik.AsyncPollJoinAussage, 16001368797867656969),
   (`Gabbro.Core.Ast.Semantik.AsyncPollJoinErfuellbarAussage, 80834436464485881),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimAussage, 10926717284643289455),
@@ -163,6 +162,26 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.AttachIoGroupAussage, 17400760010351158710),
   (`Gabbro.Core.Ast.LowLevel.AttachIoGroupCoreAussage, 13528013401861114566),
   (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryAussage, 11244694470782847575),
-  (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, 8673466187707318727)]
+  (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, 8673466187707318727),
+  (`Gabbro.Core.Ast.InternalState.SpanCheckAussage, 18038809672768837317),
+  (`Gabbro.Core.Ast.InternalState.IndexCheckAussage, 13152602258492626575),
+  (`Gabbro.Core.Ast.InternalState.PublicationInvariantAussage, 18430718805359135203),
+  (`Gabbro.Core.Ast.InternalState.PublicationInvariantErfuellbarAussage, 12689138487553551767),
+  (`Gabbro.Core.Ast.InternalState.IntegerIngressAussage, 799084805398914134),
+  (`Gabbro.Core.Ast.InternalState.NumericReplyIngressAussage, 2500025385331681904),
+  (`Gabbro.Core.Ast.InternalState.ReplyCursorAussage, 17336199916238644563),
+  (`Gabbro.Core.Ast.InternalState.NumericReplyTransferAussage, 17149628429869458540),
+  (`Gabbro.Core.Ast.InternalState.NumericReplyTransferErfuellbarAussage, 18068169247235175278),
+  (`Gabbro.Core.Ast.InternalState.DirectArrayReadAussage, 11015341819008670532),
+  (`Gabbro.Core.Ast.InternalState.DirectTextReadAussage, 4366685306188733824),
+  (`Gabbro.Core.Ast.InternalState.DirectSliceAussage, 10351778441002428568),
+  (`Gabbro.Core.Ast.InternalState.DirectSlotLoweringAussage, 761997766735913964),
+  (`Gabbro.Core.Ast.InternalState.NarrowGuardAussage, 12480782312017878288),
+  (`Gabbro.Core.Ast.InternalState.NarrowResultAussage, 9388102603786634481),
+  (`Gabbro.Core.Ast.InternalState.NarrowFrameAussage, 2866735724745925430),
+  (`Gabbro.Core.Ast.InternalState.GuardedNumericFactAgreementAussage, 7312695470137889629),
+  (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsAussage, 10283228796250534392),
+  (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsErfuellbarAussage, 15368213533312590642),
+  (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 12992422804483197405)]
 
 end Gabbro.Core.Waechter
