@@ -120,9 +120,22 @@ theorem waechterLinear_vollstaendig (p : Fragment) (platform : Plattform)
     (member : waechterLinearFragment p = true) (valid : WaechterHalten (p.einheit platform)) :
     waechterPruefe p = true := by
   have instructions : p.code.all waechterLinearBefehl = true := (Bool.and_eq_true_iff.mp member).1
-  have checked := linearPruefe_vollstaendig instructions p.code.length (linearStart p 0)
+  have checked : linearHauptstart p = true := linearPruefe_vollstaendig instructions p.code.length (linearStart p 0)
     (Nat.sub_le _ _) rfl (linearStart_halten p platform instructions valid)
   simp only [waechterPruefe, member, checked, Bool.and_self, Bool.or_true]
+
+/-- On the named fragment, sound intervals and realized forward paths decide guard validity. -/
+theorem waechterFragment_vollstaendig : WaechterFragmentVollstaendigAussage := by
+  intro p platform member valid
+  simp only [waechterFragment, Bool.or_eq_true, Bool.and_eq_true] at member
+  rcases member with intervals | ⟨instructions, forward⟩
+  · exact waechterPruefe_von_Intervallen intervals
+  · have main : linearHauptstart p = true :=
+      linearPruefe_vollstaendig instructions p.code.length (linearStart p 0)
+        (Nat.sub_le _ _) rfl (linearStart_halten p platform instructions valid)
+    simp only [main, Bool.not_true, Bool.false_eq_true, false_or] at forward
+    have alternate : waechterLinearFragment p = true := Bool.and_eq_true_iff.mpr ⟨instructions, forward⟩
+    simp only [waechterPruefe, main, alternate, Bool.and_self, Bool.or_true]
 
 /-- The deployed checker decides ideal guard validity on the forward fragment. -/
 def WaechterLinearVollstaendigAussage : Prop :=

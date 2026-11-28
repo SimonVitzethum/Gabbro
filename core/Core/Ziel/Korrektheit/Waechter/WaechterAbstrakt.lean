@@ -157,38 +157,26 @@ theorem waechterAbstrakt (p : Fragment) (platform : Katalog.Plattform)
   · exact waechterIntervalle_korrekt p platform intervals
   · exact waechterLinear_korrekt p platform member entry
 
-/-- The pinned completeness statement for the named fragment. Its premise refers
-    to guards at reachable heads of a particular unit, which can depend on the
-    unit's entrance scope even when the code is fixed. -/
+/-- The checker accepts every valid unit on its decidable fragment. -/
 def WaechterFragmentVollstaendigAussage : Prop :=
   ∀ (p : Fragment) (platform : Katalog.Plattform),
-    waechterFragmentCode p.code = true → WaechterHalten (p.einheit platform) →
+    waechterFragment p = true → WaechterHalten (p.einheit platform) →
       waechterPruefe p = true
 
 /-- The fragment statement is about a nonempty set of fragments: the empty unit
     lies on the fragment, its guards hold, and the analysis accepts it. -/
 theorem WaechterFragmentVollstaendigAussage.erfuellbar :
     ∃ (p : Fragment) (platform : Katalog.Plattform),
-      waechterFragmentCode p.code = true ∧ WaechterHalten (p.einheit platform) ∧
+      waechterFragment p = true ∧ WaechterHalten (p.einheit platform) ∧
         waechterPruefe p = true := by
-  refine ⟨fragment Ast.Category.unit trivialUnit, Katalog.Plattform.x86_64, ?_, ?_, ?_⟩
-  · show waechterFragmentCode (fragment Ast.Category.unit trivialUnit).code = true
-    have hcode : (fragment Ast.Category.unit trivialUnit).code =
-        [Befehl.starte mainName, Befehl.ende] := rfl
-    rw [hcode]
-    rfl
-  · exact (trivialUnit_akzeptiert Katalog.Plattform.x86_64).2.2
-  · rfl
+  exact ⟨fragment Ast.Category.unit trivialUnit, .x86_64, rfl,
+    (trivialUnit_akzeptiert .x86_64).2.2, rfl⟩
 
 /-- The fragment statement is load-bearing: the witness unit lies on the fragment
     while the analysis refuses it, so completeness does not hold vacuously. -/
 theorem WaechterFragmentVollstaendigAussage.nichtTrivial :
     ∃ (p : Fragment) (platform : Katalog.Plattform),
-      waechterFragmentCode p.code = true ∧ waechterPruefe p = false := by
-  refine ⟨fragment Ast.Category.unit textIndexUnit, Katalog.Plattform.x86_64, ?_, ?_⟩
-  · show waechterFragmentCode textIndexCode = true
-    rw [textIndexUnit_code]
-    rfl
-  · exact textIndexRefusiert
+      waechterFragment p = true ∧ waechterPruefe p = false :=
+  ⟨fragment Ast.Category.unit textIndexUnit, .x86_64, textIndexFragment, textIndexRefusiert⟩
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

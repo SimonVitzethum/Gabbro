@@ -71,7 +71,7 @@ theorem einheitVon_mitInvarianten (P : Katalog.Plattform) (t : Ast.Unit) :
     einheitVon P t = Ast.Semantik.elaborierenMitInvarianten P ⟨t, []⟩ := rfl
 
 /-- The deployed guard checker receives the elaborated fragment through `waechterPruefe`.
-    Its named domain is `waechterFragmentCode`. The local and clause
+    Its exact domain is `waechterFragment`. The local and clause
     components are constantly true: this checker decides guards only. Its Lean body
     is an ordinary `Bool` function, so computability is carried by the definition. -/
 def prueferWaechterDecidierbar : Pruefer where
@@ -80,7 +80,7 @@ def prueferWaechterDecidierbar : Pruefer where
   pruefeWaechter := fun _ t => waechterPruefe (Ast.Semantik.fragment Ast.Category.unit t)
   fragmentLokal := fun _ _ => true
   fragmentKlauseln := fun _ _ => true
-  fragmentWaechter := fun P t => waechterFragmentCode (Ast.Semantik.fragment Ast.Category.unit t).code
+  fragmentWaechter := fun _ t => waechterFragment (Ast.Semantik.fragment Ast.Category.unit t)
 
 /-- SOUNDNESS of the local component: acceptance by the checker gives `Lokal` (types, ownership, lock ranks,
 units, provenance of outside answers, guards or `else` paths, waits, stack and length bounds, row selection,

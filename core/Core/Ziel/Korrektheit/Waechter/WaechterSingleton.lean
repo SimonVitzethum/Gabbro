@@ -33,14 +33,10 @@ private theorem singletonLokal : lokalPruefeCode singletonFragment.code = true :
   rw [singletonCode]
   rfl
 
-private theorem singletonImFragment : waechterFragmentCode singletonFragment.code = true := by
-  rw [singletonCode]
-  rfl
+private theorem singletonImFragment : waechterFragment singletonFragment = true := rfl
 
 /-- Indexing the first byte of a one-byte literal satisfies the deployed guard check. -/
-private theorem singletonWaechter : pruefeIntervalle singletonFragment.code = true := by
-  rw [singletonCode]
-  rfl
+private theorem singletonWaechter : waechterPruefe singletonFragment = true := rfl
 
 /-- The combined checker decides and accepts a unit with an in-place text index. -/
 theorem prueferKombiniert_akzeptiertIndex :

@@ -25,7 +25,7 @@ public import Core.Ziel.Korrektheit.Zusammensetzung
 public import Core.Ziel.Korrektheit.Frontend
 public import Core.Ziel.Korrektheit.Speicher
 public import Core.Ziel.Korrektheit.PrueferLokal
-public import Core.Ziel.Korrektheit.Waechter.WaechterLinearVollstaendig
+public import Core.Ziel.Korrektheit.Waechter.WaechterEintrittRest
 
 @[expose] public section
 
@@ -43,6 +43,7 @@ def KorrektheitAussagen : Prop :=
     ∧ PrueferWaechterKorrektAussage ∧ PrueferWaechterVollstaendigAussage
     ∧ WaechterAnalyse.WaechterFragmentVollstaendigAussage
     ∧ WaechterAnalyse.WaechterLinearVollstaendigAussage
+    ∧ WaechterAnalyse.WaechterEintrittRestUnentscheidbarAussage
     ∧ (∃ π : Parser, ParserKorrektAussage π)
     ∧ (PrueferRestUnentscheidbarAussage ∧
       ParseDruckAussage ∧ ParseEindeutigAussage ∧ ElabKorrektAussage P ∧ BezeichnetFunktionalAussage P ∧
