@@ -18,6 +18,32 @@ inductive VirtIntercept where
 structure VirtConfig where
   guestPhysicalBits : Nat
   intercepts : List VirtIntercept
+  portRanges : List (Nat × Nat) := []
+  allSystemRegisters : Bool := false
+
+/-- The source selects optional controls. Mandatory controls are supplied by the unit. -/
+inductive VirtInterceptClause where
+  | ports (first limit : Nat)
+  | systemRegisters
+  | halt
+  | hypercall
+
+def VirtInterceptClause.valid : VirtInterceptClause → Bool
+  | .ports first limit => decide (first < limit ∧ limit ≤ 65536)
+  | .systemRegisters | .halt | .hypercall => true
+
+def VirtConfig.ofClauses (bits : Nat) (clauses : List VirtInterceptClause) : VirtConfig where
+  guestPhysicalBits := bits
+  intercepts := clauses.filterMap fun
+    | .halt => some .halt
+    | .hypercall => some .hypercall
+    | .ports .. | .systemRegisters => none
+  portRanges := clauses.filterMap fun
+    | .ports first limit => some (first, limit)
+    | .systemRegisters | .halt | .hypercall => none
+  allSystemRegisters := clauses.any fun
+    | .systemRegisters => true
+    | .ports .. | .halt | .hypercall => false
 
 /-- Effects on these host resources always exit before accessing the resource. -/
 inductive VirtHostAccess where

@@ -83,6 +83,21 @@ inductive MemResult where
   | pending (token : Zuruecknahme)
   | frames (extent : Strecke)
   | activated
+  | vm (id : Nat)
+  | virtUnsupported
+
+/-- Resolve the slot again at entry to obtain the current table view. -/
+structure MemVm where
+  space : Nat
+  config : VirtConfig
+
+/-- The virtualization observation supplied to the machine by the selected hardware row. -/
+structure MemVirtHost where
+  coreCount : Nat
+  supports : Nat → VirtConfig → Bool
+
+def MemVirtHost.ofUnit (h : Umgebung) (u : VirtUnit) : MemVirtHost :=
+  ⟨h.kernzahl, u.supports⟩
 
 /-- One translation a core holds cached: the core, the space and the virtual page it translates, and
     the table entry it copied. Hardware drops and refills cells on its own; the language owns the
@@ -118,8 +133,10 @@ structure MemFrame where
   /-- The narrowings of rights whose shootdown is still running: the table is already narrow, cores may
       still cache a wider translation. At most one token covers a page. -/
   verengt : List Zuruecknahme := []
-  /-- The selected loader catalogue. A memory instruction cannot create a device grant. -/
+  /-- The loader selects the rows for device windows and virtualization. -/
   deviceCatalogue : Option Katalog := none
+  virtHost : Option (Nat × MemVirtHost) := none
+  vms : List MemVm := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 

@@ -78,6 +78,9 @@ theorem tlbRechte_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemSt
   | newGuestSpace tables => exact tlbRechte_allocateSpace target true tables s c h cover inv
   | mapDevice space virt endpoint rights =>
     exact tlbRechte_mapDevice target space virt endpoint rights s c h cover inv
+  | vmNew slot clauses =>
+    have keep := evaluateVmNew_frame (z := target) (s := s) (c := c) (slot := slot) (clauses := clauses) h
+    exact inv.aus_gleich keep.1 keep.2.1 keep.2.2.2
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbRechteGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbRechteGedeckt
@@ -92,7 +95,10 @@ theorem MemInstruction.tlbRechte_schritt (target : ZielDaten) (op : MemInstructi
   by_cases same : d = c
   · rw [same]
     have eq : (frame.advance c s).lokal c =
-        { frame with pc := (s.lokal c).pc + 1, deviceCatalogue := (s.lokal c).deviceCatalogue } := by
+        { frame with
+          pc := (s.lokal c).pc + 1
+          deviceCatalogue := (s.lokal c).deviceCatalogue
+          virtHost := (s.lokal c).virtHost } := by
       simp only [MemFrame.advance, Function.update_self]
     rw [eq]
     exact covered.aus_gleich rfl rfl rfl
