@@ -27,7 +27,8 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState) : MemState :
   let updated := { next with
     pc := (s.lokal c).pc + 1
     deviceCatalogue := (s.lokal c).deviceCatalogue
-    virtHost := (s.lokal c).virtHost }
+    virtHost := (s.lokal c).virtHost
+    arrivalRegions := (s.lokal c).arrivalRegions }
   { s with lokal := Function.update s.lokal c updated }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState) :
@@ -83,6 +84,7 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
   ⟨fun c => if c = entryContext then
       { regions := slots
+        arrivalRegions := regions
         deviceCatalogue := catalogue
         virtHost := virtHost.bind fun host => core.map fun n => (n, host) }
     else {},
