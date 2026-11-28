@@ -93,6 +93,23 @@ theorem MemInstruction.interior_frame (op : MemInstruction) (frame : MemFrame) (
       installed.spaces = frame.spaces ∧ installed.tlb = frame.tlb ∧ installed.verengt = frame.verengt := by
   cases op <;> exact ⟨_, rfl, rfl, rfl, rfl⟩
 
+theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
+    (c d : Kontext) (s : MemState) :
+    ((op.interior frame c s).lokal d).deviceCatalogue = (s.lokal d).deviceCatalogue ∧
+      ((op.interior frame c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
+  cases op <;>
+    try exact ⟨frame.advance_deviceCatalogue c d s, frame.advance_physicalCores c d s⟩
+  case shootdownSend =>
+    by_cases same : d = c
+    · subst d
+      simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
+    · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
+  case shootdownAck owner _ _ _ =>
+    by_cases same : d = owner
+    · subst d
+      simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
+    · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
+
 def MemInstruction.step (target : ZielDaten) (op : MemInstruction) (c : Kontext) (s : MemState)
     (_ : PUnit.{1}) (plans : List Plan) (next : MemState) : Prop :=
   ∃ frame, op.evaluate target s c = some frame ∧
@@ -296,17 +313,8 @@ theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : 
 theorem MemInstruction.successor_physicalCores (op : MemInstruction) (frame : MemFrame)
     (t : Nat) (c d : Kontext) (s : MemState) :
     ((op.successor frame t c s).lokal d).physicalCores = (s.lokal d).physicalCores := by
-  cases op <;> try exact frame.advance_physicalCores c d s
-  case shootdownSend =>
-    by_cases same : d = c
-    · simp only [successor, interior, MemFrame.installShootdown, same, Function.update_self]
-    · simp only [successor, interior, MemFrame.installShootdown, Function.update_of_ne same]
-  case shootdownAck owner _ _ _ =>
-    by_cases same : d = owner
-    · simp only [successor, interior, Abschlussrueckkehr, MemFrame.installShootdown, same,
-        Function.update_self]
-    · simp only [successor, interior, Abschlussrueckkehr, MemFrame.installShootdown,
-        Function.update_of_ne same]
+  rw [op.successor_lokal frame t c s]
+  exact (op.interior_loader frame c d s).2
 
 /-- A running memory frame keeps its catalogue count. Restart enters with no mapped memory and
     disables shootdown completion until there is a loaded physical topology. -/
