@@ -48,11 +48,12 @@ theorem kostenRestZeile_wert_umPass (row : KostenRestZeile)
     by_cases eq : t = pc
     · subst t
       simp only [Function.update_self, read, Option.getD_some]
-    · simp only [Function.update_noteq eq]
+    · simp only [Function.update_noteq (Ne.symm eq)]
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (Function.update counts pc (some n) t).getD 0)
     (fun t => (counts t).getD 0) hle
-  rw [KostenRestZeile.wert, hpa]
+  unfold KostenRestZeile.wert
+  rw [hpa]
   simp only [List.map_cons, List.sum_cons, Function.update_self, read, Option.getD_some]
   omega
 
@@ -69,7 +70,8 @@ theorem kostenRestZeile_testSchritt (atTest bodyRow : KostenRestZeile)
     bodyRow.wert counts' + 1 ≤ atTest.wert counts := by
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hle
-  rw [KostenRestZeile.wert, hbpa, hpa]
+  unfold KostenRestZeile.wert
+  rw [hbpa, hpa]
   simp only [List.map_cons, List.sum_cons, read0, read1, Option.getD_some]
   omega
 
@@ -84,8 +86,8 @@ theorem kostenRestZeile_testAusgang (atTest exitRow : KostenRestZeile)
     exitRow.wert counts' + 1 ≤ atTest.wert counts := by
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hle
-  rw [KostenRestZeile.wert, hepa]
-  rw [KostenRestZeile.wert, hpa]
+  unfold KostenRestZeile.wert
+  rw [hepa, hpa]
   simp only [List.map_cons, List.sum_cons, read0, Option.getD_some]
   omega
 
