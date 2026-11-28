@@ -86,7 +86,10 @@ theorem gut_append {codeL codeR : List Befehl} {tailL tailR : KostenRestZeile}
       have h0code : 0 < codeL.length := List.length_pos_iff.mpr hleft
       have h0rows : 0 < rowsL.length := by rw [gL.1]; exact h0code
       have hrowidx : rowsL.length - 1 < rowsL.length := by omega
-      rw [zeileWert, List.getElem?_append_left hrowidx]
+      have hlenidx : (rowsL ++ rowsR).length - 1 = rowsL.length - 1 := by
+        have hrowsR0 : rowsR.length = 0 := by rw [gR.1, hright, List.length_nil]
+        simp only [List.length_append, hrowsR0, Nat.add_zero]
+      rw [hlenidx, zeileWert, List.getElem?_append_left hrowidx]
       simp only [zeileWert] at last
       omega
     · have last := gR.2.2.1 hright counts
@@ -94,7 +97,8 @@ theorem gut_append {codeL codeR : List Befehl} {tailL tailR : KostenRestZeile}
         simp only [List.length_append]
         have : 0 < rowsR.length := by rw [gR.1]; exact List.length_pos_iff.mpr hright
         omega
-      rw [zeileWert, List.getElem?_append_right (Nat.le_of_lt hrowlt)]
+      have hleIdx : rowsL.length ≤ (rowsL ++ rowsR).length - 1 := by omega
+      rw [zeileWert, List.getElem?_append_right hleIdx]
       have hrowsub : (rowsL ++ rowsR).length - 1 - rowsL.length = rowsR.length - 1 := by
         simp only [List.length_append]
         omega
@@ -103,18 +107,55 @@ theorem gut_append {codeL codeR : List Befehl} {tailL tailR : KostenRestZeile}
       omega
   · intro counts i hi assign
     simp only [List.length_append] at hi
-    by_cases hli : i < codeL.length
+    by_cases hiInside : i + 1 < codeL.length
     · obtain ⟨b, head, isasg⟩ := assign
+      have hli : i < codeL.length := by omega
       have headL : codeL[i]? = some b := by
         simpa only [List.getElem?_append_left hli] using head
-      have hiL : i + 1 < codeL.length := by omega
-      have drop := gL.2.2.2 counts i hiL ⟨b, headL, isasg⟩
-      have hliRows : i < rowsL.length := by simpa only [gL.1] using hli
-      have hiLRows : i + 1 < rowsL.length := by simpa only [gL.1] using hiL
+      have drop := gL.2.2.2 counts i hiInside ⟨b, headL, isasg⟩
+      have hliRows : i < rowsL.length := by rw [gL.1]; exact hli
+      have hiLRows : i + 1 < rowsL.length := by rw [gL.1]; exact hiInside
       simp only [zeileWert] at drop ⊢
       rw [List.getElem?_append_left hiLRows, List.getElem?_append_left hliRows]
       exact drop
-    · have hge : codeL.length ≤ i := Nat.le_of_not_gt hli
+    · by_cases hboundary : i + 1 = codeL.length
+      · have hli : i = codeL.length - 1 := by omega
+        have hleftNonempty : codeL ≠ [] := hleft
+        have lastRow := gL.2.2.1 hleft counts
+        have startRow := gR.2.1 (by
+          intro hempty
+          have : i + 1 < codeL.length := by simp only [hempty, List.length_nil] at hboundary; omega
+          exact hiInside this) counts
+        have hliRows : i = rowsL.length - 1 := by rw [gL.1]; exact hli
+        have hltRows : rowsL.length < (rowsL ++ rowsR).length := by
+          simp only [List.length_append]
+          have : 0 < rowsR.length := by
+            have hneR : codeR ≠ [] := by intro h; simp only [h, hboundary] at hi
+            rw [gR.1]
+            exact List.length_pos_iff.mpr hneR
+          omega
+        simp only [zeileWert] at lastRow startRow ⊢
+        rw [List.getElem?_append_right hltRows]
+        rw [hliRows]
+        rw [htail, KostenRestZeile.zahle_wert] at lastRow
+        omega
+      · have hge : codeL.length ≤ i + 1 := by omega
+        have hgeCode : codeL.length ≤ i := by omega
+        obtain ⟨b, head, isasg⟩ := assign
+        have headR : codeR[i - codeL.length]? = some b := by
+          simpa only [List.getElem?_append_right hgeCode] using head
+        have hiR : i - codeL.length + 1 < codeR.length := by
+          simp only [List.length_append] at hi
+          omega
+        have drop := gR.2.2.2 counts (i - codeL.length) hiR ⟨b, headR, isasg⟩
+        have hgeRows : rowsL.length ≤ i := by rw [gL.1]; exact hgeCode
+        have hgeNextRows : rowsL.length ≤ i + 1 := by rw [gL.1]; exact hge
+        have hidx : i + 1 - rowsL.length = i - rowsL.length + 1 := by omega
+        rw [← gL.1] at drop
+        simp only [zeileWert] at drop ⊢
+        rw [List.getElem?_append_right hgeNextRows, List.getElem?_append_right hgeRows]
+        rw [hidx]
+        exact drop
       obtain ⟨b, head, isasg⟩ := assign
       have headR : codeR[i - codeL.length]? = some b := by
         simpa only [List.getElem?_append_right hge] using head
