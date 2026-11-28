@@ -64,7 +64,8 @@ private theorem leeresMain_akzeptiert (k : Nat) :
 private theorem leeresMain_lauf (k : Nat) :
     let E := einheitMitSchranken .x86_64 (leeresMainMitKosten k)
     ∃ ρ : Lauf E, Laeufe E (Hosted.umgebung []) ρ ∧
-      ∀ t, t < 4 → ρ.zeit.spur t = some (.kontext eintritt (), ⟨[], []⟩) := by
+      (∀ t, t < 4 → ρ.zeit.spur t = some (.kontext eintritt (), ⟨[], []⟩)) ∧
+      AufrufFensterAussage .x86_64 (leeresMainMitKosten k) ρ eintritt mainName 2 4 := by
   let p := fragment .unit leeresMain
   let bounds := schrankenAusDeklaration (leeresMainMitKosten k).deklaration
   let E := einheitMitSchranken .x86_64 (leeresMainMitKosten k)
@@ -113,10 +114,21 @@ private theorem leeresMain_lauf (k : Nat) :
     afterBody (some nach) event second
   let zeit := Sicherheit.voran afterCall (some vor) event first
   let ρ : Lauf E := ⟨s, hw, zeit⟩
-  refine ⟨ρ, ⟨hardware, Hosted.konform [], zul, loaded.symm⟩, ?_⟩
-  intro t lower
-  have casesTick : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
-  rcases casesTick with rfl | rfl | rfl | rfl <;> rfl
+  have ticks (t : Nat) (before : t < 4) : ρ.zeit.spur t = some event := by
+    have casesTick : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
+    rcases casesTick with rfl | rfl | rfl | rfl <;> rfl
+  refine ⟨ρ, ⟨hardware, Hosted.konform [], zul, loaded.symm⟩, ticks,
+    0, body, returned, rfl, last, rfl, rfl, rfl, by decide, ?_, ?_⟩
+  · intro t st after before cut
+    have middle : t = 3 := by omega
+    subst t
+    change some returning = some st at cut
+    obtain rfl := Option.some.inj cut
+    exact Nat.le_refl _
+  · intro t _ before spurv
+    rw [ticks t before]
+    intro eq
+    cases (congrArg Prod.fst (Option.some.inj eq))
 
 private theorem leeresMain_segment {k b : Nat}
     {ρ : Lauf (einheitMitSchranken .x86_64 (leeresMainMitKosten k))}
@@ -140,10 +152,20 @@ private theorem leeresMain_segment {k b : Nat}
         rw [I.zaehle, Nat.zero_add, ticks n (Nat.lt_of_succ_le upper), prior] <;> rfl
     exact spend b (Nat.le_refl _)
 
+/-- The invocation, entry and crash-free windows occur together in an admitted run. -/
+theorem kostenFenster_erfuellbar :
+    ∃ (P : Plattform) (u : UnitMitSchranken) (h : Umgebung)
+      (ρ : Lauf (einheitMitSchranken P u)),
+      Laeufe (einheitMitSchranken P u) h ρ ∧
+        AufrufFensterAussage P u ρ eintritt mainName 2 4 ∧ EintrittSegmentAussage P u ρ 0 4 := by
+  obtain ⟨ρ, run, ticks, invocation⟩ := leeresMain_lauf 3
+  exact ⟨.x86_64, leeresMainMitKosten 3, Hosted.umgebung [], ρ, run, invocation,
+    (leeresMain_segment (by decide : 0 < 4) ticks).1⟩
+
 /-- Zero class rows underestimate a crash-free entry with the structural estimate. -/
 theorem kostenSchaetzerKorrekt_falsch : ¬ KostenSchaetzerKorrektAussage := by
   intro korrekt
-  obtain ⟨ρ, run, ticks⟩ := leeresMain_lauf 1
+  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 1
   obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 4) ticks
   have bound := (korrekt .x86_64 (leeresMainMitKosten 1) [] nullZeile 1
     ⟨leeresMain_akzeptiert 1, rfl⟩ rfl run).2 0 4 segment
@@ -153,7 +175,7 @@ theorem kostenSchaetzerKorrekt_falsch : ¬ KostenSchaetzerKorrektAussage := by
     catalogue-independent cost rows of one unit per instruction. -/
 theorem gebundenKHEndlich_falsch : ¬ GebundenKHEndlichAussage := by
   intro korrekt
-  obtain ⟨ρ, run, ticks⟩ := leeresMain_lauf 3
+  obtain ⟨ρ, run, ticks, _⟩ := leeresMain_lauf 3
   obtain ⟨segment, spent⟩ := leeresMain_segment (by decide : 0 < 4) ticks
   have bound := ((korrekt .x86_64 (leeresMainMitKosten 3) [(mainName, 0)] Wirkungsklasse.kostenZeile
     ⟨leeresMain_akzeptiert 3, rfl⟩ run).2 0 4 segment 4 (Nat.zero_le _) (Nat.le_refl _)).1 3 rfl
