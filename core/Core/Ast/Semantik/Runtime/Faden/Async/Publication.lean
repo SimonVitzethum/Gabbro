@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.Async.Return
+public import Core.Ast.Semantik.Runtime.Faden.Async.Return
 public import Core.Ast.Declaration.AsyncExecutorLibrary
 
 @[expose] public section
