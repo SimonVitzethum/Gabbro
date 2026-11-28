@@ -99,6 +99,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.GuestRunFrameErfuellbarAussage, 4445602687687314788),
   (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceAussage, 13413787731413068349),
   (`Gabbro.Core.Ast.LowLevel.NewIoSpaceAussage, 17542887231463772369),
-  (`Gabbro.Core.Ast.LowLevel.NewIoSpaceCoreAussage, 15373317716318607876)]
+  (`Gabbro.Core.Ast.LowLevel.NewIoSpaceCoreAussage, 15373317716318607876),
+  (`Gabbro.Core.Katalog.IommuDiscoveryAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.IoGroupOfAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.IoGroupOfCoreAussage, 0)]
 
 end Gabbro.Core.Waechter

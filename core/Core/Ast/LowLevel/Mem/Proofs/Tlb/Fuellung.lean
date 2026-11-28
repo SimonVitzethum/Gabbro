@@ -125,6 +125,10 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
       intro zelle member
       rw [(allocateIoSpace_frame step).1] at member
       exact member
+  | ioGroupOf device handler =>
+      intro zelle member
+      rw [(MemFrame.discoverIoGroup_frame step).1] at member
+      exact member
   | splitPages slot pages =>
       have keep := erhaelt_splitPages target slot pages s c next step
       intro zelle hz
@@ -305,5 +309,6 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | vmNew slot clauses => exact rest (by intro a b d e; cases e)
   | vmVcpu vm id pc width => exact rest (by intro a b d e; cases e)
   | newIoSpace tables => exact rest (by intro a b d e; cases e)
+  | ioGroupOf device handler => exact rest (by intro a b d e; cases e)
 
 end Gabbro.Core.Ast.LowLevel

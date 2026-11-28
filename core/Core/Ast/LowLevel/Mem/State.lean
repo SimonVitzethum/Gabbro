@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.Syntax
 public import Core.Ast.LowLevel.Mem.DeviceWindow
 public import Core.Maschine.Start
+public import Core.Katalog.Iommu
 
 @[expose] public section
 
@@ -62,6 +63,8 @@ structure MemScope where
   marken : List Identifier
   deviceWindows : List (Identifier × Endpunkt) := []
   vmNames : List Identifier := []
+  ioDevices : List (Identifier × Objekt) := []
+  ioHandlers : List (Identifier × Nat) := []
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -78,6 +81,12 @@ def MemScope.slotMarke (scope : MemScope) (name : Identifier) : Option Nat :=
 def MemScope.slotVm (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.vmNames.map Subtype.val)
 
+def MemScope.ioDevice (scope : MemScope) (name : Identifier) : Option Objekt :=
+  (scope.ioDevices.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemScope.ioHandler (scope : MemScope) (name : Identifier) : Option Nat :=
+  (scope.ioHandlers.find? (fun p => p.1.val == name.val)).map Prod.snd
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -91,6 +100,8 @@ inductive MemResult where
   | virtUnsupported
   | vcpu (vm id : Nat)
   | ioSpace (slot : Nat)
+  | ioGroup (id : Nat)
+  | ioNotIsolated (handler : Nat)
 
 structure VirtVcpu where
   id : Nat
@@ -167,6 +178,8 @@ structure MemFrame where
   shootdownAcks : List ShootdownAck := []
   /-- Device roots have their own namespace and never enter the CPU's table projection. -/
   ioSpaces : List Adressraum := []
+  ioLoad : Option IommuLoad := none
+  ioGroups : List Nat := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 

@@ -15,6 +15,7 @@ meta import Core.Ast.Inventory.Entries.Text
 meta import Core.Ast.Inventory.Entries.ScalarTypes
 meta import Core.Ast.LowLevel.Mem.Proofs.Entries
 meta import Core.Ast.LowLevel.Iommu.SpaceEntry
+meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
@@ -154,7 +155,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.newGuestSpace, `Gabbro.Core.Ast.LowLevel.newGuestSpaceEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.vmNew, `Gabbro.Core.Ast.LowLevel.vmNewEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.vmVcpu, `Gabbro.Core.Ast.LowLevel.vmVcpuEntry),
-    (`Gabbro.Core.Ast.LowLevel.MemTree.newIoSpace, `Gabbro.Core.Ast.LowLevel.newIoSpaceEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.MemTree.newIoSpace, `Gabbro.Core.Ast.LowLevel.newIoSpaceEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.ioGroupOf, `Gabbro.Core.Ast.LowLevel.ioGroupOfEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.ExecTree, `Gabbro.Core.Ast.LowLevel.schemaExec, #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stateDecl, `Gabbro.Core.Ast.LowLevel.stateDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.jump, `Gabbro.Core.Ast.LowLevel.jumpEntry),
@@ -304,6 +306,8 @@ private meta def auxiliaryEntries : Array RegistryPacket := #[
     some `Gabbro.Core.Ast.LowLevel.vmVcpuCorePacket⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.newIoSpace, `Gabbro.Core.Ast.LowLevel.NewIoSpaceCoreAussage,
     some `Gabbro.Core.Ast.LowLevel.newIoSpaceCorePacket⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.ioGroupOf, `Gabbro.Core.Ast.LowLevel.IoGroupOfCoreAussage,
+    some `Gabbro.Core.Ast.LowLevel.ioGroupOfCorePacket⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.address, `Gabbro.Core.Ast.Semantik.AddressTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.addressTypeRegistryEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.bool, `Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.boolTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.integer, `Gabbro.Core.Ast.Semantik.IntegerTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.integerTypeEntry⟩,

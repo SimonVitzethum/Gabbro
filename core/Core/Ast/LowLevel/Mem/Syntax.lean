@@ -27,6 +27,7 @@ inductive MemForm where
   | vmNew
   | vmVcpu
   | newIoSpace
+  | ioGroupOf
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -63,6 +64,7 @@ inductive MemTree : MemForm → Type where
   | vmVcpu (vm : Identifier) (id pc width : Nat) : MemTree .vmVcpu
   /-- `io.space.new(tables)`: reserve owned tables for device translation. -/
   | newIoSpace (tables : Identifier) : MemTree .newIoSpace
+  | ioGroupOf (device handler : Identifier) : MemTree .ioGroupOf
 
 def vmVcpuPrint (vm : Identifier) (id pc width : Nat) : List PrintedToken :=
   [vm.print, printDot, lowWord 'v' "cpu", printOpen, printInteger id, printComma,
@@ -138,6 +140,9 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .newIoSpace tables =>
       [lowWord 'i' "o", printDot, lowWord 's' "pace", printDot, lowWord 'n' "ew",
         printOpen, tables.print, printClose]
+  | .ioGroupOf device handler =>
+      [lowWord 'i' "o", printDot, lowWord 'g' "roup_of", printOpen, device.print, printClose,
+        lowWord 'e' "lse", handler.print]
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -173,6 +178,9 @@ def MemTree.production : MemTree form → List Token → Prop
   | .newIoSpace tables => fun tokens =>
       tokens = [keyword "io", dot, keyword "space", dot, keyword "new", openParen,
         .word tables.val, closeParen]
+  | .ioGroupOf device handler => fun tokens =>
+      tokens = [keyword "io", dot, keyword "group_of", openParen, .word device.val, closeParen,
+        keyword "else", .word handler.val]
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree

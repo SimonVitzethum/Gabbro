@@ -336,6 +336,17 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         have same : tables = other := Subtype.ext name
         cases same
         rfl
+  | ioGroupOf device handler =>
+      cases b with
+      | ioGroupOf other failure =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, _, _, deviceEq, _, _, handlerEq⟩ := h
+        have sameDevice : device = other := Subtype.ext deviceEq
+        have sameHandler : handler = failure := Subtype.ext handlerEq.1
+        cases sameDevice
+        cases sameHandler
+        rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree
