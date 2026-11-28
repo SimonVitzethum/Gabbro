@@ -18,6 +18,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.AufrufEbenen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
