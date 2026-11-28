@@ -204,6 +204,7 @@ public import Core.Ast.Declaration.FutureOwnershipPaths
 public import Core.Ast.Declaration.FutureOwnershipSource
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
+public import Core.Ast.LowLevel.Mem.Enter.Registry
 meta import Core.Waechter.Check
 
 #check_core

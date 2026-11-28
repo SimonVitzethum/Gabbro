@@ -1,0 +1,159 @@
+module
+
+public import Core.Ast.LowLevel.Mem.Enter.Facts
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel
+
+open Katalog Maschine Annahme Beobachtung
+
+private theorem guestCompartment_hidden : oeffentlich guestCompartment = false := rfl
+
+private theorem guestEndHidden (c : Kontext) (status : Status UInt8 PUnit) :
+    EndeSicht (guestProgram k code host) c status = none := by
+  cases status <;> simp only [EndeSicht, sichtbar, guestProgram, guestCompartment_hidden, Bool.false_eq_true,
+    if_false]
+
+private theorem guestSourceLow {k code host} {s u : MemState}
+    (rights : s.rechte = u.rechte) (loans : s.leihen = u.leihen)
+    (answers : ∀ c, s.naechsteAntwort c = u.naechsteAntwort c) :
+    QuellzustandGleich (guestProgram k code host) s u := by
+  refine ⟨?_, ?_, ?_, rights, loans, ?_⟩
+  · intro c p visible
+    exact (Bool.false_ne_true (guestCompartment_hidden.symm.trans visible)).elim
+  · intro c
+    rw [guestEndHidden, guestEndHidden]
+  · intro byte
+    simp only [sichtbar, guestProgram, guestCompartment_hidden, Bool.false_eq_true, if_false]
+  · intro c
+    simp only [AntwortSicht, answers c]
+
+private theorem guestSourceStep {k code host op c s w p u}
+    (step : FormSchritt (guestProgram k code host) op c s w p u) :
+    QuellzustandGleich (guestProgram k code host) s u ∧
+    PlanSicht (guestProgram k code host) p = ([], [], none) := by
+  obtain ⟨head, rule⟩ := step
+  clear head
+  rcases op with op | ⟨vmId, cpuId⟩ <;> cases w
+  · rename_i ordinary
+    obtain ⟨frame, eval, eq, rfl⟩ :=
+      (show MemInstruction.step k.plattform.ziel op c s ordinary [p] u from rule)
+    cases (List.cons.inj eq).1
+    clear rule eval eq
+    constructor
+    · cases op <;> exact guestSourceLow rfl rfl (fun _ => rfl)
+    · cases op <;> try rfl
+      case flushSpace name =>
+        cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+          simp only [MemInstruction.schrittPlan, h, Option.elim, PlanSicht, plan, List.filter_nil,
+            List.filterMap_nil]
+  · exact False.elim rule
+  · exact False.elim rule
+  · rename_i choice
+    obtain ⟨launch, selected, _, eq, action⟩ :=
+      (show guestMachineStep k.plattform.ziel vmId cpuId c s choice [p] u from rule)
+    cases (List.cons.inj eq).1
+    constructor
+    · cases action <;> exact guestSourceLow rfl rfl (fun _ => rfl)
+    · cases action with
+      | @byte _ access _ _ _ _ _ _ =>
+        cases access <;>
+          simp only [GuestByteAccess.plan, PlanSicht, plan, guestProgram, guestCompartment_hidden,
+            List.filter_nil, List.filter_cons, List.filterMap_nil, List.filterMap_cons,
+            Bool.and_false, Bool.false_eq_true, if_false, Option.elim_none]
+      | proceed _ | exit _ _ => rfl
+
+theorem guestProgramFlussLokal (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) : FlussLokal (guestProgram k code host) := by
+  constructor
+  · intro s u low
+    have same : s.regions = u.regions := congrArg (fun p => p.2.2.1) low
+    apply guestSourceLow
+    · simp only [I.startzustand, guestProgram, memProgram, Zustand.start, memBoot, same]
+    · rfl
+    · intro c; rfl
+  · intro op
+    constructor
+    · intro c s w p u took
+      refine ⟨⟨rfl, fun _ _ _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
+      intro _
+      obtain ⟨low, plan⟩ := guestSourceStep took
+      exact ⟨low, plan, rfl⟩
+    · intro impossible
+      exact (Bool.false_ne_true (guestCompartment_hidden.symm.trans impossible)).elim
+
+private theorem hostGuestExecution {t c s u p trace next}
+    (execute : FuehrtSchrittAus guestMachineSetup t c s u p trace next) :
+    FuehrtSchrittAus memSetup t c s u p trace next := by
+  obtain ⟨frame, reads, locks, mid, action, memory, eq⟩ := execute
+  have transfer {act locks events mid}
+      (source : FuehrtAus guestMachineSetup t c s u act locks events mid) :
+      FuehrtAus memSetup t c s u act locks events mid := by
+    cases source <;> constructor <;> assumption
+  exact ⟨frame, reads, locks, mid, transfer action, memory, eq⟩
+
+theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) : AussenLokal (guestProgram k code host) := by
+  let E := guestProgram k code host
+  refine ⟨Aussen.zulassung_m2 _, ?_⟩
+  apply aussen_gueltig_aus_kontext
+  intro run t s c w trace next step
+  cases step with
+  | kontext normal ready rule execute =>
+    obtain ⟨op, head, impl⟩ := rule
+    rcases op with op | ⟨vmId, cpuId⟩
+    · cases w with
+      | inr _ => exact False.elim impl
+      | inl ordinary =>
+        have instruction : op.step k.plattform.ziel c s ordinary [_] _ := impl
+        have copy := instruction
+        obtain ⟨_, evaluated, _, _⟩ := copy
+        obtain ⟨rfl, rfl⟩ := MemInstruction.vollzugGenau evaluated instruction (hostGuestExecution execute)
+        refine ⟨⟨?_, [], ?_, fun _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
+        · intro _ mem
+          obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
+          cases eq
+        · cases op <;> exact (List.append_nil _).symm
+        · cases op <;> exact fun h => h
+    · obtain ⟨outside, launch, bound, action⟩ :=
+        guestEnterFrame (k := k) (code := code) (host := host) head
+          (.kontext normal ready ⟨_, head, impl⟩ execute)
+      have effects : next.buchung.wirkungen = s.buchung.wirkungen ∧
+          (OffeneGriffeEigen s → OffeneGriffeEigen next) := by
+        rcases action with ⟨_, _, _, _, _, _, _, _, _, eq⟩ |
+          ⟨_, _, _, _, eq⟩ | ⟨_, _, _, _, _, _, _, _, eq⟩ <;> rw [eq] <;> exact ⟨rfl, id⟩
+      refine ⟨⟨?_, [], effects.1.trans (List.append_nil _).symm, fun _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
+      · rw [outside]
+        exact fun _ mem => (List.not_mem_nil mem).elim
+      · exact effects.2
+
+theorem guestProgramAkzeptiert (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) (catalogue : KatalogWohlgeformt k) :
+    Akzeptiert (guestProgram k code host) := by
+  let E := guestProgram k code host
+  refine ⟨⟨catalogue, guestProgramRule_local k code host, guestProgramAussenLokal k code host,
+    guestProgramFlussLokal k code host, schrankenLokal_leer rfl rfl rfl,
+    abschnittWartefrei_ohne_blockade _ (fun _ _ _ no => no), ?_⟩, ?_, ?_⟩
+  · refine ⟨eineTabelle_akzeptiert, fun _ _ _ _ _ c _ _ _ _ _ _ _ _ => ⟨?_, ?_⟩⟩
+    · intro _ _ _ _
+      exact fun foreign => foreign (Or.inl rfl)
+    · intro _ _ d _
+      exact fun foreign => foreign (Or.inl rfl)
+  · intro run conforms
+    change (∀ pred ∈ (E.quelltabellen.klauseln).voraus, _) ∧
+      (∀ _ : I.Schnitt E run, ∀ pred ∈ (E.quelltabellen.klauseln).invariant, _) ∧
+      ∀ _ : I.Schnitt E run, _ → ∀ pred ∈ (E.quelltabellen.klauseln).sicher, _
+    exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ _ h => (List.not_mem_nil h).elim,
+      fun _ _ _ h => (List.not_mem_nil h).elim⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro _ _ _ _ _ guard
+      exact guard.elim
+    · intro _ _ _ waiting
+      obtain ⟨C, ⟨c, member⟩, blocked⟩ := waiting
+      obtain ⟨_, absent, _, _, _⟩ := blocked c member
+      exact absent.elim
+    · intro _ _ _ _ _ _ nonzero
+      exact (nonzero rfl).elim
+
+end Gabbro.Core.Ast.LowLevel
