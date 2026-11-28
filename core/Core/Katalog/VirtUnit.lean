@@ -18,6 +18,44 @@ inductive VirtIntercept where
 structure VirtConfig where
   guestPhysicalBits : Nat
   intercepts : List VirtIntercept
+  portRanges : List (Nat × Nat) := []
+  allSystemRegisters : Bool := false
+
+/-- The source selects optional controls. Mandatory controls are supplied by the unit. -/
+inductive VirtInterceptClause where
+  | ports (first limit : Nat)
+  | systemRegisters
+  | halt
+  | hypercall
+
+def VirtInterceptClause.valid : VirtInterceptClause → Bool
+  | .ports first limit => decide (first < limit ∧ limit ≤ 65536)
+  | .systemRegisters | .halt | .hypercall => true
+
+def VirtConfig.ofClauses (bits : Nat) (clauses : List VirtInterceptClause) : VirtConfig where
+  guestPhysicalBits := bits
+  intercepts := clauses.filterMap fun
+    | .halt => some .halt
+    | .hypercall => some .hypercall
+    | .ports .. | .systemRegisters => none
+  portRanges := clauses.filterMap fun
+    | .ports first limit => some (first, limit)
+    | .systemRegisters | .halt | .hypercall => none
+  allSystemRegisters := clauses.any fun
+    | .systemRegisters => true
+    | .ports .. | .halt | .hypercall => false
+
+/-- Widths and names of the neutral VM register file supplied by the target profile. -/
+def ZielDaten.vcpuWidth (z : ZielDaten) (width : Nat) : Bool :=
+  width == 64 || (match z.page with
+    | .x86FourLevel => width == 16 || width == 32
+    | .arm4KiB48 | .sv39 => false)
+
+def ZielDaten.vcpuRegisterNames (z : ZielDaten) : List String :=
+  match z.page with
+  | .x86FourLevel => ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
+      "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
+  | .arm4KiB48 | .sv39 => (List.range z.registerCount).map fun i => "x" ++ toString i
 
 /-- Effects on these host resources always exit before accessing the resource. -/
 inductive VirtHostAccess where

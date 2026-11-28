@@ -15,6 +15,7 @@ private theorem elaborateMem_ne_mapDevice {scope : MemScope} {tree : MemTree for
   cases tree <;> simp only [elaborateMem, Option.map_eq_some_iff, Option.bind_eq_bind,
     Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, reduceCtorEq, and_false,
     exists_false] at resolved
+  case vmNew => split at resolved <;> simp only [Option.map_eq_some_iff, reduceCtorEq, and_false, exists_false] at resolved
 
 private theorem elaborateMemAt_ne_mapDevice {target : ZielDaten} {scope : MemScope}
     {tree : MemTree form} {sp virt : Nat} {endpoint : Endpunkt} {rights : List Speicherdienst} :
