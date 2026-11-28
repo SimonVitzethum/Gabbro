@@ -109,7 +109,7 @@ theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.
     have loaded := run.2.2.2
     rw [cut] at loaded
     change some s = laden p.eingang p.eintritte p.speicher P ρ.start (h.lade _) at loaded
-    unfold laden at loaded
+    rw [laden_offen] at loaded
     split at loaded
     · cases loaded
       exact fun _ => g.start p.eingang

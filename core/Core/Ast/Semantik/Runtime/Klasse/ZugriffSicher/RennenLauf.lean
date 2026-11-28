@@ -325,18 +325,13 @@ theorem quellStartSchnitt (p : Fragment) (platform : Plattform) (H : Katalog.Umg
     {s : Zustand}
     (h : (p.einheit platform).laden start (H.lade (p.einheit platform).bild) = some s) :
     QuellSchnitt p platform s := by
-  simp only [Fragment.einheit, Ast.Semantik.laden] at h
-  split at h
-  · cases h
-    refine ⟨?_, ?_, ?_⟩
-    · change Gabbro.Core.Speicher.Zustand.Erreichbar Gabbro.Core.Speicher.Zustand.leer
-      exact Gabbro.Core.Speicher.Zustand.Erreichbar.start
-    · intro x hx
-      change x ∈ ([] : List (Speicher.Ereignis (SpeicherAkteur Zelle) Zelle Int)) at hx
-      cases hx
-    · intro c hc
-      simp only [Zustand.start, startdaten, if_neg hc]
-  · cases h
+  rw [(p.laden_start platform .leer h).1]
+  refine ⟨Gabbro.Core.Speicher.Zustand.Erreichbar.start, ?_, ?_⟩
+  · intro x hx
+    change x ∈ ([] : List (Speicher.Ereignis (SpeicherAkteur Zelle) Zelle Int)) at hx
+    cases hx
+  · intro c hc
+    simp only [I.start, Fragment.einheit, Zustand.start, startdaten, if_neg hc]
 
 /-- A context step of a class-good fragment preserves the run invariant. -/
 theorem quellKontextSchnitt (p : Fragment) (platform : Plattform) (klassenrein : p.KlassenRein)

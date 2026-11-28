@@ -10,19 +10,6 @@ open Katalog Maschine
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Ziel.Korrektheit (einheitVon)
 
-/-- Complete logical cells in a physical handoff, for an explicitly supplied
-    storage width in bytes. A trailing partial cell is unusable. -/
-def handoffCells (bytes : Nat) (regions : List Strecke) (slot : Nat) : List Zelle :=
-  match regions[slot]? with
-  | none => []
-  | some extent => (List.range ((extent.bis - extent.von) / bytes)).map (.region slot)
-
-/-- The same extent projection consumed by the access and live-cell rules.
-    Boot metadata and all authority fields are kept by the caller. -/
-def handoffBooking (bytes : Nat) (regions : List Strecke) (booking : Sicherheit.Buchung Zelle) :
-    Sicherheit.Buchung Zelle :=
-  { booking with umfang := handoffCells bytes regions }
-
 theorem handoffBooking_nil (bytes : Nat) :
     handoffBooking bytes [] Sicherheit.Buchung.leer = Sicherheit.Buchung.leer := rfl
 
@@ -128,7 +115,7 @@ theorem quellladen_handoff_single_encard (P : Plattform) (u : UnitMitSchranken)
   rw [grant]
   have within : 0 < a.regions.length := by rw [grant]; exact Nat.zero_lt_succ 0
   exact handoffBooking_single_encard s bytes extent
-    (geladeneRegion_lebt_leer P u a p geladen 0 within).1
+    (geladeneRegion_lebt P u a p geladen 0 within)
 
 /-- STATIC CONSISTENCY, FIRST HALF. A layout returned by the target table always
     carries a strictly positive checked byte width: the accepted widths are
@@ -219,7 +206,7 @@ theorem quellanschluss_view_handoff (P : Plattform) (u : UnitMitSchranken)
   have len : shape.bytes ≤ extent.bis - extent.von := Nat.le_sub_of_add_le' fits.2
   have within : slot < a.regions.length := (List.getElem?_eq_some_iff.mp grant).1
   have live : s.rechte.lebt slot = true :=
-    (geladeneRegion_lebt_leer P u a p geladen slot within).1
+    geladeneRegion_lebt P u a p geladen slot within
   have booked : ((handoffBooking shape.bytes a.regions s.buchung).umfang slot)[0]? =
       some (.region slot 0) := (handoffBooking_zero_booked_iff positive grant).mpr len
   have inside : extent.enthaelt
