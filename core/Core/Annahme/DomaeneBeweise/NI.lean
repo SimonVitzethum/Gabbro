@@ -10,7 +10,7 @@
 -/
 module
 
-public import Core.Annahme.Domaene
+public import Core.Annahme.DomaeneBeweise.Bruecke
 public import Core.Ziel.Korrektheit.Beweise.NIAkzeptiert
 
 @[expose] public section
@@ -26,5 +26,9 @@ theorem domaenenNI_elaboriert (P : Katalog.Plattform) :
     DomaenenNIAussage P := by
   intro t hakk _
   exact niAkzeptiert P t hakk
+
+/-- The domain isolation and noninterference statements with both companions. -/
+theorem domaenen_aussage : DomaenenAussage :=
+  ⟨isolation_elaboriert, domaenenNI_elaboriert, isolation_erfuellbar, isolation_nichtTrivial⟩
 
 end Gabbro.Core.Annahme
