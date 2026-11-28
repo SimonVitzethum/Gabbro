@@ -73,7 +73,7 @@ theorem trivial_start_bereit :
       obtain rfl := List.mem_singleton.mp mem
       exact ⟨0, rfl⟩
   obtain ⟨s, zul⟩ := zulStart_erfuellbar hwhw image
-  have geladen : E.laden s (H.lade E.bild) = some (I.start E s).2 :=
+  have geladen : E.laden s (H.lade E.bild) = some (I.startzustand E s).2 :=
     Beobachtung.fragment_geladen p P hwhw zul
   exact ⟨H, s, hw, zul, hwhw, fair, _, geladen, protokoll_start_gut P trivialUnit H s _ geladen⟩
 
@@ -166,7 +166,7 @@ theorem IdealProtokollGutImLaufAussage.erfuellbar :
       I.Laeufe (einheitVon P t) η ∧
       ProtokollGut (η.zeit.zustand n) := by
   obtain ⟨H, s, hw, zul, hwhw, fair, z, geladen, gut⟩ := trivial_start_bereit
-  obtain ⟨η, ideal, _, _⟩ := I.lauf_mit_hw _ hwhw zul fair.konform
+  obtain ⟨η, ideal, _, _⟩ := I.lauf_mit_hw _ hwhw zul fair.konform rfl
   exact ⟨_, _, η, 0, ideal, ideal_protokoll_gut_im_lauf _ _ _ ideal 0⟩
 
 /-- The run premise is a real restriction: not every time evolution is an ideal run. Starting the
@@ -180,7 +180,7 @@ theorem IdealProtokollGutImLaufAussage.nichtTrivial :
   let H := Umgebung.referenz E.katalog 1 (fun _ _ => AussenSicht.leer)
   let hw := Umgebung.referenzLauf E.katalog 1 (fun _ _ => AussenSicht.leer)
   let bad : Zustand Unit Unit Unit Unit Unit Unit :=
-    { (I.start E s).2 with status := fun _ => .laeuft }
+    { (I.startzustand E s).2 with status := fun _ => .laeuft }
   obtain ⟨zeit, init⟩ := Zeitlauf.existiert
     (I.Schritt E.einrichtung E.system E.katalog hw) bad
   have pause : ∀ t (z : Zustand Unit Unit Unit Unit Unit Unit),
@@ -190,12 +190,12 @@ theorem IdealProtokollGutImLaufAussage.nichtTrivial :
   refine ⟨E, ⟨s, H, hw, zeit.erlaubePausen pause, fun _ => none⟩, ?_⟩
   intro h
   have h0 := h.2.2.2.1
-  change zeit.zustand 0 = (I.start E s).2 at h0
+  change zeit.zustand 0 = (I.startzustand E s).2 at h0
   rw [init] at h0
   have hst := congrArg
     (fun z : Zustand Unit Unit Unit Unit Unit Unit => z.status (.faden 0)) h0
   rw [show bad.status (.faden 0) = Status.laeuft from rfl] at hst
-  rw [show (I.start E s).2.status (.faden 0) = Status.ruht from rfl] at hst
+  rw [show (I.startzustand E s).2.status (.faden 0) = Status.ruht from rfl] at hst
   cases hst
 
 /-- The determinacy premise holds jointly: the trivial system has no step, so its rule is

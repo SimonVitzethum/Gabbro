@@ -194,7 +194,7 @@ theorem load_erfuellbar (platform : Plattform) (start : AussenStart) :
   let a : AccessStatement scope :=
     ⟨_, .load xname ⟨xne, ordinaryX⟩ written valid region trivial ordinaryR index .na⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   have reached : E.system.IErreichbar s₀ s₁ :=
     .schritt eintritt () [plan] .start ⟨Befehl.literal 0 0, rfl, rfl, rfl⟩
@@ -222,7 +222,7 @@ theorem store_erfuellbar (platform : Plattform) (start : AussenStart) :
   let a : AccessStatement scope :=
     ⟨_, .store region trivial ordinaryR index value .na⟩
   let E := form.einheit platform a
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.literal 0 0).nach eintritt s₀
   let s₂ := (Befehl.literal 1 5).nach eintritt s₁
   have reached : E.system.IErreichbar s₀ s₂ :=

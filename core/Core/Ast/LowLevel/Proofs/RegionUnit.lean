@@ -97,7 +97,7 @@ def RegionUnitErfuellbarAussage (init : RegionInitializer) : Prop :=
     let E := regionUnitForm.einheit platform a
     Ast.Parse (category := .unit) text (args.unit init) ∧ Bezeichnet platform .unit text E ∧
     Annahme.Akzeptiert E ∧ Hardware E.katalog env ∧ E.ZulStart env start ∧
-    E.system.IErreichbar (I.start E start).2 s ∧ Realisiert regionUnitForm platform a s ∧
+    E.system.IErreichbar (I.startzustand E start).2 s ∧ Realisiert regionUnitForm platform a s ∧
     after = (regionUnitForm.befehl a).nach eintritt s ∧
     (after.lokal eintritt).pc = (s.lokal eintritt).pc + 1 ∧
     ∃ value, (after.lokal eintritt).lokale.head? = some (some ⟨init.type, value⟩)

@@ -212,7 +212,7 @@ theorem tupleType_erfuellbar : TupleTypeErfuellbarAmAussage := by
     ⟨a, by simpa [a, w, tupleTypeUse]⟩
   let form := typeUseForm ([], none) tupleTypeUse
   let E := form.einheit platform args
-  let s₀ := (I.start E start).2
+  let s₀ := (I.startzustand E start).2
   let s₁ := (Befehl.wahrheitswert 0 true).nach eintritt s₀
   let s₂ := (Befehl.wahrheitswert 1 false).nach eintritt s₁
   let s₃ := (Befehl.baueTupel 0 [.bool, .bool]).nach eintritt s₂

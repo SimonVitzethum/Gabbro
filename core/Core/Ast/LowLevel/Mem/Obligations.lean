@@ -157,7 +157,7 @@ def MemErfuellbarNach (form : MemForm) (precedes : List MemInstruction → MemIn
     (scope.regionen.map Subtype.val).Nodup ∧ (scope.raeume.map Subtype.val).Nodup ∧
     (scope.marken.map Subtype.val).Nodup ∧
     BezeichnetMem k scope text (memUnit k op) form ∧ MemParse text tree ∧
-    elaborateMemIn k scope tree = some op ∧ E.system.IErreichbar (I.start E start).2 s ∧
+    elaborateMemIn k scope tree = some op ∧ E.system.IErreichbar (I.startzustand E start).2 s ∧
     E.system.kopf s entryContext = some op ∧ op.evaluate k.plattform.ziel s entryContext = some next ∧
     E.system.ISchritt entryContext s () [op.schrittPlan s entryContext] (next.advance entryContext s) ∧
     E.system.ImplSchritt entryContext s () [op.schrittPlan s entryContext] (next.advance entryContext s)

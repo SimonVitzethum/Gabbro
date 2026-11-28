@@ -59,6 +59,7 @@ public import Core.Fortschritt.Beweise.AntwortBeiGelegenheit
 public import Core.Fortschritt.Beweise.InterruptRueckkehr
 public import Core.Katalog.Erfuellbar
 public import Core.Katalog.Fremdkanal
+public import Core.Katalog.VirtUnit
 public import Core.Katalog.Review.Befunde
 public import Core.Aussen
 public import Core.Aussen.Frage.Form
@@ -87,6 +88,7 @@ public import Core.Ast.LowLevel.Mem.Proofs.Flush.Origins
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.TwoCores
 public import Core.Ast.LowLevel.Mem.Proofs.Map.DeviceReachable
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Isolation
+public import Core.Ast.LowLevel.Mem.Proofs.VirtEntry
 public import Core.Verfeinerung.Abnahme.LockFree
 public import Core.Verfeinerung.Abnahme.LockFreeRmw
 public import Core.Verfeinerung.Review.Befunde
@@ -295,6 +297,7 @@ public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Stapelgrenze
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Startbuchung
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.Maschinengrenzen
+public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartRegionVoll
 public import Core.Ast.Semantik.Runtime.Speicherplan.Zelle
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
@@ -457,6 +460,7 @@ public import Core.Linken.RelativSchritt
 public import Core.Linken.RelativBindeRegion
 public import Core.Linken.RelativBefehl
 public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
+public import Core.Ast.Declaration.AsyncFrame
 meta import Core.Waechter.Check
 
 #check_core

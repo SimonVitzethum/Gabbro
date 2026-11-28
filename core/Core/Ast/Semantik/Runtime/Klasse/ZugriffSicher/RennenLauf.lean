@@ -331,7 +331,7 @@ theorem quellStartSchnitt (p : Fragment) (platform : Plattform) (H : Katalog.Umg
     change x ∈ ([] : List (Speicher.Ereignis (SpeicherAkteur Zelle) Zelle Int)) at hx
     cases hx
   · intro c hc
-    simp only [I.start, Fragment.einheit, Zustand.start, startdaten, if_neg hc]
+    simp only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_neg hc]
 
 /-- A context step of a class-good fragment preserves the run invariant. -/
 theorem quellKontextSchnitt (p : Fragment) (platform : Plattform) (klassenrein : p.KlassenRein)

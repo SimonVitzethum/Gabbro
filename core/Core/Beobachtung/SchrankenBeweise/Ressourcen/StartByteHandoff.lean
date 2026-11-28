@@ -74,7 +74,7 @@ theorem handoffBooking_byte_encard {L Wert Raum Lok Grund : Type}
 /-- The canonical ideal start contains exactly the bytes of the granted extents. -/
 theorem fragment_start_bytes (p : Fragment) (P : Plattform)
     (grenzen : Schrankendaten Nat Ast.Semantik.Rahmen) (a : AussenStart) :
-    (LebendeZellen (I.start (p.einheit P grenzen) a).2).encard =
+    (LebendeZellen (I.startzustand (p.einheit P grenzen) a).2).encard =
       handoffByteFootprint a.regions := by
   let s : Ast.Semantik.Zustand := Ast.Semantik.startzustand p.eingang p.eintritte p.speicher P a
   apply handoffBooking_byte_encard s

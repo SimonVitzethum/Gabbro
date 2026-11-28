@@ -244,7 +244,7 @@ private theorem zellen_leer_grenzen {s : Zustand Unit Unit Unit Unit Unit Unit}
 private theorem grenzen_schranken : SchrankenLokal grenzenEinheit := by
   refine ⟨?_, ?_, ?_, tiefenBezug_eq rfl⟩
   · intro η lauf
-    have hz : η.zeit.zustand 0 = (I.start grenzenEinheit η.start).2 := lauf.2.2.2.1
+    have hz : η.zeit.zustand 0 = (I.startzustand grenzenEinheit η.start).2 := lauf.2.2.2.1
     rw [hz]
     constructor
     · intro c n eq
@@ -254,7 +254,7 @@ private theorem grenzen_schranken : SchrankenLokal grenzenEinheit := by
     · intro n eq
       rw [grenzen_speicher] at eq
       obtain rfl := Option.some.inj eq
-      have nichtsLebt : LebendeZellen (I.start grenzenEinheit η.start).2 = ∅ :=
+      have nichtsLebt : LebendeZellen (I.startzustand grenzenEinheit η.start).2 = ∅ :=
         zellen_leer_grenzen (fun _ => rfl)
       rw [nichtsLebt, Set.encard_empty]
       exact zero_le
@@ -298,13 +298,14 @@ theorem schrankenLokal_erfuellbar :
       SchrankenLokal E ∧ I.Laeufe E η ∧ η.zeit.zustand 0 = s ∧
       SchrankenPrefix E η 0 ∧ E.schranken.stapel = some 1 ∧ E.schranken.speicher = some 1 ∧
       (∀ c, E.schranken.stapelTiefe (s.lokal c) = 1) ∧ (LebendeZellen s).encard = 0 := by
-  obtain ⟨_, zul⟩ := zulStart_erfuellbar (erlaubt leer) bild_gueltig
+  obtain ⟨_, zul, empty⟩ := zulStart_leer_erfuellbar (erlaubt leer) bild_gueltig
   obtain ⟨η, lauf, _, _⟩ := I.lauf_mit_hw grenzenEinheit (erlaubt leer) zul (konform leer)
-  have hz : η.zeit.zustand 0 = (I.start grenzenEinheit η.start).2 := lauf.2.2.2.1
-  refine ⟨grenzenEinheit, η, (I.start grenzenEinheit η.start).2,
+    (by simp only [startRegionVoll, empty]; rfl)
+  have hz : η.zeit.zustand 0 = (I.startzustand grenzenEinheit η.start).2 := lauf.2.2.2.1
+  refine ⟨grenzenEinheit, η, (I.startzustand grenzenEinheit η.start).2,
     grenzen_schranken, lauf, hz, grenzen_schranken.start lauf,
     rfl, rfl, fun _ => rfl, ?_⟩
-  have nichtsLebt : LebendeZellen (I.start grenzenEinheit η.start).2 = ∅ :=
+  have nichtsLebt : LebendeZellen (I.startzustand grenzenEinheit η.start).2 = ∅ :=
     zellen_leer_grenzen (fun _ => rfl)
   rw [nichtsLebt, Set.encard_empty]
 

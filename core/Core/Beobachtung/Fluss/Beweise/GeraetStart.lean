@@ -111,12 +111,12 @@ theorem geraete_start_kopplungAussage {k : Katalog} {scope : Gabbro.Core.Ast.Sco
     vergleich.rechts.2.2.2
   have zustandEq : ρ₁.zeit.zustand 0 = ρ₂.zeit.zustand 0 := by
     simp only [zustand₁, zustand₂, ladenEq]
+  have hpre : NiedrigeBeob (d.unit locals) ρ₁ predictor 0 =
+      NiedrigeBeob (d.unit locals) ρ₂ predictor 0 := by
+    simp only [NiedrigeBeob, NiedrigeBeob.praefix, zustandEq, ladefehlerBeob_niedrig vergleich.start]
   refine ⟨?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
-    · have hpre : NiedrigeBeob (d.unit locals) ρ₁ predictor 0 =
-          NiedrigeBeob (d.unit locals) ρ₂ predictor 0 := by
-        simp only [NiedrigeBeob, NiedrigeBeob.praefix, zustandEq]
-      have hrefl : ∀ L : List (NiedrigesEreignis Nat UInt8 PUnit PUnit),
+    · have hrefl : ∀ L : List (NiedrigesEreignis Nat UInt8 PUnit PUnit),
           List.Forall₂ (EreignisAequiv (d.unit locals).fluss.freigabe) L L := by
         intro L
         induction L with
@@ -128,10 +128,7 @@ theorem geraete_start_kopplungAussage {k : Katalog} {scope : Gabbro.Core.Ast.Sco
       have vw : v = w := Option.some.inj (hv.symm.trans (zustandEq.trans hw))
       subst vw
       exact ⟨geraet_quellgleich_refl _, rfl, rfl, rfl, rfl, rfl⟩
-    · have hpre : NiedrigeBeob (d.unit locals) ρ₁ predictor 0 =
-          NiedrigeBeob (d.unit locals) ρ₂ predictor 0 := by
-        simp only [NiedrigeBeob, NiedrigeBeob.praefix, zustandEq]
-      simp only [hpre]
+    · simp only [hpre]
   · intro v w hv hw
     have vw : v = w := Option.some.inj (hv.symm.trans (zustandEq.trans hw))
     subst vw

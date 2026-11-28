@@ -10,6 +10,22 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine
 open Ast.Semantik (Fragment Rahmen Zustand)
 
+/-- Each published ideal start meets the declared bounds, for any catalogue grant. -/
+theorem fragmentIdealSchranken (p : Fragment) (P : Plattform)
+    (grenzen : Schrankendaten Nat Rahmen) : Annahme.SchrankenStart (p.einheit P grenzen) := by
+  intro η lauf
+  rw [lauf.2.2.2.1]
+  refine ⟨fun _ _ _ => Nat.zero_le _, ?_⟩
+  intro n grenze
+  change grenzen.speicher = some n at grenze
+  have test := I.Laeufe.start_erlaubt (p.einheit P grenzen) lauf
+  change startRegionVoll grenzen.speicher η.start = false at test
+  rw [fragment_start_bytes p P grenzen η.start]
+  apply ENat.natCast_le_natCast.mpr
+  apply Nat.le_of_not_gt
+  intro voll
+  simp only [startRegionVoll, grenze, Option.any, decide_eq_true voll, Bool.true_eq_false] at test
+
 /-- A successful load starts with no continuations and with all granted bytes charged
     within the declared memory ceiling. -/
 theorem fragmentLadeSchranken (p : Fragment) (P : Plattform)

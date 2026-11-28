@@ -79,9 +79,9 @@ end Einrichtung
 /-- **At the start the entry context may access every cell of every region it is granted.** -/
 theorem start_zugriff_eintritt (p : Fragment) (platform : Plattform) (start : AussenStart)
     {slot : Nat} (offset : Nat) (h : slot < start.regions.length) :
-    (p.einheit platform).einrichtung.Zugriff (I.start (p.einheit platform) start).2 eintritt
+    (p.einheit platform).einrichtung.Zugriff (I.startzustand (p.einheit platform) start).2 eintritt
       (.region slot offset) := by
-  have arrival : ((I.start (p.einheit platform) start).2.lokal eintritt).arrivalRegions =
+  have arrival : ((I.startzustand (p.einheit platform) start).2.lokal eintritt).arrivalRegions =
       start.regions := rfl
   exact zugriff_region p.eingang p.eintritte p.speicher offset (by rw [arrival]; exact h)
     (by change decide (slot < start.regions.length) = true; exact decide_eq_true h) rfl rfl
@@ -90,9 +90,9 @@ theorem start_zugriff_eintritt (p : Fragment) (platform : Plattform) (start : Au
     entry context alone. -/
 theorem start_kein_zugriff_anderer (p : Fragment) (platform : Plattform) (start : AussenStart)
     {c : Kontext} (hc : c ≠ eintritt) (slot offset : Nat) :
-    ¬ (p.einheit platform).einrichtung.Zugriff (I.start (p.einheit platform) start).2 c
+    ¬ (p.einheit platform).einrichtung.Zugriff (I.startzustand (p.einheit platform) start).2 c
       (.region slot offset) := by
-  have arrival : ((I.start (p.einheit platform) start).2.lokal c).arrivalRegions = [] :=
+  have arrival : ((I.startzustand (p.einheit platform) start).2.lokal c).arrivalRegions = [] :=
     startdaten_regionen_eindeutig p.eingang p.eintritte (start.assignment 0) platform start.regions hc
   exact kein_zugriff_ohne_region p.eingang p.eintritte p.speicher offset
     (by rw [arrival]; exact Nat.zero_le _)

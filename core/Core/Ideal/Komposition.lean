@@ -21,6 +21,15 @@ def Bestimmt : Prop :=
     Schritt e Sy k hw t s (w, es) s' → Schritt e Sy k hw t s (w, es') s'' →
     SpeicherWahlGleich s'.graph s''.graph → es = es' ∧ s' = s''
 
+/-- The start outcome is unique too, including the named refusal. -/
+def GesamtBestimmt (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι) : Prop :=
+  Bestimmt E.einrichtung E.system ∧
+    ∀ s x y, start E s = x → start E s = y → x = y
+
+theorem gesamtBestimmt_aus_schritten {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι}
+    (schritt : Bestimmt E.einrichtung E.system) : GesamtBestimmt E :=
+  ⟨schritt, fun _ _ _ links rechts => links.symm.trans rechts⟩
+
 /-- The composed step is determined when the forms are: `I.Bestimmt` of the system, the protocol lemmas and the
     memory resolution. -/
 theorem bestimmt_aus_formen (forms : IBestimmt Sy) : Bestimmt e Sy := by

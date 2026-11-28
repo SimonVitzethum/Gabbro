@@ -23,7 +23,7 @@ theorem herkunft_fertig_ohne_kopf {E : Ast.Semantik.Einheit} (h : EinheitHerkunf
 /-- The counterexample with an injected rule table is outside the construction image. -/
 theorem lueckenEinheit_ohne_herkunft : ¬ EinheitHerkunft lueckenEinheit := by
   intro h
-  exact herkunft_fertig_ohne_kopf h (Maschine.I.start lueckenEinheit lueckenStart).2 (.faden 0) rfl
+  exact herkunft_fertig_ohne_kopf h (Maschine.I.startzustand lueckenEinheit lueckenStart).2 (.faden 0) rfl
 
 /-- The local binding rejects the injected table while the unit remains in the run domain. -/
 theorem lueckenEinheit_quelle_verweigert : ¬ Annahme.Quelle.Akzeptiert lueckenEinheit := by
@@ -35,8 +35,8 @@ theorem spracheinheit_lauftransport (P : Katalog.Plattform) (B : FormBeleg) (E :
     (H : Katalog.Umgebung) (ρ : Maschine.Lauf E.val) (ι : Maschine.I.Lauf E.val) :
     ((R₀ P B).Akzeptiert E.val ↔ Annahme.Akzeptiert E.val) ∧
     ((R₀ P B).Laeufe E.val H ⟨E.val, ρ⟩ ↔ Maschine.Laeufe E.val H ρ) ∧
-    ((R₀ P B).IdealLaeufe E.val ⟨E.val, ι⟩ ↔ Maschine.I.Laeufe E.val ι) ∧
-    ((R₀ P B).Sim E.val ⟨E.val, ρ⟩ ⟨E.val, ι⟩ ↔ Maschine.I.Sim E.val ρ ι) := by
+    ((R₀ P B).IdealLaeufe E.val ⟨E.val, .ausfuehrung ι⟩ ↔ Maschine.I.Laeufe E.val ι) ∧
+    ((R₀ P B).Sim E.val ⟨E.val, ρ⟩ ⟨E.val, .ausfuehrung ι⟩ ↔ Maschine.I.Sim E.val ρ ι) := by
   have hacc : Annahme.Quelle.Akzeptiert E.val ↔ Annahme.Akzeptiert E.val := by
     obtain ⟨E, h⟩ := E
     cases h with

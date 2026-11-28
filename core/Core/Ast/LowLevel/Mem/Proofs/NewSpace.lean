@@ -43,8 +43,8 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction) :
     have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) same
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.start, memProgram, memBoot, Zustand.start, regions]
-    · simp only [I.start, memProgram, memBoot, Zustand.start, regions]
+      simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions]
+    · simp only [I.startzustand, memProgram, memBoot, Zustand.start, regions]
   · intro f
     constructor
     · intro c v w p u _
@@ -96,7 +96,7 @@ private theorem newSpaceMeaning : NewSpaceMeaningAussage := by
     simp only [MemInstruction.evaluate, allocateAddressSpace, hhr]
     dsimp
     rw [if_neg hnot]
-private theorem imageGueltigX86 : image.gueltig (Plattform.x86_64).ziel := by
+theorem MemUnit.referenceImageValid : image.gueltig (Plattform.x86_64).ziel := by
   refine ⟨List.Mem.head _, ?_, ?_⟩
   · intro a byte present
     change (if a = 0 then some 0 else none) = some byte at present
@@ -109,7 +109,7 @@ private theorem imageGueltigX86 : image.gueltig (Plattform.x86_64).ziel := by
     have h : a = 0 := List.mem_singleton.mp mem
     subst a
     exact ⟨0, rfl⟩
-private theorem memZulStart {k : Katalog} {h : Katalog.Umgebung} {regions : List Strecke}
+theorem MemUnit.referenceStartAdmitted {k : Katalog} {h : Katalog.Umgebung} {regions : List Strecke}
     (hw : Hardware k h) (img : image.gueltig k.plattform.ziel)
     (pairwise : regions.Pairwise Strecke.getrennt)
     (ok : ∀ r ∈ regions, r.von < r.bis ∧ r.bis ≤ 2 ^ k.plattform.ziel.physicalBits ∧
@@ -204,7 +204,7 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   let pre : List MemInstruction := []
   let E : MemUnit := memProgram k (pre ++ [op])
   let text : RawText := tree.print
-  let s : MemState := (I.start E start).2
+  let s : MemState := (I.startzustand E start).2
   let space : Adressraum := ⟨extent, [], 0, [], guestPhysical⟩
   let next : MemFrame := { s.lokal entryContext with
     result := some (.space (s.lokal entryContext).spaces.length)
@@ -228,7 +228,8 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
     · cases mmio
     · exact Or.inl (by change 4096 ≤ 0x10000000; omega)
   have admitted : E.ZulStart env start := by
-    apply memZulStart (k := k) (h := env) (regions := [extent]) hardware imageGueltigX86
+    apply MemUnit.referenceStartAdmitted (k := k) (h := env) (regions := [extent]) hardware
+      MemUnit.referenceImageValid
     · exact List.Pairwise.cons (by intro a ha; cases ha) List.Pairwise.nil
     · exact regions_ok
   have accepted : Annahme.Akzeptiert E := memAkzeptiertX86 op
@@ -248,7 +249,7 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   have hhead : E.system.kopf s entryContext = some op := by
     change memHead target [op] s entryContext = some op
     exact (memHead_some_iff target op s entryContext).2 ⟨rfl, rfl, rfl, by rw [heval]; rfl⟩
-  have hreach : E.system.IErreichbar (I.start E start).2 s := by
+  have hreach : E.system.IErreichbar (I.startzustand E start).2 s := by
     change E.system.IErreichbar s s
     exact System.IErreichbar.start
   have hstep : E.system.ISchritt entryContext s () [op.schrittPlan s entryContext]

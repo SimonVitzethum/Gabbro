@@ -48,7 +48,7 @@ theorem fortschritt_akzeptiert_ohne_haengen (existiert : ZugriffSchrittExistiert
   have pflicht : Maschine.I.SimPflichten (einheitVon P t) :=
     (Ast.Semantik.Fragment.simBasis (Ast.Semantik.fragment Ast.Category.unit t) P).mit_formen
       (Ast.Semantik.sim_formen (Ast.Semantik.fragment Ast.Category.unit t) P)
-  obtain ⟨η, valid, sim⟩ := Maschine.I.sim_im_lauf pflicht lauf
+  obtain ⟨η, valid, sim⟩ := Maschine.I.sim_im_lauf pflicht lauf rfl
   refine ⟨η, valid, sim, ?_⟩
   obtain ⟨fertig, regeln, komponierbar, _⟩ := einheit_fortschrittsfelder existiert P t
   refine ⟨?_, trivial⟩
@@ -66,7 +66,7 @@ theorem handler_abschluss_erfuellbar :
     let p := (Fragment.einzel (.literal 0 1)).anhaengen (body.rumpf (fun c => decide (c = handler)))
     let E := p.einheit .x86_64
     ∃ H hw start entered ready returned ingress,
-      let z := (Maschine.I.start E start).2
+      let z := (Maschine.I.startzustand E start).2
       FairLaeufe E.katalog H hw ∧
       E.ZulStart H start ∧ E.laden start (H.lade E.bild) = some z ∧
       ImplSchritt E.einrichtung E.system E.katalog hw 0 z (.interrupt (0, 0), ingress) entered ∧
@@ -86,7 +86,7 @@ theorem handler_abschluss_erfuellbar :
     rw [HV1] at bound
     omega
   subst kern
-  let z := (Maschine.I.start E start).2
+  let z := (Maschine.I.startzustand E start).2
   have loaded : E.laden start (HV.lade E.bild) = some z :=
     Beobachtung.fragment_geladen p .x86_64 fairV.hardware zul
   let event := Ereignis.interrupt 0 irqV .handler
@@ -180,7 +180,7 @@ theorem einheitVon_fair_ohne_rueckkehr :
   refine ⟨trivialUnit, HV, ρ, accepted, lauf, hwEq ▸ fairV,
     einheitVon_schedulerFair .x86_64 trivialUnit lauf, ?_⟩
   intro ret
-  let z := (Maschine.I.start E s).2
+  let z := (Maschine.I.startzustand E s).2
   have loaded : ρ.zeit.zustand 0 = some z := by
     rw [lauf.2.2.2, startEq]
     exact Beobachtung.fragment_geladen (Ast.Semantik.fragment Ast.Category.unit trivialUnit)

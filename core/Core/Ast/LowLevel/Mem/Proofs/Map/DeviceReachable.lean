@@ -79,7 +79,7 @@ private theorem deviceStart_ok : Katalog.ZulStart deviceK deviceEnv image device
 private def deviceOp : MemInstruction := .mapDevice 0 0 .uart [.read]
 private def devicePrefix : List MemInstruction := [.newSpace 0]
 private def deviceProgram : MemUnit := memProgram deviceK (devicePrefix ++ [deviceOp])
-private def deviceS0 : MemState := (I.start deviceProgram deviceStart).2
+private def deviceS0 : MemState := (I.startzustand deviceProgram deviceStart).2
 private def firstSpace : Adressraum := ⟨tableExtent, [], 0, [], false⟩
 private def deviceFrame1 : MemFrame :=
   { deviceS0.lokal entryContext with result := some (.space 0), spaces := [firstSpace] }

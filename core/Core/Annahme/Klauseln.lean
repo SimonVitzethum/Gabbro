@@ -43,7 +43,7 @@ def kanonischeKlauseln (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι)
 def KlauselnWahr [DecidableEq L] (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι) :
     Prop :=
   ∀ ρ : I.Lauf E, I.Laeufe E ρ →
-    (kanonischeKlauseln E).voraus (I.start E ρ.start).2 ∧
+    (kanonischeKlauseln E).voraus (I.startzustand E ρ.start).2 ∧
     (∀ t : I.Schnitt E ρ, (kanonischeKlauseln E).invariant (ρ.zeit.zustand t.val)) ∧
     (∀ t : I.Schnitt E ρ, (∀ c, E.system.fertig (ρ.zeit.zustand t.val) c) →
       (kanonischeKlauseln E).sicher (ρ.zeit.zustand t.val))

@@ -55,7 +55,7 @@ private theorem memProgramAkzeptiertW (code : List MemInstruction) :
   · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
   · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert, fun _ _ i _ => memProgramRegelIsolation _ code _ i⟩
   · intro ρ lauf
-    change (∀ p ∈ ([] : List (MemState → Prop)), p (I.start E ρ.start).2) ∧
+    change (∀ p ∈ ([] : List (MemState → Prop)), p (I.startzustand E ρ.start).2) ∧
       (∀ t : I.Schnitt E ρ, ∀ p ∈ ([] : List (MemState → Prop)), p (ρ.zeit.zustand t.val)) ∧
       (∀ t : I.Schnitt E ρ, (∀ c, E.system.fertig (ρ.zeit.zustand t.val) c) →
         ∀ p ∈ ([] : List (MemState → Prop)), p (ρ.zeit.zustand t.val))
@@ -109,7 +109,7 @@ private def wideCode : List MemInstruction :=
 private theorem widePrefEq : widePref ++ [wideEvict, wideOp] = wideCode := by rfl
 
 private def wideE : MemUnit := memProgram Plattform.x86_64.katalog wideCode
-private def wideS0 : MemState := (I.start wideE wideStart).2
+private def wideS0 : MemState := (I.startzustand wideE wideStart).2
 private theorem wideImage : image.gueltig Plattform.x86_64.katalog.plattform.ziel := by
   refine ⟨List.Mem.head _, ?_, ?_⟩
   · intro a v h
