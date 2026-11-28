@@ -90,6 +90,7 @@ inductive MemResult where
   | vm (id : Nat)
   | virtUnsupported
   | vcpu (vm id : Nat)
+  | vmExit (reason : VirtExit)
 
 structure VirtVcpu where
   id : Nat
