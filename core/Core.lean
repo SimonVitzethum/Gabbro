@@ -195,7 +195,6 @@ public import Core.Ast.Declaration.AsyncExecutorLibrary
 public import Core.Ast.Declaration.FutureOwnership
 public import Core.Ast.Declaration.FutureOwnershipPaths
 public import Core.Ast.Declaration.FutureOwnershipSource
-public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.Lauf
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 meta import Core.Waechter.Check
