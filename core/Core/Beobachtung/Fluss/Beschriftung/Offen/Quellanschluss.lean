@@ -51,14 +51,6 @@ def QuellFreigabeAussage (deklariert : Ast.Unit → Nat → Option ReleaseDekl) 
       E.system.IErreichbar initial v ∧ FormSchritt E f c v w plan n ∧
       Ausgabe.freigabe stelle quelle wert ∈ AusgabeZuwachs E c v n)
 
-/-- A continuation saves its caller's frame just before advancing the program
-    counter, including when a result is to be bound at the resumed position. -/
-def quellFortsetzungSicht (β : Beschriftung) (k : Fortsetzung) : Fortsetzung :=
-  let aufruf := k.pc - 1
-  { k with
-    temp := fun slot => if oeffentlich (β.temp aufruf slot) then k.temp slot else none
-    lokale := maskiereLokal (β.lokal aufruf) 0 k.lokale }
-
 /-- The local observation masks the contents saved by calls using the caller's row. -/
 def QuellAufrufEtikettAussage : Prop :=
   ∀ (p : Fragment) platform c (frame : Ast.Semantik.Rahmen),
