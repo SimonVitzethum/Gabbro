@@ -282,7 +282,7 @@ theorem vw_lauf : Laeufe vwEinheit h1 vwRho := by
   · change hw1.konform Plattform.x86_64.katalog h1
     exact fair.konform
   · exact vwZul
-  · rfl
+  · exact ⟨rfl, rfl⟩
 
 theorem vw_fair : FairLaeufe vwEinheit.katalog h1 vwRho.hw := by
   change FairLaeufe Plattform.x86_64.katalog h1 hw1

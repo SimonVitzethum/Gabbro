@@ -11,14 +11,41 @@ namespace Gabbro.Core.Beobachtung
 open Annahme Katalog Maschine
 open Ast.Semantik (Fragment Rahmen)
 
-/-- Bound elaboration establishes the two start obligations, matches every concrete start
-    through refinement, and makes a refusal public in both low traces. -/
+/-- An oversized catalogue-conformant grant is rejected by both starts before either
+    publishes an initial state. It supplies no implementation or ideal execution. -/
+def StartAblehnungAussage (p : Fragment) (P : Plattform) (grenzen : Schrankendaten Nat Rahmen) : Prop :=
+  let E := p.einheit P grenzen
+  ∀ {h s}, Hardware E.katalog h → E.ZulStart h s →
+    startRegionVoll grenzen.speicher s = true →
+    Ast.Semantik.ladeStartbuchung p.eingang p.eintritte p.speicher P s (h.lade E.bild)
+        grenzen.speicher = .error .regionVoll ∧
+    (I.start E s).2 = .error .regionVoll ∧ E.laden s (h.lade E.bild) = none ∧
+    (¬ ∃ ρ, Laeufe E h ρ ∧ ρ.start = s) ∧
+    (¬ ∃ η, I.Laeufe E η ∧ η.start = s)
+
+theorem startAblehnung (p : Fragment) (P : Plattform) (grenzen : Schrankendaten Nat Rahmen) :
+    StartAblehnungAussage p P grenzen := by
+  intro h s hardware zul voll
+  let E := p.einheit P grenzen
+  have ideal := I.start_regionVoll E voll
+  refine ⟨?_, ideal, ?_, kein_lauf_bei_regionVoll E voll, ?_⟩
+  · change Ast.Semantik.ladeStartbuchung p.eingang p.eintritte p.speicher P s
+      (h.lade Ast.Semantik.bild) grenzen.speicher = .error .regionVoll
+    rw [p.ladeStartbuchung_ideal P grenzen hardware zul, ideal]
+  · rw [p.laden_ideal P grenzen hardware zul, ideal]
+    rfl
+  · rintro ⟨η, lauf, startEq⟩
+    exact Bool.noConfusion (voll.symm.trans (startEq ▸ I.Laeufe.start_erlaubt E lauf))
+
+/-- Bound elaboration establishes the start obligations, refines every admitted
+    execution and exposes the public result of a refused grant. -/
 def GebundenerStartAussage : Prop :=
   ∀ P u, let E := einheitMitSchranken P u
     SchrankenStart E ∧ ressourcenStartAussage E ∧
       (∀ h (ρ : Lauf E), Laeufe E h ρ → ∃ η : I.Gesamtlauf E,
         I.GesamtLaeufe E η ∧ I.GesamtSim E ρ η) ∧
-      StartRegionNIAussage E
+      StartAblehnungAussage (Ast.Semantik.fragment .unit u.baum) P
+        (schrankenAusDeklaration u.deklaration) ∧ StartRegionNIAussage E
 
 theorem gebundenerStart : GebundenerStartAussage := by
   intro P u
@@ -27,7 +54,7 @@ theorem gebundenerStart : GebundenerStartAussage := by
   exact ⟨fragmentIdealSchranken p P grenzen, ressourcenschutz_start P p grenzen,
     fun _ _ lauf => I.sim_gesamt_im_lauf ((p.simBasis P grenzen).mit_formen
       (Ast.Semantik.sim_formen p P grenzen)) lauf,
-    fragment_regionVoll_ni p P grenzen⟩
+    startAblehnung p P grenzen, fragment_regionVoll_ni p P grenzen⟩
 
 /-- Adding only a memory ceiling to an accepted source fragment takes a subset of
     its ideal executions and discharges the finite resource rules on that subset. -/

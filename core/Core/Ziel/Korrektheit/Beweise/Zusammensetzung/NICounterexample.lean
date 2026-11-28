@@ -70,21 +70,22 @@ theorem vergleich_mit_ladefehler {L Ort Wert Raum Lok Grund Bedingung Wahl Form 
     (zul₁ : E.ZulStart H₁ s₁) (zul₂ : E.ZulStart H₂ s₂)
     (lowEnv : GleicheNiedrigeUmgebung E H₁ H₂) (lowStart : NiedrigGleich E s₁ s₂)
     (loaded : E.laden s₁ (H₁.lade E.bild) = some z)
-    (failed : E.laden s₂ (H₂.lade E.bild) = none) :
+    (failed : E.laden s₂ (H₂.lade E.bild) = none)
+    (passt : startRegionVoll E.schranken.speicher s₁ = false) :
     ∃ (links rechts : Lauf E), Vergleich E H₁ H₂ links rechts ∧
       ¬ NiedrigAequiv E (NiedrigeBeob E links) (NiedrigeBeob E rechts) := by
-  obtain ⟨links, lauf₁, start₁⟩ := lauf_ab_start E hw₁ zul₁
-  obtain ⟨rechts, lauf₂, start₂, policy⟩ := vergleichslauf E lauf₁ hw₂ lowEnv zul₂
+  obtain ⟨links, lauf₁, start₁⟩ := lauf_ab_start E hw₁ zul₁ passt
+  obtain ⟨rechts, lauf₂, start₂, policy⟩ := vergleichslauf E lauf₁ hw₂ lowEnv zul₂ (start₁.symm ▸ lowStart)
   refine ⟨links, rechts, ⟨lauf₁, lauf₂, lowEnv, ?_, policy⟩, ?_⟩
   · rw [start₁, start₂]
     exact lowStart
   · intro beob
     let predictor : Praediktor := ⟨fun _ _ => false, fun _ _ => 0, fun _ _ => none⟩
     have init₁ : links.zeit.zustand 0 = some z := by
-      rw [lauf₁.2.2.2, start₁]
+      rw [lauf₁.anfang, start₁]
       exact loaded
     have init₂ : rechts.zeit.zustand 0 = none := by
-      rw [lauf₂.2.2.2, start₂]
+      rw [lauf₂.anfang, start₂]
       exact failed
     obtain ⟨u, related⟩ := (beob predictor).1 0
     have erster : NiedrigeBeob E links predictor 0 =
@@ -94,10 +95,9 @@ theorem vergleich_mit_ladefehler {L Ort Wert Raum Lok Grund Bedingung Wahl Form 
     change List.Forall₂ (EreignisAequiv E.fluss.freigabe)
       [.anfangsspeicher (fun x => sichtbar (E.etiketten.ort x) (z.initial x))]
       [ladefehlerBeob E rechts.start] at related
-    cases test : startRegionVoll E.schranken.speicher rechts.start <;>
-      simp only [ladefehlerBeob, test, Bool.false_eq_true, if_false, if_true] at related <;>
-      cases related with
-      | cons head _ => cases head
+    simp only [ladefehlerBeob, lauf₂.start_erlaubt, Bool.false_eq_true, if_false] at related
+    cases related with
+    | cons head _ => cases head
 
 /-- A generic machine unit whose loader publicly succeeds or fails according to a private object. -/
 theorem niRefutierbar :
@@ -134,7 +134,7 @@ theorem niRefutierbar :
     rfl
   have failed : laderLeck.laden s₂ (H₂.lade laderLeck.bild) = none := rfl
   obtain ⟨links, rechts, v, mismatch⟩ :=
-    vergleich_mit_ladefehler hw₁ hw₂ zul₁ zul₂ laderLeck_umgebung lowStart loaded failed
+    vergleich_mit_ladefehler hw₁ hw₂ zul₁ zul₂ laderLeck_umgebung lowStart loaded failed rfl
   exact mismatch ((ni H₁ H₂ links rechts.start hw₁ hw₂ v.links v.umgebung
     v.rechts.2.2.1 v.start).2 rechts v.rechts rfl v.politik)
 

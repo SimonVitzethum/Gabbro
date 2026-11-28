@@ -82,7 +82,7 @@ theorem simTrennt : SimTrenntAussage := by
   have loaded : ETrenn.laden s (falsifizierbareUmgebung.lade ETrenn.bild) = some z := by
     change falsifizierbareEinheit.laden s (falsifizierbareUmgebung.lade falsifizierbaresBild) = some z
     rw [← ρstart]
-    exact (ρz0.symm.trans konkret.2.2.2).symm
+    exact (ρz0.symm.trans konkret.anfang).symm
   have lastOpportunity : (letztesAngebot falsifizierbarerHw).gelegenheit 0 0 := by
     change falsifizierbarerHw.gelegenheit 0 0
     exact congrArg some (Nat.mod_one 0)
@@ -120,7 +120,7 @@ theorem simTrennt : SimTrenntAussage := by
   have runT : Maschine.Laeufe ETrenn falsifizierbareUmgebung ρT :=
     ⟨konkret.1, konformLetztes, zul, by
       change some z = ETrenn.laden s (falsifizierbareUmgebung.lade ETrenn.bild)
-      exact loaded.symm⟩
+      exact loaded.symm, rfl⟩
   let η₂ : I.Lauf ETrenn := ⟨s, falsifizierbareUmgebung, letztesAngebot falsifizierbarerHw, {
     zustand := fun _ => z
     spur := fun _ => none
@@ -241,7 +241,7 @@ theorem simRefutierbar : SimRefutierbarAussage := by
   have loaded : ERef.laden s (falsifizierbareUmgebung.lade ERef.bild) = some z := by
     change falsifizierbareEinheit.laden s (falsifizierbareUmgebung.lade falsifizierbaresBild) = some z
     rw [← ρstart]
-    exact (ρz0.symm.trans konkret.2.2.2).symm
+    exact (ρz0.symm.trans konkret.anfang).symm
   have lastOpportunity : (letztesAngebot falsifizierbarerHw).gelegenheit 0 0 := by
     change falsifizierbarerHw.gelegenheit 0 0
     exact congrArg some (Nat.mod_one 0)
@@ -270,7 +270,7 @@ theorem simRefutierbar : SimRefutierbarAussage := by
   have runRef : Maschine.Laeufe ERef falsifizierbareUmgebung ρRef :=
     ⟨konkret.1, falsifizierbares_letztesAngebot_konform konform, zul, by
       change some z = ERef.laden s (falsifizierbareUmgebung.lade ERef.bild)
-      exact loaded.symm⟩
+      exact loaded.symm, rfl⟩
   refine ⟨ERef, falsifizierbareUmgebung, ρRef, runRef, ?_⟩
   intro η validη simη
   rcases simη with ⟨ordnung, matched, bound, rest⟩

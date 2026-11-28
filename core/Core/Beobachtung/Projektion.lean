@@ -76,7 +76,8 @@ def GleichePolitik (ρ₁ ρ₂ : Lauf E) : Prop :=
     run without a premise about how a program form resolves its choices. -/
 theorem vergleichslauf {h₁ h₂ : Umgebung} {ρ₁ : Lauf E} {s₂ : AussenStart}
     (run : Laeufe E h₁ ρ₁) (hardware : Hardware E.katalog h₂)
-    (umgebung : GleicheNiedrigeUmgebung E h₁ h₂) (zul : E.ZulStart h₂ s₂) :
+    (umgebung : GleicheNiedrigeUmgebung E h₁ h₂) (zul : E.ZulStart h₂ s₂)
+    (startGleich : NiedrigGleich E ρ₁.start s₂) :
     ∃ ρ₂, Laeufe E h₂ ρ₂ ∧ ρ₂.start = s₂ ∧ GleichePolitik E ρ₁ ρ₂ := by
   let hw₂ : HwLauf := { ρ₁.hw with politik := h₂.politik }
   have kerne : h₁.kernzahl = h₂.kernzahl := congrArg (fun p => p.2.2.2.1) umgebung
@@ -88,7 +89,8 @@ theorem vergleichslauf {h₁ h₂ : Umgebung} {ρ₁ : Lauf E} {s₂ : AussenSta
     have ziel : h₁.ziel = h₂.ziel := run.1.ziel.trans hardware.ziel.symm
     have valid := signals irq offer
     cases irq <;> simp only [Gelegenheit.interruptGueltig, kerne, ziel] at valid ⊢ <;> exact valid
-  obtain ⟨ρ₂, admitted, start, schedule⟩ := lauf_mit_hw E hardware zul konform
+  have passt := (startRegionVoll_niedrig E startGleich).symm.trans run.start_erlaubt
+  obtain ⟨ρ₂, admitted, start, schedule⟩ := lauf_mit_hw E hardware zul konform passt
   refine ⟨ρ₂, admitted, start, ?_⟩
   unfold GleichePolitik hwPolitikProjektion
   rw [schedule, run.2.1.1]

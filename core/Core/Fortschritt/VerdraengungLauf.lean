@@ -97,7 +97,7 @@ theorem ηV_zustand : ∀ t, ηV.zeit.zustand t = ZV t := fun _ => rfl
 
 /-- The run is admissible. -/
 theorem laufV : Maschine.Laeufe E_v HV ρV :=
-  ⟨fairV.hardware, fairV.konform, zulV, rfl⟩
+  ⟨fairV.hardware, fairV.konform, zulV, rfl, rfl⟩
 
 /-- The worker is never discharged on the mirror run. -/
 theorem nieV : ∀ t, ¬ Maschine.I.Erledigt ηV A t := by

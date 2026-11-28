@@ -95,14 +95,14 @@ theorem invariantenBein_nichtVakuum :
     Umgebung.referenz_fair P.katalog 2 (fun _ _ => .leer)
       (Plattform.katalog_wohlgeformt P) (Nat.zero_lt_succ 1)
   obtain ⟨start, zul⟩ := zulStart_erfuellbar hwOk (elaboriert_bild_gueltig P u)
-  obtain ⟨ρ, run, hstart, _⟩ := Maschine.fairer_lauf (E := E) zul fair
+  obtain ⟨ρ, run, hstart, _⟩ := Maschine.fairer_lauf (E := E) zul fair rfl
   have safe := invariantenBein_nichtLeer P u (konstruierteEinheit_akzeptiert P) H ρ run
   let z : Zustand := startzustand (programmMitInvarianten u).eingang
     (programmMitInvarianten u).eintritte (programmMitInvarianten u).speicher P start
   have hz : E.laden start (H.lade E.bild) = some z := rfl
   have atStart : ρ.zeit.zustand 0 = E.laden start (H.lade E.bild) := by
     rw [← hstart]
-    exact run.2.2.2
+    exact run.anfang
   have at0 : ρ.zeit.zustand 0 = some z := atStart.trans hz
   let cut : Maschine.Schnitt E ρ := ⟨0, Or.inl rfl⟩
   have am := safe.1 cut z at0

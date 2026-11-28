@@ -108,7 +108,7 @@ noncomputable def ρ_h : Maschine.Lauf E_h :=
 
 /-- The stuck run is admissible. -/
 theorem lauf_h : Laeufe E_h h2 ρ_h :=
-  ⟨fair2.hardware, fair2.konform, zul_h, rfl⟩
+  ⟨fair2.hardware, fair2.konform, zul_h, rfl, rfl⟩
 
 /-- The lock stays with the stuck holder at every cut. -/
 theorem eh_besitzer (t : Nat) (s : Zustand Unit Unit Unit Unit Bool Unit) (l : Unit)
@@ -351,7 +351,7 @@ noncomputable def ρ_w : Maschine.Lauf E_wait :=
 
 /-- The waiting run is admissible. -/
 theorem lauf_w : Laeufe E_wait h2 ρ_w :=
-  ⟨fair2.hardware, fair2.konform, zul_w, rfl⟩
+  ⟨fair2.hardware, fair2.konform, zul_w, rfl, rfl⟩
 
 /-- The lock stays with the waiting holder at every cut. -/
 theorem ew_besitzer (t : Nat) (s : Zustand Unit Unit Unit Unit Bool Unit)

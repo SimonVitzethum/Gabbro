@@ -20,11 +20,11 @@ theorem schranken_erfuellbar (grenze : Nat) :
     exact ⟨List.Mem.head _, (fun _ _ h => nomatch h), fun _ h => (List.not_mem_nil h).elim⟩
   obtain ⟨h, _, hw, _⟩ := katalog_nichtLeer E.katalog (Plattform.katalog_wohlgeformt .x86_64)
   obtain ⟨s, zul⟩ := zulStart_erfuellbar hw image
-  obtain ⟨ρ, run, _⟩ := lauf_ab_start E hw zul
+  obtain ⟨ρ, run, _⟩ := lauf_ab_start E hw zul rfl
   refine ⟨E, h, ρ, run, rfl, ?_⟩
   constructor
   · intro bounded
-    exact (bounded.2.2.2 0 _ run.2.2.2).2.1 (.faden 0) grenze rfl
+    exact (bounded.2.2.2 0 _ run.anfang).2.1 (.faden 0) grenze rfl
   · intro bound
     exact ⟨(fun _ _ _ _ _ _ h => nomatch h), (fun _ _ h => nomatch h),
       (fun _ _ _ _ _ c m hmem => (List.not_mem_nil hmem).elim),

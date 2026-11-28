@@ -45,9 +45,10 @@ noncomputable def teilbuendel_erfuellbar (B : Zufallsbindung) (S : Scheduler)
     (E : Maschine.Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (h : Umgebung) (hardware : Hardware E.katalog h)
     (start : ∃ s : AussenStart, E.ZulStart h s) : Teilbuendel B S E h := by
-  let s := Classical.choose start
-  have zul := Classical.choose_spec start
-  let rest := lauf_ab_start E hardware zul
+  let leer := zulStart_leer_erfuellbar hardware (Classical.choose_spec start).1
+  let s := Classical.choose leer
+  obtain ⟨zul, regionen⟩ := Classical.choose_spec leer
+  let rest := lauf_ab_start E hardware zul (startRegionVoll_leer _ regionen)
   let ρ := Classical.choose rest
   have zulaessig := (Classical.choose_spec rest).1
   let mass := massBuendel_erfuellbar B

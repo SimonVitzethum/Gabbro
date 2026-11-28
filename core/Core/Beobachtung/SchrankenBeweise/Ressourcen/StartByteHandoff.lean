@@ -89,7 +89,7 @@ theorem quelllauf_start_byte_encard (P : Plattform) (u : UnitMitSchranken)
     {s : Zustand Nat Zelle Int Nat Rahmen PUnit} (schnitt : ρ.zeit.zustand 0 = some s) :
     (LebendeZellen s).encard = handoffByteFootprint ρ.start.regions := by
   have geladen : (einheitVon P u.baum).laden ρ.start (H.lade (einheitVon P u.baum).bild) = some s :=
-    lauf.2.2.2.symm.trans schnitt
+    lauf.anfang.symm.trans schnitt
   let p := Ast.Semantik.fragment .unit u.baum
   rw [(p.laden_start P .leer geladen).1]
   exact fragment_start_bytes p P .leer ρ.start
