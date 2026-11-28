@@ -107,7 +107,8 @@ private theorem spaterHw_konform (i : Nat) : (spaterHw i).konform Plattform.x86_
     · intro c unavailable
       cases unavailable
     · intro c live
-      have only : c = 0 := of_decide_eq_true live
+      have only : c = 0 := by
+        simpa only [spaterHw, spaterAngebot, decide_eq_true_eq] using live
       subst c
       exact Nat.zero_lt_succ _
     · intro signal mem
