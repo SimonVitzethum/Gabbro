@@ -154,7 +154,7 @@ theorem forceStep (ρ : I.Lauf E_linked) (hρ : I.Laeufe E_linked ρ)
     exact hHead
   have stepT : I.Schritt E_linked.einrichtung E_linked.system E_linked.katalog ρ.hw t
       (ρ.zeit.zustand t) (.kontext eintritt (), ⟨[], []⟩)
-      (b.maschinennach eintritt (ρ.zeit.zustand t) (b.nach eintritt (ρ.zeit.zustand t))) :=
+      (b.maschinennach t eintritt (ρ.zeit.zustand t) (b.nach eintritt (ρ.zeit.zustand t))) :=
     .kontext hNoCrash hReadyT
       ⟨b, headT, (b.ideal_privat (hPriv.elim Or.inl (Or.inr ∘ Or.inl)) eintritt (ρ.zeit.zustand t) () [_] _).2 ⟨rfl, rfl⟩⟩
       (b.vollzug E_linked.einrichtung _ _ _ (hPriv.elim Or.inl (Or.inr ∘ Or.inl)))
@@ -225,7 +225,7 @@ theorem forceStep (ρ : I.Lauf E_linked) (hρ : I.Laeufe E_linked ρ)
           rw [hR] at fuehrt
           generalize hau : spur0.2 = au at fuehrt
           cases fuehrt with
-          | sende _ _ =>
+          | sende _ _ _ =>
           have hI : (b.plan ((ρ.zeit.zustand t).lokal eintritt) 0).aktion = .intern := by
             rcases hPriv with h|h <;> simp only [Befehl.plan, Schrittform.plan, Befehl.form, Wirkungsklasse.plan, h, Semantik.plan]
           rw [hI] at hL
@@ -255,8 +255,8 @@ theorem forceStep (ρ : I.Lauf E_linked) (hρ : I.Laeufe E_linked ρ)
     | interrupt _ enters =>
       exfalso
       obtain ⟨kk, irq, cc, nmi, _, haus, _, _, _, _, _⟩ := enters
-      obtain ⟨_, _, hoffer, _, _⟩ := haus
-      rw [hNoInts _] at hoffer
+      have hoffer := haus.2.2.2.2
+      rw [Gelegenheit.zustellAuswahl_leer (hNoInts t)] at hoffer
       cases hoffer
     | absturz crash =>
       exfalso

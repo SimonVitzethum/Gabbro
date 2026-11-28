@@ -475,10 +475,9 @@ theorem verdraengung_ohne_meldung (hw : HwLauf) (leer : ∀ i, (hw.angebot i).in
             simp at hfst
           | @interrupt _ _ id_ev _ h =>
             obtain ⟨_, _, _, _, _, haus, _, _, _, _, _⟩ := h
-            have hang := haus.2.2.1
-            have hnil := leer id_ev.1
-            rw [hρ, hnil] at hang
-            simp only [List.getElem?_nil, reduceCtorEq] at hang
+            have hang := haus.2.2.2.2
+            rw [hρ, Gelegenheit.zustellAuswahl_leer (leer t)] at hang
+            cases hang
           | absturz _ =>
             have hev := Option.some.inj (label.symm.trans hspur)
             have hfst := congrArg Prod.fst hev
