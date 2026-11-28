@@ -111,4 +111,162 @@ theorem schaetzeBracedBlock_monoton
     ∃ b, schaetzeBracedBlock gross tree = some b ∧ a ≤ b :=
   braced_deckt (fun name site _ found => oracle name site _ found) tree cost
 
+
+private theorem aufrufebene_deckt {u : Ast.Unit} {small large low high : KostenTabelle}
+    (oracle : ∀ name, deckt (small.lookup name) (large.lookup name))
+    (first : schaetzeAufrufebene (funktionsKerne u.2) small = some low)
+    (second : schaetzeAufrufebene (funktionsKerne u.2) large = some high)
+    (name : Identifier) : deckt (low.lookup name) (high.lookup name) := by
+  rw [schaetzeAufrufebene_lookup first, schaetzeAufrufebene_lookup second]
+  cases found : findeKern u.2 name with
+  | none => exact deckt_refl _
+  | some kern =>
+    simp only [Option.bind_some]
+    intro a cost
+    cases body : schaetzeBracedBlock
+        (fun callee site => (small.lookup callee).map (site + ·)) kern.koerper.2.2 with
+    | none => simp only [body, Option.map_none, reduceCtorEq] at cost
+    | some b =>
+      simp only [body, Option.map_some, Option.some.injEq] at cost
+      subst a
+      have larger (callee : Identifier) (site x : Nat)
+          (lookup : (small.lookup callee).map (site + ·) = some x) :
+          ∃ y, (large.lookup callee).map (site + ·) = some y ∧ x ≤ y := by
+        cases read : small.lookup callee with
+        | none => simp only [read, Option.map_none, reduceCtorEq] at lookup
+        | some y =>
+          simp only [read, Option.map_some, Option.some.injEq] at lookup
+          subst x
+          obtain ⟨z, upper, le⟩ := oracle callee read
+          exact ⟨site + z, by rw [upper]; rfl, Nat.add_le_add_left le _⟩
+      obtain ⟨better, defined, upper⟩ := schaetzeBracedBlock_monoton larger kern.koerper.2.2 body
+      rw [defined, Option.map_some]
+      exact ⟨_, rfl, by omega⟩
+
+private theorem lookup_definiert {left right : KostenTabelle} {name : Identifier}
+    (names : left.map Prod.fst = right.map Prod.fst) (found : left.lookup name = some ticks) :
+    ∃ budget, right.lookup name = some budget := by
+  unfold KostenTabelle.lookup at found ⊢
+  cases entry : left.find? (fun row => row.1.val == name.val) with
+  | none => rw [entry] at found; cases found
+  | some source =>
+    have hit := beq_iff_eq.mp
+      (List.find?_some (p := fun row : Identifier × Nat => row.1.val == name.val) entry)
+    have mem : source.1 ∈ right.map Prod.fst :=
+      names ▸ List.mem_map_of_mem (List.mem_of_find?_eq_some entry)
+    obtain ⟨target, present, same⟩ := List.mem_map.mp mem
+    cases next : right.find? (fun row => row.1.val == name.val) with
+    | none =>
+      have skipped := List.find?_eq_none.mp next target present
+      rw [same, hit, beq_self_eq_true] at skipped
+      exact False.elim (skipped rfl)
+    | some row => exact ⟨row.2, rfl⟩
+
+private theorem prolog_deckt {u : Ast.Unit} {next : KostenTabelle}
+    (computed : schaetzeAufrufebene (funktionsKerne u.2)
+      ((funktionsKerne u.2).map (fun (id, kern) => (id, kern.prologKosten))) = some next)
+    (name : Identifier) :
+    deckt (KostenTabelle.lookup ((funktionsKerne u.2).map (fun (id, kern) => (id, kern.prologKosten))) name)
+      (next.lookup name) := by
+  intro ticks cost
+  have keys :
+      ((funktionsKerne u.2).map (fun (id, kern) => (id, kern.prologKosten))).map Prod.fst =
+        next.map Prod.fst := by
+    rw [schaetzeAufrufebene_namen computed, List.map_map]
+    rfl
+  obtain ⟨budget, lookup⟩ := lookup_definiert keys cost
+  rw [prologTabelle_lookup] at cost
+  refine ⟨budget, lookup, ?_⟩
+  rw [schaetzeAufrufebene_lookup computed] at lookup
+  cases found : findeKern u.2 name with
+  | none => simp only [found, Option.map_none, reduceCtorEq] at cost
+  | some kern =>
+    simp only [found, Option.map_some, Option.bind_some, Option.some.injEq] at cost lookup
+    subst ticks
+    let prolog : KostenTabelle := (funktionsKerne u.2).map (fun (id, kern) => (id, kern.prologKosten))
+    change (schaetzeBracedBlock (fun callee site => (prolog.lookup callee).map (site + ·))
+      kern.koerper.2.2).map (fun k => kern.prologKosten + k + befehlKosten .rueckVoid) =
+        some budget at lookup
+    cases evaluated : schaetzeBracedBlock (fun callee site => (prolog.lookup callee).map (site + ·))
+      kern.koerper.2.2 with
+    | none => simp only [evaluated, Option.map_none, reduceCtorEq] at lookup
+    | some body =>
+      simp only [evaluated, Option.map_some, Option.some.injEq] at lookup
+      omega
+
+private theorem folge_deckt_schritt {u : Ast.Unit} {basis first last : KostenTabelle}
+    (initial : ∀ next, schaetzeAufrufebene (funktionsKerne u.2) basis = some next →
+      ∀ name, deckt (basis.lookup name) (next.lookup name))
+    (n : Nat) (low : volleAufrufEbenen (funktionsKerne u.2) n basis = some first)
+    (high : volleAufrufEbenen (funktionsKerne u.2) (n + 1) basis = some last) :
+    ∀ name, deckt (first.lookup name) (last.lookup name) := by
+  induction n generalizing basis first last with
+  | zero =>
+    have same : basis = first := Option.some.inj low
+    subst first
+    intro name
+    cases next : schaetzeAufrufebene (funktionsKerne u.2) basis with
+    | none => simp only [volleAufrufEbenen, next, Option.bind_none, reduceCtorEq] at high
+    | some table =>
+      simp only [volleAufrufEbenen, next, Option.bind_some, Option.some.injEq] at high
+      subst last
+      exact initial table next name
+  | succ n ih =>
+    cases next : schaetzeAufrufebene (funktionsKerne u.2) basis with
+    | none => simp only [volleAufrufEbenen, next, Option.bind_none, reduceCtorEq] at low
+    | some table =>
+      simp only [volleAufrufEbenen, next, Option.bind_some] at low
+      have high' : volleAufrufEbenen (funktionsKerne u.2) (n + 1) table = some last := by
+        simpa only [volleAufrufEbenen, next, Option.bind_some] using high
+      exact ih (fun nextTable step => aufrufebene_deckt (initial table next) next step) low high'
+
+private theorem folge_deckt {u : Ast.Unit} {basis first last : KostenTabelle}
+    (initial : ∀ next, schaetzeAufrufebene (funktionsKerne u.2) basis = some next →
+      ∀ name, deckt (basis.lookup name) (next.lookup name))
+    (n k : Nat) (low : volleAufrufEbenen (funktionsKerne u.2) n basis = some first)
+    (high : volleAufrufEbenen (funktionsKerne u.2) (n + k) basis = some last)
+    (name : Identifier) : deckt (first.lookup name) (last.lookup name) := by
+  induction k generalizing last with
+  | zero =>
+    rw [Nat.add_zero, low] at high
+    cases high
+    exact deckt_refl _
+  | succ k ih =>
+    cases before : volleAufrufEbenen (funktionsKerne u.2) (n + k) basis with
+    | none =>
+      rw [Nat.add_succ, Nat.succ_eq_add_one, volleAufrufEbenen_add _ (n + k) 1, before,
+        Option.bind_none] at high
+      cases high
+    | some prior =>
+      intro a read
+      obtain ⟨mid, lookup, le⟩ := ih before read
+      obtain ⟨b, done, ordered⟩ := folge_deckt_schritt initial (n + k) before high name lookup
+      exact ⟨b, done, le.trans ordered⟩
+
+/-- The derived table dominates the budget at any depth within the checked
+    activation limit, including depth zero for a refused re-entry prologue. -/
+theorem berechneKostenTabelle_frueheEbene_le {u : Ast.Unit} {table smaller : KostenTabelle}
+    (computed : berechneKostenTabelle u = some table) (n : Nat)
+    (within : n ≤ (funktionsKerne u.2).foldl (fun acc (_, kern) => acc + kern.aktivierungen) 0)
+    (early : volleAufrufEbenen (funktionsKerne u.2) n
+      ((funktionsKerne u.2).map (fun (name, kern) => (name, kern.prologKosten))) = some smaller)
+    {name : Identifier} {a : Nat} (budget : smaller.lookup name = some a) :
+    ∃ b, table.lookup name = some b ∧ a ≤ b := by
+  obtain ⟨_, full⟩ := berechneKostenTabelle_eq_volleAufrufEbenen computed
+  have depth := Nat.add_sub_of_le within
+  exact folge_deckt (fun next found => prolog_deckt found) n (_ - n) early
+    (depth.symm ▸ full) name budget
+
+/-- A function budget computed at any permissible earlier depth fits the
+    finite estimate of the unit. -/
+theorem schaetzeEinheit_frueheEbene_le {u : Ast.Unit} {z : Wirkungsklasse → KlassenKostenzeile}
+    {tab smaller : KostenTabelle} {E : Nat} (estimated : schaetzeEinheit z tab u = some E)
+    (n : Nat) (within : n ≤ (funktionsKerne u.2).foldl (fun acc (_, kern) => acc + kern.aktivierungen) 0)
+    (early : volleAufrufEbenen (funktionsKerne u.2) n
+      ((funktionsKerne u.2).map (fun (name, kern) => (name, kern.prologKosten))) = some smaller)
+    {name : Identifier} {a : Nat} (budget : smaller.lookup name = some a) : a ≤ E := by
+  obtain ⟨_, _, computed, _, _, bounded⟩ := schaetzeEinheit_teilgrenzen estimated
+  obtain ⟨_, lookup, le⟩ := berechneKostenTabelle_frueheEbene_le computed n within early budget
+  exact le.trans (bounded name _ lookup)
+
 end Gabbro.Core.Beobachtung
