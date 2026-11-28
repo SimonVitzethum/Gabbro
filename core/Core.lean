@@ -95,6 +95,9 @@ public import Core.Ast.LowLevel.Mem.VirtObligations
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNew
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
 public import Core.Ast.LowLevel.Mem.Proofs.VirtVcpu
+public import Core.Ast.LowLevel.Mem.Proofs.GuestMemory
+public import Core.Ast.LowLevel.Mem.Proofs.GuestRun
+public import Core.Ast.LowLevel.Mem.VirtDeviceObligation
 public import Core.Verfeinerung.Abnahme.LockFree
 public import Core.Verfeinerung.Abnahme.LockFreeRmw
 public import Core.Verfeinerung.Review.Befunde
@@ -299,11 +302,13 @@ public import Core.Beobachtung.SchrankenBeweise.SchrankenSpielraum
 public import Core.Beobachtung.SchrankenBeweise.KostenSchaetzer
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlich
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlichBeweise
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Gegenbeispiel
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Fenster
 public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungAbsturz
 public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungGeprueft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
+public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
@@ -479,6 +484,7 @@ public import Core.Ast.Declaration.AsyncColdCall
 public import Core.Ast.Declaration.AsyncCallLowering
 public import Core.Ast.Declaration.CallTyping
 public import Core.Ast.Declaration.UnitCalls
+public import Core.Ast.ProgramRegistry.AsyncFunction
 public import Core.Ast.Declaration.AsyncExecutor
 public import Core.Ast.Declaration.AsyncExecutorSteps
 public import Core.Ast.Declaration.AsyncExecutorInvariant

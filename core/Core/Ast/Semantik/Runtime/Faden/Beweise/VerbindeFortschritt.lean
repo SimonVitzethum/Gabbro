@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Ast.Semantik.Runtime.Faden.Offen
+public import Core.Ast.Semantik.Runtime.Faden.Beweise.Komponierbar
 public import Core.Fortschritt.Verdraengung
 public import Core.Fortschritt.Beispiele
 public import Core.Katalog.Erfuellbar
@@ -394,3 +394,12 @@ theorem verbindeFortschritt : Ast.Semantik.VerbindeFortschrittAussage := by
   exact ⟨η, valid, sim, keineHaengt c, klasse⟩
 
 end Gabbro.Core.Fortschritt
+
+namespace Gabbro.Core.Ast.Semantik
+
+/-- The pinned packet combines protocol composability with the accepted-unit progress theorem. -/
+theorem fadenBefehl_aussage : FadenBefehlAussage :=
+  ⟨fadenKomponierbar, Fortschritt.verbindeFortschritt, fadenVerweigertKomponierbar,
+    starteKomponierbar, verbindeKomponierbar, beendeKomponierbar, wechsleKomponierbar⟩
+
+end Gabbro.Core.Ast.Semantik
