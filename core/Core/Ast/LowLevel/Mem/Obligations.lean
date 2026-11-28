@@ -28,49 +28,49 @@ def MemDruckAussage (form : MemForm) : Prop :=
     tree.production (tree.printPieces.map PrintedToken.value) ∧ MemParse tree.print tree
 
 def ElaboriertMem (k : Katalog) (scope : MemScope) (tree : MemTree form) (E : MemUnit) : Prop :=
-  ∃ op, elaborateMemAt k.plattform.ziel scope tree = some op ∧ E = memUnit k op
+  ∃ op, elaborateMemIn k scope tree = some op ∧ E = memUnit k op
 
 def BezeichnetMem (k : Katalog) (scope : MemScope) (text : RawText) (E : MemUnit) (form : MemForm) : Prop :=
   ∃ tree : MemTree form, MemParse text tree ∧ ElaboriertMem k scope tree E
 
 def MemElaboriertAussage (form : MemForm) : Prop :=
-  ∀ (k : Katalog) scope (tree : MemTree form) op, elaborateMemAt k.plattform.ziel scope tree = some op →
+  ∀ (k : Katalog) scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     ElaboriertMem k scope tree (memUnit k op)
 
 def MemRealisiertAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     ∀ s c, (memUnit k op).system.kopf s c = some op ↔
       s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
         (op.evaluate k.plattform.ziel s c).isSome = true
 
 def MemAnnahmeAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     Annahme.RegelLokal (memUnit k op) op
 
 def MemIdealAussage (form : MemForm) : Prop :=
-  ∀ (k : Katalog) scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ (k : Katalog) scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     Ideal.RegelBestimmt (op.rule k.plattform.ziel)
 
 def MemEinheitAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     (memUnit k op).stotterLaenge op = 0 ∧ (memUnit k op).lokalerBezug = Eq
 
 def MemImplAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     let rule := (memUnit k op).system.regel op
     ∀ c s w plans next, rule.impl c s w plans next ↔ rule.ideal c s w plans next
 
 def MemFortschrittAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     Ideal.RegelFortschritt (memUnit k op).system op
 
 def MemErhaltungAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     I.RegelAbgleich (memUnit k op) op ∧
       I.RegelKomponierbar (memUnit k op).einrichtung (memUnit k op).system op
 
 def MemRegelSicherAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     Sicherheit.RegelSicher (memSafetyUnit k op) op
 
 def MemRegelAntwortSicherAussage (form : MemForm) : Prop :=
@@ -80,8 +80,11 @@ def MemRegelAntwortSicherAussage (form : MemForm) : Prop :=
       FuehrtSchrittAus (memUnit k op).einrichtung t c s middle p trace next →
       (∀ ev : AntwortEreignis, Ereignis.antwort ev ∉ trace.aussen) ∧ next.verbraucht = s.verbraucht
 
-theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage form := by
-  intro k scope tree op _
+theorem memAnswersForInstruction (k : Katalog) (op : MemInstruction) :
+    Sicherheit.RegelAntwortSicher (memSafetyUnit k op) op ∧
+    ∀ t c s w middle next p trace, op.step k.plattform.ziel c s w [p] middle →
+      FuehrtSchrittAus (memUnit k op).einrichtung t c s middle p trace next →
+      (∀ ev : AntwortEreignis, Ereignis.antwort ev ∉ trace.aussen) ∧ next.verbraucht = s.verbraucht := by
   constructor
   · intro t c w vor zwischen nach p trace _ impl execute befugt
     have same := (MemInstruction.vollzugGenau (w := w) impl execute).2
@@ -95,8 +98,11 @@ theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage fo
     obtain ⟨_, eq⟩ := MemInstruction.schrittSpur_aussen mem
     cases eq
 
+theorem memRegelAntwortSicher (form : MemForm) : MemRegelAntwortSicherAussage form :=
+  fun k _ _ op _ => memAnswersForInstruction k op
+
 def MemAussenLokalAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     Annahme.AussenLokal (memUnit k op)
 
 theorem memProgramAussenLokal (k : Katalog) (code : List MemInstruction) :
@@ -128,7 +134,7 @@ theorem memProgramRegelIsolation (k : Katalog) (code : List MemInstruction)
   cases eq
 
 def MemKostenAussage (form : MemForm) : Prop :=
-  ∀ k scope (tree : MemTree form) op, elaborateMem scope tree = some op →
+  ∀ k scope (tree : MemTree form) op, elaborateMemIn k scope tree = some op →
     ∀ t c s w middle next p trace, op.step k.plattform.ziel c s w [p] middle →
       FuehrtSchrittAus (memUnit k op).einrichtung t c s middle p trace next →
       trace = op.schrittSpur s c ∧ (memUnit k op).stotterLaenge op = 0
@@ -148,7 +154,7 @@ def MemErfuellbarNach (form : MemForm) (precedes : List MemInstruction → MemIn
     (scope.regionen.map Subtype.val).Nodup ∧ (scope.raeume.map Subtype.val).Nodup ∧
     (scope.marken.map Subtype.val).Nodup ∧
     BezeichnetMem k scope text (memUnit k op) form ∧ MemParse text tree ∧
-    elaborateMemAt k.plattform.ziel scope tree = some op ∧ E.system.IErreichbar (I.start E start).2 s ∧
+    elaborateMemIn k scope tree = some op ∧ E.system.IErreichbar (I.start E start).2 s ∧
     E.system.kopf s entryContext = some op ∧ op.evaluate k.plattform.ziel s entryContext = some next ∧
     E.system.ISchritt entryContext s () [op.schrittPlan s entryContext] (next.advance entryContext s) ∧
     E.system.ImplSchritt entryContext s () [op.schrittPlan s entryContext] (next.advance entryContext s)

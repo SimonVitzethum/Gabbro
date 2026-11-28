@@ -215,7 +215,7 @@ private def newSpaceName : Identifier :=
       intro a h
       cases h⟩⟩
 private theorem newSpaceName_slot :
-    MemScope.slotRegion ⟨[newSpaceName], [], []⟩ newSpaceName = some 0 := by
+    MemScope.slotRegion ⟨[newSpaceName], [], [], []⟩ newSpaceName = some 0 := by
   change [newSpaceName.val].idxOf? newSpaceName.val = some 0
   simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
 private def spaceCreationTree (guestPhysical : Bool) (name : Identifier) :
@@ -229,7 +229,7 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   let target := Plattform.x86_64.ziel
   let k : Katalog := Plattform.x86_64.katalog
   let extent : Strecke := ⟨0, 4096⟩
-  let scope : MemScope := ⟨[newSpaceName], [], []⟩
+  let scope : MemScope := ⟨[newSpaceName], [], [], []⟩
   let tree := spaceCreationTree guestPhysical newSpaceName
   let op : MemInstruction := if guestPhysical then .newGuestSpace 0 else .newSpace 0
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
@@ -267,9 +267,9 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
     · exact List.Pairwise.cons (by intro a ha; cases ha) List.Pairwise.nil
     · exact regions_ok
   have accepted : Annahme.Akzeptiert E := memAkzeptiertX86 op
-  have hElab : elaborateMemAt target scope tree = some op := by
+  have hElab : elaborateMemIn k scope tree = some op := by
     cases guestPhysical <;>
-      simp only [tree, spaceCreationTree, elaborateMemAt, elaborateMem, op, scope, newSpaceName_slot,
+      simp only [tree, spaceCreationTree, elaborateMemIn, elaborateMemAt, elaborateMem, op, scope, newSpaceName_slot,
         Bool.false_eq_true, ↓reduceIte, Option.map_some]
   have hParse : MemParse text tree := (memDruckKern _ tree).2
   have hhr : heldMemRegion target s entryContext 0 = some ⟨extent, [⟨0, 0⟩]⟩ := by
