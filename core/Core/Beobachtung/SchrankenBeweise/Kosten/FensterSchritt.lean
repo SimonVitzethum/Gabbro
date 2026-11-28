@@ -167,4 +167,147 @@ theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchran
         rfl
       | absturz _ => exact False.elim (window t lower upper _ label)
 
+
+private theorem bindetGelesen_weiter_oder_halt (r : Rahmen) (dst : Nat)
+    (ty : Ty .value) (value : Int) :
+    (r.bindeGelesen dst ty value).pc = r.pc + 1 ∨
+      ¬ (r.bindeGelesen dst ty value).Aktiv := by
+  unfold Rahmen.bindeGelesen
+  split
+  · exact .inl rfl
+  · exact .inr (fun active => by cases active.1)
+
+private theorem endlicherZugriff_weiter_oder_halt (form : Zugriffsform)
+    (finite : endlicherBefehl (.zugriff form) = true) (r : Rahmen) (value : Int) :
+    (form.uebertrag r value).pc = r.pc + 1 ∨ ¬ (form.uebertrag r value).Aktiv := by
+  cases form <;> first
+    | exact .inl rfl
+    | exact bindetGelesen_weiter_oder_halt r _ _ value
+    | cases finite
+
+/-- An access admitted by a successful finite estimate either advances by
+    one instruction or halts the active frame. A confirming read that could
+    retry is excluded at the reached instruction. -/
+theorem schaetzeZugriff_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s after : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int} {z : Wirkungsklasse → KlassenKostenzeile}
+    {tab : KostenTabelle} {E : Nat} {form : Zugriffsform}
+    (estimated : schaetzeEinheit z tab u.baum = some E)
+    (first : ρ.zeit.zustand t = some s) (last : ρ.zeit.zustand (t + 1) = some after)
+    (tick : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some (.zugriff form)) :
+    (after.lokal c).pc = (s.lokal c).pc + 1 ∨ ¬ (after.lokal c).Aktiv := by
+  obtain ⟨b, head, _, transfer | refusal⟩ := kostenRahmen_imTakt first last tick
+  have same := Option.some.inj (head.symm.trans lookup)
+  subst b
+  · obtain ⟨value, frames⟩ := transfer
+    have finite := (schaetzeEinheit_gepruefteBefehle estimated (List.mem_of_getElem? lookup)).1
+    rw [frames, Function.update_self]
+    have next := endlicherZugriff_weiter_oder_halt form finite (s.lokal c) value
+    cases limit : (schrankenAusDeklaration u.deklaration).stapel with
+    | none => simpa only [Schrittform.mitStapelgrenze, limit, Befehl.form, Befehl.uebertrag] using next
+    | some limitValue =>
+      let proposed := form.uebertrag (s.lokal c) value
+      change ((s.lokal c).begrenzeStapel proposed limitValue).pc = (s.lokal c).pc + 1 ∨
+        ¬ ((s.lokal c).begrenzeStapel proposed limitValue).Aktiv
+      rw [Rahmen.begrenzeStapel]
+      by_cases fits : proposed.fortsetzungen.length ≤ limitValue
+      · simpa only [if_pos fits] using next
+      · rw [if_neg fits]
+        exact .inr (fun active => by cases active.1)
+  · rw [refusal, Function.update_self]
+    exact .inr (fun active => by cases active.1)
+
+
+private theorem geladenerSchnitt_bleibt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a : Nat} {s : Zustand}
+    (start : ρ.zeit.zustand a = some s) (n : Nat) :
+    ∃ frameState, ρ.zeit.zustand (a + n) = some frameState := by
+  induction n with
+  | zero => exact ⟨s, start⟩
+  | succ n ih =>
+    obtain ⟨before, first⟩ := ih
+    change ∃ frameState, ρ.zeit.zustand (a + n + 1) = some frameState
+    have step := ρ.zeit.takt (a + n)
+    rw [first] at step
+    generalize next : ρ.zeit.zustand (a + n + 1) = after at step ⊢
+    cases step with
+    | wartet _ same _ => exact ⟨before, same⟩
+    | schritt _ step =>
+      cases step
+      exact ⟨_, rfl⟩
+
+/-- A frame budget needs a decrease proof only for the observed context's
+    own steps. The rest of the run preserves its budget automatically. -/
+theorem FensterOhneAbsturzAussage.kontextkosten_rahmenbudget {P : Plattform}
+    {u : UnitMitSchranken} {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat}
+    {c : Kontext} {start : Zustand}
+    (window : FensterOhneAbsturzAussage P u ρ a b)
+    (loaded : ρ.zeit.zustand a = some start) (budget : Rahmen → Nat)
+    (step : ∀ t, a ≤ t → t < b → ∀ {s after spurv},
+      ρ.zeit.zustand t = some s → ρ.zeit.zustand (t + 1) = some after →
+      ρ.zeit.spur t = some (.kontext c (), spurv) →
+      budget (after.lokal c) + 1 ≤ budget (s.lokal c))
+    {n : Nat} (upper : a + n ≤ b) {last : Zustand}
+    (final : ρ.zeit.zustand (a + n) = some last) :
+    Kontextkosten ρ c a n + budget (last.lokal c) ≤ budget (start.lokal c) := by
+  let rest (t : Nat) := ((ρ.zeit.zustand t).map (fun s => budget (s.lokal c))).getD 0
+  have cut (t : Nat) (lower : a ≤ t) : ∃ s, ρ.zeit.zustand t = some s := by
+    rw [← Nat.add_sub_of_le lower]
+    exact geladenerSchnitt_bleibt loaded (t - a)
+  have own (t : Nat) (lower : a ≤ t) (upper : t < b)
+      (tick : ∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) :
+      rest (t + 1) + 1 ≤ rest t := by
+    obtain ⟨s, before⟩ := cut t lower
+    obtain ⟨after, next⟩ := cut (t + 1) (Nat.le_trans lower (Nat.le_succ _))
+    obtain ⟨spurv, seen⟩ := tick
+    simpa only [rest, before, next, Option.map_some, Option.getD_some] using
+      step t lower upper before next seen
+  have other (t : Nat) (lower : a ≤ t) (upper : t < b)
+      (_ : ∀ spurv, ρ.zeit.spur t ≠ some (.absturz, spurv))
+      (foreign : ¬ ∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) :
+      rest (t + 1) ≤ rest t := by
+    obtain ⟨s, before⟩ := cut t lower
+    obtain ⟨after, next⟩ := cut (t + 1) (Nat.le_trans lower (Nat.le_succ _))
+    have same := window.fremd_lokal lower upper before next (fun spurv seen => foreign ⟨spurv, seen⟩)
+    simp only [rest, before, next, Option.map_some, Option.getD_some, same, Nat.le_refl]
+  simpa only [rest, loaded, final, Option.map_some, Option.getD_some] using
+    window.kontextkosten_potenzial rest own other n upper
+
+
+/-- Both ways of opening an entry segment provide a fresh source frame.
+    Startup inputs may affect the platform and the arrival grants. -/
+theorem EintrittSegmentAussage.startRahmen {P : Plattform} {u : UnitMitSchranken}
+    {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {s : Zustand}
+    (segment : EintrittSegmentAussage P u ρ a b)
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    (cut : ρ.zeit.zustand a = some s) :
+    ∃ platform regions, s.lokal eintritt =
+      { Rahmen.start (fragment .unit u.baum).eingang with
+        platform := platform, arrivalRegions := regions } := by
+  let p := fragment .unit u.baum
+  let limits := schrankenAusDeklaration u.deklaration
+  rcases segment.2.2 with initial | ⟨spurv, positive, crash⟩
+  · subst a
+    have started := (p.laden_start P limits (run.anfang.symm.trans cut)).1
+    refine ⟨P, ρ.start.regions, ?_⟩
+    rw [started]
+    rfl
+  · have nextTime : a - 1 + 1 = a := by omega
+    have nextCut : ρ.zeit.zustand (a - 1 + 1) = some s := by rw [nextTime]; exact cut
+    have step := ρ.zeit.takt (a - 1)
+    rw [nextCut, crash] at step
+    generalize previous : ρ.zeit.zustand (a - 1) = before at step
+    cases step with
+    | wartet label _ _ => cases label
+    | schritt label step =>
+      cases step with
+      | schritt step =>
+        cases step with
+        | absturz reset =>
+          cases label
+          obtain ⟨_, _, _, _, rfl⟩ := reset
+          exact ⟨_, _, rfl⟩
+        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ => cases label
+
 end Gabbro.Core.Beobachtung
