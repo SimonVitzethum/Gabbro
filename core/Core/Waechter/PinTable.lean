@@ -15,6 +15,8 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.Semantik.AsyncColdCallAussage, 1251802033653034581),
   (`Gabbro.Core.Ast.Semantik.AsyncColdCallMachineAussage, 3742557757284049642),
   (`Gabbro.Core.Ast.Semantik.AsyncColdCallErfuellbarAussage, 10568681607560144123),
+  (`Gabbro.Core.Ast.Semantik.TypedAsyncColdCaptureAussage, 12995510337671798241),
+  (`Gabbro.Core.Ast.Semantik.TypedAsyncColdCaptureErfuellbarAussage, 14505639143549675113),
   (`Gabbro.Core.Ast.TypedAsyncCallOwnershipAussage, 5711200422118036454),
   (`Gabbro.Core.Ast.TypedAsyncCallOwnershipErfuellbarAussage, 3760339377274190918),
   (`Gabbro.Core.Ast.Semantik.AsyncExecutorWakeAussage, 5901549390825593058),
