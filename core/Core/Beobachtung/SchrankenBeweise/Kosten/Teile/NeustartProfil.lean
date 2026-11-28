@@ -104,7 +104,9 @@ private lemma profileErfolg (fuel : Nat) :
           dsimp only [pair] at hrows ⊢
           unfold stmtRestProfil
           dsimp only
-          rw [hb, hrows]
+          rw [hb]
+          simp only [Option.bind_eq_bind, Option.bind_some]
+          rw [hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
       | .forRange name ordinary lo hi static handler body =>
         simp only [schaetzeStmt] at computed
@@ -120,18 +122,23 @@ private lemma profileErfolg (fuel : Nat) :
           let pair := schleifenRestZeilen tail
             (pc + ((expr 0 lo).code.length + (expr 1 hi).code.length + 1))
             ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1 (forSchranke lo hi)
-          obtain ⟨rows, hrows⟩ := ihBraced result (rangeBinding name low high :: before)
+          obtain ⟨rows, hrows⟩ := ihBraced result (rangeBinding name _ _ :: before)
             oracle (pc + pair.1.length) pair.2 body b smaller hb
           refine ⟨pair.1 ++ rows ++ [pair.2, tail.zahle 1], ?_⟩
           dsimp only [pair] at hrows ⊢
           unfold stmtRestProfil
           dsimp only
-          rw [hb, hrows]
+          rw [hb]
+          simp only [Option.bind_eq_bind, Option.bind_some]
+          rw [hrows]
           simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
       | .ite condition yes no =>
         simp only [schaetzeStmt] at computed
         cases hn : schaetzeBracedBlock oracle no with
-        | none => simp only [hn, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
+        | none =>
+          cases hy0 : schaetzeBracedBlock oracle yes <;>
+            simp only [hn, hy0, Option.bind_eq_bind, Option.bind_some, Option.bind_none,
+              reduceCtorEq] at computed
         | some cn =>
           cases hy : schaetzeBracedBlock oracle yes with
           | none => simp only [hn, hy, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
@@ -222,7 +229,7 @@ private lemma profileErfolg (fuel : Nat) :
               simp only [BracedBlock.braces.sizeOf_spec, sizeOf_default]
               omega
             omega
-          obtain ⟨rows, hrows⟩ := ihBlock result before before oracle pc (tail.zahle 1)
+          obtain ⟨rows, hrows⟩ := ihBlock result before _ oracle pc (tail.zahle 1)
             block b smaller hb
           refine ⟨rows ++ [tail.zahle 1], ?_⟩
           simp only [bracedRestProfil, hb, hrows,
