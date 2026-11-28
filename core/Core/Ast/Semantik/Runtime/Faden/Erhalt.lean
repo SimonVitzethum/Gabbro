@@ -212,7 +212,7 @@ theorem FuehrtAus.prioritaet_genau {grenze sperren ereignisse}
     software queue. -/
 theorem FuehrtAus.sende_genau {vektor kern sperren ereignisse}
     (h : FuehrtAus e t c s u (.sende vektor kern) sperren ereignisse v) :
-    v.software = u.software ++ [(kern, .maskierbar vektor 0)] := by
+    v.software = u.software ++ [⟨t, kern, vektor⟩] := by
   cases h
   rfl
 

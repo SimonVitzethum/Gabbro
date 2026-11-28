@@ -149,7 +149,7 @@ theorem Befehl.privat_still_leer (b : Befehl) (h : b.Privat) (r : Rahmen) :
 /-- The machine post-state of a frame-only step: the form state, plus the machine effect of the plan's
     protocol action (mask, threshold, send, route). Non-still actions are vacuous; only still plans
     reach this function. -/
-def Befehl.maschinennach (b : Befehl) (c : Kontext) (s u : Zustand) : Zustand :=
+def Befehl.maschinennach (b : Befehl) (t : Nat) (c : Kontext) (s u : Zustand) : Zustand :=
   match (b.plan (s.lokal c) 0).aktion with
   | .intern => u
   | .maskiere vektor aus =>
@@ -161,7 +161,7 @@ def Befehl.maschinennach (b : Befehl) (c : Kontext) (s u : Zustand) : Zustand :=
     { u with kerne := fun k =>
       if _ : (s.kerne k).laeuft = some c then { u.kerne k with untergrenze := grenze }
       else u.kerne k }
-  | .sende vektor kern => { u with software := u.software ++ [(kern, .maskierbar vektor 0)] }
+  | .sende vektor kern => { u with software := u.software ++ [⟨t, kern, vektor⟩] }
   | .leite leitung kern prio =>
     { u with leitung := Function.update u.leitung leitung (kern, prio) }
   | .warte _ | .sperre _ _ | .frage _ | .verbrauche _ | .rueckkehr | .starte | .verbinde _ |
@@ -176,7 +176,7 @@ theorem Befehl.plan_lokal_ruf (b : Befehl) (h : b.klasse = .lokal ∨ b.klasse =
 /-- **The machine transfer of a local or call step is the frame transfer**: its plan carries the
     internal action, so the machine state is unchanged. -/
 theorem Befehl.maschinennach_lokal_ruf (b : Befehl) (h : b.klasse = .lokal ∨ b.klasse = .ruf)
-    (c : Kontext) (s u : Zustand) : b.maschinennach c s u = u := by
+    (t : Nat) (c : Kontext) (s u : Zustand) : b.maschinennach t c s u = u := by
   simp only [Befehl.maschinennach, b.plan_lokal_ruf h, Semantik.plan]
 
 /-- The ideal step of a form of a frame-only class: the plan of its class and its frame transfer. -/

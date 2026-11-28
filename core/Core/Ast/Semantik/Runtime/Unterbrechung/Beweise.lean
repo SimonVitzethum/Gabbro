@@ -23,9 +23,9 @@ open Maschine Katalog Beobachtung
 private theorem ideal_nach_gleich (b : Befehl) (h : b.Privat) (c : Kontext) (s u : Zustand)
     (w : PUnit.{1}) (plans : List Plan) (step : b.ideal c s w plans u) :
     plans = [b.plan (s.lokal c) 0] ∧ u.kerne = s.kerne ∧ u.status = s.status ∧
-      u.geliefert = s.geliefert ∧ u.epoche = s.epoche := by
+      u.geliefert = s.geliefert ∧ u.epoche = s.epoche ∧ u.software = s.software := by
   obtain ⟨hplan, hu⟩ := (b.ideal_privat h c s w plans u).1 step
-  refine ⟨hplan, ?_, ?_, ?_, ?_⟩ <;> rw [hu] <;> rfl
+  refine ⟨hplan, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [hu] <;> rfl
 
 /-- **Masking acts at the boundary** (proof of `MaskeSimAussage`). -/
 theorem maskeSim : MaskeSimAussage := by
@@ -34,10 +34,9 @@ theorem maskeSim : MaskeSimAussage := by
     rcases h with h | h
     · exact Or.inr (Or.inr (Or.inl h))
     · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-  obtain ⟨_, hkerne, hstatus, hgeliefert, hepoche⟩ := ideal_nach_gleich b priv c s u w plans step
+  obtain ⟨_, hkerne, hstatus, hgeliefert, hepoche, hsoftware⟩ := ideal_nach_gleich b priv c s u w plans step
   refine ⟨?_, ?_, ?_⟩
-  · obtain ⟨hle, hid, hmem, hgel, hausw⟩ := ausstehend
-    refine ⟨by rw [hepoche]; exact hle, hid, hmem, by rw [hgeliefert]; exact hgel, hausw⟩
+  · exact ausstehend.transport (run' := run) hepoche.symm hgeliefert.symm hsoftware.symm rfl rfl
   · rw [hkerne]
     exact nimmt
   · rw [hstatus]

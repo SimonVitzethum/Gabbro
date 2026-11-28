@@ -211,10 +211,10 @@ inductive FuehrtAus [DecidableEq L] (t : Nat) (c : Kontext) (s u : Zustand L Ort
             { u.kerne k with untergrenze := grenze }
           else u.kerne k }
   /-- **Raise a vector on the target core** (MK-20). The machine appends the raised vector for `kern`
-      to the software queue; hardware delivery consumes hardware offers, the queue records the send. -/
+      to the pending software queue, recording the cut that identifies the send. -/
   | sende (vektor kern : Nat) :
       FuehrtAus t c s u (.sende vektor kern) [] []
-        { u with software := u.software ++ [(kern, .maskierbar vektor 0)] }
+        { u with software := u.software ++ [⟨t, kern, vektor⟩] }
   /-- **Route a line to its target core and priority** (MK-20). -/
   | leite (leitung kern prioritaet : Nat) :
       FuehrtAus t c s u (.leite leitung kern prioritaet) [] []
@@ -242,6 +242,26 @@ def FuehrtSchrittAus [DecidableEq L] (t : Nat) (c : Kontext)
           (plan.aktion.graphEreignisse spur.aussen).map (aussenEtikett e)) spur.speicher s'.graph ∧
       s' = { v with graph := s'.graph }
 
+def Aktion.softwareNach (a : Aktion L Bedingung) (t : Nat) (pending : List SoftwareUnterbrechung) :
+    List SoftwareUnterbrechung :=
+  match a with
+  | .sende vektor kern => pending ++ [⟨t, kern, vektor⟩]
+  | _ => pending
+
+variable {e} in
+private theorem FuehrtAus.software [DecidableEq L] {t c s u a sperren ereignisse v}
+    (step : FuehrtAus e t c s u a sperren ereignisse v) (frame : u.software = s.software) :
+    v.software = a.softwareNach t s.software := by
+  cases step <;> first | exact frame | exact congrArg (· ++ _) frame
+
+variable {e} in
+theorem FuehrtSchrittAus.software [DecidableEq L] {t c s u plan spur s'}
+    (step : FuehrtSchrittAus e t c s u plan spur s') :
+    s'.software = plan.aktion.softwareNach t s.software := by
+  obtain ⟨rahmen, _, _, _, aktion, _, next⟩ := step
+  rw [next]
+  exact aktion.software rahmen.software
+
 /-- An environmental arrival is a separate transition, even while the receiving context is
     preempted or owns a lock. -/
 def AntwortSchritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) (a : AntwortEreignis)
@@ -260,7 +280,59 @@ def UnterbrechungsSchritt (run : HwLauf) (t : Nat) (id : Nat × Nat)
     NimmtUnterbrechung (s.kerne k) k (Nat.pair id.1 id.2) irq c nmi ∧ s.status c = .ruht ∧
     spur.aussen = [.interrupt k irq .handler] ∧
     Speicherfolge s.initial .aussen s.graph [aussenEtikett e (.interrupt k irq .handler)]
-      spur.speicher s'.graph ∧ s' = { Zustandseintritt s k id c nmi with graph := s'.graph }
+      spur.speicher s'.graph ∧
+    s' = { Zustellzustand s (run.angebot t) k id irq c nmi with graph := s'.graph }
+
+/-- Every external delivery preserves the entire software queue, even at the same vector. -/
+theorem UnterbrechungsSchritt.extern_software {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s')
+    (extern : (run.angebot t).softwareAuswahl = false) : s'.software = s.software := by
+  obtain ⟨k, irq, c, nmi, _, _, _, _, _, _, next⟩ := step
+  rw [next, zustellzustand_extern extern]
+  rfl
+
+/-- The selected software origin is a pending send at the named cut. Delivery removes one
+    occurrence, preserving the entire prefix and suffix in order. -/
+theorem UnterbrechungsSchritt.software_ursprung {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s')
+    (software : (run.angebot t).softwareAuswahl = true) :
+    ∃ kern vektor vor nach,
+      SoftwareUrsprung s run t kern id (.maskierbar vektor 0) ∧
+      s.software = vor ++ ⟨id.1, kern, vektor⟩ :: nach ∧
+      s'.software = vor ++ nach := by
+  obtain ⟨kern, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
+  have origin : SoftwareUrsprung s run t kern id irq := by
+    simpa only [software, if_true] using pending.2.2.1
+  obtain ⟨older, slot, vektor, rfl, mem⟩ := origin
+  let wanted : SoftwareUnterbrechung := ⟨id.1, kern, vektor⟩
+  have hWanted : decide (wanted = wanted) = true := decide_eq_true rfl
+  obtain ⟨entry, vor, nach, _, hit, queue, removed⟩ :=
+    List.exists_of_eraseP (p := fun a => decide (a = wanted)) (a := wanted) mem hWanted
+  have same : entry = wanted := decide_eq_true_eq.mp hit
+  subst entry
+  refine ⟨kern, vektor, vor, nach, ⟨older, slot, vektor, rfl, mem⟩, queue, ?_⟩
+  rw [next]
+  simpa only [Zustellzustand, software, if_true] using removed
+
+/-- A successful delivery records its offer once and leaves all other cores and contexts in place. -/
+theorem UnterbrechungsSchritt.rahmen {run t id s spur s'}
+    (step : UnterbrechungsSchritt e run t id s spur s') :
+    ∃ k c,
+      id ∉ s.geliefert ∧ s'.geliefert = s.geliefert ++ [id] ∧
+      (∀ k', k' ≠ k → s'.kerne k' = s.kerne k') ∧
+      (∀ c', c' ≠ c → s'.status c' = s.status c') ∧ s'.lokal = s.lokal := by
+  obtain ⟨k, irq, c, nmi, _, pending, _, _, _, _, next⟩ := step
+  refine ⟨k, c, pending.2.2.2.1, ?_, ?_, ?_, ?_⟩
+  · rw [next]
+    rfl
+  · intro k' other
+    rw [next]
+    simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]
+  · intro c' other
+    rw [next]
+    simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne other]
+  · rw [next]
+    rfl
 
 variable [DecidableEq L]
 variable (Sy : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι)

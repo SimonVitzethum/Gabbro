@@ -27,7 +27,7 @@ private theorem geraete_interrupt_beob_tick {ρ : Lauf (d.unit locals)} {predict
       [aussenEtikett (d.unit locals).einrichtung (.interrupt kern irq .handler)]
       spur.speicher n.graph)
     (ruht : s.status c = .ruht)
-    (next : n = { Zustandseintritt s kern id c nmi with graph := n.graph }) :
+    (next : n = { Zustellzustand s (ρ.hw.angebot t) kern id irq c nmi with graph := n.graph }) :
     schrittBeob ρ predictor t = aussenBeob (d.unit locals) (.interrupt kern irq .handler) := by
   have haussen : ∀ l ∈ [aussenEtikett (d.unit locals).einrichtung (.interrupt kern irq .handler)],
       l.art = .aussen := by
@@ -44,11 +44,11 @@ private theorem geraete_interrupt_beob_tick {ρ : Lauf (d.unit locals)} {predict
       · subst c'
         have statusN : n.status c = .laeuft := by
           rw [next]
-          simp only [Zustandseintritt, Function.update_self]
+          simp only [Zustellzustand, Zustandseintritt, Function.update_self]
         rw [statusN, ruht]
       · have statusN : n.status c' = s.status c' := by
           rw [next]
-          simp only [Zustandseintritt, Function.update]
+          simp only [Zustellzustand, Zustandseintritt, Function.update]
           split
           · rename_i hcd
             exact (hcc hcd).elim
@@ -124,7 +124,7 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
               cases step₂ with
               | schritt impl₂ =>
                 have gueltig := vergleich.rechts.2.1.2 t
-                have wahl₂ : (ρ₂.hw.angebot t).interruptAuswahl = some (kern, id, irq) := by
+                have wahl₂ : (ρ₂.hw.angebot t).zustellAuswahl = some (kern, id, irq) := by
                   rw [← hang]
                   exact pending₁.2.2.2.2
                 cases impl₂ with
@@ -134,14 +134,14 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                     have hres := AngebotGueltig.interrupt_reserviert gueltig wahl₂
                     have hdelivered := hAnt.1.2.1.1
                     rw [hAnt.1.1] at hdelivered
-                    exact (Bool.false_ne_true ((hres.2.2 _).symm.trans hdelivered)).elim
+                    exact (Bool.false_ne_true ((hres.2 _).symm.trans hdelivered)).elim
                 | absturz crash₂ =>
                     exfalso
                     rw [crash₂.1.2] at hkein₂
                     cases hkein₂
                 | interrupt _ h₂' =>
-                  have auswahlEq : (ρ₁.hw.angebot t).interruptAuswahl =
-                      (ρ₂.hw.angebot t).interruptAuswahl := by
+                  have auswahlEq : (ρ₁.hw.angebot t).zustellAuswahl =
+                      (ρ₂.hw.angebot t).zustellAuswahl := by
                     rw [hang]
                   obtain ⟨idEq, aussenEq⟩ :=
                     interruptspur_gleich (e := E.einrichtung) auswahlEq h1copy h₂'
@@ -155,7 +155,7 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                   subst kernR
                   subst irqR
                   obtain ⟨⟨lokGleich, endeGleich, initialGleich, rechteGleich, leihenGleich,
-                    antwortGleich⟩, epocheEq, geliefertEq, kerneEq, statusEq⟩ :=
+                    antwortGleich⟩, epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ :=
                     (geraeteKopplung_kopplung hkopp).2.1 s₁ s₂ hz₁ hz₂
                   have enterR' : NimmtUnterbrechung (s₁.kerne kern) kern
                       (Nat.pair id.1 id.2) irq cR nmiR := by
@@ -201,37 +201,40 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                   · intro v w hv hw
                     obtain rfl : v = n₁ := Option.some.inj (hv.symm.trans hn₁)
                     obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)
-                    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+                    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
                       · intro d place hp
                         rw [nextEq₁, nextEqR]
-                        simp only [Zustandseintritt]
+                        simp only [Zustellzustand, Zustandseintritt]
                         exact lokGleich d place hp
                       · intro d
                         rw [nextEq₁, nextEqR]
-                        simp only [Zustandseintritt, statusEq]
+                        simp only [Zustellzustand, Zustandseintritt, statusEq]
                       · intro x
                         rw [nextEq₁, nextEqR]
-                        simp only [Zustandseintritt]
+                        simp only [Zustellzustand, Zustandseintritt]
                         exact initialGleich x
                       · rw [nextEq₁, nextEqR]
-                        simp only [Zustandseintritt]
+                        simp only [Zustellzustand, Zustandseintritt]
                         exact rechteGleich
                       · rw [nextEq₁, nextEqR]
-                        simp only [Zustandseintritt]
+                        simp only [Zustellzustand, Zustandseintritt]
                         exact leihenGleich
                       · intro d
                         rw [nextEq₁, nextEqR]
-                        simp only [Zustandseintritt, AntwortSicht]
+                        simp only [Zustellzustand, Zustandseintritt, AntwortSicht]
                         exact antwortGleich d
                     · rw [nextEq₁, nextEqR]
-                      simp only [Zustandseintritt, epocheEq]
+                      simp only [Zustellzustand, Zustandseintritt, epocheEq]
                     · rw [nextEq₁, nextEqR]
-                      simp only [Zustandseintritt, geliefertEq]
+                      simp only [Zustellzustand, Zustandseintritt, geliefertEq]
                     · rw [nextEq₁, nextEqR]
-                      simp only [Zustandseintritt, Function.update_self, kerneEq]
+                      simp only [Zustellzustand, Zustandseintritt, Function.update_self, kerneEq]
                     · rw [nextEq₁, nextEqR]
-                      simp only [Zustandseintritt, Function.update_self, statusEq]
+                      simp only [Zustellzustand, Zustandseintritt, Function.update_self, statusEq]
+                    · rw [nextEq₁, nextEqR]
+                      exact zustellzustand_software_gleich (c := c) (nmi := nmi)
+                        (congrArg Gelegenheit.softwareAuswahl hang) softwareEq
                   · simp only [NiedrigeBeob, NiedrigeBeob.praefix, hbeob₁, hbeob₂,
                       List.length_append]
                     simp only [NiedrigeBeob] at hlen
@@ -241,16 +244,16 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                     obtain rfl : w = n₂ := Option.some.inj (hw.symm.trans hn₂)
                     refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
                     · rw [nextEq₁, nextEqR]
-                      simpa only [Zustandseintritt] using hfragen
+                      simpa only [Zustellzustand, Zustandseintritt] using hfragen
                     · rw [nextEq₁, nextEqR]
-                      simpa only [Zustandseintritt] using hverlauf
+                      simpa only [Zustellzustand, Zustandseintritt] using hverlauf
                     · rw [nextEq₁, nextEqR]
-                      simpa only [Zustandseintritt] using hantworten
+                      simpa only [Zustellzustand, Zustandseintritt] using hantworten
                     · rw [nextEq₁, nextEqR]
-                      simpa only [Zustandseintritt] using hverbraucht
+                      simpa only [Zustellzustand, Zustandseintritt] using hverbraucht
                     · rw [nextEq₁, nextEqR]
-                      simpa only [Zustandseintritt] using hverworfen
+                      simpa only [Zustellzustand, Zustandseintritt] using hverworfen
                     · rw [nextEq₁, nextEqR]
-                      simpa only [Zustandseintritt] using hbuch
+                      simpa only [Zustellzustand, Zustandseintritt] using hbuch
 
 end Gabbro.Core.Beobachtung
