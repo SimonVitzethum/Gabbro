@@ -10,6 +10,31 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+private mutual
+
+def profilGroesseStmt {result before after} : Stmt result before after → Nat
+  | .whileBounded _ _ _ _ _ body => 1 + profilGroesseBraced body
+  | .forRange _ _ _ _ _ _ _ body => 1 + profilGroesseBraced body
+  | .ite _ yes no => 1 + profilGroesseBraced yes + profilGroesseBraced no
+  | .variantMatch _ arms => 1 + profilGroesseArms arms
+  | _ => 1
+
+def profilGroesseBlock {result before after} : Block result before after → Nat
+  | .done => 0
+  | .step first rest => 1 + profilGroesseStmt first + profilGroesseBlock rest
+
+def profilGroesseBraced {result before} : BracedBlock result before → Nat
+  | .braces body => 1 + profilGroesseBlock body
+
+def profilGroesseArms {result scope allow labels payloads} :
+    VariantArms result scope allow labels payloads → Nat
+  | .done => 0
+  | .nullary _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
+  | .payload _ _ _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
+  | .wildcard body _ _ => 1 + profilGroesseBraced body
+
+end
+
 /-- The loop head reserves one row per setup, condition and test instruction. -/
 theorem schleifenRestZeilen_kopf_laenge (tail : KostenRestZeile)
     (test init condition body cleanup passes : Nat) :
@@ -196,9 +221,9 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     rw [kostenRestZeile_vor_laenge]
 
-termination_by sizeOf s
+termination_by profilGroesseStmt s
 decreasing_by
-  simp only [sizeOf] at *
+  simp only [profilGroesseStmt, profilGroesseBlock, profilGroesseBraced, profilGroesseArms]
   omega
 
 theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -225,9 +250,9 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     rw [hrl, hrr]
     simp only [block, Fragment.anhaengen, List.length_append]
 
-termination_by sizeOf b
+termination_by profilGroesseBlock b
 decreasing_by
-  simp only [sizeOf] at *
+  simp only [profilGroesseStmt, profilGroesseBlock, profilGroesseBraced, profilGroesseArms]
   omega
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -250,9 +275,9 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
 
-termination_by sizeOf b
+termination_by profilGroesseBraced b
 decreasing_by
-  simp only [sizeOf] at *
+  simp only [profilGroesseStmt, profilGroesseBlock, profilGroesseBraced, profilGroesseArms]
   omega
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -301,9 +326,9 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge oracle pc tail body h
 
-termination_by sizeOf arms
+termination_by profilGroesseArms arms
 decreasing_by
-  simp only [sizeOf] at *
+  simp only [profilGroesseStmt, profilGroesseBlock, profilGroesseBraced, profilGroesseArms]
   omega
 
 end
