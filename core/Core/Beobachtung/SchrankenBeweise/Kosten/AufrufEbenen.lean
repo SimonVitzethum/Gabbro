@@ -128,4 +128,154 @@ theorem berechneKostenTabelle_eq_volleAufrufEbenen {u : Ast.Unit} {table : Koste
     exact ⟨unique, (schaetzeEbenen_eq_volleAufrufEbenen _ _ _ (namen_prolog _)).symm.trans computed⟩
   · cases computed
 
+
+private theorem mapM_lookup {α : Type} (f : α → Option Nat) (name : Identifier)
+    {source : List (Identifier × α)} {out : KostenTabelle}
+    (computed : source.mapM (fun (id, a) => (f a).map (id, ·)) = some out) :
+    out.lookup name = ((source.find? (fun p => p.1.val == name.val)).map Prod.snd).bind f := by
+  induction source generalizing out with
+  | nil =>
+    change some [] = some out at computed
+    cases computed
+    rfl
+  | cons head tail ih =>
+    obtain ⟨id, a⟩ := head
+    rw [List.mapM_cons] at computed
+    cases cost : f a with
+    | none =>
+      simp only [cost, Option.map_none, Option.bind_eq_bind, Option.bind_none, reduceCtorEq]
+        at computed
+    | some ticks =>
+      cases rest : tail.mapM (fun (id, a) => (f a).map (id, ·)) with
+      | none =>
+        simp only [cost, rest, Option.map_some, Option.bind_eq_bind, Option.bind_some,
+          Option.bind_none, reduceCtorEq] at computed
+      | some rows =>
+        simp only [cost, rest, Option.map_some, Option.bind_eq_bind, Option.bind_some,
+          Option.pure_def, Option.some.injEq] at computed
+        subst out
+        simp only [KostenTabelle.lookup, List.find?_cons]
+        split
+        · simp only [Option.map_some, Option.bind_some, cost]
+        · exact ih rest
+
+private theorem funktionsKerne_lookup (body : UnitBody before after) (name : Identifier) :
+    ((funktionsKerne body).find? (fun p => p.1.val == name.val)).map Prod.snd =
+      findeKern body name := by
+  induction body with
+  | done => rfl
+  | step first rest ih =>
+    cases first <;> simp only [funktionsKerne, findeKern, ih]
+    case function =>
+      simp only [List.find?_cons]
+      split
+      · rename_i same
+        simp only [if_pos same, Option.map_some]
+      · rename_i different
+        simpa only [different, Bool.false_eq_true, if_false] using ih
+
+/-- The call oracle at the next depth spends exactly the callee's prologue,
+    estimated body and implicit return. Missing source declarations give no entry. -/
+theorem schaetzeAufrufebene_lookup {u : Ast.Unit} {inner outer : KostenTabelle}
+    (computed : schaetzeAufrufebene (funktionsKerne u.2) inner = some outer)
+    (name : Identifier) :
+    outer.lookup name = (findeKern u.2 name).bind fun kern =>
+      (schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+        kern.koerper.2.2).map (fun ticks => kern.prologKosten + ticks + befehlKosten .rueckVoid) := by
+  let f (kern : FunktionsKern) :=
+    (schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+      kern.koerper.2.2).map (fun ticks => kern.prologKosten + ticks + befehlKosten .rueckVoid)
+  have same (row : Identifier × FunktionsKern) :
+      (do
+        let ticks ← schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+          row.2.koerper.2.2
+        pure (row.1, row.2.prologKosten + ticks + befehlKosten .rueckVoid)) =
+        (f row.2).map (row.1, ·) := by
+    cases cost : schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+        row.2.koerper.2.2 <;>
+      simp only [f, cost, Option.map_none, Option.map_some, Option.bind_eq_bind,
+        Option.bind_none, Option.bind_some, Option.pure_def]
+  have mapped : (funktionsKerne u.2).mapM (fun (id, kern) => (f kern).map (id, ·)) =
+      some outer := by
+    unfold schaetzeAufrufebene at computed
+    have functions :
+        (fun (row : Identifier × FunktionsKern) => do
+          let ticks ← schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+            row.2.koerper.2.2
+          pure (row.1, row.2.prologKosten + ticks + befehlKosten .rueckVoid)) =
+        (fun (id, kern) => (f kern).map (id, ·)) := by
+      funext row
+      rcases row with ⟨id, kern⟩
+      exact same ⟨id, kern⟩
+    change (funktionsKerne u.2).mapM (fun row => do
+      let ticks ← schaetzeBracedBlock (fun callee site => (inner.lookup callee).map (site + ·))
+        row.2.koerper.2.2
+      pure (row.1, row.2.prologKosten + ticks + befehlKosten .rueckVoid)) = some outer at computed
+    rw [functions] at computed
+    exact computed
+  change outer.lookup name = (findeKern u.2 name).bind f
+  exact (mapM_lookup f name mapped).trans (congrArg (·.bind f) (funktionsKerne_lookup u.2 name))
+
+/-- An unrolled computation splits off any number of initially computed layers. -/
+theorem volleAufrufEbenen_add (kerne : List (Identifier × FunktionsKern))
+    (n m : Nat) (inner : KostenTabelle) :
+    volleAufrufEbenen kerne (n + m) inner =
+      (volleAufrufEbenen kerne n inner).bind (volleAufrufEbenen kerne m) := by
+  induction n generalizing inner with
+  | zero => simp only [Nat.zero_add, volleAufrufEbenen, Option.bind_some]
+  | succ n ih =>
+    rw [Nat.succ_add]
+    cases layer : schaetzeAufrufebene kerne inner with
+    | none => simp only [volleAufrufEbenen, layer, Option.bind_none]
+    | some next => simp only [volleAufrufEbenen, layer, Option.bind_some, ih]
+
+private theorem tabelle_obergrenze (table : KostenTabelle) (initial : Nat) :
+    (initial ≤ table.foldl (fun acc (_, cost) => max acc cost) initial) ∧
+      ∀ row ∈ table, row.2 ≤ table.foldl (fun acc (_, cost) => max acc cost) initial := by
+  induction table generalizing initial with
+  | nil =>
+    exact ⟨Nat.le_refl _, fun row mem => (List.not_mem_nil mem).elim⟩
+  | cons row rows ih =>
+    obtain ⟨name, ticks⟩ := row
+    rw [List.foldl_cons]
+    obtain ⟨first, rest⟩ := ih (max initial ticks)
+    refine ⟨(Nat.le_max_left _ _).trans first, ?_⟩
+    intro entry member
+    rcases List.mem_cons.mp member with rfl | tail
+    · exact (Nat.le_max_right _ _).trans first
+    · exact rest entry tail
+
+/-- A successful estimate bounds both the loader budget and every available
+    function budget in the derived table. -/
+theorem schaetzeEinheit_teilgrenzen {u : Ast.Unit} {z : Semantik.Wirkungsklasse → Semantik.KlassenKostenzeile}
+    {tab : KostenTabelle} {E : Nat} (estimated : schaetzeEinheit z tab u = some E) :
+    ∃ derived entry, berechneKostenTabelle u = some derived ∧
+      schaetzeEintritt derived u = some entry ∧ entry ≤ E ∧
+      ∀ name ticks, derived.lookup name = some ticks → ticks ≤ E := by
+  unfold schaetzeEinheit at estimated
+  split at estimated
+  · cases computed : berechneKostenTabelle u with
+    | none =>
+      simp only [computed, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at estimated
+    | some derived =>
+      simp only [computed, Option.bind_eq_bind, Option.bind_some] at estimated
+      split at estimated
+      · cases entry : schaetzeEintritt derived u with
+        | none => simp only [entry, Option.bind_none, reduceCtorEq] at estimated
+        | some ticks =>
+          simp only [entry, Option.bind_some, Option.pure_def, Option.some.injEq] at estimated
+          subst E
+          refine ⟨derived, ticks, rfl, entry, Nat.le_max_left _ _, ?_⟩
+          intro name cost lookup
+          unfold KostenTabelle.lookup at lookup
+          cases found : derived.find? (fun p => p.1.val == name.val) with
+          | none => simp only [found, Option.map_none, reduceCtorEq] at lookup
+          | some row =>
+            simp only [found, Option.map_some, Option.some.injEq] at lookup
+            subst cost
+            exact ((tabelle_obergrenze derived 0).2 row (List.mem_of_find?_eq_some found)).trans
+              (Nat.le_max_right _ _)
+      · cases estimated
+  · cases estimated
+
 end Gabbro.Core.Beobachtung
