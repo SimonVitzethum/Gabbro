@@ -100,7 +100,8 @@ private theorem ideal_gut (ok : ∀ d, Gut (s.lokal d))
      · exact update_rahmen ok (halt _ (ok c) _)
      · exact faeden_gut ok next halt kind start)
 
-private theorem protokoll_lokal {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit}
+/-- The machine protocol commits its own fields and retains the instruction's frames. -/
+theorem protokoll_lokal {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit}
     {v : Zustand} (action : FuehrtAus e t c s u a labels events v) : v.lokal = u.lokal := by
   cases action <;> rfl
 
