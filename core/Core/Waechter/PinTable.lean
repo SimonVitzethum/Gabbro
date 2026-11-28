@@ -26,6 +26,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceLayoutAussage, 10320901046691727854),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceResumeAussage, 10320479143343562985),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceErfuellbarAussage, 1017755241448772620),
+  (`Gabbro.Core.Ast.Semantik.AsyncExecutorEpochStepsAussage, 5139753531508154811),
   (`Gabbro.Core.Beobachtung.SchrankenbindungOffenTeilAussage, 867549393017124022),
   (`Gabbro.Core.Annahme.DomaenenTabellenAussage, 15588532784491517986),
   (`Gabbro.Core.Annahme.DomaenenKohaerenzUnentscheidbarAussage, 3338868224119802886),
