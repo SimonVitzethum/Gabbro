@@ -107,6 +107,15 @@ def ActivateJointAussage : Prop :=
   MemErfuellbarNach .activateSpace fun «prefix» op =>
     ∃ tables, «prefix» = [.newSpace tables] ∧ op = .activateSpace 0
 
+/-- Host activation is refused for the fresh slot of a successful, reachable guest-space creation. -/
+def GuestSpaceHostIsolationErfuellbarAussage : Prop :=
+  ∃ (k : Katalog) (code : List MemInstruction) (start : AussenStart) (s : MemState)
+    (slot : Nat) (space : Adressraum),
+    let E := memProgram k code
+    E.system.IErreichbar (I.start E start).2 s ∧
+    (s.lokal entryContext).spaces[slot]? = some space ∧ space.guestPhysical = true ∧
+    (MemInstruction.activateSpace slot).evaluate k.plattform.ziel s entryContext = none
+
 def MeaningAussageMem : MemForm → Prop
   | .splitAt => SplitAtMeaningAussage
   | .splitPages => SplitPagesMeaningAussage
@@ -117,6 +126,7 @@ def MeaningAussageMem : MemForm → Prop
   | .unmapSpace => UnmapMeaningAussage
   | .flushSpace => FlushMeaningAussage
   | .activateSpace => ActivateMeaningAussage
+  | .newGuestSpace => NewGuestSpaceMeaningAussage ∧ GuestSpaceHostIsolationAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage
@@ -124,6 +134,7 @@ def JointAussageMem : MemForm → Prop
   | .unmapSpace => UnmapJointAussage
   | .flushSpace => FlushJointAussage ∧ FlushNarrowJointAussage ∧ FlushNarrowWideJointAussage
   | .activateSpace => ActivateJointAussage
+  | .newGuestSpace => MemErfuellbarAussage .newGuestSpace ∧ GuestSpaceHostIsolationErfuellbarAussage
   | form => MemErfuellbarAussage form
 
 def SplitAtAussage : Prop :=
@@ -144,6 +155,17 @@ def ProtectAussage : Prop := memObligationsKern .protectSpace ∧ ProtectMeaning
 def UnmapAussage : Prop := memObligationsKern .unmapSpace ∧ UnmapMeaningAussage ∧ UnmapJointAussage
 def FlushAussage : Prop := memObligationsKern .flushSpace ∧ FlushMeaningAussage ∧ FlushJointAussage
 def ActivateAussage : Prop := memObligationsKern .activateSpace ∧ ActivateMeaningAussage ∧ ActivateJointAussage
+
+def NewGuestSpaceAussage : Prop :=
+  memObligationsKern .newGuestSpace ∧ NewGuestSpaceMeaningAussage ∧
+    GuestSpaceHostIsolationAussage ∧ MemErfuellbarAussage .newGuestSpace ∧
+    GuestSpaceHostIsolationErfuellbarAussage
+
+def NewGuestSpaceOriginAussage : Prop :=
+  ∀ (form : MemForm) (target : ZielDaten) (scope : MemScope) (tree : MemTree form) (slot : Nat),
+    elaborateMemAt target scope tree = some (.newGuestSpace slot) →
+    ∃ table, ∃ eq : form = .newGuestSpace,
+      (eq ▸ tree) = MemTree.newGuestSpace table ∧ scope.slotRegion table = some slot
 
 def statementsMem (constructor : Lean.Name) (form : MemForm) : RegistryStatements constructor .surface where
   realization := .surface (MemParseAussage form ∧ MemInversionAussage form ∧
@@ -167,7 +189,22 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.protectSpace then MemForm.protectSpace
     else if constructor == ``MemTree.unmapSpace then MemForm.unmapSpace
     else if constructor == ``MemTree.flushSpace then MemForm.flushSpace
+    else if constructor == ``MemTree.newGuestSpace then MemForm.newGuestSpace
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
+
+def newGuestSpaceCoreSchema : RegistrySchema ``MemInstruction.newGuestSpace :=
+  let surface := statementsMem ``MemTree.newGuestSpace .newGuestSpace
+  ⟨.core, {
+    realization := .core NewGuestSpaceOriginAussage
+    acceptanceRule := surface.acceptanceRule
+    idealRule := surface.idealRule
+    unitsAndCommutation := surface.unitsAndCommutation
+    implementationRule := surface.implementationRule
+    preservation := surface.preservation
+    jointlySatisfiable := surface.jointlySatisfiable }⟩
+
+def NewGuestSpaceCoreAussage : Prop :=
+  NewGuestSpaceAussage ∧ Nonempty (RegistryEntry ``MemInstruction.newGuestSpace newGuestSpaceCoreSchema)
 
 end Gabbro.Core.Ast.LowLevel
