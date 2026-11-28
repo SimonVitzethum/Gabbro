@@ -484,6 +484,8 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.QuellEndpunktAussage, 8218088743911532703),
   (`Gabbro.Core.Beobachtung.QuellLadeerfolgAussage, 2627999181238537618),
   (`Gabbro.Core.Beobachtung.QuellVergleichsgrundlageAussage, 9515360712232427825),
-  (`Gabbro.Core.Beobachtung.QuellVergleichslaufAussage, 5429016256283932098)]
+  (`Gabbro.Core.Beobachtung.QuellVergleichslaufAussage, 5429016256283932098),
+  (`Gabbro.Core.Ast.LowLevel.VmNewCoreAussage, 16639714770062862032),
+  (`Gabbro.Core.Ast.LowLevel.VmVcpuCoreAussage, 11558133601022127016)]
 
 end Gabbro.Core.Waechter
