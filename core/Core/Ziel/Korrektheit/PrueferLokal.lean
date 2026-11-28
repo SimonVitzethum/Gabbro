@@ -2,6 +2,7 @@ module
 
 public import Core.Ziel.Korrektheit.PrueferKlauseln
 public import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
+public import Core.Ast.Declaration.FutureOwnershipSource
 
 @[expose] public section
 
@@ -38,23 +39,43 @@ theorem lokalAbstrakt (p : Fragment) (platform : Katalog.Plattform)
 def lokalPruefeFragment (p : Fragment) : Bool :=
   lokalPruefeCode p.code && !p.hatGeheimeLokale
 
+/-- Check the local instruction rules and the source ownership paths. -/
+def lokalPruefeQuelle (t : Ast.Unit) : Bool :=
+  lokalPruefeFragment (fragment .unit t) && t.2.checkFutureOwnership
+
+theorem lokalPruefeQuelle_current (t : Ast.Unit) :
+    lokalPruefeQuelle t = lokalPruefeFragment (fragment .unit t) := by
+  simp only [lokalPruefeQuelle, t.2.checkFutureOwnership_current, Bool.and_true]
+
 /-- The combined checker uses the frame-only fragment for locality, the clause
     checker for invariants and the interval analysis for guards. -/
 def prueferKombiniert : Pruefer where
-  pruefeLokal := fun _ t => lokalPruefeFragment (fragment .unit t)
+  pruefeLokal := fun _ t => lokalPruefeQuelle t
   pruefeKlauseln := prueferKlauselnDecidierbar.pruefeKlauseln
   pruefeWaechter := prueferWaechterDecidierbar.pruefeWaechter
-  fragmentLokal := fun _ t => lokalPruefeFragment (fragment .unit t)
+  fragmentLokal := fun _ t => lokalPruefeQuelle t
   fragmentKlauseln := prueferKlauselnDecidierbar.fragmentKlauseln
   fragmentWaechter := prueferWaechterDecidierbar.fragmentWaechter
 
 theorem prueferKombiniert_lokalKorrekt : PrueferLokalKorrektAussage prueferKombiniert := by
   intro P t checked
-  have h := Bool.and_eq_true_iff.mp checked
+  have h := Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).1
   exact lokalAbstrakt (fragment .unit t) P h.1 (by simpa only [Bool.not_eq_true'] using h.2)
 
 theorem prueferKombiniert_lokalVollstaendig :
     PrueferLokalVollstaendigAussage prueferKombiniert :=
   fun _ _ member _ => member
+
+open Ast.FutureOwnership
+
+def SourceFutureOwnershipAussage : Prop :=
+  ∀ P t, prueferKombiniert.pruefeLokal P t = true →
+    ∀ flow ∈ t.2.futureFlows, ∀ events continues, Path flow events continues →
+      Trace ∅ events ∅ ∧ ∀ slot, Paired (eventsAt slot events)
+
+theorem sourceFutureOwnership : SourceFutureOwnershipAussage := by
+  intro P t checked flow member events continues path
+  have owners : t.2.checkFutureOwnership = true := (Bool.and_eq_true_iff.mp checked).2
+  exact futureOwnershipSound flow (List.all_eq_true.mp owners flow member) events continues path
 
 end Gabbro.Core.Ziel.Korrektheit
