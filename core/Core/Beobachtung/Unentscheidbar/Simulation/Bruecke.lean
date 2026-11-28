@@ -1,6 +1,5 @@
 module
 
-public import Core.Beobachtung.Unentscheidbar.Simulation.Programm
 public import Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.BlockKette
 
 @[expose] public section
