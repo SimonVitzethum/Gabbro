@@ -20,11 +20,11 @@ def MapUncachedJointAussage : Prop :=
 /-- A mapped device window is a named declaration resolved against the loader's selected MMIO row.
     Neither the source nor the core instruction supplies a physical address. -/
 def MapDeviceOriginAussage : Prop :=
-  ∀ {k scope space virt name rights sp endpoint},
-    elaborateMemIn k scope (.mapSpace space virt name rights .device) =
-      some (.mapDevice sp virt endpoint rights) →
-    scope.slotRaum space = some sp ∧ scope.deviceEndpoint name = some endpoint ∧
-    (k.deviceWindow endpoint).isSome = true ∧ .execute ∉ rights
+  ∀ {form k scope} {tree : MemTree form} {sp virt endpoint rights},
+    elaborateMemIn k scope tree = some (.mapDevice sp virt endpoint rights) →
+    ∃ space name, HEq tree (MemTree.mapSpace space virt name rights .device) ∧
+      scope.slotRaum space = some sp ∧ scope.deviceEndpoint name = some endpoint ∧
+      (k.deviceWindow endpoint).isSome = true ∧ .execute ∉ rights
 
 def MapDeviceMeaningAussage : Prop :=
   ∀ {target s c sp virt endpoint rights next},
