@@ -41,8 +41,8 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
         (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
         ((expr 0 bound).code.length + 1) (expr 0 condition).code.length b 0
         (boundSchranke bound)).2 body hrs
+    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
-    simp only [List.length_cons, List.length_nil, Nat.add_zero]
     rw [schleifenRestZeilen_kopf_laenge]
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
@@ -62,8 +62,8 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
         (pc + ((expr 0 lo).code.length + (expr 1 hi).code.length + 1))
         ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1
         (forSchranke lo hi)).2 body hrs
+    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
-    simp only [List.length_cons, List.length_nil, Nat.add_zero]
     rw [schleifenRestZeilen_kopf_laenge]
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
@@ -80,8 +80,8 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes hyesRows
     have hnr := bracedRestProfil_laenge oracle
       (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no hnoRows
-    rw [hyr, hnr]
     simp only [List.length_append, kostenRestZeile_vor_laenge, List.length_cons, List.length_nil, Nat.add_zero]
+    rw [hyr, hnr]
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
   case variantMatch =>
@@ -93,8 +93,8 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     have hr := armsRestProfil_laenge oracle
       (pc + (expr 0 value).code.length + 1) tail arms hRowsArms
-    rw [hr]
     simp only [List.length_append, kostenRestZeile_vor_laenge]
+    rw [hr]
     simp only [Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_singleton]
     omega
   case letValue =>
@@ -208,6 +208,7 @@ theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc 
     subst rows
     have hrl := stmtRestProfil_laenge oracle pc (tail.zahle cost) first hleft
     have hrr := blockRestProfil_laenge oracle (pc + left.length) tail rest hright
+    simp only [List.length_append]
     rw [hrl, hrr]
 
 theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -223,6 +224,7 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
     have erow := Option.some.inj hrows
     subst rows
     have hr := blockRestProfil_laenge oracle pc (tail.zahle 1) body hinside
+    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
     simp only [Fragment.einzel, Fragment.mitScope, List.length_cons, List.length_nil, Nat.add_zero]
 
@@ -245,6 +247,7 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     have hbr := bracedRestProfil_laenge oracle pc (tail.zahle 1) body hrs
     have hrr := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest htail
+    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hbr, hrr]
     simp only [Fragment.einzel, Fragment.mitScope, Fragment.leer, List.length_cons,
       List.length_nil, Nat.add_zero]
@@ -258,6 +261,7 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     subst rows
     have hbr := bracedRestProfil_laenge oracle pc (tail.zahle 2) body hrs
     have hrr := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest htail
+    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hbr, hrr]
     simp only [Fragment.einzel, Fragment.mitScope, List.length_cons, List.length_nil, Nat.add_zero]
     omega
