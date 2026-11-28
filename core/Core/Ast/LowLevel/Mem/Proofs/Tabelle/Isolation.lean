@@ -49,7 +49,7 @@ theorem map_isolation : MapIsolationAussage := by
   obtain ⟨op, frame, chosen, eval, _, rfl⟩ := memKontextSchrittGenau step
   cases Option.some.inj (chosen.symm.trans head)
   obtain ⟨cache, spaces⟩ := map_foreign_view eval
-  simp only [MemFrame.advance, Function.update_self]
+  simp only [MemInstruction.successor, MemInstruction.interior, MemFrame.advance, Function.update_self]
   refine ⟨cache, fun other different => ⟨spaces other different, ?_⟩⟩
   intro core addr right
   unfold uebersetze MemFrame.mmuSicht MemFrame.tabellenSicht

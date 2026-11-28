@@ -127,7 +127,7 @@ theorem geraete_start_kopplungAussage {k : Katalog} {scope : Gabbro.Core.Ast.Sco
     · intro v w hv hw
       have vw : v = w := Option.some.inj (hv.symm.trans (zustandEq.trans hw))
       subst vw
-      exact ⟨geraet_quellgleich_refl _, rfl, rfl, rfl, rfl⟩
+      exact ⟨geraet_quellgleich_refl _, rfl, rfl, rfl, rfl, rfl⟩
     · simp only [hpre]
   · intro v w hv hw
     have vw : v = w := Option.some.inj (hv.symm.trans (zustandEq.trans hw))

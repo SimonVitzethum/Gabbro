@@ -2,8 +2,7 @@
   File:      Core/Fortschritt/SperrFairBeweis.lean
   Subject:   Discharge of the two non-vacuous progress sentences.
 
-  The old vacuous discharge (through `faire_umgebung_nicht_eindeutig`) is deleted with the
-  `∀ h'` premise it fed on. The substantive chain: `SperrHalterImplBereitAussage` (per-cut
+  `SperrHalterImplBereitAussage` (per-cut
   impl bridge, proved from its agreement premise) supplies `SchedulerFair` readiness; the
   opportunity-alignment premise supplies the second `SchedulerFair` antecedent; the stepped
   holder accumulates `H + 1` own steps and `sperr_freigabe_bedingt` releases with the bound.

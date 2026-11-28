@@ -111,9 +111,10 @@ theorem mem_shootdown : MemShootdownAussage := by
     cases label
     exact bound
   have result : frame.result = some (.frames (token.frames k.plattform.ziel.seitengranule)) := by
-    simpa only [MemFrame.advance, Function.update_self] using frames
+    simpa only [MemInstruction.successor, MemInstruction.interior, MemFrame.advance,
+      Function.update_self] using frames
   obtain ⟨clear, cache, table⟩ := flush_frame_release key eval result
-  simp only [MemFrame.advance, Function.update_self]
+  simp only [MemInstruction.successor, MemInstruction.interior, MemFrame.advance, Function.update_self]
   refine ⟨key, clear, cache, ?_⟩
   intro core addr right virtual inside
   have miss := cache_miss_of_shootdown clear core _ inside
@@ -155,12 +156,15 @@ theorem mem_noRefill_implStep {k : Katalog} {code : List MemInstruction} {hw : H
     rename_i _ _ _ actor _
     obtain ⟨op, frame, _, evaluated, _, rfl⟩ :=
       memKontextSchrittGenau (.kontext quiet ready rule carried)
-    by_cases same : owner = actor
+    rw [MemInstruction.successor_lokal] at stillCached
+    obtain ⟨installed, localEq, _, tlb, _⟩ := op.interior_frame frame actor s
+    rw [localEq] at stillCached
+    by_cases same : owner = op.frameOwner actor
     · subst owner
-      simp only [MemFrame.advance, Function.update_self] at stillCached
+      rw [Function.update_self, tlb] at stillCached
       exact keineFuellung_speicher _ op s actor evaluated found pending covered
         cell inSpace inRange stillCached
-    · simpa only [MemFrame.advance, Function.update_of_ne same] using stillCached
+    · simpa only [Function.update_of_ne same] using stillCached
   | antwort _ delivered =>
     obtain ⟨_, _, _, installed⟩ := delivered
     rw [installed] at stillCached
@@ -171,7 +175,7 @@ theorem mem_noRefill_implStep {k : Katalog} {code : List MemInstruction} {hw : H
     exact stillCached
   | absturz crash =>
     rw [crash.genau.2] at stillCached
-    change cell ∈ ((memBoot [] (some 0)).lokal owner).tlb.zellen at stillCached
+    change cell ∈ ((memBoot [] (some 0) (physicalCores := some 0)).lokal owner).tlb.zellen at stillCached
     by_cases same : owner = entryContext
     · simp only [memBoot, same, if_true, List.not_mem_nil] at stillCached
     · simp only [memBoot, if_neg same, List.not_mem_nil] at stillCached

@@ -12,16 +12,16 @@ open Ast.Semantik (Fragment)
 /-- The public offer projection records the IRQ attempt, including its identity. -/
 theorem gleiche_interruptwahl {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
     [DecidableEq L] {ρ₁ ρ₂ : Lauf E} (politik : GleichePolitik E ρ₁ ρ₂) (t : Nat) :
-    (ρ₁.hw.angebot t).interruptAuswahl = (ρ₂.hw.angebot t).interruptAuswahl := by
+    (ρ₁.hw.angebot t).zustellAuswahl = (ρ₂.hw.angebot t).zustellAuswahl := by
   have signale : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
     congrArg (fun p => (p.1 t).2.2.1) politik
-  simp only [Gelegenheit.interruptAuswahl, signale]
+  simp only [Gelegenheit.zustellAuswahl, Gelegenheit.interruptAuswahl, Gelegenheit.zustellSignal, signale]
 
 /-- Two actual deliveries of the same public attempt emit the same event and
     record the same identity, independently of the two pre-states. -/
 theorem interruptspur_gleich {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     {hw₁ hw₂ t id₁ id₂ v₁ v₂ spur₁ spur₂ u₁ u₂}
-    (angebot : (hw₁.angebot t).interruptAuswahl = (hw₂.angebot t).interruptAuswahl)
+    (angebot : (hw₁.angebot t).zustellAuswahl = (hw₂.angebot t).zustellAuswahl)
     (links : UnterbrechungsSchritt e hw₁ t id₁ v₁ spur₁ u₁)
     (rechts : UnterbrechungsSchritt e hw₂ t id₂ v₂ spur₂ u₂) :
     id₁ = id₂ ∧ spur₁.aussen = spur₂.aussen := by
@@ -42,7 +42,7 @@ theorem interrupt_am_schnitt {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wa
     ∃ beob, ρ.zeit.spur t = some (.interrupt id, beob) ∧ beob.aussen = spur.aussen := by
   have details := bereit
   obtain ⟨_, _, _, _, _, pending, _⟩ := details
-  obtain ⟨_, keinKern, keineAntwort⟩ := (lauf.2.1.2 t).interrupt_reserviert pending.2.2.2.2
+  obtain ⟨keinKern, keineAntwort⟩ := (lauf.2.1.2 t).interrupt_reserviert pending.2.2.2.2
   have tick := ρ.zeit.takt t
   rw [vor] at tick
   generalize ρ.zeit.zustand (t + 1) = danach at tick
