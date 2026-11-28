@@ -15,7 +15,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 mutual
 
 private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
-    {pc : Nat} {tail : KostenRestZeile} {s : Stmt result before after} {cost : Nat}
+    {pc : Nat} {tail : KostenRestZeile} (s : Stmt result before after) {cost : Nat}
     (computed : schaetzeStmt oracle s = some cost) :
     ∃ rows, stmtRestProfil oracle pc tail s = some rows := by
   match s with
@@ -59,6 +59,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
         refine ⟨(tail.zahle (cy + 1 + cn)).vor ((expr 0 condition).code.length + 1) ++
           yesRows ++ [tail.zahle 1] ++ noRows, ?_⟩
         unfold stmtRestProfil
+        dsimp only
         rw [hn, hyes, hno, hy]
         simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .variantMatch value arms =>
@@ -70,6 +71,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
         (oracle := oracle) (pc := pc + (expr 0 value).code.length + 1) (tail := tail) (arms := arms) ha
       refine ⟨(tail.zahle a).vor ((expr 0 value).code.length + 1) ++ rows, ?_⟩
       unfold stmtRestProfil
+      dsimp only
       rw [ha, hrows]
       simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | _ =>
@@ -80,7 +82,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
 termination_by structural s
 
 private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
-    {pc : Nat} {tail : KostenRestZeile} {block : Block result before after} {cost : Nat}
+    {pc : Nat} {tail : KostenRestZeile} (block : Block result before after) {cost : Nat}
     (computed : schaetzeBlock oracle block = some cost) :
     ∃ rows, blockRestProfil oracle pc tail block = some rows := by
   cases block with
@@ -102,7 +104,7 @@ private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat
 termination_by structural block
 
 private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
-    {pc : Nat} {tail : KostenRestZeile} {body : BracedBlock result before} {cost : Nat}
+    {pc : Nat} {tail : KostenRestZeile} (body : BracedBlock result before) {cost : Nat}
     (computed : schaetzeBracedBlock oracle body = some cost) :
     ∃ rows, bracedRestProfil oracle pc tail body = some rows := by
   cases body with
@@ -118,7 +120,7 @@ private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Na
 termination_by structural body
 
 private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
-    {pc : Nat} {tail : KostenRestZeile} {arms : VariantArms result scope allow labels payloads} {cost : Nat}
+    {pc : Nat} {tail : KostenRestZeile} (arms : VariantArms result scope allow labels payloads) {cost : Nat}
     (computed : schaetzeArme oracle arms = some cost) :
     ∃ rows, armsRestProfil oracle pc tail arms = some rows := by
   cases arms with
