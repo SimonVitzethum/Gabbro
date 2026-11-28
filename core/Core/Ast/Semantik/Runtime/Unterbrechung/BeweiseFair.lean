@@ -52,7 +52,7 @@ theorem software_zustellung_erfuellbar :
     let E := (Fragment.einzel (.sendeUnterbrechung 0 0)).einheit .x86_64
     ∃ (h : Katalog.Umgebung) (start : AussenStart) (hw : HwLauf)
       (queued entered : Zustand) (ingress : SchrittSpur Zelle Int),
-      let z := (I.start E start).2
+      let z := (I.startzustand E start).2
       Hardware E.katalog h ∧ E.ZulStart h start ∧ hw.konform E.katalog h ∧
       E.laden start (h.lade E.bild) = some z ∧
       ImplSchritt E.einrichtung E.system E.katalog hw 0 z (.kontext eintritt (), ⟨[], []⟩) queued ∧
@@ -71,7 +71,7 @@ theorem software_zustellung_erfuellbar :
   have hardware : Hardware E.katalog Fortschritt.HV := Fortschritt.fairV.hardware
   obtain ⟨start, zul⟩ := zulStart_erfuellbar (bild := E.bild) hardware
     Sicherheit.Laufkonstruktion.bild_gueltig
-  let z := (I.start E start).2
+  let z := (I.startzustand E start).2
   obtain ⟨k, assigned⟩ := zul.2.2.1 0 (Nat.zero_lt_succ 0)
   have kZero : k = 0 :=
     Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ (zul.2.2.2.1 0 k assigned).2)
