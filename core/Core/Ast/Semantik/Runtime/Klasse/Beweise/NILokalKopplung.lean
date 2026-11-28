@@ -30,7 +30,7 @@ theorem einheit_zustand_some {ι : Type} {E : Klasseneinheit ι}
   | zero =>
       obtain ⟨z, hz⟩ := geladen h ρ.start
       refine ⟨z, ?_⟩
-      rw [lauf.2.2.2, hz]
+      rw [lauf.anfang, hz]
   | succ t ih =>
       obtain ⟨z, hz⟩ := ih
       have tick := ρ.zeit.takt t
@@ -226,7 +226,7 @@ theorem klassenNI_stumm_unter {ι : Type} (E : Klasseneinheit ι) (f : ι) (F : 
                                     obtain rfl := Option.some.inj hb
                                     refine ⟨postGleich, ?_, ?_, ?_, ?_, ?_⟩
                                     · simp only [Schrittform.nach, epocheEq]
-                                    · simp only [Schrittform.nach, geliefertEq]
+                                    · simpa only [Schrittform.nach, Zustand.geliefert] using geliefertEq
                                     · simp only [Schrittform.nach, kerneEq]
                                     · simp only [Schrittform.nach, statusEq]
                                     · exact softwareEq

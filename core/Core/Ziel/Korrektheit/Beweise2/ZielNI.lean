@@ -17,14 +17,15 @@ theorem zielNI_vergleichslauf (P : Katalog.Plattform) (B : FormBeleg)
     (lauf : (R₀ P B).Laeufe E H₁ ρ₁)
     (hardware : (R₀ P B).Hardware ((R₀ P B).katalog E) H₂)
     (umgebung : (R₀ P B).GleicheNiedrigeUmgebung E H₁ H₂)
-    (zul : (R₀ P B).ZulStart E H₂ s₂) :
+    (zul : (R₀ P B).ZulStart E H₂ s₂)
+    (niedrig : (R₀ P B).NiedrigGleich E ((R₀ P B).start ρ₁) s₂) :
     ∃ ρ₂, (R₀ P B).Laeufe E H₂ ρ₂ ∧ (R₀ P B).start ρ₂ = s₂ ∧
       (R₀ P B).GleichePolitik E ρ₁ ρ₂ := by
   rcases ρ₁ with ⟨E₁, links⟩
   have tag : E₁ = E := lauf.1
   subst E₁
   obtain ⟨rechts, admitted, start, policy⟩ :=
-    Beobachtung.vergleichslauf E lauf.2 hardware umgebung zul
+    Beobachtung.vergleichslauf E lauf.2 hardware umgebung zul niedrig
   exact ⟨⟨E, rechts⟩, ⟨rfl, admitted⟩, start, ⟨rfl, rfl, policy⟩⟩
 
 /-- The low traces of every admitted comparison of every accepted unit agree up to release. -/
@@ -45,7 +46,7 @@ theorem zielNI_iff_vergleich (P : Katalog.Plattform) (B : FormBeleg) :
       vergleich.rechts.2.2.1 vergleich.start
     exact result.2 ⟨E, rechts⟩ ⟨rfl, vergleich.rechts⟩ rfl ⟨rfl, rfl, vergleich.politik⟩
   · intro vergleichsbeweis E H₁ H₂ ρ₁ s₂ akzeptiert _ hardware links umgebung zul niedrig
-    refine ⟨zielNI_vergleichslauf P B links hardware umgebung zul, ?_⟩
+    refine ⟨zielNI_vergleichslauf P B links hardware umgebung zul niedrig, ?_⟩
     intro ρ₂ rechts start politik
     rcases ρ₁ with ⟨E₁, linksLauf⟩
     rcases ρ₂ with ⟨E₂, rechtsLauf⟩

@@ -222,7 +222,7 @@ theorem konkreter_lauf {s : AussenStart} (zul : einheit.ZulStart (umgebung []) s
       (.antwort (angekommen s bytes), antwortSpur s bytes) (some (fertig s bytes g g')) :=
     .schritt (.antwort rfl reply)
   let ρ : Lauf einheit := ⟨s, hardware bytes, dreiTakte h₀ h₁ h₂ (fun t => konkret_still (t + 3))⟩
-  exact ⟨ρ, g, g', ⟨erlaubt bytes, konform bytes, gleicher_start zul bytes, rfl⟩,
+  exact ⟨ρ, g, g', ⟨erlaubt bytes, konform bytes, gleicher_start zul bytes, rfl, rfl⟩,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
 
 end Gabbro.Core.Annahme.Hosted

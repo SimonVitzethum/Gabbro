@@ -38,12 +38,7 @@ theorem bindungLaufkostenAbsturz (P : Plattform) (u : UnitMitSchranken) :
   have img : E.bild.gueltig E.katalog.plattform.ziel :=
     Ziel.Korrektheit.bildGueltig_einheitVon P u.baum
   obtain ⟨s, start, empty⟩ := zulStart_leer_erfuellbar hardware img
-  have fits : startRegionVoll E.schranken.speicher s = false := by
-    unfold startRegionVoll
-    rw [empty]
-    cases E.schranken.speicher with
-    | none => rfl
-    | some n => exact decide_eq_false (Nat.not_lt_zero n)
+  have fits : startRegionVoll E.schranken.speicher s = false := startRegionVoll_leer _ empty
   have loaded : E.laden s (h.lade E.bild) = some (I.startzustand E s).2 := by
     change (p.einheit P bounds).laden s (h.lade (p.einheit P bounds).bild) =
       some (I.startzustand (p.einheit P bounds) s).2
@@ -57,11 +52,11 @@ theorem bindungLaufkostenAbsturz (P : Plattform) (u : UnitMitSchranken) :
     refine ⟨fair.politik, fun t => ?_⟩
     have valid := fair.gueltig t
     exact ⟨valid.1, valid.2.1, valid.2.2.1, valid.2.2.2.1, fun _ => persistence⟩
-  obtain ⟨ρ, run, sameStart, sameHw⟩ := lauf_mit_hw E hardware start conformance
+  obtain ⟨ρ, run, sameStart, sameHw⟩ := lauf_mit_hw E hardware start conformance fits
   have offer (t : Nat) : AbsturzAngeboten E.katalog ρ.hw t := by
     rw [sameHw]
     exact ⟨persistence, rfl⟩
-  have initial := run.2.2.2
+  have initial := run.anfang
   rw [sameStart] at initial
   exact ⟨h, ρ, run, fun t => (laufkostenAbsturz ρ offer ⟨_, initial.trans loaded⟩ t).2⟩
 

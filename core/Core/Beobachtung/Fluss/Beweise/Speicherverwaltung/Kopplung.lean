@@ -285,9 +285,9 @@ theorem memKontrollgleich_amSchnitt {k code h₁ h₂} {ρ₁ ρ₂ : Lauf (memP
     let initL := memLoadedStart k ρ₁.start h₁.kernzahl
     let initR := memLoadedStart k ρ₂.start h₂.kernzahl
     refine ⟨initL, initR, ?_, ?_, comparedBoot pair, rfl, rfl, ?_, ?_⟩
-    · rw [pair.links.2.2.2]
+    · rw [pair.links.anfang]
       exact memProgram_geladen pair.links.1 pair.links.2.2.1
-    · rw [pair.rechts.2.2.2]
+    · rw [pair.rechts.anfang]
       exact memProgram_geladen pair.rechts.1 pair.rechts.2.2.1
     · exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
     · exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩

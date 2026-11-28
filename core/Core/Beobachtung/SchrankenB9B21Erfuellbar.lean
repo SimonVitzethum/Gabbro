@@ -42,7 +42,7 @@ private theorem hosted_pflichten (boot : AussenStart → Zustand)
     (initial : ∀ s, (LebendeZellen (boot s)).encard ≤ 1) : RessourcenPflichten (mitGrenzen boot) := by
   refine ⟨?_, ?_, ?_⟩
   · intro h ρ lauf s cut
-    have eq : boot ρ.start = s := Option.some.inj (lauf.2.2.2.symm.trans cut)
+    have eq : boot ρ.start = s := Option.some.inj (lauf.anfang.symm.trans cut)
     exact ⟨stapel_beschraenkt boot s, speicher_beschraenkt boot (eq ▸ initial ρ.start)⟩
   · intro f h ρ lauf t c w spur vor nach vorEq kopf label nachEq step stapel speicher
     refine ⟨stapel_beschraenkt boot nach, ?_⟩
@@ -94,10 +94,11 @@ theorem b9_b21_start_erfuellbar :
       RessourcenPflichten E ∧ Laeufe E h ρ ∧ ρ.zeit.zustand 0 = some s ∧
       RessourcenPrefix E ρ 0 ∧ E.schranken.stapel = some 1 ∧ E.schranken.speicher = some 1 ∧
       E.schranken.stapelTiefe (s.lokal kontext) = 1 ∧ (LebendeZellen s).encard = 1 := by
-  obtain ⟨start, zul⟩ := zulStart_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
+  obtain ⟨start, zul, leer⟩ := zulStart_leer_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
   obtain ⟨ρ, lauf, startEq⟩ := lauf_ab_start (mitGrenzen eineZelle) (erlaubt []) zul
+    (startRegionVoll_leer _ leer)
   have pflichten := hosted_pflichten eineZelle (fun s => (eineZelle_encard s).le)
-  have cut : ρ.zeit.zustand 0 = some (eineZelle start) := lauf.2.2.2.trans (congrArg (fun s => some (eineZelle s)) startEq)
+  have cut : ρ.zeit.zustand 0 = some (eineZelle start) := lauf.anfang.trans (congrArg (fun s => some (eineZelle s)) startEq)
   refine ⟨_, _, ρ, _, pflichten, lauf, cut, pflichten.start lauf, rfl, rfl, ?_, eineZelle_encard start⟩
   change (if (start.outside.channels .hosted 0).isSome then 1 else 0) = 1
   rw [zul.2.2.2.2.2.2.2]
@@ -130,11 +131,11 @@ theorem b9_b21_schritte_erfuellbar :
         ProtokollB8Wahl w ∧ ρ.zeit.zustand 3 = some s₃ ∧
         ImplSchritt E.einrichtung E.system E.katalog ρ.hw 2 s₂ (w, protokollSpur) s₃ ∧
         StapelZustand E s₂ ∧ SpeicherZustand E s₂) := by
-  obtain ⟨start, zul⟩ := zulStart_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
-  obtain ⟨ρ, g, g', lauf, _, hw, cut0, cut1, cut2, cut3, label0, _, label2, _⟩ := konkreter_lauf zul []
+  obtain ⟨start, zul, leer⟩ := zulStart_leer_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
+  obtain ⟨ρ, g, g', lauf, startEq, hw, cut0, cut1, cut2, cut3, label0, _, label2, _⟩ := konkreter_lauf zul []
   let ρ' := lauf_mit_grenzen ρ
   have lauf' : Laeufe (mitGrenzen startZustand) (umgebung []) ρ' :=
-    ⟨lauf.1, lauf.2.1, lauf.2.2.1, lauf.2.2.2⟩
+    ⟨lauf.1, lauf.2.1, lauf.2.2.1, lauf.anfang, startRegionVoll_leer _ (startEq.symm ▸ leer)⟩
   have pflichten := hosted_pflichten startZustand (fun s => by
     rw [zellen_leer (s := startZustand s) (fun _ => rfl), Set.encard_empty]
     exact zero_le)
@@ -183,11 +184,12 @@ theorem b21_belegte_buchung_erfuellbar :
       0 < (LebendeZellen s).encard ∧
       SpeicherZustand E s ∧
       (∀ t, RessourcenPrefix E ρ t) := by
-  obtain ⟨start, zul⟩ := zulStart_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
+  obtain ⟨start, zul, leer⟩ := zulStart_leer_erfuellbar (erlaubt []) Sicherheit.Laufkonstruktion.bild_gueltig
   obtain ⟨ρ, lauf, startEq⟩ := lauf_ab_start (mitGrenzen eineZelle) (erlaubt []) zul
+    (startRegionVoll_leer _ leer)
   have pflichten := hosted_pflichten eineZelle (fun s => (eineZelle_encard s).le)
   have cut : ρ.zeit.zustand 0 = some (eineZelle start) :=
-    lauf.2.2.2.trans (congrArg (fun s => some (eineZelle s)) startEq)
+    lauf.anfang.trans (congrArg (fun s => some (eineZelle s)) startEq)
   refine ⟨mitGrenzen eineZelle, _, ρ, eineZelle start, rfl, lauf, cut, ?_,
     eineZelle_encard start, ?_, ?_, b9_b21_aus_pflichten pflichten lauf⟩
   · rfl

@@ -57,7 +57,7 @@ private theorem trivial_erfuellbar :
       Maschine.Laeufe (einheitVon P t) H ρ ∧
       FairLaeufe (einheitVon P t).katalog H hw := by
   obtain ⟨H, s, hw, zul, hwhw, fair, z, geladen, gut⟩ := trivial_start_bereit
-  obtain ⟨ρ, run, startEq, hwEq⟩ := fairer_lauf _ zul fair
+  obtain ⟨ρ, run, startEq, hwEq⟩ := fairer_lauf _ zul fair rfl
   exact ⟨Plattform.x86_64, trivialUnit, H, hw, ρ, trivial_akzeptiert, run, fair⟩
 
 /-- The premises of whole-run refinement hold jointly: an accepted elaborated unit has a run.
@@ -96,7 +96,7 @@ theorem ZielFXAkzeptiertAussage.nichtTrivial :
   obtain ⟨zeit, init⟩ := Zeitlauf.existiert (Lauffolge E hw) (some z)
   refine ⟨E, H, ⟨s, hw, zeit⟩, ⟨0, Or.inl rfl⟩, ?_⟩
   intro gut
-  have h0 := gut.1.2.2.2
+  have h0 := gut.1.anfang
   rw [init] at h0
   change some z = none at h0
   cases h0
@@ -144,7 +144,7 @@ theorem FortschrittAkzeptiertAussage.nichtTrivial_ohne_scheduler :
   obtain ⟨zeit, init⟩ :=
     Zeitlauf.existiert (Lauffolge (E_w dispatch2) hw2) ((E_w dispatch2).laden s (h2.lade (E_w dispatch2).bild))
   refine ⟨E_w dispatch2, h2, ⟨s, hw2, zeit⟩, ηAB, B,
-    ⟨fair2.hardware, fair2.konform, zul, init⟩, fair2, ?_, hang_B⟩
+    ⟨fair2.hardware, fair2.konform, zul, init, rfl⟩, fair2, ?_, hang_B⟩
   exact Maschine.verdraengung_ohne_meldung (E_w dispatch2) hw2 (fun i => rfl) _
     rfl
 

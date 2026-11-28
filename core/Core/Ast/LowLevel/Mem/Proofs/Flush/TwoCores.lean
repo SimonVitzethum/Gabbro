@@ -232,7 +232,7 @@ private theorem result :
         (.kontext entryContext (), ⟨[], [.ruecknahmeAbgeschlossen before.epoche token]⟩) after ∧
       (after.lokal entryContext).result = some (.frames (token.frames k.plattform.ziel.seitengranule)) := by
   refine ⟨flushEnv, run, 10, s10, s11, token, rfl, ?_, ?_, rfl⟩
-  · exact ⟨flushHardware, hwValid, flushZul, rfl⟩
+  · exact ⟨flushHardware, hwValid, flushZul, rfl, rfl⟩
   · exact ⟨rfl, rfl, rfl, step10⟩
 
 end ShootdownTwoCores

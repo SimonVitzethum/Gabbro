@@ -128,7 +128,7 @@ theorem quellVergleichsgrundlageAussage_beweis : QuellVergleichsgrundlageAussage
   refine ⟨⟨tree, parsed, rfl, Annahme.akzeptiert_fluss accepted.regeln⟩, ?_, ?_⟩
   · exact quellLadeerfolgAussage_beweis (fragment .unit tree) platform .leer
   · intro H₁ H₂ ρ₁ s₂ lauf hardware umgebung zul start
-    obtain ⟨ρ₂, admitted, same, politik⟩ := vergleichslauf _ lauf hardware umgebung zul
+    obtain ⟨ρ₂, admitted, same, politik⟩ := vergleichslauf _ lauf hardware umgebung zul start
     refine ⟨ρ₂, same, lauf, admitted, umgebung, ?_, politik⟩
     rw [same]
     exact start

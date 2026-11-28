@@ -325,7 +325,7 @@ theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
       (s.lokal entryContext).physicalCores = some 0 := by
   induction t generalizing s with
   | zero =>
-    rw [real.2.2.2] at atCut
+    rw [real.anfang] at atCut
     change (memProgram k code).laden run.start (h.lade image) = some s at atCut
     rw [memProgram_geladen (k := k) (code := code) real.1 real.2.2.1] at atCut
     cases Option.some.inj atCut

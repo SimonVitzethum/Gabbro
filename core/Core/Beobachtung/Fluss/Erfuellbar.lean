@@ -46,7 +46,7 @@ theorem fragment_ni_form_erfuellbar (f : Befehl) (priv : f.Privat) :
           cases rest.takt t with
           | schritt label schritt => exact .schritt label schritt
           | wartet label gleich pause => exact .wartet label gleich pause }⟩
-  have lauf : Laeufe E h ρ := ⟨hardware, konform, zul, (fragment_geladen p .x86_64 hardware zul).symm⟩
+  have lauf : Laeufe E h ρ := ⟨hardware, konform, zul, (fragment_geladen p .x86_64 hardware zul).symm, rfl⟩
   have vergleich : Vergleich E h h ρ ρ := ⟨lauf, lauf, rfl, rfl, rfl⟩
   have quelle := fragment_fluss_lokal p .x86_64 (fun b hb => by
     rw [List.mem_singleton.mp hb]

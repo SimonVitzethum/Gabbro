@@ -251,7 +251,7 @@ theorem sicherheit_aus_regeln_erfuellbar :
   exact ⟨E, H, ρ, arithmetik_grenzen platform tab leer leerStart,
     fun f => (Fragment.sicherheitsPflichten_alle p platform [] tab okAll rein f).2,
     fun f => (Fragment.sicherheitsPflichten_alle p platform [] tab okAll rein f).1,
-    ⟨fair.hardware, fair.konform, admissible, geladen.symm⟩,
+    ⟨fair.hardware, fair.konform, admissible, geladen.symm, rfl⟩,
     z₆, ⟨7, Int.le_refl _, Int.le_refl _⟩, ende, rfl, rfl⟩
 
 /-- Every concrete run of a checker-accepted frame-only fragment with predicate invariants

@@ -92,25 +92,46 @@ structure Lauf where
 
 def Schnitt (ρ : Lauf E) : Type := ρ.zeit.Schnitt
 
-/-- Maximal implementation runs, with the recorded hardware schedule and its total policy. -/
+/-- Maximal implementation runs with the recorded hardware schedule. A grant
+    that exceeds the declared ceiling is refused at the load boundary. -/
 def Laeufe (h : Umgebung) (ρ : Lauf E) : Prop :=
   Hardware E.katalog h ∧ ρ.hw.konform E.katalog h ∧ E.ZulStart h ρ.start ∧
-    ρ.zeit.zustand 0 = E.laden ρ.start (h.lade E.bild)
+    ρ.zeit.zustand 0 = E.laden ρ.start (h.lade E.bild) ∧
+    startRegionVoll E.schranken.speicher ρ.start = false
+
+variable {E} in
+theorem Laeufe.anfang {h : Umgebung} {ρ : Lauf E} (lauf : Laeufe E h ρ) :
+    ρ.zeit.zustand 0 = E.laden ρ.start (h.lade E.bild) :=
+  lauf.2.2.2.1
+
+variable {E} in
+theorem Laeufe.start_erlaubt {h : Umgebung} {ρ : Lauf E} (lauf : Laeufe E h ρ) :
+    startRegionVoll E.schranken.speicher ρ.start = false :=
+  lauf.2.2.2.2
+
+theorem kein_lauf_bei_regionVoll {h : Umgebung} {s : AussenStart}
+    (voll : startRegionVoll E.schranken.speicher s = true) :
+    ¬ ∃ ρ, Laeufe E h ρ ∧ ρ.start = s := by
+  rintro ⟨ρ, lauf, startEq⟩
+  exact Bool.noConfusion (voll.symm.trans (startEq ▸ lauf.start_erlaubt))
 
 theorem lauf_mit_hw {h : Umgebung} {s : AussenStart} {hw : HwLauf}
-    (hardware : Hardware E.katalog h) (start : E.ZulStart h s) (konform : hw.konform E.katalog h) :
+    (hardware : Hardware E.katalog h) (start : E.ZulStart h s) (konform : hw.konform E.katalog h)
+    (passt : startRegionVoll E.schranken.speicher s = false) :
     ∃ ρ, Laeufe E h ρ ∧ ρ.start = s ∧ ρ.hw = hw := by
   obtain ⟨zeit, init⟩ := Zeitlauf.existiert (Lauffolge E hw) (E.laden s (h.lade E.bild))
-  exact ⟨⟨s, hw, zeit⟩, ⟨hardware, konform, start, init⟩, rfl, rfl⟩
+  exact ⟨⟨s, hw, zeit⟩, ⟨hardware, konform, start, init, passt⟩, rfl, rfl⟩
 
 /-- The fair-history lift with the exact start and hardware projection of the seventh conjunct. -/
 theorem fairer_lauf {h : Umgebung} {s : AussenStart} {hw : HwLauf}
-    (start : E.ZulStart h s) (fair : FairLaeufe E.katalog h hw) :
+    (start : E.ZulStart h s) (fair : FairLaeufe E.katalog h hw)
+    (passt : startRegionVoll E.schranken.speicher s = false) :
     ∃ ρ, Laeufe E h ρ ∧ ρ.start = s ∧ ρ.hw = hw :=
-  lauf_mit_hw E fair.hardware start fair.konform
+  lauf_mit_hw E fair.hardware start fair.konform passt
 
 theorem lauf_ab_start {h : Umgebung} {s : AussenStart}
-    (hardware : Hardware E.katalog h) (start : E.ZulStart h s) :
+    (hardware : Hardware E.katalog h) (start : E.ZulStart h s)
+    (passt : startRegionVoll E.schranken.speicher s = false) :
     ∃ ρ, Laeufe E h ρ ∧ ρ.start = s := by
   let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
   have konform : hw.konform E.katalog h := by
@@ -120,15 +141,15 @@ theorem lauf_ab_start {h : Umgebung} {s : AussenStart}
     · exact fun _ h => (List.not_mem_nil h).elim
     · exact fun _ h => nomatch h
     · exact fun h => h.elim (fun h => nomatch h) (fun h => nomatch h)
-  obtain ⟨ρ, run, sameStart, _⟩ := lauf_mit_hw E hardware start konform
+  obtain ⟨ρ, run, sameStart, _⟩ := lauf_mit_hw E hardware start konform passt
   exact ⟨ρ, run, sameStart⟩
 
 theorem lauf_erfuellbar (katalog : KatalogWohlgeformt E.katalog) (bild : E.bild.gueltig E.katalog.plattform.ziel) :
     ∃ h s hw ρ, E.ZulStart h s ∧ FairLaeufe E.katalog h hw ∧
       Laeufe E h ρ ∧ ρ.start = s ∧ ρ.hw = hw := by
   obtain ⟨h, hw, hardware, fair⟩ := katalog_nichtLeer E.katalog katalog
-  obtain ⟨s, start⟩ := zulStart_erfuellbar hardware bild
-  obtain ⟨ρ, run, sameStart, sameHw⟩ := fairer_lauf E start fair
+  obtain ⟨s, start, leer⟩ := zulStart_leer_erfuellbar hardware bild
+  obtain ⟨ρ, run, sameStart, sameHw⟩ := fairer_lauf E start fair (startRegionVoll_leer _ leer)
   exact ⟨h, s, hw, ρ, start, fair, run, sameStart, sameHw⟩
 
 /-- Every offered crash is taken at a cut with a loaded implementation state. -/
@@ -267,10 +288,10 @@ theorem absturz_laeufe_erfuellbar {h : Umgebung} {s : AussenStart} {hw : HwLauf}
       ρ.start = s ∧ η.start = s ∧ ρ.hw = η.hw ∧ FairLaeufe E.katalog h ρ.hw ∧
       ρ.zeit.spur 0 = some (.absturz, absturzSpur) ∧ η.zeit.spur 0 = some (.absturz, absturzSpur) := by
   obtain ⟨crashHw, fairCrash, offer⟩ := fairer_absturz_erfuellbar fair selected 0
-  obtain ⟨ρ, run, startEq, hwEq⟩ := fairer_lauf E start fairCrash
+  obtain ⟨ρ, run, startEq, hwEq⟩ := fairer_lauf E start fairCrash passt
   obtain ⟨η, ideal, startEq', hwEq'⟩ := I.lauf_mit_hw E fairCrash.hardware start fairCrash.konform passt
   have load : ρ.zeit.zustand 0 = some z := by
-    rw [run.2.2.2, startEq, loaded]
+    rw [run.anfang, startEq, loaded]
   obtain ⟨_, label, _, _⟩ := absturz_am_schnitt load (hwEq.symm ▸ offer)
   obtain ⟨label', _⟩ := I.absturz_am_schnitt E η (hwEq'.symm ▸ offer)
   exact ⟨ρ, η, run, ideal, startEq, startEq', hwEq.trans hwEq'.symm, hwEq.symm ▸ fairCrash,
@@ -468,9 +489,10 @@ theorem verdraengung_ohne_meldung (hw : HwLauf) (leer : ∀ i, (hw.angebot i).in
 /-- A fair run for the given hardware history: admissible and scheduler-fair by construction,
     with the exact start and hardware projection. -/
 theorem fairer_lauf_mit_hw {h : Umgebung} {s : AussenStart} {hw : HwLauf}
-    (hardware : Hardware E.katalog h) (start : E.ZulStart h s) (konform : hw.konform E.katalog h) :
+    (hardware : Hardware E.katalog h) (start : E.ZulStart h s) (konform : hw.konform E.katalog h)
+    (passt : startRegionVoll E.schranken.speicher s = false) :
     ∃ ρ, Laeufe E h ρ ∧ SchedulerFair E ρ ∧ ρ.start = s ∧ ρ.hw = hw := by
   refine ⟨⟨s, hw, fairerZeit E hw (E.laden s (h.lade E.bild))⟩,
-    ⟨hardware, konform, start, fairerZeit_start E hw _⟩, fairer_zeit_fair E hw _ s, rfl, rfl⟩
+    ⟨hardware, konform, start, fairerZeit_start E hw _, passt⟩, fairer_zeit_fair E hw _ s, rfl, rfl⟩
 
 end Gabbro.Core.Maschine
