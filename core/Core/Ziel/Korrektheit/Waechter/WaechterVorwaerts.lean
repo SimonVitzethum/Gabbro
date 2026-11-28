@@ -22,7 +22,7 @@ private theorem sprungweite_pos {distance : Nat} (allowed : decide (0 < distance
   | succ n => exact Nat.zero_lt_succ n
 
 /-- Forward code installs no call targets. Every live post-state is at a larger position. -/
-private theorem vorwaerts_auswerten (b : Befehl) (allowed : vorwaertsBefehl b = true)
+theorem vorwaerts_auswerten (b : Befehl) (allowed : vorwaertsBefehl b = true)
     (r : Semantik.Rahmen) (live : Nat → Bool) (empty : r.funktionen = []) :
     let r' := b.auswerten r live
     r'.funktionen = [] ∧ (r'.stopp ≠ none ∨ r.pc < r'.pc) := by

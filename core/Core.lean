@@ -364,6 +364,8 @@ public import Core.Ziel.Korrektheit.Waechter.WaechterVorwaerts
 public import Core.Ziel.Korrektheit.Waechter.WaechterAbstrakt
 public import Core.Ziel.Korrektheit.Waechter.WaechterSingleton
 public import Core.Ziel.Korrektheit.Waechter.WaechterEingang
+public import Core.Ziel.Korrektheit.Waechter.WaechterLinear
+public import Core.Ziel.Korrektheit.Waechter.WaechterLinearKorrekt
 public import Core.Ziel.Korrektheit.Frontend
 public import Core.Ziel.Korrektheit.Instanz
 public import Core.Ziel.Korrektheit.Speicher
