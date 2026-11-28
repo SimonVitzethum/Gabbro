@@ -288,6 +288,7 @@ public import Core.Beobachtung.SchrankenBeweise.KostenSchaetzer
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlich
 public import Core.Beobachtung.SchrankenBeweise.KostenEndlichBeweise
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Gegenbeispiel
+public import Core.Beobachtung.SchrankenBeweise.Kosten.BindungAbsturz
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
