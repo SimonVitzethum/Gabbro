@@ -1,40 +1,12 @@
 /-
-  File:      Core/Beobachtung/SchrankenBeweise/Bindung.lean
-  Subject:   DECLARED BOUNDS ARE BOUND INTO ELABORATION (M9, Designer step 1).
+  Bounds declarations accompany source trees through UnitMitSchranken.
+  The common elaborator uses the stack and memory ceilings in the class
+  transfer and loader, respectively. Cost, lock-hold, time, and per-pass
+  limits retain the declared lookups. Stands remain empty in this fragment.
 
-  `SchrankenAkzeptiertAussage` (`Core/Ziel/Korrektheit/Zusammensetzung.lean`) is vacuous as long as
-  `einheitVon P t` always binds `Schrankendaten.leer`: no declared cost, hold, time, stack, memory or
-  per-pass ceiling ever reaches `Einheit.schranken`. This file binds them.
-
-  The source (`Ast`) carries no bounds declaration yet, so the declaration is a minimal carrier beside
-  the tree (`UnitMitSchranken`, the mirror image of `UnitMitInvarianten` in
-  `Core/Ast/Semantik/Elaborierung.lean`): closed numbers for cost, memory and stack, closed lookup
-  lists for hold (`halten`), per-pass ceilings (`durchlauf`) and time (`zeit`). No new `Ast`
-  constructor, nothing in the middle of an existing inductive. `einheitMitSchranken` elaborates the
-  tree exactly as `einheitVon` does and overrides only `schranken`. Every field is set explicitly
-  (no structure defaults, so every binding fact is `rfl`). The local-measure side is fixed:
-  `stapelTiefe` counts continuation frames, the mark stands stay empty until the per-pass elaboration
-  (MK-19/MK-21) opens them.
-
-  Proved here (`SchrankenbindungAussage`, pinned): the binding itself (every ceiling and lookup of
-  the unit is the declared one, stands empty, depth is the frame count), `ProtokollMarkenErhaltend`
-  for every bound unit (stands are empty, so the premise of `durchlaufProtokoll` holds
-  unconditionally), the start duties that need no per-form work (`KHStartPflicht`,
-  `ZeitStartPflicht`, and the generic `durchlaufStart`), and soundness of the decidable recovery
-  line: `pruefeProtokollMarken` (every listed stand is empty; the loader evaluates it on the stands
-  read from the restart data, so no protocol transition can introduce a back-dated mark).
-
-  Open, handed to Hy4 as ONE pinned statement (`SchrankenbindungOffenAussage`): the per-form duties
-  over bound elaborated units (`KHRegelPflicht`, `ZeitRegelPflicht`, `DurchlaufRegelPflicht`,
-  the checker row `Annahme.RegelSchranken` with `ressourcenRegelAussage`), the protocol duties
-  (`KHProtokollPflicht`, `ZeitProtokollPflicht`, `ressourcenProtokollAussage`) and the resource
-  start duty (`ressourcenStartAussage`, which needs the loader's start-state facts for real bounds).
-  With it, `b8_kh_aus_pflichten`, `durchlauf_aus_pflichten`, `b9_b21_aus_pflichten` and the time
-  composition close `ImSchranken` for bound units. The companions beside it are binding-level:
-  `schrankenbindung_erfuellbar` (a declared bound below infinity elaborates, the recovery line
-  passes, the mark premise holds) and `schrankenbindung_nichtTrivial` (the recovery line refuses a
-  nonempty stand, and ceiling zero against need one fails the per-pass line and falsifies the
-  bound).
+  SchrankenbindungAussage pins the binding, the start duties for the other
+  limits, and the restart discipline for stands. SchrankenbindungOffenAussage
+  collects the proof families for bounds on a source run.
 -/
 module
 
@@ -96,10 +68,9 @@ structure UnitMitSchranken where
   baum : Ast.Unit
   deklaration : Schrankendeklaration
 
-/-- Elaboration binds the declared bounds: the tree elaborates exactly as `einheitVon` does, only
-    `schranken` is the declared data. -/
+/-- Pass the declared bounds to the common source elaborator. -/
 def einheitMitSchranken (platform : Katalog.Plattform) (u : UnitMitSchranken) : Einheit :=
-  { (programm u.baum).einheit platform with schranken := schrankenAusDeklaration u.deklaration }
+  elaborieren platform (category := .unit) u.baum (schrankenAusDeklaration u.deklaration)
 
 /-- The bound unit declares exactly the declared ceilings. -/
 theorem einheitMitSchranken_kosten (P : Katalog.Plattform) (u : UnitMitSchranken) :

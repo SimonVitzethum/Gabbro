@@ -172,8 +172,8 @@ theorem b21_offen_erfuellbar :
 
 /-- An occupied region booking with a finite ceiling and an admitted run in the hosted
     machine model: the loaded state books one cell, so its live-cell count is positive and
-    reaches the declared ceiling, and the memory bound is preserved at every cut. This is the
-    booking case the source load (`bindungSpeicher_quell_lade_leer`) does not reach. -/
+    reaches the declared ceiling, and the memory bound is preserved at every cut. The
+    same positive charge also occurs at the source load boundary. -/
 theorem b21_belegte_buchung_erfuellbar :
     ∃ (E : Modell) (h : Umgebung) (ρ : Lauf E) (s : Zustand),
       E.schranken.speicher = some 1 ∧ Laeufe E h ρ ∧

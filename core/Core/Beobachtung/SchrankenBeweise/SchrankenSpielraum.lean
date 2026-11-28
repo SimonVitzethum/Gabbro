@@ -142,10 +142,9 @@ theorem gebundenKH : GebundenKHAussage := by
 
 /-- **The unconditional part of `SchrankenbindungOffenAussage`** (`SchrankenbindungTeilAussage`):
     the time and per-pass families close for every declaration because both stands stay empty,
-    and the resource start duty closes because the loader books nothing. The remaining conjuncts
-    are named precisely: the cost/hold families close under the slack line above; the checker
-    row and the per-form/protocol resource families need footprints of the class and of the
-    recovery entry, which no static declaration carries, and stay open for finite ceilings. -/
+    and the resource start duty follows from the loader's check of the canonical byte charge.
+    The per-form and protocol resource families follow from the guarded class transfer and
+    restart in `Ressourcen.Maschinengrenzen`. The cost/hold families close under the slack line above. -/
 def SchrankenbindungTeilAussage : Prop :=
   (∀ (P : Katalog.Plattform) (u : UnitMitSchranken) (f : Befehl),
     ZeitRegelPflicht (einheitMitSchranken P u) f ∧
