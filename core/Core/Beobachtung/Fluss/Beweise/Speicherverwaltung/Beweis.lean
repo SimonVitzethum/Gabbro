@@ -45,7 +45,7 @@ private theorem contextObservation {k code} {ρ : MemRun k code} {t c w spur s n
   have booking : n.buchung = s.buchung := by
     rw [successor]
     cases f <;> rfl
-  have commit : commitBeob (Form := MemInstruction) k.plattform s n = [] := by
+  have commit : commitBeob (Form := MemInstruction) (memProgram k code).katalog.plattform s n = [] := by
     rw [commitBeob, booking, List.drop_length, List.filterMap_nil]
   have form : kontextBeob ρ predictor t c s n spur = [] := by
     rw [kontextBeob]
@@ -53,8 +53,9 @@ private theorem contextObservation {k code} {ρ : MemRun k code} {t c w spur s n
     have output : ausgabeBeob (memProgram k code) c (s.lokal c) (n.lokal c) = [] := rfl
     have time : zeitBeob ρ c (s.lokal c) (n.lokal c) = [] := rfl
     rw [commit, output, time, head]
-    have spec : k.plattform.spekulationshuelle.zugriffe
+    have spec : (memProgram k code).katalog.plattform.spekulationshuelle.zugriffe
         ((memProgram k code).fluss.spekulativ f (s.lokal c) predictor) = [] := by
+      change k.plattform.spekulationshuelle.zugriffe _ = []
       cases k.plattform <;> rfl
     have constant : (memProgram k code).fluss.konstantzeit f = false := rfl
     simp only [spec, constant, Bool.false_eq_true, if_false, List.map_nil,
@@ -71,10 +72,10 @@ private theorem contextPublic {k code} {ρ : MemRun k code} {t c w spur s n}
 
 private theorem appendCommon {Ort Wert Grund Form : Type} {decl : Nat → Option (Freigabe Wert)}
     {left right : List (NiedrigesEreignis Ort Wert Grund Form)}
-    (prefix : List.Forall₂ (EreignisAequiv decl) left right)
+    (related : List.Forall₂ (EreignisAequiv decl) left right)
     (extra : List (NiedrigesEreignis Ort Wert Grund Form)) :
     List.Forall₂ (EreignisAequiv decl) (left ++ extra) (right ++ extra) := by
-  induction prefix with
+  induction related with
   | nil =>
     change List.Forall₂ (EreignisAequiv decl) extra extra
     induction extra with

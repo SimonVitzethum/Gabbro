@@ -205,7 +205,7 @@ private theorem narrowS0status : narrowS0.status entryContext = .laeuft := by rf
 private theorem narrowS0pc : (narrowS0.lokal entryContext).pc = 0 := by rfl
 
 private theorem narrowHead0 : narrowE.system.kopf narrowS0 entryContext = some (.newSpace 0) := by
-  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, narrowS0status, narrowS0pc, narrowCode,
+  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, narrowS0status, narrowS0pc, narrowCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -231,7 +231,7 @@ private theorem narrowS1pc : (narrowS1.lokal entryContext).pc = 1 := by
 
 private theorem narrowHead1 : narrowE.system.kopf narrowS1 entryContext =
     some (.mapSpace 0 0 1 mapRightsN) := by
-  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, narrowS1status, narrowS1pc, narrowCode,
+  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, narrowS1status, narrowS1pc, narrowCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -257,7 +257,7 @@ private theorem narrowS2pc : (narrowS2.lokal entryContext).pc = 2 := by
 
 private theorem narrowHead2 : narrowE.system.kopf narrowS2 entryContext =
     some (.protectSpace 0 0 1 narrowRightsN) := by
-  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, narrowS2status, narrowS2pc, narrowCode,
+  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, narrowS2status, narrowS2pc, narrowCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -283,7 +283,7 @@ private theorem narrowS3pc : (narrowS3.lokal entryContext).pc = 3 := by
 
 private theorem narrowHead3 : narrowE.system.kopf narrowS3 entryContext =
     some (.bindToken narrowName) := by
-  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, narrowS3status, narrowS3pc, narrowCode,
+  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, narrowS3status, narrowS3pc, narrowCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -308,7 +308,7 @@ private theorem narrowS4pc : (narrowS4.lokal entryContext).pc = 4 := by
   simp only [narrowS4, MemFrame.advance, Function.update_self, narrowS3pc]
 
 private theorem narrowHead4 : narrowE.system.kopf narrowS4 entryContext = some narrowOp := by
-  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, narrowS4status, narrowS4pc, narrowCode,
+  simp only [narrowE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, narrowS4status, narrowS4pc, narrowCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]

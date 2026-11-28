@@ -106,7 +106,7 @@ private def flushPref : List MemInstruction :=
 private def flushOp : MemInstruction := .flushSpace flushName
 
 def flushCode : List MemInstruction :=
-  [.newSpace 0, .mapSpace 0 0 1 [.read], .unmapSpace 0 0 1, .bindToken flushName, flushOp]
+  [.newSpace 0, .mapSpace 0 0 1 [.read], .unmapSpace 0 0 1, .bindToken flushName, .flushSpace flushName]
 
 private theorem flushPrefEq : flushPref ++ [flushOp] = flushCode := by rfl
 
@@ -203,7 +203,7 @@ private theorem flushS0pc : (flushS0.lokal entryContext).pc = 0 := by
   rfl
 
 private theorem flushHead0 : flushE.system.kopf flushS0 entryContext = some (.newSpace 0) := by
-  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, flushS0status, flushS0pc, flushCode,
+  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, flushS0status, flushS0pc, flushCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -229,7 +229,7 @@ private theorem flushS1pc : (flushS1.lokal entryContext).pc = 1 := by
 
 private theorem flushHead1 : flushE.system.kopf flushS1 entryContext =
     some (.mapSpace 0 0 1 [.read]) := by
-  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, flushS1status, flushS1pc, flushCode,
+  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, flushS1status, flushS1pc, flushCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -254,7 +254,7 @@ private theorem flushS2pc : (flushS2.lokal entryContext).pc = 2 := by
   simp only [flushS2, MemFrame.advance, Function.update_self, flushS1pc]
 
 private theorem flushHead2 : flushE.system.kopf flushS2 entryContext = some (.unmapSpace 0 0 1) := by
-  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, flushS2status, flushS2pc, flushCode,
+  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, flushS2status, flushS2pc, flushCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -279,7 +279,7 @@ private theorem flushS3pc : (flushS3.lokal entryContext).pc = 3 := by
   simp only [flushS3, MemFrame.advance, Function.update_self, flushS2pc]
 
 private theorem flushHead3 : flushE.system.kopf flushS3 entryContext = some (.bindToken flushName) := by
-  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, flushS3status, flushS3pc, flushCode,
+  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, flushS3status, flushS3pc, flushCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -303,9 +303,11 @@ private theorem flushS4status : flushS4.status entryContext = .laeuft := by
 private theorem flushS4pc : (flushS4.lokal entryContext).pc = 4 := by
   simp only [flushS4, MemFrame.advance, Function.update_self, flushS3pc]
 
+private theorem flushS4ideal : (flushS4.lokal entryContext).physicalCores = none := rfl
+
 private theorem flushHead4 : flushE.system.kopf flushS4 entryContext = some flushOp := by
-  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, flushS4status, flushS4pc, flushCode,
-    List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
+  simp only [flushE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, flushS4status, flushS4pc, flushCode,
+    flushOp, flushS4ideal, List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
 

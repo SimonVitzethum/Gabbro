@@ -46,7 +46,7 @@ private theorem tlbS0pc : (tlbS0.lokal entryContext).pc = 0 := by
   rfl
 
 private theorem tlbHead0 : tlbE.system.kopf tlbS0 entryContext = some (.newSpace 0) := by
-  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, tlbS0status, tlbS0pc, tlbCode,
+  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, tlbS0status, tlbS0pc, tlbCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -72,7 +72,7 @@ private theorem tlbS1pc : (tlbS1.lokal entryContext).pc = 1 := by
 
 private theorem tlbHead1 : tlbE.system.kopf tlbS1 entryContext =
     some (.mapSpace 0 0 1 [.read]) := by
-  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, tlbS1status, tlbS1pc, tlbCode,
+  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, tlbS1status, tlbS1pc, tlbCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -97,7 +97,7 @@ private theorem tlbS2pc : (tlbS2.lokal entryContext).pc = 2 := by
   simp only [tlbS2, MemFrame.advance, Function.update_self, tlbS1pc]
 
 private theorem tlbHead2 : tlbE.system.kopf tlbS2 entryContext = some (.tlbFuellen 0 0 0) := by
-  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, tlbS2status, tlbS2pc, tlbCode,
+  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, tlbS2status, tlbS2pc, tlbCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -122,7 +122,7 @@ private theorem tlbS3pc : (tlbS3.lokal entryContext).pc = 3 := by
   simp only [tlbS3, MemFrame.advance, Function.update_self, tlbS2pc]
 
 private theorem tlbHead3 : tlbE.system.kopf tlbS3 entryContext = some (.unmapSpace 0 0 1) := by
-  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, tlbS3status, tlbS3pc, tlbCode,
+  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, tlbS3status, tlbS3pc, tlbCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
@@ -147,7 +147,7 @@ private theorem tlbS4pc : (tlbS4.lokal entryContext).pc = 4 := by
   simp only [tlbS4, MemFrame.advance, Function.update_self, tlbS3pc]
 
 private theorem tlbHead4 : tlbE.system.kopf tlbS4 entryContext = some (.bindToken tlbName) := by
-  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, tlbS4status, tlbS4pc, tlbCode,
+  simp only [tlbE, memProgram, memHead, MemInstruction.dispatch, Nat.reduceEqDiff, if_true, if_false, tlbS4status, tlbS4pc, tlbCode,
     List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
     ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
   rw [if_pos (by rfl)]
