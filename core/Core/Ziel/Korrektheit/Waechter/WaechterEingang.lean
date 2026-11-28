@@ -151,7 +151,9 @@ theorem waechterCode_keinEntscheider (verdict : List Befehl → Bool)
 
 /-- The conservative secondary-entry check can refuse a safe fragment on the original domain.
     Starting at position two would pass the halt, but this fragment has no such entry. -/
-theorem waechterFragment_nichtVollstaendig : ¬ WaechterFragmentVollstaendigAussage := by
+theorem waechterPruefe_nichtVollstaendigAlt : ¬ (∀ (p : Fragment) (platform : Plattform),
+    waechterFragmentCode p.code = true → WaechterHalten (p.einheit platform) →
+      waechterPruefe p = true) := by
   intro complete
   have checked := complete leererEingang .x86_64 rfl leererEingang_halt
   exact Bool.false_ne_true checked

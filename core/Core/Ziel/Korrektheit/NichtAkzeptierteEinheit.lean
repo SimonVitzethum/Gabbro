@@ -430,9 +430,8 @@ theorem textIndexUnit_nicht_waechter :
   exact textIndexUnit_guardVersagt (P := .x86_64) hW.1
 
 /-- The witness unit lies on the decidable guard fragment. -/
-theorem textIndexFragment : WaechterAnalyse.waechterFragmentCode textIndexCode = true := by
-  rw [textIndexUnit_code]
-  rfl
+theorem textIndexFragment :
+    WaechterAnalyse.waechterFragment (fragment Ast.Category.unit textIndexUnit) = true := rfl
 
 /-- The computable guard checker refuses the witness unit. -/
 theorem textIndexRefusiert :

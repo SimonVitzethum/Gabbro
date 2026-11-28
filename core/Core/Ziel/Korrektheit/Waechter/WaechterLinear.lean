@@ -58,14 +58,26 @@ def linearNebenstarts (p : Fragment) : Bool :=
 def waechterLinearFragment (p : Fragment) : Bool :=
   p.code.all waechterLinearBefehl && linearNebenstarts p
 
+def linearHauptstart (p : Fragment) : Bool :=
+  linearPruefe p.code p.code.length (linearStart p 0)
+
+/-- The checker decides when the intervals prove validity, the initial forward path
+    exhibits a failing guard, or every forward path from a secondary entry is safe. -/
+def waechterFragment (p : Fragment) : Bool :=
+  pruefeIntervalle p.code ||
+    (p.code.all waechterLinearBefehl && (!linearHauptstart p || linearNebenstarts p))
+
 /-- Check the initial context after admitting the forward fragment. The static interval
     analysis also supports code outside that fragment. -/
 def waechterPruefe (p : Fragment) : Bool :=
-  pruefeIntervalle p.code ||
-    (waechterLinearFragment p && linearPruefe p.code p.code.length (linearStart p 0))
+  pruefeIntervalle p.code || (waechterLinearFragment p && linearHauptstart p)
 
 theorem waechterPruefe_von_Intervallen {p : Fragment} (checked : pruefeIntervalle p.code = true) :
     waechterPruefe p = true := by
   simp only [waechterPruefe, checked, Bool.true_or]
+
+theorem waechterFragment_von_Intervallen {p : Fragment} (checked : pruefeIntervalle p.code = true) :
+    waechterFragment p = true := by
+  simp only [waechterFragment, checked, Bool.true_or]
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

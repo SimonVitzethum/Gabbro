@@ -208,7 +208,7 @@ def EndlicheEintrittsbeobachtung (verdict : Fragment → Bool) : Prop :=
     problem for finite observations: an unqueried interrupt context can enter behind a halt. -/
 def WaechterEintrittRestUnentscheidbarAussage : Prop :=
   ∀ verdict : Fragment → Bool, EndlicheEintrittsbeobachtung verdict →
-    ¬ (∀ p : Fragment, waechterFragmentCode p.code = true → waechterLinearFragment p = false →
+    ¬ (∀ p : Fragment, waechterFragmentCode p.code = true → waechterFragment p = false →
       (verdict p = true ↔ WaechterHalten (p.einheit .x86_64)))
 
 theorem waechterEintrittRestUnentscheidbar : WaechterEintrittRestUnentscheidbarAussage := by
