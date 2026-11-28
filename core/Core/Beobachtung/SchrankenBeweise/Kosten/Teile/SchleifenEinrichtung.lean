@@ -27,7 +27,7 @@ theorem kostenTaktart_schleifenStart_iff (b : Befehl) :
 private theorem setzePasszahl_nichtAusdruck (src dist room : Nat) :
     ¬ (Befehl.setzePasszahl src dist).Ausdrucksschritt room := by
   intro step
-  let value : Ganzzahl := ⟨0, 1, ⟨0, by decide, by decide⟩⟩
+  let value : Ganzzahl := ⟨0, 0, ⟨0, le_rfl, le_rfl⟩⟩
   let r : Rahmen := { Rahmen.start [] with
     temp := fun i => if i = src then some (Ganzzahl.pack value) else none }
   have read : r.zahl src = some value := by
