@@ -11,7 +11,6 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-/-- The profile of an estimator-finite statement still produces its row list. -/
 mutual
 
 private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
@@ -82,6 +81,7 @@ private lemma stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     subst cost
     simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by sizeOf s
+decreasing_by simp
 
 private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (block : Block result before after) {cost : Nat}
@@ -104,6 +104,7 @@ private lemma blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat
         refine ⟨left ++ right, ?_⟩
         simp only [blockRestProfil, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by sizeOf block
+decreasing_by simp
 
 private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (body : BracedBlock result before) {cost : Nat}
@@ -120,6 +121,7 @@ private lemma bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Na
       refine ⟨rows ++ [tail.zahle 1], ?_⟩
       simp only [bracedRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 termination_by sizeOf body
+decreasing_by simp
 
 private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} (arms : VariantArms result scope allow labels payloads) {cost : Nat}
@@ -158,6 +160,7 @@ private lemma armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
   | wildcard body nonempty shape =>
     exact bracedRestProfil_erfolg (oracle := oracle) (pc := pc) (tail := tail) (body := body) computed
 termination_by sizeOf arms
+decreasing_by simp
 
 end
 
