@@ -12,12 +12,12 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Gabbro.Core.Text Annahme Katalog Maschine
 
-/-- Frame-only code satisfies locality independently of its clauses and guards. -/
-theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
+/-- Frame-only code with a local flow proof satisfies locality independently of its clauses and guards. -/
+theorem Fragment.lokal_rahmen_aus_fluss (p : Fragment) (platform : Plattform)
     (rein : ∀ b ∈ p.code, b.Privat)
-    (offen : p.hatGeheimeLokale = false := by rfl) : Lokal (p.einheit platform) := by
+    (fluss : Beobachtung.FlussLokal (p.einheit platform)) : Lokal (p.einheit platform) := by
   refine ⟨platform.katalog_wohlgeformt, fun b => Befehl.regelLokal p platform b, ⟨Aussen.zulassung_m2 _, ?_⟩,
-    Beobachtung.fragment_fluss_lokal p platform rein offen, ?_, ?_, ?_⟩
+    fluss, ?_, ?_, ?_⟩
   · apply aussen_gueltig_aus_kontext
     intro run t s c w spur next step
     cases step with
@@ -41,6 +41,12 @@ theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
     have memb : i ∈ p.code := kopf_mem hkopf
     obtain ⟨rfl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := i.vollzug_genau_privat (rein i memb) (w := w) himpl haus
     exact spurRespektiert_leer _ _ _
+
+/-- The frame-only rule with public locals obtains its flow proof by equality. -/
+theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
+    (rein : ∀ b ∈ p.code, b.Privat)
+    (offen : p.hatGeheimeLokale = false := by rfl) : Lokal (p.einheit platform) :=
+  p.lokal_rahmen_aus_fluss platform rein (Beobachtung.fragment_fluss_lokal p platform rein offen)
 
 theorem Fragment.waechter_ohne_bedarf (p : Fragment) (platform : Plattform)
     (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none) :
