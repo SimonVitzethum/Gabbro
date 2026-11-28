@@ -10,6 +10,20 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+/-- The loop-start cost class selects exactly the two setup instructions. -/
+theorem kostenTaktart_schleifenStart_iff (b : Befehl) :
+    kostenTaktart b = .schleifenStart ↔
+      (∃ src dist, b = .setzePasszahl src dist) ∨
+        ∃ lower upper index skip shadow missing,
+          b = .forAnfang lower upper index skip shadow missing := by
+  constructor
+  · intro art
+    cases b <;> simp only [kostenTaktart] at art ⊢
+    all_goals first | exact Or.inl ⟨_, _, rfl⟩ | exact Or.inr ⟨_, _, _, _, _, _, rfl⟩ | cases art
+  · rintro (⟨_, _, rfl⟩ | ⟨_, _, _, _, _, _, rfl⟩)
+    · rfl
+    · rfl
+
 private theorem setzePasszahl_nichtAusdruck (src dist room : Nat) :
     ¬ (Befehl.setzePasszahl src dist).Ausdrucksschritt room := by
   intro step
