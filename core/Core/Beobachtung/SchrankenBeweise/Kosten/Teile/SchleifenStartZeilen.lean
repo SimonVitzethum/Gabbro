@@ -52,7 +52,7 @@ theorem grenzenMax_shift (a : List (Nat × SchleifenGrenze)) (pc shift : Nat) :
     · have hne : q + shift ≠ pc + shift := by omega
       rw [if_neg hne, if_neg h, ih]
 
-theorem kostenRestZeile_wert_zahle (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
+theorem kostenStartZeile_wert_zahle (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
     (row.zahle n).wert counts = row.wert counts + n := by
   simp only [KostenRestZeile.zahle, KostenRestZeile.wert]
   omega
