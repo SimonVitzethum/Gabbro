@@ -1,5 +1,6 @@
 module
 public import Core.Katalog.Auswahl
+public import Core.Katalog.VirtUnit
 
 @[expose] public section
 
@@ -51,6 +52,13 @@ structure Hardware (k : Katalog) (h : Umgebung) : Prop where
   dma : ∀ time history e phase access, h.politik.dma time history e phase = some access →
     k.enthaelt (.endpoint e) ∧
       ∃ d l, k.plattform.geraet e = some d ∧ dma d phase l access
+
+/-- The optional virtualization row. Availability is per core and configuration, including the
+    ability to enforce every mandatory control. The same row applies to all backends. -/
+def VirtUnitAussage (k : Katalog) (h : Umgebung) (u : VirtUnit) : Prop :=
+  ∀ entry request result, u.step entry request result ↔
+    k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ u.supports entry.core entry.config = true ∧
+      result = entry.perform h.ziel request
 
 /-- A delivery attempt identifies an interrupt by the cut and position of its raise. -/
 inductive InterruptSignal where
