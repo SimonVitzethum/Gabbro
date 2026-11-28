@@ -32,6 +32,22 @@ theorem KostenRestZeile.vor_an (tail : KostenRestZeile) (ticks offset : Nat) (h 
   rw [List.getElem?_map, List.getElem?_range h]
   rfl
 
+/-- A call oracle charges the call site on top of the callee's own cost. -/
+def oracleGut (oracle : Identifier → Nat → Option Nat) : Prop :=
+  ∀ name site v, oracle name site = some v → site ≤ v
+
+theorem vor_zeile (tail : KostenRestZeile) (ticks i : Nat) (counts : Nat → Option Nat)
+    (h : i < ticks) : zeileWert (tail.vor ticks) i counts = tail.wert counts + (ticks - i) := by
+  simp only [zeileWert, KostenRestZeile.vor_an tail ticks i h, Option.map_some,
+    Option.getD_some, KostenRestZeile.zahle_wert]
+
+theorem vor_drop (tail : KostenRestZeile) (ticks i : Nat) (counts : Nat → Option Nat)
+    (h : i + 1 < ticks) :
+    zeileWert (tail.vor ticks) (i + 1) counts + 1 = zeileWert (tail.vor ticks) i counts := by
+  rw [vor_zeile tail ticks (i + 1) counts h,
+    vor_zeile tail ticks i counts (by omega)]
+  omega
+
 /-- A profile is aligned with its code, starts at one tick above its continuation
     tail, ends at least one tick above it, and spends one tick at every
     sequential assignment. -/
