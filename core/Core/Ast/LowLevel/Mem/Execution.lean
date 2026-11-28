@@ -293,7 +293,8 @@ def memProgram (k : Katalog) (code : List MemInstruction)
     einrichtung := memSetup
     system := ⟨MemInstruction.rule target, memHead target code,
       fun s c => memHead target code s c = none, fun _ _ _ => False⟩
-    startdaten := fun start => memBoot start.regions (start.assignment 0) (some k) virtHost
+    startdaten := fun start =>
+      memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount)
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
