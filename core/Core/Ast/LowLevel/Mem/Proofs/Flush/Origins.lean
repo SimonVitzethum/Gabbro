@@ -316,7 +316,7 @@ def MemShootdownRunAussage : Prop :=
       MemAckBefore run cut entryContext ack
 
 theorem mem_shootdown_run : MemShootdownRunAussage := by
-  intro k code h run cut before after token real completion core target
+  intro k code virtHost h run cut before after token real completion core target
   obtain ⟨op, _, head, _, recorded, _⟩ := memKontextSchrittGenau completion.2.2.2
   have operation : ∃ name, op = .flushSpace name := by
     cases op with
