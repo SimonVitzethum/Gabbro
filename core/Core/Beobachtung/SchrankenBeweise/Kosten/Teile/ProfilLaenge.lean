@@ -44,6 +44,10 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
     rw [schleifenRestZeilen_kopf_laenge]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
   case forRange =>
     rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
@@ -64,6 +68,10 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
     rw [schleifenRestZeilen_kopf_laenge]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
   case ite =>
     rename_i condition yes no
@@ -80,6 +88,10 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no hnoRows
     simp only [List.length_append, kostenRestZeile_vor_laenge, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hyr, hnr]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
   case variantMatch =>
     rename_i matchName labels payloads value arms
@@ -92,6 +104,10 @@ theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
       (pc + (expr 0 value).code.length + 1) tail arms hRowsArms
     simp only [List.length_append, kostenRestZeile_vor_laenge]
     rw [hr]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
   case letValue =>
     simp only [stmtRestProfil] at h
@@ -222,6 +238,10 @@ theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc
     have hr := blockRestProfil_laenge oracle pc (tail.zahle 1) body hinside
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
 
 theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -245,6 +265,10 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     have hrr := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest htail
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hbr, hrr]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
   case payload =>
     rename_i label binder ordinary body rest
@@ -258,6 +282,10 @@ theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc :
     have hrr := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest htail
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hbr, hrr]
+    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
+      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
     omega
   case wildcard =>
     rename_i body nonempty shape
