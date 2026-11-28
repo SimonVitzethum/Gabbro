@@ -12,7 +12,7 @@ open Maschine Katalog
 def KostenGrenzen.ZustandGut (g : KostenGrenzen) (s : Zustand) : Prop :=
   ∀ c, g.RahmenGut (s.lokal c)
 
-variable {g : KostenGrenzen} {s u : Zustand} {b : Befehl} {c : Kontext}
+variable {g : KostenGrenzen} {s u : Zustand} {b : Befehl} {c : Kontext} {stapel : Option Nat}
 
 private theorem update_rahmen {frames : Kontext → Rahmen} {r : Rahmen}
     (ok : ∀ d, g.RahmenGut (frames d)) (new : g.RahmenGut r) :
@@ -23,12 +23,24 @@ private theorem update_rahmen {frames : Kontext → Rahmen} {r : Rahmen}
     simpa only [Function.update_self] using new
   · simpa only [Function.update_of_ne h] using ok d
 
+private theorem transfer_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) (v : Int) :
+    g.RahmenGut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v) := by
+  have transfer := KostenGrenzen.uebertrag (ok c) install s.regionLive v
+  cases stapel with
+  | none => exact transfer
+  | some n =>
+    change g.RahmenGut ((s.lokal c).begrenzeStapel _ n)
+    unfold Rahmen.begrenzeStapel
+    split
+    · exact transfer
+    · exact ok c
+
 private theorem nach_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) (v : Int) :
-    g.ZustandGut (b.form.nach c s v) :=
-  update_rahmen ok (KostenGrenzen.uebertrag (ok c) install s.regionLive v)
+    g.ZustandGut ((b.form.mitStapelgrenze stapel).nach c s v) :=
+  update_rahmen ok (transfer_gut (stapel := stapel) ok install v)
 
 private theorem verbrauche_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) :
-    g.ZustandGut (b.form.verbraucheNach c s) := by
+    g.ZustandGut ((b.form.mitStapelgrenze stapel).verbraucheNach c s) := by
   unfold Schrittform.verbraucheNach
   split
   · exact nach_gut ok install 0
@@ -40,9 +52,8 @@ private theorem verbrauche_gut (ok : g.ZustandGut s) (install : g.Einrichtung b 
     · exact update_rahmen ok (ok c)
 
 private theorem faeden_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c)) :
-    g.ZustandGut (b.form.faedenNach c s) := by
-  have transfer : ∀ v, g.RahmenGut (b.form.uebertrag (s.lokal c) s.regionLive v) :=
-    KostenGrenzen.uebertrag (ok c) install s.regionLive
+    g.ZustandGut ((b.form.mitStapelgrenze stapel).faedenNach c s) := by
+  have transfer := transfer_gut (stapel := stapel) ok install
   have child : g.RahmenGut { (b.form.operand (s.lokal c)).faden.anfang with fortsetzungen := [] } := by
     cases b <;> try exact g.start []
     case zugriff z =>
@@ -63,8 +74,7 @@ private theorem faeden_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.l
     · exact ok
 
 private theorem ideal_gut (ok : g.ZustandGut s) (install : g.Einrichtung b (s.lokal c))
-    (step : b.ideal c s w plans u) : g.ZustandGut u := by
-  change b.form.ideal c s w plans u at step
+    (step : (b.form.mitStapelgrenze stapel).ideal c s w plans u) : g.ZustandGut u := by
   unfold Schrittform.ideal at step
   split at step
   all_goals first
@@ -99,21 +109,15 @@ theorem kopf_position {code : List Befehl} (head : kopf code s c = some b) :
 /-- At every observed cut, all active and saved frames obey the cost limits if the
     three installing instructions have valid operands and site metadata. -/
 theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.Schrankendaten Nat Rahmen)
-    {ρ : Lauf { p.einheit P with schranken := bounds }} {h : Katalog.Umgebung}
-    (run : Laeufe { p.einheit P with schranken := bounds } h ρ)
+    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe (p.einheit P bounds) h ρ)
     (installs : ∀ t s c b, ρ.zeit.zustand t = some s → g.ZustandGut s →
       kopf p.code s c = some b → g.Einrichtung b (s.lokal c))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
   induction t generalizing s with
   | zero =>
-    have loaded := run.2.2.2
-    rw [cut] at loaded
-    change some s = laden p.eingang p.eintritte p.speicher P ρ.start (h.lade _) at loaded
-    rw [laden_offen] at loaded
-    split at loaded
-    · cases loaded
-      exact fun _ => g.start p.eingang
-    · cases loaded
+    rw [(p.laden_start P bounds (run.2.2.2.symm.trans cut)).1]
+    exact fun _ => g.start p.eingang
   | succ t ih =>
     have tick := ρ.zeit.takt t
     rw [cut] at tick
@@ -134,7 +138,8 @@ theorem KostenGrenzen.lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.
           cases step with
           | kontext _ _ rule effect =>
             obtain ⟨b, head, instruction⟩ := rule
-            have good := ideal_gut (w := PUnit.unit) ok (installs t _ _ _ before ok head) instruction
+            have good := ideal_gut (stapel := bounds.stapel) (w := PUnit.unit) ok
+              (installs t _ _ _ before ok head) instruction
             obtain ⟨_, _, _, v, protocol, _, after⟩ := effect
             rw [after]
             intro d
@@ -172,8 +177,8 @@ def kostenSchreiborte (code : List Befehl) : KostenGrenzen where
     admitted fragment run, including frames suspended under nested calls. -/
 theorem kostenSchreiborte_lauf (p : Fragment) (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
-    {ρ : Lauf { p.einheit P with schranken := bounds }} {h : Katalog.Umgebung}
-    (run : Laeufe { p.einheit P with schranken := bounds } h ρ) (t : Nat)
+    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe (p.einheit P bounds) h ρ) (t : Nat)
     (cut : ρ.zeit.zustand t = some s) : (kostenSchreiborte p.code).ZustandGut s := by
   apply KostenGrenzen.lauf p P bounds run _ t cut
   intro _ before c b _ _ current
