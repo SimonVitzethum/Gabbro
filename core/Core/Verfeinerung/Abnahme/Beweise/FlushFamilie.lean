@@ -140,11 +140,12 @@ theorem memKontextSoftwareNach {k : Katalog.Katalog} {code : List MemInstruction
       next.software = (op.schrittPlan s c).aktion.softwareNach t s.software := by
   obtain ⟨op, _, head, _, _, rfl⟩ := memKontextSchrittGenau step
   refine ⟨op, head, ?_⟩
-  cases op <;> try rfl
-  rename_i name
-  cases h : (MemInstruction.flushSpace name).abschluss s c <;>
-    simp only [MemInstruction.successor, MemInstruction.interior, MemInstruction.schrittPlan,
-      MemFrame.advance, h, Option.elim, Aktion.softwareNach]
+  cases op with
+  | flushSpace name =>
+    cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+      simp only [MemInstruction.successor, MemInstruction.interior, MemInstruction.schrittPlan,
+        MemFrame.advance, h, Option.elim, Aktion.softwareNach]
+  | _ => rfl
 
 private theorem memZustandGleich {k : Katalog.Katalog} {code : List MemInstruction}
     {s i : MemState} (related : Zustandsbezug (memProgram k code) s i) : s = i := by

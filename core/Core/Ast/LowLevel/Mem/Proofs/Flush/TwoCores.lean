@@ -46,7 +46,10 @@ private theorem irqValid {time core send : Nat} (bound : core < 2) :
     exact (beq_iff_eq.mp present).symm ▸ bound
   · intro signal mem
     cases List.mem_singleton.mp mem
-    exact ⟨bound, by decide, by simp only [softwareOffer, beq_self_eq_true], rfl, rfl, fun _ => rfl⟩
+    have supported : flushEnv.ziel.unterstuetzt (.maskierbar shootdownVector 0) := by
+      change (0 : Nat) < 256 ∧ (0 : Nat) < 256
+      exact ⟨by decide, by decide⟩
+    exact ⟨bound, supported, by simp only [softwareOffer, beq_self_eq_true], rfl, rfl, fun _ => rfl⟩
   · intro impossible
     exact impossible.elim (fun eq => nomatch eq) (fun eq => nomatch eq)
 
@@ -64,13 +67,15 @@ private theorem hwValid : hw.konform k flushEnv := by
 private def contextAfter (op : MemInstruction) (t : Nat) (c : Kontext) (s : MemState) : MemState :=
   op.successor ((op.evaluate k.plattform.ziel s c).getD {}) t c s
 
+private abbrev ContextOccurs (op : MemInstruction) (cut : Nat) (actor : Kontext) (s : MemState) : Prop :=
+  ImplSchritt memSetup E.system k hw cut s (.kontext actor (), op.schrittSpur s actor)
+    (contextAfter op cut actor s)
+
 private theorem contextStep {t c s op} (quiet : (hw.angebot t).crash = false)
     (ready : KannSchreiten hw t c s) (head : E.system.kopf s c = some op)
-    (enabled : (op.evaluate k.plattform.ziel s c).isSome = true) :
-    ImplSchritt memSetup E.system k hw t s (.kontext c (), op.schrittSpur s c)
-      (contextAfter op t c s) := by
+    (enabled : (op.evaluate k.plattform.ziel s c).isSome = true) : ContextOccurs op t c s := by
   obtain ⟨frame, eval⟩ := Option.isSome_iff_exists.mp enabled
-  simp only [contextAfter, eval, Option.getD_some]
+  simp only [ContextOccurs, contextAfter, eval, Option.getD_some]
   exact .kontext quiet ready ⟨op, head, ⟨frame, eval, rfl, rfl⟩⟩ (op.vollzug frame t c s)
 
 private def deliveryEvent (core : Nat) := Ereignis.interrupt core (.maskierbar shootdownVector 0) .handler
@@ -119,30 +124,36 @@ private noncomputable def s9 := deliveryAfter s8 s8Good 8 1 5
 private noncomputable def s10 := contextAfter (.shootdownAck entryContext 1 (5, 0) token) 9 (handler 1 5) s9
 private noncomputable def s11 := contextAfter (.flushSpace flushName) 10 entryContext s10
 
-private theorem step0 := contextStep (s := s0) (op := .newSpace 0) (t := 0)
-  rfl ⟨0, rfl, rfl, rfl⟩ (c := entryContext) rfl rfl
-private theorem step1 := contextStep (s := s1) (op := .mapSpace 0 0 1 [.read]) (t := 1)
-  rfl ⟨0, rfl, rfl, rfl⟩ (c := entryContext) rfl rfl
-private theorem step2 := contextStep (s := s2) (op := .unmapSpace 0 0 1) (t := 2)
-  rfl ⟨0, rfl, rfl, rfl⟩ (c := entryContext) rfl rfl
-private theorem step3 := contextStep (s := s3) (op := .bindToken flushName) (t := 3)
-  rfl ⟨0, rfl, rfl, rfl⟩ (c := entryContext) rfl rfl
-private theorem step4 := contextStep (s := s4) (op := .shootdownSend 0 token) (t := 4)
-  rfl ⟨0, rfl, rfl, rfl⟩ (c := entryContext) rfl rfl
-private theorem step5 := contextStep (s := s5) (op := .shootdownSend 1 token) (t := 5)
-  rfl ⟨0, rfl, rfl, rfl⟩ (c := entryContext) rfl rfl
-private theorem step6 := deliveryStep (s := s6) s6Good (cut := 6) (core := 0) (send := 4)
-  rfl rfl ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
-    List.not_mem_nil, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
-private theorem step7 := contextStep (s := s7) (op := .shootdownAck entryContext 0 (4, 0) token)
-  (t := 7) (c := handler 0 4) rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
-private theorem step8 := deliveryStep (s := s8) s8Good (cut := 8) (core := 1) (send := 5)
-  rfl rfl ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
-    by decide, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
-private theorem step9 := contextStep (s := s9) (op := .shootdownAck entryContext 1 (5, 0) token)
-  (t := 9) (c := handler 1 5) rfl ⟨1, rfl, rfl, rfl⟩ rfl rfl
-private theorem step10 := contextStep (s := s10) (op := .flushSpace flushName) (t := 10)
-  (c := entryContext) rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step0 : ContextOccurs (.newSpace 0) 0 entryContext s0 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step1 : ContextOccurs (.mapSpace 0 0 1 [.read]) 1 entryContext s1 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step2 : ContextOccurs (.unmapSpace 0 0 1) 2 entryContext s2 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step3 : ContextOccurs (.bindToken flushName) 3 entryContext s3 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step4 : ContextOccurs (.shootdownSend 0 token) 4 entryContext s4 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step5 : ContextOccurs (.shootdownSend 1 token) 5 entryContext s5 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step6 :
+    ImplSchritt memSetup E.system k hw 6 s6 (.interrupt (4, 0), deliverySpur 0) s7 :=
+  deliveryStep s6Good rfl rfl
+    ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
+      List.not_mem_nil, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
+private theorem step7 :
+    ContextOccurs (.shootdownAck entryContext 0 (4, 0) token) 7 (handler 0 4) s7 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
+private theorem step8 :
+    ImplSchritt memSetup E.system k hw 8 s8 (.interrupt (5, 0), deliverySpur 1) s9 :=
+  deliveryStep s8Good rfl rfl
+    ⟨by decide, by decide, ⟨by decide, rfl, shootdownVector, some (4, token), rfl, by decide⟩,
+      by decide, rfl⟩ ⟨rfl, rfl⟩ (by decide) rfl
+private theorem step9 :
+    ContextOccurs (.shootdownAck entryContext 1 (5, 0) token) 9 (handler 1 5) s9 :=
+  contextStep rfl ⟨1, rfl, rfl, rfl⟩ rfl rfl
+private theorem step10 : ContextOccurs (.flushSpace flushName) 10 entryContext s10 :=
+  contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
 
 private noncomputable def state : Nat → Option MemState
   | 0 => some s0
@@ -205,9 +216,9 @@ private noncomputable def run : MemRun k flushCode :=
     | 10 => exact .schritt rfl (.schritt step10)
     | later + 11 => exact .wartet rfl rfl (idle later)⟩⟩
 
-theorem result :
+private theorem result :
     ∃ (h : Katalog.Umgebung) (run : MemRun Plattform.x86_64.katalog flushCode)
-      cut before after token,
+      (cut : Nat) (before after : MemState) (token : Zuruecknahme),
       h.kernzahl = 2 ∧ Laeufe (memProgram Plattform.x86_64.katalog flushCode) h run ∧
       MemStepAt run cut before
         (.kontext entryContext (), ⟨[], [.ruecknahmeAbgeschlossen before.epoche token]⟩) after ∧
@@ -219,7 +230,8 @@ theorem result :
 end ShootdownTwoCores
 
 theorem mem_shootdown_run_erfuellbar :
-    ∃ k code (h : Katalog.Umgebung) (run : MemRun k code) cut before after token,
+    ∃ (k : Katalog) (code : List MemInstruction) (h : Katalog.Umgebung) (run : MemRun k code)
+      (cut : Nat) (before after : MemState) (token : Zuruecknahme),
       h.kernzahl = 2 ∧ Laeufe (memProgram k code) h run ∧
       MemStepAt run cut before
         (.kontext entryContext (), ⟨[], [.ruecknahmeAbgeschlossen before.epoche token]⟩) after ∧
