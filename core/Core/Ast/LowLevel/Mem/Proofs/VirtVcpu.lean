@@ -200,7 +200,7 @@ private theorem vmVcpu_joint : VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuel
           exact bindVirtEntry_updateVm bound _ _
         have afterBootHost : (post.lokal c).virtHost = some (core, MemVirtHost.ofUnit h unit) := by
           rw [frame.advance_virtHost c c s, made.advance_virtHost c c before, firstNext,
-            intermediate.advance_virtHost c c initial]
+            MemInstruction.successor_lokal, (create.interior_loader intermediate c c initial).2.2]
           change (host.bind fun h => (start.assignment 0).map (·, h)) = _
           rw [assigned]
           rfl
