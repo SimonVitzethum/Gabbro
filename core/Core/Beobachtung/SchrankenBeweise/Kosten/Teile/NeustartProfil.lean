@@ -50,26 +50,28 @@ private theorem stmtRestProfil_erfolg {oracle : Identifier → Nat → Option Na
       cases hy : schaetzeBracedBlock oracle yes with
       | none => simp only [hn, hy, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
       | some cy =>
-        let head := (expr 0 condition).code.length + 1
         obtain ⟨yesRows, hyes⟩ := bracedRestProfil_erfolg
-          (oracle := oracle) (pc := pc + head) (tail := tail.zahle 1) hy
+          (oracle := oracle) (pc := pc + (expr 0 condition).code.length + 1)
+          (tail := tail.zahle 1) hy
         obtain ⟨noRows, hno⟩ := bracedRestProfil_erfolg
-          (oracle := oracle) (pc := pc + head + yesRows.length + 1) (tail := tail) hn
-        refine ⟨(tail.zahle (cy + 1 + cn)).vor head ++ yesRows ++ [tail.zahle 1] ++ noRows, ?_⟩
+          (oracle := oracle) (pc := pc + (expr 0 condition).code.length + 1 + yesRows.length + 1)
+          (tail := tail) hn
+        refine ⟨(tail.zahle (cy + 1 + cn)).vor ((expr 0 condition).code.length + 1) ++
+          yesRows ++ [tail.zahle 1] ++ noRows, ?_⟩
         simp only [stmtRestProfil, hn, hy, hyes, hno, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | .variantMatch value arms =>
     simp only [schaetzeStmt] at computed
     cases ha : schaetzeArme oracle arms with
     | none => simp only [ha, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
     | some a =>
-      let head := (expr 0 value).code.length + 1
       obtain ⟨rows, hrows⟩ := armsRestProfil_erfolg
-        (oracle := oracle) (pc := pc + head) (tail := tail) ha
-      refine ⟨(tail.zahle a).vor head ++ rows, ?_⟩
+        (oracle := oracle) (pc := pc + (expr 0 value).code.length + 1) (tail := tail) ha
+      refine ⟨(tail.zahle a).vor ((expr 0 value).code.length + 1) ++ rows, ?_⟩
       simp only [stmtRestProfil, ha, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | s =>
-    refine ⟨(tail.zahle (cost - (stmt s).code.length)).vor (stmt s).code.length, ?_⟩
-    simp only [stmtRestProfil, computed, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    cases s <;>
+      simp only [stmtRestProfil, computed, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+termination_by structural s
 
 private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {block : Block result before after} {cost : Nat}
@@ -91,6 +93,7 @@ private theorem blockRestProfil_erfolg {oracle : Identifier → Nat → Option N
           (pc := pc + left.length) (tail := tail) hr
         refine ⟨left ++ right, ?_⟩
         simp only [blockRestProfil, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+termination_by structural block
 
 private theorem bracedRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {body : BracedBlock result before} {cost : Nat}
@@ -106,6 +109,7 @@ private theorem bracedRestProfil_erfolg {oracle : Identifier → Nat → Option 
         (pc := pc) (tail := tail.zahle 1) hb
       refine ⟨rows ++ [tail.zahle 1], ?_⟩
       simp only [bracedRestProfil, hb, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+termination_by structural body
 
 private theorem armsRestProfil_erfolg {oracle : Identifier → Nat → Option Nat}
     {pc : Nat} {tail : KostenRestZeile} {arms : VariantArms result scope allow labels payloads} {cost : Nat}
@@ -143,11 +147,7 @@ private theorem armsRestProfil_erfolg {oracle : Identifier → Nat → Option Na
         simp only [armsRestProfil, hb, hr, hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | wildcard body nonempty shape =>
     exact bracedRestProfil_erfolg computed
-termination_by
-  stmtRestProfil_erfolg => (s : Stmt result before after)
-  blockRestProfil_erfolg => (block : Block result before after)
-  bracedRestProfil_erfolg => (body : BracedBlock result before)
-  armsRestProfil_erfolg => (arms : VariantArms result scope allow labels payloads)
+termination_by structural arms
 
 end
 
