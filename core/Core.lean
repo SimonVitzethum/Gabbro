@@ -216,6 +216,7 @@ public import Core.Ast.Semantik.Runtime.Faden.Async.Return
 public import Core.Ast.Semantik.Runtime.Faden.Async.ExecutorUnit
 public import Core.Ast.Semantik.Runtime.Faden.Async.Publication
 public import Core.Ast.Semantik.Runtime.Faden.Async.AwaitSource
+public import Core.Ast.Semantik.Runtime.Faden.Async.ExecutorSourceUnit
 public import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorLibraryB20
 public import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorAssembly
 public import Core.Ast.Declaration.FutureOwnership
