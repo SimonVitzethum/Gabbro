@@ -80,7 +80,7 @@ private def deviceOp : MemInstruction := .mapDevice 0 0 .uart [.read]
 private def devicePrefix : List MemInstruction := [.newSpace 0]
 private def deviceProgram : MemUnit := memProgram deviceK (devicePrefix ++ [deviceOp])
 private def deviceS0 : MemState := (I.start deviceProgram deviceStart).2
-private def firstSpace : Adressraum := ⟨tableExtent, [], 0, []⟩
+private def firstSpace : Adressraum := ⟨tableExtent, [], 0, [], false⟩
 private def deviceFrame1 : MemFrame :=
   { deviceS0.lokal entryContext with result := some (.space 0), spaces := [firstSpace] }
 private def deviceS1 : MemState := deviceFrame1.advance entryContext deviceS0
@@ -104,8 +104,10 @@ private theorem deviceStep2 :
     simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
   have catalogue : (deviceS1.lokal entryContext).deviceCatalogue = some deviceK := rfl
   have space : (deviceS1.lokal entryContext).spaces[0]? = some firstSpace := rfl
+  have permitted : deviceK.plattform.ziel = deviceK.plattform.ziel ∧
+      Speicherdienst.execute ∉ ([.read] : List Speicherdienst) := ⟨target, nonExecutable⟩
   simp only [deviceOp, MemInstruction.evaluate, space, catalogue, armUart_window,
-    Option.bind_eq_bind, Option.bind_some, decide_eq_true ⟨target, nonExecutable⟩]
+    Option.bind_eq_bind, Option.bind_some, decide_eq_true permitted]
   rfl
 
 private theorem deviceElaborates : elaborateMemIn deviceK deviceScope deviceTree = some deviceOp := by
@@ -117,7 +119,7 @@ private theorem deviceHead0 : deviceProgram.system.kopf deviceS0 entryContext = 
   change memHead deviceK.plattform.ziel (devicePrefix ++ [deviceOp]) deviceS0 entryContext = _
   simp only [memHead, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
     List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some, deviceStep1,
-    Option.isSome_some]
+    Option.isSome_some, if_true]
 
 private theorem deviceHead1 : deviceProgram.system.kopf deviceS1 entryContext = some deviceOp := by
   have live : deviceS1.status entryContext = .laeuft := rfl
@@ -125,7 +127,7 @@ private theorem deviceHead1 : deviceProgram.system.kopf deviceS1 entryContext = 
   change memHead deviceK.plattform.ziel (devicePrefix ++ [deviceOp]) deviceS1 entryContext = _
   simp only [memHead, if_pos rfl, live, pc, devicePrefix, List.cons_append, List.nil_append,
     List.getElem?_cons_succ, List.getElem?_cons_zero, Option.bind_eq_bind, Option.bind_some,
-    deviceStep2, Option.isSome_some]
+    deviceStep2, Option.isSome_some, if_true]
 
 theorem mapDevice_erfuellbar : MapDeviceJointAussage := by
   refine ⟨deviceK, deviceScope, deviceTree, deviceOp, deviceEnv, deviceStart,

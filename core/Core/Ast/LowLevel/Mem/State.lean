@@ -39,6 +39,8 @@ structure Adressraum where
   entries : List (Nat × Seiteneintrag)
   generation : Nat
   ausstehend : List Zuruecknahme
+  /-- A stage-two table cannot be installed as the host's active translation space. -/
+  guestPhysical : Bool
 
 def Adressraum.abbildung (space : Adressraum) (page : Nat) : Option Seiteneintrag :=
   (space.entries.find? (fun entry => entry.1 == page)).map Prod.snd
@@ -163,7 +165,7 @@ def MemFrame.coversMapping (frame : MemFrame) (z : ZielDaten) (s : MemState)
   else frame.covered s extent
 
 def Adressraum.Aktivierbar (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) : Prop :=
-  space.Wohlgeformt z ∧ (s.lokal c).covered s space.tabellen ∧
+  space.guestPhysical = false ∧ space.Wohlgeformt z ∧ (s.lokal c).covered s space.tabellen ∧
   space.entries.all fun (_, entry) => (s.lokal c).coversMapping z s entry
 
 instance (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) :
