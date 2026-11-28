@@ -39,6 +39,27 @@ theorem sqrtLoopLaenge (ein frei : Nat) : (sqrtLoop ein frei).length = 23 := by
 theorem sqrtPrefixLaenge (ein frei : Nat) : (sqrtPrefix ein frei).length = 25 := by
   rfl
 
+/-- Instruction lookup after the search exit depends only on the selection code. -/
+theorem sqrtSelectionAt (ein frei : Nat) (selection : List Befehl) (offset : Nat) :
+    (sqrtPrefix ein frei ++ selection)[25 + offset]? = selection[offset]? := by
+  have h : (sqrtPrefix ein frei).length ≤ 25 + offset := by
+    rw [sqrtPrefixLaenge]
+    exact Nat.le_add_right 25 offset
+  rw [List.getElem?_append_right h, sqrtPrefixLaenge, Nat.add_sub_cancel_left]
+
+/-- Instruction lookup inside the search loop is independent of the surrounding code. -/
+theorem sqrtLoopAt (ein frei : Nat) (rest : List Befehl) (offset : Nat)
+    (h : offset < 23) :
+    (sqrtPrefix ein frei ++ rest)[2 + offset]? = (sqrtLoop ein frei)[offset]? := by
+  have hlo : (sqrtInit ein frei).length ≤ 2 + offset := by
+    rw [sqrtInitLaenge]
+    exact Nat.le_add_right 2 offset
+  have hhi : 2 + offset < (sqrtPrefix ein frei).length := by
+    rw [sqrtPrefixLaenge]
+    exact Nat.add_lt_add_left h 2
+  rw [getAnhangLinks _ _ _ hhi, sqrtPrefix, List.getElem?_append_right hlo,
+    sqrtInitLaenge, Nat.add_sub_cancel_left]
+
 /-- A literal writes the exact integer and advances by one. -/
 theorem schrittLiteral (blk : List Befehl) (r : Rahmen) (p ziel : Nat) (v : Nat)
     (hpc : r.pc = p) (h : blk[p]? = some (.literal ziel v)) :

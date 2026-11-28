@@ -202,6 +202,16 @@ private theorem decl_quellklassenrein {before after : Scope} (d : Decl before af
   | environment name abi row secret =>
     change (Fragment.einzel (.waehleUmgebung name abi row)).QuellklassenRein
     exact (Fragment.quellklassenrein_einzel_iff _).mpr (Or.inl (Or.inl rfl))
+  | asyncFunction args =>
+    simp only [decl, Fragment.mitScope_quellklassenRein, asyncFunctionFragment, asyncPollBody,
+      Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff,
+      functionCode_quellklassenrein, and_true]
+    refine ⟨Or.inl (Or.inl rfl), ?_⟩
+    intro b member
+    simp only [Fragment.leer, asyncPollPrologue, AsyncColdCall.pollCode, List.mem_cons,
+      List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact Or.inl (Or.inl rfl)
 
 private theorem unitBody_quellklassenrein {before after : Scope} (body : UnitBody before after) : (unitBody body).QuellklassenRein := by
   induction body with

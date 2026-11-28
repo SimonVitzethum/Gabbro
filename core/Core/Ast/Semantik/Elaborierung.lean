@@ -6,6 +6,7 @@ public import Core.Ast.LowLevel.Admission
 public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
+public import Core.Ast.Declaration.AsyncFrame
 
 @[expose] public section
 
@@ -232,11 +233,8 @@ def functionCode (result : Option WrittenType) (measure : Option (Measure scope)
 def functionInstruction (before : Scope) (name : Identifier) (parameters : List (Parameter before))
     (result : Option WrittenType) (hasMeasure : Bool) (body : Fragment)
     (effects : Option (List CarrierEffect)) : Befehl :=
-  .definiere name (parameters.map (fun p => p.written.type)) (writtenResult result)
-    before.length (body.code.length + 1) hasMeasure
-    (body.code.filterMap fun
-      | .rufe target args bind => some ⟨target, args, bind, effects⟩
-      | _ => none) effects
+  body.functionHeader name (parameters.map (fun p => p.written.type)) (writtenResult result)
+    before.length hasMeasure effects
 
 def tableInstruction (item : TableDeclaration before) : Befehl :=
   .definiereTraeger item.count ((recordLabels item.fields).map Subtype.val)
@@ -249,7 +247,6 @@ def decl (tree : Decl before after) : Fragment := (match tree with
     let code := functionCode result measure body
     (Fragment.einzel (functionInstruction before name parameters result measure.isSome code
       (declaredEffects effects))).anhaengen code
-
   | .record _ name members _ _ =>
     .einzel (.definiereRecord name.val (recordLabels members) (recordTypes members))
   | .tagged _ name first tail _ _ =>
@@ -258,7 +255,10 @@ def decl (tree : Decl before after) : Fragment := (match tree with
   | .table item => .einzel (tableInstruction item)
   | .effectGroup item => .einzel (.definiereEffektgruppe item.resolved)
   | .environment name abi row _ => { Fragment.einzel (.waehleUmgebung name abi row) with
-      geheimeEndpunkte := tree.geheimerEndpunkt.toList }).mitScope before
+      geheimeEndpunkte := tree.geheimerEndpunkt.toList }
+  | .asyncFunction a => asyncFunctionFragment a.1.name (a.1.parameters.map fun p => (Parameter.written p).type)
+      (writtenResult a.1.result) before.length (declaredEffects a.1.effects)
+      (functionCode a.1.result none a.1.body)).mitScope before
 
 def unitBody : UnitBody before after → Fragment
   | .done => .leer

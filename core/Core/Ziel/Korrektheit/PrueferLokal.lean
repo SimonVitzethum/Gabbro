@@ -4,6 +4,7 @@ public import Core.Ziel.Korrektheit.PrueferKlauseln
 public import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
 public import Core.Ast.Declaration.FutureOwnershipSource
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellSprung
+public import Core.Ast.Declaration.UnitCalls
 
 @[expose] public section
 
@@ -52,13 +53,14 @@ theorem lokalPruefeFragment_korrekt (p : Fragment) (platform : Katalog.Plattform
   · rename_i publicLocals
     exact lokalAbstrakt p platform checked (Bool.eq_false_iff.mpr publicLocals)
 
-/-- Check the local instruction rules and the source ownership paths. -/
+/-- Resolve source calls against the whole unit before checking the
+    local instruction rules and source ownership paths. -/
 def lokalPruefeQuelle (t : Ast.Unit) : Bool :=
-  lokalPruefeFragment (fragment .unit t) && t.2.checkFutureOwnership
+  t.2.checkCalls && (lokalPruefeFragment (fragment .unit t) && t.2.checkFutureOwnership)
 
-theorem lokalPruefeQuelle_current (t : Ast.Unit) :
+theorem lokalPruefeQuelle_eq_of_calls (t : Ast.Unit) (calls : t.2.checkCalls = true) :
     lokalPruefeQuelle t = lokalPruefeFragment (fragment .unit t) := by
-  simp only [lokalPruefeQuelle, t.2.checkFutureOwnership_current, Bool.and_true]
+  simp only [lokalPruefeQuelle, calls, t.2.checkFutureOwnership_current, Bool.true_and, Bool.and_true]
 
 /-- The combined checker uses the frame-only fragment for locality, the clause
     checker for invariants and the interval analysis for guards. -/
@@ -72,7 +74,8 @@ def prueferKombiniert : Pruefer where
 
 theorem prueferKombiniert_lokalKorrekt : PrueferLokalKorrektAussage prueferKombiniert := by
   intro P t checked
-  exact lokalPruefeFragment_korrekt (fragment .unit t) P (Bool.and_eq_true_iff.mp checked).1
+  have local := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).2).1
+  exact lokalPruefeFragment_korrekt (fragment .unit t) P local
 
 theorem prueferKombiniert_lokalVollstaendig :
     PrueferLokalVollstaendigAussage prueferKombiniert :=
@@ -87,7 +90,8 @@ def SourceFutureOwnershipAussage : Prop :=
 
 theorem sourceFutureOwnership : SourceFutureOwnershipAussage := by
   intro P t checked flow member events continues path
-  have owners : t.2.checkFutureOwnership = true := (Bool.and_eq_true_iff.mp checked).2
+  have owners : t.2.checkFutureOwnership = true := (Bool.and_eq_true_iff.mp
+    (Bool.and_eq_true_iff.mp checked).2).2
   exact futureOwnershipSound flow (List.all_eq_true.mp owners flow member) events continues path
 
 end Gabbro.Core.Ziel.Korrektheit

@@ -67,6 +67,9 @@ inductive DeclReads (before : Scope) : List Token → Declaration before → Lis
       (secret : Bool := false) :
       DeclReads before (LowLevel.environmentTokens name abi row secret ++ rest)
         ⟨before, .environment name abi row secret⟩ rest
+  | asyncFunction (args : Surface.AsyncFunctionArgs before) :
+      DeclReads before input ⟨before, args.1.declaration⟩ rest →
+      DeclReads before (keyword "async" :: input) ⟨before, .asyncFunction args⟩ rest
 
 def resultPieces : Option WrittenType → List PrintedToken
   | none => []
@@ -76,13 +79,19 @@ def measurePieces : Option (Measure scope) → List PrintedToken
   | none => []
   | some m => printDecreases :: m.expression.printPieces
 
+def functionPieces (name : Identifier) (parameters : List (Parameter before))
+    (result : Option WrittenType) (measure : Option (Measure (functionScope before parameters)))
+    (body : BracedBlock (writtenResult result) (functionScope before parameters))
+    (effects : Option (EffectClause before parameters)) : List PrintedToken :=
+  [printFn, name.print, printOpen] ++ commaSeparated (parameters.map Parameter.printPieces) ++
+    [printClose] ++ resultPieces result ++ effectClausePieces effects ++ measurePieces measure ++ body.printPieces
+
 def Decl.printPieces : Decl before after → List PrintedToken
   | .constant name _ written _ value _ _ =>
     [printConst, name.print, printColon] ++ written.printPieces ++ [printAssignment] ++
       value.printPieces ++ [printSemicolon]
   | .function name _ parameters result _ measure body _ _ effects =>
-    [printFn, name.print, printOpen] ++ commaSeparated (parameters.map Parameter.printPieces) ++
-      [printClose] ++ resultPieces result ++ effectClausePieces effects ++ measurePieces measure ++ body.printPieces
+    functionPieces name parameters result measure body effects
   | .record exported name fields _ _ =>
     recordDeclarationHead exported ++ [name.print, printAssignment, printOpenBrace] ++
       fields.flatMap RecordMember.printPieces ++ [printCloseBrace, printSemicolon]
@@ -95,5 +104,48 @@ def Decl.printPieces : Decl before after → List PrintedToken
     item.header ++ commaSeparated (item.written.map WrittenCarrierEffect.printPieces) ++
       [printCloseBrace, printSemicolon]
   | .environment name abi row secret => LowLevel.printEnvironment name abi row secret
+  | .asyncFunction a =>
+    printAsync :: functionPieces a.1.name a.1.parameters a.1.result a.1.measure a.1.body a.1.effects
+
+theorem ResultReads.deterministic (read : ResultReads before input result rest) :
+    ∀ {result' rest'}, ResultReads before input result' rest' → result = result' ∧ rest = rest' := by
+  cases read with
+  | absent closed =>
+      intro r' o' read'
+      cases read' with
+      | absent _ => exact ⟨rfl, rfl⟩
+      | typed _ => exact (closed _ rfl).elim
+  | typed tr =>
+      intro r' o' read'
+      cases read' with
+      | absent closed => exact (closed _ rfl).elim
+      | typed tr' =>
+          obtain ⟨weq, oeq⟩ := TypeReads.deterministic tr tr'
+          exact ⟨congrArg some weq, oeq⟩
+
+theorem MeasureReads.deterministic (read : MeasureReads scope input selected rest) :
+    ∀ {selected' rest'}, MeasureReads scope input selected' rest' → selected = selected' ∧ rest = rest' := by
+  cases read with
+  | absent closed =>
+      intro m' o' read'
+      cases read' with
+      | absent _ => exact ⟨rfl, rfl⟩
+      | present _ _ => exact (closed _ rfl).elim
+  | present m exprRead =>
+      intro m' o' read'
+      cases read' with
+      | absent closed => exact (closed _ rfl).elim
+      | present m'' exprRead' =>
+          cases m with
+          | mk lo hi expression lower =>
+            cases m'' with
+            | mk lo' hi' expression' lower' =>
+              obtain ⟨typedEq, oeq⟩ := ExprReads.deterministic exprRead exprRead'
+              have fstEq := congrArg (fun p : TypedExpr scope => p.1) typedEq
+              injection fstEq with loEq hiEq
+              cases loEq
+              cases hiEq
+              cases typedEq
+              exact ⟨rfl, oeq⟩
 
 end Gabbro.Core.Ast

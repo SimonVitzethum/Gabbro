@@ -56,6 +56,23 @@ def variantBinding (name : Identifier) (cases : List VariantMember) : Binding :=
 def VariantMember.valid (member : VariantMember) (scope : Scope) : Prop :=
   ordinaryLocal member.label ∧ member.label.val ≠ ['_'] ∧ ∀ type ∈ member.payload.toList, type.valid scope
 
+/-- The header and body shared by the two function declaration forms. -/
+structure Surface.FunctionArgs (scope : Scope) where
+  name : Identifier
+  ordinary : directName name
+  parameters : List (Parameter scope)
+  result : Option WrittenType
+  valid : ∀ t ∈ result.toList, WrittenType.valid scope t
+  measure : Option (Measure (functionScope scope parameters))
+  body : BracedBlock (writtenResult result) (functionScope scope parameters)
+  distinct : (parameters.map (fun p => p.name.val)).Nodup
+  returns : result.isSome = true → body.returns = true
+  effects : Option (EffectClause scope parameters) := none
+
+/-- The first async profile has no recursive async functions. -/
+abbrev Surface.AsyncFunctionArgs (scope : Scope) :=
+  {args : FunctionArgs scope // args.measure = none}
+
 /-- Constant values can enter the declaration scope. Function signatures are resolved
     across the whole unit, allowing forward calls and checked recursive cycles. -/
 inductive Decl : Scope → Scope → Type where
@@ -88,6 +105,18 @@ inductive Decl : Scope → Scope → Type where
   | environment (name : Identifier) (abi : Katalog.DienstAbi) (row : Katalog.FirmwareZeile)
       (secret : Bool := false) :
       Decl before before
+  /-- Register the poll entry of a cold function. Calling it constructs
+      a future with the captured parameters, and polling starts the body. -/
+  | asyncFunction (args : Surface.AsyncFunctionArgs before) : Decl before before
+
+def Surface.FunctionArgs.declaration (a : Surface.FunctionArgs scope) : Decl scope scope :=
+  .function a.name a.ordinary a.parameters a.result a.valid a.measure a.body a.distinct a.returns a.effects
+
+def Decl.functionArgs : Decl before after → Option (Surface.FunctionArgs before)
+  | .function name ordinary parameters result valid measure body distinct returns effects =>
+    some ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects⟩
+  | .constant .. | .record .. | .tagged .. | .table .. | .effectGroup .. | .environment ..
+  | .asyncFunction .. => none
 
 def Decl.geheimerEndpunkt : Decl before after → Option Katalog.Endpunkt
   | .environment _ _ row true => some row.endpunkt
