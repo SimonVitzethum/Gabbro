@@ -93,6 +93,8 @@ public meta def pinTable : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.PegelNIAussage, 14772801418294352910),
   (`Gabbro.Core.Ast.Semantik.QuellTypEtikettAussage, 10261812155877870893),
   (`Gabbro.Core.Ast.Semantik.QuellTypEtikettErfuellbarAussage, 5515681643198019901),
+  (`Gabbro.Core.Ast.Semantik.QuellSprungEtikettAussage, 7356377652471843687),
+  (`Gabbro.Core.Ast.Semantik.QuellSprungEtikettErfuellbarAussage, 9372507250030508146),
   (`Gabbro.Core.Ast.Semantik.ClassifiedTypeRegistryAussage, 1771718570137020724),
   (`Gabbro.Core.Ast.Semantik.EndlicheFlussAussage, 8262594041809407330),
   (`Gabbro.Core.Beobachtung.AusgabeJournalAussage, 8175905976242886908),

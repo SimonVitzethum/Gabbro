@@ -177,6 +177,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.PegelSatz
 public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Entscheidung
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.EntscheidungErfuellbar
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellSprung
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe
 public import Core.Beobachtung.Speicherverwaltung
 public import Core.Beobachtung.Fluss.Beweise.Speicherverwaltung
