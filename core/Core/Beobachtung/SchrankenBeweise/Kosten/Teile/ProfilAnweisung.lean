@@ -23,20 +23,4 @@ theorem funktionOracle_gueltig (tab : KostenTabelle) :
       cases lookup
       omega
 
-/-- A statement's own code length is covered by its estimate when the oracle
-    is priced at or above the call site. -/
-theorem schaetzeStmt_laenge (oracle : Identifier → Nat → Option Nat) (valid : OracleGueltig oracle)
-    (s : Stmt result before after) {cost : Nat}
-    (estimated : schaetzeStmt oracle s = some cost) : (stmt s).code.length ≤ cost := by
-  cases s
-  all_goals
-    simp only [schaetzeStmt, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at estimated
-    subst cost
-    try simp only [fragmentKosten_laenge]
-  all_goals try omega
-  · rename_i call
-    exact valid call.name _ _ estimated
-  · rename_i _ _ call
-    exact valid call.name _ _ estimated
-
 end Gabbro.Core.Beobachtung
