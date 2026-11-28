@@ -163,7 +163,7 @@ private theorem hinterHalt_ungueltig (i : Nat) (entries : Kontext → Option Nat
   have interrupt : I.Schritt E.einrichtung E.system E.katalog hw 0 s (.interrupt (0, i), ingress) entered :=
     .interrupt rfl ⟨0, irqV, c, false, rfl,
       ⟨Nat.le_refl _, Nat.le_refl _, by
-        rw [external, Bool.false_eq_true, if_false]
+        rw [if_neg (fun yes => Bool.false_ne_true (external.symm.trans yes))]
         exact spaterAngebot_pending i,
         List.not_mem_nil, selectedDelivery⟩,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl,
