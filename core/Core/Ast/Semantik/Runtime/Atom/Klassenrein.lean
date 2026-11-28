@@ -199,9 +199,9 @@ private theorem decl_quellklassenrein {before after : Scope} (d : Decl before af
   | effectGroup item =>
     simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
     exact Or.inl (Or.inl rfl)
-  | environment name abi row =>
-    simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_einzel_iff]
-    exact Or.inl (Or.inl rfl)
+  | environment name abi row secret =>
+    change (Fragment.einzel (.waehleUmgebung name abi row)).QuellklassenRein
+    exact (Fragment.quellklassenrein_einzel_iff _).mpr (Or.inl (Or.inl rfl))
   | asyncFunction args =>
     simp only [decl, Fragment.mitScope_quellklassenRein, asyncFunctionFragment, asyncPollBody,
       Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff,
