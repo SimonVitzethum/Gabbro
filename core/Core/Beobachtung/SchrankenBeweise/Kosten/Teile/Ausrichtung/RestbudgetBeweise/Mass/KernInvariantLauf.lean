@@ -20,12 +20,13 @@ private def KernHerkunft (u : Ast.Unit) (r : Rahmen) : Prop :=
   KernInvariante u r ∧ FunktionenHerkunft u r
 
 private def startFrame (scope : Scope) (pc : Nat) (platform : Plattform)
-    (regions : List Strecke) : Rahmen :=
-  { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions }
+    (regions : List Strecke) (kanaele : Endpunkt → Nat → Option Handle) : Rahmen :=
+  { Rahmen.start scope with
+    pc := pc, platform := platform, arrivalRegions := regions, kanaele := kanaele }
 
 private theorem KernHerkunft.start (u : Ast.Unit) (scope : Scope) (pc : Nat)
-    (platform : Plattform) (regions : List Strecke) :
-    KernHerkunft u (startFrame scope pc platform regions) := by
+    (platform : Plattform) (regions : List Strecke) (kanaele : Endpunkt → Nat → Option Handle) :
+    KernHerkunft u (startFrame scope pc platform regions kanaele) := by
   constructor
   · constructor
     · intro name named
