@@ -117,6 +117,7 @@ private theorem szgDrei {a c : List Befehl} {b : Befehl}
           omega
         rw [List.getElem?_append_right hiGe'] at lookup
         simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
+      have iEq : i = a.length + 1 + j := by omega
       rw [iEq]
       exact hc j cmd inC
 
