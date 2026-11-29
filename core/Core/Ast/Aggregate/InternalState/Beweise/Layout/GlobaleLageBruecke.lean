@@ -168,12 +168,12 @@ theorem funktionKopf_globale_zaehler {before : Scope} (name : Identifier)
     (measure : Option (Measure (functionScope before parameters)))
     (effects : Option (EffectClause before parameters))
     (body : BracedBlock (writtenResult result) (functionScope before parameters))
-    (prefix : UnitBody [] before) :
+    (vorher : UnitBody [] before) :
     Befehl.globaleZahl (functionInstruction before name parameters result measure.isSome
       (functionCode result measure body) (declaredEffects effects)) =
-        some (zaehleGlobaleDekl prefix) := by
+        some (zaehleGlobaleDekl vorher) := by
   rw [functionKopf_globale]
-  have h := zaehleGlobaleDekl_eq prefix
+  have h := zaehleGlobaleDekl_eq vorher
   simp only [List.length_nil, Nat.zero_add] at h
   rw [h]
 
