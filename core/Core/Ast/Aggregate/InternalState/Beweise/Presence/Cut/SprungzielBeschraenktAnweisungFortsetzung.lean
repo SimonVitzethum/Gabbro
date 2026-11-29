@@ -346,9 +346,10 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             · simp only [schnittRueckDistanz]
       have hres := szgDrei (a := p) (b := ft) (c := bodyCode ++
           [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1])
-        (by simpa only [full] using hp) (by simpa only [full] using hft)
-        (by simpa only [full] using hc)
-      simpa only [full, p, ft, fa, endpoints, bodyCode, back] using hres
+        (by simpa only [full, List.append_assoc] using hp)
+        (by simpa only [full, List.append_assoc] using hft)
+        (by simpa only [full, List.append_assoc] using hc)
+      simpa only [full, p, ft, fa, endpoints, bodyCode, back, List.append_assoc] using hres
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 value)
