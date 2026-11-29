@@ -22,6 +22,26 @@ theorem rufeSauberSingleton (b : Befehl)
     (none : ∀ name args bind, b ≠ Befehl.rufe name args bind) : RufeSauber [b] :=
   RufeSauber.einfach none
 
+theorem optionCodeRufeSauber (slot : Nat) {scope : Scope} {count : Nat}
+    (value : OptionInitializer scope count) : RufeSauber (optionCode slot value).code :=
+  rufeSauber_of_ausQuelleLeer (option_keinRufe slot value [])
+
+theorem accessCodeRufeSauber {before after} (form : Access before after) :
+    RufeSauber (accessCode form).code :=
+  rufeSauber_of_ausQuelleLeer (access_keinRufe form [])
+
+theorem narrowCodeRufeSauber {result scope lo hi}
+    (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) :
+    RufeSauber (narrowCode source lower upper failure).code :=
+  rufeSauber_of_ausQuelleLeer (narrow_keinRufe source lower upper failure [])
+
+theorem optionPayloadsTail {payloads} (h : OptionPayloadsSourceTy (none :: payloads)) :
+    OptionPayloadsSourceTy payloads := h
+
+theorem optionPayloadsTailSome {ty payloads} (h : OptionPayloadsSourceTy (some ty :: payloads)) :
+    OptionPayloadsSourceTy payloads := h.2
+
 theorem rangeSourceScope {scope} (clean : ScopeSourceTy scope) (name : Identifier) (lo hi : Int) :
     ScopeSourceTy (rangeBinding name lo hi :: scope) := by
   intro b mem
@@ -96,12 +116,13 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
       first
       | exact ausdruckRufeSauber _ _
       | exact callCodeRufeSauber _ _ ‹ScopeSourceTy _›
-      | exact rufeSauber_of_ausQuelleLeer (option_keinRufe _ _ [])
-      | exact rufeSauber_of_ausQuelleLeer (access_keinRufe _ [])
-      | exact rufeSauber_of_ausQuelleLeer (narrow_keinRufe _ _ _ [])
+      | exact optionCodeRufeSauber _ _
+      | exact accessCodeRufeSauber _
+      | exact narrowCodeRufeSauber _ _ _ _
       | exact RufeSauber.nil []
-      | solve_by_elim [rangeSourceScope, consSourceScope, payloadsCleanOfValue]
       | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
+      | solve_by_elim [rangeSourceScope, consSourceScope, payloadsCleanOfValue,
+          stmtSourceScope, optionPayloadsTail, optionPayloadsTailSome]
       | apply RufeSauber.vonListe
         intro b mem n a bi h
         aesop
