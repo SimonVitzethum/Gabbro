@@ -453,13 +453,14 @@ it is functional and the parser is unambiguous. The elaborator is proved sound (
 (`elab_complete`) against `Elaborates`, and printing/parsing round-trips in both directions.
 
 **The base calculus.** `Elaborates` translates every surface form into ONE small, intrinsically typed BASE
-CALCULUS `Base` of primitive constructs — on the order of 60 to 100: assignment and pure expressions, branch, loop,
-call and return, allocation and release of regions, handle and authority transfer, the atomic accesses with their
+CALCULUS `Base` — a STRUCTURED kernel AST, not a machine: blocks, conditionals, loops with their measure, calls
+and returns with structured exits, no program counter, no jump targets and no temporary slots. Its constructs, on
+the order of 60 to 100, are: assignment and pure expressions, branch, loop, call and return, allocation and release of regions, handle and authority transfer, the atomic accesses with their
 orders and scopes, lock acquire and release, wait on a condition, spawn and join, outside question and answer
 with its `else` channel, device access in each access shape, lend and take back, map, unmap, protect and flush,
 execution-state transfers and entries, durability steps, protected reads and redundant comparison, kernel lanes
-and barriers, the special-unit cells, the time and clock primitives. The runtime instruction set of `core/`
-(`Befehl` with its low-level instructions) is the starting point of `Base`. A surface form has NO semantics of its
+and barriers, the special-unit cells, the time and clock primitives; declarations are part of the unit structure, not constructs. One machine
+executes all of them, the low-level and accelerator constructs included. A surface form has NO semantics of its
 own: its meaning is its translation, and every guarantee for it follows from the base calculus. So the trusted
 definition of the language is the base calculus (its `Impl` rules, §3.5), the translation rules of `Elaborates`
 (one short rule per surface form) and the grammar `Parse` — together a small, readable text that is part of the
@@ -467,6 +468,12 @@ goal statement. A registry records for every surface constructor its `Parse` rul
 and its `_satisfiable` lemma, and for every base construct its `Impl` rule with its error steps, unit decomposition
 and mover proofs, its second semantics (§3.5) and its preservation lemma; a guard (§6) fails the build for a
 constructor missing any of them.
+
+The runtime instruction machine of `core/` (`Befehl` with pcs, temporary slots and loop counters) is an
+IMPLEMENTATION layer below `Impl`, not part of the language definition: a generic translation from `Base` into
+it is proved correct once (`exec_refines_base`: every run of the instruction machine on the translation of a base
+program is a run of `Impl` on that program, with the same events and costs), so every proof over the instruction
+machine (runs, cost and measure bounds) carries over, and neither the machine nor that translation is trusted.
 
 **3.2 Acceptance — decided completely.** `Accepted E := ∀ c ∈ Configs E, Local (E.at c)`: `E.at c` is `E` with its
 compile-time selection (L14) resolved for the configuration `c`, and every declared configuration is decided,
@@ -788,7 +795,7 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | **M1 Text** | constructor-independent foundations: raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WellFormedText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 5 000–12 000 |
 | **M2 Catalogue** | `Hardware` of §3.3 with rows for x86-64, AArch64 and RISC-V 64 (ported from the S2 branch `agent/s2-catalogue`); catalogue-conformant starts `AdmissibleStart`; hardware histories `hw` with `FairRuns`, independent of programs; joint satisfiability per platform; folded in: A1 foreign software as rows, A2 register answers, A3 float hardware, A4 address ranges and core plan, A6 C interop (only outside the address space, as rows — never `extern fn` or a program-written assumption, §3.3 and §5), the persistence envelope of B22, the fault envelopes of §2.5 (B32), the timing rows of shared microarchitectural state with their partitioning and flushes (B41) | M0 | 21 000–56 000 |
 | **M3 Memory model** | RC11 with truly SC `seq_cst`, `po ∪ rf` acyclic, DRF-SC, the operational graph machine (sound and complete), the sink and append lemmas, ported from `grammatik/Grammatik/Speichermodell/RC11/` and the branch `agent/s5b-w`; an event type that the machines of M4 and `I` both produce | M0 | 15 000–40 000 |
-| **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): the base calculus `Base` (§3.1) with its `Impl` rules, its second semantics `Den` and `impl_den`; states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Determined`, `I.Progress`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 36 000–90 000 |
+| **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): the base calculus `Base` (§3.1) with its `Impl` rules, its second semantics `Den` and `impl_den`; the instruction machine as implementation layer with `exec_refines_base`; states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Determined`, `I.Progress`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 41 000–105 000 |
 | **M10 Outside rule** | the foundation of §4: transitive outside provenance, validity at commit, the catalogue admission rule, device typestates; `HardwareCore` and the arbitrary outside party of §2.4 with its boundary obligations (B31) | M2, M4 | 16 000–42 000 |
 | **M5 Acceptance** | `Accepted` over every configuration (§3.2, B39): the clause language with its decision procedures (proved complete for every clause kind), the verification-condition calculus over `I` with its soundness theorem, the pinned table of partial operations decided as obligations, lock and wait ranks, the whitelist guard | M4, M10 | 35 000–92 000 |
 | **M6 Existing forms** | every form of the existing language, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples) and P1 (aggregates by value, in-place construction), each constructor in ONE guarded commit with its complete registry entry of §6.5 (surface constructors: `Parse`, the translation into `Base`, `Realises`, `Local` and `_satisfiable`; a base construct the form needs and `Base` lacks enters with its `Impl` rule, error steps, unit decomposition, mover proofs, `Den` clause and preservation); `Denotes`, `elab_sound`, `elab_complete`, both round trips | M1, M4, M5, M10 | 30 000–80 000 |
@@ -803,7 +810,7 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | **M11 Transport** | `GoalLegs` is defined and proved in `core/`; the package `transport/` imports `grammatik/` and `core/` and proves that `GoalLegs` preserves the frozen model's whole guarantee from the full premises of the frozen `GabbroZiel` (§2.1, the user duty (b) discharged by acceptance), including the budgeted-G prefix correspondence for the retained fragment (§3.5); an excluded case only with approval | M6, M6F, M6L, M6A, M7, M8, M9, M9P, M10 | 6 000–20 000 |
 | **M12 Closing** | the model is closed: `R₀`, `gabbro_goal : GabbroGoalForm R₀` and `gabbro_ni : GabbroNIForm R₀` over the concrete constants; non-degeneracy of every premise bundle (C11); `gabbro_safety : GabbroSafetyForm R₀ S₀` (§2.2); `gabbro_faults` of §2.5 (B32); the corollaries `gabbro_portable` (B28) and `gabbro_sc` (B29) of §2.3; `gabbro_compose`, `gabbro_deterministic`,
 `gabbro_attested`, `gabbro_dp` and `gabbro_confined` (B42) of §2.6; the closing guard of §6 active; zero open registry entries. `grammatik/` and `transport/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 10 000–27 000 |
-| **Total** | | | **809 000–2 098 000** new (without the low-level and accelerator forms 488 000–1 278 000; M6L 261 000–660 000; M6A 60 000–160 000) |
+| **Total** | | | **814 000–2 113 000** new (without the low-level and accelerator forms 493 000–1 293 000; M6L 261 000–660 000; M6A 60 000–160 000) |
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
 to images — an image run for every catalogue-conformant start, the lift of every admissible fair hardware history,
