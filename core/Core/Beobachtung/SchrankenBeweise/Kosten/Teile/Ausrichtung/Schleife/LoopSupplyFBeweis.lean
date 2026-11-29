@@ -273,7 +273,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have total := LoopTestSupplyOrt.append (tailPlaces := noPlaces) m2 noSupply' 
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, midCode, yesPlaces, midPlaces, noPlaces, List.append_assoc,
-        List.map_append, Function.comp_apply] using total
+        List.map_append, List.map_cons, List.map_nil, Function.comp_apply] using total
 
   | .variantMatch value arms => by
       rename_i nameVar labels payloads
@@ -411,46 +411,57 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
+      let leftPlaces := left.map (fun r => some (KostenRestOrt.mk name r))
+      let midPlaces : List (Option KostenRestOrt) := [some (KostenRestOrt.mk name (tail.zahle 1))]
+      let rightPlaces := right.map (fun r => some (KostenRestOrt.mk name r))
       have leftSupply := bracedRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 1)
-        (rows := left) (suffix := [some ⟨name, tail.zahle 1⟩] ++
-          [some ⟨name, tail.zahle 1⟩] ++ right.map (fun r => some ⟨name, r⟩) ++ suffix)
-        leftProfile (by simp)
+        (rows := left) (suffix := midPlaces ++ (rightPlaces ++ suffix))
+        leftProfile rfl
       have midSupply : LoopTestSupplyOrt (pc + left.length + 1)
-          [.springe ((variantArms rest).body.code.length + 1)] [some ⟨name, tail.zahle 1⟩]
-          (right.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+          [.springe ((variantArms rest).body.code.length + 1)] midPlaces
+          (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 1) tail (rows := right) (suffix := suffix) rightProfile suffixHead
-      have total := LoopTestSupplyOrt.append (LoopTestSupplyOrt.append leftSupply midSupply) rightSupply
+      have leftLen : (bracedBlock body).code.length = left.length := by
+        exact (bracedRestProfil_laenge oracle pc (tail.zahle 1) body leftProfile).symm
+      rw [← leftLen] at rightSupply
+      have m1 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) leftSupply midSupply
+      have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m1 rightSupply
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        show left.length = (bracedBlock body).code.length from by
-          exact bracedRestProfil_laenge oracle _ _ body leftProfile,
-        List.append_assoc] using total
+        leftPlaces, midPlaces, rightPlaces, leftLen, List.append_assoc,
+        List.map_append, List.map_cons, List.map_nil, Function.comp_apply] using total
   | .payload label binder ordinary body rest => by
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
+      let leftPlaces := left.map (fun r => some (KostenRestOrt.mk name r))
+      let mid1Places : List (Option KostenRestOrt) := [some (KostenRestOrt.mk name (tail.zahle 2))]
+      let mid2Places : List (Option KostenRestOrt) := [some (KostenRestOrt.mk name (tail.zahle 1))]
+      let rightPlaces := right.map (fun r => some (KostenRestOrt.mk name r))
       have leftSupply := bracedRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 2)
-        (rows := left) (suffix := [some ⟨name, tail.zahle 2⟩, some ⟨name, tail.zahle 1⟩] ++
-          right.map (fun r => some ⟨name, r⟩) ++ suffix) leftProfile (by simp)
+        (rows := left) (suffix := mid1Places ++ (mid2Places ++ (rightPlaces ++ suffix)))
+        leftProfile rfl
       have mid1 : LoopTestSupplyOrt (pc + left.length) [.blockEnde 1]
-          [some ⟨name, tail.zahle 2⟩]
-          ([some ⟨name, tail.zahle 1⟩] ++ right.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+          mid1Places (mid2Places ++ (rightPlaces ++ suffix)) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBlockEnde 1)
       have mid2 : LoopTestSupplyOrt (pc + left.length + 1)
-          [.springe ((variantArms rest).body.code.length + 1)] [some ⟨name, tail.zahle 1⟩]
-          (right.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+          [.springe ((variantArms rest).body.code.length + 1)] mid2Places
+          (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 2) tail (rows := right) (suffix := suffix) rightProfile suffixHead
-      have total := LoopTestSupplyOrt.append
-        (LoopTestSupplyOrt.append (LoopTestSupplyOrt.append leftSupply mid1) mid2) rightSupply
+      have leftLen : (bracedBlock body).code.length = left.length := by
+        exact (bracedRestProfil_laenge oracle pc (tail.zahle 2) body leftProfile).symm
+      rw [← leftLen] at rightSupply
+      have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
+      have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2
+      have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code,
-        show left.length = (bracedBlock body).code.length from by
-          exact bracedRestProfil_laenge oracle _ _ body leftProfile,
-        List.append_assoc] using total
+        Fragment.mitScope_code, leftPlaces, mid1Places, mid2Places, rightPlaces, leftLen,
+        List.append_assoc, List.map_append, List.map_cons, List.map_nil,
+        Function.comp_apply] using total
   | .wildcard body _ _ => bracedRestProfil_supplyF oracle oracleBound name body pc tail profile suffixHead
 termination_by structural tree
 end
