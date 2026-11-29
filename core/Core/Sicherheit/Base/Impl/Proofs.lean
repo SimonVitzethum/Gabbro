@@ -67,10 +67,7 @@ theorem measure_error_excluded {scope : Scope} (env : Umgebung scope) (measure :
 /-- A present function at an indirect target excludes the invalid-function error step. -/
 theorem call_error_excluded (functions : List BFunction) (index : Nat)
     (present : (functions[index]?).isSome = true) : functions[index]? ≠ none := by
-  cases entry : functions[index]? with
-  | none =>
-      simp only [Option.isSome] at present
-      cases present
-  | some _ => simp
+  intro missing
+  simp [missing] at present
 
 end Gabbro.Core.Base.Impl
