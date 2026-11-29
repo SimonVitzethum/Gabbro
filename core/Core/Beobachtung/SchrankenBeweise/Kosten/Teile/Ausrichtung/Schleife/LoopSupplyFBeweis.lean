@@ -98,7 +98,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (layout.1.map (fun r => some ⟨name, r⟩))
           (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++ suffix) := by
         dsimp only [headCode]
-        simpa only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append] using
+        simpa only [layout, KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append] using
           (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := cond)
           (bodyCost := bodyCost) (cleanup := 0) (passes := boundSchranke bound)
           (bodyLength := bodyCode.length) (tail := tail) (name := name)
@@ -115,11 +115,11 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
           (pc + layout.1.length) layout.2 (rows := bodyRows)
           (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed (by simp)
-        have hlen0 : layout.1.length = init + 0 + 1 := by
+        have hlen0 : layout.1.length = init + cond + 1 := by
           dsimp only [layout]
           exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
         have hlen : headCode.length = layout.1.length := by
-          simp only [headCode, List.length_append, List.length_singleton, init, hlen0]
+          simp only [headCode, List.length_append, List.length_singleton, init, cond, hlen0]
         rw [hlen]
         simpa only [bodyCode, layout] using inner
       have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
