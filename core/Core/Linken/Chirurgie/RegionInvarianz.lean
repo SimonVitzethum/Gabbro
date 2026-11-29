@@ -47,16 +47,37 @@ theorem iommu_regionLive {k run cut offer read s spur next}
     · obtain ⟨label, _, _, hnext⟩ := rest
       rw [hnext]
       rfl
-  · obtain ⟨atIndex, rest⟩ := rest
-    obtain ⟨fault, rest⟩ := rest
-    obtain ⟨_, rest⟩ := rest
-    obtain ⟨_, hnext⟩ := rest
+  · rcases rest with ⟨atIndex, hrest⟩
+    rcases hrest with ⟨fault, hrest⟩
+    rcases hrest with ⟨hfind, hrest⟩
+    rcases hrest with ⟨hget, hnext⟩
     rw [hnext]
     rfl
 
-/-- A private context step of the linked whole leaves the liveness map untouched. The rule gives
-    the frame transfer `b.nach`, and the machine execution of a private action keeps the rights and
-    leases of that frame. -/
+/-- The frame rule and the machine execution of a private instruction of the linked whole keep the
+    liveness map. Kept separate so the step proof only has to hand over the rule and the execution. -/
+theorem kontext_regionLive_regel (pl : Bauplan)
+    (hpriv : ∀ b ∈ (verknuepfteFragmente pl).code, b.Privat)
+    {e : Einrichtung} {t : Nat} {c : Kontext} {s u s' : Zustand} {w : PUnit}
+    {p : Plan} {spur : SchrittSpur Zelle Int}
+    (regel : (((verknuepfteFragmente pl).einheit pl.plattform).system).ISchritt c s w [p] u)
+    (aus : FuehrtSchrittAus e t c s u p spur s') :
+    Zustand.regionLive s' = Zustand.regionLive s := by
+  obtain ⟨b, head, idealStep⟩ := regel
+  have idealPrivat : b.ideal c s w [p] u := by
+    simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal,
+      Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep
+  have hbmem : b ∈ (verknuepfteFragmente pl).code := kopf_mem head
+  have hbpriv : b.Privat := hpriv b hbmem
+  obtain ⟨hp, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealPrivat
+  have hregel : b.impl c s w [p] u :=
+    (b.impl_privat hbpriv c s w [p] u).2 ⟨hp, hnach⟩
+  have hfull := b.vollzug_genau_privat hbpriv (e := e) hregel aus
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
+  rw [hrechte, hleihen, hnach]
+  rfl
+
+/-- A private context step of the linked whole leaves the liveness map untouched. -/
 theorem kontext_regionLive (pl : Bauplan)
     (hpriv : ∀ b ∈ (verknuepfteFragmente pl).code, b.Privat)
     {run : HwLauf} {t : Nat} {s s' : Zustand}
@@ -67,20 +88,7 @@ theorem kontext_regionLive (pl : Bauplan)
   dsimp only
   intro step
   cases step with
-  | kontext keinAbsturz bereit regel aus =>
-      obtain ⟨b, head, idealStep⟩ := regel
-      have idealPrivat : b.ideal c s w [plan] u := by
-        simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal,
-          Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep
-      have hbmem : b ∈ (verknuepfteFragmente pl).code := kopf_mem head
-      have hbpriv : b.Privat := hpriv b hbmem
-      obtain ⟨hp, hnach⟩ := (b.ideal_privat hbpriv c s w [plan] u).1 idealPrivat
-      have hregel : b.impl c s w [plan] u :=
-        (b.impl_privat hbpriv c s w [plan] u).2 ⟨hp, hnach⟩
-      have hfull := b.vollzug_genau_privat hbpriv
-        (e := ((verknuepfteFragmente pl).einheit pl.plattform).einrichtung) hregel aus
-      obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
-      rw [hrechte, hleihen, hnach]
-      rfl
+  | kontext _ _ regel aus =>
+      exact kontext_regionLive_regel pl hpriv regel aus
 
 end Gabbro.Core.Linken
