@@ -259,7 +259,9 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
       change ['r'] = ['s'] at eq
       injection eq with headEq
       have hv := congrArg Char.val headEq
-      change (114 : Nat) = 115 at hv
+      change (114 : UInt32) = 115 at hv
+      have hvNat := congrArg UInt32.toNat hv
+      change (114 : Nat) = 115 at hvNat
       omega
     exact List.nodup_cons.mpr ⟨by simpa only [List.mem_singleton] using hne,
       List.nodup_singleton _⟩
