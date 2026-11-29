@@ -18,8 +18,11 @@ private theorem auswerten_erhaelt {b : Befehl} (r : Rahmen) (live : Nat → Bool
       (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
   cases b <;> simp only [Befehl.auswerten, Rahmen.halt, Rahmen.installSchema,
     Rahmen.schreibe, Rahmen.setzeMass, Rahmen.pass, Zugriffsform.uebertrag,
-    Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter]
-  all_goals try exact ⟨trivial, trivial⟩
+    Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter, Id.run, pure,
+    Pure.pure, Monad.toApplicative]
+  all_goals first
+    | exact ⟨trivial, trivial⟩
+    | split <;> exact ⟨trivial, trivial⟩
   case rufe name args bind => exact False.elim (nrufe name args bind rfl)
   case starte name => exact False.elim (nstarte name rfl)
   case zurueck src target => exact False.elim (nzurueck src target rfl)
