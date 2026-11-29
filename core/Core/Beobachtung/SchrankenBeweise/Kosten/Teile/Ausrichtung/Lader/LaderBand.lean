@@ -41,9 +41,9 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
       (∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc ∧ pc < sp.2) →
       (∃ (before' : Scope) (after' : Scope) (d : Decl before' after') (band i : Nat),
         i < (LaderDeclCode d).length ∧ pc = band + i ∧ (decl d).code[i]? = some b ∧
-        ∃ sp ∈ LaderSpans tree off, sp.1 = band ∧ sp.2 = band + (LaderDeclCode d).length) ∧
-        ∃ sp ∈ LaderSpans tree off, sp.1 = band + (decl d).code.length ∧
-          band + (decl d).code.length < sp.2) ∨
+        (∃ sp ∈ LaderSpans tree off, sp.1 = band ∧ sp.2 = band + (LaderDeclCode d).length) ∧
+        (∃ sp ∈ LaderSpans tree off, sp.1 = band + (decl d).code.length ∧
+          band + (decl d).code.length < sp.2)) ∨
       pc = off + (unitBody tree).code.length ∨
       pc = off + (unitBody tree).code.length + 1 := by
   induction tree generalizing off pre with
