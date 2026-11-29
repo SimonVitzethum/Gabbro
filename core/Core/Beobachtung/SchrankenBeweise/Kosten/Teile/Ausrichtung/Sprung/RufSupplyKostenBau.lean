@@ -1,0 +1,210 @@
+/-
+  File:      core/Core/Beobachtung/SchrankenBeweise/Kosten/Teile/Ausrichtung/Sprung/RufSupplyKostenBau.lean
+  Subject:   A call-row supply relation that also records the estimator's oracle
+             cost. It mirrors `RufLiftBau` and keeps, at every priced call
+             instruction, the name, the site, the charged cost and the reserve
+             `extra` with `extra + site = cost`. For the table oracle this pins
+             the reserve to the callee's table entry.
+-/
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftBau
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftClean
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+/-- The function a call or loader entry resolves, before the machine evaluates it. -/
+def rufName : Befehl → Option Identifier
+  | .rufe name _ _ => some name
+  | .starte name => some name
+  | _ => none
+
+/-- The per-layer call oracle: a callee costs its own table entry displaced by
+    the site at which it is called. -/
+def rufOracle (table : KostenTabelle) : Identifier → Nat → Option Nat :=
+  fun callee site => (table.lookup callee).map (site + ·)
+
+/-- Call-row supply with the estimator cost. The site is carried explicitly so
+    that concatenating fragments does not change a call's own charge. A call
+    with no priced row imposes nothing, as at the innermost activation level. -/
+def RufSupplyKosten (code : List Befehl) (rows suffix : KostenRestProfil)
+    (oracle : Identifier → Nat → Option Nat) : Prop :=
+  rows.length = code.length ∧
+  ∀ i b, code[i]? = some b → kostenTaktart b = .ruf → ∀ row, rows[i]? = some row →
+    ∃ next extra name cost site,
+      (rows ++ suffix)[i + 1]? = some next ∧
+      row = next.zahle (extra + 1) ∧
+      rufName b = some name ∧ oracle name site = some cost ∧
+      extra + site = cost
+
+private theorem keinRuf_schritt (b : Befehl) (no : kostenTaktart b ≠ .ruf) :
+    KeinRufbefehl [b] := keinRuf_einzel b no
+
+theorem RufSupplyKosten.nil (suffix : KostenRestProfil)
+    (oracle : Identifier → Nat → Option Nat) : RufSupplyKosten [] [] suffix oracle := by
+  refine ⟨rfl, ?_⟩
+  intro i b lookup
+  simp only [List.getElem?_nil, reduceCtorEq] at lookup
+
+theorem RufSupplyKosten.of_keinRuf {code : List Befehl} {rows suffix : KostenRestProfil}
+    {oracle : Identifier → Nat → Option Nat}
+    (len : rows.length = code.length) (clean : KeinRufbefehl code) :
+    RufSupplyKosten code rows suffix oracle := by
+  refine ⟨len, ?_⟩
+  intro i b lookup art row hrow
+  exact (clean i b lookup art).elim
+
+theorem RufSupplyKosten.append {code tail : List Befehl}
+    {rows tailRows suffix : KostenRestProfil} {oracle : Identifier → Nat → Option Nat}
+    (front : RufSupplyKosten code rows (tailRows ++ suffix) oracle)
+    (back : RufSupplyKosten tail tailRows suffix oracle) :
+    RufSupplyKosten (code ++ tail) (rows ++ tailRows) suffix oracle := by
+  obtain ⟨len, step⟩ := front
+  obtain ⟨tailLen, tailStep⟩ := back
+  refine ⟨by simp only [List.length_append, len, tailLen], ?_⟩
+  intro i b lookup art row hrow
+  by_cases inside : i < code.length
+  · have inside' : i < rows.length := by rwa [len]
+    have hrow' : rows[i]? = some row := by
+      rw [List.getElem?_append_left inside'] at hrow
+      exact hrow
+    obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+      step i b ((List.getElem?_append_left inside).symm.trans lookup) art row hrow'
+    refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
+    simpa only [List.append_assoc] using successor
+  · obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+      tailStep (i - code.length) b
+        ((List.getElem?_append_right (Nat.le_of_not_gt inside)).symm.trans lookup) art row
+        (by rw [List.getElem?_append_right]; · simpa only [len] using hrow; · rw [len]; omega)
+    refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
+    rw [List.append_assoc]
+    rw [List.getElem?_append_right]
+    · have idx : i + 1 - rows.length = (i - code.length) + 1 := by
+        rw [len]
+        omega
+      rw [idx]
+      exact successor
+    · rw [len]
+      omega
+
+/-- The reserve at a table-oracle call is exactly the callee's table entry. -/
+theorem RufSupplyKosten.reserve {table : KostenTabelle} {code : List Befehl}
+    {rows suffix : KostenRestProfil}
+    (supply : RufSupplyKosten code rows suffix (rufOracle table)) :
+    ∀ i b, code[i]? = some b → kostenTaktart b = .ruf → ∀ row, rows[i]? = some row →
+      ∃ next extra name,
+        (rows ++ suffix)[i + 1]? = some next ∧
+        row = next.zahle (extra + 1) ∧
+        rufName b = some name ∧ extra = (table.lookup name).getD 0 := by
+  obtain ⟨len, step⟩ := supply
+  intro i b lookup art row hrow
+  obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+    step i b lookup art row hrow
+  unfold rufOracle at hit
+  cases found : table.lookup name with
+  | none => simp only [found, Option.map_none, reduceCtorEq] at hit
+  | some value =>
+      simp only [found, Option.map_some, Option.some.injEq] at hit
+      subst cost
+      refine ⟨next, extra, name, successor, shape, named, ?_⟩
+      simp only [found, Option.getD_some]
+      omega
+
+theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → Option Nat)
+    (bound : oracleGut oracle) (result : Option (Ty .value))
+    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
+    {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
+    {cost : Nat}
+    (estimate : schaetzeStmt oracle (Stmt.directCall (result := result) call) = some cost)
+    {rest : KostenRestProfil} :
+    RufSupplyKosten (stmt (Stmt.directCall (result := result) call)).code rows (tail :: rest) oracle := by
+  let site := fragmentKosten (callCode call none)
+  let len := (callCode call none).code.length
+  have hs : oracle call.name site = some cost := by
+    simpa only [schaetzeStmt, site] using estimate
+  have hsite : site ≤ cost := bound call.name site cost hs
+  have lenEq : site = len := by
+    simp only [site, len, fragmentKosten_laenge]
+  have hlen : len ≤ cost := by omega
+  have codeEq : (stmt (Stmt.directCall (result := result) call)).code =
+      (callCode call none).code := by
+    simp only [stmt, Fragment.mitScope]
+  have rowLen : rows.length = len := by
+    simpa only [len] using
+      (stmtRestProfil_directCall_laenge result oracle pc tail call built)
+  have lastRow := stmtRestProfil_directCall_letzteZeile result oracle pc tail call built hs hlen
+  refine ⟨by simpa only [codeEq] using rowLen, ?_⟩
+  intro i b lookup art row hrow
+  obtain ⟨name, args, written, bEq, iEq⟩ :=
+    callCode_rufAmEnde call none (by simpa only [codeEq] using lookup) art
+  subst b
+  subst i
+  have rowEq : row = tail.zahle (cost - len + 1) :=
+    Option.some.inj (hrow.symm.trans lastRow)
+  refine ⟨tail, cost - len, call.name, cost, site, ?_, rowEq, ?_, hs, ?_⟩
+  · rw [List.getElem?_append_right]
+    · have positive := callCode_laenge_pos call none
+      have idx : (callCode call none).code.length - 1 + 1 - rows.length = 0 := by omega
+      rw [idx]
+      rfl
+    · have positive := callCode_laenge_pos call none
+      omega
+  · simp only [rufName]
+  · omega
+
+theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → Option Nat)
+    (bound : oracleGut oracle) (result : Option (Ty .value))
+    (pc : Nat) (tail : KostenRestZeile) (name : Identifier) (ordinary)
+    (written : WrittenType) (valid) (call : DirectCall scope)
+    {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail
+      (Stmt.bindDirect (result := result) name ordinary written valid call) = some rows)
+    {cost : Nat}
+    (estimate : schaetzeStmt oracle
+      (Stmt.bindDirect (result := result) name ordinary written valid call) = some cost)
+    {rest : KostenRestProfil} :
+    RufSupplyKosten (stmt (Stmt.bindDirect (result := result) name ordinary written valid call)).code
+      rows (tail :: rest) oracle := by
+  let bind := some written.type
+  let site := fragmentKosten (callCode call bind)
+  let len := (callCode call bind).code.length
+  have hs : oracle call.name site = some cost := by
+    simpa only [schaetzeStmt, site, bind] using estimate
+  have hsite : site ≤ cost := bound call.name site cost hs
+  have lenEq : site = len := by
+    simp only [site, len, fragmentKosten_laenge]
+  have hlen : len ≤ cost := by omega
+  have codeEq : (stmt (Stmt.bindDirect (result := result) name ordinary written valid call)).code =
+      (callCode call bind).code := by
+    simp only [stmt, Fragment.mitScope_code, bind]
+  have rowLen : rows.length = len := by
+    simpa only [len, bind] using
+      (stmtRestProfil_bindDirect_laenge result oracle pc tail name ordinary written valid call built)
+  have lastRow := stmtRestProfil_bindDirect_letzteZeile result oracle pc tail name ordinary
+    written valid call built hs (by simpa only [len] using hlen)
+  refine ⟨by simpa only [codeEq] using rowLen, ?_⟩
+  intro i b lookup art row hrow
+  obtain ⟨callee, args, written', bEq, iEq⟩ :=
+    callCode_rufAmEnde call bind (by simpa only [codeEq, bind] using lookup) art
+  subst b
+  subst i
+  have rowEq : row = tail.zahle (cost - len + 1) :=
+    Option.some.inj (hrow.symm.trans lastRow)
+  refine ⟨tail, cost - len, call.name, cost, site, ?_, rowEq, ?_, hs, ?_⟩
+  · rw [List.getElem?_append_right]
+    · have positive := callCode_laenge_pos call bind
+      have idx : (callCode call bind).code.length - 1 + 1 - rows.length = 0 := by omega
+      rw [idx]
+      rfl
+    · have positive := callCode_laenge_pos call bind
+      omega
+  · simp only [rufName]
+  · omega
+
+end Gabbro.Core.Beobachtung
