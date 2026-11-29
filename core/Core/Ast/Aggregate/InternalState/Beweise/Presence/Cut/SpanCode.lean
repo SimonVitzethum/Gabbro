@@ -25,29 +25,29 @@ theorem spanStmt_code {result before after} (tree : Stmt result before after) :
   cases tree with
   | letValue name ordinary value =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | assignVar ref visible writable value fits =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | ret declared value fits =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | ite condition yes no =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       rw [spanBracedBlock_code yes, spanBracedBlock_code no]
   | retVoid declared =>
-      simp only [spanStmt, stmt, CutFragment.einzel, Fragment.einzel]
+      simp only [spanStmt, stmt, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | letMutable name ordinary written valid value fits =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | directCall call =>
-      simp only [spanStmt, stmt, spanCallCode_code]
+      simp only [spanStmt, stmt, spanCallCode_code, Fragment.mitScope_code]
   | bindDirect name ordinary written valid call =>
-      simp only [spanStmt, stmt, spanCallCode_code]
+      simp only [spanStmt, stmt, spanCallCode_code, Fragment.mitScope_code]
   | whileBounded condition bound staticBound nonnegative overflow body =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       rw [spanBracedBlock_code body]
   | forRange name ordinary lo hi staticBounds overflow body =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
@@ -55,35 +55,35 @@ theorem spanStmt_code {result before after} (tree : Stmt result before after) :
       rw [spanBracedBlock_code body]
   | tupleBind pattern annotation checked value =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | assignField ref visible writable field index written value fits =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | letMutableValue name ordinary value =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | variantMatch name labels payloads value arms =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       rw [(spanVariantArms_code arms).2, (spanVariantArms_code arms).1]
   | letOption mutable name ordinary carrier resolved value =>
       simp only [spanStmt, stmt, spanOptionCode_code, CutFragment.code_anhaengen,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | retOption declared value =>
       simp only [spanStmt, stmt, spanOptionCode_code, CutFragment.code_anhaengen,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | letRegion name ordinary region visible receiverOrdinary initializer =>
-      simp only [spanStmt, stmt, CutFragment.einzel, Fragment.einzel]
+      simp only [spanStmt, stmt, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | forever label body =>
       simp only [spanStmt, stmt, CutFragment.code_anhaengen, Fragment.anhaengen,
-        CutFragment.einzel, Fragment.einzel]
+        CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
       rw [spanBracedBlock_code body]
   | access form =>
-      simp only [spanStmt, stmt, spanAccessCode_code]
+      simp only [spanStmt, stmt, spanAccessCode_code, Fragment.mitScope_code]
   | emit channel value visible =>
-      simp only [spanStmt, stmt, CutFragment.einzel, Fragment.einzel]
+      simp only [spanStmt, stmt, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | release channel value visible projection domain =>
-      simp only [spanStmt, stmt, CutFragment.code_vonFragment]
+      simp only [spanStmt, stmt, CutFragment.code_vonFragment, Fragment.mitScope_code]
   | narrowElse source visible publicSource lower upper ordered failure =>
       simp only [spanStmt, stmt, narrowCode, CutFragment.code_anhaengen,
         CutFragment.code_vonFragment, Fragment.anhaengen, Fragment.einzel,
@@ -147,21 +147,21 @@ theorem spanDecl_code {before after} (tree : Decl before after) :
   cases tree with
   | constant name ordinary written valid value fits exported =>
       simp only [spanDecl, decl, CutFragment.code_anhaengen, CutFragment.ausdruck,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
   | function name ordinary parameters result visible measure body checked effects =>
       simp only [spanDecl, decl, CutFragment.code_anhaengen, CutFragment.einzel,
-        Fragment.anhaengen, Fragment.einzel]
+        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       rw [spanFunctionCode_code]
   | record ordinary name members valid exported =>
-      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel]
+      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | tagged ordinary name first tail valid exported =>
-      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel]
+      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | table item =>
-      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel]
+      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | effectGroup item =>
-      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel]
+      simp only [spanDecl, decl, CutFragment.einzel, Fragment.einzel, Fragment.mitScope_code]
   | environment name abi row visible =>
-      simp only [spanDecl, decl, CutFragment.code_vonFragment]
+      simp only [spanDecl, decl, CutFragment.code_vonFragment, Fragment.mitScope_code]
   | asyncFunction a =>
       simp only [spanDecl, decl, asyncFunctionFragment, asyncPollBody,
         CutFragment.code_anhaengen, CutFragment.einzel, CutFragment.code_vonFragment,
