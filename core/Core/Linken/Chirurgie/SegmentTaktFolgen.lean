@@ -60,7 +60,7 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
   | schritt _ step =>
     cases step with
     | kontext keinAbsturz bereit regel aus =>
-      rename_i snext u0 plan0 spur0 c0 w0
+      rename_i u0 plan0 spur0 c0 w0 snext
       obtain ⟨i, hi, idealStep⟩ := regel
       have hbmem : i ∈ (verknuepfteFragmente plan).code := kopf_mem hi
       have hbpriv : i.Privat := hpriv i hbmem
