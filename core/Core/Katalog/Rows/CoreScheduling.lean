@@ -143,9 +143,6 @@ theorem coreScheduledPlan_iff (iso : Domain → Domain → Bool) (p : CoreSchedu
 def exampleIso (a b : Domain) : Bool :=
   decide (a = 0 ∧ b = 1) || decide (a = 1 ∧ b = 0)
 
-/-- Two hardware threads of one physical core: a real SMT pair. -/
-def exampleSiblings : List Core := [⟨0, 0⟩, ⟨1, 0⟩]
-
 /-- A plan that alternates the two isolated domains on the siblings: at each slot every sibling
     runs a context of the same domain. -/
 def alternatingPlan : CoreSchedulePlan :=
@@ -157,39 +154,61 @@ def conflictingPlan : CoreSchedulePlan :=
   ⟨2, [(0, ⟨0, 0⟩, 0), (0, ⟨1, 0⟩, 1)]⟩
 
 theorem alternatingPlan_wf : CoreSchedulePlanWohlgeformtAussage alternatingPlan := by
-  decide
+  refine ⟨by omega, ?_, ?_⟩
+  · intro e he
+    simp only [alternatingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he
+    rcases he with rfl | rfl | rfl | rfl <;> omega
+  · intro e₁ he₁ e₂ he₂ hslot hcore
+    simp only [alternatingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he₁ he₂
+    rcases he₁ with rfl | rfl | rfl | rfl <;>
+    rcases he₂ with rfl | rfl | rfl | rfl <;>
+      simp only [Core.mk.injEq, Nat.reduceEqDiff, reduceCtorEq, false_and, true_and,
+        and_false, and_true, imp_false, true_implies] at hslot hcore ⊢ <;> omega
 
 theorem conflictingPlan_wf : CoreSchedulePlanWohlgeformtAussage conflictingPlan := by
-  decide
+  refine ⟨by omega, ?_, ?_⟩
+  · intro e he
+    simp only [conflictingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he
+    rcases he with rfl | rfl <;> omega
+  · intro e₁ he₁ e₂ he₂ hslot hcore
+    simp only [conflictingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he₁ he₂
+    rcases he₁ with rfl | rfl <;>
+    rcases he₂ with rfl | rfl <;>
+      simp only [Core.mk.injEq, Nat.reduceEqDiff, reduceCtorEq, false_and, true_and,
+        and_false, and_true, imp_false, true_implies] at hslot hcore ⊢ <;> omega
 
 /-- Two isolated domains can run on two siblings when the plan alternates them. -/
 theorem coreScheduled_satisfiable :
     ∃ (iso : Domain → Domain → Bool) (p : CoreSchedulePlan),
       CoreSchedulePlanWohlgeformtAussage p ∧
-      (∃ k₁ ∈ exampleSiblings, ∃ k₂ ∈ exampleSiblings,
-        Core.sibling k₁ k₂ ∧ k₁ ≠ k₂) ∧
+      (∃ k₁ k₂ : Core, Core.sibling k₁ k₂ ∧ k₁ ≠ k₂) ∧
       (∃ a b : Domain, a ≠ b ∧ iso a b = true) ∧
       CoreScheduled iso p.assign := by
   refine ⟨exampleIso, alternatingPlan, alternatingPlan_wf, ?_, ?_, ?_⟩
-  · exact ⟨⟨0, 0⟩, by decide, ⟨1, 0⟩, by decide, by decide, by decide⟩
-  · exact ⟨0, 1, by decide, by decide⟩
-  · exact (coreScheduledPlan_iff exampleIso alternatingPlan alternatingPlan_wf).1 (by decide)
+  · refine ⟨⟨0, 0⟩, ⟨1, 0⟩, rfl, ?_⟩
+    intro h
+    have ht : (0 : Nat) = 1 := congrArg Core.thread h
+    omega
+  · exact ⟨0, 1, by omega, rfl⟩
+  · exact (coreScheduledPlan_iff exampleIso alternatingPlan alternatingPlan_wf).1 rfl
 
 /-- The condition is not vacuous: a simultaneous assignment of two isolated domains to siblings is
     refused. -/
 theorem coreScheduled_nonTrivial :
     ∃ (iso : Domain → Domain → Bool) (p : CoreSchedulePlan),
       CoreSchedulePlanWohlgeformtAussage p ∧
-      (∃ k₁ ∈ exampleSiblings, ∃ k₂ ∈ exampleSiblings,
-        Core.sibling k₁ k₂ ∧ k₁ ≠ k₂) ∧
+      (∃ k₁ k₂ : Core, Core.sibling k₁ k₂ ∧ k₁ ≠ k₂) ∧
       (∃ a b : Domain, a ≠ b ∧ iso a b = true) ∧
       ¬ CoreScheduled iso p.assign := by
   refine ⟨exampleIso, conflictingPlan, conflictingPlan_wf, ?_, ?_, ?_⟩
-  · exact ⟨⟨0, 0⟩, by decide, ⟨1, 0⟩, by decide, by decide, by decide⟩
-  · exact ⟨0, 1, by decide, by decide⟩
+  · refine ⟨⟨0, 0⟩, ⟨1, 0⟩, rfl, ?_⟩
+    intro h
+    have ht : (0 : Nat) = 1 := congrArg Core.thread h
+    omega
+  · exact ⟨0, 1, by omega, rfl⟩
   · intro h
-    have hres := h 0 ⟨0, 0⟩ ⟨1, 0⟩ (by decide) 0 (by decide) 1 (by decide)
-    exact hres ⟨by decide, by decide⟩
+    have hres := h 0 ⟨0, 0⟩ ⟨1, 0⟩ rfl 0 rfl 1 rfl
+    exact hres ⟨by omega, rfl⟩
 
 /-- Without an isolated pair every assignment is admissible, whichever cores are siblings. -/
 theorem coreScheduled_trivial_without_isolation (assign : Nat → Core → Option Domain) :
@@ -203,13 +222,15 @@ theorem coreScheduled_trivial_without_isolation (assign : Nat → Core → Optio
 theorem coreScheduledPlan_erfuellbar :
     ∃ (p : CoreSchedulePlan) (iso : Domain → Domain → Bool),
       CoreSchedulePlanWohlgeformtAussage p ∧
-      (∃ k₁ ∈ exampleSiblings, ∃ k₂ ∈ exampleSiblings,
-        Core.sibling k₁ k₂ ∧ k₁ ≠ k₂) ∧
+      (∃ k₁ k₂ : Core, Core.sibling k₁ k₂ ∧ k₁ ≠ k₂) ∧
       (∃ a b : Domain, a ≠ b ∧ iso a b = true) ∧
       CoreScheduled iso p.assign := by
-  exact ⟨alternatingPlan, exampleIso, alternatingPlan_wf,
-    ⟨⟨0, 0⟩, by decide, ⟨1, 0⟩, by decide, by decide, by decide⟩,
-    ⟨0, 1, by decide, by decide⟩,
-    (coreScheduledPlan_iff exampleIso alternatingPlan alternatingPlan_wf).1 (by decide)⟩
+  refine ⟨alternatingPlan, exampleIso, alternatingPlan_wf, ?_, ?_, ?_⟩
+  · refine ⟨⟨0, 0⟩, ⟨1, 0⟩, rfl, ?_⟩
+    intro h
+    have ht : (0 : Nat) = 1 := congrArg Core.thread h
+    omega
+  · exact ⟨0, 1, by omega, rfl⟩
+  · exact (coreScheduledPlan_iff exampleIso alternatingPlan alternatingPlan_wf).1 rfl
 
 end Gabbro.Core.Katalog.Rows
