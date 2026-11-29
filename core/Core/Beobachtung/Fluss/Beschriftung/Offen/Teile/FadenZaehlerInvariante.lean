@@ -277,9 +277,8 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
         | sende _ _ _ | leite _ _ _ | warte _ | sperre _ _ | frage _ | verbrauche _
         | rueckkehr | ruecknahmeAbschliessen _ =>
             obtain ⟨stEq, counterEq⟩ := fuehrtAus_status_erhaelt aktionSave (by intro h; cases h)
-            apply fadenZaehler_gut_congr counterEq.symm
-            intro n
-            exact (congrFun stEq (.faden n)).symm
+            exact fadenZaehler_gut_congr counterEq.symm
+              (by intro n; exact (congrFun stEq (.faden n)).symm) gutU
       exact fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gutV
   | antwort _ h =>
       obtain ⟨_, _, _, next⟩ := h
