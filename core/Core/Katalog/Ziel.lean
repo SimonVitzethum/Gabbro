@@ -1,4 +1,5 @@
 module
+public import Core.Katalog.Rows.Typen
 
 @[expose] public section
 
@@ -80,6 +81,7 @@ structure ZielDaten where
   arrival : Ankunft
   imageFormats : List Bildformat
   features : List (Feature × Verfuegbarkeit) := []
+  timing : List SharedTimingState := []
   deriving DecidableEq, Repr
 
 /-- The row's statement about a feature; a feature the row does not mention is
