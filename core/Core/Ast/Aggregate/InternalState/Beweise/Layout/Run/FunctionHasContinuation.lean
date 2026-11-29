@@ -45,11 +45,15 @@ private theorem fhdHalt (r : Rahmen) (reason) (ok : FunctionHasContinuation r) :
 
 private theorem fhdWeiter (r : Rahmen) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation r.weiter := by
-  simpa only [FunctionHasContinuation, Rahmen.weiter] using ok
+  constructor
+  · intro name h; exact ok.1 name (by simpa only [Rahmen.weiter] using h)
+  · simpa only [Rahmen.weiter] using ok.2
 
 private theorem fhdKind (r : Rahmen) (pc : Nat) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation (r.kindRahmen pc) := by
-  simpa only [FunctionHasContinuation, Rahmen.kindRahmen] using ok
+  constructor
+  · intro name h; exact ok.1 name (by simpa only [Rahmen.kindRahmen] using h)
+  · simpa only [Rahmen.kindRahmen] using ok.2
 
 private theorem fhdStart (scope : Scope) (pc : Nat) (platform : Plattform)
     (regions : List Strecke) (kanaele : Endpunkt → Nat → Option Handle) :
@@ -87,6 +91,7 @@ private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool)
     try (exact (h4 rfl).elim)
   all_goals
     repeat' first | rfl | split
+    simp_all
 
 /-- A successful call pushes a continuation whose function is the caller's and
     activates the callee; a refused call halts the acting frame. -/
