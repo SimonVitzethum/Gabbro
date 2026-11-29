@@ -312,8 +312,9 @@ theorem bracedRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat)
     have hr := Option.some.inj hlen
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr]
-    simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel,
-      List.length_append, List.length_singleton]
+    simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
 
 theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads) :
@@ -340,8 +341,9 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr, hrr]
     simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
-      Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
-      List.length_singleton, Nat.zero_add]
+      Fragment.anhaengen, Fragment.mitScope, MatchCode.prepend, List.length_append,
+      List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
   case payload =>
     rename_i label binder ordinary body rest
     simp only [armsRestProfil]
@@ -361,8 +363,9 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
     rw [hr, hrr]
     simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
-      Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
-      List.length_singleton, Nat.zero_add]
+      Fragment.anhaengen, Fragment.mitScope, MatchCode.prepend, List.length_append,
+      List.length_cons, List.length_nil, List.length_singleton,
+      Nat.add_zero, Nat.zero_add]
   case wildcard =>
     rename_i body nonempty shape
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
