@@ -57,7 +57,6 @@ theorem pubInvariant_kontext_erhaelt (platform : Plattform) {q : Praedikat}
   have hv : v.initial = s.initial := FuehrtAus_initial rahmen action
   have hs : s'.initial = v.initial := by
     rw [heq]
-    rfl
   exact q.gilt_of_initial s s' (hs.trans hv).symm hq
 
 /-- The declared predicate holds at every time of every ideal run of the fragment.
