@@ -313,9 +313,6 @@ def Zugriffsform.operand (z : Zugriffsform) (r : Rahmen) : Operand :=
     | none => r.zugriffOperand region index none .tausche
   | .zaun .. => Operand.keiner
 
-/-- The operand of an instruction at a frame. The instructions of the frame-only classes name nothing.
-    A `verbrauche` names its answer slot `ziel`; a `frage` names nothing yet (its question wiring is
-    follow-up work once the catalogue handle slots are bound). -/
 /-- The question a source `frage` command poses: the selected environment row by name,
     the handle the loader's public channel view gives at that row's endpoint and slot, and
     the static operation. Without the row or the handle there is no question, and the
@@ -326,6 +323,8 @@ def Rahmen.anfrage (r : Rahmen) (umgebung : List Char) (slot : Nat) (operation :
   let griff ← r.kanaele entry.2.2.endpunkt slot
   pure ⟨entry.2.2.endpunkt, griff, [], operation⟩
 
+/-- The operand of an instruction at a frame. The instructions of the frame-only classes name nothing.
+    A `verbrauche` names its answer slot `ziel`; a `frage` names the question `Rahmen.anfrage`. -/
 def Befehl.operand (b : Befehl) (r : Rahmen) : Operand :=
   match b with
   | .zugriff form => form.operand r
