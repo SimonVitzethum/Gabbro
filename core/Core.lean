@@ -54,9 +54,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversorgung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearProfil
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restlinear
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.Restlinear
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZuweisung
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff

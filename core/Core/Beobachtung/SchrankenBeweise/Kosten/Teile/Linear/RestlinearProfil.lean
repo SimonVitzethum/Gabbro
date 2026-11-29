@@ -1,7 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
 
 @[expose] public section
 
