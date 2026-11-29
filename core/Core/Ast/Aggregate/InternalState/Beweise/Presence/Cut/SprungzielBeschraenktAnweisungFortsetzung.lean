@@ -116,6 +116,7 @@ private theorem szgDrei {a c : List Befehl} {b : Befehl}
         simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
       exact hc j cmd inC
 
+set_option maxHeartbeats 400000 in
 mutual
 
 private theorem szgStmt {result before after} (tree : Stmt result before after) :
@@ -220,12 +221,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           omega) hbody0
       have hmidSz : schnittZieleBeschraenkt (p ++ [wt] ++ bodyCode) := szgDrei hp hwt hbody
       have hmid : ∀ i cmd, (p ++ [wt] ++ bodyCode)[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i := by
-        apply szgRelativ
-        · dsimp only [full]
+          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
+        szgRelativ (a := p ++ [wt] ++ bodyCode) (full := full) (off := 0) (by
+          dsimp only [full]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
-        · exact hmidSz
+          omega) hmidSz
       have hlast : (∀ t ∈ schnittSprungZiele (Befehl.zurueckSprung back)
           (p.length + 1 + bodyCode.length), t ≤ full.length) ∧
           schnittRueckDistanz (Befehl.zurueckSprung back) (p.length + 1 + bodyCode.length) := by
@@ -334,7 +334,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             simp only [List.getElem?_cons_zero, Option.some.injEq] at lk
             subst cmd
             simp only [schnittSprungZiele, List.not_mem_nil, schnittRueckDistanz]
-        | succ j => simp only [List.getElem?_cons_succ, List.getElem?_nil, reduceCtorEq] at lk
+        | succ j => simp at lk
       have hres := szgDrei hmid hlast hblock
       simpa only [full, p, ft, fa, endpoints, bodyCode, back] using hres
   | .tupleBind _ _ _ value => by
