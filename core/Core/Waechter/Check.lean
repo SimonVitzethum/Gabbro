@@ -149,10 +149,12 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.VmExitTypeTree.vmExit, `Gabbro.Core.Ast.LowLevel.vmExitEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.GuestTree, `Gabbro.Core.Ast.LowLevel.guestEnterSurfaceSchema, #[
     (`Gabbro.Core.Ast.LowLevel.GuestTree.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterSurfaceEntry),
-    (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestTree.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopySurfaceEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.GuestInstruction, `Gabbro.Core.Ast.LowLevel.guestEnterCoreSchema, #[
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterCoreEntry),
-    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectCoreEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectCoreEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemTree, `Gabbro.Core.Ast.LowLevel.schemaMem, #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitPages, `Gabbro.Core.Ast.LowLevel.splitPagesEntry),
@@ -257,6 +259,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.Semantik.Befehl.leiteLeitung, `Gabbro.Core.Ast.Semantik.LeiteWirktAussage) ]⟩]
 
 private meta def constructorSchemas : Array (Name × Name) := #[
+  (`Gabbro.Core.Ast.LowLevel.GuestTree.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopySurfaceSchema),
+  (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestInstruction.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectCoreSchema),
   (`Gabbro.Core.Ast.Stmt.letRegion, `Gabbro.Core.Ast.Semantik.regionStmtSchema),
@@ -331,6 +335,8 @@ private meta def auxiliaryEntries : Array RegistryPacket := #[
     some `Gabbro.Core.Ast.LowLevel.attachIoGroupCorePacket⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.declareDmaFaultEntry,
     `Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, some `Gabbro.Core.Ast.LowLevel.dmaFaultEntryCorePacket⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.mapIoSpace,
+    `Gabbro.Core.Ast.LowLevel.IoMappingRunCoreAussage, some `Gabbro.Core.Ast.LowLevel.ioMappingRunCorePacket⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.address, `Gabbro.Core.Ast.Semantik.AddressTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.addressTypeRegistryEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.bool, `Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.boolTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.integer, `Gabbro.Core.Ast.Semantik.IntegerTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.integerTypeEntry⟩,

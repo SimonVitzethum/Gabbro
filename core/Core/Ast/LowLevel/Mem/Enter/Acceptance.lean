@@ -29,6 +29,13 @@ private theorem guestSourceLow {k code host} {s u : MemState}
   · intro c
     simp only [AntwortSicht, answers c]
 
+private theorem guestByteHidden (access : GuestByteAccess) (location : Nat) :
+    PlanSicht (guestProgram k code host) (access.plan location) = ([], [], none) := by
+  cases access <;>
+    simp only [GuestByteAccess.plan, PlanSicht, plan, guestProgram, guestCompartment_hidden,
+      List.filter_nil, List.filter_cons, List.filterMap_nil, List.filterMap_cons,
+      Bool.and_false, Bool.false_eq_true, if_false, Option.elim_none]
+
 private theorem guestSourceStep {k code host op c s w p u}
     (step : FormSchritt (guestProgram k code host) op c s w p u) :
     QuellzustandGleich (guestProgram k code host) s u ∧
@@ -61,11 +68,7 @@ private theorem guestSourceStep {k code host op c s w p u}
         constructor
         · cases action <;> exact guestSourceLow rfl rfl (fun _ => rfl)
         · cases action with
-          | @byte _ access _ _ _ _ _ _ =>
-            cases access <;>
-              simp only [GuestByteAccess.plan, PlanSicht, plan, guestProgram, guestCompartment_hidden,
-                List.filter_nil, List.filter_cons, List.filterMap_nil, List.filterMap_cons,
-                Bool.and_false, Bool.false_eq_true, if_false, Option.elim_none]
+          | byte _ _ _ => exact guestByteHidden _ _
           | proceed _ | exit _ _ _ => rfl
     | injectInterrupt vmId cpuId vector =>
       cases w with
@@ -75,6 +78,18 @@ private theorem guestSourceStep {k code host op c s w p u}
           (show injectInterruptStep k.plattform.ziel vmId cpuId vector c s [p] u from rule)
         cases (List.cons.inj eq).1
         exact ⟨guestSourceLow rfl rfl (fun _ => rfl), rfl⟩
+    | copyVm copy =>
+      cases w with
+      | inl _ =>
+        obtain ⟨_, _, eq, rfl⟩ :=
+          (show copy.step k.plattform.ziel c s (.inl ()) [p] u from rule)
+        cases List.singleton_inj.mp eq
+        exact ⟨guestSourceLow rfl rfl (fun _ => rfl), rfl⟩
+      | inr decision =>
+        obtain ⟨_, _, _, _, _, _, byte, eq, rfl⟩ :=
+          (show copy.step k.plattform.ziel c s (.inr decision) [p] u from rule)
+        cases List.singleton_inj.mp eq
+        cases byte <;> exact ⟨guestSourceLow rfl rfl (fun _ => rfl), guestByteHidden _ _⟩
 
 theorem guestProgramFlussLokal (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) : FlussLokal (guestProgram k code host) := by
@@ -154,6 +169,28 @@ theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstructi
             fun _ mem => (List.not_mem_nil mem).elim⟩, id⟩
           rw [outside]
           exact fun _ mem => (List.not_mem_nil mem).elim
+      | copyVm copy =>
+        have effects : trace.aussen = [] ∧ next.buchung.wirkungen = s.buchung.wirkungen ∧
+            (OffeneGriffeEigen s → OffeneGriffeEigen next) := by
+          cases w with
+          | inl _ =>
+            obtain ⟨outcome, _, eq, rfl⟩ :=
+              (show copy.step k.plattform.ziel c s (.inl ()) [_] _ from impl)
+            cases List.singleton_inj.mp eq
+            have graph : (copy.update s c outcome).graph = s.graph := rfl
+            obtain ⟨outside, _, rfl⟩ := guestInternalExact graph execute
+            exact ⟨outside, rfl, id⟩
+          | inr decision =>
+            obtain ⟨_, _, _, _, _, _, byte, eq, rfl⟩ :=
+              (show copy.step k.plattform.ziel c s (.inr decision) [_] _ from impl)
+            cases List.singleton_inj.mp eq
+            cases byte <;>
+              obtain ⟨_, outside, frame, _⟩ := GuestByteAccess.executeWith_iff.mp execute <;>
+              rw [frame] <;> exact ⟨outside, rfl, id⟩
+        refine ⟨⟨?_, [], effects.2.1.trans (List.append_nil _).symm,
+          fun _ mem => (List.not_mem_nil mem).elim⟩, effects.2.2⟩
+        rw [effects.1]
+        exact fun _ mem => (List.not_mem_nil mem).elim
 
 theorem guestProgramAkzeptiert (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (catalogue : KatalogWohlgeformt k) :

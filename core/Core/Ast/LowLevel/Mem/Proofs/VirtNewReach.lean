@@ -18,7 +18,7 @@ private def guestName : Identifier :=
       intro a h
       cases h⟩⟩
 
-private theorem virtSelected : Plattform.x86_64.katalog.enthaelt .virtUnit := by
+theorem virtSelected : Plattform.x86_64.katalog.enthaelt .virtUnit := by
   change Zeile.virtUnit ∈ Plattform.x86_64.zeilen
   apply List.mem_append_right
   apply List.mem_cons_of_mem

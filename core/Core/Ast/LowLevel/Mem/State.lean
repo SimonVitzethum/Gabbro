@@ -96,6 +96,11 @@ def MemScope.ioGroup (scope : MemScope) (name : Identifier) : Option Nat :=
 def MemScope.ioSpace (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.ioSpaceNames.map Subtype.val)
 
+/-- Copy progress belongs to the initiating frame until the checked success or fault edge. -/
+inductive GuestCopyProgress where
+  | reading (snapshotRev : List UInt8)
+  | writing (offset : Nat) (snapshot : List UInt8)
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -116,6 +121,9 @@ inductive MemResult where
   | ioFaultDeclared (entry : Nat)
   | ioFault (info : IommuFaultInfo)
   | virtualInterruptQueued (vm vcpu : Nat) (vector : UInt32)
+  | vmCopyRunning (site : Nat) (progress : GuestCopyProgress)
+  | vmCopied
+  | vmCopyFault
 
 structure VirtVcpu where
   id : Nat

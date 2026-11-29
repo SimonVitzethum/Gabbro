@@ -33,6 +33,11 @@ theorem guestInjectElaboriert : GuestInjectElaboriertAussage := by
     have sameOwner : owner = vmId := beq_iff_eq.mp same
     subst owner
     exact ⟨vm, cpu, name, rfl, found, vcpu⟩
+  | copyVm _ _ _ _ _ _ =>
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
 
 def GuestInjectRealisiertAussage : Prop :=
   ∀ {scope tree text k code host vmId cpuId vector s plans u},

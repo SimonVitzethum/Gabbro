@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.GuestMachine
 public import Core.Ast.LowLevel.Mem.Enter.Interrupt
+public import Core.Ast.LowLevel.Mem.Enter.CopyProgress
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -14,6 +15,7 @@ open Katalog Maschine
 inductive GuestInstruction where
   | enterVm (vmId cpuId : Nat)
   | injectInterrupt (vmId cpuId : Nat) (vector : UInt32)
+  | copyVm (copy : GuestCopySpan)
 
 abbrev GuestProgramInstruction := Sum MemInstruction GuestInstruction
 abbrev GuestProgramChoice := Sum PUnit GuestDecision
@@ -45,10 +47,12 @@ def guestProgramRule (z : ZielDaten) :
       | .inl _ => injectInterruptStep z vmId cpuId vector c s plans next
       | .inr _ => False
     ⟨step, step⟩
+  | .inr (.copyVm copy) => ⟨copy.step z, copy.step z⟩
 
 def GuestInstruction.enabled (z : ZielDaten) (s : MemState) (c : Kontext) : GuestInstruction → Bool
   | .enterVm vmId cpuId => (guestMachineLaunch z s c vmId cpuId).isSome
   | .injectInterrupt vmId cpuId vector => (enqueueVirtualInterrupt z s c vmId cpuId vector).isSome
+  | .copyVm _ => true
 
 def guestProgramHead (z : ZielDaten) (lookup : Nat → Option GuestProgramInstruction)
     (s : MemState) (c : Kontext) : Option GuestProgramInstruction :=
@@ -156,6 +160,7 @@ theorem guestProgramRule_bestimmt (z : ZielDaten) (op : GuestProgramInstruction)
         cases Option.some.inj (eval.symm.trans eval')
         exact ⟨rfl, rfl⟩
       | inr _ => exact False.elim left
+    | copyVm copy => exact copy.step_bestimmt z c s w plans plans' next next' left right
 
 theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (op : GuestProgramInstruction) :
@@ -189,6 +194,18 @@ theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstructio
         cases (List.cons.inj eq).1
         exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
       | inr _ => exact False.elim rule
+    | copyVm copy =>
+      cases w with
+      | inl _ =>
+        obtain ⟨_, _, list, _⟩ :=
+          (show copy.step k.plattform.ziel c s (.inl ()) [p] next from rule)
+        cases (List.singleton_inj.mp list)
+        exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
+      | inr decision =>
+        obtain ⟨_, _, _, _, _, _, byte, list, _⟩ :=
+          (show copy.step k.plattform.ziel c s (.inr decision) [p] next from rule)
+        cases (List.singleton_inj.mp list)
+        exact byte.authorized _ rfl
 
 theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (vmId cpuId : Nat) :
@@ -209,6 +226,12 @@ theorem injectInterrupt_progress (k : Katalog) (code : List GuestProgramInstruct
   change (enqueueVirtualInterrupt k.plattform.ziel s c vmId cpuId vector).isSome = true at ready
   obtain ⟨frame, evaluate⟩ := Option.isSome_iff_exists.mp ready
   exact Or.inl ⟨.inl (), [plan], frame.advance c s, frame, evaluate, rfl, rfl⟩
+
+theorem copyVm_progress (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) (copy : GuestCopySpan) :
+    Ideal.RegelFortschritt (guestProgram k code host).system (.inr (.copyVm copy)) := by
+  intro s c _
+  exact Or.inl (guestCopyProgress copy k.plattform.ziel s c)
 
 /-- In a prefix of ordinary instructions, the guest-capable machine selects exactly the same
     host instruction as the host-only machine, including shootdown handlers. -/
