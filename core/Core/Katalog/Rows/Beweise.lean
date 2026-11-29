@@ -26,8 +26,9 @@ theorem timingRow_satisfiable : ∃ row : TimingRow, TimingRow.gut row ∧ row �
     · intro s hs
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
       rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
-      all_goals simp only [String.reduceEq, not_false_eq_true]
-  · simp only [beispielTimingRow, List.cons_ne_nil]
+      all_goals simp only [String.reduceNe]
+  · intro h
+    cases h
 
 theorem timingRow_nichtTrivial : ∃ row : TimingRow, ¬ TimingRow.gut row := by
   refine ⟨[⟨"l1-cache", .cache 1, none, false, 0⟩, ⟨"l1-cache", .cache 1, none, false, 0⟩], ?_⟩
