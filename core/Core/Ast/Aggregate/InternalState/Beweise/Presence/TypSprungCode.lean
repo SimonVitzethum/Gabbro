@@ -21,10 +21,10 @@ def typIstZielbefehl : Befehl → Bool
   | .forTest .. | .forNaechster .. => true
   | _ => false
 
-theorem typSprungZiele_ne_nil (b : Befehl) (i : Nat) :
-    typSprungZiele b i ≠ [] ↔ typIstZielbefehl b = true := by
-  cases b <;> simp only [typSprungZiele, typIstZielbefehl, List.cons_ne_nil,
-    Bool.false_eq_true, not_false_eq_true, not_true_eq_false, Bool.true_eq_false]
+theorem typSprungZiele_nil_of_falsch (b : Befehl) (i : Nat)
+    (h : typIstZielbefehl b = false) : typSprungZiele b i = [] := by
+  cases b <;> simp only [typSprungZiele, typIstZielbefehl] at h ⊢
+  all_goals first | rfl | cases h
 
 theorem typSprungIntern_leer : typSprungIntern Fragment.leer := by
   intro i b hmem
@@ -37,11 +37,7 @@ theorem typSprungIntern_einzel_nicht (b : Befehl) (h : typIstZielbefehl b = fals
   | zero =>
       simp only [Fragment.einzel, List.getElem?_cons_zero, Option.some.injEq] at hmem
       subst cmd
-      have hnil : typSprungZiele b 0 = [] := by
-        by_contra hne
-        have ht : typIstZielbefehl b = true := (typSprungZiele_ne_nil b 0).mp hne
-        rw [h] at ht
-        cases ht
+      have hnil : typSprungZiele b 0 = [] := typSprungZiele_nil_of_falsch b 0 h
       refine ⟨?_, ?_⟩
       · intro ziel hz
         rw [hnil] at hz
