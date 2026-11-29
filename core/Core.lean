@@ -55,6 +55,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLage
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLageRegion
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLageTransfer
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunft
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KostenRestMassRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
@@ -362,10 +364,15 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.ScopeSpans
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Statisch
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.ExpressionOperands
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.DivisionNonzero
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypLageStart
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSchritt
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.PresencePartial
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintritt
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Funktionen
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsAdresse
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
