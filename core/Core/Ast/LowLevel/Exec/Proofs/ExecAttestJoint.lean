@@ -43,7 +43,7 @@ theorem attMeasureElab : elaborateExec attScope attMeasureTree = some (.measure 
     simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
   have hg : attScope.slotWert attG = some 1 := by
     change [attR.val, attG.val, attN.val, attD.val, attF.val].idxOf? attG.val = some 1
-    have hne : attR.val ≠ attG.val := by intro h; cases h; rfl
+    have hne : attR.val ≠ attG.val := by intro h; cases h
     simp only [List.idxOf?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr hne, if_false, if_true,
       Bool.false_eq_true, Option.map_some, Nat.reduceAdd]
   rw [hr, hg]
@@ -57,25 +57,25 @@ theorem attTestElab : elaborateExec attScope attTestTree = some (.attest 2 3 4) 
     pure (ExecInstruction.attest nonce dest handler)) = some (ExecInstruction.attest 2 3 4)
   have hn : attScope.slotWert attN = some 2 := by
     change [attR.val, attG.val, attN.val, attD.val, attF.val].idxOf? attN.val = some 2
-    have h1 : attR.val ≠ attN.val := by intro h; cases h; rfl
-    have h2 : attG.val ≠ attN.val := by intro h; cases h; rfl
+    have h1 : attR.val ≠ attN.val := by intro h; cases h
+    have h2 : attG.val ≠ attN.val := by intro h; cases h
     simp only [List.idxOf?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr h1,
       beq_eq_false_iff_ne.mpr h2, if_false, if_true, Bool.false_eq_true, Option.map_some,
       Nat.reduceAdd]
   have hd : attScope.slotWert attD = some 3 := by
     change [attR.val, attG.val, attN.val, attD.val, attF.val].idxOf? attD.val = some 3
-    have h1 : attR.val ≠ attD.val := by intro h; cases h; rfl
-    have h2 : attG.val ≠ attD.val := by intro h; cases h; rfl
-    have h3 : attN.val ≠ attD.val := by intro h; cases h; rfl
+    have h1 : attR.val ≠ attD.val := by intro h; cases h
+    have h2 : attG.val ≠ attD.val := by intro h; cases h
+    have h3 : attN.val ≠ attD.val := by intro h; cases h
     simp only [List.idxOf?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr h1,
       beq_eq_false_iff_ne.mpr h2, beq_eq_false_iff_ne.mpr h3, if_false, if_true,
       Bool.false_eq_true, Option.map_some, Nat.reduceAdd]
   have hf : attScope.slotWert attF = some 4 := by
     change [attR.val, attG.val, attN.val, attD.val, attF.val].idxOf? attF.val = some 4
-    have h1 : attR.val ≠ attF.val := by intro h; cases h; rfl
-    have h2 : attG.val ≠ attF.val := by intro h; cases h; rfl
-    have h3 : attN.val ≠ attF.val := by intro h; cases h; rfl
-    have h4 : attD.val ≠ attF.val := by intro h; cases h; rfl
+    have h1 : attR.val ≠ attF.val := by intro h; cases h
+    have h2 : attG.val ≠ attF.val := by intro h; cases h
+    have h3 : attN.val ≠ attF.val := by intro h; cases h
+    have h4 : attD.val ≠ attF.val := by intro h; cases h
     simp only [List.idxOf?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr h1,
       beq_eq_false_iff_ne.mpr h2, beq_eq_false_iff_ne.mpr h3, beq_eq_false_iff_ne.mpr h4,
       if_false, if_true, Bool.false_eq_true, Option.map_some, Nat.reduceAdd]
