@@ -75,7 +75,9 @@ private theorem auswerten_maskiert_gleich (β : Beschriftung) (f : Befehl) (r : 
     f.auswerten (r.maskiereFortsetzungen β) live =
       (f.auswerten r live).maskiereFortsetzungen β := by
   cases f <;> simp only [ohneFortsetzungen] at hf <;> try contradiction
-  all_goals apply Rahmen.ext <;> rfl
+  all_goals
+    simp only [Befehl.auswerten, Rahmen.maskiereFortsetzungen]
+    repeat' (first | rfl | split)
 
 private theorem transfer_allgemein (β : Beschriftung) (f : Befehl) (r : Rahmen)
     (live : Nat → Bool) (hf : ohneFortsetzungen f) :
@@ -99,26 +101,33 @@ private theorem transfer_rueckVoid (β : Beschriftung) (r : Rahmen) (live : Nat 
   simpa only [Befehl.auswerten] using
     (quellFortsetzungRueckkehr_kommutiert β r none h.1)
 
+private theorem rufArgumente_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
+    (sources targets : List (Ty .value)) :
+    (r.maskiereFortsetzungen β).rufArgumente slot sources targets =
+      r.rufArgumente slot sources targets := by
+  rfl
+
 private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
     ((r.maskiereFortsetzungen β).ruf name args bind).maskiereFortsetzungen β =
       (r.ruf name args bind).maskiereFortsetzungen β := by
-  unfold Rahmen.maskiereFortsetzungen
   unfold Rahmen.ruf
   cases hfind : Funktion.finde r.funktionen name with
   | none =>
-      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+      simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
   | some callee =>
-      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
       cases hargs : r.rufArgumente 0 args callee.parameter with
       | none =>
-          simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-            maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+          simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, Id.run, pure,
+            if_true, Bool.false_eq_true, eq_self_iff_true]
+          simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
       | some _callArgs =>
           cases hbind : bind with
           | none =>
-              simp only [hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+              simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
+                Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
               have hany :
                   ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion, r.mass,
                       none⟩ : Fortsetzung) :: r.fortsetzungen.map (quellFortsetzungSicht β)).any
@@ -133,21 +142,26 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
                     none⟩ : Fortsetzung) :: r.fortsetzungen).any
                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                   !callee.misstAbstieg
-              · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true,
-                  maskiereStack_idempotent, Rahmen.halt, List.map_cons]
-              · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true,
-                  maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+              · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
+                simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent,
+                  List.map_cons]
+              · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
+                simp only [Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, List.map_cons]
           | some target =>
               cases hres : callee.result with
               | none =>
-                  simp only [hbind, hres, Id.run, pure, if_true, Bool.false_eq_true,
-                    eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+                  simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
+                    hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+                  simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
               | some source =>
                   by_cases hfit : !tyFits source target
-                  · simp only [hbind, hres, hfit, Id.run, pure, if_true, if_false,
-                      Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
-                  · simp only [hbind, hres, hfit, Id.run, pure, if_true, if_false,
-                      Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                  · simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
+                      hres, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
+                      eq_self_iff_true]
+                    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+                  · simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
+                      hres, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
+                      eq_self_iff_true]
                     have hany :
                         ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion,
                             r.mass, some target⟩ : Fortsetzung) ::
@@ -163,10 +177,12 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
                           r.mass, some target⟩ : Fortsetzung) :: r.fortsetzungen).any
                           (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                         !callee.misstAbstieg
-                    · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true,
-                        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
-                    · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true,
-                        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+                    · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
+                      simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen,
+                        maskiereStack_idempotent, List.map_cons]
+                    · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
+                      simp only [Rahmen.maskiereFortsetzungen, maskiereStack_idempotent,
+                        List.map_cons]
 
 private theorem transfer_rufe (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (_h : QuellFortsetzungRahmen β r) (name : Identifier) (args : List (Ty .value))
