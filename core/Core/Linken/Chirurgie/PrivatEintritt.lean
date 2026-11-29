@@ -27,9 +27,8 @@ theorem eintrittszustand_bei_startzustand (plan : Bauplan) (a : AussenStart)
   have hc : c = eintritt := by
     by_cases h : c = eintritt
     · exact h
-    · have bad : Status.ruht = Status.laeuft := by
-        simpa only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, h] using hstatus
-      cases bad
+    · exfalso
+      simpa only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, h] using hstatus
   subst c
   have hpc0 : (((I.startzustand ((verknuepfteFragmente plan).einheit plan.plattform) a).2).lokal
       eintritt).pc = 0 := by
@@ -59,15 +58,14 @@ theorem eintrittszustand_nach_absturz_band (plan : Bauplan) (frag : Fragment)
   have hc : c = eintritt := by
     by_cases h : c = eintritt
     · exact h
-    · have bad : Status.ruht = Status.laeuft := by
-        simpa only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
-          h] using hstatus
-      cases bad
+    · exfalso
+      simpa only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
+        h] using hstatus
   subst c
-  have hpc0 : (((ρ.zeit.zustand j).wiederanlauf
-      (verknuepfteFragmente plan).einheit.einrichtung.wiederanlauf j
-      (nachAbsturz (ρ.zeit.zustand j).persistenz)).lokal eintritt).pc = 0) := by
-    simp only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten]
+  have hpc0 : (s'.lokal eintritt).pc = 0 := by
+    rw [step.genau.2]
+    simp only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
+      Rahmen.start]
   have hoff : off = 0 := by omega
   subst off
   apply eintrittszustand_bei_null m 0 eintritt
