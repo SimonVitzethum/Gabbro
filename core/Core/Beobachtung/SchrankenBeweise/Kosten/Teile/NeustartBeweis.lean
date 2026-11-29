@@ -73,7 +73,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
 
 private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before after)
     (table : KostenTabelle) (pc dispatch : Nat)
-    (allFinite : ∀ name kern, (name, kern) ∈ funktionsKerne body →
+    (allFinite : ∀ name kern,
       ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
         kern.koerper.2.2 = some b) :
     ∃ rows, unitBodyRestProfil (some table) pc dispatch body = some rows := by
@@ -84,10 +84,7 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
     have hfirst : ∃ left, declRestProfil (some table) pc cont first = some left := by
       match first with
     | .function name ordinary parameters result valid decreases fbody distinct returns effects =>
-        have found : (name, ⟨⟨_, _, fbody⟩, decreases⟩) ∈ funktionsKerne
-            (.step (.function name ordinary parameters result valid decreases fbody distinct returns effects) rest) := by
-          simp only [funktionsKerne, List.mem_cons_self]
-        obtain ⟨b, hb⟩ := allFinite name ⟨⟨_, _, fbody⟩, decreases⟩ found
+        obtain ⟨b, hb⟩ := allFinite name ⟨⟨_, _, fbody⟩, decreases⟩
         obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
           (oracle := fun callee site => (table.lookup callee).map (site + ·))
           (pc := pc + 1 + (measurePrologue decreases).code.length) (tail := ⟨1, []⟩)
@@ -100,14 +97,7 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
     | d =>
         cases d <;> exact ⟨_, by simp only [declRestProfil]⟩
     obtain ⟨left, hleft⟩ := hfirst
-    have restFinite : ∀ name kern, (name, kern) ∈ funktionsKerne rest →
-        ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
-          kern.koerper.2.2 = some b := by
-      intro name kern mem
-      cases first <;> simp only [funktionsKerne] at mem ⊢
-      · exact Or.inr mem
-      · exact mem
-    obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch restFinite
+    obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch allFinite
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
     simp only [hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
