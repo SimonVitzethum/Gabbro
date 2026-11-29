@@ -24,12 +24,13 @@ private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {
 
 /-- Every loader position is either an instruction inside one declaration band,
     or the generated `starte` position, or the final `ende` position. -/
-private theorem laderPc_zerlegung (tree : UnitBody before after) (off : Nat)
+theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
     (pre tail : List Befehl) (hlen : pre.length = off) :
     ∀ (pc : Nat) (b : Befehl), (pre ++ (unitBody tree).code ++ tail)[pc]? = some b →
       (∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc ∧ pc < sp.2) →
       (∃ (before' : Scope) (after' : Scope) (d : Decl before' after') (band i : Nat),
-        i < (LaderDeclCode d).length ∧ pc = band + i ∧ (decl d).code[i]? = some b) ∨
+        i < (LaderDeclCode d).length ∧ pc = band + i ∧ (decl d).code[i]? = some b ∧
+        ∃ sp ∈ LaderSpans tree off, sp.1 = band ∧ sp.2 = band + (LaderDeclCode d).length) ∨
       pc = off + (unitBody tree).code.length ∨
       pc = off + (unitBody tree).code.length + 1 := by
   induction tree generalizing off pre with
@@ -62,8 +63,10 @@ private theorem laderPc_zerlegung (tree : UnitBody before after) (off : Nat)
           rw [List.getElem?_append_right hle] at lookup1
           rw [hlen] at lookup1
           exact lookup1
-        exact ⟨before, middle, first, off, pc - off, iEq,
-          (Nat.add_sub_of_le (by omega : off ≤ pc)).symm, declLookup⟩
+        refine ⟨before, middle, first, off, pc - off, iEq,
+          (Nat.add_sub_of_le (by omega : off ≤ pc)).symm, declLookup, ?_⟩
+        exact ⟨(off, off + (LaderDeclCode first).length),
+          by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl, rfl⟩
       · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
             sp.1 ≤ pc ∧ pc < sp.2 := ⟨sp, spRest, spLo, spHi⟩
         have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
@@ -72,7 +75,10 @@ private theorem laderPc_zerlegung (tree : UnitBody before after) (off : Nat)
           simpa only [List.append_assoc] using lookup
         rcases ih (off + (decl first).code.length) (pre ++ (decl first).code) preLen pc b lookup' ihHere with
           inside | starte | ende
-        · exact Or.inl inside
+        · rcases inside with ⟨bs, as, d, band, i, hi, hpc, hlookup, spInfo⟩
+          exact Or.inl ⟨bs, as, d, band, i, hi, hpc, hlookup,
+            by rcases spInfo with ⟨sp, spMem, sp1, sp2⟩
+               exact ⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩⟩
         · right; left
           simp only [unitBody, Fragment.anhaengen, List.length_append] at starte ⊢
           omega
@@ -82,7 +88,7 @@ private theorem laderPc_zerlegung (tree : UnitBody before after) (off : Nat)
 
 /-- A definition header that the loader executes is the first instruction of a
     declaration, and its skip reaches the end of that declaration. -/
-private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' after')
+theorem LaderDeclCode.definiere_skip {before' after' : Scope} (d : Decl before' after')
     {i skip : Nat} {fname : Identifier} {ps : List (Ty .value)} {res : Option (Ty .value)}
     {g m : Nat} {fl : Bool} {calls : List Rufstelle} {eff : Option (List CarrierEffect)}
     (inside : i < (LaderDeclCode d).length)
