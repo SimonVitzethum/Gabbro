@@ -37,6 +37,33 @@ theorem stmtRestProfil_zuweisung_letzte
   rw [show (expr 0 value).code.length + 1 - 1 = (expr 0 value).code.length by omega] at last
   exact last
 
+/-- A synchronous direct call places its instruction after the arguments and
+    charges the enclosing continuation, the callee layer and one call tick. -/
+theorem stmtRestProfil_ruf_letzte
+    (table : KostenTabelle) (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
+    {callee : Nat} (calleeCost : table.lookup call.name = some callee)
+    {rows : KostenRestProfil}
+    (profile : stmtRestProfil (fun target site => (table.lookup target).map (site + ·))
+      pc tail (Stmt.directCall (result := result) call) = some rows) :
+    let site := (argsCode 0 call.args).code.length
+    (callCode call none).code[site]? = some (callInstruction call none) ∧
+      rows[site]? = some ((tail.zahle callee).zahle 1) := by
+  dsimp only
+  simp only [stmtRestProfil, schaetzeStmt, fragmentKosten_laenge, calleeCost, Option.map_some,
+    Option.bind_eq_bind, Option.bind_some, Option.pure_def, Fragment.mitScope_code,
+    stmt, Nat.add_sub_cancel_left, Option.some.injEq] at profile
+  cases profile
+  constructor
+  · simp only [callCode, Fragment.anhaengen, Fragment.einzel,
+      List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+  · simp only [callCode, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton]
+    have length : 0 < (argsCode 0 call.args).code.length + 1 := by omega
+    have last := restProfilBand_vor_letzte tail callee length
+    rw [show (argsCode 0 call.args).code.length + 1 - 1 =
+      (argsCode 0 call.args).code.length by omega] at last
+    exact last
+
 /-- The generated test row pays the exit tick even when its pass counter is
     absent or zero. Cleanup and the remainder of the outer tail stay reserved. -/
 theorem restProfilTest_ausgang (tail : KostenRestZeile) (pc cleanup body condition : Nat)
