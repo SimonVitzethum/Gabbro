@@ -80,7 +80,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have noBound := bracedRestProfil_upperFest oracle oracleBound
         (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no
         (rows := noRows) (cost := noCost) noProfile estimatedNo
-        (paesseGleich_rechts (a := (tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1) ++ yesRows ++ [tail.zahle 1])
+        (paesseGleich_rechts (rows := (tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1) ++ yesRows ++ [tail.zahle 1])
           (b := noRows) (paesse := tail.paesse) (by
             simpa only [List.append_assoc] using paesseGleich))
       have yesLift : UnterProfilFest yesRows
@@ -119,7 +119,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have armsBound := armsRestProfil_upperFest oracle oracleBound
         (pc + (expr 0 value).code.length + 1) tail arms
         (rows := armRows) (cost := armsCost) armProfile estimatedArms
-        (paesseGleich_rechts (a := (tail.zahle armsCost).vor ((expr 0 value).code.length + 1))
+        (paesseGleich_rechts (rows := (tail.zahle armsCost).vor ((expr 0 value).code.length + 1))
           (b := armRows) (paesse := tail.paesse) paesseGleich)
       have armsLift : UnterProfilFest armRows
           (tail.zahle ((expr 0 value).code.length + 1 + armsCost)) := by
@@ -174,9 +174,8 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
           some layout.2 := by
         rw [List.append_assoc,
           List.getElem?_append_right (by omega : layout.1.length ≤ layout.1.length + w.length),
-          Nat.add_sub_cancel_left, List.getElem?_append_left (by omega : w.length < w.length + 2)]
-        have hw : w.length + 2 - 0 - w.length = 0 := by omega
-        simp only [hw, List.getElem?_cons_zero]
+          Nat.add_sub_cancel_left, List.getElem?_append_right (Nat.le_refl w.length),
+          Nat.sub_self, List.getElem?_cons_zero]
       have hgl := paesseGleich (layout.1.length + w.length) layout.2 hfound
       have hneq : layout.2.paesse ≠ tail.paesse := by
         simp only [layout, schleifenRestZeilen, KostenRestZeile.zahle]
@@ -322,8 +321,11 @@ theorem armsRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       cases estimate
       have leftBound := bracedRestProfil_upperFest oracle oracleBound pc (tail.zahle 1) body
         (rows := leftRows) (cost := a) leftProfile ea
-        (paesseGleich_mitte (a := leftRows) (b := [tail.zahle 1]) (c := rightRows)
-          (paesse := tail.paesse) paesseGleich)
+        (by
+          have hm := paesseGleich_mitte (a := leftRows) (b := [tail.zahle 1]) (c := rightRows)
+            (paesse := tail.paesse) paesseGleich
+          intro i row found
+          simpa only [KostenRestZeile.zahle] using hm i row found)
       have rightBound := armsRestProfil_upperFest oracle oracleBound (pc + leftRows.length + 1) tail rest
         (rows := rightRows) (cost := b) rightProfile eb
         (paesseGleich_rechts (rows := leftRows ++ [tail.zahle 1]) (sub := rightRows)
@@ -356,8 +358,11 @@ theorem armsRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       cases estimate
       have leftBound := bracedRestProfil_upperFest oracle oracleBound pc (tail.zahle 2) body
         (rows := leftRows) (cost := a) leftProfile ea
-        (paesseGleich_mitte (a := leftRows) (b := [tail.zahle 2, tail.zahle 1]) (c := rightRows)
-          (paesse := tail.paesse) paesseGleich)
+        (by
+          have hm := paesseGleich_mitte (a := leftRows) (b := [tail.zahle 2, tail.zahle 1]) (c := rightRows)
+            (paesse := tail.paesse) paesseGleich
+          intro i row found
+          simpa only [KostenRestZeile.zahle] using hm i row found)
       have rightBound := armsRestProfil_upperFest oracle oracleBound (pc + leftRows.length + 2) tail rest
         (rows := rightRows) (cost := b) rightProfile eb
         (paesseGleich_rechts (rows := leftRows ++ [tail.zahle 2, tail.zahle 1]) (sub := rightRows)
