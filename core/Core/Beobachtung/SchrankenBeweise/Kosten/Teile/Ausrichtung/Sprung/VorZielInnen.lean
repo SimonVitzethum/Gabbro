@@ -142,6 +142,9 @@ theorem VorZielInnen.drei_nichtVor (b₁ b₂ b₃ : Befehl)
   VorZielInnen.append (VorZielInnen.zwei_nichtVor b₁ b₂ h₁ h₂)
     (VorZielInnen.einzel_nichtVor b₃ h₃)
 
+theorem blockEndeVorZielInnen (count : Nat) : VorZielInnen [.blockEnde count] :=
+  VorZielInnen.einzel_nichtVor (.blockEnde count) (by simp only [kostenTaktart]; decide)
+
 theorem signedLiteral_nichtVor (slot : Nat) (value : Int) :
     kostenTaktart (signedLiteral slot value) ≠ .vorwaertskante := by
   cases value <;> simp only [signedLiteral, kostenTaktart] <;> decide

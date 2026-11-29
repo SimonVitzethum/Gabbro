@@ -21,7 +21,8 @@ theorem variantArmsZielInnen (tree : VariantArms result scope allowed labels pay
   | .nullary _ _ body rest => by
       intro offset payload h
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code] at h ⊢
+        Fragment.mitScope_code, List.length_append, List.length_cons,
+        List.length_nil] at h ⊢
       simp only [List.mem_cons] at h
       rcases h with hnew | hshift
       · rcases hnew with ⟨rfl, rfl⟩
@@ -34,7 +35,8 @@ theorem variantArmsZielInnen (tree : VariantArms result scope allowed labels pay
   | .payload _ _ _ body rest => by
       intro offset payload h
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code] at h ⊢
+        Fragment.mitScope_code, List.length_append, List.length_cons,
+        List.length_nil] at h ⊢
       simp only [List.mem_cons] at h
       rcases h with hnew | hshift
       · rcases hnew with ⟨rfl, rfl⟩
@@ -47,7 +49,7 @@ theorem variantArmsZielInnen (tree : VariantArms result scope allowed labels pay
   | .wildcard body _ _ => by
       intro offset payload h
       simp only [variantArms, List.mem_replicate] at h
-      rcases h with ⟨_, rfl⟩
+      cases h
       omega
 
 theorem stmtVorZielInnen (tree : Stmt result before after) :
@@ -63,7 +65,7 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
           (by simp only [kostenTaktart]; decide))
-  | .ret _ expected _ _ value _ => by
+  | .ret _ value _ => by
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
@@ -208,7 +210,7 @@ theorem blockVorZielInnen (tree : Block result before after) :
     VorZielInnen (block tree).code :=
   match tree with
   | .done => by
-      simpa only [block] using VorZielInnen.leer
+      simpa only [block, Fragment.leer] using VorZielInnen.leer
   | .step first rest => by
       simpa only [block, Fragment.anhaengen, List.append_assoc] using
         (VorZielInnen.append (stmtVorZielInnen first) (blockVorZielInnen rest))
@@ -216,9 +218,10 @@ theorem blockVorZielInnen (tree : Block result before after) :
 theorem bracedBlockVorZielInnen (tree : BracedBlock result before) :
     VorZielInnen (bracedBlock tree).code :=
   match tree with
-  | @.braces _ _ after body => by
+  | @BracedBlock.braces _ before after body => by
       have hBody := blockVorZielInnen body
-      have hEnde := VorZielInnen.append_nichtVor hBody (by simp only [kostenTaktart]; decide)
+      have hEnde := VorZielInnen.append hBody
+        (blockEndeVorZielInnen (after.length - before.length))
       simpa only [bracedBlock, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, List.append_assoc] using hEnde
 
@@ -226,14 +229,14 @@ theorem variantArmsVorZielInnen (tree : VariantArms result scope allowed labels 
     VorZielInnen (variantArms tree).body.code :=
   match tree with
   | .done => by
-      simpa only [variantArms] using VorZielInnen.leer
+      simpa only [variantArms, Fragment.leer] using VorZielInnen.leer
   | .nullary _ _ body rest => by
       have hA := bracedBlockVorZielInnen body
       have hR := variantArmsVorZielInnen rest
-      have hB : ∀ z ∈ vorZiele ((bracedBlock body).code.length + 1)
+      have hB : ∀ z ∈ vorZiele (bracedBlock body).code.length
           (.springe ((variantArms rest).body.code.length + 1)),
-          (bracedBlock body).code.length + 1 + 1 ≤ z ∧
-            z ≤ (bracedBlock body).code.length + 1 + 1 + (variantArms rest).body.code.length := by
+          (bracedBlock body).code.length + 1 ≤ z ∧
+            z ≤ (bracedBlock body).code.length + 1 + (variantArms rest).body.code.length := by
         intro z hz
         simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
         subst z
@@ -241,23 +244,25 @@ theorem variantArmsVorZielInnen (tree : VariantArms result scope allowed labels 
       have hAll := VorZielInnen.drei (bracedBlock body).code
         (.springe ((variantArms rest).body.code.length + 1)) (variantArms rest).body.code hA hR hB
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, List.append_assoc] using hAll
+        Fragment.mitScope_code, List.append_assoc, List.singleton_append] using hAll
   | .payload _ _ _ body rest => by
-      have hA := VorZielInnen.append_nichtVor (bracedBlockVorZielInnen body)
-        (by simp only [kostenTaktart]; decide)
+      have hA := VorZielInnen.append (bracedBlockVorZielInnen body)
+        (blockEndeVorZielInnen 1)
       have hR := variantArmsVorZielInnen rest
-      have hB : ∀ z ∈ vorZiele ((bracedBlock body).code.length + 1 + 1)
+      have hB : ∀ z ∈ vorZiele ((bracedBlock body).code ++ [.blockEnde 1]).length
           (.springe ((variantArms rest).body.code.length + 1)),
-          (bracedBlock body).code.length + 1 + 1 + 1 ≤ z ∧
-            z ≤ (bracedBlock body).code.length + 1 + 1 + 1 + (variantArms rest).body.code.length := by
+          ((bracedBlock body).code ++ [.blockEnde 1]).length + 1 ≤ z ∧
+            z ≤ ((bracedBlock body).code ++ [.blockEnde 1]).length + 1 +
+              (variantArms rest).body.code.length := by
         intro z hz
         simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
         subst z
+        simp only [List.length_append, List.length_cons, List.length_nil]
         omega
       have hAll := VorZielInnen.drei ((bracedBlock body).code ++ [.blockEnde 1])
         (.springe ((variantArms rest).body.code.length + 1)) (variantArms rest).body.code hA hR hB
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, List.append_assoc] using hAll
+        Fragment.mitScope_code, List.append_assoc, List.singleton_append] using hAll
   | .wildcard body _ _ => by
       simpa only [variantArms] using (bracedBlockVorZielInnen body)
 termination_by structural tree
