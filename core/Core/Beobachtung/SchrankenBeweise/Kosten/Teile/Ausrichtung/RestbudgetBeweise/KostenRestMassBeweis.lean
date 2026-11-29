@@ -412,7 +412,7 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
   have pcInDecl : pc < declRows.length := by
     have hb := (List.getElem?_eq_some_iff.mp headBody).1
     omega
-  have baseHere : pc = preRows.length + 1 + (prolog - 1) := by
+  have baseHere : pc = preRows.length + (prolog - 1) := by
     rw [preRowsLen, prologEq]
     omega
   have rowsAt : rows[pc]? = some (some ⟨some name, row⟩) := by
