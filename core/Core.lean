@@ -26,6 +26,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestbudgetBeweise.EintritteNone
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestbudgetBeweise.RestLaderZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestbudgetBeweise.RestLaderBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
