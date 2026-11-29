@@ -101,7 +101,9 @@ theorem zip_map_snd_of_length_eq (keys : List Rat) (hits : List CellValue)
   | nil =>
       cases hits with
       | nil => rfl
-      | cons _ _ => omega
+      | cons _ _ =>
+          simp only [List.length_nil, List.length_cons] at h
+          cases h
   | cons k ks ih =>
       cases hits with
       | nil => simp only [List.length_nil, List.length_cons, Nat.succ_ne_zero] at h
