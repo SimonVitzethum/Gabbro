@@ -181,7 +181,7 @@ theorem releaseQuarantine_erfuellbar : ReleaseQuarantineErfuellbarAussage := by
     · exact ⟨ownedRegion.loan, GeraeteUebergang.quiesce rfl⟩
     · simp only [quarantinedState, List.filter_cons, List.filter_nil, Prod.fst, eq_self,
         decide_true, ite_true, List.map_cons, List.map_nil]
-  · simp only [target, returnRegion, setLoan, quarantinedState, List.not_mem_nil]
+  · simp only [target, returnRegion, setLoan, quarantinedState, List.not_mem_nil, not_false_eq_true]
   · dsimp only [target, returnRegion]
     exact Rechte.ausgeben_gueltig _ _
 
