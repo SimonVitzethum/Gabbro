@@ -44,6 +44,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Funktio
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Rueckschritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzelschritte
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetSchritt
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ErsteZeile
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SchleifenZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
