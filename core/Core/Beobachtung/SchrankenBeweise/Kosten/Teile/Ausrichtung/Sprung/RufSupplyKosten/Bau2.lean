@@ -1,11 +1,11 @@
 /-
-  File:      core/Core/Beobachtung/SchrankenBeweise/Kosten/Teile/Ausrichtung/Sprung/RufSupplyKostenBau2.lean
+  File:      core/Core/Beobachtung/SchrankenBeweise/Kosten/Teile/Ausrichtung/Sprung/RufSupplyKosten/Bau2.lean
   Subject:   The structural induction that carries the estimator cost through
              statements, blocks, braced blocks and variant arms.
 -/
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupplyKostenBau
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupplyKosten.Bau
 
 @[expose] public section
 
