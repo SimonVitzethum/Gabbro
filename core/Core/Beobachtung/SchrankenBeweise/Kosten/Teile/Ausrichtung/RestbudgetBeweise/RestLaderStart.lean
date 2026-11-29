@@ -85,9 +85,9 @@ theorem schaetzeAufrufebene_erfolg {kerne : List (Identifier × FunktionsKern)} 
           cases hb : schaetzeBracedBlock
               (fun callee site => (inner.lookup callee).map (site + ·)) row.2.koerper.2.2 with
           | none => simp only [hb, Option.bind_eq_bind, Option.bind_none] at hfirst; cases hfirst
-          | some cost => exact ⟨cost, hb⟩
+          | some cost => exact ⟨cost, rfl⟩
         | tail _ mem =>
-          exact ih (firstRow :: restRows) (by change rows.mapM f = some (firstRow :: restRows); rw [hrest]) mem
+          exact ih (by change rows.mapM f = some (firstRow :: restRows); rw [hrest]) mem
 
 
 theorem funktionsKerne_step_subset {before mid after} (first : Decl before mid)
