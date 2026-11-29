@@ -198,7 +198,8 @@ private theorem starte_fortsetzungen (name : Identifier) (r : Rahmen) :
         exact (eintrittArgumente_felder r (by assumption)).2.2
       · intro eq
         apply Or.inr
-        refine ⟨rufFortsetzung _ _, eq, ?_, ?_⟩
+        refine ⟨rufFortsetzung _ _, ?_, ?_, ?_⟩
+        · rw [eq, (eintrittArgumente_felder r (by assumption)).2.2]
         · simp only [rufFortsetzung, (eintrittArgumente_felder r (by assumption)).2.1]
         · simp only [rufFortsetzung, (eintrittArgumente_felder r (by assumption)).2.2.1]
 
@@ -276,7 +277,7 @@ private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
           · rw [hs] at mem
             rcases List.mem_cons.mp mem with hk | memRest
             · subst k
-              exact laderPcUnit_succVonLage u (here.1 (by simpa using kfun)) lookup
+              exact laderPcUnit_succVonLage u (here.1 (by simpa only [rufFortsetzung] using kfun)) lookup
                 (by intro n ps res g skip m calls eff eq; cases eq)
                 (by intro h; cases h)
             · exact here.2 k memRest kfun
@@ -289,8 +290,7 @@ private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
               rcases starte_funktion_oder_named name r with hf | hf
               · exact hf.symm.trans outfun
               · cases hf.symm.trans outfun
-            exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl
-              ((Befehl.starte name).auswerten r) outfun
+            exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl rfl outfun
           · intro k mem kfun
             rcases starte_fortsetzungen name r with hs | ⟨k0, hs, hkf, hkp⟩
             · rw [hs] at mem
@@ -327,18 +327,16 @@ private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
                 simp only [Befehl.auswerten, Rahmen.halt, Rahmen.installSchema,
                   Rahmen.schreibe, Rahmen.setzeMass, Rahmen.pass, Rahmen.bindeGelesen,
                   Rahmen.weiter, Id.run]
-                have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
-                simp only [pureRahmen]
                 repeat' first | exact ⟨rfl, rfl⟩ | exact ⟨trivial, trivial⟩ | split
           have hout : b.auswerten r = b.auswerten r live := by
             cases b with
-            | bindeRegion receiver init => exact (noRegion receiver init rfl).elim
+            | bindeRegion receiver init => exact False.elim (noRegion receiver init rfl)
             | _ => rfl
           constructor
           · intro outfun
             have rfun : r.funktion = none := fields.1 ▸ outfun
-            rw [hout]
-            exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl (b.auswerten r) outfun
+            rw [← hout]
+            exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl rfl outfun
           · intro k mem kfun
             rw [fields.2] at mem
             exact here.2 k mem kfun
@@ -377,9 +375,9 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
     cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
     all_goals
       first
+      | split <;> first | exact ⟨rfl, rfl⟩ | exact ⟨trivial, trivial⟩
       | exact ⟨rfl, rfl⟩
       | exact ⟨trivial, trivial⟩
-      | split <;> first | exact ⟨rfl, rfl⟩ | exact ⟨trivial, trivial⟩
   have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
     cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
     all_goals
@@ -387,6 +385,7 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
       | exact Or.inl rfl
       | exact Or.inr rfl
       | exact Or.inr trivial
+      | exact Or.inl trivial
       | split <;> first | exact Or.inl rfl | exact Or.inr rfl
   rcases pcStep with hp | hp
   · exact laderLage_formFelder u here fields.1 fields.2 hp
@@ -402,9 +401,9 @@ private theorem fadenLage (u : Ast.Unit) {r : Rahmen} {z : Fadenform} {v : Int}
     cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
     all_goals
       first
+      | split <;> first | exact ⟨rfl, rfl⟩ | exact ⟨trivial, trivial⟩
       | exact ⟨rfl, rfl⟩
       | exact ⟨trivial, trivial⟩
-      | split <;> first | exact ⟨rfl, rfl⟩ | exact ⟨trivial, trivial⟩
   have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
     cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
     all_goals
@@ -412,6 +411,7 @@ private theorem fadenLage (u : Ast.Unit) {r : Rahmen} {z : Fadenform} {v : Int}
       | exact Or.inl rfl
       | exact Or.inr rfl
       | exact Or.inr trivial
+      | exact Or.inl trivial
       | split <;> first | exact Or.inl rfl | exact Or.inr rfl
   rcases pcStep with hp | hp
   · exact laderLage_formFelder u here fields.1 fields.2 hp
