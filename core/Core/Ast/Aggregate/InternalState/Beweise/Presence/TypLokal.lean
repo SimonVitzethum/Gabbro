@@ -276,8 +276,9 @@ theorem TypLage.forAnfang_erfolg {scope : Scope} {frame : Rahmen} (located : Typ
   rw [hbind]
   exact ⟨v, rfl⟩
 
-theorem TypLage.forNaechster_erfolg {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
-    {back : Nat} {index : Ty .value} (binding : Binding) (hbind : binding.type = index)
+theorem TypLage.forNaechster_erfolg {scope : Scope} {frame : Rahmen} (binding : Binding)
+    (located : TypLage (binding :: scope) frame)
+    {back : Nat} {index : Ty .value} (hbind : binding.type = index)
     (hwrite : ∃ v : Wert index,
       ((.forNaechster back index : Befehl).auswerten frame).lokale = some ⟨index, v⟩ :: frame.lokale.drop 1) :
     TypLage (binding :: scope) ((.forNaechster back index : Befehl).auswerten frame) := by
@@ -323,15 +324,15 @@ theorem TypLage.setzeRecordFeld {scope : Scope} {frame : Rahmen} (located : TypL
     cases h1 : frame.lokale[target.index]?.join.bind (wertAls (recordValueType name labels types)) with
     | none =>
         right
-        exact ⟨by simp only [up, h1, Option.bind_none], rfl⟩
+        exact ⟨by simp only [up, h1, Option.bind_eq_bind, Option.bind_none], rfl⟩
     | some old =>
         cases h2 : (frame.temp source).bind (wertAls (types.get index)) with
         | none =>
             right
-            exact ⟨by simp only [up, h1, h2, Option.bind_some, Option.bind_none], rfl⟩
+            exact ⟨by simp only [up, h1, h2, Option.bind_eq_bind, Option.bind_some, Option.bind_none], rfl⟩
         | some value =>
             left
-            exact ⟨tupleSet types index value old, by simp only [up, h1, h2, Option.bind_some]⟩
+            exact ⟨tupleSet types index value old, by simp only [up, h1, h2, Option.bind_eq_bind, Option.bind_some, Option.pure_def]⟩
   exact @TypLageL.setAtOderLeer scope frame.lokale located (recordValueType name labels types) target up htyp
 
 /-- The slots produced by a tuple binding carry exactly the pattern's types. -/
@@ -345,6 +346,7 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
     (product : Wert (tupleType types)) :
     TypLageL (namenBindings names types ++ scope)
       ((tupleLocals types product (names.map Option.isSome)).reverse ++ lokale) := by
+  change TypLageL scope lokale at located
   cases names with
   | nil =>
       cases types with
@@ -448,7 +450,7 @@ theorem stmt_assignField_ziel {result scope name labels types}
       ((expr 0 value).anhaengen (.einzel (.setzeRecordFeld 0 ref.index name labels types index))).mitScope scope := rfl
 
 theorem stmt_forRange_ziel {result scope} (name : Identifier) (ordinary : ordinaryLocal name)
-    {lo low lowHi high highLo} (lower : Expr scope (.int low lowHi)) (upper : Expr scope (.int highLo high))
+    {low lowHi high highLo} (lower : Expr scope (.int low lowHi)) (upper : Expr scope (.int highLo high))
     (staticBounds : lower.static ∧ upper.static) (overflow : Option Identifier)
     (body : BracedBlock result (rangeBinding name low high :: scope)) :
     let index := (rangeBinding name low high).type
@@ -462,7 +464,7 @@ theorem stmt_forRange_ziel {result scope} (name : Identifier) (ordinary : ordina
     let again := Fragment.einzel (.forNaechster (b.code.length + 1) index)
     stmt (.forRange name ordinary lower upper staticBounds overflow body : Stmt result scope scope) =
       ((((endpoints.anhaengen setup).anhaengen (branch.mitScope loopScope)).anhaengen b).anhaengen
-        (again.mitScope loopScope)).anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope)).mitScope scope := by
+        (again.mitScope loopScope)).anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope).mitScope scope := by
   rfl
 
 theorem stmt_variantMatch_ziel {result scope name labels payloads}
