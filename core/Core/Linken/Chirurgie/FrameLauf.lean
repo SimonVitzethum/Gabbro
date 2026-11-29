@@ -128,6 +128,7 @@ theorem frameTargetsAreEntries_start (plan : Bauplan) (frag : Fragment)
   rw [hρ.2.2.2.1]
   simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, Rahmen.start,
     frameTargetsAreEntries, List.not_mem_nil]
+  constructor <;> intro x hx <;> cases hx
 
 /-- A restart rebuilds every frame from the declared boot data, again with an empty function table
     and an empty continuation stack. -/
