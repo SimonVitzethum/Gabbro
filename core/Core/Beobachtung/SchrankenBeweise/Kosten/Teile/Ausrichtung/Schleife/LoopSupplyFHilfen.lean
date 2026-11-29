@@ -144,21 +144,16 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
     (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
     (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, back⟩] ++
       (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[bodyLength + 1]? =
-        some ⟨name, tail.zahle cleanup⟩ := by
+        some (some ⟨name, tail.zahle cleanup⟩) := by
+  rw [List.getElem?_append_right (by rw [List.length_map, bodyLen])]
+  rw [show bodyLength + 1 - bodyLength = 1 by omega]
+  rw [List.getElem?_append_right (by simp)]
+  rw [show 1 - 1 = 0 by omega]
   by_cases zero : cleanup = 0
   · subst cleanup
-    simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
-      KostenRestZeile.zahle, Nat.zero_add]
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen, KostenRestZeile.vor_laenge]; omega)]
-    rw [show bodyLength + 1 - bodyLength = 1 by omega]
-    rw [List.getElem?_append_right (by simp)]
-    rw [show 1 - 1 = 0 by omega]
-    exact suffixHead
+    simpa only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
+      KostenRestZeile.zahle, Nat.zero_add] using suffixHead
   · have positive : 0 < cleanup := by omega
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen, KostenRestZeile.vor_laenge]; omega)]
-    rw [show bodyLength + 1 - bodyLength = 1 by omega]
-    rw [List.getElem?_append_right (by simp)]
-    rw [show 1 - 1 = 0 by omega]
     rw [List.getElem?_append_left (by simp only [List.length_map, KostenRestZeile.vor_laenge]; omega)]
     rw [List.getElem?_map, KostenRestZeile.vor_an _ _ _ positive, Option.map_some]
 
@@ -222,18 +217,20 @@ theorem loopTestSupplyOrtKopf
   cases here
   have bodyPlace : (bodyRows.map (fun r => some ⟨name, r⟩) ++
       [some ⟨name, layout.2⟩] ++ (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[0]? =
-      some ⟨name, layout.2.zahle bodyCost⟩ := by
+      some (some ⟨name, layout.2.zahle bodyCost⟩) := by
     rw [List.getElem?_append_left]
     · rw [List.getElem?_map, bodyFirst, Option.map_some]
       rfl
-    · rw [List.length_map]
+    · simp only [List.length_append, List.length_map, List.length_singleton,
+        KostenRestZeile.vor_laenge, bodyLen]
       exact (List.getElem?_eq_some_iff.mp bodyFirst).1
   have exitPlace := schleifenAusgangOrt (name := name) (tail := tail)
     (bodyRows := bodyRows) (back := layout.2) (bodyLength := bodyLength)
     (cleanup := cleanup) (suffix := suffix) bodyLen suffixHead
   refine ⟨layout.2.zahle bodyCost, tail.zahle cleanup, bodyCost + 1 + cond + 1,
     tail.paesse, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
+  · dsimp only [atTest]
+    rw [show pc + init + cond = pc + (init + cond) by omega]
   · rw [backEq]
     rfl
   · rw [backEq]
@@ -243,10 +240,12 @@ theorem loopTestSupplyOrtKopf
   · dsimp only [atTest, KostenRestZeile.zahle]
     omega
   · rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
+    rw [List.length_map, headLen]
     rw [show init + cond + 1 - (init + cond + 1) = 0 by omega]
     exact bodyPlace
   · rw [weite]
     rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
+    rw [List.length_map, headLen]
     rw [show init + cond + (bodyLength + 2) - (init + cond + 1) = bodyLength + 1 by omega]
     exact exitPlace
 
