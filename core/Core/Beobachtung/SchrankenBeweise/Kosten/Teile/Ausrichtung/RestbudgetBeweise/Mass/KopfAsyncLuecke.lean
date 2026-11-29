@@ -32,9 +32,10 @@ theorem kopfFindeKern_asyncLuecke :
     (writtenResult args.1.result) 0 (declaredEffects args.1.effects) poll
   let u : Ast.Unit := ⟨[], UnitBody.step (Decl.asyncFunction args) UnitBody.done⟩
   have atHead : (programm u).code[0]? = some header := by
+    dsimp only [params, poll, header]
     simp only [programm, u, Fragment.anhaengen, Fragment.mitScope_code, unitBody,
       decl, Fragment.einzel, asyncFunctionFragment, List.nil_append, List.cons_append,
-      List.getElem?_cons_zero, header]
+      List.getElem?_cons_zero, List.length_nil]
   obtain ⟨name, ps, res, g, skip, m, calls, eff, bEq⟩ : ∃ name ps res g skip m calls eff,
       header = Befehl.definiere name ps res g skip m calls eff := by
     simp only [header, asyncFunctionHeader, Fragment.functionHeader]
