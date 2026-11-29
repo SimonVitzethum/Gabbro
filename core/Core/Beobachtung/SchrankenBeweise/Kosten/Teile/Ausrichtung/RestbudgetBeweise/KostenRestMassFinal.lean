@@ -22,15 +22,18 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
   | none =>
     simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named,
       Option.some.injEq, reduceCtorEq] at active
+    exact False.elim active.1
   | some name =>
     cases read : r.zahl slot with
     | none =>
       simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
-      Option.some.injEq, reduceCtorEq] at active
+        Option.some.injEq, reduceCtorEq] at active
+      exact False.elim active.1
     | some value =>
       by_cases negative : value.zahl.wert < 0
       · simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
-        if_pos negative, Option.some.injEq, reduceCtorEq] at active
+          if_pos negative, Option.some.injEq, reduceCtorEq] at active
+        exact False.elim active.1
       · cases previous : r.fortsetzungen.find?
             (fun k => (k.funktion.map Subtype.val) == some name.val) with
         | none =>
@@ -42,11 +45,13 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
           | none =>
             simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
               if_neg negative, previous, measure, Option.some.injEq, reduceCtorEq] at active
+            exact False.elim active.1
           | some old =>
             by_cases excessive : old ≤ value.zahl.wert.toNat
             · simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
                 if_neg negative, previous, measure, if_pos excessive, Option.some.injEq,
                 reduceCtorEq] at active
+              exact False.elim active.1
             · simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
                 previous, measure, if_neg excessive] at active ⊢
               exact ⟨rfl, rfl, rfl, rfl⟩
