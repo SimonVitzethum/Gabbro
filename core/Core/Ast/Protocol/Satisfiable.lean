@@ -17,7 +17,10 @@ def sampleArms : List (Label × Protocol) :=
   [("ok", .recv .bool .done), ("err", .done)]
 
 /-- `send integer; offer { ok: recv bool; done, err: done }`. -/
-def sampleProtocol : Protocol := .send (.int 0 100) (.offer sampleArms)
+def sampleProtocol : Protocol := Protocol.send (.int 0 100) (Protocol.offer sampleArms)
+
+/-- The peer continuation after the integer has been received. -/
+def samplePeer : Protocol := Protocol.choose (sampleArms.map (fun e => (e.1, e.2.dual)))
 
 theorem sampleProtocol_wellFormed : sampleProtocol.wellFormed := by
   simp only [sampleProtocol, Protocol.wellFormed, Protocol.wfAux]
@@ -25,7 +28,7 @@ theorem sampleProtocol_wellFormed : sampleProtocol.wellFormed := by
   · intro h
     cases h
   · intro e he
-    simp only [sampleArms, List.mem_cons, List.mem_singleton] at he
+    simp only [sampleArms, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl <;> simp only [Protocol.wfAux]
 
 /-- The well-formedness premise is not vacuous: a closed, guarded protocol exists. -/
@@ -40,15 +43,18 @@ def ProtocolRunSatisfiableAussage : Prop :=
 
 theorem protocolRun_satisfiable : ProtocolRunSatisfiableAussage := by
   refine ⟨sampleProtocol, sampleProtocol_wellFormed, ?_⟩
+  simp only [sampleProtocol, Protocol.dual]
   exact ChanRun.cons
-    (ChanStep.sendL (.int 0 100) (.offer sampleArms) sampleProtocol.dual [] 0)
+    (ChanStep.sendL (.int 0 100) (Protocol.offer sampleArms)
+      (Protocol.recv (.int 0 100) samplePeer) [] 0)
     (ChanRun.cons
-      (ChanStep.recvR (.int 0 100) (.offer sampleArms).dual (.offer sampleArms) [] 0)
+      (ChanStep.recvR (.int 0 100) samplePeer (Protocol.offer sampleArms) [] 0)
       (ChanRun.cons
-        (ChanStep.chooseR (sampleArms.map (fun e => (e.1, e.2.dual))) 1 "err" .done
-          (.offer sampleArms) [] (by rfl))
+        (ChanStep.chooseR (sampleArms.map (fun e => (e.1, e.2.dual))) 1 "err" Protocol.done
+          (Protocol.offer sampleArms) [] (by simp only [samplePeer, Protocol.dual]))
         (ChanRun.cons
-          (ChanStep.offerL sampleArms 1 "err" .done .done [] (by rfl))
-          (ChanRun.nil ⟨.done, .done, []⟩))))
+          (ChanStep.offerL sampleArms 1 "err" Protocol.done Protocol.done []
+            (by simp only [sampleArms]))
+          (ChanRun.nil ⟨Protocol.done, Protocol.done, []⟩))))
 
 end Gabbro.Core.Ast.Protocol
