@@ -99,6 +99,10 @@ theorem ghb_von_coe {a b : E} (h : G.coe a b) : G.ghb a b :=
 theorem ghb_trans {a b c : E} (h1 : G.ghb a b) (h2 : G.ghb b c) : G.ghb a c :=
   Relation.TransGen.trans h1 h2
 
+/-- A global-happens-before cycle contradicts consistency (`Azyklisch` closes once more). -/
+theorem ghb_zyklisch (hxt : G.XtsoKonsistent) {a : E} (h : G.ghb a a) : False :=
+  hxt.ghb a (.single h)
+
 theorem ppo_von_po {a b : E} (p : G.po a b)
     (h : G.ort a = G.ort b ∨ ¬ (G.schreibt a ∧ G.liest b) ∨ G.barriere a ∨ G.barriere b) :
     G.ppo a b := ⟨p, h⟩
