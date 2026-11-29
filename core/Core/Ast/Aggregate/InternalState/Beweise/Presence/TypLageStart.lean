@@ -33,7 +33,7 @@ theorem start_lokale_at {scope : Scope} {type : Ty .value} (ref : Local scope ty
       cases ref with
       | here => rfl
       | there ref =>
-          change (List.map (fun b => anfangswert b.type) (binding :: outer))[ref.index + 1]? =
+          change (anfangswert binding.type :: List.map (fun b => anfangswert b.type) outer)[ref.index + 1]? =
             some (anfangswert type)
           rw [List.getElem?_cons_succ]
           exact ih ref
@@ -51,6 +51,12 @@ theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
     rw [start_lokale_at (scope := scope) ref]
     exact congrArg some (initial ref)
 
+theorem local_binding_type {scope : Scope} {type : Ty .value} (ref : Local scope type) :
+    ref.binding.type = type := by
+  cases ref with
+  | here => rfl
+  | there ref => exact local_binding_type ref
+
 /-- Every scope membership resolves to a typed local. -/
 theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ scope) :
     ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
@@ -60,7 +66,7 @@ theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ s
       simp only [List.mem_cons] at member
       rcases member with same | tailmem
       · subst same
-        exact ⟨head.type, .here, rfl⟩
+        exact ⟨Binding.type head, .here, rfl⟩
       · obtain ⟨type, ref, resolved⟩ := ih tailmem
         exact ⟨type, .there ref, resolved⟩
 
@@ -72,6 +78,7 @@ theorem start_traegt_unmoeglich (scope : Scope) {binding : Binding} (member : bi
   subst resolved
   rintro ⟨env, carried⟩
   have initial := (start_traegt_iff scope env).mp carried ref
+  rw [← local_binding_type ref] at initial
   rw [empty] at initial
   cases initial
 
