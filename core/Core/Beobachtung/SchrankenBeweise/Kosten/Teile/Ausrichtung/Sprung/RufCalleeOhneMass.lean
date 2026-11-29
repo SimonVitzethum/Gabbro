@@ -134,6 +134,7 @@ theorem funktionEintritt_zeile_ist_tabelle_ohneMass
             refine ⟨returnRow.zahle bodyCost, ?_, ?_⟩
             · simp only [KostenRestZeile.vor, prologLenZero, List.range_zero, List.map_nil,
                 List.nil_append]
+              rw [List.getElem?_map]
               rw [List.getElem?_append_left (by
                 have bl := (List.getElem?_eq_some_iff.mp firstBody).1
                 omega)]
