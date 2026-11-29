@@ -123,8 +123,7 @@ private theorem functionBody_gesperrt (measure : Option (Measure scope))
     · simp only [List.length_replicate, List.length_append, List.length_singleton]
     · intro i inside
       simp only [List.length_replicate] at inside
-      simp [List.getElem?_replicate]
-      omega
+      simp only [List.getElem?_replicate, if_pos (by omega)]
   have mapSome (rows : List KostenRestZeile) :
       List.map (fun row => Option.map (KostenRestOrt.mk (some name)) row) (List.map some rows) =
         List.map (fun row => some (KostenRestOrt.mk (some name) row)) rows := by
