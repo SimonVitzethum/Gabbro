@@ -126,11 +126,14 @@ theorem lb_kein_akquire (a : LbEv) : ¬ lbGraph.istAkquire a := by
   cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, lbGraph, lbLab,
     Art.liest, Modus.stark, reduceCtorEq] <;> decide
 
+theorem lb_data_false (a b : LbEv) : ¬ (lbZ false).data a b := by
+  simp only [lbZ, Bool.false_eq_true, false_and]
+
 theorem lb_kein_dob_false (a b : LbEv) : ¬ lbGraph.dob (lbZ false) a b := by
   intro h
   rcases h with h | h | h | h | h | h | h
   · exact h
-  · exact h
+  · exact (lb_data_false a b) h
   · exact h.1
   · obtain ⟨x, hx, _, _, _⟩ := h
     rcases hx with hx | ⟨y, hy, _⟩
