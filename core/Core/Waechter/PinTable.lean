@@ -310,6 +310,15 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceAnswerNeverFailsErfuellbarAussage, 11772399608220763916),
   (`Gabbro.Core.Ast.LowLevel.Device.PlainReadAbgelehntAussage, 12110510118122276771),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceOutsideFailureTakesElseAussage, 12776523291721448766),
-  (`Gabbro.Core.Ast.LowLevel.Device.DeviceOutsideFailureTakesElseErfuellbarAussage, 16446153949618103979)]
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceOutsideFailureTakesElseErfuellbarAussage, 16446153949618103979),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.ResolveAtTotalAussage, 12053810717050078966),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.ConfigsFiniteAussage, 14191293275835981223),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.SelectionErfuellbarAussage, 15061363532678993876),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.AcceptedAllConfigsErfuellbarAussage, 15384874313911652963),
+  (`Gabbro.Core.Katalog.Rows.FaultEnvelopeAussage, 10573586572111909873),
+  (`Gabbro.Core.Katalog.Rows.FaultScheduleWithinEnvelopeAussage, 16800609547122130731),
+  (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351),
+  (`Gabbro.Core.Katalog.attestationRowWellFormedStatement, 7261275664198566124),
+  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341)]
 
 end Gabbro.Core.Waechter
