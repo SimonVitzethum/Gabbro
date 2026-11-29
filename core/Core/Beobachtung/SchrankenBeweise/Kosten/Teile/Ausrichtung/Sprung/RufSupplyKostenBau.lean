@@ -376,7 +376,10 @@ theorem RufSupplyKosten.weakenSuffix {code : List Befehl}
   obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
     step i b lookup art owner row here
   refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
-  simpa only [List.append_assoc] using successor
+  have within := (List.getElem?_eq_some_iff.mp successor).1
+  rw [← List.append_assoc]
+  rw [List.getElem?_append_left within]
+  exact successor
 
 theorem RufSupplyKosten.of_keinRuf {code : List Befehl}
     {places suffix : List (Option KostenRestOrt)} {oracle : Identifier → Nat → Option Nat}
