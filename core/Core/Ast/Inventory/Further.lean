@@ -50,6 +50,11 @@ def further : List SurfaceForm :=
   ⟨"further.attest.quote", "Obtain an attestation quote with an else channel", ⟨"dokumente/PLAN-COMPILER-READY.md", "B37"⟩, .m6l⟩,
   ⟨"further.persistence.migrate", "Crash-atomic migration of a persistent table version", ⟨"dokumente/PLAN-COMPILER-READY.md", "B38"⟩, .m9⟩,
   ⟨"further.privacy.budget", "Declare the privacy budget of a data source", ⟨"dokumente/PLAN-COMPILER-READY.md", "B40"⟩, .m9p⟩,
-  ⟨"further.privacy.release", "Release from high data with noise within the budget", ⟨"dokumente/PLAN-COMPILER-READY.md", "B40"⟩, .m9p⟩]
+  ⟨"further.privacy.release", "Release from high data with noise within the budget", ⟨"dokumente/PLAN-COMPILER-READY.md", "B40"⟩, .m9p⟩,
+  ⟨"further.time.isolated", "Declare two domains isolated in time with colours and slices", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.21"⟩, .m6f⟩,
+  ⟨"further.time.colours", "Frames taken by cache colour, decided per domain", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.21"⟩, .m6f⟩,
+  ⟨"further.time.switch", "Switch between domains with time protection", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.21"⟩, .m6f⟩,
+  ⟨"further.index.type", "Index type bound to its collection, produced by for, enumerate and indices", ⟨"dokumente/PLAN-COMPILER-READY.md", "U2"⟩, .m6f⟩,
+  ⟨"further.slice.length", "Slices with their length in the type; split_at, chunks, windows and zip keep the bounds", ⟨"dokumente/PLAN-COMPILER-READY.md", "U2"⟩, .m6f⟩]
 
 end Gabbro.Core.Inventory
