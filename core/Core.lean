@@ -6,6 +6,10 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
+public import Core.Katalog.Rows.Typen
+public import Core.Katalog.Rows.Semantik
+public import Core.Katalog.Rows.Beweise
+public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.EintrittKern
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KernInvariantLauf
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.ProfilUpperFest
