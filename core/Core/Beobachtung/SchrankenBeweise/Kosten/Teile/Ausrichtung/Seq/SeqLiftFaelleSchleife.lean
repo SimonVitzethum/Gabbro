@@ -200,7 +200,6 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
     [layout.2]).map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle cost) tail owner
   simpa only [topEq, List.map_append, List.append_assoc, List.map_cons, List.map_nil] using total
 
-set_option maxHeartbeats 400000 in
 theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     (gut : oracleGut oracle) (owner : Option Identifier) {result : Option (Ty .value)}
     {scope : Scope} {name : Identifier} (ordinary : ordinaryLocal name)
@@ -241,7 +240,8 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     simp only [schaetzeStmt, fragmentKosten_laenge, Wirkungsklasse.kostenZeile_kosten,
       hbodyCost, Option.bind_eq_bind, Option.bind_some] at hcost
     cases hcost
-    simp only [init, trips, Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul]
+    simp only [init, trips, Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul,
+      Nat.mul_two, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
     omega
   let index := (rangeBinding name low high).type
   let jump := (bracedBlock body).code.length + 1

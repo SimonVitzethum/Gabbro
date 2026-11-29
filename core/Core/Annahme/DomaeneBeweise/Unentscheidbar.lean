@@ -1,7 +1,7 @@
 /-
   File:      core/Core/Annahme/DomaeneBeweise/Unentscheidbar.lean
   Subject:   The domain-coherence condition that escapes the finite table is undecidable
-               (owner rule 2026-11-24) and is therefore a GabbroProve user obligation.
+               and is therefore a GabbroProve user obligation.
 
   The table checker `pruefeDomaenenTab` decides every condition of `tabKohaerent`: a positive
   domain count, finitely many listed assignments, and finitely many channels. If a plan instead

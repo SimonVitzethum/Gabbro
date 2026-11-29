@@ -270,7 +270,7 @@ end Scopes
 def ScopesOkProg (P : Programm D) : Prop :=
   ∀ f, (P.rumpf f).scopesOk (D.signatur f).haelt (D.signatur f).boden = true
 
-/-! ### The counted scope check (C11, owner 2026-11-02)
+/-! ### The counted scope check (C11)
 
     A predicate on a scope list decides the check; a scoped return at a
     counted frame meets it. Used by the derivation of `ScopesOkProg` from
