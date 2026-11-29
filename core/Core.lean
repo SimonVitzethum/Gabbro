@@ -430,6 +430,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageLauf
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungBasis
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungStatik
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderInstalls
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
