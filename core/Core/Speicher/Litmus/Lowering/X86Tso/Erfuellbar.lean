@@ -33,7 +33,7 @@ theorem xlower_erfuellbar : XLowerErfuellbarAussage := by
       rf := fun a b => Iff.rfl
       mo := fun a b => Iff.rfl
       scSchreiben := fun a b hsa hsc hpo => by
-        cases a <;> simp only [Graph.sc, Graph.modus, sbLab] at hsc
+        cases a <;> simp only [Graph.sc, Graph.modus, sbGraph, sbLab, reduceCtorEq] at hsc
       scZaun := fun a hza => False.elim (sb_kein_zaun .rlx a hza.1)
     }
   · decide
