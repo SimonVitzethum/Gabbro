@@ -75,11 +75,11 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
     type tree slot
   all_goals
     intros
-    try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel,
-      Fragment.leer]
+    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel]
     repeat' first
       | apply bef_append
       | exact bef_nil
+      | exact bef_leer
       | exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
       | solve_by_elim
 
