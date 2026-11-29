@@ -86,4 +86,74 @@ private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option
     rw [hright]
     simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
+private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
+    0 < (decl d).code.length := by
+  cases d <;>
+    simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+      asyncFunctionFragment, List.length_append, List.length_cons, List.length_nil,
+      Nat.zero_add, Nat.add_zero] <;> omega
+
+private theorem vor_head (tail : KostenRestZeile) {ticks : Nat} (h : 0 < ticks) :
+    (tail.vor ticks)[0]? = some (tail.zahle ticks) := by
+  simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range h,
+    Option.map_some, Nat.sub_zero]
+
+private theorem unitBodyRestProfil_first {before mid after : Scope}
+    (first : Decl before mid) (rest : UnitBody mid after)
+    {table : KostenTabelle} {pc dispatch : Nat} {rows : List (Option KostenRestOrt)}
+    (computed : unitBodyRestProfil (some table) pc dispatch (UnitBody.step first rest) = some rows) :
+    ∃ place, rows[0]? = some (some place) ∧ place.name = none ∧
+      place.zeile.wert (fun _ => none) = summeDeklarationen (UnitBody.step first rest) + dispatch := by
+  let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
+  dsimp only [unitBodyRestProfil, cont] at computed
+  cases h₁ : declRestProfil (some table) pc cont first with
+  | none => simp only [h₁, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+  | some left =>
+    have hfirstRow : ∃ place, left[0]? = some (some place) ∧ place.name = none ∧
+        place.zeile.wert (fun _ => none) = summeDeklarationen (UnitBody.step first rest) + dispatch := by
+      match first with
+      | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
+        change (funktionRestProfil (some table) (pc + 1) decreases body).bind
+          (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
+            frows.map (Option.map (KostenRestOrt.mk (some name))))) = some left at h₁
+        cases hf : funktionRestProfil (some table) (pc + 1) decreases body with
+        | none => simp only [hf, Option.bind_eq_bind, Option.bind_none] at h₁
+        | some frows =>
+          simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h₁
+          subst left
+          refine ⟨⟨none, cont.zahle 1⟩, ?_, rfl, ?_⟩
+          · simp only [List.getElem?_cons_zero]
+          · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+              List.sum_nil, Nat.add_zero, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
+            dsimp only [cont]
+            omega
+      | d => by
+        change some (List.map (fun row => some ⟨none, row⟩) (cont.vor (decl d).code.length)) =
+          some left at h₁
+        cases h₁
+        have hpos := decl_code_pos d
+        refine ⟨⟨none, cont.zahle (decl d).code.length⟩, ?_, rfl, ?_⟩
+        · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+        · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+            List.sum_nil, Nat.add_zero, schaetzeDekl]
+          rw [fragmentKosten_laenge]
+          dsimp only [cont]
+          omega
+    obtain ⟨place, head, placeName, placeValue⟩ := hfirstRow
+    have hlen : 0 < left.length := by
+      cases left with
+      | nil => simp only [List.getElem?_nil] at head
+      | cons l ls => simp only [List.length_cons, Nat.succ_pos]
+    simp only [h₁, Option.bind_eq_bind, Option.bind_some] at computed
+    cases h₂ : unitBodyRestProfil (some table) (pc + left.length) dispatch rest with
+    | none => simp only [h₂, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+    | some right =>
+      simp only [h₂, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+        Option.some.injEq] at computed
+      have rowsEq : rows = left ++ right := computed.symm
+      subst rows
+      rw [List.getElem?_append_left hlen]
+      exact ⟨place, head, placeName, placeValue⟩
+
+
 end Gabbro.Core.Beobachtung
