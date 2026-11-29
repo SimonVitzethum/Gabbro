@@ -92,7 +92,7 @@ theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
       List.length_cons]
   all_goals
     repeat split
-    all_goals omega
+    all_goals first | omega | exact le_rfl
 
 /-- The continuation invariant for globals survives a step: only a function
     definition adds an obligation, and its constants must already be present. -/
