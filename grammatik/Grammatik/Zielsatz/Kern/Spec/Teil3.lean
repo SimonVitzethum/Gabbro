@@ -298,7 +298,7 @@ structure SchnittstelleSpec (fs : List D.Fn) (e : D.Fn → Bool) (E₁ E₂ : Ei
 
 /-- **The user's logic of ONE unit** (the part of (b) a separately compiled unit owes): the
     bodies it OWNS at every budget, its lock and axiom families read only their carriers, and
-    its start obligation. Pointer-interface refinement is no user duty (owner, 2026-11-20).
+    its start obligation. Pointer-interface refinement is no user duty.
     A placeholder owes nothing -- its owner supplies both proofs. -/
 structure NutzerTeil (eigen : D.Fn → Bool) (E : Einheit D) : Prop where
   logik : (∀ (passes : Nat) (f : D.Fn), eigen f = true →

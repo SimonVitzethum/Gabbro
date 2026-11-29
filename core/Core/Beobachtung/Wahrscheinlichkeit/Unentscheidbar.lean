@@ -1,7 +1,7 @@
 /-
   File:      Core/Beobachtung/Wahrscheinlichkeit/Unentscheidbar.lean
   Subject:   Undecidability of every probability remainder outside the checker
-    fragment (owner rule 2026-11-24, B11(c)(d), M9P).
+    fragment (B11(c)(d), M9P).
 
   The four checker forms (`ProbKlausel`/`pruefeProb` in `Form.lean`) decide their
   finite fragment by construction: a `Bool` function over finite clause data.

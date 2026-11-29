@@ -30,7 +30,7 @@ theorem markFin_get (marken : List String) (m : String) (i : Fin marken.length)
     List.find?_some (p := fun j : Fin marken.length => strEq (marken.get j) m) h
   exact strEq_klingt hp
 
-/-- The owner index map (C12, lead decision (a)): the `DataRights.owner` number of a
+/-- The owner index map (C12): the `DataRights.owner` number of a
     capability is an index into `u.eigner`; this resolves it to the declaration mark
     (`Fin u.marken.length`) of the same name, if declared. The lowering gates resolve
     owned capabilities through it; unresolvable owners never satisfy a guard. -/

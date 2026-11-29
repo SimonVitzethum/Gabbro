@@ -15,12 +15,12 @@ public import Core.Ast.Inventory.All
   * `sofort`   - a constructor of an existing inductive can be added now;
   * `substrat`  - table/pointer access (`&T`, `p->f`, `p[i]`, table slots): waits for
                  the table substrate of the other agent, do not create here;
-  * `pegel`    - `secret`/`public`/`release` levels: waits for the owner;
+  * `pegel`    - `secret`/`public`/`release` levels: waits for the level design;
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9),
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 546 inventory entries: 87 covered, 205 productions, 254 open
-  (115 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
+  Counts over the 552 inventory entries: 85 covered, 205 productions, 262 open
+  (123 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 115 entries. -/
+/-- 123 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -104,13 +104,18 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SGerTeil.bank", "Bank", "Decl (device/register)", .sofort, "A register bank with its written range."⟩,
     ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
     ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
-    ⟨"low.L2.2", "2", "Device / DeviceSyntax", .sofort, "device at a discovery window as a layout"⟩,
+    ⟨"low.L1.6", "6", "MemTree", .sofort, "at: select inside a held region by a computed address"⟩,
+    ⟨"low.L2.2", "2", "Device / DeviceSyntax", .sofort, "device at a computed address in the held device space as a layout"⟩,
+    ⟨"low.L2.4", "4", "Device / DeviceSyntax", .sofort, "lend a region to a device, dma values and dma_addr fields (the lend constructor exists without dma values)"⟩,
+    ⟨"low.L2.5", "5", "Device / DeviceSyntax", .sofort, "take back a region, or quarantine it (the take-back constructor exists without release from quarantine)"⟩,
     ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
+    ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,
     ⟨"low.L4.7", "7", "ExecTree / ExecForm", .sofort, "cpu.caps and cpu.has"⟩, -- skeleton (rejected)
     ⟨"low.L4.8", "8", "ExecTree / ExecForm", .sofort, "cpu.cycles"⟩, -- skeleton (rejected)
     ⟨"low.L4.9", "9", "ExecTree / ExecForm", .sofort, "suspend system"⟩, -- skeleton (rejected)
     ⟨"low.L4.10", "10", "ExecTree / ExecForm", .sofort, "suspend core"⟩, -- skeleton (rejected)
     ⟨"low.L4.11", "11", "ExecTree / ExecForm", .sofort, "Resume arrival"⟩, -- skeleton (rejected)
+    ⟨"low.L4.12", "12", "ExecTree / ExecForm", .sofort, "cpu.update microcode"⟩,
     ⟨"low.L5.7", "7", "ExecTree / Device", .sofort, "switch to a thread"⟩,
     ⟨"low.L5.8", "8", "ExecTree / Device", .sofort, "backtrace"⟩,
     ⟨"low.L7.4", "4", "ExecTree / ExecForm", .sofort, "interrupts off"⟩,
@@ -135,6 +140,9 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
     ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
     ⟨"low.L13.3", "3", "Decl / ExecTree", .sofort, "make executable"⟩,
+    ⟨"low.L13.4", "4", "Decl / ExecTree", .sofort, "Module interface and module.check"⟩,
+    ⟨"low.L13.5", "5", "Decl / ExecTree", .sofort, "compile inside the image"⟩,
+    ⟨"low.L13.6", "6", "Decl / ExecTree", .sofort, "load module and unload"⟩,
     ⟨"low.L14.1", "1", "Decl / ExecTree", .sofort, "Flag declaration"⟩,
     ⟨"low.L14.2", "2", "Decl / ExecTree", .sofort, "Configuration declaration"⟩,
     ⟨"low.L14.3", "3", "Decl / ExecTree", .sofort, "Compile-time selection of items or statements"⟩,

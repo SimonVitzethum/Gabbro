@@ -14,7 +14,7 @@ def parseGenericBounds : Nat → List Token → Except String (List String × Li
       pure (name :: bounds, remaining)
     | _ => pure ([name], rest)
 
-/-- `N: u64` is the owner's shorthand for `N: const u64`. Other explicit constant types
+/-- `N: u64` is shorthand for `N: const u64`. Other explicit constant types
     retain `const`; an identifier after `:` denotes a spec bound. -/
 def parseGenericParam (fuel : Nat) (tokens : List Token) :
     Except String (SGenericParam × List Token) := do
