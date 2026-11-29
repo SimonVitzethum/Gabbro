@@ -127,21 +127,28 @@ theorem callCodeRufeSauber {scope : Scope} (call : DirectCall scope)
 
 private theorem tupleBindingsSourceTyAux : ∀ (names : List (Option Identifier))
     (types : List (Ty .value)), (∀ ty ∈ types, SourceTy ty) →
-    ∀ b ∈ ((names.zip types).filterMap fun (name, ty) =>
-        name.map fun id => (⟨id, ty, false, false, false⟩ : Binding)), SourceTy b.type
-  | [], _, _, b, mem => by cases mem
-  | _, [], _, b, mem => by simp only [List.zip_nil_right, List.filterMap_nil] at mem; cases mem
-  | some name :: names, ty :: types, clean, b, mem => by
-      simp only [List.zip_cons_cons, List.filterMap_cons, Option.map_some] at mem
-      rcases mem with equal | mem
-      · subst b
-        exact clean ty (List.mem_cons_self : ty ∈ ty :: types)
-      · exact tupleBindingsSourceTyAux names types
-          (by intro t m; exact clean t (List.mem_cons_of_mem ty m)) b mem
-  | none :: names, ty :: types, clean, b, mem => by
-      simp only [List.zip_cons_cons, List.filterMap_cons, Option.map_none] at mem
-      exact tupleBindingsSourceTyAux names types
-        (by intro t m; exact clean t (List.mem_cons_of_mem ty m)) b mem
+    ∀ b : Binding, b ∈ ((names.zip types).filterMap fun (name, ty) =>
+        name.map fun id => (⟨id, ty, false, false, false⟩ : Binding)) → SourceTy b.type := by
+  intro names
+  induction names with
+  | nil =>
+      intro types clean b mem
+      cases types <;> simp only [List.zip, List.filterMap_nil] at mem <;> cases mem
+  | cons name names ih =>
+      intro types clean b mem
+      cases types with
+      | nil => simp only [List.zip, List.filterMap_nil] at mem; cases mem
+      | cons ty types =>
+          cases name with
+          | none =>
+              simp only [List.zip_cons_cons, List.filterMap_cons, Option.map_none] at mem
+              exact ih types (by intro t m; exact clean t (List.mem_cons_of_mem ty m)) b mem
+          | some id =>
+              simp only [List.zip_cons_cons, List.filterMap_cons, Option.map_some] at mem
+              rcases mem with equal | mem
+              · subst b
+                exact clean ty (List.mem_cons_self : ty ∈ ty :: types)
+              · exact ih types (by intro t m; exact clean t (List.mem_cons_of_mem ty m)) b mem
 
 private theorem stmtSauber_keinRufe {result before after} (tree : Stmt result before after)
     (afterClean : ScopeSourceTy before → ScopeSourceTy after)
@@ -230,9 +237,8 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
           · exact singleRufeSauber _ (by intro n a b h; cases h)
         · exact bodySource
       · exact singleRufeSauber _ (by intro n a b h; cases h)
-  | forRange (low := low) (high := high) name ordinary lo hi staticBounds overflow body =>
-      have bodyScope : ScopeSourceTy (rangeBinding name low high :: before) :=
-        consScopeSourceTy (by simp only [rangeBinding, SourceTy]) clean
+  | forRange name ordinary lo hi staticBounds overflow body =>
+      have bodyScope := consScopeSourceTy (by simp only [rangeBinding, SourceTy]) clean
       have bodySource := bracedSauber body bodyScope
       refine ⟨clean, ?_⟩
       rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
@@ -316,6 +322,8 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
         (fun tailClean => consScopeSourceTy (by simp only [narrowBinding, SourceTy]) tailClean)
         rfl clean
 
+termination_by structural tree
+
 theorem blockSauber {result before after} (tree : Block result before after)
     (clean : ScopeSourceTy before) : ScopeSourceTy after ∧ RufeSauber (block tree).code := by
   cases tree with
@@ -327,6 +335,8 @@ theorem blockSauber {result before after} (tree : Block result before after)
       rw [block, RufeSauber.fragment_iff]
       exact ⟨firstResult.2, restResult.2⟩
 
+termination_by structural tree
+
 theorem bracedSauber {result before} (tree : BracedBlock result before)
     (clean : ScopeSourceTy before) : RufeSauber (bracedBlock tree).code := by
   cases tree with
@@ -334,6 +344,8 @@ theorem bracedSauber {result before} (tree : BracedBlock result before)
       have bodyResult := blockSauber body clean
       rw [bracedBlock, RufeSauber.fragment_iff]
       exact ⟨bodyResult.2, singleRufeSauber _ (by intro n a b h; cases h)⟩
+
+termination_by structural tree
 
 theorem armsSauber {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads)
