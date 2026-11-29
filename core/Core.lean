@@ -108,5 +108,6 @@ public import Core.Sicherheit.Base.Unit
 public import Core.Sicherheit.Base.Satisfiable
 
 public import Core.Katalog.Rows.RiscV.Katalog
+public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 
 #check_core
