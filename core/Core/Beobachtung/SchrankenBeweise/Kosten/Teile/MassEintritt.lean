@@ -1,0 +1,84 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+/-- The dynamic entry data of a reached measure check: the cut that opened the
+    activation, its typed operand environment, and the crash-free prefix whose
+    own steps stay inside the elaborated operand code up to the check. -/
+def KostenMassEintrittAussage {P : Plattform} {u : UnitMitSchranken}
+    (ρ : Lauf (einheitMitSchranken P u)) (t : Nat) (c : Kontext) (s : Zustand)
+    {name : Identifier} {kern : FunktionsKern} {m : Measure kern.koerper.1}
+    {pre post : List Befehl} : Prop :=
+  ∃ (a : Nat) (entry : Zustand) (env : Umgebung kern.koerper.1),
+    a ≤ t ∧ ρ.zeit.zustand a = some entry ∧ FensterOhneAbsturzAussage P u ρ a t ∧
+    (entry.lokal c).pc = pre.length ∧ (entry.lokal c).Aktiv ∧
+    (entry.lokal c).traegt env ∧ (entry.lokal c).funktion = some name ∧
+    (entry.lokal c).WaechterHalten (pre ++ (expr 0 m.expression).code) ∧
+    (s.lokal c).Aktiv ∧
+    (∀ (t' : Nat), a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int}
+      {instruction : Befehl},
+      ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s'.lokal c).pc]? = some instruction →
+      (s'.lokal c).pc < (pre ++ (expr 0 m.expression).code).length ∧
+      ∀ value, instruction.uebertrag (s'.lokal c) s'.regionLive value =
+        instruction.auswerten (s'.lokal c))
+
+/-- A supplied entry cut with a crash-free prefix projects to the typed source
+    prefix of the reached check. The local walk is obtained from the window. -/
+theorem kostenMassQuellpraefix_vonEintritt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
+    {name : Identifier} {kern : FunktionsKern} {m : Measure kern.koerper.1}
+    {pre post : List Befehl}
+    (atCut : ρ.zeit.zustand t = some s)
+    (code : (programm u.baum).code = pre ++ (measurePrologue (some m)).code ++ post)
+    (position : (s.lokal c).pc = pre.length + (expr 0 m.expression).code.length)
+    (eintritt : KostenMassEintrittAussage ρ t c s (name := name) (kern := kern) (m := m)
+      (pre := pre) (post := post)) :
+    KostenQuellpraefix ρ t c (s.lokal c) kern.koerper.1 pre (expr 0 m.expression).code
+      (fun entry => entry.funktion = some name) := by
+  rcases eintritt with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
+    typed, owner, checked, active, local⟩
+  have layout : (programm u.baum).code =
+      (pre ++ (expr 0 m.expression).code) ++ (.pruefeMass 0 :: post) := by
+    simpa only [measurePrologue, Fragment.anhaengen, Fragment.einzel, List.append_assoc,
+      List.cons_append, List.nil_append] using code
+  have equal : a + (t - a) = t := Nat.add_sub_of_le lower
+  have walk : Rahmen.Lauf (pre ++ (expr 0 m.expression).code) (entry.lokal c) (s.lokal c) := by
+    apply window.rahmenLauf loaded layout local (n := t - a)
+    · exact le_of_eq equal
+    · simpa only [equal] using atCut
+    · exact active
+  refine ⟨a, entry, env, lower, loaded, window, entryPC, entryActive, typed, owner,
+    checked, walk, ?_⟩
+  simpa only [List.length_append] using position
+
+/-- Every supplied dynamic entry witness closes the pinned mass-installation
+    obligation, provided the static uniqueness premise is supplied as well. -/
+theorem kostenMassEinrichtung_ausEintritt
+    (names : ∀ u : UnitMitSchranken, ((alleFunktionen u.baum.2).map Subtype.val).Nodup)
+    (eintritt : ∀ (P : Plattform) (u : UnitMitSchranken),
+      Akzeptiert (einheitMitSchranken P u) →
+      ∀ {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
+      Laeufe (einheitMitSchranken P u) h ρ →
+      ∀ t s c, ρ.zeit.zustand t = some s →
+      ∀ {name : Identifier} {kern : FunktionsKern} {m : Measure kern.koerper.1}
+        {pre post : List Befehl},
+      findeKern u.baum.2 name = some kern → kern.mass = some m →
+      (programm u.baum).code = pre ++ (measurePrologue (some m)).code ++ post →
+      (s.lokal c).pc = pre.length + (expr 0 m.expression).code.length →
+      KostenMassEintrittAussage ρ t c s (name := name) (kern := kern) (m := m)
+        (pre := pre) (post := post)) :
+    KostenMassEinrichtungAussage := by
+  apply kostenMassEinrichtung_ausTeilen names
+  intro P u accepted h ρ run t s c cut name kern m pre post found declared code position
+  exact kostenMassQuellpraefix_vonEintritt cut code position
+    (eintritt P u accepted run t s c cut found declared code position)
+
+end Gabbro.Core.Beobachtung
