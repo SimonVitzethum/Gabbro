@@ -213,23 +213,20 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [unitBodyRestProfil, Option.some.injEq] at hdecls
                     subst declRows
                     simp only [List.nil_append, List.getElem?_cons_zero] at hslot
-                    have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj hslot).symm
+                    have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
-                    simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen]
+                    simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen, befehlKosten,
+                      Wirkungsklasse.kostenZeile_kosten, List.map_nil, List.sum_nil, Nat.add_zero]
                     omega
                 | step first rest =>
                     simp only at hdecls
-                    have firstLen : 0 < (decl first).code.length := decl_code_pos first
-                    have inFront : 0 < declRows.length := by
-                      have declRowLength := declRestProfil_laenge inner 0
-                        (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile)
-                        first declRows hdecls
-                      omega
-                    rw [List.getElem?_append_left inFront] at hslot
                     simp only [unitBodyRestProfil] at hdecls
                     obtain ⟨left, leftProfile, tailProfile⟩ := Option.bind_eq_some_iff.mp hdecls
                     obtain ⟨right, rightProfile, sameRows'⟩ := Option.bind_eq_some_iff.mp tailProfile
                     cases sameRows'
+                    have firstLen : 0 < (decl first).code.length := decl_code_pos first
+                    have inFront : 0 < declRows.length := by omega
+                    rw [List.getElem?_append_left inFront] at hslot
                     have leftLength : left.length = (decl first).code.length :=
                       declRestProfil_laenge inner 0
                         (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile)
@@ -241,7 +238,8 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                       (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile)
                       first left leftProfile leftHead owner
                     simp only [KostenRestZeile.wert] at value ⊢
-                    simp only [schaetzeEintritt, summeDeklarationen]
+                    simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
+                      Wirkungsklasse.kostenZeile_kosten]
                     have paesseZero : place.zeile.paesse = [] := by
                       cases first with
                       | function name ordinary params result valid measure body distinct returns effects =>
