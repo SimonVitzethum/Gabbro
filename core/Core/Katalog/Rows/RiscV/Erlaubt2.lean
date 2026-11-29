@@ -23,25 +23,24 @@ inductive LbEv where
   | iX | iY | rY | wX | rX | wY
   deriving DecidableEq, Repr
 
-open LbEv
 
 instance : Fintype LbEv where
-  elems := {iX, iY, rY, wX, rX, wY}
+  elems := {LbEv.iX, LbEv.iY, LbEv.rY, LbEv.wX, LbEv.rX, LbEv.wY}
   complete := by intro x; cases x <;> simp
 
 abbrev LbLab : LbEv → Etikett Bool Nat
-  | iX => ⟨.schreiben, false, .rlx, 0, 0⟩
-  | iY => ⟨.schreiben, true, .rlx, 0, 0⟩
-  | rY => ⟨.lesen, true, .rlx, 0, 0⟩
-  | wX => ⟨.schreiben, false, .rlx, 0, 1⟩
-  | rX => ⟨.lesen, false, .rlx, 0, 0⟩
-  | wY => ⟨.schreiben, true, .rlx, 0, 1⟩
+  | LbEv.iX => ⟨.schreiben, false, .rlx, 0, 0⟩
+  | LbEv.iY => ⟨.schreiben, true, .rlx, 0, 0⟩
+  | LbEv.rY => ⟨.lesen, true, .rlx, 0, 0⟩
+  | LbEv.wX => ⟨.schreiben, false, .rlx, 0, 1⟩
+  | LbEv.rX => ⟨.lesen, false, .rlx, 0, 0⟩
+  | LbEv.wY => ⟨.schreiben, true, .rlx, 0, 1⟩
 
-abbrev LbPo (a b : LbEv) : Prop := (a = iX ∧ b = iY) ∨ (a = iX ∧ b = rY) ∨ (a = iX ∧ b = wX) ∨ (a = iX ∧ b = rX) ∨ (a = iX ∧ b = wY) ∨ (a = iY ∧ b = rY) ∨ (a = iY ∧ b = wX) ∨ (a = iY ∧ b = rX) ∨ (a = iY ∧ b = wY) ∨ (a = rY ∧ b = wX) ∨ (a = rX ∧ b = wY)
+abbrev LbPo (a b : LbEv) : Prop := (a = LbEv.iX ∧ b = LbEv.iY) ∨ (a = LbEv.iX ∧ b = LbEv.rY) ∨ (a = LbEv.iX ∧ b = LbEv.wX) ∨ (a = LbEv.iX ∧ b = LbEv.rX) ∨ (a = LbEv.iX ∧ b = LbEv.wY) ∨ (a = LbEv.iY ∧ b = LbEv.rY) ∨ (a = LbEv.iY ∧ b = LbEv.wX) ∨ (a = LbEv.iY ∧ b = LbEv.rX) ∨ (a = LbEv.iY ∧ b = LbEv.wY) ∨ (a = LbEv.rY ∧ b = LbEv.wX) ∨ (a = LbEv.rX ∧ b = LbEv.wY)
 
-abbrev LbRf (a b : LbEv) : Prop := (a = iY ∧ b = rY) ∨ (a = iX ∧ b = rX)
+abbrev LbRf (a b : LbEv) : Prop := (a = LbEv.iY ∧ b = LbEv.rY) ∨ (a = LbEv.iX ∧ b = LbEv.rX)
 
-abbrev LbMo (a b : LbEv) : Prop := (a = iX ∧ b = wX) ∨ (a = iY ∧ b = wY)
+abbrev LbMo (a b : LbEv) : Prop := (a = LbEv.iX ∧ b = LbEv.wX) ∨ (a = LbEv.iY ∧ b = LbEv.wY)
 
 abbrev LbGraph : Graph LbEv Bool Nat := ⟨LbLab, LbPo, LbRf, LbMo⟩
 
@@ -80,28 +79,28 @@ theorem LbWf : LbGraph.Wohlgeformt where
     cases a <;> simp only [Graph.istRmw, LbGraph, LbLab, reduceCtorEq] at h
 
 def LbHart : LbEv → Nat
-  | iX => 0
-  | iY => 0
-  | rY => 1
-  | wX => 1
-  | rX => 2
-  | wY => 2
+  | LbEv.iX => 0
+  | LbEv.iY => 0
+  | LbEv.rY => 1
+  | LbEv.wX => 1
+  | LbEv.rX => 2
+  | LbEv.wY => 2
 
 abbrev LbWelt : Welt LbEv := Welt.einfach LbHart
 
 def LbRang : LbEv → Nat
-  | iX => 0
-  | iY => 0
-  | rY => 1
-  | wX => 2
-  | rX => 1
-  | wY => 2
+  | LbEv.iX => 0
+  | LbEv.iY => 0
+  | LbEv.rY => 1
+  | LbEv.wX => 2
+  | LbEv.rX => 1
+  | LbEv.wY => 2
 
-theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = rX ∧ w = wX) ∨ (r = rY ∧ w = wY) := by
+theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = LbEv.rY ∧ w = LbEv.wY) ∨ (r = LbEv.rX ∧ w = LbEv.wX) := by
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [LbGraph, LbRf, LbMo] <;> decide
 
-theorem LbPoLoc {a b : LbEv} (h : poLoc LbGraph LbWelt a b) : (a = iX ∧ b = wX) ∨ (a = iX ∧ b = rX) ∨ (a = iY ∧ b = rY) ∨ (a = iY ∧ b = wY) := by
+theorem LbPoLoc {a b : LbEv} (h : poLoc LbGraph LbWelt a b) : (a = LbEv.iX ∧ b = LbEv.wX) ∨ (a = LbEv.iY ∧ b = LbEv.wY) ∨ (a = LbEv.iX ∧ b = LbEv.rX) ∨ (a = LbEv.iY ∧ b = LbEv.rY) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [LbGraph, LbPo, LbLab, Graph.ort, LbWelt, Welt.einfach] <;> decide
 
@@ -136,25 +135,24 @@ inductive MpEv where
   | iX | iY | wd | wf | rF | rD
   deriving DecidableEq, Repr
 
-open MpEv
 
 instance : Fintype MpEv where
-  elems := {iX, iY, wd, wf, rF, rD}
+  elems := {MpEv.iX, MpEv.iY, MpEv.wd, MpEv.wf, MpEv.rF, MpEv.rD}
   complete := by intro x; cases x <;> simp
 
 abbrev MpLab : MpEv → Etikett Bool Nat
-  | iX => ⟨.schreiben, false, .rlx, 0, 0⟩
-  | iY => ⟨.schreiben, true, .rlx, 0, 0⟩
-  | wd => ⟨.schreiben, false, .rlx, 0, 1⟩
-  | wf => ⟨.schreiben, true, .rlx, 0, 1⟩
-  | rF => ⟨.lesen, true, .rlx, 1, 0⟩
-  | rD => ⟨.lesen, false, .rlx, 0, 0⟩
+  | MpEv.iX => ⟨.schreiben, false, .rlx, 0, 0⟩
+  | MpEv.iY => ⟨.schreiben, true, .rlx, 0, 0⟩
+  | MpEv.wd => ⟨.schreiben, false, .rlx, 0, 1⟩
+  | MpEv.wf => ⟨.schreiben, true, .rlx, 0, 1⟩
+  | MpEv.rF => ⟨.lesen, true, .rlx, 1, 0⟩
+  | MpEv.rD => ⟨.lesen, false, .rlx, 0, 0⟩
 
-abbrev MpPo (a b : MpEv) : Prop := (a = iX ∧ b = iY) ∨ (a = iX ∧ b = wd) ∨ (a = iX ∧ b = wf) ∨ (a = iX ∧ b = rF) ∨ (a = iX ∧ b = rD) ∨ (a = iY ∧ b = wd) ∨ (a = iY ∧ b = wf) ∨ (a = iY ∧ b = rF) ∨ (a = iY ∧ b = rD) ∨ (a = wd ∧ b = wf) ∨ (a = rF ∧ b = rD)
+abbrev MpPo (a b : MpEv) : Prop := (a = MpEv.iX ∧ b = MpEv.iY) ∨ (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iX ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.rF) ∨ (a = MpEv.iX ∧ b = MpEv.rD) ∨ (a = MpEv.iY ∧ b = MpEv.wd) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iY ∧ b = MpEv.rD) ∨ (a = MpEv.wd ∧ b = MpEv.wf) ∨ (a = MpEv.rF ∧ b = MpEv.rD)
 
-abbrev MpRf (a b : MpEv) : Prop := (a = wf ∧ b = rF) ∨ (a = iX ∧ b = rD)
+abbrev MpRf (a b : MpEv) : Prop := (a = MpEv.wf ∧ b = MpEv.rF) ∨ (a = MpEv.iX ∧ b = MpEv.rD)
 
-abbrev MpMo (a b : MpEv) : Prop := (a = iX ∧ b = wd) ∨ (a = iY ∧ b = wf)
+abbrev MpMo (a b : MpEv) : Prop := (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iY ∧ b = MpEv.wf)
 
 abbrev MpGraph : Graph MpEv Bool Nat := ⟨MpLab, MpPo, MpRf, MpMo⟩
 
@@ -162,8 +160,8 @@ theorem MpWf : MpGraph.Wohlgeformt where
   po_trans := by
     intro a b c
     show MpPo a b → MpPo b c → MpPo a c
-    cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by intro a; show ¬ MpPo a a; cases a <;> decide
+    cases a <;> cases b <;> cases c <;> simp only [MpPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at * <;> decide
+  po_irrefl := by intro a; show ¬ MpPo a a; cases a <;> simp only [MpPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at * <;> decide
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
@@ -193,28 +191,28 @@ theorem MpWf : MpGraph.Wohlgeformt where
     cases a <;> simp only [Graph.istRmw, MpGraph, MpLab, reduceCtorEq] at h
 
 def MpHart : MpEv → Nat
-  | iX => 0
-  | iY => 0
-  | wd => 1
-  | wf => 1
-  | rF => 2
-  | rD => 2
+  | MpEv.iX => 0
+  | MpEv.iY => 0
+  | MpEv.wd => 1
+  | MpEv.wf => 1
+  | MpEv.rF => 2
+  | MpEv.rD => 2
 
 abbrev MpWelt : Welt MpEv := Welt.einfach MpHart
 
 def MpRang : MpEv → Nat
-  | iX => 0
-  | iY => 0
-  | wd => 2
-  | wf => 3
-  | rF => 4
-  | rD => 1
+  | MpEv.iX => 0
+  | MpEv.iY => 0
+  | MpEv.wd => 2
+  | MpEv.wf => 3
+  | MpEv.rF => 4
+  | MpEv.rD => 1
 
-theorem MpRb {r w : MpEv} (h : Graph.rb MpGraph r w) : (r = rD ∧ w = wd) := by
+theorem MpRb {r w : MpEv} (h : Graph.rb MpGraph r w) : (r = MpEv.rD ∧ w = MpEv.wd) := by
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [MpGraph, MpRf, MpMo] <;> decide
 
-theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = iX ∧ b = rD) ∨ (a = iY ∧ b = wf) ∨ (a = iY ∧ b = rF) ∨ (a = iX ∧ b = wd) := by
+theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.rD) ∨ (a = MpEv.iX ∧ b = MpEv.wd) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [MpGraph, MpPo, MpLab, Graph.ort, MpWelt, Welt.einfach] <;> decide
 
@@ -249,26 +247,25 @@ inductive WrcEv where
   | ix | iy | wx | r1 | wy | r2 | r3
   deriving DecidableEq, Repr
 
-open WrcEv
 
 instance : Fintype WrcEv where
-  elems := {ix, iy, wx, r1, wy, r2, r3}
+  elems := {WrcEv.ix, WrcEv.iy, WrcEv.wx, WrcEv.r1, WrcEv.wy, WrcEv.r2, WrcEv.r3}
   complete := by intro x; cases x <;> simp
 
 abbrev WrcLab : WrcEv → Etikett Bool Nat
-  | ix => ⟨.schreiben, false, .rlx, 0, 0⟩
-  | iy => ⟨.schreiben, true, .rlx, 0, 0⟩
-  | wx => ⟨.schreiben, false, .rlx, 0, 1⟩
-  | r1 => ⟨.lesen, false, .rlx, 1, 0⟩
-  | wy => ⟨.schreiben, true, .rlx, 0, 1⟩
-  | r2 => ⟨.lesen, true, .rlx, 1, 0⟩
-  | r3 => ⟨.lesen, false, .rlx, 0, 0⟩
+  | WrcEv.ix => ⟨.schreiben, false, .rlx, 0, 0⟩
+  | WrcEv.iy => ⟨.schreiben, true, .rlx, 0, 0⟩
+  | WrcEv.wx => ⟨.schreiben, false, .rlx, 0, 1⟩
+  | WrcEv.r1 => ⟨.lesen, false, .rlx, 1, 0⟩
+  | WrcEv.wy => ⟨.schreiben, true, .rlx, 0, 1⟩
+  | WrcEv.r2 => ⟨.lesen, true, .rlx, 1, 0⟩
+  | WrcEv.r3 => ⟨.lesen, false, .rlx, 0, 0⟩
 
-abbrev WrcPo (a b : WrcEv) : Prop := (a = ix ∧ b = iy) ∨ (a = ix ∧ b = wx) ∨ (a = ix ∧ b = r1) ∨ (a = ix ∧ b = wy) ∨ (a = ix ∧ b = r2) ∨ (a = ix ∧ b = r3) ∨ (a = iy ∧ b = wx) ∨ (a = iy ∧ b = r1) ∨ (a = iy ∧ b = wy) ∨ (a = iy ∧ b = r2) ∨ (a = iy ∧ b = r3) ∨ (a = r1 ∧ b = wy) ∨ (a = r2 ∧ b = r3)
+abbrev WrcPo (a b : WrcEv) : Prop := (a = WrcEv.ix ∧ b = WrcEv.iy) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.ix ∧ b = WrcEv.wy) ∨ (a = WrcEv.ix ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.iy ∧ b = WrcEv.wx) ∨ (a = WrcEv.iy ∧ b = WrcEv.r1) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.iy ∧ b = WrcEv.r3) ∨ (a = WrcEv.r1 ∧ b = WrcEv.wy) ∨ (a = WrcEv.r2 ∧ b = WrcEv.r3)
 
-abbrev WrcRf (a b : WrcEv) : Prop := (a = wx ∧ b = r1) ∨ (a = wy ∧ b = r2) ∨ (a = ix ∧ b = r3)
+abbrev WrcRf (a b : WrcEv) : Prop := (a = WrcEv.wx ∧ b = WrcEv.r1) ∨ (a = WrcEv.wy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3)
 
-abbrev WrcMo (a b : WrcEv) : Prop := (a = ix ∧ b = wx) ∨ (a = iy ∧ b = wy)
+abbrev WrcMo (a b : WrcEv) : Prop := (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy)
 
 abbrev WrcGraph : Graph WrcEv Bool Nat := ⟨WrcLab, WrcPo, WrcRf, WrcMo⟩
 
@@ -276,8 +273,8 @@ theorem WrcWf : WrcGraph.Wohlgeformt where
   po_trans := by
     intro a b c
     show WrcPo a b → WrcPo b c → WrcPo a c
-    cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by intro a; show ¬ WrcPo a a; cases a <;> decide
+    cases a <;> cases b <;> cases c <;> simp only [WrcPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at * <;> decide
+  po_irrefl := by intro a; show ¬ WrcPo a a; cases a <;> simp only [WrcPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at * <;> decide
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
@@ -307,30 +304,30 @@ theorem WrcWf : WrcGraph.Wohlgeformt where
     cases a <;> simp only [Graph.istRmw, WrcGraph, WrcLab, reduceCtorEq] at h
 
 def WrcHart : WrcEv → Nat
-  | ix => 0
-  | iy => 0
-  | wx => 1
-  | r1 => 2
-  | wy => 2
-  | r2 => 3
-  | r3 => 3
+  | WrcEv.ix => 0
+  | WrcEv.iy => 0
+  | WrcEv.wx => 1
+  | WrcEv.r1 => 2
+  | WrcEv.wy => 2
+  | WrcEv.r2 => 3
+  | WrcEv.r3 => 3
 
 abbrev WrcWelt : Welt WrcEv := Welt.einfach WrcHart
 
 def WrcRang : WrcEv → Nat
-  | ix => 0
-  | iy => 0
-  | wx => 2
-  | r1 => 3
-  | wy => 4
-  | r2 => 5
-  | r3 => 1
+  | WrcEv.ix => 0
+  | WrcEv.iy => 0
+  | WrcEv.wx => 2
+  | WrcEv.r1 => 3
+  | WrcEv.wy => 4
+  | WrcEv.r2 => 5
+  | WrcEv.r3 => 1
 
-theorem WrcRb {r w : WrcEv} (h : Graph.rb WrcGraph r w) : (r = r3 ∧ w = wx) := by
+theorem WrcRb {r w : WrcEv} (h : Graph.rb WrcGraph r w) : (r = WrcEv.r3 ∧ w = WrcEv.wx) := by
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [WrcGraph, WrcRf, WrcMo] <;> decide
 
-theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = ix ∧ b = r3) ∨ (a = iy ∧ b = wy) ∨ (a = ix ∧ b = wx) ∨ (a = iy ∧ b = r2) ∨ (a = ix ∧ b = r1) := by
+theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [WrcGraph, WrcPo, WrcLab, Graph.ort, WrcWelt, Welt.einfach] <;> decide
 
