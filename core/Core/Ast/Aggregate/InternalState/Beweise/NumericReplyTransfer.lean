@@ -22,6 +22,7 @@ theorem numericReplyTransfer : NumericReplyTransferAussage := by
   | none =>
     simp only [consumeNumericReply, validateInteger, h, Option.map_none, Aussen.ausAntwort,
       Gabbro.Core.Maschine.Zustand.verbrauche, Function.update_self, reduceCtorEq]
+    exact ⟨trivial, trivial⟩
   | some refined =>
     have exactValue : refined.wert = number.zahl.wert := by
       unfold narrow at h
@@ -32,6 +33,6 @@ theorem numericReplyTransfer : NumericReplyTransferAussage := by
     simp only [consumeNumericReply, validateInteger, h, Option.map_some, Aussen.ausAntwort,
       Aussen.einzel, Gabbro.Core.Maschine.Zustand.verbrauche, Function.update_self,
       Gabbro.Core.Ast.Semantik.Rahmen.schreibe, reduceCtorEq]
-    exact exactValue
+    exact ⟨exactValue, trivial, trivial, trivial⟩
 
 end Gabbro.Core.Ast.InternalState
