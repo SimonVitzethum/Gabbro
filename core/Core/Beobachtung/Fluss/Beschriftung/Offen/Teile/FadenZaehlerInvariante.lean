@@ -103,7 +103,7 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
                     constructor <;> intro hh <;> cases hh
                   · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
                       Zustand.verbrauche, if_true]
-                    rw [Function.update_of_ne hd]
+                    rw [Function.update_of_ne (Ne.symm hd)]
             · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, ↓reduceIte,
                 Ast.Semantik.Schrittform.nach]
       | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
@@ -140,7 +140,7 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
               constructor
               · intro hh; cases hh
               · intro hh; rw [laufend] at hh; cases hh
-            · simp only [Function.update_of_ne hd]
+            · rw [Function.update_of_ne (Ne.symm hd)]
 
 /-- A protocol action turns a resting thread non-resting only when it starts the thread at the counter. -/
 private theorem fuehrtAus_status_nichtRuht [DecidableEq L]
@@ -242,6 +242,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
           have hnsmall := gut.2.2 n hn hs
           rwa [rahmen.naechsterFaden]
       have gutV : FadenZaehlerGut v := by
+        generalize hpa : plan.aktion = a at aktion aktionSave
         cases aktion with
         | starte ruht =>
             obtain ⟨_, _, zaehler, _, _, _⟩ := FuehrtAus.starte_genau (FuehrtAus.starte ruht)
@@ -274,10 +275,10 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
             apply fadenZaehler_gut_congr counterEq.symm
             intro n
             rw [stEq]
-      exact fadenZaehler_gut_congr (by rw [next]; rfl) (by intro n; rw [next]; rfl) gutV
+      exact fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gutV
   | antwort _ h =>
       obtain ⟨_, _, _, next⟩ := h
-      apply fadenZaehler_gut_congr (by rw [next]; rfl) (by intro n; rw [next]; rfl) gut
+      apply fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gut
   | interrupt _ h =>
       obtain ⟨k, irq, c, nmi, offer, pending, nimmt, ruht, spurEq, folge, next⟩ := h
       have hs : ∀ n, s'.status (.faden n) = s.status (.faden n) := by
@@ -287,7 +288,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
           intro hc
           cases nimmt <;> cases hc
         simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne]
-      exact fadenZaehler_gut_congr (by rw [next]; rfl) hs gut
+      exact fadenZaehler_gut_congr (by rw [next]) (by intro n; symm; exact hs n) gut
   | absturz h =>
       have counter : s'.naechsterFaden = 1 := by
         rw [h.genau.2]
@@ -308,9 +309,9 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
         by_cases heq : Kontext.faden n = .faden 0
         · rw [heq] at hnicht
           rw [if_pos rfl] at hnicht
-          cases hnicht
+          exact hnicht rfl
         · rw [if_neg heq] at hnicht
-          cases hnicht
+          exact hnicht rfl
 
 /-- The invariant holds at every cut of an admitted fragment run. -/
 theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebung}
@@ -336,7 +337,7 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
           cases takt with
           | wartet label gleich pause =>
               have contra : none = some s := by
-                rw [← hbefore] at gleich
+                rw [hbefore] at gleich
                 exact gleich.symm.trans eq
               cases contra
           | schritt label step => cases step
@@ -352,7 +353,7 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
               rw [hafter] at eq
               obtain hs : s1 = s := Option.some.inj eq
               subst s
-              have gut0 := ih hbefore
+              have gut0 := ih s0 hbefore
               have takt := ρ.zeit.takt t
               rw [hbefore, hafter] at takt
               cases takt with
