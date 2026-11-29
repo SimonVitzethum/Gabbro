@@ -204,7 +204,10 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
                 omega
               rw [← List.append_assoc] at lk
               rw [List.getElem?_append_right hle] at lk
-              simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lk
+              have hlenEq : (yesCode ++ [sp]).length = yesCode.length + 1 := by
+                simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              rw [hlenEq] at lk
+              exact lk
             have hnoRel := szgRelativ (a := noCode) (full := full) (off := cond.length + 2) (by
               dsimp only [full]
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
