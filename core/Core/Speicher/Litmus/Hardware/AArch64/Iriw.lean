@@ -77,91 +77,42 @@ theorem ir_wf : irGraph.Wohlgeformt where
   rf_schreibt := by
     intro w r h
     cases r <;> simp only [irGraph, irRf, Graph.schreibt, irLab, Art.schreibt] at h ⊢
-    · subst w; exact trivial
-    · subst w; exact trivial
-    · subst w; exact trivial
-    · subst w; exact trivial
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact False.elim h | (subst w; trivial)
   rf_liest := by
     intro w r h
     cases r <;> simp only [irGraph, irRf, Graph.liest, irLab, Art.liest] at h ⊢
-    · subst w; exact trivial
-    · subst w; exact trivial
-    · subst w; exact trivial
-    · subst w; exact trivial
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact False.elim h | (subst w; trivial)
   rf_ort := by
     intro w r h
     cases r <;> simp only [irGraph, irRf, Graph.ort, irLab] at h ⊢
-    · subst w; rfl
-    · subst w; rfl
-    · subst w; rfl
-    · subst w; rfl
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact False.elim h | (subst w; rfl)
   rf_wert := by
     intro w r h
     cases r <;> simp only [irGraph, irRf, irLab] at h ⊢
-    · subst w; rfl
-    · subst w; rfl
-    · subst w; rfl
-    · subst w; rfl
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact False.elim h | (subst w; rfl)
   rf_eindeutig := by
     intro w w' r h h'
     cases r <;> simp only [irGraph, irRf] at h h' ⊢
-    · exact h.trans h'.symm
-    · exact h.trans h'.symm
-    · exact h.trans h'.symm
-    · exact h.trans h'.symm
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact h.trans h'.symm | exact False.elim h | exact False.elim h'
   mo_schreibt := by
     intro a b h
     cases a <;> simp only [irGraph, irMo, Graph.schreibt, irLab, Art.schreibt] at h ⊢
-    · subst b; exact ⟨trivial, trivial⟩
-    · subst b; exact ⟨trivial, trivial⟩
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact False.elim h | (subst b; exact ⟨trivial, trivial⟩)
   mo_ort := by
     intro a b h
     cases a <;> simp only [irGraph, irMo, Graph.ort, irLab] at h ⊢
-    · subst b; rfl
-    · subst b; rfl
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h
+    all_goals first | exact False.elim h | (subst b; rfl)
   mo_trans := by
     intro a b c
     show irMo a b → irMo b c → irMo a c
-    cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by intro a; show ¬ irMo a a; cases a <;> decide
+    cases a <;> cases b <;> cases c <;> simp only [irMo] <;> decide
+  mo_irrefl := by intro a; show ¬ irMo a a; cases a <;> simp only [irMo] <;> decide
   mo_total := by
     intro a b ha hb ho hne
     show irMo a b ∨ irMo b a
-    cases a <;> cases b <;>
+    cases a <;> cases b <;> simp only [irMo] <;>
       first
-        | decide
+        | trivial
         | exact False.elim ha
         | exact False.elim hb
         | exact absurd rfl hne
@@ -176,7 +127,7 @@ theorem ir_rb {r w : IriwEv} (h : irGraph.rb r w) : irRbClosed r w := by
   obtain ⟨w', h1, h2, _⟩ := h
   revert h1 h2
   show irRf w' r → irMo w' w → _
-  cases w' <;> cases r <;> cases w <;> decide
+  cases w' <;> cases r <;> cases w <;> simp only [irRf, irMo] <;> decide
 
 abbrev irIntern (a b : IriwEv) : Prop :=
   (irPo a b ∧ (irLab a).ort = (irLab b).ort) ∨ irRbClosed a b ∨ irMo a b ∨ irRf a b
