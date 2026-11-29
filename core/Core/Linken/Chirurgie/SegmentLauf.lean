@@ -80,8 +80,6 @@ theorem offeneLaufChirurgie_segment_mitRegion
           have hb_eq : schrittB k = b := by
             dsimp only [schrittB, b]
             simp only [hs, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
-            apply congrArg Classical.choose
-            exact Subsingleton.elim _ _
           have hhead_sm : kopf m.fragment.code (sm k) c = some b := by
             rw [kopf_stimmt m.fragment.code c hI.1]
             exact hhead
