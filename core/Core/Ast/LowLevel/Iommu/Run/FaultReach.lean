@@ -52,7 +52,9 @@ private theorem hardware : Hardware k env := by
 private theorem conform : schedule.konform k env := by
   refine ⟨rfl, fun t => ?_⟩
   have validCore : ∀ c, c = 0 → c < 1 := fun _ same => same ▸ Nat.zero_lt_succ 0
-  have supported : env.ziel.unterstuetzt irq := by decide
+  have supported : env.ziel.unterstuetzt irq := by
+    change 1 < 256 ∧ 0 < 256
+    omega
   have selected (cut position : Nat) (signal : (schedule.angebot cut).interruptAuswahl =
       some (0, (2, position), irq)) (origin : schedule.interruptUrsprung cut (2, position) 0 irq)
       (quiet : (schedule.angebot cut).core = none)
@@ -80,16 +82,19 @@ private theorem conform : schedule.konform k env := by
       exact ⟨Nat.zero_lt_succ 0, supported⟩
     | 3 =>
       cases List.mem_singleton.mp present
-      exact selected 3 0 rfl ⟨by omega, rfl⟩ rfl rfl (fun _ => rfl)
+      exact selected 3 0 rfl ⟨by change 2 ≤ 3; omega, rfl⟩ rfl rfl (fun _ => rfl)
     | 6 =>
       cases List.mem_singleton.mp present
-      exact selected 6 1 rfl ⟨by omega, rfl⟩ rfl rfl (fun _ => rfl)
+      exact selected 6 1 rfl ⟨by change 2 ≤ 6; omega, rfl⟩ rfl rfl (fun _ => rfl)
   · intro endpoint active
     match t with
     | 0 | 1 | 2 | 3 | 4 | 5 | 6 | _ + 7 => cases active
   · intro active
     match t with
-    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | _ + 7 => exact (active.elim (fun h => nomatch h) (fun h => nomatch h)).elim
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | _ + 7 =>
+      rcases active with changed | crashed
+      · cases changed
+      · cases crashed
 
 private def contextTrace : MemLabel := (.kontext entryContext (), ⟨[], []⟩)
 private def attemptTrace : MemLabel := (.iommu issue none, ⟨[], []⟩)
