@@ -179,7 +179,7 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
       simp only [declRestProfil] at eqn
       change some (_ : List (Option KostenRestOrt)) = some left at eqn
       cases eqn
-      have hpos := @decl_code_pos before before (Decl.environment name abi row secret)
+      have hpos := (by apply decl_code_pos : 0 < (decl (Decl.environment name abi row secret)).code.length)
       refine ⟨⟨none, cont.zahle (decl (Decl.environment name abi row secret)).code.length⟩, ?_, rfl, ?_⟩
       · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
       · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
