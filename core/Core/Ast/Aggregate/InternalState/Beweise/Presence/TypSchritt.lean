@@ -25,7 +25,7 @@ def LaesstLokale : Befehl → Bool
   | .liesTupelfeld .. | .baueRecord .. | .liesRecordFeld .. | .baueVariante ..
   | .textLiteral .. | .textConcat .. | .textLength .. | .optionIstBesetzt ..
   | .waehleUmgebung .. | .maskiere .. | .prioritaet .. | .sendeUnterbrechung ..
-  | .leiteLeitung .. | .emit .. | .release .. | .aussen .. => true
+  | .leiteLeitung .. | .aussen .. => true
   | _ => false
 
 /-- A command classified as local-free leaves the live locals unchanged. -/
@@ -45,26 +45,25 @@ theorem TypLage.schritt_frei (scope : Scope) {frame : Rahmen} (located : TypLage
   exact located ref
 
 /-- Lift a resolved local of a dropped scope back into the enclosing scope. -/
-def Local.underDrop : (count : Nat) → (scope : Scope) → count ≤ scope.length →
-    {type : Ty .value} → Local (scope.drop count) type → Local scope type
-  | 0, scope, _, _, ref => ref
-  | count + 1, [], fit, _, _ => by omega
-  | count + 1, _ :: tail, fit, _, ref =>
-      .there (Local.underDrop count tail (Nat.succ_le_succ_iff.mp (by simpa using fit)) ref)
+def Local.underDrop (count : Nat) (scope : Scope) (fit : count ≤ scope.length)
+    {type : Ty .value} (ref : Local (scope.drop count) type) : Local scope type :=
+  match count, scope with
+  | 0, _ => ref
+  | _ + 1, [] => False.elim (by omega)
+  | count + 1, _ :: tail => .there (Local.underDrop count tail (by omega) ref)
 termination_by count => count
 
 theorem Local.underDrop_index (count : Nat) (scope : Scope) (fit : count ≤ scope.length)
     {type : Ty .value} (ref : Local (scope.drop count) type) :
     (Local.underDrop count scope fit ref).index = ref.index + count := by
   induction count generalizing scope with
-  | zero => rfl
+  | zero => simp only [Local.underDrop, Nat.add_zero]
   | succ count ih =>
       cases scope with
       | nil => omega
       | cons head tail =>
-          change (Local.underDrop count tail (Nat.succ_le_succ_iff.mp (by omega : count + 1 ≤ (head :: tail).length)) ref).index + 1 =
-            ref.index + (count + 1)
-          have step := ih tail (by omega : count ≤ tail.length) ref
+          change (Local.underDrop count tail (by omega) ref).index + 1 = ref.index + (count + 1)
+          have step := ih tail (by omega) ref
           omega
 
 /-- A block end truncates the scope and the local vector by the same count. -/
@@ -73,7 +72,8 @@ theorem TypLage.blockEnde {scope scope' : Scope} {frame : Rahmen} (located : Typ
     TypLage scope' { frame with lokale := frame.lokale.drop count } := by
   subst scopeAfter
   intro type ref
-  change (frame.lokale.drop count)[ref.index]? = _
+  change (∃ value : Wert type, (frame.lokale.drop count)[ref.index]? = some (some ⟨type, value⟩)) ∨
+    ((frame.lokale.drop count)[ref.index]? = some none ∧ anfangswert type = none)
   rw [List.getElem?_drop]
   have lifted := located (Local.underDrop count scope fit ref)
   rw [Local.underDrop_index count scope fit ref] at lifted
