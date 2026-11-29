@@ -38,7 +38,7 @@ private theorem fhdKons (k : Fortsetzung) (stack : List Fortsetzung)
 
 private theorem fhdHalt (r : Rahmen) (reason) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation (r.halt reason) := by
-  simpa only [FunctionHasContinuation, Rahmen.halt] using ok
+  simpa only [FunctionHasContinuation, Rahmen.halt, FortsetzungenDiszipliniert] using ok
 
 private theorem fhdWeiter (r : Rahmen) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation r.weiter := by
@@ -67,18 +67,18 @@ private theorem fhdVerbrauche (r : Rahmen) (ok : FunctionHasContinuation r)
 
 /-- A command other than call, start and return leaves the active function and
     the continuation stack untouched. -/
-private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool)
-    (h : b ≠ .rufe _ _ _ ∧ b ≠ .starte _ ∧ b ≠ .zurueck _ _ ∧ b ≠ .rueckVoid) :
+private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
+    b ≠ .rufe _ _ _ → b ≠ .starte _ → b ≠ .zurueck _ _ → b ≠ .rueckVoid →
     (b.auswerten r live).funktion = r.funktion ∧
       (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
-  cases b <;> simp only [Befehl.auswerten, Id.run, Rahmen.schreibe, Rahmen.weiter,
-    Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.setzeMass, Rahmen.bindeRegion,
-    Rahmen.installSchema] <;>
+  intro h1 h2 h3 h4
+  have hpure (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+  cases b <;>
+    simp only [Befehl.auswerten, Id.run, hpure, Rahmen.schreibe, Rahmen.weiter,
+      Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.setzeMass, Rahmen.bindeRegion,
+      Rahmen.installSchema] <;>
     repeat' first | rfl | split <;>
-    try exact (h.1 rfl).elim <;>
-    try exact (h.2.1 rfl).elim <;>
-    try exact (h.2.2.1 rfl).elim <;>
-    try exact (h.2.2.2 rfl).elim
+    simp_all only [reduceCtorEq, false_eq_true, not_false_eq_true, true_and]
 
 /-- A successful call pushes a continuation whose function is the caller's and
     activates the callee; a refused call halts the acting frame. -/
@@ -181,8 +181,10 @@ private theorem fhdTransfer (b : Befehl) (r : Rahmen) (live : Nat → Bool) (v :
       cases form <;> simp only [Befehl.uebertrag, Fadenform.uebertrag, Rahmen.bindeGelesen,
         Rahmen.weiter] <;> simp only [FunctionHasContinuation] at ok ⊢ <;> try simpa using ok
   | _ =>
-      have hid := fhdIdentisch b r live (by
-        cases b <;> simp_all only [reduceCtorEq, true_and])
+      have hid := fhdIdentisch b r live (by cases b <;> simp_all only [reduceCtorEq, true_and])
+        (by cases b <;> simp_all only [reduceCtorEq, true_and])
+        (by cases b <;> simp_all only [reduceCtorEq, true_and])
+        (by cases b <;> simp_all only [reduceCtorEq, true_and])
       simpa only [hid.1, hid.2] using ok
 
 /-- The active-function invariant holds in every frame of an admitted run. -/
