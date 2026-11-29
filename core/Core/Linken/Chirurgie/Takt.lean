@@ -12,6 +12,8 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
+variable {L Ort Wert Raum Lok Grund Bedingung : Type}
+
 /-- An IOMMU step changes only the IOMMU, graph and booking fields, so every context's status and
     frame survive it. -/
 theorem StimmtAmKontext_nach_iommu (c : Kontext) {k run t offer read s spur next}
@@ -60,7 +62,7 @@ theorem StimmtAmKontext_nach_kontext_anderer (frag : Fragment) (platform : Platt
     (aus : FuehrtSchrittAus (frag.einheit platform).einrichtung t c' s u plan spur next) :
     StimmtAmKontext c next s := by
   have hu_eq : u = b.nach c' s := by
-    apply (b.ideal_privat hprivb c' s w [plan] u).1
+    exact (b.ideal_privat hprivb c' s w [plan] u).2
     obtain ⟨i, hi, hform⟩ := regel
     change kopf frag.code s c' = some i at hi
     rw [head] at hi
