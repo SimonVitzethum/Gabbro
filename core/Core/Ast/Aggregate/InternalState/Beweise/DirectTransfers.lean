@@ -11,13 +11,8 @@ open Semantik Maschine Katalog
 theorem directArrayRead : DirectArrayReadAussage := by
   intro frame base element count values index nonnegative inBounds htemp hzahl
   have hneg : ¬ index.zahl.wert < 0 := by omega
-  have htemp' : (frame.temp base).bind
-      (wertAls (.array element count) : Dynamisch → Option (Vector (Wert element) count)) =
-      some values := by
-    simpa only [] using htemp
-  simp only [Befehl.auswerten, lowerArrayRead]
-  rw [htemp', hzahl]
-  simp only [hneg, if_false, dif_pos inBounds, Option.bind_some]
+  simp only [Befehl.auswerten, lowerArrayRead, Wert, htemp, hzahl, hneg, if_false,
+    dif_pos inBounds, Option.bind_some]
 
 theorem directTextRead : DirectTextReadAussage := by
   intro frame base capacity text index nonnegative inBounds htemp hzahl
