@@ -52,7 +52,7 @@ theorem cellMeaning : CellMeaningAussage := by
 
 theorem cellTotal : CellTotalAussage := by
   intro form tree s
-  exact cellEvaluate_total tree s
+  exact (cellEvaluate_total tree s).symm
 
 theorem cellPurity : CellPurityAussage := by
   intro form tree s
@@ -60,7 +60,9 @@ theorem cellPurity : CellPurityAussage := by
   | none =>
       rw [cellApply, h]
       exact ⟨rfl, rfl⟩
-  | some value => exact ⟨rfl, rfl⟩
+  | some value =>
+      rw [cellApply, h]
+      exact ⟨rfl, rfl⟩
 
 theorem cellElse : CellElseAussage := by
   intro form tree s h
@@ -87,7 +89,7 @@ theorem cellRefinement : CellRefinementAussage := by
       List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
       and_self]
 
-def cellEntry (constructor : Name) : RegistryEntry constructor (cellSchema constructor) :=
+def cellEntry (constructor : Lean.Name) : RegistryEntry constructor (cellSchema constructor) :=
   ⟨OriginProofs.surface cellSyntax cellOrigin cellOrigin,
     ⟨cellMeaning, cellTotal⟩, cellTotal, cellPurity, cellRefinement,
     ⟨cellPurity, cellElse⟩, cellSatisfiable⟩
