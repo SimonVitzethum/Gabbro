@@ -42,7 +42,7 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
       (tail.zahle cost) (tail.zahle (yesCost + 1 + noCost)) owner := by
     have v := seqBand_of_versorgung (zeilenversorgung_vor (tail.zahle (yesCost + 1 + noCost))
       ((expr 0 condition).code ++ [.springeWenn 0 false ((bracedBlock yes).code.length + 2)])
-      (by simp only [head, List.length_append, List.length_singleton])) (owner := owner)
+      (n := head) (by simp only [head, List.length_append, List.length_singleton])) (owner := owner)
     have topEq : (tail.zahle (yesCost + 1 + noCost)).zahle head = tail.zahle cost := by
       simp only [KostenRestZeile.zahle, head, costEq]
       congr 1
@@ -57,7 +57,7 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
       [some ⟨owner, tail.zahle 1⟩] (tail.zahle 1) (tail.zahle 1) owner := by
     apply seqBand_ein
     intro counts seq
-    exact ⟨rfl, by simp only [KostenRestZeile.zahle_wert]⟩
+    exact (liftSeq_nichtSeq_springe ((bracedBlock no).code.length + 1) seq).elim
   have s4Band : SeqBand (bracedBlock no).code
       (noRows.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle noCost) tail owner :=
     hbraced no (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1)
@@ -134,7 +134,7 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
 set_option maxHeartbeats 400000 in
 theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
     (gut : oracleGut oracle) (owner : Option Identifier) {result : Option (Ty .value)}
-    {scope : Scope} {name : Identifier} {labels : List Identifier} {payloads : List (Ty .value)}
+    {scope : Scope} {name : List Char} {labels : List Identifier} {payloads : List (Ty .value)}
     (value : Expr scope (variantValueType name labels payloads))
     (arms : VariantArms result scope false labels payloads)
     (pc : Nat) (tail : KostenRestZeile) (cost : Nat)
@@ -165,7 +165,7 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
       (tail.zahle cost) (tail.zahle armsCost) owner := by
     have v := seqBand_of_versorgung (zeilenversorgung_vor (tail.zahle armsCost)
       ((expr 0 value).code ++ [.waehleVariante 0 name labels payloads (variantArms arms).branches])
-      (by simp only [head, List.length_append, List.length_singleton])) (owner := owner)
+      (n := head) (by simp only [head, List.length_append, List.length_singleton])) (owner := owner)
     have topEq : (tail.zahle armsCost).zahle head = tail.zahle cost := by
       simp only [KostenRestZeile.zahle, head, costEq]
       congr 1
@@ -185,11 +185,11 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
       simp only [List.length_append, List.length_singleton]
       omega
     by_cases emptyArms : (variantArms arms).body.code = []
-    · have armsRowsNil : armRows = [] := by
-        obtain ⟨len, _⟩ := s2Band.1
-        simp only [List.length_map] at len
-        rw [emptyArms, List.length_nil] at len
-        exact List.eq_nil_iff_length_eq_zero.mpr len
+    ·       have armsRowsNil : armRows = [] := by
+        have lenEq := s2Band.1
+        simp only [List.length_map] at lenEq
+        rw [emptyArms, List.length_nil] at lenEq
+        exact List.eq_nil_iff_length_eq_zero.mpr lenEq
       rw [emptyArms, armsRowsNil, List.append_nil, List.map_append, List.nil_append]
       exact s1Band
     · have combined := seqBand_append_nichtSeq nonempty1 emptyArms s1Band s2Band (by
