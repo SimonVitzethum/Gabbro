@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqBandLiftHelp
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenLiftOrt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einstiege
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
@@ -24,7 +25,7 @@ theorem seqBandNamedSeam_nichtSeq {c1 c2 : List Befehl}
   intro b counts last seq p here
   exact (lastNichtSeq b last seq).elim
 
-private theorem nichtSeq_pruefeMass_local (slot : Nat) : ¬ sequentialArt (.pruefeMass slot) := by
+private theorem nichtSeq_pruefeMass_local (slot : Nat) : ¬ sequentialArt (Befehl.pruefeMass slot) := by
   simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_rueckVoid_local : ¬ sequentialArt .rueckVoid := by
@@ -134,10 +135,15 @@ theorem mapSome_seq (owner : Option Identifier) (rows : List KostenRestZeile) :
 theorem programm_letzte_ist_ende (u : Ast.Unit) {pc : Nat} {b : Befehl}
     (head : (programm u).code[pc]? = some b)
     (noSucc : ¬ pc + 1 < (programm u).code.length) : b = .ende := by
+  have pcLt : pc < (programm u).code.length := (List.getElem?_eq_some_iff.mp head).1
   simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
-    List.length_append, List.length_singleton] at head noSucc ⊢
+    List.length_append, List.length_singleton] at head noSucc pcLt ⊢
   have pcEq : pc = (unitBody u.2).code.length + 1 := by omega
   subst pc
+  have lenLeft : ((unitBody u.2).code ++ [Befehl.starte mainName]).length =
+      (unitBody u.2).code.length + 1 := by
+    simp only [List.length_append, List.length_singleton]
+  rw [← lenLeft] at head
   rw [List.getElem?_append_right (Nat.le_refl _)] at head
   simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at head
   exact head
