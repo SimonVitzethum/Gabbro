@@ -40,8 +40,9 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
     (rowChecked : row.all NumericFact.check = true) :
     ∃ code fact, row = [fact] ∧ fact.check = true ∧
       guardedNumericFact code b = some fact ∧
-      (code = (fragment .unit tree).code ∨
-       code = (fragment .unit tree).code.take pc) := by
+      ((code = (fragment .unit tree).code) ∨
+       (code = (fragment .unit tree).code.take pc ∧
+        (fragment .unit tree).code.all vorwaertsBefehl = true)) := by
   let p := fragment .unit tree
   let forward := p.code.all vorwaertsBefehl
   let whole := guardedNumericFact p.code b
@@ -85,7 +86,8 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
           simpa using hwhole
       | some pf =>
           have heq : pf = fact := by simpa [hpref] using hor
-          refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr rfl⟩
+          have hforward : p.code.all vorwaertsBefehl = true := (Bool.and_eq_true.mp hcond).1
+          refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr ⟨rfl, hforward⟩⟩
           simpa [pref, heq] using hpref
 
 private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
@@ -156,5 +158,152 @@ private theorem substringGuardedDescribes (code : List Befehl) (frame : Rahmen)
               subst fact
               exact substringFactDescribes code frame hf base capacity minLength maxLength
                 loFirst hiFirst loLast hiLast hT hF hL d hd first last hzFirst hzLast text htext
+
+private theorem prefixRahmen (p : Fragment) (platform : Plattform)
+    (run : Maschine.I.Lauf (p.einheit platform)) (valid : Maschine.I.Laeufe (p.einheit platform) run)
+    (t : Nat) (c : Kontext) {b : Befehl}
+    (head : kopf p.code (run.zeit.zustand t) c = some b)
+    (forward : p.code.all vorwaertsBefehl = true) :
+    RahmenErfuellt (p.code.take (run.zeit.zustand t).lokal c |>.pc)
+      ((run.zeit.zustand t).lokal c) := by
+  have vr : VorwaertsRahmen p.code ((run.zeit.zustand t).lokal c) :=
+    vorwaertsRahmen_lauf p platform forward (keinFremd_of_forward forward) run valid t c
+  exact vr.2 _ (kopf_aktiv head) le_rfl
+
+theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussage) :
+    SourceNumericFactsSoundAussage := by
+  intro tree checked p platform run valid cut c b s head required
+  by_cases slot : numericSlotInstruction b = true
+  · exact sourceNumericSlotRows layout tree checked platform run valid cut c b head slot
+  · have rows : checkNumericFragment p (sourceNumericFacts tree) = true :=
+      (Bool.and_eq_true_iff.mp checked).2
+    obtain ⟨row, rowAt, rowChecked⟩ := rowAtCheckedHead rows head required
+    have hfWhole : RahmenErfuellt p.code (s.lokal c) :=
+      rahmenErfuelltAlle p platform run valid cut.val c
+    have hget : p.code[(s.lokal c).pc]? = some b := kopf_code head
+    cases b with
+    | lesen dst index => simp only [numericSlotInstruction] at slot; contradiction
+    | zuweisen src index typ => simp only [numericSlotInstruction] at slot; contradiction
+    | setzeRecordFeld src index name labels types field =>
+        simp only [numericSlotInstruction] at slot; contradiction
+    | blockEnde count => simp only [numericSlotInstruction] at slot; contradiction
+    | liesArray base element count =>
+        cases hzahl : (s.lokal c).zahl (base + 1) with
+        | none =>
+            exfalso
+            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+            simp only [requiresNumericFacts, numericOperandDecoder, Option.isSome] at required
+        | some g =>
+            have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
+              simp only [Rahmen.ganz, hzahl, Option.map_some]
+            refine ⟨row, [Span.index g.zahl.wert count], rowAt, ?_, ?_⟩
+            · simp only [NumericOperands, numericOperandDecoder, hganz,
+                Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
+            · obtain ⟨code, fact, hrow, hfactCheck, hfactInv, hcode⟩ :=
+                checkedFactShape tree (s.lokal c).pc (.liesArray base element count) rfl hget rowAt rowChecked
+              have hf : RahmenErfuellt code (s.lokal c) := by
+                rcases hcode with hcode | hcode
+                · rw [hcode]
+                  exact hfWhole
+                · obtain ⟨hcode, forward⟩ := hcode
+                  rw [hcode]
+                  exact prefixRahmen p platform run valid cut.val c head forward
+              rw [hrow]
+              exact List.Forall₂.cons
+                (arrayGuardedDescribes code (s.lokal c) hf base count fact element hfactInv g hzahl)
+                List.Forall₂.nil
+    | textIndex base capacity =>
+        cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
+        | none =>
+            exfalso
+            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+        | some text =>
+            cases hzahl : (s.lokal c).zahl (base + 1) with
+            | none =>
+                exfalso
+                simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+                  Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+            | some g =>
+                have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
+                  simp only [Rahmen.ganz, hzahl, Option.map_some]
+                refine ⟨row, [Span.index g.zahl.wert text.bytes.size], rowAt, ?_, ?_⟩
+                · simp only [NumericOperands, numericOperandDecoder, htext, hganz,
+                    Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
+                · obtain ⟨code, fact, hrow, hfactCheck, hfactInv, hcode⟩ :=
+                    checkedFactShape tree (s.lokal c).pc (.textIndex base capacity) rfl hget rowAt rowChecked
+                  have hf : RahmenErfuellt code (s.lokal c) := by
+                    rcases hcode with hcode | hcode
+                    · rw [hcode]
+                      exact hfWhole
+                    · obtain ⟨hcode, forward⟩ := hcode
+                      rw [hcode]
+                      exact prefixRahmen p platform run valid cut.val c head forward
+                  rw [hrow]
+                  exact List.Forall₂.cons
+                    (textIndexGuardedDescribes code (s.lokal c) hf base capacity fact hfactInv
+                      _ htext g hzahl text rfl)
+                    List.Forall₂.nil
+    | substring base capacity =>
+        cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
+        | none =>
+            exfalso
+            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+        | some text =>
+            cases hfirst : (s.lokal c).zahl (base + 1) with
+            | none =>
+                exfalso
+                simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+                  Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+            | some first =>
+                cases hlast : (s.lokal c).zahl (base + 2) with
+                | none =>
+                    exfalso
+                    simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+                      Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+                | some last =>
+                    have hgFirst : (s.lokal c).ganz (base + 1) = some first.zahl.wert := by
+                      simp only [Rahmen.ganz, hfirst, Option.map_some]
+                    have hgLast : (s.lokal c).ganz (base + 2) = some last.zahl.wert := by
+                      simp only [Rahmen.ganz, hlast, Option.map_some]
+                    refine ⟨row, [⟨first.zahl.wert, last.zahl.wert, text.bytes.size⟩], rowAt, ?_, ?_⟩
+                    · simp only [NumericOperands, numericOperandDecoder, htext, hgFirst, hgLast,
+                        Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
+                    · obtain ⟨code, fact, hrow, hfactCheck, hfactInv, hcode⟩ :=
+                        checkedFactShape tree (s.lokal c).pc (.substring base capacity) rfl hget rowAt rowChecked
+                      have hf : RahmenErfuellt code (s.lokal c) := by
+                        rcases hcode with hcode | hcode
+                        · rw [hcode]
+                          exact hfWhole
+                        · obtain ⟨hcode, forward⟩ := hcode
+                          rw [hcode]
+                          exact prefixRahmen p platform run valid cut.val c head forward
+                      rw [hrow]
+                      exact List.Forall₂.cons
+                        (substringGuardedDescribes code (s.lokal c) hf base capacity fact hfactInv
+                          _ htext first last hfirst hlast text rfl)
+                        List.Forall₂.nil
+    | textLength base capacity =>
+        cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
+        | none =>
+            exfalso
+            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
+              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+        | some text =>
+            refine ⟨row, [Span.length text.bytes.size capacity], rowAt, ?_, ?_⟩
+            · simp only [NumericOperands, numericOperandDecoder, htext,
+                Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
+            · have hrow : row =
+                  [.span ⟨Interval.point 0, ⟨0, (capacity : Int)⟩, Interval.point (capacity : Int)⟩] := by
+                unfold sourceNumericFacts at rowAt
+                simpa only [List.getElem?_toArray, hget, Option.bind_eq_bind,
+                  Option.bind_some, Option.some.injEq] using rowAt
+              rw [hrow]
+              exact List.Forall₂.cons (textLengthFactDescribes capacity text) List.Forall₂.nil
+    | _ =>
+        simp only [requiresNumericFacts, numericOperandDecoder, Option.isSome_none] at required
+        cases required
 
 end Gabbro.Core.Ast.InternalState
