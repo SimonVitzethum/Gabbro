@@ -252,12 +252,13 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
     · have hzEnd : ziel0 = b.code.length := by
         have bound := (hbint i' cmd hmemB).1 ziel0 hz0
         omega
-      rw [hzielEq, hzEnd]
       have hbEndNone : b.quellScopeAt b.code.length = none := quellScopeAt_laenge b hbBounded
-      rw [hbEndNone]
-      rw [← hlen]
-      rw [quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)]
-      simpa only [Option.none_or] using hb i' cmd hmemB ziel0 hz0
+      have hcombinedNone :
+          (a.anhaengen b).quellScopeAt (a.code.length + b.code.length) = none := by
+        rw [← hlen]
+        exact quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)
+      rw [hzielEq, hzEnd, hcombinedNone, Option.none_or, hqI]
+      simpa only [hbEndNone, Option.none_or] using hb i' cmd hmemB ziel0 hz0
 
 /-- Backward-distance and target bounds survive appending. -/
 theorem typSprungIntern_anhaengen {a b : Fragment}
@@ -303,6 +304,10 @@ theorem typSprungIntern_anhaengen {a b : Fragment}
           omega
       | _ => exact hback
 
+private theorem typOption_or_idem {α : Type} (x : Option α) (s : α) :
+    (x.or (some s)).or (some s) = x.or (some s) := by
+  cases x <;> rfl
+
 /-- Wrapping a fragment in an outer scope preserves the predicate: at covered
     positions the fallback is hidden, and a target at the end reads the fallback
     exactly as the unwrapped predicate did. -/
@@ -316,6 +321,7 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
   have hiLt : i < p.code.length := (List.getElem?_eq_some_iff.mp hmem).1
   by_cases inside : ziel < p.code.length
   · rw [quellScopeAt_mitScope hiLt, quellScopeAt_mitScope inside]
+    rw [typOption_or_idem, typOption_or_idem]
     exact hp i cmd hmem ziel hz
   · have hzEnd : ziel = p.code.length := by omega
     rw [hzEnd]
@@ -323,7 +329,7 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
       simp only [Fragment.mitScope_code]]
     rw [quellScopeAt_laenge (p.mitScope scope) (scopesBounded_mitScope p scope hpBounded)]
     rw [Option.none_or]
-    rw [quellScopeAt_mitScope hiLt]
+    rw [quellScopeAt_mitScope hiLt, typOption_or_idem]
     exact hp i cmd hmem ziel hz
 
 /-- `mitGrenzen` only adds an outer scope and changes bookkeeping fields. -/
