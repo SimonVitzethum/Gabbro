@@ -62,7 +62,7 @@ theorem memHead_append_of_some {z code s c op} (suffix : List MemInstruction)
     simp only [memHead, running, if_neg context, Option.bind_eq_bind, extended,
       Option.bind_some, checked, if_true]
 
-private theorem bindVirtEntry_updateVm {z s c core slot config entry}
+theorem bindVirtEntry_updateVm {z s c core slot config entry}
     (bound : bindVirtEntry z s c core slot config = some entry)
     (vms : List MemVm) (result : Option MemResult) :
     bindVirtEntry z (({ s.lokal c with vms, result } : MemFrame).advance c s)
@@ -229,7 +229,7 @@ private theorem vmVcpu_joint :
         have selected : GuestVcpuSelected h unit post c 0 0 launch :=
           ⟨live, afterBootHost, hyper, registered, rfl, rfl, rfl, rfl, bindVirtEntry_updateVm boundAfterVm _ _⟩
         have returnRegisters : cpu.SavedImage saved :=
-          ⟨rfl, rfl, rfl, rfl, by change 65521 < 2 ^ (64 : Nat); omega⟩
+          ⟨rfl, rfl, rfl, rfl, by change 65521 < 2 ^ (64 : Nat); omega, List.Sublist.refl _⟩
         have exitStep : BoundVirtStep h unit post c core guestSpace config .shutdown
             (.exit launch.entry.resumePc .shutdown) := by
           obtain ⟨catalogue, assignedCore, enabled, _⟩ := (row _ _ _).mp (unitStep .shutdown)

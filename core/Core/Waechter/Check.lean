@@ -148,9 +148,11 @@ private meta def registry : Array RegistryFamily := #[
   ⟨`Gabbro.Core.Ast.LowLevel.VmExitTypeTree, `Gabbro.Core.Ast.LowLevel.vmExitSchema, #[
     (`Gabbro.Core.Ast.LowLevel.VmExitTypeTree.vmExit, `Gabbro.Core.Ast.LowLevel.vmExitEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.GuestTree, `Gabbro.Core.Ast.LowLevel.guestEnterSurfaceSchema, #[
-    (`Gabbro.Core.Ast.LowLevel.GuestTree.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterSurfaceEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.GuestTree.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterSurfaceEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.GuestInstruction, `Gabbro.Core.Ast.LowLevel.guestEnterCoreSchema, #[
-    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterCoreEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterCoreEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectCoreEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemTree, `Gabbro.Core.Ast.LowLevel.schemaMem, #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitPages, `Gabbro.Core.Ast.LowLevel.splitPagesEntry),
@@ -255,6 +257,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.Semantik.Befehl.leiteLeitung, `Gabbro.Core.Ast.Semantik.LeiteWirktAussage) ]⟩]
 
 private meta def constructorSchemas : Array (Name × Name) := #[
+  (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceSchema),
+  (`Gabbro.Core.Ast.LowLevel.GuestInstruction.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectCoreSchema),
   (`Gabbro.Core.Ast.Stmt.letRegion, `Gabbro.Core.Ast.Semantik.regionStmtSchema),
   (`Gabbro.Core.Ast.Semantik.Befehl.bindeRegion, `Gabbro.Core.Ast.Semantik.regionBefehlSchema),
   (`Gabbro.Core.Ast.Semantik.Befehl.faden, `Gabbro.Core.Ast.Semantik.fadenBefehlSchema)]

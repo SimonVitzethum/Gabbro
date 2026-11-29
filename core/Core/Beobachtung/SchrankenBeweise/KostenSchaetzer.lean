@@ -147,6 +147,35 @@ def alleFunktionen : UnitBody before after → List Identifier
   | .step (.function name _ _ _ _ _ _ _ _ _) next => name :: alleFunktionen next
   | .step _ next => alleFunktionen next
 
+/-- Every synchronous source definition contributes its name to the elaborated header table. -/
+theorem alleFunktionen_sublist (body : UnitBody before after) :
+    List.Sublist ((alleFunktionen body).map Subtype.val) (unitBody body).funktionsnamen := by
+  induction body with
+  | done => exact List.Sublist.slnil
+  | step first rest ih =>
+    rw [unitBody, Fragment.funktionsnamen_anhaengen]
+    cases first <;> simp only [alleFunktionen]
+    case function name ordinary parameters result valid decreases body distinct returns effects =>
+      let code := functionCode result decreases body
+      let header := Fragment.einzel (functionInstruction _ name parameters result decreases.isSome code
+        (declaredEffects effects))
+      change List.Sublist (name.val :: (alleFunktionen rest).map (fun fn => fn.val))
+        ((header.anhaengen code).funktionsnamen ++ (unitBody rest).funktionsnamen)
+      have names : (header.anhaengen code).funktionsnamen = name.val :: code.funktionsnamen :=
+        Fragment.funktionsnamen_anhaengen header code
+      rw [names]
+      exact List.Sublist.cons_cons _ (ih.trans (List.sublist_append_right _ _))
+    all_goals exact ih.trans (List.sublist_append_right _ _)
+
+/-- The local rule provides the uniqueness needed by the source measure lookup. -/
+theorem akzeptiert_alleFunktionen_nodup (P : Plattform) (u : UnitMitSchranken)
+    (accepted : Akzeptiert (einheitMitSchranken P u)) :
+    ((alleFunktionen u.baum.2).map Subtype.val).Nodup := by
+  have names : (programm u.baum).funktionsnamen.Nodup := akzeptiert_funktionsnamen accepted
+  rw [programm, Fragment.funktionsnamen_anhaengen, Fragment.funktionsnamen_anhaengen] at names
+  exact List.Nodup.sublist ((alleFunktionen_sublist u.baum.2).trans
+    ((List.sublist_append_left _ _).trans (List.sublist_append_left _ _))) names
+
 /-- Definitions are retained in source order, as in the top-level program.
     The finite line refuses duplicate names before using this table. -/
 def funktionsKerne : UnitBody before after → List (Identifier × FunktionsKern)

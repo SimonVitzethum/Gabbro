@@ -1,189 +1,149 @@
 module
 
-public import Core.Ast.Semantik.Runtime.Faden.Async.ExecutorUnit
+public import Core.Ast.Declaration.AsyncExecutorLibrary
+import Init.Omega
 
 @[expose] public section
 
 namespace Gabbro.Core.Ast.Semantik
 
-open Maschine.I
+open Maschine I
 
-/-- The executable scheduler installs the empty ring at the canonical start.
-    A tick preserves the selected local object and serial, or commits exactly
-    the operation its atomic update reports and increments the serial. -/
-def AsyncExecutorCommitStepsAussage (u : AsyncExecutorUnit capacity) : Prop :=
-  ∀ (run : Lauf u.machine), Laeufe u.machine run →
-    (u.localState (run.zeit.zustand 0)).scheduler = AsyncExecutorState.start capacity ∧
-    (u.localState (run.zeit.zustand 0)).nextCommit = 0 ∧
-    ∀ t,
-      let before := u.localState (run.zeit.zustand t)
-      let after := u.localState (run.zeit.zustand (t + 1))
-      match u.readCommit (run.zeit.spur t) with
-      | none => after = before
-      | some (id, op, reply) => id = before.nextCommit ∧
-          after.nextCommit = before.nextCommit + 1 ∧
-          before.scheduler.step op = (reply, after.scheduler)
-
-/-- The declared commit instructions are actual code, obey the refinement
-    duties and account for every decoded commit in every ideal run. -/
-def AsyncExecutorCommitRulesAussage (u : AsyncExecutorUnit capacity) : Prop :=
-  SimPflichten u.machine ∧
-    (∀ b ∈ u.commitInstructions, b ∈ u.program.code ∧ RegelSimulation u.machine b) ∧
-    ∀ (run : Lauf u.machine), Laeufe u.machine run → ∀ tick entry,
-      u.readCommit (run.zeit.spur tick) = some entry →
-      ∃ context choice spur form, run.zeit.spur tick = some (.kontext context choice, spur) ∧
-        u.machine.system.kopf (run.zeit.zustand tick) context = some form ∧
-        form ∈ u.commitInstructions
-
-/-- The same task is claimed, woken while polling, parked, admitted again
-    and taken by a worker for another poll. -/
-def AsyncExecutorReplay (trace : AsyncExecutorTrace) : Prop :=
-  ∃ first wake parked admitted again task worker nextWorker,
-    first < wake ∧ wake < parked ∧ parked < admitted ∧ admitted < again ∧
-    trace first = some (.take worker, .task task) ∧
-    trace wake = some (.wake task, .accepted) ∧
-    trace parked = some (.returnPoll worker .pending, .task task) ∧
-    trace admitted = some (.schedule task, .accepted) ∧
-    trace again = some (.take nextWorker, .task task)
-
-/-- Exhibit the wake race in the actual implementation, starting from a
-    catalogue-admissible load. Simulation will transfer this trace to I. -/
-def AsyncExecutorConcreteReplayAussage (u : AsyncExecutorUnit capacity) : Prop :=
-  ∃ (environment : Katalog.Umgebung) (run : Maschine.Lauf u.machine),
-    Maschine.Laeufe u.machine environment run ∧ AsyncExecutorReplay (u.commits run.zeit.spur)
-
-/-- A single executable unit must meet the universal rule and state duties
-    and actually execute the race that tests them. -/
-def AsyncExecutorLibraryErfuellbarAussage : Prop :=
-  ∃ u : AsyncExecutorUnit 0,
-    AsyncExecutorCommitRulesAussage u ∧ AsyncExecutorCommitStepsAussage u ∧
-      AsyncExecutorConcreteReplayAussage u
-
-theorem AsyncExecutorUnit.decodedPoint (u : AsyncExecutorUnit capacity) (event) :
-    ((u.sight.lesen event).bind LockFreeTakt.punkt) = u.readCommit event := by
-  cases cut : u.readCommit event with
-  | none => simp only [sight, cut, Option.map_none, Option.bind_none]
-  | some commit =>
-    obtain ⟨id, op, reply⟩ := commit
-    simp only [sight, cut, Option.map_some, Option.bind_some]
-
-private theorem commitHistory (u : AsyncExecutorUnit capacity) (steps : AsyncExecutorCommitStepsAussage u)
-    (run : Lauf u.machine) (valid : Laeufe u.machine run) :
-    LockFreeTakte (fun t => u.sight.lesen (run.zeit.spur t)) ∧ LockFreeAbsTreue u.library run := by
-  obtain ⟨initial, _, step⟩ := steps run valid
-  let serial := fun t => (u.localState (run.zeit.zustand t)).nextCommit
-  let commit := fun t => u.readCommit (run.zeit.spur t)
-  have advances (t id op reply) (seen : commit t = some (id, op, reply)) :
-      id = serial t ∧ serial (t + 1) = serial t + 1 ∧
-      (u.localState (run.zeit.zustand t)).scheduler.step op =
-        (reply, (u.localState (run.zeit.zustand (t + 1))).scheduler) := by
-    have law := step t
-    change (match commit t with
-      | none => _
-      | some (id, op, reply) => id = serial t ∧ serial (t + 1) = serial t + 1 ∧ _) at law
-    rw [seen] at law
-    exact law
-  have silent (t) (seen : commit t = none) :
-      u.localState (run.zeit.zustand (t + 1)) = u.localState (run.zeit.zustand t) := by
-    have law := step t
-    dsimp only at law
-    change u.readCommit (run.zeit.spur t) = none at seen
-    rw [seen] at law
-    exact law
-  have increasing (t) : serial t ≤ serial (t + 1) := by
-    cases cut : commit t with
-    | none => exact Nat.le_of_eq (congrArg AsyncExecutorLocal.nextCommit (silent t cut)).symm
-    | some point =>
-      obtain ⟨id, op, reply⟩ := point
-      rw [(advances t id op reply cut).2.1]
-      exact Nat.le_succ _
-  have order {a b : Nat} (before : a ≤ b) : serial a ≤ serial b := by
-    induction before with
-    | refl => exact Nat.le_refl _
-    | step _ ih => exact ih.trans (increasing _)
-  have unique (id x y r s t v) (first : commit t = some (id, x, r))
-      (second : commit v = some (id, y, s)) : t = v := by
-    have strict (a b x y r s) (ha : commit a = some (id, x, r))
-        (hb : commit b = some (id, y, s)) (earlier : a < b) : False := by
-      obtain ⟨firstSerial, grows, _⟩ := advances a id x r ha
-      have secondSerial := (advances b id y s hb).1
-      have larger : serial a < serial b := by
-        change serial a + 1 ≤ serial b
-        rw [← grows]
-        exact order earlier
-      exact (Nat.ne_of_lt larger) (firstSerial.symm.trans secondSerial)
-    rcases Nat.lt_trichotomy t v with earlier | equal | later
-    · exact (strict t v x y r s first second earlier).elim
-    · exact equal
-    · exact (strict v t y x s r second first later).elim
-  have invoked {t id x} (seen : (u.sight.lesen (run.zeit.spur t)).bind LockFreeTakt.aufruf =
-      some (id, x)) : ∃ r, commit t = some (id, x, r) := by
-    change ((commit t).map _).bind LockFreeTakt.aufruf = some (id, x) at seen
-    cases cut : commit t with
-    | none => rw [cut] at seen; cases seen
-    | some point =>
-      obtain ⟨key, op, r⟩ := point
-      rw [cut] at seen
-      cases seen
-      exact ⟨r, rfl⟩
-  have returned {t id r} (seen : (u.sight.lesen (run.zeit.spur t)).bind LockFreeTakt.antwort =
-      some (id, r)) : ∃ x, commit t = some (id, x, r) := by
-    change ((commit t).map _).bind LockFreeTakt.antwort = some (id, r) at seen
-    cases cut : commit t with
-    | none => rw [cut] at seen; cases seen
-    | some point =>
-      obtain ⟨key, op, reply⟩ := point
-      rw [cut] at seen
-      cases seen
-      exact ⟨op, rfl⟩
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, initial, ?_⟩
-  · intro id x y t v a b
-    obtain ⟨r, first⟩ := invoked a
-    obtain ⟨s, second⟩ := invoked b
-    exact unique id x y r s t v first second
-  · intro id x y r s t v a b
-    rw [u.decodedPoint] at a b
-    exact unique id x y r s t v a b
-  · intro id r s t v a b
-    obtain ⟨x, first⟩ := returned a
-    obtain ⟨y, second⟩ := returned b
-    exact unique id x y r s t v first second
-  · intro id x r t seen
-    rw [u.decodedPoint] at seen
-    refine ⟨t, Nat.le_refl _, ?_⟩
-    simp only [AsyncExecutorUnit.sight, seen, Option.map_some, Option.bind_some]
-  · intro id r t seen
-    obtain ⟨x, commitAt⟩ := returned seen
-    exact ⟨x, t, Nat.le_refl _, (u.decodedPoint _).trans commitAt⟩
-  · intro t
-    dsimp only [AsyncExecutorUnit.library]
-    rw [u.decodedPoint]
-    cases cut : u.readCommit (run.zeit.spur t) with
-    | none => exact congrArg AsyncExecutorLocal.scheduler (silent t cut)
-    | some point =>
-      obtain ⟨id, op, reply⟩ := point
-      exact (advances t id op reply cut).2.2
+private theorem epochPrefixHistory (u : AsyncExecutorUnit capacity) (steps : AsyncExecutorEpochStepsAussage u)
+    {ideal : I.Lauf u.sourceMachine} (valid : I.Laeufe u.sourceMachine ideal) {start length : Nat}
+    (segment : AsyncExecutorEpochPrefix u ideal start length) :
+    LockFreeLinearisiert (u.prefixHistory ideal.zeit.spur start length)
+      (AsyncExecutorState.start capacity) (fun before op reply after => before.step op = (reply, after)) := by
+  let history := u.prefixHistory ideal.zeit.spur start length
+  let commit (offset : Nat) :=
+    if offset < length then u.readCommit (ideal.zeit.spur (start + offset)) else none
+  have point (offset : Nat) : (history offset).bind LockFreeTakt.punkt = commit offset := by
+    by_cases within : offset < length
+    · simpa only [history, AsyncExecutorUnit.prefixHistory, commit, ite_eq_left within] using
+        u.decodedPoint (ideal.zeit.spur (start + offset))
+    · simp only [history, AsyncExecutorUnit.prefixHistory, commit, ite_eq_right within, Option.bind_none]
+  have occurs {offset id op reply} (seen : commit offset = some (id, op, reply)) :
+      offset < length ∧ u.readCommit (ideal.zeit.spur (start + offset)) = some (id, op, reply) := by
+    by_cases within : offset < length
+    · exact ⟨within, by simpa only [commit, ite_eq_left within] using seen⟩
+    · simp only [commit, ite_eq_right within, reduceCtorEq] at seen
+  have sameEpoch (offset) (within : offset ≤ length) :
+      (ideal.zeit.zustand (start + offset)).epoche = (ideal.zeit.zustand start).epoche := by
+    apply Nat.le_antisymm
+    · rw [segment.2]
+      exact I.epoche_monoton valid (by omega)
+    · exact I.epoche_monoton valid (by omega)
+  have unique {id op₁ op₂ r₁ r₂ x y}
+      (first : commit x = some (id, op₁, r₁)) (second : commit y = some (id, op₂, r₂)) : x = y := by
+    obtain ⟨insideX, atX⟩ := occurs first
+    obtain ⟨insideY, atY⟩ := occurs second
+    have epoch := (sameEpoch x (Nat.le_of_lt insideX)).trans (sameEpoch y (Nat.le_of_lt insideY)).symm
+    rcases Nat.le_total x y with ordered | ordered
+    · have same := u.epochSerial_unique steps valid (by omega) epoch atX atY
+      omega
+    · have same := u.epochSerial_unique steps valid (by omega) epoch.symm atY atX
+      omega
+  have invocation {offset id op} (seen : (history offset).bind LockFreeTakt.aufruf = some (id, op)) :
+      ∃ reply, commit offset = some (id, op, reply) := by
+    by_cases within : offset < length
+    · simp only [history, AsyncExecutorUnit.prefixHistory, ite_eq_left within, AsyncExecutorUnit.sight] at seen
+      cases cut : u.readCommit (ideal.zeit.spur (start + offset)) with
+      | none => simp only [cut, Option.map_none, Option.bind_none, reduceCtorEq] at seen
+      | some entry =>
+        obtain ⟨serial, argument, reply⟩ := entry
+        simp only [cut, Option.map_some, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at seen
+        obtain ⟨rfl, rfl⟩ := seen
+        exact ⟨reply, by simp only [commit, ite_eq_left within, cut]⟩
+    · simp only [history, AsyncExecutorUnit.prefixHistory, ite_eq_right within,
+        Option.bind_none, reduceCtorEq] at seen
+  have response {offset id reply} (seen : (history offset).bind LockFreeTakt.antwort = some (id, reply)) :
+      ∃ op, commit offset = some (id, op, reply) := by
+    by_cases within : offset < length
+    · simp only [history, AsyncExecutorUnit.prefixHistory, ite_eq_left within, AsyncExecutorUnit.sight] at seen
+      cases cut : u.readCommit (ideal.zeit.spur (start + offset)) with
+      | none => simp only [cut, Option.map_none, Option.bind_none, reduceCtorEq] at seen
+      | some entry =>
+        obtain ⟨serial, op, result⟩ := entry
+        simp only [cut, Option.map_some, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at seen
+        obtain ⟨rfl, rfl⟩ := seen
+        exact ⟨op, by simp only [commit, ite_eq_left within, cut]⟩
+    · simp only [history, AsyncExecutorUnit.prefixHistory, ite_eq_right within,
+        Option.bind_none, reduceCtorEq] at seen
+  apply LockFreeTakte.linearisiert (spur := history)
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro id x y t v a b
+      obtain ⟨r, first⟩ := invocation a
+      obtain ⟨s, second⟩ := invocation b
+      exact unique first second
+    · intro id x y r s t v a b
+      rw [point] at a b
+      exact unique a b
+    · intro id r s t v a b
+      obtain ⟨x, first⟩ := response a
+      obtain ⟨y, second⟩ := response b
+      exact unique first second
+    · intro id x r t seen
+      obtain ⟨within, cut⟩ := occurs ((point t).symm.trans seen)
+      refine ⟨t, Nat.le_refl _, ?_⟩
+      simp only [history, AsyncExecutorUnit.prefixHistory, ite_eq_left within, AsyncExecutorUnit.sight,
+        cut, Option.map_some, Option.bind_some]
+    · intro id r t seen
+      obtain ⟨x, cut⟩ := response seen
+      exact ⟨x, t, Nat.le_refl _, (point t).trans cut⟩
+  · let state (offset : Nat) := (u.localState (ideal.zeit.zustand (start + min offset length))).scheduler
+    refine ⟨state, ?_, ?_⟩
+    · simp only [state, Nat.zero_min, Nat.add_zero]
+      rcases segment.1 with atLoad | ⟨tick, restarted, offered⟩
+      · rw [atLoad, (steps ideal valid).1]
+      · rw [restarted, (u.epochSteps_restart steps ideal valid tick offered).2]
+    · intro offset
+      rw [point]
+      by_cases within : offset < length
+      · have noCrash : (ideal.hw.angebot (start + offset)).crash ≠ true :=
+          fun crashed => I.absturzfrei_in_epoche valid segment.2 (t := start + offset) (by omega) (by omega)
+            ⟨u.sourcePersistence, crashed⟩
+        have transition := (steps ideal valid).2 (start + offset)
+        simp only [commit, ite_eq_left within, state, Nat.min_eq_left (Nat.le_of_lt within),
+          Nat.min_eq_left within]
+        cases cut : u.readCommit (ideal.zeit.spur (start + offset)) with
+        | none =>
+          simp only [cut, ite_eq_right noCrash] at transition
+          exact congrArg AsyncExecutorLocal.scheduler transition
+        | some entry =>
+          obtain ⟨id, op, reply⟩ := entry
+          simp only [cut] at transition
+          exact transition.2.2.2
+      · simp only [commit, ite_eq_right within, state,
+          Nat.min_eq_right (by omega : length ≤ offset),
+          Nat.min_eq_right (by omega : length ≤ offset + 1)]
 
 theorem asyncExecutorLibrary (u : AsyncExecutorUnit capacity)
-    (rules : AsyncExecutorCommitRulesAussage u) (steps : AsyncExecutorCommitStepsAussage u)
-    (replay : AsyncExecutorConcreteReplayAussage u) :
-    AsyncExecutorLibraryAussage u.library id id id := by
-  refine ⟨rfl, fun _ _ _ _ spec => spec, rules.1,
-    ⟨fun b member => (rules.2.1 b member).2, commitHistory u steps⟩, ?_, ?_⟩
-  · intro run valid tick entry point
-    change (u.sight.lesen (run.zeit.spur tick)).bind LockFreeTakt.punkt = some entry at point
-    exact rules.2.2 run valid tick entry ((u.decodedPoint _).symm.trans point)
+    (accepted : Annahme.Quelle.Lokal u.sourceMachine)
+    (rules : AsyncExecutorCommitRulesAussage u) (steps : AsyncExecutorEpochStepsAussage u)
+    (replay : AsyncExecutorConcreteReplayAussage u) : AsyncExecutorLibraryAussage u := by
+  refine ⟨accepted, rules, steps, ?_, ?_⟩
+  · intro ideal concrete valid matched start length segment
+    have same : u.prefixHistory concrete.zeit.spur start length =
+        u.prefixHistory ideal.zeit.spur start length := by
+      funext offset
+      by_cases within : offset < length
+      · simpa only [AsyncExecutorUnit.prefixHistory, ite_eq_left within] using
+          matched.effekte u.sight (start + offset)
+      · simp only [AsyncExecutorUnit.prefixHistory, ite_eq_right within]
+    rw [same]
+    exact epochPrefixHistory u steps valid segment
   · obtain ⟨environment, concrete, valid, pattern⟩ := replay
     obtain ⟨ideal, idealValid, matched, _, env⟩ := laufabgleich rules.1.abgleich valid valid.start_erlaubt
     refine ⟨ideal, concrete, idealValid, env.symm ▸ valid, matched, ?_⟩
-    have same : asyncExecutorCommitTrace u.library id id ideal = u.commits concrete.zeit.spur := by
+    have sameTrace : u.commits concrete.zeit.spur = u.commits ideal.zeit.spur := by
       funext tick
-      change (((u.sight.lesen (ideal.zeit.spur tick)).bind LockFreeTakt.punkt).map
-        fun (_, op, reply) => (op, reply)) = _
-      rw [← matched.effekte u.sight tick, u.decodedPoint]
-      rfl
-    change AsyncExecutorReplay (asyncExecutorCommitTrace u.library id id ideal)
-    rw [same]
+      exact congrArg (fun cut => cut.map fun (_, op, reply) => (op, reply))
+        (u.returnEffectMatches matched tick)
+    have sameEpoch : (fun tick => (concrete.zeit.zustand tick).map Zustand.epoche) =
+        (fun tick => some (ideal.zeit.zustand tick).epoche) := by
+      funext tick
+      simp only [u.sourceStateMatches matched tick, Option.map_some]
+    rw [sameTrace, sameEpoch] at pattern
     exact pattern
 
 end Gabbro.Core.Ast.Semantik

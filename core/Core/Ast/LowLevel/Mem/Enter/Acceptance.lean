@@ -35,34 +35,46 @@ private theorem guestSourceStep {k code host op c s w p u}
     PlanSicht (guestProgram k code host) p = ([], [], none) := by
   obtain ⟨head, rule⟩ := step
   clear head
-  rcases op with op | ⟨vmId, cpuId⟩ <;> cases w
-  · rename_i ordinary
-    obtain ⟨frame, eval, eq, rfl⟩ :=
-      (show MemInstruction.step k.plattform.ziel op c s ordinary [p] u from rule)
-    cases (List.cons.inj eq).1
-    clear rule eval eq
-    constructor
-    · cases op <;> exact guestSourceLow rfl rfl (fun _ => rfl)
-    · cases op <;> try rfl
-      case flushSpace name =>
-        cases h : (MemInstruction.flushSpace name).abschluss s c <;>
-          simp only [MemInstruction.schrittPlan, h, Option.elim, PlanSicht, plan, List.filter_nil,
-            List.filterMap_nil]
-  · exact False.elim rule
-  · exact False.elim rule
-  · rename_i choice
-    obtain ⟨launch, selected, _, eq, action⟩ :=
-      (show guestMachineStep k.plattform.ziel vmId cpuId c s choice [p] u from rule)
-    cases (List.cons.inj eq).1
-    constructor
-    · cases action <;> exact guestSourceLow rfl rfl (fun _ => rfl)
-    · cases action with
-      | @byte _ access _ _ _ _ _ _ =>
-        cases access <;>
-          simp only [GuestByteAccess.plan, PlanSicht, plan, guestProgram, guestCompartment_hidden,
-            List.filter_nil, List.filter_cons, List.filterMap_nil, List.filterMap_cons,
-            Bool.and_false, Bool.false_eq_true, if_false, Option.elim_none]
-      | proceed _ | exit _ _ _ => rfl
+  rcases op with op | guest
+  · cases w with
+    | inr _ => exact False.elim rule
+    | inl ordinary =>
+      obtain ⟨frame, eval, eq, rfl⟩ :=
+        (show MemInstruction.step k.plattform.ziel op c s ordinary [p] u from rule)
+      cases (List.cons.inj eq).1
+      clear rule eval eq
+      constructor
+      · cases op <;> exact guestSourceLow rfl rfl (fun _ => rfl)
+      · cases op <;> try rfl
+        case flushSpace name =>
+          cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+            simp only [MemInstruction.schrittPlan, h, Option.elim, PlanSicht, plan, List.filter_nil,
+              List.filterMap_nil]
+  · cases guest with
+    | enterVm vmId cpuId =>
+      cases w with
+      | inl _ => exact False.elim rule
+      | inr choice =>
+        obtain ⟨launch, selected, _, eq, action⟩ :=
+          (show guestMachineStep k.plattform.ziel vmId cpuId c s choice [p] u from rule)
+        cases (List.cons.inj eq).1
+        constructor
+        · cases action <;> exact guestSourceLow rfl rfl (fun _ => rfl)
+        · cases action with
+          | @byte _ access _ _ _ _ _ _ =>
+            cases access <;>
+              simp only [GuestByteAccess.plan, PlanSicht, plan, guestProgram, guestCompartment_hidden,
+                List.filter_nil, List.filter_cons, List.filterMap_nil, List.filterMap_cons,
+                Bool.and_false, Bool.false_eq_true, if_false, Option.elim_none]
+          | proceed _ | exit _ _ _ => rfl
+    | injectInterrupt vmId cpuId vector =>
+      cases w with
+      | inr _ => exact False.elim rule
+      | inl _ =>
+        obtain ⟨_, _, eq, rfl⟩ :=
+          (show injectInterruptStep k.plattform.ziel vmId cpuId vector c s [p] u from rule)
+        cases (List.cons.inj eq).1
+        exact ⟨guestSourceLow rfl rfl (fun _ => rfl), rfl⟩
 
 theorem guestProgramFlussLokal (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) : FlussLokal (guestProgram k code host) := by
@@ -102,7 +114,7 @@ theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstructi
   cases step with
   | kontext normal ready rule execute =>
     obtain ⟨op, head, impl⟩ := rule
-    rcases op with op | ⟨vmId, cpuId⟩
+    rcases op with op | guest
     · cases w with
       | inr _ => exact False.elim impl
       | inl ordinary =>
@@ -116,17 +128,32 @@ theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstructi
           cases eq
         · cases op <;> exact (List.append_nil _).symm
         · cases op <;> exact fun h => h
-    · obtain ⟨outside, launch, bound, action⟩ :=
-        guestEnterFrame (k := k) (code := code) (host := host) head
-          (.kontext normal ready ⟨_, head, impl⟩ execute)
-      have effects : next.buchung.wirkungen = s.buchung.wirkungen ∧
-          (OffeneGriffeEigen s → OffeneGriffeEigen next) := by
-        rcases action with ⟨_, _, _, _, _, _, _, _, _, eq⟩ |
-          ⟨_, _, _, _, eq⟩ | ⟨_, _, _, _, _, _, _, _, _, eq⟩ <;> rw [eq] <;> exact ⟨rfl, id⟩
-      refine ⟨⟨?_, [], effects.1.trans (List.append_nil _).symm, fun _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
-      · rw [outside]
+    · cases guest with
+      | enterVm vmId cpuId =>
+        obtain ⟨outside, launch, bound, action⟩ :=
+          guestEnterFrame (k := k) (code := code) (host := host) head
+            (.kontext normal ready ⟨_, head, impl⟩ execute)
+        have effects : next.buchung.wirkungen = s.buchung.wirkungen ∧
+            (OffeneGriffeEigen s → OffeneGriffeEigen next) := by
+          rcases action with ⟨_, _, _, _, _, _, _, _, _, eq⟩ |
+            ⟨_, _, _, _, eq⟩ | ⟨_, _, _, _, _, _, _, _, _, eq⟩ <;> rw [eq] <;> exact ⟨rfl, id⟩
+        refine ⟨⟨?_, [], effects.1.trans (List.append_nil _).symm,
+          fun _ mem => (List.not_mem_nil mem).elim⟩, effects.2⟩
+        rw [outside]
         exact fun _ mem => (List.not_mem_nil mem).elim
-      · exact effects.2
+      | injectInterrupt vmId cpuId vector =>
+        cases w with
+        | inr _ => exact False.elim impl
+        | inl _ =>
+          obtain ⟨frame, _, eq, rfl⟩ :=
+            (show injectInterruptStep k.plattform.ziel vmId cpuId vector c s [_] _ from impl)
+          cases (List.cons.inj eq).1
+          have graph : (frame.advance c s).graph = s.graph := rfl
+          obtain ⟨outside, _, rfl⟩ := guestInternalExact graph execute
+          refine ⟨⟨?_, [], (List.append_nil _).symm,
+            fun _ mem => (List.not_mem_nil mem).elim⟩, id⟩
+          rw [outside]
+          exact fun _ mem => (List.not_mem_nil mem).elim
 
 theorem guestProgramAkzeptiert (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (catalogue : KatalogWohlgeformt k) :
@@ -134,7 +161,7 @@ theorem guestProgramAkzeptiert (k : Katalog) (code : List GuestProgramInstructio
   let E := guestProgram k code host
   refine ⟨⟨catalogue, guestProgramRule_local k code host, guestProgramAussenLokal k code host,
     guestProgramFlussLokal k code host, schrankenLokal_leer rfl rfl rfl,
-    abschnittWartefrei_ohne_blockade _ (fun _ _ _ no => no), ?_⟩, ?_, ?_⟩
+    abschnittWartefrei_ohne_blockade _ (fun _ _ _ no => no), ?_, List.nodup_nil⟩, ?_, ?_⟩
   · refine ⟨eineTabelle_akzeptiert, fun _ _ _ _ _ c _ _ _ _ _ _ _ _ => ⟨?_, ?_⟩⟩
     · intro _ _ _ _
       exact fun foreign => foreign (Or.inl rfl)
