@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenHilfen
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeStarte
 
 @[expose] public section
 
@@ -10,18 +11,8 @@ open Ast Ast.Semantik Katalog Maschine
 open QuellFreigabeRahmenHilfen
 
 /-- The public view survives each instruction of the classified unit. -/
-theorem quellFreigabeRahmenBeweisOhneStarte :
-    ∀ pc f, (fragment .unit quellFreigabeEinheit).code[pc]? = some f → pc ≠ 6 →
-      ∀ (left right : Rahmen) (live : Nat → Bool), left.pc = pc →
-        (fragment .unit quellFreigabeEinheit).rahmenSicht
-            (fragment .unit quellFreigabeEinheit).quellBeschriftung left =
-          (fragment .unit quellFreigabeEinheit).rahmenSicht
-            (fragment .unit quellFreigabeEinheit).quellBeschriftung right →
-        (fragment .unit quellFreigabeEinheit).rahmenSicht
-            (fragment .unit quellFreigabeEinheit).quellBeschriftung (f.auswerten left live) =
-          (fragment .unit quellFreigabeEinheit).rahmenSicht
-            (fragment .unit quellFreigabeEinheit).quellBeschriftung (f.auswerten right live) := by
-  intro pc f hfind hne left right live hpc hview
+theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
+  intro pc f hfind left right live hpc hview
   have hpcEq := view_pc hview
   have hrpc : right.pc = pc := by rw [← hpcEq]; exact hpc
   have htemp := view_temp hview
@@ -369,9 +360,64 @@ theorem quellFreigabeRahmenBeweisOhneStarte :
                     · simpa only [Befehl.auswerten, hstack, hstackR, Rahmen.rueckkehr] using hFpost
             | succ pc =>
               cases pc with
-              | zero =>
-                  simp only [Nat.zero_add, Nat.add_zero, Nat.reduceAdd] at hpc hrpc
-                  exact (hne rfl).elim
+            | zero =>
+                simp only [Nat.zero_add, Nat.add_zero, Nat.reduceAdd] at hpc hrpc
+                simp only [Code, List.getElem?_cons_succ, List.getElem?_cons_succ,
+                  List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ,
+                  List.getElem?_cons_succ, List.getElem?_cons_zero,
+                  Option.some.injEq] at hfind
+                subst f
+                have hlokLR : left.lokale = right.lokale := by
+                  have hm := view_maskiere hview
+                  rw [hpc, hrpc, maskiere_leer_pc 6 pegel6 left.lokale,
+                    maskiere_leer_pc 6 pegel6 right.lokale] at hm
+                  exact hm
+                have hRight : right = { left with ausgaben := right.ausgaben } := by
+                  apply Rahmen.ext <;> simp only
+                  · exact hpcEq.symm
+                  · exact htemp.symm
+                  · exact hlokLR.symm
+                  · exact hrueck.symm
+                  · exact hstopp.symm
+                  · exact hzahl.symm
+                  · exact hober.symm
+                  · exact hglob.symm
+                  · exact hfun.symm
+                  · exact hfort.symm
+                  · exact hfunk.symm
+                  · exact hmass.symm
+                  · exact harr.symm
+                  · exact hplat.symm
+                  · exact henv.symm
+                  · rfl
+                have hsR : (Befehl.starte mainName).auswerten right live =
+                    { (Befehl.starte mainName).auswerten left live with ausgaben := right.ausgaben } := by
+                  rw [hRight]
+                  exact starte_ausgaben mainName left right.ausgaben live
+                apply view_eq
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [hsR]; rfl
+                · rw [freigabeSicht_form, freigabeSicht_form, hsR]
+                  apply congrArg₂ List.cons
+                  · apply congrArg (fun o : Option (Ausgabe Int) => o.getD (.wert 0 0))
+                    rfl
+                  · change journal ((Befehl.starte mainName).auswerten left live) = journal right
+                    rw [show journal ((Befehl.starte mainName).auswerten left live) = journal left from by
+                      simp only [journal, starte_ausgaben_preserve mainName left live]]
+                    exact hj
               | succ pc =>
                 cases pc with
                 | zero =>
@@ -416,5 +462,8 @@ theorem quellFreigabeRahmenBeweisOhneStarte :
                       · simp only [Befehl.auswerten, hrpc]
                         simp only [Nat.reduceEqDiff, reduceCtorEq, or_true, true_or, or_false, false_or]
                 | succ pc => omega
+
+theorem quellFreigabeQuellannahme_beweis : QuellFreigabeQuellannahmeAussage :=
+  quellFreigabeQuellannahme quellFreigabeRahmen
 
 end Gabbro.Core.Beobachtung
