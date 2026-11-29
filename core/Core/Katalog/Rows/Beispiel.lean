@@ -34,7 +34,7 @@ theorem acceleratorRow_satisfiable : ∃ row : AcceleratorRow, row.gut := by
     simp only [AccelRing.entryBytes, Nat.reduceLT]
   · simp only [AcceleratorRow.beispiel, AccelRing.doorbellOffset,
       List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil,
-      List.not_mem_nil, and_true]
+      List.not_mem_nil, not_false_eq_true, and_true]
   · simp only [AcceleratorRow.beispiel, AccelCompletion.timeoutCycles, Nat.reduceLT]
   · rfl
   · simp only [AcceleratorRow.beispiel, List.nodup_cons, List.mem_cons,
