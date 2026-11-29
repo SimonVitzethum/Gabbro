@@ -222,9 +222,8 @@ theorem loopTestSupplyOrtKopf
     simp only [List.append_assoc]
     rw [List.getElem?_append_left (by
       rw [List.length_map, bodyLen]
-      exact (List.getElem?_eq_some_iff.mp bodyFirst).1)]
+      simpa only [bodyLen] using (List.getElem?_eq_some_iff.mp bodyFirst).1)]
     rw [List.getElem?_map, bodyFirst, Option.map_some]
-    rfl
   have exitPlace := schleifenAusgangOrt (name := name) (tail := tail)
     (bodyRows := bodyRows) (back := layout.2) (bodyLength := bodyLength)
     (cleanup := cleanup) (suffix := suffix) bodyLen suffixHead
@@ -240,7 +239,7 @@ theorem loopTestSupplyOrtKopf
   · rfl
   · dsimp only [atTest, KostenRestZeile.zahle]
     omega
-  · rw [List.getElem?_append_right (by rw [List.length_map, headLen]; omega)]
+  · rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
     rw [List.length_map, headLen]
     rw [show init + cond + 1 - (init + cond + 1) = 0 by omega]
     exact bodyPlace
