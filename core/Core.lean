@@ -71,6 +71,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilAnw
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.VorwaertsZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.VorwaertsRestDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.FestSupply
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.SprungDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
@@ -333,6 +334,8 @@ public import Core.Ast.Semantik.Runtime.Atom.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.FortsetzungTransferAlle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenHilfen
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenBeweis
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.QuellVergleichFaden
