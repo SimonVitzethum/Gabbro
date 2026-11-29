@@ -44,7 +44,7 @@ theorem zaehleVerlaengert_take_succ (code : List Befehl) {pc : Nat} {b : Befehl}
 
 theorem take_append_prefix (a b : List Befehl) {k : Nat} (hk : k ≤ b.length) :
     (a ++ b).take (a.length + k) = a ++ b.take k := by
-  induction a with
+  induction a generalizing k with
   | nil => simp only [List.nil_append, List.length_nil, Nat.zero_add]
   | cons c a ih =>
       change (c :: (a ++ b)).take ((a.length + 1) + k) = c :: (a ++ b.take k)
