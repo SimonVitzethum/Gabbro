@@ -166,35 +166,25 @@ theorem faedenNach_erfuellt (code : List Befehl) (f : Fadenform) (c : Kontext)
   | verbinde ziel kind typ =>
       intro c'
       let kindNr := (Fadenform.operand (.verbinde ziel kind typ) (s.lokal c)).kind
-      have hlokal :
-          (Schrittform.faedenNach (Befehl.faden (.verbinde ziel kind typ)).form c s).lokal =
-            match s.status (.faden kindNr) with
-            | .beendet (.wert w) =>
-              Function.update s.lokal c ((.verbinde ziel kind typ : Fadenform).uebertrag (s.lokal c) w)
-            | .beendet (.grund _) =>
-              Function.update s.lokal c ((s.lokal c).halt .ungueltigerWert)
-            | .ruht | .laeuft => s.lokal := by
-        rfl
       cases hst : s.status (.faden kindNr) with
       | ruht =>
-          rw [hlokal, hst]
+          simp only [Schrittform.faedenNach, hst]
           exact h c'
       | laeuft =>
-          rw [hlokal, hst]
+          simp only [Schrittform.faedenNach, hst]
           exact h c'
       | beendet ende =>
           cases ende with
           | wert w =>
-              rw [hlokal, hst]
-              simp only
+              simp only [Schrittform.faedenNach, hst]
               by_cases hc : c' = c
               · rw [hc, Function.update_self]
+                change RahmenErfuellt code ((.verbinde ziel kind typ : Fadenform).uebertrag (s.lokal c) w)
                 exact fadenUebertrag_erfuellt code (.verbinde ziel kind typ) (s.lokal c) w hmem (h c)
               · rw [Function.update_of_ne hc]
                 exact h c'
           | grund gr =>
-              rw [hlokal, hst]
-              simp only
+              simp only [Schrittform.faedenNach, hst]
               by_cases hc : c' = c
               · rw [hc, Function.update_self]
                 exact halt_erfuellt code (s.lokal c) _ (h c)
