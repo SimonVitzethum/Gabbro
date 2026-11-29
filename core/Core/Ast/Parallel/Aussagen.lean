@@ -207,7 +207,7 @@ theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther :=
   simp only [parWitnessStepsOther, List.mem_cons, List.mem_singleton] at hw hv
   rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢ <;> omega
 
-theorem parWitnessPerm : parWitnessSteps ~ parWitnessStepsOther := by
+theorem parWitnessPerm : List.Perm parWitnessSteps parWitnessStepsOther := by
   decide
 
 /-- The two interleavings reach the same end state; the premises of `gabbro_deterministic_block`
@@ -217,7 +217,7 @@ def ParallelInterleavingSatisfiableAussage : Prop :=
     answers₁ = answers₂ ∧
     let l₁ := parWitnessSteps
     let l₂ := parWitnessStepsOther
-    parallelStepsUnique l₁ ∧ parallelStepsUnique l₂ ∧ l₁ ~ l₂ ∧
+    parallelStepsUnique l₁ ∧ parallelStepsUnique l₂ ∧ List.Perm l₁ l₂ ∧
     runParallelSteps s l₁ = runParallelSteps s l₂
 
 theorem parallelInterleaving_satisfiable : ParallelInterleavingSatisfiableAussage := by
