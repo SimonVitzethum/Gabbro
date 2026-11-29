@@ -374,7 +374,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Speicher.XTsoSbErlaubtAussage, 2234565913123304863),
   (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 4640078261856367202),
   (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002),
-  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617)
+  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KorrektAussage, 0),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64SbScVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64MpScVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64IriwScVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.LowerAArch64.lowerAArch64ErfuellbarAussage, 0),
+  (`Gabbro.Core.Speicher.lowerAArch64KatalogAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
