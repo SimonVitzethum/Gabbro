@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Bindung
+public import Core.Ast.Semantik.Runtime.Walk
 import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
 import Core.Annahme.HostedLauf
 import Core.Sicherheit.Laufkonstruktion
