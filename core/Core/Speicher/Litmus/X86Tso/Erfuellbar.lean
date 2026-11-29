@@ -10,6 +10,7 @@
 module
 
 public import Core.Speicher.Trennung
+public import Core.Speicher.Litmus.Sb
 public import Core.Speicher.Litmus.X86Tso.Modell
 
 @[expose] public section
@@ -90,11 +91,15 @@ theorem sb_ghb_in_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ghb a b) : sbG
   transGen_von_trans sb_ghb_klein_trans
     (transGen_mono (fun x y hx => sb_ghb_schritt_in_klein x y (sb_ghb_schritt_klein hx)) h)
 
+theorem sb_ghb_klein_irreflexiv (a : SbEv) : ¬ sbGhbKlein a a := by
+  cases a <;> simp only [sbGhbKlein, reduceCtorEq, ne_eq, not_false_eq_true, not_true_eq_false,
+    false_or, or_false, true_or, or_true, false_and, and_false, true_and, and_true]
+
 theorem sb_ghb_azyklisch (m : Modus) : Azyklisch (sbGraph m).ghb := by
   intro a h
-  have hk := sb_ghb_in_klein h
-  revert hk
-  cases a <;> simp only [sbGhbKlein, reduceCtorEq] <;> decide
+  have hk : Relation.TransGen sbGhbKlein a a :=
+    transGen_mono (fun x y hx => sb_ghb_in_klein hx) h
+  exact sb_ghb_klein_irreflexiv a (transGen_von_trans sb_ghb_klein_trans hk)
 
 theorem sb_kohaerent (m : Modus) :
     ∀ a b, sbPo a b → (sbLab m a).ort = (sbLab m b).ort → ¬ (sbGraph m).eco b a := by
