@@ -8,6 +8,9 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+theorem testPure (r : Rahmen) : (pure r : Id Rahmen).fortsetzungen = r.fortsetzungen := by
+  rfl
+
 theorem testSpringe (d : Nat) (r : Rahmen) (live : Nat → Bool) :
     ((Befehl.springe d).auswerten r live).fortsetzungen = r.fortsetzungen := by
   rfl
