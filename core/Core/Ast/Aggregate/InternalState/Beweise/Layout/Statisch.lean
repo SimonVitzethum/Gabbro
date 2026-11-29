@@ -58,7 +58,9 @@ theorem scopesComplete_anhaengen {a b : Fragment}
     (haEmpty : a.code.length ≠ 0) (hbEmpty : b.code.length ≠ 0) :
     ScopesComplete (a.anhaengen b) := by
   intro i hi
-  simp only [Fragment.anhaengen, List.length_append] at hi
+  change i < (a.anhaengen b).code.length at hi
+  rw [show (a.anhaengen b).code.length = a.code.length + b.code.length by
+    simp only [Fragment.anhaengen, List.length_append]] at hi
   by_cases left : i < a.code.length
   · obtain ⟨S, found⟩ := ha i left
     exact ⟨S, by rw [quellScopeAt_anhaengen_links hbBounded left]; exact found⟩
@@ -93,6 +95,7 @@ private theorem anhaengen_boundary_height {a b : Fragment} {mid height : Nat} {S
   have foundB : b.quellScopeAt 0 = some S := by rw [← eqs]; exact found
   have same : S = S0 := Option.some.inj (foundB.symm.trans found0)
   subst S
-  omega
+  rw [hheight]
+  exact (bEntry S0 found0).symm
 
 end Gabbro.Core.Ast.InternalState
