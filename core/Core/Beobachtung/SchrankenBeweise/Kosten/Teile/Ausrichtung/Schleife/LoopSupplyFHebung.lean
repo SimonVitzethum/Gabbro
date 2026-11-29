@@ -84,8 +84,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
               (measurePrologue measure).code.length))).length =
             (measurePrologue measure).code.length := by
         simp only [List.length_map, KostenRestZeile.vor_laenge]
-      rw [prologPlacesLen] at here
-      rw [List.getElem?_append_right (by omega)] at here
+      rw [List.getElem?_append_right (by rw [prologPlacesLen]; omega)] at here
       rw [List.getElem?_map, List.getElem?_replicate, if_pos idxBound] at here
       simp only [Option.map_none] at here
       cases here
@@ -95,7 +94,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
           (bracedBlock body).code.length := by omega
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
       rw [atRet] at lookup
-      simp only [List.getElem?_cons_zero] at lookup
+      simp at lookup
       have bEq : b = .rueckVoid := Option.some.inj lookup.symm
       subst b
       simp at art
