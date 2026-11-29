@@ -34,7 +34,7 @@ private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
   simp only [Befehl.auswerten, Funktion.finde, Rahmen.start, Rahmen.halt,
-    List.find?_nil, List.nodup_nil, not_true_eq_false, not_false_eq_true,
+    List.find?_nil, List.map_nil, List.nodup_nil, not_true_eq_false, not_false_eq_true,
     Option.map_none, Option.bind_none, Id.run, pure, reduceCtorEq,
     Bool.false_eq_true, Bool.true_eq_false, if_false, if_true] at out
   rcases out with ⟨lt, _, _⟩ | haltEq
