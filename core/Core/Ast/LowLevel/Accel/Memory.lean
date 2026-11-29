@@ -105,12 +105,12 @@ theorem accelWriteIndexInjective : AccelWriteIndexInjectiveAussage := by
   rcases kind with kindEq | kindEq
   · change kindValue = AccelIndexKind.grid at kindEq
     subst kindValue
-    simp only [accelIndexBase] at equal
+    simp only [accelIndexValue, accelIndexBase] at equal
     have scaled : scale * laneFirst = scale * laneSecond := Nat.add_right_cancel equal
     exact Nat.eq_of_mul_eq_mul_left positive scaled
   · change kindValue = AccelIndexKind.lane at kindEq
     subst kindValue
-    simp only [accelIndexBase] at equal
+    simp only [accelIndexValue, accelIndexBase] at equal
     have scaled : scale * laneFirst = scale * laneSecond := Nat.add_right_cancel equal
     exact Nat.eq_of_mul_eq_mul_left positive scaled
 
@@ -148,13 +148,17 @@ theorem accelWriteDisjoint : AccelWriteDisjointAussage := by
       · rcases secondMem with rfl | secondRest
         · have found := pairs first firstRest different
           cases hfirst : regions[first.write.region]? with
-          | none => cases found
+          | none =>
+              simp only [hfirst] at found
+              cases found
           | some r₁ =>
               cases hsecond : regions[second.write.region]? with
-              | none => cases found
+              | none =>
+                  simp only [hsecond] at found
+                  cases found
               | some r₂ =>
                   simp only [hfirst, hsecond] at found ⊢
-                  exact ⟨found.1, found.2.1, found.2.2.getrennt_symm⟩
+                  exact ⟨found.2.1, found.1, Strecke.getrennt_symm found.2.2⟩
         · exact ih restSafe first second firstRest secondRest different
 
 /-- A kernel whose writes are not decided disjoint takes the refused decision. -/
@@ -178,7 +182,9 @@ def AccelRowSpaceAussage : Prop :=
 
 theorem accelRowSpace : AccelRowSpaceAussage := by
   intro cls
-  cases cls <;> decide
+  cases cls <;> simp only [accelSpaceClass, AcceleratorRow.capability,
+    AcceleratorRow.m2Gpu, List.mem_cons, List.mem_singleton,
+    reduceCtorEq, false_or, true_or, or_true]
 
 /-- One erasure step at the end of a group overwrites secret group and private regions. A
     region outside those spaces, or without a secret, keeps its extent and its cleared flag. -/
@@ -247,12 +253,12 @@ theorem accelWrite_satisfiable : AccelWriteSatisfiableAussage := by
       accelWitnessGroupRegion, accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase,
       Strecke.getrennt, Option.isSome_some, true_and, List.not_mem_nil, or_false,
       Nat.reduceLT, Nat.reduceAdd, Nat.reduceMul]
-    all_goals omega
+    all_goals decide
   refine ⟨regions, sites, safe, safe, rfl, ?_⟩
   simp only [accelWriteSpan, accelWitnessGroupWrite, accelWitnessOtherWrite,
     accelWitnessGroupRegion, accelIndexValue, accelIndexBase, Strecke.getrennt,
     Nat.reduceAdd, Nat.reduceMul]
-  all_goals omega
+  all_goals decide
 
 /-- Satisfiability of the erasure step: a secret group region is cleared in one step. -/
 def AccelErasureSatisfiableAussage : Prop :=
@@ -264,8 +270,11 @@ def AccelErasureSatisfiableAussage : Prop :=
 theorem accelErasure_satisfiable : AccelErasureSatisfiableAussage := by
   let regions : List AccelRegion := [accelWitnessGroupRegion, accelWitnessGlobalRegion]
   refine ⟨regions, ?_, rfl⟩
-  simp only [eraseGroupEnd, accelWitnessGroupRegion, List.map_cons, List.map_nil,
-    List.getElem?_cons_zero, Option.map_some, if_pos]
+  simp only [eraseGroupEnd, regions, List.map_cons, List.map_nil,
+    List.getElem?_cons_zero, Option.map_some]
+  rw [if_pos]
+  · rfl
+  · exact ⟨rfl, Or.inl rfl⟩
 
 def AccelMemoryAussage : Prop :=
   AccelWriteIndexInjectiveAussage ∧ AccelWriteDisjointAussage ∧ AccelWriteRefusalAussage ∧
@@ -280,7 +289,7 @@ theorem accelMemory_aussage : AccelMemoryAussage := by
       accelWitnessGroupRegion, accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase,
       Strecke.getrennt, Option.isSome_some, true_and, List.not_mem_nil, or_false,
       Nat.reduceLT, Nat.reduceAdd, Nat.reduceMul]
-    all_goals omega
+    all_goals decide
   exact ⟨accelWriteIndexInjective, accelWriteDisjoint, accelWriteRefusal,
     ⟨regions, sites, safe, rfl⟩, accelRowSpace, accelErasure, accelErasureKeeps,
     accelWrite_satisfiable, accelErasure_satisfiable⟩
