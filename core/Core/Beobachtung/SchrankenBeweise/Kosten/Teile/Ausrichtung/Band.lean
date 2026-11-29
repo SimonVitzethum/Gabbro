@@ -52,8 +52,9 @@ theorem RestProfilBand.amOrt {start : Nat} {code : List Befehl} {rows : KostenRe
         cases codeAt
     refine ⟨_, KostenRestZeile.vor_an tail code.length i inside, ?_⟩
     have idx : pc + i - pc = i := by omega
-    exact idx ▸ RestProfilZeilenform.vor pc code tail
-      (by rwa [idx]) (by omega) (by rwa [idx])
+    have form := RestProfilZeilenform.vor pc code tail (b := b)
+      (pc := pc + i) (by rwa [idx]) (by omega) (by rwa [idx])
+    rwa [idx] at form
   | einzel pc inst row =>
     cases i with
     | zero =>
