@@ -18,6 +18,11 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+/-- The inner table a level uses to price calls of functions at that level. -/
+private def innerBei (u : Ast.Unit) : Nat → Option KostenTabelle
+  | 0 => none
+  | n + 1 => (kostenEbene u n).map (fun t => some t)
+
 /-- The level immediately above a level whose table is defined applies exactly
     one estimation layer. -/
 private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
@@ -26,7 +31,10 @@ private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
   unfold kostenEbene at defined ⊢
   rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1]
   rw [defined]
-  cases schaetzeAufrufebene (funktionsKerne u.2) inner <;> rfl
+  dsimp only
+  cases layer : schaetzeAufrufebene (funktionsKerne u.2) inner
+  · rfl
+  · simp only [volleAufrufEbenen, layer, Option.bind_some]
 
 /-- The prologue length is positive for a measured function and its pinned
     instruction cost equals the emitted length. -/
@@ -50,9 +58,7 @@ theorem funktionEintritt_zeile_ist_tabelle
     (mass : kern.mass = some m)
     {table : KostenTabelle} (computed : kostenEbene u d = some table)
     {pc : Nat} {rows : List (Option KostenRestZeile)}
-    (profile : funktionRestProfil
-      (match d with | 0 => none | n + 1 => (kostenEbene u n).map some)
-      pc (some m) kern.koerper.2.2 = some rows)
+    (profile : funktionRestProfil (innerBei u d) pc (some m) kern.koerper.2.2 = some rows)
     {cost : Nat} (lookup : table.lookup name = some cost)
     (counts : Nat → Option Nat) :
     ∃ row, rows[0]? = some (some row) ∧ row.wert counts = cost := by
@@ -118,7 +124,7 @@ theorem funktionEintritt_zeile_ist_tabelle
       let returnRow : KostenRestZeile := ⟨1, []⟩
       let prolog := (measurePrologue (some m)).code.length
       have positive : 0 < prolog := by simpa only [prolog] using prolog_pos m
-      simp only [funktionRestProfil, innerDefined, Option.map_some, Option.bind_eq_bind,
+      simp only [innerBei, funktionRestProfil, innerDefined, Option.map_some, Option.bind_eq_bind,
         Option.bind_some, Option.pure_def, Option.some.injEq] at profile
       obtain ⟨profileCost, profileEstimate, rowsEq⟩ := profile
       subst rows
