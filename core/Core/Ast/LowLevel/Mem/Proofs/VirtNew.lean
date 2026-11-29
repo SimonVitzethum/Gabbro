@@ -126,7 +126,8 @@ theorem vmNewRun : VmNewRunAussage := by
   split
   · rename_i enabled
     obtain ⟨selected, live, available⟩ := supported.mp enabled
-    exact Or.inl ⟨rfl, rfl, fun request => (row entry request _).mpr ⟨selected, live, available, rfl⟩⟩
+    exact Or.inl ⟨rfl, rfl, fun request => (row entry request _).mpr ⟨selected, live, available,
+      entry.perform_permitted h.ziel request⟩⟩
   · rename_i disabled
     refine Or.inr ⟨rfl, rfl, ?_⟩
     intro request outcome action
