@@ -210,6 +210,8 @@ private theorem keinDefiniereImRumpf_mitPrefix :
         obtain ⟨_, hskip⟩ := LaderDeclCode.definiere_skip first inside declLookup
         subst d
         rw [hskip] at rumpf
+        have hrum : off < pc ∧ pc < off + (decl first).code.length := by
+          simpa only [ImRumpf] using rumpf
         intro name' ps' res' g' skip' m' calls' eff' look
         have pcIdx : pc - off < (decl first).code.length := by omega
         have pcLookup : (decl first).code[pc - off]? =
@@ -219,11 +221,10 @@ private theorem keinDefiniereImRumpf_mitPrefix :
               some (Befehl.definiere name' ps' res' g' skip' m' calls' eff') := by
             simpa only [List.append_assoc] using look
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
-          rw [List.getElem?_append_right (by rw [hlen]; omega : off ≤ pc)] at lookup1
+          rw [List.getElem?_append_right (by omega : off ≤ pc)] at lookup1
           simpa only [Nat.add_sub_cancel_left] using lookup1
         have pos : 0 < pc - off := by omega
-        exact declCode_keinDefiniere_hinterNull first pos pcIdx
-          (Befehl.definiere name' ps' res' g' skip' m' calls' eff') pcLookup
+        exact (declCode_keinDefiniere_hinterNull first pos pcIdx) pcLookup
       · have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
           rw [List.length_append, hlen]
         have head' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++
@@ -254,7 +255,7 @@ theorem keinDefiniereImRumpf (u : Ast.Unit) {d skip pc : Nat}
       [Befehl.starte mainName, Befehl.ende] := by
     simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
       List.append_assoc, List.singleton_append]
-  simpa only [codeEq] using
+  simpa only [codeEq, List.nil_append] using
     (keinDefiniereImRumpf_mitPrefix u.2 0 [] rfl d skip pc name ps res g m calls eff
       (by simpa only [codeEq] using head) rumpf)
 
