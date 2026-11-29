@@ -68,7 +68,7 @@ theorem measure_error_excluded {scope : Scope} (env : Umgebung scope) (measure :
 theorem call_error_excluded (functions : List BFunction) (index : Nat)
     (present : (functions[index]?).isSome = true) : functions[index]? ≠ none := by
   intro missing
-  simp [missing] at present
+  simp only [Option.isSome, missing] at present
 
 /-- The checker facts that exclude the runtime-dependent error steps of the core fragment:
     a checked expression has no zero divisor, and a selected indirect target is present. Measure
