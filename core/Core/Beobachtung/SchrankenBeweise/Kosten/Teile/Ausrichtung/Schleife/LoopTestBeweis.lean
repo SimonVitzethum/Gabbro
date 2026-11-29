@@ -24,8 +24,10 @@ theorem kostenRestSchleifenTest_ausSupply (supply : SchleifenTestSupplyAussage) 
   intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered installed art
   rcases (kostenTaktart_schleifenTest_iff b).mp art with
     ⟨src, skip, handler, rfl⟩ | ⟨skip, handler, rfl⟩
-  · refine kostenRestSchleifenTest_imTakt tick (Or.inl ⟨src, handler, rfl⟩) ?_
-    intro depth current here
+  · apply kostenRestSchleifenTest_imTakt
+    · exact tick
+    · exact Or.inl ⟨src, handler, rfl⟩
+    · intro depth current here
     obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
     obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
       exitTicks, atBody, atExit⟩ :=
@@ -51,8 +53,10 @@ theorem kostenRestSchleifenTest_ausSupply (supply : SchleifenTestSupplyAussage) 
         simpa only [kostenTestWeite] using atExit]
       have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
       simp only [agree, if_true, KostenRestOrt.zeile]
-  · refine kostenRestSchleifenTest_imTakt tick (Or.inr ⟨handler, rfl⟩) ?_
-    intro depth current here
+  · apply kostenRestSchleifenTest_imTakt
+    · exact tick
+    · exact Or.inr ⟨handler, rfl⟩
+    · intro depth current here
     obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
     obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
       exitTicks, atBody, atExit⟩ :=
