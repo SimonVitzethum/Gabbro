@@ -57,6 +57,7 @@ public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Chirurgie.Montage.Bruecke
 public import Core.Linken.Chirurgie.Montage.Band
 public import Core.Linken.Chirurgie.Montage.SegmentStart
+public import Core.Linken.Chirurgie.Montage.Grenze
 public import Core.Ast.Aggregate.Protocol.Syntax
 public import Core.Ast.Aggregate.Protocol.WellFormed
 public import Core.Ast.Aggregate.Protocol.Step
