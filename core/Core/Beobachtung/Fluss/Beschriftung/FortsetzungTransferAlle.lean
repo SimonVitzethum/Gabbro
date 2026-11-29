@@ -361,22 +361,88 @@ private theorem transfer_bindeRegion (β : Beschriftung) (r : Rahmen) (live : Na
   apply transfer_von_maskiert β (.bindeRegion receiver init) r live
   simpa only [Befehl.auswerten] using bindeRegion_maskiert β r receiver init live h.2
 
-/-- The transfer for every command except `starte`: masked saved continuations
-    leave the source view unchanged, provided the return edges and the
-    region-borrow observation agree. The `starte` form still needs its own
-    reduction of the entry-frame readiness guard; it is not covered here. -/
-theorem quellFortsetzungTransfer_beweis_ohneStarte
-    (β : Beschriftung) (f : Befehl) (r : Rahmen) (live : Nat → Bool)
-    (h : QuellFortsetzungRahmen β r) (keinStart : ∀ name, f ≠ .starte name) :
-    (f.auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
-      (f.auswerten r live).quellSicht β := by
+private theorem maskiere_arrival (β : Beschriftung) (r : Rahmen) :
+    (r.maskiereFortsetzungen β).arrivalRegions = r.arrivalRegions := rfl
+
+private theorem maskiere_funktionen (β : Beschriftung) (r : Rahmen) :
+    (r.maskiereFortsetzungen β).funktionen = r.funktionen := rfl
+
+private theorem eintrittArgumente_maskiert (β : Beschriftung) (r : Rahmen)
+    (ts : List (Ty .value)) :
+    (r.maskiereFortsetzungen β).eintrittArgumente ts =
+      (r.eintrittArgumente ts).map (Rahmen.maskiereFortsetzungen β) := by
+  unfold Rahmen.eintrittArgumente
+  rw [maskiere_arrival]
+  by_cases h1 : ts = []
+  · rw [if_pos h1, if_pos h1]
+    rfl
+  · rw [if_neg h1, if_neg h1]
+    by_cases h2 : (ts.all (fun x => x == .ownedRegion) &&
+        decide (ts.length ≤ r.arrivalRegions.length)) = true
+    · rw [if_pos h2, if_pos h2]
+      rfl
+    · rw [if_neg h2, if_neg h2]
+      rfl
+
+private theorem halt_maskiert (β : Beschriftung) (r : Rahmen) (reason : Abschluss) :
+    (r.maskiereFortsetzungen β).halt reason = (r.halt reason).maskiereFortsetzungen β := rfl
+
+private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
+    (name : Identifier) :
+    ((Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live).maskiereFortsetzungen β =
+      ((Befehl.starte name).auswerten r live).maskiereFortsetzungen β := by
+  unfold Befehl.auswerten
+  simp only [Id.run, pure, maskiere_funktionen]
+  split
+  next hnodup =>
+    simp only [hnodup, not_false_eq_true, not_true_eq_false, ↓reduceIte,
+      halt_maskiert, maskiereFortsetzungen_idempotent]
+  next hnodup =>
+    simp only [hnodup, not_false_eq_true, not_true_eq_false, ↓reduceIte]
+    cases hrec : r.funktionen.find?
+        (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
+    | none =>
+        simp only [hrec]
+        cases hbad : (r.funktionen.flatMap Funktion.ruft).find?
+            (fun call => !(call.passt r.funktionen)) with
+        | none =>
+            simp only [hbad]
+            cases htarget : Funktion.finde r.funktionen name with
+            | none =>
+                simp only [htarget]
+                simp only [halt_maskiert, maskiereFortsetzungen_idempotent]
+            | some target =>
+                simp only [htarget]
+                rw [eintrittArgumente_maskiert β r target.parameter]
+                cases hentry : r.eintrittArgumente target.parameter with
+                | none =>
+                    simp only [hentry, Option.map_none, halt_maskiert, maskiereFortsetzungen_idempotent]
+                | some entry =>
+                    simp only [hentry, Option.map_some]
+                    exact ruf_maskiert β entry name target.parameter target.result
+        | some bad =>
+            simp only [hbad]
+            simp only [halt_maskiert, maskiereFortsetzungen_idempotent]
+    | some f =>
+        simp only [hrec]
+        simp only [halt_maskiert, maskiereFortsetzungen_idempotent]
+
+private theorem transfer_starte (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
+    (_h : QuellFortsetzungRahmen β r) (name : Identifier) :
+    ((Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.starte name).auswerten r live).quellSicht β := by
+  apply transfer_von_maskiert β (.starte name) r live
+  exact starte_maskiert β r live name
+
+theorem quellFortsetzungTransfer : QuellFortsetzungTransferAussage := by
+  intro β f r live h
   cases f with
   | zurueck src target => exact transfer_zurueck β r live h src target
   | rueckVoid => exact transfer_rueckVoid β r live h
   | rufe name args bind => exact transfer_rufe β r live h name args bind
   | pruefeMass slot => exact transfer_pruefeMass β r live h slot
   | bindeRegion receiver init => exact transfer_bindeRegion β r live h receiver init
-  | starte name => exact (keinStart name rfl).elim
+  | starte name => exact transfer_starte β r live h name
   | _ => exact transfer_allgemein β _ r live (by trivial)
 
 end Gabbro.Core.Beobachtung
