@@ -122,7 +122,7 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
       constructor
       · rfl
       · simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-          List.length_cons, List.length_append, List.length_singleton, Nat.zero_add]
+          List.length_cons, List.length_append, List.length_singleton, List.length_nil, Nat.zero_add]
         omega
   | asyncFunction args =>
       have hlen1 : (LaderDeclCode (Decl.asyncFunction args : Decl sc0 sc1)).length = 1 := by
@@ -160,7 +160,7 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
       constructor
       · rfl
       · simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
-          Fragment.einzel, List.length_cons, List.length_append, List.length_singleton, Nat.zero_add]
+          Fragment.einzel, List.length_cons, List.length_append, List.length_singleton, List.length_nil, Nat.zero_add]
         omega
   | constant cn ordinary written valid value static fits =>
       have hcode := expr_ausdruckscode 0 value
