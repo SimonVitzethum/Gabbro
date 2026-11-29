@@ -11,6 +11,36 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Katalog Maschine
 
+/-- Recover the concrete profile and its owner from a successful budget lookup. -/
+theorem kostenRestAmOrt_zerlegung {u : Ast.Unit} {depth pc : Nat}
+    {name : Option Identifier} {counts : Nat → Option Nat} {value : Nat}
+    (lookup : kostenRestAmOrt u depth pc name counts = some value) :
+    ∃ rows place, unitRestProfil u depth = some rows ∧ rows[pc]? = some (some place) ∧
+      place.name = name ∧ place.zeile.wert counts = value := by
+  unfold kostenRestAmOrt at lookup
+  obtain ⟨rows, profile, lookup⟩ := Option.bind_eq_some_iff.mp lookup
+  obtain ⟨place, slot, lookup⟩ := Option.bind_eq_some_iff.mp lookup
+  have row : rows[pc]? = some (some place) := by
+    cases h : rows[pc]? with
+    | none =>
+      rw [h] at slot
+      cases slot
+    | some entry =>
+      rw [h] at slot
+      cases entry with
+      | none => cases slot
+      | some found =>
+        cases slot
+        rfl
+  split at lookup
+  · rename_i same
+    refine ⟨rows, place, profile, row, ?_, Option.some.inj lookup⟩
+    cases h : place.name <;> cases h' : name <;>
+      simp only [h, h', Option.map_none, Option.map_some, Option.some.injEq, reduceCtorEq] at same
+    · rfl
+    · rw [Subtype.ext same]
+  · cases lookup
+
 /-- A defined budget for an active frame exposes its actual stack reservation
     and current row. This equivalence also assembles the successor budget. -/
 theorem rahmenRestbudget_aktiv_iff {u : Ast.Unit} {r : Rahmen} {rest : Nat}
