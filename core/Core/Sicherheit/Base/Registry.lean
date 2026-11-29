@@ -131,7 +131,7 @@ def all : List BName :=
 /-- Every closed construct name occurs in the enumeration. Proved by structural case analysis,
     never by evaluating a decision procedure over the enumeration. -/
 theorem mem_all (name : BName) : name ∈ all := by
-  cases name <;> simp only [all, List.mem_cons, List.mem_singleton, List.mem_nil,
+  cases name <;> simp only [all, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 
 end BName
@@ -231,8 +231,8 @@ theorem entryFor_injective : Function.Injective entryFor := by
 
 theorem constructors_nodup : constructors.Nodup := by
   exact List.Nodup.map entryFor_injective (by
-    simp only [BName.all, List.nodup_cons, List.mem_cons, List.mem_singleton, List.mem_nil,
-      List.not_mem_nil, not_or, not_false_eq_true, reduceCtorEq, and_true, true_and,
+    simp only [BName.all, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+      List.nodup_nil, not_or, not_false_eq_true, reduceCtorEq, and_true, true_and,
       eq_self, true_or, false_or, or_true, or_false])
 
 /-- Every row is the registered row of its name; the enumeration is complete by construction. -/
