@@ -143,7 +143,9 @@ theorem funktionEintritt_zeile_ist_tabelle
             rw [List.getElem?_append_left (by
               simp only [List.length_append, List.length_map, KostenRestZeile.vor_laenge]
               omega)]
-            rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
+            rw [List.getElem?_append_left (by
+              simpa only [KostenRestZeile.vor_laenge] using positive)]
+            rw [KostenRestZeile.vor_an _ _ 0 positive, Option.map_some, Option.map_some]
             simp only [prolog, KostenRestZeile.zahle, Nat.sub_zero]
           · simp only [returnRow, KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
               List.sum_nil, Nat.add_zero]
