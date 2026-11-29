@@ -16,10 +16,10 @@ theorem measureJoint : MeasureJointAussage := by
   let row := attRow
   let op : ExecInstruction := .measure 0 1
   let pre := attMeasurePrefix decl row
-  obtain ⟨env, hw, start, hzul⟩ := attSetup k
+  obtain ⟨env, hw, start, hzul⟩ := attSetup
   let E : ExecUnit := execProgram k (pre ++ [op])
   obtain ⟨s, hreach, hsstatus, hspc, hlog, hrow, hnonce, hw0, hw1, hcurrent, hhalted⟩ :=
-    attPrefixReachable k decl pre op row env start rfl
+    attPrefixReachable k decl pre op row env start attDeclWellFormed rfl
   let next : ExecFrame := { (s.lokal entryContext) with
     attestation := { (s.lokal entryContext).attestation with
       measurements := (s.lokal entryContext).attestation.measurements.extend ⟨1, 1⟩ }
@@ -63,10 +63,10 @@ private theorem attJointWitness (row : AttestationRow) (wf : attestationRowWellF
   let decl : ExecStateDecl := ⟨64, .kernel, .off, []⟩
   let op : ExecInstruction := .attest 2 3 4
   let pre := attMeasurePrefix decl row
-  obtain ⟨env, hw, start, hzul⟩ := attSetup k
+  obtain ⟨env, hw, start, hzul⟩ := attSetup
   let E : ExecUnit := execProgram k (pre ++ [op])
   obtain ⟨s, hreach, hsstatus, hspc, hlog, hrow, hnonce, hw0, hw1, hcurrent, hhalted⟩ :=
-    attPrefixReachable k decl pre op row env start rfl
+    attPrefixReachable k decl pre op row env start attDeclWellFormed rfl
   have hcond : (s.lokal entryContext).current.isSome ∧ ¬ (s.lokal entryContext).halted :=
     ⟨hcurrent, hhalted⟩
   let quote : Quote := ⟨row.keyClass, [⟨1, 1⟩, ⟨1, 1⟩], 1⟩
@@ -115,10 +115,10 @@ private theorem attElseWitness (row : AttestationRow)
   let decl : ExecStateDecl := ⟨64, .kernel, .off, []⟩
   let op : ExecInstruction := .attest 2 3 4
   let pre := attMeasurePrefix decl row
-  obtain ⟨env, hw, start, hzul⟩ := attSetup k
+  obtain ⟨env, hw, start, hzul⟩ := attSetup
   let E : ExecUnit := execProgram k (pre ++ [op])
   obtain ⟨s, hreach, hsstatus, hspc, hlog, hrow, hnonce, hw0, hw1, hcurrent, hhalted⟩ :=
-    attPrefixReachable k decl pre op row env start rfl
+    attPrefixReachable k decl pre op row env start attDeclWellFormed rfl
   have hcond : (s.lokal entryContext).current.isSome ∧ ¬ (s.lokal entryContext).halted :=
     ⟨hcurrent, hhalted⟩
   let next : ExecFrame := { (s.lokal entryContext) with result := some (.attestFailed 4) }

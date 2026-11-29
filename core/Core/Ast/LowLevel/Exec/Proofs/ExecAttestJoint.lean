@@ -62,6 +62,7 @@ theorem attHeadAt (code : List ExecInstruction) (s : ExecState) (pc : Nat)
     execHead code s entryContext = some op := by
   unfold execHead
   rw [if_pos rfl, hstatus, hpc, hget]
+  dsimp
   simp only [Option.bind_some]
   rw [if_pos heval]
 
@@ -73,7 +74,8 @@ theorem attHeadLast (pre : List ExecInstruction) (op : ExecInstruction) (s : Exe
   rw [if_pos rfl, hstatus, hpc]
   dsimp
   rw [List.getElem?_append_right]
-  · simp only [List.getElem?_singleton, Option.bind_some]
+  · dsimp
+    simp only [Nat.sub_self, if_true, Option.bind_some]
     rw [if_pos heval]
   · omega
 
@@ -82,13 +84,18 @@ theorem attStepAfter (E : ExecUnit) {s0 s : ExecState} {op : ExecInstruction}
     (hhead : E.system.kopf s entryContext = some op)
     (heval : op.evaluate s entryContext = some next) :
     E.system.IErreichbar s0 (next.advance entryContext s) := by
-  exact System.IErreichbar.schritt entryContext () [plan] hreach ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
+  apply System.IErreichbar.schritt entryContext () [plan] hreach
+  refine ⟨op, hhead, ?_⟩
+  change ∃ frame : ExecFrame, op.evaluate s entryContext = some frame ∧
+    [plan] = [plan] ∧ next.advance entryContext s = frame.advance entryContext s
+  exact ⟨next, heval, rfl, rfl⟩
 
 def attSicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
 
-theorem attSetup (k : Katalog) :
-    ∃ env : Katalog.Umgebung, Hardware k env ∧
-      ∃ start : AussenStart, Katalog.ZulStart k env image start := by
+theorem attSetup :
+    ∃ env : Katalog.Umgebung, Hardware Plattform.x86_64.katalog env ∧
+      ∃ start : AussenStart, Katalog.ZulStart Plattform.x86_64.katalog env image start := by
+  let k : Katalog := Plattform.x86_64.katalog
   let env : Katalog.Umgebung := Katalog.Umgebung.referenz k 1 attSicht
   have hardware : Hardware k env := by
     apply Katalog.Umgebung.referenz_hardware k 1 attSicht
@@ -116,6 +123,7 @@ theorem attDeclWellFormed : (⟨64, .kernel, .off, []⟩ : ExecStateDecl).wellfo
 
 theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List ExecInstruction)
     (op : ExecInstruction) (row : AttestationRow) (env : Katalog.Umgebung) (start : AussenStart)
+    (hwfDecl : decl.wellformed)
     (hpre : pre = [.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
       .measure 0 1, .setAttestationRow row, .readCaps 2 none]) :
     ∃ s : ExecState,
@@ -137,9 +145,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
       ↓reduceIte]
   have hs0pc : (s0.lokal entryContext).pc = 0 := by rfl
   have hs0states : (s0.lokal entryContext).states = [] := by rfl
-  have hwf : decl.wellformed := by
-    subst decl
-    exact attDeclWellFormed
+  have hwf : decl.wellformed := hwfDecl
   let frame0 : ExecFrame := (s0.lokal entryContext).declare decl
   have heval0 : (.declareState decl : ExecInstruction).evaluate s0 entryContext = some frame0 := by
     change (if decl.wellformed then some ((s0.lokal entryContext).declare decl) else none) = some frame0
@@ -152,7 +158,9 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · exact hs0status
     · exact hs0pc
     · rfl
-    · simpa only [ExecInstruction.evaluate, hwf]
+    · change (if decl.wellformed then some ((s0.lokal entryContext).declare decl) else none).isSome = true
+      rw [if_pos hwf]
+      rfl
   let s1 := frame0.advance entryContext s0
   have hreach1 : E.system.IErreichbar s0 s1 := attStepAfter E System.IErreichbar.start hhead0 heval0
   have hs1status : s1.status entryContext = .laeuft := by
