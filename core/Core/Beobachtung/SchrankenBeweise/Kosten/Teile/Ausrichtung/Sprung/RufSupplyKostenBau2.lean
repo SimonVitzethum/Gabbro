@@ -45,9 +45,13 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
           | exact expr_keinRuf _ _
           | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
       let suffix1 := layout.2 :: tail :: rest
+      have headLen : layout.1.length = init + cond + 1 :=
+        schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
+      have headCodeLen : headCode.length = layout.1.length := by
+        rw [headLen]
+        simp only [headCode, List.length_append, List.length_singleton, init, cond]
       have headSupply : RufSupplyKosten headCode layout.1 (bodyRows ++ suffix1) oracle :=
-        RufSupplyKosten.of_keinRuf (by simp only [layout, schleifenRestZeilen_kopf_laenge,
-          headCode, init, cond]) headClean
+        RufSupplyKosten.of_keinRuf headCodeLen.symm headClean
       have bodySupply : RufSupplyKosten (bracedBlock body).code bodyRows suffix1 oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound (pc + layout.1.length) layout.2 body bodyProfile
           (tail :: rest)
@@ -87,12 +91,13 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
           | exact expr_keinRuf _ _
           | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
       let suffix1 := layout.2 :: tail.zahle 1 :: tail :: rest
-      have headLen : layout.1.length = headCode.length := by
+      have headLen : layout.1.length = init + 1 :=
+        schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
+      have headCodeLen : headCode.length = layout.1.length := by
+        rw [headLen]
         simp only [headCode, setupCode, branchCode, List.length_append, List.length_singleton, init]
-        rw [show layout.1.length = init + 1 by
-          simp only [layout, schleifenRestZeilen_kopf_laenge]]
       have headSupply : RufSupplyKosten headCode layout.1 (bodyRows ++ suffix1) oracle :=
-        RufSupplyKosten.of_keinRuf headLen.symm headClean
+        RufSupplyKosten.of_keinRuf headCodeLen.symm headClean
       have bodySupply : RufSupplyKosten (bracedBlock body).code bodyRows suffix1 oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound (pc + layout.1.length) layout.2 body bodyProfile
           (tail.zahle 1 :: tail :: rest)
