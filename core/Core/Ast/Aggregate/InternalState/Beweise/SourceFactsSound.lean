@@ -86,7 +86,8 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
           simpa using hwhole
       | some pf =>
           have heq : pf = fact := by simpa [hpref] using hor
-          have hforward : p.code.all vorwaertsBefehl = true := (Bool.and_eq_true.mp hcond).1
+          have hforward : p.code.all vorwaertsBefehl = true := by
+            cases hfwd : p.code.all vorwaertsBefehl <;> simp [hfwd] at hcond ⊢
           refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr ⟨rfl, hforward⟩⟩
           simpa [pref, heq] using hpref
 
@@ -164,13 +165,22 @@ private theorem prefixRahmen (p : Fragment) (platform : Plattform)
     (t : Nat) (c : Kontext) {b : Befehl}
     (head : kopf p.code (run.zeit.zustand t) c = some b)
     (forward : p.code.all vorwaertsBefehl = true) :
-    RahmenErfuellt (p.code.take (run.zeit.zustand t).lokal c |>.pc)
+    RahmenErfuellt (p.code.take ((run.zeit.zustand t).lokal c).pc)
       ((run.zeit.zustand t).lokal c) := by
   have vr : VorwaertsRahmen p.code ((run.zeit.zustand t).lokal c) :=
     vorwaertsRahmen_lauf p platform forward (keinFremd_of_forward forward) run valid t c
   exact vr.2 _ (kopf_aktiv head) le_rfl
 
-theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussage) :
+theorem sourceNumericFactsSound_of_layout_and_decoded
+    (layout : SourceNumericSlotLayoutAussage)
+    (decodedAtHead :
+      ∀ (tree : Ast.Unit), checkSourceNumericFacts tree = true →
+        let p := fragment .unit tree
+        ∀ platform (run : I.Lauf (p.einheit platform)), I.Laeufe (p.einheit platform) run →
+          ∀ (cut : I.Schnitt (p.einheit platform) run) (c : Kontext) (b : Befehl),
+            let s := run.zeit.zustand cut.val
+            kopf p.code s c = some b → requiresNumericFacts b = true →
+            ∃ operands, NumericOperands (s.lokal c) b = some operands) :
     SourceNumericFactsSoundAussage := by
   intro tree checked p platform run valid cut c b s head required
   by_cases slot : numericSlotInstruction b = true
@@ -181,6 +191,7 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
     have hfWhole : RahmenErfuellt p.code (s.lokal c) :=
       rahmenErfuelltAlle p platform run valid cut.val c
     have hget : p.code[(s.lokal c).pc]? = some b := kopf_code head
+    obtain ⟨decodedOperands, decodedEq⟩ := decodedAtHead tree checked platform run valid cut c b head required
     cases b with
     | lesen dst index => simp only [numericSlotInstruction] at slot; contradiction
     | zuweisen src index typ => simp only [numericSlotInstruction] at slot; contradiction
@@ -190,10 +201,8 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
     | liesArray base element count =>
         cases hzahl : (s.lokal c).zahl (base + 1) with
         | none =>
-            exfalso
-            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
-            simp only [requiresNumericFacts, numericOperandDecoder, Option.isSome] at required
+            simp only [NumericOperands, numericOperandDecoder, Rahmen.ganz, hzahl,
+              Option.map_none, Option.bind_none, reduceCtorEq] at decodedEq
         | some g =>
             have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
               simp only [Rahmen.ganz, hzahl, Option.map_some]
@@ -201,7 +210,7 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
             · simp only [NumericOperands, numericOperandDecoder, hganz,
                 Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
             · obtain ⟨code, fact, hrow, hfactCheck, hfactInv, hcode⟩ :=
-                checkedFactShape tree (s.lokal c).pc (.liesArray base element count) rfl hget rowAt rowChecked
+                checkedFactShape tree (s.lokal c).pc (.liesArray base element count) trivial hget rowAt rowChecked
               have hf : RahmenErfuellt code (s.lokal c) := by
                 rcases hcode with hcode | hcode
                 · rw [hcode]
@@ -216,15 +225,13 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
     | textIndex base capacity =>
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
-            exfalso
-            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+            simp only [NumericOperands, numericOperandDecoder, htext,
+              Option.bind_none, reduceCtorEq] at decodedEq
         | some text =>
             cases hzahl : (s.lokal c).zahl (base + 1) with
             | none =>
-                exfalso
-                simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-                  Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+                simp only [NumericOperands, numericOperandDecoder, htext, Rahmen.ganz, hzahl,
+                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq] at decodedEq
             | some g =>
                 have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
                   simp only [Rahmen.ganz, hzahl, Option.map_some]
@@ -232,7 +239,7 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
                 · simp only [NumericOperands, numericOperandDecoder, htext, hganz,
                     Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
                 · obtain ⟨code, fact, hrow, hfactCheck, hfactInv, hcode⟩ :=
-                    checkedFactShape tree (s.lokal c).pc (.textIndex base capacity) rfl hget rowAt rowChecked
+                    checkedFactShape tree (s.lokal c).pc (.textIndex base capacity) trivial hget rowAt rowChecked
                   have hf : RahmenErfuellt code (s.lokal c) := by
                     rcases hcode with hcode | hcode
                     · rw [hcode]
@@ -248,21 +255,21 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
     | substring base capacity =>
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
-            exfalso
-            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+            simp only [NumericOperands, numericOperandDecoder, htext,
+              Option.bind_none, reduceCtorEq] at decodedEq
         | some text =>
             cases hfirst : (s.lokal c).zahl (base + 1) with
             | none =>
-                exfalso
-                simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-                  Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+                simp only [NumericOperands, numericOperandDecoder, htext, Rahmen.ganz, hfirst,
+                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq] at decodedEq
             | some first =>
                 cases hlast : (s.lokal c).zahl (base + 2) with
                 | none =>
-                    exfalso
-                    simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-                      Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+                    have hgFirst : (s.lokal c).ganz (base + 1) = some first.zahl.wert := by
+                      simp only [Rahmen.ganz, hfirst, Option.map_some]
+                    simp only [NumericOperands, numericOperandDecoder, htext, hgFirst,
+                      Rahmen.ganz, hlast, Option.map_none, Option.bind_some,
+                      Option.bind_none, reduceCtorEq] at decodedEq
                 | some last =>
                     have hgFirst : (s.lokal c).ganz (base + 1) = some first.zahl.wert := by
                       simp only [Rahmen.ganz, hfirst, Option.map_some]
@@ -272,7 +279,7 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
                     · simp only [NumericOperands, numericOperandDecoder, htext, hgFirst, hgLast,
                         Option.bind_eq_bind, Option.bind_some, Option.pure_def, pure]
                     · obtain ⟨code, fact, hrow, hfactCheck, hfactInv, hcode⟩ :=
-                        checkedFactShape tree (s.lokal c).pc (.substring base capacity) rfl hget rowAt rowChecked
+                        checkedFactShape tree (s.lokal c).pc (.substring base capacity) trivial hget rowAt rowChecked
                       have hf : RahmenErfuellt code (s.lokal c) := by
                         rcases hcode with hcode | hcode
                         · rw [hcode]
@@ -288,9 +295,8 @@ theorem sourceNumericFactsSound_of_layout (layout : SourceNumericSlotLayoutAussa
     | textLength base capacity =>
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
-            exfalso
-            simp only [sourceNumericFacts, List.getElem?_toArray, hget,
-              Option.bind_eq_bind, pure, Option.pure_def] at rowAt
+            simp only [NumericOperands, numericOperandDecoder, htext,
+              Option.bind_none, reduceCtorEq] at decodedEq
         | some text =>
             refine ⟨row, [Span.length text.bytes.size capacity], rowAt, ?_, ?_⟩
             · simp only [NumericOperands, numericOperandDecoder, htext,
