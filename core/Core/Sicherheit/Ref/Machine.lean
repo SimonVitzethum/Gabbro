@@ -159,10 +159,8 @@ def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
 /-- The state after one step. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur =>
-      let gen := match s.cells base with
-        | none => 0
-        | some cell => cell.gen + 1
-      { s with
+      let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
+      ({ s with
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live })
