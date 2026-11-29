@@ -73,4 +73,39 @@ theorem code_imBand (plan : Bauplan) (p : Nat)
   · rcases bridge with ⟨rfl, _, _⟩
     exact (hnotbridge rfl).elim
 
+/-- A slot inside a known module band belongs to that module. This is the band-indexed form of slot
+    localization; it keeps the module fixed by the guard use. -/
+theorem code_im_band (ms : List Modul) (acc : Fragment) (o m : Nat × Modul) :
+    o ∈ modulBaender ms acc.code.length →
+    ∀ p b, o.1 ≤ p → p < o.1 + o.2.fragment.code.length →
+      ((bindefragmente ms).foldl Fragment.anhaengen acc).code[p]? = some b →
+      b ≠ .springe 1 → o.2.fragment.code[p - o.1]? = some b := by
+  induction ms generalizing acc with
+  | nil => intro h; cases h
+  | cons m' rest ih =>
+    intro hband p b hle hlt hslot hnotbridge
+    simp only [modulBaender, List.mem_cons] at hband
+    let bound := m'.bindefragment (hatFortsetzung rest)
+    change ((bindefragmente rest).foldl Fragment.anhaengen (acc.anhaengen bound)).code[p]? = some b at hslot
+    rcases hband with heq | htail
+    · cases heq
+      have hle' : acc.code.length ≤ p := by assumption
+      have hbefore : (acc.anhaengen bound).code[p]? = some b := by
+        rw [code_foldl_anhaengen_vorne rest (acc.anhaengen bound) p]
+        · exact hslot
+        · rw [fragment_anhaengen_code, List.length_append]
+          exact Nat.lt_of_lt_of_le hlt (by omega)
+      have hbound : bound.code[p - acc.code.length]? = some b := by
+        rw [fragment_anhaengen_code, List.getElem?_append_right hle'] at hbefore
+        simpa only [bound] using hbefore
+      rcases bindefragment_befehl m' rest (p - acc.code.length) b hbound with input | bridge
+      · simpa only [input] using hbefore
+      · rcases bridge with ⟨rfl, _, _⟩
+        exact (hnotbridge rfl).elim
+    · have hacc : (acc.anhaengen bound).code.length = acc.code.length + m'.fragment.code.length := by
+        simp only [acc, bound, fragment_anhaengen_code, List.length_append, bindefragment_laenge]
+      have hle'' : (acc.anhaengen bound).code.length ≤ p := by rw [hacc]; omega
+      have hlt'' : p < o.1 + o.2.fragment.code.length := hlt
+      exact ih (acc.anhaengen bound) htail p b hle'' hlt'' hslot hnotbridge
+
 end Gabbro.Core.Linken
