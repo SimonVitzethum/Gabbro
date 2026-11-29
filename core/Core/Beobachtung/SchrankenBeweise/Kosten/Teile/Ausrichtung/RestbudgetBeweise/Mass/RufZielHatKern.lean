@@ -134,11 +134,11 @@ private theorem siteZiel_gewöhnlich {result before after}
   | variantMatch value arms =>
       simpa only [Stmt.callSites] using armsZiel_gewöhnlich arms site mem
   | whileBounded condition bound static nonneg overflow body =>
-      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body site mem
+      simpa only [Stmt.callSites] using bracedZiel_gewöhnlich body site mem
   | forRange name ordinary lo hi static overflow body =>
-      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body site mem
+      simpa only [Stmt.callSites] using bracedZiel_gewöhnlich body site mem
   | forever body =>
-      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body site mem
+      simpa only [Stmt.callSites] using bracedZiel_gewöhnlich body site mem
   | _ => simp only [Stmt.callSites] at mem; cases mem
 
 private theorem blockZiel_gewöhnlich {result before after}
@@ -158,7 +158,7 @@ private theorem bracedZiel_gewöhnlich {result before}
     ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
   intro site mem
   cases tree with
-  | braces body => simpa only [BracedBlock.callSites] using blockZiel_gewöhnlich body site mem
+  | braces body => simpa only [BracedBlock.callSites] using bracedZiel_gewöhnlich body site mem
 
 private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
@@ -178,7 +178,11 @@ private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
       · exact armsZiel_gewöhnlich rest site mem
   | wildcard body labels handler =>
       simpa only [VariantArms.callSites] using bracedZiel_gewöhnlich body site mem
-termination_by structural tree
+termination_by
+  siteZiel_gewöhnlich tree => tree
+  blockZiel_gewöhnlich tree => tree
+  bracedZiel_gewöhnlich tree => tree
+  armsZiel_gewöhnlich tree => tree
 end
 
 private theorem unitBodyZiel_gewöhnlich {before after} (body : UnitBody before after)
@@ -191,12 +195,12 @@ private theorem unitBodyZiel_gewöhnlich {before after} (body : UnitBody before 
       | function name ordinary params result valid decreases body distinct returns effects =>
           simp only [UnitBody.callSites, List.mem_append] at mem
           rcases mem with mem | mem
-          · exact blockZiel_gewöhnlich body site mem
+          · exact bracedZiel_gewöhnlich body site mem
           · exact ih mem
       | asyncFunction args =>
           simp only [UnitBody.callSites, List.mem_append] at mem
           rcases mem with mem | mem
-          · exact blockZiel_gewöhnlich args.1.body site mem
+          · exact bracedZiel_gewöhnlich args.1.body site mem
           · exact ih mem
       | _ => simpa only [UnitBody.callSites] using ih mem
 
