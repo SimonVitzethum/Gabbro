@@ -36,10 +36,13 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
       schleifenRestZeilen]
     apply RestProfilBand.folge
     · apply RestProfilBand.folge
-      · exact .folge (.folge (.vor _ _ base) (.vor _ _ atTest)) (.einzel _ _ atTest)
+      · apply RestProfilBand.folge (.folge (.vor _ _ base) (.vor _ _ atTest))
+        simpa only [List.length_append, List.length_singleton, init, cond, Nat.add_assoc] using
+          RestProfilBand.test (pc + init + cond)
+            (whileInstruction condition (bracedBlock body) handler) rfl tail 0 cost cond
       · simpa only [List.length_append, List.length_singleton, init, cond] using aligned'
     · exact .einzel _ _ back
-  | .forRange _ _ low high _ _ body => by
+  | .forRange _ _ low high _ handler body => by
     simp only [stmtRestProfil] at profile
     obtain ⟨cost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
     obtain ⟨bodyRows, hbody, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -59,7 +62,10 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
     apply RestProfilBand.folge
     · apply RestProfilBand.folge
       · apply RestProfilBand.folge
-        · exact .folge (.vor _ _ base) (.einzel _ _ atTest)
+        · apply RestProfilBand.folge (.vor _ _ base)
+          simpa only [List.length_append, List.length_singleton, init] using
+            RestProfilBand.test (pc + init) (forInstruction (bracedBlock body) handler)
+              rfl tail 1 cost 0
         · simpa only [List.length_append, List.length_singleton, init, Nat.add_zero] using aligned'
       · exact .einzel _ _ back
     · exact .einzel _ _ (tail.zahle 1)
