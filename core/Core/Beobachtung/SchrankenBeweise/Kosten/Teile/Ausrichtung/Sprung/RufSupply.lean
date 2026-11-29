@@ -21,6 +21,7 @@ private theorem rufe_nichtAusdruck (name : Identifier) (args : List (Ty .value))
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
   simp [Befehl.auswerten, Rahmen.ruf, Funktion.finde, Rahmen.start] at out
+  simp at out
 
 private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
     ¬ (Befehl.starte name).Ausdrucksschritt room := by
@@ -28,6 +29,7 @@ private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
   simp [Befehl.auswerten, Funktion.finde, Rahmen.start] at out
+  simp at out
 
 theorem ausdruckscode_keinRuf {code : List Befehl} (h : Ausdruckscode code) : KeinRufbefehl code := by
   unfold KeinRufbefehl
@@ -119,13 +121,7 @@ theorem RufSupply.append {code tail : List Befehl} {rows tailRows suffix : Koste
   · obtain ⟨next, extra, successor, shape⟩ :=
       step i b ((List.getElem?_append_left inside).symm.trans lookup) art
     refine ⟨next, extra, ?_, ?_⟩
-    · rw [List.append_assoc]
-      rw [List.getElem?_append_right]
-      · have idx : i + 1 - rows.length = i + 1 - code.length := by rw [len]
-        rw [idx]
-        exact successor
-      · rw [len]
-        omega
+    · simpa only [List.append_assoc] using successor
     · rw [List.getElem?_append_left (by rwa [len])]
       exact shape
   · have lower : code.length ≤ i := Nat.le_of_not_gt inside
@@ -133,15 +129,7 @@ theorem RufSupply.append {code tail : List Befehl} {rows tailRows suffix : Koste
       tailStep (i - code.length) b
         ((List.getElem?_append_right lower).symm.trans lookup) art
     refine ⟨next, extra, ?_, ?_⟩
-    · rw [List.append_assoc]
-      rw [List.getElem?_append_right]
-      · have idx : i + 1 - rows.length = (i - code.length) + 1 := by
-          rw [len]
-          omega
-        rw [idx]
-        exact successor
-      · rw [len]
-        omega
+    · simpa only [List.append_assoc] using successor
     · rw [List.getElem?_append_right]
       · simpa only [len] using shape
       · rw [len]
@@ -172,23 +160,21 @@ theorem RufSupply.mapOwner (owner : Option Identifier) {code : List Befehl}
   refine ⟨by simp only [List.length_map, len], ?_⟩
   intro i b lookup art o row here
   rw [List.getElem?_map] at here
-  have here' : rows[i]? = some row := by
-    cases hrow : rows[i]? with
-    | none => simp only [hrow, Option.map_none, reduceCtorEq] at here
-    | some plain =>
-        simp only [hrow, Option.map_some, Option.some.injEq] at here
-        cases here
-        rfl
-  obtain ⟨next, extra, successor, shape⟩ := step i b lookup art
-  have rowEq : row = next.zahle (extra + 1) := Option.some.inj (here'.symm.trans shape)
-  refine ⟨next, extra, ?_, rowEq⟩
-  have mapped : (rows ++ suffix).map (fun row => some ⟨owner, row⟩) =
-      rows.map (fun row => some ⟨owner, row⟩) ++
-        suffix.map (fun row => some ⟨owner, row⟩) := by
-    simp only [List.map_append]
-  rw [← mapped, List.getElem?_map]
-  simpa only [Option.map_some] using congrArg
-    (Option.map (Option.map (KostenRestOrt.mk owner))) successor
+  cases hrow : rows[i]? with
+  | none => simp only [hrow, Option.map_none, reduceCtorEq] at here
+  | some plain =>
+      simp only [hrow, Option.map_some, Option.some.injEq] at here
+      cases here
+      obtain ⟨next, extra, successor, shape⟩ := step i b lookup art
+      have rowEq : plain = next.zahle (extra + 1) := Option.some.inj (hrow.symm.trans shape)
+      refine ⟨next, extra, ?_, rowEq⟩
+      have mapped : (rows ++ suffix).map (fun row => some ⟨owner, row⟩) =
+          rows.map (fun row => some ⟨owner, row⟩) ++
+            suffix.map (fun row => some ⟨owner, row⟩) := by
+        simp only [List.map_append]
+      rw [← mapped, List.getElem?_map]
+      simpa only [Option.map_some] using congrArg
+        (Option.map (Option.map (KostenRestOrt.mk owner))) successor
 
 theorem RufSupplyOrt.append {code tail : List Befehl}
     {places tailPlaces suffix : List (Option KostenRestOrt)}
@@ -207,11 +193,7 @@ theorem RufSupplyOrt.append {code tail : List Befehl}
     obtain ⟨next, extra, successor, shape⟩ :=
       step i b ((List.getElem?_append_left inside).symm.trans lookup) art owner row here'
     refine ⟨next, extra, ?_, shape⟩
-    rw [List.append_assoc]
-    rw [List.getElem?_append_right]
-    · exact successor
-    · rw [len]
-      omega
+    simpa only [List.append_assoc] using successor
   · have lower : code.length ≤ i := Nat.le_of_not_gt inside
     have lower' : places.length ≤ i := by rw [len]; exact lower
     have here' : tailPlaces[i - code.length]? = some (some ⟨owner, row⟩) := by
@@ -221,14 +203,6 @@ theorem RufSupplyOrt.append {code tail : List Befehl}
       tailStep (i - code.length) b
         ((List.getElem?_append_right lower).symm.trans lookup) art owner row here'
     refine ⟨next, extra, ?_, shape⟩
-    rw [List.append_assoc]
-    rw [List.getElem?_append_right]
-    · have idx : i + 1 - places.length = (i - code.length) + 1 := by
-        rw [len]
-        omega
-      rw [idx]
-      exact successor
-    · rw [len]
-      omega
+    simpa only [List.append_assoc] using successor
 
 end Gabbro.Core.Beobachtung
