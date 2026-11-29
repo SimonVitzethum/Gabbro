@@ -95,17 +95,31 @@ def PartitionAtPost (before after : MemFrame) (region : MemRegion) (slot a n : N
       pre.extent.drin addr ∨ selected.extent.drin addr ∨ post.extent.drin addr
 
 def RegionAtMeaningAussage : Prop :=
-  ∀ target s c slot a n handler,
+  ∀ target s c slot aSlot nSlot handler,
+    let op := MemInstruction.selectRegion slot aSlot nSlot handler
     (heldMemRegion target s c slot = none →
-      (MemInstruction.selectRegion slot a n handler).evaluate target s c =
+      op.evaluate target s c =
         some { (s.lokal c) with result := some (.outside handler) }) ∧
     ∀ region, heldMemRegion target s c slot = some region →
-      (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis →
-        ∃ next, (MemInstruction.selectRegion slot a n handler).evaluate target s c = some next ∧
-          PartitionAtPost (s.lokal c) next region slot a n) ∧
-      (¬ (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
-        (MemInstruction.selectRegion slot a n handler).evaluate target s c =
-          some { (s.lokal c) with result := some (.outside handler) })
+      match (s.lokal c).values aSlot, (s.lokal c).values nSlot with
+      | some a, some n =>
+        (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis →
+          ∃ next, op.evaluate target s c = some next ∧
+            PartitionAtPost (s.lokal c) next region slot a n) ∧
+        (¬ (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
+          op.evaluate target s c =
+            some { (s.lokal c) with result := some (.outside handler) })
+      | _, _ =>
+        op.evaluate target s c =
+          some { (s.lokal c) with result := some (.outside handler) }
+
+/-- Writing a value fills exactly one slot and leaves every authority field of the frame intact. -/
+def SetValueMeaningAussage : Prop :=
+  ∀ target s c slot value,
+    ∃ next, (MemInstruction.setValue slot value).evaluate target s c = some next ∧
+      next.values slot = some value ∧
+      next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt
 
 private theorem partitionAt_post (frame : MemFrame) (slot : Nat) (region : MemRegion) (a n : Nat)
     (inside : region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) :
@@ -118,17 +132,32 @@ private theorem partitionAt_post (frame : MemFrame) (slot : Nat) (region : MemRe
   omega
 
 theorem regionAt_meaning : RegionAtMeaningAussage := by
-  intro target s c slot a n handler
+  intro target s c slot aSlot nSlot handler
   constructor
   · intro missing
     simp only [MemInstruction.evaluate, missing]
   · intro region held
-    constructor
-    · intro inside
-      refine ⟨_, ?_, partitionAt_post (s.lokal c) slot region a n inside⟩
-      simp only [MemInstruction.evaluate, held]
-      rw [if_pos inside]
-    · intro outside
-      simp only [MemInstruction.evaluate, held, if_neg outside]
+    cases ha : (s.lokal c).values aSlot with
+    | none =>
+        simp only [MemInstruction.evaluate, held, ha]
+    | some a =>
+        cases hn : (s.lokal c).values nSlot with
+        | none =>
+            simp only [MemInstruction.evaluate, held, ha, hn]
+        | some n =>
+            simp only [MemInstruction.evaluate, held, ha, hn]
+            constructor
+            · intro inside
+              refine ⟨_, ?_, partitionAt_post (s.lokal c) slot region a n inside⟩
+              rw [if_pos inside]
+            · intro outside
+              rw [if_neg outside]
+
+theorem setValue_meaning : SetValueMeaningAussage := by
+  intro target s c slot value
+  let frame := s.lokal c
+  let next : MemFrame := { frame with values := Function.update frame.values slot (some value) }
+  refine ⟨next, rfl, ?_, rfl, rfl, rfl⟩
+  simp only [next, Function.update_self]
 
 end Gabbro.Core.Ast.LowLevel
