@@ -2,6 +2,8 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 import Core.Ast.Program.Control
+import Core.Ast.Semantik.Runtime.Atom.Rein
+import Core.Ast.Semantik.Runtime.Befehl
 
 @[expose] public section
 
@@ -169,5 +171,104 @@ private theorem SetupFund.whileOwn {scope result lo hi} (condition : Expr scope 
   · simp only [Fragment.anhaengen, Fragment.leer, List.nil_append, List.map_nil, List.append_nil]
     simpa only [List.length_nil] using (schleifen_map_zero _).symm
   · simp only [Fragment.leer, List.nil_append, List.length_nil, Nat.zero_add]
+
+
+private theorem bindeRegion_nichtAusdruck (receiver : Nat) (init : RegionInitializer) (room : Nat) :
+    ¬ (Befehl.bindeRegion receiver init).Ausdrucksschritt room := by
+  intro step
+  let r : Rahmen := Rahmen.start []
+  have effect := step.2 r
+  simp only [Befehl.auswerten, Rahmen.bindeRegion, Id.run, Id.run_pure, r, Rahmen.start,
+    List.map_nil, List.getElem?_nil, Option.join_none, Option.bind_none, Rahmen.halt] at effect
+  rcases effect with ⟨_, _, preserves⟩ | halted
+  · have stopped := congrArg Rahmen.stopp preserves
+    change some Abschluss.ungueltigerBereich = none at stopped
+    cases stopped
+  · have stopped := congrArg Rahmen.stopp halted
+    change some Abschluss.ungueltigerBereich = some Abschluss.ungueltigerWert at stopped
+    cases stopped
+
+private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat → Bool)
+    (noRegion : ∀ receiver init, b ≠ .bindeRegion receiver init) :
+    b.auswerten r live = b.auswerten r := by
+  cases b <;> try rfl
+  case bindeRegion receiver init => exact (noRegion receiver init rfl).elim
+
+/-- A supplied entry cut with a crash-free operand prefix projects to the typed
+    source prefix of a reached whileBounded installer. The walk is the window's
+    projection; operand instructions are private and frame-only, so their
+    transfer equals their evaluation whatever memory returns. -/
+theorem kostenWhileQuellpraefix_vonEintritt
+    {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
+    {scope : Scope} {result : Option (Ty .value)} {lo hi : Int}
+    {condition : Expr scope .bool} {bound : Expr scope (.int lo hi)}
+    (static : bound.static) (nonneg : 0 ≤ lo) {handler : Identifier}
+    {body : BracedBlock result scope} {pre post : Fragment}
+    (atCut : ρ.zeit.zustand t = some s)
+    (code : (programm u.baum).code =
+      ((pre.anhaengen (stmt (.whileBounded condition bound static nonneg handler body))).anhaengen post).code)
+    (position : (s.lokal c).pc = (pre.code ++ (expr 0 bound).code).length)
+    (entryWitness :
+      ∃ (a : Nat) (entry : Zustand) (env : Umgebung scope),
+        a ≤ t ∧ ρ.zeit.zustand a = some entry ∧ FensterOhneAbsturzAussage P u ρ a t ∧
+        (entry.lokal c).pc = pre.code.length ∧ (entry.lokal c).Aktiv ∧
+        (entry.lokal c).traegt env ∧
+        (entry.lokal c).WaechterHalten (pre.code ++ (expr 0 bound).code) ∧
+        (s.lokal c).Aktiv ∧
+        (∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int},
+          ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+          pre.code.length ≤ (s'.lokal c).pc ∧
+            (s'.lokal c).pc < pre.code.length + (expr 0 bound).code.length)) :
+    KostenQuellpraefix ρ t c (s.lokal c) scope pre.code (expr 0 bound).code (fun _ => True) := by
+  rcases entryWitness with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
+    typed, checked, active, withinOperand⟩
+  let test := expr 0 condition
+  let inner := bracedBlock body
+  let setup := Befehl.setzePasszahl 0 (test.code.length + 1)
+  let tail := test.code ++ [whileInstruction condition inner handler] ++ inner.code ++
+    [.zurueckSprung (test.code.length + inner.code.length + 1)] ++ post.code
+  have layout : (programm u.baum).code = (pre.code ++ (expr 0 bound).code) ++ (setup :: tail) := by
+    simpa only [stmt, Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, test, inner, setup, tail,
+      List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using code
+  have localStep : ∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int}
+      {instruction : Befehl},
+      ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s'.lokal c).pc]? = some instruction →
+      (s'.lokal c).pc < (pre.code ++ (expr 0 bound).code).length ∧
+        ∀ value, instruction.uebertrag (s'.lokal c) s'.regionLive value =
+          instruction.auswerten (s'.lokal c) := by
+    intro t' lowerTick upperTick s' spurv instruction cut tick lookup
+    have bounds := withinOperand t' lowerTick upperTick cut tick
+    have insidePrefix : (s'.lokal c).pc < (pre.code ++ (expr 0 bound).code).length := by
+      simpa only [List.length_append] using bounds.2
+    refine ⟨insidePrefix, ?_⟩
+    have prefixLookup : (pre.code ++ (expr 0 bound).code)[(s'.lokal c).pc]? =
+        some instruction := by
+      rw [layout] at lookup
+      exact (List.getElem?_append_left insidePrefix).symm.trans lookup
+    have operandLookup : (expr 0 bound).code[(s'.lokal c).pc - pre.code.length]? =
+        some instruction := by
+      simpa only [List.getElem?_append_right bounds.1] using prefixLookup
+    have member : instruction ∈ (expr 0 bound).code := List.mem_of_getElem? operandLookup
+    have noRegion : ∀ receiver init, instruction ≠ .bindeRegion receiver init := by
+      intro receiver init same
+      obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp member
+      subst instruction
+      exact bindeRegion_nichtAusdruck receiver init _ ((expr_ausdruckscode 0 bound) i _ found)
+    have neutral := auswerten_live_unabhaengig instruction (s'.lokal c) s'.regionLive noRegion
+    intro value
+    simpa only [neutral] using
+      Befehl.uebertrag_privat instruction ((expr_rein 0 bound) instruction member)
+        (s'.lokal c) s'.regionLive value
+  have equal : a + (t - a) = t := Nat.add_sub_of_le lower
+  have walk : Rahmen.Lauf (pre.code ++ (expr 0 bound).code) (entry.lokal c) (s.lokal c) := by
+    apply window.rahmenLauf loaded layout localStep (n := t - a)
+    · exact le_of_eq equal
+    · simpa only [equal] using atCut
+    · exact active
+  refine ⟨a, entry, env, lower, loaded, window, entryPC, entryActive, typed, trivial,
+    checked, walk, ?_⟩
+  simpa only [List.length_append] using position
 
 end Gabbro.Core.Beobachtung
