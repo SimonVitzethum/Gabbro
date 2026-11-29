@@ -42,6 +42,16 @@ theorem zaehleVerlaengert_take_succ (code : List Befehl) {pc : Nat} {b : Befehl}
           rw [ih lookup]
           omega
 
+theorem take_append_prefix (a b : List Befehl) {k : Nat} (hk : k ≤ b.length) :
+    (a ++ b).take (a.length + k) = a ++ b.take k := by
+  induction a with
+  | nil => simp only [List.nil_append, List.length_nil, Nat.zero_add]
+  | cons c a ih =>
+      change (c :: (a ++ b)).take ((a.length + 1) + k) = c :: (a ++ b.take k)
+      rw [List.take_cons (by omega)]
+      change c :: (a ++ b).take (a.length + k) = c :: (a ++ b.take k)
+      rw [ih (by omega)]
+
 theorem zaehleVerlaengert_take_gleich (code : List Befehl) {pc ziel : Nat}
     (hle : pc ≤ ziel)
     (hfree : ∀ i, pc ≤ i → i < ziel → ∀ b, code[i]? = some b → verlaengertGlobale b = false) :
