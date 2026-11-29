@@ -193,6 +193,8 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
         | .present expression fits =>
             optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env))
       advance (Umgebung.erweitere env binding value) rest outerRest .running functions
+  | .bindCall .. | .returnOption .. | .narrowElse .. =>
+      some (mk env (restCont rest outerRest) (.held .ungueltigerWert) functions)
 
 /-- One step of a statement. -/
 def stepStmt {result : Option (Ty .value)} {before middle after : Scope}

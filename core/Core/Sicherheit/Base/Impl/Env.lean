@@ -88,10 +88,12 @@ def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
   | .assign .. | .assignField .. | .ite .. | .variantMatch ..
   | .optionMatch .. | .whileMeasure .. | .forRange .. | .forever ..
   | .callDirect .. | .callIndirect .. | .returnValue ..
-  | .returnVoid .. | .break .. => []
+  | .returnVoid .. | .break .. | .returnOption .. => []
   | .letTuple pattern _ _ value => pattern.bindings (tupleTypes value)
   | .letOption mutable name _ _ _ value =>
       [⟨name, indexOptionType (optionCount value), mutable, false, false⟩]
+  | .bindCall name _ written _ _ => [written.binding name false false]
+  | .narrowElse source _ _ lower upper _ _ => [narrowBinding source lower upper]
 
 /-- Every memory form's net binder prefix. -/
 def BMemory.bindings {result : Option (Ty .value)} {before after : Scope}
