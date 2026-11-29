@@ -401,7 +401,20 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRVerbotenAussage, 10252862534554758750),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
-  (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932)
+  (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932),
+  (`Gabbro.Core.Ast.Index.IndexFormsAussage, 0),
+  (`Gabbro.Core.Ast.Index.ForInFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.ForEnumerateFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.IndicesFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.PositionFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.IndexElseFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.AccessFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.SplitAtFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.ChunksFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.WindowsFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.ZipFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.PrefixFormAussage, 0),
+  (`Gabbro.Core.Ast.Index.ResizeFormAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
