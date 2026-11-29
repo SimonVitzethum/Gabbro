@@ -20,7 +20,8 @@ def segmentPredicate (plan : Bauplan) (m : Modul) (off : Nat) (c : Kontext)
       off ≤ ((ρ.zeit.zustand j).lokal c).pc ∧
       ((ρ.zeit.zustand j).lokal c).pc < off + m.fragment.code.length ∧
       (ρ.zeit.zustand j).status c = .laeuft ∧
-      kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c ≠ some (.springe 1)) ∧
+      ¬ (((ρ.zeit.zustand j).lokal c).pc = off + m.fragment.code.length - 1 ∧
+          kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c = some (.springe 1))) ∧
   (∀ j, i ≤ j → j < t →
       ¬ AbsturzAngeboten ((verknuepfteFragmente plan).einheit plan.plattform).katalog ρ.hw j)
 
@@ -37,7 +38,9 @@ theorem segmentPredicate_bei_guard (plan : Bauplan) (m : Modul) (off : Nat) (c :
   · intro j hj hj'
     have hjt : j = t := by omega
     subst j
-    exact ⟨hoffle, hofflt, hstatus, hnotbridge⟩
+    refine ⟨hoffle, hofflt, hstatus, ?_⟩
+    intro h
+    exact hnotbridge h.2
   · intro j hj hj'
     omega
 
@@ -64,7 +67,8 @@ theorem segmentPredicate_daten (plan : Bauplan) (m : Modul) (off : Nat) (c : Kon
       ((ρ.zeit.zustand j).lokal c).pc < off + m.fragment.code.length) ∧
     (∀ j, i₀ ≤ j → j ≤ t → (ρ.zeit.zustand j).status c = .laeuft) ∧
     (∀ j, i₀ ≤ j → j ≤ t →
-      kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c ≠ some (.springe 1)) ∧
+      ¬ (((ρ.zeit.zustand j).lokal c).pc = off + m.fragment.code.length - 1 ∧
+          kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c = some (.springe 1))) ∧
     (∀ j, i₀ ≤ j → j < t →
       ¬ AbsturzAngeboten ((verknuepfteFragmente plan).einheit plan.plattform).katalog ρ.hw j) := by
   refine ⟨?_, ?_, ?_, hP.2⟩
