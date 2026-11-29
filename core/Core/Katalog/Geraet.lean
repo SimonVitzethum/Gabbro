@@ -1,5 +1,6 @@
 module
 public import Core.Katalog.Seiten
+public import Core.Katalog.Rows.Form
 
 @[expose] public section
 
@@ -23,6 +24,7 @@ structure GeraeteDaten where
   window : Strecke
   registers : List Register
   dma : Bool
+  accelerator : Option AcceleratorRow := none
   deriving DecidableEq, Repr
 
 /-- The UART layout of each profile. Only the data and status registers are exposed by this row. -/

@@ -13,6 +13,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
 import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
+public import Core.Katalog.Rows.Form
+public import Core.Katalog.Rows.Beispiel
+public import Core.Katalog.Rows.Aussage
 meta import Core.Waechter.CheckConfig
 meta import Core.Waechter.Check
 
