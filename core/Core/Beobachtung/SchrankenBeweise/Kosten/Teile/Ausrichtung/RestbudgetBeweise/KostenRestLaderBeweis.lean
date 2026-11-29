@@ -13,7 +13,10 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 theorem kostenEintrittsPc_null (u : Ast.Unit) (c : Kontext) : kostenEintrittsPc u c = 0 := by
   unfold kostenEintrittsPc
   rw [programm_eintritte_none u c]
-  by_cases entry : c = eintritt <;> rfl
+  by_cases entry : c = eintritt
+  · rw [if_pos entry]
+  · rw [if_neg entry]
+    rfl
 
 private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
     0 < (decl d).code.length := by
@@ -23,26 +26,27 @@ private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
       Nat.zero_add, Nat.add_zero] <;> omega
 
 private theorem declRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
-    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after) :
-    ∀ (rows : List (Option KostenRestOrt)) (place : KostenRestOrt),
-      declRestProfil inner pc cont d = some rows →
-      rows[0]? = some (some place) → place.name = none :=
+    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
+    (rows : List (Option KostenRestOrt)) (place : KostenRestOrt)
+    (profile : declRestProfil inner pc cont d = some rows)
+    (slot : rows[0]? = some (some place)) : place.name = none :=
   match d with
   | Decl.function name ordinary params result valid decreases body distinct returns effects => by
-    intro rows place profile slot
-    dsimp only [declRestProfil] at profile
+    change (funktionRestProfil inner (pc + 1) decreases body).bind
+      (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
+        frows.map (Option.map (KostenRestOrt.mk (some name))))) = some rows at profile
     cases hf : funktionRestProfil inner (pc + 1) decreases body with
     | none => simp only [hf, Option.bind_eq_bind, Option.bind_none] at profile; cases profile
     | some frows =>
-      simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at profile
+      simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at profile
       cases profile
       simp only [List.getElem?_cons_zero] at slot
       have eq := Option.some.inj (Option.some.inj slot)
       subst place
       rfl
   | d => by
-    intro rows place profile slot
-    dsimp only [declRestProfil] at profile
+    change some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt))
+      (cont.vor (decl d).code.length)) = some rows at profile
     cases profile
     have hdpos : 0 < (decl d).code.length := decl_code_pos d
     simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ (by omega), Option.map_some] at slot
@@ -50,36 +54,27 @@ private theorem declRestProfil_ersterName {before after : Scope} (inner : Option
     subst place
     rfl
 
-private theorem unitBodyRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
-    (pc dispatch : Nat) (body : UnitBody before after) :
-    ∀ (rows : List (Option KostenRestOrt)) (place : KostenRestOrt),
-      unitBodyRestProfil inner pc dispatch body = some rows →
-      rows[0]? = some (some place) → place.name = none :=
-  match body with
-  | .done => by
-    intro rows place profile slot
-    simp only [unitBodyRestProfil] at profile
+private theorem declRestProfil_nichtleer {before after : Scope} (inner : Option KostenTabelle)
+    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
+    {rows : List (Option KostenRestOrt)} (profile : declRestProfil inner pc cont d = some rows) :
+    rows ≠ [] := by
+  cases d with
+  | function name ordinary params result valid decreases body distinct returns effects =>
+    change (funktionRestProfil inner (pc + 1) decreases body).bind
+      (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
+        frows.map (Option.map (KostenRestOrt.mk (some name))))) = some rows at profile
+    cases hf : funktionRestProfil inner (pc + 1) decreases body with
+    | none => simp only [hf, Option.bind_eq_bind, Option.bind_none] at profile; cases profile
+    | some frows =>
+      simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at profile
+      cases profile
+      simp only [List.cons_ne_nil]
+  | d =>
+    change some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt))
+      (cont.vor (decl d).code.length)) = some rows at profile
     cases profile
-    cases slot
-  | .step first rest => by
-    intro rows place profile slot
-    dsimp only [unitBodyRestProfil] at profile
-    cases hleft : declRestProfil inner pc (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile) first with
-    | none => simp only [hleft, Option.bind_eq_bind, Option.bind_none] at profile; cases profile
-    | some left =>
-      cases left with
-      | nil =>
-        simp only [List.nil_append] at profile slot
-        exact unitBodyRestProfil_ersterName inner (pc + 0) dispatch rest rows place profile slot
-      | cons place leftRest =>
-        have hname := declRestProfil_ersterName inner pc
-          (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile) first
-          (place :: leftRest) place hleft (rfl : (place :: leftRest)[0]? = some (some place))
-        have eq := Option.some.inj profile
-        subst rows
-        have eqslot := Option.some.inj slot
-        subst place
-        exact hname
+    have hdpos : 0 < (decl d).code.length := decl_code_pos d
+    simp only [List.map_eq_nil, KostenRestZeile.vor, List.range_eq_nil, not_false_eq_true]
 
 theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)} (profile : unitRestProfil u depth = some rows) :
@@ -87,14 +82,38 @@ theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
   obtain ⟨table, main, inner, declRows, computed, callee, blank, hdeclProfile, rowseq⟩ :=
     unitRestProfil_zerlegung profile
   subst rows
-  cases hshape : declRows with
-  | nil =>
+  cases hunit : u.2 with
+  | done =>
+    simp only [unitBodyRestProfil] at hdeclProfile
+    cases hdeclProfile
     refine ⟨⟨none, ⟨1 + main + 1, []⟩⟩, ?_, rfl⟩
     simp only [List.nil_append, List.getElem?_cons_zero]
-  | cons place rest =>
-    have hname := unitBodyRestProfil_ersterName inner 0 (1 + main + 1) u.2 declRows place hdeclProfile
-      (by simp only [List.cons_append, List.getElem?_cons_zero])
-    exact ⟨place, by simp only [List.cons_append, List.getElem?_cons_zero], hname⟩
+  | step first rest =>
+    let cont : KostenRestZeile := ⟨summeDeklarationen rest + (1 + main + 1), []⟩
+    change (declRestProfil inner 0 cont first).bind
+      (fun left => (unitBodyRestProfil inner (0 + left.length) (1 + main + 1) rest).bind
+        (fun right => some (left ++ right))) = some declRows at hdeclProfile
+    cases hleft : declRestProfil inner 0 cont first with
+    | none => simp only [hleft, Option.bind_eq_bind, Option.bind_none] at hdeclProfile; cases hdeclProfile
+    | some left =>
+      have hnonempty := declRestProfil_nichtleer inner 0 cont first hleft
+      cases left with
+      | nil => exact (hnonempty rfl).elim
+      | cons firstRow leftRest =>
+        have hname := declRestProfil_ersterName inner 0 cont first
+          (firstRow :: leftRest) firstRow hleft (rfl : (firstRow :: leftRest)[0]? = some (some firstRow))
+        refine ⟨firstRow, ?_, hname⟩
+        have hrightProfile : (unitBodyRestProfil inner (0 + (firstRow :: leftRest).length)
+            (1 + main + 1) rest).bind (fun right => some ((firstRow :: leftRest) ++ right)) =
+            some declRows := by
+          simpa only [hleft, Option.bind_eq_bind, Option.bind_some] using hdeclProfile
+        cases hright : unitBodyRestProfil inner (0 + (firstRow :: leftRest).length)
+            (1 + main + 1) rest with
+        | none => simp only [hright, Option.bind_eq_bind, Option.bind_none] at hrightProfile; cases hrightProfile
+        | some rightRows =>
+          simp only [hright, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at hrightProfile
+          cases hrightProfile
+          simp only [List.cons_append, List.getElem?_cons_zero]
 
 theorem kostenRestAmOrt_null_definiert {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)}
@@ -120,6 +139,8 @@ theorem startRahmenFelder_alle {P : Plattform} {u : UnitMitSchranken} {h : Umgeb
     (run.anfang.symm.trans cut)).1
   rw [started]
   dsimp only [I.startzustand, Zustand.start, Fragment.einheit]
+  rw [show (fragment .unit u.baum).eingang = (programm u.baum).eingang from rfl]
+  rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
   have pcEq := kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions c
   rw [pcEq, pc0]
   exact ⟨rfl, rfl, rfl, rfl, rfl⟩
