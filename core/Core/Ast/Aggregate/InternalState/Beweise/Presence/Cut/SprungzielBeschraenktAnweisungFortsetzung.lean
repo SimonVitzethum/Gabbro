@@ -78,7 +78,7 @@ private theorem szgRelativ {a full : List Befehl} {off : Nat}
   constructor
   · intro t ht
     have ht' : t ∈ schnittSprungZiele cmd (off + i) := ht
-    have hge : off ≤ t := schnittSprungZiele_ge (schnittRueckDistanz_add back off) ht'
+    have hge : off ≤ t := schnittSprungZiele_ge back ht'
     have ht0 : t - off ∈ schnittSprungZiele cmd i := by
       apply schnittSprungZiele_verschoben_zurueck back
       rw [Nat.add_sub_of_le hge]
@@ -117,6 +117,7 @@ private theorem szgDrei {a c : List Befehl} {b : Befehl}
           omega
         rw [List.getElem?_append_right hiGe'] at lookup
         simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
+      rw [iEq]
       exact hc j cmd inC
 
 mutual
@@ -149,10 +150,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       have hno : schnittZieleBeschraenkt noCode := by dsimp only [noCode]; exact szgBraced no
       have hcondRel : ∀ i cmd, cond[i]? = some cmd →
           (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        szgRelativ (a := cond) (full := full) (off := 0) (by
-          dsimp only [full]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hcond
+        by simpa only [Nat.zero_add] using
+          (szgRelativ (a := cond) (full := full) (off := 0) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hcond)
       have hsw : (∀ t ∈ schnittSprungZiele sw cond.length, t ≤ full.length) ∧
           schnittRueckDistanz sw cond.length := by
         constructor
