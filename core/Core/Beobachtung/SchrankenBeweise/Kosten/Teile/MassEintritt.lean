@@ -44,14 +44,14 @@ theorem kostenMassQuellpraefix_vonEintritt {P : Plattform} {u : UnitMitSchranken
     KostenQuellpraefix ρ t c (s.lokal c) kern.koerper.1 pre (expr 0 m.expression).code
       (fun entry => entry.funktion = some name) := by
   rcases eintritt with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
-    typed, owner, checked, active, local⟩
+    typed, owner, checked, active, localStep⟩
   have layout : (programm u.baum).code =
       (pre ++ (expr 0 m.expression).code) ++ (.pruefeMass 0 :: post) := by
     simpa only [measurePrologue, Fragment.anhaengen, Fragment.einzel, List.append_assoc,
       List.cons_append, List.nil_append] using code
   have equal : a + (t - a) = t := Nat.add_sub_of_le lower
   have walk : Rahmen.Lauf (pre ++ (expr 0 m.expression).code) (entry.lokal c) (s.lokal c) := by
-    apply window.rahmenLauf loaded layout local (n := t - a)
+    apply window.rahmenLauf loaded layout localStep (n := t - a)
     · exact le_of_eq equal
     · simpa only [equal] using atCut
     · exact active
