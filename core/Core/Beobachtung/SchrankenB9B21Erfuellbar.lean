@@ -66,6 +66,9 @@ private theorem hosted_pflichten (boot : AussenStart → Zustand)
       obtain ⟨_, _, _, _, _, _, _, _, _, _, eq⟩ := step
       rw [eq]
       exact speicher
+    | iommu dma =>
+      rw [dma.frame, dma.buchung]
+      exact speicher
     | absturz step =>
       rw [step.genau.2]
       apply speicher_beschraenkt boot

@@ -143,7 +143,7 @@ private theorem durchlauf_prefix_alle (pflicht : DurchlaufPflichten E) {h : Umge
     | some label =>
       rcases label with ⟨w, spur⟩
       cases w with
-      | antwort _ =>
+      | antwort _ | interrupt _ | absturz | iommu _ _ =>
         have recorded := ρ.zeit.takt t
         rw [tick] at recorded
         generalize vorEq : ρ.zeit.zustand t = vor at recorded
@@ -154,34 +154,7 @@ private theorem durchlauf_prefix_alle (pflicht : DurchlaufPflichten E) {h : Umge
           cases mark
           cases transition with
           | schritt step =>
-            cases step with
-            | antwort _ => exact pflicht.protokoll run t _ _ _ _ ih vorEq tick trivial nachEq
-      | interrupt _ =>
-        have recorded := ρ.zeit.takt t
-        rw [tick] at recorded
-        generalize vorEq : ρ.zeit.zustand t = vor at recorded
-        generalize nachEq : ρ.zeit.zustand (t + 1) = nach at recorded
-        cases recorded with
-        | wartet impossible _ _ => cases impossible
-        | schritt mark transition =>
-          cases mark
-          cases transition with
-          | schritt step =>
-            cases step with
-            | interrupt _ => exact pflicht.protokoll run t _ _ _ _ ih vorEq tick trivial nachEq
-      | absturz =>
-        have recorded := ρ.zeit.takt t
-        rw [tick] at recorded
-        generalize vorEq : ρ.zeit.zustand t = vor at recorded
-        generalize nachEq : ρ.zeit.zustand (t + 1) = nach at recorded
-        cases recorded with
-        | wartet impossible _ _ => cases impossible
-        | schritt mark transition =>
-          cases mark
-          cases transition with
-          | schritt step =>
-            cases step with
-            | absturz _ => exact pflicht.protokoll run t _ _ _ _ ih vorEq tick trivial nachEq
+            cases step <;> exact pflicht.protokoll run t _ _ _ _ ih vorEq tick trivial nachEq
       | kontext c w =>
         have recorded := ρ.zeit.takt t
         rw [tick] at recorded

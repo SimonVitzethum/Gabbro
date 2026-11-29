@@ -163,9 +163,9 @@ theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
   case ioGroupOf =>
     exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
       frame.advance_virtHost c d s _⟩
-  case enterDmaFault =>
-    exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
-      frame.advance_virtHost c d s _⟩
+  case enterDmaFault core vector id body fault =>
+    exact ⟨frame.advance_deviceCatalogue c d s (some body),
+      frame.advance_physicalCores c d s (some body), frame.advance_virtHost c d s (some body)⟩
 
 theorem MemInstruction.interior_kerne (op : MemInstruction) (frame : MemFrame)
     (c : Kontext) (s : MemState) : (op.interior frame c s).kerne = s.kerne := by
