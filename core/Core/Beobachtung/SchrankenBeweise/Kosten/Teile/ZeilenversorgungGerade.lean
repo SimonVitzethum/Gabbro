@@ -39,16 +39,19 @@ theorem schaetzeStmt_gerade_laenge_le {oracle : Identifier → Nat → Option Na
   | .variantMatch .. => by simp only [GeradeStmt] at gerade
   | .directCall call => by
       simp only [schaetzeStmt] at h
-      simpa only [stmt, Fragment.mitScope_code] using
-        ok call.name (fragmentKosten (callCode call none)) cost h
+      have hle := ok call.name (fragmentKosten (callCode call none)) cost h
+      simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using hle
   | .bindDirect _ _ written _ call => by
       simp only [schaetzeStmt] at h
-      simpa only [stmt, Fragment.mitScope_code] using
-        ok call.name (fragmentKosten (callCode call (some written.type))) cost h
+      have hle := ok call.name (fragmentKosten (callCode call (some written.type))) cost h
+      simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using hle
   | .forever .. => by
       simp only [schaetzeStmt] at h
       cases h
-  | s => by simpa only [schaetzeStmt, fragmentKosten_laenge] using h.le
+  | s => by
+      have h' : fragmentKosten (stmt s) = cost := by simpa only [schaetzeStmt] using h
+      rw [fragmentKosten_laenge] at h'
+      omega
 
 /-- A straight-line statement's row supply follows its code and its estimator
     cost: the rows form a `vor` chain, each successor releases a tick with the
@@ -65,11 +68,11 @@ theorem stmtRestProfil_versorgung_gerade
   intro rows eq
   have lenLe : (stmt s).code.length ≤ cost := schaetzeStmt_gerade_laenge_le oracleOk gerade hcost
   match s with
-  | .whileBounded .. => by simp only [GeradeStmt] at gerade
-  | .forRange .. => by simp only [GeradeStmt] at gerade
-  | .ite .. => by simp only [GeradeStmt] at gerade
-  | .variantMatch .. => by simp only [GeradeStmt] at gerade
-  | _ => by
+  | .whileBounded .. => simp only [GeradeStmt] at gerade
+  | .forRange .. => simp only [GeradeStmt] at gerade
+  | .ite .. => simp only [GeradeStmt] at gerade
+  | .variantMatch .. => simp only [GeradeStmt] at gerade
+  | _ =>
       simp only [stmtRestProfil, hcost] at eq
       subst rows
       apply zeilenversorgung_vor_bei (tail.zahle (cost - (stmt s).code.length)) tail
