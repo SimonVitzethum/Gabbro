@@ -113,6 +113,7 @@ theorem spur_kein_absturz_aus_hw {L Ort Wert Raum Lok Grund Bedingung Wahl F : T
         have hoffer := hab.1.2
         rw [h k hk] at hoffer
         exact Bool.false_ne_true hoffer
+      | iommu dma => exact Bool.false_ne_true (by assumption)
 
 /-- The strengthened release sentence: with the impl bridge and the opportunity alignment,
     the holder is stepped until the hold bound forces its release. Where ownership breaks

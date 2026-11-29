@@ -321,6 +321,7 @@ theorem keinSchritt_w {t : Nat} (h : t % 2 = 0) :
       have hc := h.1.2
       rw [hw2_crash t] at hc
       exact Bool.false_ne_true hc
+    | iommu dma => exact Bool.false_ne_true (by assumption)
 
 def takt_w (t : Nat) : Takt (Lauffolge E_wait hw2) (KeinSchritt (Lauffolge E_wait hw2))
     t (some sW0) (spur_w t) (some sW0) := by
