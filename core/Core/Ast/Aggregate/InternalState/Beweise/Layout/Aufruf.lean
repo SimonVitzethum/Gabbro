@@ -102,7 +102,8 @@ theorem rufe_kont_gerichtet_directCall {result : Option (Ty .value)} {before : S
   · omega
   · intro hi S found
     omega
-  · exact hlocal
+  · intro hend
+    exact hlocal
 
 /-- A bound direct call saves a continuation whose resume height includes the
     written result binding: the enclosing scope grows by exactly that binding. -/
