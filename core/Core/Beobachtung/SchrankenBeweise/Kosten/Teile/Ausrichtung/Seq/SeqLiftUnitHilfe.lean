@@ -218,6 +218,7 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
       · dsimp only [n]
         rw [hd]
         simp only [schaetzeDekl, fragmentKosten_laenge]
+        exact le_rfl
       · simpa only [n, hd] using at0
 
 /-- A generated function declaration ends with the non-sequential return
@@ -252,7 +253,8 @@ theorem declFunction_letzte_nichtSeq {before} (d : Decl before before)
     have inRange := (List.getElem?_eq_some_iff.mp c2Last).1
     omega
   rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at atLast
-  simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at atLast
+  have bEq : b = Befehl.rueckVoid := by
+    simpa only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] using atLast
   subst b
   exact nichtSeq_rueckVoid_local
 
@@ -309,11 +311,10 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               cases hleft
               simp only [List.append_nil]
               rw [← hd]
-              let len := (decl first).code.length
-              have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
+              have hpos : 0 < (decl first).code.length := declCode_pos_seq first
               rw [List.length_map, KostenRestZeile.vor_laenge]
               rw [KostenRestZeile.vor_an (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile)
-                  len (len - 1) (by omega)]
+                  (decl first).code.length ((decl first).code.length - 1) (by omega)]
               simp only [Nat.sub_sub_self (by omega), Option.map_some]
               simp only [hrest, summeDeklarationen, Nat.zero_add]
       | step d' rest' =>
