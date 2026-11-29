@@ -53,7 +53,7 @@ private theorem optionInstruction_keinZiel (slot : Nat) (value : OptionInitializ
 
 private theorem callInstruction_rueck (call : DirectCall scope) (bind : Option (Ty .value)) :
     schnittRueckDistanz (callInstruction call bind) 0 := by
-  rfl
+  simp only [callInstruction, schnittRueckDistanz]
 
 private theorem spanOptionCode_spanGut (slot : Nat) (value : OptionInitializer scope count) :
     (spanOptionCode slot value).spanGut := by
