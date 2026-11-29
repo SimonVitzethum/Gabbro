@@ -43,12 +43,13 @@ theorem keinSchritt_ruhig
   cases step with
   | kontext _ bereit _ _ =>
       obtain ⟨core, geleg, _, _⟩ := bereit
-      rw [hangebot, HwLauf.gelegenheit] at geleg
+      unfold HwLauf.gelegenheit at geleg
+      rw [hangebot] at geleg
       simp only [ruhigeGelegenheit] at geleg
       cases geleg
   | antwort _ h =>
       have hdel := h.1.2.1.1
-      rw [hangebot] at hdel
+      rw [h.1.1, hangebot] at hdel
       simp only [ruhigeGelegenheit, Bool.false_eq_true] at hdel
   | interrupt _ h =>
       obtain ⟨core, irq, c, nmi, hint, _, _, _, _, _, _⟩ := h
