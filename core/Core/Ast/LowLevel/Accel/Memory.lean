@@ -255,9 +255,9 @@ theorem accelWitnessWritesSafe :
       [accelWitnessGroupWrite, accelWitnessOtherWrite] := by
   simp only [accelWritesSafe]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · omega
+  · exact decide
   · exact Or.inr rfl
-  · omega
+  · exact decide
   · rfl
   · intro other member different
     have otherEq : other = accelWitnessOtherWrite := by
@@ -265,13 +265,14 @@ theorem accelWitnessWritesSafe :
     subst other
     simp only [accelWitnessGroupRegion, accelWitnessOtherWrite, accelSharedWrite,
       accelWriteSpan, accelIndexValue, accelIndexBase, Strecke.getrennt,
+      List.getElem?_cons_zero, List.getElem?_nil,
       Nat.reduceAdd, Nat.reduceMul]
     exact Or.inl (by omega)
   · simp only [accelWritesSafe]
     refine ⟨?_, ?_, ?_, ?_, ?_, True.intro⟩
-    · omega
+    · exact decide
     · exact Or.inr rfl
-    · omega
+    · exact decide
     · rfl
     · intro other member different
       cases member
