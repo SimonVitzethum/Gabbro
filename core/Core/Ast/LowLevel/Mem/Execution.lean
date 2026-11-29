@@ -119,6 +119,7 @@ def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontex
   | .enterDmaFault _ _ _ body _ => frame.advance c s (some body)
   | .finishDmaFault .. =>
     { frame.advance c s with status := Function.update s.status c (.beendet (.wert 0)) }
+  | .selectRegion .. => frame.advance c s frame.regionContinuation
   | _ => frame.advance c s
 
 def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
