@@ -430,12 +430,15 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
     rw [idxEq, List.getElem?_map, lastRow]
     rfl
   have rowsAtNext : rows[pc + 1]? = some (some ⟨some name, nextRow⟩) := by
-    have pcNextInDecl : pc + 1 < declRows.length := by
-      have hb := (List.getElem?_eq_some_iff.mp headBody).1
-      have hl := (List.getElem?_eq_some_iff.mp firstRow).1
-      have codeEq := code
-      simp only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] at codeEq
+    have codeLen : (unitBody u.2).code.length = pre.length + prolog +
+        (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
+      rw [code]
+      simp only [List.length_append, List.length_cons, List.length_nil]
+      dsimp only [prolog]
+      simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
+        List.length_append, List.length_singleton]
       omega
+    have pcNextInDecl : pc + 1 < declRows.length := by omega
     rw [rowsEq, List.getElem?_append_left pcNextInDecl]
     rw [rowsEqDecl, List.append_assoc]
     have hpre : preRows.length ≤ pc + 1 := by omega
