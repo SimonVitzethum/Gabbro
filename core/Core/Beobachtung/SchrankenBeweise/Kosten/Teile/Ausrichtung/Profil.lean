@@ -112,7 +112,7 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable ..
   | .directCall .. | .bindDirect .. | .tupleBind .. | .assignField ..
   | .letMutableValue .. | .letOption .. | .retOption .. | .letRegion .. | .forever ..
-  | .access .. => by
+  | .access .. | .emit .. => by
     all_goals
       simp only [stmtRestProfil] at profile
       obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
