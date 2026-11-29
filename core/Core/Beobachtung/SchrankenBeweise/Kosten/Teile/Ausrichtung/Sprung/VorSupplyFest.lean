@@ -136,7 +136,7 @@ theorem VorSupplySuffixFest.nil (suffix : KostenRestProfil) (pc : Nat) :
 
 theorem VorSupplySuffixFest.of_keinVor {code : List Befehl} {rows suffix : KostenRestProfil}
     {pc : Nat} (len : rows.length = code.length)
-    (clean : ∀ i b, code[i]? = some b → kostenTaktart b ≠ .vorwaertskante) :
+    (clean : ∀ (i : Nat) (b : Befehl), code[i]? = some b → kostenTaktart b ≠ .vorwaertskante) :
     VorSupplySuffixFest code rows suffix pc := by
   refine ⟨len, ?_⟩
   intro i b target row head art
@@ -163,9 +163,12 @@ theorem VorSupplySuffixFest.append {codeL codeR : List Befehl}
     refine ⟨row', ?_, fest, paesse⟩
     simpa only [List.append_assoc] using found
   · have lower : codeL.length ≤ i := Nat.le_of_not_gt inside
-    have headR : codeR[i - codeL.length]? = some b := by
+    have headR0 : codeR[i - codeL.length]? = some b := by
       rw [← List.getElem?_append_right lower]
       exact head
+    have idxCode : i - codeL.length = i - rowsL.length := by rw [lenL]
+    have headR : codeR[i - rowsL.length]? = some b := by
+      simpa only [idxCode] using headR0
     have pcEq : (pc + rowsL.length) + (i - rowsL.length) = pc + i := by
       rw [lenL]
       omega
@@ -216,18 +219,16 @@ theorem vorSupplySuffixFest_zahleVor (code : List Befehl) (base tail : KostenRes
     have hdst : suffix[target - pc - code.length]? = some dst := by
       rw [List.getElem?_eq_some_iff]
       exact ⟨suffixBelow, rfl⟩
+    simp only [UnterProfilFest] at unter
+    obtain ⟨dstFest, dstPaesse⟩ := unter (target - pc - code.length) dst hdst
     refine ⟨dst, ?_, ?_, ?_⟩
     · rw [List.getElem?_append_right (by simpa only [KostenRestZeile.laengeVor] using lower)]
       have idxEq : target - pc - (base.vor code.length).length = target - pc - code.length := by
         rw [KostenRestZeile.laengeVor]
       rw [idxEq]
       exact hdst
-    · simp only [KostenRestZeile.zahle] at baseFest
-      simp only [UnterProfilFest] at unter
-      obtain ⟨dstFest, dstPaesse⟩ := unter (target - pc - code.length) dst hdst
-      omega
-    · simp only [KostenRestZeile.zahle]
-      rw [dstPaesse]
+    · omega
+    · rw [dstPaesse]
       exact basePaesse.symm
 
 end Gabbro.Core.Beobachtung
