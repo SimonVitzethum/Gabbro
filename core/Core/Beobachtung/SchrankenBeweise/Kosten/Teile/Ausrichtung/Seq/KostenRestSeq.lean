@@ -88,20 +88,19 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     rw [profile] at here
     cases slot : rows[pc]? with
     | none =>
-        simp only [slot, Option.bind_eq_bind, Option.bind_none, Option.join_none] at here
+        simp [slot] at here
         cases here
     | some placeOpt =>
         cases placeOpt with
         | none =>
-            simp only [slot, Option.join_some, Option.bind_none] at here
+            simp [slot] at here
             cases here
         | some place =>
-            simp only [slot, Option.bind_some, Option.join_some] at here
-            by_cases matches : place.name.map Subtype.val = name.map Subtype.val
-            · simp only [matches, if_true, Option.some.injEq] at here
+            simp [slot] at here
+            by_cases hname : place.name.map Subtype.val = name.map Subtype.val
+            · simp [hname] at here
               exact ⟨place.zeile, slot, here.symm⟩
-            · simp only [matches, if_false] at here
-              cases here
+            · simp [hname] at here
   obtain ⟨next, nextAt, drop⟩ := band.2.1 pc b counts pcBound head seq
   refine ⟨next.wert counts, ?_, ?_⟩
   · unfold kostenRestAmOrt
