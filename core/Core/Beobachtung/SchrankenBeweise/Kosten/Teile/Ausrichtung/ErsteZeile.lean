@@ -30,6 +30,10 @@ private theorem stmt_code_pos (tree : Stmt result before after) : 0 < (stmt tree
   case access form =>
     cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
       List.length_append, List.length_singleton] <;> omega
+  case narrowElse source _ _ lower upper _ failure =>
+    simp only [narrowCode, Fragment.anhaengen, Fragment.einzel, List.length_append,
+      List.length_singleton]
+    omega
 
 private theorem first_schleife (tail : KostenRestZeile)
     (test init cond body cleanup passes : Nat) (positive : 0 < init) :
