@@ -82,31 +82,36 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     (head : (programm u).code[pc]? = some b) (seq : sequentialArt b)
     (pcBound : pc + 1 < (programm u).code.length) :
     ∃ next, kostenRestAmOrt u depth (pc + 1) name counts = some next ∧ next + 1 ≤ current := by
-  obtain ⟨row, rowEq⟩ : ∃ row, rows[pc]? = some (some ⟨owner, row⟩) ∧
-      row.wert counts = current := by
+  obtain ⟨row, next, hrow, hnext, drop⟩ := band.2.1 pc b counts pcBound head seq
+  have placeData : ∃ place, rows[pc]? = some (some place) ∧
+      place.name.map Subtype.val = name.map Subtype.val ∧
+      place.zeile.wert counts = current := by
     unfold kostenRestAmOrt at here
     rw [profile] at here
     cases slot : rows[pc]? with
-    | none =>
-        simp [slot] at here
-        cases here
+    | none => simp [slot] at here
     | some placeOpt =>
         cases placeOpt with
-        | none =>
-            simp [slot] at here
-            cases here
+        | none => simp [slot] at here
         | some place =>
             simp [slot] at here
             by_cases hname : place.name.map Subtype.val = name.map Subtype.val
             · simp [hname] at here
-              exact ⟨place.zeile, slot, here.symm⟩
+              exact ⟨place, slot, hname, here.symm⟩
             · simp [hname] at here
-  obtain ⟨next, nextAt, drop⟩ := band.2.1 pc b counts pcBound head seq
+  obtain ⟨place, slot, hnamePlace, placeWert⟩ := placeData
+  have placeEq : place = ⟨owner, row⟩ := by
+    apply Option.some.inj
+    rw [← hrow] at slot
+    exact slot.symm
+  subst place
+  simp only [KostenRestOrt.mk.injEq] at hnamePlace placeWert
   refine ⟨next.wert counts, ?_, ?_⟩
   · unfold kostenRestAmOrt
-    rw [profile, nextAt]
-    simp only [Option.bind_some, Option.join_some, if_pos rfl]
-  · rw [← rowEq]
+    rw [profile, hnext]
+    simp only [Option.bind_some, Option.join_some]
+    rw [if_pos hnamePlace]
+  · rw [← placeWert]
     exact drop
 
 end Gabbro.Core.Beobachtung
