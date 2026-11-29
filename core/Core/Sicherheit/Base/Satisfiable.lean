@@ -60,7 +60,7 @@ private def satStore : BMemory (some .bool) satScope satScope :=
   .store (Local.here : Local satScope .ownedRegion) satHereVisible satOrdinary
     (Expr.lit 0) (Expr.lit 0) Gabbro.Core.Ref.Order.na BAccessScope.ownedRegion
 
-private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by exact le_rfl⟩
+private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by exact le_refl (0 : Int)⟩
 
 private def satLoop : BCore (some .bool) satScope satScope :=
   .whileMeasure Expr.trueLit satMeasure (BBraced.braces BBlock.done)
@@ -83,11 +83,11 @@ theorem BaseUnit_nonempty :
       BFunction.hasMeasure fn = true ∧ BFunction.hasMemory fn = true := by
   refine ⟨{ functions := [satFunction], types := [], regionTables := [], entries := [], channels := [], rowChoices := [] }, satFunction, ?_, ?_, ?_, ?_⟩
   · simp only [List.mem_singleton]
-  · simp only [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
+  · simp only [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall, Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true,
       satFunction, satBody, satLoop, satCall]
-  · simp only [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure, BCore.hasMeasure,
+  · simp only [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure, BCore.hasMeasure, Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true,
       satFunction, satBody, satLoop, satCall]
-  · simp only [BFunction.hasMemory, BBraced.has, BBlock.has, BStmt.hasMemory,
+  · simp only [BFunction.hasMemory, BBraced.has, BBlock.has, BStmt.hasMemory, Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true,
       satFunction, satBody, satStore]
 
 end Gabbro.Core.Base
