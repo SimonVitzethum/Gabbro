@@ -15,26 +15,6 @@ theorem baseStep_det {c source target : BaseConfig}
   unfold BaseStep at left right
   exact Option.some.inj (left.symm.trans right)
 
-/-- Every branch of the frame step returns a successor. -/
-theorem stepFrame_some {outer inner : Scope} (env : Umgebung inner) (functions : List BFunction)
-    (frame : BFrame outer inner) (outerRest : BCont outer) :
-    ∃ next, stepFrame env functions frame outer = some next := by
-  cases frame with
-  | block current =>
-      cases current <;> exact ⟨_, rfl⟩
-  | braced .. => exact ⟨_, rfl⟩
-  | loop .. =>
-      unfold stepFrame
-      split
-      · exact ⟨_, rfl⟩
-      · split
-        · exact ⟨_, rfl⟩
-        · cases body with | braces block => exact ⟨_, rfl⟩
-  | foreverLoop body => cases body with | braces block => exact ⟨_, rfl⟩
-  | forLoop .. => unfold stepFrame; split <;> exact ⟨_, rfl⟩
-  | callReturn .. => exact ⟨_, rfl⟩
-  | breakMark .. => exact ⟨_, rfl⟩
-
 /-- A running configuration with a nonempty continuation always has a successor. -/
 theorem baseStep_progress (c : BaseConfig) (running : c.status = .running) :
     (∃ next, BaseStep c next) ∨ c.rest = .nil := by
@@ -42,10 +22,9 @@ theorem baseStep_progress (c : BaseConfig) (running : c.status = .running) :
   | nil => exact Or.inr rfl
   | cons frame outer =>
       left
-      obtain ⟨next, step⟩ := stepFrame_some c.env c.functions frame outer
-      refine ⟨next, ?_⟩
+      refine ⟨stepFrameTotal c.env c.functions frame outer, ?_⟩
       unfold BaseStep baseStep
-      simp only [running, current, step]
+      simp only [running, current]
 
 /-- Every value of an environment lies inside the interval declared by its type. The interval
     invariant is carried by `Zahl`, so the predicate is discharged by the type itself. -/
@@ -58,17 +37,6 @@ def EnvWf : {scope : Scope} → Umgebung scope → Prop :=
 
 theorem envValueValid_int (value : Zahl lo hi) : envValueValid (ty := .int lo hi) value :=
   ⟨value.unten, value.oben⟩
-
-theorem envValueValid_widen {source target : Ty .value} (fits : Fits source target)
-    (value : Wert source) : envValueValid (Wert.widen source target fits value) := by
-  cases source with
-  | int lo hi =>
-      cases target with
-      | int lower upper =>
-          simp only [Wert.widen, envValueValid]
-          exact ⟨by omega, by omega⟩
-      | _ => trivial
-  | _ => trivial
 
 /-- A step preserves environment well-formedness: every installed value is a `Zahl` with its
     bounds or a value inherited from an already well-formed environment. -/

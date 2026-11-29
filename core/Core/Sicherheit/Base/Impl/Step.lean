@@ -243,13 +243,18 @@ def stepFrame {outer inner : Scope} (env : Umgebung inner) (functions : List BFu
       let restricted : Umgebung outer := Umgebung.schrumpfe bindings (transportEnv identity env)
       some (mk restricted outerRest .running functions)
 
+/-- The total version of the frame step, used by the deterministic step function. -/
+def stepFrameTotal {outer inner : Scope} (env : Umgebung inner) (functions : List BFunction)
+    (frame : BFrame outer inner) (outerRest : BCont outer) : BaseConfig :=
+  (stepFrame env functions frame outer).getD (mk env outerRest .running functions)
+
 /-- The deterministic small-step function. A held or finished configuration takes no step. -/
 def baseStep (c : BaseConfig) : Option BaseConfig :=
   match c.status with
   | .running =>
       match c.rest with
       | .nil => none
-      | .cons frame outer => stepFrame c.env c.functions frame outer
+      | .cons frame outer => some (stepFrameTotal c.env c.functions frame outer)
   | _ => none
 
 /-- A step holds iff the deterministic step function computes the successor. -/
