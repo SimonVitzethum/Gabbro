@@ -359,7 +359,6 @@ private theorem transfer_bindeRegion (β : Beschriftung) (r : Rahmen) (live : Na
   apply transfer_von_maskiert β (.bindeRegion receiver init) r live
   simpa only [Befehl.auswerten] using bindeRegion_maskiert β r receiver init live h.2
 
-set_option maxHeartbeats 400000 in
 /-- The transfer for every command except `starte`: masked saved continuations
     leave the source view unchanged, provided the return edges and the
     region-borrow observation agree. The `starte` form still needs its own
@@ -369,13 +368,13 @@ theorem quellFortsetzungTransfer_beweis_ohneStarte
     (h : QuellFortsetzungRahmen β r) (keinStart : ∀ name, f ≠ .starte name) :
     (f.auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
       (f.auswerten r live).quellSicht β := by
-  cases f <;> first
-    | exact (keinStart _ rfl).elim
-    | exact transfer_zurueck β r live h _ _
-    | exact transfer_rueckVoid β r live h
-    | exact transfer_rufe β r live h _ _ _
-    | exact transfer_pruefeMass β r live h _
-    | exact transfer_bindeRegion β r live h _ _
-    | exact transfer_allgemein β _ r live (by trivial)
+  cases f with
+  | zurueck src target => exact transfer_zurueck β r live h src target
+  | rueckVoid => exact transfer_rueckVoid β r live h
+  | rufe name args bind => exact transfer_rufe β r live h name args bind
+  | pruefeMass slot => exact transfer_pruefeMass β r live h slot
+  | bindeRegion receiver init => exact transfer_bindeRegion β r live h receiver init
+  | starte name => exact (keinStart name rfl).elim
+  | _ => exact transfer_allgemein β _ r live (by trivial)
 
 end Gabbro.Core.Beobachtung
