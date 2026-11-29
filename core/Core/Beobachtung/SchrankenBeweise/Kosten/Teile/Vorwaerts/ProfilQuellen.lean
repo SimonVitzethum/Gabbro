@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilEigenschaften
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
 public import Core.Beobachtung.SchrankenBeweise.KostenSchaetzer
 
 @[expose] public section
