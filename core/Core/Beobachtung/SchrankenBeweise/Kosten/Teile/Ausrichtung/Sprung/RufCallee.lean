@@ -74,10 +74,9 @@ theorem funktionEintritt_zeile_ist_tabelle
         rw [prologTabelle_lookup u name]
         rw [found]
         simp only [Option.map_some, FunktionsKern.prologKosten]
-        congr 2
-        exact mass.symm
+        rw [mass]
       have costEq : cost = fragmentKosten (measurePrologue (some m)) :=
-        Option.some.inj (lookupBasis.symm.trans lookup)
+        (Option.some.inj (lookupBasis.symm.trans lookup)).symm
       let prolog := (measurePrologue (some m)).code.length
       have positive : 0 < prolog := by simpa only [prolog] using prolog_pos m
       simp only [funktionRestProfil] at profile
@@ -91,29 +90,23 @@ theorem funktionEintritt_zeile_ist_tabelle
         rw [costEq]
         exact prolog_kosten m
   | succ n =>
-      let inner : KostenTabelle :=
-        match (kostenEbene u n) with
-        | some t => t
-        | none => []
-      have innerDefined : kostenEbene u n = some inner := by
-        dsimp only [inner]
-        cases computed : kostenEbene u n with
-        | none =>
-            have impossible : kostenEbene u (n + 1) = none := by
-              unfold kostenEbene
-              rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1, computed]
-              rfl
-            rw [impossible] at computed
-            cases computed
-        | some t => rfl
+      obtain ⟨inner, innerDefined⟩ : ∃ inner : KostenTabelle, kostenEbene u n = some inner := by
+        have h := computed
+        unfold kostenEbene at h
+        rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1] at h
+        cases hmid : volleAufrufEbenen (funktionsKerne u.2) n
+            ((funktionsKerne u.2).map (fun row => (row.1, row.2.prologKosten))) with
+        | none => simp only [hmid, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+        | some mid =>
+            refine ⟨mid, ?_⟩
+            unfold kostenEbene
+            exact hmid
       have succEq : table = schaetzeAufrufebene (funktionsKerne u.2) inner :=
-        Option.some.inj ((kostenEbene_succ u n innerDefined).symm.trans computed)
+        Option.some.inj (computed.symm.trans (kostenEbene_succ u n innerDefined))
       have layer : schaetzeAufrufebene (funktionsKerne u.2) inner = some table := by
         rw [← succEq]
-        exact computed
       have layerLookup := schaetzeAufrufebene_lookup layer name
       rw [found] at layerLookup
-      dsimp only at layerLookup
       let oracle := fun callee site => (inner.lookup callee).map (site + ·)
       obtain ⟨bodyCost, bodyEstimate, costEq⟩ :=
         Option.bind_eq_some_iff.mp (by
