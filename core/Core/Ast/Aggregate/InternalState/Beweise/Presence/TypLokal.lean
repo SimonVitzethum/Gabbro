@@ -354,14 +354,19 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
             Nat.succ.inj (by simpa only [List.length_cons] using hlen)
           cases name with
           | none =>
-              have rest := @bindeTupel_typisiert scope lokale located names ts hlen' product.2
+              have rest : TypLageL (namenBindings names ts ++ scope)
+                  ((tupleLocals ts product.2 (names.map Option.isSome)).reverse ++ lokale) :=
+                @bindeTupel_typisiert scope lokale located names ts hlen' product.2
               simpa only [namenBindings, List.zip_cons_cons, List.filterMap_cons, Option.map_none,
                 List.map_cons, Option.isSome_none, tupleLocals, if_neg (show ¬ (false = true) by intro h; cases h)] using rest
           | some id =>
               have headTyped := TypLageL.cons located ⟨id, t, false, false, false⟩
                 (some ⟨t, product.1⟩) ⟨product.1, rfl⟩
-              have rest := @bindeTupel_typisiert scope (some ⟨t, product.1⟩ :: lokale) headTyped
-                names ts hlen' product.2
+              have rest : TypLageL (namenBindings names ts ++ (⟨id, t, false, false, false⟩ :: scope))
+                  ((tupleLocals ts product.2 (names.map Option.isSome)).reverse ++
+                    (some ⟨t, product.1⟩ :: lokale)) :=
+                @bindeTupel_typisiert scope (some ⟨t, product.1⟩ :: lokale) headTyped
+                  names ts hlen' product.2
               simpa only [namenBindings, List.zip_cons_cons, List.filterMap_cons, Option.map_some,
                 List.reverse_cons, List.append_assoc, List.map_cons, Option.isSome_some,
                 List.cons_append, tupleLocals, if_true] using rest
