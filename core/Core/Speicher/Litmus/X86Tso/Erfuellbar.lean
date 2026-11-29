@@ -55,7 +55,7 @@ theorem sb_fre_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).fre a b) : sbFreK
   change (∃ w', sbRf w' a ∧ sbMo w' b ∧ a ≠ b) ∧ ¬ (a = b ∨ sbPo a b ∨ sbPo b a) at h
   rcases h with ⟨⟨w', hrf, hmo, hne⟩, hext⟩
   revert hrf hmo hne hext
-  cases w' <;> cases a <;> cases b <;> simp only [sbRf, sbMo, sbPo, sbFreKlein] <;> decide
+  cases w' <;> cases a <;> cases b <;> simp only [sbRf, sbMo, sbPo, sbFreKlein] at *
 
 theorem sb_kein_coe {m : Modus} {a b : SbEv} (h : (sbGraph m).coe a b) : False := by
   change sbMo a b ∧ ¬ (a = b ∨ sbPo a b ∨ sbPo b a) at h
