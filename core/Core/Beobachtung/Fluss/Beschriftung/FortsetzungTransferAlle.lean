@@ -263,14 +263,16 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
       (r.setzeMass slot).maskiereFortsetzungen β := by
   unfold Rahmen.maskiereFortsetzungen
   unfold Rahmen.setzeMass
+  have hzahlL : ({ r with fortsetzungen := r.fortsetzungen.map (quellFortsetzungSicht β) } : Rahmen).zahl slot =
+      r.zahl slot := rfl
   cases hfun : r.funktion with
   | none =>
-      simp only [zahl_maskiert, hfun, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+      simp only [hzahlL, zahl_maskiert, hfun, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some name =>
       cases hzahl : r.zahl slot with
       | none =>
-          simp only [zahl_maskiert, hfun, hzahl, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+          simp only [hzahlL, zahl_maskiert, hfun, hzahl, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some value =>
           have hfind := find?_maskiert β r.fortsetzungen
@@ -283,7 +285,7 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                     (fun k => (k.funktion.map Subtype.val) == some name.val) = none := by
                 rw [hfind, found]
                 rfl
-              simp only [zahl_maskiert, hfun, hzahl, found, foundL, Id.run, pure, if_true, if_false,
+              simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, Id.run, pure, if_true, if_false,
                 Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           | some k =>
               have foundL : (r.fortsetzungen.map (quellFortsetzungSicht β)).find?
@@ -292,18 +294,18 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                 rw [hfind, found]
                 rfl
               by_cases hneg : value.zahl.wert < 0
-              · simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, Id.run, pure, if_true,
+              · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, Id.run, pure, if_true,
                   Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
               · cases old : k.mass with
                 | none =>
-                    simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, Id.run, pure,
+                    simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, Id.run, pure,
                       if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                 | some oldValue =>
                     by_cases hge : value.zahl.wert.toNat ≥ oldValue
-                    · simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
+                    · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
                         pure, if_false, Bool.false_eq_true, eq_self_iff_true,
                         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
-                    · simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
+                    · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
                         pure, if_false, Bool.false_eq_true, eq_self_iff_true,
                         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
