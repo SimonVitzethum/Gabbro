@@ -15,13 +15,29 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 /-- Static lifting of a braced function body to a named sequential band. This
     is the premise supplied by the statement-level lifting theorem; it is kept
     as a hypothesis here so the declaration and unit lifts stay independent of
-    that proof. -/
+    that proof. The oracle must charge at least the call site and the body cost
+    must be the estimator's, exactly as for `bracedRestProfil_seqNamed`; with an
+    arbitrary oracle the claim is false. -/
 def SeqBracedHebung : Prop :=
   ∀ {result : Option (Ty .value)} {before : Scope}
-    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
-    (owner : Option Identifier) (tree : BracedBlock result before) {rows : KostenRestProfil},
+    (oracle : Identifier → Nat → Option Nat) (gut : oracleGut oracle)
+    (owner : Option Identifier) (tree : BracedBlock result before)
+    (pc : Nat) (tail : KostenRestZeile) (cost : Nat)
+    (hcost : schaetzeBracedBlock oracle tree = some cost) {rows : KostenRestProfil},
     bracedRestProfil oracle pc tail tree = some rows →
       SeqBandNamed (bracedBlock tree).code (rows.map (fun row => some ⟨owner, row⟩))
+
+/-- A depth table charges the call site on top of the callee's own cost, so the
+    oracle built from it is good in the sense the statement lift needs. -/
+theorem tabelleOracleGut (table : KostenTabelle) :
+    oracleGut (fun callee site => (table.lookup callee).map (site + ·)) := by
+  intro name site value found
+  cases lookup : table.lookup name with
+  | none => simp only [lookup, Option.map_none, reduceCtorEq] at found
+  | some cost =>
+      simp only [lookup, Option.map_some, Option.some.injEq] at found
+      subst value
+      omega
 
 /-- A measured function's prologue, body and generated return form one named
     sequential band. The prologue ends with a non-sequential measure check and
@@ -71,7 +87,8 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
             (fun r => some ⟨some name, r⟩)) :=
         seqBandNamed_vor (returnRow.zahle bodyCost) prologCode (some name) rfl
       have bodyS : SeqBandNamed bodyCode (bodyRows.map (fun row => some ⟨some name, row⟩)) := by
-        exact hbraced oracle (pc + prologCode.length) returnRow (some name) body bodyProfile
+        exact hbraced oracle (tabelleOracleGut table) (some name) body
+          (pc + prologCode.length) returnRow bodyCost hcost bodyProfile
       have ret : SeqBandNamed [Befehl.rueckVoid] [some ⟨some name, returnRow⟩] :=
         seqBandNamed_einzel Befehl.rueckVoid returnRow (some name)
       have bodyRowsLast : bodyRows[bodyRows.length - 1]? = some (returnRow.zahle 1) := by
