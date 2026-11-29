@@ -19,22 +19,22 @@ open Ziel.Korrektheit.WaechterAnalyse
 private theorem decideAndBool2 (p q : Prop) [Decidable p] [Decidable q] :
     (decide p && decide q) = decide (p ∧ q) := by
   by_cases hp : p <;> by_cases hq : q
-  · rw [decide_eq_true_eq.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_true_eq.mpr ⟨hp, hq⟩]
-  · rw [decide_eq_true_eq.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr (fun h => hq h.2)]
-  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_false_iff_not.mpr (fun h => hp h.1)]
-  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr (fun h => hp h.1)]
+  · rw [decide_eq_true_eq.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_true_eq.mpr ⟨hp, hq⟩] <;> rfl
+  · rw [decide_eq_true_eq.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr (fun h => hq h.2)] <;> rfl
+  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_false_iff_not.mpr (fun h => hp h.1)] <;> rfl
+  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr (fun h => hp h.1)] <;> rfl
 
 private theorem decideAndBool3 (p q r : Prop) [Decidable p] [Decidable q] [Decidable r] :
     (decide p && decide q && decide r) = decide (p ∧ q ∧ r) := by
   by_cases hp : p <;> by_cases hq : q <;> by_cases hr : r
-  · rw [decide_eq_true_eq.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_true_eq.mpr ⟨hp, hq, hr⟩]
-  · rw [decide_eq_true_eq.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hr h.2.2)]
-  · rw [decide_eq_true_eq.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_false_iff_not.mpr (fun h => hq h.2.1)]
-  · rw [decide_eq_true_eq.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hq h.2.1)]
-  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)]
-  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)]
-  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)]
-  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)]
+  · rw [decide_eq_true_eq.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_true_eq.mpr ⟨hp, hq, hr⟩] <;> rfl
+  · rw [decide_eq_true_eq.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hr h.2.2)] <;> rfl
+  · rw [decide_eq_true_eq.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_false_iff_not.mpr (fun h => hq h.2.1)] <;> rfl
+  · rw [decide_eq_true_eq.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hq h.2.1)] <;> rfl
+  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)] <;> rfl
+  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_true_eq.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)] <;> rfl
+  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_true_eq.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)] <;> rfl
+  · rw [decide_eq_false_iff_not.mpr hp, decide_eq_false_iff_not.mpr hq, decide_eq_false_iff_not.mpr hr, decide_eq_false_iff_not.mpr (fun h => hp h.1)] <;> rfl
 
 theorem guardedNumericFactAgreement : GuardedNumericFactAgreementAussage := by
   intro code b relevant
