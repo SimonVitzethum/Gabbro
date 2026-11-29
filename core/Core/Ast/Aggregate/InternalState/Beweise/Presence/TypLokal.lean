@@ -365,8 +365,10 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
                   if_neg (show ¬ (false = true) by intro h; cases h)]]
               exact fun {type} ref => rest ref
           | some id =>
-              have headTyped := TypLageL.cons located ⟨id, t, false, false, false⟩
-                (some ⟨t, product.1⟩) ⟨product.1, rfl⟩
+              have headTyped : TypLageL (⟨id, t, false, false, false⟩ :: scope)
+                  (some ⟨t, product.1⟩ :: lokale) :=
+                @TypLageL.cons scope lokale located ⟨id, t, false, false, false⟩
+                  (some ⟨t, product.1⟩) ⟨product.1, rfl⟩
               have rest : TypLageL (namenBindings names ts ++ (⟨id, t, false, false, false⟩ :: scope))
                   ((tupleLocals ts product.2 (names.map Option.isSome)).reverse ++
                     (some ⟨t, product.1⟩ :: lokale)) :=
