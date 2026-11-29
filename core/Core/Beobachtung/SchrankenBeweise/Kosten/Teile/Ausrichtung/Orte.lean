@@ -115,6 +115,12 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
     cases profile
     exact .belegt none (.vor _ _ continuation)
 
+theorem declRestProfil_laenge (inner : Option KostenTabelle) (pc : Nat)
+    (continuation : KostenRestZeile) (tree : Decl before after) (rows : List (Option KostenRestOrt))
+    (profile : declRestProfil inner pc continuation tree = some rows) :
+    rows.length = (decl tree).code.length :=
+  (declRestProfil_band inner (depth := 0) (fun _ => rfl) pc continuation tree rows profile).laenge
+
 /-- The current async declaration estimator charges the emitted poll code
     as a loader band, so those rows carry only the loader's pass terms. -/
 theorem declRestProfil_async_amOrt (a : Surface.AsyncFunctionArgs scope)

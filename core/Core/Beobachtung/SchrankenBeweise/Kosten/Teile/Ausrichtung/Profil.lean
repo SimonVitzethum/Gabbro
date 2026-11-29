@@ -18,7 +18,8 @@ private theorem vor_null (tail : KostenRestZeile) : tail.vor 0 = [] := rfl
 mutual
 
 /-- Each nested statement and control-flow delimiter is aligned at the
-    absolute position obtained by traversing its emitted instructions. -/
+    absolute position obtained by traversing its emitted instructions.
+    Only source syntax drives recursion, while addresses and tails vary. -/
 theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
     (tree : Stmt result before after) (pc : Nat) (tail : KostenRestZeile)
     (rows : KostenRestProfil) (profile : stmtRestProfil oracle pc tail tree = some rows) :
