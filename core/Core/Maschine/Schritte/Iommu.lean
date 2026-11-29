@@ -131,6 +131,15 @@ theorem IoTransport.resolveCompletion_exact {bus : IoTransport Wert}
       cases pending.address
       rfl
 
+def IoTransport.commitState (bus : IoTransport Wert) (s : Zustand L Ort Wert Raum Lok Grund)
+    (position : Nat) (pending : IoPendingByte) (graph : SpeicherGraph Ort Wert) :
+    Zustand L Ort Wert Raum Lok Grund :=
+  { s with
+    graph := graph
+    iommu := some { bus with pending := bus.pending.eraseIdx position }
+    buchung := { s.buchung with
+      adresse := Function.update s.buchung.adresse (graph.ev.length - 1) (some pending.address) } }
+
 /-- One outside transition issues a request or consumes one pending byte.
     The graph chooses a read source. A write always carries the original byte. -/
 def IommuSchritt (k : Katalog.Katalog) (run : HwLauf) (cut : Nat) (offer : IommuOffer) (read : Option UInt8)
@@ -150,11 +159,24 @@ def IommuSchritt (k : Katalog.Katalog) (run : HwLauf) (cut : Nat) (offer : Iommu
         pending.label bus.visible location read = some label ∧
         Speicherfolge s.initial (.iommu offer.unit pending.translation.binding.group.id bus.visible.owner)
           s.graph [label] spur.speicher next.graph ∧
-        next = { s with
-          graph := next.graph
-          iommu := some { bus with pending := bus.pending.eraseIdx position }
-          buchung := { s.buchung with
-            adresse := Function.update s.buchung.adresse (next.graph.ev.length - 1) (some pending.address) } }
+        next = bus.commitState s position pending next.graph
+    | .notify id index core position priority =>
+      id.epoch = s.epoche ∧
+      (run.angebot cut).interrupts[position]? =
+        some (.erhoben core (.maskierbar bus.visible.faultVector priority)) ∧
+      read = none ∧ spur.speicher = [] ∧
+      ∃ atIndex fault,
+        bus.faults.findIdx? (fun fault => decide (fault.request = id ∧ fault.index = index)) = some atIndex ∧
+        bus.faults[atIndex]? = some fault ∧
+        next = { s with iommu := some { bus with
+          faults := bus.faults.eraseIdx atIndex
+          notifications := bus.notifications ++ [((cut, position), fault)] } }
+
+theorem IommuSchritt.aussen {k run cut offer read s spur next}
+    (step : @IommuSchritt L Ort Wert Raum Lok Grund k run cut offer read s spur next) :
+    spur.aussen = [] := by
+  obtain ⟨_, _, _, _, _, empty, _⟩ := step
+  exact empty
 
 theorem IommuSchritt.viele {k run cut offer read s spur next}
     (step : @IommuSchritt L Ort Wert Raum Lok Grund k run cut offer read s spur next) :
@@ -177,6 +199,10 @@ theorem IommuSchritt.viele {k run cut offer read s spur next}
       rw [found] at action
       obtain ⟨_, _, append, _⟩ := action
       exact append.viele
+  | notify id index core position priority =>
+    rw [act] at action
+    obtain ⟨_, _, _, rfl, _, _, _, _, rfl⟩ := action
+    exact .nil _
 
 theorem IommuSchritt.frame {k run cut offer read s spur next}
     (step : @IommuSchritt L Ort Wert Raum Lok Grund k run cut offer read s spur next) :
@@ -199,6 +225,10 @@ theorem IommuSchritt.frame {k run cut offer read s spur next}
       rw [found] at action
       obtain ⟨_, _, _, installed⟩ := action
       rw [installed]
+  | notify id index core position priority =>
+    rw [act] at action
+    obtain ⟨_, _, _, _, _, _, _, _, rfl⟩ := action
+    rfl
 
 theorem IommuSchritt.lokal {k run cut offer read s spur next}
     (step : @IommuSchritt L Ort Wert Raum Lok Grund k run cut offer read s spur next) :
@@ -234,5 +264,10 @@ theorem IommuSchritt.withLocal {k run cut offer read s spur next}
       rw [found] at action
       obtain ⟨label, chosen, append, installed⟩ := action
       exact ⟨label, chosen, append, congrArg (fun state => { state with lokal := frames }) installed⟩
+  | notify id index core position priority =>
+    rw [act] at action ⊢
+    obtain ⟨epoch, signal, read, empty, atIndex, fault, found, lookup, installed⟩ := action
+    exact ⟨epoch, signal, read, empty, atIndex, fault, found, lookup,
+      congrArg (fun state => { state with lokal := frames }) installed⟩
 
 end Gabbro.Core.Maschine

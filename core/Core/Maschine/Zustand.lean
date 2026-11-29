@@ -56,6 +56,7 @@ structure IoVisible (Wert : Type) where
   row : Katalog.Katalog
   paths : IommuPaths
   grants : IommuLoad
+  faultVector : Nat
   owner : Kontext
   route : IommuRequester → Option IoAttachment
   table : Nat → Option (Nat → Option Seiteneintrag)
@@ -81,6 +82,7 @@ structure IoTransport (Wert : Type) where
   visible : IoVisible Wert
   pending : List IoPendingByte := []
   faults : List IoPendingFault := []
+  notifications : List ((Nat × Nat) × IoPendingFault) := []
 
 /-- **A state of the machines.** `L` the locks, `Ort`/`Wert` the
     locations and values of memory events, `Raum` the address spaces, `Lok` the local state of a

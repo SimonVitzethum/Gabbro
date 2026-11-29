@@ -43,6 +43,8 @@ inductive MemInstruction where
   | attachIoGroup (group domain : Nat) (ats : Bool)
   | declareDmaFaultEntry (body : Nat)
   | mapIoSpace (domain virt frames : Nat) (rights : List Speicherdienst)
+  | enterDmaFault (core vector : Nat) (id : Nat × Nat) (body : Nat) (fault : IommuFaultInfo)
+  | finishDmaFault (core vector : Nat) (id : Nat × Nat)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -292,6 +294,12 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     let region ← heldMemRegion target s c slot
     frame.installMapping target domain virt space region.extent rights .normal
       (target.ramMappingKind .normal && decide (.execute ∉ rights)) (io := true)
+  | .enterDmaFault core vector id _body fault =>
+    if c = .handler core vector (Nat.pair id.1 id.2) ∧ frame.ioFaultPayload = none then
+      some { frame with result := some (.ioFault fault), ioFaultPayload := some id }
+    else none
+  | .finishDmaFault core vector id =>
+    if c = .handler core vector (Nat.pair id.1 id.2) ∧ frame.ioFaultPayload = some id then some frame else none
 
 theorem MemInstruction.mapIoSpace_frame {target : ZielDaten} {s : MemState} {c : Kontext}
     {domain virt slot : Nat} {rights : List Speicherdienst} {next : MemFrame}

@@ -197,6 +197,7 @@ structure MemFrame where
   ioGroups : List Nat := []
   ioAttachments : List IoAttachment := []
   ioFaultEntry : Option Nat := none
+  ioFaultPayload : Option (Nat × Nat) := none
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 
@@ -215,6 +216,15 @@ def MemFrame.invalidate (frame : MemFrame) (core : Nat) (token : Zuruecknahme) :
 def memDeliveredSend (s : MemState) (id : Nat × Nat) : Option SoftwareUnterbrechung := do
   let receipt ← s.zustellungen.find? (fun delivery => delivery.id == id)
   receipt.software
+
+/-- The receipt refers to the exact external interrupt selection. A different
+    interrupt on the same vector and a software delivery have separate origins. -/
+def memDeliveredIoFault (s : MemState) (id : Nat × Nat) : Option IoPendingFault := do
+  let receipt ← s.zustellungen.find? (fun delivery => delivery.id == id)
+  let none := receipt.software | none
+  let bus ← s.iommu
+  let event ← bus.notifications.find? (fun event => event.1 == id)
+  if event.2.request.epoch = s.epoche then some event.2 else none
 
 instance (left right : Strecke) : Decidable (left.getrennt right) :=
   inferInstanceAs (Decidable (_ ∨ _))
