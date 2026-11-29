@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.Satisfiable
+public import Core.Sicherheit.Base.Entries
 
 @[expose] public section
 
