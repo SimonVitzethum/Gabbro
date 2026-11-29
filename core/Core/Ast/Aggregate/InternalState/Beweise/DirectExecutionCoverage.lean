@@ -66,7 +66,9 @@ theorem numericDirectExecution_of_sound
         exact List.mem_cons_self
       have bd := inBounds _ mem
       have fits : count ≤ (s.lokal c).lokale.length := by
-        simpa only [Span.length] using bd.2.2
+        have hle : (count : Int) ≤ ((s.lokal c).lokale.length : Int) := by
+          simpa only [Span.length] using bd.2.2
+        omega
       exact ⟨_, .drop count fits⟩
   | textLength base capacity =>
       cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
@@ -161,6 +163,9 @@ theorem numericDirectExecution_of_sound
                   have hganz : (s.lokal c).ganz (base + 2) = none := by
                     simp only [Rahmen.ganz, hlast, Option.map_none]
                   simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_eq_bind, Option.bind_none, Option.bind_some, Option.pure_def, pure, id_eq, s] at decoded
+                  have hg1 : ((run.zeit.zustand cut.val).lokal c).ganz (base + 1) = some first.zahl.wert := by
+                    simp only [Rahmen.ganz, hfirst, Option.map_some, s]
+                  rw [hg1] at decoded
                   change (none : Option (List (Span Int))) = some operands at decoded
                   cases decoded
               | some last =>
