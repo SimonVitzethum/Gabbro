@@ -196,14 +196,22 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
     funktionEintritt_zeile_ist_tabelle u d name found mass computed innerEq
       (by simpa only [mass, Nat.zero_add] using funProfile) lookup counts
   refine ⟨pre.length, ?_⟩
-  have hslot : unitRows[pre.length]? = some (some ⟨some name, row⟩) := by
-    rw [unitRowsEq, declRowsEq]
+  have functionNonempty : 0 < functionRows.length :=
+    (List.getElem?_eq_some_iff.mp atRow).1
+  have declSlot : declRows[pre.length]? = some (some ⟨some name, row⟩) := by
+    rw [declRowsEq]
     rw [List.getElem?_append_right (by rw [lenEq])]
     have idx : pre.length - preRows.length = 0 := by omega
     rw [idx]
+    rw [List.getElem?_append_left (by simpa only [List.length_map] using functionNonempty)]
     rw [List.getElem?_map, atRow]
-    simp only [Option.map_some, Option.some.injEq]
     rfl
+  have hslot : unitRows[pre.length]? = some (some ⟨some name, row⟩) := by
+    rw [unitRowsEq]
+    rw [List.getElem?_append_left (by
+      rw [declRowsEq, List.length_append, List.length_append, List.length_map, lenEq]
+      omega)]
+    exact declSlot
   rw [kostenRestAmOrt_ausZeile profile hslot rfl counts, valueEq]
 
 end Gabbro.Core.Beobachtung
