@@ -191,6 +191,7 @@ theorem forever (label : Option Identifier)
     rename_i call _ _
     exact (callNotReserved call "forever" foreverReserved eq.symm).elim
   | letOption mutable _ _ _ _ _ _ => cases mutable <;> deny_statement eq
+  | release => exact ((of_decide_eq_false rfl) (List.cons.inj eq).1).elim
   | _ => deny_statement eq
 
 theorem emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
@@ -211,6 +212,32 @@ theorem emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value
   | directCall callRead => cases callRead; deny_statement eq
   | letOption mutable _ _ _ _ _ _ => cases mutable <;> deny_statement eq
   | _ => deny_statement eq
+
+theorem release (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
+    (projection : ReleaseProjektion) (domain : projection.eingang = (lo, hi))
+    (read : ReleaseProjektionReads lo hi input projection (semicolon :: rest))
+    (other : StmtReads result scope
+      (keyword "release" :: .natural channel :: comma :: .word value.binding.name.val :: comma :: input) b suffix) :
+    (⟨scope, .release channel value visible projection domain⟩ : Statement result scope) = b ∧ rest = suffix := by
+  generalize eq : (keyword "release" :: Token.natural channel :: comma ::
+    .word value.binding.name.val :: comma :: input) = tokens at other
+  cases other with
+  | release otherChannel otherValue otherVisible otherProjection otherDomain otherRead =>
+    have channelEq := Token.natural.inj (List.cons.inj (List.cons.inj eq).2).1
+    have tail := (List.cons.inj (List.cons.inj (List.cons.inj eq).2).2).2
+    have sameValue := Local.visible_unique value otherValue visible otherVisible
+      (Token.word.inj (List.cons.inj tail).1)
+    cases channelEq
+    cases sameValue
+    cases (List.cons.inj (List.cons.inj tail).2).2
+    obtain ⟨rfl, sameRest⟩ := read.deterministic otherRead
+    exact ⟨rfl, (List.cons.inj sameRest).2⟩
+  | directCall callRead => cases callRead; cases (List.cons.inj (List.cons.inj eq).2).1
+  | letOption mutable _ _ _ _ _ _ => cases mutable <;> cases (List.cons.inj eq).1
+  | assignVar | assignField => cases (List.cons.inj (List.cons.inj eq).2).1
+  | _ =>
+    exfalso
+    exact (of_decide_eq_false rfl) (List.cons.inj eq).1
 
 theorem access (accessRead : AccessReads scope input ⟨after, form⟩ rest)
     (accessDet : ∀ {b suffix}, AccessReads scope input b suffix →

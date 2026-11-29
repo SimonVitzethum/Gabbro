@@ -21,6 +21,17 @@ def EmitJointAussage : Prop :=
   ∀ platform start, ∃ (scope : Scope) (a : Surface.EmitArgs scope),
     (emitForm scope none).ErfuellbarAm platform start a
 
+def releaseForm (scope : Scope) (result : Option (Ty .value)) :
+    Quellform (.statement scope result) (Surface.ReleaseArgs scope) where
+  produktion := Surface.release scope result
+  befehl := fun a => .release a.channel a.value.index a.value.binding.secret
+    a.projection.eingang.1 a.projection.eingang.2
+  position := fun _ => 0
+
+def ReleaseJointAussage : Prop :=
+  ∀ platform start, ∃ (scope : Scope) (a : Surface.ReleaseArgs scope),
+    (releaseForm scope none).ErfuellbarAm platform start a
+
 def returnVoidForm (scope : Scope) (result : Option (Ty .value)) : Quellform (.statement scope result) (Surface.ReturnVoidArgs scope result) where
   produktion := Surface.returnVoid scope result
   befehl := fun _ => .rueckVoid

@@ -165,6 +165,13 @@ def Ausgabe.niedrig (e : Etiketten Ort) : Ausgabe Wert → Bool
   | .wert kanal _ => oeffentlich (e.ausgabe kanal)
   | .freigabe _ _ _ => true
 
+def Ausgabe.projizieren {Wert : Type} (d : Nat → Option (Freigabe Wert)) : Ausgabe Wert → Ausgabe Wert
+  | .wert kanal w => .wert kanal w
+  | .freigabe id _ w =>
+    match d id with
+    | some g => .freigabe id g.quelle (g.projektion w)
+    | none => .freigabe id ∅ w
+
 /-- Form-owned observation data. Journals in local state are append-only within an activation.
     A speculative execution includes all instruction slots up to its first fence or resolution. -/
 structure Flussdaten (Form Lok Ort Wert : Type) where

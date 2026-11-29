@@ -79,6 +79,10 @@ theorem linearRahmen_auswerten (b : Befehl) (allowed : vorwaertsBefehl b = true)
     have localsEq : (linearRahmen r).lokale = r.lokale := rfl
     simp only [localsEq]
     cases r.lokale[source]?.join.bind alsGanzzahl <;> rfl
+  case release channel source secret lo hi =>
+    have raw : (linearRahmen r).releaseValue source lo hi = r.releaseValue source lo hi := rfl
+    simp only [raw]
+    cases r.releaseValue source lo hi <;> rfl
   all_goals repeat first | rfl | split
 
 theorem linearPruefe_head {code : List Befehl} {r : Semantik.Rahmen} {b : Befehl}

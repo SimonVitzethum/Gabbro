@@ -12,13 +12,6 @@ open Maschine
 
 variable {Wert Ort Grund Form : Type}
 
-def Ausgabe.projizieren (d : Nat → Option (Freigabe Wert)) : Ausgabe Wert → Ausgabe Wert
-  | .wert kanal w => .wert kanal w
-  | .freigabe id _ w =>
-    match d id with
-    | some g => .freigabe id g.quelle (g.projektion w)
-    | none => .freigabe id ∅ w
-
 def Ausgabe.ereignis (c : Kontext) : Ausgabe Wert → NiedrigesEreignis Ort Wert Grund Form
   | .wert kanal w => .ausgabe c kanal w
   | .freigabe id _ w => .freigabe c id w
