@@ -323,9 +323,9 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   let k : Katalog := Plattform.x86_64.katalog
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
   let s0 : MemState := (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2
-  let frame : MemFrame :=
-    { (s0.lokal entryContext) with regions := [], spaces := [], ioSpaces := [],
-      deviceRegions := [space], deviceSlots := [1] }
+  let frame0 : MemFrame :=
+    { (s0.lokal entryContext) with regions := [], deviceRegions := [space], deviceSlots := [1] }
+  let frame : MemFrame := { frame0 with spaces := [], ioSpaces := [] }
   let s : MemState := { s0 with lokal := Function.update s0.lokal entryContext frame }
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
   · simp only [heldDeviceSpace, heldDeviceSpaceIndex, s, frame, Function.update_self,
