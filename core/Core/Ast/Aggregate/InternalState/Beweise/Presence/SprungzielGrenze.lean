@@ -194,13 +194,13 @@ private theorem ausdruck_gut (slot : Nat) (tree : Expr scope type) :
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue
     type tree slot
-  case lit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-  case trueLit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-  case falseLit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case lit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case trueLit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case falseLit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
   case «variable» => intros; simp only [expr, Fragment.anhaengen, Fragment.einzel];
     exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-  case negativeLit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-  case textLiteral => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case negativeLit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case textLiteral => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
   case optionIsSome => intros; simp only [expr, Fragment.anhaengen, Fragment.einzel];
     exact gut_append (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
       (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
@@ -313,9 +313,6 @@ def sprungzielKeinAusdrucksinneresAussage : Prop :=
         (e : Expr S' τ') (slot' : Nat),
         (expr slot tree).code = before ++ (expr slot' e).code ++ after ∧
         t = before.length + (expr slot' e).code.length
-
-theorem expr_endetAnGrenze (slot : Nat) (tree : Expr scope type) :
-    schnittEndetAnGrenze (expr slot tree).code := (expr_gut slot tree).2
 
 theorem sprungziel_kein_ausdrucksinneres : sprungzielKeinAusdrucksinneresAussage := by
   intro S τ tree slot i b lookup t ht
