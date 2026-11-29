@@ -33,7 +33,10 @@ private theorem spanArgsCode_ganzInSpannen (slot : Nat) (args : List (TypedExpr 
       by_cases hleft : i < (CutFragment.ausdruck slot arg.2).code.length
       · have inA : (CutFragment.ausdruck slot arg.2).code[i]? = some cmd :=
           (List.getElem?_append_left hleft).symm.trans lookup
-        exact CutFragment.ganzInSpannen.ausdruck slot arg.2 i cmd inA
+        obtain ⟨s, hs, hstart, hstop⟩ := CutFragment.ganzInSpannen.ausdruck slot arg.2 i cmd inA
+        exact ⟨s, by
+          simp only [spanArgsCode, CutFragment.spans_anhaengen, List.mem_append]
+          exact Or.inl hs, hstart, hstop⟩
       · let j := i - (CutFragment.ausdruck slot arg.2).code.length
         have ile : (CutFragment.ausdruck slot arg.2).code.length ≤ i := Nat.le_of_not_gt hleft
         have inB : (spanArgsCode (slot + 1) args).code[j]? = some cmd := by
@@ -45,6 +48,16 @@ private theorem spanArgsCode_ganzInSpannen (slot : Nat) (args : List (TypedExpr 
           exact Or.inr (List.mem_map.mpr ⟨s', hs', rfl⟩)
         · simp only [SpanEntry.verschiebe]; omega
         · simp only [SpanEntry.verschiebe]; omega
+
+private theorem spanArgsCode_spanGut (slot : Nat) (args : List (TypedExpr scope)) :
+    (spanArgsCode slot args).spanGut := by
+  induction args generalizing slot with
+  | nil => exact CutFragment.spanGut.leer
+  | cons arg args ih =>
+      exact CutFragment.spanGut.anhaengen
+        (CutFragment.spanGut.ausdruck slot arg.2) (ih (slot + 1))
+        (CutFragment.hkL.vonGanzInSpannen (CutFragment.ganzInSpannen.ausdruck slot arg.2))
+        (CutFragment.hkR.vonGanzInSpannen (spanArgsCode_ganzInSpannen (slot + 1) args))
 
 
 private theorem spanOptionCode_spanGut (slot : Nat) (value : OptionInitializer scope count) :
