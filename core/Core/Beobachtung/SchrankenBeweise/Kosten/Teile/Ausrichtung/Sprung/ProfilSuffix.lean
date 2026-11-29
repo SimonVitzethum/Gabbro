@@ -3,7 +3,7 @@ module
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorSupplyOrt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorSupplySemantik
 
-public section
+@[expose] public section
 
 namespace Gabbro.Core.Beobachtung
 
