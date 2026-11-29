@@ -17,7 +17,6 @@ def sequentialArt (b : Befehl) : Prop :=
 
 theorem sequentialArt_zugriff (form : Zugriffsform) : sequentialArt (.zugriff form) := by
   simp only [sequentialArt, kostenTaktart]
-  exact Or.inr (Or.inr rfl)
 
 /-- Between two consecutive instructions of a sequential class the row releases
     one tick and keeps its pass list. -/
@@ -43,31 +42,82 @@ def Zeilenversorgung (code : List Befehl) (rows : KostenRestProfil)
   RestZeilenBandGut code rows tail budget ∧
   ZeilenPositiv rows ∧ ZeilenFolgeSeq code rows ∧ ZeilenEndeSeq code rows tail
 
+private theorem vor_row (tail : KostenRestZeile) (n i : Nat) (hi : i < n) :
+    (tail.vor n)[i]? = some (tail.zahle (n - i)) := by
+  simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range hi, Option.map_some]
+
+private theorem folge_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
+    (f1 : RestZeilenFolge c1 r1) (f2 : RestZeilenFolge c2 r2)
+    (boundary : ∀ form, c1[c1.length - 1]? = some (.zugriff form) →
+      ∃ row next, r1[r1.length - 1]? = some row ∧ r2[0]? = some next ∧
+        next.fest + 1 ≤ row.fest ∧ row.paesse = next.paesse) :
+    RestZeilenFolge (c1 ++ c2) (r1 ++ r2) := by
+  obtain ⟨len1, step1⟩ := f1
+  obtain ⟨len2, step2⟩ := f2
+  constructor
+  · simp only [List.length_append, len1, len2]
+  · intro i hi form access
+    rw [List.length_append] at hi
+    by_cases left : i < c1.length
+    · have access1 : c1[i]? = some (.zugriff form) := by
+        rwa [List.getElem?_append_left left] at access
+      by_cases strict : i + 1 < c1.length
+      · obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := step1 i strict form access1
+        refine ⟨row, next, ?_, ?_, fest, paesse⟩
+        · rwa [List.getElem?_append_left (by omega : i < r1.length)]
+        · rwa [List.getElem?_append_left (by omega : i + 1 < r1.length)]
+      · have bnd := boundary form (by simpa only [show i = c1.length - 1 by omega] using access1)
+        obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := bnd
+        refine ⟨row, next, ?_, ?_, fest, paesse⟩
+        · rw [List.getElem?_append_left (by omega : i < r1.length)]
+          simpa only [show i = r1.length - 1 by omega] using hrow
+        · rw [show i + 1 = r1.length by omega, List.getElem?_append_right (Nat.le_refl _),
+            Nat.sub_self]
+          exact hnext
+    · have lower1 : c1.length ≤ i := by omega
+      have lowerRows : r1.length ≤ i := by omega
+      have access2 : c2[i - r1.length]? = some (.zugriff form) := by
+        rw [List.getElem?_append_right lower1] at access
+        simpa only [len1] using access
+      obtain ⟨row, next, hrow, hnext, fest, paesse⟩ :=
+        step2 (i - r1.length) (by omega) form access2
+      refine ⟨row, next, ?_, ?_, fest, paesse⟩
+      · rw [List.getElem?_append_right lowerRows]
+        exact hrow
+      · rw [List.getElem?_append_right (by omega : r1.length ≤ i + 1)]
+        have idx : i + 1 - r1.length = (i - r1.length) + 1 := by omega
+        rw [idx]
+        exact hnext
+
 theorem zeilenversorgung_vor (tail : KostenRestZeile) (code : List Befehl)
     (length : code.length = n) :
     Zeilenversorgung code (tail.vor n) tail n := by
   by_cases positive : 0 < n
-  · obtain ⟨band, folge, ende⟩ := RestZeilenBandGut.vor tail code length positive
-    refine ⟨⟨band, folge, ende⟩, vor_positiv tail n, ?_, ?_⟩
+  · obtain ⟨f, e, s⟩ := RestZeilenBandGut.vor tail code length positive
+    refine ⟨⟨f, e, s⟩, vor_positiv tail n, ?_, ?_⟩
     · constructor
-      · simp only [KostenRestZeile.vor, List.length_map, List.length_range, length]
+      · simpa only [KostenRestZeile.vor, List.length_map, List.length_range] using length
       · intro i hi b head seq
         have hiN : i < n := by omega
         have hnext : i + 1 < n := by omega
         refine ⟨tail.zahle (n - i), tail.zahle (n - (i + 1)), ?_, ?_, ?_, rfl⟩
-        · rw [vor_get tail n i hiN]
-        · rw [vor_get tail n (i + 1) hnext]
+        · rw [vor_row tail n i hiN]
+        · rw [vor_row tail n (i + 1) hnext]
         · simp only [KostenRestZeile.zahle]
           omega
     · intro b last seq
       refine ⟨tail.zahle 1, ?_, ?_, rfl⟩
       · rw [show (tail.vor n).length - 1 = n - 1 by
           simp only [KostenRestZeile.vor, List.length_map, List.length_range]]
-        rw [vor_get tail n (n - 1) (Nat.sub_lt positive (by decide : 0 < 1))]
+        rw [vor_row tail n (n - 1) (Nat.sub_lt positive (by decide : 0 < 1))]
       · simp only [KostenRestZeile.zahle]
+        omega
   · have zero : n = 0 := by omega
     subst n
-    have codeEmpty : code = [] := List.length_eq_zero.mp length
+    have codeEmpty : code = [] := by
+      cases code with
+      | nil => rfl
+      | cons c rest => simp only [List.length_cons] at length; omega
     subst code
     simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.length_nil,
       Nat.zero_sub, List.getElem?_nil]
@@ -78,8 +128,7 @@ theorem zeilenversorgung_vor (tail : KostenRestZeile) (code : List Befehl)
         omega
     · intro form last
       cases last
-    · intro nonempty
-      cases nonempty
+    · exact (nonempty rfl).elim
     · intro row member
       cases member
     · constructor
@@ -116,10 +165,24 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
   obtain ⟨band2, pos2, folge2, ende2⟩ := v2
   obtain ⟨f1, e1, s1⟩ := band1
   obtain ⟨f2, e2, s2⟩ := band2
-  refine ⟨RestZeilenBandGut.append nonempty1 nonempty2 band1 band2 link,
-    zeilenPositiv_append pos1 pos2, ?_, ?_⟩
+  have len1 := f1.1
+  have len2 := f2.1
+  refine ⟨⟨?_, ?_, ?_⟩, zeilenPositiv_append pos1 pos2, ?_, ?_⟩
+  · apply folge_append f1 f2
+    intro form last
+    obtain ⟨r, hr, fest, paesse⟩ := e1 form last
+    obtain ⟨first, hfirst, topBound, paesseFirst⟩ := s2 nonempty2
+    refine ⟨r, first, hr, hfirst, ?_, ?_⟩
+    · exact (Nat.add_le_add_right (topBound.trans link.1) 1).trans fest
+    · rw [paesse, link.2, paesseFirst]
+  · exact RestZeilenEnde.append f1 f2 e2 nonempty2
+  · intro nonempty
+    obtain ⟨first, hfirst, bound, paesseFirst⟩ := s1 nonempty1
+    refine ⟨first, ?_, bound, paesseFirst⟩
+    rw [List.getElem?_append_left (by omega)]
+    exact hfirst
   · constructor
-    · simp only [List.length_append, f1.1, f2.1]
+    · simp only [List.length_append, len1, len2]
     · intro i hi b head seq
       rw [List.length_append] at hi
       by_cases left : i < c1.length
@@ -128,15 +191,16 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
         by_cases strict : i + 1 < c1.length
         · obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := folge1.2 i strict b head1 seq
           refine ⟨row, next, ?_, ?_, fest, paesse⟩
-          · rwa [List.getElem?_append_left (by omega : i < r1.length)]
-          · rwa [List.getElem?_append_left (by omega : i + 1 < r1.length)]
+          · rwa [List.getElem?_append_left (by omega)]
+          · rwa [List.getElem?_append_left (by omega)]
         · have isLast : i = c1.length - 1 := by omega
           have lastCode : c1[c1.length - 1]? = some b := by simpa only [isLast] using head1
           obtain ⟨row, hrow, festRow, paesseRow⟩ := ende1 b lastCode seq
           obtain ⟨first, hfirst, boundFirst, paesseFirst⟩ := s2 nonempty2
           refine ⟨row, first, ?_, ?_, ?_, ?_⟩
-          · rw [List.getElem?_append_left (by omega : i < r1.length)]
-            simpa only [isLast, show i = r1.length - 1 by omega] using hrow
+          · rw [List.getElem?_append_left (by omega)]
+            rw [← len1]
+            simpa only [isLast] using hrow
           · rw [show i + 1 = r1.length by omega, List.getElem?_append_right (Nat.le_refl _),
               Nat.sub_self]
             exact hfirst
@@ -146,18 +210,18 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
         have lowerRows : r1.length ≤ i := by omega
         have head2 : c2[i - r1.length]? = some b := by
           rw [List.getElem?_append_right lower1] at head
-          simpa only [f1.1] using head
+          simpa only [len1] using head
         obtain ⟨row, next, hrow, hnext, fest, paesse⟩ :=
           folge2.2 (i - r1.length) (by omega) b head2 seq
         refine ⟨row, next, ?_, ?_, fest, paesse⟩
         · rw [List.getElem?_append_right lowerRows]
           exact hrow
-        · rw [List.getElem?_append_right (by omega : r1.length ≤ i + 1)]
+        · rw [List.getElem?_append_right (by omega)]
           have idx : i + 1 - r1.length = (i - r1.length) + 1 := by omega
           rw [idx]
           exact hnext
   · intro b last seq
-    obtain ⟨len2, _⟩ := f2
+    obtain ⟨len2, _⟩ := folge2
     have hcode : c2[c2.length - 1]? = some b := by
       rw [List.getElem?_append_right (by simp only [List.length_append]; omega)] at last
       have idx : (c1 ++ c2).length - 1 - c1.length = c2.length - 1 := by
