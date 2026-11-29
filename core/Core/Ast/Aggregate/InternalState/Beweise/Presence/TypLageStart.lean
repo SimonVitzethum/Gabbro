@@ -1,0 +1,95 @@
+/-
+  File:      core/Core/Ast/Aggregate/InternalState/Beweise/Presence/TypLageStart.lean
+  Subject:   Launch analysis for the running type-location invariant (brief step 0).
+             The strong form `∃ env, frame.traegt env` fails at a source start as soon as
+             a binding has no initial value; the strongest form that holds is that every
+             local is either typed with its static type or empty with an initial-value-free
+             type. No definition, model or pinned statement changes.
+ -/
+module
+
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.ExpressionOperands
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.InternalState
+
+open Semantik Maschine Katalog
+
+/-- A frame is type-located in a scope when each local is either present with exactly
+    its static type, or still empty and of a type that has no initial value. This is the
+    strongest per-local form that holds at a source start. -/
+def TypLage (scope : Scope) (frame : Rahmen) : Prop :=
+  ∀ {type} (ref : Local scope type),
+    (∃ value : Wert type, frame.lokale[ref.index]? = some (some ⟨type, value⟩)) ∨
+    (frame.lokale[ref.index]? = none ∧ anfangswert type = none)
+
+/-- The slot of a resolved local in the start frame carries the binding's initial value. -/
+theorem start_lokale_at (scope : Scope) {type : Ty .value} (ref : Local scope type) :
+    (Rahmen.start scope).lokale[ref.index]? = some (anfangswert type) := by
+  induction ref with
+  | here => rfl
+  | there ref ih =>
+      change (scope.map anfangswert)[ref.index + 1]? = some (anfangswert type)
+      rw [List.getElem?_cons_succ]
+      exact ih
+
+/-- A local is resolved in the start frame exactly by its initial value. -/
+theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
+    (Rahmen.start scope).traegt env ↔
+      ∀ {type} (ref : Local scope type), anfangswert type = some (some ⟨type, env ref⟩) := by
+  constructor
+  · intro carried type ref
+    rw [← start_lokale_at scope ref]
+    exact carried ref
+  · intro initial type ref
+    rw [start_lokale_at scope ref]
+    exact initial ref
+
+/-- Every scope membership resolves to a typed local. -/
+theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ scope) :
+    ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
+  induction scope with
+  | nil => cases member
+  | cons first rest ih =>
+      simp only [List.mem_cons] at member
+      rcases member with same | tail
+      · subst same
+        exact ⟨first.type, .here, rfl⟩
+      · obtain ⟨type, ref, resolved⟩ := ih tail
+        exact ⟨type, .there ref, resolved⟩
+
+/-- A declared binding with no initial value rules out the strong start form. -/
+theorem start_traegt_unmoeglich (scope : Scope) {binding : Binding} (member : binding ∈ scope)
+    (empty : anfangswert binding.type = none) :
+    ¬ ∃ env : Umgebung scope, (Rahmen.start scope).traegt env := by
+  obtain ⟨type, ref, resolved⟩ := local_of_mem member
+  subst resolved
+  rintro ⟨env, carried⟩
+  have initial := (start_traegt_iff scope env).mp carried ref
+  rw [empty] at initial
+  cases initial
+
+/-- The chosen weak form holds at every source start. -/
+theorem TypLage.start (scope : Scope) : TypLage scope (Rahmen.start scope) := by
+  intro type ref
+  rw [start_lokale_at scope ref]
+  cases initial : anfangswert type with
+  | none => exact Or.inr ⟨rfl, initial⟩
+  | some value =>
+      left
+      cases value with
+      | mk ty val =>
+          have same : ty = type := by
+            unfold anfangswert at initial
+            split at initial
+            · rename_i ordered
+              injection initial with h
+              exact h
+            · rename_i h
+              cases h
+            · rfl
+          subst same
+          exact ⟨val, rfl⟩
+
+end Gabbro.Core.Ast.InternalState
