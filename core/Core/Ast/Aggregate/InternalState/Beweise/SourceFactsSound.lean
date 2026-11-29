@@ -106,7 +106,8 @@ private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
   unfold guardedNumericFact at hfact
   cases hlook : umgebungInt code (base + 1) with
   | none => simp only [guardedNumericFact, hlook, Option.bind_eq_bind,
-      Option.bind_none, reduceCtorEq] at hfact
+      Option.bind_some, Option.bind_none, pure, Option.pure_def,
+      reduceCtorEq] at hfact
   | some pair =>
       obtain ⟨lo, hi⟩ := pair
       simp only [hlook, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
@@ -125,12 +126,14 @@ private theorem textIndexGuardedDescribes (code : List Befehl) (frame : Rahmen)
   unfold guardedNumericFact at hfact
   cases hT : umgebungText code base with
   | none => simp only [guardedNumericFact, hT, Option.bind_eq_bind,
-      Option.bind_none, reduceCtorEq] at hfact
+      Option.bind_some, Option.bind_none, pure, Option.pure_def,
+      reduceCtorEq] at hfact
   | some pairT =>
       obtain ⟨minLength, maxLength⟩ := pairT
       cases hI : umgebungInt code (base + 1) with
       | none => simp only [guardedNumericFact, hT, hI, Option.bind_eq_bind,
-        Option.bind_none, reduceCtorEq] at hfact
+        Option.bind_some, Option.bind_none, pure, Option.pure_def,
+      reduceCtorEq] at hfact
       | some pairI =>
           obtain ⟨lo, hi⟩ := pairI
           simp only [hT, hI, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
@@ -152,17 +155,20 @@ private theorem substringGuardedDescribes (code : List Befehl) (frame : Rahmen)
   unfold guardedNumericFact at hfact
   cases hT : umgebungText code base with
   | none => simp only [guardedNumericFact, hT, Option.bind_eq_bind,
-      Option.bind_none, reduceCtorEq] at hfact
+      Option.bind_some, Option.bind_none, pure, Option.pure_def,
+      reduceCtorEq] at hfact
   | some pairT =>
       obtain ⟨minLength, maxLength⟩ := pairT
       cases hF : umgebungInt code (base + 1) with
       | none => simp only [guardedNumericFact, hT, hF, Option.bind_eq_bind,
-        Option.bind_none, reduceCtorEq] at hfact
+        Option.bind_some, Option.bind_none, pure, Option.pure_def,
+      reduceCtorEq] at hfact
       | some pairF =>
           obtain ⟨loFirst, hiFirst⟩ := pairF
           cases hL : umgebungInt code (base + 2) with
           | none => simp only [guardedNumericFact, hT, hF, hL, Option.bind_eq_bind,
-          Option.bind_none, reduceCtorEq] at hfact
+          Option.bind_some, Option.bind_none, pure, Option.pure_def,
+      reduceCtorEq] at hfact
           | some pairL =>
               obtain ⟨loLast, hiLast⟩ := pairL
               simp only [hT, hF, hL, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
