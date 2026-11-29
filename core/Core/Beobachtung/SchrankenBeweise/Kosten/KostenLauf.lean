@@ -126,8 +126,9 @@ theorem kopf_position {code : List Befehl} (head : kopf code s c = some b) :
 theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtung.Schrankendaten Nat Rahmen)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
-    (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke),
-      Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions })
+    (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke)
+      (kanaele : Endpunkt → Nat → Option Handle),
+      Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions, kanaele := kanaele })
     (transfer : ∀ t (s : Zustand) c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
       kopf p.code s c = some b → (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
       ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
@@ -139,7 +140,13 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
   induction t generalizing s with
   | zero =>
     rw [(p.laden_start P bounds (run.anfang.symm.trans cut)).1]
-    exact fun _ => start p.eingang _ _ _
+    intro c
+    by_cases hc : c = eintritt
+    · subst c
+      simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_pos rfl, if_true] using
+        start p.eingang 0 P ρ.start.regions (p.oeffentlicheKanaele ρ.start)
+    · simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_neg hc] using
+        start p.eingang (Option.getD (p.eintritte c) 0) P [] (fun _ _ => none)
   | succ t ih =>
     have tick := ρ.zeit.takt t
     rw [cut] at tick
@@ -162,7 +169,7 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
             obtain ⟨b, head, instruction⟩ := rule
             have good := ideal_gut (stapel := bounds.stapel) (w := PUnit.unit) ok
               (transfer t _ _ _ before ok head ⟨_, label⟩) (reply _ (ok _)) halt advance kind
-              (start [] 0 .x86_64 []) instruction
+              (start [] 0 .x86_64 [] (fun _ _ => none)) instruction
             obtain ⟨_, _, _, v, protocol, _, after⟩ := effect
             rw [after]
             intro d
@@ -179,7 +186,7 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
             exact ok
           | absturz crash =>
             obtain ⟨_, _, _, _, rfl⟩ := crash
-            exact fun _ => start p.eingang _ _ _
+            exact fun _ => start p.eingang _ _ _ _
           | iommu dma => rw [dma.lokal]; exact ok
 
 /-- At every observed cut, all active and saved frames obey the cost limits if the
@@ -192,7 +199,7 @@ theorem KostenGrenzen.lauf {g : KostenGrenzen} (p : Fragment) (P : Plattform)
       kopf p.code s c = some b → (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
       g.Einrichtung b (s.lokal c))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : g.ZustandGut s := by
-  refine rahmenInvariant_lauf p P bounds run (fun scope _ _ _ => g.start scope) ?_ ?_
+  refine rahmenInvariant_lauf p P bounds run (fun scope _ _ _ _ => g.start scope) ?_ ?_
     (fun _ ok _ => ok) (fun _ ok => ok) (fun _ _ => g.start []) t cut
   · intro t frameState c b before ok head tick v
     exact KostenGrenzen.uebertrag (ok c) (installs t frameState c b before ok head tick)

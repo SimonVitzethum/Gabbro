@@ -16,16 +16,22 @@ variable {D : Deklaration} {L : Lay D}
 variable {H : List D.Lock}
 variable {sc : List D.Lock}
 
-theorem endRet_case {O : Orakel D} [TorOK L O] [SichtOK O] {passes : Nat} {R : (f : D.Fn) → World D → Env D (D.params f) → RufAusgang f}
-    {A : D.Fn → Nat} {C : D.Fn → List II} {dv : Runner.W} {cap : Nat} (hS : FunSpec L A C R dv cap)
-    (hA : ∀ g, A g < 2 ^ 31) {P : Programm D} {f : D.Fn} {fp : Runner.W} {K Ks lo : Nat} {rp cfp : Runner.W}
+theorem endRet_case {passes : Nat} {A : D.Fn → Nat}
+    {P : Programm D} {f : D.Fn} {fp : Runner.W} {K Ks lo : Nat} {rp cfp : Runner.W}
     {σ0 : World D} {ρ0 : Env D (D.params f)} {cens : List II} {tens : Nat}
     (hlo0 : lo = (functionFrame P f).internalResult) (hens : lowPost L (functionFrame P f) P f (lo + returnWords (D.erg f) (D.gruende f)) = some (cens, tens))
     {reserved : Nat} {pr : List Nat} {ex : Int × Int}
     {l : Bool} {Γ : Ctx} {Λ : List (Res D)}
-     {e : ErgExpr D Γ Λ (D.erg f)} {proof0 : _} :
-    EndCase L O passes R A C dv cap P f fp K Ks lo rp cfp σ0 ρ0 cens tens pr ex H sc (show Endblock D (vertragVon D f) l Γ Λ from .ret e proof0) reserved := by
-  intro c top h hK _ hW m pc σ ρ hp hlo _ hk hWa hpr
+    {e : ErgExpr D Γ Λ (vertragVon D f).erg} {proof0 : Λ.Perm (vertragVon D f).ende}
+    {c : List II} {top : Nat}
+    (h : lowEnd (reserved := reserved) (sc := sc) passes A L (functionFrame P f)
+      (cens, tens) pr ex (Endblock.ret (l := l) e proof0) = some (c, top))
+    (hK : top ≤ Ks) (hW : WIn L fp Ks K)
+    {m : Runner.Mem} {pc : Runner.W} {σ : World D} {ρ : Env D Γ}
+    (hp : PreS L m pc fp K (frei Γ reserved) c ρ reserved)
+    (hlo : lo ≤ frei Γ reserved) (hk : Kopf L f m fp K rp cfp ρ0 P σ0) (hWa : WeltAt m L σ) :
+    RetZR L P f σ0 ρ0 fp K rp cfp sc ⟨pc, fp⟩ m (σ.lese Λ e.orte)
+      (evalErg (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ) := by
   simp only [lowEnd] at h
   split at h
   · next hsc0 =>
@@ -35,9 +41,7 @@ theorem endRet_case {O : Orakel D} [TorOK L O] [SichtOK O] {passes : Nat} {R : (
     obtain ⟨⟨ce, te⟩, he, hc⟩ := h
     simp only [Prod.mk.injEq] at hc
     obtain ⟨rfl, rfl⟩ := hc
-    simp only [execEnd, Ret]
-    change max te (max tens (retTop (functionFrame P f))) + cap ≤ Ks at hK
-    exact (ret_ok hlo0 hens e he (by omega) m pc σ ρ hp hlo hk hW hWa).toR
+    exact (ret_ok hlo0 hens e he hK m pc σ ρ hp hlo hk hW hWa).toR
   · cases h
 
 theorem endCons_case {O : Orakel D} [TorOK L O] [SichtOK O] {passes : Nat} {R : (f : D.Fn) → World D → Env D (D.params f) → RufAusgang f}

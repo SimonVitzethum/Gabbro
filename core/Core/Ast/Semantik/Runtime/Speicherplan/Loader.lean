@@ -13,13 +13,15 @@ open Maschine Katalog
     arrival regions; every other context rests, with its frame at the entry of its own body (the
     position `eintritte` gives, `0` if it has none). -/
 def startdaten (scope : Scope) (eintritte : Kontext → Option Nat) (kern : Option Nat)
-    (platform : Plattform := .x86_64) (regions : List Strecke := []) :
+    (platform : Plattform := .x86_64) (regions : List Strecke := [])
+    (kanaele : Endpunkt → Nat → Option Handle := fun _ _ => none) :
     Startdaten Int Nat Rahmen PUnit :=
   let bootFrame (c : Kontext) : Rahmen :=
     { Rahmen.start scope with
       platform := platform
       pc := if c = eintritt then 0 else (eintritte c).getD 0
-      arrivalRegions := if c = eintritt then regions else [] }
+      arrivalRegions := if c = eintritt then regions else []
+      kanaele := if c = eintritt then kanaele else fun _ _ => none }
   ⟨bootFrame,
     fun c => if c = eintritt then .laeuft else .ruht,
     fun k => ⟨if some k = kern then some eintritt else none, .nutzer, 0, fun _ => false,
@@ -106,8 +108,8 @@ theorem quellAussengriffHandoff : QuellAussengriffHandoffAussage := by
     · cases loaded
 
 def startzustand (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan)
-    (platform : Plattform) (start : AussenStart) : Zustand :=
-  let d := startdaten scope eintritte (start.assignment 0) platform start.regions
+    (platform : Plattform) (start : AussenStart) (kanaele : Endpunkt → Nat → Option Handle := fun _ _ => none) : Zustand :=
+  let d := startdaten scope eintritte (start.assignment 0) platform start.regions kanaele
   { Maschine.Zustand.start d.lokal d.status d.kerne d.rechte
     (einrichtung scope eintritte plan).initial (.leer (startmedium start)) with
     buchung := startbuchung start }
@@ -118,25 +120,27 @@ inductive RessourcenLadefehler where
 
 /-- Verify the image and the declared memory ceiling before publishing the initial state. -/
 def ladeStartbuchung (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan)
-    (platform : Plattform) (start : AussenStart) (image : Ladung) (speicher : Option Nat) :
+    (platform : Plattform) (start : AussenStart) (image : Ladung) (speicher : Option Nat)
+    (kanaele : Endpunkt → Nat → Option Handle := fun _ _ => none) :
     Except RessourcenLadefehler Zustand :=
   if image.starts 0 = some 0 ∧ image.bytes 0 = some 0 then
     if startRegionVoll speicher start then
       .error .regionVoll
     else
-      .ok (startzustand scope eintritte plan platform start)
+      .ok (startzustand scope eintritte plan platform start kanaele)
   else .error .bildUngueltig
 
 def laden (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan)
     (platform : Plattform) (start : AussenStart) (image : Ladung)
-    (speicher : Option Nat := none) : Option Zustand :=
-  (ladeStartbuchung scope eintritte plan platform start image speicher).toOption
+    (speicher : Option Nat := none) (kanaele : Endpunkt → Nat → Option Handle := fun _ _ => none) : Option Zustand :=
+  (ladeStartbuchung scope eintritte plan platform start image speicher kanaele).toOption
 
 theorem laden_offen (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan)
-    (platform : Plattform) (start : AussenStart) (image : Ladung) :
-    laden scope eintritte plan platform start image =
+    (platform : Plattform) (start : AussenStart) (image : Ladung)
+    (kanaele : Endpunkt → Nat → Option Handle := fun _ _ => none) :
+    laden scope eintritte plan platform start image none kanaele =
       if image.starts 0 = some 0 ∧ image.bytes 0 = some 0 then
-        some (startzustand scope eintritte plan platform start) else none := by
+        some (startzustand scope eintritte plan platform start kanaele) else none := by
   unfold laden ladeStartbuchung
   split <;> rfl
 

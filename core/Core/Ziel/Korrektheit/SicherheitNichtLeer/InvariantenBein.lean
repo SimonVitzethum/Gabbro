@@ -99,6 +99,7 @@ theorem invariantenBein_nichtVakuum :
   have safe := invariantenBein_nichtLeer P u (konstruierteEinheit_akzeptiert P) H ρ run
   let z : Zustand := startzustand (programmMitInvarianten u).eingang
     (programmMitInvarianten u).eintritte (programmMitInvarianten u).speicher P start
+    ((programmMitInvarianten u).oeffentlicheKanaele start)
   have hz : E.laden start (H.lade E.bild) = some z := rfl
   have atStart : ρ.zeit.zustand 0 = E.laden start (H.lade E.bild) := by
     rw [← hstart]

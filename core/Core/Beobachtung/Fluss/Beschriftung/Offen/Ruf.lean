@@ -77,6 +77,8 @@ theorem rueckVoidSicht : RueckVoidSichtAussage := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).platform) h
   have hEnv : r₁.environment = r₂.environment := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).environment) h
+  have hKana : r₁.kanaele = r₂.kanaele := by
+    simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).kanaele) h
   have hJournal : r₁.ausgaben = r₂.ausgaben := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).ausgaben) h
   have hRueck := sicht_rueckgabe_gleich (β := β) h
@@ -99,11 +101,11 @@ theorem rueckVoidSicht : RueckVoidSichtAussage := by
   | nil =>
       simp only [hstack]
       unfold Rahmen.sicht
-      rw [pcEq, hTe, hLe, hZa, hOb, hGlob, hFun, hFunk, hMass, hArr, hPlat, hEnv, hJournal]
+      rw [pcEq, hTe, hLe, hZa, hOb, hGlob, hFun, hFunk, hMass, hArr, hPlat, hEnv, hKana, hJournal]
   | cons k stack =>
       simp only [hstack]
       unfold Rahmen.sicht
-      rw [hRueck, hStopp, hGlob, hFun, hArr, hPlat, hEnv, hJournal]
+      rw [hRueck, hStopp, hGlob, hFun, hArr, hPlat, hEnv, hKana, hJournal]
 
 theorem zurueckSicht : ZurueckSichtAussage := by
   intro β pc quelle zieltyp hq hT hL r₁ r₂ live hpc h
@@ -131,6 +133,8 @@ theorem zurueckSicht : ZurueckSichtAussage := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).platform) h
   have hEnv : r₁.environment = r₂.environment := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).environment) h
+  have hKana : r₁.kanaele = r₂.kanaele := by
+    simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).kanaele) h
   have hJournal : r₁.ausgaben = r₂.ausgaben := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).ausgaben) h
   have hRueck := sicht_rueckgabe_gleich (β := β) h
@@ -157,11 +161,11 @@ theorem zurueckSicht : ZurueckSichtAussage := by
   | nil =>
       simp only [hstack]
       unfold Rahmen.sicht
-      rw [pcEq, hTe, hLe, hZa, hOb, hGlob, hFun, hFunk, hMass, hArr, hPlat, hEnv, hJournal]
+      rw [pcEq, hTe, hLe, hZa, hOb, hGlob, hFun, hFunk, hMass, hArr, hPlat, hEnv, hKana, hJournal]
   | cons k stack =>
       simp only [hstack]
       unfold Rahmen.sicht
-      rw [hRueck, hStopp, hGlob, hFun, hArr, hPlat, hEnv, hJournal]
+      rw [hRueck, hStopp, hGlob, hFun, hArr, hPlat, hEnv, hKana, hJournal]
 
 theorem pruefeMassSicht : PruefeMassSichtAussage := by
   intro β pc quelle hq hT hL r₁ r₂ live hpc h
@@ -190,6 +194,8 @@ theorem pruefeMassSicht : PruefeMassSichtAussage := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).platform) h
   have hEnv : r₁.environment = r₂.environment := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).environment) h
+  have hKana : r₁.kanaele = r₂.kanaele := by
+    simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).kanaele) h
   have hJournal : r₁.ausgaben = r₂.ausgaben := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).ausgaben) h
   have hRueck := sicht_rueckgabe_gleich (β := β) h
@@ -208,7 +214,7 @@ theorem pruefeMassSicht : PruefeMassSichtAussage := by
   change (r₁.setzeMass quelle).sicht β = (r₂.setzeMass quelle).sicht β
   unfold Rahmen.setzeMass
   simp only [← hpc', ← hZahl, ← hFun, ← hFunktab, ← hFort, ← hStopp, ← hGlob, ← hZa,
-    ← hOb, ← hArr, ← hPlat, ← hEnv, ← hJournal]
+    ← hOb, ← hArr, ← hPlat, ← hEnv, ← hKana, ← hJournal]
   cases hfunk : r₁.funktion with
   | none =>
       simp only [hfunk, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
@@ -273,13 +279,15 @@ theorem rufeSicht : RufeSichtAussage := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).platform) h
   have hEnv : r₁.environment = r₂.environment := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).environment) h
+  have hKana : r₁.kanaele = r₂.kanaele := by
+    simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).kanaele) h
   have hJournal : r₁.ausgaben = r₂.ausgaben := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).ausgaben) h
   have hRueck := sicht_rueckgabe_gleich (β := β) h
   change (r₁.ruf name args bind).sicht β = (r₂.ruf name args bind).sicht β
   unfold Rahmen.ruf
   simp only [← hpc', ← hTemp, ← hLok, ← hFun, ← hGlob, ← hZa, ← hOb, ← hFunk, ← hMass,
-    ← hFort, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hJournal]
+    ← hFort, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hKana, ← hJournal]
   cases hfind : Funktion.finde r₁.funktionen name with
   | none =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]

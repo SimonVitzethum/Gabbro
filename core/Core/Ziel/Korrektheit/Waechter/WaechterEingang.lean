@@ -44,7 +44,7 @@ private theorem leererEingang_halt :
       ?_ ?_ ρ run cut.val c
     · rcases eingangKopf invariant.1 (Gabbro.Core.Ast.Semantik.kopf_code head) with ⟨_, rfl⟩ | ⟨_, rfl⟩
       all_goals cases guard
-    · intro k platform regions d
+    · intro k platform regions kanaele d
       refine ⟨?_, rfl, rfl⟩
       change (if d = eintritt then 0 else (none : Option Nat).getD 0) ≤ 1
       split <;> exact Nat.zero_le _

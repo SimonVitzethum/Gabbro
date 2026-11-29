@@ -1,13 +1,10 @@
 module
-
 public import Stage0.Senke.Images.ModelExport
 public import Stage0.Senke.Bild.Mehr.BootClone
 public import Stage0.Senke.Images.GateAnswers
 public import Runner.IR.Futex
 public import Grammatik.Zielsatz.Faeden.EntryPrefix
-
 @[expose] public section
-
 namespace Gabbro.Stage0
 
 open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser
@@ -117,7 +114,6 @@ theorem MappedImage.dispatch_step [Kern] {output : Emitted src reserve options}
     provisioned with its exact argument environment. -/
 abbrev imageSourceStart {D : Deklaration} (E : Einheit D) : FadenMaschine D.mitRuhe :=
   entryStart E
-
 abbrev ImageReach (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit)) :=
   FadenErreichbarX E.P.mitRuhe O.mitRuhe output.image.passes
@@ -228,7 +224,7 @@ theorem MappedImage.source_start [Kern] {output : Emitted src reserve options}
     (O : Orakel (declOf output.compiled.unit)) :
     let ir : Cfg imageTSO (Res T) := ⟨machine.ms, [some t4]⟩
     Rel L0 ir machine ∧ ImageSlotsMatch output E O [] ir (imageSourceStart E) ∧
-      ImageForeignTrace output [] (imageSourceStart E) ∧
+      ImageForeignTrace output O [] (imageSourceStart E) ∧
       ImageRuntimeMatchesAt (imageStackFootprint output) output E O [] ir (imageSourceStart E) := by
   intro ir
   refine ⟨mapped.loader, ⟨?_, ?_⟩, .nil, ?_⟩
@@ -251,27 +247,6 @@ theorem MappedImage.source_start [Kern] {output : Emitted src reserve options}
           simpa only [TSt.view, mapped.emptyBuffers 0, List.foldl_nil] using mapped.bytes⟩⟩
       | succ i => exact Or.inl rfl
 
-/-- Identify the exact hardware outcome at the current source head.
-    The existing named-stop rule pins the observation to this head.
-    Evaluation identifies its cause and therefore the emitted status. -/
-def ImageHardwareCause {D : Deklaration} (O : Orakel D) (passes : Nat) (M : RufMaschineG D)
-    (i : Faden) (cause : Hardware D) : Prop :=
-  ∃ (l : Bool) (Γ : Ctx) (Λ : List (Res D)) (env : Env D Γ)
-    (rest : GRest D (vertragVon D (M.faeden i).kopf.f) l Γ Λ),
-    (M.faeden i).kopf.rest = ⟨l, Γ, Λ, env, rest⟩ ∧
-    RestHalt O passes (M.weltVon i) env .hardware rest ∧
-    match rest with
-    | .dann block _ => execBlock O passes keinRuf block (M.weltVon i) env = .hardware cause
-    | .ende block => execEnd O passes keinRuf block (M.weltVon i) env = .hardware cause
-    | _ => False
-
-/-- The exact exit cause entails the existing source-level named stop. -/
-theorem ImageHardwareCause.named {D : Deklaration} {O : Orakel D} {passes : Nat} {M : RufMaschineG D}
-    {i : Faden} {cause : Hardware D} (matched : ImageHardwareCause O passes M i cause) :
-    HaltBenannt O passes M .hardware i := by
-  obtain ⟨l, Γ, Λ, env, rest, head, stopped, _⟩ := matched
-  exact ⟨l, Γ, Λ, env, rest, head, stopped⟩
-
 /-- The bounded image cannot enter another emitted frame. The unbounded
     source machine stands at the actual callee's first instruction, with
     exactly the image's capacity in suspended callers. -/
@@ -283,18 +258,23 @@ def ImageDepthCause (output : Emitted src reserve options)
   function.f = some fn ∧
   function.rest = ⟨false, _, _, function.rho, .ende (output.compiled.program.mitRuhe.rumpf function.f)⟩
 
-/-- Match a process exit to its exact source return, declared non-returning
-    gate, named hardware condition, refused host clone or exhausted
-    stack reserve at the boundary preceding the terminal operation. -/
+/-- Match the terminal process exit to the exact source return,
+    non-returning gate, hardware stop, clone refusal or exhausted reserve. -/
 def ImageStopMatches (output : Emitted src reserve options)
     (O : Orakel (declOf output.compiled.unit)) (state : FadenMaschine (declOf output.compiled.unit).mitRuhe)
     (earlier last : List Ev) (ending : Ende) : Prop :=
   ∃ i req, last = [(i, req, none)] ∧ req.nr.toNat = NR_EXIT_GROUP ∧ ending = .exit req.a1 ∧
     let thread := state.m.faeden i
     ((i = 0 ∧ state.lebt i = true ∧ thread.stapel = [] ∧ thread.kopf.f = some output.compiled.main ∧
-        ∃ (l : Bool) (Γ : Ctx) (env : Env _ Γ)
-          (value : ErgVal _ (vertragVon _ thread.kopf.f).erg) (world : World _),
-          thread.kopf.rest = ⟨l, Γ, (vertragVon _ thread.kopf.f).ende, env, .zurueckgekehrt (.inl value, world)⟩ ∧
+        ∃ value : ErgVal _ (vertragVon _ thread.kopf.f).erg,
+          ((∃ (l : Bool) (Γ : Ctx) (env : Env _ Γ) (world : World _),
+            thread.kopf.rest = ⟨l, Γ, (vertragVon _ thread.kopf.f).ende, env, .zurueckgekehrt (.inl value, world)⟩) ∨
+          (∃ (l : Bool) (Γ : Ctx) (Λ : List (Gabbro.Grammatik.Res _)) (env : Env _ Γ)
+              (rest : GRest _ (vertragVon _ thread.kopf.f) l Γ Λ)
+              (expr : ErgExpr _ Γ Λ (vertragVon _ thread.kopf.f).erg),
+            thread.kopf.rest = ⟨l, Γ, Λ, env, rest⟩ ∧ RetKopf expr rest ∧
+            let world := (state.m.weltVon i).lese Λ expr.orte
+            value = evalErg world expr world env)) ∧
           ExitErg output.image.Y.withIdle _ value req.a1 ∧
           ((declOf output.compiled.unit).erg output.compiled.main = none → req.a1 = 0)) ∨
       ImageNeverRequest output O state i req ∨
@@ -303,8 +283,8 @@ def ImageStopMatches (output : Emitted src reserve options)
       (i = 0 ∧ req.a1 = BitVec.ofNat 64 cloneCode ∧
         ∃ prior id extra, earlier.filter (fun event => event.1 == i) =
           prior ++ [(i, cloneReq, some (id, extra))] ∧ id.toInt < 0) ∨
-      (∃ fn, ImageDepthCause output state i fn ∧ req.a1 = BitVec.ofNat 64 105))
-
+      (∃ fn, ImageDepthCause output state i fn ∧ req.a1 = BitVec.ofNat 64 105) ∨
+      (state.lebt i = true ∧ HaltBenannt O.mitRuhe output.image.passes state.m .budget i ∧ req.a1 = 111))
 abbrev ImageGoalAt (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit)) :=
   ZielFX E.P.mitRuhe E.S.mitRuhe O.mitRuhe output.image.passes
@@ -336,14 +316,17 @@ def ImageGateEvent [Kern] (output : Emitted src reserve options)
             gate.resultArea = some j ∧ reqArg request j = slot fp (BitVec.ofNat 64 base) ∧
             AreaReply layout O.mitRuhe routine gate τ typed world args (returned.ms.1.view event.1) fp base word)
 
-/-- An observed host effect either comes from the exact typed call or
-    leaves the source's foreign history unchanged. -/
+/-- Match a host event with the corresponding source call, an internal
+    request, or an exact decoder rejection at a reachable source head. -/
 def ImageObservation [Kern] (output : Emitted src reserve options)
     (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
     (before after : FadenMaschine (declOf output.compiled.unit).mitRuhe)
     (returned : Cfg imageTSO (Res T)) (event : Ev) : Prop :=
   ImageGateEvent output E O before after returned event ∨
     (imageCanBeInternal event = true ∧
+      imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf) ∨
+    (∃ site, ImageReach output E O before site ∧ ImageReach output E O site after ∧
+      ImageRejectedGate output O site event ∧
       imageSourceForeignEvents after.m.lauf = imageSourceForeignEvents before.m.lauf)
 
 /-- One simulation carries the same IR endpoint and runner history through
@@ -357,7 +340,7 @@ structure ImageSimulation [Kern] (output : Emitted src reserve options)
   initial : related [] start ⟨start.ms, [some t4]⟩ (imageSourceStart E)
   image : ∀ history machine ir state, related history machine ir state →
     Rel L0 ir machine ∧ FileInv machine.ms.1.m ∧ ImageSlotsMatch output E O history ir state ∧
-    ImageForeignTrace output history state ∧
+    ImageForeignTrace output O history state ∧
     ImageRuntimeMatches output E O history ir state
   step : ∀ history before ir state after events, related history before ir state →
     ProcessStep imageTSO (actX L0) before events after →
@@ -376,6 +359,23 @@ theorem imageReach_trans {output : Emitted src reserve options}
   induction second with
   | start => exact first
   | schritt before after _ step ih => exact .schritt before after ih step
+
+/-- A host observation keeps its issuing source site when preceded by
+    source steps that contribute no foreign call. -/
+theorem ImageObservation.prepend_silent [Kern] {output : Emitted src reserve options}
+    {E : Einheit (declOf output.compiled.unit)} {O : Orakel (declOf output.compiled.unit)}
+    {before site after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {returned : Cfg imageTSO (Res T)} {event : Ev}
+    (advanced : ImageReach output E O before site)
+    (quiet : imageSourceForeignEvents site.m.lauf = imageSourceForeignEvents before.m.lauf)
+    (observed : ImageObservation output E O site after returned event) :
+    ImageObservation output E O before after returned event := by
+  rcases observed with gate | ⟨internal, same⟩ | ⟨head, toHead, fromHead, rejected, same⟩
+  · obtain ⟨anchor, store, routine, world, args, reached, remained, alive, key, trace, shared, reply⟩ := gate
+    exact .inl ⟨anchor, store, routine, world, args, imageReach_trans advanced reached, remained,
+      alive, key, trace.trans (congrArg (· ++ [(event.1, routine)]) quiet), shared, reply⟩
+  · exact .inr (.inl ⟨internal, same.trans quiet⟩)
+  · exact .inr (.inr ⟨head, imageReach_trans advanced toHead, fromHead, rejected, same.trans quiet⟩)
 
 /-- The single-step compiler obligation implies a matching GX endpoint
     for every continuing prefix of the actual x86 process. -/
@@ -495,5 +495,4 @@ theorem stage0_runner_correct_of_simulation [Kern]
   obtain ⟨sim⟩ := simulate source reserve options output emitted O calls binding hardware gate answers futex visibility start mapped
   exact ⟨sim, fun _ _ _ run => sim.goal accepted duties calls posts binding hardware run,
     fun _ _ _ run => ⟨(sim.no_machine_error run).1, (sim.no_machine_error run).2, sim.terminal run⟩⟩
-
 end Gabbro.Stage0

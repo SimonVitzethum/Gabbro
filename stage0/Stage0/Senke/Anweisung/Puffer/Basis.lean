@@ -11,7 +11,7 @@ public import Stage0.Senke.Anweisung.Bindung.Tor
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildLauf
 
 set_option linter.unusedSectionVars false
 
@@ -22,24 +22,39 @@ variable {reserved : Nat}
 variable {D : Deklaration} {L : Lay D}
 
 /-- `d := g a b` in one step. -/
-theorem bin_star {m : Runner.Mem} {pc fp : Runner.W} {K d a b : Nat} {o : Opcode} {g : Runner.W → Runner.W → Option Runner.W}
+theorem bin_instruction {m : Runner.Mem} {pc fp : Runner.W} {K d a b : Nat} {o : Opcode}
+    {g : Runner.W → Runner.W → Option Runner.W}
     {va vb r : Runner.W} (hc : CodeAt m pc [ci o d a b]) (hop : op o = bin g) (ho : o.val < 256) (hF : FrameOK m fp K)
     (hd : d < K) (ha : a < K) (hb : b < K) (hK : K < 2 ^ 31)
     (hra : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some va) (hrb : m.rd64 (slot fp (BitVec.ofNat 64 b)) = some vb)
     (hg : g va vb = some r) :
-    Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * [ci o d a b].length), fp⟩
+    RunM (step ⟨pc, fp⟩) m ⟨pc + 16, fp⟩
       (write m (slot fp (BitVec.ofNat 64 d)) 8 r.toNat) := by
   have hi := hc 0 (by simp)
   simp only [ci, II.o, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at hi
-  refine star_ins hc (by simpa [ci, II.o] using ho) ?_
-  simp only [ci, II.o]
+  refine RunM.fetch (entry := ⟨pc, fp⟩) hi ho ?_
   rw [hop]
   rw [← sx_nat (d := a) (by omega)] at hra
   rw [← sx_nat (d := b) (by omega)] at hrb
   have hw := wr64_some (v := r) (hF.wr d hd)
   rw [← sx_nat (d := d) (by omega)] at hw
-  have := run_bin (t := ⟨pc, fp⟩) hi hra hrb hg hw
-  rwa [sx_nat (d := d) (by omega)] at this
+  unfold bin
+  refine RunM.read32 hi.f2 (RunM.read64 hra (RunM.read32 hi.f3 (RunM.read64 hrb ?_)))
+  simp only [hg, Runner.opt_some, ret1]
+  refine RunM.read32 hi.f1 ?_
+  rw [sx_nat (d := d) (by omega)]
+  rw [sx_nat (d := d) (by omega)] at hw
+  exact RunM.write64 hw
+
+theorem bin_star {m : Runner.Mem} {pc fp : Runner.W} {K d a b : Nat} {o : Opcode}
+    {g : Runner.W → Runner.W → Option Runner.W}
+    {va vb r : Runner.W} (hc : CodeAt m pc [ci o d a b]) (hop : op o = bin g) (ho : o.val < 256) (hF : FrameOK m fp K)
+    (hd : d < K) (ha : a < K) (hb : b < K) (hK : K < 2 ^ 31)
+    (hra : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some va) (hrb : m.rd64 (slot fp (BitVec.ofNat 64 b)) = some vb)
+    (hg : g va vb = some r) :
+    Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * [ci o d a b].length), fp⟩
+      (write m (slot fp (BitVec.ofNat 64 d)) 8 r.toNat) :=
+  Star.one (bin_instruction hc hop ho hF hd ha hb hK hra hrb hg).run
 
 theorem shl_amt {j : Nat} (hj : j < 8) : (BitVec.ofInt 64 (8 * (j : Int))).toNat % 64 = 8 * j := by
   rw [show (8 * (j : Int)) = ((8 * j : Nat) : Int) by push_cast; rfl, BitVec.ofInt_natCast, BitVec.toNat_ofNat]

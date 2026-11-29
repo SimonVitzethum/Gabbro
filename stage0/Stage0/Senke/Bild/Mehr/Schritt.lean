@@ -41,30 +41,23 @@ theorem mtRel_schritt {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
   | @priv t ht =>
     have hr := hR.zustand_eq hi ht
     have hsolo := hR.solo i s hi
-    rw [hr] at hsolo
     refine ⟨{ s with r := step t }, rfl, rfl, hR.nach hi rfl (set_selbst ht) (fun j hj => set_fremd _ _ hj)
-      (verschmolzen_gleich hR.mem hi rfl rfl rfl) hsolo.priv (fun y _ => GleichAt.refl _ y)⟩
+      (verschmolzen_gleich hR.mem hi rfl rfl rfl) (hsolo.priv hr) (fun y _ => GleichAt.refl _ y)⟩
   | @ask o k a m' ht hm =>
     have hr := hR.zustand_eq hi ht
     obtain ⟨m2', hm2, hV, hau⟩ := verschmolzen_ask hR.mem hi hr hF hm
     have hsolo := hR.solo i s hi
-    rw [hr] at hsolo
     exact ⟨{ s with r := k a, m := m2' }, rfl, rfl, hR.nach hi rfl (set_selbst ht) (fun j hj => set_fremd _ _ hj)
-      hV (hsolo.ask hm2) hau⟩
+      hV (hsolo.ask hr hF hm2) hau⟩
 
-/-- **P0-P5 inside the relation**: a thread with a `Solo` that stands at an instruction boundary corresponds to
-    machine G by the single-thread chain, from its position's view machine. -/
+/-- At an instruction boundary a registered thread either follows the
+    source correspondence or has a scoped suffix delivering a value to
+    its already established source position. -/
 theorem mtRel_korrespondenz {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D} {c : PCfg}
     {K : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D} {mk : Runner.Mem}
     (hR : MTRel P O passes L c K S X mk) {i : Nat} {s : Solo} (hi : S i = some s) {t : T} (ht : s.r = .next t) :
-    (∃ M', RufLaufG (X i).B.P (X i).B.O (X i).B.passes (X i).thr (X i).M M' ∧
-        Korrespondenz (X i).B (X i).thr (X i).stapel (X i).rho (X i).s0 (X i).Agl (X i).l t s.m M') ∨
-    (∃ (pce : Runner.W) (me : Runner.Mem) (Me : RufMaschineG D),
-        Rand (X i).B (X i).thr (X i).stapel (X i).rho (X i).s0 (X i).Agl (X i).ebe pce me Me (X i).σe (X i).ρe ∧
-        RufLaufG (X i).B.P (X i).B.O (X i).B.passes (X i).thr (X i).M Me ∧
-        ∃ k, StarM k ⟨pce, (X i).B.fp⟩ me t s.m) := by
-  have hsolo := hR.solo i s hi
-  rw [ht] at hsolo
-  exact MLage.korrespondenz (hR.lage i s hi) hsolo
+    (X i).Correspondence t s.m ∨
+      ∃ count, ScopedStarM (MemoryScopedControl s.F s.Wr) count t s.m (X i).start (X i).mb := by
+  exact ((hR.solo i s hi).atPointer ht).imp (MLage.korrespondenz (hR.lage i s hi)) id
 
 end Gabbro.Stage0.Senke.BildMehr

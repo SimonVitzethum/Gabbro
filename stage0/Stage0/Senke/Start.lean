@@ -14,7 +14,7 @@ public import Stage0.Senke.Welt.StartEnv
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildLauf
 
 set_option linter.unusedSectionVars false
 
@@ -109,6 +109,42 @@ theorem resultAt_exit {m : Runner.Mem} {fp : Runner.W} {base : Nat} :
       cases read
       exact encoded
 
+/-- The compiled root exit consumes the callee's returned result and
+    mirror at the return address. Its proof begins after the call. -/
+theorem startExit_ok {m : Runner.Mem} {pc fp : Runner.W} {Ks e : Nat} {f : D.Fn} {keep : Bool}
+    {v : ErgVal D (D.erg f)}
+    (code : CodeAt m pc (startExitC f e keep)) (far : CodeFar pc 3 fp Ks) (frame : FrameOK m fp Ks)
+    (room : startScratch f + 8 ≤ Ks) (slotsFit : Ks < 2 ^ 31) (numberFits : e < 2 ^ 31)
+    (result : ResultAt Y m (slot fp (BitVec.ofNat 64 FB)) (FB + contextWords (D.params f)) (D.erg f) v)
+    (mirror : ReturnMirror m (slot fp (BitVec.ofNat 64 FB)) (FB + contextWords (D.params f))) :
+    ∃ t' m' q, Star ⟨pc, fp⟩ m t' m' ∧ StopAt t' m' q ∧
+      q.nr = BitVec.ofNat 64 e ∧ (keep = true → ExitErg Y (D.erg f) v q.a1) ∧
+      (keep = false ∨ D.erg f = none → q.a1 = 0) := by
+  have scratch := startScratch_ge f
+  have header : FB = 4 := rfl
+  by_cases copy : (keep && (D.erg f).isSome) = true
+  · simp only [startExitC, copy, ite_true] at code
+    have someResult : (D.erg f).isSome = true := by
+      simp only [Bool.and_eq_true] at copy
+      exact copy.2
+    obtain ⟨word, read, encoded⟩ := resultAt_exit (D.erg f) v result someResult
+    have actual : m.rd64 (slot fp (BitVec.ofNat 64 (FB + 2))) = some word := by
+      have mirrored := mirror.trans read
+      rwa [slot_slot] at mirrored
+    obtain ⟨t', m', q, run, stop, number, status⟩ :=
+      exitw_ok code far frame room (by omega) slotsFit actual numberFits
+    refine ⟨t', m', q, run, stop, number, fun _ => status.symm ▸ encoded, ?_⟩
+    rintro (ignored | void)
+    · simp only [ignored, Bool.false_and, Bool.false_eq_true] at copy
+    · simp only [void, Option.isSome_none, Bool.and_false, Bool.false_eq_true] at copy
+  · simp only [startExitC, copy, ite_false] at code
+    obtain ⟨t', m', q, run, stop, number, zero⟩ := sys_ok (nr := e) (c := 0) (s := startScratch f)
+      code far frame room slotsFit (by decide) numberFits
+    refine ⟨t', m', q, run, stop, number, ?_, fun _ => zero⟩
+    intro kept
+    simp only [kept, Bool.true_and, Option.isSome_iff_ne_none, ne_eq, Decidable.not_not] at copy
+    exact exitErg_none' copy v _
+
 theorem codeFar_nat' {a k f K : Nat} (ha : a + 16 * k ≤ f) (hf : f + 8 * K < 2 ^ 64) :
     CodeFar (BitVec.ofNat 64 a) k (BitVec.ofNat 64 f) K := by
   simp only [CodeFar, BitVec.toNat_ofNat]
@@ -147,11 +183,8 @@ theorem start_ok {P : Programm D} {O : Orakel D} {passes : Nat} {Y : Lay D} [hT 
   have hdm := Nat.div_mul_le_self (Ks - FB) L
   have hnK : n + 1 ≤ Ks := by have := Nat.div_le_self (Ks - FB) L; omega
   have hS := lowFun_spec (Y := Y) (P := P) (O := O) (passes := passes) hLA hC hAlt hlen n (by omega)
-  have hS0' : CodeAt m (BitVec.ofNat 64 pc) ([ci 1 2 ((n + 1 : Nat) : Int) 0] ++ (callTail A f FB ++
-      [ci 1 (startScratch f) e 0,
-       if keep && (D.erg f).isSome then ci 2 ((startScratch f + 1 : Nat) : Int) ((FB + 2 : Nat) : Int) 0
-       else ci 1 ((startScratch f + 1 : Nat) : Int) 0 0,
-       ci 23 ((startScratch f + 7 : Nat) : Int) (startScratch f) 0])) := by
+  have hS0' : CodeAt m (BitVec.ofNat 64 pc)
+      ([ci 1 2 ((n + 1 : Nat) : Int) 0] ++ (callTail A f FB ++ startExitC f e keep)) := by
     simpa [startC, List.append_assoc] using hc
   have s1 := const_step (j := 2) (k := ((n + 1 : Nat) : Int)) (codeAt_left hS0') hF (by omega) hK
     (by simp only [lit32, Bool.and_eq_true, decide_eq_true_eq]; omega)
@@ -161,11 +194,8 @@ theorem start_ok {P : Programm D} {O : Orakel D} {passes : Nat} {Y : Lay D} [hT 
   have hfp0 : (BitVec.ofNat 64 fpI).toNat = fpI := by simp only [BitVec.toNat_ofNat]; omega
   have hWa1 : WeltAt m1 Y σ := weltAt_stab hW.lay hW.top m m1 hWa (a1.mono (Nat.zero_le _))
   have hfC : CodeFar (BitVec.ofNat 64 pc + BitVec.ofNat 64 (16 * [ci 1 2 ((n + 1 : Nat) : Int) 0].length))
-      (callTail A f FB ++ [ci 1 (startScratch f) e 0,
-       if keep && (D.erg f).isSome then ci 2 ((startScratch f + 1 : Nat) : Int) ((FB + 2 : Nat) : Int) 0
-       else ci 1 ((startScratch f + 1 : Nat) : Int) 0 0,
-       ci 23 ((startScratch f + 7 : Nat) : Int) (startScratch f) 0]).length (BitVec.ofNat 64 fpI) Ks := by
-    rw [ofNat_add64]; exact codeFar_nat' (by simp [callTail, callTailN]; omega) (by omega)
+      (callTail A f FB ++ startExitC f e keep).length (BitVec.ofNat 64 fpI) Ks := by
+    rw [ofNat_add64]; exact codeFar_nat' (by simp [callTail, callTailN, startExitC]; omega) (by omega)
   have hc1 := (codeAt_right hS0').agree a1 hfC
   have hdv : m1.rd64 (slot (BitVec.ofNat 64 fpI) (BitVec.ofNat 64 2)) = some (BitVec.ofNat 64 n + 1) := by
     have hconv : BitVec.ofInt 64 ((n + 1 : Nat) : Int) = BitVec.ofNat 64 n + 1 := by
@@ -177,8 +207,9 @@ theorem start_ok {P : Programm D} {O : Orakel D} {passes : Nat} {Y : Lay D} [hT 
       (BitVec.ofInt 64 ((n + 1 : Nat) : Int)).toNat hF (by rw [encodeEnv_length]; omega) (by omega) hρ
   have hE : EnvAt Y m1 (slot (BitVec.ofNat 64 fpI) (BitVec.ofNat 64 FB)) ρ :=
     (envAt_encoding (reserved := 0) ρ).mpr ⟨hval, hρ1⟩
-  have hcall := call_ok (σ := σ) hS (codeAt_left hc1) (codeFar_left (k := 3) (by
-      have h4 : (callTail A f FB).length = 4 := rfl; simpa [h4] using hfC)) hF1 hK (Nat.le_refl _)
+  have hcall := call_ok (σ := σ) (hS.run _) (codeAt_left hc1) (codeFar_left (k := 3) (by
+      have h4 : (callTail A f FB).length = 4 := rfl
+      simpa [h4, startExitC_length] using hfC)) hF1 hK (Nat.le_refl _)
     (by omega) (by rw [hn1]; omega) (hAlt f) (pcode_agree hP a1) hdv hE hW hWa1
     (hy.agree a1 (by have := hW.top; have := hW.ord; omega)) HeldIn.nil
   generalize rufAt P O passes n f σ ρ = o at hcall ⊢
@@ -188,22 +219,9 @@ theorem start_ok {P : Programm D} {O : Orakel D} {passes : Nat} {Y : Lay D} [hT 
     have hfE := codeFar_tail (a := callTail A f FB) hfC
     have hexC := codeAt_agreeWIn hW (a2.mono (Nat.zero_le _)) (codeAt_right (a := callTail A f FB) hc1) hfE
     have hF2 := frameOK_agreeW hF1 a2
-    by_cases hs : (keep && (D.erg f).isSome) = true
-    · simp only [hs, ite_true] at hexC hfE
-      obtain ⟨w, hread, hexit⟩ := resultAt_exit (D.erg f) v hres (by simp only [Bool.and_eq_true] at hs; exact hs.2)
-      have hw : m2.rd64 (slot (BitVec.ofNat 64 fpI) (BitVec.ofNat 64 (FB + 2))) = some w := by
-        have mirrored := hmirror.trans hread
-        rwa [slot_slot] at mirrored
-      obtain ⟨t', m', q, sx, hq, hnr, ha⟩ := exitw_ok hexC hfE hF2 (by omega) (by omega) hK hw he
-      refine ⟨t', m', q, s1.trans (s2.trans sx), hq, hnr, (fun _ => ha.symm ▸ hexit), ?_⟩
-      intro void
-      simp only [void, Option.isSome_none, Bool.and_false, Bool.false_eq_true] at hs
-    · simp only [hs, Bool.false_eq_true, ite_false] at hexC hfE
-      obtain ⟨t', m', q, sx, hq, hnr, zero⟩ := sys_ok (nr := e) (c := 0) (s := startScratch f) hexC hfE hF2 (by omega) hK
-        (by decide) he
-      refine ⟨t', m', q, s1.trans (s2.trans sx), hq, hnr, (fun hk => ?_), fun _ => zero⟩
-      simp only [hk, Bool.true_and, Option.isSome_iff_ne_none, ne_eq, Decidable.not_not] at hs
-      exact exitErg_none' hs v _
+    obtain ⟨t', m', q, sx, hq, hnr, status, void⟩ :=
+      startExit_ok hexC (startExitC_length f e keep ▸ hfE) hF2 hexK hK he hres hmirror
+    exact ⟨t', m', q, s1.trans (s2.trans sx), hq, hnr, status, fun absent => void (.inr absent)⟩
   | logik l => exact Stops.prefix s1 hcall
   | why _ r => exact (keinGrund hwhy r : False).elim
   | hardware h => exact Stops.prefix s1 hcall
@@ -327,10 +345,10 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
       ((s + 2 : Nat) : Int)] ++ guardC (s + 4) cloneCode s)))
     (hF : FrameOK m fp K) (hK : s + 8 ≤ K) (hK2 : K < 2 ^ 31) (hcf : CodeFar pc 7 fp K)
     (hr : m.rd64 (slot fp (BitVec.ofNat 64 (s + 2))) = some r) :
-    (0 < r.toInt → ∃ m', Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 7), fp⟩ m' ∧ Agree fp (s + 3) K m m') ∧
-    (r.toInt ≤ 0 → Stops ⟨pc, fp⟩ m cloneCode) := by
+    (0 < r.toInt → ∃ m', StarM 4 ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 7), fp⟩ m' ∧ Agree fp (s + 3) K m m') ∧
+    (r.toInt ≤ 0 → MemoryStopReference ⟨pc, fp⟩ m cloneCode) := by
   have hroom := hF.room
-  have s1 := const_step16 (j := s + 3) (k := (0 : Int)) (codeAt_left hc) hF (by omega) hK2
+  have s1 := const_instruction (j := s + 3) (k := (0 : Int)) (codeAt_left hc) hF (by omega) hK2
     (by simp only [lit32, Bool.and_eq_true, decide_eq_true_eq]; omega)
   let m1 := write m (slot fp (BitVec.ofNat 64 (s + 3))) 8 (BitVec.ofInt 64 (0 : Int)).toNat
   have a1 : Agree fp (s + 3) K m m1 := agree_write hroom (Nat.le_refl _) (by omega) _
@@ -344,7 +362,7 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
     simp only [m1]
     rw [rd64_write_far (slot_far hroom (by omega) (by omega) (by omega))]
     exact hr
-  have s2 := bin_star (o := 13) (d := s + 4) (a := s + 3) (b := s + 2)
+  have s2 := bin_instruction (o := 13) (d := s + 4) (a := s + 3) (b := s + 2)
     (g := fun a b => some (bool (a.slt b))) (K := K) (va := BitVec.ofInt 64 (0 : Int)) (vb := r)
     (r := spawnFlag r)
     (codeAt_left (a := [ci 13 ((s + 4 : Nat) : Int) ((s + 3 : Nat) : Int) ((s + 2 : Nat) : Int)]) hc1)
@@ -359,8 +377,6 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
       (by
         have := codeFar_right (n := 1) (k := 5) (codeFar_right (n := 1) (k := 6) hcf)
         rwa [BitVec.add_assoc, ← BitVec.ofNat_add] at this ⊢)
-  have hs12 : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1), fp⟩ m2 :=
-    s1.trans s2
   have hread : m2.rd64 (slot fp (BitVec.ofNat 64 (s + 4))) = some (spawnFlag r) :=
     rd64_wr64 (wr64_some (hF1.wr _ (by omega))) (hF1.rd _ (by omega))
   have hcf5 : CodeFar (pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1)) 5 fp K := by
@@ -368,14 +384,17 @@ theorem spawnCheck_ok {m : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {r : Runne
     exact this
   refine ⟨fun hpos => ?_, fun hneg => ?_⟩
   · have hne : spawnFlag r ≠ 0 := by rw [spawnFlag_pos hpos]; decide
-    have pass := guard_pass (fp := fp) hc2 (by omega) hread hne
-    refine ⟨m2, star_cast (hs12.trans pass) rfl ?_, a1.trans a2⟩
-    simp only [T.mk.injEq, and_true, hglen]
-    rw [pcN pc 1 1 2 rfl]
-    exact pcN pc 2 5 7 rfl
+    have pass := guard_pass_memory (fp := fp) hc2 (by omega) hread hne
+    have target : pc + BitVec.ofNat 64 (16 * 1) + BitVec.ofNat 64 (16 * 1) +
+        BitVec.ofNat 64 (16 * (guardC (s + 4) cloneCode s).length) = pc + BitVec.ofNat 64 (16 * 7) := by
+      rw [hglen, pcN pc 1 1 2 rfl]
+      exact pcN pc 2 5 7 rfl
+    rw [target] at pass
+    exact ⟨m2, .next s1 (.next s2 pass), a1.trans a2⟩
   · have h0 : spawnFlag r = 0 := spawnFlag_nonpos hneg
     rw [h0] at hread
-    exact Stops.prefix hs12 (guard_stop hc2 hcf5 hF2 (by omega) (by omega) hK2 (by decide) hread)
+    exact MemoryStopReference.prepend s1 (MemoryStopReference.prepend s2
+      (guard_stop_reference hc2 hcf5 hF2 (by omega) (by omega) hK2 (by decide) hread))
 
 /-- **One spawn site, for every answer the kernel may give** (a word that is not 0, memory untouched): a positive
     answer (a thread id) lets the asking thread run through the site; a negative one (a refusal) stops the process
@@ -409,9 +428,9 @@ theorem spawn1_cases {m : Runner.Mem} {pc fp : Runner.W} {K s a f : Nat}
   have s123 : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 3), fp⟩ m3 := s12.trans s3
   refine ⟨fun hp => ?_, fun hn => ?_⟩
   · obtain ⟨m', s4, a4⟩ := pos hp
-    exact ⟨m', star_cast (s123.trans s4) rfl (by simp only [T.mk.injEq, and_true]; exact pcN pc 3 7 10 rfl),
+    exact ⟨m', star_cast (s123.trans s4.star) rfl (by simp only [T.mk.injEq, and_true]; exact pcN pc 3 7 10 rfl),
       a12.trans (a3.trans (a4.mono (Nat.le_add_right s 3)))⟩
-  · exact Stops.prefix s123 (neg hn)
+  · exact Stops.prefix s123 (neg hn).stops
 
 /-- **One spawn site**: under the kernel's answer (`CloneAnswers`) the asking thread runs through the site, or the
     process stops with the declared `cloneCode` -- a refused clone is never a silent absence of the thread. -/

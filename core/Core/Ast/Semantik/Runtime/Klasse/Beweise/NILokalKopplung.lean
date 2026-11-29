@@ -12,6 +12,7 @@ public import Core.Ast.Semantik.Runtime.Klasse.Beweise.NILokal
 namespace Gabbro.Core.Ast.Semantik
 
 open Maschine Katalog Beobachtung
+open _root_.Gabbro.Core.Beobachtung
 
 /-! ### Run-level flow, with the extra premises named
 
