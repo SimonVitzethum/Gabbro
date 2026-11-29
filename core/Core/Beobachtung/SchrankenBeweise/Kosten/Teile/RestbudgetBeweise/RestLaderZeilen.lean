@@ -68,7 +68,7 @@ private theorem schaetzeDekl_pos (d : Decl before after) : 1 ≤ schaetzeDekl d 
       omega
   | environment name abi row secret =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := decl_code_pos (Decl.environment name abi row secret)
+      have h := decl_code_pos (Decl.environment (before := before) name abi row secret)
       omega
   | asyncFunction args =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
@@ -85,7 +85,7 @@ private theorem vor_mapFest (continuation : KostenRestZeile) (len i : Nat) (insi
     {place : KostenRestOrt}
     (lookup : ((continuation.vor len).map (fun row => some ⟨none, row⟩))[i]? = some (some place)) :
     place = ⟨none, continuation.zahle (len - i)⟩ := by
-  rw [KostenRestZeile.vor_an continuation len i inside] at lookup
+  rw [List.getElem?_map, KostenRestZeile.vor_an continuation len i inside] at lookup
   simp only [Option.map_some] at lookup
   exact (Option.some.inj (Option.some.inj lookup)).symm
 
@@ -159,8 +159,8 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
   | environment name abi row secret =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
-      have inside : 0 < (decl (Decl.environment name abi row secret)).code.length := decl_code_pos _
-      have eqPlace := vor_mapFest continuation (decl (Decl.environment name abi row secret)).code.length 0 inside lookup
+      have inside : 0 < (decl (Decl.environment (before := before) name abi row secret)).code.length := decl_code_pos _
+      have eqPlace := vor_mapFest continuation (decl (Decl.environment (before := before) name abi row secret)).code.length 0 inside lookup
       subst place
       simp only [KostenRestZeile.zahle]
       omega
@@ -192,7 +192,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
           cases slot with
           | none => cases value
           | some place =>
-              simp only [Option.join_some, Option.bind_some] at value
+              simp only [Option.join_some, Option.bind_eq_bind, Option.bind_some] at value
               split at value
               · rename_i agrees
                 have owner : place.name = none := name_none_of_map place.name agrees
