@@ -42,7 +42,7 @@ theorem zustandsBedarfBei_foldl_mitBand' (ms : List Modul) (acc : Fragment) (s :
         rcases bindefragment_befehl m rest _ b lookup with input | bridge
         · refine ⟨acc.code.length, m, ?_, hge, ?_, ?_⟩
           · simp only [modulBaender, List.mem_cons]
-            exact Or.inl rfl
+            exact Or.inl trivial
           · have hpos := (List.getElem?_eq_some_iff.mp input).1
             rw [zustandImModul_lokal_pc] at hpos
             omega
@@ -55,7 +55,8 @@ theorem zustandsBedarfBei_foldl_mitBand' (ms : List Modul) (acc : Fragment) (s :
         · obtain ⟨rfl, _, _⟩ := bridge
           simp only [Befehl.guard] at guard
           cases guard
-    · rcases hrest with ⟨o, m', hmem, hle, hlt, needm'⟩
+    · right
+      rcases hrest with ⟨o, m', hmem, hle, hlt, needm'⟩
       have hlenbound : (acc.anhaengen bound).code.length = acc.code.length + m.fragment.code.length := by
         simp only [bound, fragment_anhaengen_code, List.length_append, bindefragment_laenge]
       have hmem' : (o, m') ∈ modulBaender rest (acc.code.length + m.fragment.code.length) := by
@@ -104,13 +105,14 @@ theorem kopf_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : Zustand) (c :
   induction ms generalizing acc s with
   | nil =>
     have hcode := kopf_code head
+    change acc.code[(s.lokal c).pc]? = some b at hcode
     rw [List.getElem?_eq_none hleacc] at hcode
     cases hcode
   | cons m rest ih =>
     let bound := m.bindefragment (hatFortsetzung rest)
     change kopf ((bindefragmente rest).foldl Fragment.anhaengen (acc.anhaengen bound)).code s c = some b at head
     by_cases hlt : (s.lokal c).pc < (acc.anhaengen bound).code.length
-    · have hbound := kopf_foldl_anhaengen_vorne rest (acc.anhaengen bound) s c b hlt head
+    · have hbound := kopf_foldl_anhaengen_vorne (bindefragmente rest) (acc.anhaengen bound) s c b hlt head
       by_cases hacc_lt : (s.lokal c).pc < acc.code.length
       · omega
       · have hge : acc.code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hacc_lt
@@ -119,7 +121,7 @@ theorem kopf_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : Zustand) (c :
         rcases bindefragment_befehl m rest _ b lookup with input | bridge
         · refine ⟨acc.code.length, m, ?_, hge, ?_, ?_⟩
           · simp only [modulBaender, List.mem_cons]
-            exact Or.inl rfl
+            exact Or.inl trivial
           · have hpos := (List.getElem?_eq_some_iff.mp input).1
             rw [zustandImModul_lokal_pc] at hpos
             omega
@@ -131,11 +133,12 @@ theorem kopf_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : Zustand) (c :
     · have hge : (acc.anhaengen bound).code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
       have hlenbound : (acc.anhaengen bound).code.length = acc.code.length + m.fragment.code.length := by
         simp only [bound, fragment_anhaengen_code, List.length_append, bindefragment_laenge]
-      rw [hlenbound] at hge
       rcases ih (acc.anhaengen bound) s hge head with ⟨o, m', hmem, hle', hlt', headm'⟩
       refine ⟨o, m', ?_, hle', hlt', headm'⟩
+      have hmem' : (o, m') ∈ modulBaender rest (acc.code.length + m.fragment.code.length) := by
+        simpa only [hlenbound] using hmem
       simp only [modulBaender, List.mem_cons]
-      exact Or.inr hmem
+      exact Or.inr hmem'
 
 /-- The band-indexed form of head localization for the linked whole. -/
 theorem kopf_im_band (plan : Bauplan) (s : Zustand) (c : Kontext) (b : Befehl)
