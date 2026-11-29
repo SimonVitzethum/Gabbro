@@ -173,6 +173,9 @@ theorem mem_noRefill_implStep {k : Katalog} {code : List MemInstruction} {hw : H
     obtain ⟨_, _, _, _, _, _, _, _, _, _, installed⟩ := delivered
     rw [installed] at stillCached
     exact stillCached
+  | iommu dma =>
+    rw [dma.lokal] at stillCached
+    exact stillCached
   | absturz crash =>
     rw [crash.genau.2] at stillCached
     change cell ∈ ((memBoot [] (some 0) (physicalCores := some 0)).lokal owner).tlb.zellen at stillCached

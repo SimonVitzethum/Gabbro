@@ -121,6 +121,10 @@ private theorem idle (cut : Nat) : KeinSchritt (Lauffolge E hw) (cut + 4) (some 
     | absturz crash =>
       have offered := crash.1.2
       cases offered
+    | iommu dma =>
+      have absent := dma.1.2.1
+      change none = some _ at absent
+      cases absent
 
 private def run : MemRun k code (iommu := some unit) :=
   ⟨start, hw, ⟨(fun

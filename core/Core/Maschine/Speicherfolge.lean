@@ -87,6 +87,16 @@ theorem Speicherfolge.viele {anfang : Ort → Wert} {f : SpeicherAkteur Ort} {g 
   | nil _ => exact .nil _
   | cons vor hs _ ih => exact vor.viele.append (.cons hs ih)
 
+theorem Speicherfolge.einzeln {anfang : Ort → Wert} {f : SpeicherAkteur Ort}
+    {g g' : SpeicherGraph Ort Wert} {label events}
+    (h : Speicherfolge anfang f g [label] events g') :
+    ∃ between init, Initialisierung anfang label g init between ∧
+      between.Schritt f label g' ∧ events = init ++ [(f, label)] := by
+  cases h with
+  | cons prepare append tail =>
+    cases tail
+    exact ⟨_, _, prepare, append, rfl⟩
+
 /-- A read or update can always take the latest write, including at the first access. Any other
     consistent source remains available through the step relation. -/
 theorem speicherzug_existiert (anfang : Ort → Wert) (f : SpeicherAkteur Ort)
