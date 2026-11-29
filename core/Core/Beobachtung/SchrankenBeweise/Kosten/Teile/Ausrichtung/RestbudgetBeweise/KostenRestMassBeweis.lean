@@ -188,7 +188,8 @@ theorem massPC_profile
         cases measure with
         | none =>
           let code := functionCode result (none : Option (Measure (functionScope before params))) body
-          let header := functionInstruction before name params result none.isSome code (declaredEffects effects)
+          let header := functionInstruction before name params result
+              ((none : Option (Measure (functionScope before params))).isSome) code (declaredEffects effects)
           have layout : (decl (.function name ordinary params result valid none body distinct returns effects)).code =
               [header] ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
             simp only [decl, Fragment.mitScope, Fragment.mitGrenzen, code, header, functionCode,
@@ -242,9 +243,8 @@ theorem massPC_profile
               refine ⟨name, ⟨⟨_, _, body⟩, some m⟩, m, [header], (unitBody rest).code,
                 [some ⟨none, continuation.zahle 1⟩], right, functionRows, found, rfl, ?_, rfl,
                 rfl, ?_, position, rfl⟩
-              · simp only [unitBody, Fragment.anhaengen]
-                simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-                  functionCode, List.append_assoc]
+              · simp only [unitBody, decl, Fragment.mitScope, Fragment.mitGrenzen, code, header,
+                  functionCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc]
               · simpa only [List.length_singleton, Nat.zero_add] using functionProfile
           · rw [List.getElem?_append_right (Nat.le_of_not_gt prologInside)] at localPC
             have restFree : OhneMass ((bracedBlock body).code ++ [.rueckVoid]) :=
@@ -329,19 +329,19 @@ theorem massPC_profile
             have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
             have memRest : name ∈ alleFunktionen rest := findeKern_mem rest found
             have nd : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
-              simpa only [alleFunktionen, List.map_cons] using nodup
-            exact False.elim (nd.1 (by
+              simpa [alleFunktionen] using nodup
+            exact False.elim ((List.nodup_cons.mp nd).1 (by
               rw [fnEq]
               simpa only [List.mem_map] using
-                (show ∃ a, a ∈ alleFunktionen rest ∧ a.val = name.val from ⟨name, memRest, rfl⟩)))
+                (show ∃ a, a ∈ alleFunktionen rest ∧ a.val = name.val from ⟨name, memRest, rfl⟩))))
           · rfl
-        | constant name ordinary written valid value staticValue fits => rw [findeKern]
-        | record exported name fields valid distinct => rw [findeKern]
-        | tagged exported name firstCase tailCases valid distinct => rw [findeKern]
-        | table item => rw [findeKern]
-        | effectGroup item => rw [findeKern]
-        | environment name abi row secret => rw [findeKern]
-        | asyncFunction args => rw [findeKern]
+        | constant name ordinary written valid value staticValue fits => rfl
+        | record exported name fields valid distinct => rfl
+        | tagged exported name firstCase tailCases valid distinct => rfl
+        | table item => rfl
+        | effectGroup item => rfl
+        | environment name abi row secret => rfl
+        | asyncFunction args => rfl
       refine ⟨name, kern, m, (decl first).code ++ pre, post, left ++ preRows, postRows,
         functionRows, ?_, declared, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩
       · rw [fkEq]
