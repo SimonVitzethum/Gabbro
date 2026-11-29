@@ -136,7 +136,7 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
         simp only [h0, h1, Bool.true_and, decide_true]
       change (match decide (0 ≤ i) && decide (i < p.code.length) with
         | true => some (0, p.code.length, scope)
-        | false => (none : Option (Nat × Nat × Scope))).map (fun x => x.2.2) = some scope
+        | false => (none : Option (Nat × Nat × Scope))).map (fun x : Nat × Nat × Scope => x.2.2) = some scope
       rw [cover]
       rfl
 
