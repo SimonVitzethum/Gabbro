@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tlb.Lauf
+public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameKeeps
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -152,6 +153,10 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
   | selectRegion slot aSlot nSlot handler =>
       intro zelle member
       rw [(MemInstruction.selectRegion_frame step).1] at member
+      exact member
+  | deviceAt slot aSlot nSlot layout handler =>
+      intro zelle member
+      rw [(MemInstruction.deviceAt_frame step).1] at member
       exact member
   | setValue slot value =>
       intro zelle member
@@ -343,6 +348,7 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | mapIoSpace domain virt frames rights => exact rest (by intro a b d e; cases e)
   | enterDmaFault | finishDmaFault => exact rest (by intro a b d e; cases e)
   | selectRegion slot aSlot nSlot handler => exact rest (by intro a b d e; cases e)
+  | deviceAt slot aSlot nSlot _ handler => exact rest (by intro a b d e; cases e)
   | setValue slot value => exact rest (by intro a b d e; cases e)
 
 end Gabbro.Core.Ast.LowLevel

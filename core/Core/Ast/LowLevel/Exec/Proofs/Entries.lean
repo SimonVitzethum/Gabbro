@@ -10,6 +10,7 @@ public import Core.Ast.LowLevel.Exec.Proofs.ExecStop
 public import Core.Ast.LowLevel.Exec.Proofs.ExecEntry
 public import Core.Ast.LowLevel.Exec.Proofs.ExecCaps
 public import Core.Ast.LowLevel.Exec.Proofs.ExecCycles
+public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
 
 namespace Gabbro.Core.Ast.LowLevel
 
@@ -127,5 +128,33 @@ public def cpuCyclesEntry : RegistryEntry ``ExecTree.cpuCycles (schemaExec ``Exe
     ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
     ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
       hEtiketten, hFluss⟩, hJoint⟩
+
+
+public def measureEntry : RegistryEntry ``ExecTree.measure (schemaExec ``ExecTree.measure) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .measure ∧ MeasureMeaningAussage ∧
+    MeasureJointAussage from measure_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def attestEntry : RegistryEntry ``ExecTree.attest (schemaExec ``ExecTree.attest) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .attest ∧ AttestReflectsAussage ∧ AttestElseAussage ∧
+    AttestJointAussage ∧ MeasureAttestJointAussage from attest_aussage) with
+    ⟨hkern, hMeaning, hElse, hJoint, hBoth⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, ⟨hMeaning, hElse⟩⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, ⟨hJoint, hBoth⟩⟩
 
 end Gabbro.Core.Ast.LowLevel
