@@ -18,6 +18,7 @@ inductive OwningStep where
   | m6l
   | m9
   | m9p
+  | m6a
 
 /-- Inventory data records a source form before its rules are written.
     Its key is a review handle and is independent of Lean constructor identity. -/
