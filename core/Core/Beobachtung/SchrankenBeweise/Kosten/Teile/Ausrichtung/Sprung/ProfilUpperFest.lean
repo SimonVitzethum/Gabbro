@@ -135,10 +135,11 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have estimated := schaetzeWhile_testRest
         ⟨condition, _, _, bound, staticBound, nonnegative, overflow, body⟩ estimatedBody
       rw [estimate] at estimated
+      have hc := Option.some.inj estimated
       subst cost
       -- The loop head carries pass-list rows distinct from the tail's, so a
       -- single fixed-reservation bound cannot cover the whole profile.
-      rw [Option.some.inj estimated]
+      rw [hc]
       simp only [List.append_assoc]
       sorry
   | .forRange name ordinary low high staticBounds overflow body => by
@@ -149,8 +150,9 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have estimated := schaetzeFor_testRest
         ⟨name, ordinary, _, _, _, _, low, high, staticBounds, overflow, body⟩ estimatedBody
       rw [estimate] at estimated
+      have hc := Option.some.inj estimated
       subst cost
-      rw [Option.some.inj estimated]
+      rw [hc]
       simp only [List.append_assoc]
       sorry
   | .forever label body => by
