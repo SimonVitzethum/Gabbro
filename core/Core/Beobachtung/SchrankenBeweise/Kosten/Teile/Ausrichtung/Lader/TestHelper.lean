@@ -18,13 +18,11 @@ private theorem auswerten_erhaelt {b : Befehl} (r : Rahmen) (live : Nat → Bool
       (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
   cases b <;> simp only [Befehl.auswerten, Rahmen.halt, Rahmen.installSchema,
     Rahmen.schreibe, Rahmen.setzeMass, Rahmen.pass, Zugriffsform.uebertrag,
-    Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] at nrufe nstarte nzurueck nrueckvoid ⊢
-  all_goals first
-    | exact ⟨rfl, rfl⟩
-    | exact (absurd rfl nrufe).elim
-    | exact (absurd rfl nstarte).elim
-    | exact (absurd rfl (nzurueck _ _)).elim
-    | exact (absurd rfl nrueckvoid).elim
-    | split <;> exact ⟨rfl, rfl⟩
+    Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter]
+  all_goals try exact ⟨trivial, trivial⟩
+  case rufe name args bind => exact False.elim (nrufe name args bind rfl)
+  case starte name => exact False.elim (nstarte name rfl)
+  case zurueck src target => exact False.elim (nzurueck src target rfl)
+  case rueckVoid => exact False.elim (nrueckvoid rfl)
 
 end Gabbro.Core.Beobachtung
