@@ -22,6 +22,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restzeile
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilLaenge
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.KeineRueckkante
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
