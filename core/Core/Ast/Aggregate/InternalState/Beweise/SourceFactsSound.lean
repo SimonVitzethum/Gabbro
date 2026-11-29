@@ -54,27 +54,39 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
       simp only [List.getElem?_toArray, hget, Option.bind_eq_bind, pure, Option.pure_def]
     all_goals cases relevant
   rw [hsrc] at rowAt
-  cases hcase : (if forward && !whole.any NumericFact.check then pref.or whole else whole) with
-  | none => simp [hcase] at rowAt
-  | some fact =>
-      have hrow : row = [fact] := by simpa [hcase] using rowAt
-      have hfactCheck : fact.check = true := by
-        rw [hrow] at rowChecked
-        simpa only [List.all_cons, List.all_nil, Bool.true_and] using rowChecked
-      cases hcond : (forward && !whole.any NumericFact.check) with
-      | false =>
-          have hcase' : whole = some fact := by simpa [hcond] using hcase
+  cases hcond : (forward && !whole.any NumericFact.check) with
+  | false =>
+      cases hwhole : whole with
+      | none => simp [hcond, hwhole] at rowAt
+      | some fact =>
+          have hrow : row = [fact] := by
+            exact (Option.some.inj (by simpa [hcond, hwhole] using rowAt)).symm
+          have hfactCheck : fact.check = true := by
+            rw [hrow] at rowChecked
+            simpa only [List.all_cons, List.all_nil, Bool.and_true] using rowChecked
           refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
-          simpa using hcase'
-      | true =>
-          have hcase' : pref.or whole = some fact := by simpa [hcond] using hcase
-          cases hpref : pref with
-          | none =>
+          simpa using hwhole
+  | true =>
+      cases hpref : pref with
+      | none =>
+          cases hwhole : whole with
+          | none => simp [hcond, hpref, hwhole] at rowAt
+          | some fact =>
+              have hrow : row = [fact] := by
+                exact (Option.some.inj (by simpa [hcond, hpref, hwhole] using rowAt)).symm
+              have hfactCheck : fact.check = true := by
+                rw [hrow] at rowChecked
+                simpa only [List.all_cons, List.all_nil, Bool.and_true] using rowChecked
               refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
-              simpa [hpref] using hcase'
-          | some pf =>
-              refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr rfl⟩
-              simpa [hpref] using hcase'
+              simpa using hwhole
+      | some fact =>
+          have hrow : row = [fact] := by
+            exact (Option.some.inj (by simpa [hcond, hpref] using rowAt)).symm
+          have hfactCheck : fact.check = true := by
+            rw [hrow] at rowChecked
+            simpa only [List.all_cons, List.all_nil, Bool.and_true] using rowChecked
+          refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr rfl⟩
+          simpa [pref] using hpref
 
 private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
     (hf : RahmenErfuellt code frame) (base count : Nat)
