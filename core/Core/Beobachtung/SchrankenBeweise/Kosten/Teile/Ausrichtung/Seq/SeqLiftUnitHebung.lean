@@ -52,7 +52,7 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
         · intro i inside
           simp only [List.length_replicate] at inside
           simp only [List.getElem?_replicate, if_pos (by omega)]
-      simpa only [prologCode, bodyCode, tail0] using
+      simpa only [prologCode, bodyCode, tail0, List.append_assoc] using
         (SeqBandNamed.append prolog rest
           (seqBandNamedSeam_nichtSeq (measurePrologue_letzte_nichtSeq measure)))
   | some table =>
@@ -77,8 +77,9 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
           (pc + prologCode.length) returnRow body bodyProfile
       have seamBodyRet : ∀ b counts, bodyCode[bodyCode.length - 1]? = some b →
           sequentialArt b → ∀ p : KostenRestOrt,
-          (bodyRows.map (fun row => some ⟨some name, row⟩))[
-            (bodyRows.map (fun row => some ⟨some name, row⟩)).length - 1]? = some (some p) →
+          (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)))[
+            (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))).length - 1]? =
+              some (some p) →
           ∃ p', [some ⟨some name, returnRow⟩][0]? = some (some p') ∧
             SeqSprung p p' counts := by
         intro b counts last seq p atLast
