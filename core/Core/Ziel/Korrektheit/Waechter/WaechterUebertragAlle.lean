@@ -165,8 +165,7 @@ theorem faedenNach_erfuellt (code : List Befehl) (f : Fadenform) (c : Kontext)
         exact h c'
   | verbinde ziel kind typ =>
       intro c'
-      let kindNr := (Fadenform.operand (.verbinde ziel kind typ) (s.lokal c)).kind
-      cases hst : s.status (.faden kindNr) with
+      cases hst : s.status (.faden ((Fadenform.operand (.verbinde ziel kind typ) (s.lokal c)).kind)) with
       | ruht =>
           simp only [Schrittform.faedenNach, Befehl.form, Befehl.klasse, Fadenform.klasse,
             Befehl.operand, Fadenform.operand, hst]
