@@ -83,6 +83,8 @@ inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
   | forever (label : Option Identifier) (body : BracedBlock result scope) : Stmt result scope scope
   /-- The memory access statements (`Access`): the head word `mem` and one access form. -/
   | access (form : Access scope after) : Stmt result scope after
+  | emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible) :
+      Stmt result scope scope
 
 /-- Sequential scope composition inside a pair of braces. -/
 inductive Block (result : Option (Ty .value)) : Scope → Scope → Type where

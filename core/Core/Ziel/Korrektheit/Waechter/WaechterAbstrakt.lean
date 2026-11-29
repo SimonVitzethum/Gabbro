@@ -108,6 +108,7 @@ theorem pruefeBedarf_gilt (code : List Befehl) (b : Befehl) (frame : Gabbro.Core
   | prioritaet _ => exact guard_none_absurd hg rfl
   | sendeUnterbrechung _ _ => exact guard_none_absurd hg rfl
   | leiteLeitung _ _ _ => exact guard_none_absurd hg rfl
+  | emit _ _ => exact guard_none_absurd hg rfl
 
 /-- Acceptance of the interval analysis gives `WaechterHalten`
     over all ideal runs of the unit. The guard conjunct uses the appropriate frame

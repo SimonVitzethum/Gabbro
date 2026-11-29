@@ -210,6 +210,21 @@ theorem zugriff_status_gleich (z : Ast.Semantik.Zugriffsform) {c : Kontext}
       rw [hu]
       rfl
 
+theorem zugriff_ausgaben_gleich (z : Ast.Semantik.Zugriffsform) {c : Kontext}
+    {s u : Zustand} {w : PUnit} {p : Plan}
+    (h : Befehl.ideal (Befehl.zugriff z) c s w [p] u) :
+    (u.lokal c).ausgaben = (s.lokal c).ausgaben := by
+  have transfer : (Befehl.zugriff z).uebertrag = fun r _ v => z.uebertrag r v := rfl
+  unfold Befehl.ideal Befehl.form Schrittform.ideal at h
+  cases z <;> simp only [Ast.Semantik.Zugriffsform.klasse] at h
+  all_goals
+    unfold Schrittform.zugriffsschritt at h
+    rcases h with ⟨_, _, rfl⟩ | ⟨_, value, _, _, rfl⟩
+    · simp only [Schrittform.verweigert, Function.update_self]
+      rfl
+    · simp only [Schrittform.zugriffNach, Schrittform.nach, Function.update_self, transfer]
+      exact Ast.Semantik.Zugriffsform.uebertrag_ausgaben _ _ _
+
 /-- An access step books an address but adds no ledger effects. -/
 theorem zugriff_buchung_wirkungen_gleich (z : Ast.Semantik.Zugriffsform) {c : Kontext}
     {s u : Zustand} {w : PUnit} {p : Plan}
@@ -236,43 +251,5 @@ theorem speicherfolge_nil_es {Ort Wert : Type} {anfang : Ort → Wert}
     (h : Speicherfolge anfang f g [] es g') : es = [] := by
   cases h
   rfl
-
-/-- Both runs append the same finite observation and reach publicly equal post-states. -/
-theorem kopplung_nach_gleicher_beob
-    {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form} [DecidableEq L]
-    {ρ₁ ρ₂ : Lauf E} {predictor : Praediktor} {t : Nat}
-    (kopplung : Kopplung E ρ₁ ρ₂ predictor t t)
-    (beobEq : schrittBeob ρ₁ predictor t = schrittBeob ρ₂ predictor t)
-    (zustandPost : ∀ {v w}, ρ₁.zeit.zustand (t + 1) = some v → ρ₂.zeit.zustand (t + 1) = some w →
-      QuellzustandGleich E v w ∧ v.epoche = w.epoche ∧ v.geliefert = w.geliefert ∧
-        v.kerne = w.kerne ∧ v.status = w.status ∧ v.software = w.software) :
-    Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1) := by
-  obtain ⟨cov, st, len⟩ := kopplung
-  refine ⟨?_, ?_, ?_⟩
-  · change List.Forall₂ (EreignisAequiv E.fluss.freigabe)
-      (NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₁ predictor t)
-      ((NiedrigeBeob E ρ₂ predictor t ++ schrittBeob ρ₂ predictor t).take
-        ((NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₁ predictor t).length))
-    rw [beobEq]
-    have hl : (NiedrigeBeob E ρ₂ predictor t ++ schrittBeob ρ₂ predictor t).length =
-        (NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₂ predictor t).length := by
-      rw [List.length_append, List.length_append, len]
-    rw [List.take_of_length_le (le_of_eq hl)]
-    have htakeB : (NiedrigeBeob E ρ₂ predictor t).take
-        (NiedrigeBeob E ρ₁ predictor t).length = NiedrigeBeob E ρ₂ predictor t := by
-      exact List.take_of_length_le (le_of_eq len.symm)
-    rw [htakeB] at cov
-    have reflMem : List.Forall₂ (EreignisAequiv E.fluss.freigabe)
-        (schrittBeob ρ₂ predictor t) (schrittBeob ρ₂ predictor t) := by
-      induction schrittBeob ρ₂ predictor t with
-      | nil => exact .nil
-      | cons e es ih => exact .cons (.gleich e) ih
-    exact List.rel_append cov reflMem
-  · intro v w hv hw
-    exact zustandPost hv hw
-  · change (NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₁ predictor t).length =
-      (NiedrigeBeob E ρ₂ predictor t ++ schrittBeob ρ₂ predictor t).length
-    rw [List.length_append, List.length_append, beobEq, len]
-
 
 end Gabbro.Core.Beobachtung

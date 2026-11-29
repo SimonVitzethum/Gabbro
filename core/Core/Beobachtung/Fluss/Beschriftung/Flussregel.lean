@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.Fluss.Beschriftung.Sprung
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.AufgabenBeweise
 public import Core.Beobachtung.Fluss.Beschriftung.AufrufSchleifeBeweise
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.AggregatBeweise
@@ -179,6 +180,10 @@ def Befehl.FlussRegel (β : Beschriftung) (pc : Nat) : Befehl → Prop
   | .faden _ => False
   -- An outside question has no label rule yet (the answer label is MK-13), so it is refused.
   | .aussen _ => False
+  | .emit _ source =>
+    oeffentlich (β.lokal pc source) = true ∧
+    (∀ s, oeffentlich (β.temp (pc + 1) s) = true → oeffentlich (β.temp pc s) = true) ∧
+    (∀ i, oeffentlich (β.lokal (pc + 1) i) = true → oeffentlich (β.lokal pc i) = true)
 
 theorem Befehl.sichtErhaltend_oeffentlich {pc : Nat} (f : Befehl) :
     f.SichtErhaltendBei Beschriftung.alleOeffentlich pc := by
@@ -292,6 +297,7 @@ theorem Befehl.sichtErhaltend {β : Beschriftung} {pc : Nat} (f : Befehl)
   | zugriff form => exact False.elim regel
   | faden form => exact False.elim regel
   | aussen form => exact False.elim regel
+  | emit channel source => exact emitSicht β pc channel source regel.1 regel.2.1 regel.2.2
 
 /-- Per instruction family: the rule is sound for every declaration. -/
 def FamilienSicht (familie : LokalFamilie) : Prop :=

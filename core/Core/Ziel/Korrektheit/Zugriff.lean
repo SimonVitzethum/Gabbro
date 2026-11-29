@@ -70,7 +70,7 @@ def ZugriffSchrittExistiertAussage : Prop :=
     machinery of `FragmentNIBeweise` runs over the steps of two low-equal runs. The `zugriff` family case is
     `ZugriffNIAussage` (the flow rule of the labelled unit for an access: the label rule of a memory event, MK-13),
     the pause case `PauseNIAussage` is stated for frame-only code and is to be stated for the two classes, and the
-    silence of a frame-only step (`fragment_kontext_schritt_still`) is replaced for an access by its plan: a store
+    silence of a frame-only step (`fragment_kontext_schritt_ausgabe`) is replaced for an access by its plan: a store
     records its written cell (`PlanSicht` shows it for a public cell), a load puts the value of its `rf` source into
     the frame, which the coupled runs choose equal for a public cell (the graph-level coupling of MK-13). -/
 def ZugriffNIFragmentAussage : Prop :=

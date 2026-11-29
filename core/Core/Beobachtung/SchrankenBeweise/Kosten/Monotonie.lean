@@ -41,7 +41,7 @@ private theorem braced_deckt (oracle : ∀ name site, deckt (klein name site) (g
     (fun _ _ t => deckt (schaetzeBlock klein t) (schaetzeBlock gross t))
     (fun _ t => deckt (schaetzeBracedBlock klein t) (schaetzeBracedBlock gross t))
     (fun _ _ _ _ t => deckt (schaetzeArme klein t) (schaetzeArme gross t))
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
   all_goals
     intros
     simp only [schaetzeStmt, schaetzeBlock, schaetzeBracedBlock, schaetzeArme,
