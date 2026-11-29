@@ -214,7 +214,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, index, tailPlaces, postPlaces,
         List.append_assoc, List.map_append, List.map_cons, List.map_nil,
-        List.singleton_append, List.cons_append, Function.comp_apply, Nat.add_assoc] using total
+        List.nil_append, Function.comp_apply, Nat.add_assoc] using total
 
   | .ite condition yes no => by
       simp only [stmtRestProfil] at profile
@@ -264,9 +264,14 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have midSupply' : LoopTestSupplyOrt
           (pc + (headCode ++ (bracedBlock yes).code).length) midCode midPlaces
           (noPlaces ++ suffix) := by
-        simpa only [List.length_append] using midSupply
+        simpa only [List.length_append, Nat.add_assoc] using midSupply
       have m2 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) m1 midSupply' 
-      have total := LoopTestSupplyOrt.append (tailPlaces := noPlaces) m2 noSupply
+      rw [← yesLen] at noSupply
+      have noSupply' : LoopTestSupplyOrt
+          (pc + (headCode ++ (bracedBlock yes).code ++ midCode).length) (bracedBlock no).code
+          noPlaces suffix := by
+        simpa only [List.length_append, Nat.add_assoc] using noSupply
+      have total := LoopTestSupplyOrt.append (tailPlaces := noPlaces) m2 noSupply' 
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, midCode, yesPlaces, midPlaces, noPlaces, List.append_assoc,
         List.map_append, Function.comp_apply] using total
