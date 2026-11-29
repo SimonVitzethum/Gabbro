@@ -122,10 +122,14 @@ private theorem regWitnessElab : elaborateMem regWitnessScope regWitnessTree = s
     simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
   have ha : regWitnessScope.valueSlot regAddressName = some 0 := by
     change [regAddressName.val, regLengthName.val].idxOf? regAddressName.val = some 0
-    decide
+    simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
   have hn : regWitnessScope.valueSlot regLengthName = some 1 := by
     change [regAddressName.val, regLengthName.val].idxOf? regLengthName.val = some 1
-    decide
+    have hne : regAddressName.val ≠ regLengthName.val := by
+      intro equality
+      cases equality
+    simp only [List.idxOf?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr hne, if_false, if_true,
+      Bool.false_eq_true, Option.map_some, Nat.reduceAdd]
   have hh : regWitnessScope.ioHandler regOutsideName = some regWitnessHandler := by
     change ([(regOutsideName, regWitnessHandler)].find?
       (fun binding => binding.1.val == regOutsideName.val)).map Prod.snd = some regWitnessHandler
