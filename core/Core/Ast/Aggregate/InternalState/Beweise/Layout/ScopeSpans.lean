@@ -118,35 +118,4 @@ theorem quellScopeAt_anhaengen_links {a b : Fragment} (hb : ScopesBounded b)
     ((b.quellScopes.map shifted).find? atLeft)).map (fun row => row.2.2) = _
   rw [rightNone, Option.or_none]
 
-/-- An enclosing scope is consulted only when no inner scope covers the position. -/
-theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
-    (hi : i < p.code.length) :
-    (p.mitScope scope).quellScopeAt i = (p.quellScopeAt i).or (some scope) := by
-  unfold Fragment.quellScopeAt Fragment.mitScope
-  simp only [List.find?_append]
-  cases found : p.quellScopes.find?
-      (fun row : Nat × Nat × Scope => row.1 ≤ i && i < row.2.1) with
-  | some row =>
-      rfl
-  | none =>
-      simp only [found, Option.none_or]
-      have h0 : decide (0 ≤ i) = true := decide_eq_true_eq.mpr (Nat.zero_le i)
-      have h1 : decide (i < p.code.length) = true := decide_eq_true_eq.mpr hi
-      have cover : decide (0 ≤ i) && decide (i < p.code.length) = true := by
-        calc
-          decide (0 ≤ i) && decide (i < p.code.length) = true && true :=
-            congrArg₂ Bool.and h0 h1
-          _ = true := rfl
-      change (match decide (0 ≤ i) && decide (i < p.code.length) with
-        | true => some (0, p.code.length, scope)
-        | false => (none : Option (Nat × Nat × Scope))).map (fun x : Nat × Nat × Scope => x.2.2) = some scope
-      rw [cover]
-      rfl
-
-/-- A position of a fragment with no inner scope takes the enclosing scope. -/
-theorem quellScopeAt_mitScope_of_none {p : Fragment} {scope : Scope} {i : Nat}
-    (hi : i < p.code.length) (noneAt : p.quellScopeAt i = none) :
-    (p.mitScope scope).quellScopeAt i = some scope := by
-  rw [quellScopeAt_mitScope hi, noneAt, Option.none_or]
-
 end Gabbro.Core.Ast.InternalState
