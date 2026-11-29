@@ -22,6 +22,7 @@
 module
 
 public import Core.Speicher.Konsistent
+public import Core.Speicher.Einbettung
 
 @[expose] public section
 
