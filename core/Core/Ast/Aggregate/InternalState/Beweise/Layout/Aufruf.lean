@@ -30,31 +30,31 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
   unfold Rahmen.ruf at ok ⊢
   cases hc : Funktion.finde frame.funktionen name with
   | none =>
-      simp only [hc, Id.run, Rahmen.halt] at ok
+      simp only [hc, Id.run, Rahmen.halt, reduceCtorEq] at ok
   | some callee =>
       simp only [hc, Id.run, KontVonRuf] at ok ⊢
       cases ha : frame.rufArgumente 0 sources callee.parameter with
       | none =>
-          simp only [ha, Rahmen.halt] at ok
+          simp only [ha, Rahmen.halt, reduceCtorEq] at ok
       | some args =>
           simp only [ha] at ok ⊢
           cases hbind : bind with
           | none =>
               simp only [hbind, Id.run] at ok ⊢
               split at ok
-              · simp only [Rahmen.halt] at ok
+              · simp only [Rahmen.halt, reduceCtorEq] at ok
               · rfl
           | some target =>
               simp only [hbind, Id.run] at ok ⊢
               cases hres : callee.result with
               | none =>
-                  simp only [hres, Rahmen.halt] at ok
+                  simp only [hres, Rahmen.halt, reduceCtorEq] at ok
               | some source =>
                   simp only [hres] at ok ⊢
                   split at ok
-                  · simp only [Rahmen.halt] at ok
+                  · simp only [Rahmen.halt, reduceCtorEq] at ok
                   · split at ok
-                    · simp only [Rahmen.halt] at ok
+                    · simp only [Rahmen.halt, reduceCtorEq] at ok
                     · rfl
 
 /-- Expression and operand fragments carry no typed source scopes; only
