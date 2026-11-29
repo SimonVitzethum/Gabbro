@@ -28,7 +28,8 @@ def VorZielInnen (code : List Befehl) : Prop :=
 /-- Shifting the origin shifts every target by the same amount. -/
 theorem vorZiele_shift (shift i : Nat) (b : Befehl) :
     vorZiele (shift + i) b = (vorZiele i b).map (fun z => shift + z) := by
-  cases b <;> simp only [vorZiele, List.map_cons, List.map_nil, List.map_map, Nat.add_assoc]
+  cases b <;> simp only [vorZiele, List.map_cons, List.map_nil, List.map_map,
+    Function.comp_apply, Nat.add_assoc]
 
 /-- A command the cost discipline does not classify as a forward edge has no
     static forward target. -/
@@ -40,6 +41,7 @@ theorem vorZiele_nichtVor (b : Befehl) (hbk : kostenTaktart b ≠ .vorwaertskant
 theorem VorZielInnen.leer : VorZielInnen [] := by
   intro i b head art ziel member
   simp only [List.getElem?_nil] at head
+  cases head
 
 /-- A prefix keeps its targets; a suffix shifts them by the prefix length. -/
 theorem VorZielInnen.append {L R : List Befehl} (hL : VorZielInnen L) (hR : VorZielInnen R) :
@@ -60,7 +62,10 @@ theorem VorZielInnen.append {L R : List Befehl} (hL : VorZielInnen L) (hR : VorZ
     have res := hR iR b hhead art zielR hzR
     have : ziel = L.length + zielR := by omega
     rw [this]
-    constructor <;> (simp only [List.length_append]; omega)
+    constructor
+    · omega
+    · simp only [List.length_append]
+      omega
 
 /-- One command between a prefix and a suffix, with its targets bounded by an
     explicit obligation. -/
@@ -81,7 +86,8 @@ theorem VorZielInnen.drei (L : List Befehl) (b : Befehl) (R : List Befehl)
           List.getElem?_cons_zero] at head
         exact Option.some.inj head.symm
       subst b'
-      exact hB ziel member
+      have res := hB ziel member
+      exact ⟨res.1, by simp only [List.length_append, List.length_cons]; omega⟩
     · let iR := i - L.length - 1
       have hsub : i - L.length = iR + 1 := by omega
       have hhead : R[iR]? = some b' := by
@@ -94,13 +100,17 @@ theorem VorZielInnen.drei (L : List Befehl) (b : Befehl) (R : List Befehl)
       have res := hR iR b' hhead art zielR hzR
       have : ziel = (L.length + 1) + zielR := by omega
       rw [this]
-      constructor <;> (simp only [List.length_append, List.length_cons]; omega)
+      constructor
+      · omega
+      · simp only [List.length_append, List.length_cons]
+        omega
 
 /-- Appending a command that is not a forward edge cannot create a new target. -/
 theorem VorZielInnen.append_nichtVor {L : List Befehl} {b : Befehl}
     (hL : VorZielInnen L) (hbk : kostenTaktart b ≠ .vorwaertskante) :
     VorZielInnen (L ++ [b]) := by
-  have hB : ∀ z ∈ vorZiele L.length b, L.length + 1 ≤ z ∧ z ≤ L.length + 1 + [].length := by
+  have hB : ∀ z ∈ vorZiele L.length b,
+      L.length + 1 ≤ z ∧ z ≤ L.length + 1 + ([] : List Befehl).length := by
     intro z hz
     rw [vorZiele_nichtVor b hbk] at hz
     cases hz
@@ -125,12 +135,12 @@ theorem VorZielInnen.drei_nichtVor (b₁ b₂ b₃ : Befehl)
 
 theorem signedLiteral_nichtVor (slot : Nat) (value : Int) :
     kostenTaktart (signedLiteral slot value) ≠ .vorwaertskante := by
-  cases value <;> simp only [signedLiteral, kostenTaktart]
+  cases value <;> simp only [signedLiteral, kostenTaktart] <;> decide
 
 mutual
 
 theorem exprItemsVorZielInnen (slot : Nat) (tree : ExprItems scope types) :
-    VorZielInnen (itemCode slot tree).code := by
+    VorZielInnen (itemCode slot tree).code :=
   match tree with
   | .empty => exact VorZielInnen.leer
   | .next head tail => by
@@ -139,7 +149,7 @@ theorem exprItemsVorZielInnen (slot : Nat) (tree : ExprItems scope types) :
           (exprItemsVorZielInnen (slot + 1) tail))
 
 theorem labeledItemsVorZielInnen (slot : Nat) (tree : LabeledItems scope labels types) :
-    VorZielInnen (labeledCode slot tree).code := by
+    VorZielInnen (labeledCode slot tree).code :=
   match tree with
   | .empty => exact VorZielInnen.leer
   | .next _ head tail => by
@@ -148,14 +158,14 @@ theorem labeledItemsVorZielInnen (slot : Nat) (tree : LabeledItems scope labels 
           (labeledItemsVorZielInnen (slot + 1) tail))
 
 theorem casePayloadVorZielInnen (slot : Nat) (tree : CasePayload scope payload) :
-    VorZielInnen (caseCode slot tree).code := by
+    VorZielInnen (caseCode slot tree).code :=
   match tree with
   | .nullary _ => exact VorZielInnen.leer
   | .value expression => by
       simpa only [caseCode] using (exprVorZielInnen slot expression)
 
 theorem argsCodeVorZielInnen (slot : Nat) (tree : List (TypedExpr scope)) :
-    VorZielInnen (argsCode slot tree).code := by
+    VorZielInnen (argsCode slot tree).code :=
   match tree with
   | [] => exact VorZielInnen.leer
   | value :: rest => by
@@ -164,113 +174,113 @@ theorem argsCodeVorZielInnen (slot : Nat) (tree : List (TypedExpr scope)) :
           (argsCodeVorZielInnen (slot + 1) rest))
 
 theorem exprVorZielInnen (slot : Nat) (tree : Expr scope type) :
-    VorZielInnen (expr slot tree).code := by
+    VorZielInnen (expr slot tree).code :=
   match tree with
   | .lit value => by
       simpa only [expr, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor (.literal slot value) (by simp only [kostenTaktart]))
+        (VorZielInnen.einzel_nichtVor (.literal slot value) (by simp only [kostenTaktart]; decide))
   | .trueLit => by
       simpa only [expr, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor (.wahrheitswert slot true) (by simp only [kostenTaktart]))
+        (VorZielInnen.einzel_nichtVor (.wahrheitswert slot true) (by simp only [kostenTaktart]; decide))
   | .falseLit => by
       simpa only [expr, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor (.wahrheitswert slot false) (by simp only [kostenTaktart]))
+        (VorZielInnen.einzel_nichtVor (.wahrheitswert slot false) (by simp only [kostenTaktart]; decide))
   | .variable ref _ _ => by
       simpa only [expr, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor (.lesen slot ref.index) (by simp only [kostenTaktart]))
+        (VorZielInnen.einzel_nichtVor (.lesen slot ref.index) (by simp only [kostenTaktart]; decide))
   | .negativeLit value => by
       simpa only [expr, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor (.negativ slot value) (by simp only [kostenTaktart]))
+        (VorZielInnen.einzel_nichtVor (.negativ slot value) (by simp only [kostenTaktart]; decide))
   | .textLiteral decoded => by
       simpa only [expr, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor (.textLiteral slot decoded) (by simp only [kostenTaktart]))
+        (VorZielInnen.einzel_nichtVor (.textLiteral slot decoded) (by simp only [kostenTaktart]; decide))
   | .binary op left right => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot left)
-            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]; decide))
   | .div left right _ => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot left)
-            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]; decide))
   | .compare op left right => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot left)
-            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]; decide))
   | .neg operand => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen slot operand)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .not operand => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen slot operand)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .arrayValue items _ _ => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprItemsVorZielInnen slot items)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .arrayIndex base index _ _ => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot base)
-            (exprVorZielInnen (slot + 1) index)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 1) index)) (by simp only [kostenTaktart]; decide))
   | .tupleValue first second rest => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot first)
             (VorZielInnen.append (exprVorZielInnen (slot + 1) second)
-              (exprItemsVorZielInnen (slot + 2) rest))) (by simp only [kostenTaktart]))
+              (exprItemsVorZielInnen (slot + 2) rest))) (by simp only [kostenTaktart]; decide))
   | .tupleField base index => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen slot base)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .recordValue _ args fields _ => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (labeledItemsVorZielInnen slot args)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .recordField base _ _ _ => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen slot base)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .variantValue _ _ _ _ _ _ payload => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (casePayloadVorZielInnen slot payload)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .textConcat left right => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot left)
-            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 1) right)) (by simp only [kostenTaktart]; decide))
   | .textIndex base offset => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen slot base)
-            (exprVorZielInnen (slot + 1) offset)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 1) offset)) (by simp only [kostenTaktart]; decide))
   | .substring base first last => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append
             (VorZielInnen.append (exprVorZielInnen slot base)
               (exprVorZielInnen (slot + 1) first))
-            (exprVorZielInnen (slot + 2) last)) (by simp only [kostenTaktart]))
+            (exprVorZielInnen (slot + 2) last)) (by simp only [kostenTaktart]; decide))
   | .textLength base => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen slot base)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
   | .optionIsSome ref _ _ => by
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.einzel_nichtVor (.lesen slot ref.index)
-            (by simp only [kostenTaktart])) (by simp only [kostenTaktart]))
+            (by simp only [kostenTaktart]; decide)) (by simp only [kostenTaktart]; decide))
   | .logic op left right => by
       let leftLen := (expr slot left).code.length
       let rightLen := (expr slot right).code.length
       have hB : ∀ z ∈ vorZiele leftLen (.springeWenn slot op.skips (rightLen + 1)),
           leftLen + 1 ≤ z ∧ z ≤ leftLen + 1 + rightLen := by
         intro z hz
-        simp only [vorZiele, List.mem_cons, List.mem_singleton] at hz
+        simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
         rcases hz with rfl | rfl <;> omega
       have hMid := VorZielInnen.drei (expr slot left).code
         (.springeWenn slot op.skips (rightLen + 1)) (expr slot right).code
@@ -280,113 +290,117 @@ theorem exprVorZielInnen (slot : Nat) (tree : Expr scope type) :
 theorem optionCodeVorZielInnen (slot : Nat) (tree : OptionInitializer scope count) :
     VorZielInnen (optionCode slot tree).code := by
   cases tree with
-  | absent => by
+  | absent =>
       simpa only [optionCode, optionOperand, optionInstruction, Fragment.anhaengen,
         Fragment.einzel, Fragment.leer, List.nil_append] using
         (VorZielInnen.einzel_nichtVor
           (.baueVariante slot [] indexOptionLabels (indexOptionPayloads count)
-            ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ _)⟩) (by simp only [kostenTaktart]))
-  | present value _ => by
+            ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ _)⟩) (by simp only [kostenTaktart]; decide))
+  | present value _ =>
       simpa only [optionCode, optionOperand, optionInstruction, Fragment.anhaengen,
         Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen slot value)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
 
 theorem accessCodeVorZielInnen (tree : Access before after) :
     VorZielInnen (accessCode tree).code := by
   cases tree with
-  | load _ _ _ _ _ _ _ index _ => by
+  | load _ _ _ _ _ _ _ index _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append_nichtVor (exprVorZielInnen 0 index)
-            (by simp only [kostenTaktart])) (by simp only [kostenTaktart]))
-  | store _ _ _ _ _ index value _ => by
+            (by simp only [kostenTaktart]; decide)) (by simp only [kostenTaktart]; decide))
+  | store _ _ _ _ _ index value _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
-          (by simp only [kostenTaktart]))
-  | swap _ _ _ _ _ _ index value _ => by
+          (by simp only [kostenTaktart]; decide))
+  | swap _ _ _ _ _ _ index value _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
-          (by simp only [kostenTaktart]))
-  | vergleicheTausche _ _ _ _ _ _ index expected neu _ => by
+          (by simp only [kostenTaktart]; decide))
+  | vergleicheTausche _ _ _ _ _ _ index expected neu _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append
             (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 expected))
-            (exprVorZielInnen 2 neu)) (by simp only [kostenTaktart]))
-  | holeUndAddiere _ _ _ _ _ _ index betrag _ => by
+            (exprVorZielInnen 2 neu)) (by simp only [kostenTaktart]; decide))
+  | holeUndAddiere _ _ _ _ _ _ index betrag _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 betrag))
-          (by simp only [kostenTaktart]))
-  | erwarte _ _ _ _ _ _ index _ _ => by
+          (by simp only [kostenTaktart]; decide))
+  | erwarte _ _ _ _ _ _ index _ _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append_nichtVor (exprVorZielInnen 0 index)
-            (by simp only [kostenTaktart])) (by simp only [kostenTaktart]))
-  | veroeffentliche _ _ _ _ index value _ => by
+            (by simp only [kostenTaktart]; decide)) (by simp only [kostenTaktart]; decide))
+  | veroeffentliche _ _ _ _ index value _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
 
 theorem narrowFailureVorZielInnen (tree : NarrowFailure result scope) :
     VorZielInnen (narrowFailureCode tree).code := by
   cases tree with
-  | void _ => by
+  | void _ =>
       simpa only [narrowFailureCode, Fragment.einzel] using
-        (VorZielInnen.einzel_nichtVor .rueckVoid (by simp only [kostenTaktart]))
-  | value expected payload _ => by
+        (VorZielInnen.einzel_nichtVor .rueckVoid (by simp only [kostenTaktart]; decide))
+  | value expected payload _ =>
       simpa only [narrowFailureCode, Fragment.anhaengen, Fragment.einzel,
         List.append_assoc] using
         (VorZielInnen.append_nichtVor (exprVorZielInnen 0 payload)
-          (by simp only [kostenTaktart]))
+          (by simp only [kostenTaktart]; decide))
 
 theorem narrowTestVorZielInnen (source : Nat) (lower upper : Int) (F : List Befehl)
     (hF : VorZielInnen F) : VorZielInnen (narrowTest source lower upper F.length ++ F) := by
   let pre : List Befehl := [.lesen 2 source, signedLiteral 1 lower, .vergleichen .le 1]
   let mid : List Befehl := [signedLiteral 1 upper, .vergleichen .lt 1]
+  have hmidLen : mid.length = 2 := by simp only [mid, List.length_cons, List.length_nil]
   have hpre : VorZielInnen pre := by
     dsimp only [pre]
     exact VorZielInnen.drei_nichtVor (.lesen 2 source) (signedLiteral 1 lower)
-      (.vergleichen .le 1) (by simp only [kostenTaktart]) (signedLiteral_nichtVor 1 lower)
-      (by simp only [kostenTaktart])
+      (.vergleichen .le 1) (by simp only [kostenTaktart]; decide) (signedLiteral_nichtVor 1 lower)
+      (by simp only [kostenTaktart]; decide)
   have hmid : VorZielInnen mid := by
     dsimp only [mid]
     exact VorZielInnen.zwei_nichtVor (signedLiteral 1 upper) (.vergleichen .lt 1)
-      (signedLiteral_nichtVor 1 upper) (by simp only [kostenTaktart])
-  have hSp : ∀ z ∈ vorZiele (pre.length + 1 + mid.length + 1)
-      (.springe (F.length + 1)),
-      (pre.length + 1 + mid.length + 1) + 1 ≤ z ∧
-        z ≤ (pre.length + 1 + mid.length + 1) + 1 + F.length := by
+      (signedLiteral_nichtVor 1 upper) (by simp only [kostenTaktart]; decide)
+  have hSpF := VorZielInnen.drei ([] : List Befehl) (.springe (F.length + 1)) F
+    VorZielInnen.leer hF (by
+      intro z hz
+      simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
+      subst z
+      omega)
+  have hBmid : ∀ z ∈ vorZiele mid.length (.springeWenn 1 true 2),
+      mid.length + 1 ≤ z ∧ z ≤ mid.length + 1 + ([.springe (F.length + 1)] ++ F).length := by
     intro z hz
-    simp only [vorZiele, List.mem_singleton] at hz
-    subst z
-    omega
-  have hTail := VorZielInnen.drei (pre ++ [.springeWenn 1 true 2] ++ mid)
-    (.springe (F.length + 1)) F
-    (VorZielInnen.drei pre (.springeWenn 1 true 2) mid hpre hmid (by
-      intro z hz
-      simp only [vorZiele, List.mem_cons, List.mem_singleton] at hz
-      rcases hz with rfl | rfl <;> simp only [List.length_append, List.length_cons,
-        List.length_nil] <;> omega)) hF hSp
+    simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
+    rcases hz with rfl | rfl <;>
+      simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
+  have hTail := VorZielInnen.drei mid (.springeWenn 1 true 2)
+    ([.springe (F.length + 1)] ++ F) hmid hSpF hBmid
+  have hB1 : ∀ z ∈ vorZiele pre.length (.springeWenn 1 false 5),
+      pre.length + 1 ≤ z ∧ z ≤ pre.length + 1 +
+        (mid ++ [.springeWenn 1 true 2] ++ [.springe (F.length + 1)] ++ F).length := by
+    intro z hz
+    simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
+    rcases hz with rfl | rfl <;>
+      simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
   have hAll := VorZielInnen.drei pre (.springeWenn 1 false 5)
-    (mid ++ [.springeWenn 1 true 2, .springe (F.length + 1)] ++ F) hpre hTail (by
-      intro z hz
-      simp only [vorZiele, List.mem_cons, List.mem_singleton] at hz
-      rcases hz with rfl | rfl <;> simp only [List.length_append, List.length_cons,
-        List.length_nil] <;> omega)
+    (mid ++ [.springeWenn 1 true 2] ++ [.springe (F.length + 1)] ++ F) hpre hTail hB1
   simpa only [narrowTest, pre, mid, List.append_assoc] using hAll
 
-theorem narrowCodeVorZielInnen (source : Nat) (lower upper : Int)
-    (tree : NarrowFailure result scope) : VorZielInnen (narrowCode source lower upper tree).code := by
+theorem narrowCodeVorZielInnen {lo hi : Int} (source : Local scope (Ty.int lo hi))
+    (lower upper : Int) (tree : NarrowFailure result scope) :
+    VorZielInnen (narrowCode source lower upper tree).code := by
   let fallback := (narrowFailureCode tree).code
-  have hChain : VorZielInnen (narrowTest source lower upper fallback.length ++ fallback) :=
-    narrowTestVorZielInnen source lower upper fallback (narrowFailureVorZielInnen tree)
+  have hChain : VorZielInnen (narrowTest source.index lower upper fallback.length ++ fallback) :=
+    narrowTestVorZielInnen source.index lower upper fallback (narrowFailureVorZielInnen tree)
   have hBound : kostenTaktart (.bindeWert 2 (narrowBinding source lower upper).type false) ≠
-      .vorwaertskante := by simp only [kostenTaktart]
+      .vorwaertskante := by simp only [kostenTaktart]; decide
   have hAll := VorZielInnen.append_nichtVor hChain hBound
   simpa only [narrowCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
     List.append_assoc, fallback] using hAll
@@ -394,4 +408,4 @@ theorem narrowCodeVorZielInnen (source : Nat) (lower upper : Int)
 termination_by structural tree
 end
 
-end Gabbro.Core.Beobachtung.Vorziel
+end Vorziel
