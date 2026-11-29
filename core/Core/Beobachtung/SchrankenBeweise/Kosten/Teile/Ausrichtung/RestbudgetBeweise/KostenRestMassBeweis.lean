@@ -373,12 +373,27 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
   subst rows
   have innerSome : ∃ t, inner = some t := by
     cases inner with
-    | none => exact False.elim (blank rfl (by omega))
+    | none =>
+      have depthZero : depth = 0 := blank rfl
+      omega
     | some t => exact ⟨t, rfl⟩
   obtain ⟨t, rfl⟩ := innerSome
+  have headBody : (unitBody u.2).code[pc]? = some (.pruefeMass slot) := by
+    have progEq : (programm u).code = (unitBody u.2).code ++ [.starte mainName, .ende] := by
+      simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
+    rw [progEq] at head
+    by_cases within : pc < (unitBody u.2).code.length
+    · rwa [List.getElem?_append_left within] at head
+    · have ge : (unitBody u.2).code.length ≤ pc := Nat.le_of_not_gt within
+      have pcBound : pc < (programm u).code.length := (List.getElem?_eq_some_iff.mp (by simpa only [progEq] using head)).1
+      have idx : pc - (unitBody u.2).code.length = 0 ∨ pc - (unitBody u.2).code.length = 1 := by omega
+      rw [List.getElem?_append_right ge] at head
+      rcases idx with h0 | h1
+      · rw [h0] at head; simp only [List.getElem?_cons_zero] at head; cases head
+      · rw [h1] at head; simp only [List.getElem?_cons_zero, List.getElem?_nil] at head; cases head
   obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
     declared, code, rowsEqDecl, preRowsLen, funProfile, position, zero⟩ :=
-    massPC_profile (some t) (1 + main + 1) u.2 head nodup hdecls
+    massPC_profile (some t) (1 + main + 1) u.2 headBody nodup hdecls
   subst slot
   have prologPos : 0 < (measurePrologue (some m)).code.length := by
     simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
