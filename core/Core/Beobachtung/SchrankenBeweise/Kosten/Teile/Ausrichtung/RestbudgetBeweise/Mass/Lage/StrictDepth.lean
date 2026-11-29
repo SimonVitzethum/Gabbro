@@ -37,6 +37,15 @@ private theorem foldl_ge_ausPunkt {α : Type} (list : List α) (a b : α → Nat
   intro start
   exact gen list start start le_rfl point
 
+private theorem foldl_add_start {α : Type} (list : List α) (a : α → Nat) (start : Nat) :
+    list.foldl (fun acc y => acc + a y) start = start + list.foldl (fun acc y => acc + a y) 0 := by
+  induction list generalizing start with
+  | nil => simp only [List.foldl_nil, Nat.add_zero]
+  | cons y ys ih =>
+    simp only [List.foldl_cons]
+    rw [ih (start + a y), ih (a y)]
+    omega
+
 private theorem foldl_strict_ausPunkt {α : Type} (list : List α) (a b : α → Nat)
     (x : α) (hit : x ∈ list)
     (strict : a x + 1 ≤ b x) (point : ∀ y ∈ list, a y ≤ b y) :
@@ -51,12 +60,14 @@ private theorem foldl_strict_ausPunkt {α : Type} (list : List α) (a b : α →
           intro z mem
           exact point z (List.mem_cons_of_mem y mem)
         have rest := foldl_ge_ausPunkt ys a b other 0
+        rw [foldl_add_start ys a (0 + a x), foldl_add_start ys b (0 + b x)]
         omega
       · have strictY : a y ≤ b y := point y (List.mem_cons_self : y ∈ y :: ys)
         have pointRest : ∀ z ∈ ys, a z ≤ b z := by
           intro z mem
           exact point z (List.mem_cons_of_mem y mem)
         have stepRest := ih x hit strict pointRest
+        rw [foldl_add_start ys a (0 + a y), foldl_add_start ys b (0 + b y)]
         omega
 
 private theorem name_mem_alleFunktionen {before after : Scope} (tree : UnitBody before after)
@@ -157,10 +168,12 @@ theorem gespeicherteFunktionAnzahl_strict_amCheck {u : Ast.Unit} {r : Rahmen}
     have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
     subst kern'
     exact installed measured
+  have eintrag : massEintrag name.val (some name) none = none := by
+    simp only [massEintrag, Option.map_some, beq_self_eq_true, if_true]
   have aktiveGleich : (r.aktiveMasse name.val).length =
       (gespeicherteMasse name.val r.fortsetzungen).length := by
-    simp only [Rahmen.aktiveMasse, massEintrag, named, Option.map_some, beq_self_eq_true,
-      if_true, fresh, Option.toList_none, List.nil_append]
+    rw [Rahmen.aktiveMasse, named, fresh, eintrag]
+    rfl
   have strict : gespeicherteNameAnzahl name.val r.fortsetzungen + 1 ≤ kern.aktivierungen := by
     rw [equalMass, ← aktiveGleich]
     exact activeBefore
