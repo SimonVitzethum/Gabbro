@@ -297,12 +297,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           omega) hbody0
       have hmidSz : schnittZieleBeschraenkt (p ++ [ft] ++ bodyCode) := szgDrei hp hft hbody
       have hmid : ∀ i cmd, (p ++ [ft] ++ bodyCode)[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i := by
-        apply szgRelativ
-        · dsimp only [full]
+          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
+        szgRelativ (a := p ++ [ft] ++ bodyCode) (full := full) (off := 0) (by
+          dsimp only [full]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
-        · exact hmidSz
+          omega) hmidSz
       have hlast : (∀ t ∈ schnittSprungZiele
           (Befehl.forNaechster back (rangeBinding name low high).type)
           (p.length + 1 + bodyCode.length), t ≤ full.length) ∧
