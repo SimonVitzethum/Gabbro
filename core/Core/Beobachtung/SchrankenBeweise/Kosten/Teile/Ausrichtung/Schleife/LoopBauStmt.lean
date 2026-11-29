@@ -33,13 +33,13 @@ private theorem supply_start_single {name : Option Identifier} {start src dist :
       simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
       subst b
       cases here
-      refine ⟨base, test, cond, body, cleanup, passes, rfl, fresh, ?_, ?_⟩
+      refine ⟨base, test, cond, body, cleanup, passes, rfl, fresh, ?_, ?_, ?_⟩
       · intro src' distance' eq
         cases eq
         simpa only [Nat.zero_add] using addr
+      · exact atSuccessor
       · intro lower upper index skip shadow missing eq
         cases eq
-      · exact atSuccessor
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
 
 /-- A single test instruction supplies the test side at its own address. -/
