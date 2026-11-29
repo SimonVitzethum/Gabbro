@@ -219,19 +219,31 @@ def SplitAtAussage : Prop :=
 
 def RegionAtErfuellbarAussage : Prop := MemErfuellbarAussage .regionAt
 
-/-- An occurrence whose computed span lies outside the held region keeps the regions and forwards
+/-- An occurrence whose run-time values lie outside the held region keeps the regions and forwards
     to the handler. This is the separate joint-satisfiability instance of the failure branch. -/
 def RegionAtElseAussage : Prop :=
-  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot a n handler : Nat) (region : MemRegion),
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot aSlot nSlot handler : Nat)
+    (region : MemRegion) (a n : Nat),
     heldMemRegion target s c slot = some region ∧
+    (s.lokal c).values aSlot = some a ∧ (s.lokal c).values nSlot = some n ∧
     ¬ (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) ∧
-    ∃ next, (MemInstruction.selectRegion slot a n handler).evaluate target s c = some next ∧
+    ∃ next, (MemInstruction.selectRegion slot aSlot nSlot handler).evaluate target s c = some next ∧
+      next.regions = (s.lokal c).regions ∧ next.result = some (.outside handler) ∧
+      next.regionContinuation = some handler
+
+/-- An unwritten value slot is a failed run-time check: it takes the same else channel, never a halt. -/
+def RegionAtMissingValueElseAussage : Prop :=
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot aSlot nSlot handler : Nat)
+    (region : MemRegion),
+    heldMemRegion target s c slot = some region ∧
+    ((s.lokal c).values aSlot = none ∨ (s.lokal c).values nSlot = none) ∧
+    ∃ next, (MemInstruction.selectRegion slot aSlot nSlot handler).evaluate target s c = some next ∧
       next.regions = (s.lokal c).regions ∧ next.result = some (.outside handler) ∧
       next.regionContinuation = some handler
 
 def RegionAtAussage : Prop :=
-  memObligationsKern .regionAt ∧ RegionAtMeaningAussage ∧
-    RegionAtErfuellbarAussage ∧ RegionAtElseAussage
+  memObligationsKern .regionAt ∧ RegionAtMeaningAussage ∧ SetValueMeaningAussage ∧
+    RegionAtErfuellbarAussage ∧ RegionAtElseAussage ∧ RegionAtMissingValueElseAussage
 
 def SplitPagesAussage : Prop :=
   memObligationsKern .splitPages ∧ SplitPagesMeaningAussage ∧ MemErfuellbarAussage .splitPages
