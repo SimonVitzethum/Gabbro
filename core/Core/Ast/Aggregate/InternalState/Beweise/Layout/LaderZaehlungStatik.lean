@@ -81,32 +81,50 @@ private theorem zaehleVerlaengert_nach_definiere_mitPrefix :
           | asyncFunction args => rfl
           | constant cn ordinary written valid value static fits =>
               exfalso
-              obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.constant cn ordinary written valid value static fits)
-                (m := 0) iEq declLookup
+              have dl : ((expr 0 value).code ++
+                  [Befehl.bindeWert 0 written.type true])[0]? =
+                  some (Befehl.definiere name ps res g skip m calls eff) := by
+                simpa only [i0, decl, Fragment.anhaengen, Fragment.einzel,
+                  Fragment.mitScope_code] using declLookup
+              by_cases within : 0 < (expr 0 value).code.length
+              · rw [List.getElem?_append_left within] at dl
+                exact ((Ausdruckscode.keinDefiniere (expr_ausdruckscode 0 value) 0
+                  (Befehl.definiere name ps res g skip m calls eff) dl
+                  name ps res g skip m calls eff) rfl)
+              · have hnil : (expr 0 value).code.length = 0 := by omega
+                rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at dl
+                simp only [List.getElem?_cons_zero, Option.some.injEq] at dl
+                cases dl
           | record exported cn fields valid distinct =>
               exfalso
-              obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.record exported cn fields valid distinct)
-                (m := 0) iEq declLookup
+              have dl := declLookup
+              simp only [i0, decl, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_cons_zero, Option.some.injEq] at dl
+              cases dl
           | tagged exported cn hd tl valid distinct =>
               exfalso
-              obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.tagged exported cn hd tl valid distinct)
-                (m := 0) iEq declLookup
+              have dl := declLookup
+              simp only [i0, decl, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_cons_zero, Option.some.injEq] at dl
+              cases dl
           | table item =>
               exfalso
-              obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.table item) (m := 0) iEq declLookup
+              have dl := declLookup
+              simp only [i0, decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction,
+                List.getElem?_cons_zero, Option.some.injEq] at dl
+              cases dl
           | effectGroup item =>
               exfalso
-              obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.effectGroup item) (m := 0) iEq declLookup
+              have dl := declLookup
+              simp only [i0, decl, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_cons_zero, Option.some.injEq] at dl
+              cases dl
           | environment cn abi row secret =>
               exfalso
-              obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.environment cn abi row secret)
-                (m := 0) iEq declLookup
+              have dl := declLookup
+              simp only [i0, decl, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_cons_zero, Option.some.injEq] at dl
+              cases dl
         rw [hskip]
         simp only [List.append_assoc] at lookup ⊢
         rw [show ((unitBody vor).code ++
