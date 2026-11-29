@@ -413,6 +413,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggre
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckInduktion
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypElab
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypZusammenbau
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftExpr
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
