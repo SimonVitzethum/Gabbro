@@ -90,22 +90,20 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
       · have pcEq : pc = off := by omega
         subst pc
         have lk : [Befehl.starte mainName, Befehl.ende][0]? = some b := by
-          have hlenPre : (pre ++ ([] : List Befehl)).length = off := by
-            simp only [List.append_nil, hlen]
-          rw [List.getElem?_append_right hlenPre] at lookup
+          rw [List.getElem?_append_right
+            (by simp only [unitBody, Fragment.leer, List.append_nil, hlen])] at lookup
           simpa only [Nat.sub_self] using lookup
         simp only [List.getElem?_cons_zero, Option.some.injEq] at lk
-        rw [lk] at hEq
+        rw [← lk] at hEq
         cases hEq
       · have pcEq : pc = off + 1 := by omega
         subst pc
         have lk : [Befehl.starte mainName, Befehl.ende][1]? = some b := by
-          have hlenPre : (pre ++ ([] : List Befehl)).length = off := by
-            simp only [List.append_nil, hlen]
-          rw [List.getElem?_append_right (by rw [hlenPre]; omega)] at lookup
+          rw [List.getElem?_append_right
+            (by simp only [unitBody, Fragment.leer, List.append_nil, hlen]; omega)] at lookup
           simpa only [Nat.add_sub_cancel_left] using lookup
         simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lk
-        rw [lk] at hEq
+        rw [← lk] at hEq
         cases hEq
   | @step before middle after first rest ih =>
       intro pc b lookup here edef
@@ -136,8 +134,10 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
         obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
         refine ⟨sp', ?_, ?_, ?_⟩
         · simp only [LaderSpans, List.mem_append]; exact Or.inr sp'mem
-        · omega
-        · omega
+        · rw [hskip]
+          omega
+        · rw [hskip]
+          exact sp'pos
       · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
             sp.1 ≤ pc ∧ pc < sp.2 := ⟨sp, spRest, spLo, spHi⟩
         have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
