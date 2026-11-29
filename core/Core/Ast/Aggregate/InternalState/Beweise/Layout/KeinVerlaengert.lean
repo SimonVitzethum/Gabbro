@@ -56,16 +56,14 @@ private theorem ausdruck_keinVerlaengert (slot : Nat) (e : Expr scope type) :
     KeinVerlaengertCode (expr slot e).code := by
   intro i b lookup
   cases hv : verlaengertGlobale b with
-  | false => exact hv
+  | false => rfl
   | true =>
       have step := expr_ausdruckscode slot e i b lookup
       have hglob : (b.auswerten (Rahmen.start []) (fun _ => false)).globale =
           (Rahmen.start []).globale := by
         rcases step.2 (Rahmen.start []) with advances | stopped
         · rw [advances.2.2]
-          rfl
         · rw [stopped]
-          rfl
       have hlen := verlaengertGlobale_auswerten_laenge b (Rahmen.start [])
         (fun _ => false) hv
       rw [hglob] at hlen
