@@ -183,7 +183,7 @@ theorem frameTargetsAreEntries_lauf (plan : Bauplan) (frag : Fragment)
             frameTargetsAreEntries_nach_auswerten (verknuepfteFragmente plan).code
               (ρ.zeit.zustand j) c0 b hi (ih c0)
         · simp only [Befehl.nach]
-          rw [Function.update_of_ne (fun h => hcc h.symm)]
+          rw [Function.update_of_ne hcc]
           exact ih c
       | antwort _ astep =>
         obtain ⟨_, _, _, hnext⟩ := astep
