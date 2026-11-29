@@ -47,18 +47,21 @@ theorem iommu_regionLive {k run cut offer read s spur next}
     · obtain ⟨label, _, _, hnext⟩ := rest
       rw [hnext]
       rfl
-  · obtain ⟨atIndex, fault, _, _, hnext⟩ := rest
+  · obtain ⟨atIndex, rest⟩ := rest
+    obtain ⟨fault, rest⟩ := rest
+    obtain ⟨_, rest⟩ := rest
+    obtain ⟨_, hnext⟩ := rest
     rw [hnext]
     rfl
 
 /-- A private context step of the linked whole leaves the liveness map untouched. The rule gives
     the frame transfer `b.nach`, and the machine execution of a private action keeps the rights and
     leases of that frame. -/
-theorem kontext_regionLive (plan : Bauplan)
-    (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
-    {run : HwLauf} {t : Nat} {s s' u : Zustand}
-    {p : Plan} {spur : SchrittSpur Zelle Int} {c : Kontext} {w : PUnit} :
-    let E := (verknuepfteFragmente plan).einheit plan.plattform
+theorem kontext_regionLive (pl : Bauplan)
+    (hpriv : ∀ b ∈ (verknuepfteFragmente pl).code, b.Privat)
+    {run : HwLauf} {t : Nat} {s s' : Zustand}
+    {spur : SchrittSpur Zelle Int} {c : Kontext} {w : PUnit} :
+    let E := (verknuepfteFragmente pl).einheit pl.plattform
     I.Schritt E.einrichtung E.system E.katalog run t s (.kontext c w, spur) s' →
     Zustand.regionLive s' = Zustand.regionLive s := by
   dsimp only
@@ -66,16 +69,16 @@ theorem kontext_regionLive (plan : Bauplan)
   cases step with
   | kontext keinAbsturz bereit regel aus =>
       obtain ⟨b, head, idealStep⟩ := regel
-      have idealPrivat : b.ideal c s w [p] u := by
+      have idealPrivat : b.ideal c s w [plan] u := by
         simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal,
-          Fragment.einheit, Schrankendaten.leer] using idealStep
-      have hbmem : b ∈ (verknuepfteFragmente plan).code := kopf_mem head
+          Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep
+      have hbmem : b ∈ (verknuepfteFragmente pl).code := kopf_mem head
       have hbpriv : b.Privat := hpriv b hbmem
-      obtain ⟨hp, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealPrivat
-      have hregel : b.impl c s w [p] u :=
-        (b.impl_privat hbpriv c s w [p] u).2 ⟨hp, hnach⟩
+      obtain ⟨hp, hnach⟩ := (b.ideal_privat hbpriv c s w [plan] u).1 idealPrivat
+      have hregel : b.impl c s w [plan] u :=
+        (b.impl_privat hbpriv c s w [plan] u).2 ⟨hp, hnach⟩
       have hfull := b.vollzug_genau_privat hbpriv
-        (e := ((verknuepfteFragmente plan).einheit plan.plattform).einrichtung) hregel aus
+        (e := ((verknuepfteFragmente pl).einheit pl.plattform).einrichtung) hregel aus
       obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
       rw [hrechte, hleihen, hnach]
       rfl
