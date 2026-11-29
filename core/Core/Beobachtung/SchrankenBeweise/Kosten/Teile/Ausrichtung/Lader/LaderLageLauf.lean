@@ -13,15 +13,17 @@ open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 private theorem laderPcUnit_null (u : Ast.Unit) : LaderPcUnit u 0 := by
-  cases hbody : u.2 with
-  | done =>
-      refine ⟨(0, 1), ?_, rfl, by simp⟩
-      simp only [LaderSpans, hbody, List.mem_cons, List.mem_singleton, or_false, or_true]
-  | step first rest =>
-      refine ⟨(0, (LaderDeclCode first).length), ?_, rfl, ?_⟩
-      · simp only [LaderSpans, hbody, List.mem_append, List.mem_singleton, true_or, or_true]
-      · have hpos := LaderDeclCode.laenge_pos first
-        omega
+  cases u with
+  | mk after body =>
+      cases body with
+      | done =>
+          refine ⟨(0, 1), ?_, rfl, by simp⟩
+          simp only [LaderSpans, List.mem_cons, List.mem_singleton, or_false, or_true]
+      | step first rest =>
+          refine ⟨(0, (LaderDeclCode first).length), ?_, rfl, ?_⟩
+          · simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true]
+          · have hpos := LaderDeclCode.laenge_pos first
+            omega
 
 private theorem laderLage_startRahmen (u : Ast.Unit) (scope : Scope) (platform : Plattform)
     (regions : List Strecke) :
@@ -31,16 +33,16 @@ private theorem laderLage_startRahmen (u : Ast.Unit) (scope : Scope) (platform :
     simp only [Rahmen.start] at f ⊢
     exact laderPcUnit_null u
   · intro k mem
-    simpa only [Rahmen.start] using mem
+    simp only [Rahmen.start] at mem
+    cases mem
 
 private theorem laderLage_startZustand {P : Plattform} {u : UnitMitSchranken} {a : AussenStart} :
     ∀ c, LaderLage u.baum ((I.startzustand (einheitMitSchranken P u) a).2.lokal c) := by
   intro c
   unfold I.startzustand
   dsimp only
-  rw [show (einheitMitSchranken P u).startdaten =
-      startdaten (fragment .unit u.baum).eingang (programm u.baum).eintritte
-        (a.assignment 0) P a.regions from rfl]
+  dsimp only [einheitMitSchranken, elaborieren, Fragment.einheit]
+  rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
   simp only [startdaten, Zustand.start]
   rw [programm_eintritte_none u.baum c, programm_eintritte_none u.baum eintritt]
   simp only [Option.getD_none, if_false, if_true]
@@ -78,8 +80,8 @@ private theorem laderLage_verbraucheSchreibe (u : Ast.Unit) {r : Rahmen} (here :
     LaderLage u (verbraucheSchreibe dst q r a) := by
   unfold verbraucheSchreibe
   split
-  · exact laderLage_halt u here _
   · exact laderLage_schreibe u here dst _ lookup
+  · exact laderLage_halt u here _
 
 private theorem laderLage_transferGrenze (u : Ast.Unit) {r : Rahmen} (here : LaderLage u r)
     {b : Befehl} (lookup : (programm u).code[r.pc]? = some b) (live : Nat → Bool)
@@ -137,24 +139,43 @@ private theorem laderLage_verbraucheNach (u : Ast.Unit) {b : Befehl} {c : Kontex
       _
 
 private theorem laderLage_faedenNach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zustand}
-    (ok : ∀ d, LaderLage u.baum (s.lokal d))
-    (lookup : (programm u.baum).code[(s.lokal c).pc]? = some b)
+    (ok : ∀ d, LaderLage u (s.lokal d))
+    (lookup : (programm u).code[(s.lokal c).pc]? = some b)
     (stapel : Option Nat) :
-    ∀ d, LaderLage u.baum (((b.form.mitStapelgrenze stapel).faedenNach c s).lokal d) := by
-  have source := fragment_quellklassenrein .unit u.baum b (List.mem_of_getElem? lookup)
-  have noThread : b.klasse ≠ .starte ∧ b.klasse ≠ .beende ∧ b.klasse ≠ .verbinde := by
-    rcases source with plain | ⟨z, hz⟩
-    · rcases plain with hloc | hruf
-      · rw [hloc]
-        simp only [reduceCtorEq, and_self]
-      · rw [hruf]
-        simp only [reduceCtorEq, and_self]
-    · rw [hz]
-      cases z <;> simp only [Zugriffsform.klasse, reduceCtorEq, and_self]
+    ∀ d, LaderLage u (((b.form.mitStapelgrenze stapel).faedenNach c s).lokal d) := by
+  have source := fragment_quellklassenrein .unit u b (List.mem_of_getElem? lookup)
+  have notStarte : b.klasse ≠ .starte := by
+    intro h
+    rcases source with ⟨hloc | hruf⟩ | ⟨z, hz⟩
+    · rw [hloc] at h
+      cases h
+    · rw [hruf] at h
+      cases h
+    · rw [hz] at h
+      cases z <;> simp only [Befehl.klasse, Zugriffsform.klasse, reduceCtorEq] at h
+  have notBeende : b.klasse ≠ .beende := by
+    intro h
+    rcases source with ⟨hloc | hruf⟩ | ⟨z, hz⟩
+    · rw [hloc] at h
+      cases h
+    · rw [hruf] at h
+      cases h
+    · rw [hz] at h
+      cases z <;> simp only [Befehl.klasse, Zugriffsform.klasse, reduceCtorEq] at h
+  have notVerbinde : b.klasse ≠ .verbinde := by
+    intro h
+    rcases source with ⟨hloc | hruf⟩ | ⟨z, hz⟩
+    · rw [hloc] at h
+      cases h
+    · rw [hruf] at h
+      cases h
+    · rw [hz] at h
+      cases z <;> simp only [Befehl.klasse, Zugriffsform.klasse, reduceCtorEq] at h
   have eqNach : (b.form.mitStapelgrenze stapel).faedenNach c s =
       (b.form.mitStapelgrenze stapel).nach c s 0 := by
     unfold Schrittform.faedenNach
-    simp only [Befehl.form, noThread.1, noThread.2.1, noThread.2.2]
+    unfold Schrittform.mitStapelgrenze
+    split <;> simp only [Befehl.form, notStarte, notBeende, notVerbinde]
   rw [eqNach]
   exact laderLage_nach u ok lookup stapel 0
 
@@ -165,22 +186,21 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {P : Plattform} {b : Befe
     (step : (b.form.mitStapelgrenze (schrankenAusDeklaration u.deklaration).stapel).ideal
       c s PUnit.unit plans u') :
     ∀ d, LaderLage u.baum (u'.lokal d) := by
-  let stapel := (schrankenAusDeklaration u.deklaration).stapel
   unfold Schrittform.ideal at step
   split at step
   all_goals first
-    | obtain ⟨_, rfl⟩ := step
-      exact laderLage_nach u ok lookup stapel 0
-    | obtain ⟨_, rfl⟩ := step
-      exact laderLage_verbraucheNach u ok lookup stapel
-    | rcases step with ⟨_, _, rfl⟩ | ⟨_, v, _, _, rfl⟩
-      · apply laderLage_update
-        exact laderLage_halt u.baum (ok c) _
-      · exact laderLage_nach u ok lookup stapel v
-    | rcases step with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
-      · apply laderLage_update
-        exact laderLage_halt u.baum (ok c) _
-      · exact laderLage_faedenNach u ok lookup stapel
+    | (obtain ⟨_, rfl⟩ := step;
+       exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel 0)
+    | (obtain ⟨_, rfl⟩ := step;
+       exact laderLage_verbraucheNach u ok lookup (schrankenAusDeklaration u.deklaration).stapel)
+    | (rcases step with ⟨_, _, rfl⟩ | ⟨_, v, _, _, rfl⟩
+       · apply laderLage_update
+         exact laderLage_halt u.baum (ok c) _
+       · exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel v)
+    | (rcases step with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
+       · apply laderLage_update
+         exact laderLage_halt u.baum (ok c) _
+       · exact laderLage_faedenNach u ok lookup (schrankenAusDeklaration u.deklaration).stapel)
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
     {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
