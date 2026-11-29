@@ -214,46 +214,46 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · intro i b lookup
-        cases i with
-        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
-        | succ i => simp at lookup; cases lookup
+      · simpa only [htree, decl, Fragment.mitScope_code, Fragment.einzel] using
+          (keinLoop_singletonF (b := .definiereRecord name.val (recordLabels members) (recordTypes members))
+            _ rfl (by simp only [kostenTaktart]; decide)
+            (by simp only [kostenTaktart]; decide))
   | tagged _ _ first tail _ _ =>
       simp only [htree, declRestProfil] at profile
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · intro i b lookup
-        cases i with
-        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
-        | succ i => simp at lookup; cases lookup
+      · simpa only [htree, decl, Fragment.mitScope_code, Fragment.einzel] using
+          (keinLoop_singletonF (b := .definiereVariante _ (variantLabels (first :: tail)) (variantPayloads (first :: tail)))
+            _ rfl (by simp only [kostenTaktart]; decide)
+            (by simp only [kostenTaktart]; decide))
   | table item =>
       simp only [htree, declRestProfil] at profile
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · intro i b lookup
-        cases i with
-        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
-        | succ i => simp at lookup; cases lookup
+      · simpa only [htree, decl, Fragment.mitScope_code, Fragment.einzel] using
+          (keinLoop_singletonF (b := .definiereTraeger item.count ((recordLabels item.fields).map Subtype.val) (tupleType (recordTypes item.fields)) item.exported)
+            _ rfl (by simp only [kostenTaktart]; decide)
+            (by simp only [kostenTaktart]; decide))
   | effectGroup item =>
       simp only [htree, declRestProfil] at profile
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · intro i b lookup
-        cases i with
-        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
-        | succ i => simp at lookup; cases lookup
+      · simpa only [htree, decl, Fragment.mitScope_code, Fragment.einzel] using
+          (keinLoop_singletonF (b := .definiereEffektgruppe item.resolved)
+            _ rfl (by simp only [kostenTaktart]; decide)
+            (by simp only [kostenTaktart]; decide))
   | environment name abi row _ =>
       simp only [htree, declRestProfil] at profile
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · intro i b lookup
-        cases i with
-        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
-        | succ i => simp at lookup; cases lookup
+      · simpa only [htree, decl, Fragment.mitScope_code, Fragment.einzel] using
+          (keinLoop_singletonF (b := .waehleUmgebung name abi row)
+            _ rfl (by simp only [kostenTaktart]; decide)
+            (by simp only [kostenTaktart]; decide))
   | asyncFunction a =>
       simp only [htree, declRestProfil] at profile
       cases profile
