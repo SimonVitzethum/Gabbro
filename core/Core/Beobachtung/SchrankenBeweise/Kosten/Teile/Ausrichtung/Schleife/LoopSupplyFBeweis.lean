@@ -132,8 +132,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have total := LoopTestSupplyOrt.append
         (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        headCode, bodyCode, layout, init, cond, jump, List.append_assoc, List.map_append,
-        Function.comp_apply] using total
+        headCode, bodyCode, layout, init, cond, jump, tailPlaces, postPlaces,
+        List.append_assoc, List.map_append, Function.comp_apply] using total
 
   | .forRange nameVar ordinary lower upper _ overflow body => by
       rename_i loA loB hiA hiB hstat
