@@ -33,7 +33,7 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
   let yesLen := (bracedBlock yes).code.length
   let head := condLen + 1
   have yesLenEq : yesRows.length = yesLen := bracedRestProfil_laenge oracle _ _ yes yesProfile
-  refine ⟨KostenRestZeile.laengeVor _ _, ?_⟩
+  refine ⟨by simp only [List.length_append, List.length_singleton, KostenRestZeile.laengeVor], ?_⟩
   intro i b target row headLookup art member advance here
   have iBelow : i < head := (List.getElem?_eq_some_iff.mp headLookup).1
   rw [KostenRestZeile.vor_get?, if_pos iBelow] at here
@@ -117,7 +117,7 @@ theorem iteSprung_supplyFest (pc : Nat) (tail : KostenRestZeile)
         omega
       · simp only [UnterProfilFest] at unter
         obtain ⟨_, paesse⟩ := unter 0 (suffix[0]) suffixFound
-        simpa only [KostenRestZeile.zahle] using paesse.symm
+        exact paesse
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil, reduceCtorEq] at head
 
 end Gabbro.Core.Beobachtung
