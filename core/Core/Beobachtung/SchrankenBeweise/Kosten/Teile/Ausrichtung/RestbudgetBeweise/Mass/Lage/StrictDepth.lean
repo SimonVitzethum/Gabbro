@@ -139,6 +139,44 @@ private theorem name_in_kernels {before after : Scope} (tree : UnitBody before a
       | _ =>
           simpa only [funktionsKerne, findeKern] using ih found
 
+private theorem gespeicherteNameAnzahl_gleichMasse {u : Ast.Unit} {r : Rahmen}
+    (placed : MassLage u r) {name : Identifier} {kern : FunktionsKern}
+    (found : findeKern u.2 name = some kern) (measured : kern.mass.isSome) :
+    gespeicherteNameAnzahl name.val r.fortsetzungen =
+      (gespeicherteMasse name.val r.fortsetzungen).length := by
+  apply gespeicherteNameAnzahl_istMasse
+  intro k kmem same
+  have eqOpt : k.funktion.map Subtype.val = some name.val := beq_iff_eq.mp same
+  have knamed : k.funktion = some name := by
+    cases hk : k.funktion with
+    | none => simp only [hk, Option.map_none] at eqOpt; cases eqOpt
+    | some nm =>
+      simp only [hk, Option.map_some] at eqOpt
+      have nmEq : nm = name := Subtype.ext (Option.some.inj eqOpt)
+      rw [nmEq]
+  obtain ⟨kern', found', installed⟩ := placed.1 k kmem name knamed
+  have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
+  subst kern'
+  exact installed measured
+
+private theorem strict_ausEintrag {u : Ast.Unit} {r : Rahmen}
+    (placed : MassLage u r) (good : (kostenGrenzen u).RahmenGut r) (ordered : r.MassOrdnung)
+    (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
+    (declared : ∀ k ∈ r.fortsetzungen, ∀ name, k.funktion = some name →
+      ∃ kern, findeKern u.2 name = some kern)
+    {name : Identifier} {kern : FunktionsKern}
+    (found : findeKern u.2 name = some kern)
+    (strict : gespeicherteNameAnzahl name.val r.fortsetzungen + 1 ≤ kern.aktivierungen) :
+    gespeicherteFunktionAnzahl r.fortsetzungen + 1 ≤ kostenTiefe u := by
+  rw [gespeicherteFunktionAnzahl_alsSumme nodup declared]
+  unfold kostenTiefe
+  apply foldl_strict_ausPunkt
+  · exact name_in_kernels u.2 found
+  · exact strict
+  · intro entry mem
+    exact gespeicherteNameAnzahl_le_aktivierungen placed good ordered
+      (findeKern_aus_funktionsKerne u.2 nodup mem)
+
 /-- The saved count of the function owning a fresh check leaves its own
     activation allowance unused, so the whole saved stack leaves one unit of
     the declared depth for the running activation. -/
@@ -152,22 +190,7 @@ theorem gespeicherteFunktionAnzahl_strict_amCheck {u : Ast.Unit} {r : Rahmen}
     (measured : kern.mass.isSome) (fresh : r.mass = none)
     (activeBefore : (r.aktiveMasse name.val).length + 1 ≤ kern.aktivierungen) :
     gespeicherteFunktionAnzahl r.fortsetzungen + 1 ≤ kostenTiefe u := by
-  have equalMass : gespeicherteNameAnzahl name.val r.fortsetzungen =
-      (gespeicherteMasse name.val r.fortsetzungen).length := by
-    apply gespeicherteNameAnzahl_istMasse
-    intro k kmem same
-    have eqOpt : k.funktion.map Subtype.val = some name.val := beq_iff_eq.mp same
-    have knamed : k.funktion = some name := by
-      cases hk : k.funktion with
-      | none => simp only [hk, Option.map_none] at eqOpt; cases eqOpt
-      | some nm =>
-        simp only [hk, Option.map_some] at eqOpt
-        have nmEq : nm = name := Subtype.ext (Option.some.inj eqOpt)
-        rw [nmEq]
-    obtain ⟨kern', found', installed⟩ := placed.1 k kmem name knamed
-    have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
-    subst kern'
-    exact installed measured
+  have equalMass := gespeicherteNameAnzahl_gleichMasse placed found measured
   have eintrag : massEintrag name.val (some name) none = none := by
     unfold massEintrag
     split
@@ -184,13 +207,39 @@ theorem gespeicherteFunktionAnzahl_strict_amCheck {u : Ast.Unit} {r : Rahmen}
   have strict : gespeicherteNameAnzahl name.val r.fortsetzungen + 1 ≤ kern.aktivierungen := by
     rw [equalMass, ← aktiveGleich]
     exact activeBefore
-  rw [gespeicherteFunktionAnzahl_alsSumme nodup declared]
-  unfold kostenTiefe
-  apply foldl_strict_ausPunkt
-  · exact name_in_kernels u.2 found
-  · exact strict
-  · intro entry mem
-    exact gespeicherteNameAnzahl_le_aktivierungen placed good ordered
-      (findeKern_aus_funktionsKerne u.2 nodup mem)
+  exact strict_ausEintrag placed good ordered nodup declared found strict
+
+/-- The same strict depth bound when the running frame already carries a
+    measure: its own entry is then counted directly by the source bound. -/
+theorem gespeicherteFunktionAnzahl_strict_mitMasse {u : Ast.Unit} {r : Rahmen}
+    (placed : MassLage u r) (good : (kostenGrenzen u).RahmenGut r) (ordered : r.MassOrdnung)
+    (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
+    (declared : ∀ k ∈ r.fortsetzungen, ∀ name, k.funktion = some name →
+      ∃ kern, findeKern u.2 name = some kern)
+    {name : Identifier} {kern : FunktionsKern} {lo hi : Int}
+    (named : r.funktion = some name) (found : findeKern u.2 name = some kern)
+    (measured : kern.mass.isSome)
+    (interval : kern.massIntervall = some (lo, hi)) (hasMass : r.mass.isSome) :
+    gespeicherteFunktionAnzahl r.fortsetzungen + 1 ≤ kostenTiefe u := by
+  have equalMass := gespeicherteNameAnzahl_gleichMasse placed found measured
+  obtain ⟨value, massValue⟩ := Option.isSome_iff_exists.mp hasMass
+  have eintrag : massEintrag name.val (some name) (some value) = some value := by
+    unfold massEintrag
+    split
+    · rfl
+    · rename_i h
+      exfalso
+      apply h
+      change ((some name).map (fun n : Identifier => n.val) == some name.val) = true
+      simp only [Option.map_some, beq_self_eq_true]
+  have aktiveGleich : (r.aktiveMasse name.val).length =
+      (gespeicherteMasse name.val r.fortsetzungen).length + 1 := by
+    rw [Rahmen.aktiveMasse, named, massValue, eintrag]
+    simp only [Option.toList_some, List.length_cons]
+  have bounded := kostenMassAktivierungen_le good ordered found interval
+  have strict : gespeicherteNameAnzahl name.val r.fortsetzungen + 1 ≤ kern.aktivierungen := by
+    rw [equalMass]
+    omega
+  exact strict_ausEintrag placed good ordered nodup declared found strict
 
 end Gabbro.Core.Beobachtung
