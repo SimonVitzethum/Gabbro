@@ -150,17 +150,16 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                       have hrest' : frame.rufArgumente (slot + 1) sourcesTail
                           (paramTypes ps) = some argsTail := by
                         simpa only [paramTypes] using hrest
-                      have tailLocated : TypLageL (paramScope ps).reverse argsTail.reverse :=
-                        ih (slot + 1) sourcesTail argsTail hrest'
                       have tailLen : argsTail.length = (paramScope ps).length := by
                         rw [rufArgumente_laenge frame (slot + 1) sourcesTail (paramTypes ps)
-                          argsTail hrest]
+                          argsTail hrest']
                         simp only [paramTypes, paramScope, List.length_map]
-                      have consLocated : TypLageL (paramScope ps ++ [p.binding])
+                      have consLocated : TypLageL ((paramScope ps).reverse ++ [p.binding])
                           (argsTail.reverse ++ [some ⟨p.written.type, vv⟩]) := by
                         apply TypLageL.appendSingleton
                         · rw [List.length_reverse, tailLen]
-                        · exact tailLocated
+                        · intro t ra
+                          exact ih (slot + 1) sourcesTail argsTail hrest' ra
                         · exact ⟨vv, rfl⟩
                       simpa only [List.reverse_cons, Parameter.binding, WrittenType.binding,
                         paramScope] using consLocated
