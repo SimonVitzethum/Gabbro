@@ -27,7 +27,7 @@ theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
         cases slot with
         | none => simp only [hslot, Option.join] at here; cases here
         | some p =>
-            have hp : some p = some place := by simpa only [hslot, Option.join] using here
+            have hp : some p = some place := by simpa only [hslot, Option.join, Option.bind_some] using here
             cases hp
             simpa only [hslot]
   obtain ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
@@ -84,6 +84,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
         simp only [List.length_map, KostenRestZeile.vor_laenge]
       rw [List.getElem?_append_right (by rw [prologPlacesLen]; omega)] at here
       rw [List.getElem?_map] at here
+      rw [prologPlacesLen] at here
       simp only [List.getElem?_replicate, if_pos idxBound, Option.map_none] at here
     · have within := (List.getElem?_eq_some_iff.mp lookup).1
       simp only [List.length_append, List.length_singleton] at within
