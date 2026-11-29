@@ -86,26 +86,27 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
           simp only [Ast.Semantik.Schrittform.nach]
       | verbrauche =>
           rcases step with ⟨_, rfl⟩
-          unfold Ast.Semantik.Schrittform.verbraucheNach
-          dsimp only
           cases h : s.naechsteAntwort c with
-          | none => simp only [Ast.Semantik.Schrittform.nach]
+          | none => simp only [Ast.Semantik.Schrittform.verbraucheNach, h]
           | some a =>
             by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
             · cases htr : Antwort.uebersetzt a.question a.reply with
+              | some _ =>
+                  simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
+                    Zustand.verbrauche]
               | none =>
                   by_cases hd : Kontext.faden n = c
                   · subst hd
-                    rw [Function.update_self]
-                    constructor
-                    · intro h
-                      cases h
-                    · intro h
-                      rw [laufend] at h
-                      cases h
-                  · simp only [Zustand.verbrauche, Function.update_of_ne hd]
-              | some _ => simp only [Zustand.verbrauche]
-            · simp only [hg, ↓reduceIte, Ast.Semantik.Schrittform.nach]
+                    simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
+                      Zustand.verbrauche, Function.update_self]
+                    constructor <;> intro hh
+                    · cases hh
+                    · rw [laufend] at hh
+                      cases hh
+                  · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
+                      Zustand.verbrauche, Function.update_of_ne hd]
+            · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, ↓reduceIte,
+                Ast.Semantik.Schrittform.nach]
       | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
           rcases step with h | h
           · rcases h with ⟨_, _, rfl⟩
@@ -147,7 +148,7 @@ private theorem fuehrtAus_status_nichtRuht [DecidableEq L]
     {ereignisse : List Ereignis}
     (h : FuehrtAus e t c s u a sperren ereignisse v) :
     ∀ n, v.status (.faden n) ≠ .ruht →
-      u.status (.faden n) ≠ .ruht ∨ (a = .starte ∧ n = u.naechsterFaden) := by
+      u.status (.faden n) ≠ .ruht ∨ (a = .starte ∧ n = s.naechsterFaden) := by
   intro n hn
   cases h with
   | starte ruht =>
@@ -157,6 +158,7 @@ private theorem fuehrtAus_status_nichtRuht [DecidableEq L]
         have hcon : Kontext.faden n ≠ .faden s.naechsterFaden := by
           intro hc
           exact hnd (Kontext.faden.inj hc)
+        dsimp only at hn
         rw [Function.update_of_ne hcon] at hn
         exact hn
   | _ => exact Or.inl hn
@@ -182,12 +184,14 @@ theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : Au
   · intro n hn hlt
     omega
   · intro n hn hnicht
-    simp only [Ast.Semantik.eintritt] at hnicht
-    by_cases heq : Kontext.faden n = .faden 0
-    · rw [heq] at hnicht
-      cases hnicht
-    · rw [if_neg heq] at hnicht
-      cases hnicht
+    have hne : Kontext.faden n ≠ Ast.Semantik.eintritt := by
+      intro hh
+      rw [Ast.Semantik.eintritt] at hh
+      exact Nat.one_ne_zero (Kontext.faden.inj hh)
+    have hruht : (Ast.Semantik.startdaten p.eingang p.eintritte (start.assignment 0)
+        platform start.regions).status (.faden n) = .ruht := by
+      simp only [Ast.Semantik.startdaten, hne, ↓reduceIte]
+    exact hnicht hruht
 
 /-- Every machine step of a fragment run preserves the counter invariant. -/
 theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
@@ -211,7 +215,8 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
         · rw [rahmen.naechsterFaden]
           exact gut.1
         · intro n hn hlt hu
-          have hs : s.status (.faden n) ≠ .ruht := gut.2.1 n hn (by omega)
+          rw [rahmen.naechsterFaden] at hlt
+          have hs : s.status (.faden n) ≠ .ruht := gut.2.1 n hn hlt
           exact hs ((gleich n).mp hu)
         · intro n hn hu hs
           exact hu ((gleich n).mpr hs)
@@ -265,12 +270,12 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
   | absturz h =>
       have counter : s'.naechsterFaden = 1 := by
         rw [h.genau.2]
-        dsimp only [Zustand.wiederanlauf, Zustand.start]
+        rfl
       have statusN : ∀ n, s'.status (.faden n) =
           (if .faden n = Ast.Semantik.eintritt then .laeuft else .ruht) := by
         intro n
         rw [h.genau.2]
-        dsimp only [Zustand.wiederanlauf, Zustand.start]
+        rfl
       unfold FadenZaehlerGut
       simp_rw [statusN]
       rw [counter, Ast.Semantik.eintritt]
