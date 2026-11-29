@@ -359,6 +359,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenBewei
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.QuellVergleichFaden
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.QuellFaden
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.FadenZaehlerInvariante
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.FadenSichtTransport
 public import Core.Beobachtung.Fluss.Beweise.Zugriff.FamilienNI
