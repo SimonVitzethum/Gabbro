@@ -7,13 +7,8 @@ open Lean
 namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
-public meta def pinTable : Array (Name × UInt64) :=
-  (pinTableAlt.filter fun entry =>
-    entry.1 != `Gabbro.Core.Ziel.Korrektheit.SourceFutureOwnershipAussage &&
-    entry.1 != `Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen) ++
-#[(`Gabbro.Core.Ziel.Korrektheit.SourceFutureOwnershipAussage, 3694655810303017931),
-  (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 2822509315732704504),
-  (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 6679729983133599931),
+public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
+#[(`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 6679729983133599931),
   (`Gabbro.Core.Katalog.NestedGuestTranslationAussage, 12810124412205838579),
   (`Gabbro.Core.Ast.LowLevel.NestedVcpuCreateAussage, 4700153304547700633),
   (`Gabbro.Core.Ast.LowLevel.NestedVcpuComposeAussage, 2796806054419649296),
