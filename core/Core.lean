@@ -96,5 +96,6 @@ public import Core.Sicherheit.Base.Impl.Eval
 public import Core.Sicherheit.Base.Impl.Step
 public import Core.Sicherheit.Base.Impl.Proofs
 public import Core.Sicherheit.Base.Impl.Satisfiable
+public import Core.Sicherheit.Base.Impl.Registry
 
 #check_core
