@@ -3,7 +3,7 @@ module
 public import Core.Ast.LowLevel.Iommu.Run.Fault
 public import Core.Ast.LowLevel.Iommu.DiscoveryReach
 
-@[expose] public section
+public section
 
 namespace Gabbro.Core.Ast.LowLevel
 
@@ -43,7 +43,8 @@ private def schedule : HwLauf :=
     | _ => offer none), env.politik⟩
 
 private theorem hardware : Hardware k env := by
-  have ref := Katalog.Umgebung.referenz_hardware k 1 _ (Plattform.katalog_wohlgeformt .x86_64)
+  have ref := Katalog.Umgebung.referenz_hardware k 1 (fun _ _ => AussenSicht.leer)
+    (Plattform.katalog_wohlgeformt .x86_64)
     (Nat.zero_lt_succ 0)
   exact ⟨ref.katalog, ref.ziel, ref.abi, ref.kerne, ref.float, ref.lader, ref.mmu, ref.pages,
     ref.interrupts, ref.persistence, ref.antwort, ref.dma⟩
