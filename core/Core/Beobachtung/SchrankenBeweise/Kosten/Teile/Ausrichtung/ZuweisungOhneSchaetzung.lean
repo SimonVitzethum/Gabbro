@@ -28,7 +28,7 @@ theorem zuweisungZeilenPflicht_widerlegt : ¬ zuweisungZeilenPflicht := by
   let ordinaryX : ordinaryLocal x := (directName_of_singleton (name := x) rfl).1
   let m : Stmt none [] scope := .letMutableValue x ordinaryX (Expr.lit 5)
   let assign : Stmt none scope scope := .assignVar ref visible writable (Expr.lit 5)
-    (by simp only [Fits]; decide)
+    (by simp only [Fits]; omega)
   let body : BracedBlock none [] := .braces (.step m (.step assign .done))
   let decl : Decl [] [] := .function f (directName_of_singleton rfl) [] none
     (fun _ mem => (List.not_mem_nil mem).elim) none body List.nodup_nil (fun h => nomatch h) none
