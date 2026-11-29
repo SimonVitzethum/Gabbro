@@ -23,7 +23,8 @@ private theorem halt_nichtAktiv (r : Rahmen) (reason : Abschluss) : ¬ (r.halt r
 
 private theorem expr_code_nichtleer (slot : Nat) (tree : Expr scope type) :
     0 < (expr slot tree).code.length := by
-  cases tree <;> simp [expr, Fragment.anhaengen, Fragment.einzel, Fragment.leer] <;> omega
+  cases tree <;> simp only [expr, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    List.length_append, List.length_cons, List.length_nil] <;> omega
 
 private theorem decl_code_nichtleer (tree : Decl before after) : 0 < (decl tree).code.length := by
   cases tree with
@@ -52,9 +53,11 @@ private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
     ∃ sp ∈ LaderSpans tree off, sp.1 = off ∧ off < sp.2 := by
   cases tree with
   | done =>
-      exact ⟨(off, off + 1), by simp [LaderSpans], rfl, by omega⟩
+      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons]; exact Or.inl rfl, rfl,
+        by omega⟩
   | step first rest =>
-      exact ⟨(off, off + (LaderDeclCode first).length), by simp [LaderSpans], rfl,
+      exact ⟨(off, off + (LaderDeclCode first).length),
+        by simp only [LaderSpans, List.mem_append, List.mem_singleton]; exact Or.inl rfl, rfl,
         by have := LaderDeclCode.laenge_pos first; omega⟩
 
 /-- Whether an instruction is a definition header that skips a body. -/
@@ -141,7 +144,9 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
-        exact ⟨(off + 1, off + 2), by simp [LaderSpans], by omega, by omega⟩
+        exact ⟨(off + 1, off + 2),
+          by simp only [LaderSpans, List.mem_cons, List.mem_singleton]; exact Or.inr (Or.inl rfl),
+          by omega, by omega⟩
       · have pcEq : pc = off + 1 := by omega
         subst pc
         have lenEq : (pre ++ tail).length = off + 2 := by
@@ -159,7 +164,8 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
         rcases lenEqOder with lenEq | ⟨lenEins, bkopf, firstHead, headIst⟩
         · by_cases same : pc + 1 < off + (LaderDeclCode first).length
           · refine ⟨(off, off + (LaderDeclCode first).length), ?_, ?_, ?_⟩
-            · simp [LaderSpans]
+            · simp only [LaderSpans, List.mem_append, List.mem_singleton]
+              exact Or.inl rfl
             · omega
             · omega
           · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
