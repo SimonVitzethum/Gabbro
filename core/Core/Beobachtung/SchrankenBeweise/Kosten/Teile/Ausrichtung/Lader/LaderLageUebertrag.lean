@@ -396,16 +396,16 @@ private theorem bindeGelesen_felder (r : Rahmen) (ziel : Nat) (typ : Ty .value) 
     (r.bindeGelesen ziel typ v).funktion = r.funktion ∧
       (r.bindeGelesen ziel typ v).fortsetzungen = r.fortsetzungen := by
   unfold Rahmen.bindeGelesen
-  split <;> simp only [Rahmen.schreibe, Rahmen.halt]
+  split <;> simp only [Rahmen.schreibe, Rahmen.halt] <;> exact ⟨trivial, trivial⟩
 
 private theorem bindeGelesen_pc (r : Rahmen) (ziel : Nat) (typ : Ty .value) (v : Int) :
     (r.bindeGelesen ziel typ v).pc = r.pc ∨ (r.bindeGelesen ziel typ v).pc = r.pc + 1 := by
   unfold Rahmen.bindeGelesen
   split
   · simp only [Rahmen.schreibe]
-    exact Or.inr rfl
+    exact Or.inr trivial
   · simp only [Rahmen.halt]
-    exact Or.inl rfl
+    exact Or.inl trivial
 
 private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : Int}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some (.zugriff z)) :
@@ -423,9 +423,11 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
     | holeUndAddiere ziel region index betrag typ modus =>
         simpa only [Zugriffsform.uebertrag] using bindeGelesen_felder r ziel typ v
     | erwarte ziel region index erwartet typ modus =>
+        simp only [Zugriffsform.uebertrag]
         by_cases same : v = erwartet
-        · simpa only [Zugriffsform.uebertrag, same] using bindeGelesen_felder r ziel typ v
-        · simp only [Zugriffsform.uebertrag, same]
+        · rw [if_pos same]
+          exact bindeGelesen_felder r ziel typ v
+        · rw [if_neg same]
           exact ⟨rfl, rfl⟩
     | veroeffentliche region index quelle modus => exact ⟨rfl, rfl⟩
     | zaun modus => exact ⟨rfl, rfl⟩
@@ -441,9 +443,11 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
     | holeUndAddiere ziel region index betrag typ modus =>
         simpa only [Zugriffsform.uebertrag] using bindeGelesen_pc r ziel typ v
     | erwarte ziel region index erwartet typ modus =>
+        simp only [Zugriffsform.uebertrag]
         by_cases same : v = erwartet
-        · simpa only [Zugriffsform.uebertrag, same] using bindeGelesen_pc r ziel typ v
-        · simp only [Zugriffsform.uebertrag, same]
+        · rw [if_pos same]
+          exact bindeGelesen_pc r ziel typ v
+        · rw [if_neg same]
           exact Or.inl rfl
     | veroeffentliche region index quelle modus => exact Or.inr rfl
     | zaun modus => exact Or.inr rfl
