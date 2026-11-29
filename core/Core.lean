@@ -52,6 +52,8 @@ public import Core.Katalog.Rows.Hammering
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
+public import Core.Linken.Chirurgie.EintrittBand
+public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Ast.Aggregate.Protocol.Syntax
 public import Core.Ast.Aggregate.Protocol.WellFormed
 public import Core.Ast.Aggregate.Protocol.Step
