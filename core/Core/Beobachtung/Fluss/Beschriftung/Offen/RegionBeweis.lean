@@ -209,6 +209,7 @@ theorem regionNI : RegionNIAussage := by
                                       | kontext _ _ _ _ => cases label
                                       | antwort _ _ => cases label
                                       | interrupt _ _ => cases label
+                                      | iommu _ => cases label
                           | kontext c₂ w₂ =>
                               have tak₂ := ρ₂.zeit.takt t
                               rw [hz₂, hspurWahl] at tak₂
