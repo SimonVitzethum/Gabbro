@@ -23,17 +23,17 @@ private def satName : Identifier :=
       cases h⟩⟩
 
 private theorem satOrdinary : ordinaryLocal satName := by
-  simp [ordinaryLocal, ordinaryAtomWord, satName]
+  decide
 
 private theorem satDirect : directName satName := by
-  simp [directName, satOrdinary, satName]
+  decide
 
 private def satRegionBinding : Binding := ⟨satName, .ownedRegion, false, false, false⟩
 
 private def satScope : Scope := [satRegionBinding]
 
 private theorem satHereVisible : (Local.here : Local satScope .ownedRegion).nameVisible := by
-  simp [satScope]
+  rfl
 
 private def satStore : BMemory (some .bool) satScope satScope :=
   .store (Local.here : Local satScope .ownedRegion) satHereVisible satOrdinary
@@ -60,8 +60,7 @@ theorem BaseUnit_nonempty :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧
       BFunction.hasMeasure fn = true ∧ BFunction.hasMemory fn = true := by
-  refine ⟨{ functions := [satFunction], types := [], regionTables := [], entries := [],
-    channels := [], rowChoices := [] }, satFunction, ?_, ?_, ?_, ?_⟩
+  refine ⟨{ functions := [satFunction], types := [], regionTables := [], entries := [], channels := [], rowChoices := [] }, satFunction, ?_, ?_, ?_, ?_⟩
   · simp
   · simp [BFunction.hasCall, satFunction, satBody, satLoop, satCall, BBlock.has,
       BStmt.hasCall, BCore.hasCall]
