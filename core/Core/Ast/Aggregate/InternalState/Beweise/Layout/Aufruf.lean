@@ -97,8 +97,8 @@ theorem rufe_kont_gerichtet_directCall {result : Option (Ty .value)} {before : S
   have hlen : (stmt (result := result) (.directCall call)).code.length =
       (argsCode 0 call.args).code.length + 1 := stmt_directCall_code_laenge call
   unfold KontVonRuf
-  simp only [Option.isSome, if_false, Nat.add_zero]
-  refine ⟨?_, rfl, rfl, ?_, ?_⟩
+  simp only [Option.isSome, Bool.false_eq_true, if_false, Nat.add_zero]
+  refine ⟨?_, trivial, trivial, ?_, ?_⟩
   · omega
   · intro hi S found
     omega
@@ -129,7 +129,7 @@ theorem rufe_kont_gerichtet_bindDirect {result : Option (Ty .value)} {before : S
     stmt_bindDirect_code_laenge name ordinary written valid call
   unfold KontVonRuf
   simp only [Option.isSome, if_true, Nat.add_one]
-  refine ⟨?_, rfl, rfl, ?_, ?_⟩
+  refine ⟨?_, trivial, trivial, ?_, ?_⟩
   · omega
   · intro hi S found
     omega
