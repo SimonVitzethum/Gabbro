@@ -6,7 +6,7 @@
 
   GOAL (Simon): a Gabbro user proves only their own logic plus named hardware assumptions; memory safety, race freedom, contracts where claimed -- in concurrent runs too -- and time are carried by the language.
 
-  NATIVE FLOAT HARDWARE BOUNDARY (owner, 2026-11-05). All floating operations, comparisons, conversions, codecs and literal interpretation use opaque native
+  NATIVE FLOAT HARDWARE BOUNDARY. All floating operations, comparisons, conversions, codecs and literal interpretation use opaque native
   primitives. `RootNativeFloat.Hardware` is the named fourth component of (c), including its finite/range, unsigned and saturating-conversion contracts.
   Its seventh component additionally assumes nearest-even rounding for finite binary32/binary64 addition, subtraction, multiplication and division, with
   signed overflow and division-by-zero results. This strengthens the named hardware premise; zero signs and NaN payloads remain unconstrained. The
@@ -22,7 +22,7 @@
   reading a bool, record, array, string or reference schema does not enable its execution as a sum payload.
   This source-stage refactoring does not yet change the domain or meaning of the goal statements below.
 
-  ENVIRONMENT ENTRY CHECK FOUNDATION (owner, 2026-11-13). Executable contract clauses are syntactically separated from explicitly named predicates about unobservable device internals:
+  ENVIRONMENT ENTRY CHECK FOUNDATION. Executable contract clauses are syntactically separated from explicitly named predicates about unobservable device internals:
   `Boundary.Contract.split_correct` states exactly `Q = Q_check && Q_rest`. The explicit check parameters of `axiomAntwort` and `axiomAntwortSonst` evaluate `Q_check` on a decoded
   answer, in its post world with the question world as `old`; the fallible gate sends a failed check or invalid type to its declared failure reason, an ordinary reason edge.
   The oracle is still the read-blind `Orakel.wirkt` derived from `wirktL`; the check uses the question and answer worlds seen by G, including the preserved question trace.
@@ -67,7 +67,7 @@
   said: "Gabbro is verified" -- the checker inside the statement is the Lean Bool `AkzeptiertX`, not a deployed
   checker, and the only bridge to an executable image is Stage 0's sequential one (THE READING, below), which carries none of the concurrent legs of `ZielFX`.
 
-  CHECKER-DECIDED LOGIC (owner 2026-11-13). Premise (a) is strengthened: AkzeptiertSpecX.invarianten and .kontrakte carry the semantic consequences
+  CHECKER-DECIDED LOGIC. Premise (a) is strengthened: AkzeptiertSpecX.invarianten and .kontrakte carry the semantic consequences
   of verified arithmetic VC decisions. AkzeptiertX/AkzeptiertXVoll check every function's requires at calls, ensures at actual value returns and owed
   invariants at value/reason returns. Callee ensures are used only inside the existing contract-respecting handler class; the whole function family is
   checked together. Failed or unsupported obligations refuse acceptance. Bounded retry loops unroll exactly within the expansion budget. Larger
@@ -202,12 +202,12 @@
     about it (`fifoSperre_aus`).
   * `GabbroZielVerbund`: the two units' hardware assumptions are the same (`E₂.Q = E₁.Q`).
 
-  THE LOW-LEVEL ASSUMPTION LIST (owner, 2026-11-23, O23-O25 of dokumente/PLAN-COMPILER-READY.md, design in dokumente/LOW-LEVEL-SYNTAX-PLAN.md). Fixed IN ADVANCE and
+  THE LOW-LEVEL ASSUMPTION LIST (design in dokumente/LOW-LEVEL-SYNTAX-PLAN.md). Fixed IN ADVANCE and
   closed: once the low-level constructs are connected to machine G the statements may assume exactly these names; a further name is a new reviewed diff of this file.
   TODAY NO STATEMENT TAKES THEM: no low-level construct is in G, the checker refuses every low-level form, the goal statements above are unchanged. Each name enters (c)
   with its construct, as a predicate over the neutral architectural state, with its `NAME_erfuellbar` lemma, without weakening a leg.
   Hardware (unconditional; "as the manual says" includes the manual's blocking rules and terminal outcomes, which the model states as named stops):
-  * `Hardware T` -- every target-table row computes its GIR cell (base, float, privileged, entry, and the rows of 16- and 32-bit states); generalises `RootNativeFloat.Hardware`.
+  * `Hardware T` -- every target-table row computes its GIR cell (base, float, privileged, entry, and the rows of 16- and 32-bit states), per active microcode revision; generalises `RootNativeFloat.Hardware`.
   * hardware frame -- `GutO` restricted to hardware items after A1. * the memory-model reading -- THE READING below, extended to the emitted privileged steps.
   * `Mmu` -- translation by the installed stage-1 tables, caching and invalidation as the manual says.
   * `IrqDelivery` -- replaces `KernPlan`: delivery at an instruction boundary to the installed entry under the kernel's mask and priority; non-maskable, machine-check,
@@ -216,14 +216,15 @@
   * `VirtUnit` -- guest entry and exit, the mandatory isolation controls and the requested intercepts, stage-2 translation and its invalidation as the manual says.
   * `Iommu` -- an ENVELOPE of the IOMMU, the interconnect and the endpoints of an isolation group: every DMA path of the group passes the IOMMU (no peer-to-peer bypass),
     requester and PASID identities are owned by the group, translation, faults, invalidation and draining behave as specified; ATS only under its declared endpoint policy.
-    For requests covered by the envelope the DMA part of a device contract (today `ImBereichO`) is PROVED, not assumed. Its configuration (groups, spaces, mappings) is (b).
+    For requests covered by the envelope the DMA clause of a device contract (today `ImBereichO`) is PROVED, not assumed. Its configuration (groups, spaces, mappings) is (b).
   * `SecureUnit` -- a PLATFORM envelope (processors, memory controllers, interconnect, DMA masters): the configured world partition is enforced and the monitor is entered
     only through its declared entry; the configuration itself is the proved work of the image's driver.
-  * `ClockRate`, `RowTiming` (O26, only inside `timed` blocks and `wait at least`/`until`) -- the cycle counter's declared frequency and monotonicity; per target row an
+  * `ClockRate`, `RowTiming` (only inside `timed` blocks and `wait at least`/`until`) -- the cycle counter's declared frequency and monotonicity; per target row an
     upper bound of cycles in its state, per memory kind and device register an upper bound of access latency. A late block takes its `else late` channel at run time.
   * device contracts -- the declared answers of each register and port (history-dependent after A2; today `RegLokal`, the hardware part of `AxVertragO`), the state a
-    device retains, loses or leaves unknown across suspend, and the DMA extents of requests NOT covered by `Iommu` (today `ImBereichO`), and the truth of discovery answers (a device decodes the window and layout
-    that PCI configuration, ACPI or devicetree report; O26); a platform declares them. Memory safety does not rest on discovery: windows overlapping owned memory are refused.
+    device retains, loses or leaves unknown across suspend, no DMA while a device's DMA is not enabled, and, only for requests NOT covered by `Iommu`, the DMA clause:
+    with DMA enabled a device writes only at addresses from its declared `dma_addr` fields within their lengths, and not for a buffer after its declared completion
+    signal (today `ImBereichO`); a platform declares them. Where an address came from is never assumed: device windows are checked against the held device space.
   Environment (software outside the image; per call in A1's conditional form, the caller proves `pre`):
   * `FirmwareHandoff` (UEFI entry, memory map, loaded image), `BiosHandoff` (boot sector in real mode with the declared registers and memory description).
   * firmware services -- each declared UEFI, BIOS, PSCI or SBI service, including the resume arrival it establishes (ACPI waking vector, PSCI, SBI SUSP).

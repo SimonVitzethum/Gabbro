@@ -11,23 +11,22 @@ open Katalog Maschine
 
 /-! # The MMU view is bound to the memory state
 
-Entschiedene Verschärfung der Zielaussage (owner, 2026-11-24): jede Übersetzung der
-zusammengesetzten Maschine ist an die MMU-Sicht des Speicherzustands gebunden,
-`sicht = MemFrame.mmuSicht` des jeweiligen Kontexts. `Katalog.Lauf` fixiert nur, WIE eine
-Sicht übersetzt (`Hardware.mmu`: `h.translate = uebersetze h.ziel`); die Bindung sagt, WOHER
-die Sicht kommt: jede `translate`-Anfrage der Maschine läuft über die Sicht des handelnden
-`MemFrame` (installierte Tabellen via `MemFrame.tabellenSicht` plus gecachte Übersetzungen
-via `TranslationCache.sicht`). Die kleinste Änderung, die das erzwingt, ist die benannte
-Kompositionsregel unten: `MmuGebunden` (`sicht = frame.mmuSicht`) als neue Prämisse an jedem
-Speicherzugriff, getragen von `GebundeneUebersetzung`, die den handelnden Frame einfädelt.
-Auf einer hardware-konformen Umgebung dekodiert das exakt wie die Katalogzeile verlangt
-(`translate_mmuSicht`, `gebundeneUebersetzung_eq`).
+Every translation of the composed machine is bound to the MMU view of the memory state,
+`sicht = MemFrame.mmuSicht` of the acting context. `Katalog.Lauf` fixes only HOW a view
+translates (`Hardware.mmu`: `h.translate = uebersetze h.ziel`); the binding fixes WHERE the view
+comes from: every `translate` request of the machine goes through the view of the acting
+`MemFrame` (installed tables via `MemFrame.tabellenSicht` plus cached translations via
+`TranslationCache.sicht`). The composition rule below carries it: `MmuGebunden`
+(`sicht = frame.mmuSicht`) is a premise of every memory access, supplied by
+`GebundeneUebersetzung`, which threads the acting frame through. On a hardware-conformant
+environment this decodes exactly as the catalogue row requires (`translate_mmuSicht`,
+`gebundeneUebersetzung_eq`).
 
-Darunter ist der alte Befund als unzulässig bewiesen (`hauptbefund_gebunden_unmoeglich`):
-ein leeres Frame koexistiert NICHT gebunden mit einer Sicht, die einen Eintrag bedient —
-nichts in `Katalog.Lauf` erzwang bisher `sicht.tables = frame.tabellenSicht`. Die gebundene
-Hardware hat weiterhin zulässige Läufe (`gebundene_plattform_erfuellbar`, via
-`tabelle_nichtvakant` mit echter erreichbarer `mmuSicht`-Übersetzung). -/
+An unbound view is excluded (`hauptbefund_gebunden_unmoeglich`): an empty frame does NOT coexist,
+bound, with a view that serves an entry, since the binding forces
+`sicht.tables = frame.tabellenSicht`. The bound hardware still has admissible runs
+(`gebundene_plattform_erfuellbar`, via `tabelle_nichtvakant` with a real reachable `mmuSicht`
+translation). -/
 
 /-- On a hardware-conformant environment, translating over a frame's view is the catalogue decode
     of that view. This is the binding point: use `(frame.mmuSicht)` wherever `translate` is called
