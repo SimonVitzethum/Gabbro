@@ -141,11 +141,14 @@ theorem IommuSchritt.bestimmt {k hw t offer read} {s s' s'' : Zustand L Ort Wert
       obtain ⟨label', emitted', append', installed'⟩ := action'
       cases Option.some.inj (emitted.symm.trans emitted')
       obtain ⟨same, graph⟩ := append.bestimmt append' wahl
-      exact ⟨trace same, installed.trans ((congrArg (fun graph => { s with
-        graph := graph
-        iommu := some { bus with pending := bus.pending.eraseIdx position }
-        buchung := { s.buchung with
-          adresse := Function.update s.buchung.adresse (graph.ev.length - 1) (some pending.address) } }) graph).trans
-        installed'.symm)⟩
+      exact ⟨trace same, installed.trans
+        ((congrArg (bus.commitState s position pending) graph).trans installed'.symm)⟩
+  | notify id index core position priority =>
+    rw [act] at action action'
+    obtain ⟨_, _, _, empty, atIndex, fault, selected, lookup, installed⟩ := action
+    obtain ⟨_, _, _, empty', atIndex', fault', selected', lookup', installed'⟩ := action'
+    cases Option.some.inj (selected.symm.trans selected')
+    cases Option.some.inj (lookup.symm.trans lookup')
+    exact ⟨trace (empty.trans empty'.symm), installed.trans installed'.symm⟩
 
 end Gabbro.Core.Maschine

@@ -155,6 +155,9 @@ theorem antwortbuch_im_lauf
           | absturz crash =>
             rw [crash.genau.1, crash.genau.2]
             exact (List.append_nil _).symm
+          | iommu dma =>
+            simp only [dma.aussen, dma.frame, Antwortspur, Option.elim, Function.comp_apply,
+              List.filterMap_nil, List.append_nil]
 
 /-- Both traces account for the same arrival book at the matched cut.
     Consumption and crash discards are tracked separately from arrival. -/

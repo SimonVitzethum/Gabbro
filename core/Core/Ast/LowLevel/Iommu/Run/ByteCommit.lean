@@ -45,12 +45,13 @@ def DmaByteCommitAussage : Prop :=
           committed.val + 1 = after.graph.ev.length ∧
           after.graph.graph.rf source committed ∧
           (after.graph.graph.lab source).geschrieben = label.gelesen)
+    | .notify .. => dmaGraphSuffix before after = []
 
-private theorem dmaSuffix_empty (before : MemState) :
+theorem dmaSuffix_empty (before : MemState) :
     dmaGraphSuffix before before = [] := by
   simp only [dmaGraphSuffix, List.drop_length, List.filter_nil]
 
-private theorem dmaSuffix_commit {before after : MemState} {unit group : Nat} {owner : Kontext}
+theorem dmaSuffix_commit {before after : MemState} {unit group : Nat} {owner : Kontext}
     {label events}
     (append : Speicherfolge before.initial (.iommu unit group owner) before.graph [label] events after.graph) :
     dmaGraphSuffix before after = [⟨.iommu unit group owner, label⟩] ∧
@@ -110,5 +111,10 @@ theorem dmaByteCommit : DmaByteCommitAussage := by
           booked, valid, held, suffix, ?_, reads⟩
         rw [post]
         exact Function.update_self _ _ _
+    | notify id index core position priority =>
+      rw [activity] at action ⊢
+      obtain ⟨_, _, _, _, _, _, _, _, post⟩ := action
+      rw [post]
+      exact dmaSuffix_empty before
 
 end Gabbro.Core.Ast.LowLevel

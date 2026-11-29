@@ -65,6 +65,7 @@ structure IommuRequestId where
 inductive IommuActivity where
   | attempt (request : IommuRequest)
   | complete (request : IommuRequestId) (byte : Nat)
+  | notify (request : IommuRequestId) (byte core position priority : Nat)
   deriving DecidableEq
 
 structure IommuOffer where
