@@ -86,7 +86,7 @@ theorem attJointWitness :
     rw [if_pos hcond]
     simp only [ExecFrame.attestFrame, hnonce, hrow]
     rw [if_neg hnot]
-    simp only [next, hlog]
+    simp only [next, hlog, hrow]
   have hhead : E.system.kopf s entryContext = some op := by
     change execHead (pre ++ [op]) s entryContext = some (.attest 2 3 4 : ExecInstruction)
     apply attHeadLast
@@ -135,7 +135,6 @@ theorem attElseWitness :
     rw [if_pos hcond]
     simp only [ExecFrame.attestFrame, hnonce, hrow]
     rw [if_pos bad]
-    simp only [next]
   have hhead : E.system.kopf s entryContext = some op := by
     change execHead (pre ++ [op]) s entryContext = some (.attest 2 3 4 : ExecInstruction)
     apply attHeadLast
@@ -172,18 +171,18 @@ theorem measure_aussage : MeasureAussage := by
   refine ⟨?_, measure_meaning, measureJoint⟩
   unfold execObligationsKern
   exact ⟨attParse, attMeasureInversion, attMeasureEindeutig, attMeasureDruck,
-    execElaboriert .measure, execRealisiert .measure, execAnnahme .measure, execIdeal .measure,
-    execEinheit .measure, execImpl .measure, execFortschritt .measure, execErhaltung .measure,
-    execRegelSicher .measure, execRegelAntwortSicher .measure, execAussen .measure,
-    execKosten .measure, execSchranken, execEtiketten, execFluss⟩
+    execElaboriert (ExecForm.measure), execRealisiert (ExecForm.measure), execAnnahme (ExecForm.measure), execIdeal (ExecForm.measure),
+    execEinheit (ExecForm.measure), execImpl (ExecForm.measure), execFortschritt (ExecForm.measure), execErhaltung (ExecForm.measure),
+    execRegelSicher (ExecForm.measure), execRegelAntwortSicher (ExecForm.measure), execAussen (ExecForm.measure),
+    execKosten (ExecForm.measure), execSchranken, execEtiketten, execFluss⟩
 
 theorem attest_aussage : AttestAussage := by
   refine ⟨?_, attest_reflects_measurements, attest_else, attestJoint, measureAttestJoint⟩
   unfold execObligationsKern
   exact ⟨attParse, attTestInversion, attTestEindeutig, attTestDruck,
-    execElaboriert .attest, execRealisiert .attest, execAnnahme .attest, execIdeal .attest,
-    execEinheit .attest, execImpl .attest, execFortschritt .attest, execErhaltung .attest,
-    execRegelSicher .attest, execRegelAntwortSicher .attest, execAussen .attest,
-    execKosten .attest, execSchranken, execEtiketten, execFluss⟩
+    execElaboriert (ExecForm.attest), execRealisiert (ExecForm.attest), execAnnahme (ExecForm.attest), execIdeal (ExecForm.attest),
+    execEinheit (ExecForm.attest), execImpl (ExecForm.attest), execFortschritt (ExecForm.attest), execErhaltung (ExecForm.attest),
+    execRegelSicher (ExecForm.attest), execRegelAntwortSicher (ExecForm.attest), execAussen (ExecForm.attest),
+    execKosten (ExecForm.attest), execSchranken, execEtiketten, execFluss⟩
 
 end Gabbro.Core.Ast.LowLevel
