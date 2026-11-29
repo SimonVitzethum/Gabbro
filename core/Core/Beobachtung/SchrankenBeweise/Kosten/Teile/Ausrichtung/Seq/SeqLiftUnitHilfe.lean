@@ -205,7 +205,6 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
   | _ =>
       simp only [hd, declRestProfil] at profile
       cases profile
-      subst d
       let n := (decl d).code.length
       have hpos : 0 < n := by
         dsimp only [n]
@@ -217,8 +216,9 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
         simp only [Nat.sub_zero, Option.map_some]
       refine ⟨n, Nat.succ_le_of_lt hpos, ?_, ?_⟩
       · dsimp only [n]
+        rw [hd]
         simp only [schaetzeDekl, fragmentKosten_laenge]
-      · simpa only [n] using at0
+      · simpa only [n, hd] using at0
 
 /-- A generated function declaration ends with the non-sequential return
     instruction, so no successor row is owed at its last position. -/
@@ -235,14 +235,23 @@ theorem declFunction_letzte_nichtSeq {before} (d : Decl before before)
     dsimp only [c2]
     simp only [functionCode, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
       List.length_append, List.length_singleton]
-    rw [List.getElem?_append_right (Nat.le_refl _)]
+    have idx : (measurePrologue measure).code.length + (bracedBlock body).code.length + 1 - 1 =
+        (measurePrologue measure).code.length + (bracedBlock body).code.length := by omega
+    rw [idx]
+    have lenEq : ((measurePrologue measure).code ++ (bracedBlock body).code).length =
+        (measurePrologue measure).code.length + (bracedBlock body).code.length := by
+      simp only [List.length_append]
+    rw [← lenEq, List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_cons_zero]
   have sumIdx : ([header] ++ c2).length - 1 = c2.length := by
     simp only [List.length_append, List.length_cons, List.length_nil]
     omega
   simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel] at atLast
   rw [sumIdx] at atLast
-  rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil])] at atLast
+  have c2pos : 0 < c2.length := by
+    have inRange := (List.getElem?_eq_some_iff.mp c2Last).1
+    omega
+  rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at atLast
   simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at atLast
   subst b
   exact nichtSeq_rueckVoid_local
@@ -299,7 +308,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               simp only [hd, declRestProfil] at hleft
               cases hleft
               simp only [List.append_nil]
-              subst first
+              rw [← hd]
               let len := (decl first).code.length
               have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
               rw [List.length_map, KostenRestZeile.vor_laenge]
@@ -309,6 +318,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               simp only [hrest, summeDeklarationen, Nat.zero_add]
       | step d' rest' =>
           intro b last seq
+          simp only [unitBody, Fragment.anhaengen, hrest] at last
           have rightLen := unitBodyRestProfil_laenge_seq inner (pc + left.length) dispatch rest hright
           have tailPos : 0 < ((decl d').code ++ (unitBody rest').code).length := by
             simp only [List.length_append]
@@ -327,7 +337,9 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
                 (((decl d').code ++ (unitBody rest').code).length - 1) := by omega
             rw [idx] at last
             exact last
-          have rowLast := ih (pc := pc + left.length) (rows := right) hright b lastRight seq
+          have lastRight' : (unitBody rest).code[(unitBody rest).code.length - 1]? = some b := by
+            simpa only [unitBody, hrest, Fragment.anhaengen] using lastRight
+          have rowLast := ih (pc := pc + left.length) (rows := right) hright b lastRight' seq
           have posRightRows : 0 < right.length := by
             rw [rightLen]
             simpa only [unitBody, hrest, Fragment.anhaengen] using tailPos
