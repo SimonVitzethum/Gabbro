@@ -8,49 +8,49 @@ namespace Gabbro.Core.Crypto
 
 open Gabbro.Core.Ref Gabbro.Core.Waechter
 
-private theorem cryptoSyntax : CryptoSyntaxAussage := by
+theorem cryptoSyntax : CryptoSyntaxAussage := by
   intro f
   exact ⟨cryptoFormCode f, rfl⟩
 
-private theorem cryptoOrigin : CryptoOriginAussage := by
+theorem cryptoOrigin : CryptoOriginAussage := by
   intro f
   cases f <;> simp only [cryptoInventoryKey, or_true, true_or]
 
-private theorem cryptoChecker : CryptoCheckerAussage := by
+theorem cryptoChecker : CryptoCheckerAussage := by
   exact ⟨cryptoDecision, macEquality_refused, outsideAlgorithm_refused,
     purposeMismatch_refused, cryptoPurpose, cryptoAlgorithm, cryptoFlow⟩
 
-private theorem cryptoPurity : CryptoPurityAussage := by
+theorem cryptoPurity : CryptoPurityAussage := by
   intro f e st hmem
   cases f with
   | keyOfPurpose p =>
       simp only [meaning, List.mem_singleton] at hmem
       subst st
-      rfl
+      simp only [sendsOrReceives]
   | nonceFromCounter =>
       simp only [meaning, List.mem_singleton] at hmem
       subst st
-      rfl
+      simp only [sendsOrReceives]
   | nonceFromRandomRow =>
       simp only [meaning, List.mem_singleton] at hmem
       subst st
-      rfl
+      simp only [sendsOrReceives]
   | cryptoOperation p =>
       simp only [meaning, List.mem_singleton] at hmem
       subst st
-      rfl
+      simp only [sendsOrReceives]
   | purposeMismatch k o =>
       simp only [meaning, List.not_mem_nil] at hmem
   | ctEq =>
       simp only [meaning, List.mem_singleton] at hmem
       subst st
-      rfl
+      simp only [sendsOrReceives]
   | macEquality =>
       simp only [meaning, List.not_mem_nil] at hmem
   | wrap =>
       simp only [meaning, List.mem_singleton] at hmem
       subst st
-      rfl
+      simp only [sendsOrReceives]
   | algorithmFromCompileTime =>
       simp only [meaning, List.not_mem_nil] at hmem
   | algorithmFromAllowList =>
@@ -58,7 +58,7 @@ private theorem cryptoPurity : CryptoPurityAussage := by
   | algorithmFromOutside =>
       simp only [meaning, List.not_mem_nil] at hmem
 
-private theorem cryptoRefinement : CryptoRefinementAussage := by
+theorem cryptoRefinement : CryptoRefinementAussage := by
   intro f e h
   cases f with
   | keyOfPurpose p => rfl
@@ -73,35 +73,19 @@ private theorem cryptoRefinement : CryptoRefinementAussage := by
   | algorithmFromAllowList => rfl
   | algorithmFromOutside => exact False.elim h
 
-private theorem cryptoElse : CryptoElseAussage := by
+theorem cryptoElse : CryptoElseAussage := by
   intro f e hf
   cases f with
-  | keyOfPurpose p =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
-  | nonceFromCounter =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
-  | nonceFromRandomRow =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
-  | cryptoOperation p =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
+  | keyOfPurpose p => cases hf
+  | nonceFromCounter => cases hf
+  | nonceFromRandomRow => cases hf
+  | cryptoOperation p => cases hf
   | purposeMismatch k o => rfl
-  | ctEq =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
+  | ctEq => cases hf
   | macEquality => rfl
-  | wrap =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
-  | algorithmFromCompileTime =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
-  | algorithmFromAllowList =>
-      simp only [admittedForm] at hf
-      exact False.elim hf
+  | wrap => cases hf
+  | algorithmFromCompileTime => cases hf
+  | algorithmFromAllowList => cases hf
   | algorithmFromOutside => rfl
 
 /-- The meaning of every accepted crypto form produces reference steps satisfying
@@ -120,51 +104,17 @@ theorem crypto_forms_hygienic : CryptoFormsHygienicAussage := by
       simp only [meaning, cryptoHygienicAt]
   | cryptoOperation p =>
       apply hygienicSingle
-      simp only [cryptoHygienicAt]
-      cases hkey : e.state.cells e.key.loc with
-      | none =>
-          simp only [checks, keyUsable, keyCell, hkey] at h
-          exact False.elim h.1
-      | some kc =>
-          simp only [checks, keyUsable, keyCell, hkey] at h
-          have hkeyOk := h.1
-          have hnonceChk := h.2.1
-          have halg := h.2.2
-          refine ⟨⟨kc, hkey, hkeyOk.1, hkeyOk.2.1⟩, ?_, ?_⟩
-          · exact cryptoAlgorithm e halg
-          · intro n hn
-            cases hnloc : e.nonce with
-            | none =>
-                simp only [hnloc, reduceCtorEq] at hn
-                exact False.elim hn
-            | some n' =>
-                simp only [hnloc] at hn
-                cases hn
-                simp only [nonceFresh, hnloc] at hnonceChk
-                cases hncell : e.state.cells n' with
-                | none =>
-                    simp only [hncell] at hnonceChk
-                    exact False.elim hnonceChk
-                | some nc =>
-                    simp only [hncell] at hnonceChk
-                    exact ⟨⟨nc, hncell, hnonceChk.1⟩, hnonceChk.2⟩
+      simp only [checks] at h
+      exact cryptoStepHygienic p e h.1 h.2.1 h.2.2
   | purposeMismatch k o => exact False.elim h
   | ctEq =>
       apply hygienicSingle
-      simp only [meaning, cryptoHygienicAt, macCap]
-      intro cell hcell
-      exact ctEqData e h cell hcell
+      exact ctEqStepHygienic e h
   | macEquality => exact False.elim h
   | wrap =>
       apply hygienicSingle
-      simp only [cryptoHygienicAt]
-      cases hkey : e.state.cells e.key.loc with
-      | none =>
-          simp only [checks, keyUsableAny, keyCell, hkey] at h
-          exact False.elim h.1
-      | some kc =>
-          simp only [checks, keyUsableAny, keyCell, hkey] at h
-          exact ⟨kc, hkey, h.1⟩
+      simp only [checks] at h
+      exact wrapStepHygienic e h.1
   | algorithmFromCompileTime => exact hygienicEmpty e.state
   | algorithmFromAllowList => exact hygienicEmpty e.state
   | algorithmFromOutside => exact False.elim h

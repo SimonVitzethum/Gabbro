@@ -30,12 +30,14 @@ def CryptoOriginAussage : Prop :=
 /-- A use has at most one reference step. -/
 def CryptoTotalAussage : Prop := ∀ f e, (meaning f e).length ≤ 1
 
+/-- Whether a reference step is an outside question or answer. -/
+def sendsOrReceives : Ref.Step → Bool
+  | .send .. | .recv .. => true
+  | _ => false
+
 /-- No form produces an outside question, answer or output in the reference trace. -/
 def CryptoPurityAussage : Prop :=
-  ∀ f e st, st ∈ meaning f e →
-    match st with
-    | .send .. | .recv .. => False
-    | _ => True
+  ∀ f e st, st ∈ meaning f e → sendsOrReceives st = false
 
 /-- An accepted use produces exactly the steps of its form; compile-time choices are invisible. -/
 def CryptoRefinementAussage : Prop :=

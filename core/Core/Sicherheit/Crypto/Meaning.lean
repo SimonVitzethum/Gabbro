@@ -98,6 +98,54 @@ theorem cryptoMeaning : CryptoMeaningAussage := by
   | algorithmFromAllowList => exact Or.inr rfl
   | algorithmFromOutside => exact False.elim h
 
+
+/-- A crypto step of an accepted use satisfies the reference hygiene predicate. -/
+theorem cryptoStepHygienic (p : Purpose) (e : CheckEnv)
+    (hkey : keyUsable e p)
+    (hnonce : match e.nonce with | none => True | some _ => nonceFresh e)
+    (halg : algorithmAdmissible e) :
+    cryptoHygienicAt e.state (.crypto e.ctx e.key e.nonce p (algorithmFrom e) 0) := by
+  simp only [cryptoHygienicAt]
+  cases hk : e.state.cells e.key.loc with
+  | none =>
+      simp only [keyUsable, keyCell, hk] at hkey
+  | some kc =>
+      simp only [keyUsable, keyCell, hk] at hkey
+      refine ⟨⟨kc, rfl, hkey.1, hkey.2.1⟩, ?_, ?_⟩
+      · exact cryptoAlgorithm e halg
+      · intro n hn
+        cases hnloc : e.nonce with
+        | none =>
+            simp only [hnloc, reduceCtorEq] at hn
+        | some nn =>
+            simp only [hnloc] at hn
+            cases hn
+            simp only [nonceFresh, hnloc] at hnonce
+            cases hnc : e.state.cells nn with
+            | none =>
+                simp only [hnc] at hnonce
+            | some nc =>
+                simp only [hnc] at hnonce
+                exact ⟨⟨nc, rfl, hnonce.1⟩, hnonce.2⟩
+
+/-- A wrap step of an accepted use satisfies the reference hygiene predicate. -/
+theorem wrapStepHygienic (e : CheckEnv) (hkey : keyUsableAny e) :
+    cryptoHygienicAt e.state (.wrap e.ctx e.key e.dest) := by
+  simp only [cryptoHygienicAt]
+  cases hk : e.state.cells e.key.loc with
+  | none =>
+      simp only [keyUsableAny, keyCell, hk] at hkey
+  | some kc =>
+      simp only [keyUsableAny, keyCell, hk] at hkey
+      exact ⟨kc, rfl, hkey.1⟩
+
+/-- A constant-time comparison step of an accepted use satisfies the reference hygiene predicate. -/
+theorem ctEqStepHygienic (e : CheckEnv) (h : checks .ctEq e) :
+    cryptoHygienicAt e.state (.access e.ctx (macCap e) (macEvent e) none ctEqCost) := by
+  simp only [cryptoHygienicAt, macCap]
+  intro cell hcell
+  exact ctEqData e h cell hcell
+
 /-- One reference step whose own hygiene predicate holds makes a one-step run hygienic. -/
 theorem hygienicSingle (init : Ref.State) (st : Ref.Step)
     (h : cryptoHygienicAt init st) : CryptoHygienic init [st] := by
