@@ -107,7 +107,7 @@ theorem sc (L : LowerRiscV G H W ab) (a : E) : H.sc (ab a) ↔ G.sc a :=
 
 /-- An acquire load (or the read of an acq_rel / seq_cst RMW) carries the acquire annotation,
     which the row reads as `erwerb`. -/
-theorem erwerb (L : LowerRiscV G H W ab) (a : E) (hl : G.liest a) (hs : (G.modus a).stark) :
+theorem erwerbBild (L : LowerRiscV G H W ab) (a : E) (hl : G.liest a) (hs : (G.modus a).stark) :
     erwerb H W (ab a) := by
   unfold erwerb
   refine ⟨(L.liest a).2 hl, ?_⟩
@@ -120,7 +120,7 @@ theorem erwerb (L : LowerRiscV G H W ab) (a : E) (hl : G.liest a) (hs : (G.modus
 
 /-- A release store (or the write of an acq_rel / seq_cst RMW) carries the release annotation,
     which the row reads as `freigabe`. -/
-theorem freigabe (L : LowerRiscV G H W ab) (a : E) (hs : G.schreibt a)
+theorem freigabeBild (L : LowerRiscV G H W ab) (a : E) (hs : G.schreibt a)
     (hst : (G.modus a).stark) : freigabe H W (ab a) := by
   unfold freigabe
   refine ⟨(L.schreibt a).2 hs, ?_⟩
@@ -132,7 +132,7 @@ theorem freigabe (L : LowerRiscV G H W ab) (a : E) (hs : G.schreibt a)
   | sc => exact Or.inr rfl
 
 /-- The seq_cst annotation survives for a write as well as for a read. -/
-theorem rcsc (L : LowerRiscV G H W ab) (a : E) (hs : G.sc a) : rcsc H W (ab a) := by
+theorem rcscBild (L : LowerRiscV G H W ab) (a : E) (hs : G.sc a) : rcsc H W (ab a) := by
   unfold rcsc
   rw [L.modus a]
   exact hs
