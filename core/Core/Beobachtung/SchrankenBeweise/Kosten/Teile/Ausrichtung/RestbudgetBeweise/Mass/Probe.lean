@@ -1,5 +1,6 @@
 module
 
+public meta import Core.Ast.Semantik.Elaborierung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLage
 
 @[expose] public section
@@ -26,31 +27,29 @@ private def tag : Befehl → Nat
   | .springe .. => 14
   | .blockEnde .. => 15
   | .rufe .. => 16
-  | .zurueckVoid => 17
+  | .rueckVoid => 17
   | .pruefeMass .. => 18
   | .definiere .. => 19
   | .waehleVariante .. => 20
   | .bindeTupel .. => 21
-  | .rueckVoid => 22
   | .starte .. => 23
   | .ende => 24
   | _ => 0
 
 private def probeUnit : Ast.Unit := by
-  let mainNameId : Identifier := keywordName 'm' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
   let gName : Identifier := keywordName 'g' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
-  let call : DirectCall [] := ⟨gName, directName_of_singleton rfl, [⟨.bool, .trueLit⟩]⟩
-  let args : Surface.AsyncFunctionArgs [] := ⟨⟨mainName, directName_of_singleton rfl, [], none,
+  let call : DirectCall [] := ⟨gName, directName_of_singleton (c := 'g') rfl, [⟨.bool, .trueLit⟩]⟩
+  let args : Surface.AsyncFunctionArgs [] := ⟨⟨mainName, directName_of_singleton (c := 'm') rfl, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none,
     (.braces (.step (.directCall call) .done)), List.nodup_nil,
     (fun h => Bool.noConfusion h), none⟩, rfl⟩
-  let target : Decl [] [] := .function gName (directName_of_singleton rfl) [⟨mainNameId, .bool, trivial, directName_of_singleton rfl⟩]
+  let target : Decl [] [] := .function gName (directName_of_singleton (c := 'g') rfl) [⟨mainName, .bool, trivial, mainName_direct⟩]
     (some .bool) (by intro t h; cases List.mem_singleton.mp h; trivial) none
     (.braces (.step (.ret rfl .trueLit trivial) .done))
     (List.nodup_singleton _) (fun _ => rfl) none
   exact ⟨[], UnitBody.step (Decl.asyncFunction args) (UnitBody.step target UnitBody.done)⟩
 
-#eval (programm probeUnit).code.length
-#eval (programm probeUnit).code.map tag
+#eval! (programm probeUnit).code.length
+#eval! (programm probeUnit).code.map tag
 
 end Gabbro.Core.Beobachtung
