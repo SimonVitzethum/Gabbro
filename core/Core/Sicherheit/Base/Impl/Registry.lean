@@ -18,59 +18,59 @@ def coreNames : List BName :=
 def implRule (name : BName) : Prop := name ∈ coreNames
 
 theorem implRule_letImmutable : implRule .letImmutable := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_letMutable : implRule .letMutable := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_letMutableValue : implRule .letMutableValue := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_assign : implRule .assign := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_assignField : implRule .assignField := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_ite : implRule .ite := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_variantMatch : implRule .variantMatch := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_optionMatch : implRule .optionMatch := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_whileMeasure : implRule .whileMeasure := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_forRange : implRule .forRange := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_forever : implRule .forever := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_callDirect : implRule .callDirect := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_callIndirect : implRule .callIndirect := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_returnValue : implRule .returnValue := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_returnVoid : implRule .returnVoid := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_break : implRule .break := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_letTuple : implRule .letTuple := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 theorem implRule_letOption : implRule .letOption := by
-  unfold implRule coreNames
-  decide
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 
 /-- Every core name has a registered rule, and no name outside the core group is registered by
     this first stage. -/
