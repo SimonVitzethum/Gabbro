@@ -220,7 +220,7 @@ theorem waechter_E_4 : WaechterHalten E_4 :=
 theorem akzeptiert_E_4 : Akzeptiert E_4 :=
   ⟨⟨Plattform.x86_64.katalog_wohlgeformt, e4_regel_lokal,
      ⟨Gabbro.Core.Aussen.zulassung_m2 _, e4_aussen_gueltig⟩, e4_fluss,
-     e4_schranken_lokal, e4_sec, e4_domaenen⟩, e4_klauseln, waechter_E_4⟩
+     e4_schranken_lokal, e4_sec, e4_domaenen, List.nodup_nil⟩, e4_klauseln, waechter_E_4⟩
 
 theorem e4_sperrSpeicher {g : SpeicherGraph Unit Unit} (hk : g.graph.Konsistent)
     (hv : g.graph.Vollstaendig) (c : Kontext) (a : Speicher.Art) :
