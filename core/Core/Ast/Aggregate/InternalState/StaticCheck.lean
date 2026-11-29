@@ -114,9 +114,14 @@ private theorem operandsInBounds {row operands}
     · exact NumericFact.inBounds_of_check related checked.1
     · exact ih checked.2 operand tail
 
-theorem internalNumericBounds : InternalNumericBoundsAussage := by
-  intro p facts sound checked platform run valid cut c b s head required
-  obtain ⟨row, operands, rowAt, decoded, describes⟩ := sound platform run valid cut c b head required
+/-- A checked row supplies bounds at its instruction head once its operands
+    are related to the row. This is independent of how reachability is proved. -/
+theorem numericBoundsAtHead {p : Fragment} {facts : Nat → Option (List NumericFact)}
+    {s : Zustand} {c : Kontext} {b : Befehl} {row : List NumericFact} {operands : List (Span Int)}
+    (checked : checkNumericFragment p facts = true) (head : kopf p.code s c = some b)
+    (required : requiresNumericFacts b = true) (rowAt : facts (s.lokal c).pc = some row)
+    (describes : List.Forall₂ NumericFact.Describes row operands) :
+    ∀ operand ∈ operands, operand.InBounds := by
   have located : (b, (s.lokal c).pc) ∈ p.code.zipIdx :=
     List.mk_mem_zipIdx_iff_getElem?.mpr (kopf_code head)
   unfold checkNumericFragment checkNumericCode at checked
@@ -124,9 +129,13 @@ theorem internalNumericBounds : InternalNumericBoundsAussage := by
   change (if requiresNumericFacts b then
     (facts (s.lokal c).pc).any (fun r => !r.isEmpty && r.all NumericFact.check)
     else true) = true at accepted
-  change facts (s.lokal c).pc = some row at rowAt
   simp only [required, if_true, rowAt, Option.any, Bool.and_eq_true] at accepted
-  exact ⟨operands, decoded, operandsInBounds describes accepted.2⟩
+  exact operandsInBounds describes accepted.2
+
+theorem internalNumericBounds : InternalNumericBoundsAussage := by
+  intro p facts sound checked platform run valid cut c b s head required
+  obtain ⟨row, operands, rowAt, decoded, describes⟩ := sound platform run valid cut c b head required
+  exact ⟨operands, decoded, numericBoundsAtHead checked head required rowAt describes⟩
 
 /-- At least one real source occurrence must meet both the executable check
     and the reachable-cut relation used by the erasure proof. -/
