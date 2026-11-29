@@ -26,7 +26,7 @@ inductive IriwEv where
 
 instance : Fintype IriwEv where
   elems := {IriwEv.ix, IriwEv.iy, IriwEv.wx, IriwEv.wy, IriwEv.r1x, IriwEv.r1y, IriwEv.r2y, IriwEv.r2x}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev IriwLab : IriwEv → Etikett Bool Nat
   | IriwEv.ix => ⟨.schreiben, false, .rlx, 0, 0⟩
@@ -162,7 +162,7 @@ inductive CoEv where
 
 instance : Fintype CoEv where
   elems := {CoEv.w0, CoEv.w1, CoEv.r1, CoEv.r2}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev CoLab : CoEv → Etikett Bool Nat
   | CoEv.w0 => ⟨.schreiben, false, .rlx, 0, 0⟩
@@ -288,7 +288,7 @@ inductive Zp2wEv where
 
 instance : Fintype Zp2wEv where
   elems := {Zp2wEv.ix, Zp2wEv.iy, Zp2wEv.wx1, Zp2wEv.wy2, Zp2wEv.ry, Zp2wEv.wy1, Zp2wEv.wx2, Zp2wEv.rx}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev Zp2wLab : Zp2wEv → Etikett Bool Nat
   | Zp2wEv.ix => ⟨.schreiben, false, .rlx, 0, 0⟩
