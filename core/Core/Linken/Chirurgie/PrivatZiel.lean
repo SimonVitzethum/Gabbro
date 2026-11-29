@@ -229,8 +229,10 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
       (by rw [← hslokal']; exact hustopp) (by rw [← hslokal']; exact hurueck)
     have hkz := hframe.2 k (by rw [hstack]; exact List.mem_cons_self)
     rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
+    have hpc' : (u.lokal c).pc = (((ρ.zeit.zustand j).lokal c).rueckkehr result).pc := by
+      rw [hslokal']
     have hpcf : (u.lokal c).pc = i + 1 := by
-      rw [hpc, hslokal', rueckkehr_pc _ _ _ _ hstack, hkpc]
+      rw [hpc', rueckkehr_pc _ _ _ _ hstack, hkpc]
     by_cases hi_off : off ≤ i
     · have ihp : i < off + m.fragment.code.length := by omega
       have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i b' hi_off ihp hb'
@@ -254,8 +256,10 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
       (by rw [← hslokal']; exact hustopp) (by rw [← hslokal']; exact hurueck)
     have hkz := hframe.2 k (by rw [hstack]; exact List.mem_cons_self)
     rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
+    have hpc' : (u.lokal c).pc = (((ρ.zeit.zustand j).lokal c).rueckkehr result).pc := by
+      rw [hslokal']
     have hpcf : (u.lokal c).pc = i + 1 := by
-      rw [hpc, hslokal', rueckkehr_pc _ _ _ _ hstack, hkpc]
+      rw [hpc', rueckkehr_pc _ _ _ _ hstack, hkpc]
     by_cases hi_off : off ≤ i
     · have ihp : i < off + m.fragment.code.length := by omega
       have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i b' hi_off ihp hb'
