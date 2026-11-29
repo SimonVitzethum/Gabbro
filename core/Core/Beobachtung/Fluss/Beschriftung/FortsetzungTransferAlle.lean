@@ -494,6 +494,6 @@ theorem quellFortsetzungTransfer_beweis : QuellFortsetzungTransferAussage := by
     | exact transfer_pruefeMass β r live h _
     | exact transfer_bindeRegion β r live h _ _
     | exact transfer_starte β r live h _
-    | exact transfer_allgemein β _ r live _ (by trivial)
+    | exact transfer_allgemein β _ r live (by trivial)
 
 end Gabbro.Core.Beobachtung
