@@ -314,9 +314,9 @@ theorem zeilenversorgung_kette {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
   · intro nonempty
     obtain ⟨first, hfirst, bound, paesseFirst⟩ := firstFinal
     refine ⟨first, ?_, bound, ?_⟩
-    rw [paesseFirst]
-    rw [List.getElem?_append_left r1pos]
-    exact hfirst
+    · rw [List.getElem?_append_left r1pos]
+      exact hfirst
+    · rw [paesseFirst]
   · constructor
     · simp only [List.length_append, len1, len2]
     · intro i hi b head seq
