@@ -160,7 +160,7 @@ theorem guestInject_erfuellbar : GuestInjectJointAussage := by
   let E := guestProgram k (codePrefix.map Sum.inl ++ [op, enter]) host
   let tree := GuestTree.injectInterrupt 32 name name
   let scope : GuestScope :=
-    ⟨{ regionen := [], raeume := [], marken := [], vmNames := [name] }, [(name, 0, 0)]⟩
+    ⟨{ regionen := [], raeume := [], marken := [], vmNames := [name] }, [(name, 0, 0)], []⟩
   let hw : HwLauf := ⟨fun _ => ⟨some launch.core, fun _ => false, [], fun _ => false,
     false, false, 0⟩, h.politik⟩
   let cpu := { launch.cpu with pendingInterrupts := launch.cpu.pendingInterrupts ++ [32] }

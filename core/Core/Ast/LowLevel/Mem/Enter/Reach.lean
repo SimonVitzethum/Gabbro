@@ -131,7 +131,7 @@ private theorem guestEnter_joint : GuestEnterJointAussage ∧ VmExitPatternsErfu
   let initial := (I.startzustand E start).2
   let tree := GuestTree.enterVm name name
   let scope : GuestScope :=
-    ⟨{ regionen := [], raeume := [], marken := [], vmNames := [name] }, [(name, 0, 0)]⟩
+    ⟨{ regionen := [], raeume := [], marken := [], vmNames := [name] }, [(name, 0, 0)], []⟩
   let hw : HwLauf := ⟨fun _ => ⟨some launch.core, fun _ => false, [], fun _ => false,
     false, false, 0⟩, h.politik⟩
   let next := launch.save s c 0 saved .shutdown
