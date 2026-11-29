@@ -54,7 +54,7 @@ private theorem regMemAkzeptiert (k : Katalog) (valid : KatalogWohlgeformt k)
   · intro ρ _
     exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ _ h => (List.not_mem_nil h).elim,
       fun _ _ _ h => (List.not_mem_nil h).elim⟩
-  · refine ⟨fun _ _ _ _ _ need => False.elim need, fun _ _ _ h => ?,
+  · refine ⟨fun _ _ _ _ _ need => False.elim need, fun _ _ _ h => ?_,
       fun _ _ _ _ _ _ hne => (hne rfl).elim⟩
     obtain ⟨_, ⟨c, mem⟩, blockiert⟩ := h
     obtain ⟨_, nein, _⟩ := blockiert c mem
@@ -243,8 +243,9 @@ theorem regionAtErfuellbar : RegionAtErfuellbarAussage := by
   · change ([] : List (List Char)).Nodup
     exact List.nodup_nil
   · refine ⟨regWitnessTree, ?_, ?_⟩
-    · exact ⟨regWitnessTree, (memDruckKern .regionAt regWitnessTree).2, ⟨regWitnessOp, regWitnessElab, rfl⟩⟩
     · exact (memDruckKern .regionAt regWitnessTree).2
+    · exact ⟨regWitnessOp, regWitnessElab, rfl⟩
+  · exact (memDruckKern .regionAt regWitnessTree).2
   · exact regWitnessElab
   · change E.system.IErreichbar (I.startzustand E (regWitnessStart k)).2 s
     exact System.IErreichbar.start
@@ -272,9 +273,7 @@ theorem regionAtElseErfuellbar : RegionAtElseAussage := by
   refine ⟨{ (s.lokal entryContext) with result := some (.outside regWitnessHandler) }, ?_, ?_, ?_, ?_⟩
   · change (MemInstruction.selectRegion 0 4000 200 regWitnessHandler).evaluate
       k.plattform.ziel s entryContext = _
-    simp only [MemInstruction.evaluate]
-    rw [hhr]
-    rw [if_neg hout]
+    simp only [MemInstruction.evaluate, hhr, if_neg hout]
   · rfl
   · rfl
   · rfl
