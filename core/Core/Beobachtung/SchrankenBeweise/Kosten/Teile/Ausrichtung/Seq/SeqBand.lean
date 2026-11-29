@@ -62,14 +62,31 @@ theorem seqBand_of_versorgung {code : List Befehl} {rows : KostenRestProfil}
       omega
     · simpa only [KostenRestZeile.zahle] using paesse
 
-/-- Consecutive sequential bands with the same owner compose. The top of the
-    right band must fit the continuation of the left one. -/
-theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt)}
+/-- A single instruction together with its continuation row forms a band. -/
+theorem seqBand_ein (b : Befehl) (row footer : KostenRestZeile)
+    (owner : Option Identifier)
+    (drop : ∀ counts, sequentialArt b →
+      row.paesse = footer.paesse ∧ footer.wert counts + 1 ≤ row.wert counts) :
+    SeqBand [b] [some ⟨owner, row⟩] row footer owner := by
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · intro i c counts hi
+    simp only [List.length_singleton] at hi
+    omega
+  · intro c counts last seq
+    have d := drop counts seq
+    exact ⟨row, rfl, d.1, d.2⟩
+  · intro nonempty
+    exact ⟨row, rfl, le_rfl, rfl⟩
+
+/-- Compose two bands with an explicit seam at the boundary. -/
+theorem seqBand_append_naht {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt)}
     {top1 footer1 top2 footer2 : KostenRestZeile} {owner : Option Identifier}
     (nonempty1 : c1 ≠ []) (nonempty2 : c2 ≠ [])
     (v1 : SeqBand c1 p1 top1 footer1 owner)
     (v2 : SeqBand c2 p2 top2 footer2 owner)
-    (link : top2.fest ≤ footer1.fest ∧ footer1.paesse = top2.paesse) :
+    (naht : ∀ b counts, c1[c1.length - 1]? = some b → sequentialArt b →
+      ∃ row next, p1[p1.length - 1]? = some (some ⟨owner, row⟩) ∧
+        p2[0]? = some (some ⟨owner, next⟩) ∧ next.wert counts + 1 ≤ row.wert counts) :
     SeqBand (c1 ++ c2) (p1 ++ p2) top1 footer2 owner := by
   obtain ⟨len1, folge1, ende1, start1⟩ := v1
   obtain ⟨len2, folge2, ende2, start2⟩ := v2
@@ -91,24 +108,16 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
         · rw [List.getElem?_append_left (by rw [len1]; omega)]
           exact hnext
       · have isLast : i = c1.length - 1 := by omega
-        obtain ⟨row, hrow, paesse, drop⟩ := ende1 b counts (by simpa only [isLast] using head1) seq
-        obtain ⟨first, hfirst, bound, paesseFirst⟩ := start2 nonempty2
-        refine ⟨row, first, ?_, ?_, ?_⟩
+        obtain ⟨row, next, hrow, hnext, drop⟩ :=
+          naht b counts (by simpa only [isLast] using head1) seq
+        refine ⟨row, next, ?_, ?_, drop⟩
         · rw [List.getElem?_append_left (by rw [len1]; exact left)]
           have idx : i = p1.length - 1 := by omega
           rw [idx]
           exact hrow
         · rw [show i + 1 = p1.length by omega,
             List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
-          exact hfirst
-        · have firstWert : first.wert counts ≤ footer1.wert counts := by
-            simp only [KostenRestZeile.wert]
-            have hsum : (first.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum =
-                (footer1.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum := by
-              rw [paesseFirst, link.2]
-            rw [hsum]
-            omega
-          exact (Nat.add_le_add_right firstWert 1).trans drop
+          exact hnext
     · have lower : c1.length ≤ i := Nat.le_of_not_gt left
       have lowerRows : p1.length ≤ i := by omega
       have head2 : c2[i - c1.length]? = some b := by
@@ -143,6 +152,29 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
     refine ⟨first, ?_, bound, paesse⟩
     rw [List.getElem?_append_left p1pos]
     exact hfirst
+
+/-- Consecutive bands compose when the right top row fits the left
+    continuation. -/
+theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt)}
+    {top1 footer1 top2 footer2 : KostenRestZeile} {owner : Option Identifier}
+    (nonempty1 : c1 ≠ []) (nonempty2 : c2 ≠ [])
+    (v1 : SeqBand c1 p1 top1 footer1 owner)
+    (v2 : SeqBand c2 p2 top2 footer2 owner)
+    (link : top2.fest ≤ footer1.fest ∧ footer1.paesse = top2.paesse) :
+    SeqBand (c1 ++ c2) (p1 ++ p2) top1 footer2 owner := by
+  apply seqBand_append_naht nonempty1 nonempty2 v1 v2
+  intro b counts last seq
+  obtain ⟨row, hrow, paesse, drop⟩ := v1.2.2.1 b counts last seq
+  obtain ⟨first, hfirst, bound, paesseFirst⟩ := v2.2.2.2 nonempty2
+  refine ⟨row, first, hrow, hfirst, ?_⟩
+  have firstWert : first.wert counts ≤ footer1.wert counts := by
+    simp only [KostenRestZeile.wert]
+    have hsum : (first.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum =
+        (footer1.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum := by
+      rw [paesseFirst, link.2]
+    rw [hsum]
+    omega
+  exact (Nat.add_le_add_right firstWert 1).trans drop
 
 /-- A band whose continuation equals the next band's top row composes with a
     released tick at its last sequential instruction. -/
