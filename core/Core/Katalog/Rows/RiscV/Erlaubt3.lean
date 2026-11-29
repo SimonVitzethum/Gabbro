@@ -304,7 +304,7 @@ abbrev Zp2wPo (a b : Zp2wEv) : Prop := (a = Zp2wEv.ix ∧ b = Zp2wEv.iy) ∨ (a 
 
 abbrev Zp2wRf (a b : Zp2wEv) : Prop := (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx)
 
-abbrev Zp2wMo (a b : Zp2wEv) : Prop := (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.wx1 ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.wy1 ∧ b = Zp2wEv.wy2 ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2)
+abbrev Zp2wMo (a b : Zp2wEv) : Prop := (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.wx1 ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.wy1 ∧ b = Zp2wEv.wy2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2)
 
 abbrev Zp2wGraph : Graph Zp2wEv Bool Nat := ⟨Zp2wLab, Zp2wPo, Zp2wRf, Zp2wMo⟩
 
@@ -321,8 +321,8 @@ theorem Zp2wWf : Zp2wGraph.Wohlgeformt where
   rf_eindeutig := by
     rintro w w' r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨h1, h2⟩ | ⟨h1, h2⟩) <;>
       first | exact h1.symm | exact absurd h2 (by decide)
-  mo_schreibt := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact ⟨trivial, trivial⟩
-  mo_ort := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  mo_schreibt := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact ⟨trivial, trivial⟩
+  mo_ort := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
   mo_trans := by
     intro a b c
     show Zp2wMo a b → Zp2wMo b c → Zp2wMo a c
@@ -382,13 +382,13 @@ theorem Zp2wKonsistent : RvwmoKonsistent Zp2wGraph Zp2wWelt := by
   apply konsistentVonRang Zp2wGraph Zp2wWelt Zp2wRang Zp2wWf
   · intro a b h
     rcases h with hmo | hrf | hrb | hpo
-    · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · exact False.elim (Zp2wRb hrb)
     · rcases Zp2wPoLoc hpo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro a b h
     rcases h with hmo | hrfe | hrb | hppo
-    · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases hrfe with ⟨hrf, _⟩
       rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · exact False.elim (Zp2wRb hrb)
