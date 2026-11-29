@@ -87,15 +87,19 @@ def SchleifenEintrittAussage (P : Plattform) (u : UnitMitSchranken)
 
 /-- Every supplied operand-entry witness closes the pinned loop-installer origin. -/
 theorem kostenSchleifenEinrichtung_ausEintritt
-    (eintritt : ∀ (P : Plattform) (u : UnitMitSchranken)
-      (ρ : Lauf (einheitMitSchranken P u)) (t : Nat) (c : Kontext) (r : Rahmen) (b : Befehl),
-      (programm u.baum).code[r.pc]? = some b →
+    (eintritt : ∀ (P : Plattform) (u : UnitMitSchranken),
+      Akzeptiert (einheitMitSchranken P u) →
+      ∀ {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
+      Laeufe (einheitMitSchranken P u) h ρ →
+      ∀ (t : Nat) (s : Zustand) (c : Kontext) (b : Befehl),
+      ρ.zeit.zustand t = some s → (kostenGrenzen u.baum).ZustandGut s →
+      (programm u.baum).code[(s.lokal c).pc]? = some b →
       (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
-      kostenTaktart b = .schleifenStart → SchleifenEintrittAussage P u ρ t c r b) :
+      kostenTaktart b = .schleifenStart → SchleifenEintrittAussage P u ρ t c (s.lokal c) b) :
     KostenSchleifenEinrichtungAussage := by
   intro P u accepted h ρ run t s c b first good head tick art
   obtain ⟨spurv, seen⟩ := tick
-  obtain witness | witness := eintritt P u ρ t c (s.lokal c) b head ⟨spurv, seen⟩ art
+  obtain witness | witness := eintritt P u accepted run t s c b first good head ⟨spurv, seen⟩ art
   · obtain ⟨scope, result, lo, hi, condition, bound, static, nonnegative, handler, body,
       pre, post, rfl, code, table, atSetup, a, entry, env, lower, loaded, window,
       position, entryActive, typed, checked, walk⟩ := witness
