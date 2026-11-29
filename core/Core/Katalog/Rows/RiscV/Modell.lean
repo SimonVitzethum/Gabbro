@@ -26,6 +26,8 @@ namespace Gabbro.Core.Katalog.Rows.RiscV
 open Gabbro.Core.Speicher
 open Gabbro.Core.Speicher.Graph
 
+variable {E Ort Wert : Type}
+
 /-- **The fence variants of the source.** `rr`, `rw`, `rrw`, ... are the predecessor/successor
     ordering bits of the blessed FENCE encodings (`r`/`w` mean reads/writes, `rw` means either);
     `tso` is `FENCE.TSO`. `kein` marks an event that is not a fence. There is no vendor name. -/
@@ -45,7 +47,7 @@ inductive FenceArt where
 
 /-- **The facts an RVWMO candidate execution adds to a `Graph`.** The event structure itself keeps
     its one vocabulary; these are the pieces the published model reads and the base structure does
-    not store hart identities, fence encodings, syntactic/pipeline dependencies or LR/SC pairing.
+    not store: hart identities, fence encodings, syntactic/pipeline dependencies and LR/SC pairing.
     Each is a free parameter of the execution, so whatever the source leaves unspecified ranges
     over all choices. -/
 structure Welt (E : Type) where
@@ -58,7 +60,7 @@ structure Welt (E : Type) where
 
 namespace Welt
 
-/-- The trivial facts: one hart, no fences, no dependencies, no LR/SC pairing. -/
+/-- The trivial facts: a given hart map, no fences, no dependencies, no LR/SC pairing. -/
 def einfach (hart : E → Nat) : Welt E where
   hart := hart
   fence := fun _ => .kein
@@ -69,141 +71,156 @@ def einfach (hart : E → Nat) : Welt E where
 
 end Welt
 
-variable {E Ort Wert : Type} (G : Graph E Ort Wert) (W : Welt E)
-
 /-- A memory event: a load, a store, or an AMO (which is both). -/
-abbrev mem (a : E) : Prop := G.liest a ∨ G.schreibt a
+abbrev mem (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop := G.liest a ∨ G.schreibt a
 
 /-- A load: a plain read or an AMO. -/
-abbrev lese (a : E) : Prop := G.liest a
+abbrev lese (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop := G.liest a
 
 /-- A store: a plain write or an AMO. -/
-abbrev schreibe (a : E) : Prop := G.schreibt a
+abbrev schreibe (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop := G.schreibt a
 
 /-- **Reads-from external** (different harts). -/
-abbrev rfe (a b : E) : Prop := G.rf a b ∧ W.hart a ≠ W.hart b
+abbrev rfe (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  G.rf a b ∧ W.hart a ≠ W.hart b
 
 /-- **Reads-from internal** (same hart). -/
-abbrev rfi (a b : E) : Prop := G.rf a b ∧ W.hart a = W.hart b
+abbrev rfi (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  G.rf a b ∧ W.hart a = W.hart b
 
 /-- **From-read external:** `r` reads a write that a store of another hart follows in `mo`. -/
-abbrev fre (a b : E) : Prop := G.rb a b ∧ W.hart a ≠ W.hart b
+abbrev fre (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  G.rb a b ∧ W.hart a ≠ W.hart b
 
 /-- **Coherence-order external:** two stores of different harts in `mo`. -/
-abbrev coe (a b : E) : Prop := G.mo a b ∧ W.hart a ≠ W.hart b
+abbrev coe (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  G.mo a b ∧ W.hart a ≠ W.hart b
 
 /-- **Program order at one location.** -/
-abbrev poLoc (a b : E) : Prop := G.po a b ∧ G.ort a = G.ort b
+abbrev poLoc (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  G.po a b ∧ G.ort a = G.ort b
 
 /-- **Program order at one location with no store to that location in between** (the source's
     `po-loc-no-w`). -/
-abbrev poLocOhneW (a b : E) : Prop :=
-  poLoc G W a b ∧ ¬ ∃ c : E, (c = a ∨ poLoc G W a c) ∧ schreibe G c ∧ poLoc G W c b
+abbrev poLocOhneW (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  poLoc G W a b ∧ ¬ ∃ c : E, (c = a ∨ poLoc G W a c) ∧ schreibe G W c ∧ poLoc G W c b
 
 /-- Two loads that read one and the same write (`rsw = rf⁻¹ ; rf`). -/
-abbrev rsw (a b : E) : Prop := ∃ w : E, G.rf w a ∧ G.rf w b
+abbrev rsw (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop := ∃ w : E, G.rf w a ∧ G.rf w b
 
 /-- An acquire annotation: a load with the acquire (RCpc or RCsc) annotation. The base mode `ra`
-    carries RCpc, `sc` carries RCsc; the source's finer distinction is stated where it matters. -/
-abbrev erwerb (a : E) : Prop := G.liest a ∧ ((G.modus a) = .ra ∨ (G.modus a) = .sc)
+    carries RCpc, `sc` carries RCsc; the finer distinction is stated where it matters. -/
+abbrev erwerb (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop :=
+  G.liest a ∧ ((G.modus a) = .ra ∨ (G.modus a) = .sc)
 
 /-- A release annotation: a store with the release (RCpc or RCsc) annotation. -/
-abbrev freigabe (a : E) : Prop := G.schreibt a ∧ ((G.modus a) = .ra ∨ (G.modus a) = .sc)
+abbrev freigabe (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop :=
+  G.schreibt a ∧ ((G.modus a) = .ra ∨ (G.modus a) = .sc)
 
 /-- An RCsc annotation. -/
-abbrev rcsc (a : E) : Prop := (G.modus a) = .sc
+abbrev rcsc (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop := (G.modus a) = .sc
 
 /-- An AMO: one event that both reads and writes. -/
-abbrev amo (a : E) : Prop := G.istRmw a
+abbrev amo (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop := G.istRmw a
 
 /-- A store-conditional: the store paired with a load-reserved event. -/
-abbrev bedingt (a : E) : Prop := ∃ r : E, W.paar r a
+abbrev bedingt (G : Graph E Ort Wert) (W : Welt E) (a : E) : Prop := ∃ r : E, W.paar r a
 
 /-! ## Preserved program order, rules 1-13 -/
 
 /-- Rule 1: a store after one memory access to an overlapping address. -/
-abbrev ppo1 (a b : E) : Prop := mem G a ∧ poLoc G W a b ∧ schreibe G b
+abbrev ppo1 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  mem G W a ∧ poLoc G W a b ∧ schreibe G W b
 
 /-- Rule 2: two loads of one location, no store to it in between, reading different writes. -/
-abbrev ppo2 (a b : E) : Prop := lese G a ∧ lese G b ∧ poLocOhneW G W a b ∧ ¬ rsw G W a b
+abbrev ppo2 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  lese G W a ∧ lese G W b ∧ poLocOhneW G W a b ∧ ¬ rsw G W a b
 
 /-- Rule 3: an AMO or a store-conditional forwarding internally to a load. -/
-abbrev ppo3 (a b : E) : Prop := (amo G a ∨ bedingt G W a) ∧ rfi G W a b ∧ lese G b
+abbrev ppo3 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  (amo G W a ∨ bedingt G W a) ∧ rfi G W a b ∧ lese G W b
 
 /-- One fence of the given variant between two events. -/
-abbrev zaunSchritt (v : FenceArt) (a b : E) : Prop :=
+abbrev zaunSchritt (G : Graph E Ort Wert) (W : Welt E) (v : FenceArt) (a b : E) : Prop :=
   ∃ f : E, G.po a f ∧ W.fence f = v ∧ G.po f b
 
 /-- Rule 4: any blessed fence orders its predecessor set before its successor set. -/
-abbrev ppo4 (a b : E) : Prop :=
-  (zaunSchritt G W .rr a b ∧ lese G a ∧ lese G b) ∨
-  (zaunSchritt G W .rw a b ∧ lese G a ∧ schreibe G b) ∨
-  (zaunSchritt G W .rrw a b ∧ lese G a ∧ mem G b) ∨
-  (zaunSchritt G W .wr a b ∧ schreibe G a ∧ lese G b) ∨
-  (zaunSchritt G W .ww a b ∧ schreibe G a ∧ schreibe G b) ∨
-  (zaunSchritt G W .wrw a b ∧ schreibe G a ∧ mem G b) ∨
-  (zaunSchritt G W .rwr a b ∧ mem G a ∧ lese G b) ∨
-  (zaunSchritt G W .rww a b ∧ mem G a ∧ schreibe G b) ∨
-  (zaunSchritt G W .rwrw a b ∧ mem G a ∧ mem G b) ∨
+abbrev ppo4 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  (zaunSchritt G W .rr a b ∧ lese G W a ∧ lese G W b) ∨
+  (zaunSchritt G W .rw a b ∧ lese G W a ∧ schreibe G W b) ∨
+  (zaunSchritt G W .rrw a b ∧ lese G W a ∧ mem G W b) ∨
+  (zaunSchritt G W .wr a b ∧ schreibe G W a ∧ lese G W b) ∨
+  (zaunSchritt G W .ww a b ∧ schreibe G W a ∧ schreibe G W b) ∨
+  (zaunSchritt G W .wrw a b ∧ schreibe G W a ∧ mem G W b) ∨
+  (zaunSchritt G W .rwr a b ∧ mem G W a ∧ lese G W b) ∨
+  (zaunSchritt G W .rww a b ∧ mem G W a ∧ schreibe G W b) ∨
+  (zaunSchritt G W .rwrw a b ∧ mem G W a ∧ mem G W b) ∨
   (zaunSchritt G W .tso a b ∧
-    ((schreibe G a ∧ schreibe G b) ∨ (lese G a ∧ mem G b)))
+    ((schreibe G W a ∧ schreibe G W b) ∨ (lese G W a ∧ mem G W b)))
 
 /-- Rule 5: an acquire annotation orders the access before every later memory access. -/
-abbrev ppo5 (a b : E) : Prop := erwerb G a ∧ G.po a b ∧ mem G b
+abbrev ppo5 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  erwerb G W a ∧ G.po a b ∧ mem G W b
 
 /-- Rule 6: a release annotation orders every earlier memory access before it. -/
-abbrev ppo6 (a b : E) : Prop := mem G a ∧ G.po a b ∧ freigabe G b
+abbrev ppo6 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  mem G W a ∧ G.po a b ∧ freigabe G W b
 
 /-- Rule 7: two RCsc annotations stay in order. -/
-abbrev ppo7 (a b : E) : Prop := rcsc G a ∧ G.po a b ∧ rcsc G b
+abbrev ppo7 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  rcsc G W a ∧ G.po a b ∧ rcsc G W b
 
 /-- Rule 8: a load-reserved is paired with its store-conditional. -/
-abbrev ppo8 (a b : E) : Prop := W.paar a b
+abbrev ppo8 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop := W.paar a b
 
 /-- Rule 9: a syntactic address dependency between memory accesses. -/
-abbrev ppo9 (a b : E) : Prop := mem G a ∧ W.addrDep a b ∧ mem G b
+abbrev ppo9 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  mem G W a ∧ W.addrDep a b ∧ mem G W b
 
 /-- Rule 10: a syntactic data dependency into a store. -/
-abbrev ppo10 (a b : E) : Prop := mem G a ∧ W.dataDep a b ∧ schreibe G b
+abbrev ppo10 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  mem G W a ∧ W.dataDep a b ∧ schreibe G W b
 
 /-- Rule 11: a syntactic control dependency into a store. -/
-abbrev ppo11 (a b : E) : Prop := mem G a ∧ W.ctrlDep a b ∧ schreibe G b
+abbrev ppo11 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  mem G W a ∧ W.ctrlDep a b ∧ schreibe G W b
 
 /-- Rule 12: a store derived from a load by address/data dependency, read internally by a load. -/
-abbrev ppo12 (a b : E) : Prop :=
-  ∃ m : E, lese G a ∧ (W.addrDep a m ∨ W.dataDep a m) ∧ schreibe G m ∧ rfi G W m b ∧ lese G b
+abbrev ppo12 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  ∃ m : E, lese G W a ∧ (W.addrDep a m ∨ W.dataDep a m) ∧ schreibe G W m ∧ rfi G W m b ∧ lese G W b
 
 /-- Rule 13: an address-dependent access before a later store. -/
-abbrev ppo13 (a b : E) : Prop :=
-  ∃ m : E, lese G a ∧ W.addrDep a m ∧ mem G m ∧ G.po m b ∧ schreibe G b
+abbrev ppo13 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  ∃ m : E, lese G W a ∧ W.addrDep a m ∧ mem G W m ∧ G.po m b ∧ schreibe G W b
 
 /-- **Preserved program order:** the union of rules 1-13. -/
-abbrev ppo (a b : E) : Prop :=
+abbrev ppo (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   ppo1 G W a b ∨ ppo2 G W a b ∨ ppo3 G W a b ∨ ppo4 G W a b ∨
   ppo5 G W a b ∨ ppo6 G W a b ∨ ppo7 G W a b ∨ ppo8 G W a b ∨
   ppo9 G W a b ∨ ppo10 G W a b ∨ ppo11 G W a b ∨ ppo12 G W a b ∨ ppo13 G W a b
 
-/-- One step of the coherence relation `co | rf | fr | po-loc` (herd's `Coherence`). -/
-abbrev kohaerenzSchritt (a b : E) : Prop :=
+/-- One step of the coherence relation `co | rf | fr | po-loc`. -/
+abbrev kohaerenzSchritt (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   G.mo a b ∨ G.rf a b ∨ G.rb a b ∨ poLoc G W a b
 
-/-- One step of the model relation `co | rfe | fr | ppo` (herd's `Model`). -/
-abbrev modellSchritt (a b : E) : Prop :=
+/-- One step of the model relation `co | rfe | fr | ppo`. -/
+abbrev modellSchritt (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   G.mo a b ∨ rfe G W a b ∨ G.rb a b ∨ ppo G W a b
 
 /-- **Atomicity:** no store of another hart may sit between a paired load-reserved and its
     store-conditional (`empty rmw & (fre;coe)`). -/
-abbrev atomar : Prop := ∀ r w x : E, W.paar r w → fre G W r x → coe G W x w → False
+abbrev atomar (G : Graph E Ort Wert) (W : Welt E) : Prop :=
+  ∀ r w x : E, W.paar r w → fre G W r x → coe G W x w → False
 
 /-- **RVWMO consistency.** A candidate execution is legal exactly when it is well formed, coherence
     and the model relation are acyclic, and atomicity holds. The load-value axiom is carried by
     coherence: a write that `mo`-follows the source of a read cannot lie before that read. -/
-def RvwmoKonsistent : Prop :=
+def RvwmoKonsistent (G : Graph E Ort Wert) (W : Welt E) : Prop :=
   G.Wohlgeformt ∧ Azyklisch (kohaerenzSchritt G W) ∧
     Azyklisch (modellSchritt G W) ∧ atomar G W
 
 /-- A consistency proof from a decreasing rank: every step of both relations raises the rank. -/
-theorem konsistentVonRang (r : E → Nat) (wf : G.Wohlgeformt)
+theorem konsistentVonRang (G : Graph E Ort Wert) (W : Welt E) (r : E → Nat) (wf : G.Wohlgeformt)
     (hk : ∀ a b, kohaerenzSchritt G W a b → r a < r b)
     (hm : ∀ a b, modellSchritt G W a b → r a < r b)
     (ha : atomar G W) : RvwmoKonsistent G W :=
