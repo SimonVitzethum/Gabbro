@@ -421,5 +421,8 @@ theorem auswerten_erfuellt (code : List Befehl) (frame : Rahmen) (live : Nat →
     exact transfer_unveraendert code frame live _ hmem h rfl rfl
   | leiteLeitung leitung kern prioritaet =>
     exact transfer_unveraendert code frame live _ hmem h rfl rfl
+  | emit channel source =>
+    apply transfer_unveraendert code frame live _ hmem h <;>
+      (simp only [Befehl.auswerten]; split <;> rfl)
 
 end Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse

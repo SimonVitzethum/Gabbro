@@ -420,6 +420,13 @@ theorem auswerten_projektion (off : Nat) (b : Befehl) (r : Rahmen) (live : Nat â
     simp only [Befehl.auswerten, Id.run, pure_rahmen_eq, weiter_proj, hpc]
   | aussen =>
     simp only [Befehl.auswerten, Id.run, pure_rahmen_eq, Rahmen.weiter, weiter_proj, hpc]
+  | emit channel source =>
+    simp only [Befehl.auswerten, frameZurueck_lokale]
+    cases value : r.lokale[source]?.join.bind alsGanzzahl with
+    | none => simpa only [value] using (halt_proj off r .ungueltigerWert).symm
+    | some value =>
+      have next : r.pc + 1 - off = r.pc - off + 1 := by omega
+      simp only [frameZurueck, next]
 
 /-- A relocated step commutes with the original step. -/
 theorem nach_projektion_kommutiert (off : Nat) (c : Kontext) (b : Befehl) (s : Zustand)
