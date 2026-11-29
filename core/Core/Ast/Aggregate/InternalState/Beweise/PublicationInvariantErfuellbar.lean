@@ -16,6 +16,7 @@ public import Core.Ziel.Korrektheit.PrueferKlauseln
 public import Core.Sicherheit.Praefix
 public import Core.Katalog.Erfuellbar
 public import Core.Ast.Semantik.Pflichten
+public import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 import Init.Omega
 
 @[expose] public section
