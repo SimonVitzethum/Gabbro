@@ -6,6 +6,10 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
+public import Core.Katalog.Rows.Typen
+public import Core.Katalog.Rows.Semantik
+public import Core.Katalog.Rows.Beweise
+public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Katalog.Rows.Attestation
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufZielBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufEintrittAdresse
@@ -20,6 +24,7 @@ import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
 import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanDaten
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanElaborierung
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanEigenschaften
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ZielAusserhalbSpannen
 public import Core.Ast.LowLevel.Auswahl.Flag
@@ -30,6 +35,9 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEn
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
+public import Core.Katalog.Rows.Form
+public import Core.Katalog.Rows.Beispiel
+public import Core.Katalog.Rows.Aussage
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
