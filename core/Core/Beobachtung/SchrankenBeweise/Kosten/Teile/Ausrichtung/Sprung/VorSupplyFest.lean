@@ -248,25 +248,15 @@ theorem stmtRestProfil_supplyFest_leaf (oracle : Identifier → Nat → Option N
     simp only [stmtRestProfil] at profile
     obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
-    have len : (stmt _).code.length = cost := by
-      simpa only [schaetzeStmt, fragmentKosten_laenge] using (Option.some.inj (by
-        simpa only [schaetzeStmt, fragmentKosten_laenge] : schaetzeStmt oracle _ = some cost)).symm
-    let base : KostenRestZeile := tail.zahle (cost - (stmt _).code.length)
-    have baseFest : tail.fest ≤ base.fest := by
-      simp only [base, KostenRestZeile.zahle]
-      omega
-    have basePaesse : base.paesse = tail.paesse := by
-      simp only [base, KostenRestZeile.zahle]
-    have reach : ∀ i b target,
-        ((stmt _).code)[i]? = some b → kostenTaktart b = .vorwaertskante →
-        target ∈ Vorziel.vorZiele (pc + i) b → pc + i < target →
-        target - pc < (stmt _).code.length + suffix.length := by
-      intro i b target head art member advance
-      have innen := Vorziel.stmtVorZielInnen _ i b head art target member
-      have upper : target - pc ≤ (stmt _).code.length := by omega
-      omega
-    simpa only [base, List.length_map] using
-      (vorSupplySuffixFest_zahleVor (stmt _).code base tail pc suffix
-        baseFest basePaesse unter reach)
+    exact vorSupplySuffixFest_zahleVor (stmt _).code
+      (tail.zahle (cost - (stmt _).code.length)) tail pc suffix
+      (by simp only [KostenRestZeile.zahle])
+      (by simp only [KostenRestZeile.zahle])
+      unter
+      (by
+        intro i b target head art member advance
+        have innen := Vorziel.stmtVorZielInnen _ i b head art target member
+        have upper : target - pc ≤ (stmt _).code.length := by omega
+        omega)
 
 end Gabbro.Core.Beobachtung
