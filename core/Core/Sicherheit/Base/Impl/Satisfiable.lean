@@ -98,7 +98,7 @@ theorem baseImplCore_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true ∧
       ∃ c1 c2 c3 c4 c5 : BaseConfig,
-        BaseStep witnessStart c1 ∧ BaseStep c1 c2 ∧ BaseStep c2 c3 ∧
+        BaseStep c0 c1 ∧ BaseStep c1 c2 ∧ BaseStep c2 c3 ∧
         BaseStep c3 c4 ∧ BaseStep c4 c5 := by
   obtain ⟨unit, fn, inUnit, call, measure, memory⟩ := BaseUnit_nonempty
   exact ⟨unit, fn, inUnit, call, measure, c1, c2, c3, c4, c5,
