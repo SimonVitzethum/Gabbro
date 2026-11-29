@@ -24,6 +24,13 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilQuellen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilBau
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilKomposition
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilAnweisung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.VorwaertsZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
