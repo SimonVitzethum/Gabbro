@@ -230,20 +230,23 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
       by_cases hlt : i < test.length
       · rw [hlenTest] at hlt
         have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
-        rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        all_goals
           simp only [test, narrowTest, List.cons_append, List.nil_append,
-            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup <;>
-          subst b <;>
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup
+          subst b
           constructor
           · intro t ht
             simp only [schnittSprungZiele] at ht
-            cases lower <;> cases upper <;>
-              simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht <;>
-              dsimp only [test, narrowTest] at * <;>
-              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at * <;>
+            cases lower <;> cases upper
+            all_goals
+              simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht
+              dsimp only [test, narrowTest] at *
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at *
               omega
-          · cases lower <;> cases upper <;>
-              simp only [schnittSprungZiele, schnittRueckDistanz, signedLiteral] <;>
+          · cases lower <;> cases upper
+            all_goals
+              simp only [schnittSprungZiele, schnittRueckDistanz, signedLiteral]
               trivial
       · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
@@ -270,13 +273,15 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
       by_cases hlt : i < test.length
       · rw [hlenTest] at hlt
         have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
-        rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        all_goals
           simp only [test, narrowTest, List.cons_append, List.nil_append,
-            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup <;>
-          subst b <;>
-          simp only [schnittSprungZiele] at ht <;>
-          cases lower <;> cases upper <;>
-            simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht <;>
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup
+          subst b
+          simp only [schnittSprungZiele] at ht
+          cases lower <;> cases upper
+          all_goals
+            simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht
             omega
       · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
