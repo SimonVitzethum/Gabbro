@@ -188,20 +188,6 @@ theorem RufSupply.mapOwner (owner : Option Identifier) {code : List Befehl}
       rw [← mapped, List.getElem?_map, successor]
       rfl
 
-theorem stmtRestProfil_directCall_supplySuffix (oracle : Identifier → Nat → Option Nat)
-    (bound : oracleGut oracle) (result : Option (Ty .value))
-    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
-    {rows : KostenRestProfil}
-    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
-    {cost : Nat}
-    (estimate : schaetzeStmt oracle (Stmt.directCall (result := result) call) = some cost)
-    {rest : KostenRestProfil} :
-    RufSupply (stmt (Stmt.directCall (result := result) call)).code rows (tail :: rest) := by
-  have base := stmtRestProfil_directCall_supply oracle bound result pc tail call built estimate
-  simpa only [List.nil_append] using
-    (RufSupply.append (code := (stmt (Stmt.directCall (result := result) call)).code)
-      (rows := rows) (tailRows := [tail]) (suffix := rest) base (RufSupply.nil rest))
-
 theorem RufSupplyOrt.append {code tail : List Befehl}
     {places tailPlaces suffix : List (Option KostenRestOrt)}
     (front : RufSupplyOrt code places (tailPlaces ++ suffix))
@@ -279,5 +265,19 @@ theorem stmtRestProfil_directCall_supply (oracle : Identifier → Nat → Option
     · have positive := callCode_laenge_pos call none
       omega
   · exact lastRow
+
+theorem stmtRestProfil_directCall_supplySuffix (oracle : Identifier → Nat → Option Nat)
+    (bound : oracleGut oracle) (result : Option (Ty .value))
+    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
+    {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
+    {cost : Nat}
+    (estimate : schaetzeStmt oracle (Stmt.directCall (result := result) call) = some cost)
+    {rest : KostenRestProfil} :
+    RufSupply (stmt (Stmt.directCall (result := result) call)).code rows (tail :: rest) := by
+  have base := stmtRestProfil_directCall_supply oracle bound result pc tail call built estimate
+  simpa only [List.nil_append] using
+    (RufSupply.append (code := (stmt (Stmt.directCall (result := result) call)).code)
+      (rows := rows) (tailRows := [tail]) (suffix := rest) base (RufSupply.nil rest))
 
 end Gabbro.Core.Beobachtung
