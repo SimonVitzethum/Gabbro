@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.ModuleLoad.State
+public import Core.Ast.LowLevel.Exec.ModuleLoad.State
 
 @[expose] public section
 
@@ -62,18 +62,19 @@ theorem handlesFor_ids_nodup (entries : List Identifier) (id first : Nat) :
     · intro present
       obtain ⟨handle, member, equality⟩ := List.mem_map.mp present
       have lower := handlesFor_ids_ge rest id (first + 1) handle member
-      omega
+      rw [← equality] at lower
+      exact (Nat.not_succ_le_self first) lower
     · exact ih (first + 1)
 
-def ModuleState.freshIds (s : ModuleState) : Bool :=
-  s.outstanding.all (fun handle => handle.id < s.nextId)
+def ModuleState.freshIds (s : ModuleState) : Prop :=
+  ∀ handle ∈ s.outstanding, handle.id < s.nextId
 
 /-- Every successful load mints exactly one fresh linear handle per exported entry. Handles are
     identities, never addresses; they are all registered in the successor's outstanding set. -/
 def LoadHandlesLinearAussage : Prop :=
   ∀ (region : CodeRegion) (declared : Identifier) (image : ModuleImage) (executeOnly : Bool)
     (s : ModuleState),
-    s.freshIds = true →
+    s.freshIds →
     match s.loadModule region declared image executeOnly with
     | .malformed => True
     | .loaded successor handles =>
@@ -91,11 +92,10 @@ theorem load_handles_linear : LoadHandlesLinearAussage := by
     refine ⟨handlesFor_length _ _ _, handlesFor_ids_nodup _ _ _, ?_, by trivial⟩
     intro handle present member
     obtain ⟨old, oldMember, oldId⟩ := List.mem_map.mp member
-    have oldBound := List.all_eq_true.mp fresh old oldMember
-    have oldBoundProp : old.id < s.nextId := of_decide_eq_true oldBound
-    rw [oldId] at oldBoundProp
+    have oldBound := fresh old oldMember
+    rw [oldId] at oldBound
     have newBound := handlesFor_ids_ge image.entries s.nextId (s.nextId + 1) handle present
-    omega
+    exact (Nat.not_lt_of_ge (Nat.le_of_lt (Nat.lt_of_succ_le newBound)) oldBound).elim
 
 /-- A module cannot be retired while a handle is out or a core has not passed its quiescent point. -/
 def UnloadRequiresHandlesBackAussage : Prop :=

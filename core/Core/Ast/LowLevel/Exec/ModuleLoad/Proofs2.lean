@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.ModuleLoad.Proofs
+public import Core.Ast.LowLevel.Exec.ModuleLoad.Proofs
 
 @[expose] public section
 
