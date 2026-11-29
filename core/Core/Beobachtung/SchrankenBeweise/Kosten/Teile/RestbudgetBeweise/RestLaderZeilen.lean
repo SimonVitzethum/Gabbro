@@ -195,7 +195,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
     (computed : kostenEbene u depth = some table) (callee : table.lookup mainName = some main)
     {counts : Nat → Option Nat} {v : Nat}
     (value : kostenRestAmOrt u depth 0 none counts = some v) :
-    v ≤ schaetzeEintritt table u := by
+    v ≤ summeDeklarationen u.2 + befehlKosten (.starte mainName) + main + befehlKosten .ende := by
   rcases u with ⟨scope, body⟩
   unfold kostenRestAmOrt at value
   cases hrows : unitRestProfil ⟨scope, body⟩ depth with
@@ -229,9 +229,8 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
-                    simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen,
-                      befehlKosten, Wirkungsklasse.kostenZeile_kosten, callee,
-                      Option.bind_eq_bind, Option.bind_some, List.map_nil, List.sum_nil,
+                    simp only [KostenRestZeile.wert, summeDeklarationen, befehlKosten,
+                      Wirkungsklasse.kostenZeile_kosten, List.map_nil, List.sum_nil,
                       Nat.add_zero] at eqv ⊢
                     omega
                 | step first rest =>
@@ -257,9 +256,8 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                       first (rows := left) (place := place) leftProfile leftHead owner rfl
                     have paesseZero : place.zeile.paesse = [] := contFest.2
                     simp only [KostenRestZeile.wert] at value ⊢
-                    simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
-                      Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
-                      Option.bind_some]
+                    simp only [summeDeklarationen, befehlKosten,
+                      Wirkungsklasse.kostenZeile_kosten]
                     simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at eqv ⊢
                     have bound : place.zeile.fest ≤
                         (summeDeklarationen rest + (1 + main + 1)) + schaetzeDekl first := contFest.1
