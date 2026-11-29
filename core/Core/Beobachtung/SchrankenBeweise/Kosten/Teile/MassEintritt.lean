@@ -34,8 +34,8 @@ private theorem bindeRegion_nichtAusdruck (receiver : Nat) (init : RegionInitial
   intro step
   let r : Rahmen := Rahmen.start []
   have effect := step.2 r
-  simp only [Befehl.auswerten, Rahmen.bindeRegion, Id.run, r, Rahmen.start, List.map_nil,
-    List.getElem?_nil, Option.join_none, Option.bind_none, Rahmen.halt] at effect
+  simp only [Befehl.auswerten, Rahmen.bindeRegion, Id.run, Id.run_pure, r, Rahmen.start,
+    List.map_nil, List.getElem?_nil, Option.join_none, Option.bind_none, Rahmen.halt] at effect
 
 private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat → Bool)
     (noRegion : ∀ receiver init, b ≠ .bindeRegion receiver init) :
