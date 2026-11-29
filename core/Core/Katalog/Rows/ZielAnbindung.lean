@@ -16,6 +16,6 @@ theorem Plattform.timing_gut (p : Plattform) : TimingRow.gut p.ziel.timing := by
   unfold TimingRow.gut
   refine ⟨?_, ?_⟩
   · simp only [List.map_nil, List.nodup_nil]
-  · exact forall_mem_nil (fun s : SharedTimingState => s.name ≠ "")
+  · exact List.forall_mem_nil (fun s : SharedTimingState => s.name ≠ "")
 
 end Gabbro.Core.Katalog
