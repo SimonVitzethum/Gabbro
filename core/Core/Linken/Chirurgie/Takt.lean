@@ -34,15 +34,15 @@ theorem fuehrtAus_status_anderer [DecidableEq L] (e : Einrichtung L Ort Wert Rau
   | starte =>
     cases step with
     | starte ruht =>
-      simp only [Function.update_of_ne]
-      · exact hu
-      · intro hEq
-        have hr : s.status c = .ruht := by
-          simpa only [hEq] using ruht
+      by_cases hthread : (.faden s.naechsterFaden : Kontext) = c
+      · have hr : s.status c = .ruht := by
+          simpa only [hthread] using ruht
         rw [hr] at hclaeuft
         cases hclaeuft
+      · rw [Function.update_of_ne hthread]
+        exact hu
   | _ =>
-    cases step <;> simp only [Abschlussrueckkehr, Zustandsrueckkehr] <;> exact hu
+    cases step <;> exact hu
 
 /-- The protocol never changes a context's frame; the form has already written its own. -/
 theorem fuehrtAus_lokal_erhaelt [DecidableEq L] (e : Einrichtung L Ort Wert Raum Lok Grund Bedingung)
