@@ -20,14 +20,17 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
       (r.setzeMass slot).zaehler = r.zaehler := by
   cases named : r.funktion with
   | none =>
-    simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named] at active
+    simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named,
+      Option.some.injEq, reduceCtorEq] at active
   | some name =>
     cases read : r.zahl slot with
     | none =>
-      simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read] at active
+      simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
+      Option.some.injEq, reduceCtorEq] at active
     | some value =>
       by_cases negative : value.zahl.wert < 0
-      · simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_pos negative] at active
+      · simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
+        if_pos negative, Option.some.injEq, reduceCtorEq] at active
       · cases previous : r.fortsetzungen.find?
             (fun k => (k.funktion.map Subtype.val) == some name.val) with
         | none =>
@@ -37,12 +40,13 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
         | some saved =>
           cases measure : saved.mass with
           | none =>
-            simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_neg negative,
-              previous, measure] at active
+            simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
+              if_neg negative, previous, measure, Option.some.injEq, reduceCtorEq] at active
           | some old =>
             by_cases excessive : old ≤ value.zahl.wert.toNat
-            · simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_neg negative,
-                previous, measure, if_pos excessive] at active
+            · simp only [Rahmen.setzeMass, Id.run, Rahmen.Aktiv, Rahmen.halt, named, read,
+                if_neg negative, previous, measure, if_pos excessive, Option.some.injEq,
+                reduceCtorEq] at active
             · simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
                 previous, measure, if_neg excessive] at active ⊢
               exact ⟨rfl, rfl, rfl, rfl⟩
@@ -123,7 +127,7 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
       rw [hlen]
     rw [List.getElem?_append_right hge]
     rw [hlen, Nat.sub_self]
-    simp
+    simp only [List.getElem?_replicate, List.getElem?_cons_zero, if_pos (Nat.succ_pos _)]
   have declLen : declRows.length = (unitBody u.2).code.length :=
     (unitBodyRestProfil_band none (depth := 0) (by intro h; cases h; rfl) 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have codeLen : (unitBody u.2).code.length = pre.length + prolog +
