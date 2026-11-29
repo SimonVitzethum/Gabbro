@@ -72,18 +72,26 @@ theorem sourceTyVariantPayloads (cases : List VariantMember) :
           simp only [variantPayloads, List.map_cons, payload, Option.map_some, OptionPayloadsSourceTy]
           exact ⟨writtenTypeSourceTy written, ih⟩
 
+theorem bindingListSourceScope {outer} (clean : ScopeSourceTy outer) (bindings : List Binding)
+    (source : ∀ b ∈ bindings, SourceTy b.type) : ScopeSourceTy (bindings.reverse ++ outer) := by
+  induction bindings generalizing outer with
+  | nil =>
+      simp only [List.reverse_nil, List.nil_append]
+      exact clean
+  | cons b bs ih =>
+      have headClean : ScopeSourceTy (b :: outer) :=
+        consSourceScope (source b (List.mem_cons_self : b ∈ b :: bs)) clean
+      have tailClean := ih headClean (by intro x mem; exact source x (List.mem_cons_of_mem b mem))
+      simpa only [List.reverse_cons, List.append_assoc] using tailClean
+
 theorem functionSourceScope {outer} (clean : ScopeSourceTy outer)
     (parameters : List (Parameter outer)) : ScopeSourceTy (functionScope outer parameters) := by
-  induction parameters generalizing outer with
-  | nil =>
-      simp only [functionScope, List.map_nil, List.reverse_nil, List.nil_append]
-      exact clean
-  | cons p ps ih =>
-      have pSource : SourceTy (Parameter.binding p).type := by
-        simpa only [Parameter.binding, WrittenType.binding] using writtenTypeSourceTy p.written
-      have headClean : ScopeSourceTy (Parameter.binding p :: outer) := consSourceScope pSource clean
-      have tailClean := ih headClean
-      simpa only [functionScope, List.map_cons, List.reverse_cons, List.append_assoc] using tailClean
+  unfold functionScope
+  apply bindingListSourceScope clean
+  intro b mem
+  obtain ⟨p, pm, equal⟩ := List.mem_map.mp mem
+  subst b
+  simpa only [Parameter.binding, WrittenType.binding] using writtenTypeSourceTy p.written
 
 theorem declSourceScope {before after} (clean : ScopeSourceTy before) (tree : Decl before after) :
     ScopeSourceTy after := by
@@ -102,8 +110,7 @@ theorem declSourceScope {before after} (clean : ScopeSourceTy before) (tree : De
   | tagged exported name first tail valid distinct =>
       apply consSourceScope
       · simp only [variantBinding, variantSchemaType, SourceTy]
-        exact ⟨identifierKeinColon name,
-          variantLayoutSourceTy (sourceTyVariantPayloads (first :: tail))⟩
+        exact ⟨identifierKeinColon name, sourceTyVariantPayloads (first :: tail)⟩
       · exact clean
   | table item =>
       apply consSourceScope
@@ -117,36 +124,21 @@ theorem declSourceScope {before after} (clean : ScopeSourceTy before) (tree : De
   | environment name abi row secret => simpa only using clean
   | asyncFunction args => simpa only using clean
 
-theorem zipBindingsSource (names : List (Option Identifier)) (types : List (Ty .value))
-    (source : ∀ ty ∈ types, SourceTy ty) :
-    ∀ b ∈ (names.zip types).filterMap
-        (fun (name, ty) => name.map fun id => (⟨id, ty, false, false, false⟩ : Binding)),
-      SourceTy b.type := by
-  induction names with
-  | nil => intro b mem; cases mem
-  | cons name names ih =>
-      cases types with
-      | nil => intro b mem; cases mem
-      | cons ty rest =>
-          cases name with
-          | none =>
-              intro b mem
-              simp only [List.zip_cons_cons, Option.map_none, List.filterMap_cons] at mem
-              exact ih (by intro t mt; exact source t (List.mem_cons_of_mem ty mt)) b mem
-          | some id =>
-              intro b mem
-              simp only [List.zip_cons_cons, Option.map_some, List.filterMap_cons] at mem
-              rcases mem with equal | mem
-              · cases equal
-                exact source ty (List.mem_cons_self : ty ∈ ty :: rest)
-              · exact ih (by intro t mt; exact source t (List.mem_cons_of_mem ty mt)) b mem
-
 theorem tupleBindingsSource {pattern : TuplePattern} {types : List (Ty .value)}
     (source : ∀ ty ∈ types, SourceTy ty) :
     ∀ b ∈ pattern.bindings types, SourceTy b.type := by
   intro b mem
-  simpa only [TuplePattern.bindings, List.mem_reverse] using
-    (zipBindingsSource pattern.names types source b mem)
+  simp only [TuplePattern.bindings, List.mem_reverse] at mem
+  rw [List.mem_filterMap] at mem
+  obtain ⟨pair, pairMem, pairEq⟩ := mem
+  rcases pair with ⟨name, ty⟩
+  have tyMem : ty ∈ types := (List.of_mem_zip pairMem).2
+  cases name with
+  | none => simp only [Option.map_none, Option.some.injEq] at pairEq
+  | some id =>
+      simp only [Option.map_some] at pairEq
+      cases pairEq
+      exact source ty tyMem
 
 theorem stmtSourceScope {result before after} (clean : ScopeSourceTy before)
     (tree : Stmt result before after) : ScopeSourceTy after := by
@@ -169,6 +161,7 @@ theorem stmtSourceScope {result before after} (clean : ScopeSourceTy before)
   | whileBounded condition bound static nonnegative overflow body => exact clean
   | forRange name ordinary lo hi static overflow body => exact clean
   | tupleBind pattern annotation checked value =>
+      rename_i first second types
       have src : ∀ ty ∈ first :: second :: types, SourceTy ty := by
         have h := exprSourceTy clean value
         simpa only [tupleType, SourceTy] using sourceTyListTuple h
@@ -228,8 +221,9 @@ theorem stmtSourceScope {result before after} (clean : ScopeSourceTy before)
 
 theorem blockSourceScope {result before after} (clean : ScopeSourceTy before)
     (tree : Block result before after) : ScopeSourceTy after := by
-  induction tree with
-  | done => exact clean
-  | step first rest ih => exact ih (stmtSourceScope clean first)
+  match tree with
+  | Block.done => exact clean
+  | Block.step first rest => blockSourceScope (stmtSourceScope clean first) rest
+termination_by sizeOf tree
 
 end Gabbro.Core.Beobachtung
