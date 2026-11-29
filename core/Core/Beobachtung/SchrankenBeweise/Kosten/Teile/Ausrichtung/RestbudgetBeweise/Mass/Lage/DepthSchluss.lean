@@ -137,7 +137,8 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
             have hVals : ((fn :: alleFunktionen rest).map Subtype.val).Nodup := by
               simpa only [alleFunktionen] using nodup
             have nodupVals : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
-              simpa only [List.map_cons] using hVals
+              change ((fn :: alleFunktionen rest).map Subtype.val).Nodup
+              exact hVals
             exact nodupVals.notMem fnVals)
         simp only [findeKern, beq_eq_false_iff_ne.mpr fnNotName, if_false]
         exact ih ((List.nodup_map_iff (fun a b h => Subtype.ext h)).mpr nodupRest) tail
