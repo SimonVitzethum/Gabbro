@@ -128,7 +128,12 @@ theorem waechterLinear_korrekt (p : Fragment) (platform : Plattform)
       exact (linearBedarf_iff guard).mp concrete
     · intro k machine regions kanaele context
       refine ⟨rfl, ?_⟩
-      exact boot (if context = eintritt then 0 else (p.eintritte context).getD 0)
+      let pc := if context = eintritt then 0 else (p.eintritte context).getD 0
+      have pcEq : ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal context).pc = pc := rfl
+      have normalized : linearRahmen ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal context) =
+          linearStart p pc := congrArg (fun pos => { linearStart p pc with pc := pos }) pcEq
+      rw [normalized]
+      exact boot pc
     · intro b r live lookup active before
       have allowed := List.all_eq_true.mp instructions b (List.mem_of_getElem? lookup)
       have forward : vorwaertsBefehl b = true := (Bool.and_eq_true_iff.mp allowed).1
