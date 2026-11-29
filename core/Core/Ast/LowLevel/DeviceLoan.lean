@@ -59,6 +59,9 @@ structure LoanState where
   /-- Pairs of a device and a region object whose loan was ended without
       returning the region. The code holds no rights to such a region. -/
   quantaene : List (Objekt × Nat) := []
+  /-- Bus-master control. A construct-managed register: only `enable dma` may set it, never a
+      register write, and a device with it off issues no DMA request. -/
+  dmaEnabled : Objekt → Bool := fun _ => false
 
 
 def Binding.Lent (binding : Binding k) (s : LoanState) (c : Kontext) (session : LoanSession) : Prop :=
@@ -122,7 +125,8 @@ def setSession (s : LoanState) (device : Objekt) (session : LoanSession) : LoanS
     request, and revocation can wait for all outstanding completions. -/
 inductive DmaStep (binding : Binding k) (c : Kontext) (before : LoanState) :
     Ereignis → LoanState → Prop where
-  | issue {session access} (allowed : DmaBefugt binding before c session access) :
+  | issue {session access} (allowed : DmaBefugt binding before c session access)
+      (enabled : before.dmaEnabled binding.object = true) :
     DmaStep binding c before (.dma binding.object.endpoint access)
       (setSession before binding.object { session with pending := session.pending ++ [access] })
 

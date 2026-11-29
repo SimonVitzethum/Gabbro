@@ -24,12 +24,12 @@ theorem device_dma : DmaAussage := by
   constructor
   · intro k binding c before event after step
     cases step with
-    | @issue session access allowed =>
+    | @issue session access allowed enabled =>
       exact ⟨session, access, rfl, allowed.1, allowed.2.1, allowed.2.2.2.2.2, by
         simp only [setSession, Function.update_self, Option.map_some]⟩
   · intro k binding c before event after session current revoked step
     cases step with
-    | issue allowed =>
+    | issue allowed enabled =>
       have equality := Option.some.inj (current.symm.trans allowed.1.1)
       exact revoked (equality.symm ▸ allowed.2.1)
 
