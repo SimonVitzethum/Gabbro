@@ -166,7 +166,7 @@ theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
     · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
         rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
         exact lookup
-      obtain ⟨bound, back⟩ := hrest.1 (i - test.length) b inRest
+      obtain ⟨bound, back⟩ := hrest (i - test.length) b inRest
       refine ⟨?_, ?_⟩
       · intro t ht
         have iEq : i = test.length + (i - test.length) := by omega
@@ -199,6 +199,7 @@ theorem szgRufe (name : Identifier) (args : List (Ty .value)) (bind : Option (Ty
         simp only [schnittSprungZiele, List.mem_singleton] at ht
         subst t
         simp only [List.length_cons, List.length_nil, Nat.add_zero]
+        omega
       · simp only [schnittRueckDistanz]
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil, reduceCtorEq] at lookup
 
