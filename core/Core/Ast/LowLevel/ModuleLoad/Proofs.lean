@@ -29,9 +29,9 @@ theorem load_malformed_else_unchanged : LoadMalformedElseUnchangedAussage := by
   intro region declared image executeOnly s evaluated
   cases hcond : image.formatOk region && image.descriptor.val == declared.val
   · have outcome : s.loadModule region declared image executeOnly = .malformed := by
-      simp only [ModuleState.loadModule, hcond, reduceIte]
-    exact ⟨hcond, by rw [outcome]; rfl⟩
-  · simp only [ModuleState.loadModule, hcond, reduceIte] at evaluated
+      simp only [ModuleState.loadModule, hcond, Bool.false_eq_true, reduceIte]
+    exact ⟨rfl, by rw [outcome]; rfl⟩
+  · simp only [ModuleState.loadModule, hcond, Bool.true_eq_false, reduceIte] at evaluated
     cases evaluated
 
 theorem handlesFor_length (entries : List Identifier) (id first : Nat) :
@@ -85,14 +85,15 @@ def LoadHandlesLinearAussage : Prop :=
 theorem load_handles_linear : LoadHandlesLinearAussage := by
   intro region declared image executeOnly s fresh
   cases hformat : image.formatOk region && image.descriptor.val == declared.val
-  · simp only [ModuleState.loadModule, hformat, reduceIte]
+  · simp only [ModuleState.loadModule, hformat, Bool.false_eq_true, reduceIte]
     trivial
-  · simp only [ModuleState.loadModule, hformat, reduceIte, ModuleState.publish,
-      ModuleImage.newHandles]
+  · simp only [ModuleState.loadModule, hformat, Bool.true_eq_false, reduceIte,
+      ModuleState.publish, ModuleImage.newHandles]
     refine ⟨handlesFor_length _ _ _, handlesFor_ids_nodup _ _ _, ?_, by trivial⟩
     intro handle present member
-    have allFresh := List.all_eq_true.mp fresh
-    have oldBound := allFresh handle.id member
+    obtain ⟨old, oldMember, oldId⟩ := List.mem_map.mp member
+    have oldBound := List.all_eq_true.mp fresh old oldMember
+    rw [← oldId] at oldBound
     have newBound := handlesFor_ids_ge image.entries s.nextId (s.nextId + 1) handle present
     omega
 
@@ -110,19 +111,9 @@ theorem unload_requires_handles_back : UnloadRequiresHandlesBackAussage := by
     cases present
   | some loaded =>
     cases hcan : s.canRetire id
-    · simp only [ModuleState.unloadModule, hmodule, hcan, reduceIte]
-      constructor
-      · intro _
-        exact hcan
-      · intro _
-        rfl
-    · simp only [ModuleState.unloadModule, hmodule, hcan, reduceIte]
-      constructor
-      · intro absent
-        cases absent
-      · intro impossible
-        rw [hcan] at impossible
-        cases impossible
+    · simp only [ModuleState.unloadModule, hmodule, hcan, Bool.false_eq_true, reduceIte]
+    · simp only [ModuleState.unloadModule, hmodule, hcan, Bool.true_eq_false,
+        reduceCtorEq, reduceIte]
 
 /-- A successful unload revokes the code region, flushed, before the module disappears. -/
 def UnloadRevokesBeforeReuseAussage : Prop :=
@@ -139,13 +130,15 @@ theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
   | none => simp only [hmodule] at evaluated; cases evaluated
   | some loaded =>
     simp only [hmodule] at evaluated
-    cases hcan : s.canRetire id at evaluated
-    · cases evaluated
-    · cases evaluated
+    cases hcan : s.canRetire id
+    · simp only [ModuleState.unloadModule, hmodule, hcan, Bool.false_eq_true, reduceIte] at evaluated
+      cases evaluated
+    · simp only [ModuleState.unloadModule, hmodule, hcan, Bool.true_eq_false, reduceIte] at evaluated
+      cases evaluated
       have handlesBack : s.handlesBack id = true := by
         simp only [ModuleState.canRetire, Bool.and_eq_true] at hcan
         exact hcan.1.2
-      refine ⟨hcan, handlesBack, ?_, rfl, ?_⟩
+      refine ⟨rfl, handlesBack, ?_, rfl, ?_⟩
       · simp only [ModuleState.module]
         have hnone : List.find? (fun entry : LoadedModule => entry.id == id)
             (s.modules.filter (fun entry => entry.id != id)) = none := by
