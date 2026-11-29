@@ -259,8 +259,10 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
       change ['r'] = ['s'] at eq
       injection eq with headEq
       have hv := congrArg Char.val headEq
+      change (114 : Nat) = 115 at hv
       omega
-    exact List.nodup_cons.mpr ⟨hne, List.nodup_singleton _⟩
+    exact List.nodup_cons.mpr ⟨by simpa only [List.mem_singleton] using hne,
+      List.nodup_singleton _⟩
   · change ([] : List (List Char)).Nodup
     exact List.nodup_nil
   · change ([] : List (List Char)).Nodup
