@@ -160,7 +160,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
 private theorem keinDefiniereImRumpf_mitPrefix :
     ∀ {before after : Scope} (tree : UnitBody before after) (off : Nat)
       (pre : List Befehl), pre.length = off →
-      ∀ (d skip pc : Nat) (name : Identifier) (ps : List (Ty .value)) (res : Option (Ty .value))
+      ∀ (d skip pc : Nat) (hge : off ≤ d) (name : Identifier) (ps : List (Ty .value)) (res : Option (Ty .value))
         (g : Nat) (m : Bool) (calls : List Rufstelle) (eff : Option (List CarrierEffect)),
         (pre ++ (unitBody tree).code ++ [Befehl.starte mainName, Befehl.ende])[d]? =
             some (Befehl.definiere name ps res g skip m calls eff) →
@@ -172,7 +172,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
   intro before after tree
   induction tree with
   | done =>
-      intro off pre hlen d skip pc name ps res g m calls eff head rumpf
+      intro off pre hlen d skip pc hge name ps res g m calls eff head rumpf
       simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at head
       have hs := (List.getElem?_eq_some_iff.mp head).1
       have hdOff : d - off = 0 ∨ d - off = 1 := by omega
@@ -185,7 +185,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
           Option.some.injEq] at head
         cases head
   | @step before middle after first rest ih =>
-      intro off pre hlen d skip pc name ps res g m calls eff head rumpf
+      intro off pre hlen d skip pc hge name ps res g m calls eff head rumpf
       simp only [unitBody, Fragment.anhaengen] at head ⊢
       by_cases inFirst : d < off + (decl first).code.length
       · have iEq : d - off < (decl first).code.length := by omega
@@ -196,12 +196,11 @@ private theorem keinDefiniereImRumpf_mitPrefix :
               some (Befehl.definiere name ps res g skip m calls eff) := by
             simpa only [List.append_assoc] using head
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
-          rw [List.getElem?_append_right (by rw [hlen]; omega : off ≤ d)] at lookup1
+          rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup1
           simpa only [Nat.add_sub_cancel_left] using lookup1
         have notPos : ¬ 0 < d - off := by
           intro hpos
-          exact declCode_keinDefiniere_hinterNull first hpos iEq
-            (Befehl.definiere name ps res g skip m calls eff) declLookup
+          exact (declCode_keinDefiniere_hinterNull first hpos iEq) declLookup
         have dOff : d = off := by omega
         have iZero : d - off = 0 := by omega
         have inside : d - off < (LaderDeclCode first).length := by
@@ -221,7 +220,8 @@ private theorem keinDefiniereImRumpf_mitPrefix :
               some (Befehl.definiere name' ps' res' g' skip' m' calls' eff') := by
             simpa only [List.append_assoc] using look
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
-          rw [List.getElem?_append_right (by omega : off ≤ pc)] at lookup1
+          have hOffPc : off ≤ pc := by omega
+          rw [List.getElem?_append_right (by simpa only [hlen] using hOffPc)] at lookup1
           simpa only [Nat.add_sub_cancel_left] using lookup1
         have pos : 0 < pc - off := by omega
         exact (declCode_keinDefiniere_hinterNull first pos pcIdx) pcLookup
@@ -231,8 +231,9 @@ private theorem keinDefiniereImRumpf_mitPrefix :
             [Befehl.starte mainName, Befehl.ende])[d]? =
             some (Befehl.definiere name ps res g skip m calls eff) := by
           simpa only [List.append_assoc] using head
+        have hge' : off + (decl first).code.length ≤ d := by omega
         have result := ih (off + (decl first).code.length) (pre ++ (decl first).code)
-          preLen d skip pc name ps res g m calls eff
+          preLen d skip pc hge' name ps res g m calls eff
           head' rumpf
         intro name' ps' res' g' skip' m' calls' eff' look
         have look' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++
@@ -256,7 +257,7 @@ theorem keinDefiniereImRumpf (u : Ast.Unit) {d skip pc : Nat}
     simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
       List.append_assoc, List.singleton_append]
   simpa only [codeEq, List.nil_append] using
-    (keinDefiniereImRumpf_mitPrefix u.2 0 [] rfl d skip pc name ps res g m calls eff
-      (by simpa only [codeEq] using head) rumpf)
+    (keinDefiniereImRumpf_mitPrefix u.2 0 [] rfl d skip pc (Nat.zero_le _) name ps res g m calls eff
+      (by simpa only [codeEq, List.nil_append] using head) rumpf)
 
 end Gabbro.Core.Ast.InternalState
