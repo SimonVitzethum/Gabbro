@@ -136,7 +136,7 @@ private theorem laderLage_verbraucheNach (u : Ast.Unit) {b : Befehl} {c : Kontex
   | none =>
       simpa only [hna] using laderLage_nach u ok lookup stapel 0
   | some a =>
-      dsimp only
+      simp only [hna]
       by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
       · rw [if_pos hg]
         dsimp only
@@ -239,14 +239,21 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
        cases hk
      exact laderLage_verbraucheNach u ok lookup
        (schrankenAusDeklaration u.deklaration).stapel notDef notEnd)
-  | (rcases step with ⟨_, _, rfl⟩ | ⟨_, w, _, _, rfl⟩
-     ·
+  | (rcases step with refused | allowed
+     · obtain ⟨_, _, hu⟩ := refused
+       subst u'
        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-     · exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
-  | (rcases step with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
-     ·
+     · obtain ⟨_, w, hrest⟩ := allowed
+       obtain ⟨_, _, hu⟩ := hrest
+       subst u'
+       exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
+  | (rcases step with refused | allowed
+     · obtain ⟨_, _, hu⟩ := refused
+       subst u'
        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-     · exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel)
+     · obtain ⟨_, _, hu⟩ := allowed
+       subst u'
+       exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel)
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
     {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
@@ -295,11 +302,23 @@ private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katal
                       rw [after]
                       exact ok
                   | absturz crash =>
-                      obtain ⟨_, _, _platform, _regions, rfl⟩ := crash
-                      exact laderLage_startRahmen u.baum (fragment .unit u.baum).eingang _ _
+                      obtain ⟨_, _, _, _, rfl⟩ := crash
+                      intro d
+                      unfold Zustand.wiederanlauf
+                      dsimp only [Zustand.start]
+                      dsimp only [einheitMitSchranken, elaborieren, Fragment.einheit]
+                      rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
+                      simp only [startdaten]
+                      rw [programm_eintritte_none u.baum d]
+                      simp only [Option.getD_none]
+                      by_cases hd : d = eintritt
+                      · simp only [hd, if_true]
+                        exact laderLage_startRahmen u.baum (fragment .unit u.baum).eingang _ _
+                      · simp only [hd, if_false]
+                        exact laderLage_startRahmen u.baum (fragment .unit u.baum).eingang _ []
                   | iommu dma => rw [dma.lokal]; exact ok
 
-theorem RueckkantenTaktBenanntAussage : RueckkantenTaktBenanntAussage := by
+theorem RueckkantenTaktBenanntBeweis : RueckkantenTaktBenanntAussage := by
   intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered installed art
   by_contra hex
   have funNone : (s.lokal c).funktion = none := by
@@ -320,6 +339,6 @@ theorem RueckkantenTaktBenanntAussage : RueckkantenTaktBenanntAussage := by
   exact noBack d edge
 
 theorem kostenRestRueckkante : KostenRestRueckkanteAussage := by
-  exact kostenRestRueckkante_ausBenannt RueckkantenTaktBenanntAussage
+  exact kostenRestRueckkante_ausBenannt RueckkantenTaktBenanntBeweis
 
 end Gabbro.Core.Beobachtung
