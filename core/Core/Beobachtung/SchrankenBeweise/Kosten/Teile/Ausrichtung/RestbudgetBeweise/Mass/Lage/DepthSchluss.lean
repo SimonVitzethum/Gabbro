@@ -9,7 +9,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.StarkBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetSchritt
-public import Core.Beobachtung/SchrankenBeweise.KostenEndlichBeweise
+public import Core.Beobachtung.SchrankenBeweise.KostenEndlichBeweise
 
 @[expose] public section
 
