@@ -149,13 +149,13 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
   · subst cleanup
     simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
       KostenRestZeile.zahle, Nat.zero_add]
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen]; omega)]
+    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen, KostenRestZeile.vor_laenge]; omega)]
     rw [show bodyLength + 1 - bodyLength = 1 by omega]
     rw [List.getElem?_append_right (by simp)]
     rw [show 1 - 1 = 0 by omega]
     exact suffixHead
   · have positive : 0 < cleanup := by omega
-    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen]; omega)]
+    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen, KostenRestZeile.vor_laenge]; omega)]
     rw [show bodyLength + 1 - bodyLength = 1 by omega]
     rw [List.getElem?_append_right (by simp)]
     rw [show 1 - 1 = 0 by omega]
@@ -186,6 +186,10 @@ theorem loopTestSupplyOrtKopf
         (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix) := by
   dsimp only
   let layout := schleifenRestZeilen tail (pc + init + cond) init cond bodyCost cleanup passes
+  change LoopTestSupplyOrt pc (vorCode ++ [testInst])
+    (layout.1.map (fun r => some ⟨name, r⟩))
+    (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++
+      (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)
   change bodyRows[0]? = some (layout.2.zahle bodyCost) at bodyFirst
   let atTest : KostenRestZeile :=
     ⟨1 + cleanup + tail.fest, (pc + init + cond, bodyCost + 1 + cond + 1) :: tail.paesse⟩
@@ -203,6 +207,8 @@ theorem loopTestSupplyOrtKopf
       exact False.elim ((cleanPrefix i b lookup').2 art)
     · have lower := Nat.le_of_not_gt inside
       have within := (List.getElem?_eq_some_iff.mp lookup).1
+      have plen : (vorCode ++ [testInst]).length = init + cond + 1 := by
+        simp only [List.length_append, List.length_singleton, prefixLen]
       omega
   subst i
   rw [← prefixLen] at lookup
@@ -211,7 +217,7 @@ theorem loopTestSupplyOrtKopf
   cases lookup
   rw [List.getElem?_map] at here
   rw [testRowLookup] at here
-  change (some atTest).map (fun r => some ⟨name, r⟩) = some place at here
+  change (some atTest).map (fun r => some (KostenRestOrt.mk name r)) = some place at here
   simp only [Option.map_some] at here
   cases here
   have bodyPlace : (bodyRows.map (fun r => some ⟨name, r⟩) ++
