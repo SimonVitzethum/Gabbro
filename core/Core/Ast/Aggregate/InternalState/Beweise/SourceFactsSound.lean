@@ -62,11 +62,9 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
   have hExists : ∃ fact,
       (if forward && !whole.any NumericFact.check then pref.or whole else whole) = some fact ∧
         [fact] = row := by
-    cases hres : (if forward && !whole.any NumericFact.check then pref.or whole else whole) with
-    | none => simp [hres] at rowAt'
-    | some fact =>
-        refine ⟨fact, hres, ?_⟩
-        simpa [hres] using rowAt'
+    rw [Option.map_eq_some_iff] at rowAt'
+    rcases rowAt' with ⟨fact, hres, hrowRev⟩
+    exact ⟨fact, hres, hrowRev⟩
   obtain ⟨fact, hres, hrowRev⟩ := hExists
   have hrow : row = [fact] := hrowRev.symm
   have hfactCheck : fact.check = true := by
