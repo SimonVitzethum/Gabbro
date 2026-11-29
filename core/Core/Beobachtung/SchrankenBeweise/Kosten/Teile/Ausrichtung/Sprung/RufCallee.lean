@@ -151,4 +151,47 @@ theorem funktionEintritt_zeile_ist_tabelle
               List.sum_nil, Nat.add_zero]
             exact valueEq.symm
 
+/-- The residual slot at a function's source entry carries exactly that
+    function's table cost. The address is the start of the emitted prologue,
+    one past the definition header of the source declaration. -/
+theorem kostenRestAmOrt_eintritt_ist_tabelle
+    (u : Ast.Unit) (d : Nat) (name : Identifier) {kern : FunktionsKern}
+    {m : Measure kern.koerper.1} (found : findeKern u.2 name = some kern)
+    (mass : kern.mass = some m)
+    {unitRows : List (Option KostenRestOrt)} (profile : unitRestProfil u d = some unitRows)
+    {table : KostenTabelle} (computed : kostenEbene u d = some table)
+    {cost : Nat} (lookup : table.lookup name = some cost)
+    (counts : Nat → Option Nat) :
+    ∃ (adresse : Nat),
+      kostenRestAmOrt u d adresse (some name) counts = some cost := by
+  unfold unitRestProfil at profile
+  simp only [Option.bind_eq_bind] at profile
+  obtain ⟨table', htable', profile1⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨main, hmain, profile2⟩ := Option.bind_eq_some_iff.mp profile1
+  obtain ⟨inner, innerBind, profile3⟩ := Option.bind_eq_some_iff.mp profile2
+  obtain ⟨declRows, hdecls, rowsSame⟩ := Option.bind_eq_some_iff.mp profile3
+  have innerEq : innerBei u d = some inner := by
+    simpa only [innerBei] using innerBind
+  have computedEq : table = table' := Option.some.inj (computed.symm.trans htable')
+  subst table'
+  have unitRowsEq : unitRows =
+      declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] :=
+    Option.some.inj rowsSame.symm
+  obtain ⟨pre, post, preRows, postRows, functionRows, codeEq, declRowsEq,
+    lenEq, funProfile⟩ :=
+    unitBodyRestProfil_findeKern inner 0 (1 + main + 1) u.2 found hdecls
+  obtain ⟨row, atRow, valueEq⟩ :=
+    funktionEintritt_zeile_ist_tabelle u d name found mass computed innerEq funProfile
+      (by simpa only [computedEq] using lookup) counts
+  refine ⟨pre.length, ?_⟩
+  apply kostenRestAmOrt_ausZeile profile
+  · rw [unitRowsEq, declRowsEq]
+    rw [List.getElem?_append_right (by rw [lenEq])]
+    have idx : pre.length - preRows.length = 0 := by omega
+    rw [idx]
+    rw [List.getElem?_map, atRow]
+    simp only [Option.map_some, Option.some.injEq]
+    rfl
+  · rfl
+
 end Gabbro.Core.Beobachtung
