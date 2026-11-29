@@ -3,7 +3,7 @@ module
 public import Core.Ast.Program.StatementPrefixes
 public import Core.Ast.Program.Access.Comparison
 public import Core.Ast.Aggregate.InternalState.NarrowGrammar
-public import Core.Ast.Program.NarrowComparison
+public import Core.Ast.Program.Comparison.Narrow
 
 @[expose] public section
 
