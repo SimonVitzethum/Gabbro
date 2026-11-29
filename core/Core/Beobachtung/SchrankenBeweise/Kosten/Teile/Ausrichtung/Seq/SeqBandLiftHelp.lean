@@ -64,7 +64,7 @@ theorem seqBand_top_erhoehe {c : List Befehl} {p : List (Option KostenRestOrt)}
   refine ⟨len, folge, ende, ?_⟩
   intro nonempty
   obtain ⟨first, atFirst, bound, firstPaesse⟩ := start nonempty
-  exact ⟨first, atFirst, bound.trans fest, firstPaesse.trans paesse⟩
+  exact ⟨first, atFirst, bound.trans fest, firstPaesse.trans paesse.symm⟩
 
 /-- When the last instruction is not sequential, the continuation row may be
     replaced arbitrarily: the end obligation never fires. -/
@@ -75,7 +75,7 @@ theorem seqBand_footer_setze {c : List Befehl} {p : List (Option KostenRestOrt)}
     SeqBand c p top footer' owner := by
   obtain ⟨len, folge, _, start⟩ := v
   refine ⟨len, folge, ?_, start⟩
-  intro b last seq
+  intro b counts last seq
   exact (lastNichtSeq b last seq).elim
 
 private theorem nichtSeq_setzePasszahl (dst hops : Nat) :
