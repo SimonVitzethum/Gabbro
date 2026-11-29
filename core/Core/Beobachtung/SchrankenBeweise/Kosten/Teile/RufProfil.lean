@@ -141,4 +141,35 @@ theorem rahmenRestbudget_ruf_abnahme (u : Ast.Unit) (r r' : Rahmen)
       Option.bind_eq_bind, Option.bind_some, hafter, Option.pure_def]
   exact ⟨saved + tailVal + calleeEntry, hbudget, by omega⟩
 
+/-- The remaining profile supply at a call: the caller's row pays the call tick,
+    the callee entry and the successor row. The callee's own row at the reached
+    level stays below the entry part of that reservation, and a refused call
+    leaves a stopped frame with zero budget. -/
+def rufZeilenPflicht : Prop :=
+  ∀ (P : Plattform) (u : UnitMitSchranken) (c : Kontext) (s after : Zustand)
+    (b : Befehl) (t : Nat) (ρ : Lauf (einheitMitSchranken P u)),
+    KostenEigentakt ρ t c s after b → kostenTaktart b = .ruf →
+    ∃ (saved tailVal calleeCost calleeEntry : Nat) (counts : Nat → Option Nat),
+      zustandRestbudget u.baum c s = some (saved + tailVal + 1 + calleeCost) ∧
+      ((zustandRestbudget u.baum c after = some 0) ∨
+        (zustandRestbudget u.baum c after = some (saved + tailVal + calleeEntry) ∧
+          calleeEntry ≤ calleeCost))
+
+/-- The call tick obligation follows from the row supply by arithmetic. -/
+theorem kostenRestRuf_ausZeilen (zeilen : rufZeilenPflicht) : KostenRestRufAussage := by
+  intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered install art
+  intro rest hrest
+  obtain ⟨saved, tailVal, calleeCost, calleeEntry, counts, budgetVor, outcome⟩ :=
+    zeilen P u c s after b t ρ tick art
+  have restEq : rest = saved + tailVal + 1 + calleeCost :=
+    Option.some.inj (hrest.symm.trans budgetVor)
+  rcases outcome with halted | moved
+  · refine ⟨0, halted, ?_⟩
+    rw [restEq]
+    omega
+  · obtain ⟨budgetNach, bound⟩ := moved
+    refine ⟨saved + tailVal + calleeEntry, budgetNach, ?_⟩
+    rw [restEq]
+    omega
+
 end Gabbro.Core.Beobachtung
