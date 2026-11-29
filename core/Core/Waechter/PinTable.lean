@@ -321,11 +321,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351),
   (`Gabbro.Core.Katalog.attestationRowWellFormedStatement, 7261275664198566124),
   (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341),
-  (`Gabbro.Core.Katalog.Rows.DramMappingWellFormedAussage, 0),
-  (`Gabbro.Core.Katalog.Rows.MemoryRowSoundAussage, 0),
-  (`Gabbro.Core.Katalog.Rows.HammerReachAussage, 0),
-  (`Gabbro.Core.Katalog.Rows.RowsSeparatedAussage, 0),
-  (`Gabbro.Core.Katalog.Rows.GuardRowsBetweenAussage, 0),
-  (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 0)]
+  (`Gabbro.Core.Katalog.Rows.DramMappingWellFormedAussage, 15352106439992733377),
+  (`Gabbro.Core.Katalog.Rows.MemoryRowSoundAussage, 5352435832660986617),
+  (`Gabbro.Core.Katalog.Rows.HammerReachAussage, 8102323660073555505),
+  (`Gabbro.Core.Katalog.Rows.RowsSeparatedAussage, 824415944629355870),
+  (`Gabbro.Core.Katalog.Rows.GuardRowsBetweenAussage, 3957575223615858452),
+  (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 5521555312361055092)]
 
 end Gabbro.Core.Waechter
