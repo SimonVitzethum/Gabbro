@@ -143,10 +143,10 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
     intro c
     by_cases hc : c = eintritt
     · subst c
-      simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_pos rfl] using
+      simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_pos rfl, if_true] using
         start p.eingang 0 P ρ.start.regions (p.oeffentlicheKanaele ρ.start)
     · simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_neg hc] using
-        start p.eingang (p.eintritte c).getD 0 P [] (fun _ _ => none)
+        start p.eingang (Option.getD (p.eintritte c) 0) P [] (fun _ _ => none)
   | succ t ih =>
     have tick := ρ.zeit.takt t
     rw [cut] at tick
@@ -186,7 +186,7 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
             exact ok
           | absturz crash =>
             obtain ⟨_, _, _, _, rfl⟩ := crash
-            exact fun _ => start p.eingang _ .x86_64 [] (fun _ _ => none)
+            exact fun _ => start p.eingang _ _ _ (fun _ _ => none)
           | iommu dma => rw [dma.lokal]; exact ok
 
 /-- At every observed cut, all active and saved frames obey the cost limits if the
