@@ -302,6 +302,13 @@ theorem inv_leiteLeitung (f0 : _) (f1 : _) (f2 : _) :
   simp_all [befehlVonCode, befehlVonCodeA, befehlVonCodeB, befehlZuCode, natZuCode,
     codeZuNat, codeZuNat_natZuCode, Encodable.encodek, intRueck, Option.bind_some]
 
+private theorem inv_emit (channel source : Nat) :
+    befehlVonCode (befehlZuCode (.emit channel source)) = some (.emit channel source) := by
+  simp only [befehlVonCode, befehlVonCodeA, befehlVonCodeB, befehlZuCode, natZuCode,
+    codeZuNat, codeZuNat_natZuCode, Encodable.encodek, Option.bind_some,
+    Option.orElse, pure, Pure.pure, Monad.toApplicative, Bind.bind, Monad.toBind]
+  rfl
+
 theorem befehlCode_ofCode : ∀ b : Befehl, befehlVonCode (befehlZuCode b) = some b
   | .literal f0 f1 => inv_literal f0 f1
   | .binaer f0 f1 => inv_binaer f0 f1
@@ -360,6 +367,7 @@ theorem befehlCode_ofCode : ∀ b : Befehl, befehlVonCode (befehlZuCode b) = som
   | .prioritaet f0 => inv_prioritaet f0
   | .sendeUnterbrechung f0 f1 => inv_sendeUnterbrechung f0 f1
   | .leiteLeitung f0 f1 f2 => inv_leiteLeitung f0 f1 f2
+  | .emit channel source => inv_emit channel source
 
 instance : Encodable Befehl :=
   Encodable.ofLeftInjection

@@ -21,8 +21,21 @@ def GuestCopyElaboriertAussage : Prop :=
 theorem guestCopyElaboriert : GuestCopyElaboriertAussage := by
   intro scope tree copy resolved
   cases tree with
-  | enterVm _ _ | injectInterrupt _ _ _ =>
+  | enterVm _ _ =>
+    obtain ⟨slot, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨⟨_, _, id⟩, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    change (if scope.nestedVcpus.contains (slot, id) then some (.enterNestedVm slot id)
+      else some (.enterVm slot id)) = (some (.copyVm copy) : Option GuestInstruction) at resolved
+    by_cases nested : scope.nestedVcpus.contains (slot, id) = true
+    · rw [if_pos nested] at resolved
+      cases resolved
+    · rw [if_neg nested] at resolved
+      cases resolved
+  | injectInterrupt _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
+  | createNestedVcpu _ _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     cases resolved
   | copyVm direction vm address count buffer fault =>

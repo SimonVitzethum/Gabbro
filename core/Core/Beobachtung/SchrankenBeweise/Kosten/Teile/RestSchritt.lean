@@ -76,20 +76,20 @@ theorem kostenRestZeile_testSchritt (atTest bodyRow : KostenRestZeile)
   simp only [List.map_cons, List.sum_cons, read0, read1, Option.getD_some, Nat.succ_mul]
   omega
 
-/-- Leaving a loop: a row on the outer tail fits under the test row. -/
+/-- Leaving a loop pays one tick from the test row, including when the
+    counter at the test is zero. -/
 theorem kostenRestZeile_testAusgang (atTest exitRow : KostenRestZeile)
-    (counts counts' : Nat → Option Nat) (pc pass n : Nat)
+    (counts counts' : Nat → Option Nat) (pc pass : Nat)
     (tailP : List (Nat × Nat))
     (hpa : atTest.paesse = (pc, pass) :: tailP)
     (hepa : exitRow.paesse = tailP) (hf : exitRow.fest + 1 ≤ atTest.fest)
-    (read0 : counts pc = some (n + 1))
     (hle : ∀ t, (counts' t).getD 0 ≤ (counts t).getD 0) :
     exitRow.wert counts' + 1 ≤ atTest.wert counts := by
   have tailLe := kostenRestSummen_mono tailP
     (fun t => (counts' t).getD 0) (fun t => (counts t).getD 0) hle
   unfold KostenRestZeile.wert
   rw [hepa, hpa]
-  simp only [List.map_cons, List.sum_cons, read0, Option.getD_some, Nat.succ_mul]
+  simp only [List.map_cons, List.sum_cons]
   omega
 
 end Gabbro.Core.Beobachtung

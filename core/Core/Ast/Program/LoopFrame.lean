@@ -99,6 +99,10 @@ private theorem Befehl.schrittForm (b : Befehl) (frame : Rahmen) (key : Nat) :
   case faden form =>
     obtain ⟨stapel, pc, zaehler⟩ := form.uebertrag_lokal frame 0
     exact .lokal stapel (by omega) (fun _ => by rw [zaehler])
+  case emit =>
+    split
+    · exact SchrittForm.halt frame _
+    · exact .lokal rfl (Nat.le_succ _) (fun _ => rfl)
   case rufe => exact SchrittForm.rufform frame _ _ _
   case zurueck => exact SchrittForm.rueckform frame _
   case rueckVoid => exact SchrittForm.rueckform frame _

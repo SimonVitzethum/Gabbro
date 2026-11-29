@@ -23,13 +23,22 @@ theorem guestEnterElaboriert : GuestEnterElaboriertAussage := by
   | enterVm vm cpu =>
     obtain ⟨slot, found, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     obtain ⟨⟨name, owner, id⟩, vcpu, resolved⟩ := Option.bind_eq_some_iff.mp resolved
-    cases Option.some.inj resolved
-    have agrees := List.find?_some vcpu
-    obtain ⟨_, same⟩ := Bool.and_eq_true_iff.mp agrees
-    cases beq_iff_eq.mp same
-    exact ⟨vm, cpu, name, rfl, found, vcpu⟩
+    change (if scope.nestedVcpus.contains (slot, id) then some (.enterNestedVm slot id)
+      else some (.enterVm slot id)) = (some (.enterVm vmId cpuId) : Option GuestInstruction) at resolved
+    by_cases nested : scope.nestedVcpus.contains (slot, id) = true
+    · rw [if_pos nested] at resolved
+      cases resolved
+    · rw [if_neg nested] at resolved
+      cases Option.some.inj resolved
+      have agrees := List.find?_some vcpu
+      obtain ⟨_, same⟩ := Bool.and_eq_true_iff.mp agrees
+      cases beq_iff_eq.mp same
+      exact ⟨vm, cpu, name, rfl, found, vcpu⟩
   | injectInterrupt _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
+  | createNestedVcpu _ _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     cases resolved
   | copyVm _ _ _ _ _ _ =>

@@ -22,7 +22,7 @@ def Stmt.futureFlow : Stmt result before after → Flow
   | .forever _ body => .loop false body.futureFlow
   | .letValue .. | .assignVar .. | .letMutable .. | .directCall .. | .bindDirect ..
   | .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. | .letRegion ..
-  | .access .. => .skip
+  | .access .. | .emit .. => .skip
 
 def Block.futureFlow : Block result before after → Flow
   | .done => .skip
@@ -65,7 +65,7 @@ theorem Stmt.futureFlow_closed (statement : Stmt result before after) :
   | .ret .. | .retVoid .. | .retOption .. => Flow.closedExit
   | .letValue .. | .assignVar .. | .letMutable .. | .directCall .. | .bindDirect ..
   | .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. | .letRegion ..
-  | .access .. => Flow.closedSkip
+  | .access .. | .emit .. => Flow.closedSkip
 
 theorem Block.futureFlow_closed (block : Block result before after) :
     block.futureFlow.Closed :=

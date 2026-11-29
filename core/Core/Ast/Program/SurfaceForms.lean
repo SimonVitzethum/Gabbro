@@ -13,6 +13,17 @@ open Gabbro.Core.Text
 structure ReturnVoidArgs (scope : Scope) (result : Option (Ty .value)) : Type where
   declared : result = none
 
+structure EmitArgs (scope : Scope) where
+  channel : Nat
+  {lo hi : Int}
+  value : Local scope (.int lo hi)
+  visible : value.visible
+
+/-- An ordinary output reads a typed local and names its public journal channel. -/
+def emit (scope : Scope) (result : Option (Ty .value)) : Rule (.statement scope result) (EmitArgs scope) where
+  tree := fun a => ⟨scope, .emit a.channel a.value a.visible⟩
+  production := fun a tokens => StmtReads result scope tokens ⟨scope, .emit a.channel a.value a.visible⟩ []
+
 /-- SYNTAX §6, explicit void return. -/
 def returnVoid (scope : Scope) (result : Option (Ty .value)) : Rule (.statement scope result) (ReturnVoidArgs scope result) where
   tree := fun a => ⟨_, .retVoid a.declared⟩

@@ -51,6 +51,44 @@ def Kopplung (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (ρ₁ 
       v.kerne = w.kerne ∧ v.status = w.status ∧ v.software = w.software)
   ∧ (NiedrigeBeob E ρ₁ predictor t).length = (NiedrigeBeob E ρ₂ predictor u).length
 
+/-- Both runs append the same finite observation and reach publicly equal post-states. -/
+theorem kopplung_nach_gleicher_beob
+    {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form} [DecidableEq L]
+    {ρ₁ ρ₂ : Lauf E} {predictor : Praediktor} {t : Nat}
+    (kopplung : Kopplung E ρ₁ ρ₂ predictor t t)
+    (beobEq : schrittBeob ρ₁ predictor t = schrittBeob ρ₂ predictor t)
+    (zustandPost : ∀ {v w}, ρ₁.zeit.zustand (t + 1) = some v → ρ₂.zeit.zustand (t + 1) = some w →
+      QuellzustandGleich E v w ∧ v.epoche = w.epoche ∧ v.geliefert = w.geliefert ∧
+        v.kerne = w.kerne ∧ v.status = w.status ∧ v.software = w.software) :
+    Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1) := by
+  obtain ⟨cov, st, len⟩ := kopplung
+  refine ⟨?_, ?_, ?_⟩
+  · change List.Forall₂ (EreignisAequiv E.fluss.freigabe)
+      (NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₁ predictor t)
+      ((NiedrigeBeob E ρ₂ predictor t ++ schrittBeob ρ₂ predictor t).take
+        ((NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₁ predictor t).length))
+    rw [beobEq]
+    have hl : (NiedrigeBeob E ρ₂ predictor t ++ schrittBeob ρ₂ predictor t).length =
+        (NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₂ predictor t).length := by
+      rw [List.length_append, List.length_append, len]
+    rw [List.take_of_length_le (le_of_eq hl)]
+    have htakeB : (NiedrigeBeob E ρ₂ predictor t).take
+        (NiedrigeBeob E ρ₁ predictor t).length = NiedrigeBeob E ρ₂ predictor t := by
+      exact List.take_of_length_le (le_of_eq len.symm)
+    rw [htakeB] at cov
+    have reflMem : List.Forall₂ (EreignisAequiv E.fluss.freigabe)
+        (schrittBeob ρ₂ predictor t) (schrittBeob ρ₂ predictor t) := by
+      induction schrittBeob ρ₂ predictor t with
+      | nil => exact .nil
+      | cons e es ih => exact .cons (.gleich e) ih
+    exact List.rel_append cov reflMem
+  · intro v w hv hw
+    exact zustandPost hv hw
+  · change (NiedrigeBeob E ρ₁ predictor t ++ schrittBeob ρ₁ predictor t).length =
+      (NiedrigeBeob E ρ₂ predictor t ++ schrittBeob ρ₂ predictor t).length
+    rw [List.length_append, List.length_append, beobEq, len]
+
+
 /-- The previous state comparison does not determine an enabled software delivery.
     Clearing only the pending sends preserves every field of that comparison and disables
     the same selection. -/

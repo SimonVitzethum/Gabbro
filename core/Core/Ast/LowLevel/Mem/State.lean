@@ -4,6 +4,7 @@ public import Core.Ast.LowLevel.Mem.Syntax
 public import Core.Ast.LowLevel.Mem.DeviceWindow
 public import Core.Maschine.Start
 public import Core.Katalog.Iommu
+public import Core.Katalog.VirtNested
 
 @[expose] public section
 
@@ -135,11 +136,25 @@ structure VirtVcpu where
   registers : List (String × Nat)
   pendingInterrupts : List UInt32 := []
 
+/-- The child register file and translation view belong to one guest hypervisor. -/
+structure NestedGuestCpu where
+  cpu : VirtVcpu
+  table : NestedGuestTable
+
+inductive NestedGuestExit where
+  | operation (reason : VirtExit)
+  | memory (address : Nat) (right : Speicherdienst) (fault : MmuFehler)
+
+inductive NestedGuestControl where
+  | hypervisor (child : Option NestedGuestCpu) (lastExit : Option NestedGuestExit)
+  | guest (child : NestedGuestCpu)
+
 /-- Resolve the slot again at entry to obtain the current table view. -/
 structure MemVm where
   space : Nat
   config : VirtConfig
   vcpus : List VirtVcpu := []
+  nested : List (Nat × NestedGuestControl) := []
 
 /-- The virtualization observation supplied to the machine by the selected hardware row. -/
 structure MemVirtHost where

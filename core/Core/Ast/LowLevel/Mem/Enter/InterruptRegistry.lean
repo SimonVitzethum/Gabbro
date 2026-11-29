@@ -20,9 +20,15 @@ theorem guestInjectElaboriert : GuestInjectElaboriertAussage := by
   intro scope tree vmId cpuId vector resolved
   cases tree with
   | enterVm _ _ =>
-    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
-    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
-    cases resolved
+    obtain ⟨slot, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨⟨_, _, id⟩, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    change (if scope.nestedVcpus.contains (slot, id) then some (.enterNestedVm slot id)
+      else some (.enterVm slot id)) = (some (.injectInterrupt vmId cpuId vector) : Option GuestInstruction) at resolved
+    by_cases nested : scope.nestedVcpus.contains (slot, id) = true
+    · rw [if_pos nested] at resolved
+      cases resolved
+    · rw [if_neg nested] at resolved
+      cases resolved
   | injectInterrupt given vm cpu =>
     obtain ⟨slot, found, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     obtain ⟨⟨name, owner, id⟩, vcpu, resolved⟩ := Option.bind_eq_some_iff.mp resolved
@@ -36,6 +42,9 @@ theorem guestInjectElaboriert : GuestInjectElaboriertAussage := by
   | copyVm _ _ _ _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
+  | createNestedVcpu _ _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     cases resolved
 
