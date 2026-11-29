@@ -85,7 +85,8 @@ private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
   | none => simp [hlook] at hfact
   | some pair =>
       obtain ⟨lo, hi⟩ := pair
-      simp only [hlook, Option.bind_some, Option.some.injEq] at hfact
+      simp only [hlook, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
+        Option.some.injEq] at hfact
       subst fact
       exact arrayFactDescribes code frame hf base count lo hi hlook g hz
 
@@ -106,7 +107,8 @@ private theorem textIndexGuardedDescribes (code : List Befehl) (frame : Rahmen)
       | none => simp [hT, hI] at hfact
       | some pairI =>
           obtain ⟨lo, hi⟩ := pairI
-          simp only [hT, hI, Option.bind_some, Option.some.injEq] at hfact
+          simp only [hT, hI, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
+            Option.some.injEq] at hfact
           subst fact
           exact textIndexFactDescribes code frame hf base capacity minLength maxLength lo hi
             hT hI d hd g hz text htext
@@ -134,7 +136,8 @@ private theorem substringGuardedDescribes (code : List Befehl) (frame : Rahmen)
           | none => simp [hT, hF, hL] at hfact
           | some pairL =>
               obtain ⟨loLast, hiLast⟩ := pairL
-              simp only [hT, hF, hL, Option.bind_some, Option.some.injEq] at hfact
+              simp only [hT, hF, hL, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
+              Option.some.injEq] at hfact
               subst fact
               exact substringFactDescribes code frame hf base capacity minLength maxLength
                 loFirst hiFirst loLast hiLast hT hF hL d hd first last hzFirst hzLast text htext
