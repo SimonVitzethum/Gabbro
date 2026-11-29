@@ -35,9 +35,10 @@ namespace Gabbro.Core.Ast
 mutual
 
 /-- The typed values of the locals read by an expression, as slot requirements. -/
-def Expr.LeseAnforderungen (env : Umgebung scope) : Expr scope type → LadeAnforderungen
-  | .variable ref _ _ => [(ref.index, ⟨type, env ref⟩)]
-  | .optionIsSome (count := count) ref _ _ => [(ref.index, ⟨indexOptionType count, env ref⟩)]
+def Expr.LeseAnforderungen (env : Umgebung scope) : Expr scope type → Semantik.LadeAnforderungen
+  | .variable ref _ _ => [(ref.index, (⟨type, env ref⟩ : Dynamisch))]
+  | .optionIsSome (count := count) ref _ _ =>
+      [(ref.index, (⟨indexOptionType count, env ref⟩ : Dynamisch))]
   | .binary _ a b | .div a b _ | .compare _ a b | .logic _ a b
   | .arrayIndex a b _ _ | .textConcat a b | .textIndex a b =>
       a.LeseAnforderungen env ++ b.LeseAnforderungen env
@@ -52,17 +53,17 @@ def Expr.LeseAnforderungen (env : Umgebung scope) : Expr scope type → LadeAnfo
   | .variantValue _ _ _ _ _ _ payload => payload.LeseAnforderungen env
   | _ => []
 
-def ExprItems.LeseAnforderungen (env : Umgebung scope) : ExprItems scope types → LadeAnforderungen
-  | .empty => []
+def ExprItems.LeseAnforderungen (env : Umgebung scope) : ExprItems scope types → Semantik.LadeAnforderungen
+  | .empty => ([] : Semantik.LadeAnforderungen)
   | .next head tail => head.LeseAnforderungen env ++ tail.LeseAnforderungen env
 
 def LabeledItems.LeseAnforderungen (env : Umgebung scope) :
-    LabeledItems scope labels types → LadeAnforderungen
-  | .empty => []
+    LabeledItems scope labels types → Semantik.LadeAnforderungen
+  | .empty => ([] : Semantik.LadeAnforderungen)
   | .next _ head tail => head.LeseAnforderungen env ++ tail.LeseAnforderungen env
 
 def CasePayload.LeseAnforderungen (env : Umgebung scope) :
-    CasePayload scope type → LadeAnforderungen
+    CasePayload scope type → Semantik.LadeAnforderungen
   | .nullary _ => []
   | .value expression => expression.LeseAnforderungen env
 
@@ -145,8 +146,8 @@ theorem TypBewachter.eingang {reqs : LadeAnforderungen}
 theorem TypBewachter.anhaengen
     (left : TypBewachter leftSlot leftCode reqsLeft ready between)
     (right : TypBewachter rightSlot rightCode reqsRight between result)
-    (takeLeft : ∀ frame, frame.laedt reqs → frame.laedt reqsLeft)
-    (takeRight : ∀ frame, frame.laedt reqs → frame.laedt reqsRight)
+    (takeLeft : ∀ (frame : Rahmen), frame.laedt reqs → frame.laedt reqsLeft)
+    (takeRight : ∀ (frame : Rahmen), frame.laedt reqs → frame.laedt reqsRight)
     (slotted : leftSlot ≤ rightSlot)
     (combine : ∀ middle after, between middle → result after →
       (∀ i, i < rightSlot → after.temp i = middle.temp i) → result after) :
@@ -167,7 +168,7 @@ theorem TypBewachter.anhaengen
     combine middle after intermediate final rightTrace.lower⟩
 
 theorem TypBewachter.schreibe {reqs : LadeAnforderungen} (value : Rahmen → Dynamisch)
-    (eval : ∀ pre post (before : Rahmen), before.pc = pre.length → before.Aktiv →
+    (eval : ∀ (pre post : List Befehl) (before : Rahmen), before.pc = pre.length → before.Aktiv →
       before.laedt reqs → ready before →
       instruction.auswerten before = before.schreibe slot (some (value before)))
     (resultAt : ∀ before, ready before → result (before.schreibe slot (some (value before)))) :
@@ -179,19 +180,19 @@ theorem TypBewachter.schreibe {reqs : LadeAnforderungen} (value : Rahmen → Dyn
   exact ⟨_, by simpa only [position, List.length_cons, List.length_nil] using step, resultAt before h⟩
 
 theorem TypBewachter.wert {reqs : LadeAnforderungen} {type : Ty .value} (value : Wert type)
-    (eval : ∀ pre post (before : Rahmen), before.pc = pre.length → before.Aktiv →
+    (eval : ∀ (pre post : List Befehl) (before : Rahmen), before.pc = pre.length → before.Aktiv →
       before.laedt reqs → ready before →
       instruction.auswerten before = before.schreibe slot (some ⟨type, value⟩)) :
     TypBewachter slot [instruction] reqs ready (TemporaryValue slot value) :=
   .schreibe (fun _ => ⟨type, value⟩) eval (fun _ _ => Function.update_self _ _ _)
 
 theorem TypBewachter.einOperand (operand : TypAusdruck env slot tree) (value : Wert type)
-    (eval : ∀ pre post (before : Rahmen), before.pc = pre.length → before.Aktiv →
+    (eval : ∀ (pre post : List Befehl) (before : Rahmen), before.pc = pre.length → before.Aktiv →
       before.laedt (tree.LeseAnforderungen env) → TemporaryValue slot (tree.wert env) before →
       instruction.auswerten before = before.schreibe slot (some ⟨type, value⟩)) :
     TypBewachter slot ((expr slot tree).code ++ [instruction])
       (tree.LeseAnforderungen env) (fun _ => True) (TemporaryValue slot value) :=
-  .anhaengen operand (.wert value eval) (fun _ h => h) (fun _ h => h) (Nat.le_refl _)
+  TypBewachter.anhaengen operand (TypBewachter.wert value eval) (fun _ h => h) (fun _ h => h) (Nat.le_refl _)
     (fun _ _ _ found _ => found)
 
 theorem TypBewachter.zweiOperanden
@@ -200,7 +201,7 @@ theorem TypBewachter.zweiOperanden
       (a.LeseAnforderungen env ++ b.LeseAnforderungen env) (fun _ => True)
       (fun frame => TemporaryValue slot (a.wert env) frame ∧
         TemporaryValue (slot + 1) (b.wert env) frame) := by
-  refine .anhaengen left (right.eingang (fun _ _ => trivial))
+  refine TypBewachter.anhaengen left (TypBewachter.eingang right (fun _ _ => trivial))
     (fun frame h i v mem => h i v (List.mem_append_left _ mem))
     (fun frame h i v mem => h i v (List.mem_append_right _ mem)) (Nat.le_succ _) ?_
   intro middle after first second preserve
@@ -208,14 +209,14 @@ theorem TypBewachter.zweiOperanden
 
 theorem TypBewachter.zweiOperandenWert
     (left : TypAusdruck env slot a) (right : TypAusdruck env (slot + 1) b) (value : Wert type)
-    (eval : ∀ pre post (before : Rahmen), before.pc = pre.length → before.Aktiv →
+    (eval : ∀ (pre post : List Befehl) (before : Rahmen), before.pc = pre.length → before.Aktiv →
       before.laedt (a.LeseAnforderungen env ++ b.LeseAnforderungen env) →
       (TemporaryValue slot (a.wert env) before ∧ TemporaryValue (slot + 1) (b.wert env) before) →
       instruction.auswerten before = before.schreibe slot (some ⟨type, value⟩)) :
     TypBewachter slot (((expr slot a).code ++ (expr (slot + 1) b).code) ++ [instruction])
       (a.LeseAnforderungen env ++ b.LeseAnforderungen env) (fun _ => True)
       (TemporaryValue slot value) :=
-  .anhaengen (.zweiOperanden left right) (.wert value eval)
+  TypBewachter.anhaengen (TypBewachter.zweiOperanden left right) (TypBewachter.wert value eval)
     (fun _ h => h) (fun _ h => h) (Nat.le_refl _) (fun _ _ _ found _ => found)
 
 end Gabbro.Core.Ast.InternalState
