@@ -86,9 +86,13 @@ theorem ScopeSourceTy.append {left right : Scope}
 private theorem colon_not_nameStart : ¬ isNameStart ':' := by
   intro start
   rcases start with (⟨lo, _⟩ | ⟨lo, _⟩ | inList) | underscore
-  · have bound : 97 ≤ 58 := by simpa only [Char.reduceToNat] using lo
+  · have bound : 97 ≤ 58 := by
+      have boundNat : ('a'.toNat) ≤ (':'.toNat) := charLE.mp lo
+      simpa only [Char.reduceToNat] using boundNat
     omega
-  · have bound : 65 ≤ 58 := by simpa only [Char.reduceToNat] using lo
+  · have bound : 65 ≤ 58 := by
+      have boundNat : ('A'.toNat) ≤ (':'.toNat) := charLE.mp lo
+      simpa only [Char.reduceToNat] using boundNat
     omega
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at inList
     rcases inList with eq | eq | eq | eq | eq | eq | eq
