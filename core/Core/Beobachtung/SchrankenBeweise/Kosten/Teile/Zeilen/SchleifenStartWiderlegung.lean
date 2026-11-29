@@ -20,7 +20,7 @@ theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht :
     .whileBounded .trueLit (.lit 1) trivial (by omega) name (.braces .done)
   let u : UnitMitSchranken := ⟨⟨[], .step
     (.function name (directName_of_singleton rfl) [] none
-      (fun _ mem => (List.not_mem_nil mem).elim) none (.braces loop)
+      (fun _ mem => (List.not_mem_nil mem).elim) none (.braces (.step loop .done))
       List.nodup_nil (fun h => nomatch h) none)
     .done⟩, Schrankendeklaration.leer⟩
   let E := einheitMitSchranken .x86_64 u
