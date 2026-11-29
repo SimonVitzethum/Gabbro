@@ -137,6 +137,14 @@ def TakeBackErfuellbarAussage : Prop :=
     takeBack binding c session synchronized
       (.returned (after.machine.rechte.ausgeben region.handle.objekt)) resultEvent after
 
+def ReleaseQuarantineErfuellbarAussage : Prop :=
+  ∃ (k : Katalog) (binding : Binding k) (c : Kontext) (region : LoanRegion)
+    (before after : LoanState),
+    (binding.object, region.handle.objekt) ∈ before.quantaene ∧
+    releaseQuarantine binding c before after ∧
+    (binding.object, region.handle.objekt) ∉ after.quantaene ∧
+    after.machine.rechte.Gueltig (after.machine.rechte.ausgeben region.handle.objekt)
+
 theorem deviceTakeBack_erfuellbar : TakeBackErfuellbarAussage := by
   let session : LoanSession := ⟨ownedRegion, .live, []⟩
   let stopping := { session with revocation := .stopped }
@@ -158,5 +166,23 @@ theorem deviceTakeBack_erfuellbar : TakeBackErfuellbarAussage := by
     synchronize, returned, _, returnRegion synchronize owner selectedDevice.object ownedRegion,
     selectedLend, .stop initialLoan rfl, .revoke (session := stopping) stoppedLoan rfl, .invalidate (session := unmapped) unmappedLoan rfl rfl,
     .synchronize (session := coherent) invalidatedLoan rfl rfl, synchronizedLoan, rfl, rfl, rfl, .takeBack _, rfl, rfl, rfl⟩
+
+private def quarantinedState : LoanState :=
+  { lentState with
+    mappings := Function.update lentState.mappings selectedDevice.object none
+    quantaene := [(selectedDevice.object, ownedRegion.handle.objekt)] }
+
+theorem releaseQuarantine_erfuellbar : ReleaseQuarantineErfuellbarAussage := by
+  let target : LoanState :=
+    returnRegion { quarantinedState with quantaene := [] } owner selectedDevice.object ownedRegion
+  refine ⟨Plattform.x86_64.katalog, selectedDevice, owner, ownedRegion, quarantinedState, target, ?_, ?_, ?_, ?_⟩
+  · simp only [quarantinedState, List.mem_singleton]
+  · refine ⟨[ownedRegion], ?_, ?_, rfl⟩
+    · exact ⟨ownedRegion.loan, GeraeteUebergang.quiesce rfl⟩
+    · simp only [quarantinedState, List.filter_cons, List.filter_nil, Prod.fst, eq_self,
+        ite_true, List.map_cons, List.map_nil]
+  · simp only [target, returnRegion, List.not_mem_nil]
+  · dsimp only [target, returnRegion]
+    exact Rechte.ausgeben_gueltig _ _
 
 end Gabbro.Core.Ast.LowLevel.Device
