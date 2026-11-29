@@ -93,16 +93,23 @@ def DmaAtErfuellbarAussage : Prop :=
       part.address = value.address + offset ∧ part.length = length
 
 theorem dmaAt_erfuellbar : DmaAtErfuellbarAussage := by
-  refine ⟨dmaExampleValue, ⟨0, dmaExampleDevice, 1024, 512⟩, 1024, 512,
-    dmaExampleOutsideName, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
+  refine ⟨⟨0, dmaExampleDevice, 0, 4096⟩, ⟨0, dmaExampleDevice, 1024, 512⟩, 1024, 512,
+    dmaExampleOutsideName, ?_, rfl, rfl, rfl, rfl⟩
+  unfold DmaValue.at
+  rw [if_pos]
+  · rfl
+  · omega
 
 def DmaAtElseErfuellbarAussage : Prop :=
   ∃ (value : DmaValue) (offset length : Nat) (handler : Identifier),
     value.at offset length handler = .outside handler
 
 theorem dmaAtElse_erfuellbar : DmaAtElseErfuellbarAussage := by
-  refine ⟨dmaExampleValue, 4000, 200, dmaExampleOutsideName, ?_⟩
-  decide
+  refine ⟨⟨0, dmaExampleDevice, 0, 4096⟩, 4000, 200, dmaExampleOutsideName, ?_⟩
+  unfold DmaValue.at
+  rw [if_neg]
+  · rfl
+  · omega
 
 def DmaAtAussage : Prop :=
   LendYieldAussage ∧ DmaAtMeaningAussage ∧ DmaAtErfuellbarAussage ∧ DmaAtElseErfuellbarAussage
