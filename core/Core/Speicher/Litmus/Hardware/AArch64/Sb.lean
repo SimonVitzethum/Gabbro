@@ -177,7 +177,7 @@ theorem sb_ob_schritt {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbObs a b :
   · exact False.elim ((sb_kein_bob a b) h)
 
 def sbRang (a : SbEv) : Nat :=
-  match a with | ix => 0 | iy => 0 | rx => 1 | ry => 1 | wx => 2 | wy => 2 | d1 => 0 | d2 => 0
+  match a with | ix => 0 | iy => 0 | rx => 1 | ry => 1 | wx => 2 | wy => 2 | d1 => 1 | d2 => 1
 
 theorem sb_rang_intern_closed (a b : SbEv) (h : sbIntern a b) : sbRang a < sbRang b := by
   cases a <;> cases b <;>
