@@ -256,7 +256,7 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
     | inr allowed =>
         have hEq := allowed.2.2
         rw [hEq]
-        simpa only [Befehl.form, Schrittform.mitStapelgrenze] using
+        simpa only [Befehl.form, Schrittform.mitStapelgrenze, hk] using
           laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
