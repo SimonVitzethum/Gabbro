@@ -74,17 +74,44 @@ private theorem laderSpans_ende (tree : UnitBody before after) (off : Nat) :
           omega
 
 
+private theorem eintrittArgumente_pc (r : Rahmen) {types : List (Ty .value)} {entry : Rahmen}
+    (h : r.eintrittArgumente types = some entry) : entry.pc = r.pc := by
+  unfold Rahmen.eintrittArgumente at h
+  split at h
+  · cases h
+    rfl
+  · split at h
+    · cases h
+      rfl
+    · cases h
+      rfl
+
+private theorem ruf_pc_oder_funktion (r : Rahmen) (name : Identifier)
+    (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    (r.ruf name args bind).pc = r.pc ∨ (r.ruf name args bind).funktion = some name := by
+  unfold Rahmen.ruf
+  cases bind <;> simp only [Id.run]
+  all_goals repeat' first
+    | exact Or.inl rfl
+    | exact Or.inr rfl
+    | split
+
 private theorem starte_auswerten (name : Identifier) (r : Rahmen) :
     ((Befehl.starte name).auswerten r).pc = r.pc ∨
       ((Befehl.starte name).auswerten r).funktion = some name := by
-  simp only [Befehl.auswerten, Rahmen.ruf, Rahmen.eintrittArgumente, Id.run, pure,
-    Pure.pure, Monad.toApplicative]
+  simp only [Befehl.auswerten, Id.run, pure, Pure.pure, Monad.toApplicative]
   repeat' first
     | exact Or.inl rfl
     | split
-  all_goals first
+  all_goals
+    first
     | exact Or.inl rfl
-    | exact Or.inr rfl
+    | rename_i entry target
+      rcases ruf_pc_oder_funktion entry name target.parameter target.result with hp | hf
+      · left
+        rw [hp]
+        exact eintrittArgumente_pc r (by assumption)
+      · exact Or.inr hf
 
 
 private theorem laderEinfach_pc {before after : Scope} (d : Decl before after)
@@ -140,11 +167,10 @@ private theorem laderEinfach_pc {before after : Scope} (d : Decl before after)
       omega
   | asyncFunction args =>
       exfalso
-      have hpos : 0 < (asyncPollBody args.1.name
-          (args.1.parameters.map fun p => (Parameter.written p).type)
-          (functionCode args.1.result none args.1.body)).code.length := by
-        simp only [asyncFunctionFragment, Fragment.anhaengen, Fragment.einzel,
-          List.length_cons, List.length_append, List.length_nil]
+      have hpos : 0 < (decl (Decl.asyncFunction args : Decl before after)).code.length := by
+        simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
+          Fragment.einzel, List.length_cons, List.length_append, List.length_singleton,
+          List.length_nil, Nat.zero_add]
         omega
       simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
         Fragment.einzel, List.length_cons, List.length_append, List.length_singleton] at len1
@@ -202,12 +228,13 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
                 rw [← hout] at upper
                 rw [rp] at upper
                 exact upper
+              have outPc : out.pc = (b.auswerten r).pc := by rw [hout]
               have bandLe : band ≤ out.pc := by omega
               have bandHi : out.pc < band + (LaderDeclCode (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).length := by
                 simp only [LaderDeclCode]
                 rw [exprLen]
                 omega
-              exact ⟨sp, spMem, bandLe, bandHi⟩
+              exact ⟨sp, spMem, by rw [sp1]; exact bandLe, bandHi⟩
             · have pcEq : out.pc = pc := by
                 rw [hout, halted]
                 exact rp
@@ -218,12 +245,18 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
               have hiD : i < (decl (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).code.length := by
                 simpa only [LaderDeclCode] using hi
               omega
+            have lastLookup : (decl (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).code[
+                (expr 0 value).code.length]? = some (.bindeWert 0 written.type true) := by
+              simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                List.getElem?_cons_zero]
+            have bEq : b = .bindeWert 0 written.type true :=
+              Option.some.inj ((by simpa only [iEq] using hlookup).symm.trans lastLookup)
+            subst b
             have outEq : out.pc = pc + 1 := by
               rw [hout]
-              simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-                List.getElem?_append_right (Nat.le_of_lt (by simpa only [iEq, Nat.lt_succ_self])),
-                Nat.sub_self, List.getElem?_cons_zero, Befehl.auswerten, Rahmen.schreibe] at hlookup ⊢
-              omega
+              simp only [Befehl.auswerten, Rahmen.schreibe]
+              rw [rp]
             have withinCode : pc + 1 < (programm u).code.length := by
               have hiPc : pc < band + (decl (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).code.length := by omega
               have hiCode : (unitBody u.2).code.length + 2 = (programm u).code.length := by
