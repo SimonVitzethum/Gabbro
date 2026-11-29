@@ -373,7 +373,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                     maskiere_leer_pc 6 pegel6 right.lokale] at hm
                   exact hm
                 have hRight : right = { left with ausgaben := right.ausgaben } := by
-                  apply Rahmen.mk.injEq.mpr
+                  rw [Rahmen.mk.injEq]
                   exact ⟨hpcEq.symm, htemp.symm, hlokLR.symm, hrueck.symm, hstopp.symm, hzahl.symm,
                     hober.symm, hglob.symm, hfun.symm, hfort.symm, hfunk.symm, hmass.symm, harr.symm,
                     hplat.symm, henv.symm, rfl⟩
