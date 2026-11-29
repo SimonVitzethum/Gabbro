@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.Grammar
 public import Core.Ast.Semantik.Runtime.ExpressionCode
+public import Core.Ast.Aggregate.InternalState.NarrowCode
 public import Core.Ast.LowLevel.Admission
 public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
@@ -13,7 +14,6 @@ public import Core.Ast.Declaration.AsyncFrame
 namespace Gabbro.Core.Ast.Semantik
 
 open Maschine Katalog
-
 def callInstruction (call : DirectCall scope) (bind : Option (Ty .value)) : Befehl :=
   .rufe call.name (call.args.map Sigma.fst) bind
 
@@ -96,6 +96,7 @@ def Stmt.rangeUses (index : Identifier) : Stmt result before after → Bool × B
     let (ns, nw) := BracedBlock.rangeUses index no
     (ys || ns, yw || nw)
   | .variantMatch _ arms => VariantArms.rangeUses index arms
+  | .narrowElse source .. => (source.binding.name.val == index.val, false)
   | .whileBounded _ _ _ _ _ body => BracedBlock.rangeUses index body
   | .forever _ body => BracedBlock.rangeUses index body
   | .access (.load name ..) => (name.val == index.val, false)
@@ -156,7 +157,6 @@ def stmt (tree : Stmt result before after) : Fragment := (match tree with
     let noCode := bracedBlock no
     let head := (expr 0 condition).anhaengen (.einzel (.springeWenn 0 false (yesCode.code.length + 2)))
     ((head.anhaengen yesCode).anhaengen (.einzel (.springe (noCode.code.length + 1)))).anhaengen noCode
-
   | .retVoid _ => .einzel .rueckVoid
   | .letMutable _ _ written _ value _ =>
     (expr 0 value).anhaengen (.einzel (.bindeWert 0 written.type false))
@@ -182,7 +182,6 @@ def stmt (tree : Stmt result before after) : Fragment := (match tree with
     let again := Fragment.einzel (.forNaechster (body.code.length + 1) index)
     ((((endpoints.anhaengen setup).anhaengen (branch.mitScope loopScope)).anhaengen body).anhaengen
       (again.mitScope loopScope)).anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope)
-
   | .tupleBind (first := first) (second := second) (types := tail) pattern _ _ value =>
     (expr 0 value).anhaengen (.einzel (.bindeTupel 0
       (first :: second :: tail) (pattern.names.map Option.isSome)))
@@ -206,6 +205,7 @@ def stmt (tree : Stmt result before after) : Fragment := (match tree with
   | .emit channel value _ => .einzel (.emit channel value.index)
   | .release channel value _ projection _ =>
     releaseFragment channel value.index value.binding.secret projection).mitScope before
+  | .narrowElse source _ _ lower upper _ failure => narrowCode source lower upper failure).mitScope before
 
 def block : Block result before after → Fragment
   | .done => .leer

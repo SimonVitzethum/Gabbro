@@ -59,6 +59,23 @@ private theorem access_ohneMass (a : Access before after) : OhneMass (accessCode
     intro slot same
     cases same
 
+private theorem narrow_ohneMass (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) : OhneMass (narrowCode source lower upper failure).code := by
+  change OhneMass ((narrowTest source.index lower upper (narrowFailureCode failure).code.length ++
+    (narrowFailureCode failure).code) ++ [_])
+  apply OhneMass.append (OhneMass.append ?_ ?_) (OhneMass.single (fun _ same => by cases same))
+  · have signedFree (n : Int) (slot : Nat) : signedLiteral 1 n ≠ .pruefeMass slot := by
+      cases n <;> intro same <;> cases same
+    intro slot member
+    exact narrowTest_all (fun b => .pruefeMass slot ≠ b)
+      (fun same => by cases same) (fun h => signedFree lower slot h.symm) (fun h => signedFree upper slot h.symm)
+      (fun same => by cases same) (fun same => by cases same) (fun same => by cases same)
+      (fun same => by cases same) (fun same => by cases same) _ member rfl
+  · cases failure with
+    | void => exact OhneMass.single (fun _ same => by cases same)
+    | value _ payload _ =>
+      exact OhneMass.append (expr_ohneMass 0 payload) (OhneMass.single (fun _ same => by cases same))
+
 private theorem braced_ohneMass (tree : BracedBlock result before) :
     OhneMass (bracedBlock tree).code := by
   refine @BracedBlock.rec result
@@ -66,13 +83,17 @@ private theorem braced_ohneMass (tree : BracedBlock result before) :
     (fun _ _ t => OhneMass (block t).code)
     (fun _ t => OhneMass (bracedBlock t).code)
     (fun _ _ _ _ t => OhneMass (variantArms t).body.code)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?narrow ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+  case narrow =>
+    intros
+    exact narrow_ohneMass _ _ _ _
   all_goals
     intros
     first
     | assumption
     | apply access_ohneMass
-    | (simp only [Fragment.mitScope, Fragment.mitGrenzen, stmt, block, bracedBlock, variantArms, callCode, callInstruction, whileInstruction,
+    | (simp only [Fragment.mitScope, Fragment.mitGrenzen, Fragment.mitScope_code, Fragment.mitGrenzen_code,
+        stmt, block, bracedBlock, variantArms, callCode, callInstruction, whileInstruction,
         forInstruction, releaseFragment, MatchCode.prepend, Bool.false_eq_true, if_false, if_true, Fragment.anhaengen,
         Fragment.einzel]
        try split

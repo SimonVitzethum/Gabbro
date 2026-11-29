@@ -162,6 +162,11 @@ theorem accessCode_keine_invarianten (form : Access before after) :
 private theorem Fragment.anhaengen_invariant (a b : Fragment) :
     (a.anhaengen b).klauseln.invariant = a.klauseln.invariant ++ b.klauseln.invariant := rfl
 
+private theorem narrowCode_keine_invarianten (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) : (narrowCode source lower upper failure).klauseln.invariant = [] := by
+  cases failure <;> simp only [narrowCode, narrowFailureCode, Fragment.anhaengen_invariant, Fragment.leer,
+    Fragment.einzel, Quellklauseln.leer, expr_keine_invarianten, List.nil_append, List.append_nil]
+
 theorem stmt_keine_invarianten (tree : Stmt result before after) :
     (stmt tree).klauseln.invariant = [] := by
   refine @Stmt.rec result
@@ -175,7 +180,7 @@ theorem stmt_keine_invarianten (tree : Stmt result before after) :
     simp_all only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, stmt, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
       ↓reduceIte, releaseFragment, Fragment.leer, Fragment.anhaengen_invariant, Fragment.einzel, Quellklauseln.anhaengen,
       Quellklauseln.leer, expr_keine_invarianten, accessCode_keine_invarianten, argsCode_keine_invarianten,
-      optionCode_keine_invarianten, List.nil_append]
+      optionCode_keine_invarianten, narrowCode_keine_invarianten, List.nil_append]
 
 theorem bracedBlock_keine_invarianten (tree : BracedBlock result scope) :
     (bracedBlock tree).klauseln.invariant = [] := by
