@@ -137,13 +137,20 @@ theorem FunktionenHerkunft.ruf {u : Ast.Unit} {r : Rahmen}
 /-- A measure installation keeps the provenance of every installed function. -/
 theorem FunktionenHerkunft.setzeMass {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (slot : Nat) :
-    FunktionenHerkunft u (r.setzeMass slot) :=
-  herkunft.mitFunktionen rfl
+    FunktionenHerkunft u (r.setzeMass slot) := by
+  apply herkunft.mitFunktionen
+  unfold Rahmen.setzeMass
+  simp only [Id.run]
+  have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+  simp only [pureRahmen]
+  repeat' first | rfl | split
 
 /-- A return keeps the provenance of every installed function. -/
 theorem FunktionenHerkunft.rueckkehr {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (result : Option Dynamisch) :
-    FunktionenHerkunft u (r.rueckkehr result) :=
-  herkunft.mitFunktionen rfl
+    FunktionenHerkunft u (r.rueckkehr result) := by
+  apply herkunft.mitFunktionen
+  unfold Rahmen.rueckkehr
+  split <;> rfl
 
 end Gabbro.Core.Beobachtung
