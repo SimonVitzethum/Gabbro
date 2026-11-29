@@ -21,6 +21,17 @@ private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {
   rw [List.getElem?_append_left nonempty] at lookup''
   exact lookup''
 
+private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
+    ∃ sp ∈ LaderSpans tree off, sp.1 = off ∧ off < sp.2 := by
+  cases tree with
+  | done =>
+      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false,
+        true_or, or_true], rfl, by omega⟩
+  | step first rest =>
+      exact ⟨(off, off + (LaderDeclCode first).length),
+        by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl,
+        by have := LaderDeclCode.laenge_pos first; omega⟩
+
 /-- A forward move from a loader position that stays inside the containing band
     (or reaches its end) remains a loader position. -/
 private theorem laderPc_bis (tree : UnitBody before after) (off : Nat)
