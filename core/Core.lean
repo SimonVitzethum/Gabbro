@@ -84,6 +84,11 @@ public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtSat
 public import Core.Ast.LowLevel.DeviceAt.Entry
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameKeeps
+public import Core.Katalog.Rows.Gpu
+public import Core.Ast.LowLevel.Accel.Device
+public import Core.Ast.LowLevel.Accel.Kernel
+public import Core.Ast.LowLevel.Accel.Index
+public import Core.Ast.LowLevel.Accel.Memory
 meta import Core.Waechter.Check
 public import Core.Katalog.Rows.CoreScheduling
 
