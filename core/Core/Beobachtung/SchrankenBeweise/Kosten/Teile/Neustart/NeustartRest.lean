@@ -26,16 +26,17 @@ private theorem funktionRestProfil_erfolg {inner : Option KostenTabelle} {pc : N
     obtain ⟨b, hb⟩ := finite table rfl
     obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
       (oracle := fun callee cost => (table.lookup callee).map (cost + ·))
-      (pc := pc + (measurePrologue measure).code.length) (tail := ⟨1, []⟩) (body := body) hb
+      (pc := pc + (measurePrologue measure).code.length) (tail := (⟨1, []⟩ : KostenRestZeile)) (body := body) hb
     refine ⟨(((⟨1, []⟩ : KostenRestZeile).zahle b).vor (measurePrologue measure).code.length ++
-      rows ++ [⟨1, []⟩]).map some, ?_⟩
+      rows ++ [(⟨1, []⟩ : KostenRestZeile)]).map some, ?_⟩
     unfold funktionRestProfil
     dsimp only
     rw [hb, hrows]
 
 private theorem declRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
     (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
-    (finite : ∀ (measure : Option (Measure _)) (body : BracedBlock _ _),
+    (finite : ∀ {scope : Scope} {result : Option (Ty .value)}
+      (measure : Option (Measure scope)) (body : BracedBlock result scope),
       ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows) :
     ∃ left, declRestProfil inner pc cont d = some left := by
   match d with
@@ -56,17 +57,17 @@ private theorem declRestProfil_erfolg {before after : Scope} (inner : Option Kos
 
 private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
     (pc dispatch : Nat) (body : UnitBody before after)
-    (finite : ∀ name kern, ∃ b,
-      schaetzeBracedBlock (match inner with
-        | none => fun _ _ => none
-        | some table => fun callee site => (table.lookup callee).map (site + ·))
+    (finite : ∀ (name : Identifier) (kern : FunktionsKern), ∃ b,
+      schaetzeBracedBlock
+        (fun callee site => (inner.bind (fun table => table.lookup callee)).map (site + ·))
         kern.koerper.2.2 = some b) :
     ∃ rows, unitBodyRestProfil inner pc dispatch body = some rows := by
   induction body generalizing pc with
   | done => exact ⟨[], rfl⟩
   | step first rest ih =>
     let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-    have funFinite : ∀ (measure : Option (Measure _)) (body : BracedBlock _ _),
+    have funFinite : ∀ {scope : Scope} {result : Option (Ty .value)}
+        (measure : Option (Measure scope)) (body : BracedBlock result scope),
         ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows := by
       intro measure body
       apply funktionRestProfil_erfolg
