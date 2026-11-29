@@ -110,7 +110,7 @@ theorem numericDirectExecution_of_sound
           cases harr : (s.lokal c).temp base |>.bind (wertAls (.array element count)) with
           | none =>
               exact carried tree checked platform run valid cut c (.liesArray base element count)
-                head required (by simp)
+                head required trivial
           | some values =>
               exact ⟨_, .arrayRead base element count values index nonneg inBound harr hzahl⟩
   | textIndex base capacity =>
@@ -186,10 +186,10 @@ theorem numericDirectExecution_of_sound
                   exact ⟨_, .slice base capacity text first last valid htext hfirst hlast⟩
   | zuweisen source slot type =>
       exact carried tree checked platform run valid cut c (.zuweisen source slot type)
-        head required (by simp)
+        head required trivial
   | setzeRecordFeld source slot name labels types field =>
       exact carried tree checked platform run valid cut c
-        (.setzeRecordFeld source slot name labels types field) head required (by simp)
+        (.setzeRecordFeld source slot name labels types field) head required trivial
   | _ =>
       simp only [requiresNumericFacts, numericOperandDecoder, Option.isSome_none] at required
       cases required
