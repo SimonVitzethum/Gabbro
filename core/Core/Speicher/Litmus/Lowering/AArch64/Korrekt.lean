@@ -27,14 +27,15 @@ namespace LowerAArch64
     irreflexivity therefore makes `a64ob` acyclic in the sense of the relation algebra. -/
 theorem a64ob_azyklisch (hk : H.a64AArch64Konsistent Z) : Azyklisch (H.a64ob Z) := by
   intro a ha
-  exact hk.extern a (transGen_von_trans (fun _ _ _ h1 h2 => a64ob_trans h1 h2) ha)
+  exact hk.extern a (transGen_von_trans (r := H.a64ob Z)
+    (fun _ _ _ h1 h2 => a64ob_trans h1 h2) ha)
 
 /-- **Part (b), happens-before is irreflexive.** A source `hb` cycle is an `a64ob` cycle in the
     target, which the row forbids. -/
 theorem hb_irrefl_von_ob (hk : H.a64AArch64Konsistent Z)
     (hhb : ∀ a b, G.hb a b → H.a64ob Z (ab a) (ab b)) : ∀ a, ¬ G.hb a a := by
   intro a ha
-  exact a64ob_azyklisch hk (ab a) (transGen_abbild ab (fun _ _ h => hhb _ _ h) ha)
+  exact hk.extern (ab a) (hhb a a ha)
 
 /-- **Part (b), coherence.** `hb ; eco?` is irreflexive: with `hb` and `eco` both carried into
     `a64ob`, an `hb`-edge and an `eco`-edge back form an `a64ob` cycle. The identity case is
