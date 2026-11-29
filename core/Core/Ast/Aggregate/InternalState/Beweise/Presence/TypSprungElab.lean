@@ -49,17 +49,14 @@ theorem typSprungRand_mitScope {p : Fragment} {scope : Scope}
   intro i cmd hmem ziel hz hzEnd
   simp only [Fragment.mitScope_code] at hmem
   have hiLt : i < p.code.length := (List.getElem?_eq_some_iff.mp hmem).1
-  have hzBound := (haint i cmd hmem).1 ziel hz
-  have hzLt : ziel < p.code.length := by omega
   rw [quellScopeAt_mitScope hiLt]
+  simp only [Option.some_or]
   have hzEqLen : ziel = p.code.length := by
     simpa only [Fragment.mitScope_code] using hzEnd
   have hpEnd := hp i cmd hmem ziel hz hzEqLen
   cases hqi : p.quellScopeAt i with
   | none => simpa only [hqi, Option.none_or] using hpEnd
   | some S =>
-      simp only [hqi, Option.some_or] at hpEnd
-      subst S
-      simp only [Option.some_or]
+      simpa only [hqi, Option.some_or] using hpEnd
 
 end Gabbro.Core.Ast.InternalState
