@@ -98,7 +98,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (layout.1.map (fun r => some ⟨name, r⟩))
           (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++ suffix) := by
         dsimp only [headCode]
-        simpa only [layout, KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append] using
+        simpa only [layout, KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
+          List.append_nil] using
           (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := cond)
           (bodyCost := bodyCost) (cleanup := 0) (passes := boundSchranke bound)
           (bodyLength := bodyCode.length) (tail := tail) (name := name)
@@ -125,10 +126,14 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
           [.zurueckSprung jump] [some ⟨name, layout.2⟩] suffix :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBackjump jump)
-      have total := LoopTestSupplyOrt.append headSupply
-        (LoopTestSupplyOrt.append bodySupply postSupply)
+      let tailPlaces := bodyRows.map (fun r => some (KostenRestOrt.mk name r))
+      let postPlaces := [some (KostenRestOrt.mk name layout.2)]
+      have mid := LoopTestSupplyOrt.append (tailPlaces := postPlaces) bodySupply postSupply
+      have total := LoopTestSupplyOrt.append
+        (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        headCode, bodyCode, layout, init, cond, jump, List.append_assoc] using total
+        headCode, bodyCode, layout, init, cond, jump, List.append_assoc, List.map_append,
+        Function.comp_apply] using total
 
   | .forRange nameVar ordinary lower upper _ overflow body => by
       rename_i loA loB hiA hiB hstat
@@ -195,11 +200,15 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         · exact KeinLoopbefehl.append
             (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
               (by simp only [kostenTaktart]; decide)) (keinLoopBlockEnde 1)
-      have total := LoopTestSupplyOrt.append headSupply
-        (LoopTestSupplyOrt.append bodySupply postSupply)
+      let tailPlaces := bodyRows.map (fun r => some (KostenRestOrt.mk name r))
+      let postPlaces := [some (KostenRestOrt.mk name layout.2),
+        some (KostenRestOrt.mk name (tail.zahle 1))]
+      have mid := LoopTestSupplyOrt.append (tailPlaces := postPlaces) bodySupply postSupply
+      have total := LoopTestSupplyOrt.append
+        (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, List.append_assoc,
-        Nat.add_assoc] using total
+        List.map_append, Function.comp_apply, Nat.add_assoc] using total
 
   | .ite condition yes no => by
       simp only [stmtRestProfil] at profile
@@ -211,8 +220,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       let headCode := (expr 0 condition).code ++ [.springeWenn 0 false ((bracedBlock yes).code.length + 2)]
       let midCode : List Befehl := [.springe ((bracedBlock no).code.length + 1)]
       have headSupply : LoopTestSupplyOrt pc headCode
-        ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).map
-          (fun r => some ⟨name, r⟩)
+        (((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).map
+          (fun r => some (KostenRestOrt.mk name r)))
         (yesRows.map (fun r => some ⟨name, r⟩) ++
           [some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
         apply LoopTestSupplyOrt.of_keinLoop
@@ -221,10 +230,13 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have yesSupply : LoopTestSupplyOrt (pc + headCode.length) (bracedBlock yes).code
           (yesRows.map (fun r => some ⟨name, r⟩))
           ([some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
+        have yesProfile' : bracedRestProfil oracle (pc + headCode.length) (tail.zahle 1) yes =
+            some yesRows := by
+          simpa only [headCode, List.length_append, List.length_singleton] using yesProfile
         have inner := bracedRestProfil_supplyF oracle oracleBound name yes
           (pc + headCode.length) (tail.zahle 1) (rows := yesRows)
           (suffix := [some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix)
-          yesProfile (by simp)
+          yesProfile' (by simp)
         simpa only [headCode] using inner
       have midSupply : LoopTestSupplyOrt (pc + headCode.length + yesRows.length) midCode
           [some ⟨name, tail.zahle 1⟩]
@@ -232,14 +244,17 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
       have noSupply : LoopTestSupplyOrt (pc + headCode.length + yesRows.length + 1) (bracedBlock no).code
           (noRows.map (fun r => some ⟨name, r⟩)) suffix := by
+        have noProfile' : bracedRestProfil oracle (pc + headCode.length + yesRows.length + 1)
+            tail no = some noRows := by
+          simpa only [headCode, List.length_append, List.length_singleton] using noProfile
         have inner := bracedRestProfil_supplyF oracle oracleBound name no
           (pc + headCode.length + yesRows.length + 1) tail (rows := noRows)
-          (suffix := suffix) noProfile suffixHead
+          (suffix := suffix) noProfile' suffixHead
         simpa only [headCode, midCode] using inner
       have total := LoopTestSupplyOrt.append (LoopTestSupplyOrt.append
         (LoopTestSupplyOrt.append headSupply yesSupply) midSupply) noSupply
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        headCode, midCode, List.append_assoc] using total
+        headCode, midCode, List.append_assoc, List.map_append, Function.comp_apply] using total
 
   | .variantMatch value arms => by
       rename_i nameVar labels payloads
@@ -250,8 +265,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       let headCode := (expr 0 value).code ++
         [.waehleVariante 0 nameVar labels payloads (variantArms arms).branches]
       have headSupply : LoopTestSupplyOrt pc headCode
-        ((tail.zahle armsCost).vor ((expr 0 value).code.length + 1)).map
-          (fun r => some ⟨name, r⟩)
+        (((tail.zahle armsCost).vor ((expr 0 value).code.length + 1)).map
+          (fun r => some (KostenRestOrt.mk name r)))
         (armRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
         apply LoopTestSupplyOrt.of_keinLoop
         · rfl
@@ -260,12 +275,15 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
               (by simp only [kostenTaktart]; decide))
       have armSupply : LoopTestSupplyOrt (pc + headCode.length) (variantArms arms).body.code
           (armRows.map (fun r => some ⟨name, r⟩)) suffix := by
+        have armProfile' : armsRestProfil oracle (pc + headCode.length) tail arms =
+            some armRows := by
+          simpa only [headCode, List.length_append, List.length_singleton] using armProfile
         have inner := armsRestProfil_supplyF oracle oracleBound name arms
-          (pc + headCode.length) tail (rows := armRows) (suffix := suffix) armProfile suffixHead
+          (pc + headCode.length) tail (rows := armRows) (suffix := suffix) armProfile' suffixHead
         simpa only [headCode] using inner
       have total := LoopTestSupplyOrt.append headSupply armSupply
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        headCode, List.append_assoc] using total
+        headCode, List.append_assoc, List.map_append, Function.comp_apply] using total
 
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
     .directCall .. | .bindDirect .. | .tupleBind .. | .assignField .. |
