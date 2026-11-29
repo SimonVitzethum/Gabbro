@@ -53,7 +53,11 @@ private theorem laderPc_zerlegung (tree : UnitBody before after) (off : Nat)
         have declLookup : (decl first).code[pc - off]? = some b := by
           have lookup1 : ((pre ++ (decl first).code) ++ ((unitBody rest).code ++ tail))[pc]? = some b := by
             simpa only [List.append_assoc] using lookup
-          rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
+          have hle2 : pc < pre.length + (decl first).code.length := by
+            have le := LaderDeclCode.laenge_le first
+            rw [hlen]
+            omega
+          rw [List.getElem?_append_left hle2] at lookup1
           have hle : pre.length ≤ pc := by rw [hlen]; omega
           rw [List.getElem?_append_right hle] at lookup1
           rw [hlen] at lookup1
@@ -84,14 +88,16 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
     (inside : i < (LaderDeclCode d).length)
     (lookup : (decl d).code[i]? = some (.definiere fname ps res g skip fl calls eff)) :
     i = 0 ∧ skip = (decl d).code.length := by
+  let sc0 : Scope := before'
+  let sc1 : Scope := after'
   cases d with
-  | @function sc sc2 fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects =>
       have hlen1 : (LaderDeclCode
           (Decl.function fn ordinary parameters result valid measure body distinct returns effects
-            : Decl sc sc2)).length = 1 := by
+            : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode, List.length_take]
         have hpos : 0 < (decl (Decl.function fn ordinary parameters result valid measure body
-            distinct returns effects : Decl sc sc2)).code.length := by
+            distinct returns effects : Decl sc0 sc1)).code.length := by
           simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
             List.length_cons, List.length_append, List.length_singleton, Nat.zero_add, Nat.succ_pos]
         exact Nat.min_eq_left (by omega)
@@ -99,8 +105,8 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
       have i0 : i = 0 := by omega
       subst i
       have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
-          distinct returns effects : Decl sc sc2)).code[0]? =
-          some (functionInstruction sc fn parameters result measure.isSome
+          distinct returns effects : Decl sc0 sc1)).code[0]? =
+          some (functionInstruction sc0 fn parameters result measure.isSome
             (functionCode result measure body) (declaredEffects effects)) := by
         simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
           List.cons_append, List.getElem?_cons_zero]
@@ -113,10 +119,10 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
       · simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
           List.length_cons, List.length_append, List.length_singleton, Nat.zero_add]
         omega
-  | @asyncFunction sc sc2 args =>
-      have hlen1 : (LaderDeclCode (Decl.asyncFunction args : Decl sc sc2)).length = 1 := by
+  | asyncFunction args =>
+      have hlen1 : (LaderDeclCode (Decl.asyncFunction args : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode, List.length_take]
-        have hpos : 0 < (decl (Decl.asyncFunction args : Decl sc sc2)).code.length := by
+        have hpos : 0 < (decl (Decl.asyncFunction args : Decl sc0 sc1)).code.length := by
           simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
             Fragment.einzel, List.length_cons, List.length_append, List.length_singleton,
             Nat.zero_add, Nat.succ_pos]
@@ -124,10 +130,10 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
       have li : i < 1 := by simpa only [hlen1] using inside
       have i0 : i = 0 := by omega
       subst i
-      have headLookup : (decl (Decl.asyncFunction args : Decl sc sc2)).code[0]? =
+      have headLookup : (decl (Decl.asyncFunction args : Decl sc0 sc1)).code[0]? =
           some (asyncFunctionHeader args.1.name
             (args.1.parameters.map fun p => (Parameter.written p).type)
-            (writtenResult args.1.result) sc.length (declaredEffects args.1.effects)
+            (writtenResult args.1.result) sc0.length (declaredEffects args.1.effects)
             (asyncPollBody args.1.name
               (args.1.parameters.map fun p => (Parameter.written p).type)
               (functionCode args.1.result none args.1.body))) := by
@@ -142,7 +148,7 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
       · simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
           Fragment.einzel, List.length_cons, List.length_append, List.length_singleton, Nat.zero_add]
         omega
-  | @constant sc sc2 cn ordinary written valid value static fits =>
+  | constant cn ordinary written valid value static fits =>
       have hcode := expr_ausdruckscode 0 value
       by_cases within : i < (expr 0 value).code.length
       · have exprLookup : (expr 0 value).code[i]? = some (.definiere fname ps res g skip fl calls eff) := by
@@ -151,11 +157,11 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
         exfalso
         exact (Ausdruckscode.keinDefiniere hcode i
           (.definiere fname ps res g skip fl calls eff) exprLookup fname ps res g skip fl calls eff) rfl
-      · have declLen : (decl (Decl.constant cn ordinary written valid value static fits : Decl sc sc2)).code.length =
+      · have declLen : (decl (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).code.length =
             (expr 0 value).code.length + 1 := by
           simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
             List.length_append, List.length_singleton]
-        have insideL : i < (decl (Decl.constant cn ordinary written valid value static fits : Decl sc sc2)).code.length := by
+        have insideL : i < (decl (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).code.length := by
           simpa only [LaderDeclCode] using inside
         have iEq : i = (expr 0 value).code.length := by omega
         subst i
@@ -163,40 +169,40 @@ private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' a
           List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
           List.getElem?_cons_zero, Option.some.injEq] at lookup
         cases lookup
-  | @record sc sc2 exported cn fields valid distinct =>
-      have hlen1 : (LaderDeclCode (Decl.record exported cn fields valid distinct : Decl sc sc2)).length = 1 := by
+  | record exported cn fields valid distinct =>
+      have hlen1 : (LaderDeclCode (Decl.record exported cn fields valid distinct : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode]
       have i0 : i = 0 := by omega
       subst i
       simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
         Option.some.injEq] at lookup
       cases lookup
-  | @tagged sc sc2 exported cn first tail valid distinct =>
-      have hlen1 : (LaderDeclCode (Decl.tagged exported cn first tail valid distinct : Decl sc sc2)).length = 1 := by
+  | tagged exported cn first tail valid distinct =>
+      have hlen1 : (LaderDeclCode (Decl.tagged exported cn first tail valid distinct : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode]
       have i0 : i = 0 := by omega
       subst i
       simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
         Option.some.injEq] at lookup
       cases lookup
-  | @table sc sc2 item =>
-      have hlen1 : (LaderDeclCode (Decl.table item : Decl sc sc2)).length = 1 := by
+  | table item =>
+      have hlen1 : (LaderDeclCode (Decl.table item : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode]
       have i0 : i = 0 := by omega
       subst i
       simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction,
         List.getElem?_cons_zero, Option.some.injEq] at lookup
       cases lookup
-  | @effectGroup sc sc2 item =>
-      have hlen1 : (LaderDeclCode (Decl.effectGroup item : Decl sc sc2)).length = 1 := by
+  | effectGroup item =>
+      have hlen1 : (LaderDeclCode (Decl.effectGroup item : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode]
       have i0 : i = 0 := by omega
       subst i
       simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
         Option.some.injEq] at lookup
       cases lookup
-  | @environment sc sc2 cn abi row secret =>
-      have hlen1 : (LaderDeclCode (Decl.environment cn abi row secret : Decl sc sc2)).length = 1 := by
+  | environment cn abi row secret =>
+      have hlen1 : (LaderDeclCode (Decl.environment cn abi row secret : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode]
       have i0 : i = 0 := by omega
       subst i
