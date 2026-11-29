@@ -294,7 +294,8 @@ theorem exprVorZielInnen (slot : Nat) (tree : Expr scope type) :
       have hMid := VorZielInnen.drei (expr slot left).code
         (.springeWenn slot op.skips ((expr slot right).code.length + 1)) (expr slot right).code
         (exprVorZielInnen slot left) (exprVorZielInnen slot right) hB
-      simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using hMid
+      simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc,
+        List.singleton_append] using hMid
 
 theorem optionCodeVorZielInnen (slot : Nat) (tree : OptionInitializer scope count) :
     VorZielInnen (optionCode slot tree).code := by
@@ -324,23 +325,23 @@ theorem accessCodeVorZielInnen (tree : Access before after) :
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
           (by simp only [kostenTaktart]; decide))
-  | swap _ _ _ _ _ _ index value _ =>
+  | swap _ _ _ _ _ _ _ index value _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
           (by simp only [kostenTaktart]; decide))
-  | vergleicheTausche _ _ _ _ _ _ index expected neu _ =>
+  | vergleicheTausche _ _ _ _ _ _ _ index expected neu _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append
             (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 expected))
             (exprVorZielInnen 2 neu)) (by simp only [kostenTaktart]; decide))
-  | holeUndAddiere _ _ _ _ _ _ index betrag _ =>
+  | holeUndAddiere _ _ _ _ _ _ _ index betrag _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 betrag))
           (by simp only [kostenTaktart]; decide))
-  | erwarte _ _ _ _ _ _ index _ _ =>
+  | erwarte _ _ _ _ _ _ _ index _ _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append_nichtVor (exprVorZielInnen 0 index)
