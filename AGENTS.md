@@ -17,7 +17,9 @@ This file holds the standing rules and recommendations for everyone who works in
 environment. Everything else is carried by the language**: memory safety, race freedom, lock discipline, contracts
 and invariants where declared, time and memory bounds, isolation, information flow — in concurrent runs too, on
 every supported target. The direction of every change is to move work from the user onto the language model, never
-the other way.
+the other way. **Proofs of a program's logic are optional:** a program compiles without them, and every
+guarantee of the language holds for it; a written clause without proof is checked at run time, and its proof
+removes the check (PERFECT-MODEL §1, §3.2).
 
 The end sequence is:
 
@@ -42,24 +44,24 @@ Every piece of work belongs to exactly one layer. Putting it in the wrong layer 
 | Layer | Holds | Never holds |
 |---|---|---|
 | **Lean model** (machine G, GX, `Akzeptiert`, `Spec.lean`) | the ONE definition of the language: syntax, semantics, typing and acceptance rules, the goal theorem | anything a particular program needs |
-| **Checker** | the language's rules, decided: types, authority, ownership, locks, flows, and every property a program declares *optionally* for it to decide (contracts and invariants in the decidable fragment, `decreases`, bounds, levels). It decides or refuses. | program logic beyond a decidable fragment; warnings in place of refusals |
+| **Checker** | the language's rules, decided exactly: types, authority, ownership, locks, flows, bounds, levels; a written clause is executable or proved; it proves the clauses it can decide (contracts and invariants in its decidable fragment, `decreases`) and leaves the rest to run-time checks. It decides or refuses; acceptance never needs a proof of logic. | a guarantee that rests on an unproved clause; warnings in place of refusals |
 | **Compiler** (Stage 0, later the Gabbro compiler) | lowering and optimisation, each proved once for every program | per-program checks, translation validation, unproved fast paths |
-| **GabbroProve** | program logic: what is specific to one program and no language rule can carry — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds outside the decidable fragment. The user proves it in Lean over the generic model. | anything the language could carry generically |
+| **GabbroProve** | program logic: what is specific to one program and no language rule can carry — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds outside the decidable fragment. The user MAY prove it in Lean over the generic model; without the proof the clause is checked at run time. | anything the language could carry generically; anything a guarantee of the language depends on |
 | **Named assumptions** (the list in the `Spec.lean` header) | what nobody can prove: that hardware behaves like its model (per target-table row), environment software outside the verified image (firmware, a host OS) with a declared contract, random sources, hardness of cryptographic primitives | assumptions that hide a missing proof of the language |
 | **The user** | their own program logic (through GabbroProve) and the choice of assumptions | anything else |
 
 Consequences:
 
 - **The model comes first.** A construct, clause, type rule or acceptance rule changes in the Lean model first
-  (machine G, `Akzeptiert`, `gabbro_ziel` still proved), then in the checker, the compiler and
+  (`core/`: `Impl` with its error steps, `Accepted`, `gabbro_goal` still proved), then in the checker, the compiler and
   `SYNTAX.md`/`LANGUAGE.md`. A form the checker accepts and the model lacks is a checker bug. Where the model has no
   rule yet, refuse.
 - **Guarantees come from generic theorems only.** Nothing in the compiler, checker or printers exists for
   particular programs. There are no per-program Lean files and no witnesses.
 - **A decidable declared property is a capability of the language**, not user logic; once the checker decides it,
-  the user no longer owes it.
-- **Undecidability is proved, not assumed**: a declared property that the checker does not
-  decide and that becomes a user obligation (GabbroProve) carries a Lean proof that no checker decides it
+  no run-time check of it remains.
+- **Undecidability is proved, not assumed**: a clause kind that the checker does not
+  decide and that is left to an optional proof (GabbroProve) or a run-time check carries a Lean proof that no checker decides it
   (`¬ ComputablePred …`, by reduction from the halting problem over the model's program encoding), at least for
   every planned form; a decidable sub-fragment stays a checker rule. An unproved "undecidable" is a finding.
 - **Hardware enters only as named per-row or per-envelope assumptions** (a target-table row, a speculation
@@ -201,7 +203,10 @@ Consequences:
 ## 8. Repository
 
 - **English** everywhere in the repository (documents and their file names, comments, commit messages,
-  diagnostics). At most 30 `.md` files; reports and interim states belong in git history, not in the tree. No
+  diagnostics), and ALL syntax and grammar of Gabbro: tokens, productions, `SYNTAX.md`, the reference AST and every
+  Lean name of the grammar and the model (constructors, fields, definitions, theorems) in `core/`. The frozen
+  `grammatik/` package keeps its names until it is removed. At most 30 `.md` files; reports and interim states
+  belong in git history, not in the tree. No
   tracked work list: open work and findings live in plans or in a gitignored scratch file.
 - **Commits:** Conventional Commits (`type(scope): summary`), message from a file (`git commit -F`), the model's
   `Co-Authored-By` line and no other trailers. Commit every building step. In a shared checkout commit by path.
