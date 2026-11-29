@@ -59,7 +59,7 @@ theorem pruefeMass_nachfolger_imRumpf {u : Ast.Unit} {pc slot : Nat}
   refine ⟨(earlier ++ [Befehl.definiere name params result globals skip true calls effects]).length +
       (measurePrologue (some m)).code.length, ?_, ?_⟩
   · exact ⟨earlier, post, Befehl.definiere name params result globals skip true calls effects,
-      code, rfl⟩
+      code, by simp only [List.length_append]⟩
   · have prologLen : (measurePrologue (some m)).code.length =
         (expr 0 m.expression).code.length + 1 := by
       simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
