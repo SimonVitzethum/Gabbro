@@ -416,6 +416,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypZusammenbau
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftExpr
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.SprungzielAusdruck
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.SprungzielGrenze
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
