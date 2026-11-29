@@ -22,12 +22,11 @@ structure ModuleImage where
   descriptor : Identifier
   relocations : List Nat
   entries : List Identifier
-  deriving DecidableEq
 
 /-- The format check is the only check the language performs on load. -/
 def ModuleImage.formatOk (region : CodeRegion) (image : ModuleImage) : Bool :=
   !image.bytes.isEmpty && image.relocations.all (fun offset => offset < region.size) &&
-    decide image.entries.Nodup
+    (image.entries.map (fun entry => entry.val)).eraseDups.length == image.entries.length
 
 /-- Publication of a code value: every writable alias has been revoked before the region becomes
     read-only executable. `executeOnly` is set when the selected row offers it. -/
@@ -48,14 +47,12 @@ structure ModuleHandle where
   id : Nat
   entry : Identifier
   module : Nat
-  deriving DecidableEq
 
 structure LoadedModule where
   id : Nat
   image : ModuleImage
   authority : CodeAuthority
   handles : List ModuleHandle
-  deriving DecidableEq
 
 /-- A grace period records the cores that have passed a quiescent point. It is complete only when
     every core has done so exactly once. -/
@@ -77,7 +74,6 @@ structure ModuleState where
   grace : List GracePeriod
   revoked : List CodeRevocation
   nextId : Nat
-  deriving DecidableEq
 
 def ModuleState.module (s : ModuleState) (id : Nat) : Option LoadedModule :=
   s.modules.find? (fun entry => entry.id == id)
@@ -89,8 +85,8 @@ def ModuleState.handlesBack (s : ModuleState) (id : Nat) : Bool :=
   !s.outstanding.any (fun handle => handle.module == id)
 
 def ModuleState.canRetire (s : ModuleState) (id : Nat) : Bool :=
-  s.module id != none && s.handlesBack id &&
-    (s.graceFor id).map GracePeriod.complete |>.getD false
+  (s.module id).isSome && s.handlesBack id &&
+    Option.getD ((s.graceFor id).map GracePeriod.complete) false
 
 /-- A core passes a quiescent point; an unknown or repeated arrival changes nothing. -/
 def ModuleState.passQuiescent (s : ModuleState) (id core : Nat) : ModuleState :=
@@ -104,13 +100,12 @@ def ModuleState.passQuiescent (s : ModuleState) (id core : Nat) : ModuleState :=
 
 /-- Begin a grace period for a module whose handles are all back. -/
 def ModuleState.beginGrace (s : ModuleState) (id cores : Nat) : ModuleState :=
-  if s.module id != none && s.handlesBack id && s.graceFor id == none then
+  if (s.module id).isSome && s.handlesBack id && (s.graceFor id).isNone then
     { s with grace := s.grace ++ [⟨id, cores, []⟩] }
   else s
 
 def ModuleImage.newHandles (image : ModuleImage) (id first : Nat) : List ModuleHandle :=
-  (List.range image.entries.length).map fun index =>
-    ⟨first + index, image.entries[index]!, id⟩
+  (image.entries.zipIdx).map fun binding => ⟨first + binding.2, binding.1, id⟩
 
 def ModuleState.publish (s : ModuleState) (region : CodeRegion) (image : ModuleImage)
     (executeOnly : Bool) : ModuleState × List ModuleHandle :=
