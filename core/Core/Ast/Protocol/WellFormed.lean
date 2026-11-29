@@ -28,12 +28,12 @@ decreasing_by
     first
     | simp_wf; omega
     | (rename_i hmem
-       have hfield : sizeOf entry.snd < sizeOf entry := by
-         cases entry with
+       have hfield : sizeOf e.snd < sizeOf e := by
+         cases e with
          | mk l p =>
              simp_wf
              omega
-       have hlist : sizeOf entry < sizeOf arms := List.sizeOf_lt_of_mem hmem
+       have hlist : sizeOf e < sizeOf arms := List.sizeOf_lt_of_mem hmem
        simp_wf
        omega)
 
@@ -59,12 +59,12 @@ decreasing_by
     first
     | simp_wf; omega
     | (rename_i hmem
-       have hfield : sizeOf entry.snd < sizeOf entry := by
-         cases entry with
+       have hfield : sizeOf e.snd < sizeOf e := by
+         cases e with
          | mk l p =>
              simp_wf
              omega
-       have hlist : sizeOf entry < sizeOf arms := List.sizeOf_lt_of_mem hmem
+       have hlist : sizeOf e < sizeOf arms := List.sizeOf_lt_of_mem hmem
        simp_wf
        omega)
 
