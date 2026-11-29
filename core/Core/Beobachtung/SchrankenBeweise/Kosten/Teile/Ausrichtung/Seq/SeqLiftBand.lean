@@ -77,7 +77,9 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       obtain ⟨restCost, hRest, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
-      have hrows : rows = left ++ right := Option.some.inj same.symm
+      have hrows : rows = left ++ right := by
+        have h := congrArg (fun o : Option KostenRestProfil => o.getD []) same.symm
+        simpa only [Option.getD_some] using h
       obtain ⟨firstCost, hFirst, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
         simpa only [schaetzeBlock, hRest, Option.bind_eq_bind] using hcost)
       cases hcostEq
@@ -283,8 +285,9 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
             (((bracedBlock body).code ++
               [Befehl.springe ((variantArms rest).body.code.length + 1)]) ++
               (variantArms rest).body.code)
-            ((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
-              ([some ⟨owner, tail.zahle 1⟩] ++ (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩))))
+            (((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
+              [some ⟨owner, tail.zahle 1⟩]) ++
+              (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩)))
             (tail.zahle (armCost + befehlKosten (Befehl.springe 1) + restCost)) tail owner :=
           seqBand_top_erhoehe total (by
             simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse,
@@ -403,9 +406,9 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
             (((bracedBlock body).code ++
               [Befehl.blockEnde 1, Befehl.springe ((variantArms rest).body.code.length + 1)]) ++
               (variantArms rest).body.code)
-            ((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
-              ([some ⟨owner, tail.zahle 2⟩, some ⟨owner, tail.zahle 1⟩] ++
-                (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩))))
+            (((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
+              [some ⟨owner, tail.zahle 2⟩, some ⟨owner, tail.zahle 1⟩]) ++
+              (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩)))
             (tail.zahle (armCost + befehlKosten (Befehl.blockEnde 1) +
               befehlKosten (Befehl.springe 1) + restCost)) tail owner :=
           seqBand_top_erhoehe total (by
