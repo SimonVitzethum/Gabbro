@@ -218,9 +218,8 @@ private theorem fbDefiniereSkipGtEinsMitPrefix :
           have hpos : 0 < pc - off := Nat.pos_of_ne_zero hne
           exact fbDeclCode_noDefine_hinterNull first hpos iEq declLookup
         rw [zeroIdx] at declLookup
-        obtain ⟨_, hskip⟩ := LaderDeclCode.definiere_skip first (m := 0) (by
-          rw [zeroIdx]
-          exact LaderDeclCode.laenge_pos first) declLookup
+        obtain ⟨_, hskip⟩ := LaderDeclCode.definiere_skip first (m := 0)
+          (LaderDeclCode.laenge_pos first) declLookup
         rw [hskip]
         cases first with
         | function fn ordinary parameters result valid measure body distinct returns effects =>
