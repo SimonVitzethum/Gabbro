@@ -76,9 +76,9 @@ theorem call_error_excluded (functions : List BFunction) (index : Nat)
     first-stage AST. -/
 theorem no_error_step_of_checked (c : BaseConfig)
     (divisorSafe : ∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false)
-    (targetSafe : ∀ n, ((c.functions[n]? : Option BFunction).isSome = true)) :
+    (targetSafe : ∀ n : Nat, ((c.functions[n]? : Option BFunction).isSome = true)) :
     (∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false) ∧
-      (∀ n, (c.functions[n]? : Option BFunction) ≠ none) :=
-  ⟨divisorSafe, fun n missing => call_error_excluded c.functions n (targetSafe n) missing⟩
+      (∀ n : Nat, (c.functions[n]? : Option BFunction) ≠ none) :=
+  ⟨divisorSafe, fun n : Nat => fun missing => call_error_excluded c.functions n (targetSafe n) missing⟩
 
 end Gabbro.Core.Base.Impl
