@@ -13,6 +13,9 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Erfuellbar
 
 namespace Gabbro.Core.Speicher
 
+open Gabbro.Core.Speicher.Graph.LowerAArch64
+open Gabbro.Core.Speicher.LowerAArch64
+
 /-- **The RC11-to-AArch64 lowering-row statement.** -/
 def lowerAArch64KatalogAussage : Prop :=
   lowerAArch64KorrektAussage ∧
