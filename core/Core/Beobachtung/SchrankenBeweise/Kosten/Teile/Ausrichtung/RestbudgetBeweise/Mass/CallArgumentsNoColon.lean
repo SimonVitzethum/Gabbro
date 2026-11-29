@@ -118,18 +118,17 @@ theorem callCodeRufeSauber {scope : Scope} (call : DirectCall scope)
   · intro name args bind' i lookup
     cases i with
     | zero =>
-        simp only [List.getElem?_cons_zero] at lookup
         have equal : callInstruction call bind = Befehl.rufe name args bind' := Option.some.inj lookup
         simp only [callInstruction] at equal
         cases equal
         intro ty member
         exact SourceTy.keinColon (callArgumentsSourceTy call clean ty member)
-    | succ i => simp at lookup
+    | succ i => cases lookup
 
 private theorem tupleBindingsSourceTyAux : ∀ (names : List (Option Identifier))
     (types : List (Ty .value)), (∀ ty ∈ types, SourceTy ty) →
     ∀ b ∈ ((names.zip types).filterMap fun (name, ty) =>
-        name.map fun id => ⟨id, ty, false, false, false⟩), SourceTy b.type
+        name.map fun id => (⟨id, ty, false, false, false⟩ : Binding)), SourceTy b.type
   | [], _, _, b, mem => by cases mem
   | _, [], _, b, mem => by simp only [List.zip_nil_right, List.filterMap_nil] at mem; cases mem
   | some name :: names, ty :: types, clean, b, mem => by
@@ -167,10 +166,10 @@ private theorem singleRufeSauber (b : Befehl)
 mutual
 
 theorem stmtSauber {result before after} (tree : Stmt result before after)
-    (clean : ScopeSourceTy before) : ScopeSourceTy after ∧ RufeSauber (stmt tree).code :=
-  match tree with
-  | .letValue name _ value =>
-      stmtSauber_keinRufe tree
+    (clean : ScopeSourceTy before) : ScopeSourceTy after ∧ RufeSauber (stmt tree).code := by
+  cases tree with
+  | letValue name ordinary value =>
+      exact stmtSauber_keinRufe (Stmt.letValue name ordinary value)
         (by
           intro tailClean b member
           simp only [List.mem_cons] at member
@@ -179,44 +178,66 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
             exact exprSourceTy clean value
           · exact tailClean b member)
         rfl clean
-  | .assignVar ref _ _ value _ =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .ret _ value _ =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .retVoid _ =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .letMutable _ _ written _ value _ =>
-      stmtSauber_keinRufe tree
+  | assignVar ref visible writable value fits =>
+      exact stmtSauber_keinRufe (Stmt.assignVar ref visible writable value fits)
+        (fun tailClean => tailClean) rfl clean
+  | ret declared value fits =>
+      exact stmtSauber_keinRufe (Stmt.ret declared value fits) (fun tailClean => tailClean) rfl clean
+  | retVoid declared =>
+      exact stmtSauber_keinRufe (Stmt.retVoid declared) (fun tailClean => tailClean) rfl clean
+  | letMutable name ordinary written valid value fits =>
+      exact stmtSauber_keinRufe (Stmt.letMutable name ordinary written valid value fits)
         (fun tailClean => consScopeSourceTy (writtenTypeSourceTy written) tailClean) rfl clean
-  | .directCall call =>
-      ⟨clean, by
-        simpa only [stmt, Fragment.mitScope_code] using callCodeRufeSauber call none clean⟩
-  | .bindDirect _ _ written _ call =>
-      ⟨consScopeSourceTy (writtenTypeSourceTy written) clean, by
-        simpa only [stmt, Fragment.mitScope_code] using
-          callCodeRufeSauber call (some written.type) clean⟩
-  | .ite condition yes no =>
-      by
-        have yesSource := bracedSauber yes clean
-        have noSource := bracedSauber no clean
-        refine ⟨clean, ?_⟩
-        rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+  | directCall call =>
+      refine ⟨clean, ?_⟩
+      simpa only [stmt, Fragment.mitScope_code] using callCodeRufeSauber call none clean
+  | bindDirect name ordinary written valid call =>
+      refine ⟨consScopeSourceTy (writtenTypeSourceTy written) clean, ?_⟩
+      simpa only [stmt, Fragment.mitScope_code] using
+        callCodeRufeSauber call (some written.type) clean
+  | ite condition yes no =>
+      have yesSource := bracedSauber yes clean
+      have noSource := bracedSauber no clean
+      refine ⟨clean, ?_⟩
+      rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+      constructor
+      · rw [RufeSauber.fragment_iff]
+        constructor
+        · rw [RufeSauber.fragment_iff]
+          constructor
+          · rw [RufeSauber.fragment_iff]
+            exact ⟨ausdruckRufeSauber 0 condition,
+              singleRufeSauber _ (by intro n a b h; cases h)⟩
+          · exact yesSource
+        · exact singleRufeSauber _ (by intro n a b h; cases h)
+      · exact noSource
+  | whileBounded condition bound staticBound nonnegative handler body =>
+      have bodySource := bracedSauber body clean
+      refine ⟨clean, ?_⟩
+      rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+      constructor
+      · rw [RufeSauber.fragment_iff]
         constructor
         · rw [RufeSauber.fragment_iff]
           constructor
           · rw [RufeSauber.fragment_iff]
             constructor
             · rw [RufeSauber.fragment_iff]
-              exact ⟨ausdruckRufeSauber 0 condition,
-                singleRufeSauber _ (by intro n a b h; cases h)⟩
-            · exact yesSource
+              constructor
+              · exact ausdruckRufeSauber 0 bound
+              · exact singleRufeSauber _ (by intro n a b h; cases h)
+            · exact ausdruckRufeSauber 0 condition
           · exact singleRufeSauber _ (by intro n a b h; cases h)
-        · exact noSource
-  | .whileBounded condition bound _ _ _ body =>
-      by
-        have bodySource := bracedSauber body clean
-        refine ⟨clean, ?_⟩
-        rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+        · exact bodySource
+      · exact singleRufeSauber _ (by intro n a b h; cases h)
+  | forRange (low := low) (high := high) name ordinary lo hi staticBounds overflow body =>
+      have bodyScope : ScopeSourceTy (rangeBinding name low high :: before) :=
+        consScopeSourceTy (by simp only [rangeBinding, SourceTy]) clean
+      have bodySource := bracedSauber body bodyScope
+      refine ⟨clean, ?_⟩
+      rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+      constructor
+      · rw [RufeSauber.fragment_iff]
         constructor
         · rw [RufeSauber.fragment_iff]
           constructor
@@ -225,109 +246,86 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
             · rw [RufeSauber.fragment_iff]
               constructor
               · rw [RufeSauber.fragment_iff]
-                constructor
-                · exact ausdruckRufeSauber 0 bound
-                · exact singleRufeSauber _ (by intro n a b h; cases h)
-              · exact ausdruckRufeSauber 0 condition
+                exact ⟨ausdruckRufeSauber 0 lo, ausdruckRufeSauber 1 hi⟩
+              · exact singleRufeSauber _ (by intro n a b h; cases h)
             · exact singleRufeSauber _ (by intro n a b h; cases h)
           · exact bodySource
         · exact singleRufeSauber _ (by intro n a b h; cases h)
-  | .forRange name _ lo hi _ _ body =>
-      by
-        have loopClean : ScopeSourceTy (rangeBinding name lo hi :: []) := by
-          intro b member
-          simp only [rangeBinding, List.mem_singleton] at member
-          subst b
-          simp only [Binding.mk, SourceTy]
-        have bodyScope : ScopeSourceTy (rangeBinding name lo hi :: before) :=
-          consScopeSourceTy (by simp only [rangeBinding, SourceTy]) clean
-        have bodySource := bracedSauber body bodyScope
-        refine ⟨clean, ?_⟩
-        rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
-        constructor
-        · rw [RufeSauber.fragment_iff]
-          constructor
-          · rw [RufeSauber.fragment_iff]
-            constructor
-            · rw [RufeSauber.fragment_iff]
-              constructor
-              · rw [RufeSauber.fragment_iff]
-                constructor
-                · rw [RufeSauber.fragment_iff]
-                  exact ⟨ausdruckRufeSauber 0 lo, ausdruckRufeSauber 1 hi⟩
-                · exact singleRufeSauber _ (by intro n a b h; cases h)
-              · exact singleRufeSauber _ (by intro n a b h; cases h)
-            · exact bodySource
-          · exact singleRufeSauber _ (by intro n a b h; cases h)
-        · exact singleRufeSauber _ (by intro n a b h; cases h)
-  | .tupleBind (first := first) (second := second) (types := types) pattern annotation checked value =>
-      stmtSauber_keinRufe tree
+      · exact singleRufeSauber _ (by intro n a b h; cases h)
+  | tupleBind pattern annotation checked value =>
+      exact stmtSauber_keinRufe (Stmt.tupleBind pattern annotation checked value)
         (by
           intro tailClean b member
-          rw [ScopeSourceTy, List.mem_append] at member
+          change ∀ binding ∈ (pattern.bindings _ ++ before), SourceTy binding.type at member
+          rw [List.mem_append] at member
           rcases member with member | member
           · rw [TuplePattern.bindings, List.mem_reverse] at member
-            exact tupleBindingsSourceTyAux pattern.names (first :: second :: types)
+            exact tupleBindingsSourceTyAux pattern.names _
               (by
                 intro ty mem
                 exact tupleListSourceTy (exprSourceTy tailClean value) ty mem)
               b member
           · exact tailClean b member)
         rfl clean
-  | .assignField _ _ _ _ _ _ value _ =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .letMutableValue _ _ value =>
-      stmtSauber_keinRufe tree
+  | assignField ref visible writable field index written value fits =>
+      exact stmtSauber_keinRufe
+        (Stmt.assignField ref visible writable field index written value fits)
+        (fun tailClean => tailClean) rfl clean
+  | letMutableValue name ordinary value =>
+      exact stmtSauber_keinRufe (Stmt.letMutableValue name ordinary value)
         (fun tailClean => consScopeSourceTy (exprSourceTy tailClean value) tailClean) rfl clean
-  | .variantMatch value arms =>
-      by
-        have valueSource := exprSourceTy clean value
-        simp only [variantValueType, SourceTy] at valueSource
-        have payloadsClean := variantLayoutSourceTy valueSource.2
-        have armsSource := armsSauber arms clean payloadsClean
-        refine ⟨clean, ?_⟩
-        rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
-        constructor
-        · rw [RufeSauber.fragment_iff]
-          exact ⟨ausdruckRufeSauber 0 value, singleRufeSauber _ (by intro n a b h; cases h)⟩
-        · exact armsSource
-  | .letOption _ _ _ _ _ _ value =>
-      stmtSauber_keinRufe tree
+  | variantMatch value arms =>
+      have valueSource := exprSourceTy clean value
+      simp only [variantValueType, SourceTy] at valueSource
+      have payloadsClean := variantLayoutSourceTy valueSource.2
+      have armsSource := armsSauber arms clean payloadsClean
+      refine ⟨clean, ?_⟩
+      rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+      constructor
+      · rw [RufeSauber.fragment_iff]
+        exact ⟨ausdruckRufeSauber 0 value, singleRufeSauber _ (by intro n a b h; cases h)⟩
+      · exact armsSource
+  | letOption mutable name ordinary carrier resolved value =>
+      exact stmtSauber_keinRufe (Stmt.letOption mutable name ordinary carrier resolved value)
         (fun tailClean => consScopeSourceTy (by simp only [indexOptionType, SourceTy]) tailClean)
         rfl clean
-  | .retOption _ value =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .letRegion _ _ _ _ _ _ initializer =>
-      stmtSauber_keinRufe tree
+  | retOption declared value =>
+      exact stmtSauber_keinRufe (Stmt.retOption declared value)
+        (fun tailClean => tailClean) rfl clean
+  | letRegion name ordinary region visible receiverOrdinary initializer =>
+      exact stmtSauber_keinRufe
+        (Stmt.letRegion name ordinary region visible receiverOrdinary initializer)
         (fun tailClean => consScopeSourceTy (regionInitializerSourceTy initializer) tailClean)
         rfl clean
-  | .forever _ body =>
-      by
-        have bodySource := bracedSauber body clean
-        refine ⟨clean, ?_⟩
-        rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
-        exact ⟨bodySource, singleRufeSauber _ (by intro n a b h; cases h)⟩
-  | .access form =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .emit _ _ _ =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .release _ _ _ _ _ =>
-      stmtSauber_keinRufe tree (fun tailClean => tailClean) rfl clean
-  | .narrowElse _ _ _ _ _ _ _ failure =>
-      stmtSauber_keinRufe tree
+  | forever label body =>
+      have bodySource := bracedSauber body clean
+      refine ⟨clean, ?_⟩
+      rw [stmt, Fragment.mitScope_code, RufeSauber.fragment_iff]
+      exact ⟨bodySource, singleRufeSauber _ (by intro n a b h; cases h)⟩
+  | access form =>
+      exact stmtSauber_keinRufe (Stmt.access form) (fun tailClean => tailClean) rfl clean
+  | emit channel value visible =>
+      exact stmtSauber_keinRufe (Stmt.emit channel value visible)
+        (fun tailClean => tailClean) rfl clean
+  | release channel value visible projection domain =>
+      exact stmtSauber_keinRufe (Stmt.release channel value visible projection domain)
+        (fun tailClean => tailClean) rfl clean
+  | narrowElse source visible publicSource lower upper ordered failure =>
+      exact stmtSauber_keinRufe
+        (Stmt.narrowElse source visible publicSource lower upper ordered failure)
         (fun tailClean => consScopeSourceTy (by simp only [narrowBinding, SourceTy]) tailClean)
         rfl clean
 
 theorem blockSauber {result before after} (tree : Block result before after)
-    (clean : ScopeSourceTy before) : ScopeSourceTy after ∧ RufeSauber (block tree).code :=
-  match tree with
-  | .done => ⟨clean, RufeSauber.nil []⟩
-  | .step first rest =>
-      let firstResult := stmtSauber first clean
-      let restResult := blockSauber rest firstResult.1
-      ⟨restResult.1, by
-        rw [block, RufeSauber.fragment_iff]
-        exact ⟨firstResult.2, restResult.2⟩⟩
+    (clean : ScopeSourceTy before) : ScopeSourceTy after ∧ RufeSauber (block tree).code := by
+  cases tree with
+  | done => exact ⟨clean, RufeSauber.nil []⟩
+  | step first rest =>
+      have firstResult := stmtSauber first clean
+      have restResult := blockSauber rest firstResult.1
+      refine ⟨restResult.1, ?_⟩
+      rw [block, RufeSauber.fragment_iff]
+      exact ⟨firstResult.2, restResult.2⟩
 
 theorem bracedSauber {result before} (tree : BracedBlock result before)
     (clean : ScopeSourceTy before) : RufeSauber (bracedBlock tree).code := by
@@ -340,40 +338,38 @@ theorem bracedSauber {result before} (tree : BracedBlock result before)
 theorem armsSauber {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads)
     (clean : ScopeSourceTy scope) (payloadsClean : OptionPayloadsSourceTy payloads) :
-    RufeSauber (variantArms tree).body.code :=
-  match tree with
-  | .done =>
-      by simp only [variantArms, MatchCode.prepend, Fragment.leer_code]; exact RufeSauber.nil []
-  | .nullary _ _ body rest =>
-      by
-        have bodySource := bracedSauber body clean
-        have restSource := armsSauber rest clean payloadsClean
-        simp only [variantArms, MatchCode.prepend, Fragment.anhaengen_code, Fragment.mitScope_code]
-        rw [RufeSauber.append_iff]
+    RufeSauber (variantArms tree).body.code := by
+  cases tree with
+  | done =>
+      simp only [variantArms, MatchCode.prepend, Fragment.leer_code]
+      exact RufeSauber.nil []
+  | nullary label caseName body rest =>
+      have bodySource := bracedSauber body clean
+      have restSource := armsSauber rest clean payloadsClean
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen_code, Fragment.mitScope_code]
+      rw [RufeSauber.append_iff]
+      constructor
+      · rw [RufeSauber.append_iff]
+        exact ⟨bodySource, singleRufeSauber _ (by intro n a b h; cases h)⟩
+      · exact restSource
+  | payload label binder ordinary body rest =>
+      have binderClean : ScopeSourceTy (payloadBinding binder _ :: scope) :=
+        consScopeSourceTy payloadsClean.1 clean
+      have bodySource := bracedSauber body binderClean
+      have restSource := armsSauber rest clean payloadsClean.2
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen_code, Fragment.einzel_code,
+        Fragment.mitScope_code]
+      rw [RufeSauber.append_iff]
+      constructor
+      · rw [RufeSauber.append_iff]
         constructor
         · rw [RufeSauber.append_iff]
           exact ⟨bodySource, singleRufeSauber _ (by intro n a b h; cases h)⟩
-        · exact restSource
-  | .payload _ binder _ body rest =>
-      by
-        have binderClean : ScopeSourceTy (payloadBinding binder _ :: scope) :=
-          consScopeSourceTy payloadsClean.1 clean
-        have bodySource := bracedSauber body binderClean
-        have restSource := armsSauber rest clean payloadsClean.2
-        simp only [variantArms, MatchCode.prepend, Fragment.anhaengen_code, Fragment.einzel_code,
-          Fragment.mitScope_code]
-        rw [RufeSauber.append_iff]
-        constructor
-        · rw [RufeSauber.append_iff]
-          constructor
-          · rw [RufeSauber.append_iff]
-            exact ⟨bodySource, singleRufeSauber _ (by intro n a b h; cases h)⟩
-          · exact singleRufeSauber _ (by intro n a b h; cases h)
-        · exact restSource
-  | .wildcard body _ _ =>
-      by
-        rw [variantArms]
-        exact bracedSauber body clean
+        · exact singleRufeSauber _ (by intro n a b h; cases h)
+      · exact restSource
+  | wildcard body nonempty shape =>
+      rw [variantArms]
+      exact bracedSauber body clean
 termination_by structural tree
 end
 
