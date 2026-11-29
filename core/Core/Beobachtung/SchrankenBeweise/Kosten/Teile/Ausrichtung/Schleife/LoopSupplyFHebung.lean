@@ -181,54 +181,45 @@ private theorem keinLoopDeclRest (d : Decl before after)
       (e : Option (EffectClause before p)), d ≠ Decl.function n p r v m b dd re e) :
     KeinLoopbefehl (decl d).code := by
   cases d with
+  | function n p r v m b dd re e =>
+      exact False.elim (notFunction n p r v m b dd re e rfl)
   | constant name _ written _ value _ _ =>
       simp only [decl, Fragment.anhaengen, Fragment.einzel]
       exact KeinLoopbefehl.append (expr_keinLoop value 0)
         (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
           (by simp only [kostenTaktart]; decide))
-  | function n p r v m b dd re e =>
-      exact False.elim (notFunction n p r v m b dd re e rfl)
-
-  | record _ _ _ _ _ =>
-      intro i b lookup
-      simp only [decl, Fragment.einzel] at lookup
-      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        List.getElem?_nil] at lookup <;> cases lookup
-  | tagged _ _ _ _ _ _ =>
-      intro i b lookup
-      simp only [decl, Fragment.einzel] at lookup
-      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        List.getElem?_nil] at lookup <;> cases lookup
-  | table _ =>
-      intro i b lookup
-      simp only [decl, Fragment.einzel] at lookup
-      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        List.getElem?_nil] at lookup <;> cases lookup
-  | effectGroup _ =>
-      intro i b lookup
-      simp only [decl, Fragment.einzel] at lookup
-      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        List.getElem?_nil] at lookup <;> cases lookup
-  | environment _ _ _ _ =>
-      intro i b lookup
-      simp only [decl, Fragment.einzel] at lookup
-      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        List.getElem?_nil] at lookup <;> cases lookup
+  | record _ name members _ _ =>
+      simpa only [decl] using (keinLoop_singletonF
+        (b := .definiereRecord name.val (recordLabels members) (recordTypes members))
+        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+  | tagged _ _ first tail _ _ =>
+      simpa only [decl] using (keinLoop_singletonF
+        (b := .definiereVariante _ (variantLabels (first :: tail))
+          (variantPayloads (first :: tail)))
+        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+  | table item =>
+      simpa only [decl] using (keinLoop_singletonF (b := tableInstruction item)
+        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+  | effectGroup item =>
+      simpa only [decl] using (keinLoop_singletonF (b := .definiereEffektgruppe item.resolved)
+        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+  | environment name abi row _ =>
+      simpa only [decl] using (keinLoop_singletonF (b := .waehleUmgebung name abi row)
+        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | asyncFunction a =>
       intro i b lookup
       simp only [decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
         AsyncColdCall.pollCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup
-      by_cases inHead : i = 0
+      by_cases atHead : i = 0
       · subst i
-        simp only [List.getElem?_cons_zero] at lookup
+        simp at lookup
         have hb : b = .functionHeader _ _ _ _ _ _ _ := by exact Option.some.inj lookup
         subst b
         simp only [kostenTaktart]; decide
       · have lower : 1 ≤ i := by omega
         rw [List.getElem?_append_right lower] at lookup
-        -- The remaining poll code starts with straight-line dispatch.
-        by_cases inPoll : i < 1 + 8
+        by_cases inPoll : i < 8
         · simp only [kostenTaktart] at *
           omega
         · exact False.elim (by
