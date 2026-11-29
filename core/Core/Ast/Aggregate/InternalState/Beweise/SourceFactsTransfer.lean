@@ -12,6 +12,7 @@ module
 
 public import Core.Ast.Aggregate.InternalState.SourceFacts
 public import Core.Ziel.Korrektheit.Waechter.WaechterBedarf
+import Init.Omega
 
 @[expose] public section
 
@@ -28,7 +29,7 @@ private theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List Nu
     (head : kopf p.code s c = some b) (required : requiresNumericFacts b = true) :
     ∃ row, facts (s.lokal c).pc = some row ∧ row.all NumericFact.check = true := by
   have located : (b, (s.lokal c).pc) ∈ p.code.zipIdx :=
-    List.mk_mem_zipIdx_iff_getElem?.mpr (kopf_code head)
+    List.mk_mem_zipIdx_iff_getElem?.mpr (Gabbro.Core.Ast.Semantik.kopf_code head)
   unfold checkNumericFragment checkNumericCode at checked
   have accepted := List.all_eq_true.mp checked _ located
   change (if requiresNumericFacts b then
@@ -39,9 +40,11 @@ private theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List Nu
   | none =>
       simp only [hfacts, Option.any_none, Bool.false_eq_true] at accepted
   | some row =>
-      refine ⟨row, hfacts, ?_⟩
-      simp only [hfacts, Option.any_some] at accepted
-      exact (Bool.and_eq_true.mp accepted).2
+      have hcheck : (!row.isEmpty && row.all NumericFact.check) = true := by
+        simpa only [hfacts, Option.any_some] using accepted
+      have hconj : (!row.isEmpty = true) ∧ (row.all NumericFact.check = true) := by
+        simpa only [Bool.and_eq_true] using hcheck
+      exact ⟨row, hfacts, hconj.2⟩
 
 /-- A slot fact describes the local operand once the emitted extent equals the
     runtime local count. -/
@@ -66,7 +69,8 @@ private theorem textLengthFactDescribes (capacity : Nat) (text : TextValue capac
   · exact ⟨le_rfl, le_rfl⟩
   · constructor
     · exact Int.ofNat_nonneg _
-    · omega
+    · have hb := text.bound
+      omega
   · exact ⟨le_rfl, le_rfl⟩
 
 /-- An array-read fact describes its operand when the joined integer environment
@@ -95,17 +99,17 @@ private theorem textIndexFactDescribes (code : List Befehl) (frame : Rahmen)
     NumericFact.Describes (.index ⟨lo, hi⟩ ⟨(minLength : Int), (maxLength : Int)⟩)
       (Span.index g.zahl.wert (text.bytes.size : Int)) := by
   obtain ⟨cap, v, hdtext, hbytes⟩ := wertAls_text_form htext
-  have hd' : (frame.temp base).bind (wertAls (.text capacity)) = some d := by
-    simp only [hd, Option.bind_some]
-  have hsize := hf.2.1 base minLength maxLength hT d hd' cap v hdtext
+  have hsize := hf.2.1 base minLength maxLength hT d hd cap v hdtext
   unfold NumericFact.Describes Span.index Interval.Contains
   refine ⟨g.zahl.wert, (text.bytes.size : Int), rfl, ?_, ?_⟩
   · exact hf.1 (base + 1) lo hi hI g hz
   · constructor
     · rw [← hbytes]
-      exact hsize.1
+      have hs := hsize.1
+      omega
     · rw [← hbytes]
-      exact hsize.2
+      have hs := hsize.2
+      omega
 
 /-- A substring fact describes its operand when the text-length and both integer
     environments are satisfied at the frame. -/
@@ -125,17 +129,17 @@ private theorem substringFactDescribes (code : List Befehl) (frame : Rahmen)
         ⟨(minLength : Int), (maxLength : Int)⟩⟩)
       ⟨first.zahl.wert, last.zahl.wert, (text.bytes.size : Int)⟩ := by
   obtain ⟨cap, v, hdtext, hbytes⟩ := wertAls_text_form htext
-  have hd' : (frame.temp base).bind (wertAls (.text capacity)) = some d := by
-    simp only [hd, Option.bind_some]
-  have hsize := hf.2.1 base minLength maxLength hT d hd' cap v hdtext
+  have hsize := hf.2.1 base minLength maxLength hT d hd cap v hdtext
   unfold NumericFact.Describes Span.Abstracts Interval.Contains
   refine ⟨?_, ?_, ?_⟩
   · exact hf.1 (base + 1) loFirst hiFirst hFirst first hzFirst
   · exact hf.1 (base + 2) loLast hiLast hLast last hzLast
   · constructor
     · rw [← hbytes]
-      exact hsize.1
+      have hs := hsize.1
+      omega
     · rw [← hbytes]
-      exact hsize.2
+      have hs := hsize.2
+      omega
 
 end Gabbro.Core.Ast.InternalState
