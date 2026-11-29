@@ -28,6 +28,10 @@ theorem guestEnterElaboriert : GuestEnterElaboriertAussage := by
     obtain ⟨_, same⟩ := Bool.and_eq_true_iff.mp agrees
     cases beq_iff_eq.mp same
     exact ⟨vm, cpu, name, rfl, found, vcpu⟩
+  | injectInterrupt _ _ _ =>
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
 
 def GuestEnterRealisiertAussage : Prop :=
   ∀ {scope tree text k code virtHost vmId cpuId s w plans u},
@@ -44,8 +48,8 @@ theorem guestEnterRealisiert : GuestEnterRealisiertAussage := by
   have head :
       E.system.kopf s c =
         if (guestMachineLaunch k.plattform.ziel s c vmId cpuId).isSome then some op else none := by
-    simp only [E, guestProgram, guestProgramHead, live, if_pos (show c = entryContext from rfl),
-      site, op]
+    simp only [E, guestProgram, guestProgramHead, GuestInstruction.enabled, live, if_pos (show c = entryContext from rfl),
+      site, op] <;> rfl
   cases launch : guestMachineLaunch k.plattform.ziel s c vmId cpuId with
   | none =>
     constructor

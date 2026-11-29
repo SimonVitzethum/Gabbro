@@ -62,7 +62,7 @@ def vfSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
 def vfEinheit : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
   ⟨Plattform.x86_64.katalog, wBild, wEinrichtung (fun _ => none), vfSystem,
     fun _ => wDaten (fun _ => none), fun _ => 0, fun _ _ => none,
-    Eq, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer⟩
+    Eq, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, []⟩
 
 def vfSicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
 
@@ -186,7 +186,7 @@ def vwSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
 def vwEinheit : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
   ⟨Plattform.x86_64.katalog, wBild, wEinrichtung (fun _ => none), vwSystem,
     fun _ => wDaten (fun _ => none), fun _ => 0, fun _ _ => some vfZustand,
-    fun _ _ => True, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer⟩
+    fun _ _ => True, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, []⟩
 
 theorem vwBildGueltig : wBild.gueltig Plattform.x86_64.katalog.plattform.ziel := wBildV_gueltig
 

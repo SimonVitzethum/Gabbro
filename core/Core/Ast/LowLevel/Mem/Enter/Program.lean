@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.GuestMachine
+public import Core.Ast.LowLevel.Mem.Enter.Interrupt
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -12,6 +13,7 @@ open Katalog Maschine
 /-- The core operation accepts locally scoped VM and vCPU identities. -/
 inductive GuestInstruction where
   | enterVm (vmId cpuId : Nat)
+  | injectInterrupt (vmId cpuId : Nat) (vector : UInt32)
 
 abbrev GuestProgramInstruction := Sum MemInstruction GuestInstruction
 abbrev GuestProgramChoice := Sum PUnit GuestDecision
@@ -38,6 +40,15 @@ def guestProgramRule (z : ZielDaten) :
       | .inl _ => False
       | .inr guest => guestMachineStep z vmId cpuId c s guest plans next
     ⟨step, step⟩
+  | .inr (.injectInterrupt vmId cpuId vector) =>
+    let step := fun c s w plans next => match w with
+      | .inl _ => injectInterruptStep z vmId cpuId vector c s plans next
+      | .inr _ => False
+    ⟨step, step⟩
+
+def GuestInstruction.enabled (z : ZielDaten) (s : MemState) (c : Kontext) : GuestInstruction → Bool
+  | .enterVm vmId cpuId => (guestMachineLaunch z s c vmId cpuId).isSome
+  | .injectInterrupt vmId cpuId vector => (enqueueVirtualInterrupt z s c vmId cpuId vector).isSome
 
 def guestProgramHead (z : ZielDaten) (lookup : Nat → Option GuestProgramInstruction)
     (s : MemState) (c : Kontext) : Option GuestProgramInstruction :=
@@ -49,19 +60,17 @@ def guestProgramHead (z : ZielDaten) (lookup : Nat → Option GuestProgramInstru
       match lookup frame.pc with
       | none => none
       | some (.inl op) => (op.dispatch frame).bind (checkedGuestHostOp z s c)
-      | some (.inr (.enterVm vmId cpuId)) =>
-        if (guestMachineLaunch z s c vmId cpuId).isSome then
-          some (.inr (.enterVm vmId cpuId))
-        else none
+      | some (.inr instruction) =>
+        if GuestInstruction.enabled z s c instruction then some (.inr instruction) else none
     else
       (memHandlerHeadFor (fun pc => (lookup pc).bind GuestProgramInstruction.host?) s c).bind
         (checkedGuestHostOp z s c)
 
-theorem guestProgramHead_launch {z lookup s c vmId cpuId}
-    (head : guestProgramHead z lookup s c = some (.inr (.enterVm vmId cpuId))) :
-    ∃ launch, guestMachineLaunch z s c vmId cpuId = some launch := by
+theorem guestProgramHead_checked {z lookup s c instruction}
+    (head : guestProgramHead z lookup s c = some (.inr instruction)) :
+    GuestInstruction.enabled z s c instruction = true := by
   have hostCannotEnter {host : Option MemInstruction}
-      (took : host.bind (checkedGuestHostOp z s c) = some (.inr (.enterVm vmId cpuId))) : False := by
+      (took : host.bind (checkedGuestHostOp z s c) = some (.inr instruction)) : False := by
     obtain ⟨op, _, evaluated⟩ := Option.bind_eq_some_iff.mp took
     unfold checkedGuestHostOp at evaluated
     split at evaluated <;> cases evaluated
@@ -79,19 +88,23 @@ theorem guestProgramHead_launch {z lookup s c vmId cpuId}
           rw [site] at head
           exact (hostCannotEnter head).elim
         | inr op =>
-          cases op with
-          | enterVm vm cpu =>
-            rw [site] at head
-            cases ready : guestMachineLaunch z s c vm cpu with
-            | none =>
-              simp only [ready, Option.isSome_none, Bool.false_eq_true, if_false] at head
-              cases head
-            | some launch =>
-              simp only [ready, Option.isSome_some, if_true] at head
-              obtain ⟨rfl, rfl⟩ := GuestInstruction.enterVm.inj (Sum.inr.inj (Option.some.inj head))
-              exact ⟨launch, ready⟩
+          rw [site] at head
+          change (if GuestInstruction.enabled z s c op then some (.inr op) else none) =
+            (some (.inr instruction) : Option GuestProgramInstruction) at head
+          split at head
+          · rename_i ready
+            cases Sum.inr.inj (Option.some.inj head)
+            exact ready
+          · cases head
     · simp only [running, if_neg entry] at head
       exact (hostCannotEnter head).elim
+
+theorem guestProgramHead_launch {z lookup s c vmId cpuId}
+    (head : guestProgramHead z lookup s c = some (.inr (.enterVm vmId cpuId))) :
+    ∃ launch, guestMachineLaunch z s c vmId cpuId = some launch := by
+  have ready := guestProgramHead_checked head
+  change (guestMachineLaunch z s c vmId cpuId).isSome = true at ready
+  exact Option.isSome_iff_exists.mp ready
 
 /-- The guest's choices are independent of low inputs. The low-level host fragment can
     inspect them within its compartment, and has no release or public output form. -/
@@ -120,36 +133,62 @@ def guestProgram (k : Katalog) (code : List GuestProgramInstruction)
 theorem guestProgramRule_bestimmt (z : ZielDaten) (op : GuestProgramInstruction) :
     Ideal.RegelBestimmt (guestProgramRule z op) := by
   intro c s w plans plans' next next' left right
-  rcases op with op | ⟨vmId, cpuId⟩ <;> cases w
-  · rename_i ordinary
-    obtain ⟨frame, eval, rfl, rfl⟩ := (show MemInstruction.step z op c s ordinary plans next from left)
-    obtain ⟨frame', eval', rfl, rfl⟩ := (show MemInstruction.step z op c s ordinary plans' next' from right)
-    cases Option.some.inj (eval.symm.trans eval')
-    exact ⟨rfl, rfl⟩
-  · exact False.elim left
-  · exact False.elim left
-  · exact guestMachineRule_bestimmt z vmId cpuId c s _ plans plans' next next' left right
+  rcases op with op | guest
+  · cases w with
+    | inl ordinary =>
+      obtain ⟨frame, eval, rfl, rfl⟩ := (show MemInstruction.step z op c s ordinary plans next from left)
+      obtain ⟨frame', eval', rfl, rfl⟩ := (show MemInstruction.step z op c s ordinary plans' next' from right)
+      cases Option.some.inj (eval.symm.trans eval')
+      exact ⟨rfl, rfl⟩
+    | inr _ => exact False.elim left
+  · cases guest with
+    | enterVm vmId cpuId =>
+      cases w with
+      | inl _ => exact False.elim left
+      | inr choice => exact guestMachineRule_bestimmt z vmId cpuId c s choice plans plans' next next' left right
+    | injectInterrupt vmId cpuId vector =>
+      cases w with
+      | inl _ =>
+        obtain ⟨frame, eval, rfl, rfl⟩ :=
+          (show injectInterruptStep z vmId cpuId vector c s plans next from left)
+        obtain ⟨frame', eval', rfl, rfl⟩ :=
+          (show injectInterruptStep z vmId cpuId vector c s plans' next' from right)
+        cases Option.some.inj (eval.symm.trans eval')
+        exact ⟨rfl, rfl⟩
+      | inr _ => exact False.elim left
 
 theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (op : GuestProgramInstruction) :
     Annahme.RegelLokal (guestProgram k code host) op := by
   intro c s next w p rule
-  rcases op with op | ⟨vmId, cpuId⟩ <;> cases w
-  · rename_i ordinary
-    obtain ⟨_, _, eq, _⟩ :=
-      (show MemInstruction.step k.plattform.ziel op c s ordinary [p] next from rule)
-    cases (List.cons.inj eq).1
-    exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
-  · exact False.elim rule
-  · exact False.elim rule
-  · rename_i choice
-    obtain ⟨launch, chosen, _, eq, action⟩ :=
-      (show guestMachineStep k.plattform.ziel vmId cpuId c s choice [p] next from rule)
-    cases (List.cons.inj eq).1
-    cases action with
-    | byte _ authority _ => exact guestMachineByte_local authority _ rfl
-    | proceed _ | exit _ _ _ =>
+  rcases op with op | guest
+  · cases w with
+    | inl ordinary =>
+      obtain ⟨_, _, eq, _⟩ :=
+        (show MemInstruction.step k.plattform.ziel op c s ordinary [p] next from rule)
+      cases (List.cons.inj eq).1
       exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
+    | inr _ => exact False.elim rule
+  · cases guest with
+    | enterVm vmId cpuId =>
+      cases w with
+      | inl _ => exact False.elim rule
+      | inr choice =>
+        obtain ⟨launch, chosen, _, eq, action⟩ :=
+          (show guestMachineStep k.plattform.ziel vmId cpuId c s choice [p] next from rule)
+        cases (List.cons.inj eq).1
+        cases action with
+        | byte _ authority _ => exact guestMachineByte_local authority _ rfl
+        | proceed _ | exit _ _ _ =>
+          exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
+    | injectInterrupt vmId cpuId vector =>
+      cases w with
+      | inl _ =>
+        obtain ⟨_, _, eq, _⟩ :=
+          (show injectInterruptStep k.plattform.ziel vmId cpuId vector c s [p] next from rule)
+        cases (List.cons.inj eq).1
+        exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
+      | inr _ => exact False.elim rule
 
 theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (vmId cpuId : Nat) :
@@ -158,9 +197,18 @@ theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruc
   obtain ⟨launch, ready⟩ := guestProgramHead_launch head
   obtain ⟨_, _, _, _, _, _, _, _, _, pc, _⟩ := guestMachineLaunch_exact.mp ready
   let w := GuestDecision.exit .shutdown .shutdown launch.cpu
-  have saved : launch.cpu.SavedImage launch.cpu := ⟨rfl, rfl, rfl, rfl, pc⟩
+  have saved : launch.cpu.SavedImage launch.cpu := ⟨rfl, rfl, rfl, rfl, pc, List.Sublist.refl _⟩
   refine Or.inl ⟨.inr w, [plan], launch.save s c vmId launch.cpu .shutdown, ?_⟩
   exact ⟨launch, plan, ready, rfl, .exit rfl (Nat.two_pow_pos _) saved⟩
+
+theorem injectInterrupt_progress (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) (vmId cpuId : Nat) (vector : UInt32) :
+    Ideal.RegelFortschritt (guestProgram k code host).system (.inr (.injectInterrupt vmId cpuId vector)) := by
+  intro s c head
+  have ready := guestProgramHead_checked head
+  change (enqueueVirtualInterrupt k.plattform.ziel s c vmId cpuId vector).isSome = true at ready
+  obtain ⟨frame, evaluate⟩ := Option.isSome_iff_exists.mp ready
+  exact Or.inl ⟨.inl (), [plan], frame.advance c s, frame, evaluate, rfl, rfl⟩
 
 /-- In a prefix of ordinary instructions, the guest-capable machine selects exactly the same
     host instruction as the host-only machine, including shootdown handlers. -/

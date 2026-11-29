@@ -59,7 +59,7 @@ def GuestEnterFrameAussage : Prop :=
         reason.WordSized ∧ launch.cpu.SavedImage saved ∧ trace.speicher = [] ∧
         next = launch.save s c vmId saved reason))
 
-private theorem guestInternalExact {t c s u trace next} (frame : u.graph = s.graph)
+theorem guestInternalExact {t c s u trace next} (frame : u.graph = s.graph)
     (execute : FuehrtSchrittAus guestMachineSetup t c s u plan trace next) :
     trace.aussen = [] ∧ trace.speicher = [] ∧ next = u := by
   obtain ⟨_, _, _, _, action, memory, eq⟩ := execute

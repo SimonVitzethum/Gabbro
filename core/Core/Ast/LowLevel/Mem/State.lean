@@ -115,6 +115,7 @@ inductive MemResult where
   | ioAttached (group domain : Nat)
   | ioFaultDeclared (entry : Nat)
   | ioFault (info : IommuFaultInfo)
+  | virtualInterruptQueued (vm vcpu : Nat) (vector : UInt32)
 
 structure VirtVcpu where
   id : Nat
@@ -124,6 +125,7 @@ structure VirtVcpu where
   width : Nat
   privilege : Stufe := .system
   registers : List (String × Nat)
+  pendingInterrupts : List UInt32 := []
 
 /-- Resolve the slot again at entry to obtain the current table view. -/
 structure MemVm where

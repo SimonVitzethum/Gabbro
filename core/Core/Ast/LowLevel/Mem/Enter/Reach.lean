@@ -154,7 +154,7 @@ private theorem guestEnter_joint : GuestEnterJointAussage ∧ VmExitPatternsErfu
       rfl
     have running : s.status c = .laeuft := live
     have selection : guestMachineLaunch k.plattform.ziel s c 0 0 = some launch := selected
-    simp only [guestProgramHead, running, if_pos (show c = entryContext from rfl), site, op,
+    simp only [guestProgramHead, GuestInstruction.enabled, running, if_pos (show c = entryContext from rfl), site, op,
       selection, Option.isSome_some, if_true]
   have elaborated : elaborateGuest scope tree = some (.enterVm 0 0) := by
     have vmName : scope.memory.slotVm name = some 0 := by

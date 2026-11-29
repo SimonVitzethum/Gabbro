@@ -106,14 +106,14 @@ def AsyncAwaitSite.InSource (site : AsyncAwaitSite) (source : Ast.Unit) : Prop :
 structure AsyncAwaitProgram (u : AsyncExecutorUnit capacity) where
   source : Ast.Unit
   sites : List AsyncAwaitSite
-  owner : Nat → Kontext
-  returnSite : Rahmen → Nat → Option AsyncPollReturnSite
-  published : Rahmen → Nat → Option AsyncPublishedPoll
+  code : u.program = fragment .unit source
+  calls : source.2.checkCalls = true
+  ownership : source.2.checkFutureOwnership = true
   input : Zustand → Nat → Option Dynamisch
 
 def AsyncAwaitProgram.publication {u : AsyncExecutorUnit capacity} (p : AsyncAwaitProgram u) :
     AsyncPollPublicationBinding u :=
-  ⟨p.source, p.owner, p.returnSite, p.published⟩
+  ⟨p.source, p.code, p.calls, p.ownership⟩
 
 /-- Source-side lowering installs the whole claim at the selected source
     position. Each checked async consumption is covered by the site table. -/
@@ -134,7 +134,7 @@ def AsyncAwaitSourceLayoutAussage (u : AsyncExecutorUnit capacity) (p : AsyncAwa
     names the same lexical key even when the runtime slot has shifted. -/
 def AsyncAwaitClaimAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram u)
     (site : AsyncAwaitSite) (typed : site.typed p.source)
-    (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine)
+    (ideal : I.Lauf u.sourceMachine) (concrete : Maschine.Lauf u.sourceMachine)
     (caller : Kontext) (ticks : Fin 3 → Nat)
     (record : Wert typed.coldLayout.layout.type) : Prop :=
   StrictMono ticks ∧
@@ -148,7 +148,7 @@ def AsyncAwaitClaimAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram u)
       some (site.function, flow) ∧ Path flow (prior ++ Event.consume site.key .awaited :: later) continues) ∧
     (∀ i : Fin 3, ∃ b,
       (asyncAwaitClaimCode typed.coldLayout.layout.type site.localSlot site.scratch)[i.val]? = some b ∧
-      u.machine.system.kopf (ideal.zeit.zustand (ticks i)) caller = some b ∧
+      u.sourceMachine.system.kopf (ideal.zeit.zustand (ticks i)) caller = some b ∧
       ideal.zeit.spur (ticks i) = some (.kontext caller (), ⟨[], []⟩) ∧
       concrete.zeit.spur (ticks i) = some (.kontext caller (), ⟨[], []⟩)) ∧
     (last.lokal caller).lokale = frame.lokale.set site.localSlot none ∧
@@ -158,7 +158,7 @@ def AsyncAwaitClaimAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram u)
     starts the registered poll entry with that frame as its private argument. -/
 def AsyncAwaitFirstPollAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram u)
     (site : AsyncAwaitSite) (typed : site.typed p.source)
-    (ideal : I.Lauf u.machine) (caller : Kontext)
+    (ideal : I.Lauf u.sourceMachine) (caller : Kontext)
     (record : Wert typed.coldLayout.layout.type) (child spawn take enter : Nat)
     (task worker : Nat) : Prop :=
   spawn < take ∧ take < enter ∧
@@ -173,7 +173,7 @@ def AsyncAwaitFirstPollAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgra
   (((ideal.zeit.zustand (spawn + 1)).lokal caller).temp site.scratch).bind
       (wertAls typed.coldLayout.layout.type) = none ∧
   caller ≠ .faden child ∧
-  u.machine.system.kopf (ideal.zeit.zustand enter) (.faden child) = some (.lesen 0 0) ∧
+  u.sourceMachine.system.kopf (ideal.zeit.zustand enter) (.faden child) = some (.lesen 0 0) ∧
   ideal.zeit.spur enter = some (.kontext (.faden child) (), ⟨[], []⟩) ∧
     ∃ entry ∈ ((ideal.zeit.zustand spawn).lokal caller).funktionen,
       entry.name = typed.signature.name ∧ entry.parameter = [typed.coldLayout.layout.type] ∧
@@ -186,23 +186,24 @@ def AsyncAwaitFirstPollAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgra
     bound at the declared result type. Pending publications of the same task
     preserve the suspended call and precede any second poll. -/
 def AsyncAwaitResumesAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram u)
-    (site : AsyncAwaitSite) (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine)
+    (site : AsyncAwaitSite) (ideal : I.Lauf u.sourceMachine) (concrete : Maschine.Lauf u.sourceMachine)
     (caller : Kontext) (resume : Nat) : Prop :=
   ∃ (typed : site.typed p.source) (record : Wert typed.coldLayout.layout.type)
     (claim : Fin 3 → Nat) (child spawn firstTake firstWorker enter take join ready : Nat)
     (finish : AsyncPollReturnSite) (value : Dynamisch),
     AsyncAwaitClaimAt u p site typed ideal concrete caller claim record ∧
     claim 2 < spawn ∧ enter < ready ∧ firstTake ≤ take ∧ ready < resume ∧
+    (ideal.zeit.zustand (claim 0)).epoche = (ideal.zeit.zustand (resume + 1)).epoche ∧
     AsyncAwaitFirstPollAt u p site typed ideal caller record child spawn firstTake enter finish.task firstWorker ∧
     (take = firstTake → finish.child = child ∧ finish.worker = firstWorker ∧ enter < join) ∧
     (firstTake < take → ∃ park parkJoin pending continuation mask,
       enter < parkJoin ∧ pending < take ∧ park.child = child ∧ park.task = finish.task ∧
         park.worker = firstWorker ∧
         park.output = .pending continuation mask ∧
-        AsyncPollReturnCommitAt u p.publication ideal pending park ∧
+        AsyncPollReturnCommitAt u ideal pending park ∧
         AsyncPollPublicationAt u p.publication ideal concrete firstTake parkJoin pending park) ∧
     finish.owner = caller ∧ finish.output.result = .ready ∧
-    AsyncPollReturnCommitAt u p.publication ideal ready finish ∧
+    AsyncPollReturnCommitAt u ideal ready finish ∧
     AsyncPollPublicationAt u p.publication ideal concrete take join ready finish ∧
     finish.publication (ideal.zeit.zustand join) = .ready (some value) ∧
     ((ideal.zeit.zustand resume).lokal caller).fadennr site.taskSlot = some finish.task ∧
@@ -219,11 +220,11 @@ def AsyncAwaitResumesAt (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram 
 /-- The compiled result binding actually takes a step in the source
     function. This predicate also identifies the cut of the concrete step. -/
 def AsyncAwaitResuming (u : AsyncExecutorUnit capacity) (site : AsyncAwaitSite)
-    (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine)
+    (ideal : I.Lauf u.sourceMachine) (concrete : Maschine.Lauf u.sourceMachine)
     (caller : Kontext) (tick : Nat) : Prop :=
   let state := ideal.zeit.zustand tick
   (state.lokal caller).funktion = some site.function ∧ (state.lokal caller).pc = site.resumePc ∧
-    u.machine.system.kopf state caller = some (.bindeWert site.resultSlot site.resultType false) ∧
+    u.sourceMachine.system.kopf state caller = some (.bindeWert site.resultSlot site.resultType false) ∧
     ideal.zeit.spur tick = some (.kontext caller (), ⟨[], []⟩) ∧
     concrete.zeit.spur tick = some (.kontext caller (), ⟨[], []⟩)
 
@@ -231,8 +232,8 @@ def AsyncAwaitResuming (u : AsyncExecutorUnit capacity) (site : AsyncAwaitSite)
     A blocked await owes no resumption. Every execution of its binding
     must instead be backed by the original claim and the same task's Ready. -/
 def AsyncAwaitSourceResumeAussage (u : AsyncExecutorUnit capacity) (p : AsyncAwaitProgram u) : Prop :=
-  ∀ (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine),
-    I.Laeufe u.machine ideal → Maschine.Laeufe u.machine ideal.umgebung concrete →
+  ∀ (ideal : I.Lauf u.sourceMachine) (concrete : Maschine.Lauf u.sourceMachine),
+    I.Laeufe u.sourceMachine ideal → Maschine.Laeufe u.sourceMachine ideal.umgebung concrete →
     I.Laufabgleich concrete ideal → ∀ site ∈ p.sites, ∀ caller tick,
       AsyncAwaitResuming u site ideal concrete caller tick →
         AsyncAwaitResumesAt u p site ideal concrete caller tick
@@ -245,15 +246,15 @@ def AsyncAwaitSourceErfuellbarAussage : Prop :=
     Ast.Parse (category := .unit) sourceText p.source ∧
     (∃ pieces prior later, Text.Lexed sourceText pieces ∧
       Text.canonicalTokens pieces = prior ++ .punctuation ['.'] :: .word "await".toList :: later) ∧
-    AsyncExecutorLibraryAussage u.library id id id ∧
+    AsyncExecutorLibraryAussage u ∧
     AsyncExecutorPollPublicationAussage u p.publication ∧
     AsyncExecutorPollPublicationErfuellbarAussage u p.publication ∧
     AsyncAwaitSourceLayoutAussage u p ∧ AsyncAwaitSourceResumeAussage u p ∧
     ∃ site ∈ p.sites, ∃ flow continues,
       p.source.2.asyncFlowAt site.declaration = some (site.function, flow) ∧
       Path flow [.create site.key, .consume site.key .awaited] continues ∧
-      ∃ (ideal : I.Lauf u.machine) (concrete : Maschine.Lauf u.machine) (caller : Kontext) (tick : Nat),
-        I.Laeufe u.machine ideal ∧ Maschine.Laeufe u.machine ideal.umgebung concrete ∧
+      ∃ (ideal : I.Lauf u.sourceMachine) (concrete : Maschine.Lauf u.sourceMachine) (caller : Kontext) (tick : Nat),
+        I.Laeufe u.sourceMachine ideal ∧ Maschine.Laeufe u.sourceMachine ideal.umgebung concrete ∧
         I.Laufabgleich concrete ideal ∧ AsyncAwaitResuming u site ideal concrete caller tick
 
 end Semantik
