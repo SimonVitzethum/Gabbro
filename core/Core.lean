@@ -39,6 +39,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeile
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Band
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einheit
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
