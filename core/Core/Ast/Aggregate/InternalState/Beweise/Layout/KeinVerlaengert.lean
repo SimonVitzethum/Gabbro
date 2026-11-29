@@ -132,7 +132,7 @@ private theorem access_keinVerlaengert {before after} (form : Access before afte
                 (ausdruck_keinVerlaengert 1 expected))
               (ausdruck_keinVerlaengert 2 neu))
             (KeinVerlaengertCode.single
-              (b := .zugriff (.vergleicheTausche 0 region.index 0 1 2 mode.modus)) rfl))
+              (b := .zugriff (.vergleicheTausche 0 region.index 0 1 2 written.type mode.modus)) rfl))
           (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
   | holeUndAddiere _ _ written _ region _ _ index betrag mode =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
@@ -141,7 +141,7 @@ private theorem access_keinVerlaengert {before after} (form : Access before afte
             (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
               (ausdruck_keinVerlaengert 1 betrag))
             (KeinVerlaengertCode.single
-              (b := .zugriff (.holeUndAddiere 0 region.index 0 1 mode.modus)) rfl))
+              (b := .zugriff (.holeUndAddiere 0 region.index 0 1 written.type mode.modus)) rfl))
           (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
   | erwarte _ _ written _ region _ _ index marker mode =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
@@ -203,9 +203,14 @@ theorem stmt_keinVerlaengert {result before after}
         (KeinVerlaengertCode.single rfl)
   | .ite condition yes no => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-      apply_rules [KeinVerlaengertCode.append, ausdruck_keinVerlaengert,
-        KeinVerlaengertCode.single, braced_keinVerlaengert]
-      all_goals rfl
+      exact KeinVerlaengertCode.append
+        (KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append
+            (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 condition)
+              (KeinVerlaengertCode.single rfl))
+            (braced_keinVerlaengert yes))
+          (KeinVerlaengertCode.single rfl))
+        (braced_keinVerlaengert no)
   | .retVoid _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact KeinVerlaengertCode.single rfl
@@ -217,16 +222,32 @@ theorem stmt_keinVerlaengert {result before after}
       simpa only [stmt, Fragment.mitScope_code] using call_keinVerlaengert call none
   | .bindDirect _ _ written _ call => by
       simpa only [stmt, Fragment.mitScope_code] using call_keinVerlaengert call (some written.type)
-  | .whileBounded condition bound _ _ _ body => by
+  | .whileBounded condition bound _ _ handler body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-      apply_rules [KeinVerlaengertCode.append, ausdruck_keinVerlaengert,
-        KeinVerlaengertCode.single, braced_keinVerlaengert]
-      all_goals rfl
+      exact KeinVerlaengertCode.append
+        (KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append
+            (KeinVerlaengertCode.append
+              (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 bound)
+                (KeinVerlaengertCode.single rfl))
+              (ausdruck_keinVerlaengert 0 condition))
+            (KeinVerlaengertCode.single rfl))
+          (braced_keinVerlaengert body))
+        (KeinVerlaengertCode.single rfl)
   | .forRange name _ lo hi _ _ body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-      apply_rules [KeinVerlaengertCode.append, ausdruck_keinVerlaengert,
-        KeinVerlaengertCode.single, braced_keinVerlaengert]
-      all_goals rfl
+      exact KeinVerlaengertCode.append
+        (KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append
+            (KeinVerlaengertCode.append
+              (KeinVerlaengertCode.append
+                (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 lo)
+                  (ausdruck_keinVerlaengert 1 hi))
+                (KeinVerlaengertCode.single rfl))
+              (KeinVerlaengertCode.single rfl))
+            (braced_keinVerlaengert body))
+          (KeinVerlaengertCode.single rfl))
+        (KeinVerlaengertCode.single rfl)
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 value)
@@ -241,9 +262,10 @@ theorem stmt_keinVerlaengert {result before after}
         (KeinVerlaengertCode.single rfl)
   | .variantMatch value arms => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-      apply_rules [KeinVerlaengertCode.append, ausdruck_keinVerlaengert,
-        KeinVerlaengertCode.single, arms_keinVerlaengert]
-      all_goals rfl
+      exact KeinVerlaengertCode.append
+        (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 value)
+          (KeinVerlaengertCode.single rfl))
+        (arms_keinVerlaengert arms)
   | .letOption _ _ _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinVerlaengertCode.append (option_keinVerlaengert 0 value)
@@ -296,15 +318,21 @@ theorem arms_keinVerlaengert {result scope allowed labels payloads}
       simp only [variantArms, Fragment.leer]
       exact KeinVerlaengertCode.nil
   | .nullary _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel]
-      apply_rules [KeinVerlaengertCode.append, KeinVerlaengertCode.single,
-        braced_keinVerlaengert, arms_keinVerlaengert]
-      all_goals rfl
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code]
+      exact KeinVerlaengertCode.append
+        (KeinVerlaengertCode.append (braced_keinVerlaengert body)
+          (KeinVerlaengertCode.single rfl))
+        (arms_keinVerlaengert rest)
   | .payload _ _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel]
-      apply_rules [KeinVerlaengertCode.append, KeinVerlaengertCode.single,
-        braced_keinVerlaengert, arms_keinVerlaengert]
-      all_goals rfl
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code]
+      exact KeinVerlaengertCode.append
+        (KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append (braced_keinVerlaengert body)
+            (KeinVerlaengertCode.single rfl))
+          (KeinVerlaengertCode.single rfl))
+        (arms_keinVerlaengert rest)
   | .wildcard body _ _ => by
       simpa only [variantArms] using braced_keinVerlaengert body
 termination_by structural tree
