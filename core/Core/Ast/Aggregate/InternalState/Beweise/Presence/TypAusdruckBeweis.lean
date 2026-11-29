@@ -192,11 +192,11 @@ theorem typ_substring {base : Expr scope (.text capacity)}
         have split : (i, v) ∈ base.LeseAnforderungen env ∨ (i, v) ∈ first.LeseAnforderungen env := by
           simpa only [List.mem_append] using mem
         simp only [List.mem_append]
-        exact split.elim Or.inl (fun hf => Or.inr (Or.inl hf)))
+        exact Or.inl split)
     · intro frame h i v mem
       exact h i v (by
         simp only [List.mem_append]
-        exact Or.inr (Or.inr mem))
+        exact Or.inr mem)
     · intro previous after values final preserve
       exact ⟨(preserve slot (by omega)).trans values.1,
         (preserve (slot + 1) (by omega)).trans values.2, final⟩
@@ -398,13 +398,13 @@ theorem typ_tupleValue {ts : ExprItems scope types} (first : TypAusdruck env slo
     refine TypBewachter.anhaengen combined
       (TypBewachter.eingang tail (fun _ _ => trivial)) ?_ ?_ (by omega) ?_
     · intro frame loaded i v mem
-      exact loaded i v (List.mem_append_left _ mem)
+      exact loaded i v (by
+        simp only [List.mem_append]
+        exact Or.inl mem)
     · intro frame loaded i v mem
-      rcases List.mem_append.mp mem with htail | hrest
-      · exact loaded i v (List.mem_append_right _ (List.mem_append_right _ htail))
-      · rcases List.mem_append.mp hrest with hb | ha
-        · exact loaded i v (List.mem_append_right _ (List.mem_append_left _ hb))
-        · exact loaded i v (List.mem_append_left _ ha)
+      exact loaded i v (by
+        simp only [List.mem_append]
+        exact Or.inr mem)
     · intro previous after operands suffix keep
       refine .cons ((keep slot (by omega)).trans operands.1) ?_
       exact .cons ((keep (slot + 1) (by omega)).trans operands.2) suffix
