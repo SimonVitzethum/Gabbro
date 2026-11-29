@@ -145,6 +145,7 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
     (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, back⟩] ++
       (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[bodyLength + 1]? =
         some (some ⟨name, tail.zahle cleanup⟩) := by
+  simp only [List.append_assoc]
   rw [List.getElem?_append_right (by rw [List.length_map, bodyLen])]
   rw [show bodyLength + 1 - bodyLength = 1 by omega]
   rw [List.getElem?_append_right (by simp)]
@@ -218,12 +219,12 @@ theorem loopTestSupplyOrtKopf
   have bodyPlace : (bodyRows.map (fun r => some ⟨name, r⟩) ++
       [some ⟨name, layout.2⟩] ++ (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[0]? =
       some (some ⟨name, layout.2.zahle bodyCost⟩) := by
-    rw [List.getElem?_append_left]
-    · rw [List.getElem?_map, bodyFirst, Option.map_some]
-      rfl
-    · simp only [List.length_append, List.length_map, List.length_singleton,
-        KostenRestZeile.vor_laenge, bodyLen]
-      exact (List.getElem?_eq_some_iff.mp bodyFirst).1
+    simp only [List.append_assoc]
+    rw [List.getElem?_append_left (by
+      rw [List.length_map, bodyLen]
+      exact (List.getElem?_eq_some_iff.mp bodyFirst).1)]
+    rw [List.getElem?_map, bodyFirst, Option.map_some]
+    rfl
   have exitPlace := schleifenAusgangOrt (name := name) (tail := tail)
     (bodyRows := bodyRows) (back := layout.2) (bodyLength := bodyLength)
     (cleanup := cleanup) (suffix := suffix) bodyLen suffixHead
@@ -239,12 +240,12 @@ theorem loopTestSupplyOrtKopf
   · rfl
   · dsimp only [atTest, KostenRestZeile.zahle]
     omega
-  · rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
+  · rw [List.getElem?_append_right (by rw [List.length_map, headLen]; omega)]
     rw [List.length_map, headLen]
     rw [show init + cond + 1 - (init + cond + 1) = 0 by omega]
     exact bodyPlace
   · rw [weite]
-    rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
+    rw [List.getElem?_append_right (by rw [List.length_map, headLen]; omega)]
     rw [List.length_map, headLen]
     rw [show init + cond + (bodyLength + 2) - (init + cond + 1) = bodyLength + 1 by omega]
     exact exitPlace
