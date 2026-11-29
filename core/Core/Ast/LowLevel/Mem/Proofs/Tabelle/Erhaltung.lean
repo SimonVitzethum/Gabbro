@@ -121,7 +121,7 @@ private theorem tabellenGedeckt_installMapping (target : ZielDaten) (sp virt : N
     (hs : (s.lokal c).spaces[sp]? = some space)
     (h : (s.lokal c).installMapping target sp virt space extent rights kind allowed = some next)
     (inv : (s.lokal c).TabellenGedeckt) : next.TabellenGedeckt := by
-  simp only [MemFrame.installMapping] at h
+  simp only [MemFrame.installMapping, Bool.false_eq_true, ite_false] at h
   split at h
   · rename_i cond
     simp only [Option.pure_def, Option.some.injEq] at h

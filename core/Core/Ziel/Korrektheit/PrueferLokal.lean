@@ -35,8 +35,9 @@ theorem lokalPruefeCode_iff (p : Fragment) :
 
 theorem lokalAbstrakt (p : Fragment) (platform : Katalog.Plattform)
     (checked : lokalPruefeCode p.code = true)
+    (namen : p.funktionsnamen.Nodup)
     (offen : p.hatGeheimeLokale = false := by rfl) : Annahme.Lokal (p.einheit platform) :=
-  p.lokal_rahmen platform ((lokalPruefeCode_iff p).mp checked) offen
+  p.lokal_rahmen platform ((lokalPruefeCode_iff p).mp checked) offen namen
 
 def lokalPruefeFragment (p : Fragment) : Bool :=
   if p.hatGeheimeLokale then p.pruefeFluss p.quellFlusszeilen else lokalPruefeCode p.code
@@ -56,13 +57,14 @@ theorem lokalPruefeFragment_aus_fluss (p : Fragment)
   · exact (lokalPruefeCode_iff p).mpr (quellFluss_privat p checked)
 
 theorem lokalPruefeFragment_korrekt (p : Fragment) (platform : Katalog.Plattform)
-    (checked : lokalPruefeFragment p = true) : Annahme.Lokal (p.einheit platform) := by
+    (checked : lokalPruefeFragment p = true) (namen : p.funktionsnamen.Nodup) :
+    Annahme.Lokal (p.einheit platform) := by
   unfold lokalPruefeFragment at checked
   split at checked
   · exact p.lokal_rahmen_aus_fluss platform (quellFluss_privat p checked)
-      (p.pruefeQuellFluss_lokal platform checked)
+      (p.pruefeQuellFluss_lokal platform checked) namen
   · rename_i publicLocals
-    exact lokalAbstrakt p platform checked (Bool.eq_false_iff.mpr publicLocals)
+    exact lokalAbstrakt p platform checked namen (Bool.eq_false_iff.mpr publicLocals)
 
 def QuellPrueferFlussErfuellbarAussage : Prop :=
   ∃ (scope : Ast.Scope) (tree : Ast.Statement none scope),
@@ -79,11 +81,13 @@ theorem quellPrueferFluss_erfuellbar : QuellPrueferFlussErfuellbarAussage := by
 /-- Resolve source calls against the whole unit before checking the
     local instruction rules and source ownership paths. -/
 def lokalPruefeQuelle (t : Ast.Unit) : Bool :=
-  t.2.checkCalls && (lokalPruefeFragment (fragment .unit t) && t.2.checkFutureOwnership)
+  let p := fragment .unit t
+  p.pruefeFunktionsnamen && (t.2.checkCalls && (lokalPruefeFragment p && t.2.checkFutureOwnership))
 
-theorem lokalPruefeQuelle_eq_of_calls (t : Ast.Unit) (calls : t.2.checkCalls = true) :
+theorem lokalPruefeQuelle_eq_of_calls (t : Ast.Unit) (calls : t.2.checkCalls = true)
+    (namen : (fragment .unit t).pruefeFunktionsnamen = true := by rfl) :
     lokalPruefeQuelle t = lokalPruefeFragment (fragment .unit t) := by
-  simp only [lokalPruefeQuelle, calls, t.2.checkFutureOwnership_current, Bool.true_and, Bool.and_true]
+  simp only [lokalPruefeQuelle, namen, calls, t.2.checkFutureOwnership_current, Bool.true_and, Bool.and_true]
 
 /-- The combined checker uses the frame-only fragment for locality, the clause
     checker for invariants and the interval analysis for guards. -/
@@ -97,12 +101,39 @@ def prueferKombiniert : Pruefer where
 
 theorem prueferKombiniert_lokalKorrekt : PrueferLokalKorrektAussage prueferKombiniert := by
   intro P t checked
-  have checkedCode := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).2).1
-  exact lokalPruefeFragment_korrekt (fragment .unit t) P checkedCode
+  change lokalPruefeQuelle t = true at checked
+  simp only [lokalPruefeQuelle, Bool.and_eq_true] at checked
+  exact lokalPruefeFragment_korrekt (fragment .unit t) P checked.2.2.1
+    (((fragment .unit t).pruefeFunktionsnamen_iff).mp checked.1)
 
 theorem prueferKombiniert_lokalVollstaendig :
     PrueferLokalVollstaendigAussage prueferKombiniert :=
   fun _ _ member _ => member
+
+/-- A duplicate is outside the combined fragment and also violates the model's local rule. -/
+theorem prueferKombiniert_doppelteFunktionsnamen (P : Katalog.Plattform) (t : Ast.Unit)
+    (doppelt : ¬ (fragment .unit t).funktionsnamen.Nodup) :
+    prueferKombiniert.fragmentLokal P t = false ∧ ¬ Annahme.Akzeptiert (einheitVon P t) := by
+  constructor
+  · apply Bool.eq_false_iff.mpr
+    intro member
+    change lokalPruefeQuelle t = true at member
+    exact doppelt ((Fragment.pruefeFunktionsnamen_iff _).mp (Bool.and_eq_true_iff.mp member).1)
+  · intro accepted
+    exact doppelt (Annahme.akzeptiert_funktionsnamen accepted)
+
+/-- Duplicate declarations are expressible even when there are no calls to check. -/
+theorem doppelteFunktionsnamen_erfuellbar :
+    ∃ t : Ast.Unit, Ast.Parse (category := .unit) (Ast.print (category := .unit) t) t ∧
+      t.2.checkCalls = true ∧ ¬ (fragment .unit t).funktionsnamen.Nodup := by
+  let main : Ast.Decl [] [] := .function mainName mainName_direct [] none
+    (fun _ h => (List.not_mem_nil h).elim) none (.braces .done)
+    List.nodup_nil (fun h => Bool.noConfusion h) none
+  let t : Ast.Unit := ⟨[], .step main (.step main .done)⟩
+  refine ⟨t, Ast.parse_print (category := .unit) t, rfl, ?_⟩
+  intro names
+  change [mainName.val, mainName.val].Nodup at names
+  exact (List.nodup_cons.mp names).1 List.mem_cons_self
 
 open Ast.FutureOwnership
 
@@ -113,8 +144,9 @@ def SourceFutureOwnershipAussage : Prop :=
 
 theorem sourceFutureOwnership : SourceFutureOwnershipAussage := by
   intro P t checked flow member events continues path
-  have owners : t.2.checkFutureOwnership = true := (Bool.and_eq_true_iff.mp
-    (Bool.and_eq_true_iff.mp checked).2).2
+  change lokalPruefeQuelle t = true at checked
+  simp only [lokalPruefeQuelle, Bool.and_eq_true] at checked
+  have owners : t.2.checkFutureOwnership = true := checked.2.2.2
   exact futureOwnershipSound flow (List.all_eq_true.mp owners flow member) events continues path
 
 end Gabbro.Core.Ziel.Korrektheit

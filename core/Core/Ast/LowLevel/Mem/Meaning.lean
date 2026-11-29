@@ -42,6 +42,7 @@ inductive MemInstruction where
   | ioGroupOf (device : Objekt) (handler : Nat)
   | attachIoGroup (group domain : Nat) (ats : Bool)
   | declareDmaFaultEntry (body : Nat)
+  | mapIoSpace (domain virt frames : Nat) (rights : List Speicherdienst)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -115,7 +116,7 @@ def MemFrame.partition (frame : MemFrame) (slot : Nat) (region : MemRegion) (poi
 /-- Both RAM and device mappings install entries by the same range check. -/
 def MemFrame.installMapping (frame : MemFrame) (target : ZielDaten) (sp virt : Nat)
     (space : Adressraum) (extent : Strecke) (rights : List Speicherdienst) (kind : MemoryKind)
-    (allowed : Bool) : Option MemFrame :=
+    (allowed : Bool) (io : Bool := false) : Option MemFrame :=
   let granule := target.seitengranule
   let pages := (extent.bis - extent.von) / granule
   let base := virt / granule
@@ -126,9 +127,11 @@ def MemFrame.installMapping (frame : MemFrame) (target : ZielDaten) (sp virt : N
       (space.ausstehend.all fun token =>
         range.all fun i => decide (¬ token.contains (base + i))) then
     let entries := range.map fun i => (base + i, ⟨extent.von / granule + i, rights, space.generation, kind⟩)
+    let table := { space with entries := space.entries ++ entries }
     some { frame with
       result := some .mapped
-      spaces := frame.spaces.set sp { space with entries := space.entries ++ entries } }
+      spaces := if io then frame.spaces else frame.spaces.set sp table
+      ioSpaces := if io then frame.ioSpaces.set sp table else frame.ioSpaces }
   else none
 
 theorem MemInstruction.elaborateMapInRam {k : Katalog} {scope : MemScope}
@@ -283,6 +286,25 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .ioGroupOf device handler => frame.discoverIoGroup device handler
   | .attachIoGroup group domain ats => frame.attachIoGroup group domain ats
   | .declareDmaFaultEntry body => frame.declareDmaFaultEntry body
+  | .mapIoSpace domain virt slot rights => do
+    let _ ← frame.ioLoad
+    let space ← frame.ioSpaces[domain]?
+    let region ← heldMemRegion target s c slot
+    frame.installMapping target domain virt space region.extent rights .normal
+      (target.ramMappingKind .normal && decide (.execute ∉ rights)) (io := true)
+
+theorem MemInstruction.mapIoSpace_frame {target : ZielDaten} {s : MemState} {c : Kontext}
+    {domain virt slot : Nat} {rights : List Speicherdienst} {next : MemFrame}
+    (evaluated : (MemInstruction.mapIoSpace domain virt slot rights).evaluate target s c = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  simp only [evaluate, Option.bind_eq_bind, Option.bind_eq_some_iff] at evaluated
+  obtain ⟨_, _, space, _, region, _, installed⟩ := evaluated
+  simp only [MemFrame.installMapping] at installed
+  split at installed
+  · cases Option.some.inj installed
+    exact ⟨rfl, rfl, rfl⟩
+  · cases installed
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}
