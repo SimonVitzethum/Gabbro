@@ -112,62 +112,54 @@ theorem sbRvPoLoc {a b : SbRvEv} (h : poLoc sbRvGraph sbRvWelt a b) :
   revert p o
   cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab, sbRvWelt, Welt.einfach] <;> decide
 
-/-- With relaxed modes, no fences and no dependencies only rule 1 remains. -/
-theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) :
-    (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2) := by
+/-- With relaxed modes, no fences and no dependencies every preserved-order edge is program order
+    at one location. -/
+theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) : poLoc sbRvGraph sbRvWelt a b := by
   rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
-  · exact sbRvPoLoc h1.2.1
-  · rcases h2 with ⟨_, _, hp, _⟩
-    exact False.elim (by
-      rcases hp with ⟨p, _⟩
-      have := sbRvPoLoc ⟨p, (by
-        revert p
-        cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab] <;> decide)⟩
-      cases this with
-      | inl h => exact (by cases h with | intro hi ha => simp only [sbRvWelt, Welt.einfach] at hi ha <;> contradiction)
-      | inr h => exact (by cases h with | intro hi ha => simp only [sbRvWelt, Welt.einfach] at hi ha <;> contradiction))
-  · exact False.elim (by
-      rcases h3 with ⟨h3a, _, _⟩
-      cases h3a with
-      | inl ha => simp only [sbRvGraph, sbRvLab] at ha
-      | inr hb => cases hb with | intro r _ => simp only [sbRvWelt, Welt.einfach] at r)
-  · exact False.elim (by
-      rcases h4 with (h | h | h | h | h | h | h | h | h | h)
-      all_goals rcases h with ⟨z, _, hz, _⟩ <;> simp only [sbRvWelt, Welt.einfach] at hz)
-  · exact False.elim (by
-      rcases h5 with ⟨he, _, _⟩
-      simp only [sbRvGraph, sbRvLab] at he
-      cases he with
-      | inl h => contradiction
-      | inr h => contradiction)
-  · exact False.elim (by
-      rcases h6 with ⟨_, _, hf⟩
-      simp only [sbRvGraph, sbRvLab, sbRvWelt, Welt.einfach] at hf
-      cases hf with
-      | inl h => contradiction
-      | inr h => contradiction)
-  · exact False.elim (by
-      rcases h7 with ⟨hc, _, _⟩
-      simp only [sbRvGraph, sbRvLab] at hc)
-  · exact False.elim (by
-      simp only [sbRvWelt, Welt.einfach] at h8)
-  · exact False.elim (by
-      rcases h9 with ⟨_, hd, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hd)
-  · exact False.elim (by
-      rcases h10 with ⟨_, hd, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hd)
-  · exact False.elim (by
-      rcases h11 with ⟨_, hd, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hd)
-  · exact False.elim (by
-      rcases h12 with ⟨_, hd, _⟩
-      cases hd with
-      | inl hd => simp only [sbRvWelt, Welt.einfach] at hd
-      | inr hd => simp only [sbRvWelt, Welt.einfach] at hd)
-  · exact False.elim (by
-      rcases h13 with ⟨_, hd, _, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hd)
+  · exact h1.2.1
+  · exact h2.2.2.1
+  · rcases h3 with ⟨ha, _, _⟩
+    rcases ha with ha | ⟨r, hr⟩
+    · cases a <;> simp only [sbRvGraph, sbRvLab] at ha
+    · simp only [sbRvWelt, Welt.einfach] at hr
+  · rcases h4 with (h | h | h | h | h | h | h | h | h | h)
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+    · rcases h with ⟨f, _, hf, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hf
+  · rcases h5 with ⟨ha, _, _⟩
+    cases a <;> simp only [sbRvGraph, sbRvLab] at ha
+  · rcases h6 with ⟨_, _, hb⟩
+    cases b <;> simp only [sbRvGraph, sbRvLab, sbRvWelt, Welt.einfach] at hb
+  · rcases h7 with ⟨ha, _, _⟩
+    cases a <;> simp only [sbRvGraph, sbRvLab] at ha
+  · simp only [sbRvWelt, Welt.einfach] at h8
+  · rcases h9 with ⟨_, hd, _⟩
+    simp only [sbRvWelt, Welt.einfach] at hd
+  · rcases h10 with ⟨_, hd, _⟩
+    simp only [sbRvWelt, Welt.einfach] at hd
+  · rcases h11 with ⟨_, hd, _⟩
+    simp only [sbRvWelt, Welt.einfach] at hd
+  · rcases h12 with ⟨_, hd, _⟩
+    rcases hd with hd | hd <;> simp only [sbRvWelt, Welt.einfach] at hd
+  · rcases h13 with ⟨_, hd, _, _, _⟩
+    simp only [sbRvWelt, Welt.einfach] at hd
 
 theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
   apply konsistentVonRang sbRvGraph sbRvWelt sbRvRang sbRvWf
@@ -183,7 +175,8 @@ theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
     · rcases hrfe with ⟨hrf, _⟩
       rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases sbRvRb hrb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
-    · rcases sbRvPpo hppo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases sbRvPpo hppo with hpol
+    rcases sbRvPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
 
@@ -201,7 +194,5 @@ theorem sb_erlaubt : SbErlaubtAussage := by
     decide
   · exact ⟨iy, Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
   · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
-
-example (a b : SbRvEv) : Decidable (Gabbro.Core.Speicher.Graph.rb sbRvGraph a b) := by infer_instance
 
 end Gabbro.Core.Katalog.Rows.RiscV
