@@ -47,19 +47,32 @@ theorem globale_auswerten_identisch (b : Befehl) (r : Rahmen) (live : Nat → Bo
   cases b with
   | bindeWert src typ global =>
       cases global with
-      | false => simp only [Befehl.auswerten, if_false]
+      | false => simp only [Befehl.auswerten, verlaengertGlobale, Bool.false_eq_true, if_false]
       | true =>
-          simp only [verlaengertGlobale, Bool.false_eq_true, reduceCtorEq] at h
+          simp only [verlaengertGlobale] at h
+          cases h
+  | definiereRecord name labels types =>
+      simp only [verlaengertGlobale] at h
+      cases h
+  | definiereVariante name labels cases =>
+      simp only [verlaengertGlobale] at h
+      cases h
+  | definiereTraeger count labels layout exported =>
+      simp only [verlaengertGlobale] at h
+      cases h
+  | definiereEffektgruppe effects =>
+      simp only [verlaengertGlobale] at h
+      cases h
   | zugriff z => exact zugriff_uebertrag_globale z r 0
   | faden z => exact faden_uebertrag_globale z r 0
   | rufe name args bind => exact ruf_globale r name args bind
   | starte name => exact starte_globale r name
   | _ =>
-      simp only [verlaengertGlobale, Bool.false_eq_true] at h
       have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
       simp only [Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe, Rahmen.weiter,
         Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr, Rahmen.setzeMass,
         Rahmen.bindeRegion]
+      repeat' first | rfl | split
 
 /-- Exact length change of a command. -/
 theorem globale_auswerten_laenge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
