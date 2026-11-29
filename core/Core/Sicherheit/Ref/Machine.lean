@@ -166,7 +166,7 @@ def Step.apply (s : State) : Step → State
             state := .live })
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
-      ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .freed }) }).charge c dur
+      ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed }) }).charge c dur
   | .access c _ ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
@@ -176,7 +176,7 @@ def Step.apply (s : State) : Step → State
   | .grant c d cap _ =>
       { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
   | .quarantine _ via =>
-      { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .quarantined }) }
+      { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .endCtx c => { s with ended := upd s.ended c true }
   | .spawn _ c' d => { s with dom := upd s.dom c' d }
   | .join .. => s
