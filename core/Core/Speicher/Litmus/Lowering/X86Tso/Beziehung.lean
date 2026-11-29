@@ -56,10 +56,10 @@ theorem xtso_rf_ghb (hk : G.XtsoKonsistent) {w r : E} (hrf : G.rf w r) : G.ghb w
               · exact h2 h
               · exact h3 h))
     rcases hgl with rfl | hp | hp
-    · have hw : G.schreibt r := hk.wf.rf_schreibt _ _ hrf
-      have hl : G.liest r := hk.wf.rf_liest _ _ hrf
-      have hu : G.istRmw r := G.xtso_istRmw_von_schreibt_liest hw hl
-      exact False.elim (hk.wf.mo_irrefl r (hk.liest_vorher r r hrf hu))
+    · have hw : G.schreibt w := hk.wf.rf_schreibt _ _ hrf
+      have hl : G.liest w := hk.wf.rf_liest _ _ hrf
+      have hu : G.istRmw w := G.xtso_istRmw_von_schreibt_liest hw hl
+      exact False.elim (hk.wf.mo_irrefl w (hk.liest_vorher w w hrf hu))
     · have ho : G.ort w = G.ort r := hk.wf.rf_ort _ _ hrf
       exact G.ghb_von_ppo (G.ppo_von_po hp (Or.inl ho))
     · have ho : G.ort r = G.ort w := (hk.wf.rf_ort _ _ hrf).symm
@@ -94,9 +94,10 @@ theorem xtso_mo_ghb (hk : G.XtsoKonsistent) {a b : E} (hm : G.mo a b) : G.ghb a 
 /-- From-read is global happens-before. -/
 theorem xtso_rb_ghb (hk : G.XtsoKonsistent) {r w : E} (hr : G.rb r w) : G.ghb r w := by
   obtain ⟨w', hrf, hm, hne⟩ := hr
+  have hr_all : G.rb r w := ⟨w', hrf, hm, hne⟩
   have hort : G.ort r = G.ort w := (hk.wf.rf_ort w' r hrf).symm.trans (hk.wf.mo_ort w' w hm)
   by_cases he : G.extern r w
-  · exact G.ghb_von_fre (G.fre_von_rb hr he)
+  · exact G.ghb_von_fre (G.fre_von_rb hr_all he)
   · have hgl : r = w ∨ G.po r w ∨ G.po w r := by
       by_cases h1 : r = w
       · exact Or.inl h1
@@ -112,15 +113,16 @@ theorem xtso_rb_ghb (hk : G.XtsoKonsistent) {r w : E} (hr : G.rb r w) : G.ghb r 
     rcases hgl with rfl | hp | hp
     · exact False.elim (hne rfl)
     · exact G.ghb_von_ppo (G.ppo_von_po hp (Or.inl hort))
-    · exact False.elim (hk.kohaerent w r hp hort.symm (G.eco_von_rb hr))
+    · exact False.elim (hk.kohaerent w r hp hort.symm (G.eco_von_rb hr_all))
 
 /-- Extended coherence order lies in global happens-before. -/
 theorem xtso_eco_ghb (hk : G.XtsoKonsistent) {a b : E} (he : G.eco a b) : G.ghb a b :=
-  transGen_mono (fun x y hxy => by
-    rcases hxy with hrf | hm | hr
-    · exact G.xtso_rf_ghb hk hrf
-    · exact G.xtso_mo_ghb hk hm
-    · exact G.xtso_rb_ghb hk hr) he
+  transGen_von_trans (fun _ _ _ h1 h2 => G.ghb_trans h1 h2)
+    (transGen_mono (fun x y hxy => by
+      rcases hxy with hrf | hm | hr
+      · exact G.xtso_rf_ghb hk hrf
+      · exact G.xtso_mo_ghb hk hm
+      · exact G.xtso_rb_ghb hk hr) he)
 
 /-- A release sequence carries global happens-before from its head to the reading acquire. -/
 theorem xtso_rs_rf_ghb (hk : G.XtsoKonsistent) {w x : E} (hrs : G.Rs w x) {r : E}
@@ -128,8 +130,7 @@ theorem xtso_rs_rf_ghb (hk : G.XtsoKonsistent) {w x : E} (hrs : G.Rs w x) {r : E
   induction hrs generalizing r with
   | selbst _ _ => exact G.xtso_rf_ghb hk hrf
   | po _ hp _ ho _ =>
-      rename_i w x
-      have hwx : G.ghb w x := G.ghb_von_ppo (G.ppo_von_po hp (Or.inl ho.symm))
+      have hwx : G.ghb _ _ := G.ghb_von_ppo (G.ppo_von_po hp (Or.inl ho.symm))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk hrf)
   | rmw _ hrfx _ ih =>
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk hrf)
@@ -154,39 +155,29 @@ theorem xtso_sw_ghb (hk : G.XtsoKonsistent) {a b : E} (hsw : G.sw a b) : G.ghb a
     possible; the reflexive case is carried by an equality). -/
 theorem xtso_hb_zerlege (hk : G.XtsoKonsistent) {a b : E} (hh : G.hb a b) :
     G.po a b ∨ ∃ c d : E, (a = c ∨ G.hb a c) ∧ G.sw c d ∧ (d = b ∨ G.hb d b) := by
-  induction hh using Relation.TransGen.trans_induction_on with
+  induction hh with
   | single h =>
       rcases h with hp | hs
       · exact Or.inl hp
-      · exact Or.inr ⟨a, b, Or.inl rfl, hs, Or.inl rfl⟩
-  | trans h1 h2 ih1 ih2 =>
-      rcases ih1 with hp1 | ⟨x, y, hax, hxy, hyc⟩
-      · rcases ih2 with hp2 | ⟨u, v, hmu, huv, hvb⟩
+      · exact Or.inr ⟨_, _, Or.inl rfl, hs, Or.inl rfl⟩
+  | tail hpre hstep ih =>
+      rcases ih with hp1 | ⟨x, y, hax, hxy, hyc⟩
+      · rcases hstep with hp2 | hs
         · exact Or.inl (hk.wf.po_trans _ _ _ hp1 hp2)
-        · refine Or.inr ⟨u, v, ?_, huv, hvb⟩
-          rcases hmu with rfl | hmu
-          · exact Or.inr (G.hb_von_po hp1)
-          · exact Or.inr (G.hb_trans (G.hb_von_po hp1) hmu)
-      · rcases ih2 with hp2 | ⟨u, v, hmu, huv, hvb⟩
+        · exact Or.inr ⟨_, _, Or.inr (G.hb_von_po hp1), hs, Or.inl rfl⟩
+      · rcases hstep with hp2 | hs
         · refine Or.inr ⟨x, y, hax, hxy, ?_⟩
           rcases hyc with rfl | hyc
           · exact Or.inr (G.hb_von_po hp2)
           · exact Or.inr (G.hb_trans hyc (G.hb_von_po hp2))
-        · refine Or.inr ⟨x, y, hax, hxy, ?_⟩
-          have hay : G.hb a y := by
+        · refine Or.inr ⟨_, _, ?_, hs, Or.inl rfl⟩
+          have hay : G.hb _ y := by
             rcases hax with rfl | hax
             · exact G.hb_von_sw hxy
             · exact G.hb_trans hax (G.hb_von_sw hxy)
-          have hyv : G.hb y v := by
+          exact Or.inr (by
             rcases hyc with rfl | hyc
-            · rcases hmu with rfl | hmu
-              · exact G.hb_von_sw huv
-              · exact G.hb_trans hmu (G.hb_von_sw huv)
-            · rcases hmu with rfl | hmu
-              · exact G.hb_trans hyc (G.hb_von_sw huv)
-              · exact G.hb_trans hyc (G.hb_trans hmu (G.hb_von_sw huv))
-          rcases hvb with rfl | hvb
-          · exact Or.inr hyv
-          · exact Or.inr (G.hb_trans hyv hvb)
+            · exact hay
+            · exact G.hb_trans hay hyc)
 
 end Gabbro.Core.Speicher.Graph
