@@ -256,8 +256,6 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                       first (rows := left) (place := place) leftProfile leftHead owner rfl
                     have paesseZero : place.zeile.paesse = [] := contFest.2
                     simp only [KostenRestZeile.wert] at value ⊢
-                    simp only [summeDeklarationen, befehlKosten,
-                      Wirkungsklasse.kostenZeile_kosten]
                     simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at eqv ⊢
                     have bound : place.zeile.fest ≤
                         (summeDeklarationen rest + (1 + main + 1)) + schaetzeDekl first := contFest.1
