@@ -104,6 +104,7 @@ private theorem schleifenStart_effekt {b : Befehl} (r : Rahmen)
   · cases read : r.zahl src with
     | none =>
       simp only [Befehl.auswerten, read, Rahmen.halt, Rahmen.Aktiv, reduceCtorEq] at running
+      exact running.1.elim
     | some value =>
       exact .inl ⟨by simp only [Befehl.auswerten, read],
         by simp only [Befehl.auswerten, read], src, distance, value, rfl, read,
@@ -115,24 +116,30 @@ private theorem schleifenStart_effekt {b : Befehl} (r : Rahmen)
       cases running.1
     cases readLower : r.zahl lower with
     | none =>
-      exact (haltFalse .ungueltigerWert (by simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower])).elim
+      exact (haltFalse .ungueltigerWert (by
+        simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower]
+        rfl)).elim
     | some a =>
       cases readUpper : r.zahl upper with
       | none =>
-        exact (haltFalse .ungueltigerWert
-          (by simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper])).elim
+        exact (haltFalse .ungueltigerWert (by
+          simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper]
+          rfl)).elim
       | some z =>
         by_cases rejected : (shadow || (missing && decide (a.zahl.wert < z.zahl.wert))) = true
-        · exact (haltFalse .ungueltigerBereich
-            (by simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, rejected, if_true])).elim
+        ·           exact (haltFalse .ungueltigerBereich (by
+            simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, rejected, if_true]
+            rfl)).elim
         by_cases empty : z.zahl.wert ≤ a.zahl.wert
         · simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, if_neg rejected,
             if_pos empty]
           exact .inr ⟨rfl, rfl, lower, upper, index, skip, shadow, missing, rfl, .inl ⟨rfl, rfl⟩⟩
         cases converted : wertIn index a.pack with
         | none =>
-          exact (haltFalse .ungueltigerWert (by simp only [Befehl.auswerten, Id.run, Id.run_pure,
-            readLower, readUpper, if_neg rejected, if_neg empty, converted])).elim
+          exact (haltFalse .ungueltigerWert (by
+            simp only [Befehl.auswerten, Id.run, Id.run_pure,
+              readLower, readUpper, if_neg rejected, if_neg empty, converted]
+            rfl)).elim
         | some initial =>
           simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, if_neg rejected,
             if_neg empty, converted]
