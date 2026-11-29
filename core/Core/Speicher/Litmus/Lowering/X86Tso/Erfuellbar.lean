@@ -26,7 +26,7 @@ theorem xlower_erfuellbar : XLowerErfuellbarAussage := by
   refine ⟨SbEv, SbEv, Bool, Nat, sbGraph .rlx, sbGraph .rlx, id, ?_,
     sbXtsoKonsistent .rlx, a1, a2, ?_, ?_, ?_⟩
   · refine { inj := ?_, lab := ?_, zaun := ?_, po := ?_, rf := ?_, mo := ?_,
-      scSchieben := ?_, scZaun := ?_ }
+      scSchreiben := ?_, scZaun := ?_ }
     · intro a b h
       exact h
     · intro a h
