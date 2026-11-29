@@ -28,6 +28,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanEigenschaften
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ZielAusserhalbSpannen
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.AussenEigenschaft
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.AussenElaborierung
 public import Core.Ast.LowLevel.Auswahl.Flag
 public import Core.Ast.LowLevel.Auswahl.Baum
 public import Core.Ast.LowLevel.Auswahl.Beweise
