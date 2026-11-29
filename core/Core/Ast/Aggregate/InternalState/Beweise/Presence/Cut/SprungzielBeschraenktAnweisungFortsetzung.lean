@@ -136,40 +136,82 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       exact szgAppend (szgExpr 0 value)
         (szgOhneZiel (Befehl.zurueck 0 _) (by simp only [schnittSprungZiele, List.not_mem_nil]))
   | .ite condition yes no => by
-      dsimp only [stmt, Fragment.mitScope_code]
+      simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       let cond := (expr 0 condition).code
       let yesCode := (bracedBlock yes).code
       let noCode := (bracedBlock no).code
+      let sw := Befehl.springeWenn 0 false (yesCode.length + 2)
+      let sp := Befehl.springe (noCode.length + 1)
+      let full := cond ++ [sw] ++ yesCode ++ [sp] ++ noCode
       have hcond := szgExpr 0 condition
       have hyes : schnittZieleBeschraenkt yesCode := by dsimp only [yesCode]; exact szgBraced yes
       have hno : schnittZieleBeschraenkt noCode := by dsimp only [noCode]; exact szgBraced no
-      have hhead : schnittZieleBeschraenkt (cond ++ [Befehl.springeWenn 0 false (yesCode.length + 2)]) := by
-        apply szgKontext hcond (by dsimp only [cond]; exact szgExprPositiv 0 condition) hyes
+      have hcondRel : ∀ i cmd, cond[i]? = some cmd →
+          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
+        szgRelativ (a := cond) (full := full) (off := 0) (by
+          dsimp only [full]
+          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+          omega) hcond
+      have hsw : (∀ t ∈ schnittSprungZiele sw cond.length, t ≤ full.length) ∧
+          schnittRueckDistanz sw cond.length := by
+        constructor
         · intro t ht
+          dsimp only [sw] at ht
           simp only [schnittSprungZiele, List.mem_singleton] at ht
           subst t
-          dsimp only [cond, yesCode, noCode]
+          dsimp only [full, cond, yesCode, noCode, sw, sp]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
           omega
-        · simp only [schnittRueckDistanz]
-      have hcondPos : 0 < (cond ++ [Befehl.springeWenn 0 false (yesCode.length + 2)]).length := by
-        dsimp only [cond]
-        have hp := szgExprPositiv 0 condition
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-      have hz : ∀ t ∈ schnittSprungZiele (Befehl.springe (noCode.length + 1))
-          (cond ++ [Befehl.springeWenn 0 false (yesCode.length + 2)]).length,
-          t ≤ ((cond ++ [Befehl.springeWenn 0 false (yesCode.length + 2)]) ++
-            [Befehl.springe (noCode.length + 1)] ++ noCode).length := by
-        intro t ht
-        simp only [schnittSprungZiele, List.mem_singleton] at ht
-        subst t
-        dsimp only [cond, yesCode, noCode]
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-      have hres := szgKontext hhead hcondPos hno hz (by simp only [schnittRueckDistanz])
-      simpa only [List.append_assoc, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code] using hres
+        · dsimp only [sw]
+          simp only [schnittRueckDistanz]
+      have hc1 : ∀ j cmd, (yesCode ++ [sp] ++ noCode)[j]? = some cmd →
+          (∀ t ∈ schnittSprungZiele cmd (cond.length + 1 + j), t ≤ full.length) ∧
+            schnittRueckDistanz cmd (cond.length + 1 + j) := by
+        intro j cmd lk
+        by_cases hj : j < yesCode.length
+        · have inY : yesCode[j]? = some cmd :=
+            (List.getElem?_append_left hj).symm.trans (by simpa only [List.append_assoc] using lk)
+          exact szgRelativ (a := yesCode) (full := full) (off := cond.length + 1) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hyes j cmd inY
+        · by_cases hj1 : j = yesCode.length
+          · subst j
+            have lk1 := lk
+            rw [List.getElem?_append_left (by
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              : yesCode.length < (yesCode ++ [sp]).length)] at lk1
+            rw [List.getElem?_append_right (Nat.le_refl yesCode.length)] at lk1
+            have eqcmd : sp = cmd := Option.some.inj (by
+              simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
+            subst cmd
+            constructor
+            · intro t ht
+              dsimp only [sp] at ht
+              simp only [schnittSprungZiele, List.mem_singleton] at ht
+              subst t
+              dsimp only [full, cond, yesCode, noCode, sp]
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              omega
+            · dsimp only [sp]
+              simp only [schnittRueckDistanz]
+          · have hlen := (List.getElem?_eq_some_iff.mp lk).1
+            have hj2 : j = yesCode.length + 1 + (j - (yesCode.length + 1)) := by omega
+            have inN : noCode[j - (yesCode.length + 1)]? = some cmd := by
+              have hle : (yesCode ++ [sp]).length ≤ j := by
+                simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+                omega
+              rw [← List.append_assoc] at lk
+              rw [List.getElem?_append_right hle] at lk
+              simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lk
+            have hnoRel := szgRelativ (a := noCode) (full := full) (off := cond.length + 2) (by
+              dsimp only [full]
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              omega) hno (j - (yesCode.length + 1)) cmd inN
+            simpa only [hj2, Nat.add_assoc] using hnoRel
+      have htail := szgDrei (a := cond) (b := sw) (c := yesCode ++ [sp] ++ noCode)
+        hcondRel hsw hc1
+      simpa only [full, cond, yesCode, noCode, sw, sp, List.append_assoc] using htail
   | .retVoid _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact szgOhneZiel Befehl.rueckVoid (by simp only [schnittSprungZiele, List.not_mem_nil])
