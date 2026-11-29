@@ -83,7 +83,7 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
           have lookup1 : (a ++ ([b] ++ c))[a.length]? = some cmd := by
             simpa only [List.append_assoc] using lookup
           rw [List.getElem?_append_right (Nat.le_refl a.length)] at lookup1
-          simpa only [Nat.sub_self, List.getElem?_cons_zero] using lookup1)
+          simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lookup1)
         subst cmd
         exact ⟨hziele, hback⟩
       · have hiGe' : a.length + 1 ≤ i := by omega
@@ -123,7 +123,7 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
           have lookup1 : (a ++ ([b] ++ c))[a.length]? = some cmd := by
             simpa only [List.append_assoc] using lookup
           rw [List.getElem?_append_right (Nat.le_refl a.length)] at lookup1
-          simpa only [Nat.sub_self, List.getElem?_cons_zero] using lookup1)
+          simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lookup1)
         subst cmd
         exact hbPos t ht
       · have hiGe' : a.length + 1 ≤ i := by omega
