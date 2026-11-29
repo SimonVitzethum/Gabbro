@@ -301,7 +301,7 @@ private lemma profileErfolg (fuel : Nat) :
           omega
         exact ihBraced result scope oracle pc tail body cost smaller computed
 
-private theorem bracedRestProfil_erfolg {result : Option (Ty .value)} {before : Scope}
+theorem bracedRestProfil_erfolg {result : Option (Ty .value)} {before : Scope}
     {oracle : Identifier → Nat → Option Nat} {pc : Nat} {tail : KostenRestZeile}
     (body : BracedBlock result before) {cost : Nat}
     (computed : schaetzeBracedBlock oracle body = some cost) :

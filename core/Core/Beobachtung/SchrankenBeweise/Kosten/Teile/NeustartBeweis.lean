@@ -82,8 +82,8 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
   | step first rest ih =>
     let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
     have hfirst : ∃ left, declRestProfil (some table) pc cont first = some left := by
-      cases first with
-      | function name ordinary parameters result valid decreases fbody distinct returns effects =>
+      match first with
+    | .function name ordinary parameters result valid decreases fbody distinct returns effects =>
         have found : (name, ⟨⟨_, _, fbody⟩, decreases⟩) ∈ funktionsKerne
             (.step (.function name ordinary parameters result valid decreases fbody distinct returns effects) rest) := by
           simp only [funktionsKerne, List.mem_cons_self]
@@ -97,7 +97,7 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
         dsimp only
         rw [hb, hrows]
         simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.map_some]
-      | d =>
+    | d =>
         exact ⟨(cont.vor (decl d).code.length).map (fun row => some ⟨none, row⟩), by
           rfl⟩
     obtain ⟨left, hleft⟩ := hfirst
@@ -143,8 +143,8 @@ private theorem unitBodyRestProfil_first {before after} (body : UnitBody before 
         simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
           Option.some.injEq] at computed
         subst rows
-        cases first with
-        | function name ordinary parameters result valid decreases fbody distinct returns effects =>
+        match first with
+        | .function name ordinary parameters result valid decreases fbody distinct returns effects =>
           cases hfunk : funktionRestProfil (some table) (pc + 1) decreases fbody with
           | none => simp only [declRestProfil, hfunk, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at hfirst
           | some frows =>
