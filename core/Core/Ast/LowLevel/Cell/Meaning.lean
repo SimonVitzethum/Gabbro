@@ -237,4 +237,35 @@ theorem cellEvaluate_total (tree : CellTree form) (s : CellState) :
     (cellEvaluate tree s).isSome = true ∨ cellEvaluate tree s = none := by
   cases cellEvaluate tree s <;> simp
 
+/-- The slot a successful cell writes and the handler its else channel forwards to. -/
+def cellOut : CellTree form → Identifier
+  | .mma _ _ _ _ _ _ out _ => out
+  | .mmaSparse _ _ _ _ _ _ out _ => out
+  | .intersectBox _ _ out _ => out
+  | .intersectTriangle _ _ out _ => out
+  | .traverse _ _ _ out _ => out
+  | .reorder _ _ out _ => out
+  | .sample _ _ _ out _ => out
+  | .gather _ _ out _ => out
+
+def cellOtherwise : CellTree form → Identifier
+  | .mma _ _ _ _ _ _ _ otherwise => otherwise
+  | .mmaSparse _ _ _ _ _ _ _ otherwise => otherwise
+  | .intersectBox _ _ _ otherwise => otherwise
+  | .intersectTriangle _ _ _ otherwise => otherwise
+  | .traverse _ _ _ _ otherwise => otherwise
+  | .reorder _ _ _ otherwise => otherwise
+  | .sample _ _ _ _ otherwise => otherwise
+  | .gather _ _ _ otherwise => otherwise
+
+/-- A cell is a pure transfer: on success it replaces only the named result slot, and on failure
+    it leaves the frame unchanged so the else channel can take over. -/
+def cellApply (tree : CellTree form) (s : CellState) : CellState :=
+  match cellEvaluate tree s with
+  | none => s
+  | some value =>
+      let out := cellOut tree
+      { s with values := (out, value) :: s.values.filter
+          (fun entry => entry.1.val != out.val) }
+
 end Gabbro.Core.Ast.LowLevel
