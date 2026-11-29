@@ -32,7 +32,7 @@ def IommuTransfer.length : IommuTransfer → Nat
 
 def IommuByteOperation.right : IommuByteOperation → Speicherdienst
   | .read => .read
-  | .write _ => .write
+  | .write _byte => .write
 
 def IommuTransfer.byte (transfer : IommuTransfer) (index : Nat) : Option IommuByteOperation :=
   match transfer with

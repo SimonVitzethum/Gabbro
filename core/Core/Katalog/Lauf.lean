@@ -22,7 +22,7 @@ structure AussenPolitik where
   antwort : Nat → AussenVerlauf → Frage → Entscheidung
   dma : Nat → AussenVerlauf → Endpunkt → GeraetePhase → Option DmaZugriff
   /-- IOMMU input is exogenous even before a requester has a mapped or lent byte. -/
-  iommu : Nat → Option IommuOffer := fun _ => none
+  iommu : Nat → Option IommuOffer := fun _tick => none
 
 structure Umgebung where
   ziel : ZielDaten
@@ -127,7 +127,7 @@ def Gelegenheit.interruptGueltig (g : Gelegenheit) (h : Umgebung)
 structure HwLauf where
   angebot : Nat → Gelegenheit
   politik : AussenPolitik
-  iommuGelegenheit : Nat → Bool := fun _ => false
+  iommuGelegenheit : Nat → Bool := fun _tick => false
 
 /-- The controller uses an outside opportunity of its own. Raises that are
     not being delivered may still be recorded at the same cut. -/
