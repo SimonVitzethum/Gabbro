@@ -244,9 +244,9 @@ theorem starteSicht : StarteSichtAussage := by
                   · funext s
                     exact congrFun hTemp s
                   · rfl
-                    · unfold Rahmen.sicht
-                      rw [← hpc', ← hTemp, ← hRueck, ← hFun, ← hGlob, ← hFort, ← hZa, ← hOb,
-                        ← hFunk, ← hMass, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hKana, ← hJournal]
+                  · unfold Rahmen.sicht
+                    rw [← hpc', ← hTemp, ← hRueck, ← hFun, ← hGlob, ← hFort, ← hZa, ← hOb,
+                      ← hFunk, ← hMass, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hKana, ← hJournal]
                 · by_cases hready :
                     target.parameter.all (· == .ownedRegion) &&
                       target.parameter.length ≤ r₁.arrivalRegions.length
