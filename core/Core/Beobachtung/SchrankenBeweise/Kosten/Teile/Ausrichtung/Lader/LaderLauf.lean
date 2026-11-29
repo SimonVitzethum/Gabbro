@@ -43,25 +43,31 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
         ∃ bkopf, (decl tree).code[0]? = some bkopf ∧ IstDefiniereKopf bkopf) := by
   cases tree with
   | function name ordinary parameters result valid measure body distinct returns effects =>
-      right
-      refine ⟨?_, ?_, ?_⟩
-      · simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
+      let header := functionInstruction before name parameters result measure.isSome
+        (functionCode result measure body) (declaredEffects effects)
+      have firstHead : (decl (Decl.function name ordinary parameters result valid measure body
+          distinct returns effects : Decl before before)).code[0]? = some header := by
+        simp only [header, decl, Fragment.anhaengen, Fragment.einzel, List.getElem?_cons_zero]
+      have lengthOne : (LaderDeclCode (Decl.function name ordinary parameters result valid
+          measure body distinct returns effects : Decl before before)).length = 1 := by
+        simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
         omega
-      · refine ⟨(decl (Decl.function name ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code[0]?.getD Befehl.ende, ?_, ?_⟩
-        · simp only [decl, Fragment.anhaengen, Fragment.einzel, List.getElem?_cons_zero]
-        · simp only [IstDefiniereKopf, functionInstruction, Fragment.functionHeader]
-          exact ⟨_, _, _, _, _, _, _, _, rfl⟩
+      exact Or.inr ⟨lengthOne, header, firstHead, by
+        simp only [header, IstDefiniereKopf, functionInstruction, Fragment.functionHeader]⟩
   | asyncFunction args =>
-      right
-      refine ⟨?_, ?_, ?_⟩
-      · simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
+      let header := asyncFunctionHeader args.1.name
+        (args.1.parameters.map fun p => (Parameter.written p).type)
+        (writtenResult args.1.result) before.length (declaredEffects args.1.effects)
+        (asyncPollBody args.1.name (args.1.parameters.map fun p => (Parameter.written p).type)
+          (functionCode args.1.result none args.1.body))
+      have firstHead : (decl (Decl.asyncFunction args : Decl before before)).code[0]? = some header := by
+        simp only [header, decl, Fragment.mitScope_code, asyncFunctionFragment,
+          Fragment.anhaengen, Fragment.einzel, List.getElem?_cons_zero]
+      have lengthOne : (LaderDeclCode (Decl.asyncFunction args : Decl before before)).length = 1 := by
+        simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
         omega
-      · refine ⟨(decl (Decl.asyncFunction args : Decl before before)).code[0]?.getD Befehl.ende, ?_, ?_⟩
-        · simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
-            Fragment.einzel, List.getElem?_cons_zero]
-        · simp only [IstDefiniereKopf, asyncFunctionHeader, Fragment.functionHeader]
-          exact ⟨_, _, _, _, _, _, _, _, rfl⟩
+      exact Or.inr ⟨lengthOne, header, firstHead, by
+        simp only [header, IstDefiniereKopf, asyncFunctionHeader, Fragment.functionHeader]⟩
   | _ => left; simp only [LaderDeclCode]
 
 private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {b : Befehl}
@@ -71,8 +77,10 @@ private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {
     simpa only [List.append_assoc] using lookup
   rw [List.getElem?_append_right (by rw [hlen])] at lookup'
   rw [hlen, Nat.sub_self] at lookup'
-  rw [List.getElem?_append_left nonempty] at lookup'
-  exact lookup'
+  have lookup'' : (code ++ (follow ++ tail))[0]? = some b := by
+    simpa only [List.append_assoc] using lookup'
+  rw [List.getElem?_append_left nonempty] at lookup''
+  exact lookup''
 
 private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
     (pre tail : List Befehl) (hlen : pre.length = off) (hlenTail : tail.length = 2) :
@@ -90,11 +98,12 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
-        exact ⟨(off + 1, off + 2), by simp only [LaderSpans, List.mem_cons], by omega, by omega⟩
+        exact ⟨(off + 1, off + 2), by simp [LaderSpans], by omega, by omega⟩
       · have pcEq : pc = off + 1 := by omega
         subst pc
         have lenEq : (pre ++ tail).length = off + 2 := by
           simp only [List.length_append, hlen, hlenTail]
+        simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil, lenEq] at within
         omega
   | @step before middle after first rest ih =>
       intro pc b lookup here noDef within
@@ -104,14 +113,14 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
       rcases spMem with spFirst | spRest
       · subst sp
         have bandLe := LaderDeclCode.laenge_le first
-        have lenEq : (decl first).code.length = (LaderDeclCode first).length ∨
+        have lenEq : (LaderDeclCode first).length = (decl first).code.length ∨
             ((LaderDeclCode first).length = 1 ∧
               ∃ bkopf, (decl first).code[0]? = some bkopf ∧ IstDefiniereKopf bkopf) :=
           LaderDeclCode.laenge_gleich_oder_kopf first
         rcases lenEq with lenEq | ⟨lenEins, bkopf, firstHead, headIst⟩
         · by_cases same : pc + 1 < off + (LaderDeclCode first).length
           · exact ⟨(off, off + (LaderDeclCode first).length), by
-              simp only [LaderSpans, List.mem_append, List.mem_singleton], by omega, by omega⟩
+              by simp [LaderSpans], by omega, by omega⟩
           · obtain ⟨sp', sp'mem, sp'eq⟩ := laderSpans_anfang rest (off + (decl first).code.length)
             refine ⟨sp', ?_, ?_, ?_⟩
             · simpa only [LaderSpans, List.mem_append] using Or.inr sp'mem
@@ -123,7 +132,7 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
           subst pc
           have declLookup : (decl first).code[0]? = some b :=
             anErstemLesen hlen nonempty (by simpa only [List.append_assoc] using lookup)
-          have bEq : b = bkopf := Option.some.inj (firstHead.symm.trans declLookup)
+          have bEq : b = bkopf := (Option.some.inj (firstHead.symm.trans declLookup)).symm
           rcases headIst with ⟨name, ps, res, g, skip, m, calls, eff, bHead⟩
           rw [bEq] at noDef
           exact (noDef name ps res g skip m calls eff bHead).elim
@@ -134,9 +143,9 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
         have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail)[pc]? = some b := by
           simpa only [List.append_assoc] using lookup
         have within' : pc + 1 < ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail).length := by
-          simpa only [List.length_append, preLen] using within
+          simpa only [List.length_append, preLen, hlen] using within
         obtain ⟨sp', mem', lo', hi'⟩ := ih (off + (decl first).code.length) (pre ++ (decl first).code)
-          preLen hlenTail pc b lookup' ihHere noDef within'
+          preLen pc b lookup' ihHere noDef within'
         exact ⟨sp', by simpa only [LaderSpans, List.mem_append] using Or.inr mem', lo', hi'⟩
 
 theorem laderPcUnit_succ (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
