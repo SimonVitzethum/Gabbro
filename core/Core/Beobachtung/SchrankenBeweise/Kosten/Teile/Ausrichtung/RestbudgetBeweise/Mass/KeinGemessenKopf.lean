@@ -68,10 +68,10 @@ private theorem option_keinDefiniere (slot : Nat) (value : OptionInitializer sco
     KeinDefiniereCode (optionCode slot value).code := by
   cases value with
   | absent =>
-    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer] using
+    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer, List.nil_append] using
       KeinDefiniereCode.single (b := optionInstruction slot OptionInitializer.absent) rfl
   | present value fits =>
-    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer] using
+    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer, List.nil_append] using
       KeinDefiniereCode.append (ausdruck_keinDefiniere slot value)
         (KeinDefiniereCode.single (b := optionInstruction slot (OptionInitializer.present value fits)) rfl)
 
@@ -88,6 +88,14 @@ private theorem access_keinDefiniere {before after} (form : Access before after)
     apply_rules [KeinDefiniereCode.append, ausdruck_keinDefiniere, KeinDefiniereCode.single]
   all_goals rfl
 
+private theorem keinDefiniereCode_vonListe {code : List Befehl}
+    (h : ∀ b ∈ code, b.funktionsname = none) : KeinDefiniereCode code := by
+  intro i name ps res g skip m calls eff lookup
+  have hb := h (Befehl.definiere name ps res g skip m calls eff)
+    (List.mem_iff_getElem?.mpr ⟨i, lookup⟩)
+  simp only [Befehl.funktionsname] at hb
+  cases hb
+
 private theorem narrow_keinDefiniere {result scope lo hi}
     (source : Local scope (.int lo hi)) (lower upper : Int)
     (failure : NarrowFailure result scope) :
@@ -96,17 +104,9 @@ private theorem narrow_keinDefiniere {result scope lo hi}
     (narrowFailureCode failure).code.length ++ (narrowFailureCode failure).code) ++ [_])
   apply KeinDefiniereCode.append
   · apply KeinDefiniereCode.append
-    · intro i name ps res g skip m calls eff lookup
-      have none {b : Befehl} (member : b ∈ narrowTest source.index lower upper
-          (narrowFailureCode failure).code.length) : b.funktionsname = none :=
+    · exact keinDefiniereCode_vonListe (fun b mem =>
         narrowTest_all (fun b => b.funktionsname = none) rfl (by cases lower <;> rfl)
-          (by cases upper <;> rfl) rfl rfl rfl rfl rfl member
-      have member : (Befehl.definiere name ps res g skip m calls eff) ∈
-          narrowTest source.index lower upper (narrowFailureCode failure).code.length :=
-        List.mem_iff_getElem?.mpr ⟨i, lookup⟩
-      have this := none member
-      simp only [Befehl.funktionsname] at this
-      cases this
+          (by cases upper <;> rfl) rfl rfl rfl rfl rfl b mem)
     · cases failure with
       | void =>
         simpa only [narrowFailureCode, Fragment.einzel] using KeinDefiniereCode.single (b := Befehl.rueckVoid) rfl
