@@ -47,9 +47,13 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
       rw [← Vorziel.vorZiele_shift]
       exact member
     obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp member'
-    have innen := (Vorziel.exprVorZielInnen 0 condition) i b headLookup art z hz
+    have condLookup : (expr 0 condition).code[i]? = some b := by
+      rw [← List.getElem?_append_left inCond]
+      exact headLookup
+    have innen := (Vorziel.exprVorZielInnen 0 condition) i b condLookup art z hz
     have targetEq : target = pc + z := by omega
-    subst target
+    rw [targetEq]
+    simp only [Nat.add_sub_cancel_left]
     have zBelow : z < head := by omega
     refine ⟨(tail.zahle (yesCost + 1 + noCost)).zahle (head - z), ?_, ?_, ?_⟩
     · rw [List.getElem?_append_left (by simpa only [KostenRestZeile.laengeVor] using zBelow),
@@ -60,9 +64,9 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
   · have iEq : i = condLen := by omega
     subst i
     have bEq : b = .springeWenn 0 false (yesLen + 2) := by
-      simp only [head, List.getElem?_append_right (Nat.le_refl condLen),
-        List.getElem?_cons_zero, Option.some.injEq] at headLookup
-      simpa only [Nat.sub_self] using headLookup
+      simp only [yesLen, List.getElem?_append_right (Nat.le_refl (expr 0 condition).code.length),
+        Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at headLookup
+      exact headLookup
     subst b
     simp only [Vorziel.vorZiele, List.mem_cons, List.mem_singleton] at member
     have yesFirst : yesRows[0]? = some ((tail.zahle 1).zahle yesCost) :=
@@ -79,7 +83,10 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
     · have targetEq : target = pc + condLen + 1 := by omega
       subst target
       refine ⟨(tail.zahle 1).zahle yesCost, ?_, ?_, ?_⟩
-      · rw [List.getElem?_append_right (by omega : head ≤ head + 0),
+      · rw [List.getElem?_append_right (by
+            simp only [KostenRestZeile.laengeVor]
+            omega : ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).length ≤
+              pc + condLen + 1 - pc),
           Nat.sub_self]
         simpa only [head] using yesFirst
       · simp only [KostenRestZeile.zahle]
@@ -91,7 +98,10 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
         simp only [head, yesLenEq]
         omega
       refine ⟨tail.zahle noCost, ?_, ?_, ?_⟩
-      · rw [List.getElem?_append_right (by omega : head ≤ head + yesRows.length + 1),
+      · rw [List.getElem?_append_right (by
+            simp only [KostenRestZeile.laengeVor]
+            omega : ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).length ≤
+              pc + condLen + (yesLen + 2) - pc),
           Nat.add_sub_cancel_left, List.append_assoc,
           List.getElem?_append_right (by omega : yesRows.length ≤ yesRows.length + 1),
           Nat.sub_self, List.getElem?_cons_succ, List.getElem?_append_right (Nat.le_refl noRows.length),
@@ -124,11 +134,11 @@ theorem iteSprung_supplyFest (pc : Nat) (tail : KostenRestZeile)
         rw [List.getElem?_eq_some_iff]
         exact ⟨nonempty, rfl⟩
       refine ⟨suffix[0], ?_, ?_, ?_⟩
-      · rw [List.append_assoc, List.getElem?_append_right (by omega : 1 ≤ 1 + noRows.length),
-          idx, List.getElem?_cons_zero]
-        have drop : noRows.length + 1 - 1 = noRows.length := by omega
-        rw [drop, List.getElem?_append_right (Nat.le_refl noRows.length)]
-        simpa only [Nat.sub_self] using suffixFound
+      · simp only [Nat.zero_add, Nat.add_sub_cancel_left]
+        rw [List.getElem?_append_right (by omega : 1 ≤ noRows.length + 1),
+          Nat.sub_self, List.getElem?_append_right (Nat.le_refl noRows.length),
+          Nat.sub_self]
+        exact suffixFound
       · simp only [UnterProfilFest] at unter
         obtain ⟨fest, _⟩ := unter 0 (suffix[0]) suffixFound
         simp only [KostenRestZeile.zahle]
