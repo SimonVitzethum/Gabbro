@@ -391,15 +391,15 @@ instance : Encodable AussenOperation :=
   Encodable.ofLeftInjection aussenOperationZuSumme aussenOperationVonSumme
     (by intro op; cases op <;> rfl)
 
-abbrev AussenfrageSummeTyp : Type := (Nat × List Char × Nat × AussenOperation) ⊕ Nat
+abbrev AussenfrageSummeTyp : Type := (Nat × List Char × Nat × AussenOperation) ⊕ (Nat × Nat)
 
 def aussenfrageZuSumme : Aussenfrageform → AussenfrageSummeTyp
   | .frage ziel umgebung slot operation => .inl (ziel, umgebung, slot, operation)
-  | .verbrauche ziel => .inr ziel
+  | .verbrauche ziel elsePc => .inr (ziel, elsePc)
 
 def aussenfrageVonSumme : AussenfrageSummeTyp → Option Aussenfrageform
   | .inl (ziel, umgebung, slot, operation) => Option.some (.frage ziel umgebung slot operation)
-  | .inr ziel => Option.some (.verbrauche ziel)
+  | .inr (ziel, elsePc) => Option.some (.verbrauche ziel elsePc)
 
 instance : Encodable Aussenfrageform :=
   Encodable.ofLeftInjection aussenfrageZuSumme aussenfrageVonSumme
