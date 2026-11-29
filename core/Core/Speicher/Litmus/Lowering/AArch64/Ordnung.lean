@@ -19,34 +19,34 @@ namespace Gabbro.Core.Speicher
 namespace Graph
 
 variable {E F Ort Wert : Type} {G : Graph E Ort Wert} {H : Graph F Ort Wert}
-  {Z : a64Zusatz F} {ab : E → F} (L : LowerAArch64 G H Z ab)
+  {Z : a64Zusatz F} {ab : E → F}
 
 namespace LowerAArch64
 
 /-- An external reads-from edge is observed-by (the `a64rfe` clause of `a64obs`). -/
-theorem rf_extern_in_ob {a b : E} (hrf : G.rf a b) (hne : ¬ Z.gleich (ab a) (ab b)) :
+theorem rf_extern_in_ob (L : LowerAArch64 G H Z ab) {a b : E} (hrf : G.rf a b) (hne : ¬ Z.gleich (ab a) (ab b)) :
     H.a64ob Z (ab a) (ab b) :=
   a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf a b).1 hrf, hne⟩)
 
 /-- Program order leaving an acquire load is barrier-ordered-before (LDAR orders what follows). -/
-theorem po_in_ob_of_liest_stark {a b : E} (hpo : G.po a b) (hl : G.liest a)
+theorem po_in_ob_of_liest_stark (L : LowerAArch64 G H Z ab) {a b : E} (hpo : G.po a b) (hl : G.liest a)
     (hs : (G.modus a).stark) : H.a64ob Z (ab a) (ab b) :=
   a64ob_von_schritt (a64bob_von_akquire ⟨L.akq a hl hs, (L.einbettung.po a b).1 hpo⟩)
 
 /-- Program order entering a release store is barrier-ordered-before (STLR orders what precedes). -/
-theorem po_in_ob_of_schreibt_stark {a b : E} (hpo : G.po a b) (hs : G.schreibt b)
+theorem po_in_ob_of_schreibt_stark (L : LowerAArch64 G H Z ab) {a b : E} (hpo : G.po a b) (hs : G.schreibt b)
     (hm : (G.modus b).stark) : H.a64ob Z (ab a) (ab b) :=
   a64ob_von_schritt (a64bob_von_freigabe ⟨(L.einbettung.po a b).1 hpo, L.frg b hs hm⟩)
 
 /-- A release store before an acquire load is barrier-ordered-before (the AR clause). -/
-theorem po_in_ob_of_freigabe_akquire {a b : E} (hpo : G.po a b) (ha : G.schreibt a)
+theorem po_in_ob_of_freigabe_akquire (L : LowerAArch64 G H Z ab) {a b : E} (hpo : G.po a b) (ha : G.schreibt a)
     (hsa : (G.modus a).stark) (hb : G.liest b) (hsb : (G.modus b).stark) :
     H.a64ob Z (ab a) (ab b) :=
   a64ob_von_schritt (a64bob_von_ar ⟨L.frg a ha hsa, (L.einbettung.po a b).1 hpo,
     L.akq b hb hsb⟩)
 
 /-- A relaxed load before a store is ordered by the branch dependency the lowering inserts. -/
-theorem po_in_ob_of_relaxed_lesen {a b : E} (hpo : G.po a b) (hl : G.liest a)
+theorem po_in_ob_of_relaxed_lesen (L : LowerAArch64 G H Z ab) {a b : E} (hpo : G.po a b) (hl : G.liest a)
     (hs : G.schreibt b) (hn : ¬ (G.modus a).stark) : H.a64ob Z (ab a) (ab b) := by
   apply a64ob_von_schritt
   apply a64dob_von_addr
@@ -59,7 +59,7 @@ def NurSpeicher (G : Graph E Ort Wert) : Prop := ∀ a, G.liest a ∨ G.schreibt
 
 /-- **Every program-order edge of a strong, fence-free, memory-only source is target-ordered.**
     The three clauses above cover all four possibilities for `(a, b)`. -/
-theorem po_in_ob_of_stark (hf : G.OhneZaun) (hmem : NurSpeicher G)
+theorem po_in_ob_of_stark (L : LowerAArch64 G H Z ab) (hf : G.OhneZaun) (hmem : NurSpeicher G)
     (hstark : ∀ a, (G.modus a).stark) {a b : E} (hpo : G.po a b) :
     H.a64ob Z (ab a) (ab b) := by
   rcases hmem a with hla | hsa
@@ -70,14 +70,14 @@ theorem po_in_ob_of_stark (hf : G.OhneZaun) (hmem : NurSpeicher G)
 
 /-- **A direct synchronisation across contexts is target-ordered**: the source `rf` edge becomes
     an external reads-from edge. This is the synchronisation used by every `seq_cst` litmus below. -/
-theorem sw_direkt_in_ob {a b : E} (hrf : G.rf a b) (ha : G.schreibt a) (hb : G.liest b)
+theorem sw_direkt_in_ob (L : LowerAArch64 G H Z ab) {a b : E} (hrf : G.rf a b) (ha : G.schreibt a) (hb : G.liest b)
     (hsa : (G.modus a).stark) (hsb : (G.modus b).stark)
     (hne : ¬ Z.gleich (ab a) (ab b)) : H.a64ob Z (ab a) (ab b) :=
   L.rf_extern_in_ob hrf hne
 
 /-- Happens-before of a strong, fence-free, memory-only source with direct synchronisation is
     target-ordered: each `hb` step is program order or such a synchronisation. -/
-theorem hb_in_ob_of_stark_direkt (hf : G.OhneZaun) (hmem : NurSpeicher G)
+theorem hb_in_ob_of_stark_direkt (L : LowerAArch64 G H Z ab) (hf : G.OhneZaun) (hmem : NurSpeicher G)
     (hstark : ∀ a, (G.modus a).stark)
     (hsw : ∀ a b, G.sw a b → G.rf a b ∧ ¬ Z.gleich (ab a) (ab b)) {a b : E}
     (h : G.hb a b) : H.a64ob Z (ab a) (ab b) := by
@@ -95,7 +95,7 @@ theorem hb_in_ob_of_stark_direkt (hf : G.OhneZaun) (hmem : NurSpeicher G)
 /-- No-thin-air of a strong, fence-free, memory-only source: every `po ∪ rf` step is ordered in the
     target (program order as above, reads-from by external visibility; an internal reads-from edge
     of a strong source is also program-ordered and thus covered). -/
-theorem porf_in_ob_of_stark_direkt (hf : G.OhneZaun) (hmem : NurSpeicher G)
+theorem porf_in_ob_of_stark_direkt (L : LowerAArch64 G H Z ab) (hf : G.OhneZaun) (hmem : NurSpeicher G)
     (hstark : ∀ a, (G.modus a).stark)
     (hrf_ext : ∀ a b, G.rf a b → Z.gleich (ab a) (ab b) → G.po a b) {a b : E}
     (h : G.porf a b) : H.a64ob Z (ab a) (ab b) := by
