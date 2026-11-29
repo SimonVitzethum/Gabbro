@@ -9,6 +9,19 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+
+theorem stmtRufSupply_code_pos (tree : Stmt result before after) : 0 < (stmt tree).code.length := by
+  cases tree <;> simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+    List.length_append, List.length_singleton, callCode, releaseFragment]
+  all_goals try omega
+  case access form =>
+    cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton] <;> omega
+  case narrowElse source _ _ lower upper _ failure =>
+    simp only [narrowCode, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton]
+    omega
+
 theorem keinRuf_einzel (b : Befehl) (no : kostenTaktart b ≠ .ruf) : KeinRufbefehl [b] := by
   unfold KeinRufbefehl
   intro i x lookup art
