@@ -122,12 +122,14 @@ theorem kostenRestAmOrt_calleeAdresse_ist_tabelle
     unfold Funktion.finde at h
     exact Subtype.ext (beq_iff_eq.mp (List.find?_some
       (p := fun f : Funktion => f.name.val == name.val) h))
-  have layout : (programm u).code = (pre ++ [header]) ++
-      (measurePrologue kern.mass).code ++ (bracedBlock kern.koerper.2.2).code ++
-        [.rueckVoid] ++ post ++ [.starte mainName, .ende] := by
+  let tail := (measurePrologue kern.mass).code ++ (bracedBlock kern.koerper.2.2).code ++
+    [.rueckVoid] ++ post ++ [.starte mainName, .ende]
+  have layout : (programm u).code = (pre ++ [header]) ++ tail := by
+    dsimp only [tail]
     simp only [programm, Fragment.mitScope, Fragment.mitGrenzen, Fragment.anhaengen,
       Fragment.einzel, List.append_assoc]
     rw [codeU]
+    simp only [List.append_assoc]
   have adresseEq : callee.adresse = pre.length + 1 :=
     funktion_adresse_istKopfPosition u r nodup herkunft calleeMem
       (layout := layout) (headName := by simpa only [calleeName] using headName)
