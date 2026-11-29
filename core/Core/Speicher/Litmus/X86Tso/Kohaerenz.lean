@@ -66,7 +66,7 @@ def XTsoCoWWVerbotenAussage : Prop :=
 
 theorem xtso_coww_verboten : XTsoCoWWVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, w₁, w₂, h₁, h₂, p, ho, m⟩
-  have vorwärts : G.mo w₁ w₂ := hxt.fifo w₁ w₂ p h₁ h₂ ho
+  have vorwärts : G.mo w₁ w₂ := hxt.fifo w₁ w₂ p h₁.1 h₂.1 ho
   exact hxt.wf.mo_irrefl w₁ (hxt.wf.mo_trans w₁ w₂ w₁ vorwärts m)
 
 end Gabbro.Core.Speicher
