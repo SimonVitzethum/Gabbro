@@ -31,6 +31,33 @@ private theorem keinLoopSpringeWenn (slot : Nat) (value : Bool) (distance : Nat)
   keinLoop_singletonF _ _ rfl
     (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
 
+
+private theorem keinTestAusKeinLoop {code : List Befehl} (clean : KeinLoopbefehl code) :
+    ∀ i b, code[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
+  intro i b lookup
+  exact (clean i b lookup).2
+
+private theorem keinTestAppend {code tail : List Befehl}
+    (front : ∀ i b, code[i]? = some b → kostenTaktart b ≠ .schleifenTest)
+    (back : ∀ i b, tail[i]? = some b → kostenTaktart b ≠ .schleifenTest) :
+    ∀ i b, (code ++ tail)[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
+  intro i b lookup
+  by_cases inside : i < code.length
+  · exact front i b ((List.getElem?_append_left inside).symm.trans lookup)
+  · exact back (i - code.length) b
+      ((List.getElem?_append_right (Nat.le_of_not_gt inside)).symm.trans lookup)
+
+private theorem keinTestSingletonF {b : Befehl} {art : KostenTaktart}
+    (h : kostenTaktart b = art) (noTest : art ≠ .schleifenTest) :
+    ∀ i c, [b][i]? = some c → kostenTaktart c ≠ .schleifenTest := by
+  intro i c lookup
+  cases i with
+  | zero =>
+      cases Option.some.inj lookup
+      intro ht
+      exact noTest (h.symm.trans ht)
+  | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
+
 mutual
 
 theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
@@ -58,18 +85,21 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (pc + layout.1.length) layout.2 body computed estimate
       have bodyLen : bodyRows.length = bodyCode.length := by
         simpa only [bodyCode] using bracedRestProfil_laenge oracle _ _ body computed
-      have cleanPrefix : KeinLoopbefehl ((expr 0 bound).code ++
-          [.setzePasszahl 0 (cond + 1)] ++ (expr 0 condition).code) := by
-        apply KeinLoopbefehl.append
-        · exact KeinLoopbefehl.append (expr_keinLoop bound 0)
-            (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
-              (by simp only [kostenTaktart]; decide))
-        · exact expr_keinLoop condition 0
+      have cleanPrefix : ∀ i b, ((expr 0 bound).code ++
+          [.setzePasszahl 0 (cond + 1)] ++ (expr 0 condition).code)[i]? = some b →
+          kostenTaktart b ≠ .schleifenTest := by
+        apply keinTestAppend
+        · apply keinTestAppend
+          · exact keinTestAusKeinLoop (expr_keinLoop bound 0)
+          · exact keinTestSingletonF (b := .setzePasszahl 0 (cond + 1)) rfl
+              (by simp only [kostenTaktart]; decide)
+        · exact keinTestAusKeinLoop (expr_keinLoop condition 0)
       have headSupply : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some ⟨name, r⟩))
           (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++ suffix) := by
         dsimp only [headCode]
-        exact loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := cond)
+        simpa only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append] using
+          (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := cond)
           (bodyCost := bodyCost) (cleanup := 0) (passes := boundSchranke bound)
           (bodyLength := bodyCode.length) (tail := tail) (name := name)
           (vorCode := (expr 0 bound).code ++ [.setzePasszahl 0 (cond + 1)] ++
@@ -78,16 +108,18 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (bodyRows := bodyRows) (suffix := suffix) (by omega) (by simp only [List.length_append, List.length_singleton, init, cond])
           cleanPrefix (by simp only [whileInstruction, kostenTaktart])
           (by simp only [whileInstruction, kostenTestWeite, bodyCode]) bodyFirst
-          (by simpa only [bodyCode] using bodyLen) suffixHead
+          (by simpa only [bodyCode] using bodyLen) suffixHead)
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
           (bodyRows.map (fun r => some ⟨name, r⟩))
           ([some ⟨name, layout.2⟩] ++ suffix) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
           (pc + layout.1.length) layout.2 (rows := bodyRows)
           (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed (by simp)
+        have hlen0 : layout.1.length = init + 0 + 1 := by
+          dsimp only [layout]
+          exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
         have hlen : headCode.length = layout.1.length := by
-          simp only [headCode, List.length_append, List.length_singleton, init, cond,
-            schleifenRestZeilen_kopf_laenge]
+          simp only [headCode, List.length_append, List.length_singleton, init, hlen0]
         rw [hlen]
         simpa only [bodyCode, layout] using inner
       have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
@@ -96,7 +128,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have total := LoopTestSupplyOrt.append headSupply
         (LoopTestSupplyOrt.append bodySupply postSupply)
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        headCode, bodyCode, List.append_assoc] using total
+        headCode, bodyCode, layout, init, cond, jump, List.append_assoc] using total
 
   | .forRange nameVar ordinary lower upper _ overflow body => by
       rename_i low lowHi high highLo
@@ -107,7 +139,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       let init := (expr 0 lower).code.length + (expr 1 upper).code.length + 1
       let layout := schleifenRestZeilen tail (pc + init) init 0 bodyCost 1 (forSchranke lower upper)
       let jump := (bracedBlock body).code.length + 1
-      let index := (rangeBinding nameVar low highLo).type
+      let index := (rangeBinding nameVar low✝ high).type
       let forAnfangInst := Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
         (BracedBlock.rangeUses nameVar body).1
         ((BracedBlock.rangeUses nameVar body).2 && overflow.isNone)
@@ -119,10 +151,13 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (pc + layout.1.length) layout.2 body computed estimate
       have bodyLen : bodyRows.length = bodyCode.length := by
         simpa only [bodyCode] using bracedRestProfil_laenge oracle _ _ body computed
-      have cleanPrefix : KeinLoopbefehl ((expr 0 lower).code ++ (expr 1 upper).code ++ [forAnfangInst]) := by
-        apply KeinLoopbefehl.append
-        · exact KeinLoopbefehl.append (expr_keinLoop lower 0) (expr_keinLoop upper 1)
-        · exact keinLoop_singletonF _ _ rfl (by simp only [forAnfangInst, kostenTaktart]; decide)
+      have cleanPrefix : ∀ i b, ((expr 0 lower).code ++ (expr 1 upper).code ++
+          [forAnfangInst])[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
+        apply keinTestAppend
+        · apply keinTestAppend
+          · exact keinTestAusKeinLoop (expr_keinLoop lower 0)
+          · exact keinTestAusKeinLoop (expr_keinLoop upper 1)
+        · exact keinTestSingletonF (b := forAnfangInst) rfl
             (by simp only [forAnfangInst, kostenTaktart]; decide)
       have headSupply : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some ⟨name, r⟩))
@@ -137,7 +172,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (bodyRows := bodyRows) (suffix := suffix) (by omega) (by simp only [List.length_append, List.length_singleton, init])
           cleanPrefix (by simp only [forInstruction, kostenTaktart])
           (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
-          (by simpa only [bodyCode] using bodyLen) suffixHead
+          (by simpa only [bodyCode] using bodyLen) suffixHead)
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
           (bodyRows.map (fun r => some ⟨name, r⟩))
           ([some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix) := by
@@ -145,9 +180,11 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (pc + layout.1.length) layout.2 (rows := bodyRows)
           (suffix := [some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix)
           computed (by simp)
+        have hlen0 : layout.1.length = init + 0 + 1 := by
+          dsimp only [layout]
+          exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
         have hlen : headCode.length = layout.1.length := by
-          simp only [headCode, List.length_append, List.length_singleton, init, cond,
-            schleifenRestZeilen_kopf_laenge]
+          simp only [headCode, List.length_append, List.length_singleton, init, hlen0]
         rw [hlen]
         simpa only [bodyCode, layout] using inner
       have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
@@ -161,7 +198,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have total := LoopTestSupplyOrt.append headSupply
         (LoopTestSupplyOrt.append bodySupply postSupply)
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        headCode, bodyCode, forAnfangInst, List.append_assoc, Nat.add_assoc] using total
+        headCode, bodyCode, forAnfangInst, layout, init, jump, List.append_assoc,
+        Nat.add_assoc] using total
 
   | .ite condition yes no => by
       simp only [stmtRestProfil] at profile
@@ -262,7 +300,7 @@ theorem blockRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       have tailFirst : (right ++ [tail])[0]? = some (tail.zahle cost) :=
-        blockFirst oracle oracleBound (pc + left.length) tail rest rightProfile restEstimate
+        blockFirstF oracle oracleBound (pc + left.length) tail rest rightProfile restEstimate
       have leftSuffixHead : (right.map (fun r => some ⟨name, r⟩) ++ suffix)[0]? =
           some (some ⟨name, tail.zahle cost⟩) := by
         by_cases empty : right = []
