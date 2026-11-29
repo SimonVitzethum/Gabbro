@@ -55,8 +55,9 @@ theorem findeKern_check_imProlog {u : Ast.Unit} {name : Identifier}
   · refine ⟨pre, post, header, layout, ?_, ?_⟩
     · rw [pcEq]
       omega
-    · rw [pcEq, prologLen]
+    · rw [pcEq]
       simp only [List.length_append, List.length_singleton]
+      rw [prologLen]
       omega
   · rw [layout, pcEq]
     rw [List.getElem?_append_left (by
