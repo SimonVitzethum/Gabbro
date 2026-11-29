@@ -22,21 +22,21 @@ variable {E Ort Wert : Type} {G : Graph E Ort Wert} {W : Welt E}
 theorem kreis4 {a b c d : E} (hk : RvwmoKonsistent G W)
     (ab : modellSchritt G W a b) (bc : modellSchritt G W b c)
     (cd : modellSchritt G W c d) (da : modellSchritt G W d a) : False :=
-  hk.2.2.1 a (((.single ab).tail bc).tail cd).tail da
+  hk.2.2.1 a ((((.single ab).tail bc).tail cd).tail da)
 
 /-- A five-edge cycle in the model relation is impossible. -/
 theorem kreis5 {a b c d e : E} (hk : RvwmoKonsistent G W)
     (ab : modellSchritt G W a b) (bc : modellSchritt G W b c)
     (cd : modellSchritt G W c d) (de : modellSchritt G W d e)
     (ea : modellSchritt G W e a) : False :=
-  hk.2.2.1 a ((((.single ab).tail bc).tail cd).tail de).tail ea
+  hk.2.2.1 a (((((.single ab).tail bc).tail cd).tail de).tail ea)
 
 /-- A six-edge cycle in the model relation is impossible. -/
 theorem kreis6 {a b c d e f : E} (hk : RvwmoKonsistent G W)
     (ab : modellSchritt G W a b) (bc : modellSchritt G W b c)
     (cd : modellSchritt G W c d) (de : modellSchritt G W d e)
     (ef : modellSchritt G W e f) (fa : modellSchritt G W f a) : False :=
-  hk.2.2.1 a (((((.single ab).tail bc).tail cd).tail de).tail ef).tail fa
+  hk.2.2.1 a ((((((.single ab).tail bc).tail cd).tail de).tail ef).tail fa)
 
 /-- The injections of the four components of `modellSchritt`. -/
 theorem schritt_mo {a b : E} (h : G.mo a b) : modellSchritt G W a b := Or.inl h
@@ -60,46 +60,63 @@ theorem koh_poL {a b : E} (h : poLoc G W a b) : kohaerenzSchritt G W a b :=
 /-- RCsc annotations keep two accesses in preserved program order (rule 7). -/
 theorem ppoVonRcsc {a b : E} (ha : rcsc G W a) (h : G.po a b) (hb : rcsc G W b) :
     ppo G W a b := by
-  simp only [ppo, ppo7, ha, hb, h, and_true, true_and, or_true]
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, h, hb⟩))))))
 
 /-- An acquire annotation orders the access before a later memory access (rule 5). -/
 theorem ppoVonErwerb {a b : E} (ha : erwerb G W a) (h : G.po a b) (hb : mem G W b) :
     ppo G W a b := by
-  simp only [ppo, ppo5, ha, hb, h, and_true, true_and, or_true]
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, h, hb⟩))))
 
 /-- A release annotation orders an earlier memory access before it (rule 6). -/
 theorem ppoVonFreigabe {a b : E} (ha : mem G W a) (h : G.po a b) (hb : freigabe G W b) :
     ppo G W a b := by
-  simp only [ppo, ppo6, ha, hb, h, and_true, true_and, or_true]
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, h, hb⟩)))))
 
 /-- A data dependency into a store is preserved program order (rule 10). -/
 theorem ppoVonDaten {a b : E} (ha : mem G W a) (hd : W.dataDep a b) (hb : schreibe G W b) :
     ppo G W a b := by
-  simp only [ppo, ppo10, ha, hd, hb, and_true, true_and, or_true]
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hd, hb⟩)))))))))
 
 /-- An address dependency between memory accesses is preserved program order (rule 9). -/
 theorem ppoVonAdresse {a b : E} (ha : mem G W a) (hd : W.addrDep a b) (hb : mem G W b) :
     ppo G W a b := by
-  simp only [ppo, ppo9, ha, hd, hb, and_true, true_and, or_true]
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hd, hb⟩))))))))
 
 /-- A `fence rw,rw` between two memory accesses is preserved program order (rule 4). -/
 theorem ppoVonZaunRwrw {a b f : E} (hf : W.fence f = .rwrw) (p₁ : G.po a f) (p₂ : G.po f b)
     (ha : mem G W a) (hb : mem G W b) : ppo G W a b := by
   have hz : zaunSchritt G W .rwrw a b := ⟨f, p₁, hf, p₂⟩
-  simp only [ppo, ppo4, hz, ha, hb, and_true, true_and, or_true]
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hz, ha, hb⟩))))))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
 /-- A `fence r,r` between two loads is preserved program order (rule 4). -/
 theorem ppoVonZaunRr {a b f : E} (hf : W.fence f = .rr) (p₁ : G.po a f) (p₂ : G.po f b)
     (ha : lese G W a) (hb : lese G W b) : ppo G W a b := by
   have hz : zaunSchritt G W .rr a b := ⟨f, p₁, hf, p₂⟩
-  simp only [ppo, ppo4, hz, ha, hb, and_true, true_and, or_true]
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inl ⟨hz, ha, hb⟩
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
 /-- A `fence.tso` orders a store before a load (rule 4). -/
 theorem ppoVonTso {a b f : E} (hf : W.fence f = .tso) (p₁ : G.po a f) (p₂ : G.po f b)
     (ha : schreibe G W a) (hb : lese G W b) : ppo G W a b := by
   have hz : zaunSchritt G W .tso a b := ⟨f, p₁, hf, p₂⟩
   have hm : mem G W b := Or.inl hb
-  simp only [ppo, ppo4, hz, hz, ha, hb, hm, and_true, true_and, or_true]
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hz, Or.inr ⟨ha, hm⟩⟩))))))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
 /-- An external reads-from edge is a step of the model relation. -/
 theorem rfeVonRf {a b : E} (h : G.rf a b) (hh : W.hart a ≠ W.hart b) : rfe G W a b :=
@@ -192,6 +209,6 @@ def CoRRVerbotenAussage : Prop :=
 
 theorem coRR_verboten : CoRRVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, W, hk, r₁, r₂, w₁, w₂, p, f₁, f₂, r⟩
-  exact hk.2.1 r₁ (((.single (koh_poL p)).tail (koh_rb r)).tail (koh_rf f₁))
+  exact hk.2.1 r₁ ((((.single (koh_poL p)).tail (koh_rb r)).tail (koh_rf f₁)))
 
 end Gabbro.Core.Katalog.Rows.RiscV
