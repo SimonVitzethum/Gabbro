@@ -38,8 +38,7 @@ private def cellWitnessRay : CellVec := [0, 0, 0, 0, 0, 0]
 theorem mma_satisfiable : ∃ tree : CellTree .mma, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   refine ⟨.mma 1 1 1 .f16 idA idB idC idE idE, cellWitnessState, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
-    Option.isSome_some]
+  decide
 
 theorem mmaSparse_satisfiable : ∃ tree : CellTree .mmaSparse, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -48,15 +47,12 @@ theorem mmaSparse_satisfiable : ∃ tree : CellTree .mmaSparse, ∃ s : CellStat
       (idB, .sparseTile 1 1 [(0, 0, 1)]) ::
       (idC, .tile [[0]]) :: [] }
   refine ⟨.mmaSparse 1 1 1 .i8 idA idB idC idE idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, s,
-    Option.isSome_some]
+  decide
 
 theorem intersectBox_satisfiable : ∃ tree : CellTree .intersectBox, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   refine ⟨.intersectBox idD idE idC idE, cellWitnessState, ?_⟩
-  simp only [cellEvaluate, cellValue, cellHandleValid, cellWitnessState,
-    boxHit, cellAxisHit, cellVecAt, rayOrigin, rayDirection, cellWitnessRay,
-    CellValue.bvhNode.injEq, Option.isSome_some]
+  decide
 
 theorem intersectTriangle_satisfiable : ∃ tree : CellTree .intersectTriangle, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -64,7 +60,7 @@ theorem intersectTriangle_satisfiable : ∃ tree : CellTree .intersectTriangle, 
     values := (idB, .triangle [0, 0] [1, 0] [0, 1]) ::
       (idE, .vec [0, 0, 0, 0, 0, 0]) :: [] }
   refine ⟨.intersectTriangle idB idE idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellHandleValid, s, Option.isSome_some]
+  decide
 
 theorem traverse_satisfiable : ∃ tree : CellTree .traverse, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -73,17 +69,14 @@ theorem traverse_satisfiable : ∃ tree : CellTree .traverse, ∃ s : CellState,
       (idE, .vec [0, 0, 0, 0, 0, 0]) ::
       (idB, .sampler 0) :: [] }
   refine ⟨.traverse idA idE idB idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, s,
-    traverseHit, firstNodeHit, boxHit, cellAxisHit, cellVecAt,
-    rayOrigin, rayDirection, CellValue.bvhNode.injEq, Option.isSome_some]
+  decide
 
 theorem reorder_satisfiable : ∃ tree : CellTree .reorder, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   let s : CellState := { cellWitnessState with
     values := (idA, .vec [1]) :: (idB, .hitList [.hit 0 7]) :: [] }
   refine ⟨.reorder idA idB idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellHandleValid, s, List.length_cons,
-    List.length_nil, Nat.reduceEqDiff, decide_true, Option.isSome_some]
+  decide
 
 theorem sample_satisfiable : ∃ tree : CellTree .sample, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -91,16 +84,14 @@ theorem sample_satisfiable : ∃ tree : CellTree .sample, ∃ s : CellState,
     values := (idF, .texture 1 1 [1]) ::
       (idA, .coords [0, 0]) :: (idB, .sampler 0) :: [] }
   refine ⟨.sample idF idA idB idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, s,
-    Option.isSome_some]
+  decide
 
 theorem gather_satisfiable : ∃ tree : CellTree .gather, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   let s : CellState := { cellWitnessState with
     values := (idF, .texture 1 1 [1]) :: (idA, .coords [0, 0]) :: [] }
   refine ⟨.gather idF idA idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, s,
-    Option.isSome_some]
+  decide
 
 theorem cellSatisfiable : CellSatisfiableAussage := by
   intro form
