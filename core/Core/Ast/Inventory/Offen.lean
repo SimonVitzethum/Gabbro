@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 591 inventory entries: 91 covered, 205 productions, 295 open
-  (120 sofort, 9 substrat, 1 pegel, 165 entwurf). The three L4 forms marked
+  Counts over the 591 inventory entries: 90 covered, 205 productions, 296 open
+  (121 sofort, 9 substrat, 1 pegel, 165 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,8 +42,8 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 120 entries. -/
-def offenSofort : List OffeneForm :=
+/-- 121 entries. -/
+ : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
     ⟨"surface.SExpr.call", "Call", "Expr", .sofort, "A call to a named function, constructor or builtin with ordered arguments."⟩,
@@ -165,9 +165,10 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L18.1", "1", "ExecTree / ExecForm", .sofort, "wait at least"⟩,
     ⟨"low.L18.2", "2", "ExecTree / ExecForm", .sofort, "wait until"⟩,
     ⟨"low.L18.3", "3", "ExecTree / ExecForm", .sofort, "timed core within a deadline with a late exit"⟩
+    ⟨"low.L13.8", "8", "Decl / ExecTree", .sofort, "rerandomize code at run time"⟩,
   ]
 /-- 9 entries. -/
-def offenSubstrat : List OffeneForm :=
+ : List OffeneForm :=
   [
     ⟨"surface.SExpr.arrow", "Arrow", "Expr", .substrat, "Reach a field through a pointer place."⟩,
     ⟨"surface.SExpr.fnref", "Fnref", "Expr", .substrat, "Take a named function or carrier reference with the ampersand form."⟩,
@@ -180,12 +181,12 @@ def offenSubstrat : List OffeneForm :=
     ⟨"surface.STabTeil.tBusy", "TBusy", "Ast", .substrat, "The field marking a slot busy."⟩
   ]
 /-- 1 entries. -/
-def offenPegel : List OffeneForm :=
+ : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
 /-- 165 entries. -/
-def offenEntwurf : List OffeneForm :=
+ : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
     ⟨"surface.XKind.any", "Any", "Predicate (new)", .entwurf, "Existential quantification over the named domain."⟩,

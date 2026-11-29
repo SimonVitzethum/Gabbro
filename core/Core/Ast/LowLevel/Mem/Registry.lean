@@ -8,6 +8,7 @@ public import Core.Ast.LowLevel.Iommu.FaultActivation
 public import Core.Ast.LowLevel.Mem.RegionObligations
 public import Core.Ast.LowLevel.Mem.SpaceObligations
 public import Core.Ast.LowLevel.Mem.VirtObligations
+public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
 
 @[expose] public section
 
@@ -199,6 +200,7 @@ def MeaningAussageMem : MemForm → Prop
   | .ioGroupOf => IoGroupOfMeaningAussage ∧ IoGroupAuthorityAussage ∧ IoGroupContinuationAussage
   | .attachIoGroup => AttachIoGroupMeaningAussage ∧ AttachIoGroupRoutingAussage
   | .dmaFaultEntry => DmaFaultEntryMeaningAussage ∧ DmaFaultEntryDeliveryAussage
+  | .deviceAt => DeviceAtMeaningAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
@@ -302,6 +304,7 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.ioGroupOf then MemForm.ioGroupOf
     else if constructor == ``MemTree.attachIoGroup then MemForm.attachIoGroup
     else if constructor == ``MemTree.dmaFaultEntry then MemForm.dmaFaultEntry
+    else if constructor == ``MemTree.deviceAt then MemForm.deviceAt
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
 
