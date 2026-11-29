@@ -27,8 +27,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     (stmtRestProfil oracle pc tail s).map List.length =
       (stmtRestProfil oracle pc tail s).map (fun _ => (stmt s).code.length) :=
   match s with
-  | .whileBounded .. => by
-    rename_i lo hi nonnegative overflow condition bound staticBound body
+  | .whileBounded condition bound static nonnegative handler body => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -55,8 +54,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | .forRange .. => by
-    rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
+  | .forRange name ordinary lo hi static handler body => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -83,8 +81,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | .ite .. => by
-    rename_i condition yes no
+  | .ite condition yes no => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -110,8 +107,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | .variantMatch .. => by
-    rename_i matchName labels payloads value arms
+  | .variantMatch value arms => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -274,8 +270,7 @@ theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) 
       (blockRestProfil oracle pc tail b).map (fun _ => (block b).code.length) :=
   match b with
   | .done => rfl
-  | .step .. => by
-    rename_i first rest
+  | .step first rest => by
     simp only [blockRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -302,8 +297,7 @@ theorem bracedRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat)
     (bracedRestProfil oracle pc tail b).map List.length =
       (bracedRestProfil oracle pc tail b).map (fun _ => (bracedBlock b).code.length) :=
   match b with
-  | .braces .. => by
-    rename_i body
+  | .braces body => by
     simp only [bracedRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -328,8 +322,7 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       (armsRestProfil oracle pc tail arms).map (fun _ => (variantArms arms).body.code.length) :=
   match arms with
   | .done => rfl
-  | .nullary .. => by
-    rename_i label valid body rest
+  | .nullary label valid body rest => by
     simp only [armsRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -350,8 +343,7 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.anhaengen, Fragment.mitScope, MatchCode.prepend, List.length_append,
       List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | .payload .. => by
-    rename_i label binder ordinary body rest
+  | .payload label binder ordinary body rest => by
     simp only [armsRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -372,8 +364,7 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.anhaengen, Fragment.mitScope, MatchCode.prepend, List.length_append,
       List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | .wildcard .. => by
-    rename_i body nonempty shape
+  | .wildcard body nonempty shape => by
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge_map oracle pc tail body
 
