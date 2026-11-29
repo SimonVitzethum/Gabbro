@@ -16,7 +16,7 @@ theorem basisTabelle_namen (kerne : List (Identifier × FunktionsKern)) :
   | nil => rfl
   | cons row rows ih => simp only [List.map_cons, ih]
 
-theorem volleAufrufEbenen_namen {kerne basis table : KostenTabelle} {n : Nat}
+theorem volleAufrufEbenen_namen {kerne : List (Identifier × FunktionsKern)} {basis table : KostenTabelle} {n : Nat}
     (basisNames : basis.map Prod.fst = kerne.map Prod.fst)
     (computed : volleAufrufEbenen kerne n basis = some table) :
     table.map Prod.fst = kerne.map Prod.fst := by
@@ -32,7 +32,7 @@ theorem volleAufrufEbenen_namen {kerne basis table : KostenTabelle} {n : Nat}
       simp only [layer, Option.bind_some] at computed
       exact volleAufrufEbenen_namen (schaetzeAufrufebene_namen layer) computed
 
-theorem volleAufrufEbenen_erste {kerne basis table : KostenTabelle} {n : Nat}
+theorem volleAufrufEbenen_erste {kerne : List (Identifier × FunktionsKern)} {basis table : KostenTabelle} {n : Nat}
     (computed : volleAufrufEbenen kerne (n + 1) basis = some table) :
     ∃ first, schaetzeAufrufebene kerne basis = some first := by
   dsimp only [volleAufrufEbenen] at computed
@@ -40,7 +40,7 @@ theorem volleAufrufEbenen_erste {kerne basis table : KostenTabelle} {n : Nat}
   | none => simp only [layer, Option.bind_eq_bind, Option.bind_none] at computed; cases computed
   | some first => exact ⟨first, layer⟩
 
-theorem schaetzeAufrufebene_erfolg {kerne inner outer : KostenTabelle}
+theorem schaetzeAufrufebene_erfolg {kerne : List (Identifier × FunktionsKern)} {inner outer : KostenTabelle}
     (computed : schaetzeAufrufebene kerne inner = some outer) :
     ∀ entry, entry ∈ kerne →
       ∃ cost, schaetzeBracedBlock
@@ -73,6 +73,19 @@ theorem schaetzeAufrufebene_erfolg {kerne inner outer : KostenTabelle}
           | none => simp only [hb, Option.bind_eq_bind, Option.bind_none] at hfirst; cases hfirst
           | some cost => exact ⟨cost, hb⟩
         · exact ih (firstRow :: restRows) (by change rows.mapM f = some (firstRow :: restRows); rw [hrest]) mem
+
+
+theorem funktionsKerne_step_subset {before mid after} (first : Decl before mid)
+    (rest : UnitBody mid after) :
+    ∀ entry, entry ∈ funktionsKerne rest → entry ∈ funktionsKerne (UnitBody.step first rest) := by
+  intro entry mem
+  cases first with
+  | function name ordinary parameters result valid decreases body distinct returns effects =>
+    simp only [funktionsKerne, List.mem_cons]
+    exact Or.inr mem
+  | constant .. | record .. | tagged .. | table .. | effectGroup .. |
+    environment .. | asyncFunction .. =>
+    simpa only [funktionsKerne] using mem
 
 theorem funktionRestProfil_erfolg {inner : Option KostenTabelle} {pc : Nat}
     {measure : Option (Measure scope)} {body : BracedBlock result scope}
@@ -131,12 +144,11 @@ theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option KostenT
         ∃ cost, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
           entry.2.koerper.2.2 = some cost := by
       intro table hinner entry mem
-      exact finite table hinner entry (by simp only [funktionsKerne]; exact Or.inr mem)
+      exact finite table hinner entry (funktionsKerne_step_subset first rest entry mem)
     obtain ⟨right, hright⟩ := ih (pc + left.length) restFinite
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
-    rw [hleft, hright]
-    rfl
+    simp only [hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabelle}
     (computed : kostenEbene u depth = some table)
@@ -157,8 +169,7 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
     refine ⟨rows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩], ?_⟩
     unfold unitRestProfil
     dsimp only
-    rw [computed, callee]
-    simp only [hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    simp only [computed, callee, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
   | succ n =>
     obtain ⟨first, hfirst⟩ := volleAufrufEbenen_erste computedFull
     have basisNames : basis.map Prod.fst = kerne.map Prod.fst := basisTabelle_namen kerne
@@ -187,7 +198,6 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
     refine ⟨rows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩], ?_⟩
     unfold unitRestProfil
     dsimp only
-    rw [computed, callee]
-    simp only [hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    simp only [computed, callee, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 end Gabbro.Core.Beobachtung
