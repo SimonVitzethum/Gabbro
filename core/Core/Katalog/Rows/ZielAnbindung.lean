@@ -13,6 +13,7 @@ theorem Plattform.timing_leer (p : Plattform) : p.ziel.timing = [] := by
 
 theorem Plattform.timing_gut (p : Plattform) : TimingRow.gut p.ziel.timing := by
   rw [Plattform.timing_leer p]
+  unfold TimingRow.gut
   decide
 
 end Gabbro.Core.Katalog
