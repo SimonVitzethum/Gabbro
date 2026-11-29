@@ -191,7 +191,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
   | @step before middle after first rest ih =>
       intro off pre hlen d skip pc hge name ps res g m calls eff head rumpf
       simp only [unitBody, Fragment.anhaengen] at head
-      by_cases inFirst : d < off + (decl first).code.length
+      rcases lt_or_ge d (off + (decl first).code.length) with inFirst | inRest
       · have iEq : d - off < (decl first).code.length := by omega
         have declLookup : (decl first).code[d - off]? =
             some (Befehl.definiere name ps res g skip m calls eff) := by
