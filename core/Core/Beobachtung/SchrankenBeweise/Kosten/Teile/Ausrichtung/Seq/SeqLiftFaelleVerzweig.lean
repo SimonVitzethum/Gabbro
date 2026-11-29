@@ -185,11 +185,13 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
       simp only [List.length_append, List.length_singleton]
       omega
     by_cases emptyArms : (variantArms arms).body.code = []
-    ·       have armsRowsNil : armRows = [] := by
+    · have armsRowsNil : armRows = [] := by
         have lenEq := s2Band.1
         simp only [List.length_map] at lenEq
         rw [emptyArms, List.length_nil] at lenEq
-        exact List.eq_nil_iff_length_eq_zero.mpr lenEq
+        by_contra ne
+        have pos := (liftSeq_nichtLeer_iff_laeng armRows).1 ne
+        omega
       rw [emptyArms, armsRowsNil, List.append_nil, List.map_append, List.nil_append]
       exact s1Band
     · have combined := seqBand_append_nichtSeq nonempty1 emptyArms s1Band s2Band (by
@@ -201,11 +203,11 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
           Option.some.inj last.symm
         subst b
         exact liftSeq_nichtSeq_waehleVariante 0 name labels payloads (variantArms arms).branches)
-      simpa only [List.map_append, List.append_assoc] using combined
+      simpa only [List.map_append, List.append_assoc, List.map_cons, List.map_nil] using combined
   have codeEq : (stmt (Stmt.variantMatch value arms)).code =
       ((expr 0 value).code ++ [.waehleVariante 0 name labels payloads (variantArms arms).branches]) ++
         (variantArms arms).body.code := by rfl
   rw [codeEq]
-  simpa only [List.map_append] using total
+  simpa only [List.map_append, List.map_cons, List.map_nil] using total
 
 end Gabbro.Core.Beobachtung
