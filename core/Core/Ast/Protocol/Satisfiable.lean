@@ -43,7 +43,7 @@ def ProtocolRunSatisfiableAussage : Prop :=
 
 theorem protocolRun_satisfiable : ProtocolRunSatisfiableAussage := by
   refine ⟨sampleProtocol, sampleProtocol_wellFormed, ?_⟩
-  simp only [sampleProtocol, Protocol.dual]
+  simp only [sampleProtocol, samplePeer, Protocol.dual]
   exact ChanRun.cons
     (ChanStep.sendL (.int 0 100) (Protocol.offer sampleArms)
       (Protocol.recv (.int 0 100) samplePeer) [] 0)
@@ -51,10 +51,11 @@ theorem protocolRun_satisfiable : ProtocolRunSatisfiableAussage := by
       (ChanStep.recvR (.int 0 100) samplePeer (Protocol.offer sampleArms) [] 0)
       (ChanRun.cons
         (ChanStep.chooseR (sampleArms.map (fun e => (e.1, e.2.dual))) 1 "err" Protocol.done
-          (Protocol.offer sampleArms) [] (by simp only [samplePeer, Protocol.dual]))
+          (Protocol.offer sampleArms) []
+          (by simp only [sampleArms, Protocol.dual, List.getElem?_cons_succ, List.getElem?_cons_zero]))
         (ChanRun.cons
           (ChanStep.offerL sampleArms 1 "err" Protocol.done Protocol.done []
-            (by simp only [sampleArms]))
+            (by simp only [sampleArms, List.getElem?_cons_succ, List.getElem?_cons_zero]))
           (ChanRun.nil ⟨Protocol.done, Protocol.done, []⟩))))
 
 end Gabbro.Core.Ast.Protocol
