@@ -300,11 +300,8 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                                     exact Schrittform.verbraucheNach_andere _ c s c' heq2
                                   rw [hother]
                                   exact ih c'
-                              have hplan : plan.aktion.Still := by
-                                rw [hpe]
-                                trivial
-                              exact kontextEpilogRahmen p platform s u c t plan _ _ v _
-                                huF hplan hfa heq
+                          exact kontextEpilogRahmen p platform s u c t plan _ _ v _
+                            huF hstill hfa heq
           | antwort _ h =>
               obtain ⟨_, _, _, heqst⟩ := h
               rw [heqst]
