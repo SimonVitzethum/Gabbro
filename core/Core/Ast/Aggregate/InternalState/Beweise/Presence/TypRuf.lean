@@ -155,19 +155,17 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                         rw [rufArgumente_laenge frame (slot + 1) sourcesTail (paramTypes ps)
                           argsTail hrest']
                         simp only [paramTypes, paramScope, List.length_map]
-                      have consLocated : TypLageL ((paramScope ps).reverse ++ [p.binding])
-                          (argsTail.reverse ++ [some ⟨p.written.type, vv⟩]) := by
-                        intro u ref
-                        exact TypLageL.appendSingleton
-                          (A := (paramScope ps).reverse) (la := argsTail.reverse)
-                          (b := p.binding) (v := some ⟨p.written.type, vv⟩)
-                          (by simpa only [List.length_reverse] using tailLen)
-                          (by
-                            intro w ra
-                            exact ih (slot + 1) sourcesTail argsTail hrest' ra)
-                          (by exact ⟨vv, rfl⟩) (t := u) ref
-                      simpa only [List.reverse_cons, Parameter.binding, WrittenType.binding,
-                        paramScope] using consLocated
+                      simp only [List.reverse_cons, Parameter.binding, WrittenType.binding,
+                        paramScope]
+                      intro u ref
+                      exact TypLageL.appendSingleton
+                        (A := (paramScope ps).reverse) (la := argsTail.reverse)
+                        (b := p.binding) (v := some ⟨p.written.type, vv⟩)
+                        (by simpa only [List.length_reverse] using tailLen)
+                        (by
+                          intro w ra
+                          exact ih (slot + 1) sourcesTail argsTail hrest' ra)
+                        (by exact ⟨vv, rfl⟩) (t := u) ref
 
 /-- The constant locals at a function entry come from the caller's globals, in
     declaration order. -/
