@@ -39,16 +39,19 @@ def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
     change (a64sbLab a).art.liest at hl
     change (a64sbLab b).art.schreibt at hs
     change False
-    revert hpo hl hs
-    cases a <;> cases b <;> decide
+    cases a <;> cases b <;>
+      simp only [a64sbPo, a64sbLab, Art.liest, Art.schreibt, reduceCtorEq]
+        at hpo hl hs ⊢ <;> tauto
   syncZaun := by
     intro a h
     exact False.elim (a64sb_kein_stark a h.2)
   scZaun := by
     intro a h
     exfalso
+    have hs : (a64sbGraph.modus a) = .sc := h.2
+    change (a64sbLab a).modus = .sc at hs
     apply a64sb_kein_stark a
-    rw [h.2]
+    rw [hs]
     trivial
 
 /-- **The lowering is satisfiable with several contexts.** -/
@@ -64,7 +67,7 @@ theorem lowerAArch64_erfuellbar : lowerAArch64ErfuellbarAussage := by
   · exact ⟨ix⟩
   · refine ⟨wx, wy, ?_⟩
     show ¬ a64sbZ.gleich wx wy
-    decide
+    simp only [a64sbZ, reduceCtorEq]
   · exact a64sbLower
 
 end LowerAArch64
