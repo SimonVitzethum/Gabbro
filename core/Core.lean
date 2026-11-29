@@ -49,6 +49,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.LinearO
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ZuweisungOhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenStartWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenTestWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.Restzeile
@@ -297,6 +298,10 @@ public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
 public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
+public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
+public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
+public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
+public import Core.Ast.LowLevel.Mem.Enter.Nested.Registry
 meta import Core.Waechter.Check
 
 #check_core
