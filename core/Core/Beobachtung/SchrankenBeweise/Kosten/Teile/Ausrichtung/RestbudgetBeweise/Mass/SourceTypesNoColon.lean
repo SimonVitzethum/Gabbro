@@ -30,47 +30,47 @@ def SourceTy : Ty .value → Prop
   | .carrierSchema _ _ layout _ => SourceTy layout
   | _ => True
 
-theorem SourceTy.keinColon : ∀ {ty : Ty .value}, SourceTy ty → KeinColonTy ty := by
-  intro ty source
-  induction ty with
+theorem SourceTy.keinColon {ty : Ty .value} (source : SourceTy ty) : KeinColonTy ty := by
+  cases ty with
   | int lo hi => simp only [SourceTy, KeinColonTy]
   | bool => simp only [SourceTy, KeinColonTy]
-  | array element count ih =>
+  | array element count =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ih source
+      exact SourceTy.keinColon source
   | productEnd => simp only [SourceTy, KeinColonTy]
-  | product head tail ihHead ihTail =>
+  | product head tail =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ⟨ihHead source.1, ihTail source.2⟩
-  | record name labels layout ih =>
+      exact ⟨SourceTy.keinColon source.1, SourceTy.keinColon source.2⟩
+  | record name labels layout =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ih source
-  | recordSchema name labels layout ih =>
+      exact SourceTy.keinColon source
+  | recordSchema name labels layout =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ih source
+      exact SourceTy.keinColon source
   | sumEnd => simp only [SourceTy, KeinColonTy]
-  | sum head tail ihHead ihTail =>
+  | sum head tail =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ⟨ihHead source.1, ihTail source.2⟩
-  | variant name labels hasPayload layout ih =>
+      exact ⟨SourceTy.keinColon source.1, SourceTy.keinColon source.2⟩
+  | variant name labels hasPayload layout =>
       simp only [SourceTy, KeinColonTy] at source ⊢
       exact source.1
-  | variantSchema name labels hasPayload layout ih =>
+  | variantSchema name labels hasPayload layout =>
       simp only [SourceTy, KeinColonTy] at source ⊢
       exact source.1
   | text capacity => simp only [SourceTy, KeinColonTy]
-  | carrierSchema count labels layout exported ih =>
+  | carrierSchema count labels layout exported =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ih source
+      exact SourceTy.keinColon source
   | effectGroupSchema effects => simp only [SourceTy, KeinColonTy]
   | address space => simp only [SourceTy, KeinColonTy]
   | ownedRegion => simp only [SourceTy, KeinColonTy]
-  | regionView element ih =>
+  | regionView element =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ih source
-  | ptr space recht referent ih =>
+      exact SourceTy.keinColon source
+  | ptr space recht referent =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact ih source
+      exact SourceTy.keinColon source
+termination_by sizeOf ty
 
 /-- All bindings of a source scope are source-shaped. -/
 def ScopeSourceTy (scope : Scope) : Prop :=
@@ -238,7 +238,7 @@ theorem exprSourceTy (clean : ScopeSourceTy scope) : Expr scope type → SourceT
   | .binary op left right => by simp only [Arith.result, SourceTy]
   | .trueLit => by simp only [SourceTy]
   | .falseLit => by simp only [SourceTy]
-  | «variable» ref visible ordinary => localSourceTy clean ref
+  | Expr.variable ref visible ordinary => localSourceTy clean ref
   | .negativeLit magnitude => by simp only [SourceTy]
   | .neg operand => by simp only [SourceTy]
   | .not operand => by simp only [SourceTy]
@@ -260,13 +260,13 @@ theorem exprSourceTy (clean : ScopeSourceTy scope) : Expr scope type → SourceT
       tupleListSourceTy
         (exprSourceTy (type := tupleType (first :: second :: types)) clean base) _
         (List.getElem_mem index.isLt)
-  | .recordValue ref args fields fits =>
+  | .recordValue ref args fields fits => by
       simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
   | .recordField (name := name) (labels := labels) (types := types) base field index written =>
       tupleListSourceTy
         (exprSourceTy (type := recordValueType name labels types) clean base) _
         (List.getElem_mem index.isLt)
-  | .variantValue ref label index written ordinary available payload =>
+  | .variantValue ref label index written ordinary available payload => by
       simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
   | .textLiteral decoded => by simp only [SourceTy]
   | .textConcat left right => by simp only [SourceTy]
