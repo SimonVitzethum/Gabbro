@@ -83,6 +83,9 @@ structure AttestationRow where
 def attestationRowWellFormedStatement (row : AttestationRow) : Prop :=
   0 < row.bank.count ∧ 0 < row.bank.width ∧ row.keyClass.exportable = false
 
+instance (row : AttestationRow) : Decidable (attestationRowWellFormedStatement row) :=
+  inferInstanceAs (Decidable (0 < row.bank.count ∧ 0 < row.bank.width ∧ row.keyClass.exportable = false))
+
 /-- The named hardware assumption of the row: a quote formed with the row's key covers only
     register steps that were actually extended, and reports those steps unchanged. Registers the
     log never extended cannot enter a quote. -/
