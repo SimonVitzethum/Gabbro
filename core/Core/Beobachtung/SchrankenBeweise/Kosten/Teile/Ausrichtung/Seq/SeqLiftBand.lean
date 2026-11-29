@@ -77,6 +77,7 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       obtain ⟨restCost, hRest, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      change some (left ++ right) = some rows at same
       cases same
       obtain ⟨firstCost, hFirst, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
         simpa only [schaetzeBlock, hRest, Option.bind_eq_bind] using hcost)
@@ -279,14 +280,18 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
               Option.some.inj last.symm
             subst b
             exact liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1))
-        have topEq : (tail.zahle 1).zahle armCost =
-            tail.zahle (armCost + befehlKosten (.springe 1) + restCost) := by
-          simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse,
-            Wirkungsklasse.kostenZeile_kosten]
-          congr 1
-          omega
+        have totalTop : SeqBand
+            ((bracedBlock body).code ++
+              ([Befehl.springe ((variantArms rest).body.code.length + 1)] ++ (variantArms rest).body.code))
+            ((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
+              ([some ⟨owner, tail.zahle 1⟩] ++ (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩))))
+            (tail.zahle (armCost + befehlKosten (Befehl.springe 1) + restCost)) tail owner :=
+          seqBand_top_erhoehe total (by
+            simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse,
+              Wirkungsklasse.kostenZeile_kosten]
+            omega) rfl
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-          List.map_append, List.append_assoc, topEq, List.map_cons, List.map_nil] using total
+          List.map_append, List.append_assoc, List.map_cons, List.map_nil] using totalTop
   | .payload (type := type) label binder ordinary body rest =>
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -394,16 +399,22 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
               Option.some.inj last'.symm
             subst b
             exact liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1))
-        have topEq : (tail.zahle 2).zahle armCost =
-            tail.zahle (armCost + befehlKosten (Befehl.blockEnde 1) +
-              befehlKosten (.springe 1) + restCost) := by
-          simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse,
-            Wirkungsklasse.kostenZeile_kosten]
-          congr 1
-          omega
+        have totalTop : SeqBand
+            ((bracedBlock body).code ++
+              ([Befehl.blockEnde 1, Befehl.springe ((variantArms rest).body.code.length + 1)] ++
+                (variantArms rest).body.code))
+            ((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
+              ([some ⟨owner, tail.zahle 2⟩, some ⟨owner, tail.zahle 1⟩] ++
+                (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩))))
+            (tail.zahle (armCost + befehlKosten (Befehl.blockEnde 1) +
+              befehlKosten (Befehl.springe 1) + restCost)) tail owner :=
+          seqBand_top_erhoehe total (by
+            simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse,
+              Wirkungsklasse.kostenZeile_kosten]
+            omega) rfl
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-          Fragment.mitScope_code, List.map_append, List.append_assoc, topEq,
-          List.map_cons, List.map_nil, List.singleton_append] using total
+          Fragment.mitScope_code, List.map_append, List.append_assoc,
+          List.map_cons, List.map_nil, List.singleton_append] using totalTop
   | .wildcard body _ _ =>
       exact bracedRestProfil_seqBand oracle gut owner body pc tail cost hcost profile
 termination_by structural tree
