@@ -35,10 +35,10 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
     | none => rw [named'] at named; cases named
     | some owner =>
       cases read : r.zahl slot with
-      | none => simp only [named', read, Rahmen.Aktiv, Rahmen.halt, reduceCtorEq] at active; exact False.elim active
+      | none => simp only [Rahmen.setzeMass, Id.run, named', read, Rahmen.Aktiv, Rahmen.halt, reduceCtorEq] at active; exact False.elim active
       | some value =>
         by_cases negative : value.zahl.wert < 0
-        · simp only [named', read, if_pos negative, Rahmen.Aktiv, Rahmen.halt, reduceCtorEq] at active
+        · simp only [Rahmen.setzeMass, Id.run, named', read, if_pos negative, Rahmen.Aktiv, Rahmen.halt, reduceCtorEq] at active
           exact False.elim active
         · cases previous : r.fortsetzungen.find?
               (fun k => (k.funktion.map Subtype.val) == some owner.val) with
@@ -47,12 +47,12 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
           | some saved =>
             cases measure : saved.mass with
             | none =>
-              simp only [named', read, if_neg negative, previous, measure, Rahmen.Aktiv,
+              simp only [Rahmen.setzeMass, Id.run, named', read, if_neg negative, previous, measure, Rahmen.Aktiv,
                 Rahmen.halt, reduceCtorEq] at active
               exact False.elim active
             | some old =>
               by_cases excessive : old ≤ value.zahl.wert.toNat
-              · simp only [named', read, if_neg negative, previous, measure, if_pos excessive,
+              · simp only [Rahmen.setzeMass, Id.run, named', read, if_neg negative, previous, measure, if_pos excessive,
                   Rahmen.Aktiv, Rahmen.halt, reduceCtorEq] at active
                 exact False.elim active
               · simp only [named', read, if_neg negative, previous, measure, if_neg excessive,
