@@ -23,7 +23,7 @@ open Gabbro.Core.Katalog
 /-- The instructions that store a continuation whose resume position is the successor slot: a call
     and a start both end in `Rahmen.ruf`, which pushes `pc + 1`; every other instruction keeps,
     clears or pops the continuation stack. -/
-def Befehl.legtFortsetzungAn : Befehl → Bool
+def _root_.Gabbro.Core.Ast.Semantik.Befehl.legtFortsetzungAn : Befehl → Bool
   | .rufe _ _ _ => true
   | .starte _ => true
   | _ => false
