@@ -40,12 +40,12 @@ theorem quell_kopf_klassengut {E : Ast.Semantik.Einheit} (h : Annahme.Quelle.Akz
     split at kopfEq
     · cases kopfEq
     · split at kopfEq
-      · cases kopfEq
       · by_cases stopp : (s.lokal c).stopp.isNone
         · rw [if_pos stopp] at kopfEq
           exact List.mem_of_getElem? kopfEq
         · rw [if_neg stopp] at kopfEq
           cases kopfEq
+      · cases kopfEq
     · cases kopfEq
   exact rein b mem
 
