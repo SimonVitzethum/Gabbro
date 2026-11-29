@@ -151,13 +151,13 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
   cases hfind : Funktion.finde r₁.funktionen name with
   | none =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-        Rahmen.maskiereFortsetzungen, hstack]
+        Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
   | some callee =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
       cases hargs : r₁.rufArgumente 0 args callee.parameter with
       | none =>
           simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-            Rahmen.maskiereFortsetzungen, hstack]
+            Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
       | some _callArgs =>
           cases hbind : bind with
           | none =>
@@ -177,18 +177,18 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                   !callee.misstAbstieg
               · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
-                simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+                simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
               · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+                simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
           | some target =>
               cases hres : callee.result with
               | none =>
                   simp only [hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-                    Rahmen.maskiereFortsetzungen, hstack]
+                    Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
               | some source =>
                   by_cases hfit : !tyFits source target
                   · simp only [hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
-                      eq_self_iff_true, Rahmen.maskiereFortsetzungen, hstack]
+                      eq_self_iff_true, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
                   · simp only [hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
                       eq_self_iff_true]
                     have hany :
@@ -209,9 +209,9 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                           (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                         !callee.misstAbstieg
                     · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
-                      simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+                      simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
                     · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                      simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+                      simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
 
 private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
