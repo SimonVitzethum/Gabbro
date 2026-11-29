@@ -305,10 +305,10 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                 | some oldValue =>
                     by_cases hge : value.zahl.wert.toNat ≥ oldValue
                     · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
-                        pure, if_false, Bool.false_eq_true, eq_self_iff_true,
+                        pure, if_true, if_false, Bool.false_eq_true, eq_self_iff_true,
                         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                     · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
-                        pure, if_false, Bool.false_eq_true, eq_self_iff_true,
+                        pure, if_true, if_false, Bool.false_eq_true, eq_self_iff_true,
                         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem transfer_pruefeMass (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
