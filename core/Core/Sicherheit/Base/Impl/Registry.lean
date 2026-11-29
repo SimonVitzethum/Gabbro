@@ -76,6 +76,24 @@ theorem implRule_letOption : implRule .letOption := by
     this first stage. -/
 theorem implRule_covers {result : Option (Ty .value)} {before after : Scope}
     (form : BCore result before after) : implRule form.entryName := by
-  cases form <;> unfold BCore.entryName implRule coreNames <;> decide
+  cases form with
+  | letImmutable => exact implRule_letImmutable
+  | letMutable => exact implRule_letMutable
+  | letMutableValue => exact implRule_letMutableValue
+  | assign => exact implRule_assign
+  | assignField => exact implRule_assignField
+  | ite => exact implRule_ite
+  | variantMatch => exact implRule_variantMatch
+  | optionMatch => exact implRule_optionMatch
+  | whileMeasure => exact implRule_whileMeasure
+  | forRange => exact implRule_forRange
+  | forever => exact implRule_forever
+  | callDirect => exact implRule_callDirect
+  | callIndirect => exact implRule_callIndirect
+  | returnValue => exact implRule_returnValue
+  | returnVoid => exact implRule_returnVoid
+  | break => exact implRule_break
+  | letTuple => exact implRule_letTuple
+  | letOption => exact implRule_letOption
 
 end Gabbro.Core.Base.Impl
