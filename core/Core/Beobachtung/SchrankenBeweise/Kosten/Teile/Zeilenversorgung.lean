@@ -186,7 +186,11 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
     refine ⟨first, ?_, ?_, ?_⟩
     · rw [List.getElem?_append_left (by omega)]
       exact hfirst
-    · omega
+    · have hnew : tail.fest +
+          (budget1 + (tailL.fest - (tail.fest + budget2)) + budget2) =
+          tailL.fest + budget1 := by omega
+      rw [hnew]
+      exact bound
     · rw [paesseFirst, link.2]
   · constructor
     · simp only [List.length_append, len1, len2]
