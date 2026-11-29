@@ -52,7 +52,7 @@ theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht :
       executed)
   have beforeHead : E.system.kopf before eintritt = some setup := by
     change (programm u.baum).code[1]? = some (.setzePasszahl 0 2)
-    simp only [u, programm, unitBody, decl, functionCode, measurePrologue, stmt,
+    simp only [u, loop, expr, programm, unitBody, decl, functionCode, measurePrologue, stmt,
       Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       bracedBlock, block, List.append_assoc, List.singleton_append, List.cons_append,
       List.nil_append, List.getElem?_cons_zero]
