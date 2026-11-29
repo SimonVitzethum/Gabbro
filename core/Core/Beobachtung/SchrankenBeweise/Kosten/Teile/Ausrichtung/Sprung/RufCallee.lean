@@ -166,6 +166,7 @@ private theorem profilDaten {u : Ast.Unit} {d : Nat} {unitRows : List (Option Ko
   | zero => simp only [innerBei] at profile
   | succ n => simp only [innerBei] at profile
   all_goals
+    dsimp only at profile
     simp only [Option.bind_eq_bind] at profile
     obtain ⟨table, htable, p1⟩ := Option.bind_eq_some_iff.mp profile
     obtain ⟨main, hmain, p2⟩ := Option.bind_eq_some_iff.mp p1
@@ -194,7 +195,7 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
   subst table'
   obtain ⟨pre, post, preRows, postRows, functionRows, codeEq, declRowsEq,
     lenEq, funProfile⟩ :=
-    unitBodyRestProfil_findeKern inner 0 (1 + main + 1) u.2 found hdecls
+    unitBodyRestProfil_findeKern inner (1 + main + 1) u.2 found hdecls
   obtain ⟨row, atRow, valueEq⟩ :=
     funktionEintritt_zeile_ist_tabelle u d name found mass computed innerEq funProfile
       (by simpa only [computedEq] using lookup) counts
