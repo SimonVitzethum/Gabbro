@@ -44,6 +44,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einstie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Funktionsort
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Rueckschritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzelschritte
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.LinearOhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ZuweisungOhneSchaetzung
