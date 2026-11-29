@@ -60,14 +60,17 @@ theorem TypLageL.dropKopf {scope : Scope} {lokale : List (Option Dynamisch)}
   | cons head tail =>
       intro type ref
       rw [List.getElem?_drop]
-      simpa only [Local.index, Nat.add_comm] using
-        located (.there ref : Local (head :: tail) type)
+      rw [show 1 + ref.index = ref.index + 1 by omega]
+      exact located (.there ref : Local (head :: tail) type)
 
 /-- Repeated head drops truncate the scope and the local vector together. -/
 theorem TypLageL.dropAux (scope : Scope) (lokale : List (Option Dynamisch))
     (located : TypLageL scope lokale) :
     ∀ count, TypLageL (scope.drop count) (lokale.drop count)
-  | 0 => by simpa using located
+  | 0 => by
+      rw [show scope.drop 0 = scope by cases scope <;> rfl]
+      rw [show lokale.drop 0 = lokale by cases lokale <;> rfl]
+      exact located
   | count + 1 => by
       have first := TypLageL.dropKopf located
       have rest := TypLageL.dropAux (scope.drop 1) (lokale.drop 1) first count
@@ -76,8 +79,8 @@ theorem TypLageL.dropAux (scope : Scope) (lokale : List (Option Dynamisch))
 theorem TypLage.blockEnde {scope scope' : Scope} {frame : Rahmen} (located : TypLage scope frame)
     (count : Nat) (_fit : count ≤ scope.length) (scopeAfter : scope.drop count = scope') :
     TypLage scope' { frame with lokale := frame.lokale.drop count } := by
-  subst scopeAfter
   change TypLageL scope' (frame.lokale.drop count)
+  rw [← scopeAfter]
   exact TypLageL.dropAux scope frame.lokale located count
 
 end Gabbro.Core.Ast.InternalState
