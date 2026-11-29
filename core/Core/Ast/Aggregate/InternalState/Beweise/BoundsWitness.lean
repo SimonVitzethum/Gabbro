@@ -98,11 +98,13 @@ theorem boundsLokale (platform : Plattform)
               have hbPriv : b.Privat := by
                 rw [boundsUnit_code] at hmem
                 simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-                rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl <;>
-                  simp only [Befehl.Privat, Befehl.klasse]
+                rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl
+                all_goals
+                  unfold Befehl.Privat Befehl.klasse
+                  first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
               obtain ⟨planEq, uEq⟩ :=
                 (b.ideal_privat hbPriv c0 (ρ.zeit.zustand t) () [plan] u).1 ideal
-              subst planEq
+              cases planEq
               obtain ⟨_, _, _, v, foi, _, heq⟩ := haus
               have still : plan.aktion.Still :=
                 (b.privat_still_leer hbPriv ((ρ.zeit.zustand t).lokal c0)).1
@@ -139,6 +141,13 @@ theorem boundsLokale (platform : Plattform)
           | absturz h =>
               obtain ⟨_, hst⟩ := AbsturzSchritt.genau h
               rw [hst]
+              have hboot :
+                  (((ρ.zeit.zustand t).wiederanlauf
+                      ((fragment Ast.Category.unit boundsUnit).einheit platform).einrichtung.wiederanlauf
+                      t (nachAbsturz (ρ.zeit.zustand t).persistenz)).lokal c) =
+                    ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
+                      (fragment Ast.Category.unit boundsUnit).eintritte (some 0)).lokal c) := rfl
+              rw [hboot]
               rfl
 
 end Gabbro.Core.Ast.InternalState
