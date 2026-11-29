@@ -25,24 +25,17 @@ def XLowerErfuellbarAussage : Prop :=
 theorem xlower_erfuellbar : XLowerErfuellbarAussage := by
   refine ⟨SbEv, SbEv, Bool, Nat, sbGraph .rlx, sbGraph .rlx, id, ?_,
     sbXtsoKonsistent .rlx, a1, a2, ?_, ?_, ?_⟩
-  · refine { inj := ?_, lab := ?_, zaun := ?_, po := ?_, rf := ?_, mo := ?_,
-      scSchreiben := ?_, scZaun := ?_ }
-    · intro a b h
-      exact h
-    · intro a h
-      rfl
-    · intro a hz
-      exact False.elim (sb_kein_zaun .rlx a hz)
-    · intro a b
-      Iff.rfl
-    · intro a b
-      Iff.rfl
-    · intro a b
-      Iff.rfl
-    · intro a b hsa hsc hpo
-      cases a <;> simp only [Graph.sc, Graph.modus, sbLab] at hsc
-    · intro a hza
-      exact False.elim (sb_kein_zaun .rlx a hza.1)
+  · exact {
+      inj := fun a b h => h
+      lab := fun a h => rfl
+      zaun := fun a hz => False.elim (sb_kein_zaun .rlx a hz)
+      po := fun a b => Iff.rfl
+      rf := fun a b => Iff.rfl
+      mo := fun a b => Iff.rfl
+      scSchreiben := fun a b hsa hsc hpo => by
+        cases a <;> simp only [Graph.sc, Graph.modus, sbLab] at hsc
+      scZaun := fun a hza => False.elim (sb_kein_zaun .rlx a hza.1)
+    }
   · decide
   · change ¬ sbPo a1 a2
     decide
