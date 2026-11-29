@@ -221,6 +221,8 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         subst t
         dsimp only [pass]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        rw [Nat.sub_self]
+        omega
       have hb : schnittRueckDistanz (Befehl.zurueckSprung pass.length) pass.length := by
         dsimp only [pass]
         simp only [schnittRueckDistanz]
@@ -228,6 +230,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         | braces b =>
             simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
               List.length_append, List.length_singleton, Nat.add_zero]
+            omega
       simpa only [List.append_nil] using (szgKontext hp hpPos (szgNil) hz hb)
   | .access form => by simpa only [stmt, Fragment.mitScope_code] using szgAccess form
   | .emit channel value _ => by
@@ -269,11 +272,10 @@ private theorem szgArms {result scope allowed labels payloads}
             simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
               List.length_append, List.length_singleton, Nat.add_zero]
             omega
-      apply szgKontext hb hbPos (by dsimp only [variantArms]; exact szgArms rest)
+      apply szgKontext hb hbPos (szgArms rest)
       · intro t ht
         simp only [schnittSprungZiele, List.mem_singleton] at ht
         subst t
-        dsimp only [MatchCode.prepend]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
       · simp only [schnittRueckDistanz]
@@ -303,6 +305,8 @@ private theorem szgArms {result scope allowed labels payloads}
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
       · simp only [schnittRueckDistanz]
+  | .wildcard body _ _ => by
+      simpa only [variantArms] using szgBraced body
 termination_by structural tree
 end
 
@@ -323,6 +327,7 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
         omega
       · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
         have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        simp only [Function.comp_apply, Prod.fst] at hEq
         rw [← hEq]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
@@ -335,6 +340,7 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
         omega
       · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
         have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        simp only [Function.comp_apply, Prod.fst] at hEq
         rw [← hEq]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
