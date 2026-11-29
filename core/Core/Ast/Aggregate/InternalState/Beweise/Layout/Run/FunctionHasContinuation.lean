@@ -76,25 +76,66 @@ private theorem fhdVerbrauche (r : Rahmen) (ok : FunctionHasContinuation r)
 
 /-- A command other than call, start and return leaves the active function and
     the continuation stack untouched. -/
-private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool)
-    (h1 : ∀ n a bd, b ≠ Befehl.rufe n a bd)
-    (h2 : ∀ n, b ≠ Befehl.starte n)
-    (h3 : ∀ s t, b ≠ Befehl.zurueck s t)
-    (h4 : b ≠ Befehl.rueckVoid) :
-    (b.auswerten r live).funktion = r.funktion ∧
-      (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
-  have hpure (frame : Rahmen) : (pure frame : Id Rahmen).run = frame := rfl
+private theorem pass_funktion (r : Rahmen) (takePass : Bool) (exit : Nat)
+    (handler : Option Identifier) :
+    (r.pass takePass exit handler).funktion = r.funktion := by
+  unfold Rahmen.pass
+  split
+  · rfl
+  · cases hz : r.zaehler r.pc with
+    | none => simp only [hz, Rahmen.halt]
+    | some z =>
+      cases z with
+      | zero => simp only [hz, Rahmen.halt]
+      | succ z => simp only [hz]
+
+private theorem setzeMass_funktion (r : Rahmen) (slot : Nat) :
+    (r.setzeMass slot).funktion = r.funktion := by
+  unfold Rahmen.setzeMass
+  cases hf : r.funktion with
+  | none => simp only [hf, Id.run]; rfl
+  | some name =>
+    simp only [hf, Id.run]
+    cases hv : r.zahl slot with
+    | none => simp only [hv]; rfl
+    | some value =>
+      simp only [hv]
+      split
+      · simp only [Rahmen.halt]; rfl
+      · cases hp : List.find? (fun k => Option.map Subtype.val k.funktion == some name.val)
+            r.fortsetzungen with
+        | none => simp only [hp]; rfl
+        | some k =>
+          simp only [hp]
+          cases hm : k.mass with
+          | none => simp only [hm]; rfl
+          | some old =>
+            simp only [hm]
+            split
+            · simp only [Rahmen.halt]; rfl
+            · rfl
+
+private theorem funktion_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool)
+    (h : IstRufOderRueckkehr b = false) :
+    (b.auswerten r live).funktion = r.funktion := by
   cases b <;>
-    simp [Befehl.auswerten, hpure, Rahmen.schreibe, Rahmen.weiter, Rahmen.bindeGelesen,
-      Rahmen.halt, Rahmen.pass, Rahmen.setzeMass, Rahmen.bindeRegion,
-      Rahmen.installSchema] <;>
-    try (exact (h1 _ _ _ rfl).elim) <;>
-    try (exact (h2 _ rfl).elim) <;>
-    try (exact (h3 _ _ rfl).elim) <;>
-    try (exact (h4 rfl).elim)
+    simp only [IstRufOderRueckkehr, Bool.false_eq_true] at h <;>
+    try contradiction
   all_goals
-    repeat' split
-    simp_all
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Id.run]
+  all_goals
+    repeat split
+    all_goals
+      repeat split
+      all_goals
+        repeat split
+        all_goals
+          first
+          | rfl
+          | exact pass_funktion _ _ _ _
+          | exact setzeMass_funktion _ _
+          | (try simp only [Rahmen.halt]); rfl
 
 /-- A successful call pushes a continuation whose function is the caller's and
     activates the callee; a refused call halts the acting frame. -/
@@ -197,12 +238,10 @@ private theorem fhdTransfer (b : Befehl) (r : Rahmen) (live : Nat → Bool) (v :
       cases form <;> simp only [Befehl.uebertrag, Fadenform.uebertrag, Rahmen.bindeGelesen,
         Rahmen.weiter] <;> simp only [FunctionHasContinuation] at ok ⊢ <;> try simpa using ok
   | _ =>
-      have hid := fhdIdentisch b r live
-        (by intro n a bd h; cases b <;> simp_all only [reduceCtorEq])
-        (by intro n h; cases b <;> simp_all only [reduceCtorEq])
-        (by intro s t h; cases b <;> simp_all only [reduceCtorEq])
-        (by intro h; cases b <;> simp_all only [reduceCtorEq])
-      simpa only [hid.1, hid.2] using ok
+      have hnot : IstRufOderRueckkehr b = false := by cases b <;> rfl
+      have hf := funktion_auswerten b r live hnot
+      have hs := fortsetzungen_auswerten b r live hnot
+      simpa only [hf, hs] using ok
 
 /-- The active-function invariant holds in every frame of an admitted run. -/
 theorem functionHasContinuation_lauf (p : Fragment) (P : Plattform)
