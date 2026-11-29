@@ -82,47 +82,47 @@ private theorem zaehleVerlaengert_nach_definiere_mitPrefix :
           | constant cn ordinary written valid value static fits =>
               exfalso
               obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.constant cn ordinary written valid value static fits : Decl before middle)
+                (Decl.constant cn ordinary written valid value static fits)
                 (m := 0) iEq declLookup
           | record exported cn fields valid distinct =>
               exfalso
               obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.record exported cn fields valid distinct : Decl before middle)
+                (Decl.record exported cn fields valid distinct)
                 (m := 0) iEq declLookup
           | tagged exported cn hd tl valid distinct =>
               exfalso
               obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.tagged exported cn hd tl valid distinct : Decl before middle)
+                (Decl.tagged exported cn hd tl valid distinct)
                 (m := 0) iEq declLookup
           | table item =>
               exfalso
               obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.table item : Decl before middle) (m := 0) iEq declLookup
+                (Decl.table item) (m := 0) iEq declLookup
           | effectGroup item =>
               exfalso
               obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.effectGroup item : Decl before middle) (m := 0) iEq declLookup
+                (Decl.effectGroup item) (m := 0) iEq declLookup
           | environment cn abi row secret =>
               exfalso
               obtain ⟨_, _⟩ := LaderDeclCode.definiere_skip
-                (Decl.environment cn abi row secret : Decl before before)
+                (Decl.environment cn abi row secret)
                 (m := 0) iEq declLookup
         rw [hskip]
-        have htake1 : List.take ((unitBody vor).code.length + (decl first).code.length)
-            ((unitBody vor).code ++ ((decl first).code ++ (unitBody rest).code) ++
-              [Befehl.starte mainName, Befehl.ende]) =
-            (unitBody vor).code ++ (decl first).code := by
-          rw [List.take_left]
-          have hsub : (unitBody vor).code.length + (decl first).code.length -
-              (unitBody vor).code.length = (decl first).code.length := by omega
-          rw [hsub, List.take_left]
-        have htake2 : List.take (unitBody vor).code.length
-            (((unitBody vor).code ++ (decl first).code ++ (unitBody rest).code) ++
-              [Befehl.starte mainName, Befehl.ende]) =
-            (unitBody vor).code := by
-          rw [List.append_assoc, List.take_left]
-        simp only [List.append_assoc] at htake1 ⊢
-        rw [htake1, htake2]
+        simp only [List.append_assoc] at lookup ⊢
+        rw [show ((unitBody vor).code ++
+            ((decl first).code ++ ((unitBody rest).code ++
+              [Befehl.starte mainName, Befehl.ende]))).take
+              ((unitBody vor).code.length + (decl first).code.length) =
+            (unitBody vor).code ++ (decl first).code by
+              rw [List.take_left]
+              have hsub : (unitBody vor).code.length + (decl first).code.length -
+                  (unitBody vor).code.length = (decl first).code.length := by omega
+              rw [hsub, List.take_left]]
+        rw [show ((unitBody vor).code ++
+            ((decl first).code ++ ((unitBody rest).code ++
+              [Befehl.starte mainName, Befehl.ende]))).take (unitBody vor).code.length =
+            (unitBody vor).code by
+              rw [List.take_left]]
         rw [zaehleVerlaengert_append, decl_zaehleVerlaengert, hdekl, Nat.add_zero]
       · have ihHere : ∃ sp ∈ LaderSpans rest
             ((unitBody vor).code.length + (decl first).code.length), sp.1 ≤ pc ∧ pc < sp.2 :=
