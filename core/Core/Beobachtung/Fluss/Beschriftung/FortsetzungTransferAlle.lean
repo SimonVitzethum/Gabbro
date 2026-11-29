@@ -325,7 +325,7 @@ private theorem bindeRegion_maskiert (β : Beschriftung) (r : Rahmen) (receiver 
       (r.bindeRegion receiver init live).maskiereFortsetzungen β := by
   unfold Rahmen.maskiereFortsetzungen
   unfold Rahmen.bindeRegion
-  cases hslot : r.lokale[receiver]?.join.bind (wertAls .ownedRegion) with
+  cases hslot : (r.lokale[receiver]?.join.bind (wertAls .ownedRegion) : Option Nat) with
   | none =>
       simp only [hslot, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
