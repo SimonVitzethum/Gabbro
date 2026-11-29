@@ -65,12 +65,19 @@ def CutFragment.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
     intro s hs
     simp only [List.mem_singleton] at hs
     rcases hs with rfl
-    exact ⟨[], [], by simp, rfl, rfl⟩
+    refine ⟨[], [], ?_, ?_, ?_⟩
+    · change (expr slot tree).code = [] ++ (expr slot tree).code ++ []
+      simp
+    · change 0 = 0
+      rfl
+    · change (expr slot tree).code.length = 0 + (expr slot tree).code.length
+      omega
   innen := by
     intro s hs
     simp only [List.mem_singleton] at hs
     rcases hs with rfl
-    exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+    change 0 ≤ (expr slot tree).code.length ∧ (expr slot tree).code.length ≤ (expr slot tree).code.length
+    exact ⟨Nat.zero_le _, Nat.le_refl _⟩
   disj := by simp
 
 /-- Append the second fragment behind the first; its offsets shift by the
@@ -86,8 +93,8 @@ def CutFragment.anhaengen (a b : CutFragment) : CutFragment where
       exact ⟨pre, post ++ b.code, by rw [hcode, List.append_assoc], hpre, hstop⟩
     · obtain ⟨pre, post, hcode, hpre, hstop⟩ := b.beleg s' hs'
       refine ⟨a.code ++ pre, post, ?_, ?_, ?_⟩
-      · rw [hcode, List.append_assoc]
-        simp only [SpanEntry.verschiebe]
+      · rw [hcode]
+        simp only [List.append_assoc, SpanEntry.verschiebe]
       · simp only [List.length_append, SpanEntry.verschiebe, hpre]
       · simp only [SpanEntry.verschiebe, hstop]
         omega
