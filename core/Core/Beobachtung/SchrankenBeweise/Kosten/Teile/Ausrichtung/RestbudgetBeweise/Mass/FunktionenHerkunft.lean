@@ -153,6 +153,6 @@ theorem funktionenHerkunft_lauf (P : Plattform) (u : UnitMitSchranken) {h : Umge
   · intro r ok
     exact ok.weiter
   · intro r pc
-    exact funktionenHerkunft.kind pc
+    exact FunktionenHerkunft.kind pc
 
 end Gabbro.Core.Beobachtung
