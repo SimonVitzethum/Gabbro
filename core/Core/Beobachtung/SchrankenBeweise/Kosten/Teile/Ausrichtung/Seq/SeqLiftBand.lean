@@ -79,10 +79,13 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       have hrows : rows = left ++ right := by
         have h := congrArg (fun o : Option KostenRestProfil => o.getD []) same.symm
-        simpa only [Option.getD_some] using h
+        simpa only [Option.getD_some, Option.pure_def] using h
       obtain ⟨firstCost, hFirst, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
         simpa only [schaetzeBlock, hRest, Option.bind_eq_bind] using hcost)
-      cases hcostEq
+      have costEqNat : cost = firstCost + restCost := by
+        have h := congrArg (fun o : Option Nat => o.getD 0) hcostEq.symm
+        simpa only [Option.getD_some] using h
+      rw [costEqNat]
       have leftBand : SeqBand (stmt first).code
           (left.map (fun r : KostenRestZeile => some ⟨owner, r⟩))
           ((tail.zahle restCost).zahle firstCost) (tail.zahle restCost) owner :=
