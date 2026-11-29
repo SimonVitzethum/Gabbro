@@ -13,7 +13,9 @@ open QuellFreigabeRahmenHilfen
 /-- The public view survives each instruction of the classified unit. -/
 theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
   intro pc f hfind left right live hpc hview
-  have hkan : left.kanaele = right.kanaele := congrArg (fun r : Rahmen => r.kanaele) hview
+  have hkan : left.kanaele = right.kanaele := by
+    simpa only [Fragment.rahmenSicht, Rahmen.sicht] using
+      congrArg (fun r : Rahmen => r.kanaele) hview
   have hpcEq := view_pc hview
   have hrpc : right.pc = pc := by rw [← hpcEq]; exact hpc
   have htemp := view_temp hview
@@ -385,7 +387,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                   rw [Rahmen.mk.injEq]
                   exact ⟨hpcEq.symm, htemp.symm, hlokLR.symm, hrueck.symm, hstopp.symm, hzahl.symm,
                     hober.symm, hglob.symm, hfun.symm, hfort.symm, hfunk.symm, hmass.symm, harr.symm,
-                    hplat.symm, henv.symm, rfl⟩
+                    hplat.symm, henv.symm, hkan.symm⟩
                 have hsR : (Befehl.starte mainName).auswerten right live =
                     { (Befehl.starte mainName).auswerten left live with ausgaben := right.ausgaben } := by
                   rw [hRight]
