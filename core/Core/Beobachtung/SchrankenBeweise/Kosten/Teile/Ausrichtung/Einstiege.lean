@@ -40,7 +40,7 @@ theorem unitRestProfil_dispatch {u : Ast.Unit} {depth main : Nat} {table : Koste
   obtain ⟨inner, _, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
   cases same
-  have declLength := (unitBodyRestProfil_band inner 0 _ u.2 _ hdecls).laenge
+  have declLength := (unitBodyRestProfil_band inner (depth := 0) (fun _ => rfl) 0 _ u.2 _ hdecls).laenge
   simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
   rw [List.append_assoc]
   have atStart : (unitBody u.2).code.length ≤ (unitBody u.2).code.length := Nat.le_refl _
