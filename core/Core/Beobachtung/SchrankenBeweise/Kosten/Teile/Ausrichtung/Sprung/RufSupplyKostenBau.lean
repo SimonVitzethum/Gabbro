@@ -143,6 +143,34 @@ private theorem rufName_callCode_letzte (call : DirectCall scope) (bind : Option
   rw [bEq, nameEq]
   rfl
 
+theorem stmtRufSupplyKosten_leaf (oracle : Identifier → Nat → Option Nat)
+    (pc : Nat) (tail : KostenRestZeile) {tree : Stmt result before after}
+    {rows : KostenRestProfil}
+    (profile : stmtRestProfil oracle pc tail tree = some rows)
+    (leaf : IstRufBlattStmt tree) (rest : KostenRestProfil) :
+    RufSupplyKosten (stmt tree).code rows (tail :: rest) oracle := by
+  cases tree <;> simp only [IstRufBlattStmt] at leaf
+  all_goals try exact False.elim leaf
+  all_goals
+    simp only [stmtRestProfil] at profile
+    obtain ⟨cost', _, same⟩ := Option.bind_eq_some_iff.mp profile
+    cases same
+    apply RufSupplyKosten.of_keinRuf (by simp only [KostenRestZeile.vor_laenge])
+    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
+    repeat' first
+      | apply KeinRufbefehl.append
+      | exact expr_keinRuf _ _
+      | exact KeinRufbefehl.nil
+      | exact narrowCode_keinRuf _ _ _ _
+      | exact narrowTest_keinRuf _ _ _ _
+      | exact narrowFailureCode_keinRuf _
+      | exact optionCode_keinRuf _ _
+      | exact optionOperand_keinRuf _ _
+      | exact argsCode_keinRuf _ _
+      | exact accessCode_keinRuf _
+      | exact releaseFragment_keinRuf _ _ _ _
+      | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
+
 theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → Option Nat)
     (bound : oracleGut oracle) (result : Option (Ty .value))
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)

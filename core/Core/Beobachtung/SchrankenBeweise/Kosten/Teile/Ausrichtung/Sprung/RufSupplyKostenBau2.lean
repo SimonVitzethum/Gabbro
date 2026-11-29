@@ -208,7 +208,7 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
     .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
     .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. |
     .narrowElse .. => by
-      exact stmtRufSupply_leaf oracle pc tail profile (by simp only [IstRufBlattStmt]) rest
+      exact stmtRufSupplyKosten_leaf oracle pc tail profile (by simp only [IstRufBlattStmt]) rest
 
 theorem blockRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option Nat)
     (bound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
