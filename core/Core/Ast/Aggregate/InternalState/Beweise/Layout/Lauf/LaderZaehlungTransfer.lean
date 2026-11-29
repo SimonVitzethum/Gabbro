@@ -68,6 +68,70 @@ theorem zaehleVerlaengert_nach_ende_auswerten (u : Ast.Unit)
   simp only [Befehl.auswerten]
   exact bound
 
+/-- A global binding, whether local or store-extending, advances by one. -/
+theorem zaehleVerlaengert_nach_bindeWert_auswerten (u : Ast.Unit)
+    {r out : Rahmen} {live : Nat → Bool} {src : Nat} {target : Ty .value} {global : Bool}
+    (head : (programm u).code[r.pc]? = some (Befehl.bindeWert src target global))
+    (outEq : out = (Befehl.bindeWert src target global).auswerten r live)
+    (bound : LaderZaehlungStark u r) : LaderZaehlungStark u out := by
+  apply zaehleVerlaengert_nachfolger u head outEq ?_ bound
+  rw [outEq]
+  rfl
+
+/-- Environment selection is a straight-line loader command. -/
+theorem zaehleVerlaengert_nach_waehleUmgebung_auswerten (u : Ast.Unit)
+    {r out : Rahmen} {live : Nat → Bool} {name : Identifier} {abi : Katalog.DienstAbi}
+    {row : Katalog.FirmwareZeile}
+    (head : (programm u).code[r.pc]? = some (Befehl.waehleUmgebung name abi row))
+    (outEq : out = (Befehl.waehleUmgebung name abi row).auswerten r live)
+    (bound : LaderZaehlungStark u r) : LaderZaehlungStark u out := by
+  apply zaehleVerlaengert_nachfolger u head outEq ?_ bound
+  rw [outEq]
+  rfl
+
+/-- Record declaration is a straight-line store extension. -/
+theorem zaehleVerlaengert_nach_definiereRecord_auswerten (u : Ast.Unit)
+    {r out : Rahmen} {live : Nat → Bool} {name : List Char} {labels : List Identifier}
+    {types : List (Ty .value)}
+    (head : (programm u).code[r.pc]? = some (Befehl.definiereRecord name labels types))
+    (outEq : out = (Befehl.definiereRecord name labels types).auswerten r live)
+    (bound : LaderZaehlungStark u r) : LaderZaehlungStark u out := by
+  apply zaehleVerlaengert_nachfolger u head outEq ?_ bound
+  rw [outEq]
+  rfl
+
+/-- Variant declaration is a straight-line store extension. -/
+theorem zaehleVerlaengert_nach_definiereVariante_auswerten (u : Ast.Unit)
+    {r out : Rahmen} {live : Nat → Bool} {name : List Char} {labels : List Identifier}
+    {cases : List (Option (Ty .value))}
+    (head : (programm u).code[r.pc]? = some (Befehl.definiereVariante name labels cases))
+    (outEq : out = (Befehl.definiereVariante name labels cases).auswerten r live)
+    (bound : LaderZaehlungStark u r) : LaderZaehlungStark u out := by
+  apply zaehleVerlaengert_nachfolger u head outEq ?_ bound
+  rw [outEq]
+  rfl
+
+/-- Carrier declaration is a straight-line store extension. -/
+theorem zaehleVerlaengert_nach_definiereTraeger_auswerten (u : Ast.Unit)
+    {r out : Rahmen} {live : Nat → Bool} {count : Nat} {labels : List (List Char)}
+    {layout : Ty .value} {exported : Bool}
+    (head : (programm u).code[r.pc]? = some (Befehl.definiereTraeger count labels layout exported))
+    (outEq : out = (Befehl.definiereTraeger count labels layout exported).auswerten r live)
+    (bound : LaderZaehlungStark u r) : LaderZaehlungStark u out := by
+  apply zaehleVerlaengert_nachfolger u head outEq ?_ bound
+  rw [outEq]
+  rfl
+
+/-- Effect-group declaration is a straight-line store extension. -/
+theorem zaehleVerlaengert_nach_definiereEffektgruppe_auswerten (u : Ast.Unit)
+    {r out : Rahmen} {live : Nat → Bool} {effects : List CarrierEffect}
+    (head : (programm u).code[r.pc]? = some (Befehl.definiereEffektgruppe effects))
+    (outEq : out = (Befehl.definiereEffektgruppe effects).auswerten r live)
+    (bound : LaderZaehlungStark u r) : LaderZaehlungStark u out := by
+  apply zaehleVerlaengert_nachfolger u head outEq ?_ bound
+  rw [outEq]
+  rfl
+
 private theorem finde_mem {funktionen : List Funktion} {name : Identifier} {callee : Funktion}
     (h : Funktion.finde funktionen name = some callee) : callee ∈ funktionen := by
   unfold Funktion.finde at h
