@@ -66,9 +66,12 @@ def ScopedSwWideAussage : Prop :=
     scopeLe (commonScope (S.scope a) (S.scope b)) access →
       S.scopedSw access a b ↔ S.project.sw a b
 
-theorem scopedSwWide : ScopedSwWideAussage :=
-  fun {E Ort Wert} S access a b h => by
-    simp only [ScopedGraph.scopedSw, h, true_and]
+theorem scopedSwWide : ScopedSwWideAussage := by
+  change ∀ {E Ort Wert : Type} (S : ScopedGraph E Ort Wert) (access : SyncScope) (a b : E),
+    scopeLe (commonScope (S.scope a) (S.scope b)) access →
+      S.scopedSw access a b ↔ S.project.sw a b
+  intro E Ort Wert S access a b h
+  simp only [ScopedGraph.scopedSw, h, true_and]
 
 /-- A scope narrower than the meet of the actors creates no synchronisation
     in either direction. -/
@@ -225,6 +228,7 @@ private theorem narrowScopedNoSw (access : SyncScope) (a b : Bool) :
   unfold Graph.sw at hsw
   rcases hsw with ⟨w, x, r, _, _, hrf, _, _, _⟩
   change False at hrf
+  exact hrf
 
 private theorem narrowScopedNoHb (access : SyncScope) (a b : Bool) :
     ¬ narrowScoped.hb access a b := by
@@ -235,7 +239,8 @@ private theorem narrowScopedNoHb (access : SyncScope) (a b : Bool) :
       unfold ScopedGraph.hbStep at hst
       rcases hst with hpo | hsw
       · change False at hpo
-      · exact narrowScopedNoSw access a b hsw
+        exact hpo
+      · exact narrowScopedNoSw access _ _ hsw
   | tail hst hrest ih => exact ih
 
 /-- A concrete too-narrow scope with an unordered conflicting access: the
@@ -251,8 +256,10 @@ theorem scopedNarrowSatisfiable : ScopedNarrowSatisfiableAussage := by
     left
     refine ⟨?_, ?_⟩
     · simp only [narrowLabFalse, Graph.schreibt, Art.schreibt]
-    · simp only [narrowLabTrue, Graph.liest, Art.liest]
-  · decide
+    · simp only [narrowLabTrue, Graph.liest, Art.liest, or_true]
+  · unfold scopeLe commonScope
+    simp only [narrowScoped, scopeRank, if_true]
+    omega
   · exact narrowScopedNoHb .subgroup false true
   · exact narrowScopedNoHb .subgroup true false
 
@@ -263,9 +270,7 @@ def ScopedAtomicAussage : Prop :=
     ScopedAtomicPflichtAussage
 
 theorem scopedAtomic_aussage : ScopedAtomicAussage := by
-  refine ⟨scopeLattice, scopedSwWide, scopedSwNarrow, scopedHbStep, scopedHbEmbedding,
-    scopedRaceRefusal, scopedAtomicSatisfiable, scopedNarrowSatisfiable, ?_⟩
-  intro E Ort Wert S access a b h
-  exact scopedSwWide S access a b h
+  exact ⟨scopeLattice, scopedSwWide, scopedSwNarrow, scopedHbStep, scopedHbEmbedding,
+    scopedRaceRefusal, scopedAtomicSatisfiable, scopedNarrowSatisfiable, scopedSwWide⟩
 
 end Gabbro.Core.Ast.LowLevel.Accel
