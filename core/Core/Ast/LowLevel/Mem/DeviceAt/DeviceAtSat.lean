@@ -321,44 +321,29 @@ def DeviceSpaceDisjointErfuellbarAussage : Prop :=
 
 theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := by
   let k : Katalog := Plattform.x86_64.katalog
-  let E := memUnit k devWitnessOp
-  let s : MemState := (I.startzustand E (devWitnessStart k)).2
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
+  let s0 : MemState := (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2
+  let frame : MemFrame :=
+    { (s0.lokal entryContext) with regions := [], deviceRegions := [space], deviceSlots := [1] }
+  let s : MemState := { s0 with lokal := Function.update s0.lokal entryContext frame }
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
-  · change heldDeviceSpace k.plattform.ziel
-      (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 = some space
-    rw [heldDeviceSpace, devHeldIndexStart k x86Granule [devWitnessOp]]
-    rfl
+  · simp only [heldDeviceSpace, heldDeviceSpaceIndex, s, frame, Function.update_self,
+      List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero, Option.map_some,
+      MemFrame.unreserved, Adressraum.unreserved, List.all_nil, Bool.and_eq_true]
   · intro slot region held
-    by_cases hslot : slot = 1
+    by_cases hs : slot = 1
     · subst slot
-      have hfound := devHeldIndexStart k x86Granule [devWitnessOp]
-      change heldDeviceSpace k.plattform.ziel
-        (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 =
-        some region at held
-      rw [heldDeviceSpace, hfound] at held
-      simp only [Option.map_some] at held
-      have hspace : region = space := (Option.some.inj held).symm
+      have hsame : region = space := by
+        simp only [heldDeviceSpace, heldDeviceSpaceIndex, s, frame, Function.update_self,
+          List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero, Option.map_some,
+          MemFrame.unreserved, Adressraum.unreserved, List.all_nil, Bool.and_eq_true] at held
+        exact (Option.some.inj held).symm
       subst region
       constructor
       · intro other r hr otherSlot
-        have hram : r.extent = devWitnessExtent := by
-          simp only [heldMemRegion, memStartBooking] at hr
-          cases hget : (s.lokal entryContext).regions[other]? with
-          | none => simp [hget] at hr
-          | some slotRegion =>
-            have hlt : other < 1 := (List.getElem?_eq_some_iff.mp hget).1
-            have hother : other = 0 := by omega
-            subst other
-            simp only [List.getElem?_cons_zero] at hget
-            cases Option.some.inj hget
-            simp only [Option.join_some, decide_true, Bool.and_eq_true, true_and] at hr
-            exact Option.some.inj hr
-        rw [hram]
-        unfold Strecke.getrennt
-        change 8192 ≤ devWitnessExtent.von ∨ devWitnessExtent.bis ≤ 4096
-        change 8192 ≤ 0 ∨ 4096 ≤ 4096
-        omega
+        simp only [heldMemRegion, s, frame, Function.update_self, List.getElem?_nil,
+          Option.bind_none] at hr
+        cases hr
       · intro a byte imageByte
         change (if a = 0 then some 0 else none) = some byte at imageByte
         split at imageByte
@@ -368,15 +353,11 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
           change 4096 ≤ 0 ∧ 0 < 8192 at inWindow
           omega
         · cases imageByte
-    · have noheld : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
-        change heldDeviceSpace k.plattform.ziel
-          (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext slot = none
-        have hne : 1 ≠ slot := by intro equal; exact hslot equal.symm
-        have hidx : ([1] : List Nat).idxOf? slot = none := by
-          simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hne, if_false, List.idxOf?_nil]
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, devDeviceSlotsStart k [devWitnessOp], hidx]
-        rfl
-      rw [nohold] at held
+    · have hnone : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
+        simp only [heldDeviceSpace, heldDeviceSpaceIndex, s, frame, Function.update_self,
+          List.idxOf?_cons, beq_eq_false_iff_ne.mpr hs, if_false, List.idxOf?_nil,
+          Option.map_none]
+      rw [hnone] at held
       cases held
 
 def DeviceAtAussage : Prop :=
