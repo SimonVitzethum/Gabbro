@@ -26,6 +26,8 @@ private theorem auswerten_erhaelt {b : Befehl} (r : Rahmen) (live : Nat → Bool
   case rueckVoid => exact False.elim (nrueckvoid rfl)
   all_goals
     repeat' split
-    exact ⟨trivial, trivial⟩
+    first
+      | exact ⟨rfl, rfl⟩
+      | exact ⟨trivial, trivial⟩
 
 end Gabbro.Core.Beobachtung
