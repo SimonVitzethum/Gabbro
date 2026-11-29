@@ -178,13 +178,23 @@ theorem kostenRestMass_beiPositiverTiefe {u : Ast.Unit} {r next : Rahmen}
   have named : r.funktion = some name := by
     obtain ⟨rows', place', profile', rowSlot', owner', value'⟩ :=
       kostenRestAmOrt_zerlegung hereEq
-    have places : place = place' := Option.some.inj (rowSlot.symm.trans rowSlot')
-    exact owner.symm.trans (by rw [← places]; exact owner')
-  have currentEq : current = currentValue := Option.some.inj (here.symm.trans hereEq)
+    have rowsEq : rows = rows' := Option.some.inj (profile.symm.trans profile')
+    have rowSlot'' : rows[r.pc]? = some (some place') := by
+      rw [rowsEq]
+      exact rowSlot'
+    have places : place = place' := Option.some.inj (rowSlot.symm.trans rowSlot'')
+    exact owner.symm.trans (by rw [places]; exact owner')
+  have hereEq' : kostenRestAmOrt u depth r.pc r.funktion r.zaehler = some currentValue := by
+    rw [named]
+    exact hereEq
+  have nextEq' : kostenRestAmOrt u depth (r.pc + 1) r.funktion r.zaehler = some nextValue := by
+    rw [named]
+    exact nextEq
+  have currentEq : current = currentValue := Option.some.inj (here.symm.trans hereEq')
   refine ⟨nextValue, ?_, ?_⟩
   · rcases fields with ⟨stackEq, pcEq, funEq, countEq⟩
     rw [pcEq, funEq, countEq]
-    exact nextEq
+    exact nextEq'
   · omega
 
 end Gabbro.Core.Beobachtung
