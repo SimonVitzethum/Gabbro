@@ -166,8 +166,6 @@ private theorem profilDaten {u : Ast.Unit} {d : Nat} {unitRows : List (Option Ko
   | zero => simp only [innerBei] at profile
   | succ n => simp only [innerBei] at profile
   all_goals
-    dsimp only at profile
-    simp only [Option.bind_eq_bind] at profile
     obtain ⟨table, htable, p1⟩ := Option.bind_eq_some_iff.mp profile
     obtain ⟨main, hmain, p2⟩ := Option.bind_eq_some_iff.mp p1
     obtain ⟨inner, innerBind, p3⟩ := Option.bind_eq_some_iff.mp p2
@@ -191,14 +189,12 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
       kostenRestAmOrt u d adresse (some name) counts = some cost := by
   obtain ⟨table', main, inner, declRows, htable', hmain, innerEq, hdecls, unitRowsEq⟩ :=
     profilDaten profile
-  have computedEq : table = table' := Option.some.inj (computed.symm.trans htable')
-  subst table'
   obtain ⟨pre, post, preRows, postRows, functionRows, codeEq, declRowsEq,
     lenEq, funProfile⟩ :=
     unitBodyRestProfil_findeKern inner (1 + main + 1) u.2 found hdecls
   obtain ⟨row, atRow, valueEq⟩ :=
-    funktionEintritt_zeile_ist_tabelle u d name found mass computed innerEq funProfile
-      (by simpa only [computedEq] using lookup) counts
+    funktionEintritt_zeile_ist_tabelle u d name found mass computed innerEq
+      (by simpa only [mass, Nat.zero_add] using funProfile) lookup counts
   refine ⟨pre.length, ?_⟩
   apply kostenRestAmOrt_ausZeile profile
   · rw [unitRowsEq, declRowsEq]
