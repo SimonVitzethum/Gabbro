@@ -26,10 +26,13 @@ private theorem kostenRestSequentiell_aus (h : SeqBracedHebung) (art : KostenTak
   intro rest budget
   have seq : sequentialArt b := seqOf tacticEq
   obtain ⟨active, outcome⟩ := KostenEigentakt.sequenziellerRahmen tick seq estimate
+  have band : ∀ (depth : Nat) {rows : List (Option KostenRestOrt)},
+      unitRestProfil u.baum depth = some rows → SeqBandNamed (programm u.baum).code rows := by
+    intro depth rows profile
+    exact unitRestProfil_seqNamed h profile
   by_cases pcBound : (s.lokal c).pc + 1 < (programm u.baum).code.length
   · exact kostenRestAbnahme_seqBandNamed
-      (band := fun depth profile =>
-        unitRestProfil_seqNamed (hbraced := h) (u := u.baum) (depth := depth) profile)
+      (band := band)
       outcome active budget tick.kopf seq pcBound
   · have bEnde : b = Befehl.ende :=
       programm_letzte_ist_ende u.baum tick.kopf pcBound
