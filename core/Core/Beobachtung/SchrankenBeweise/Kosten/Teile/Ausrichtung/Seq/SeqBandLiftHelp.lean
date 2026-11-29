@@ -54,6 +54,30 @@ theorem seqBand_append_nichtSeq {c1 c2 : List Befehl}
   intro b counts last seq
   exact (lastNichtSeq b last seq).elim
 
+/-- An upper bound on the first row may replace the declared top row. -/
+theorem seqBand_top_erhoehe {c : List Befehl} {p : List (Option KostenRestOrt)}
+    {top footer top' : KostenRestZeile} {owner : Option Identifier}
+    (v : SeqBand c p top footer owner)
+    (fest : top.fest ≤ top'.fest) (paesse : top'.paesse = top.paesse) :
+    SeqBand c p top' footer owner := by
+  obtain ⟨len, folge, ende, start⟩ := v
+  refine ⟨len, folge, ende, ?_⟩
+  intro nonempty
+  obtain ⟨first, atFirst, bound, firstPaesse⟩ := start nonempty
+  exact ⟨first, atFirst, bound.trans fest, firstPaesse.trans paesse⟩
+
+/-- When the last instruction is not sequential, the continuation row may be
+    replaced arbitrarily: the end obligation never fires. -/
+theorem seqBand_footer_setze {c : List Befehl} {p : List (Option KostenRestOrt)}
+    {top footer footer' : KostenRestZeile} {owner : Option Identifier}
+    (v : SeqBand c p top footer owner) (nonempty : c ≠ [])
+    (lastNichtSeq : ∀ b, c[c.length - 1]? = some b → ¬ sequentialArt b) :
+    SeqBand c p top footer' owner := by
+  obtain ⟨len, folge, _, start⟩ := v
+  refine ⟨len, folge, ?_, start⟩
+  intro b last seq
+  exact (lastNichtSeq b last seq).elim
+
 private theorem nichtSeq_setzePasszahl (dst hops : Nat) :
     ¬ sequentialArt (.setzePasszahl dst hops) := by
   simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
