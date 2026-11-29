@@ -353,6 +353,7 @@ public import Core.Linken.Chirurgie.SegmentTaktFolgen
 public import Core.Linken.Chirurgie.SegmentDaten
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
+public import Core.Linken.Chirurgie.BandZuordnung
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
