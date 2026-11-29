@@ -151,7 +151,7 @@ theorem iriw_erlaubt : IriwErlaubtAussage := by
   · exact ⟨IriwEv.iy, Or.inr (Or.inl ⟨rfl, rfl⟩), Or.inr ⟨rfl, rfl⟩, by decide⟩
   · show IriwRf IriwEv.wy IriwEv.r2y; decide
   · show IriwPo IriwEv.r2y IriwEv.r2x; decide
-  · exact ⟨IriwEv.ix, Or.inr (Or.inr ⟨rfl, rfl⟩), Or.inl ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨IriwEv.ix, Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)), Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 /-! ## The Co outcome of RVWMO -/
 
@@ -304,7 +304,7 @@ abbrev Zp2wPo (a b : Zp2wEv) : Prop := (a = Zp2wEv.ix ∧ b = Zp2wEv.iy) ∨ (a 
 
 abbrev Zp2wRf (a b : Zp2wEv) : Prop := (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx)
 
-abbrev Zp2wMo (a b : Zp2wEv) : Prop := (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.wx1 ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.wy1 ∧ b = Zp2wEv.wy2)
+abbrev Zp2wMo (a b : Zp2wEv) : Prop := (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.wx1 ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.wy1 ∧ b = Zp2wEv.wy2 ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2)
 
 abbrev Zp2wGraph : Graph Zp2wEv Bool Nat := ⟨Zp2wLab, Zp2wPo, Zp2wRf, Zp2wMo⟩
 
