@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.Program.StatementGrammar
+public import Core.Ast.Aggregate.InternalState.NarrowGrammar
 
 @[expose] public section
 
@@ -111,7 +111,7 @@ local macro "statement_suffix" recursor:ident read:term : tactic =>
       (motive_3 := fun _ input _ rest _ => rest <:+ input)
       (motive_4 := fun _ _ input _ _ _ rest _ => rest <:+ input)
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ $read <;>
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ $read <;>
     (intros
      repeat first
      | assumption
@@ -129,6 +129,8 @@ local macro "statement_suffix" recursor:ident read:term : tactic =>
      | apply List.IsSuffix.trans ?_ (LowLevel.RegionReads.consumes (by assumption))
      | apply List.IsSuffix.trans ?_ (LoopLabelReads.consumes (by assumption))
      | apply List.IsSuffix.trans ?_ (AccessReads.consumes (by assumption))
+     | apply List.IsSuffix.trans ?_ (NarrowFailureReads.consumes (by assumption))
+     | apply List.IsSuffix.trans ?_ (SignedReads.consumes (by assumption))
      | apply List.IsSuffix.trans ?_ (List.suffix_append (optionLetHead _ _) _)
      | apply List.IsSuffix.trans ?_ (List.suffix_cons _ _)))
 

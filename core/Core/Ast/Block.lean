@@ -69,6 +69,9 @@ def Stmt.printPieces : Stmt result before after → List PrintedToken
   | .forever label body => [printForever] ++ loopLabelPieces label ++ body.printPieces
   | .access form => printMem :: form.printPieces
   | .emit channel value _ => [printEmit, printInteger channel, printComma, value.binding.name.print, printSemicolon]
+  | .narrowElse source _ _ lower upper _ failure =>
+    [printNarrow, source.binding.name.print, printTo] ++ signedPieces lower ++
+      [printClosedRange] ++ signedPieces upper ++ [elseName.print] ++ failure.printPieces
 
 def Block.printItems : Block result before after → List PrintedToken
   | .done => []
@@ -166,7 +169,7 @@ theorem Stmt.printReads (tree : Stmt result before after) (rest : List Token) :
         (arms.printPieces.map PrintedToken.value ++ closeBrace :: rest) arms rest)
     ?letValue ?assignVar ?ret ?ite ?retVoid ?letMutable ?directCall ?bindDirect
     ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion
-    ?forever ?access ?emit ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard tree rest
+    ?forever ?access ?emit ?narrowElse ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard tree rest
   case letValue =>
     intros
     rename_i before ty name ordinary expr rest
@@ -393,6 +396,23 @@ theorem Stmt.printReads (tree : Stmt result before after) (rest : List Token) :
     intros
     rename_i channel value visible rest
     exact .emit channel value visible
+  case narrowElse =>
+    intros
+    rename_i source visible publicSource lower upper ordered failure rest
+    let failureInput := failure.printPieces.map PrintedToken.value ++ rest
+    let upperInput := (signedPieces upper).map PrintedToken.value ++ (elseKeyword :: failureInput)
+    have failureRead : NarrowFailureReads result _ failureInput failure rest := failure.printReads rest
+    have upperRead : SignedReads upperInput upper (elseKeyword :: failureInput) :=
+      SignedReads.print upper _
+    have lowerRead := SignedReads.print lower (closedRange :: upperInput)
+    have narrowToken : printNarrow.value = keyword "narrow" := rfl
+    have toToken : printTo.value = keyword "to" := rfl
+    have rangeToken : printClosedRange.value = closedRange := rfl
+    have elseToken : (Token.word elseName.val : Token) = elseKeyword := rfl
+    simpa only [Stmt.printTokens, Stmt.printPieces, List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append, narrowToken, toToken, rangeToken, hpName,
+      elseToken, upperInput, failureInput]
+      using StmtReads.narrowElse source visible publicSource ordered lowerRead upperRead failureRead
   case armsDone =>
     intros
     exact .done
