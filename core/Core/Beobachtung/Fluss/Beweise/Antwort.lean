@@ -31,7 +31,7 @@ theorem antwort_kontext_still {p : Fragment} (plattform : Plattform)
     (atS : ρ.zeit.zustand t = some s)
     (regel : (p.einheit plattform).system.ImplSchritt c s w [plan] u) :
     plan.aktion.Still := by
-  exact fragment_aktion_still_lauf p plattform lauf t c s w plan u atS regel
+  exact Ast.Semantik.fragment_aktion_still_lauf p plattform lauf t c s w plan u atS regel
 
 /-- A form action other than a question leaves the pending-question ledger unchanged. -/
 theorem antwort_fuehrt_aus_fragen_leer {p : Fragment} (plattform : Plattform)
