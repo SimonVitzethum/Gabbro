@@ -256,7 +256,7 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
       (by rw [← hslokal']; exact hustopp) (by rw [← hslokal']; exact hurueck)
     have hkz := hframe.2 k (by rw [hstack]; exact List.mem_cons_self)
     rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
-    have hpc' : (u.lokal c).pc = (((ρ.zeit.zustand j).lokal c).rueckkehr result).pc := by
+    have hpc' : (u.lokal c).pc = (((ρ.zeit.zustand j).lokal c).rueckkehr none).pc := by
       rw [hslokal']
     have hpcf : (u.lokal c).pc = i + 1 := by
       rw [hpc', rueckkehr_pc _ _ _ _ hstack, hkpc]
