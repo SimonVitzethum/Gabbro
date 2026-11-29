@@ -42,9 +42,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | split at hstop
       | split at hmove
       | split at ⊢
-    all_goals
-      simp_all only [Rahmen.halt, reduceCtorEq, List.mem_union_iff,
-        List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false, false_or,
-        schnittSprungZiele]
+  all_goals
+    simp_all
 
 end Gabbro.Core.Ast.InternalState
