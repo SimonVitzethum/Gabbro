@@ -26,7 +26,7 @@ private theorem berechneKostenTabelle_gleich_kostenEbene {u : Ast.Unit} {derived
       | cons row rest ih => simp only [List.map_cons, ih, Prod.fst])
     unfold kostenEbene
     dsimp only
-    simp only [clean, if_false]
+    simp only [clean, Bool.false_eq_true, if_false]
     rw [← layers]
     exact computed
 
