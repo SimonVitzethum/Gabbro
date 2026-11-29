@@ -225,8 +225,8 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
       · rw [hlenTest] at hlt
         have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
         rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp only [test, narrowTest, List.getElem?_cons_zero, List.getElem?_cons_succ,
-            Option.some.injEq] at lookup <;>
+          simp only [test, narrowTest, List.cons_append, List.nil_append,
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup <;>
           subst b <;>
           simp only [schnittSprungZiele, schnittRueckDistanz, List.not_mem_nil,
             List.mem_singleton] <;>
@@ -248,8 +248,8 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
       · rw [hlenTest] at hlt
         have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
         rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp only [test, narrowTest, List.getElem?_cons_zero, List.getElem?_cons_succ,
-            Option.some.injEq] at lookup <;>
+          simp only [test, narrowTest, List.cons_append, List.nil_append,
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup <;>
           subst b <;>
           simp only [schnittSprungZiele, List.not_mem_nil, List.mem_singleton] at ht <;>
           subst t <;>
