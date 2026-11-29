@@ -123,3 +123,5 @@ theorem sb_erlaubt : SbErlaubtAussage := by
   · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 end Gabbro.Core.Katalog.Rows.RiscV
+
+example (a b : SbRvEv) : Decidable (sbRvGraph.rb a b) := by infer_instance
