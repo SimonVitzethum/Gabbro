@@ -274,13 +274,13 @@ theorem zeilenversorgung_kette {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
     (v2 : Zeilenversorgung c2 r2 tailZ2 budget2)
     (naht : ZeilenNaht c1 c2 r1 r2)
     (firstFinal : ∃ first, r1[0]? = some first ∧
-      first.fest ≤ tailFinal + budgetFinal ∧ first.paesse = tailFinal.paesse)
+      first.fest ≤ tailFinal + budgetFinal ∧ first.paesse = tailZ2.paesse)
     (lastZ : ∀ form, c2[c2.length - 1]? = some (.zugriff form) →
       ∃ row, r2[r2.length - 1]? = some row ∧
-        tailFinal + 1 ≤ row.fest ∧ row.paesse = tailFinal.paesse)
+        tailFinal + 1 ≤ row.fest ∧ row.paesse = tailZ2.paesse)
     (lastS : ∀ b, c2[c2.length - 1]? = some b → sequentialArt b →
       ∃ row, r2[r2.length - 1]? = some row ∧
-        tailFinal + 1 ≤ row.fest ∧ row.paesse = tailFinal.paesse) :
+        tailFinal + 1 ≤ row.fest ∧ row.paesse = tailZ2.paesse) :
     Zeilenversorgung (c1 ++ c2) (r1 ++ r2)
       { fest := tailFinal, paesse := tailZ2.paesse } budgetFinal := by
   obtain ⟨band1, pos1, folge1, ende1⟩ := v1
@@ -296,9 +296,24 @@ theorem zeilenversorgung_kette {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
   refine ⟨⟨?_, ?_, ?_⟩, zeilenPositiv_append pos1 pos2, ?_, ?_⟩
   · apply folge_append f1 f2
     exact naht.1
-  · exact RestZeilenEnde.append f1 f2 e2 nonempty2
+  · intro form last
+    have hcode : c2[c2.length - 1]? = some (.zugriff form) := by
+      rw [List.getElem?_append_right (by simp only [List.length_append]; omega)] at last
+      have idx : (c1 ++ c2).length - 1 - c1.length = c2.length - 1 := by
+        simp only [List.length_append]
+        omega
+      rw [idx] at last
+      exact last
+    obtain ⟨row, hrow, fest, paesse⟩ := lastZ form hcode
+    refine ⟨row, ?_, fest, paesse⟩
+    rw [show (r1 ++ r2).length - 1 = r1.length + (r2.length - 1) by
+      simp only [List.length_append]; omega,
+      List.getElem?_append_right (by omega),
+      show r1.length + (r2.length - 1) - r1.length = r2.length - 1 by omega]
+    exact hrow
   · obtain ⟨first, hfirst, bound, paesseFirst⟩ := firstFinal
-    refine ⟨first, ?_, bound, rfl⟩
+    refine ⟨first, ?_, bound, ?_⟩
+    rw [paesseFirst]
     rw [List.getElem?_append_left r1pos]
     exact hfirst
   · constructor
@@ -313,7 +328,9 @@ theorem zeilenversorgung_kette {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
           refine ⟨row, next, ?_, ?_, fest, paesse⟩
           · rwa [List.getElem?_append_left (by omega)]
           · rwa [List.getElem?_append_left (by omega)]
-        · obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := naht.2 b head1 seq
+        · have lastCode : c1[c1.length - 1]? = some b := by
+            simpa only [show i = c1.length - 1 by omega] using head1
+          obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := naht.2 b lastCode seq
           refine ⟨row, next, ?_, ?_, fest, paesse⟩
           · rw [List.getElem?_append_left (by omega)]
             have idx : i = r1.length - 1 := by omega
