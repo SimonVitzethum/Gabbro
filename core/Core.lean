@@ -76,5 +76,6 @@ public import Core.Ast.LowLevel.DeviceAt.DeviceAtSat
 public import Core.Ast.LowLevel.DeviceAt.Entry
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameKeeps
 meta import Core.Waechter.Check
+public import Core.Katalog.Rows.CoreScheduling
 
 #check_core

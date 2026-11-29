@@ -82,6 +82,7 @@ structure ZielDaten where
   imageFormats : List Bildformat
   features : List (Feature × Verfuegbarkeit) := []
   timing : List SharedTimingState := []
+  smt : SmtTopology := SmtTopology.default
   deriving DecidableEq, Repr
 
 /-- The row's statement about a feature; a feature the row does not mention is
