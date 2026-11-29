@@ -6,7 +6,7 @@
 -/
 module
 
-public import Core.Ast.Aggregate.InternalState.Beweise.BoundsWitness
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsUnit
 public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
 import Core.Ziel.Korrektheit.Beweise.BildGueltig
 import Init.Omega

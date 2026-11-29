@@ -270,7 +270,7 @@ public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
 public import Core.Ast.Aggregate.InternalState.Exits
-public import Core.Ast.Aggregate.InternalState.Beweise.BoundsWitness
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsUnit
 public import Core.Ast.Aggregate.InternalState.Beweise.BoundsErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.LoweringAgreement
