@@ -6,7 +6,7 @@ public import Core.Sicherheit.Crypto.Proofs.Sat
 
 namespace Gabbro.Core.Crypto
 
-open Gabbro.Core.Ref
+open Gabbro.Core.Ref Gabbro.Core.Waechter
 
 private theorem cryptoSyntax : CryptoSyntaxAussage := by
   intro f
