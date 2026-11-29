@@ -419,6 +419,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSchritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypLokal
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.PresencePartial
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypRuf
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSprungBasis
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSprungElab
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruck
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckBeweis
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggregate
