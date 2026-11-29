@@ -75,7 +75,7 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
     type tree slot
   all_goals
     intros
-    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel,
+    try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel,
       Fragment.leer]
     repeat' first
       | apply bef_append
