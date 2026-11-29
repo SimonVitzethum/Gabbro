@@ -61,9 +61,11 @@ private theorem asyncFragmentRufe (name : Identifier) (params : List (Ty .value)
     ([Befehl.lesen 0 0, Befehl.blockEnde 1] ++ asyncPollPrologue name params 0 ++
       body.code)) sites
   rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
-  exact ⟨RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
-    RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
-    RufeAusQuelle.vonListe (asyncPrologue_keinRufe name params 0), hbody⟩
+  repeat' constructor
+  all_goals first
+    | exact hbody
+    | exact RufeAusQuelle.vonListe (asyncPrologue_keinRufe name params 0)
+    | exact RufeAusQuelle.einfach (by intro n a bi h; cases h)
 
 private theorem declRufe {before after} (d : Decl before after) (sites : List CallSite)
     (sub : ∀ site ∈ deklSites d, site ∈ sites) : RufeAusQuelle (decl d).code sites := by
@@ -71,13 +73,16 @@ private theorem declRufe {before after} (d : Decl before after) (sites : List Ca
   | constant name written _ value _ _ =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code,
         RufeAusQuelle.append_iff]
-      exact ⟨ausdruck_keinRufe 0 value sites,
-        RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)⟩
+      repeat' constructor
+      all_goals first
+        | exact ausdruck_keinRufe _ value sites
+        | exact RufeAusQuelle.einfach (by intro n a bi h; cases h)
   | function name ordinary parameters result valid measure body distinct returns effects =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code]
-      exact RufeAusQuelle.append_iff.mpr
-        ⟨RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
-          functionCodeRufe measure body sites sub⟩
+      refine RufeAusQuelle.append_iff.mpr ?_
+      constructor
+      · exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      · exact functionCodeRufe measure body sites sub
   | record exported name fields valid distinct =>
       simp only [decl, deklSites, UnitBody.callSites]
       exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
@@ -109,13 +114,16 @@ private theorem unitBodyRufe {before after} (body : UnitBody before after) :
           all_goals exact List.mem_append_left _ mem),
         RufeAusQuelle.mono (by
           intro x mem
-          simpa only [UnitBody.callSites] using List.mem_append_right _ mem) ih⟩
+          change x ∈ first.callSites ++ rest.callSites
+          exact List.mem_append_right _ mem) ih⟩
 
 private theorem programmRufe (u : Ast.Unit) :
     RufeAusQuelle (programm u).code u.2.callSites := by
   simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, Fragment.mitScope_code, RufeAusQuelle.append_iff]
-  exact ⟨unitBodyRufe u.2,
-    RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := u.2.callSites)⟩
+  refine RufeAusQuelle.append_iff.mpr ?_
+  constructor
+  · exact unitBodyRufe u.2
+  · exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := u.2.callSites)
 
 
 /-- A unique synchronous signature names a synchronous function declaration,
