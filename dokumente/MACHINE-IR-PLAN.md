@@ -120,8 +120,9 @@ GIR has **no flags, no registers, no addressing modes, no instruction mnemonics*
 
 ### 4.4 Accelerators
 
-Accelerator code (LOW-LEVEL-SYNTAX-PLAN §4.20) uses the same IR and the same semantics; the source syntax follows
-from what GIR needs, and GIR needs only four additions:
+Accelerator code (LOW-LEVEL-SYNTAX-PLAN §4.20) uses the same IR and the same semantics. The compiler only compiles
+kernels and lays out their argument records; driving the accelerator (address space, rings, dispatch, completion)
+is program code. The source syntax follows from what GIR needs, and GIR needs only four additions:
 
 | Addition | GIR form | Why it is enough |
 |---|---|---|
@@ -130,8 +131,17 @@ from what GIR needs, and GIR needs only four additions:
 | space classes | `addr⟨R⟩` carries the space class of its region: `global`, `group`, `private`, `constant` | regions already separate memory; the class decides which rows may access it |
 | scoped events | `barrier scope`, `atomic ord scope` with `scope ∈ {subgroup, group, device, system}` | the access classes of §4.3 with one more parameter; `memoryModel` of the table states the scoped orderings |
 
-Matrix units are an idiom cell family `mma m n k` over tiles (a fold of multiply-adds); a target without them
-tiles the family into vector cells. A GPU target table has the wave width as the vector length, the register
+Special units are cell families, each a neutral computation that tiles into vector cells on a target without
+the unit:
+
+| Unit | Cell family | Neutral computation |
+|---|---|---|
+| matrix units (tensor and matrix cores, NPUs) | `mma m n k A B C`, structured-sparse variants | a fold of multiply-adds over tiles |
+| ray tracing units (RT cores, ray accelerators) | `intersect_box`, `intersect_triangle`, `traverse` over a declared BVH layout, `reorder` by key | slab tests, the watertight ray–triangle test, a stack-based traversal loop calling the hit closures, a sort of lanes by key |
+| texture units | `sample`, `gather` over a declared texture layout and sampler | address computation, filtering as a weighted sum |
+
+A unit that is reachable only as a whole traversal behind a vendor driver (opaque BVH formats) is a row whose
+bytes come from that driver, named as an environment row. A GPU target table has the wave width as the vector length, the register
 files as location counts (with occupancy as part of a row's cost), the scopes in `memoryModel`, and rows for its
 memory spaces. `lower_ok`, `tile_ok`, `assign_ok` and `emit_ok` are generic in the table and cover accelerator
 tables without change; M runs its programs as kernels on the accelerator. Where an accelerator's bytes are produced
