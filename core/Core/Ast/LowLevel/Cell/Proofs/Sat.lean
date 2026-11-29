@@ -25,43 +25,43 @@ private def idE : Identifier := cellStart 'e' (cellLowerStart 'e' (by decide) (b
 private def idF : Identifier := cellStart 'f' (cellLowerStart 'f' (by decide) (by decide))
 
 
-private theorem idA_beq_A : idA.val == idA.val = true := by rfl
-private theorem idB_beq_B : idB.val == idB.val = true := by rfl
-private theorem idC_beq_C : idC.val == idC.val = true := by rfl
-private theorem idD_beq_D : idD.val == idD.val = true := by rfl
-private theorem idE_beq_E : idE.val == idE.val = true := by rfl
-private theorem idF_beq_F : idF.val == idF.val = true := by rfl
+private theorem idA_beq_A : (idA.val == idA.val) = true := by rfl
+private theorem idB_beq_B : (idB.val == idB.val) = true := by rfl
+private theorem idC_beq_C : (idC.val == idC.val) = true := by rfl
+private theorem idD_beq_D : (idD.val == idD.val) = true := by rfl
+private theorem idE_beq_E : (idE.val == idE.val) = true := by rfl
+private theorem idF_beq_F : (idF.val == idF.val) = true := by rfl
 
-private theorem idA_beq_B : idA.val == idB.val = false := by rfl
-private theorem idA_beq_C : idA.val == idC.val = false := by rfl
-private theorem idA_beq_D : idA.val == idD.val = false := by rfl
-private theorem idA_beq_E : idA.val == idE.val = false := by rfl
-private theorem idA_beq_F : idA.val == idF.val = false := by rfl
-private theorem idB_beq_A : idB.val == idA.val = false := by rfl
-private theorem idB_beq_C : idB.val == idC.val = false := by rfl
-private theorem idB_beq_D : idB.val == idD.val = false := by rfl
-private theorem idB_beq_E : idB.val == idE.val = false := by rfl
-private theorem idB_beq_F : idB.val == idF.val = false := by rfl
-private theorem idC_beq_A : idC.val == idA.val = false := by rfl
-private theorem idC_beq_B : idC.val == idB.val = false := by rfl
-private theorem idC_beq_D : idC.val == idD.val = false := by rfl
-private theorem idC_beq_E : idC.val == idE.val = false := by rfl
-private theorem idC_beq_F : idC.val == idF.val = false := by rfl
-private theorem idD_beq_A : idD.val == idA.val = false := by rfl
-private theorem idD_beq_B : idD.val == idB.val = false := by rfl
-private theorem idD_beq_C : idD.val == idC.val = false := by rfl
-private theorem idD_beq_E : idD.val == idE.val = false := by rfl
-private theorem idD_beq_F : idD.val == idF.val = false := by rfl
-private theorem idE_beq_A : idE.val == idA.val = false := by rfl
-private theorem idE_beq_B : idE.val == idB.val = false := by rfl
-private theorem idE_beq_C : idE.val == idC.val = false := by rfl
-private theorem idE_beq_D : idE.val == idD.val = false := by rfl
-private theorem idE_beq_F : idE.val == idF.val = false := by rfl
-private theorem idF_beq_A : idF.val == idA.val = false := by rfl
-private theorem idF_beq_B : idF.val == idB.val = false := by rfl
-private theorem idF_beq_C : idF.val == idC.val = false := by rfl
-private theorem idF_beq_D : idF.val == idD.val = false := by rfl
-private theorem idF_beq_E : idF.val == idE.val = false := by rfl
+private theorem idA_beq_B : (idA.val == idB.val) = false := by rfl
+private theorem idA_beq_C : (idA.val == idC.val) = false := by rfl
+private theorem idA_beq_D : (idA.val == idD.val) = false := by rfl
+private theorem idA_beq_E : (idA.val == idE.val) = false := by rfl
+private theorem idA_beq_F : (idA.val == idF.val) = false := by rfl
+private theorem idB_beq_A : (idB.val == idA.val) = false := by rfl
+private theorem idB_beq_C : (idB.val == idC.val) = false := by rfl
+private theorem idB_beq_D : (idB.val == idD.val) = false := by rfl
+private theorem idB_beq_E : (idB.val == idE.val) = false := by rfl
+private theorem idB_beq_F : (idB.val == idF.val) = false := by rfl
+private theorem idC_beq_A : (idC.val == idA.val) = false := by rfl
+private theorem idC_beq_B : (idC.val == idB.val) = false := by rfl
+private theorem idC_beq_D : (idC.val == idD.val) = false := by rfl
+private theorem idC_beq_E : (idC.val == idE.val) = false := by rfl
+private theorem idC_beq_F : (idC.val == idF.val) = false := by rfl
+private theorem idD_beq_A : (idD.val == idA.val) = false := by rfl
+private theorem idD_beq_B : (idD.val == idB.val) = false := by rfl
+private theorem idD_beq_C : (idD.val == idC.val) = false := by rfl
+private theorem idD_beq_E : (idD.val == idE.val) = false := by rfl
+private theorem idD_beq_F : (idD.val == idF.val) = false := by rfl
+private theorem idE_beq_A : (idE.val == idA.val) = false := by rfl
+private theorem idE_beq_B : (idE.val == idB.val) = false := by rfl
+private theorem idE_beq_C : (idE.val == idC.val) = false := by rfl
+private theorem idE_beq_D : (idE.val == idD.val) = false := by rfl
+private theorem idE_beq_F : (idE.val == idF.val) = false := by rfl
+private theorem idF_beq_A : (idF.val == idA.val) = false := by rfl
+private theorem idF_beq_B : (idF.val == idB.val) = false := by rfl
+private theorem idF_beq_C : (idF.val == idC.val) = false := by rfl
+private theorem idF_beq_D : (idF.val == idD.val) = false := by rfl
+private theorem idF_beq_E : (idF.val == idE.val) = false := by rfl
 
 private def cellWitnessState : CellState where
   values := [
@@ -80,6 +80,7 @@ theorem mma_satisfiable : ∃ tree : CellTree .mma, ∃ s : CellState,
   simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
     idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
     idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
     idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
