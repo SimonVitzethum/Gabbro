@@ -26,22 +26,58 @@ private theorem deklSites_sub {before after} (d : Decl before after) :
   cases d <;> simp only [deklSites, UnitBody.callSites] at mem ⊢
   all_goals try exact List.mem_append_left _ mem
 
+private theorem functionCodeRufe {result scope} (measure : Option (Measure scope))
+    (body : BracedBlock (writtenResult result) scope) (sites : List CallSite)
+    (sub : ∀ site ∈ body.callSites, site ∈ sites) :
+    RufeAusQuelle (functionCode result measure body).code sites := by
+  change RufeAusQuelle ((measurePrologue measure).code ++ (bracedBlock body).code ++
+    [Befehl.rueckVoid]) sites
+  rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
+  refine ⟨?_, RufeAusQuelle.mono sub (braced_rufe_herkunft body), ?_⟩
+  · cases measure with
+    | none => exact RufeAusQuelle.nil sites
+    | some m =>
+        change RufeAusQuelle ((expr 0 m.expression).code ++ [Befehl.pruefeMass 0]) sites
+        rw [RufeAusQuelle.append_iff]
+        exact ⟨ausdruck_keinRufe 0 m.expression sites,
+          RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)⟩
+  · exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+
+private theorem asyncPrologue_keinRufe (name : Identifier) (params : List (Ty .value)) (slot : Nat) :
+    ∀ b ∈ asyncPollPrologue name params slot, ∀ n a bi, b ≠ Befehl.rufe n a bi := by
+  intro b mem
+  simp only [asyncPollPrologue, AsyncColdCall.pollCode, AsyncFrameLayout.clearDispatch,
+    List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals intro n a bi h; cases h
+
+private theorem asyncFragmentRufe (name : Identifier) (params : List (Ty .value))
+    (result : Option (Ty .value)) (globals : Nat)
+    (effects : Option (List CarrierEffect)) (body : Fragment) (sites : List CallSite)
+    (hbody : RufeAusQuelle body.code sites) :
+    RufeAusQuelle (asyncFunctionFragment name params result globals effects body).code sites := by
+  change RufeAusQuelle ([asyncFunctionHeader name params result globals effects
+      (asyncPollBody name params body)] ++
+    ([Befehl.lesen 0 0, Befehl.blockEnde 1] ++ asyncPollPrologue name params 0 ++
+      body.code)) sites
+  rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
+  exact ⟨RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
+    RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
+    RufeAusQuelle.vonListe (asyncPrologue_keinRufe name params 0), hbody⟩
+
 private theorem declRufe {before after} (d : Decl before after) (sites : List CallSite)
     (sub : ∀ site ∈ deklSites d, site ∈ sites) : RufeAusQuelle (decl d).code sites := by
   cases d with
   | constant name written _ value _ _ =>
-      simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen, Fragment.einzel,
+      simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code,
         RufeAusQuelle.append_iff]
       exact ⟨ausdruck_keinRufe 0 value sites,
         RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)⟩
   | function name ordinary parameters result valid measure body distinct returns effects =>
-      simp only [decl, functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, deklSites, UnitBody.callSites]
-      repeat' constructor
-      all_goals first
-        | exact RufeAusQuelle.einfach (by intro n a bi h; cases h)
-        | exact ausdruck_keinRufe _ _ sites
-        | exact RufeAusQuelle.mono sub (braced_rufe_herkunft body)
+      simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code]
+      exact RufeAusQuelle.append_iff.mpr
+        ⟨RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
+          functionCodeRufe measure body sites sub⟩
   | record exported name fields valid distinct =>
       simp only [decl, deklSites, UnitBody.callSites]
       exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
@@ -54,26 +90,25 @@ private theorem declRufe {before after} (d : Decl before after) (sites : List Ca
   | environment name abi row _ =>
       exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
   | asyncFunction args =>
-      simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, asyncPollBody,
-        functionCode, measurePrologue, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-        List.nil_append, deklSites, UnitBody.callSites]
-      repeat' constructor
-      all_goals first
-        | exact RufeAusQuelle.einfach (by intro n a bi h; cases h)
-        | exact RufeAusQuelle.mono sub (braced_rufe_herkunft args.1.body)
+      simp only [decl, deklSites, UnitBody.callSites, Fragment.mitScope_code]
+      exact asyncFragmentRufe args.1.name
+        (args.1.parameters.map fun p => (Parameter.written p).type)
+        (writtenResult args.1.result) (before.length) (declaredEffects args.1.effects)
+        (functionCode args.1.result none args.1.body) sites
+        (functionCodeRufe none args.1.body sites sub)
 
 private theorem unitBodyRufe {before after} (body : UnitBody before after) :
     RufeAusQuelle (unitBody body).code body.callSites := by
   induction body with
   | done => simp only [unitBody, Fragment.leer, UnitBody.callSites]; exact RufeAusQuelle.nil []
   | step first rest ih =>
-      simp only [unitBody, Fragment.anhaengen, UnitBody.callSites, RufeAusQuelle.append_iff]
+      simp only [unitBody, Fragment.anhaengen_code, UnitBody.callSites, RufeAusQuelle.append_iff]
       exact ⟨declRufe first _ (by intro site mem; exact List.mem_append_left _ mem),
         RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem) ih⟩
 
 private theorem programmRufe (u : Ast.Unit) :
     RufeAusQuelle (programm u).code u.2.callSites := by
-  simp only [programm, Fragment.anhaengen, Fragment.einzel, RufeAusQuelle.append_iff]
+  simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, RufeAusQuelle.append_iff]
   exact ⟨unitBodyRufe u.2, RufeAusQuelle.nil u.2.callSites⟩
 
 mutual
