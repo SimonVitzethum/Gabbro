@@ -10,12 +10,14 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-/-- Static supply of the whole program: a forward edge from a defined row
-    reaches a defined row of the same owner and lower value. -/
+/-- Static supply of the whole program: a forward edge whose frame is still
+    active reaches a defined row of the same owner and lower value. A command
+    that halts keeps its program counter and pays through a zero budget instead. -/
 def VorSupplyUnit (u : Ast.Unit) (depth : Nat) (counts : Nat → Option Nat) : Prop :=
   ∀ (r : Rahmen) (b : Befehl) (live : Nat → Bool),
     (programm u).code[r.pc]? = some b →
     kostenTaktart b = .vorwaertskante →
+    (b.auswerten r live).Aktiv →
     ∀ name current, kostenRestAmOrt u depth r.pc name counts = some current →
     ∃ after, kostenRestAmOrt u depth (b.auswerten r live).pc name counts = some after ∧
       after + 1 ≤ current
@@ -99,9 +101,12 @@ theorem kostenRestVorwaertskante_of_supply
     by_cases activeOut : (after.lokal c).Aktiv
     · obtain ⟨stackEq, funEq, countEq⟩ :=
         vorBefehl_erhaeltRahmen b art (s.lokal c) s.regionLive
+      have outActiv : (b.auswerten (s.lokal c) s.regionLive).Aktiv := by
+        rw [← afterEq]
+        exact activeOut
       obtain ⟨afterVal, afterHere, drop⟩ :=
         supply u.baum depth (s.lokal c).zaehler (s.lokal c) b s.regionLive
-          tick.kopf art (s.lokal c).funktion rowVal here
+          tick.kopf art outActiv (s.lokal c).funktion rowVal here
       have afterBudget : rahmenRestbudget u.baum (after.lokal c) = some (saved + afterVal) := by
         unfold rahmenRestbudget
         rw [Rahmen.Aktiv] at activeOut
