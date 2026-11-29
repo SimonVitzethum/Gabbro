@@ -17,14 +17,25 @@ def beispielTimingRow : TimingRow :=
 
 theorem timingRow_satisfiable : ∃ row : TimingRow, TimingRow.gut row ∧ row ≠ [] ∧
     TimingRow.partitions row ≠ [] ∧ TimingRow.flushes row ≠ [] := by
-  refine ⟨beispielTimingRow, ?_, ?_, ?_, ?_⟩ <;> decide
+  refine ⟨beispielTimingRow, ?_, ?_, ?_, ?_⟩
+  · unfold TimingRow.gut
+    simp only [beispielTimingRow]
+    decide
+  · simp only [beispielTimingRow]
+    decide
+  · simp only [TimingRow.partitions, beispielTimingRow]
+    decide
+  · simp only [TimingRow.flushes, beispielTimingRow]
+    decide
 
 theorem timingRow_nichtTrivial : ∃ row : TimingRow, ¬ TimingRow.gut row := by
-  refine ⟨[⟨"l1-cache", .cache 1⟩, ⟨"l1-cache", .cache 1⟩], by decide⟩
+  refine ⟨[⟨"l1-cache", .cache 1, none, false, 0⟩, ⟨"l1-cache", .cache 1, none, false, 0⟩], ?_⟩
+  unfold TimingRow.gut
+  decide
 
 /-- The empty row partitions nothing and flushes nothing. -/
 theorem unprotected_by_default :
-    ([] : TimingRow).partitions = [] ∧ ([] : TimingRow).flushes = [] ∧
+    TimingRow.partitions ([] : TimingRow) = [] ∧ TimingRow.flushes ([] : TimingRow) = [] ∧
     ∀ name : String, ¬ TimingStateHandledAussage [] name := by
   refine ⟨rfl, rfl, ?_⟩
   intro name handled
