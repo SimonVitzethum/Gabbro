@@ -124,4 +124,4 @@ theorem sb_erlaubt : SbErlaubtAussage := by
 
 end Gabbro.Core.Katalog.Rows.RiscV
 
-example (a b : SbRvEv) : Decidable (Graph.rb sbRvGraph a b) := by infer_instance
+example (a b : SbRvEv) : Decidable (rb sbRvGraph a b) := by infer_instance
