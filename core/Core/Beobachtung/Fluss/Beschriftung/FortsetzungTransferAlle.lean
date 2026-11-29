@@ -190,10 +190,8 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                   !callee.misstAbstieg
               · simp only [hArgsEq, hArgs21, habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
                 simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
               · simp only [hArgsEq, hArgs21, habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
                 simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
           | some target =>
               cases hres : callee.result with
               | none =>
@@ -225,10 +223,8 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                         !callee.misstAbstieg
                     · simp only [hArgsEq, hArgs21, habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
                       simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                      simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
                     · simp only [hArgsEq, hArgs21, habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
                       simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                      simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
   all_goals
     simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, List.map_cons, hstack]
     simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
