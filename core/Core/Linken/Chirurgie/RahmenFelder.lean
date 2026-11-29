@@ -25,7 +25,7 @@ theorem auswerten_funktionen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → B
   all_goals
     first
     | exact (h _ _ _ _ _ _ _ _ rfl).elim
-    | repeat' first | rfl | split
+    | repeat' first | rfl | split | simp_all
 
 /-- A `definiere` installs exactly one function, whose address is the successor of the defining
     slot. The function body begins there, so every installed address is a one-after-define position. -/
