@@ -103,11 +103,11 @@ theorem quellScopeAt_anhaengen_links {a b : Fragment} (hb : ScopesBounded b)
   let shifted := fun (row : Nat × Nat × Scope) =>
     (a.code.length + row.1, a.code.length + row.2.1, row.2.2)
   have rightNone : (b.quellScopes.map shifted).find? atLeft = none := by
-    rw [List.find?_map]
     apply List.find?_eq_none.mpr
     intro row member
-    have bound := hb row member
-    have outside : ¬ a.code.length + row.1 ≤ i := by omega
+    obtain ⟨inner, innerMember, rfl⟩ := List.mem_map.mp member
+    have bound := hb inner innerMember
+    have outside : ¬ a.code.length + inner.1 ≤ i := by omega
     simp only [atLeft, shifted, outside, decide_false, Bool.false_and]
   unfold Fragment.quellScopeAt
   simp only [Fragment.anhaengen, List.find?_append]
