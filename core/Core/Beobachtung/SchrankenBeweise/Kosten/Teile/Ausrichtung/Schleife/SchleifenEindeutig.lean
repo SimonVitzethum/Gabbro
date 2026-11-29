@@ -47,7 +47,7 @@ private theorem nodup_append_shift {front back : List Nat} (shift : Nat)
       rcases List.mem_append.mp mem with mem | memMap
       · exact notIn mem
       · obtain ⟨y, hy, eq⟩ := List.mem_map.mp memMap
-        have hx : x < shift := below x (List.mem_cons_self x xs)
+        have hx : x < shift := below x (show x ∈ x :: xs from List.mem_cons_self)
         omega
 
 private theorem schleifenOk_anhaengen {a b : Fragment} (ha : schleifenOk a) (hb : schleifenOk b) :
@@ -56,7 +56,7 @@ private theorem schleifenOk_anhaengen {a b : Fragment} (ha : schleifenOk a) (hb 
   rcases hb with ⟨hbN, hbB⟩
   have pcs : schleifenPcs (a.anhaengen b) =
       schleifenPcs a ++ (schleifenPcs b).map (fun pc => pc + a.code.length) := by
-    simp only [schleifenPcs, Fragment.anhaengen, List.map_append]
+    simp only [schleifenPcs, Fragment.anhaengen, List.map_append, List.map_map]
     congr 1
     apply List.map_congr_left
     intro entry mem
@@ -136,6 +136,9 @@ private theorem schleifenOk_expr (slot : Nat) (e : Expr scope type) : schleifenO
     apply_rules [schleifenOk_leer, schleifenOk_einzel, schleifenOk_anhaengen]
     all_goals assumption
 
+private theorem schleifenOk_expr_value (value : Expr scope type) : schleifenOk (expr 0 value) :=
+  schleifenOk_expr 0 value
+
 private theorem schleifenOk_argsCode (slot : Nat) (args : List (TypedExpr scope)) :
     schleifenOk (argsCode slot args) := by
   induction args generalizing slot with
@@ -176,10 +179,43 @@ private theorem schleifenOk_narrowCode (source : Local scope (.int lo hi)) (lowe
     (schleifenOk_einzel _)
 
 private theorem schleifenOk_accessCode (form : Access before after) : schleifenOk (accessCode form) := by
-  cases form <;> simp only [accessCode]
-  all_goals
-    apply_rules [schleifenOk_leer, schleifenOk_einzel, schleifenOk_anhaengen]
-    all_goals apply schleifenOk_expr
+  cases form with
+  | load (index := index) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_einzel _))
+        (schleifenOk_einzel _)
+  | store (index := index) (value := value) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 value))
+        (schleifenOk_einzel _)
+  | swap (index := index) (value := value) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen
+          (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 value))
+          (schleifenOk_einzel _))
+        (schleifenOk_einzel _)
+  | vergleicheTausche (index := index) (expected := expected) (neu := neu) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen
+          (schleifenOk_anhaengen
+            (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 expected))
+            (schleifenOk_expr 2 neu))
+          (schleifenOk_einzel _))
+        (schleifenOk_einzel _)
+  | holeUndAddiere (index := index) (betrag := betrag) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen
+          (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 betrag))
+          (schleifenOk_einzel _))
+        (schleifenOk_einzel _)
+  | erwarte (index := index) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_einzel _))
+        (schleifenOk_einzel _)
+  | veroeffentliche (index := index) (value := value) .. =>
+      exact schleifenOk_anhaengen
+        (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 value))
+        (schleifenOk_einzel _)
 
 private theorem schleifenOk_prepend {rest : MatchCode} {arm : Fragment} {payloadScope : Option Scope}
     (hrest : schleifenOk rest.body) (harm : schleifenOk arm) :
@@ -200,95 +236,59 @@ mutual
 
 theorem schleifenOk_stmt (tree : Stmt result before after) : schleifenOk (stmt tree) :=
   match tree with
-  | .letValue name _ value => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .assignVar ref _ _ value _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | @Stmt.ret _ expected _ _ _ value _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .ite condition yes no => by
-      have hy := schleifenOk_bracedBlock yes
-      have hn := schleifenOk_bracedBlock no
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .retVoid _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_einzel]
-  | .letMutable _ _ written _ value _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .directCall call => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_callCode]
-  | .bindDirect _ _ written _ call => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_callCode]
-  | .whileBounded condition bound _ _ handler body => by
-      have hbody := schleifenOk_bracedBlock body
-      have hbranch := schleifenOk_branch
-        (whileInstruction condition (bracedBlock body) handler) (SchleifenGrenze.whileBounded bound)
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | @Stmt.forRange _ _ low _ _ high name _ lo hi _ overflow body => by
-      have hbody := schleifenOk_bracedBlock body
-      have hbranch := schleifenOk_branch
-        (forInstruction (bracedBlock body) overflow) (SchleifenGrenze.forRange lo hi)
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .tupleBind (first := first) (second := second) (types := tail) _ _ _ value => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .assignField (name := _) (labels := _) (types := _) _ _ _ _ _ _ value _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .letMutableValue (type := type) _ _ value => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .variantMatch value arms => by
-      have hArms := schleifenOk_variantArms arms
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-      all_goals apply schleifenOk_expr
-  | .letOption (count := count) _ _ _ _ _ value => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_optionCode]
-      all_goals apply schleifenOk_expr
-  | .retOption (count := count) _ value => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_optionCode]
-      all_goals apply schleifenOk_expr
-  | .letRegion _ _ region _ _ _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_einzel]
-  | .forever _ body => by
-      have hbody := schleifenOk_bracedBlock body
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
-  | .access form => by
-      simp only [stmt]
-      exact schleifenOk_mitScope (schleifenOk_accessCode form)
-  | .emit channel value _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_einzel]
-  | .release channel value _ projection _ => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_releaseFragment]
-  | .narrowElse source _ _ _ _ _ failure => by
-      simp only [stmt]
-      apply_rules [schleifenOk_mitScope, schleifenOk_narrowCode]
+  | .letValue _ _ value => schleifenOk_mitScope (schleifenOk_expr_value value)
+  | .assignVar _ _ _ value _ => schleifenOk_mitScope (schleifenOk_expr_value value)
+  | @Stmt.ret _ _ _ _ _ value _ => schleifenOk_mitScope (schleifenOk_expr_value value)
+  | .ite condition yes no =>
+      schleifenOk_mitScope (schleifenOk_anhaengen
+        (schleifenOk_anhaengen (schleifenOk_expr_value condition) (schleifenOk_bracedBlock yes))
+        (schleifenOk_anhaengen (schleifenOk_einzel _) (schleifenOk_bracedBlock no)))
+  | .retVoid _ => schleifenOk_mitScope (schleifenOk_einzel _)
+  | .letMutable _ _ _ _ value _ => schleifenOk_mitScope (schleifenOk_expr_value value)
+  | .directCall call => schleifenOk_mitScope (schleifenOk_callCode call none)
+  | .bindDirect _ _ written _ call => schleifenOk_mitScope (schleifenOk_callCode call (some written.type))
+  | .whileBounded condition bound _ _ handler body =>
+      schleifenOk_mitScope (schleifenOk_anhaengen
+        (schleifenOk_anhaengen
+          (schleifenOk_anhaengen
+            (schleifenOk_anhaengen (schleifenOk_expr 0 bound) (schleifenOk_einzel _))
+            (schleifenOk_expr 0 condition))
+          (schleifenOk_branch (whileInstruction condition (bracedBlock body) handler)
+            (SchleifenGrenze.whileBounded bound)))
+        (schleifenOk_anhaengen (schleifenOk_bracedBlock body) (schleifenOk_einzel _)))
+  | @Stmt.forRange _ _ _ _ _ _ name _ lo hi _ overflow body =>
+      schleifenOk_mitScope (schleifenOk_anhaengen
+        (schleifenOk_anhaengen
+          (schleifenOk_anhaengen
+            (schleifenOk_anhaengen
+              (schleifenOk_anhaengen
+                (schleifenOk_anhaengen (schleifenOk_expr 0 lo) (schleifenOk_expr 1 hi))
+                (schleifenOk_einzel _))
+              (schleifenOk_mitScope (schleifenOk_branch
+                (forInstruction (bracedBlock body) overflow) (SchleifenGrenze.forRange lo hi))))
+            (schleifenOk_bracedBlock body))
+          (schleifenOk_mitScope (schleifenOk_einzel _)))
+        (schleifenOk_mitScope (schleifenOk_einzel _)))
+  | .tupleBind _ _ _ value => schleifenOk_mitScope (schleifenOk_expr_value value)
+  | .assignField (name := _) (labels := _) (types := _) _ _ _ _ _ _ value _ =>
+      schleifenOk_mitScope (schleifenOk_expr_value value)
+  | .letMutableValue _ _ value => schleifenOk_mitScope (schleifenOk_expr_value value)
+  | .variantMatch value arms =>
+      schleifenOk_mitScope (schleifenOk_anhaengen (schleifenOk_expr_value value)
+        (schleifenOk_variantArms arms))
+  | .letOption _ _ _ _ _ _ value => schleifenOk_mitScope
+      (schleifenOk_anhaengen (schleifenOk_optionCode 0 value) (schleifenOk_einzel _))
+  | .retOption _ value => schleifenOk_mitScope
+      (schleifenOk_anhaengen (schleifenOk_optionCode 0 value) (schleifenOk_einzel _))
+  | .letRegion _ _ _ _ _ _ => schleifenOk_mitScope (schleifenOk_einzel _)
+  | .forever _ body => schleifenOk_mitScope
+      (schleifenOk_anhaengen (schleifenOk_bracedBlock body) (schleifenOk_einzel _))
+  | .access form => schleifenOk_mitScope (schleifenOk_accessCode form)
+  | .emit _ _ _ => schleifenOk_mitScope (schleifenOk_einzel _)
+  | .release channel value _ projection _ =>
+      schleifenOk_mitScope (schleifenOk_releaseFragment channel value.index value.binding.secret projection)
+  | .narrowElse source _ _ lower upper _ failure =>
+      schleifenOk_mitScope (schleifenOk_narrowCode source lower upper failure)
 
 theorem schleifenOk_block (tree : Block result before after) : schleifenOk (block tree) :=
   match tree with
