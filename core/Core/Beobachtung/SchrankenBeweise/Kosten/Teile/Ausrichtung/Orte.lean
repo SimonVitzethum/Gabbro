@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Laenge
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Profil
 
 public section
 

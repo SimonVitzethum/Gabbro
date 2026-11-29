@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
 
 public section
 
@@ -24,11 +25,6 @@ inductive RestProfilBand : Nat → List Befehl → KostenRestProfil → Prop whe
       (tail : KostenRestZeile) (cleanup body condition : Nat) :
       RestProfilBand pc [b]
         [⟨1 + cleanup + tail.fest, (pc, body + 1 + condition + 1) :: tail.paesse⟩]
-
-theorem schleifenRestZeilen_laenge (tail : KostenRestZeile) (test init cond body exit passes : Nat) :
-    (schleifenRestZeilen tail test init cond body exit passes).1.length = init + cond + 1 := by
-  simp only [schleifenRestZeilen, List.length_append, KostenRestZeile.vor_laenge,
-    List.length_singleton]
 
 theorem RestProfilBand.laenge {pc : Nat} {code : List Befehl} {rows : KostenRestProfil}
     (band : RestProfilBand pc code rows) : rows.length = code.length := by
