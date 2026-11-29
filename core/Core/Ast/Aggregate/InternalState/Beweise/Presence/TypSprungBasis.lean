@@ -139,44 +139,6 @@ def typSprungOKBei (p : Fragment) (exit : Option Scope) : Prop :=
   ∀ i b, p.code[i]? = some b → ∀ ziel ∈ typSprungZiele b i,
     (p.quellScopeAt ziel).or exit = (p.quellScopeAt i).or exit
 
-/-- A fragment whose positions are either all unscoped or all scoped. This is what
-    makes the exit fallback of a scope predicate independent of the fragment it is
-    composed with: expression code has no scopes at all, a wrapped statement has a
-    scope at every instruction. -/
-def typSprungKlar (p : Fragment) : Prop := p.quellScopes = [] ∨ ScopesComplete p
-
-theorem typSprungKlar_leer : typSprungKlar Fragment.leer := by
-  left
-  rfl
-
-theorem typSprungKlar_mitScope (p : Fragment) (scope : Scope) :
-    typSprungKlar (p.mitScope scope) := by
-  right
-  intro j hj
-  refine ⟨scope, ?_⟩
-  rw [quellScopeAt_mitScope hj]
-  rfl
-
-theorem typSprungKlar_anhaengen {a b : Fragment}
-    (ha : typSprungKlar a) (hb : typSprungKlar b)
-    (hac : ScopesComplete a) (hbc : ScopesComplete b)
-    (haBounded : ScopesBounded a) (hbBounded : ScopesBounded b)
-    (haEmpty : a.code.length ≠ 0) (hbEmpty : b.code.length ≠ 0) :
-    typSprungKlar (a.anhaengen b) := by
-  right
-  exact scopesComplete_anhaengen hac hbc haBounded hbBounded haEmpty hbEmpty
-
-
-/-- The property in the whole program: the exit fallback is irrelevant because no
-    jump of an elaborated program targets its last position. -/
-def typSprungOK (p : Fragment) : Prop := typSprungOKBei p none
-
-/-- Every target stays inside the fragment, and backward jumps do not cross its
-    start. -/
-def typSprungIntern (p : Fragment) : Prop :=
-  ∀ i b, p.code[i]? = some b →
-    (∀ ziel ∈ typSprungZiele b i, ziel ≤ p.code.length) ∧ typRueckDistanz b i
-
 /-- No span reaches the position one past the code. -/
 theorem quellScopeAt_laenge (p : Fragment) (hp : ScopesBounded p) :
     p.quellScopeAt p.code.length = none := by
@@ -214,11 +176,13 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {j : Nat}
   | some row =>
       simp only [Option.map_some, Option.some_or]
 
-/-- Appending preserves the scope predicate when the left part's jumps stay in it
-    and the right part carries the scope at the boundary. -/
+/-- Appending preserves the scope predicate. `hRand` carries the boundary case:
+    a target at the end of the left part is read in the right part, so its fallback
+    must agree with the left part's scope at the jump. -/
 theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
-    (ha : typSprungOKBei a (b.quellScopeAt 0))
-    (hb : typSprungOKBei b exit)
+    (ha : typSprungOKBei a exit) (hb : typSprungOKBei b exit)
+    (hRand : ∀ i cmd, a.code[i]? = some cmd → ∀ ziel ∈ typSprungZiele cmd i,
+      ziel = a.code.length → (b.quellScopeAt 0).or exit = (a.quellScopeAt i).or exit)
     (haint : typSprungIntern a) (hbint : typSprungIntern b)
     (haBounded : ScopesBounded a) (hbBounded : ScopesBounded b)
     (hbne : b.code.length ≠ 0) :
@@ -229,40 +193,21 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
   by_cases left : i < a.code.length
   · have hmemA : a.code[i]? = some cmd := by
       simpa only [Fragment.anhaengen, List.getElem?_append_left left] using hmem
-    obtain ⟨S, hS, hzScope, hzEq⟩ := ha i cmd hmemA ziel hz
     have hzBound := (haint i cmd hmemA).1 ziel hz
-    have hqI : (a.anhaengen b).quellScopeAt i = some S := by
-      rw [quellScopeAt_anhaengen_links hbBounded left]
-      exact hS
+    have hqI : (a.anhaengen b).quellScopeAt i = a.quellScopeAt i :=
+      quellScopeAt_anhaengen_links hbBounded left
     by_cases inside : ziel < a.code.length
-    · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
-        rw [quellScopeAt_anhaengen_links hbBounded inside]
-        rcases hzScope with hzEnd | ⟨T, hT⟩
-        · omega
-        · rw [hT] at hzEq
-          simp only [Option.some_or] at hzEq
-          rw [hT]
-          exact hzEq
-      refine ⟨S, hqI, ?_, ?_⟩
-      · right; exact ⟨S, hqZ⟩
-      · rw [hqZ]
-        rfl
+    · have hqZ : (a.anhaengen b).quellScopeAt ziel = a.quellScopeAt ziel :=
+        quellScopeAt_anhaengen_links hbBounded inside
+      rw [hqI, hqZ]
+      exact ha i cmd hmemA ziel hz
     · have hzEnd : ziel = a.code.length := by omega
-      have haLenNone : a.quellScopeAt a.code.length = none := quellScopeAt_laenge a haBounded
-      have hbStart : b.quellScopeAt 0 = some S := by
-        rw [hzEnd, haLenNone, Option.none_or] at hzEq
-        exact hzEq
       have eqs : (a.anhaengen b).quellScopeAt a.code.length = b.quellScopeAt 0 := by
         rw [show a.code.length = a.code.length + 0 by omega]
         exact quellScopeAt_anhaengen_rechts haBounded (by
           simpa only using Nat.zero_lt_of_ne_zero hbne)
-      have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
-        rw [hzEnd, eqs]
-        exact hbStart
-      refine ⟨S, hqI, ?_, ?_⟩
-      · right; exact ⟨S, hqZ⟩
-      · rw [hqZ]
-        rfl
+      rw [hqI, hzEnd, eqs]
+      exact hRand i cmd hmemA ziel hz hzEnd
   · have hge : a.code.length ≤ i := by omega
     let i' := i - a.code.length
     have hiEq : i = a.code.length + i' := by omega
@@ -288,41 +233,21 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
     have hqI : (a.anhaengen b).quellScopeAt i = b.quellScopeAt i' := by
       rw [hiEq]
       exact quellScopeAt_anhaengen_rechts haBounded hi'lt
-    obtain ⟨S, hS, hzScope, hzEq⟩ := hb i' cmd hmemB ziel0 hz0
-    have hqIS : (a.anhaengen b).quellScopeAt i = some S := by rw [hqI]; exact hS
     by_cases inside : ziel0 < b.code.length
-    · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
+    · have hqZ : (a.anhaengen b).quellScopeAt ziel = b.quellScopeAt ziel0 := by
         rw [hzielEq]
-        rw [quellScopeAt_anhaengen_rechts haBounded inside]
-        rcases hzScope with hzEnd | ⟨T, hT⟩
-        · omega
-        · rw [hT] at hzEq
-          simp only [Option.some_or] at hzEq
-          rw [hT]
-          exact hzEq
-      refine ⟨S, hqIS, ?_, ?_⟩
-      · right; exact ⟨S, hqZ⟩
-      · rw [hqZ]
-        rfl
+        exact quellScopeAt_anhaengen_rechts haBounded inside
+      rw [hqI, hqZ]
+      exact hb i' cmd hmemB ziel0 hz0
     · have hzEnd : ziel0 = b.code.length := by
         have bound := (hbint i' cmd hmemB).1 ziel0 hz0
         omega
-      have hbLenNone : b.quellScopeAt b.code.length = none := quellScopeAt_laenge b hbBounded
-      have hbEndNone : b.quellScopeAt ziel0 = none := by
-        rw [hzEnd]
-        exact hbLenNone
-      have hexit : exit = some S := by
-        rw [hbEndNone, Option.none_or] at hzEq
-        exact hzEq
-      have hcombinedNone :
-          (a.anhaengen b).quellScopeAt (a.code.length + b.code.length) = none := by
-        rw [← hlen]
-        exact quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)
-      refine ⟨S, hqIS, ?_, ?_⟩
-      · left
-        rw [hzielEq, hzEnd, hlen]
-      · rw [hzielEq, hzEnd, hcombinedNone, Option.none_or]
-        exact hexit
+      rw [hzielEq, hzEnd]
+      have hbEndNone : b.quellScopeAt b.code.length = none := quellScopeAt_laenge b hbBounded
+      rw [hbEndNone]
+      rw [← hlen]
+      rw [quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)]
+      simpa only [Option.none_or] using hb i' cmd hmemB ziel0 hz0
 
 /-- Backward-distance and target bounds survive appending. -/
 theorem typSprungIntern_anhaengen {a b : Fragment}
@@ -368,47 +293,28 @@ theorem typSprungIntern_anhaengen {a b : Fragment}
           omega
       | _ => exact hback
 
-/-- Wrapping a fragment in an outer scope preserves the predicate when the caller
-    supplies that scope as the exit fallback. -/
+/-- Wrapping a fragment in an outer scope preserves the predicate: at covered
+    positions the fallback is hidden, and a target at the end reads the fallback
+    exactly as the unwrapped predicate did. -/
 theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
     (hp : typSprungOKBei p (some scope)) (haint : typSprungIntern p)
     (hpBounded : ScopesBounded p) :
     typSprungOKBei (p.mitScope scope) (some scope) := by
   intro i cmd hmem ziel hz
   simp only [Fragment.mitScope_code] at hmem
-  obtain ⟨S, hS, hzScope, hzEq⟩ := hp i cmd hmem ziel hz
   have hzBound := (haint i cmd hmem).1 ziel hz
   have hiLt : i < p.code.length := (List.getElem?_eq_some_iff.mp hmem).1
-  have hqI : (p.mitScope scope).quellScopeAt i = some S := by
-    rw [quellScopeAt_mitScope hiLt]
-    rw [hS]
-    rfl
   by_cases inside : ziel < p.code.length
-  · have hqZ : (p.mitScope scope).quellScopeAt ziel = some S := by
-      rw [quellScopeAt_mitScope inside]
-      rcases hzScope with hzEnd | ⟨T, hT⟩
-      · omega
-      · rw [hT] at hzEq
-        simp only [Option.some_or] at hzEq
-        rw [hT]
-        simp only [Option.some_or]
-        exact hzEq
-    refine ⟨S, hqI, ?_, ?_⟩
-    · right; exact ⟨S, hqZ⟩
-    · rw [hqZ]
-      rfl
+  · rw [quellScopeAt_mitScope hiLt, quellScopeAt_mitScope inside]
+    exact hp i cmd hmem ziel hz
   · have hzEnd : ziel = p.code.length := by omega
-    have hlenNone : p.quellScopeAt p.code.length = none := quellScopeAt_laenge p hpBounded
-    rw [hzEnd, hlenNone, Option.none_or] at hzEq
-    refine ⟨S, hqI, ?_, ?_⟩
-    · left
-      rw [hzEnd]
-      simp only [Fragment.mitScope_code]
-    · rw [hzEnd]
-      rw [← show (p.mitScope scope).code.length = p.code.length by
-        simp only [Fragment.mitScope_code]]
-      rw [quellScopeAt_laenge (p.mitScope scope) (scopesBounded_mitScope p scope hpBounded)]
-      exact hzEq
+    rw [hzEnd]
+    rw [← show (p.mitScope scope).code.length = p.code.length by
+      simp only [Fragment.mitScope_code]]
+    rw [quellScopeAt_laenge (p.mitScope scope) (scopesBounded_mitScope p scope hpBounded)]
+    rw [Option.none_or]
+    rw [quellScopeAt_mitScope hiLt]
+    exact hp i cmd hmem ziel hz
 
 /-- `mitGrenzen` only adds an outer scope and changes bookkeeping fields. -/
 theorem typSprungOKBei_mitGrenzen {p : Fragment} {before after : Scope}
@@ -455,20 +361,8 @@ theorem typSprungOKBei_anhaengen_assoc {a b c : Fragment} {exit : Option Scope}
   intro i cmd hmem ziel hz
   have hmem' : (a.anhaengen (b.anhaengen c)).code[i]? = some cmd := by
     simpa only [Fragment.anhaengen, List.append_assoc] using hmem
-  obtain ⟨S, hS, hzScope, hzEq⟩ := h i cmd hmem' ziel hz
-  refine ⟨S, ?_, ?_, ?_⟩
-  · rw [quellScopeAt_anhaengen_assoc]
-    exact hS
-  · rcases hzScope with hzEnd | ⟨T, hT⟩
-    · left
-      rw [code_anhaengen_assoc]
-      exact hzEnd
-    · right
-      refine ⟨T, ?_⟩
-      rw [quellScopeAt_anhaengen_assoc]
-      exact hT
-  · rw [quellScopeAt_anhaengen_assoc a b c ziel]
-    exact hzEq
+  rw [quellScopeAt_anhaengen_assoc a b c i, quellScopeAt_anhaengen_assoc a b c ziel]
+  exact h i cmd hmem' ziel hz
 
 theorem typSprungIntern_anhaengen_assoc {a b c : Fragment}
     (h : typSprungIntern (a.anhaengen (b.anhaengen c))) :
