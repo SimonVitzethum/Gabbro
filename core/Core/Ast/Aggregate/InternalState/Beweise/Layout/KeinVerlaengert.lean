@@ -25,7 +25,7 @@ private theorem KeinVerlaengertCode.nil : KeinVerlaengertCode [] := by
   intro i b lookup
   cases lookup
 
-private theorem KeinVerlaengertCode.append {a b : List Befehl}
+theorem KeinVerlaengertCode.append {a b : List Befehl}
     (ha : KeinVerlaengertCode a) (hb : KeinVerlaengertCode b) :
     KeinVerlaengertCode (a ++ b) := by
   intro i instruction lookup
@@ -35,7 +35,7 @@ private theorem KeinVerlaengertCode.append {a b : List Befehl}
   · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at lookup
     exact hb (i - a.length) instruction lookup
 
-private theorem KeinVerlaengertCode.single {b : Befehl}
+theorem KeinVerlaengertCode.single {b : Befehl}
     (none : verlaengertGlobale b = false) : KeinVerlaengertCode [b] := by
   intro i instruction lookup
   cases i with

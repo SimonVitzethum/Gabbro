@@ -66,7 +66,6 @@ theorem decl_zaehleVerlaengert (d : Decl before after) :
           subst b
           rfl)),
         zaehleVerlaengert_code_null (functionCode_keinVerlaengert measure body)]
-      rfl
   | record exported name fields valid distinct =>
       change zaehleVerlaengert [.definiereRecord name.val (recordLabels fields)
         (recordTypes fields)] = 1
@@ -83,7 +82,7 @@ theorem decl_zaehleVerlaengert (d : Decl before after) :
       simp only [zaehleVerlaengert, verlaengertGlobale, if_true]
   | environment name abi row secret =>
       change zaehleVerlaengert [.waehleUmgebung name abi row] = 0
-      simp only [zaehleVerlaengert, verlaengertGlobale, if_false]
+      simp only [zaehleVerlaengert, verlaengertGlobale, Bool.false_eq_true, if_false, Nat.zero_add]
   | asyncFunction a =>
       let params := a.1.parameters.map fun p => (Parameter.written p).type
       let body := functionCode a.1.result none a.1.body
@@ -110,7 +109,6 @@ theorem decl_zaehleVerlaengert (d : Decl before after) :
       change zaehleVerlaengert ([head] ++ poll.code) = 0
       rw [zaehleVerlaengert_append, zaehleVerlaengert_code_null hhead,
         zaehleVerlaengert_code_null hpoll]
-      rfl
 
 /-- Extension count of a whole unit equals its declaration counter. -/
 theorem unitBody_zaehleVerlaengert (body : UnitBody before after) :
@@ -157,7 +155,8 @@ def Befehl.globaleZahl : Befehl → Option Nat
 
 theorem functionKopf_globale {before : Scope} (name : Identifier)
     (parameters : List (Parameter before)) (result : Option WrittenType)
-    (measure : Option (Measure (functionScope before parameters))) (effects)
+    (measure : Option (Measure (functionScope before parameters)))
+    (effects : Option (EffectClause before parameters))
     (body : BracedBlock (writtenResult result) (functionScope before parameters)) :
     Befehl.globaleZahl (functionInstruction before name parameters result measure.isSome
       (functionCode result measure body) (declaredEffects effects)) = some before.length := rfl
@@ -166,7 +165,8 @@ theorem functionKopf_globale {before : Scope} (name : Identifier)
      prefix, starting from the empty scope. -/
 theorem funktionKopf_globale_zaehler {before : Scope} (name : Identifier)
     (parameters : List (Parameter before)) (result : Option WrittenType)
-    (measure : Option (Measure (functionScope before parameters))) (effects)
+    (measure : Option (Measure (functionScope before parameters)))
+    (effects : Option (EffectClause before parameters))
     (body : BracedBlock (writtenResult result) (functionScope before parameters))
     (prefix : UnitBody [] before) :
     Befehl.globaleZahl (functionInstruction before name parameters result measure.isSome
