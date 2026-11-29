@@ -317,6 +317,7 @@ public import Core.Linken.Chirurgie.ChirurgieGegenbeispiel
 public import Core.Linken.Chirurgie.Segment
 public import Core.Linken.Chirurgie.SegmentStimmt
 public import Core.Linken.Chirurgie.RegionInvarianz
+public import Core.Linken.Chirurgie.RegionKonstantWiderlegt
 public import Core.Linken.Chirurgie.SegmentLauf
 public import Core.Linken.Chirurgie.SegmentSchluss
 public import Core.Ast.Declaration.AsyncFrame
