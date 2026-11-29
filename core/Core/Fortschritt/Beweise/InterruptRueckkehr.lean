@@ -103,6 +103,9 @@ private theorem takt_stapel {ρ : Lauf E} {t k s} (vor : ρ.zeit.zustand t = som
           exact .bleibt rfl
         | interrupt _ zustellt => exact zustellt_stapel zustellt k
         | absturz absturz => exact (keinAbsturz absturz.1).elim
+        | iommu dma =>
+          rw [dma.frame]
+          exact .bleibt rfl
 
 private theorem StapelSchritt.rahmen {vor nach : KernZustand Raum} (schritt : StapelSchritt vor nach)
     {c : Kontext} {nmi : Bool} {rest : List (Option Kontext × Bool)}
