@@ -96,13 +96,13 @@ def LbRang : LbEv → Nat
   | LbEv.rX => 1
   | LbEv.wY => 2
 
-theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = LbEv.rX ∧ w = LbEv.wX) ∨ (r = LbEv.rY ∧ w = LbEv.wY) := by
+theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = LbEv.rY ∧ w = LbEv.wY) ∨ (r = LbEv.rX ∧ w = LbEv.wX) := by
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [LbGraph, LbRf, LbMo] <;> decide
 
-theorem LbPoLoc {a b : LbEv} (h : poLoc LbGraph LbWelt a b) : (a = LbEv.iX ∧ b = LbEv.rX) ∨ (a = LbEv.iX ∧ b = LbEv.wX) ∨ (a = LbEv.iY ∧ b = LbEv.wY) ∨ (a = LbEv.iY ∧ b = LbEv.rY) := by
+theorem LbPoLoc {a b : LbEv} (h : poLoc LbGraph LbWelt a b) : (a = LbEv.iX ∧ b = LbEv.wX) ∨ (a = LbEv.iX ∧ b = LbEv.rX) ∨ (a = LbEv.iY ∧ b = LbEv.rY) ∨ (a = LbEv.iY ∧ b = LbEv.wY) := by
   rcases h with ⟨p, o⟩
-  revert p o; cases a <;> cases b <;> simp only [LbGraph, LbPo, LbLab, Graph.ort, LbWelt, Welt.einfach] <;> decide
+  revert p o; cases a <;> cases b <;> simp only [LbGraph, LbPo, LbLab, Graph.ort, LbWelt, Welt.einfach, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] <;> decide
 
 theorem LbPpo {a b : LbEv} (h : ppo LbGraph LbWelt a b) : poLoc LbGraph LbWelt a b :=
   ppoNurPoLoc LbGraph LbWelt (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
@@ -228,7 +228,7 @@ theorem MpRb {r w : MpEv} (h : Graph.rb MpGraph r w) : (r = MpEv.rD ∧ w = MpEv
 
 theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iX ∧ b = MpEv.rD) ∨ (a = MpEv.iY ∧ b = MpEv.wf) := by
   rcases h with ⟨p, o⟩
-  revert p o; cases a <;> cases b <;> simp only [MpGraph, MpPo, MpLab, Graph.ort, MpWelt, Welt.einfach] <;> decide
+  revert p o; cases a <;> cases b <;> simp only [MpGraph, MpPo, MpLab, Graph.ort, MpWelt, Welt.einfach, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] <;> decide
 
 theorem MpPpo {a b : MpEv} (h : ppo MpGraph MpWelt a b) : poLoc MpGraph MpWelt a b :=
   ppoNurPoLoc MpGraph MpWelt (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
@@ -355,9 +355,9 @@ theorem WrcRb {r w : WrcEv} (h : Graph.rb WrcGraph r w) : (r = WrcEv.r3 ∧ w = 
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [WrcGraph, WrcRf, WrcMo] <;> decide
 
-theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) := by
+theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) := by
   rcases h with ⟨p, o⟩
-  revert p o; cases a <;> cases b <;> simp only [WrcGraph, WrcPo, WrcLab, Graph.ort, WrcWelt, Welt.einfach] <;> decide
+  revert p o; cases a <;> cases b <;> simp only [WrcGraph, WrcPo, WrcLab, Graph.ort, WrcWelt, Welt.einfach, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] <;> decide
 
 theorem WrcPpo {a b : WrcEv} (h : ppo WrcGraph WrcWelt a b) : poLoc WrcGraph WrcWelt a b :=
   ppoNurPoLoc WrcGraph WrcWelt (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
