@@ -79,6 +79,7 @@ public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartRegionVoll
 public import Core.Ast.Semantik.Runtime.Speicherplan.Zelle
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
+public import Core.Ast.Semantik.Runtime.Speicherplan.RamHandoff
 public import Core.Ast.Semantik.Runtime.Befehl
 public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Klasse.Klasse
@@ -259,6 +260,7 @@ public import Core.Ast.Semantik.Runtime.Faden.Async.Publication
 public import Core.Ast.Semantik.Runtime.Faden.Async.AwaitSource
 public import Core.Ast.Semantik.Runtime.Faden.Async.AwaitSourceGap
 public import Core.Ast.Semantik.Runtime.Faden.Async.ExecutorSourceUnit
+public import Core.Ast.Semantik.Runtime.Faden.Async.CommitAdmission
 public import Core.Ast.Semantik.Runtime.Faden.Async.Beweise.ExecutorDuties
 public import Core.Ast.Semantik.Runtime.Faden.Async.Beweise.ReplayTransfer
 public import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorLibraryB20
