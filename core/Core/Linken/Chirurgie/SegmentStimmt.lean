@@ -36,8 +36,11 @@ theorem nach_stimmt (b : Befehl) (c : Kontext) {s s' : Zustand}
     StimmtAmKontext c (b.nach c s) (b.nach c s') := by
   unfold StimmtAmKontext Befehl.nach
   constructor
-  · rfl
-  · rw [h.1, h.2, hregion]
+  · change s.status c = s'.status c
+    exact h.1
+  · change Function.update s.lokal c (b.auswerten (s.lokal c) s.regionLive) =
+      Function.update s'.lokal c (b.auswerten (s'.lokal c) s'.regionLive)
+    rw [h.2, hregion]
 
 /-- The machine effect of a step changes machine fields only. Status and local state of every
     context, in particular of `c`, come from the frame state `u`. -/
@@ -52,18 +55,8 @@ theorem maschinennach_erhaelt_laeuft (b : Befehl) (t : Nat) (c : Kontext) (s u :
     (h : (u.kerne k).laeuft = some c) :
     ((b.maschinennach t c s u).kerne k).laeuft = some c := by
   unfold Befehl.maschinennach
-  cases ha : (b.plan (s.lokal c) 0).aktion with
-  | intern => simpa only [ha] using h
-  | maskiere vektor aus =>
-      simp only [ha]
-      split <;> exact h
-  | prioritaet grenze =>
-      simp only [ha]
-      split <;> exact h
-  | sende vektor kern shootdown => simpa only [ha] using h
-  | leite leitung kern prio => simpa only [ha] using h
-  | warte _ | sperre _ _ | frage _ | verbrauche _ | rueckkehr | starte | verbinde _ | beende |
-      wechsle _ _ | ruecknahmeAbschliessen _ => simpa only [ha] using h
+  cases ha : (b.plan (s.lokal c) 0).aktion <;> simp only [ha] <;>
+    first | (split <;> exact h) | exact h
 
 /-- Relocation acts on the local state of `c` alone, so agreement at `c` survives it. -/
 theorem stimmtAmKontext_zustandImModul (off : Nat) (c : Kontext) {s s' : Zustand}
