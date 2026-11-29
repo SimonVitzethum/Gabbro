@@ -15,7 +15,7 @@ private theorem maskiereStack_idempotent (β : Beschriftung) (s : List Fortsetzu
 
 private theorem maskiereFortsetzungen_idempotent (β : Beschriftung) (r : Rahmen) :
     (r.maskiereFortsetzungen β).maskiereFortsetzungen β = r.maskiereFortsetzungen β := by
-  simp only [Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+  simp only [Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem qfsFunktion (β : Beschriftung) (k : Fortsetzung) :
     (quellFortsetzungSicht β k).funktion = k.funktion := rfl
@@ -75,7 +75,7 @@ private theorem auswerten_maskiert_gleich (β : Beschriftung) (f : Befehl) (r : 
     f.auswerten (r.maskiereFortsetzungen β) live =
       (f.auswerten r live).maskiereFortsetzungen β := by
   cases f <;> simp only [ohneFortsetzungen] at hf <;> try contradiction
-  all_goals ext <;> rfl
+  all_goals apply Rahmen.ext <;> rfl
 
 private theorem transfer_allgemein (β : Beschriftung) (f : Befehl) (r : Rahmen)
     (live : Nat → Bool) (hf : ohneFortsetzungen f) :
@@ -87,8 +87,8 @@ private theorem transfer_allgemein (β : Beschriftung) (f : Befehl) (r : Rahmen)
 
 private theorem transfer_zurueck (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (h : QuellFortsetzungRahmen β r) (src : Nat) (target : Ty .value) :
-    (Befehl.zurueck src target).auswerten (r.maskiereFortsetzungen β) live |>.quellSicht β =
-      (Befehl.zurueck src target).auswerten r live |>.quellSicht β := by
+    ((Befehl.zurueck src target).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.zurueck src target).auswerten r live).quellSicht β := by
   simpa only [Befehl.auswerten, Rahmen.maskiereFortsetzungen] using
     (quellFortsetzungRueckkehr_kommutiert β r ((r.temp src).bind (wertIn target)) h.1)
 
@@ -108,17 +108,17 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
   cases hfind : Funktion.finde r.funktionen name with
   | none =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-        maskiereStack_idempotent]
+        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some callee =>
-      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
       cases hargs : r.rufArgumente 0 args callee.parameter with
       | none =>
           simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-            maskiereStack_idempotent]
+            maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some _callArgs =>
           cases hbind : bind with
           | none =>
-              simp only [hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+              simp only [hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
               have hany :
                   ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion, r.mass,
                       none⟩ : Fortsetzung) :: r.fortsetzungen.map (quellFortsetzungSicht β)).any
@@ -134,20 +134,20 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                   !callee.misstAbstieg
               · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true,
-                  maskiereStack_idempotent]
+                  maskiereStack_idempotent, Rahmen.halt, List.map_cons]
               · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true,
-                  maskiereStack_idempotent]
+                  maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           | some target =>
               cases hres : callee.result with
               | none =>
                   simp only [hbind, hres, Id.run, pure, if_true, Bool.false_eq_true,
-                    eq_self_iff_true, maskiereStack_idempotent]
+                    eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
               | some source =>
                   by_cases hfit : !tyFits source target
                   · simp only [hbind, hres, hfit, Id.run, pure, if_true, if_false,
-                      Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+                      Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                   · simp only [hbind, hres, hfit, Id.run, pure, if_true, if_false,
-                      Bool.false_eq_true, eq_self_iff_true]
+                      Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                     have hany :
                         ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion,
                             r.mass, some target⟩ : Fortsetzung) ::
@@ -164,32 +164,32 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
                           (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                         !callee.misstAbstieg
                     · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true,
-                        maskiereStack_idempotent]
+                        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                     · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true,
-                        maskiereStack_idempotent]
+                        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem transfer_rufe (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (_h : QuellFortsetzungRahmen β r) (name : Identifier) (args : List (Ty .value))
     (bind : Option (Ty .value)) :
-    (Befehl.rufe name args bind).auswerten (r.maskiereFortsetzungen β) live |>.quellSicht β =
-      (Befehl.rufe name args bind).auswerten r live |>.quellSicht β := by
+    ((Befehl.rufe name args bind).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.rufe name args bind).auswerten r live).quellSicht β := by
   apply transfer_von_maskiert β (.rufe name args bind) r live
   simpa only [Befehl.auswerten] using ruf_maskiert β r name args bind
 
 private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat) :
-    (r.maskiereFortsetzungen β).setzeMass slot |>.maskiereFortsetzungen β =
+    ((r.maskiereFortsetzungen β).setzeMass slot).maskiereFortsetzungen β =
       (r.setzeMass slot).maskiereFortsetzungen β := by
   unfold Rahmen.maskiereFortsetzungen
   unfold Rahmen.setzeMass
   cases hfun : r.funktion with
   | none =>
       simp only [hfun, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-        maskiereStack_idempotent]
+        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some name =>
       cases hzahl : r.zahl slot with
       | none =>
           simp only [hfun, hzahl, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-            maskiereStack_idempotent]
+            maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some value =>
           have hfind := find?_maskiert β r.fortsetzungen
             (fun k => (k.funktion.map Subtype.val) == some name.val)
@@ -202,7 +202,7 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                 rw [hfind, found]
                 rfl
               simp only [hfun, hzahl, found, foundL, Id.run, pure, if_true, if_false,
-                Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+                Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           | some k =>
               have foundL : (r.fortsetzungen.map (quellFortsetzungSicht β)).find?
                     (fun k => (k.funktion.map Subtype.val) == some name.val) =
@@ -211,59 +211,59 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                 rfl
               by_cases hneg : value.zahl.wert < 0
               · simp only [hfun, hzahl, found, foundL, hneg, Id.run, pure, if_true,
-                  Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+                  Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
               · cases old : k.mass with
                 | none =>
                     simp only [hfun, hzahl, found, foundL, hneg, old, qfsMass, Id.run, pure,
-                      if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+                      if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                 | some oldValue =>
                     by_cases hge : value.zahl.wert.toNat ≥ oldValue
                     · simp only [hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
                         pure, if_false, Bool.false_eq_true, eq_self_iff_true,
-                        maskiereStack_idempotent]
+                        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                     · simp only [hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
                         pure, if_false, Bool.false_eq_true, eq_self_iff_true,
-                        maskiereStack_idempotent]
+                        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem transfer_pruefeMass (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (_h : QuellFortsetzungRahmen β r) (slot : Nat) :
-    (Befehl.pruefeMass slot).auswerten (r.maskiereFortsetzungen β) live |>.quellSicht β =
-      (Befehl.pruefeMass slot).auswerten r live |>.quellSicht β := by
+    ((Befehl.pruefeMass slot).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.pruefeMass slot).auswerten r live).quellSicht β := by
   apply transfer_von_maskiert β (.pruefeMass slot) r live
   simpa only [Befehl.auswerten] using setzeMass_maskiert β r slot
 
 private theorem bindeRegion_maskiert (β : Beschriftung) (r : Rahmen) (receiver : Nat)
     (init : RegionInitializer) (live : Nat → Bool)
     (hborrow : ∀ slot, (r.maskiereFortsetzungen β).borrowsRegion slot = r.borrowsRegion slot) :
-    (r.maskiereFortsetzungen β).bindeRegion receiver init live |>.maskiereFortsetzungen β =
+    ((r.maskiereFortsetzungen β).bindeRegion receiver init live).maskiereFortsetzungen β =
       (r.bindeRegion receiver init live).maskiereFortsetzungen β := by
   unfold Rahmen.maskiereFortsetzungen
   unfold Rahmen.bindeRegion
   cases hslot : r.lokale[receiver]?.join.bind (wertAls .ownedRegion) with
   | none =>
       simp only [hslot, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-        maskiereStack_idempotent]
+        maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some slot =>
       cases hextent : r.arrivalRegions[slot]? with
       | none =>
           simp only [hslot, hextent, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
-            maskiereStack_idempotent]
+            maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some extent =>
           by_cases hbad : !live slot || r.borrowsRegion slot = true
           · simp only [hslot, hextent, hbad, hborrow slot, Id.run, pure, if_true, if_false,
-              Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+              Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           · cases hvalue : LowLevel.RegionInitializer.value r.platform.ziel slot extent init with
             | none =>
                 simp only [hslot, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
-                  if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+                  if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
             | some value =>
                 simp only [hslot, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
-                  if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent]
+                  if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem transfer_bindeRegion (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (h : QuellFortsetzungRahmen β r) (receiver : Nat) (init : RegionInitializer) :
-    (Befehl.bindeRegion receiver init).auswerten (r.maskiereFortsetzungen β) live |>.quellSicht β =
-      (Befehl.bindeRegion receiver init).auswerten r live |>.quellSicht β := by
+    ((Befehl.bindeRegion receiver init).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.bindeRegion receiver init).auswerten r live).quellSicht β := by
   apply transfer_von_maskiert β (.bindeRegion receiver init) r live
   simpa only [Befehl.auswerten] using bindeRegion_maskiert β r receiver init live h.2
 
@@ -275,26 +275,26 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
   · have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
         (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
       simpa only [Befehl.auswerten, hnd, Rahmen.maskiereFortsetzungen, Id.run, pure, if_true,
-        not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+        not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
     have e₂ : (Befehl.starte name).auswerten r live =
         r.halt (.ungueltigerRuf name) := by
       simpa only [Befehl.auswerten, hnd, Id.run, pure, if_true, not_false_eq_true,
-        Bool.false_eq_true, eq_self_iff_true]
+        Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
     rw [e₁, e₂]
-    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   · cases hrec : r.funktionen.find?
         (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
     | some f =>
         have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
             (r.maskiereFortsetzungen β).halt (.unbeschraenkteRekursion f.name) := by
           simpa only [Befehl.auswerten, hnd, hrec, Rahmen.maskiereFortsetzungen, Id.run, pure,
-            if_true, if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+            if_true, if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
         have e₂ : (Befehl.starte name).auswerten r live =
             r.halt (.unbeschraenkteRekursion f.name) := by
           simpa only [Befehl.auswerten, hnd, hrec, Id.run, pure, if_true, if_false,
-            not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+            not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
         rw [e₁, e₂]
-        simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+        simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
     | none =>
         cases hbad : (r.funktionen.flatMap Funktion.ruft).find?
             (fun call => !(call.passt r.funktionen)) with
@@ -302,13 +302,13 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
             have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
                 (r.maskiereFortsetzungen β).halt (.ungueltigerRuf bad.name) := by
               simpa only [Befehl.auswerten, hnd, hrec, hbad, Rahmen.maskiereFortsetzungen, Id.run,
-                pure, if_true, if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                pure, if_true, if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
             have e₂ : (Befehl.starte name).auswerten r live =
                 r.halt (.ungueltigerRuf bad.name) := by
               simpa only [Befehl.auswerten, hnd, hrec, hbad, Id.run, pure, if_true, if_false,
-                not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
             rw [e₁, e₂]
-            simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+            simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
         | none =>
             cases htarget : Funktion.finde r.funktionen name with
             | none =>
@@ -316,13 +316,13 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                     (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
                   simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget,
                     Rahmen.maskiereFortsetzungen, Id.run, pure, if_true, if_false,
-                    not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                    not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                 have e₂ : (Befehl.starte name).auswerten r live =
                     r.halt (.ungueltigerRuf name) := by
                   simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, Id.run, pure, if_true,
-                    if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                    if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                 rw [e₁, e₂]
-                simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+                simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
             | some target =>
                 by_cases htypes : target.parameter = []
                 · have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
@@ -331,13 +331,13 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                     simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes,
                       Rahmen.eintrittArgumente, Rahmen.maskiereFortsetzungen, Id.run, pure,
                       if_true, if_false, not_false_eq_true, Bool.not_eq_true,
-                      Bool.false_eq_true, eq_self_iff_true]
+                      Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                   have e₂ : (Befehl.starte name).auswerten r live =
                       (({ r with lokale := [] } : Rahmen).ruf
                         name target.parameter target.result) := by
                     simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes,
                       Rahmen.eintrittArgumente, Id.run, pure, if_true, if_false,
-                      not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                      not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                   rw [e₁, e₂]
                   have hentry : ({ r.maskiereFortsetzungen β with lokale := [] } : Rahmen) =
                       ({ r with lokale := [] } : Rahmen).maskiereFortsetzungen β := by
@@ -356,13 +356,13 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         frisch, Rahmen.eintrittArgumente, Rahmen.maskiereFortsetzungen, Id.run,
                         pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
-                        Bool.false_eq_true, eq_self_iff_true]
+                        Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                     have e₂ : (Befehl.starte name).auswerten r live =
                         (({ r with lokale := [], temp := frisch } : Rahmen).ruf
                           name target.parameter target.result) := by
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         frisch, Rahmen.eintrittArgumente, Id.run, pure, if_true, if_false,
-                        not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                        not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                     rw [e₁, e₂]
                     have hentry :
                         ({ r.maskiereFortsetzungen β with lokale := [], temp := frisch } : Rahmen) =
@@ -375,19 +375,19 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                         (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         Rahmen.maskiereFortsetzungen, Id.run, pure, if_true, if_false,
-                        not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true]
+                        not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                     have e₂ : (Befehl.starte name).auswerten r live =
                         r.halt (.ungueltigerRuf name) := by
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         Id.run, pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
-                        Bool.false_eq_true, eq_self_iff_true]
+                        Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                     rw [e₁, e₂]
-                    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
+                    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem transfer_starte (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (_h : QuellFortsetzungRahmen β r) (name : Identifier) :
-    (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live |>.quellSicht β =
-      (Befehl.starte name).auswerten r live |>.quellSicht β := by
+    ((Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.starte name).auswerten r live).quellSicht β := by
   apply transfer_von_maskiert β (.starte name) r live
   simpa only [Befehl.auswerten] using starte_maskiert β r live name
 
