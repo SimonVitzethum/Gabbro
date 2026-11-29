@@ -118,6 +118,28 @@ theorem RufSupplyKosten.reserve {table : KostenTabelle} {code : List Befehl}
       simp only [found, Option.getD_some]
       omega
 
+private theorem rufName_callCode_letzte (call : DirectCall scope) (bind : Option (Ty .value))
+    {i : Nat} {b : Befehl}
+    (lookup : (callCode call bind).code[i]? = some b) (art : kostenTaktart b = .ruf) :
+    rufName b = some call.name := by
+  obtain ⟨name, args, written, bEq, iEq⟩ := callCode_rufAmEnde call bind lookup art
+  have argLen := (argsCode 0 call.args).code.length
+  have lastEq : (callCode call bind).code[(callCode call bind).code.length - 1]? =
+      some (callInstruction call bind) := by
+    simp only [callCode, Fragment.anhaengen, Fragment.einzel]
+    have idx : argLen + 1 - 1 = argLen := by omega
+    rw [idx, List.getElem?_append_right (Nat.le_refl _)]
+    rfl
+  have lookLast : (callCode call bind).code[(callCode call bind).code.length - 1]? = some b := by
+    simpa only [iEq] using lookup
+  have bIs : b = callInstruction call bind := Option.some.inj (lookLast.symm.trans lastEq)
+  have nameEq : name = call.name := by
+    have eq := bEq.symm.trans bIs
+    simp only [callInstruction, Befehl.rufe.injEq] at eq
+    exact eq.1
+  rw [bEq, nameEq]
+  rfl
+
 theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → Option Nat)
     (bound : oracleGut oracle) (result : Option (Ty .value))
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
@@ -146,9 +168,8 @@ theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → 
   intro i b lookup art row hrow
   obtain ⟨name, args, written, bEq, iEq⟩ :=
     callCode_rufAmEnde call none (by simpa only [codeEq] using lookup) art
-  have named : rufName b = some call.name := by
-    rw [bEq]
-    simp only [rufName]
+  have named : rufName b = some call.name :=
+    rufName_callCode_letzte call none (by simpa only [codeEq] using lookup) art
   subst b
   subst i
   have rowEq : row = tail.zahle (cost - len + 1) :=
@@ -161,7 +182,6 @@ theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → 
       rfl
     · have positive := callCode_laenge_pos call none
       omega
-  · simp only [rufName]
   · omega
 
 theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → Option Nat)
@@ -198,9 +218,8 @@ theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → 
   intro i b lookup art row hrow
   obtain ⟨callee, args, written', bEq, iEq⟩ :=
     callCode_rufAmEnde call bind (by simpa only [codeEq, bind] using lookup) art
-  have named : rufName b = some call.name := by
-    rw [bEq]
-    simp only [rufName]
+  have named : rufName b = some call.name :=
+    rufName_callCode_letzte call bind (by simpa only [codeEq, bind] using lookup) art
   subst b
   subst i
   have rowEq : row = tail.zahle (cost - len + 1) :=
@@ -213,7 +232,6 @@ theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → 
       rfl
     · have positive := callCode_laenge_pos call bind
       omega
-  · simp only [rufName]
   · omega
 
 end Gabbro.Core.Beobachtung
