@@ -85,14 +85,15 @@ theorem ScopeSourceTy.append {left right : Scope}
 
 private theorem colon_not_nameStart : ¬ isNameStart ':' := by
   intro start
-  simp only [isNameStart, isLetter] at start
-  rcases start with letter | underscore
-  · rcases letter with lower | upper | member
-    · omega
-    · omega
-    · simp only [List.mem_cons, List.mem_singleton] at member
-      rcases member with eq | eq | eq | eq | eq | eq | eq <;> cases eq
-  · cases underscore
+  rcases start with (⟨lo, _⟩ | ⟨lo, _⟩ | inList) | underscore
+  · have bound : 97 ≤ 58 := by simpa only [Char.reduceToNat] using lo
+    omega
+  · have bound : 65 ≤ 58 := by simpa only [Char.reduceToNat] using lo
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at inList
+    rcases inList with eq | eq | eq | eq | eq | eq | eq
+    all_goals simp only [Char.reduceEq] at eq
+  · simp only [Char.reduceEq] at underscore
 
 /-- A source identifier cannot begin with the generated private tag marker. -/
 theorem identifierKeinColon (name : Identifier) : ∀ suffix, name.val ≠ ':' :: suffix := by
