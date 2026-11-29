@@ -40,23 +40,23 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
   obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ :=
     (supply u.baum depth profile) (s.lokal c).pc b tick.kopf art place (by
-      simpa only [slot])
-  refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
-    exitShape, exitTicks, value, ?_, ?_⟩
+      simpa only [slot, Option.join_some])
+  refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, by simpa only [Nat.zero_add] using shape,
+    bodyShape, bodyTicks, exitShape, exitTicks, value, ?_, ?_⟩
   · intro counts
     unfold kostenRestAmOrt
     simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
     rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
       simpa only using atBody]
-    have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
-    simp only [agree, if_true, KostenRestOrt.zeile]
+    rw [if_pos owner]
+    simp only [KostenRestOrt.zeile]
   · intro counts
     unfold kostenRestAmOrt
     simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
     rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
       simpa only [kostenTestWeite] using atExit]
-    have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
-    simp only [agree, if_true, KostenRestOrt.zeile]
+    rw [if_pos owner]
+    simp only [KostenRestOrt.zeile]
 
 /-- With the static supply in hand, the test tick discharges its pinned
     residual-budget obligation. -/
@@ -68,12 +68,12 @@ theorem kostenRestSchleifenTest_ausSupply (supply : SchleifenTestSupplyAussage) 
   · apply kostenRestSchleifenTest_imTakt tick
     · exact Or.inl ⟨src, handler, rfl⟩
     · exact aligned_test (P := P) (u := u) (ρ := ρ) (t := t) (skip := skip)
-        (c := c) (s := s) (b := .whileTest src skip handler) supply rfl
-      (by simp only [kostenTaktart])
+        (c := c) (s := s) (b := .whileTest src skip handler) supply tick
+        (by simp only [kostenTaktart])
   · apply kostenRestSchleifenTest_imTakt tick
     · exact Or.inr ⟨handler, rfl⟩
     · exact aligned_test (P := P) (u := u) (ρ := ρ) (t := t) (skip := skip)
-        (c := c) (s := s) (b := .forTest skip handler) supply rfl
-      (by simp only [kostenTaktart])
+        (c := c) (s := s) (b := .forTest skip handler) supply tick
+        (by simp only [kostenTaktart])
 
 end Gabbro.Core.Beobachtung
