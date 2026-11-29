@@ -6,7 +6,7 @@ public import Core.Ast.Inventory.Entry
 
 namespace Gabbro.Core.Inventory
 
-/-- The 109 low-level inventory groups, with explicit supporting spellings. -/
+/-- The 111 low-level inventory groups, with explicit supporting spellings. -/
 def lowLevel : List SurfaceForm :=
 [
   ⟨"low.L1.1", "split_at", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
@@ -116,8 +116,10 @@ def lowLevel : List SurfaceForm :=
   ⟨"low.L19.6", "subgroup operations", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
   ⟨"low.L19.7", "scoped atomics", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
   ⟨"low.L19.8", "mma matrix cells", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
-  ⟨"low.L19.9", "launch on a queue with its completion", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
-  ⟨"low.L19.10", "accelerator address space and map", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
+  ⟨"low.L19.9", "Kernel code value accel_code and typed argument record kernel_args", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
+  ⟨"low.L19.10", "Accelerator address space with map and accel values", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
+  ⟨"low.L19.11", "Ray tracing cells: box and triangle intersection, BVH traversal, hit reordering", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
+  ⟨"low.L19.12", "Texture sampling and gather cells", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.20 and §4.19 L19"⟩, .m6a⟩,
   ⟨"low.addressType", "Inert address data in a named address space", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 address<S>"⟩, .m6l⟩,
   ⟨"low.regionType", "Owned memory regions with a memory kind and rights", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 region<normal, rw>"⟩, .m6l⟩,
   ⟨"low.pageSize", "The selected target page size", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.3 target.page_size"⟩, .m6l⟩,

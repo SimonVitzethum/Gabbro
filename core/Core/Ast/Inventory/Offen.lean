@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B40,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 584 inventory entries: 87 covered, 205 productions, 292 open
-  (122 sofort, 9 substrat, 1 pegel, 160 entwurf). The five L4 forms marked
+  Counts over the 586 inventory entries: 87 covered, 205 productions, 294 open
+  (122 sofort, 9 substrat, 1 pegel, 162 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -186,7 +186,7 @@ def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 160 entries. -/
+/-- 162 entries. -/
 def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
@@ -336,6 +336,8 @@ def offenEntwurf : List OffeneForm :=
     ⟨"low.L19.8", "8", "Decl / ExecTree / Device", .entwurf, "mma matrix cells"⟩,
     ⟨"low.L19.9", "9", "Decl / ExecTree / Device", .entwurf, "launch on a queue with its completion"⟩,
     ⟨"low.L19.10", "10", "Decl / ExecTree / Device", .entwurf, "accelerator address space and map"⟩,
+    ⟨"low.L19.11", "11", "Decl / ExecTree / Device", .entwurf, "Ray tracing cells: box and triangle intersection, BVH traversal, hit reordering"⟩,
+    ⟨"low.L19.12", "12", "Decl / ExecTree / Device", .entwurf, "Texture sampling and gather cells"⟩,
     ⟨"further.protocol.declaration", "Declaration", "Decl", .entwurf, "Declare a message protocol for a channel"⟩,
     ⟨"further.protocol.channel", "Channel", "Stmt / WrittenType", .entwurf, "Session-typed endpoint with send, recv, choose, offer and close"⟩,
     ⟨"further.parallel.for", "For", "Stmt", .entwurf, "Deterministic parallel loop with disjoint writes"⟩,

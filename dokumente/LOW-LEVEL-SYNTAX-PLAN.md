@@ -686,7 +686,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (109 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (111 constructs; each gets a G rule, an `Akzeptiert`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -706,65 +706,76 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
-| L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma` matrix cells, `launch … on … else busy` with its completion, accelerator address space and `map` | 10 |
-| **sum** | | **109** |
+| L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma` matrix cells, kernel code values `accel_code<K>` and argument records `kernel_args<K>`, accelerator address space with `map` and `accel<r>`, ray tracing cells (`ray.intersect_*`, `ray.traverse`, `hits.reorder`), texture cells | 12 |
+| **sum** | | **111** |
 
 ### 4.20 Accelerators: GPUs, NPUs, DSPs (L19)
 
-An accelerator is a device (§4.6) that runs Gabbro code. Its code is written in Gabbro, checked by the same checker
-and compiled through GIR to the accelerator's own ISA; every guarantee of the goal theorem holds for it.
+An accelerator is a device (§4.6) that runs Gabbro code. The compiler does two things only: it compiles a
+`kernel fn` into a code value for the accelerator's ISA, and it lays out the kernel's argument record. Everything
+else — the accelerator's address space, its queues and rings, dispatch packets, doorbells, completion fences,
+interrupts, power and clock state, reset — is driver code the program writes, with the same held authority as
+every other driver; the compiler generates no runtime and no launch path. Every guarantee of the goal theorem holds
+for the kernels and for the driver.
 
 ```gabbro
-let gpu = device at bar0 len 16 MiB as amd_rdna3 in io else not_owned;   // a device value with a catalogue row
-let gs  = gpu.space.new() else no_memory;                                 // the accelerator's address space
-map xs, ys into gs else no_space;                                         // lent regions, like §4.12
-
-kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global) over grid(n) group(256) {
-    let i = grid.index();                       // this lane's position in the grid
-    if i < n { y[i] = a * x[i] + y[i]; }        // disjoint writes: decided from the index (affine, injective)
+// the kernel: checked like every function, compiled for the accelerator's table
+kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global, n: u32) over grid(n) group(256) {
+    let i = grid.index();
+    if i < n { y[i] = a * x[i] + y[i]; }            // disjoint writes: decided from the index
 }
 
-kernel fn tile_sum(x: &[f32] in global, out: &mut [f32] in global) over grid(n) group(256) {
-    let t: [f32; 256] in group;                 // workgroup memory, one copy per group
-    t[group.lane()] = x[grid.index()];
-    group.barrier();                            // only in uniform control flow (decided)
-    let s = subgroup.reduce_add(t[group.lane()]);
-    if subgroup.first() { atomic.add(out[group.index()], s, relaxed, scope group); }
-}
-
-let done = launch saxpy(2.0, xs, ys) over grid(n) group(256) on gpu.queue(0) else busy;  // lends xs, ys
-done.await else hung { quarantine };            // completion: regions back; a hang takes `else hung`
+// the driver: written by the program
+let gpu  = device at bar0 len 16 MiB as amd_rdna3 in io else not_owned;
+let gs   = gpu.space.new(tables) else no_memory;                  // the accelerator's page tables, format from the row
+let code = image.kernel(saxpy for amd_rdna3);                     // accel_code<saxpy>, compiled into the image
+let xa   = gs.map(lend xs for gpu, read) else no_space;           // accel<xs>: an address only the accelerator sees
+let ya   = gs.map(lend ys for gpu, read_write) else no_space;
+let args = saxpy.args(2.0, xa, ya, n) into arg_region;            // kernel_args<saxpy>: a typed record
+ring.write(dispatch { code: code, args: args, grid: n, group: 256, fence: f + 1 });   // a layout (§4.6)
+gpu.doorbell.store64(ring.tail);
+await fence.read() >= f + 1 within budget else hung { … };  // completion: a device answer, checked
+gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent region
 ```
 
-- **Execution.** A kernel runs as one context per lane, grouped into workgroups and subgroups (waves, warps). In
-  GIR it is vector code: a subgroup is a length-parametric vector over its lanes, divergence is a mask, so the
-  accelerator needs no second IR and no second semantics (MACHINE-IR-PLAN §4.4).
-- **Memory spaces** are regions with a space class: `global` (lent regions mapped into the accelerator's space),
-  `group` (per workgroup, freed at the group's end), `private` (per lane), `constant`. An address is never an
-  integer here either.
-- **Race freedom** is decided: writes to `global` and `group` memory by different lanes go to disjoint places
-  (decided over the index expressions in the clause language: linear integer arithmetic and bit-vectors), or
-  through scoped atomics, or are separated by a barrier of the right scope. A barrier is allowed only where the
-  control flow is uniform across its group (decided by a divergence analysis), so no barrier can hang.
-- **Scoped atomics** (`scope lane | subgroup | group | device | system`) follow the accelerator's memory model, a
-  catalogue row stated as a scoped extension of RC11; race-free kernels are sequentially consistent per scope.
-- **Matrix units** (`mma m n k` over tiles) are idiom cells of GIR; a target without them tiles them into vector
-  cells.
-- **Launch and completion.** `launch` lends the argument regions to the accelerator (like `lend`, §4.6) and
-  returns a linear completion value; `.await` takes them back when the accelerator reports completion. A kernel
-  whose completion does not arrive within its declared bound takes `else hung`: the regions go to quarantine and
-  the accelerator is reset through its device value. Time bounds come from the kernel's cost bound and the row's
-  per-cell cycle bounds; a kernel without a cost bound is refused.
-- **Isolation.** The accelerator reaches only what is mapped into its space; its own MMU is part of its row, and
-  without a trusted MMU the IOMMU (§4.12) confines it. `take back` clears the mapping and flushes the
-  accelerator's translation caches before the regions are reused. NI and `Erasure` hold: secret storage in
-  `group` and `private` memory is overwritten at the end of its group.
-- **Targets.** A GPU family is a target table of GIR (wave width as vector length, register file as location
-  counts, scopes, matrix cells) with rows measured by M on the accelerator. Families with a documented ISA (AMD
-  RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is only reachable through a vendor
-  compiler in its driver (NVIDIA PTX, SPIR-V drivers) is a target whose last step is that compiler, named as an
-  environment row with its contract; the kernel's checked meaning and the host-side guarantees hold either way,
-  and the device-side bytes rest on that row.
+- **What the types carry.** `accel_code<K>` is the compiled code of kernel `K` for one accelerator ISA;
+  it comes from the image record (compiled ahead of time) or from `compile` inside the image at run time (§4.9);
+  `kernel_args<K>` is a record whose fields have exactly `K`'s parameter types, with accelerator addresses as
+  `accel<r>` values of regions mapped into the accelerator's space with the rights `K` needs. A dispatch packet is a
+  layout (§4.6) whose code field accepts only an `accel_code<K>` and whose argument field only a `kernel_args<K>`
+  of the same `K`, so a packet cannot pair a kernel with arguments of another type, an unmapped region or a wider
+  right. Grid and group sizes are plain integers; the kernel's own bounds checks decide what each lane touches,
+  and its cost bound is a function of them.
+- **Kernels.** A kernel runs as one context per lane, grouped into workgroups and subgroups (waves, warps). Memory
+  spaces are regions with a space class: `global` (mapped lent regions), `group` (per workgroup), `private` (per
+  lane), `constant`. Writes by different lanes go to disjoint places (decided over the index expressions), or
+  through scoped atomics (`scope subgroup | group | device | system`, under the accelerator's scoped memory model,
+  a catalogue row extending RC11), or are separated by a barrier of the right scope; `group.barrier()` is allowed
+  only where control flow is uniform across its group (decided), so no barrier can hang. A kernel without a cost
+  bound is refused.
+- **Special units are cells of GIR, reachable from Gabbro** (MACHINE-IR-PLAN §4.4):
+  - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k, A, B, C>(a, b, c)` over tiles, with the element
+    types the row offers (`f16`, `bf16`, `f8`, `i8`, `tf32`, …), structured-sparse variants as their own family;
+  - ray tracing units (RT cores, ray accelerators): `ray.intersect_box(node, ray)`, `ray.intersect_triangle(tri,
+    ray)` and `ray.traverse(bvh, ray, query) -> hit` over a BVH in a declared layout, the any-hit and closest-hit
+    logic as Gabbro closures the traversal calls; `hits.reorder(key)` reorders lanes by a key (shader execution
+    reordering); opacity and displacement micro-maps as layouts the traversal reads;
+  - texture units: `texture.sample(t, coords, sampler)` and `texture.gather` over textures in a declared layout.
+  On a target without such a unit the cell is ordinary GIR and tiles into vector cells, so the same source runs
+  everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
+  only by the vendor's driver code, which is then a named environment row; a documented layout (AMD's BVH nodes,
+  linear and tiled texture formats) is built by the program.
+- **Isolation.** The accelerator reaches only what its page tables map; the tables are written by `gs.map` under
+  the row's format, with rights no wider than the lent region's. Without a trusted accelerator MMU the IOMMU
+  (§4.12) confines it. `take back` requires the unmap and the flush of the accelerator's translation caches; a
+  completion that does not arrive takes `else hung`, and the regions go to quarantine. NI and `Erasure` hold for
+  kernels: secret storage in `group` and `private` memory is overwritten at the end of its group.
+- **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
+  location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
+  a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
+  through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
+  an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
+  device-side bytes rest on that row.
 
 ## 5. Typing, acceptance and the trust boundary
 
