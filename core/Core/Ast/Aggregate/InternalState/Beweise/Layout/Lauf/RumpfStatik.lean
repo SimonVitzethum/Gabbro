@@ -186,7 +186,6 @@ private theorem keinDefiniereImRumpf_mitPrefix :
       · subst d
         rw [← hlen] at head
         rw [List.getElem?_append_right (Nat.le_succ (n := pre.length))] at head
-        simp only [Nat.add_sub_cancel_left] at head
         simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
           Option.some.injEq] at head
         cases head
