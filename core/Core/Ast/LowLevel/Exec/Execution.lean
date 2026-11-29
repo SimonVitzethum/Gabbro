@@ -53,7 +53,7 @@ def execProgram (k : Katalog) (code : List ExecInstruction) : ExecUnit :=
     bild := image
     einrichtung := execSetup
     system := ⟨ExecInstruction.rule, execHead code,
-      fun s c => execHead code s c = none, fun _ _ _ => False⟩
+      fun s c => execHead code s c = none, fun _ _ _ => False, false⟩
     startdaten := fun start => execBoot start.regions (start.assignment 0)
     startmedium := medium
     laden := fun start load =>

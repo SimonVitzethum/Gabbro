@@ -153,7 +153,7 @@ theorem waitfrei_aus_abgleich {ρ : Maschine.Lauf E} {η : I.Lauf E}
   have hbelegt : ∀ t, a ≤ t → t < a + n →
       (match ρ.zeit.spur t with
         | some (.kontext d _, _) => decide (c = d)
-        | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) = true →
+        | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) = true →
       η.belegt t = some c := by
     intro t h1 h2 himp
     cases himp_eq : ρ.zeit.spur t with
@@ -184,11 +184,12 @@ theorem waitfrei_aus_abgleich {ρ : Maschine.Lauf E} {η : I.Lauf E}
         | antwort _ => simp only [himp_eq, Bool.false_eq_true] at himp
         | interrupt _ => simp only [himp_eq, Bool.false_eq_true] at himp
         | absturz => simp only [himp_eq, Bool.false_eq_true] at himp
+        | iommu _ _ => simp only [himp_eq, Bool.false_eq_true] at himp
   have himpl_le : Kontextkosten ρ c a n ≤ I.zaehle (fun t => decide (η.belegt t = some c)) a n := by
     have hkk : Kontextkosten ρ c a n =
         I.zaehle (fun t => match ρ.zeit.spur t with
           | some (.kontext d _, _) => decide (c = d)
-          | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) a n := rfl
+          | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) a n := rfl
     rw [hkk]
     apply zaehle_mono
     intro t h1 h2 hm
@@ -246,7 +247,7 @@ theorem waitfrei_schliesst_schwaches_haengen_aus {ρ : Maschine.Lauf E} {η : I.
   -- Every serviced tick is an own implementation step or discharges at once.
   have hstep : ∀ t ∈ L, (match ρ.zeit.spur t with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) = true := by
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) = true := by
     intro t ht
     have h := hmem t ht
     have hlive : (η.zeit.zustand t).status c = .laeuft :=
@@ -259,11 +260,11 @@ theorem waitfrei_schliesst_schwaches_haengen_aus {ρ : Maschine.Lauf E} {η : I.
     have hkk : Kontextkosten ρ c a (U - a) =
         I.zaehle (fun t => match ρ.zeit.spur t with
           | some (.kontext d _, _) => decide (c = d)
-          | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) a (U - a) := rfl
+          | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) a (U - a) := rfl
     rw [hkk]
     have hlen' : L.length ≤ I.zaehle (fun t => match ρ.zeit.spur t with
         | some (.kontext d _, _) => decide (c = d)
-        | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) a (U - a) := by
+        | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) a (U - a) := by
       apply zaehle_ge_length _ _ _ _ hpair
       intro t ht
       have h := hmem t ht

@@ -26,7 +26,7 @@ def QuellVergleichAussenAussage : Prop :=
 def QuellVergleichAntwortAussage : Prop :=
   ProtokollwahlNI fun
     | .antwort _ => True
-    | .kontext .. | .interrupt _ | .absturz => False
+    | .kontext .. | .interrupt _ | .absturz | .iommu .. => False
 
 /-- An idle cut of an accepted fragment with memory and protocol steps keeps coupling. -/
 def QuellVergleichPauseAussage : Prop :=
@@ -189,6 +189,7 @@ theorem quellVergleichSpur_zusammensetzen
     | antwort a => exact antwort p platform compared predictor t (.antwort a) spur step trivial coupled
     | interrupt a => exact interruptNI p platform compared predictor t (.interrupt a) spur step trivial coupled
     | absturz => exact absturzNI p platform compared predictor t .absturz spur step trivial coupled
+    | iommu _ _ => exact (Lauf.ohneIommu _ left rfl step).elim
 
 theorem quellVergleichslauf_zusammensetzen
     (spur : QuellVergleichSpurAussage) (lauf : QuellVergleichAntwortLaufAussage) :

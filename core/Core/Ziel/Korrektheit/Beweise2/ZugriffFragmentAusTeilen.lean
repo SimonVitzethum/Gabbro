@@ -40,6 +40,7 @@ theorem zugriffNIFragmentAusTeilen
     | antwort a => exact (antwortNI p plattform h₁ ρ₁ v.links t a spur tick).elim
     | interrupt _ => exact interruptNI p plattform v predictor t _ spur tick trivial kopplung
     | absturz => exact absturzNI p plattform v predictor t _ spur tick trivial kopplung
+    | iommu _ _ => exact (Lauf.ohneIommu _ ρ₁ rfl tick).elim
   · intro h₁ h₂ ρ₁ ρ₂ v predictor t idle kopplung
     exact pause_klassenrein existiert p plattform klassenrein v predictor t idle kopplung
 

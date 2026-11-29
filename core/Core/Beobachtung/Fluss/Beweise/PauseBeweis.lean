@@ -102,6 +102,7 @@ theorem pauseNI : PauseNIAussage := by
     cases step₂ with
     | schritt impl₂ =>
       cases wahl with
+      | iommu _ _ => exact (Lauf.ohneIommu E ρ₂ rfl label').elim
       | kontext c₂ w₂ =>
         cases impl₂ with
         | kontext keinAbsturz₂ bereit₂ regel₂ aus₂ =>

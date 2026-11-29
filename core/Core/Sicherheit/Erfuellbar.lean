@@ -25,7 +25,7 @@ theorem sicherheit_erfuellbar :
   let d : Invariante Unit Laufkonstruktion.Zustand := ⟨none, fun _ => True⟩
   let E := einheit start (fun _ _ _ _ => False) [d]
   let H := umgebung leer
-  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik, (fun _ => false)⟩
   have conform : hw.konform katalog H := by
     refine ⟨rfl, fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · exact fun _ h => nomatch h
@@ -50,6 +50,7 @@ theorem sicherheit_erfuellbar :
       | absturz offered =>
         have no := offered.1.2
         cases no
+      | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
   obtain ⟨a, zul⟩ := zulStart_erfuellbar (erlaubt leer) bild_gueltig
   let ρ : Lauf E := ⟨a, hw, ⟨fun _ => some start, fun _ => none, fun t => .wartet rfl rfl (stuck t)⟩⟩
   have keine (t vor spur nach) : ¬ Uebergang E ρ t vor spur nach := by

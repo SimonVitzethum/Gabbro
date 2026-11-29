@@ -50,7 +50,7 @@ def wettbewerbEinheit : Modell where
   bild := einheit.bild
   einrichtung := einrichtung
   system := ⟨fun _ => ⟨wettbewerbRegel, wettbewerbRegel⟩, wettbewerbKopf,
-    fun s _ => s.antworten.length ≠ 0, fun _ _ _ => False⟩
+    fun s _ => s.antworten.length ≠ 0, fun _ _ _ => False, false⟩
   startdaten := startDaten
   startmedium := fun _ _ => 0
   laden := fun s _ => some (startZustand s)
@@ -193,6 +193,7 @@ private theorem fertigLebendig_still (s : AussenStart) (bytes : List UInt8)
     | antwort _ reply => exact kein_antwort_fertig s bytes g g' reply
     | interrupt _ enters => exact kein_interrupt_fertig enters
     | absturz crash => exact kein_absturz_fertig crash
+    | iommu dma => exact Bool.false_ne_true (by assumption)
 
 /-- THE WITNESS. Under the unchanged rules an admitted maximal run of a raw unit
     consumes a valid open answer at the very cut at which a dispatched, live and
@@ -352,6 +353,9 @@ theorem schedulerFair_bei_endlichen_antworten {H : Umgebung} {ρ : Lauf E}
           have reserved := (lauf.2.1.2 t).interrupt_reserviert pending.2.2.2.2
           have impossible : none = some k := reserved.1.symm.trans geleg
           cases impossible
+      | iommu _ _ =>
+        cases hstep' with
+        | iommu dma => cases dma.1.2.2.2.1.symm.trans geleg
       | absturz =>
         cases hstep' with
         | absturz crash =>

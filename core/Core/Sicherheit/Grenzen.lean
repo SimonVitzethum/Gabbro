@@ -29,6 +29,11 @@ structure GrenzenSicher (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Fo
     AbsturzSchritt E.maschine.einrichtung.persistenzRegion E.maschine.einrichtung.wiederanlauf
       E.maschine.katalog hw t vor spur nach →
     InvariantenAmSchnitt E vor → InvariantenAmSchnitt E nach
+  iommu : ∀ hw t offer read vor spur nach,
+    E.maschine.system.iommuAktiv = true →
+    IommuSchritt E.maschine.katalog hw t offer read vor spur nach →
+    (InvariantenAmSchnitt E vor → InvariantenAmSchnitt E nach) ∧
+    (RennenImGraph vor.graph → RennenImGraph nach.graph)
 
 /-- Each question in a recorded state was issued strictly before the cut of that state. -/
 def FragenVor (t : Nat) (s : Zustand L Ort Wert Raum Lok Grund) : Prop :=
@@ -169,6 +174,28 @@ theorem interrupt_sicher {H ρ t id}
   · rw [ziel]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
   · rw [ziel]
+    exact offen
+
+theorem iommu_sicher {H ρ t offer read} (grenzen : GrenzenSicher E)
+    (enabled : E.maschine.system.iommuAktiv = true)
+    (step : IommuSchritt E.maschine.katalog ρ.hw t offer read vor spur nach)
+    (alt : FragenVor t vor) (offen : OffeneFragenBefugt vor) :
+    SchrittSicherheit E H ρ t vor nach spur ∧ FragenVor (t + 1) nach ∧ OffeneFragenBefugt nach := by
+  have noEvent : ∀ ev, ev ∉ spur.aussen := by
+    rw [step.aussen]
+    exact fun _ => List.not_mem_nil
+  have rights : nach.rechte = vor.rechte := by rw [step.frame]
+  have locks : nach.sperren = vor.sperren := by rw [step.frame]
+  obtain ⟨effects, released⟩ := wirkungsloser_schritt_wirkungen (hw := ρ.hw) (t := t)
+    (noEvent _) step.wirkungen rights
+  obtain ⟨invariant, race⟩ := grenzen.iommu _ _ _ _ _ _ _ enabled step
+  refine ⟨⟨⟨iommu_zugriffGebucht step, [], effects, released⟩, invariant,
+    fun _ => kein_sperrwechsel locks, race, ?_, ?_⟩, ?_, ?_⟩
+  · exact ⟨fun _ mem => (noEvent _ mem).elim, [], effects, fun _ mem => (List.not_mem_nil mem).elim⟩
+  · exact ⟨fun _ mem => (noEvent _ mem).elim, [], effects, fun _ mem => (List.not_mem_nil mem).elim⟩
+  · rw [step.frame]
+    exact fun q member => Nat.lt_succ_of_lt (alt q member)
+  · rw [step.frame, step.buchung]
     exact offen
 
 theorem absturz_sicher {H ρ t}

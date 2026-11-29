@@ -103,6 +103,7 @@ theorem Fragment.ramBooking_epoch (p : Fragment) (platform : Plattform)
         obtain ⟨_, _, _, _, _, _, _, _, _, _, state⟩ := step
         rw [state]
         exact ih
+      | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
       | absturz step =>
         rw [step.genau.2]
         simp only [Zustand.wiederanlauf, Nat.succ_ne_zero, if_false] <;> rfl

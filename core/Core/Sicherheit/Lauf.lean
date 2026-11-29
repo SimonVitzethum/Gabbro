@@ -35,6 +35,7 @@ private theorem impl_sicher (grenzen : GrenzenSicher E)
       exact antwort_sicher grenzen lauf.1 lauf.2.1.1 schritt vorher.2.2.1 vorher.2.2.2
     | interrupt _ schritt => exact interrupt_sicher grenzen schritt vorher.2.2.1 vorher.2.2.2
     | absturz schritt => exact absturz_sicher grenzen schritt vorher.2.2.1
+    | iommu dma => exact iommu_sicher grenzen (by assumption) dma vorher.2.2.1 vorher.2.2.2
   exact ⟨sicher.1, sicher.1.invarianten vorher.1, sicher.1.rennen vorher.2.1, sicher.2⟩
 
 /-- The safety induction runs over hardware ticks. Pauses preserve the state, and the

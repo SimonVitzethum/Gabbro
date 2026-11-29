@@ -56,6 +56,9 @@ theorem ressourcenProtokoll_unterWiederanlauf
   | antwort _ s => exact antwortErhalten E stapelVor speicherVor s
   | interrupt _ s => exact unterbrechungErhalten E stapelVor speicherVor s
   | absturz s => exact absturzSchranken E (daten t vor) stapelVor speicherVor s
+  | iommu dma =>
+    rw [dma.frame, dma.buchung]
+    exact ⟨stapelVor, speicherVor⟩
 
 /-- A unit with a finite stack ceiling and a depth measure that ignores the loaded handle. -/
 private def startGegenEinheit : Modell :=
@@ -199,6 +202,7 @@ private theorem gegen_konkreter_lauf (s : AussenStart) (zul : einheit.ZulStart (
           rw [gegenHw_ander (by omega : u + 1 ≠ 0)]
           rfl
         exact Bool.false_ne_true (noCrash.symm.trans crash.1.2)
+      | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
   let zeit : Zeitlauf (Lauffolge gegenEinheit gegenHw) :=
     { zustand
         | 0 => z0

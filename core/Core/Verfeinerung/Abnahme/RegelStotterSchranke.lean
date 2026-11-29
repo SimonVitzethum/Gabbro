@@ -53,7 +53,7 @@ theorem RegelStotterSchranke.nichtTrivial :
   let hw2 : HwLauf := ⟨(fun
     | 0 => falsifizierbarerHw.angebot 0
     | 1 => falsifizierbarerHw.angebot 1
-    | t + 2 => (letztesAngebot falsifizierbarerHw).angebot (t + 2)), falsifizierbarerHw.politik⟩
+    | t + 2 => (letztesAngebot falsifizierbarerHw).angebot (t + 2)), falsifizierbarerHw.politik, (fun _ => false)⟩
   have hw2konform : hw2.konform E.katalog falsifizierbareUmgebung := by
     refine ⟨hwValid.1, fun i => ?_⟩
     cases i with
@@ -138,7 +138,8 @@ theorem RegelStotterSchranke.nichtTrivial :
           | interrupt _ enters =>
             obtain ⟨_, _, _, _, angeboten, _⟩ := enters
             exact Bool.false_ne_true angeboten
-          | absturz crash => exact Bool.false_ne_true crash.1.2) }⟩
+          | absturz crash => exact Bool.false_ne_true crash.1.2
+          | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2) }⟩
   have run' : Maschine.Laeufe E falsifizierbareUmgebung ρ' := by
     refine ⟨hardware, hw2konform, admissible, ?_, rfl⟩
     have init := konkret.anfang
@@ -185,6 +186,7 @@ theorem RegelStotterSchranke.nichtTrivial :
               obtain ⟨_, _, _, _, angeboten, _⟩ := enters
               exact Bool.false_ne_true angeboten
             | absturz crash => exact Bool.false_ne_true crash.1.2
+            | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
       · intro endlich
         refine ⟨2, fun i after => ?_⟩
         cases i with
