@@ -230,59 +230,59 @@ private theorem localSourceTy : ∀ {scope : Scope} {type : Ty .value},
 mutual
 
 theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .value}
-    (tree : Expr scope type) : SourceTy type := by
-  cases tree with
-  | lit value => simp only [SourceTy]
-  | binary op left right => simp only [Arith.result, SourceTy]
-  | trueLit => simp only [SourceTy]
-  | falseLit => simp only [SourceTy]
-  | «variable» ref visible ordinary => exact localSourceTy clean ref
-  | negativeLit magnitude => simp only [SourceTy]
-  | neg operand => simp only [SourceTy]
-  | not operand => simp only [SourceTy]
-  | div left right nonzero => simp only [quotientType, SourceTy]
-  | compare op left right => simp only [SourceTy]
-  | logic op left right => simp only [SourceTy]
-  | arrayValue items principal fits =>
-      simpa only [SourceTy] using arrayElementSourceTy (exprItemsSourceTy clean items) principal
-  | arrayIndex base index lower upper =>
-      simpa only [SourceTy] using exprSourceTy clean base
-  | tupleValue first second rest =>
-      apply tupleTypesSourceTy
-      intro ty member
-      simp only [List.mem_cons] at member
-      rcases member with equal | equal | member
-      · subst ty; exact exprSourceTy clean first
-      · subst ty; exact exprSourceTy clean second
-      · exact exprItemsSourceTy clean rest ty member
-  | tupleField base index =>
-      exact tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
-  | recordValue ref args fields fits =>
-      simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | recordField base field index written =>
-      have baseSource := exprSourceTy clean base
-      simp only [recordValueType, SourceTy] at baseSource
-      exact tupleListSourceTy baseSource _ (List.getElem_mem index.isLt)
-  | variantValue ref label index written ordinary available payload =>
-      simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | textLiteral decoded => simp only [SourceTy]
-  | textConcat left right => simp only [SourceTy]
-  | textIndex base offset => simp only [SourceTy]
-  | substring base first last => simp only [SourceTy]
-  | textLength base => simp only [SourceTy]
-  | optionIsSome ref visible ordinary => simp only [SourceTy]
+    (tree : Expr scope type) : SourceTy type :=
+  match tree with
+  | .lit value => trivial
+  | .binary op left right => trivial
+  | .trueLit => trivial
+  | .falseLit => trivial
+  | «variable» ref _ _ => localSourceTy clean ref
+  | .negativeLit magnitude => trivial
+  | .neg operand => trivial
+  | .not operand => trivial
+  | .div left right nonzero => trivial
+  | .compare op left right => trivial
+  | .logic op left right => trivial
+  | .arrayValue items principal _ =>
+      arrayElementSourceTy (exprItemsSourceTy clean items) principal
+  | .arrayIndex base _ _ _ => exprSourceTy clean base
+  | .tupleValue first second rest =>
+      tupleTypesSourceTy (by
+        intro ty member
+        simp only [List.mem_cons] at member
+        rcases member with equal | equal | member
+        · subst ty; exact exprSourceTy clean first
+        · subst ty; exact exprSourceTy clean second
+        · exact exprItemsSourceTy clean rest ty member)
+  | .tupleField base index =>
+      tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
+  | .recordValue ref _ _ _ =>
+      by simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
+  | .recordField base _ index _ =>
+      tupleListSourceTy (by
+        have source := exprSourceTy clean base
+        simpa only [recordValueType, SourceTy] using source) _ (List.getElem_mem index.isLt)
+  | .variantValue ref _ _ _ _ _ _ =>
+      by simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
+  | .textLiteral decoded => trivial
+  | .textConcat left right => trivial
+  | .textIndex base offset => trivial
+  | .substring base first last => trivial
+  | .textLength base => trivial
+  | .optionIsSome ref visible ordinary => trivial
 
 theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : ScopeSourceTy scope)
-    (tree : ExprItems scope types) : ∀ ty ∈ types, SourceTy ty := by
-  cases tree with
-  | empty => intro ty member; cases member
-  | next head tail =>
-      intro ty member
-      simp only [List.mem_cons] at member
-      rcases member with equal | member
-      · subst ty; exact exprSourceTy clean head
-      · exact exprItemsSourceTy clean tail ty member
-termination_by sizeOf tree
+    (tree : ExprItems scope types) : ∀ ty ∈ types, SourceTy ty :=
+  match tree with
+  | .empty => by intro ty member; cases member
+  | .next head tail =>
+      by
+        intro ty member
+        simp only [List.mem_cons] at member
+        rcases member with equal | member
+        · subst ty; exact exprSourceTy clean head
+        · exact exprItemsSourceTy clean tail ty member
+termination_by structural tree
 end
 
 end Gabbro.Core.Beobachtung
