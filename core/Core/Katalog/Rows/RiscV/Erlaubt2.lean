@@ -129,6 +129,20 @@ theorem LbKonsistent : RvwmoKonsistent LbGraph LbWelt := by
   · intro r w x hp
     exact False.elim hp
 
+
+/-- **Load buffering is allowed** without a dependency or fence: each load reads the initial value
+    while its store is later in program order. -/
+def LbErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
+    ∃ r₁ w₁ r₂ w₂ : E, G.po r₁ w₁ ∧ G.po r₂ w₂ ∧ G.rb r₁ w₂ ∧ G.rb r₂ w₁
+
+theorem lb_erlaubt : LbErlaubtAussage := by
+  refine ⟨LbEv, Bool, Nat, LbGraph, LbWelt, LbKonsistent, LbEv.rY, LbEv.wX, LbEv.rX, LbEv.wY, ?_, ?_, ?_, ?_⟩
+  · show LbPo LbEv.rY LbEv.wX; decide
+  · show LbPo LbEv.rX LbEv.wY; decide
+  · exact ⟨LbEv.iY, Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨LbEv.iX, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
+
 /-! ## The Mp outcome of RVWMO -/
 
 inductive MpEv where
@@ -212,7 +226,7 @@ theorem MpRb {r w : MpEv} (h : Graph.rb MpGraph r w) : (r = MpEv.rD ∧ w = MpEv
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [MpGraph, MpRf, MpMo] <;> decide
 
-theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.rD) ∨ (a = MpEv.iX ∧ b = MpEv.wd) := by
+theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.rD) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [MpGraph, MpPo, MpLab, Graph.ort, MpWelt, Welt.einfach] <;> decide
 
@@ -240,6 +254,20 @@ theorem MpKonsistent : RvwmoKonsistent MpGraph MpWelt := by
       rcases MpPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
+
+
+/-- **Message passing with relaxed accesses is allowed:** the flag read observes the flag write,
+    the later data read still observes the initial data. -/
+def MpErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
+    ∃ MpEv.wd MpEv.wf rf' rd : E, G.po MpEv.wd MpEv.wf ∧ G.rf MpEv.wf rf' ∧ G.po rf' rd ∧ G.rb rd MpEv.wd
+
+theorem mp_erlaubt : MpErlaubtAussage := by
+  refine ⟨MpEv, Bool, Nat, MpGraph, MpWelt, MpKonsistent, MpEv.wd, MpEv.wf, MpEv.rF, MpEv.rD, ?_, ?_, ?_, ?_⟩
+  · show MpPo MpEv.wd MpEv.wf; decide
+  · show MpRf MpEv.wf MpEv.rF; decide
+  · show MpPo MpEv.rF MpEv.rD; decide
+  · exact ⟨MpEv.iX, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 /-! ## The Wrc outcome of RVWMO -/
 
@@ -327,7 +355,7 @@ theorem WrcRb {r w : WrcEv} (h : Graph.rb WrcGraph r w) : (r = WrcEv.r3 ∧ w = 
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [WrcGraph, WrcRf, WrcMo] <;> decide
 
-theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) := by
+theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [WrcGraph, WrcPo, WrcLab, Graph.ort, WrcWelt, Welt.einfach] <;> decide
 
@@ -357,44 +385,18 @@ theorem WrcKonsistent : RvwmoKonsistent WrcGraph WrcWelt := by
     exact False.elim hp
 
 
-/-- **Load buffering is allowed** without a dependency or fence: each load reads the initial value
-    while its store is later in program order. -/
-def LbErlaubtAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ r₁ w₁ r₂ w₂ : E, G.po r₁ w₁ ∧ G.po r₂ w₂ ∧ G.rb r₁ w₂ ∧ G.rb r₂ w₁
-
-theorem lb_erlaubt : LbErlaubtAussage := by
-  refine ⟨LbEv, Bool, Nat, LbGraph, LbWelt, LbKonsistent, rY, wX, rX, wY, ?_, ?_, ?_, ?_⟩
-  · show LbPo rY wX; decide
-  · show LbPo rX wY; decide
-  · exact ⟨iY, Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
-  · exact ⟨iX, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
-
-/-- **Message passing with relaxed accesses is allowed:** the flag read observes the flag write,
-    the later data read still observes the initial data. -/
-def MpErlaubtAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ wd wf rf' rd : E, G.po wd wf ∧ G.rf wf rf' ∧ G.po rf' rd ∧ G.rb rd wd
-
-theorem mp_erlaubt : MpErlaubtAussage := by
-  refine ⟨MpEv, Bool, Nat, MpGraph, MpWelt, MpKonsistent, wd, wf, rF, rD, ?_, ?_, ?_, ?_⟩
-  · show MpPo wd wf; decide
-  · show MpRf wf rF; decide
-  · show MpPo rF rD; decide
-  · exact ⟨iX, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
-
 /-- **Write-read causality is allowed** without acquire annotations or dependencies. -/
 def WrcErlaubtAussage : Prop :=
   ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ wx r1 wy r2 r3 : E,
-      G.rf wx r1 ∧ G.po r1 wy ∧ G.rf wy r2 ∧ G.po r2 r3 ∧ G.rb r3 wx
+    ∃ WrcEv.wx WrcEv.r1 WrcEv.wy WrcEv.r2 WrcEv.r3 : E,
+      G.rf WrcEv.wx WrcEv.r1 ∧ G.po WrcEv.r1 WrcEv.wy ∧ G.rf WrcEv.wy WrcEv.r2 ∧ G.po WrcEv.r2 WrcEv.r3 ∧ G.rb WrcEv.r3 WrcEv.wx
 
 theorem wrc_erlaubt : WrcErlaubtAussage := by
-  refine ⟨WrcEv, Bool, Nat, WrcGraph, WrcWelt, WrcKonsistent, wx, r1, wy, r2, r3, ?_, ?_, ?_, ?_, ?_⟩
-  · show WrcRf wx r1; decide
-  · show WrcPo r1 wy; decide
-  · show WrcRf wy r2; decide
-  · show WrcPo r2 r3; decide
-  · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
+  refine ⟨WrcEv, Bool, Nat, WrcGraph, WrcWelt, WrcKonsistent, WrcEv.wx, WrcEv.r1, WrcEv.wy, WrcEv.r2, WrcEv.r3, ?_, ?_, ?_, ?_, ?_⟩
+  · show WrcRf WrcEv.wx WrcEv.r1; decide
+  · show WrcPo WrcEv.r1 WrcEv.wy; decide
+  · show WrcRf WrcEv.wy WrcEv.r2; decide
+  · show WrcPo WrcEv.r2 WrcEv.r3; decide
+  · exact ⟨WrcEv.ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 end Gabbro.Core.Katalog.Rows.RiscV

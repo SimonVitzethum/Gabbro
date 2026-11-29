@@ -106,7 +106,7 @@ theorem IriwRb {r w : IriwEv} (h : Graph.rb IriwGraph r w) : (r = IriwEv.r1y ∧
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [IriwGraph, IriwRf, IriwMo] <;> decide
 
-theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = IriwEv.ix ∧ b = IriwEv.r2x) ∨ (a = IriwEv.ix ∧ b = IriwEv.wx) ∨ (a = IriwEv.iy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.iy ∧ b = IriwEv.wy) ∨ (a = IriwEv.wx ∧ b = IriwEv.r1x) ∨ (a = IriwEv.wy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.ix ∧ b = IriwEv.r1x) ∨ (a = IriwEv.iy ∧ b = IriwEv.r1y) := by
+theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = IriwEv.iy ∧ b = IriwEv.wy) ∨ (a = IriwEv.ix ∧ b = IriwEv.r1x) ∨ (a = IriwEv.wy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.wx ∧ b = IriwEv.r1x) ∨ (a = IriwEv.iy ∧ b = IriwEv.r1y) ∨ (a = IriwEv.ix ∧ b = IriwEv.wx) ∨ (a = IriwEv.ix ∧ b = IriwEv.r2x) ∨ (a = IriwEv.iy ∧ b = IriwEv.r2y) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [IriwGraph, IriwPo, IriwLab, Graph.ort, IriwWelt, Welt.einfach] <;> decide
 
@@ -134,6 +134,24 @@ theorem IriwKonsistent : RvwmoKonsistent IriwGraph IriwWelt := by
       rcases IriwPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
+
+
+/-- **IRIW is allowed:** two readers disagree on the order of two independent writes. -/
+def IriwErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
+    ∃ IriwEv.wx IriwEv.wy IriwEv.r1x IriwEv.r1y IriwEv.r2y IriwEv.r2x : E,
+      G.rf IriwEv.wx IriwEv.r1x ∧ G.po IriwEv.r1x IriwEv.r1y ∧ G.rb IriwEv.r1y IriwEv.wy ∧
+      G.rf IriwEv.wy IriwEv.r2y ∧ G.po IriwEv.r2y IriwEv.r2x ∧ G.rb IriwEv.r2x IriwEv.wx
+
+theorem iriw_erlaubt : IriwErlaubtAussage := by
+  refine ⟨IriwEv, Bool, Nat, IriwGraph, IriwWelt, IriwKonsistent, IriwEv.wx, IriwEv.wy, IriwEv.r1x, IriwEv.r1y, IriwEv.r2y, IriwEv.r2x,
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · show IriwRf IriwEv.wx IriwEv.r1x; decide
+  · show IriwPo IriwEv.r1x IriwEv.r1y; decide
+  · exact ⟨IriwEv.iy, Or.inr ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
+  · show IriwRf IriwEv.wy IriwEv.r2y; decide
+  · show IriwPo IriwEv.r2y IriwEv.r2x; decide
+  · exact ⟨IriwEv.ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 /-! ## The Co outcome of RVWMO -/
 
@@ -212,7 +230,7 @@ theorem CoRb {r w : CoEv} (h : Graph.rb CoGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
   cases w' <;> cases r <;> cases w <;> simp only [CoGraph, CoRf, CoMo] at f m
 
-theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = CoEv.w0 ∧ b = CoEv.w1) ∨ (a = CoEv.w1 ∧ b = CoEv.r1) ∨ (a = CoEv.w1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r1) ∨ (a = CoEv.r1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r2) := by
+theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = CoEv.w0 ∧ b = CoEv.w1) ∨ (a = CoEv.r1 ∧ b = CoEv.r2) ∨ (a = CoEv.w1 ∧ b = CoEv.r1) ∨ (a = CoEv.w1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r1) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [CoGraph, CoPo, CoLab, Graph.ort, CoWelt, Welt.einfach] <;> decide
 
@@ -240,6 +258,26 @@ theorem CoKonsistent : RvwmoKonsistent CoGraph CoWelt := by
       rcases CoPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
+
+
+/-- **Coherence in the allowed direction:** later writes and reads take later writes. -/
+def CoRRErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
+    ∃ r₁ r₂ w : E, poLoc G W r₁ r₂ ∧ G.rf w r₁ ∧ G.rf w r₂
+
+def CoWWErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
+    ∃ w₀ w₁ : E, poLoc G W w₀ w₁ ∧ G.mo w₀ w₁
+
+theorem co_erlaubt : CoRRErlaubtAussage ∧ CoWWErlaubtAussage := by
+  constructor
+  · refine ⟨CoEv, Bool, Nat, CoGraph, CoWelt, CoKonsistent, CoEv.r1, CoEv.r2, CoEv.w1, ?_, ?_, ?_⟩
+    · exact ⟨show CoPo CoEv.r1 CoEv.r2 by decide, rfl⟩
+    · show CoRf CoEv.w1 CoEv.r1; decide
+    · show CoRf CoEv.w1 CoEv.r2; decide
+  · refine ⟨CoEv, Bool, Nat, CoGraph, CoWelt, CoKonsistent, CoEv.w0, CoEv.w1, ?_, ?_⟩
+    · exact ⟨show CoPo CoEv.w0 CoEv.w1 by decide, rfl⟩
+    · show CoMo CoEv.w0 CoEv.w1; decide
 
 /-! ## The Zp2w outcome of RVWMO -/
 
@@ -330,7 +368,7 @@ theorem Zp2wRb {r w : Zp2wEv} (h : Graph.rb Zp2wGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
   cases w' <;> cases r <;> cases w <;> simp only [Zp2wGraph, Zp2wRf, Zp2wMo] at f m
 
-theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2) ∨ (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx) := by
+theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [Zp2wGraph, Zp2wPo, Zp2wLab, Graph.ort, Zp2wWelt, Welt.einfach] <;> decide
 
@@ -360,59 +398,23 @@ theorem Zp2wKonsistent : RvwmoKonsistent Zp2wGraph Zp2wWelt := by
     exact False.elim hp
 
 
-/-- **IRIW is allowed:** two readers disagree on the order of two independent writes. -/
-def IriwErlaubtAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ wx wy r1x r1y r2y r2x : E,
-      G.rf wx r1x ∧ G.po r1x r1y ∧ G.rb r1y wy ∧
-      G.rf wy r2y ∧ G.po r2y r2x ∧ G.rb r2x wx
-
-theorem iriw_erlaubt : IriwErlaubtAussage := by
-  refine ⟨IriwEv, Bool, Nat, IriwGraph, IriwWelt, IriwKonsistent, wx, wy, r1x, r1y, r2y, r2x,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · show IriwRf wx r1x; decide
-  · show IriwPo r1x r1y; decide
-  · exact ⟨iy, Or.inr ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
-  · show IriwRf wy r2y; decide
-  · show IriwPo r2y r2x; decide
-  · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
-
-/-- **Coherence in the allowed direction:** later writes and reads take later writes. -/
-def CoRRErlaubtAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ r₁ r₂ w : E, poLoc G W r₁ r₂ ∧ G.rf w r₁ ∧ G.rf w r₂
-
-def CoWWErlaubtAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ w₀ w₁ : E, poLoc G W w₀ w₁ ∧ G.mo w₀ w₁
-
-theorem co_erlaubt : CoRRErlaubtAussage ∧ CoWWErlaubtAussage := by
-  constructor
-  · refine ⟨CoEv, Bool, Nat, CoGraph, CoWelt, CoKonsistent, r1, r2, w1, ?_, ?_, ?_⟩
-    · exact ⟨show CoPo r1 r2 by decide, rfl⟩
-    · show CoRf w1 r1; decide
-    · show CoRf w1 r2; decide
-  · refine ⟨CoEv, Bool, Nat, CoGraph, CoWelt, CoKonsistent, w0, w1, ?_, ?_⟩
-    · exact ⟨show CoPo w0 w1 by decide, rfl⟩
-    · show CoMo w0 w1; decide
-
 /-- **2+2W in the allowed direction:** both threads see their own later store. -/
 def ZweiPlusZweiWErlaubtAussage : Prop :=
   ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ wx₁ wy₂ ry wy₁ wx₂ rx : E,
-      G.po wx₁ wy₂ ∧ G.po wy₂ ry ∧ G.po wy₁ wx₂ ∧ G.po wx₂ rx ∧
-      G.rf wy₂ ry ∧ G.rf wx₂ rx ∧ G.mo wx₁ wx₂ ∧ G.mo wy₁ wy₂
+    ∃ wx₁ wy₂ Zp2wEv.ry wy₁ wx₂ Zp2wEv.rx : E,
+      G.po wx₁ wy₂ ∧ G.po wy₂ Zp2wEv.ry ∧ G.po wy₁ wx₂ ∧ G.po wx₂ Zp2wEv.rx ∧
+      G.rf wy₂ Zp2wEv.ry ∧ G.rf wx₂ Zp2wEv.rx ∧ G.mo wx₁ wx₂ ∧ G.mo wy₁ wy₂
 
 theorem zwei_plus_zwei_w_erlaubt : ZweiPlusZweiWErlaubtAussage := by
-  refine ⟨Zp2wEv, Bool, Nat, Zp2wGraph, Zp2wWelt, Zp2wKonsistent, wx1, wy2, ry, wy1, wx2, rx,
+  refine ⟨Zp2wEv, Bool, Nat, Zp2wGraph, Zp2wWelt, Zp2wKonsistent, Zp2wEv.wx1, Zp2wEv.wy2, Zp2wEv.ry, Zp2wEv.wy1, Zp2wEv.wx2, Zp2wEv.rx,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · show Zp2wPo wx1 wy2; decide
-  · show Zp2wPo wy2 ry; decide
-  · show Zp2wPo wy1 wx2; decide
-  · show Zp2wPo wx2 rx; decide
-  · show Zp2wRf wy2 ry; decide
-  · show Zp2wRf wx2 rx; decide
-  · show Zp2wMo wx1 wx2; decide
-  · show Zp2wMo wy1 wy2; decide
+  · show Zp2wPo Zp2wEv.wx1 Zp2wEv.wy2; decide
+  · show Zp2wPo Zp2wEv.wy2 Zp2wEv.ry; decide
+  · show Zp2wPo Zp2wEv.wy1 Zp2wEv.wx2; decide
+  · show Zp2wPo Zp2wEv.wx2 Zp2wEv.rx; decide
+  · show Zp2wRf Zp2wEv.wy2 Zp2wEv.ry; decide
+  · show Zp2wRf Zp2wEv.wx2 Zp2wEv.rx; decide
+  · show Zp2wMo Zp2wEv.wx1 Zp2wEv.wx2; decide
+  · show Zp2wMo Zp2wEv.wy1 Zp2wEv.wy2; decide
 
 end Gabbro.Core.Katalog.Rows.RiscV
