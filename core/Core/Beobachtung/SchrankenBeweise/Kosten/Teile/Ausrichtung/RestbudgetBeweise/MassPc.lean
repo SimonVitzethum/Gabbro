@@ -39,9 +39,10 @@ theorem funktionRestProfil_abfallWert {table : KostenTabelle} {pc : Nat}
       functionRows[prolog - 1]? = some (some row) ∧
       functionRows[prolog]? = some (some next) ∧
       next.wert counts + 1 ≤ row.wert counts := by
+  subst measure
   obtain ⟨bodyCost, estimate⟩ := funktionRestProfil_hatKosten profile
   obtain ⟨row, next, last, first, drop, paesse⟩ :=
-    funktionRestProfil_prologAbfall profile table rfl measured estimate
+    funktionRestProfil_prologAbfall profile table rfl rfl estimate
   exact ⟨row, next, last, first, zeilenWert_abfall drop paesse counts⟩
 
 end Gabbro.Core.Beobachtung
