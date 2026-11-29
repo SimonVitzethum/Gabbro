@@ -45,7 +45,7 @@ private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
   cases b with
   | definiere name ps res globals skip m calls eff =>
       intro f mem
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, FunktionenHerkunft] at mem ⊢
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run] at mem
       rcases mem with headEq | tail
       · subst f
         exact ⟨r.pc, skip, by simpa only using head, rfl⟩
@@ -58,7 +58,8 @@ private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
         simp only [Befehl.uebertrag, Fadenform.funktionen_uebertrag])
   | _ =>
       apply herkunft.mitFunktionen
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, Id.pure_def, Rahmen.schreibe,
+      have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe,
         Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr,
         Rahmen.ruf, Rahmen.setzeMass, Rahmen.eintrittArgumente, Rahmen.bindeRegion]
       repeat' first | rfl | split
