@@ -47,18 +47,11 @@ private theorem keinColonTy_ungleich (ty : Ty .value) (layout : AsyncFrameLayout
   rw [same] at clean
   exact keinColonTy_cold layout clean
 
-private theorem tyFits_variant_eq {ty : Ty .value} {layout : AsyncFrameLayout}
-    (h : tyFits ty layout.type = true) : ty = layout.type := by
-  dsimp only [AsyncFrameLayout.type, variantValueType] at h
-  cases ty <;> simp only [tyFits] at h
-  all_goals
-    first | cases h | exact of_decide_eq_true h
-
 private theorem tyFits_cold_false (ty : Ty .value) (layout : AsyncFrameLayout)
     (clean : KeinColonTy ty) : tyFits ty layout.type = false := by
-  apply Bool.eq_false_iff.mpr
-  intro trueFit
-  exact keinColonTy_ungleich ty layout clean (tyFits_variant_eq trueFit)
+  have different : ty ≠ layout.type := keinColonTy_ungleich ty layout clean
+  simp only [AsyncFrameLayout.type, variantValueType] at different
+  cases ty <;> simp only [tyFits, different]
 
 /-- Direct call arguments whose types are source-shaped cannot match the
     generated cold-frame parameter of an asynchronous head. -/
