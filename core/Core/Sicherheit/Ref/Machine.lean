@@ -166,13 +166,13 @@ def Step.apply (s : State) : Step → State
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live })
-        held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }.charge c dur
+        held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
-      { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .freed }) }.charge c dur
+      ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .freed }) }).charge c dur
   | .access c _ ev _ dur =>
-      { s with
+      ({ s with
         events := s.events ++ [ev]
-        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word }.charge c dur
+        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word }).charge c dur
   | .send .. => s
   | .recv _ m => { s with answered := s.answered ++ [m] }
   | .grant c d cap _ =>
@@ -185,10 +185,10 @@ def Step.apply (s : State) : Step → State
   | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s
   | .crypto c key nonce _ _ dur =>
-      { s with
+      ({ s with
         noncesSeen := match nonce with
           | none => s.noncesSeen
-          | some n => (key.loc, s.word n) :: s.noncesSeen }.charge c dur
+          | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
   | .wrap .. => s
 
 /-- A run is a list of steps. -/
