@@ -391,7 +391,7 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         have sameRegion : region = region' := Subtype.ext regionEq
         have sameAddress : address = address' := Subtype.ext addressEq
         have sameLength : length = length' := Subtype.ext lengthEq
-        have sameOutside : outside = outside' := Subtype.ext outsideEq
+        have sameOutside : outside = outside' := Subtype.ext outsideEq.1
         subst region'
         subst address'
         subst length'
