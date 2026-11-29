@@ -342,9 +342,10 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             subst cmd
             exact hfn
           · have lk1 := lk
-            rw [List.getElem?_append_right (by
+            have hlenFn : (bodyCode ++ [fn]).length ≤ bodyCode.length + 1 := by
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-              : (bodyCode ++ [fn]).length ≤ bodyCode.length + 1)] at lk1
+              omega
+            rw [List.getElem?_append_right hlenFn] at lk1
             have hidx : bodyCode.length + 1 - (bodyCode ++ [fn]).length = 0 := by
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               omega
