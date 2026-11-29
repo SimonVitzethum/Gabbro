@@ -23,7 +23,7 @@ open Semantik Maschine Katalog
     table-version of `expr_zieleBeschraenkt`, lifted from an isolated
     expression to its absolute position in the whole program. -/
 theorem exprSpans_zielBleibtInSpanne (u : Ast.Unit) :
-    ∀ pair ∈ exprSpans u, ∀ (i cmd t : Nat),
+    ∀ pair ∈ exprSpans u, ∀ (i : Nat) (cmd : Befehl) (t : Nat),
       (spanProgramm u).code[i]? = some cmd →
       t ∈ schnittSprungZiele cmd i →
       pair.1 ≤ i ∧ i < pair.2 →
@@ -54,7 +54,7 @@ theorem exprSpans_zielBleibtInSpanne (u : Ast.Unit) :
     rw [Nat.add_sub_of_le hge]
     exact iEq ▸ ht
   have hle0 := bound.1 (t - before.length) ht0
-  rw [ha, hb]
+  rw [← ha, hb]
   constructor <;> omega
 
 end Gabbro.Core.Ast.InternalState
