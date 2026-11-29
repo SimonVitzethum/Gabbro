@@ -1,72 +1,83 @@
 module
 
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 
-@[expose] public section
+public section
 
 namespace Gabbro.Core.Beobachtung
 
-open Katalog Maschine Annahme
-open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Ast
+open Ast.Semantik
 
-/-- The remaining profile step: at a loop test the unit profile supplies one
-    row owning the pass, and the reached successor row is charged to it. Once
-    these rows are known, the tick obligation follows from the row arithmetic. -/
-def schleifenTestZeilenPflicht : Prop :=
-  ∀ (P : Plattform) (u : UnitMitSchranken) (tab : KostenTabelle)
-    (z : Wirkungsklasse → KlassenKostenzeile) (E : Nat),
-    EndlichAkzeptiertAussage P u tab z → schaetzeEinheit z tab u.baum = some E →
-    ∀ {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
-    Laeufe (einheitMitSchranken P u) h ρ →
-    ∀ t c s after b rest, KostenEigentakt ρ t c s after b →
-    (kostenGrenzen u.baum).ZustandGut s → (s.lokal c).MassOrdnung →
-    KostenEinrichtung u.baum b (s.lokal c) → kostenTaktart b = .schleifenTest →
-    zustandRestbudget u.baum c s = some rest →
-    ∃ (pc skip cycle n saved : Nat) (tailP : List (Nat × Nat))
-      (atTest bodyRow exitRow : KostenRestZeile)
-      (counts counts' : Nat → Option Nat),
-      ((∃ src handler, b = .whileTest src skip handler) ∨
-        ∃ handler, b = .forTest skip handler) ∧
-      zustandRestbudget u.baum c s = some (saved + atTest.wert counts) ∧
-      atTest.paesse = (pc, cycle) :: tailP ∧ 2 ≤ cycle ∧ 1 ≤ atTest.fest ∧
-      ((zustandRestbudget u.baum c after = some 0) ∨
-        (zustandRestbudget u.baum c after = some (saved + exitRow.wert counts') ∧
-          exitRow.paesse = tailP ∧ exitRow.fest + 1 ≤ atTest.fest ∧
-          (∀ q, (counts' q).getD 0 ≤ (counts q).getD 0)) ∨
-        (zustandRestbudget u.baum c after = some (saved + bodyRow.wert counts') ∧
-          bodyRow.paesse = atTest.paesse ∧ bodyRow.fest + 1 ≤ atTest.fest + cycle ∧
-          counts pc = some (n + 1) ∧ counts' pc = some n ∧
-          (∀ q, (counts' q).getD 0 ≤ (counts q).getD 0)))
+private theorem pass_update_le {counts : Nat → Option Nat} {pc : Nat} {value : Option Nat}
+    (atTest : value.getD 0 ≤ (counts pc).getD 0) :
+    ∀ q, (Function.update counts pc value q).getD 0 ≤ (counts q).getD 0 := by
+  intro q
+  by_cases same : q = pc
+  · subst q
+    simpa only [Function.update_self] using atTest
+  · rw [Function.update_of_ne same]
 
-/-- The loop-test tick obligation follows from the profile-row supply and the
-    arithmetic of one consumed pass. -/
-theorem kostenRestSchleifenTest_ausZeilen (zeilen : schleifenTestZeilenPflicht) :
-    KostenRestSchleifenTestAussage := by
-  intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered install art
-  intro rest hrest
-  obtain ⟨pc, skip, cycle, n, saved, tailP, atTest, bodyRow, exitRow, counts, counts',
-    _, budgetVor, hpa, hcycle, hfest, outcome⟩ :=
-    zeilen P u tab z E accepted estimate run t c s after b rest tick good ordered install art hrest
-  have restEq : rest = saved + atTest.wert counts :=
-    Option.some.inj (hrest.symm.trans budgetVor)
-  rcases outcome with halt | exited | entered
-  · refine ⟨0, halt, ?_⟩
-    rw [restEq]
-    have wertPos : 1 ≤ atTest.wert counts := by
-      unfold KostenRestZeile.wert
-      omega
-    omega
-  · obtain ⟨budgetNach, hepa, hefest, hle⟩ := exited
-    refine ⟨saved + exitRow.wert counts', budgetNach, ?_⟩
-    rw [restEq]
-    have step := kostenRestZeile_testAusgang atTest exitRow counts counts' pc cycle
-      tailP hpa hepa hefest hle
-    omega
-  · obtain ⟨budgetNach, hbpa, hbfest, readVor, readNach, hle⟩ := entered
-    refine ⟨saved + bodyRow.wert counts', budgetNach, ?_⟩
-    rw [restEq]
-    have step := kostenRestZeile_testSchritt atTest bodyRow counts counts' pc cycle n
-      tailP hpa hbpa hbfest readVor readNach hle
-    omega
+/-- The runtime pass transfer spends one actual residual tick. The caller
+    supplies the aligned position lookups for the continuation and body
+    at the depth exposed by the pre-state stack. -/
+theorem kostenRestTest_pass {u : Ast.Unit} {r : Rahmen} {rest depth saved : Nat}
+    (active : r.Aktiv)
+    (stack : gespeichertesRestbudget u r.fortsetzungen = some (depth, saved))
+    (testRow bodyRow exitRow : KostenRestZeile)
+    (cycle skip : Nat) (outer : List (Nat × Nat))
+    (shape : testRow.paesse = (r.pc, cycle) :: outer)
+    (entryShape : bodyRow.paesse = testRow.paesse)
+    (entryTicks : bodyRow.fest + 1 ≤ testRow.fest + cycle)
+    (exitShape : exitRow.paesse = outer) (exitTicks : exitRow.fest + 1 ≤ testRow.fest)
+    (before : kostenRestAmOrt u depth r.pc r.funktion r.zaehler =
+      some (testRow.wert r.zaehler))
+    (atBody : ∀ counts, kostenRestAmOrt u depth (r.pc + 1) r.funktion counts =
+      some (bodyRow.wert counts))
+    (atExit : ∀ counts, kostenRestAmOrt u depth (r.pc + skip) r.funktion counts =
+      some (exitRow.wert counts))
+    (takePass : Bool) (handler : Option Identifier)
+    (budget : rahmenRestbudget u r = some rest) :
+    ∃ next, rahmenRestbudget u (r.pass takePass skip handler) = some next ∧ next + 1 ≤ rest := by
+  apply rahmenRestbudget_lokalerSchritt active budget
+  intro running
+  cases takePass with
+  | false =>
+    refine ⟨rfl, ?_⟩
+    intro d saved' current actual atCurrent
+    obtain rfl : depth = d := congrArg Prod.fst (Option.some.inj (stack.symm.trans actual))
+    obtain rfl : testRow.wert r.zaehler = current := Option.some.inj (before.symm.trans atCurrent)
+    let counts := Function.update r.zaehler r.pc none
+    exact ⟨_, atExit counts, kostenRestZeile_testAusgang testRow exitRow r.zaehler counts
+      r.pc cycle outer shape exitShape exitTicks (pass_update_le (Nat.zero_le _))⟩
+  | true =>
+    cases count : r.zaehler r.pc with
+    | none =>
+      have stopped : (r.pass true skip handler).stopp = some (.ueberlauf handler) := by
+        simp only [Rahmen.pass, Bool.not_true, Bool.false_eq_true, if_false, count, Rahmen.halt]
+      cases stopped.symm.trans running.1
+    | some n =>
+      cases n with
+      | zero =>
+        have stopped : (r.pass true skip handler).stopp = some (.ueberlauf handler) := by
+          simp only [Rahmen.pass, Bool.not_true, Bool.false_eq_true, if_false, count, Rahmen.halt]
+        cases stopped.symm.trans running.1
+      | succ n =>
+        have next : r.pass true skip handler =
+            { r with pc := r.pc + 1, zaehler := Function.update r.zaehler r.pc (some n) } := by
+          simp only [Rahmen.pass, Bool.not_true, Bool.false_eq_true, if_false, count]
+        rw [next]
+        refine ⟨rfl, ?_⟩
+        intro d saved' current actual atCurrent
+        obtain rfl : depth = d := congrArg Prod.fst (Option.some.inj (stack.symm.trans actual))
+        obtain rfl : testRow.wert r.zaehler = current := Option.some.inj (before.symm.trans atCurrent)
+        let counts := Function.update r.zaehler r.pc (some n)
+        have mono : ∀ q, (counts q).getD 0 ≤ (r.zaehler q).getD 0 := by
+          apply pass_update_le
+          simp only [count, Option.getD_some]
+          exact Nat.le_succ n
+        exact ⟨_, atBody counts, kostenRestZeile_testSchritt testRow bodyRow r.zaehler counts
+          r.pc cycle n outer shape entryShape entryTicks count (Function.update_self ..) mono⟩
 
 end Gabbro.Core.Beobachtung
