@@ -32,7 +32,7 @@ theorem kostenRestAbnahme_pruefeMass_ausTiefe {P : Plattform} {u : UnitMitSchran
   intro active rest budget
   apply rahmenRestbudget_lokalerSchritt active budget
   intro nextActive
-  refine ⟨Rahmen.setzeMass_aktivFelder nextActive, ?_⟩
+  refine ⟨(Rahmen.setzeMass_aktivFelder nextActive).1, ?_⟩
   intro depth saved current stack here
   exact kostenRestMass_beiPositiverTiefe (u := u.baum) (r := s.lokal c)
     (next := (s.lokal c).setzeMass slot) tick.kopf nodup (depthPos depth saved stack) here
