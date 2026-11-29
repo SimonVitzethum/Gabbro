@@ -1,0 +1,340 @@
+module
+
+public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtMeaning
+public import Core.Ast.LowLevel.Mem.Proofs.Kern
+public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel
+
+open Gabbro.Core.Text Katalog Maschine Waechter
+open Gabbro.Core.Sicherheit (Absturz NeueWirkungen)
+open Gabbro.Core.Aussen
+open Gabbro.Core.Annahme
+
+private theorem devMemHeadSingle {target : ZielDaten} {op : MemInstruction} {s : MemState}
+    {c : Kontext} :
+    memHead target [op] s c = some op ↔
+      s.status c = .laeuft ∧ c = entryContext ∧ (s.lokal c).pc = 0 ∧
+        (op.evaluate target s c).isSome = true := memHead_singleton
+
+private theorem devAkzeptiert (k : Katalog) (valid : KatalogWohlgeformt k)
+    (op : MemInstruction) : Annahme.Akzeptiert (memUnit k op) := by
+  refine ⟨⟨valid, fun i => ?_, memProgramAussenLokal k [op], memFlussLokal k op, ?_, ?_, ?_, List.nodup_nil⟩, ?_, ?_⟩
+  · intro c s u w P hideal
+    obtain ⟨frame, heval, hP, hu⟩ := hideal
+    cases (List.cons.inj hP).1
+    subst u
+    rw [Annahme.Befugt]
+    have hfuss : (op.schrittPlan s c).fuss = [] := rfl
+    have hlesen : (op.schrittPlan s c).lesen = [] := rfl
+    rw [hfuss, hlesen]
+    constructor
+    · intro x hx
+      cases hx
+    · intro l hl
+      cases hl
+  · exact schrankenLokal_leer rfl rfl rfl
+  · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
+  · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert, fun _ _ i _ => memProgramRegelIsolation _ [op] _ i⟩
+  · intro ρ _
+    exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ _ h => (List.not_mem_nil h).elim,
+      fun _ _ _ h => (List.not_mem_nil h).elim⟩
+  · refine ⟨fun _ _ _ _ _ need => False.elim need, fun _ _ _ h => ?_,
+      fun _ _ _ _ _ _ hne => (hne rfl).elim⟩
+    obtain ⟨_, ⟨c, mem⟩, blockiert⟩ := h
+    obtain ⟨_, nein, _⟩ := blockiert c mem
+    exact nein
+
+private theorem devImageGueltig : image.gueltig Plattform.x86_64.ziel := MemUnit.referenceImageValid
+
+private theorem devRegionsOk (extent : Strecke)
+    (hbounds : extent.von < extent.bis ∧ extent.bis ≤ 2 ^ Plattform.x86_64.ziel.physicalBits)
+    (hsep : extent.getrennt Plattform.x86_64.virtio.window) :
+    ∀ r ∈ [extent], r.von < r.bis ∧ r.bis ≤ 2 ^ Plattform.x86_64.ziel.physicalBits ∧
+      ∀ e d, Plattform.x86_64.geraet e = some d → d.bus = .mmio → r.getrennt d.window := by
+  intro r hr
+  obtain rfl := List.mem_singleton.mp hr
+  refine ⟨hbounds.1, hbounds.2, ?_⟩
+  intro e d hdev hmmio
+  cases e with
+  | uart =>
+      change some Plattform.x86_64.uart = some d at hdev
+      cases hdev
+      change GeratBus.ioPorts = GeratBus.mmio at hmmio
+      cases hmmio
+  | virtio =>
+      change some Plattform.x86_64.virtio = some d at hdev
+      cases hdev
+      exact hsep
+  | bios | uefi | psci | sbi | hosted | cProcess =>
+      change none = some d at hdev
+      cases hdev
+
+private def devRamName : Identifier := keywordName 'r' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+private def devSpaceName : Identifier := keywordName 's' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+private def devAddressName : Identifier := keywordName 'a' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+private def devLengthName : Identifier := keywordName 'n' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+private def devLayoutName : Identifier := keywordName 'l' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+private def devHandlerName : Identifier := keywordName 'h' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+
+private def devWitnessExtent : Strecke := ⟨0, 4096⟩
+private def devWitnessA : Nat := 5000
+private def devWitnessN : Nat := 512
+private def devWitnessHandler : Nat := 7
+
+private def devWitnessScope : MemScope :=
+  { regionen := [devRamName, devSpaceName], raeume := [], marken := [],
+    werte := [(devAddressName, devWitnessA), (devLengthName, devWitnessN)],
+    ioHandlers := [(devHandlerName, devWitnessHandler)] }
+
+private def devWitnessTree : MemTree .deviceAt :=
+  .deviceAt devSpaceName devAddressName devLengthName devLayoutName devHandlerName
+
+private def devWitnessOp : MemInstruction :=
+  .deviceAt 1 devWitnessA devWitnessN devLayoutName devWitnessHandler
+
+private def devWitnessSicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
+
+private def devWitnessEnv (k : Katalog) : Katalog.Umgebung :=
+  Katalog.Umgebung.referenz k 1 devWitnessSicht
+
+private def devWitnessStart (k : Katalog) : AussenStart :=
+  ⟨0, (fun i => if i = 0 then some 0 else none), [devWitnessExtent], (fun _ => none),
+    (devWitnessEnv k).politik.sicht 0 []⟩
+
+private theorem devWitnessElab : elaborateMem devWitnessScope devWitnessTree = some devWitnessOp := by
+  change (do
+    let slot ← devWitnessScope.slotRegion devSpaceName
+    let a ← devWitnessScope.slotWert devAddressName
+    let n ← devWitnessScope.slotWert devLengthName
+    let handler ← devWitnessScope.ioHandler devHandlerName
+    pure (MemInstruction.deviceAt slot a n devLayoutName handler)) = some devWitnessOp
+  have hslot : devWitnessScope.slotRegion devSpaceName = some 1 := by
+    change (['r', 's'] : List Char).idxOf? ['s'] = some 1
+    decide
+  have ha : devWitnessScope.slotWert devAddressName = some devWitnessA := by
+    change ([(devAddressName, devWitnessA), (devLengthName, devWitnessN)].find?
+      (fun binding => binding.1.val == devAddressName.val)).map Prod.snd = some devWitnessA
+    simp only [List.find?_cons, beq_self_eq_true, if_true, Option.map_some]
+  have hn : devWitnessScope.slotWert devLengthName = some devWitnessN := by
+    change ([(devAddressName, devWitnessA), (devLengthName, devWitnessN)].find?
+      (fun binding => binding.1.val == devLengthName.val)).map Prod.snd = some devWitnessN
+    have hne : devAddressName.val ≠ devLengthName.val := by
+      intro equality
+      cases equality
+    simp only [List.find?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr hne, if_false, if_true,
+      Option.map_some]
+  have hh : devWitnessScope.ioHandler devHandlerName = some devWitnessHandler := by
+    change ([(devHandlerName, devWitnessHandler)].find?
+      (fun binding => binding.1.val == devHandlerName.val)).map Prod.snd = some devWitnessHandler
+    simp only [List.find?_cons, beq_self_eq_true, if_true, Option.map_some]
+  rw [hslot, ha, hn, hh]
+  rfl
+
+private theorem devWitnessElabIn (k : Katalog) :
+    elaborateMemIn k devWitnessScope devWitnessTree = some devWitnessOp := by
+  change elaborateMem devWitnessScope devWitnessTree = some devWitnessOp
+  exact devWitnessElab
+
+private theorem devHeldSpace (k : Katalog) :
+    heldDeviceSpace k.plattform.ziel (memUnit k devWitnessOp).startdaten
+      (I.startzustand (memUnit k devWitnessOp) (devWitnessStart k)).2 entryContext 1 =
+      some ⟨⟨4096, 8192⟩, []⟩ := by
+  rfl
+
+def DeviceAtErfuellbarAussage : Prop := MemErfuellbarAussage .deviceAt
+
+theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
+  let k : Katalog := Plattform.x86_64.katalog
+  let E := memUnit k devWitnessOp
+  let s : MemState := (I.startzustand E (devWitnessStart k)).2
+  let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
+  let next : MemFrame := s.lokal entryContext |>.deviceSpan 1 space devWitnessA devWitnessN devLayoutName
+  have hbounds : devWitnessExtent.von < devWitnessExtent.bis ∧
+      devWitnessExtent.bis ≤ 2 ^ k.plattform.ziel.physicalBits := by
+    change 0 < 4096 ∧ 4096 ≤ 2 ^ (52 : Nat)
+    constructor <;> omega
+  have hsep : devWitnessExtent.getrennt Plattform.x86_64.virtio.window := by
+    unfold Strecke.getrennt
+    change 4096 ≤ 0x10000000 ∨ 0x10000200 ≤ 0
+    exact Or.inl (by omega)
+  have hspace : heldDeviceSpace k.plattform.ziel s entryContext 1 = some space := devHeldSpace k
+  have hinside : 0 < devWitnessN ∧ space.extent.von ≤ devWitnessA ∧
+      devWitnessA + devWitnessN ≤ space.extent.bis := by
+    change 0 < 512 ∧ 4096 ≤ 5000 ∧ 5000 + 512 ≤ 8192
+    omega
+  have heval : devWitnessOp.evaluate k.plattform.ziel s entryContext = some next := by
+    change evaluateDeviceAt k.plattform.ziel s entryContext 1 devWitnessA devWitnessN
+      devLayoutName devWitnessHandler = some next
+    simp only [evaluateDeviceAt, hspace, if_pos hinside]
+  have hhead : memHead k.plattform.ziel [devWitnessOp] s entryContext = some devWitnessOp :=
+    devMemHeadSingle.mpr ⟨by
+      change s.status entryContext = .laeuft
+      rfl, rfl, by
+      change (s.lokal entryContext).pc = 0
+      rfl, by
+      rw [heval]
+      rfl⟩
+  refine ⟨k, devWitnessScope, devWitnessTree, devWitnessOp, devWitnessEnv k,
+    devWitnessStart k, devWitnessTree.print, [], s, next, ?_⟩
+  dsimp only
+  refine ⟨True.intro, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact Umgebung.referenz_hardware k 1 devWitnessSicht
+      (by simpa [k] using Plattform.katalog_wohlgeformt .x86_64) (by omega)
+  · change Katalog.ZulStart k (devWitnessEnv k) image (devWitnessStart k)
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩
+    · simpa [k, Plattform.katalog] using devImageGueltig
+    · change 0 < 1
+      omega
+    · intro i hi
+      refine ⟨0, ?_⟩
+      change (if i = 0 then some 0 else none) = some 0
+      change i < 1 at hi
+      have : i = 0 := by omega
+      subst i
+      rfl
+    · intro i c hc
+      change (if i = 0 then some 0 else none) = some c at hc
+      split at hc
+      · rename_i hi
+        subst i
+        cases hc
+        constructor <;> omega
+      · cases hc
+    · change List.Pairwise Strecke.getrennt [devWitnessExtent]
+      exact List.Pairwise.cons (by intro a ha; cases ha) List.Pairwise.nil
+    · change ∀ r ∈ [devWitnessExtent],
+        r.von < r.bis ∧ r.bis ≤ 2 ^ k.plattform.ziel.physicalBits ∧
+        ∀ e d, k.plattform.geraet e = some d → d.bus = .mmio → r.getrennt d.window
+      simpa [k, Plattform.katalog] using devRegionsOk devWitnessExtent hbounds hsep
+    · intro a byte hb
+      change none = some byte at hb
+      cases hb
+  · change Annahme.Akzeptiert (memUnit k devWitnessOp)
+    exact devAkzeptiert k (by simpa [k] using Plattform.katalog_wohlgeformt .x86_64) devWitnessOp
+  · change ([] : List (List Char)).Nodup
+    exact List.nodup_nil
+  · change [devRamName.val, devSpaceName.val].Nodup
+    exact List.nodup_cons.mpr ⟨by decide, List.nodup_singleton _⟩
+  · change ([] : List (List Char)).Nodup
+    exact List.nodup_nil
+  · refine ⟨devWitnessTree, ?_, ?_⟩
+    · exact (memDruckKern .deviceAt devWitnessTree).2
+    · exact ⟨devWitnessOp, devWitnessElabIn k, rfl⟩
+  · exact (memDruckKern .deviceAt devWitnessTree).2
+  · exact devWitnessElabIn k
+  · change E.system.IErreichbar (I.startzustand E (devWitnessStart k)).2 s
+    exact System.IErreichbar.start
+  · exact hhead
+  · exact heval
+  · change ∃ i, memHead k.plattform.ziel [devWitnessOp] s entryContext = some i ∧
+      MemInstruction.step k.plattform.ziel i entryContext s () [plan] (next.advance entryContext s)
+    exact ⟨devWitnessOp, hhead, ⟨next, heval, rfl, rfl⟩⟩
+  · change ∃ i, memHead k.plattform.ziel [devWitnessOp] s entryContext = some i ∧
+      MemInstruction.step k.plattform.ziel i entryContext s () [plan] (next.advance entryContext s)
+    exact ⟨devWitnessOp, hhead, ⟨next, heval, rfl, rfl⟩⟩
+
+def DeviceAtElseAussage : Prop :=
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) slot a n (layout : Identifier) handler
+    (space : MemRegion),
+    heldDeviceSpace target s c slot = some space ∧
+    ¬ (space.extent.von ≤ a ∧ a + n ≤ space.extent.bis) ∧
+    ∃ next, evaluateDeviceAt target s c slot a n layout handler = some next ∧
+      next.regions = (s.lokal c).regions ∧ next.result = some (.outside handler) ∧
+      next.regionContinuation = some handler
+
+theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
+  let k : Katalog := Plattform.x86_64.katalog
+  let E := memUnit k (.deviceAt 1 200 100 devLayoutName devWitnessHandler)
+  let s : MemState := (I.startzustand E (devWitnessStart k)).2
+  let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
+  have hspace : heldDeviceSpace k.plattform.ziel s entryContext 1 = some space := by
+    rfl
+  have hout : ¬ (space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis) := by
+    change ¬ (4096 ≤ 200 ∧ 300 ≤ 8192)
+    omega
+  refine ⟨k.plattform.ziel, s, entryContext, 1, 200, 100, devLayoutName,
+    devWitnessHandler, space, hspace, hout, ?_⟩
+  refine ⟨{ (s.lokal entryContext) with result := some (.outside devWitnessHandler) }, ?_,
+    rfl, rfl, rfl⟩
+  change evaluateDeviceAt k.plattform.ziel s entryContext 1 200 100 devLayoutName
+    devWitnessHandler = some _
+  have hfound : heldDeviceSpaceIndex k.plattform.ziel s entryContext 1 =
+      some (0, space) := by
+    rfl
+  simp only [evaluateDeviceAt, hfound, if_neg (by omega : ¬ (0 < 100 ∧
+    space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis))]
+
+def DeviceSpaceDisjointErfuellbarAussage : Prop :=
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) slot region,
+    heldDeviceSpace target s c slot = some region ∧ DeviceSpaceClean target s c
+
+theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := by
+  let k : Katalog := Plattform.x86_64.katalog
+  let E := memUnit k devWitnessOp
+  let s : MemState := (I.startzustand E (devWitnessStart k)).2
+  let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
+  refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
+  · rfl
+  · intro slot region held
+    have hslot : slot = 1 := by
+      simp only [heldDeviceSpace, heldDeviceSpaceIndex] at held
+      split at held
+      · rename_i hnone
+        cases hnone
+      · rename_i idx
+        split at held
+        · rename_i hnone
+          cases hnone
+        · rename_i reg
+          split at held
+          · rename_i hfalse
+            cases hfalse
+          · exact Option.some.inj (Option.some.inj held).1
+    subst slot
+    have hspace : region = space := by
+      simpa only [heldDeviceSpace, heldDeviceSpaceIndex, List.idxOf?_cons, beq_self_eq_true,
+        if_true, List.idxOf?_nil, List.getElem?_cons_zero, Option.map_some] using held
+    subst region
+    constructor
+    · intro other r hr otherSlot
+      have hram : r.extent = devWitnessExtent := by
+        simp only [heldMemRegion, memStartBooking] at hr
+        cases hget : (s.lokal entryContext).regions[other]? with
+        | none => simp [hget] at hr
+        | some slotRegion =>
+          have hlt : other < 1 := (List.getElem?_eq_some_iff.mp hget).1
+          have hother : other = 0 := by omega
+          subst other
+          simp only [List.getElem?_cons_zero] at hget
+          cases Option.some.inj hget
+          simp only [Option.join_some, decide_true, Bool.and_eq_true, true_and] at hr
+          exact Option.some.inj hr
+      rw [hram]
+      unfold Strecke.getrennt
+      change 8192 ≤ devWitnessExtent.von ∨ devWitnessExtent.bis ≤ 4096
+      change 8192 ≤ 0 ∨ 4096 ≤ 4096
+      omega
+    · intro a byte imageByte
+      change (if a = 0 then some 0 else none) = some byte at imageByte
+      split at imageByte
+      · rename_i azero
+        subst a
+        intro inWindow
+        change 4096 ≤ 0 ∧ 0 < 8192 at inWindow
+        omega
+      · cases imageByte
+
+def DeviceAtAussage : Prop :=
+  memObligationsKern .deviceAt ∧ DeviceAtMeaningAussage ∧ DeviceAtNoRamOverlapAussage ∧
+    DeviceSpaceDisjointAussage ∧ DeviceSpaceDisjointErfuellbarAussage ∧
+    DeviceAtErfuellbarAussage ∧ DeviceAtElseAussage
+
+theorem deviceAt_aussage : DeviceAtAussage :=
+  ⟨memObligationsKern_alle .deviceAt, deviceAt_meaning, deviceAt_no_ram_overlap,
+    deviceSpace_disjoint_ram, deviceSpaceDisjointErfuellbar, deviceAtErfuellbar,
+    deviceAtElseErfuellbar⟩
+
+end Gabbro.Core.Ast.LowLevel

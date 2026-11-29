@@ -109,6 +109,15 @@ inductive GuestCopyProgress where
   | reading (snapshotRev : List UInt8)
   | writing (offset : Nat) (snapshot : List UInt8)
 
+/-- Linear authority over one device window. The register layout is a name; the catalogue identity is
+    `none` because a computed address brings no named row. `source` is the device-space slot the
+    window came from, so ending the device can merge it back. -/
+structure MemDevice where
+  window : Strecke
+  layout : Identifier
+  identity : Option Nat := none
+  source : Nat
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -134,6 +143,7 @@ inductive MemResult where
   | vmCopyFault
   | selected (before selected after : MemRegion)
   | outside (handler : Nat)
+  | device (device : MemDevice)
 
 structure VirtVcpu where
   id : Nat
@@ -232,6 +242,11 @@ structure MemFrame where
   ioAttachments : List IoAttachment := []
   ioFaultEntry : Option Nat := none
   ioFaultPayload : Option (Nat × Nat) := none
+  /-- Held regions of class `device` handed over by the arrival contract. They never enter the
+      RAM ledger, so the memory proofs cannot mistake them for a RAM grant. -/
+  deviceRegions : List MemRegion := []
+  /-- Source slots naming `deviceRegions`, in the same order. -/
+  deviceSlots : List Nat := []
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 
@@ -285,6 +300,22 @@ def heldMemRegion (z : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat) : Op
   let region ← (s.lokal c).regions[slot]?.join
   if region.live s && (s.lokal c).unreserved z.seitengranule region.extent then some region
   else none
+
+/-- A held region of class `device`: named by one of the arrival contract's device-space slots and
+    never in the RAM ledger. Its extent must stay free of installed mappings. -/
+def heldDeviceSpaceIndex (z : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat) :
+    Option (Nat × MemRegion) :=
+  match (s.lokal c).deviceSlots.idxOf? slot with
+  | none => none
+  | some index =>
+    match (s.lokal c).deviceRegions[index]? with
+    | none => none
+    | some region =>
+      if (s.lokal c).unreserved z.seitengranule region.extent then some (index, region)
+      else none
+
+def heldDeviceSpace (z : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat) : Option MemRegion :=
+  (heldDeviceSpaceIndex z s c slot).map Prod.snd
 
 instance (owner extent : Strecke) : Decidable (owner.enthaelt extent) :=
   inferInstanceAs (Decidable (_ ∧ _))
