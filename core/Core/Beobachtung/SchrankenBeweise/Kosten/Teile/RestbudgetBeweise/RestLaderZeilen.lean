@@ -229,11 +229,10 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
-                    rw [eqv]
-                    change (1 + main + 1) ≤ schaetzeEintritt table ⟨[], UnitBody.done⟩
-                    unfold schaetzeEintritt
-                    simp only [summeDeklarationen, befehlKosten, Wirkungsklasse.kostenZeile_kosten,
-                      callee, Option.bind_eq_bind, Option.bind_some]
+                    simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen,
+                      befehlKosten, Wirkungsklasse.kostenZeile_kosten, callee,
+                      Option.bind_eq_bind, Option.bind_some, List.map_nil, List.sum_nil,
+                      Nat.add_zero] at eqv ⊢
                     omega
                 | step first rest =>
                     simp only at hdecls
@@ -261,12 +260,10 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
                       Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
                       Option.bind_some]
-                    rw [eqv]
-                    simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at value ⊢
-                    change place.zeile.fest ≤
-                      schaetzeDekl first + summeDeklarationen rest + (1 + main + 1)
-                    exact (by omega : place.zeile.fest ≤
-                      (summeDeklarationen rest + (1 + main + 1)) + schaetzeDekl first)
+                    simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at eqv ⊢
+                    have bound : place.zeile.fest ≤
+                        (summeDeklarationen rest + (1 + main + 1)) + schaetzeDekl first := contFest.1
+                    omega
               · cases value
 
 end Gabbro.Core.Beobachtung
