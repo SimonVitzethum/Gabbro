@@ -25,15 +25,18 @@ def TypLage (scope : Scope) (frame : Rahmen) : Prop :=
     (frame.lokale[ref.index]? = some none ∧ anfangswert type = none)
 
 /-- The slot of a resolved local in the start frame carries the binding's initial value. -/
-theorem start_lokale_at (scope : Scope) {type : Ty .value} (ref : Local scope type) :
+theorem start_lokale_at {scope : Scope} {type : Ty .value} (ref : Local scope type) :
     (Rahmen.start scope).lokale[ref.index]? = some (anfangswert type) := by
-  induction ref with
-  | here => rfl
-  | there ref ih =>
-      change ((scope.map (fun binding => anfangswert binding.type))[ref.index + 1]?) =
-        some (anfangswert type)
-      rw [List.getElem?_cons_succ]
-      exact ih
+  induction scope with
+  | nil => cases ref
+  | cons binding outer ih =>
+      cases ref with
+      | here => rfl
+      | there ref =>
+          change (List.map (fun b => anfangswert b.type) (binding :: outer))[ref.index + 1]? =
+            some (anfangswert type)
+          rw [List.getElem?_cons_succ]
+          exact ih ref
 
 /-- A local is resolved in the start frame exactly by its initial value. -/
 theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
@@ -41,23 +44,24 @@ theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
       ∀ {type} (ref : Local scope type), anfangswert type = some ⟨type, env ref⟩ := by
   constructor
   · intro carried type ref
-    rw [← start_lokale_at scope ref]
-    exact carried ref
+    have first := start_lokale_at (scope := scope) ref
+    have second := carried ref
+    exact Option.some.inj (first.symm.trans second)
   · intro initial type ref
-    rw [start_lokale_at scope ref]
-    exact initial ref
+    rw [start_lokale_at (scope := scope) ref]
+    exact congrArg some (initial ref)
 
 /-- Every scope membership resolves to a typed local. -/
 theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ scope) :
-    ∃ (type : Ty .value) (ref : Local scope type), Binding.type ref.binding = binding := by
-  induction scope with
+    ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
+  induction scope generalizing binding with
   | nil => cases member
-  | cons first rest ih =>
+  | cons head tail ih =>
       simp only [List.mem_cons] at member
-      rcases member with same | tail
+      rcases member with same | tailmem
       · subst same
-        exact ⟨Binding.type first, .here, rfl⟩
-      · obtain ⟨type, ref, resolved⟩ := ih tail
+        exact ⟨head.type, .here, rfl⟩
+      · obtain ⟨type, ref, resolved⟩ := ih tailmem
         exact ⟨type, .there ref, resolved⟩
 
 /-- A declared binding with no initial value rules out the strong start form. -/
@@ -74,7 +78,7 @@ theorem start_traegt_unmoeglich (scope : Scope) {binding : Binding} (member : bi
 /-- The chosen weak form holds at every source start. -/
 theorem TypLage.start (scope : Scope) : TypLage scope (Rahmen.start scope) := by
   intro type ref
-  rw [start_lokale_at scope ref]
+  rw [start_lokale_at (scope := scope) ref]
   cases type with
   | bool => exact Or.inl ⟨false, rfl⟩
   | int lo hi =>
