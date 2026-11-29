@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Syntax
+import Core.Sicherheit.Base.Entries
 import Mathlib.Order.Defs.LinearOrder
 import Init.Omega
 
@@ -128,8 +129,6 @@ def Block.toBase : Block result before after → BBlock result before after
 def BracedBlock.toBase : BracedBlock result before → BBraced result before
   | .braces body => .braces body.toBase
 
-end
-
 def VariantArms.toBase :
     VariantArms result scope allowed labels payloads →
     BVariantArms result scope allowed labels payloads
@@ -137,6 +136,8 @@ def VariantArms.toBase :
   | .nullary label caseName body rest => .nullary label caseName body.toBase rest.toBase
   | .payload label binder ordinary body rest => .payload label binder ordinary body.toBase rest.toBase
   | .wildcard body nonempty shape => .wildcard body.toBase nonempty shape
+
+end
 
 def Stmt.baseName : Stmt result before after → BName
   | .letValue .. => .letImmutable
