@@ -108,6 +108,17 @@ theorem liest_ist_kein_zaun {a : F} (A : Abbildung H G g) (hl : G.liest (g a)) :
   intro hz
   exact (A.zaun a hz).1 hl
 
+theorem rb (A : Abbildung H G g) {r w : F} (hr : H.rb r w) : G.rb (g r) (g w) := by
+  obtain ⟨w', hrf, hm, hne⟩ := hr
+  exact ⟨g w', (A.rf w' r).1 hrf, (A.mo w' w).1 hm, fun e => hne (A.inj _ _ e)⟩
+
+theorem eco (A : Abbildung H G g) {a b : F} (he : H.eco a b) : G.eco (g a) (g b) :=
+  transGen_mono (fun x y hxy => by
+    rcases hxy with h | h | h
+    · exact Or.inl ((A.rf x y).1 h)
+    · exact Or.inr (Or.inl ((A.mo x y).1 h))
+    · exact Or.inr (Or.inr (A.rb h))) he
+
 theorem wf (A : Abbildung H G g) (hw : G.Wohlgeformt) : H.Wohlgeformt where
   po_trans := fun a b c h1 h2 => (A.po a c).2 (hw.po_trans _ _ _ ((A.po a b).1 h1) ((A.po b c).1 h2))
   po_irrefl := fun a h1 => hw.po_irrefl _ ((A.po a a).1 h1)

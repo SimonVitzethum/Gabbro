@@ -33,11 +33,11 @@ theorem xlower_atomar : XLowerAtomarAussage := by
   intro F E Ort Wert H G g A hk
   constructor
   · intro w u w' hrf hu hm hm'
-    have hn := A.rmw_nicht_zaun hu
+    have hn := Abbildung.rmw_nicht_zaun hu
     exact hk.atomar (g w) (g u) (g w') ((A.rf w u).1 hrf) ((A.istRmw hn).1 hu)
       ((A.mo w w').1 hm) ((A.mo w' u).1 hm')
   · intro w u hrf hu
-    have hn := A.rmw_nicht_zaun hu
+    have hn := Abbildung.rmw_nicht_zaun hu
     exact (A.mo w u).2 (hk.liest_vorher (g w) (g u) ((A.rf w u).1 hrf) ((A.istRmw hn).1 hu))
 
 /-- The lift obligation for happens-before: every source `hb` pair is ordered in the target's
@@ -46,11 +46,11 @@ def HbLift (A : Abbildung H G g) : Prop := ∀ a b, H.hb a b → G.ghb (g a) (g 
 
 /-- The lift obligation for `po ∪ rf`: a source path maps to a target `ghb` path. -/
 def PorfLift (A : Abbildung H G g) : Prop :=
-  ∀ a b, Relation.TransGen H.porf a b → Relation.TransGen G.ghb (g a) (g b)
+  ∀ a b, H.porf a b → G.ghb (g a) (g b)
 
 /-- The lift obligation for partial SC: a source `psc` path maps to a target `ghb` path. -/
 def PscLift (A : Abbildung H G g) : Prop :=
-  ∀ a b, Relation.TransGen H.psc a b → Relation.TransGen G.ghb (g a) (g b)
+  ∀ a b, H.psc a b → G.ghb (g a) (g b)
 
 /-- **Coherence under `HbLift`.** Extended coherence of the source is global happens-before of
     the target, so a source `hb ; eco` cycle is a target `ghb` cycle. -/
