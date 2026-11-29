@@ -61,13 +61,13 @@ structure BaseUnit where
 namespace BCore
 
 /-- Whether a core form is a direct or indirect call. -/
-def hasCall {Body result before after} : BCore Body result before after → Bool
+def hasCall {result before after} : BCore result before after → Bool
   | .callDirect .. => true
   | .callIndirect .. => true
   | _ => false
 
 /-- Whether a core form is a loop carrying a descent measure at its head. -/
-def hasMeasure {Body result before after} : BCore Body result before after → Bool
+def hasMeasure {result before after} : BCore result before after → Bool
   | .whileMeasure .. => true
   | .forRange .. => true
   | _ => false

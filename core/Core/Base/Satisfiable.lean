@@ -41,10 +41,10 @@ private def satStore : BMemory (some .bool) satScope satScope :=
 
 private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by simp⟩
 
-private def satLoop : BCore BBraced (some .bool) satScope satScope :=
+private def satLoop : BCore (some .bool) satScope satScope :=
   .whileMeasure Expr.trueLit satMeasure (BBraced.braces BBlock.done)
 
-private def satCall : BCore BBraced (some .bool) satScope satScope :=
+private def satCall : BCore (some .bool) satScope satScope :=
   .callDirect ⟨satName, satDirect, []⟩
 
 private def satBody : BBlock (some .bool) satScope satScope :=
