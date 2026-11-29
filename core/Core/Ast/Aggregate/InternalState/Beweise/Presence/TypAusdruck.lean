@@ -14,9 +14,7 @@ public import Core.Ast.Semantik.Runtime.ExpressionAggregates
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.InternalState
-
-open Semantik Maschine Katalog
+namespace Gabbro.Core.Ast.Semantik
 
 /-- A local requirement: the slot holds exactly this typed value. -/
 abbrev LadeAnforderungen := List (Nat × Dynamisch)
@@ -30,12 +28,16 @@ theorem Ausdrucksabschnitt.laedt (trace : Ausdrucksabschnitt code endPC firstSlo
   rw [congrArg Rahmen.lokale trace.frame]
   exact loaded i value member
 
+end Gabbro.Core.Ast.Semantik
+
+namespace Gabbro.Core.Ast
+
 mutual
 
 /-- The typed values of the locals read by an expression, as slot requirements. -/
 def Expr.LeseAnforderungen (env : Umgebung scope) : Expr scope type → LadeAnforderungen
   | .variable ref _ _ => [(ref.index, ⟨type, env ref⟩)]
-  | .optionIsSome ref _ _ => [(ref.index, ⟨type, env ref⟩)]
+  | .optionIsSome (count := count) ref _ _ => [(ref.index, ⟨indexOptionType count, env ref⟩)]
   | .binary _ a b | .div a b _ | .compare _ a b | .logic _ a b
   | .arrayIndex a b _ _ | .textConcat a b | .textIndex a b =>
       a.LeseAnforderungen env ++ b.LeseAnforderungen env
@@ -107,6 +109,12 @@ def CasePayload.WaechterFrei (env : Umgebung scope) :
 
 end
 
+end Gabbro.Core.Ast
+
+namespace Gabbro.Core.Ast.InternalState
+
+open Semantik Maschine Katalog Semantik
+
 /-- A typed expression walk: the guard-holding premise of `BewachterAusdruck` is gone.
     The local requirements are threaded explicitly because the expression code never
     writes locals. -/
@@ -116,6 +124,10 @@ def TypBewachter (slot : Nat) (fragment : List Befehl) (reqs : LadeAnforderungen
     before.pc = pre.length → before.Aktiv → before.laedt reqs → ready before →
     ∃ after, Ausdrucksabschnitt (pre ++ fragment ++ post)
       (pre.length + fragment.length) slot before after ∧ result after
+
+abbrev TypAusdruck (env : Umgebung scope) (slot : Nat) (tree : Expr scope type) : Prop :=
+  TypBewachter slot (expr slot tree).code (tree.LeseAnforderungen env) (fun _ => True)
+    (TemporaryValue slot (tree.wert env))
 
 theorem TypBewachter.leer (preserve : ∀ frame, ready frame → result frame) :
     TypBewachter slot [] reqs ready result := by
@@ -172,10 +184,6 @@ theorem TypBewachter.wert {reqs : LadeAnforderungen} {type : Ty .value} (value :
       instruction.auswerten before = before.schreibe slot (some ⟨type, value⟩)) :
     TypBewachter slot [instruction] reqs ready (TemporaryValue slot value) :=
   .schreibe (fun _ => ⟨type, value⟩) eval (fun _ _ => Function.update_self _ _ _)
-
-abbrev TypAusdruck (env : Umgebung scope) (slot : Nat) (tree : Expr scope type) : Prop :=
-  TypBewachter slot (expr slot tree).code (tree.LeseAnforderungen env) (fun _ => True)
-    (TemporaryValue slot (tree.wert env))
 
 theorem TypBewachter.einOperand (operand : TypAusdruck env slot tree) (value : Wert type)
     (eval : ∀ pre post (before : Rahmen), before.pc = pre.length → before.Aktiv →
