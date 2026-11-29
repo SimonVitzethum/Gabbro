@@ -19,6 +19,9 @@ inductive BStatus where
   | done (value : Option (Sigma fun ty : Ty .value => Wert ty)) : BStatus
   | held (reason : Gabbro.Core.Ast.Semantik.Abschluss) : BStatus
 
+/-- The value type index of an expression, recovered from its typed tree. -/
+def exprType {scope : Scope} {ty : Ty .value} (_value : Expr scope ty) : Ty .value := ty
+
 /-- Add one de Bruijn level to a local reference through a concrete prefix of binders. -/
 def Local.liftThrough (bs : List Binding) {scope : Scope} {ty : Ty .value}
     (ref : Local scope ty) : Local (bs ++ scope) ty :=
@@ -75,9 +78,9 @@ def BBlock.bindings {result : Option (Ty .value)} {before after : Scope}
 def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BCore result before after) : List Binding :=
   match form with
-  | .letImmutable name _ (value : Expr _ ty) => [⟨name, ty, false, false, false⟩]
+  | .letImmutable name _ value => [⟨name, exprType value, false, false, false⟩]
   | .letMutable name _ written _ _ _ => [written.binding name true false]
-  | .letMutableValue name _ (value : Expr _ ty) => [⟨name, ty, true, false, false⟩]
+  | .letMutableValue name _ value => [⟨name, exprType value, true, false, false⟩]
   | .assign .. | .assignField .. | .ite .. | .variantMatch ..
   | .optionMatch .. | .whileMeasure .. | .forRange .. | .forever ..
   | .callDirect .. | .callIndirect .. | .returnValue ..
@@ -105,7 +108,7 @@ def BConcurrency.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BConcurrency result before after) : List Binding :=
   match form with
   | .lockAcquire .. | .lockRelease .. | .waitCondition .. => []
-  | .spawn name _ (argument : Expr _ ty) _ => [⟨name, ty, false, false, false⟩]
+  | .spawn name _ argument _ => [⟨name, exprType argument, false, false, false⟩]
   | .join _ _ name _ written .. => [written.binding name false false]
 
 /-- Every outside form's net binder prefix. -/
@@ -140,9 +143,10 @@ def BSecurity.bindings {result : Option (Ty .value)} {before after : Scope}
 end
 
 /-- The binder prefix of a braced body. -/
-def BBraced.bindings : {result : Option (Ty .value)} → {before : Scope} →
-    BBraced result before → List Binding
-  | .braces body => BBlock.bindings body
+def BBraced.bindings {result : Option (Ty .value)} {before : Scope}
+    (body : BBraced result before) : List Binding :=
+  match body with
+  | .braces block => BBlock.bindings block
 
 mutual
 
@@ -155,10 +159,10 @@ theorem BBlock.bindings_append {result : Option (Ty .value)} {before after : Sco
       let h2 := BBlock.bindings_append rest
       calc
         after = BBlock.bindings rest ++ _ := h2
-        _ = BBlock.bindings rest ++ (BStmt.bindings first ++ before) := by rw [h1]
-        _ = (BBlock.bindings rest ++ BStmt.bindings first) ++ before := by
-          rw [List.append_assoc]
-          rfl
+        _ = BBlock.bindings rest ++ (BStmt.bindings first ++ before) :=
+          congrArg (fun s : Scope => BBlock.bindings rest ++ s) h1
+        _ = (BBlock.bindings rest ++ BStmt.bindings first) ++ before :=
+          (List.append_assoc _ _ _).symm
 
 theorem BStmt.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (stmt : BStmt result before after) : after = BStmt.bindings stmt ++ before :=
@@ -169,10 +173,10 @@ theorem BStmt.bindings_append {result : Option (Ty .value)} {before after : Scop
       let h2 := BStmt.bindings_append second
       calc
         after = BStmt.bindings second ++ _ := h2
-        _ = BStmt.bindings second ++ (BStmt.bindings first ++ before) := by rw [h1]
-        _ = (BStmt.bindings second ++ BStmt.bindings first) ++ before := by
-          rw [List.append_assoc]
-          rfl
+        _ = BStmt.bindings second ++ (BStmt.bindings first ++ before) :=
+          congrArg (fun s : Scope => BStmt.bindings second ++ s) h1
+        _ = (BStmt.bindings second ++ BStmt.bindings first) ++ before :=
+          (List.append_assoc _ _ _).symm
   | .core form => BCore.bindings_append form
   | .memory form => BMemory.bindings_append form
   | .concurrency form => BConcurrency.bindings_append form
