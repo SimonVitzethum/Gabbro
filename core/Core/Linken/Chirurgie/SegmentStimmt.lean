@@ -38,9 +38,7 @@ theorem nach_stimmt (b : Befehl) (c : Kontext) {s s' : Zustand}
   constructor
   · change s.status c = s'.status c
     exact h.1
-  · change Function.update s.lokal c (b.auswerten (s.lokal c) s.regionLive) =
-      Function.update s'.lokal c (b.auswerten (s'.lokal c) s'.regionLive)
-    rw [h.2, hregion]
+  · rw [h.2, hregion]
 
 /-- The machine effect of a step changes machine fields only. Status and local state of every
     context, in particular of `c`, come from the frame state `u`. -/
