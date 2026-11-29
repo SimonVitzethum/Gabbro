@@ -110,7 +110,7 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       subst place
       simp only [KostenRestZeile.zahle, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
       constructor
-      · exact le_rfl
+      · omega
       · exact contPaesse
   | constant name ordinary written valid value static fits =>
       simp only [declRestProfil, Option.some.injEq] at profile
@@ -213,8 +213,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
               split at value
               · rename_i agrees
                 have owner : place.name = none := name_none_of_map place.name agrees
-                have eqv : place.zeile.wert counts = v := Option.some.inj value
-                subst v
+                have eqv : v = place.zeile.wert counts := (Option.some.inj value).symm
                 obtain ⟨tbl0, main0, inner, declRows, computed0, callee0, _, hdecls, same⟩ :=
                   unitRestProfil_zerlegung hrows
                 have eqTable : tbl0 = table := Option.some.inj (computed0.symm.trans computed)
@@ -230,9 +229,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
-                    have eqv : v = (⟨1 + main + 1, []⟩ : KostenRestZeile).wert counts :=
-                      (Option.some.inj value).symm
-                    subst v
+                    rw [eqv]
                     change (1 + main + 1) ≤ schaetzeEintritt table ⟨[], UnitBody.done⟩
                     unfold schaetzeEintritt
                     simp only [summeDeklarationen, befehlKosten, Wirkungsklasse.kostenZeile_kosten,
@@ -264,6 +261,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
                       Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
                       Option.bind_some]
+                    rw [eqv]
                     simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at value ⊢
                     change place.zeile.fest ≤
                       schaetzeDekl first + summeDeklarationen rest + (1 + main + 1)
