@@ -27,9 +27,7 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
     (b.auswerten r live).funktion = r.funktion ∧
     (b.auswerten r live).zaehler = r.zaehler := by
   cases b <;> simp only [kostenTaktart] at art
-  all_goals first
-    | simp only [Befehl.auswerten, Id.run]; rfl
-    | cases art
+  all_goals simp [Befehl.auswerten]
 
 private theorem inactiveBudget {u : Ast.Unit} {r : Rahmen}
     (inactive : ¬ r.Aktiv) : rahmenRestbudget u r = some 0 := by
@@ -86,7 +84,7 @@ theorem kostenRestVorwaertskante_of_supply
         simp only [Bool.false_eq_true, if_false]
         rw [afterEq]
         simp only [stackEq, funEq, countEq]
-        rw [hstack, afterHere, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+        simp only [hstack, Option.bind_eq_bind, Option.bind_some, afterHere, Option.pure_def]
       refine ⟨saved + afterVal, ?_, ?_⟩
       · exact afterBudget
       · rw [restEq]
