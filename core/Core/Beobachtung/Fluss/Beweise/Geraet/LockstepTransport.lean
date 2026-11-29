@@ -484,6 +484,8 @@ theorem geraete_rule_binding (locals : Umgebung scope) (d : Denotation k scope) 
     exact ⟨b, .fallibleRead off promise, .ready, none, rfl, rfl⟩
   | write b off value =>
     exact ⟨b, .write off (value.wert locals).wert.toNat, .ready, none, rfl, rfl⟩
+  | consume dest b off =>
+    exact ⟨b, .consume off, .ready, none, rfl, rfl⟩
   | transition decl =>
     exact ⟨decl.binding, .write decl.row.offset decl.data, decl.changes.prior,
       some decl.changes.after, rfl, rfl⟩
