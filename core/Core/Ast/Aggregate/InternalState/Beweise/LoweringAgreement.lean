@@ -19,21 +19,13 @@ open Semantik Maschine Katalog
 private theorem directArrayReadProof : DirectArrayReadAussage := by
   intro frame base element count values index nonnegative inBounds tempH zahlH
   have notNegative : ¬ index.zahl.wert < 0 := by omega
-  cases htemp : frame.temp base with
-  | none =>
-      simp only [htemp, Option.bind_none] at tempH
-      cases tempH
-  | some d =>
-      cases hwd : (wertAls (.array element count) d : Option (Vector (Wert element) count)) with
-      | none =>
-          simp only [htemp, Option.bind_some, hwd] at tempH
-          cases tempH
-      | some values' =>
-          simp only [htemp, Option.bind_some, hwd] at tempH
-          cases tempH
-          simp only [Befehl.auswerten, lowerArrayRead, htemp, hwd, zahlH, Option.bind_some,
-            if_neg notNegative, dif_pos inBounds]
-          rfl
+  have tempH' : (frame.temp base).bind
+      (fun d => (wertAls (.array element count) d : Option (Vector (Wert element) count))) =
+      some values := by
+    simpa only [Wert] using tempH
+  simp only [Befehl.auswerten, lowerArrayRead, tempH', zahlH, Option.bind_some,
+    if_neg notNegative, dif_pos inBounds]
+  rfl
 
 private theorem directTextReadProof : DirectTextReadAussage := by
   intro frame base capacity text index nonnegative inBounds tempH zahlH
