@@ -18,9 +18,9 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-/-- The inner table a level uses to price calls of functions at that level. -/
-private def innerBei (u : Ast.Unit) : Nat → Option KostenTabelle
-  | 0 => none
+/-- The table a level uses to price calls of functions at that level. -/
+def innerBei (u : Ast.Unit) : Nat → Option (Option KostenTabelle)
+  | 0 => some none
   | n + 1 => (kostenEbene u n).map (fun t => some t)
 
 /-- The level immediately above a level whose table is defined applies exactly
@@ -31,7 +31,8 @@ private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
   unfold kostenEbene at defined ⊢
   rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1]
   rw [defined]
-  dsimp only
+  change volleAufrufEbenen (funktionsKerne u.2) 1 inner =
+    schaetzeAufrufebene (funktionsKerne u.2) inner
   cases layer : schaetzeAufrufebene (funktionsKerne u.2) inner
   · rfl
   · simp only [volleAufrufEbenen, layer, Option.bind_some]
@@ -57,13 +58,16 @@ theorem funktionEintritt_zeile_ist_tabelle
     {m : Measure kern.koerper.1} (found : findeKern u.2 name = some kern)
     (mass : kern.mass = some m)
     {table : KostenTabelle} (computed : kostenEbene u d = some table)
+    {inner : Option KostenTabelle} (innerEq : innerBei u d = some inner)
     {pc : Nat} {rows : List (Option KostenRestZeile)}
-    (profile : funktionRestProfil (innerBei u d) pc (some m) kern.koerper.2.2 = some rows)
+    (profile : funktionRestProfil inner pc (some m) kern.koerper.2.2 = some rows)
     {cost : Nat} (lookup : table.lookup name = some cost)
     (counts : Nat → Option Nat) :
     ∃ row, rows[0]? = some (some row) ∧ row.wert counts = cost := by
   cases d with
   | zero =>
+      simp only [innerBei, Option.some.injEq] at innerEq
+      subst inner
       have basis : kostenEbene u 0 =
           (funktionsKerne u.2).map (fun (id, k) => (id, k.prologKosten)) := by
         rfl
@@ -90,24 +94,20 @@ theorem funktionEintritt_zeile_ist_tabelle
         rw [costEq]
         exact prolog_kosten m
   | succ n =>
-      obtain ⟨inner, innerDefined⟩ : ∃ inner : KostenTabelle, kostenEbene u n = some inner := by
-        have h := computed
-        unfold kostenEbene at h
-        rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1] at h
-        cases hmid : volleAufrufEbenen (funktionsKerne u.2) n
-            ((funktionsKerne u.2).map (fun row => (row.1, row.2.prologKosten))) with
-        | none => simp only [hmid, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
-        | some mid =>
-            refine ⟨mid, ?_⟩
-            unfold kostenEbene
-            exact hmid
-      have succEq : table = schaetzeAufrufebene (funktionsKerne u.2) inner :=
-        Option.some.inj (computed.symm.trans (kostenEbene_succ u n innerDefined))
-      have layer : schaetzeAufrufebene (funktionsKerne u.2) inner = some table := by
-        rw [← succEq]
+      have innerDefined : kostenEbene u n = some inner.getD [] := by
+        simp only [innerBei] at innerEq
+        cases tableBefore : kostenEbene u n with
+        | none => simp only [tableBefore, Option.map_none, reduceCtorEq] at innerEq
+        | some t =>
+            simp only [tableBefore, Option.map_some, Option.some.injEq] at innerEq
+            subst inner
+            rfl
+      let oracle := fun callee site => (inner.getD [].lookup callee).map (site + ·)
+      have layer : schaetzeAufrufebene (funktionsKerne u.2) (inner.getD []) = some table :=
+        (computed.symm.trans (kostenEbene_succ u n innerDefined)).symm
       have layerLookup := schaetzeAufrufebene_lookup layer name
       rw [found] at layerLookup
-      let oracle := fun callee site => (inner.lookup callee).map (site + ·)
+      simp only [Option.bind_some] at layerLookup
       obtain ⟨bodyCost, bodyEstimate, costEq⟩ :=
         Option.bind_eq_some_iff.mp (by
           have : (schaetzeBracedBlock oracle kern.koerper.2.2).map
@@ -117,8 +117,7 @@ theorem funktionEintritt_zeile_ist_tabelle
       let returnRow : KostenRestZeile := ⟨1, []⟩
       let prolog := (measurePrologue (some m)).code.length
       have positive : 0 < prolog := by simpa only [prolog] using prolog_pos m
-      simp only [innerBei, funktionRestProfil, innerDefined, Option.map_some, Option.bind_eq_bind,
-        Option.bind_some, Option.pure_def, Option.some.injEq] at profile
+      simp only [funktionRestProfil, innerDefined, Option.some.injEq] at profile
       obtain ⟨profileCost, profileEstimate, rowsEq⟩ := profile
       subst rows
       have costBody : profileCost = bodyCost :=
