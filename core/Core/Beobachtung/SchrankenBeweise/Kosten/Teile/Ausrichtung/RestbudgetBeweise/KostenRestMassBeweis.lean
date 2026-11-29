@@ -364,10 +364,10 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
     (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
     (head : (programm u).code[pc]? = some (.pruefeMass slot))
     (counts : Nat → Option Nat) :
-    ∃ (name : Identifier) current next,
-      kostenRestAmOrt u depth pc (some name) counts = some current ∧
-      kostenRestAmOrt u depth (pc + 1) (some name) counts = some next ∧
-      next + 1 ≤ current := by
+    ∃ (name : Identifier) currentValue nextValue,
+      kostenRestAmOrt u depth pc (some name) counts = some currentValue ∧
+      kostenRestAmOrt u depth (pc + 1) (some name) counts = some nextValue ∧
+      nextValue + 1 ≤ currentValue := by
   obtain ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq⟩ :=
     unitRestProfil_zerlegung profile
   subst rows
