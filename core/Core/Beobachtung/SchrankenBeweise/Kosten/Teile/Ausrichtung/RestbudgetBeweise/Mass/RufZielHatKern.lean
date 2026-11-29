@@ -33,15 +33,14 @@ private theorem functionCodeRufe {result scope} (measure : Option (Measure scope
   change RufeAusQuelle ((measurePrologue measure).code ++ (bracedBlock body).code ++
     [Befehl.rueckVoid]) sites
   rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
-  refine ⟨?_, RufeAusQuelle.mono sub (braced_rufe_herkunft body), ?_⟩
-  · cases measure with
-    | none => exact RufeAusQuelle.nil sites
-    | some m =>
-        change RufeAusQuelle ((expr 0 m.expression).code ++ [Befehl.pruefeMass 0]) sites
-        rw [RufeAusQuelle.append_iff]
-        exact ⟨ausdruck_keinRufe 0 m.expression sites,
-          RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)⟩
-  · exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+  repeat' constructor
+  all_goals first
+    | exact RufeAusQuelle.mono sub (braced_rufe_herkunft body)
+    | exact ausdruck_keinRufe _ _ sites
+    | exact RufeAusQuelle.nil sites
+    | (intro name args bind i lookup; cases i with
+        | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
+        | succ i => simp at lookup)
 
 private theorem asyncPrologue_keinRufe (name : Identifier) (params : List (Ty .value)) (slot : Nat) :
     ∀ b ∈ asyncPollPrologue name params slot, ∀ n a bi, b ≠ Befehl.rufe n a bi := by
@@ -65,7 +64,7 @@ private theorem asyncFragmentRufe (name : Identifier) (params : List (Ty .value)
   all_goals first
     | exact hbody
     | exact RufeAusQuelle.vonListe (asyncPrologue_keinRufe name params 0)
-    | exact RufeAusQuelle.einfach (by intro n a bi h; cases h)
+    | exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
 
 private theorem declRufe {before after} (d : Decl before after) (sites : List CallSite)
     (sub : ∀ site ∈ deklSites d, site ∈ sites) : RufeAusQuelle (decl d).code sites := by
@@ -76,24 +75,24 @@ private theorem declRufe {before after} (d : Decl before after) (sites : List Ca
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ value sites
-        | exact RufeAusQuelle.einfach (by intro n a bi h; cases h)
+        | exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
   | function name ordinary parameters result valid measure body distinct returns effects =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code]
       refine RufeAusQuelle.append_iff.mpr ?_
       constructor
-      · exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      · exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
       · exact functionCodeRufe measure body sites sub
   | record exported name fields valid distinct =>
       simp only [decl, deklSites, UnitBody.callSites]
-      exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
   | tagged name first tail _ _ =>
-      exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
   | table item =>
-      exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
   | effectGroup item =>
-      exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
   | environment name abi row _ =>
-      exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)
+      exact RufeAusQuelle.einfach (b := _) (by intro n a bi h; cases h)
   | asyncFunction args =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.mitScope_code]
       exact asyncFragmentRufe args.1.name
@@ -114,16 +113,18 @@ private theorem unitBodyRufe {before after} (body : UnitBody before after) :
           all_goals exact List.mem_append_left _ mem),
         RufeAusQuelle.mono (by
           intro x mem
-          change x ∈ first.callSites ++ rest.callSites
+          change x ∈ deklSites first ++ rest.callSites
           exact List.mem_append_right _ mem) ih⟩
 
 private theorem programmRufe (u : Ast.Unit) :
     RufeAusQuelle (programm u).code u.2.callSites := by
   simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, Fragment.mitScope_code, RufeAusQuelle.append_iff]
-  refine RufeAusQuelle.append_iff.mpr ?_
-  constructor
-  · exact unitBodyRufe u.2
-  · exact RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := u.2.callSites)
+  repeat' constructor
+  all_goals first
+    | exact unitBodyRufe u.2
+    | (intro name args bind i lookup; cases i with
+        | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
+        | succ i => simp at lookup)
 
 
 /-- A unique synchronous signature names a synchronous function declaration,
