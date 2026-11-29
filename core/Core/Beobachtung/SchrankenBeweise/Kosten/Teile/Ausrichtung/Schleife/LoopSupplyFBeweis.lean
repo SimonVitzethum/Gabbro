@@ -364,6 +364,7 @@ theorem blockRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         (rows := right) (suffix := suffix) rightProfile suffixHead
       have leftLen : (stmt first).code.length = left.length := by
         exact (stmtRestProfil_laenge oracle pc (tail.zahle cost) first leftProfile).symm
+      rw [← leftLen] at rightSupply
       have total := LoopTestSupplyOrt.append leftSupply rightSupply
       simpa only [block, Fragment.anhaengen, List.append_assoc, List.map_append,
         Function.comp_apply] using total
@@ -418,7 +419,7 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         leftProfile rfl
       have leftLen : (bracedBlock body).code.length = left.length := by
         exact (bracedRestProfil_laenge oracle pc (tail.zahle 1) body leftProfile).symm
-      have midSupply : LoopTestSupplyOrt (pc + left.length + 1)
+      have midSupply : LoopTestSupplyOrt (pc + left.length)
           [.springe ((variantArms rest).body.code.length + 1)] midPlaces
           (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
