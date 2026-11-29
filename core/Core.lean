@@ -41,6 +41,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einstiege
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Funktionsort
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Rueckschritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzelschritte
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
