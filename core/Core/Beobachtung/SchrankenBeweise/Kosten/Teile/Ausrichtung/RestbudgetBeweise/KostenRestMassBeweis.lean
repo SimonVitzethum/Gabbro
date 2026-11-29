@@ -187,12 +187,13 @@ theorem massPC_profile
         rw [hfirst] at localPC
         cases measure with
         | none =>
-          simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-            functionCode, measurePrologue, Fragment.leer, List.nil_append] at localPC
-          rw [← List.append_assoc] at localPC
-          let header := functionInstruction before name params result false
-            (functionCode result (none : Option (Measure (functionScope before params))) body)
-            (declaredEffects effects)
+          let code := functionCode result (none : Option (Measure (functionScope before params))) body
+          let header := functionInstruction before name params result false code (declaredEffects effects)
+          have layout : (decl (.function name ordinary params result valid none body distinct returns effects)).code =
+              [header] ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
+            simp only [decl, Fragment.mitScope, Fragment.mitGrenzen, code, header, functionCode,
+              measurePrologue, Fragment.leer, Fragment.anhaengen, Fragment.einzel, List.append_assoc]
+          rw [layout] at localPC
           have headFree : OhneMass [header] := OhneMass.single (fun sl h => by
             dsimp only [header, functionInstruction] at h
             cases h)
@@ -200,12 +201,14 @@ theorem massPC_profile
             (OhneMass.single (b := .rueckVoid) (fun (sl : Nat) h => by cases h)))
           exact False.elim (OhneMass.not_at free localPC)
         | some m =>
-          let header := functionInstruction before name params result (some m).isSome
-            (functionCode result (some m) body) (declaredEffects effects)
+          let code := functionCode result (some m) body
+          let header := functionInstruction before name params result (some m).isSome code (declaredEffects effects)
           let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-          simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-            functionCode] at localPC
-          rw [← List.append_assoc] at localPC
+          have layout : (decl (.function name ordinary params result valid (some m) body distinct returns effects)).code =
+              [header] ++ (measurePrologue (some m)).code ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
+            simp only [decl, Fragment.mitScope, Fragment.mitGrenzen, code, header, functionCode,
+              Fragment.anhaengen, Fragment.einzel, List.append_assoc]
+          rw [layout] at localPC
           by_cases prologInside : pc < ([header] ++ (measurePrologue (some m)).code).length
           · rw [List.getElem?_append_left prologInside] at localPC
             have splitCode : [header] ++ (measurePrologue (some m)).code =
