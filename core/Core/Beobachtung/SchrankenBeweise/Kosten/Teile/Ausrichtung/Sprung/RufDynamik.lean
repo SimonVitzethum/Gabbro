@@ -43,7 +43,7 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
   cases b with
   | rufe name args bind =>
       simp only [kostenTaktart] at art
-      simp only [Befehl.auswerten]
+      simp only [Befehl.auswerten] at active ⊢
       unfold Rahmen.ruf at active ⊢
       simp only [Id.run] at active ⊢
       repeat' first
@@ -52,7 +52,7 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
         | (refine ⟨_, ?_, rfl, rfl, rfl⟩; rfl)
   | starte name =>
       simp only [kostenTaktart] at art
-      simp only [Befehl.auswerten]
+      simp only [Befehl.auswerten] at active ⊢
       simp only [Id.run] at active ⊢
       repeat' first
         | (exfalso; exact rufHalt_nichtAktiv _ _ active)
