@@ -165,6 +165,7 @@ theorem boundsFunktionen (platform : Plattform)
               obtain ⟨_, _, _, _, _, _, _, _, _, _, heqst⟩ := h
               rw [heqst]
               exact ih c
+          | iommu dma => rw [dma.frame]; exact ih
           | absturz h =>
               obtain ⟨_, hst⟩ := AbsturzSchritt.genau h
               rw [hst]
@@ -258,6 +259,7 @@ theorem boundsLokale (platform : Plattform)
               obtain ⟨_, _, _, _, _, _, _, _, _, _, heqst⟩ := h
               rw [heqst]
               exact ih c
+          | iommu dma => rw [dma.frame]; exact ih
           | absturz h =>
               obtain ⟨_, hst⟩ := AbsturzSchritt.genau h
               rw [hst]

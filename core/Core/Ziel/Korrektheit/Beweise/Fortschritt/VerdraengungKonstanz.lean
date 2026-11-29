@@ -149,6 +149,10 @@ theorem einheitVon_kein_wiedereinsatz (P : Katalog.Plattform) (t : Ast.Unit)
         have hc := crashfrei u hu
         rw [offer.2] at hc
         cases hc
+      | iommu dma =>
+        intro hk
+        rw [dma.frame] at hk
+        exact weg k hk
   | wartet label eq _ =>
     rw [hzminus, hzplus] at eq
     have hseq : zplus = zminus := Option.some.inj eq
@@ -367,6 +371,9 @@ theorem einheitVon_dispatch_konstant_neu (P : Katalog.Plattform) (t : Ast.Unit)
                 have hc := crashfrei (a + d) hm
                 rw [offer.2] at hc
                 cases hc
+              | iommu dma =>
+                rw [dma.frame]
+                exact ihz
       | wartet label eq _ =>
         cases hzn : ρ.zeit.zustand (a + d) with
         | none =>

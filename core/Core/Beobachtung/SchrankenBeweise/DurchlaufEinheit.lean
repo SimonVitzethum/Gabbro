@@ -121,6 +121,9 @@ theorem durchlaufProtokollMarken : ProtokollMarkenErhaltend E := by
                 exact E.schranken.durchlaufstand_nachVerwerfenLeer _ _
               rw [hleer] at hmem
               exact (List.not_mem_nil hmem).elim
+          | iommu dma =>
+              rw [dma.lokal] at hmem
+              exact Or.inl hmem
 
 /-- The protocol duty holds unconditionally: older cuts carry over by the mark-stand theorem; a new
     cut's inherited mark keeps its cost because the protocol tick is foreign to every context. A

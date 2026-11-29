@@ -186,6 +186,12 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
   | mapIoSpace domain virt frames rights =>
     have kept := MemInstruction.mapIoSpace_frame h
     exact inv.aus_gleich kept.2.1 kept.2.2
+  | enterDmaFault .. =>
+    have kept := MemInstruction.enterDmaFault_frame h
+    exact inv.aus_gleich kept.2.1 kept.2.2
+  | finishDmaFault .. =>
+    have kept := MemInstruction.finishDmaFault_frame h
+    exact inv.aus_gleich kept.2.1 kept.2.2
 
 /-- Every context's frame of a state satisfies the table invariant. -/
 def MemState.TabellenGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TabellenGedeckt

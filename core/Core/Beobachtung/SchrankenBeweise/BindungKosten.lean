@@ -130,6 +130,7 @@ theorem bindungKostenProtokoll_unterSlack (P : Katalog.Plattform) (u : UnitMitSc
       | antwort _ => cases hcontra
       | interrupt _ => cases hcontra
       | absturz => cases hcontra
+      | iommu _ _ => cases hcontra
       | kontext _ _ => exact wahl.elim
     exact halteFremd _ _ _ _ _ _ _ _ _ _ ρ c' t fremd halteP l a n bound own
 

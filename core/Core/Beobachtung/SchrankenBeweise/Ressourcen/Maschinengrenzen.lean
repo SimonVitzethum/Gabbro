@@ -92,6 +92,9 @@ theorem ressourcenschutz_schrankenLokal (P : Plattform) (p : Fragment)
   | antwort _ s => exact antwortErhalten E stapelVor speicherVor s
   | interrupt _ s => exact unterbrechungErhalten E stapelVor speicherVor s
   | absturz s => exact absturzSchranken E (fragmentWiederanlaufSchranken P p grenzen t vor) stapelVor speicherVor s
+  | iommu dma =>
+    rw [dma.frame, dma.buchung]
+    exact ⟨stapelVor, speicherVor⟩
 
 theorem ressourcenschutz (P : Plattform) (p : Fragment) (grenzen : Schrankendaten Nat Rahmen) :
     RessourcenPflichten (p.einheit P grenzen) :=
