@@ -150,8 +150,8 @@ theorem attDeclWellFormed : (⟨64, .kernel, .off, []⟩ : ExecStateDecl).wellfo
 theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List ExecInstruction)
     (op : ExecInstruction) (row : AttestationRow) (env : Katalog.Umgebung) (start : AussenStart)
     (hwfDecl : decl.wellformed)
-    (hpre : pre = [.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none]) :
+    (hpre : pre = [.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0]) :
     ∃ s : ExecState,
       (execProgram k (pre ++ [op])).system.IErreichbar
           (I.startzustand (execProgram k (pre ++ [op])) start).2 s ∧
@@ -163,8 +163,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
       (s.lokal entryContext).werte 1 = some 1 ∧
       (s.lokal entryContext).current.isSome ∧ ¬ (s.lokal entryContext).halted := by
   subst pre
-  let E : ExecUnit := execProgram k ([.declareState decl, .readCaps 0 none, .readCycles 1,
-    .measure 0 1, .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op])
+  let E : ExecUnit := execProgram k ([.declareState decl, .readCaps 0 none 0, .readCycles 1,
+    .measure 0 1, .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op])
   let s0 : ExecState := (I.startzustand E start).2
   have hs0status : s0.status entryContext = .laeuft := by
     simp only [s0, I.startzustand, E, execProgram, execBoot, Zustand.start, entryContext,
@@ -177,8 +177,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     change (if decl.wellformed then some ((s0.lokal entryContext).declare decl) else none) = some frame0
     rw [if_pos hwf]
   have hhead0 : E.system.kopf s0 entryContext = some (.declareState decl : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s0 entryContext =
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s0 entryContext =
       some (.declareState decl : ExecInstruction)
     apply attHeadAt
     · exact hs0status
@@ -202,17 +202,17 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
   let frame1 : ExecFrame := { (s1.lokal entryContext) with
     werte := Function.update (s1.lokal entryContext).werte 0 (some 1)
     result := some (.capsRead 0 none) }
-  have heval1 : (.readCaps 0 none : ExecInstruction).evaluate s1 entryContext = some frame1 := by
+  have heval1 : (.readCaps 0 none 0 : ExecInstruction).evaluate s1 entryContext = some frame1 := by
     change (if (s1.lokal entryContext).current.isSome ∧ ¬ (s1.lokal entryContext).halted then
       some { (s1.lokal entryContext) with
         werte := Function.update (s1.lokal entryContext).werte 0 (some (capsWert (s1.lokal entryContext) 0 none))
         result := some (.capsRead 0 none) } else none) = some frame1
     rw [if_pos hc1]
     simp only [capsWert, frame1]
-  have hhead1 : E.system.kopf s1 entryContext = some (.readCaps 0 none : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s1 entryContext =
-      some (.readCaps 0 none : ExecInstruction)
+  have hhead1 : E.system.kopf s1 entryContext = some (.readCaps 0 none 0 : ExecInstruction) := by
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s1 entryContext =
+      some (.readCaps 0 none 0 : ExecInstruction)
     apply attHeadAt
     · exact hs1status
     · exact hs1pc
@@ -239,8 +239,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     have hw1s2 : (s2.lokal entryContext).werte 1 = none := by rfl
     simp only [cyclesWert, hw1s2, Option.getD_none, frame2]
   have hhead2 : E.system.kopf s2 entryContext = some (.readCycles 1 : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s2 entryContext =
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s2 entryContext =
       some (.readCycles 1 : ExecInstruction)
     apply attHeadAt
     · exact hs2status
@@ -268,8 +268,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     rw [if_pos hc3]
     simp only [ExecFrame.measureFrame, hw0, hw1, frame3]
   have hhead3 : E.system.kopf s3 entryContext = some (.measure 0 1 : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s3 entryContext =
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s3 entryContext =
       some (.measure 0 1 : ExecInstruction)
     apply attHeadAt
     · exact hs3status
@@ -297,8 +297,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     rw [if_pos hc4]
     simp only [ExecFrame.measureFrame, hw0', hw1', frame4]
   have hhead4 : E.system.kopf s4 entryContext = some (.measure 0 1 : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s4 entryContext =
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s4 entryContext =
       some (.measure 0 1 : ExecInstruction)
     apply attHeadAt
     · exact hs4status
@@ -323,8 +323,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
       else none) = some frame5
     rw [if_pos hc5]
   have hhead5 : E.system.kopf s5 entryContext = some (.setAttestationRow row : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s5 entryContext =
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s5 entryContext =
       some (.setAttestationRow row : ExecInstruction)
     apply attHeadAt
     · exact hs5status
@@ -343,17 +343,17 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
   let frame6 : ExecFrame := { (s6.lokal entryContext) with
     werte := Function.update (s6.lokal entryContext).werte 2 (some 1)
     result := some (.capsRead 2 none) }
-  have heval6 : (.readCaps 2 none : ExecInstruction).evaluate s6 entryContext = some frame6 := by
+  have heval6 : (.readCaps 2 none 0 : ExecInstruction).evaluate s6 entryContext = some frame6 := by
     change (if (s6.lokal entryContext).current.isSome ∧ ¬ (s6.lokal entryContext).halted then
       some { (s6.lokal entryContext) with
         werte := Function.update (s6.lokal entryContext).werte 2 (some (capsWert (s6.lokal entryContext) 2 none))
         result := some (.capsRead 2 none) } else none) = some frame6
     rw [if_pos hc6]
     simp only [capsWert, frame6]
-  have hhead6 : E.system.kopf s6 entryContext = some (.readCaps 2 none : ExecInstruction) := by
-    change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-      .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s6 entryContext =
-      some (.readCaps 2 none : ExecInstruction)
+  have hhead6 : E.system.kopf s6 entryContext = some (.readCaps 2 none 0 : ExecInstruction) := by
+    change execHead ([.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+      .measure 0 1, .setAttestationRow row, .readCaps 2 none 0] ++ [op]) s6 entryContext =
+      some (.readCaps 2 none 0 : ExecInstruction)
     apply attHeadAt
     · exact hs6status
     · exact hs6pc
