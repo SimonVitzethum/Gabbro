@@ -200,8 +200,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.GuestRunInfiniteFrameErfuellbarAussage, 3240156305481202585),
   (`Gabbro.Core.Ast.LowLevel.GuestVcpuReturnFrameAussage, 2870945964585917271),
   (`Gabbro.Core.Ast.LowLevel.GuestVcpuReturnFrameErfuellbarAussage, 11187464861109022179),
-  (`Gabbro.Core.Ast.Semantik.FadenRegistryJointAussage, 9835732973318877388),
-  (`Gabbro.Core.Ast.Semantik.fadenBefehlSchema, 1851441977961689996),
+  (`Gabbro.Core.Ast.Semantik.FadenRegistryJointAussage, 3214236549972921823),
+  (`Gabbro.Core.Ast.Semantik.fadenBefehlSchema, 7720614777870969567),
   (`Gabbro.Core.Ast.UnitCallTypingAussage, 4244621424307886630),
   (`Gabbro.Core.Ast.UnitCallRoundTripAussage, 14825727590094104409),
   (`Gabbro.Core.Ast.UnitForwardCallErfuellbarAussage, 7424177084370509082),
@@ -301,15 +301,17 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.Device.ReleaseQuarantineErfuellbarAussage, 14753174516188109762),
   (`Gabbro.Core.Ast.LowLevel.Device.ConsumeGenauEinmalAussage, 11906242471127816703),
   (`Gabbro.Core.Ast.LowLevel.Device.ConsumeErfuellbarAussage, 1594810656333999426),
-  (`Gabbro.Core.Ast.LowLevel.CapsAussage, 16110085919305209277),
-  (`Gabbro.Core.Ast.LowLevel.CyclesAussage, 8763450194998352770),
-  (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 2828268800271736303),
+  (`Gabbro.Core.Ast.LowLevel.CapsAussage, 10069155225531782829),
+  (`Gabbro.Core.Ast.LowLevel.CyclesAussage, 1153415617784773598),
+  (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 4574563999242940647),
   (`Gabbro.Core.Ast.LowLevel.RegionAtElseAussage, 8349498967442876692),
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 6588652781109702435),
   (`Gabbro.Core.Katalog.Rows.FaultEnvelopeAussage, 10573586572111909873),
   (`Gabbro.Core.Katalog.Rows.FaultScheduleWithinEnvelopeAussage, 16800609547122130731),
   (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351),
   (`Gabbro.Core.Katalog.attestationRowWellFormedStatement, 7261275664198566124),
-  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341)]
+  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341),
+  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 0)]
 
 end Gabbro.Core.Waechter
