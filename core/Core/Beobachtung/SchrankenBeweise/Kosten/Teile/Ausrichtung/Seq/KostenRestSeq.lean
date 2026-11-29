@@ -95,7 +95,7 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
       rw [profile]
       simp only [Option.bind_eq_bind, Option.bind_some, Option.join_some]
       rw [hnext]
-      simp only [Option.some.injEq]
+      simp only [Option.join_some, Option.bind_some]
       rw [if_pos hname]
     · rw [← here]
       exact drop
