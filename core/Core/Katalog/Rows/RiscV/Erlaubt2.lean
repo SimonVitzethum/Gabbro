@@ -26,7 +26,7 @@ inductive LbEv where
 
 instance : Fintype LbEv where
   elems := {LbEv.iX, LbEv.iY, LbEv.rY, LbEv.wX, LbEv.rX, LbEv.wY}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev LbLab : LbEv → Etikett Bool Nat
   | LbEv.iX => ⟨.schreiben, false, .rlx, 0, 0⟩
@@ -152,7 +152,7 @@ inductive MpEv where
 
 instance : Fintype MpEv where
   elems := {MpEv.iX, MpEv.iY, MpEv.wd, MpEv.wf, MpEv.rF, MpEv.rD}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev MpLab : MpEv → Etikett Bool Nat
   | MpEv.iX => ⟨.schreiben, false, .rlx, 0, 0⟩
@@ -278,7 +278,7 @@ inductive WrcEv where
 
 instance : Fintype WrcEv where
   elems := {WrcEv.ix, WrcEv.iy, WrcEv.wx, WrcEv.r1, WrcEv.wy, WrcEv.r2, WrcEv.r3}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev WrcLab : WrcEv → Etikett Bool Nat
   | WrcEv.ix => ⟨.schreiben, false, .rlx, 0, 0⟩

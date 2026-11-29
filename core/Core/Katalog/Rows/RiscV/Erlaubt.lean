@@ -27,7 +27,7 @@ open SbRvEv
 
 instance : Fintype SbRvEv where
   elems := {ix, iy, a1, b1, a2, b2}
-  complete := by intro x; cases x <;> simp
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev sbRvLab : SbRvEv → Etikett Bool Nat
   | ix => ⟨.schreiben, false, .rlx, 0, 0⟩
