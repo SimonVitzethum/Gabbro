@@ -51,7 +51,8 @@ private theorem tyFits_cold_false (ty : Ty .value) (layout : AsyncFrameLayout)
     (clean : KeinColonTy ty) : tyFits ty layout.type = false := by
   have different : ty ≠ layout.type := keinColonTy_ungleich ty layout clean
   simp only [AsyncFrameLayout.type, variantValueType] at different
-  cases ty <;> simp only [tyFits, AsyncFrameLayout.type, variantValueType, different]
+  cases ty <;> simp only [tyFits, AsyncFrameLayout.type, variantValueType, different,
+    decide_false]
 
 /-- Direct call arguments whose types are source-shaped cannot match the
     generated cold-frame parameter of an asynchronous head. -/
