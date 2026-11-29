@@ -21,6 +21,24 @@ theorem StimmtAmKontext_nach_iommu (c : Kontext) {k run t offer read s spur next
   rw [IommuSchritt.frame step]
   exact ⟨rfl, rfl⟩
 
+/-- An interrupt delivery wakes exactly the handler context, whose status was at rest. A running
+    context is therefore untouched: its frame is identical and so is its status. -/
+theorem StimmtAmKontext_nach_interrupt (c : Kontext) {frag : Fragment} {platform : Plattform}
+    {run t id s spur next}
+    (step : UnterbrechungsSchritt (frag.einheit platform).einrichtung run t id s spur next)
+    (hclaeuft : s.status c = .laeuft) : StimmtAmKontext c next s := by
+  obtain ⟨k, irq, hctx, nmi, _, _, _, hruht, _, _, hnext⟩ := step
+  refine ⟨?_, ?_⟩
+  · rw [hnext]
+    change Function.update s.status hctx Status.laeuft c = s.status c
+    by_cases h : hctx = c
+    · subst h
+      rw [hclaeuft] at hruht
+      cases hruht
+    · rw [Function.update_of_ne h]
+  · rw [hnext]
+    rfl
+
 /-- The protocol of a context step keeps the local map of every context, and keeps the status of
     every context but the acting one; a thread start only wakes the machine-created thread, which
     rests beforehand and is therefore distinct from a running context. -/
