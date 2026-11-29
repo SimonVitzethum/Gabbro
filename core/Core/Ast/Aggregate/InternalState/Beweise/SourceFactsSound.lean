@@ -45,16 +45,16 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
   let p := fragment .unit tree
   let forward := p.code.all vorwaertsBefehl
   let whole := guardedNumericFact p.code b
-  let prefix := guardedNumericFact (p.code.take pc) b
+  let pref := guardedNumericFact (p.code.take pc) b
   have hsrc : sourceNumericFacts tree pc =
-      (if forward && !whole.any NumericFact.check then prefix.or whole else whole).map
+      (if forward && !whole.any NumericFact.check then pref.or whole else whole).map
         (fun f => [f]) := by
     unfold sourceNumericFacts
     cases b <;>
       simp only [List.getElem?_toArray, hget, Option.bind_eq_bind, pure, Option.pure_def]
     all_goals cases relevant
   rw [hsrc] at rowAt
-  cases hcase : (if forward && !whole.any NumericFact.check then prefix.or whole else whole) with
+  cases hcase : (if forward && !whole.any NumericFact.check then pref.or whole else whole) with
   | none => simp [hcase] at rowAt
   | some fact =>
       have hrow : row = [fact] := by simpa [hcase] using rowAt
@@ -63,7 +63,7 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
         simpa only [List.all_cons, List.all_nil, Bool.true_and] using rowChecked
       by_cases hbranch : forward && !whole.any NumericFact.check = true
       · rw [if_pos hbranch] at hcase
-        cases hpref : prefix with
+        cases hpref : pref with
         | none =>
             refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
             simpa [hpref] using hcase
@@ -77,7 +77,8 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
 private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
     (hf : RahmenErfuellt code frame) (base count : Nat)
     (fact : NumericFact)
-    (hfact : guardedNumericFact code (.liesArray base .int count) = some fact)
+    (element : Ty .value)
+    (hfact : guardedNumericFact code (.liesArray base element count) = some fact)
     (g : Ganzzahl) (hz : frame.zahl (base + 1) = some g) :
     fact.Describes (Span.index g.zahl.wert count) := by
   unfold guardedNumericFact at hfact
