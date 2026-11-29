@@ -102,7 +102,7 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
         RufSupplyKosten.of_keinRuf rfl
           (keinRuf_einzel .rueckVoid (by intro art; simp only [kostenTaktart] at art; cases art))
       have total := RufSupplyKosten.append (RufSupplyKosten.append prologS bodyS) retS
-      simpa only [attach, prolog, returnRow, List.append_assoc, List.map_append,
+      simpa only [attach, oracle, prolog, returnRow, Option.getD_some, List.append_assoc, List.map_append,
         List.map_cons, List.map_nil, List.map_map, Function.comp_def,
         Option.map_some] using total
 
