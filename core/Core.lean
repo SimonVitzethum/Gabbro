@@ -53,6 +53,7 @@ public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
 public import Core.Katalog.Rows.Aussage
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
+public import Core.Ast.LowLevel.Exec.Proofs.CapsElse
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
 public import Core.Katalog.Rows.EccMemory

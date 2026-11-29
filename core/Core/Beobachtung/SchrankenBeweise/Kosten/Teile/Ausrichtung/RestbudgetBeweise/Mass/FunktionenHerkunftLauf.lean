@@ -135,7 +135,7 @@ theorem funktionenHerkunft_lauf (p : Fragment) (P : Plattform)
     (run : Laeufe (p.einheit P bounds) h ρ)
     (u : Ast.Unit) (codeEq : p.code = (programm u).code)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunktionenHerkunft u (s.lokal c) := by
-  refine rahmenInvariant_lauf_eltern p P bounds run ?start ?transfer ?reply ?halt ?advance ?kind t cut
+  refine rahmenInvariant_lauf_eltern p P bounds run ?start ?transfer ?reply ?halt ?springe ?kind t cut
   · intro scope pc platform regions channels f mem
     simp only [Rahmen.start] at mem
     cases mem
@@ -147,7 +147,7 @@ theorem funktionenHerkunft_lauf (p : Fragment) (P : Plattform)
     exact fhMitFunktionen gut (fhVerbraucheSchreibeFunktionen dst q r a)
   · intro r gut reason
     exact fhHalt gut reason
-  · intro r gut
+  · intro r pc gut
     exact fhWeiter gut
   · intro r pc gut
     exact fhKind pc gut
