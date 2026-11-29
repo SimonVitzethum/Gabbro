@@ -62,7 +62,7 @@ private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
       simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe,
         Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr,
         Rahmen.ruf, Rahmen.setzeMass, Rahmen.eintrittArgumente, Rahmen.bindeRegion]
-      repeat' first | rfl | split
+      repeat' first | rfl | split | subst_vars | assumption
 
 private theorem FunktionenHerkunft.halt {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (reason : Abschluss) :
