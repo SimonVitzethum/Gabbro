@@ -53,6 +53,7 @@ mutual
       | exact labeledCode_keinRuecken _ _
       | exact caseCode_keinRuecken _ _
       | exact KeinRueckenbefehl.nil
+termination_by structural tree
 
   theorem itemCode_keinRuecken (slot : Nat) (items : ExprItems scope types) :
       KeinRueckenbefehl (itemCode slot items).code := by
@@ -61,6 +62,7 @@ mutual
     | next head tail =>
         simpa only [itemCode, Fragment.anhaengen] using
           KeinRueckenbefehl.append (expr_keinRuecken slot head) (itemCode_keinRuecken (slot + 1) tail)
+termination_by structural items
 
   theorem labeledCode_keinRuecken (slot : Nat) (items : LabeledItems scope labels types) :
       KeinRueckenbefehl (labeledCode slot items).code := by
@@ -69,12 +71,14 @@ mutual
     | next _ head tail =>
         simpa only [labeledCode, Fragment.anhaengen] using
           KeinRueckenbefehl.append (expr_keinRuecken slot head) (labeledCode_keinRuecken (slot + 1) tail)
+termination_by structural items
 
   theorem caseCode_keinRuecken (slot : Nat) (payload : CasePayload scope payload) :
       KeinRueckenbefehl (caseCode slot payload).code := by
     cases payload with
     | nullary _ => simpa only [caseCode, Fragment.leer] using (KeinRueckenbefehl.nil)
     | value expression => simpa only [caseCode] using expr_keinRuecken slot expression
+termination_by structural payload
 
 end
 
@@ -101,28 +105,28 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
     KeinRueckenbefehl (LaderDeclCode tree) := by
   cases tree with
   | constant name ordinary written valid value static fits =>
-      simpa only [LaderDeclCode, decl, Fragment.anhaengen, Fragment.einzel] using
+      simpa only [LaderDeclCode, decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code] using
         KeinRueckenbefehl.append (expr_keinRuecken 0 value)
           (KeinRueckenbefehl.single (fun d h => by rcases h with h | ⟨_, h⟩ <;> cases h))
   | record exported name fields valid distinct =>
-      simpa only [LaderDeclCode, decl, Fragment.einzel] using
+      simpa only [LaderDeclCode, decl, Fragment.einzel, Fragment.mitScope_code] using
         (KeinRueckenbefehl.single (fun d h => by rcases h with h | ⟨_, h⟩ <;> cases h) :
           KeinRueckenbefehl [Befehl.definiereRecord name.val (recordLabels fields) (recordTypes fields)])
   | tagged exported name first tail valid distinct =>
-      simpa only [LaderDeclCode, decl, Fragment.einzel] using
+      simpa only [LaderDeclCode, decl, Fragment.einzel, Fragment.mitScope_code] using
         (KeinRueckenbefehl.single (fun d h => by rcases h with h | ⟨_, h⟩ <;> cases h) :
           KeinRueckenbefehl [Befehl.definiereVariante name.val (variantLabels (first :: tail))
             (variantPayloads (first :: tail))])
   | table item =>
-      simpa only [LaderDeclCode, decl, Fragment.einzel] using
+      simpa only [LaderDeclCode, decl, Fragment.einzel, Fragment.mitScope_code] using
         (KeinRueckenbefehl.single (fun d h => by rcases h with h | ⟨_, h⟩ <;> cases h) :
           KeinRueckenbefehl [tableInstruction item])
   | effectGroup item =>
-      simpa only [LaderDeclCode, decl, Fragment.einzel] using
+      simpa only [LaderDeclCode, decl, Fragment.einzel, Fragment.mitScope_code] using
         (KeinRueckenbefehl.single (fun d h => by rcases h with h | ⟨_, h⟩ <;> cases h) :
           KeinRueckenbefehl [Befehl.definiereEffektgruppe item.resolved])
   | environment name abi row secret =>
-      simpa only [LaderDeclCode, decl, Fragment.einzel] using
+      simpa only [LaderDeclCode, decl, Fragment.einzel, Fragment.mitScope_code] using
         (KeinRueckenbefehl.single (fun d h => by rcases h with h | ⟨_, h⟩ <;> cases h) :
           KeinRueckenbefehl [Befehl.waehleUmgebung name abi row])
   | asyncFunction args =>
@@ -133,7 +137,8 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
           (writtenResult args.1.result) before.length (declaredEffects args.1.effects)
           (asyncPollBody args.1.name (args.1.parameters.map fun p => (Parameter.written p).type)
             (functionCode args.1.result none args.1.body))] by
-        simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, List.take_cons]]
+        simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+          asyncFunctionFragment, List.take_cons]]
       exact KeinRueckenbefehl.single (fun d h => by
         simp only [asyncFunctionHeader, Fragment.functionHeader, Rueckkantenbefehl,
           reduceCtorEq, false_or, exists_false] at h)
@@ -143,7 +148,8 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
           distinct returns effects : Decl before before)).code.take 1 =
         [functionInstruction before name parameters result measure.isSome
           (functionCode result measure body) (declaredEffects effects)] by
-        simp only [decl, Fragment.mitScope_code, List.take_cons]]
+        simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+          List.take_cons]]
       exact KeinRueckenbefehl.single (fun d h => by
         simp only [functionInstruction, Fragment.functionHeader, Rueckkantenbefehl,
           reduceCtorEq, false_or, exists_false] at h)
