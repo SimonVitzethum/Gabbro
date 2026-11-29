@@ -314,7 +314,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               simp only [List.append_nil]
               rw [← hd]
               have hpos : 0 < (decl first).code.length := declCode_pos_seq first
-              have mapLen : (List.map (fun row => some ⟨none, row⟩)
+              have mapLen : (List.map (fun row => some (KostenRestOrt.mk none row))
                   ((⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile).vor
                     (decl first).code.length)).length = (decl first).code.length := by
                 simp only [List.length_map, KostenRestZeile.vor_laenge]
@@ -332,6 +332,8 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
             simp only [List.length_append]
             have hp := declCode_pos_seq d'
             omega
+          have tailPos' : 0 < (decl d').code.length + (unitBody rest').code.length := by
+            simpa only [List.length_append] using tailPos
           have codeIdx : ((decl first).code ++ ((decl d').code ++ (unitBody rest').code)).length - 1 =
               (decl first).code.length + (((decl d').code ++ (unitBody rest').code).length - 1) := by
             simp only [List.length_append]
