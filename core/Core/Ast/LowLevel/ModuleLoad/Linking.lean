@@ -60,7 +60,13 @@ theorem interface_calls_typed : InterfaceCallsTypedAussage := by
   intro plan iface allMatch covered m member call callMember
   unfold aufrufeGedeckt at covered
   have moduleChecked := List.all_eq_true.mp covered m member
-  have callChecked := List.all_eq_true.mp (Bool.and_eq_true.mp moduleChecked).1 call callMember
+  have checked : ((aufrufe m.fragment).all fun c =>
+        (alleDefinitionen plan).any fun d => (d.name.val == c.name.val) &&
+          signaturPasst c.params c.result d.params d.result) = true ∧
+      ((starteZiele m.fragment).all fun z =>
+        (alleDefinitionen plan).any fun d => d.name.val == z.val) = true := by
+    simpa only [Bool.and_eq_true] using moduleChecked
+  have callChecked := List.all_eq_true.mp checked.1 call callMember
   have resolved : (alleDefinitionen plan).any (fun d => (d.name.val == call.name.val) &&
       signaturPasst call.params call.result d.params d.result) = true := by
     simpa only using callChecked
