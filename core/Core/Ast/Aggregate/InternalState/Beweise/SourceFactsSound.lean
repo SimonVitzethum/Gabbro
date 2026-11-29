@@ -87,6 +87,7 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
       | some pf =>
           have heq : pf = fact := by simpa [hpref] using hor
           have hforward : p.code.all vorwaertsBefehl = true := by
+            change forward = true
             have hb : forward && !whole.any NumericFact.check = true := hcond
             cases hfwd : forward <;> simp [hfwd] at hb ⊢
           refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr ⟨rfl, hforward⟩⟩
@@ -165,11 +166,13 @@ private theorem tempOfTextBind {capacity : Nat} {frame : Rahmen} {base : Nat}
     {text : TextValue capacity}
     (h : (frame.temp base).bind (wertAls (.text capacity)) = some text) :
     ∃ d, frame.temp base = some d ∧ wertAls (.text capacity) d = some text := by
-  cases hd : frame.temp base with
-  | none => simp [hd] at h
+  cases htemp : frame.temp base with
+  | none => simp [htemp] at h
   | some d =>
-      refine ⟨d, rfl, ?_⟩
-      simpa using h
+      have h' : wertAls (.text capacity) d = some text := by
+        rw [htemp] at h
+        simpa using h
+      exact ⟨d, htemp, h'⟩
 
 private theorem prefixRahmen (p : Fragment) (platform : Plattform)
     (run : Maschine.I.Lauf (p.einheit platform)) (valid : Maschine.I.Laeufe (p.einheit platform) run)
@@ -325,7 +328,7 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
                   [.span ⟨Interval.point 0, ⟨0, (capacity : Int)⟩, Interval.point (capacity : Int)⟩] := by
                 unfold sourceNumericFacts at rowAt
                 simpa only [List.getElem?_toArray, hget, Option.bind_eq_bind,
-                  Option.bind_some, Option.some.injEq] using rowAt
+                  Option.bind_some, pure, Option.pure_def, Option.some.injEq] using rowAt
               rw [hrow]
               exact List.Forall₂.cons (textLengthFactDescribes capacity text) List.Forall₂.nil
     | _ =>
