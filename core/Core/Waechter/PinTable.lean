@@ -8,6 +8,8 @@ namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
+
+end Gabbro.Core.Waechter
 #[(`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 1313407931590539574),
   (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 8133722254988450677),
   (`Gabbro.Core.Katalog.NestedGuestTranslationAussage, 10177423217496822110),
@@ -306,6 +308,18 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 2828268800271736303),
   (`Gabbro.Core.Ast.LowLevel.RegionAtElseAussage, 11738109193274794708),
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 12396018312261372943),
-  (`Gabbro.Core.Katalog.AcceleratorOhneZeileAussage, 8596483567572887864)]
-
-end Gabbro.Core.Waechter
+  (`Gabbro.Core.Katalog.AcceleratorOhneZeileAussage, 8596483567572887864),
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceAnswerNeverFailsAussage, 7620351115651570155),
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceAnswerNeverFailsErfuellbarAussage, 11772399608220763916),
+  (`Gabbro.Core.Ast.LowLevel.Device.PlainReadAbgelehntAussage, 12110510118122276771),
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceOutsideFailureTakesElseAussage, 12776523291721448766),
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceOutsideFailureTakesElseErfuellbarAussage, 16446153949618103979),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.ResolveAtTotalAussage, 12053810717050078966),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.ConfigsFiniteAussage, 14191293275835981223),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.SelectionErfuellbarAussage, 15061363532678993876),
+  (`Gabbro.Core.Ast.LowLevel.Auswahl.AcceptedAllConfigsErfuellbarAussage, 15384874313911652963),
+  (`Gabbro.Core.Katalog.Rows.FaultEnvelopeAussage, 10573586572111909873),
+  (`Gabbro.Core.Katalog.Rows.FaultScheduleWithinEnvelopeAussage, 16800609547122130731),
+  (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351),
+  (`Gabbro.Core.Katalog.attestationRowWellFormedStatement, 7261275664198566124),
+  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341)]
