@@ -125,7 +125,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       · intro j hj hjlt S found
         by_cases ja : j < a.code.length
         · exact (step.1 noStop).1 j hj ja S
-            (by rw [quellScopeAt_anhaengen_links hbBounded ja]; exact found)
+            (by rw [← quellScopeAt_anhaengen_links hbBounded ja]; exact found)
         · have jmid : j = a.code.length := by
             have := (step.1 noStop).2.1 j hj
             omega
@@ -148,7 +148,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       · have cont := step.2.1 k hk j hj
         constructor
         · intro S found
-          exact cont.1 S (by rw [quellScopeAt_anhaengen_links hbBounded ja]; exact found)
+          exact cont.1 S (by rw [← quellScopeAt_anhaengen_links hbBounded ja]; exact found)
         · intro jeq
           have : j ≠ (a.anhaengen b).code.length := by rw [hlen]; omega
           exact (this jeq).elim
@@ -158,7 +158,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         subst j
         have cont := step.2.1 k hk a.code.length (by omega)
         constructor
-        · intro S found
+        · intro hjlen S found
           have atExit := cont.2 (by omega)
           have hbnd := anhaengen_boundary_height hbComplete bEntry haBounded hbEmpty found rfl
           omega
@@ -199,6 +199,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       refine ⟨?_, ?_, ?_⟩
       · intro j hj hjlt S found
         have j' : Nat := j - a.code.length
+        have hjgeA : a.code.length ≤ j := by rw [hlen] at hjlt; omega
         have hbRel : (cmd.auswerten r live).pc = (pc0 + a.code.length) + j' := by omega
         have reached := (step.1 noStop).1 j' hbRel (by omega)
         have eqs : (a.anhaengen b).quellScopeAt j = b.quellScopeAt j' := by
@@ -209,6 +210,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         exact reached S (by rw [eqs] at found; exact found)
       · intro j hj hjge
         have j' : Nat := j - a.code.length
+        have hjgeA : a.code.length ≤ j := by rw [hlen] at hjlt; omega
         have hbRel : (cmd.auswerten r live).pc = (pc0 + a.code.length) + j' := by omega
         have := (step.1 noStop).2.1 j' hbRel
         rw [hlen] at hjge
@@ -218,6 +220,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         exact (step.1 noStop).2.2 hbRel
     · intro k hk j hj
       have j' : Nat := j - a.code.length
+      have hjgeA : a.code.length ≤ j := by rw [hlen] at hjge; omega
       have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
       have cont := step.2.1 k hk j' hbRel
       constructor
@@ -231,11 +234,10 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       · intro jeq
         have exitEq := cont.2 (by omega)
         rw [hlen] at jeq
-        have : j' = b.code.length := by omega
-        rw [this] at exitEq
         exact exitEq
     · intro k hk j hj hjge
       have j' : Nat := j - a.code.length
+      have hjgeA : a.code.length ≤ j := by rw [hlen] at hjge; omega
       have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
       have := step.2.2 k hk j' hbRel
       rw [hlen] at hjge
