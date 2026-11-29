@@ -113,8 +113,8 @@ theorem erwerbBild (L : LowerRiscV G H W ab) (a : E) (hl : G.liest a) (hs : (G.m
   refine ⟨(L.liest a).2 hl, ?_⟩
   rw [L.modus a]
   cases m : G.modus a with
-  | na => exact False.elim hs
-  | rlx => exact False.elim hs
+  | na => exact False.elim (by simpa only [m] using hs)
+  | rlx => exact False.elim (by simpa only [m] using hs)
   | ra => exact Or.inl rfl
   | sc => exact Or.inr rfl
 
@@ -126,8 +126,8 @@ theorem freigabeBild (L : LowerRiscV G H W ab) (a : E) (hs : G.schreibt a)
   refine ⟨(L.schreibt a).2 hs, ?_⟩
   rw [L.modus a]
   cases m : G.modus a with
-  | na => exact False.elim hst
-  | rlx => exact False.elim hst
+  | na => exact False.elim (by simpa only [m] using hst)
+  | rlx => exact False.elim (by simpa only [m] using hst)
   | ra => exact Or.inl rfl
   | sc => exact Or.inr rfl
 
