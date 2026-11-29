@@ -182,7 +182,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         [some (KostenRestOrt.mk name layout.2)] ++ [some (KostenRestOrt.mk name (tail.zahle 1))]
       have headSupply' : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some (KostenRestOrt.mk name r)))
-          (tailPlaces ++ (postPlaces ++ suffix)) := by
+          (tailPlaces ++ postPlaces ++ suffix) := by
         have vor1 : tail.vor 1 = [tail.zahle 1] := by
           simp only [KostenRestZeile.vor, List.range_succ, List.range_zero,
             List.nil_append, List.map_cons, List.map_nil, Nat.sub_zero]
@@ -252,8 +252,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           noPlaces suffix := by
         have noProfile' : bracedRestProfil oracle (pc + headCode.length + yesRows.length + 1)
             tail no = some noRows := by
-          dsimp only [headCode]
-          exact noProfile
+          simpa only [headCode, List.length_append, List.length_singleton] using noProfile
         have inner := bracedRestProfil_supplyF oracle oracleBound name no
           (pc + headCode.length + yesRows.length + 1) tail (rows := noRows)
           (suffix := suffix) noProfile' suffixHead
