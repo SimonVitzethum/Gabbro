@@ -42,7 +42,8 @@ private theorem declRestProfil_erfolg {before after : Scope} (inner : Option Kos
     ∃ left, declRestProfil inner pc cont d = some left :=
   match d with
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
-      obtain ⟨rows, hrows⟩ := finite decreases body
+      obtain ⟨rows, hrows⟩ := finite (scope := functionScope before parameters)
+        (result := writtenResult result) decreases body
       refine ⟨some ⟨none, cont.zahle 1⟩ :: rows.map (Option.map (KostenRestOrt.mk (some name))), ?_⟩
       change (funktionRestProfil inner (pc + 1) decreases body).bind
         (fun rows => some (some ⟨none, cont.zahle 1⟩ ::
@@ -70,13 +71,13 @@ private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option
     have funFinite : ∀ {scope : Scope} {result : Option (Ty .value)}
         (measure : Option (Measure scope)) (body : BracedBlock result scope),
         ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows := by
-      intro measure body
-      exact funktionRestProfil_erfolg (inner := inner) (pc := pc + 1) (measure := measure)
-        (body := body) (fun table htable => by
+      intro scope result measure body
+      exact funktionRestProfil_erfolg (inner := inner) (pc := pc + 1)
+        (fun table htable => by
           subst inner
           exact finite _ _)
     obtain ⟨left, hleft⟩ := declRestProfil_erfolg inner pc cont first funFinite
-    obtain ⟨right, hright⟩ := ih (pc + left.length) finite
+    obtain ⟨right, hright⟩ := ih (pc + left.length)
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
     rw [hleft, hright]
