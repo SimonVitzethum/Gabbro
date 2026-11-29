@@ -109,7 +109,8 @@ private theorem unitBodyRufe {before after} (body : UnitBody before after) :
 private theorem programmRufe (u : Ast.Unit) :
     RufeAusQuelle (programm u).code u.2.callSites := by
   simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, Fragment.mitScope_code, RufeAusQuelle.append_iff]
-  exact ⟨unitBodyRufe u.2, RufeAusQuelle.nil u.2.callSites⟩
+  exact ⟨unitBodyRufe u.2,
+    RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := u.2.callSites)⟩
 
 
 /-- A unique synchronous signature names a synchronous function declaration,
@@ -131,10 +132,17 @@ private theorem signaturHatKern {before after} (body : UnitBody before after)
             exact ⟨⟨⟨_, _, fnBody⟩, decreases⟩, rfl⟩
           · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
               simpa [CallSignature.resolve, UnitBody.callSignatures, same] using resolved
-            exact ih resolvedRest
+            simpa only [findeKern, same, if_false] using ih resolvedRest
       | asyncFunction args =>
           by_cases same : args.1.name.val == name.val
-          · simp [CallSignature.resolve, UnitBody.callSignatures, same] at resolved
+          · cases hfilter : List.filter (fun signature => signature.name.val == name.val)
+                rest.callSignatures with
+            | nil =>
+                simp [CallSignature.resolve, UnitBody.callSignatures, same, hfilter] at resolved
+                subst sig
+                simp at sync
+            | cons x xs =>
+                simp [CallSignature.resolve, UnitBody.callSignatures, same, hfilter] at resolved
           · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
               simpa [CallSignature.resolve, UnitBody.callSignatures, same] using resolved
             exact ih resolvedRest
