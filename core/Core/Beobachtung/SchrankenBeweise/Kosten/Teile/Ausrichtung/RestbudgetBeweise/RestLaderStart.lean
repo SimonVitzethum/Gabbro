@@ -38,7 +38,7 @@ theorem volleAufrufEbenen_erste {kerne : List (Identifier × FunktionsKern)} {ba
   dsimp only [volleAufrufEbenen] at computed
   cases layer : schaetzeAufrufebene kerne basis with
   | none => simp only [layer, Option.bind_eq_bind, Option.bind_none] at computed; cases computed
-  | some first => exact ⟨first, layer⟩
+  | some first => exact ⟨first, rfl⟩
 
 theorem schaetzeAufrufebene_erfolg {kerne : List (Identifier × FunktionsKern)} {inner outer : KostenTabelle}
     (computed : schaetzeAufrufebene kerne inner = some outer) :
@@ -65,6 +65,7 @@ theorem schaetzeAufrufebene_erfolg {kerne : List (Identifier × FunktionsKern)} 
       | some restRows =>
         simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
           Option.some.injEq] at computed
+        have outerEq : firstRow :: restRows = outer := Option.some.inj computed
         subst outer
         rcases mem with rfl | mem
         · dsimp only [f] at hfirst
@@ -83,8 +84,19 @@ theorem funktionsKerne_step_subset {before mid after} (first : Decl before mid)
   | function name ordinary parameters result valid decreases body distinct returns effects =>
     simp only [funktionsKerne, List.mem_cons]
     exact Or.inr mem
-  | constant .. | record .. | tagged .. | table .. | effectGroup .. |
-    environment .. | asyncFunction .. =>
+  | constant name ordinary written valid value static fits =>
+    simpa only [funktionsKerne] using mem
+  | record exported name fields valid distinct =>
+    simpa only [funktionsKerne] using mem
+  | tagged exported name first' tail valid distinct =>
+    simpa only [funktionsKerne] using mem
+  | table item =>
+    simpa only [funktionsKerne] using mem
+  | effectGroup item =>
+    simpa only [funktionsKerne] using mem
+  | environment name abi row secret =>
+    simpa only [funktionsKerne] using mem
+  | asyncFunction args =>
     simpa only [funktionsKerne] using mem
 
 theorem funktionRestProfil_erfolg {inner : Option KostenTabelle} {pc : Nat}
@@ -173,31 +185,43 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
   | succ n =>
     obtain ⟨first, hfirst⟩ := volleAufrufEbenen_erste computedFull
     have basisNames : basis.map Prod.fst = kerne.map Prod.fst := basisTabelle_namen kerne
-    have firstNames : first.map Prod.fst = kerne.map Prod.fst := schaetzeAufrufebene_namen hfirst
-    have lower : volleAufrufEbenen kerne n basis = some (kostenEbene u n) := by
-      unfold kostenEbene
-      rfl
-    have lowerNames : (kostenEbene u n).map Prod.fst = kerne.map Prod.fst :=
-      volleAufrufEbenen_namen basisNames lower
-    have entrySuccess : ∀ entry, entry ∈ kerne →
-        ∃ cost, schaetzeBracedBlock
-          (fun callee site => ((some (kostenEbene u n)).bind (fun table => table.lookup callee)).map (site + ·))
-          entry.2.koerper.2.2 = some cost := by
-      intro entry mem
-      obtain ⟨c, hc⟩ := schaetzeAufrufebene_erfolg hfirst entry mem
-      obtain ⟨c', hc'⟩ := option_ist_some_zeuge
-        ((schaetzeBracedBlock_isSome_erhaelt (tabellenOracle_traegt
-          (basisNames.symm.trans lowerNames)) entry.2.koerper.2.2 (by rw [hc]; rfl)))
-      exact ⟨c', hc'⟩
-    have body : ∃ rows, unitBodyRestProfil (some (kostenEbene u n)) 0 (1 + main + 1) u.2 = some rows := by
-      apply unitBodyRestProfil_erfolg (some (kostenEbene u n)) 0 (1 + main + 1) u.2
-      intro table htable
-      cases htable
-      exact entrySuccess
-    obtain ⟨rows, hrows⟩ := body
-    refine ⟨rows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩], ?_⟩
-    unfold unitRestProfil
-    dsimp only
-    simp only [computed, callee, hrows, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+    cases hlow : kostenEbene u n with
+    | none =>
+        have body : ∃ rows, unitBodyRestProfil none 0 (1 + main + 1) u.2 = some rows := by
+          apply unitBodyRestProfil_erfolg none 0 (1 + main + 1) u.2
+          intro table hnone
+          cases hnone
+        obtain ⟨rows, hrows⟩ := body
+        refine ⟨rows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩], ?_⟩
+        unfold unitRestProfil
+        dsimp only
+        simp only [computed, callee, hlow, hrows, Option.bind_eq_bind, Option.bind_some,
+          Option.pure_def]
+    | some mid =>
+        have hlow' : volleAufrufEbenen kerne n basis = some mid := by
+          unfold kostenEbene at hlow
+          exact hlow
+        have lowerNames : mid.map Prod.fst = kerne.map Prod.fst :=
+          volleAufrufEbenen_namen basisNames hlow'
+        have entrySuccess : ∀ entry, entry ∈ kerne →
+            ∃ cost, schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
+              entry.2.koerper.2.2 = some cost := by
+          intro entry mem
+          obtain ⟨c, hc⟩ := schaetzeAufrufebene_erfolg hfirst entry mem
+          obtain ⟨c', hc'⟩ := option_ist_some_zeuge
+            (schaetzeBracedBlock_isSome_erhaelt (tabellenOracle_traegt
+              (basisNames.symm.trans lowerNames)) entry.2.koerper.2.2 (by rw [hc]; rfl))
+          exact ⟨c', hc'⟩
+        have body : ∃ rows, unitBodyRestProfil (some mid) 0 (1 + main + 1) u.2 = some rows := by
+          apply unitBodyRestProfil_erfolg (some mid) 0 (1 + main + 1) u.2
+          intro table ht
+          cases ht
+          exact entrySuccess
+        obtain ⟨rows, hrows⟩ := body
+        refine ⟨rows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩], ?_⟩
+        unfold unitRestProfil
+        dsimp only
+        simp only [computed, callee, hlow, hrows, Option.bind_eq_bind, Option.bind_some,
+          Option.pure_def]
 
 end Gabbro.Core.Beobachtung
