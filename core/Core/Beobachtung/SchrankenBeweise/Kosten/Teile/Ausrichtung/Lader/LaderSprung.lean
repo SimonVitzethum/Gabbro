@@ -36,12 +36,14 @@ private theorem laderPc_bis (tree : UnitBody before after) (off : Nat)
       intro pc ziel b lookup here noDef lo hi bound
       rcases here with ⟨sp, spMem, spLo, spHi⟩
       simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup hi
+      simp only [List.length_append, hlen, hlenTail] at hi
       simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false] at spMem
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
         have zielLe : ziel ≤ off + 1 := bound (off, off + 1)
-          (by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false, true_or]) (by omega) (by omega)
+          (by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false, true_or])
+          ⟨by omega, by omega⟩
         by_cases atEnd : ziel = off + 1
         · subst ziel
           exact ⟨(off + 1, off + 2),
@@ -51,7 +53,8 @@ private theorem laderPc_bis (tree : UnitBody before after) (off : Nat)
       · have pcEq : pc = off + 1 := by omega
         subst pc
         have zielLe : ziel ≤ off + 2 := bound (off + 1, off + 2)
-          (by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false, or_true]) (by omega) (by omega)
+          (by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false, or_true])
+          ⟨by omega, by omega⟩
         have zielEq : ziel = off + 1 := by omega
         subst ziel
         exact ⟨(off + 1, off + 2),
@@ -68,12 +71,12 @@ private theorem laderPc_bis (tree : UnitBody before after) (off : Nat)
         · have zielLe : ziel ≤ off + (LaderDeclCode first).length := bound
               (off, off + (LaderDeclCode first).length)
               (by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true])
-              spLo spHi
+              ⟨spLo, spHi⟩
           by_cases same : ziel < off + (LaderDeclCode first).length
           · exact ⟨(off, off + (LaderDeclCode first).length),
               by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], by omega, by omega⟩
           · have zielEq : ziel = off + (LaderDeclCode first).length := by omega
-            rw [← lenEq] at zielEq
+            rw [lenEq] at zielEq
             obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
             subst ziel
             exact ⟨sp', by simpa only [LaderSpans, List.mem_append] using Or.inr sp'mem, by omega, sp'pos⟩
@@ -102,12 +105,11 @@ private theorem laderPc_bis (tree : UnitBody before after) (off : Nat)
           simpa only [unitBody, Fragment.anhaengen] using hi
         have bound' : ∀ sq ∈ LaderSpans rest (off + (decl first).code.length),
             sq.1 ≤ pc ∧ pc < sq.2 → ziel ≤ sq.2 := by
-          intro sq sqMem sqLo sqHi'
+          intro sq sqMem sqHere
           apply bound sq
           · simp only [LaderSpans, List.mem_append]
             exact Or.inr sqMem
-          · exact sqLo
-          · exact sqHi'
+          · exact sqHere
         obtain ⟨sp', mem', lo', hiRest⟩ := ih (off + (decl first).code.length) (pre ++ (decl first).code)
           preLen pc ziel b lookup' ihHere noDef lo within' bound'
         exact ⟨sp', by simpa only [LaderSpans, List.mem_append] using Or.inr mem', lo', hiRest⟩
