@@ -192,8 +192,8 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
         by_contra ne
         have pos := (liftSeq_nichtLeer_iff_laeng armRows).1 ne
         omega
-      rw [emptyArms, armsRowsNil, List.append_nil, List.map_append, List.nil_append]
-      exact s1Band
+      simpa only [emptyArms, armsRowsNil, List.append_nil, List.map_append, List.map_nil]
+        using s1Band
     · have combined := seqBand_append_nichtSeq nonempty1 emptyArms s1Band s2Band (by
         intro b last
         have hlast := liftSeq_last_append_singleton (expr 0 value).code
