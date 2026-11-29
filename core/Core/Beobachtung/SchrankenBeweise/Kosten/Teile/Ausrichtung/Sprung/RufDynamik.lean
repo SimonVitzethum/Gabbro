@@ -56,9 +56,10 @@ theorem rahmenRuf_fortsetzung (r : Rahmen) (name : Identifier)
           | none =>
               let kont : Fortsetzung := ⟨r.pc + 1, r.temp, r.lokale, r.zaehler,
                 r.obergrenzen, r.funktion, r.mass, none⟩
-              by_cases hab : ((kont :: r.fortsetzungen).any
-                  (fun k => (k.funktion.map Subtype.val) == some name.val) &&
-                  !callee.misstAbstieg)
+              by_cases hab :
+                  (Option.map Subtype.val r.funktion = some name.val ∨
+                    ∃ x ∈ r.fortsetzungen, Option.map Subtype.val x.funktion = some name.val) ∧
+                    callee.misstAbstieg = false
               · exfalso
                 exact rufHalt_aktiv_falsch _ _ (by
                   simpa [Rahmen.ruf, hfind, hargs, hbind, hab] using active)
@@ -79,9 +80,10 @@ theorem rahmenRuf_fortsetzung (r : Rahmen) (name : Identifier)
                   | true =>
                       let kont : Fortsetzung := ⟨r.pc + 1, r.temp, r.lokale, r.zaehler,
                         r.obergrenzen, r.funktion, r.mass, some target⟩
-                      by_cases hab : ((kont :: r.fortsetzungen).any
-                          (fun k => (k.funktion.map Subtype.val) == some name.val) &&
-                          !callee.misstAbstieg)
+                      by_cases hab :
+                          (Option.map Subtype.val r.funktion = some name.val ∨
+                            ∃ x ∈ r.fortsetzungen, Option.map Subtype.val x.funktion = some name.val) ∧
+                            callee.misstAbstieg = false
                       · exfalso
                         exact rufHalt_aktiv_falsch _ _ (by
                           simpa [Rahmen.ruf, hfind, hargs, hbind, hres, hfits, hab] using active)
