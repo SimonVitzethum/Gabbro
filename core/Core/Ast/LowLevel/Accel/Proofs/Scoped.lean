@@ -66,12 +66,14 @@ def ScopedSwWideAussage : Prop :=
     scopeLe (commonScope (S.scope a) (S.scope b)) access →
       S.scopedSw access a b ↔ S.project.sw a b
 
-theorem scopedSwWide : ScopedSwWideAussage := by
-  change ∀ {E Ort Wert : Type} (S : ScopedGraph E Ort Wert) (access : SyncScope) (a b : E),
-    scopeLe (commonScope (S.scope a) (S.scope b)) access →
-      S.scopedSw access a b ↔ S.project.sw a b
-  intro E Ort Wert S access a b h
+theorem scopedSwWideDirect {E Ort Wert : Type} (S : ScopedGraph E Ort Wert)
+    (access : SyncScope) (a b : E)
+    (h : scopeLe (commonScope (S.scope a) (S.scope b)) access) :
+    S.scopedSw access a b ↔ S.project.sw a b := by
   simp only [ScopedGraph.scopedSw, h, true_and]
+
+theorem scopedSwWide : ScopedSwWideAussage := by
+  exact scopedSwWideDirect
 
 /-- A scope narrower than the meet of the actors creates no synchronisation
     in either direction. -/
@@ -256,9 +258,10 @@ theorem scopedNarrowSatisfiable : ScopedNarrowSatisfiableAussage := by
     left
     refine ⟨?_, ?_⟩
     · simp only [narrowLabFalse, Graph.schreibt, Art.schreibt]
-    · simp only [narrowLabTrue, Graph.liest, Art.liest, or_true]
+    · simp only [narrowLabTrue, Graph.liest, Art.liest, true_or]
   · unfold scopeLe commonScope
-    simp only [narrowScoped, scopeRank, if_true]
+    simp only [narrowScoped, scopeRank, if_true, Nat.le_refl]
+    change ¬ (3 ≤ 0)
     omega
   · exact narrowScopedNoHb .subgroup false true
   · exact narrowScopedNoHb .subgroup true false

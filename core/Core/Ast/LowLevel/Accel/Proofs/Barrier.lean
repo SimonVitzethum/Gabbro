@@ -36,17 +36,17 @@ theorem barrierNeverPartial : BarrierNeverPartialAussage := by
     · have hout : barrierStep group path state =
           .waiting { state with arrived := state.arrived + 1 } := by
         rw [hs, if_pos hlt]
-      rw [hout]
+      rw [← hstep, hout]
       exact ⟨hlt, rfl, rfl⟩
     · have hout : barrierStep group path state =
           .released ⟨0, state.generation + 1, state.events + 1⟩ := by
         rw [hs, if_neg hlt]
-      rw [hout]
+      rw [← hstep, hout]
       refine ⟨rfl, rfl, rfl, ?_⟩
       omega
   · have hout : barrierStep group path state = .refused := by
       rw [barrierStep, if_neg hu]
-    rw [hout]
+    rw [← hstep, hout]
     intro hne
     exact hu hne
 
@@ -88,8 +88,8 @@ theorem barrierSatisfiable : BarrierSatisfiableAussage := by
   · rw [barrierStep, if_pos]
     · rw [if_neg]
       · rfl
-      · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd,
-          Nat.reduceLT, not_false_eq_true]
+      · change ¬ (2 + 1 < 3)
+        omega
     · constructor
       · rfl
       · intro h

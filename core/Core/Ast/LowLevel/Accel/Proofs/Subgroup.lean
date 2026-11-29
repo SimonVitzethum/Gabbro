@@ -166,7 +166,7 @@ theorem subgroupSatisfiable : SubgroupSatisfiableAussage := by
         cases h
   · rw [subgroupBallot, if_pos]
     · simp only [subgroupBallotResult, List.map_cons, List.map_nil, ballotFrom,
-        Nat.reduceLT, if_true, if_false, Nat.reduceAdd, Nat.reduceMul]
+        Nat.reduceLT, Bool.false_eq_true, if_true, if_false, Nat.reduceAdd, Nat.reduceMul]
     · constructor
       · rfl
       · intro h
