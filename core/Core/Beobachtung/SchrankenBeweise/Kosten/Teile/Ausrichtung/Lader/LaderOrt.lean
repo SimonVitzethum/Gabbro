@@ -22,7 +22,7 @@ def LaderSpans : UnitBody before after → Nat → List (Nat × Nat)
 def LaderPcUnit (u : Ast.Unit) (pc : Nat) : Prop :=
   ∃ sp ∈ LaderSpans u.2 0, sp.1 ≤ pc ∧ pc < sp.2
 
-private theorem laderDeclCode_laenge (tree : Decl before after) :
+theorem LaderDeclCode.laenge_le (tree : Decl before after) :
     (LaderDeclCode tree).length ≤ (decl tree).code.length := by
   cases tree <;> simp only [LaderDeclCode, List.length_take] <;> omega
 
@@ -80,7 +80,7 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
       rcases spMem with spFirst | spRest
       · subst sp
         have bandLe : (LaderDeclCode first).length ≤ (decl first).code.length :=
-          laderDeclCode_laenge first
+          (LaderDeclCode.laenge_le first)
         have inside : pc < off + (decl first).code.length := by omega
         have iEq : pc - off < (LaderDeclCode first).length := by omega
         have declLookup : (decl first).code[pc - off]? = some b := by
