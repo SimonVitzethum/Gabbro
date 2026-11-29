@@ -205,6 +205,7 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
   | _ =>
       simp only [hd, declRestProfil] at profile
       cases profile
+      subst d
       let n := (decl d).code.length
       have hpos : 0 < n := by
         dsimp only [n]
@@ -221,7 +222,7 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
 
 /-- A generated function declaration ends with the non-sequential return
     instruction, so no successor row is owed at its last position. -/
-theorem declFunction_letzte_nichtSeq {before after} (d : Decl before after)
+theorem declFunction_letzte_nichtSeq {before} (d : Decl before before)
     (isFun : ∃ name ordinary params result valid measure body distinct returns effects,
       d = Decl.function name ordinary params result valid measure body distinct returns effects) :
     ∀ b, (decl d).code[(decl d).code.length - 1]? = some b → ¬ sequentialArt b := by
@@ -298,6 +299,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               simp only [hd, declRestProfil] at hleft
               cases hleft
               simp only [List.append_nil]
+              subst first
               let len := (decl first).code.length
               have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
               rw [List.length_map, KostenRestZeile.vor_laenge]
