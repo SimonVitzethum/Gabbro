@@ -69,22 +69,22 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
       List.length_replicate, List.length_singleton]
     omega
   · intro i b lookup
+    simp only [List.append_assoc] at lookup
     by_cases inside : i < (measurePrologue measure).code.length
     · have inProlog : (measurePrologue measure).code[i]? = some b := by
         rw [List.getElem?_append_left inside] at lookup
         exact lookup
       exact keinLoopPrologue measure i b inProlog
-    · by_cases inBody : i < (measurePrologue measure).code.length + (bracedBlock body).code.length
+    · rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
+      by_cases inBody : i - (measurePrologue measure).code.length <
+          (bracedBlock body).code.length
       · have slot : (List.replicate ((bracedBlock body).code.length + 1) none)[
             i - (measurePrologue measure).code.length]? = some b := by
-          rw [List.getElem?_append_right (Nat.le_of_not_gt inside),
-            List.getElem?_append_right (by omega : (measurePrologue measure).code.length +
-              (bracedBlock body).code.length ≤ (measurePrologue measure).code.length +
-                (bracedBlock body).code.length + 1)] at lookup
           simpa only [List.replicate, List.getElem?_const] using lookup
         cases slot
-      · have lower : (measurePrologue measure).code.length + (bracedBlock body).code.length ≤ i := by omega
-        rw [List.getElem?_append_right lower] at lookup
+      · have atRet : i - (measurePrologue measure).code.length =
+            (bracedBlock body).code.length := by omega
+        rw [atRet] at lookup
         simp only [List.getElem?_cons_zero] at lookup
         have bEq : b = .rueckVoid := Option.some.inj lookup.symm
         subst b
