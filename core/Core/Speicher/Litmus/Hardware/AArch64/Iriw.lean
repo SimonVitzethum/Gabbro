@@ -35,18 +35,9 @@ abbrev irPo (a b : IriwEv) : Prop :=
     (a = r1x ∧ b = r1y) ∨ (a = r2y ∧ b = r2x)
 
 abbrev irRf (a b : IriwEv) : Prop :=
-  match b with
-  | r1x => a = wx
-  | r1y => a = iy
-  | r2y => a = wy
-  | r2x => a = ix
-  | _ => False
+  (a = wx ∧ b = r1x) ∨ (a = iy ∧ b = r1y) ∨ (a = wy ∧ b = r2y) ∨ (a = ix ∧ b = r2x)
 
-abbrev irMo (a b : IriwEv) : Prop :=
-  match a with
-  | ix => b = wx
-  | iy => b = wy
-  | _ => False
+abbrev irMo (a b : IriwEv) : Prop := (a = ix ∧ b = wx) ∨ (a = iy ∧ b = wy)
 
 def irGraph : Graph IriwEv Bool Nat := ⟨irLab, irPo, irRf, irMo⟩
 
@@ -75,44 +66,30 @@ theorem ir_wf : irGraph.Wohlgeformt where
     cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by intro a; show ¬ irPo a a; cases a <;> decide
   rf_schreibt := by
-    intro w r h
-    cases r <;> simp only [irGraph, irRf, Graph.schreibt, irLab, Art.schreibt] at h ⊢
-    all_goals first | exact False.elim h | (subst w; trivial)
+    rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by
-    intro w r h
-    cases r <;> simp only [irGraph, irRf, Graph.liest, irLab, Art.liest] at h ⊢
-    all_goals first | exact False.elim h | (subst w; trivial)
+    rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by
-    intro w r h
-    cases r <;> simp only [irGraph, irRf, Graph.ort, irLab] at h ⊢
-    all_goals first | exact False.elim h | (subst w; rfl)
+    rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
   rf_wert := by
-    intro w r h
-    cases r <;> simp only [irGraph, irRf, irLab] at h ⊢
-    all_goals first | exact False.elim h | (subst w; rfl)
+    rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
   rf_eindeutig := by
-    intro w w' r h h'
-    cases r <;> simp only [irGraph, irRf] at h h' ⊢
-    all_goals first | exact h.trans h'.symm | exact False.elim h | exact False.elim h'
-  mo_schreibt := by
-    intro a b h
-    cases a <;> simp only [irGraph, irMo, Graph.schreibt, irLab, Art.schreibt] at h ⊢
-    all_goals first | exact False.elim h | (subst b; exact ⟨trivial, trivial⟩)
-  mo_ort := by
-    intro a b h
-    cases a <;> simp only [irGraph, irMo, Graph.ort, irLab] at h ⊢
-    all_goals first | exact False.elim h | (subst b; rfl)
+    rintro w w' r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+      (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) <;>
+      first | exact h1.symm | exact absurd h2 (by decide)
+  mo_schreibt := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact ⟨trivial, trivial⟩
+  mo_ort := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
   mo_trans := by
     intro a b c
     show irMo a b → irMo b c → irMo a c
-    cases a <;> cases b <;> cases c <;> simp only [irMo] <;> decide
-  mo_irrefl := by intro a; show ¬ irMo a a; cases a <;> simp only [irMo] <;> decide
+    cases a <;> cases b <;> cases c <;> decide
+  mo_irrefl := by intro a; show ¬ irMo a a; cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
     show irMo a b ∨ irMo b a
-    cases a <;> cases b <;> simp only [irMo] <;>
+    cases a <;> cases b <;>
       first
-        | trivial
+        | decide
         | exact False.elim ha
         | exact False.elim hb
         | exact absurd rfl hne
@@ -184,15 +161,24 @@ theorem ir_kein_bob (a b : IriwEv) : ¬ irGraph.bob irZ a b := by
   · obtain ⟨x, _, hx, _⟩ := h
     exact (ir_kein_freigabe x) hx
 
+theorem ir_obs_rfe {a b : IriwEv} (h : irGraph.rfe irZ a b) : irObs a b := by
+  rcases h with ⟨hrf, hne⟩
+  cases a <;> cases b <;> simp only [irGraph, irRf, irZ, irObs] at hrf hne ⊢ <;> tauto
+
+theorem ir_obs_fre {a b : IriwEv} (h : irGraph.fre irZ a b) : irObs a b := by
+  rcases h with ⟨hrb, hne⟩
+  have hb := ir_rb hrb
+  cases a <;> cases b <;> simp only [irRbClosed, irZ, irObs] at hb hne ⊢ <;> tauto
+
+theorem ir_obs_coe {a b : IriwEv} (h : irGraph.coe irZ a b) : irObs a b := by
+  rcases h with ⟨hmo, hne⟩
+  cases a <;> cases b <;> simp only [irGraph, irMo, irZ, irObs] at hmo hne ⊢ <;> tauto
+
 theorem ir_obs_schritt {a b : IriwEv} (h : irGraph.obs irZ a b) : irObs a b := by
   rcases h with h | h | h
-  · rcases h with ⟨hrf, hne⟩
-    cases a <;> cases b <;> simp only [irGraph, irRf, irZ, irObs] at hrf hne ⊢ <;> tauto
-  · rcases h with ⟨hrb, hne⟩
-    have hb := ir_rb hrb
-    cases a <;> cases b <;> simp only [irRbClosed, irZ, irObs] at hb hne ⊢ <;> tauto
-  · rcases h with ⟨hmo, hne⟩
-    cases a <;> cases b <;> simp only [irGraph, irMo, irZ, irObs] at hmo hne ⊢ <;> tauto
+  · exact ir_obs_rfe h
+  · exact ir_obs_fre h
+  · exact ir_obs_coe h
 
 theorem ir_ob_schritt {a b : IriwEv} (h : irGraph.obSchritt irZ a b) : irObs a b := by
   rcases h with h | h | h | h
