@@ -89,6 +89,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sequent
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupply
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
