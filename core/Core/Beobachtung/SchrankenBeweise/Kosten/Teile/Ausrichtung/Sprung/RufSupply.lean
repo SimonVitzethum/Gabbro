@@ -1,6 +1,8 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
 public import Core.Ast.Program.Control
 
 @[expose] public section
@@ -257,7 +259,9 @@ theorem stmtRestProfil_directCall_supply (oracle : Identifier → Nat → Option
   refine ⟨tail, cost - len, ?_, ?_⟩
   · rw [List.getElem?_append_right]
     · simp only [List.getElem?_cons_zero]
-    · rwa [rowLen]
+    · have positive := callCode_laenge_pos call none
+      simp only [len]
+      omega
   · exact lastRow
 
 end Gabbro.Core.Beobachtung
