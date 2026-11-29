@@ -130,7 +130,7 @@ theorem ioHeadAt {k : Katalog} {code : List MemInstruction} {selection : IommuDi
     (dispatch : op.dispatch (s.lokal entryContext) = some op)
     (evaluated : op.evaluate k.plattform.ziel s entryContext = some frame) :
     (memProgram k code (iommu := some selection)).system.kopf s entryContext = some op := by
-  change memHead k.plattform.ziel code s entryContext = some op
+  change memHead k.plattform.ziel code s entryContext true = some op
   simp only [memHead, running, ↓reduceIte, here, dispatch, evaluated,
     Option.bind_eq_bind, Option.bind_some, Option.isSome_some, if_true]
 
