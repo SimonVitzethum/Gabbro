@@ -21,28 +21,32 @@ private theorem capsOpenVal : printOpen.value = openParen := by rfl
 private theorem capsCloseVal : printClose.value = closeParen := by rfl
 private theorem capsSemicolonVal : printSemicolon.value = semicolon := by rfl
 private theorem capsIdentVal (i : Identifier) : i.print.value = Token.word i.val := by rfl
+private theorem capsElseVal : (lowWord 'e' "lse").value = keyword "else" := by rfl
 
-private theorem capsPrintValuesNone (dest : Identifier) :
-    (ExecTree.cpuCaps dest none).printPieces.map PrintedToken.value =
-      [letKeyword, .word dest.val, assignment, keyword "cpu", dot, keyword "caps", semicolon] := by
+private theorem capsPrintValuesNone (dest handler : Identifier) :
+    (ExecTree.cpuCaps dest none handler).printPieces.map PrintedToken.value =
+      [letKeyword, .word dest.val, assignment, keyword "cpu", dot, keyword "caps",
+        keyword "else", .word handler.val, semicolon] := by
   simp only [ExecTree.printPieces, Option.map_none, Option.getD_none, List.map_cons,
     List.map_append, List.map_nil, List.append_nil, List.nil_append, List.cons_append,
     capsLetVal, capsLetWordVal, capsIdentVal, capsAssignVal, capsCpuVal,
-    capsDotVal, capsCapsVal, capsSemicolonVal]
+    capsDotVal, capsCapsVal, capsElseVal, capsSemicolonVal]
 
-private theorem capsPrintValuesSome (dest f : Identifier) :
-    (ExecTree.cpuCaps dest (some f)).printPieces.map PrintedToken.value =
+private theorem capsPrintValuesSome (dest f handler : Identifier) :
+    (ExecTree.cpuCaps dest (some f) handler).printPieces.map PrintedToken.value =
       [letKeyword, .word dest.val, assignment, keyword "cpu", dot, keyword "caps",
-        dot, keyword "has", openParen, .word f.val, closeParen, semicolon] := by
+        dot, keyword "has", openParen, .word f.val, closeParen,
+        keyword "else", .word handler.val, semicolon] := by
   simp only [ExecTree.printPieces, Option.map_some, Option.getD_some, List.map_cons,
     List.map_append, List.map_nil, List.append_nil, List.nil_append, List.cons_append,
     capsLetVal, capsLetWordVal, capsIdentVal, capsAssignVal, capsCpuVal,
-    capsDotVal, capsCapsVal, capsHasVal, capsOpenVal, capsCloseVal, capsSemicolonVal]
+    capsDotVal, capsCapsVal, capsHasVal, capsOpenVal, capsCloseVal, capsElseVal,
+    capsSemicolonVal]
 
 private theorem capsPrints (tree : ExecTree .cpuCaps) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   cases tree with
-  | cpuCaps dest feature =>
+  | cpuCaps dest feature handler =>
     cases feature with
     | none =>
       rw [capsPrintValuesNone]
@@ -90,7 +94,7 @@ private theorem capsInversion : ExecInversionAussage .cpuCaps := by
   obtain ⟨pieces, lex, align⟩ := PrintedToken.renderLexed 0 tree.printPieces
   refine ⟨pieces, lex, ?_⟩
   cases tree with
-  | cpuCaps dest feature =>
+  | cpuCaps dest feature handler =>
     simp only [ExecTree.production] at prod
     cases feature with
     | none =>
@@ -109,9 +113,9 @@ private theorem capsInversion : ExecInversionAussage .cpuCaps := by
 private theorem capsEindeutig : ExecEindeutigAussage .cpuCaps := by
   intro first second tokens hfirst hsecond
   cases first with
-  | cpuCaps d1 f1 =>
+  | cpuCaps d1 f1 h1 =>
     cases second with
-    | cpuCaps d2 f2 =>
+    | cpuCaps d2 f2 h2 =>
       simp only [ExecTree.production] at hfirst hsecond
       cases f1 with
       | none =>
@@ -120,10 +124,18 @@ private theorem capsEindeutig : ExecEindeutigAussage .cpuCaps := by
           rcases hfirst with ⟨_, ht1⟩ | ⟨f, hf, _⟩
           · rcases hsecond with ⟨_, ht2⟩ | ⟨f', hf', _⟩
             · have ht := ht1.symm.trans ht2
-              injection ht with _ htail
-              injection htail with hw _
-              have hd : d1 = d2 := Subtype.ext (by injection hw)
+              injection ht with eqLet t1
+              injection t1 with eqDest t2
+              injection t2 with eqAssign t3
+              injection t3 with eqCpu t4
+              injection t4 with eqDot t5
+              injection t5 with eqCaps t6
+              injection t6 with eqElse t7
+              injection t7 with eqHandler _
+              have hd : d1 = d2 := Subtype.ext (by injection eqDest)
+              have hhe : h1 = h2 := Subtype.ext (by injection eqHandler)
               subst d2
+              subst h2
               rfl
             · cases hf'
           · cases hf
@@ -161,20 +173,25 @@ private theorem capsEindeutig : ExecEindeutigAussage .cpuCaps := by
             · have hff'' : f2 = f'' := Option.some.inj hf''
               subst f''
               have ht := ht1.symm.trans ht2
-              injection ht with _ t1
-              injection t1 with hwd t2
-              injection t2 with _ t3
-              injection t3 with _ t4
-              injection t4 with _ t5
-              injection t5 with _ t6
-              injection t6 with _ t7
-              injection t7 with _ t8
-              injection t8 with _ t9
-              injection t9 with hwf _
-              have hd : d1 = d2 := Subtype.ext (by injection hwd)
-              have hfe : f1 = f2 := Subtype.ext (by injection hwf)
+              injection ht with eqLet t1
+              injection t1 with eqDest t2
+              injection t2 with eqAssign t3
+              injection t3 with eqCpu t4
+              injection t4 with eqDot t5
+              injection t5 with eqCaps t6
+              injection t6 with eqDot2 t7
+              injection t7 with eqHas t8
+              injection t8 with eqOpen t9
+              injection t9 with eqF t10
+              injection t10 with eqClose t11
+              injection t11 with eqElse t12
+              injection t12 with eqHandler _
+              have hd : d1 = d2 := Subtype.ext (by injection eqDest)
+              have hfe : f1 = f2 := Subtype.ext (by injection eqF)
+              have hhe : h1 = h2 := Subtype.ext (by injection eqHandler)
               subst d2
               subst f2
+              subst h2
               rfl
 
 private theorem capsDruck : ExecDruckAussage .cpuCaps := by
@@ -184,15 +201,22 @@ private theorem capsDruck : ExecDruckAussage .cpuCaps := by
   · exact capsParseOfPrint tree (capsPrints tree)
 
 private theorem capsMeaning : CapsMeaningAussage := by
-  intro dest feature s c frame heval
+  intro dest feature handler s c frame heval
   change (if (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted then
-    some { (s.lokal c) with
-      werte := Function.update (s.lokal c).werte dest (some (capsWert (s.lokal c) dest feature))
-      result := some (.capsRead dest feature) } else none) = some frame at heval
+    match capsResume dest handler (capsAntwortErlaubt (s.lokal c) dest feature)
+        (capsWert (s.lokal c) dest feature) with
+    | .bind d value =>
+      some { (s.lokal c) with
+        werte := Function.update (s.lokal c).werte d (some value)
+        result := some (.capsRead dest feature) }
+    | .branch h => some { (s.lokal c) with result := some (.capsElse h) }
+    else none) = some frame at heval
   split at heval
   · rename_i hcond
+    simp only [capsAntwortErlaubt, capsResume, if_true] at heval
     cases heval
-    refine ⟨hcond.1, hcond.2, capsWert (s.lokal c) dest feature, ?_, ?_, ?_, rfl⟩
+    refine ⟨hcond.1, hcond.2, Or.inr ?_⟩
+    refine ⟨capsWert (s.lokal c) dest feature, ?_, ?_, ?_, rfl⟩
     · simp only [Function.update_self]
     · cases feature with
       | none =>
@@ -218,17 +242,20 @@ private theorem capsMeaning : CapsMeaningAussage := by
 private def capsX : Identifier := keywordName 'x' [] (by decide) (by intro c h; cases h)
 private def capsY : Identifier := keywordName 'y' [] (by decide) (by intro c h; cases h)
 private def capsF : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
-private def capsScope : ExecScope := ⟨[], [], [], [], [], [capsX, capsY], [capsF]⟩
+private def capsH : Identifier := keywordName 'h' [] (by decide) (by intro c h; cases h)
+private def capsState : Identifier := keywordName 's' [] (by decide) (by intro c h; cases h)
+private def capsScope : ExecScope :=
+  ⟨[capsState], [], [], [(capsH, capsState)], [], [capsX, capsY], [capsF]⟩
 
 private theorem capsErfuellbarBei (dest : Nat) (name : Identifier)
     (hslot : capsScope.slotWert name = some dest) :
     ExecErfuellbarNach .cpuCaps fun «prefix» op =>
-      ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps dest (some 0) := by
+      ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps dest (some 0) 0 := by
   let k : Katalog := Plattform.x86_64.katalog
   let decl : ExecStateDecl := ⟨64, .kernel, .off, []⟩
   let scope : ExecScope := capsScope
-  let tree : ExecTree .cpuCaps := .cpuCaps name (some capsF)
-  let op : ExecInstruction := .readCaps dest (some 0)
+  let tree : ExecTree .cpuCaps := .cpuCaps name (some capsF) capsH
+  let op : ExecInstruction := .readCaps dest (some 0) 0
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
   let env : Katalog.Umgebung := Katalog.Umgebung.referenz k 1 sicht
   let pre : List ExecInstruction := [.declareState decl]
@@ -294,7 +321,7 @@ private theorem capsErfuellbarBei (dest : Nat) (name : Identifier)
         result := some (.capsRead dest (some 0)) } else none) = some next
     rw [if_pos hcond]
   have hhead0 : E.system.kopf s0 entryContext = some (.declareState decl : ExecInstruction) := by
-    change execHead [(.declareState decl : ExecInstruction), .readCaps dest (some 0)] s0 entryContext =
+    change execHead [(.declareState decl : ExecInstruction), .readCaps dest (some 0) 0] s0 entryContext =
       some (.declareState decl : ExecInstruction)
     unfold execHead
     rw [if_pos rfl, hs0status, hs0pc]
@@ -302,8 +329,8 @@ private theorem capsErfuellbarBei (dest : Nat) (name : Identifier)
     simp only [List.getElem?_cons_zero, Option.bind_some]
     rw [if_pos (by rw [heval0]; rfl)]
   have hhead : E.system.kopf s entryContext = some op := by
-    change execHead [(.declareState decl : ExecInstruction), .readCaps dest (some 0)] s entryContext =
-      some (.readCaps dest (some 0) : ExecInstruction)
+    change execHead [(.declareState decl : ExecInstruction), .readCaps dest (some 0) 0] s entryContext =
+      some (.readCaps dest (some 0) 0 : ExecInstruction)
     unfold execHead
     rw [if_pos rfl, hsstatus, hspc]
     dsimp
@@ -331,13 +358,18 @@ private theorem capsErfuellbarBei (dest : Nat) (name : Identifier)
     change (do
       let destination ← capsScope.slotWert name
       let f ← (capsScope.slotFeature capsF).map some
-      pure (ExecInstruction.readCaps destination f)) =
-      some (ExecInstruction.readCaps dest (some 0))
+      let handler ← capsScope.slotCode capsH
+      pure (ExecInstruction.readCaps destination f handler)) =
+      some (ExecInstruction.readCaps dest (some 0) 0)
     rw [hslot]
     have hf : capsScope.slotFeature capsF = some 0 := by
       change ([capsF.val] : List RawText).idxOf? capsF.val = some 0
       simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
     rw [hf]
+    have hh : capsScope.slotCode capsH = some 0 := by
+      change ([capsH.val] : List RawText).idxOf? capsH.val = some 0
+      simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
+    rw [hh]
     rfl
   have hbezeichnet : BezeichnetExec k scope text (execUnit k op) .cpuCaps := by
     refine ⟨tree, hparse, ?_⟩
@@ -350,8 +382,8 @@ private theorem capsErfuellbarBei (dest : Nat) (name : Identifier)
     hbezeichnet, hparse, hElab, hreach, hhead, heval, hstep, himpl⟩
   · change Katalog.ZulStart k env image start
     exact hstart
-  · change ([] : List RawText).Nodup
-    exact List.nodup_nil
+  · change [capsState.val].Nodup
+    simp only [List.nodup_cons, List.not_mem_nil, not_false_eq_true, and_true, List.nodup_nil]
   · change ([] : List RawText).Nodup
     exact List.nodup_nil
   · change ([] : List RawText).Nodup
