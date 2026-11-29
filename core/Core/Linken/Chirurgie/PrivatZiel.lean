@@ -153,14 +153,14 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
   obtain ⟨_hok, hfrag⟩ := linke_eq_some hlink
   subst hfrag
   have hframe := frameTargetsAreEntries_lauf plan (verknuepfteFragmente plan) hlink hpriv ρ hρ j c
-  have hsaktiv := kopf_aktiv frag.code (ρ.zeit.zustand j) c b hi
+  have hsaktiv := kopf_aktiv (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c b hi
   have hsstatus : (ρ.zeit.zustand j).status c = .laeuft := hsaktiv.1
   have hsrueck : ((ρ.zeit.zustand j).lokal c).rueckgabe = none := hsaktiv.2.1
   have hsstopp : ((ρ.zeit.zustand j).lokal c).stopp = none := hsaktiv.2.2
   have hslokal : (u.lokal c) = b.auswerten ((ρ.zeit.zustand j).lokal c)
       (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j)) := by
     rw [huniform]
-    rfl
+    simp only [Befehl.nach, Function.update_self]
   have hpc : (u.lokal c).pc = (b.auswerten ((ρ.zeit.zustand j).lokal c)
       (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j))).pc := by rw [hslokal]
   rcases hb with ⟨name, args, bind, rfl⟩ | ⟨name, rfl⟩ | ⟨src, typ, rfl⟩ | rfl
@@ -169,13 +169,14 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
     · have hfz := hframe.1 f hf
       rcases hfz with ⟨i, hilen, defName, ps, res, glob, skip, ms, calls, eff, hidef, hfadresse⟩
       have hpcf : (u.lokal c).pc = i + 1 := by
-        rw [hpc, hfpc, hfadresse.2]
+        rw [hpc, Befehl.auswerten, hfpc, hfadresse]
       by_cases hi_off : off ≤ i
       · have ihp : i < off + m.fragment.code.length := by omega
         have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i
-          (Befehl.definiere defName ps res glob skip ms calls eff) ihp hidef.1
+          (Befehl.definiere defName ps res glob skip ms calls eff) hi_off ihp hidef
           (by intro h; cases h)
-        apply eintrittszustand_nach_definiere m off (i - off) c u defName ps res glob skip ms calls eff hmcode
+        apply eintrittszustand_nach_definiere m off (i - off) c u defName ps res glob skip ms calls eff
+          (by simpa only [Prod.fst, Prod.snd] using hmcode (by intro h; cases h))
         · rw [hpcf]
           omega
         · exact hustatus
@@ -187,19 +188,24 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
         · exact hustatus
         · exact hurueck
         · exact hustopp
-    · exact (hhalt (by rw [hslokal]; simpa only [Rahmen.halt] using hustopp)).elim
+    · have hs : (Befehl.auswerten (.rufe name args bind) ((ρ.zeit.zustand j).lokal c)
+          (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j))).stopp = none := by
+        rw [← hslokal]
+        exact hustopp
+      exact (hhalt (by simpa only [Befehl.auswerten] using hs)).elim
   · have hz := starte_pc_oder_halt ((ρ.zeit.zustand j).lokal c) name
       (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j)) hsstopp
     rcases hz with ⟨f, hf, hfpc⟩ | hhalt
     · have hfz := hframe.1 f hf
       rcases hfz with ⟨i, hilen, defName, ps, res, glob, skip, ms, calls, eff, hidef, hfadresse⟩
-      have hpcf : (u.lokal c).pc = i + 1 := by rw [hpc, hfpc, hfadresse.2]
+      have hpcf : (u.lokal c).pc = i + 1 := by rw [hpc, Befehl.auswerten, hfpc, hfadresse]
       by_cases hi_off : off ≤ i
       · have ihp : i < off + m.fragment.code.length := by omega
         have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i
-          (Befehl.definiere defName ps res glob skip ms calls eff) ihp hidef.1
+          (Befehl.definiere defName ps res glob skip ms calls eff) hi_off ihp hidef
           (by intro h; cases h)
-        apply eintrittszustand_nach_definiere m off (i - off) c u defName ps res glob skip ms calls eff hmcode
+        apply eintrittszustand_nach_definiere m off (i - off) c u defName ps res glob skip ms calls eff
+          (by simpa only [Prod.fst, Prod.snd] using hmcode (by intro h; cases h))
         · rw [hpcf]; omega
         · exact hustatus
         · exact hurueck
@@ -210,7 +216,11 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
         · exact hustatus
         · exact hurueck
         · exact hustopp
-    · exact (hhalt (by rw [hslokal]; simpa only [Befehl.auswerten, Rahmen.halt] using hustopp)).elim
+    · have hs : (Befehl.auswerten (.starte name) ((ρ.zeit.zustand j).lokal c)
+          (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j))).stopp = none := by
+        rw [← hslokal]
+        exact hustopp
+      exact (hhalt hs).elim
   · have hresult : (Befehl.auswerten (.zurueck src typ) ((ρ.zeit.zustand j).lokal c)
       (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j))).rueckgabe =
       (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) := by
@@ -226,12 +236,13 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
     have hkz := hframe.2 k (by rw [hstack]; exact List.mem_cons_self)
     rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
     have hpcf : (u.lokal c).pc = i + 1 := by
-      rw [hpc, hslokal, rueckkehr_pc _ _ _ _ hstack, hkpc]
+      rw [hpc, hslokal', rueckkehr_pc _ _ _ _ hstack, hkpc]
     by_cases hi_off : off ≤ i
     · have ihp : i < off + m.fragment.code.length := by omega
-      have hmcode := code_im_band plan.module Fragment.leer off (off, m) hband i b' ihp hb'
+      have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i b' hi_off ihp hb'
         (by intro heq; subst b'; simpa only [springe1_legtNichtFortsetzung] using hleg)
-      apply eintrittszustand_nach_fortsetzung m off (i - off) c u b' hmcode hleg
+      apply eintrittszustand_nach_fortsetzung m off (i - off) c u b'
+        (by simpa only [Prod.fst, Prod.snd] using hmcode) hleg
       · rw [hpcf]; omega
       · exact hustatus
       · exact hurueck
@@ -242,17 +253,21 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
       · exact hustatus
       · exact hurueck
       · exact hustopp
-  · obtain ⟨k, stack, hstack⟩ := rueckkehr_stack ((ρ.zeit.zustand j).lokal c) none
-      (by rw [← hslokal]; exact hustopp) (by rw [← hslokal]; exact hurueck)
+  · have hslokal' : u.lokal c = ((ρ.zeit.zustand j).lokal c).rueckkehr none := by
+      rw [hslokal]
+      rfl
+    obtain ⟨k, stack, hstack⟩ := rueckkehr_stack ((ρ.zeit.zustand j).lokal c) none
+      (by rw [← hslokal']; exact hustopp) (by rw [← hslokal']; exact hurueck)
     have hkz := hframe.2 k (by rw [hstack]; exact List.mem_cons_self)
     rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
     have hpcf : (u.lokal c).pc = i + 1 := by
-      rw [hpc, hslokal, rueckkehr_pc _ _ _ _ hstack, hkpc]
+      rw [hpc, hslokal', rueckkehr_pc _ _ _ _ hstack, hkpc]
     by_cases hi_off : off ≤ i
     · have ihp : i < off + m.fragment.code.length := by omega
-      have hmcode := code_im_band plan.module Fragment.leer off (off, m) hband i b' ihp hb'
+      have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i b' hi_off ihp hb'
         (by intro heq; subst b'; simpa only [springe1_legtNichtFortsetzung] using hleg)
-      apply eintrittszustand_nach_fortsetzung m off (i - off) c u b' hmcode hleg
+      apply eintrittszustand_nach_fortsetzung m off (i - off) c u b'
+        (by simpa only [Prod.fst, Prod.snd] using hmcode) hleg
       · rw [hpcf]; omega
       · exact hustatus
       · exact hurueck
