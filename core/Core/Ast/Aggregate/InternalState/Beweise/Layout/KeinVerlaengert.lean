@@ -378,7 +378,7 @@ theorem asyncPollPrologue_keinVerlaengert (name : Identifier) (params : List (Ty
   apply keinVerlaengert_vonListe
   intro b mem
   simp only [asyncPollPrologue, AsyncColdCall.pollCode, List.mem_append,
-    List.mem_cons, List.mem_singleton] at mem
+    List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 end Gabbro.Core.Ast.InternalState
