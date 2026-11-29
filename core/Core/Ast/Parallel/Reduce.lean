@@ -45,7 +45,7 @@ def reduceByArrival (op : Nat → Nat → Nat) (init : Nat) (cs : List Contribut
 
 /-- The indexed contribution of a branch is invariant under permutation. -/
 theorem contributionValuePerm (i : Nat) {cs₁ cs₂ : List Contribution}
-    (hperm : cs₁ ~ cs₂) (unique₁ : contributionsUnique cs₁) :
+    (hperm : List.Perm cs₁ cs₂) (unique₁ : contributionsUnique cs₁) :
     contributionValue cs₁ i = contributionValue cs₂ i := by
   have huniqPred : ∀ a ∈ cs₁, ∀ b ∈ cs₁,
       (fun c : Contribution => c.idx == i) a = true →
@@ -60,7 +60,7 @@ theorem contributionValuePerm (i : Nat) {cs₁ cs₂ : List Contribution}
 /-- The indexed fold depends only on the set of contributions, not on their arrival order. -/
 def ReduceFixedOrderAussage : Prop :=
   ∀ (op : Nat → Nat → Nat) (init count : Nat) (cs₁ cs₂ : List Contribution),
-    contributionsUnique cs₁ → cs₁ ~ cs₂ →
+    contributionsUnique cs₁ → List.Perm cs₁ cs₂ →
     reduceByIndex op init count cs₁ = reduceByIndex op init count cs₂
 
 theorem reduceFixedOrder : ReduceFixedOrderAussage := by
@@ -86,7 +86,7 @@ def ReduceOrderIndependentAussage : Prop :=
   ∀ (op : Nat → Nat → Nat) (init : Nat) (cs₁ cs₂ : List Contribution),
     (∀ a b c, op (op a b) c = op a (op b c)) →
     (∀ a b, op a b = op b a) →
-    cs₁ ~ cs₂ →
+    List.Perm cs₁ cs₂ →
     reduceByArrival op init cs₁ = reduceByArrival op init cs₂
 
 theorem reduceOrderIndependent : ReduceOrderIndependentAussage := by

@@ -48,7 +48,7 @@ noncomputable def parallelEndValue (s : ParallelState) (ws : List ParallelStep) 
 
 /-- `find?` for a predicate with at most one matching element is invariant under permutation. -/
 theorem parallelFindPerm {α : Type} (p : α → Bool)
-    {l₁ l₂ : List α} (hperm : l₁ ~ l₂)
+    {l₁ l₂ : List α} (hperm : List.Perm l₁ l₂)
     (huniq : ∀ a ∈ l₁, ∀ b ∈ l₁, p a = true → p b = true → a = b) :
     l₁.find? p = l₂.find? p := by
   cases hfind : l₁.find? p with
@@ -92,7 +92,7 @@ theorem parallelRunEnd (s : ParallelState) (ws : List ParallelStep)
       by_cases hloc : w.loc = loc
       ·         have noneTail : ∀ v ∈ ws, v.loc ≠ loc := by
           intro v hv hvl
-          have wEqV : w = v := unique.2 w (by simp) v hv (by rw [hloc, hvl])
+          have wEqV : w = v := unique.2 w (by simp) v (by simp [hv]) (by rw [hloc, hvl])
           exact hnotInTail (by simpa [wEqV] using hv)
         have hfindTail : ws.find? (fun v : ParallelStep => v.loc == loc) = none := by
           rw [List.find?_eq_none]
@@ -122,12 +122,12 @@ theorem parallelDiamond : ParallelDiamondAussage := by
     simp [applyParallelStep, h, hba]
   · by_cases hlb : l = b.loc
     · subst l
-      simp [applyParallelStep, h]
+      simp [applyParallelStep, h, h.symm]
     · simp [applyParallelStep, hla, hlb]
 
 /-- Two disjoint interleavings of the same steps reach the same end state. -/
 def ParallelRunsConvergeAussage : Prop :=
-  ∀ (s : ParallelState) (l₁ l₂ : List ParallelStep), l₁ ~ l₂ →
+  ∀ (s : ParallelState) (l₁ l₂ : List ParallelStep), List.Perm l₁ l₂ →
     parallelStepsUnique l₁ → parallelStepsUnique l₂ →
     runParallelSteps s l₁ = runParallelSteps s l₂
 
@@ -156,7 +156,11 @@ theorem parallelFrame : ParallelFrameAussage := by
   | nil => rfl
   | cons w ws ih =>
       rw [runParallelSteps]
-      rw [show (applyParallelStep s w) loc = s loc by simp [applyParallelStep, hnone w (by simp)]]
+      have hwloc : w.loc ≠ loc := hnone w (by simp)
+      have hlocw : loc ≠ w.loc := by intro eq; exact hwloc eq.symm
+      have happly : (applyParallelStep s w) loc = s loc := by
+        simp [applyParallelStep, hlocw]
+      rw [happly]
       apply ih
       intro v hv hvl
       exact hnone v (by simp [hv]) hvl
@@ -191,7 +195,7 @@ theorem parallelAnswerNeverHalts : ParallelAnswerNeverHaltsAussage := by
     deployed `Impl`/`I` machine to these runs is the remaining integration step. -/
 def ParallelDeterminismAussage : Prop :=
   ∀ (s : ParallelState) (answers₁ answers₂ : Nat → Nat), answers₁ = answers₂ →
-    ∀ (steps₁ steps₂ : List ParallelStep), steps₁ ~ steps₂ →
+    ∀ (steps₁ steps₂ : List ParallelStep), List.Perm steps₁ steps₂ →
       parallelStepsUnique steps₁ → parallelStepsUnique steps₂ →
       runParallelSteps s steps₁ = runParallelSteps s steps₂
 
