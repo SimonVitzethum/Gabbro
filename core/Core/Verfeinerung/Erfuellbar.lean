@@ -86,13 +86,13 @@ theorem fortschritt_erfuellbar :
     { s with lokal := Function.update s.lokal c (!s.lokal c) }
   let impl c s (_ : Unit) plans u := plans = [plan] ∧ u = update c s
   let sy : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
   let E₀ : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
     ⟨k, bild, e, sy, fun s => daten s.bootCore, fun _ _ => 0,
       (fun s _ =>
         let d := daten s.bootCore
         some (Zustand.start d.lokal d.status d.kerne d.rechte e.initial (.leer (fun _ => 0)))),
-      Eq, (fun _ => 1), .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, []⟩
+      Eq, (fun _ => 1), .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, [], fun _ => none⟩
   have frei {ρ : Maschine.Lauf E₀} {η : Lauf E₀} (matched : Laufabgleich ρ η) (t : Nat) :
       η.belegt t = none := by
     cases occupied : η.belegt t with

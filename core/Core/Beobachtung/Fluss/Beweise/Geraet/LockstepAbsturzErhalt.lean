@@ -205,8 +205,10 @@ theorem geraete_absturz_erhalt (locals : Umgebung scope) (d : Denotation k scope
                   | kontext nc _ _ _ => exact (Bool.false_ne_true (nc.symm.trans crashOffer₂)).elim
                   | antwort nc _ => exact (Bool.false_ne_true (nc.symm.trans crashOffer₂)).elim
                   | interrupt nc _ => exact (Bool.false_ne_true (nc.symm.trans crashOffer₂)).elim
+                  | iommu dma => exact (Bool.false_ne_true (dma.1.2.2.1.symm.trans crashOffer₂)).elim
           | kontext _ _ _ _ => cases lab
           | antwort _ _ => cases lab
           | interrupt _ _ => cases lab
+          | iommu _ => cases lab
 
 end Gabbro.Core.Beobachtung

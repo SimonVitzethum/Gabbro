@@ -17,7 +17,7 @@ def AusgefuehrterZugriff (g : SpeicherGraph Ort Wert) (i : Fin g.ev.length) : Pr
   (g.graph.liest i ∨ g.graph.schreibt i) ∧
     match (g.ev[i.val]'i.isLt).kontext with
     | .initial _ => False
-    | .kontext _ | .aussen => True
+    | .kontext _ | .aussen | .iommu _ _ _ => True
 
 def Konflikt (g : SpeicherGraph Ort Wert) (i j : Fin g.ev.length) : Prop :=
   i ≠ j ∧ AusgefuehrterZugriff g i ∧ AusgefuehrterZugriff g j ∧

@@ -118,6 +118,7 @@ theorem SimBasisPflichten.aus_gleichen_regeln (lokal : E.lokalerBezug = Eq)
     | antwort normal arrives => exact stuck _ _ (.schritt (.antwort normal arrives))
     | interrupt normal enters => exact stuck _ _ (.schritt (.interrupt normal enters))
     | absturz crash => exact stuck _ _ (.schritt (.absturz crash))
+    | iommu dma => exact stuck _ _ (.schritt (.iommu (enabled := by assumption) dma))
   · intro h ρ run t s s' c w spur u p load after label normal ready rule execute
     obtain ⟨f, _, step⟩ := rule
     exact autoritaet f c s w p u step

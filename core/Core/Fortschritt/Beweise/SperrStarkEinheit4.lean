@@ -75,7 +75,7 @@ def e4Regel (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (_w : Unit
   (es = [stutterPlan] ∧ u = s)
 
 def e4System : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨e4Regel, e4Regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => ⟨e4Regel, e4Regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- Both machines start with the same masked dispatch and an empty lock. -/
 def s4_0 : Zustand Unit Unit Unit Unit Bool Unit :=
