@@ -145,6 +145,29 @@ theorem VorZielInnen.drei_nichtVor (b₁ b₂ b₃ : Befehl)
 theorem blockEndeVorZielInnen (count : Nat) : VorZielInnen [.blockEnde count] :=
   VorZielInnen.einzel_nichtVor (.blockEnde count) (by simp only [kostenTaktart]; decide)
 
+theorem setzePasszahlVorZielInnen (source place : Nat) : VorZielInnen [.setzePasszahl source place] :=
+  VorZielInnen.einzel_nichtVor (.setzePasszahl source place) (by simp only [kostenTaktart]; decide)
+
+theorem whileTestVorZielInnen (source exit : Nat) (handler : Identifier) :
+    VorZielInnen [.whileTest source exit handler] :=
+  VorZielInnen.einzel_nichtVor (.whileTest source exit handler) (by simp only [kostenTaktart]; decide)
+
+theorem zurueckSprungVorZielInnen (distance : Nat) : VorZielInnen [.zurueckSprung distance] :=
+  VorZielInnen.einzel_nichtVor (.zurueckSprung distance) (by simp only [kostenTaktart]; decide)
+
+theorem forAnfangVorZielInnen (lower upper : Nat) (index : Ty .value) (skip : Nat)
+    (shadowed missing : Bool) : VorZielInnen [.forAnfang lower upper index skip shadowed missing] :=
+  VorZielInnen.einzel_nichtVor (.forAnfang lower upper index skip shadowed missing)
+    (by simp only [kostenTaktart]; decide)
+
+theorem forTestVorZielInnen (exit : Nat) (handler : Option Identifier) :
+    VorZielInnen [.forTest exit handler] :=
+  VorZielInnen.einzel_nichtVor (.forTest exit handler) (by simp only [kostenTaktart]; decide)
+
+theorem forNaechsterVorZielInnen (back : Nat) (index : Ty .value) :
+    VorZielInnen [.forNaechster back index] :=
+  VorZielInnen.einzel_nichtVor (.forNaechster back index) (by simp only [kostenTaktart]; decide)
+
 theorem signedLiteral_nichtVor (slot : Nat) (value : Int) :
     kostenTaktart (signedLiteral slot value) ≠ .vorwaertskante := by
   cases value <;> simp only [signedLiteral, kostenTaktart] <;> decide
