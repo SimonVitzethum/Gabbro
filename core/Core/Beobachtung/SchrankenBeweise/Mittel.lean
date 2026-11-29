@@ -93,7 +93,7 @@ theorem schrankenProtokollAusLokal : schrankenProtokollAusLokalAussage := by
           (.absturz step) idealPrefix.1 idealPrefix.2
       | iommu step =>
         exact pflicht.protokoll idealLauf t _ _ _ _ rfl idealSpur trivial rfl
-          (.iommu step) idealPrefix.1 idealPrefix.2
+          (.iommu (enabled := by assumption) step) idealPrefix.1 idealPrefix.2
   obtain ⟨sN, cutN, bezugN⟩ := abgleich.zustand (t + 1)
   have eqN : sN = nach := Option.some.inj (cutN.symm.trans nachEq)
   subst sN
