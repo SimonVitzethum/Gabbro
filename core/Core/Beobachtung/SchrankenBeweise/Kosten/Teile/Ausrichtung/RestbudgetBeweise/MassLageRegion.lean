@@ -43,17 +43,6 @@ theorem MassPrologEnde.exists {u : Ast.Unit} {name : Identifier} {kern : Funktio
   obtain ⟨pre, post, header, layout⟩ := findeKern_measurePrologue (u := u) found declared
   exact ⟨((pre ++ [header]) ++ (measurePrologue (some m)).code).length, pre, post, header, layout, rfl⟩
 
-/-- The prologue end is determined by the code. -/
-theorem MassPrologEnde.unique {u : Ast.Unit} {kern : FunktionsKern}
-    {m : Measure kern.koerper.1} (left : MassPrologEnde u m a)
-    (right : MassPrologEnde u m b) : a = b := by
-  obtain ⟨pre, post, header, layout, rfl⟩ := left
-  obtain ⟨pre', post', header', layout', eq⟩ := right
-  have lenEq : (pre ++ [header] ++ (measurePrologue (some m)).code).length =
-      (pre' ++ [header'] ++ (measurePrologue (some m)).code).length := by
-    exact congrArg List.length (layout.symm.trans layout')
-  exact lenEq.trans eq.symm
-
 /-- The counter immediately after a reached measure check is in the body of the
     kernel that owns the check. -/
 theorem pruefeMass_nachfolger_imRumpf {u : Ast.Unit} {pc slot : Nat}
@@ -67,9 +56,9 @@ theorem pruefeMass_nachfolger_imRumpf {u : Ast.Unit} {pc slot : Nat}
   obtain ⟨earlier, params, result, globals, skip, calls, effects, preEq⟩ := header
   rw [preEq] at code position
   refine ⟨name, kern, m, found, declared, ?_⟩
-  refine ⟨(earlier ++ [.definiere name params result globals skip true calls effects]).length +
+  refine ⟨(earlier ++ [Befehl.definiere name params result globals skip true calls effects]).length +
       (measurePrologue (some m)).code.length, ?_, ?_⟩
-  · exact ⟨earlier, post, .definiere name params result globals skip true calls effects,
+  · exact ⟨earlier, post, Befehl.definiere name params result globals skip true calls effects,
       code, rfl⟩
   · have prologLen : (measurePrologue (some m)).code.length =
         (expr 0 m.expression).code.length + 1 := by
