@@ -320,6 +320,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.FaultScheduleWithinEnvelopeAussage, 16800609547122130731),
   (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351),
   (`Gabbro.Core.Katalog.attestationRowWellFormedStatement, 7261275664198566124),
-  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341)]
+  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341),
+  (`Gabbro.Core.Katalog.Rows.DramMappingWellFormedAussage, 0),
+  (`Gabbro.Core.Katalog.Rows.MemoryRowSoundAussage, 0),
+  (`Gabbro.Core.Katalog.Rows.HammerReachAussage, 0),
+  (`Gabbro.Core.Katalog.Rows.RowsSeparatedAussage, 0),
+  (`Gabbro.Core.Katalog.Rows.GuardRowsBetweenAussage, 0),
+  (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 0)]
 
 end Gabbro.Core.Waechter
