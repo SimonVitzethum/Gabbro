@@ -106,6 +106,12 @@ theorem CutFragment.hkL.vonLeerCode {a b : CutFragment} (h : a.code = []) : a.hk
 /-- When no jump of the right fragment leaves it backwards, every target lies
     at or after the right fragment's start, hence past every span of the left
     fragment. -/
+theorem CutFragment.hkR.vonGanzInSpannen {a b : CutFragment} (h : b.ganzInSpannen) :
+    a.hkR b := by
+  intro n i cmd t lookup ht hfrei s hs
+  rcases h i cmd lookup with ⟨s', hs', hin⟩
+  exact False.elim (hfrei s' hs' hin)
+
 theorem CutFragment.hkR.vonKeinRueckAus {a b : CutFragment} (h : b.keinRueckAus) :
     a.hkR b := by
   intro n i cmd t lookup ht hfrei s hs
@@ -248,30 +254,27 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
     have hout := hbc (n + a.code.length) m j cmd t inB ht' hfreiB s hs
     exact hout
 
-/-- The invariant carried through elaboration: outer-safe and back-edge valid. -/
-def CutFragment.spanGut (f : CutFragment) : Prop := f.aussen ∧ f.keinRueckAus
+/-- The invariant carried through elaboration. Back-edge validity is handled
+    where it is needed, at the concrete append site, so the invariant itself is
+    just outer safety. -/
+def CutFragment.spanGut (f : CutFragment) : Prop := f.aussen
 
 theorem CutFragment.spanGut.anhaengen {a b : CutFragment}
-    (ha : a.spanGut) (hb : b.spanGut) (hk : a.hkL b) :
-    (a.anhaengen b).spanGut := by
-  exact ⟨CutFragment.aussen.anhaengen ha.1 hb.1 hk
-      (CutFragment.hkR.vonKeinRueckAus hb.2),
-    CutFragment.keinRueckAus.anhaengen ha.2 hb.2⟩
+    (ha : a.spanGut) (hb : b.spanGut) (hkL : a.hkL b) (hkR : a.hkR b) :
+    (a.anhaengen b).spanGut :=
+  CutFragment.aussen.anhaengen ha hb hkL hkR
 
 theorem CutFragment.spanGut.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
     (tree : Expr scope ty) : (CutFragment.ausdruck slot tree).spanGut :=
-  ⟨CutFragment.aussen.ausdruck slot tree, CutFragment.keinRueckAus.ausdruck slot tree⟩
+  CutFragment.aussen.ausdruck slot tree
 
 theorem CutFragment.spanGut.leer : CutFragment.leer.spanGut :=
-  ⟨CutFragment.aussen.leer, CutFragment.keinRueckAus.leer⟩
+  CutFragment.aussen.leer
 
-theorem CutFragment.spanGut.einzel (b : Befehl) (hr : schnittRueckDistanz b 0) :
-    (CutFragment.einzel b).spanGut :=
-  ⟨CutFragment.aussen.einzel b, CutFragment.keinRueckAus.einzel b hr⟩
+theorem CutFragment.spanGut.einzel (b : Befehl) : (CutFragment.einzel b).spanGut :=
+  CutFragment.aussen.einzel b
 
-theorem CutFragment.spanGut.vonFragment (f : Fragment)
-    (hr : ∀ i cmd, f.code[i]? = some cmd → schnittRueckDistanz cmd i) :
-    (CutFragment.vonFragment f).spanGut :=
-  ⟨CutFragment.aussen.vonFragment f, CutFragment.keinRueckAus.vonFragment f hr⟩
+theorem CutFragment.spanGut.vonFragment (f : Fragment) : (CutFragment.vonFragment f).spanGut :=
+  CutFragment.aussen.vonFragment f
 
 end Gabbro.Core.Ast.InternalState
