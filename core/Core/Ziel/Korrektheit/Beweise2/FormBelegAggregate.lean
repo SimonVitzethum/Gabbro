@@ -186,9 +186,10 @@ private theorem aggregatUnit_guarded (f : AggregatForm) :
     unit; the clause component is discharged because every witness unit carries no written clauses. -/
 private theorem aggregatAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false) :
+    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false)
+    (namen : p.funktionsnamen.Nodup) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein offen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
+  refine ⟨p.lokal_rahmen P rein offen namen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -203,8 +204,9 @@ theorem aggregatUnit_akzeptiert (f : AggregatForm) (P : Plattform) :
     Annahme.Akzeptiert (einheitVon P (aggregatUnit f)) := by
   let p := fragment Ast.Category.unit (aggregatUnit f)
   change Annahme.Akzeptiert (p.einheit P)
-  refine aggregatAkzeptiert p P rfl (aggregatUnit_rein f) (aggregatUnit_guarded f) ?_
-  cases f <;> rfl
+  refine aggregatAkzeptiert p P rfl (aggregatUnit_rein f) (aggregatUnit_guarded f) ?_ ?_
+  · cases f <;> rfl
+  · cases f <;> exact List.nodup_nil
 
 /-- The concrete source acceptance the frame `R₀` binds agrees with the elaborated acceptance on every
     witness unit, by `akzeptiert_elaboriert_iff`. -/
