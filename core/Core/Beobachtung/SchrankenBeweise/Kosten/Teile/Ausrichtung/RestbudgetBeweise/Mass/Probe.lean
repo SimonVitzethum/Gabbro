@@ -57,9 +57,9 @@ private def probeUnit : Ast.Unit := by
 
 private def probeStart : Rahmen :=
   let code := (programm probeUnit).code
-  let f0 := (code[0]?.getD .ende).auswerten (Rahmen.start [])
-  let f1 := (code[13]?.getD .ende).auswerten f0
-  (.starte mainName).auswerten f1
+  let f0 := (code[0]?.getD Befehl.ende).auswerten (Rahmen.start [])
+  let f1 := (code[13]?.getD Befehl.ende).auswerten f0
+  (Befehl.starte mainName).auswerten f1
 
 #eval! (probeStart.stopp.isSome, probeStart.funktion.map (fun n => n.val.length), probeStart.fortsetzungen.length, probeStart.pc)
 
