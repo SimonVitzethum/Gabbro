@@ -19,7 +19,7 @@ theorem rufArgumente_laenge (frame : Rahmen) (slot : Nat)
     (sources targets : List (Ty .value)) (args : List (Option Dynamisch))
     (h : frame.rufArgumente slot sources targets = some args) :
     args.length = targets.length := by
-  induction sources generalizing slot targets with
+  induction sources generalizing slot targets args with
   | nil =>
       cases targets with
       | nil =>
