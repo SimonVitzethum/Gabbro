@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyF
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenEindeutig
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
 
 @[expose] public section
@@ -14,7 +15,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
     key at or after `pc` can only come from a loop generated inside the slice
     that starts at `pc`. -/
 def FreiVor (pc : Nat) (tail : KostenRestZeile) : Prop :=
-  ∀ p ∈ tail.paesse, p < pc
+  ∀ p ∈ tail.paesse, p.1 < pc
 
 private theorem freiVor_zahle {pc n : Nat} {tail : KostenRestZeile}
     (h : FreiVor pc tail) : FreiVor pc (tail.zahle n) := by
@@ -50,11 +51,12 @@ private theorem kopf_paesse (tail : KostenRestZeile)
       row.paesse = (test, body + 1 + cond + 1) :: tail.paesse := by
   let head := (schleifenRestZeilen tail test init cond body cleanup passes).1
   have hmem : row ∈ head := List.mem_of_getElem? h
-  simp only [head, schleifenRestZeilen, KostenRestZeile.vor] at hmem
+  simp only [head, schleifenRestZeilen] at hmem
   simp only [List.mem_append, List.mem_singleton] at hmem
   rcases hmem with hmem | hmem | rfl
   · left
-    exact vor_paesse tail init hmem
+    rw [vor_paesse _ init hmem]
+    rfl
   · right
     rw [vor_paesse _ cond hmem]
     rfl
@@ -76,7 +78,7 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
     (tree : Stmt result before after) (pc : Nat) (tail : KostenRestZeile)
     (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p < pc + rows.length :=
+    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .whileBounded condition bound static nonnegative overflow body => by
       simp only [stmtRestProfil] at profile
@@ -288,7 +290,7 @@ theorem paesse_umschliessend_block (oracle : Identifier → Nat → Option Nat)
     (tree : Block result before after) (pc : Nat) (tail : KostenRestZeile)
     (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : blockRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p < pc + rows.length :=
+    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .done => by
       simp only [blockRestProfil] at profile
@@ -321,7 +323,7 @@ theorem paesse_umschliessend_bracedBlock (oracle : Identifier → Nat → Option
     (tree : BracedBlock result before) (pc : Nat) (tail : KostenRestZeile)
     (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : bracedRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p < pc + rows.length :=
+    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .braces body => by
       simp only [bracedRestProfil] at profile
@@ -351,7 +353,7 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
     (tree : VariantArms result scope allowed labels payloads) (pc : Nat)
     (tail : KostenRestZeile) (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : armsRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p < pc + rows.length :=
+    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .done => by
       simp only [armsRestProfil] at profile
@@ -450,7 +452,7 @@ theorem passFrei_ausFreiVor {pc codeLen : Nat} {tail : KostenRestZeile}
 theorem schleifenStart_paesse_fresh_ausFreiVor {pc codeLen test : Nat}
     {base : KostenRestZeile} (frei : FreiVor pc base)
     (inside : pc ≤ test) (before : test < pc + codeLen) :
-    ∀ p ∈ base.paesse, p ≠ test := by
+    ∀ p ∈ base.paesse, p.1 ≠ test := by
   exact schleifenStart_paesse_fresh (passFrei_ausFreiVor frei) inside before
 
 end Gabbro.Core.Beobachtung
