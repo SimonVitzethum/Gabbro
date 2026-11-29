@@ -114,7 +114,7 @@ private theorem devWitnessElab : elaborateMem devWitnessScope devWitnessTree = s
     pure (MemInstruction.deviceAt slot a n devLayoutName handler)) = some devWitnessOp
   have hslot : devWitnessScope.slotRegion devSpaceName = some 1 := by
     change ([['r'], ['s']] : List (List Char)).idxOf? ['s'] = some 1
-    decide
+    rfl
   have ha : devWitnessScope.slotWert devAddressName = some devWitnessA := by
     change ([(devAddressName, devWitnessA), (devLengthName, devWitnessN)].find?
       (fun binding => binding.1.val == devAddressName.val)).map Prod.snd = some devWitnessA
@@ -140,7 +140,8 @@ private theorem devWitnessElabIn (k : Katalog) :
   exact devWitnessElab
 
 private theorem x86Granule : Plattform.x86_64.katalog.plattform.ziel.seitengranule = 4096 := by
-  decide
+  change 2 ^ (12 : Nat) = 4096
+  rfl
 
 private theorem devDeviceSlotsStart (k : Katalog) (code : List MemInstruction) :
     ((I.startzustand (memProgram k code) (devWitnessStart k)).2.lokal entryContext).deviceSlots =
@@ -253,7 +254,13 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
   · change Annahme.Akzeptiert (memUnit k devWitnessOp)
     exact devAkzeptiert k (by simpa [k] using Plattform.katalog_wohlgeformt .x86_64) devWitnessOp
   · change [devRamName.val, devSpaceName.val].Nodup
-    exact List.nodup_cons.mpr ⟨by decide, List.nodup_singleton _⟩
+    have hne : devRamName.val ≠ devSpaceName.val := by
+      intro eq
+      change ['r'] = ['s'] at eq
+      injection eq with headEq
+      have hv := congrArg Char.val headEq
+      omega
+    exact List.nodup_cons.mpr ⟨hne, List.nodup_singleton _⟩
   · change ([] : List (List Char)).Nodup
     exact List.nodup_nil
   · change ([] : List (List Char)).Nodup
