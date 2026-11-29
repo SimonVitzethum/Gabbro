@@ -19,8 +19,9 @@ private def KeinGemessenKopf (code : List Befehl) : Prop :=
   ∀ name ps res g skip calls eff,
     Befehl.definiere name ps res g skip true calls eff ∉ code
 
-private theorem KeinGemessenKopf.nil : KeinGemessenKopf [] :=
-  fun _ _ h => List.not_mem_nil h
+private theorem KeinGemessenKopf.nil : KeinGemessenKopf [] := by
+  intro name ps res g skip calls eff h
+  cases h
 
 private theorem KeinGemessenKopf.append (a : KeinGemessenKopf left) (b : KeinGemessenKopf right) :
     KeinGemessenKopf (left ++ right) := by
@@ -74,22 +75,22 @@ private theorem narrow_keinGemessenKopf (source : Local scope (.int lo hi)) (low
   change KeinGemessenKopf ((narrowTest source.index lower upper (narrowFailureCode failure).code.length ++
     (narrowFailureCode failure).code) ++ [_])
   apply KeinGemessenKopf.append
-    (KeinGemessenKopf.append ?_ ?_) (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h))
+    (KeinGemessenKopf.append ?_ ?_) (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h))
   · intro name ps res g skip calls eff member
     exact narrowTest_all (fun b => ∀ name ps res g skip calls eff,
       b ≠ Befehl.definiere name ps res g skip true calls eff)
-      (fun _ _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ _ h => by cases h) name ps res g skip calls eff member
+      (fun _ _ _ _ _ _ _ h => by cases h)
+      (fun _ _ _ _ _ _ _ h => by cases h)
+      (fun _ _ _ _ _ _ _ h => by cases h)
+      (fun _ _ _ _ _ _ _ h => by cases h)
+      (fun _ _ _ _ _ _ _ h => by cases h)
+      (fun _ _ _ _ _ _ _ h => by cases h)
+      (fun _ _ _ _ _ _ _ h => by cases h) name ps res g skip calls eff member
   · cases failure with
-    | void => exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)
+    | void => exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
     | value _ payload _ =>
       exact KeinGemessenKopf.append (expr_keinGemessenKopf 0 payload)
-        (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h))
+        (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h))
 
 private theorem braced_keinGemessenKopf (tree : BracedBlock result before) :
     KeinGemessenKopf (bracedBlock tree).code := by
@@ -98,7 +99,7 @@ private theorem braced_keinGemessenKopf (tree : BracedBlock result before) :
     (fun _ _ t => KeinGemessenKopf (block t).code)
     (fun _ t => KeinGemessenKopf (bracedBlock t).code)
     (fun _ _ _ _ t => KeinGemessenKopf (variantArms t).body.code)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?narrow ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
   case narrow => intros; exact narrow_keinGemessenKopf _ _ _ _
   all_goals
     intros
@@ -127,7 +128,7 @@ private theorem asyncDeclaration_keinGemessenKopf (args : Surface.AsyncFunctionA
       cases h)) ?_
   refine KeinGemessenKopf.append ?_
     (KeinGemessenKopf.append (braced_keinGemessenKopf args.1.body)
-      (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)))
+      (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)))
   intro name ps res g skip calls eff member
   simp only [asyncPollPrologue, AsyncColdCall.pollCode, List.mem_cons, List.not_mem_nil,
     or_false] at member
@@ -183,7 +184,7 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
                 refine KeinGemessenKopf.append
                   (KeinGemessenKopf.vonBefehl _ 0 (by intro name ps res g m calls eff h; cases h))
                   (KeinGemessenKopf.append (braced_keinGemessenKopf body)
-                    (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)))
+                    (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)))
               exact False.elim (free name ps res globals skip calls eff
                 (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
           | some m =>
@@ -200,9 +201,9 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
                   ((measurePrologue (some m)).code ++ ((bracedBlock body).code ++ [.rueckVoid])) := by
                 refine KeinGemessenKopf.append ?_
                   (KeinGemessenKopf.append (braced_keinGemessenKopf body)
-                    (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)))
+                    (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)))
                 exact KeinGemessenKopf.append (expr_keinGemessenKopf 0 m.expression)
-                  (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h))
+                  (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h))
               have dZero : d = 0 := by
                 by_contra nonzero
                 have pos : 0 < d := Nat.pos_of_ne_zero nonzero
@@ -238,38 +239,38 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
                 staticValue fits)).code := by
               simp only [decl]
               exact KeinGemessenKopf.append (expr_keinGemessenKopf 0 value)
-                (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h))
+                (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h))
             exact False.elim (free name ps res globals skip calls eff
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
         | record exported name' fields valid distinct =>
             have free : KeinGemessenKopf (decl (Decl.record exported name' fields valid distinct)).code := by
               simp only [decl]
-              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)
+              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
             exact False.elim (free name ps res globals skip calls eff
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
         | tagged exported name' firstCase tailCases valid distinct =>
             have free : KeinGemessenKopf (decl (Decl.tagged exported name' firstCase tailCases
                 valid distinct)).code := by
               simp only [decl]
-              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)
+              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
             exact False.elim (free name ps res globals skip calls eff
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
         | table item =>
             have free : KeinGemessenKopf (decl (Decl.table item)).code := by
               simp only [decl, tableInstruction]
-              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)
+              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
             exact False.elim (free name ps res globals skip calls eff
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
         | effectGroup item =>
             have free : KeinGemessenKopf (decl (Decl.effectGroup item)).code := by
               simp only [decl]
-              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)
+              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
             exact False.elim (free name ps res globals skip calls eff
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
         | environment name' abi row secret =>
             have free : KeinGemessenKopf (decl (Decl.environment name' abi row secret)).code := by
               simp only [decl]
-              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ _ h => by cases h)
+              exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
             exact False.elim (free name ps res globals skip calls eff
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
         | asyncFunction args =>
