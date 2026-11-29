@@ -12,8 +12,9 @@ open Ziel.Korrektheit
 
 /-- An emitted fact belongs to a parsed, checked unit and relates the operands
     at a head that both rule tables can execute. -/
-def CheckedNumericSourceSite (platform : Plattform) (start : AussenStart) (read : Befehl) : Prop :=
-  ∃ (tree : Ast.Unit) (text : Text.RawText) (s : Zustand),
+def CheckedNumericSourceSiteAt (platform : Plattform) (start : AussenStart)
+    (read : Befehl) (tree : Ast.Unit) : Prop :=
+  ∃ (text : Text.RawText) (s : Zustand),
     let p := fragment .unit tree
     let E := p.einheit platform
     let frame := s.lokal eintritt
@@ -24,6 +25,9 @@ def CheckedNumericSourceSite (platform : Plattform) (start : AussenStart) (read 
     E.system.ImplSchritt eintritt s () [plan] (read.nach eintritt s) ∧
     ∃ row operands, sourceNumericFacts tree frame.pc = some row ∧
       NumericOperands frame read = some operands ∧ List.Forall₂ NumericFact.Describes row operands
+
+def CheckedNumericSourceSite (platform : Plattform) (start : AussenStart) (read : Befehl) : Prop :=
+  ∃ tree, CheckedNumericSourceSiteAt platform start read tree
 
 /-- The proof domain includes both an array element and a local slot in an
     actual constant initializer on each standard platform. -/
@@ -48,16 +52,16 @@ private theorem checkedSite (tree : Ast.Unit) (platform : Plattform) (start : Au
     (facts : ∃ row operands, sourceNumericFacts tree (s.lokal eintritt).pc = some row ∧
       NumericOperands (s.lokal eintritt) read = some operands ∧
       List.Forall₂ NumericFact.Describes row operands) :
-    CheckedNumericSourceSite platform start read := by
+    CheckedNumericSourceSiteAt platform start read tree := by
   let plan := read.plan (s.lokal eintritt) 0
-  exact ⟨tree, Ast.print (category := .unit) tree, s, Ast.parse_print (category := .unit) tree,
+  exact ⟨Ast.print (category := .unit) tree, s, Ast.parse_print (category := .unit) tree,
     checked, reach, head,
     ⟨read, head, (read.ideal_privat privat eintritt s () [plan] (read.nach eintritt s)).2 ⟨rfl, rfl⟩⟩,
     ⟨read, head, (read.impl_privat privat eintritt s () [plan] (read.nach eintritt s)).2 ⟨rfl, rfl⟩⟩,
     facts⟩
 
-private theorem arraySite (platform : Plattform) (start : AussenStart) :
-    CheckedNumericSourceSite platform start (.liesArray 0 (.int 5 5) 1) := by
+theorem arrayNumericSourceAt (platform : Plattform) (start : AussenStart) :
+    CheckedNumericSourceSiteAt platform start (.liesArray 0 (.int 5 5) 1) (aggregatUnit .arrayIndex) := by
   let tree := aggregatUnit .arrayIndex
   let E := (fragment .unit tree).einheit platform
   let s₀ := (I.startzustand E start).2
@@ -82,7 +86,7 @@ private theorem localSite (platform : Plattform) (start : AussenStart) :
   have h₁ := advance (p := fragment .unit tree) (platform := platform)
     (start := s₀) (.literal 0 1) (Or.inl rfl) .start rfl
   have h₂ := advance (.bindeWert 0 (.int 0 255) true) (Or.inl rfl) h₁ rfl
-  refine checkedSite tree platform start _ _ ?_ (Or.inl rfl) h₂ rfl ?_
+  refine ⟨tree, checkedSite tree platform start _ _ ?_ (Or.inl rfl) h₂ rfl ?_⟩
   · unfold checkSourceNumericFacts
     simp only [Bool.and_eq_true]
     refine ⟨⟨rfl, tree.2.checkFutureOwnership_current⟩, ?_⟩
@@ -92,6 +96,6 @@ private theorem localSite (platform : Plattform) (start : AussenStart) :
     exact ⟨0, 1, rfl, ⟨le_rfl, le_rfl⟩, ⟨le_rfl, le_rfl⟩⟩
 
 theorem sourceNumericFacts_erfuellbar : SourceNumericFactsErfuellbarAussage :=
-  fun platform start => ⟨arraySite platform start, localSite platform start⟩
+  fun platform start => ⟨⟨_, arrayNumericSourceAt platform start⟩, localSite platform start⟩
 
 end Gabbro.Core.Ast.InternalState
