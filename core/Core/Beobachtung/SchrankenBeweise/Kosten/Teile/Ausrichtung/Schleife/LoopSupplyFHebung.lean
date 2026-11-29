@@ -171,7 +171,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
 /-- Every declaration other than an ordinary function emits only straight-line
     instructions at the profile depth. -/
 private theorem keinLoopDeclRest (d : Decl before after)
-    (notFunction : ∀ (n : Identifier) (p : List (Parameter before))
+    (notFunction : ∀ (n : Identifier) (o : directName n) (p : List (Parameter before))
       (r : Option WrittenType)
       (v : ∀ t ∈ r.toList, WrittenType.valid before t)
       (m : Option (Measure (functionScope before p)))
@@ -181,8 +181,8 @@ private theorem keinLoopDeclRest (d : Decl before after)
       (e : Option (EffectClause before p)), d ≠ Decl.function n p r v m b dd re e) :
     KeinLoopbefehl (decl d).code := by
   cases d with
-  | function n p r v m b dd re e =>
-      exact False.elim (notFunction n p r v m b dd re e rfl)
+  | function n o p r v m b dd re e =>
+      exact False.elim (notFunction n o p r v m b dd re e rfl)
   | constant name _ written _ value _ _ =>
       simp only [decl, Fragment.anhaengen, Fragment.einzel]
       exact KeinLoopbefehl.append (expr_keinLoop value 0)
@@ -191,21 +191,21 @@ private theorem keinLoopDeclRest (d : Decl before after)
   | record _ name members _ _ =>
       simpa only [decl] using (keinLoop_singletonF
         (b := .definiereRecord name.val (recordLabels members) (recordTypes members))
-        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | tagged _ _ first tail _ _ =>
       simpa only [decl] using (keinLoop_singletonF
         (b := .definiereVariante _ (variantLabels (first :: tail))
           (variantPayloads (first :: tail)))
-        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | table item =>
       simpa only [decl] using (keinLoop_singletonF (b := tableInstruction item)
-        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | effectGroup item =>
       simpa only [decl] using (keinLoop_singletonF (b := .definiereEffektgruppe item.resolved)
-        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | environment name abi row _ =>
       simpa only [decl] using (keinLoop_singletonF (b := .waehleUmgebung name abi row)
-        rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | asyncFunction a =>
       intro i b lookup
       simp only [decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
@@ -214,8 +214,7 @@ private theorem keinLoopDeclRest (d : Decl before after)
       by_cases atHead : i = 0
       · subst i
         simp at lookup
-        have hb : b = .functionHeader _ _ _ _ _ _ _ := by exact Option.some.inj lookup
-        subst b
+        cases Option.some.inj lookup
         simp only [kostenTaktart]; decide
       · have lower : 1 ≤ i := by omega
         rw [List.getElem?_append_right lower] at lookup
