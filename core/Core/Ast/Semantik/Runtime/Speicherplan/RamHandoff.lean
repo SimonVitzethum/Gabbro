@@ -272,7 +272,11 @@ theorem quellRamHandoff_erfuellbar :
       (handoffFrame_arrival (.literal 1 5) s₃).trans
         ((handoffFrame_arrival (.literal 0 0) s₂).trans
           ((handoffFrame_arrival enter s₁).trans (handoffFrame_arrival header s₀)))
-    simpa only [Zustand.befugt, Zustand.griff, arrival] using base
+    have rights : s₄.rechte = s₀.rechte := rfl
+    have loans : s₄.leihen = s₀.leihen := rfl
+    have booking : s₄.buchung = s₀.buchung := rfl
+    change Zustand.befugt s₀ eintritt (.region 0 0) right at base
+    simpa only [Zustand.befugt, Zustand.griff, arrival, rights, loans, booking] using base
   have atomic : Speicher.Modus.ra ≠ .na := by
     intro same
     cases same
