@@ -47,8 +47,36 @@ abbrev sbRvMo (a b : SbRvEv) : Prop := (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a
 
 def sbRvGraph : Graph SbRvEv Bool Nat := ⟨sbRvLab, sbRvPo, sbRvRf, sbRvMo⟩
 
-theorem sbRvWf : sbRvGraph.Wohlgeformt := by
-  constructor <;> decide
+theorem sbRvWf : sbRvGraph.Wohlgeformt where
+  po_trans := by
+    intro a b c
+    cases a <;> cases b <;> cases c <;> decide
+  po_irrefl := by intro a; cases a <;> decide
+  rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
+  rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
+  rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  rf_eindeutig := by
+    rintro w w' r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨h1, h2⟩ | ⟨h1, h2⟩) <;>
+      first | exact h1.symm | exact absurd h2 (by decide)
+  mo_schreibt := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact ⟨trivial, trivial⟩
+  mo_ort := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  mo_trans := by
+    intro a b c
+    cases a <;> cases b <;> cases c <;> decide
+  mo_irrefl := by intro a; cases a <;> decide
+  mo_total := by
+    intro a b ha hb ho hne
+    cases a <;> cases b <;>
+      first
+        | decide
+        | exact False.elim ha
+        | exact False.elim hb
+        | exact absurd rfl hne
+        | (simp only [Graph.ort, sbRvGraph, sbRvLab, Bool.false_eq_true, Bool.true_eq_false] at ho; done)
+  rmw_nicht_na := by
+    intro a h
+    cases a <;> simp only [Graph.istRmw, sbRvGraph, sbRvLab, reduceCtorEq] at h
 
 /-- Initial writes on hart 0, the two threads on harts 1 and 2. -/
 def sbRvHart : SbRvEv → Nat
@@ -91,7 +119,7 @@ theorem sb_erlaubt : SbErlaubtAussage := by
     decide
   · show sbRvPo a2 b2
     decide
-  · exact ⟨iy, Or.inl ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨iy, Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
   · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 end Gabbro.Core.Katalog.Rows.RiscV
