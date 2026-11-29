@@ -266,11 +266,11 @@ theorem klassen_stummer_fluss_nach {ι : Type} (E : Klasseneinheit ι) (f : ι) 
     change Schrittform.ideal ⟨k, o, t⟩ c v₂ () [Semantik.plan]
       ((⟨k, o, t⟩ : Schrittform).nach c v₂ 0)
     rcases hk with rfl | rfl <;> exact ⟨rfl, rfl⟩
-  by_cases hp : oeffentlich (E.fluss.kontrolle f) = true
+  by_cases hp : _root_.Gabbro.Core.Beobachtung.oeffentlich (E.fluss.kontrolle f) = true
   · exact (fluss.2 hp c v₁ () Semantik.plan ((⟨k, o, t⟩ : Schrittform).nach c v₁ 0)
       v₂ () Semantik.plan ((⟨k, o, t⟩ : Schrittform).nach c v₂ 0) gleich fs1 fs2).1
-  · have hfalse : oeffentlich (E.fluss.kontrolle f) = false := by
-      cases hpub : oeffentlich (E.fluss.kontrolle f) <;> simp_all
+  · have hfalse : _root_.Gabbro.Core.Beobachtung.oeffentlich (E.fluss.kontrolle f) = false := by
+      cases hpub : _root_.Gabbro.Core.Beobachtung.oeffentlich (E.fluss.kontrolle f) <;> simp_all
     have n1 := (fluss.1 c v₁ () Semantik.plan ((⟨k, o, t⟩ : Schrittform).nach c v₁ 0) fs1).2 hfalse
     have n2 := (fluss.1 c v₂ () Semantik.plan ((⟨k, o, t⟩ : Schrittform).nach c v₂ 0) fs2).2 hfalse
     exact quellzustandGleich_trans E (quellzustandGleich_symm E n1.1)
