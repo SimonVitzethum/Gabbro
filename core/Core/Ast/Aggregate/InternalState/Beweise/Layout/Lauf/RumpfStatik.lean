@@ -175,12 +175,16 @@ private theorem keinDefiniereImRumpf_mitPrefix :
       intro off pre hlen d skip pc hge name ps res g m calls eff head rumpf
       simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at head
       have hs := (List.getElem?_eq_some_iff.mp head).1
-      have hdOff : d - off = 0 ∨ d - off = 1 := by omega
+      have hdOff : d = off ∨ d = off + 1 := by omega
       rcases hdOff with h0 | h1
-      · rw [h0] at head
+      · subst d
+        rw [← hlen, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self] at head
         simp only [List.getElem?_cons_zero, Option.some.injEq] at head
         cases head
-      · rw [h1] at head
+      · subst d
+        rw [← hlen] at head
+        rw [show pre.length + 1 - pre.length = 1 by omega] at head
+        rw [List.getElem?_append_right (Nat.le_succ _)] at head
         simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
           Option.some.injEq] at head
         cases head
@@ -197,7 +201,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
             simpa only [List.append_assoc] using head
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
           rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup1
-          simpa only [Nat.add_sub_cancel_left] using lookup1
+          simpa only [hlen] using lookup1
         have notPos : ¬ 0 < d - off := by
           intro hpos
           exact (declCode_keinDefiniere_hinterNull first hpos iEq) declLookup
@@ -222,7 +226,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
           have hOffPc : off ≤ pc := by omega
           rw [List.getElem?_append_right (by simpa only [hlen] using hOffPc)] at lookup1
-          simpa only [Nat.add_sub_cancel_left] using lookup1
+          simpa only [hlen] using lookup1
         have pos : 0 < pc - off := by omega
         exact (declCode_keinDefiniere_hinterNull first pos pcIdx) pcLookup
       · have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
