@@ -37,6 +37,8 @@ public import Core.Ast.LowLevel.Auswahl.Beweise
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielBeschraenktAnweisung
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielBeschraenktAnweisungFortsetzung
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBody
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZieleBasis
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZiele
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEnd
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
