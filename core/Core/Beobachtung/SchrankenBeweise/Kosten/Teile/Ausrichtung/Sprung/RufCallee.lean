@@ -36,7 +36,7 @@ private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
     · rename_i hasLoop
       cases probed
     · rename_i h
-      exact h
+      exact Bool.eq_false_iff.mpr h
   unfold kostenEbene at defined ⊢
   simp only [clean, Bool.false_eq_true, if_false] at defined ⊢
   rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1]
@@ -74,13 +74,24 @@ theorem funktionEintritt_zeile_ist_tabelle
     {cost : Nat} (lookup : table.lookup name = some cost)
     (counts : Nat → Option Nat) :
     ∃ row, rows[0]? = some (some row) ∧ row.wert counts = cost := by
+  have clean : unitHasAsyncLoop u.2 = false := by
+    have probed := computed
+    unfold kostenEbene at probed
+    dsimp only at probed
+    split at probed
+    · rename_i hasLoop
+      cases probed
+    · rename_i h
+      exact Bool.eq_false_iff.mpr h
   cases d with
   | zero =>
       simp only [innerBei, Option.some.injEq] at innerEq
       subst inner
       have basis : kostenEbene u 0 =
           (funktionsKerne u.2).map (fun (id, k) => (id, k.prologKosten)) := by
-        rfl
+        unfold kostenEbene
+        dsimp only
+        simp only [clean, Bool.false_eq_true, if_false]
       have tableEq : table = (funktionsKerne u.2).map (fun (id, k) => (id, k.prologKosten)) :=
         Option.some.inj (by rw [← computed, basis])
       have lookupBasis : table.lookup name = some (fragmentKosten (measurePrologue (some m))) := by

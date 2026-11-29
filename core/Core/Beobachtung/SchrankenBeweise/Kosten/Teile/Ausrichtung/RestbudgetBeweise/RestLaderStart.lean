@@ -190,12 +190,12 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
     · rename_i hasLoop
       cases probed
     · rename_i h
-      exact h
+      exact Bool.eq_false_iff.mpr h
   have computedFull : volleAufrufEbenen kerne depth basis = some table := by
     have probed := computed
     unfold kostenEbene at probed
     dsimp only at probed
-    simpa only [clean, if_false] using probed
+    simpa only [clean, Bool.false_eq_true, if_false] using probed
   cases depth with
   | zero =>
     have body : ∃ rows, unitBodyRestProfil none 0 (1 + main + 1) u.2 = some rows := by
