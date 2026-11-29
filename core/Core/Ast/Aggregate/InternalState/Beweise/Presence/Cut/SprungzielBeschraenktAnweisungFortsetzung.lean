@@ -302,55 +302,48 @@ end
 
 private theorem szgArmsBranches {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
-    ∀ o ∈ (variantArms tree).branches.map Prod.fst, o ≤ (variantArms tree).body.code.length :=
-  match tree with
-  | .done => by simp only [variantArms, List.map_nil]; intro o mem; cases mem
-  | .nullary _ _ body rest => by
+    ∀ o ∈ (variantArms tree).branches.map Prod.fst, o ≤ (variantArms tree).body.code.length := by
+  induction tree with
+  | done =>
+      simp only [variantArms, List.map_nil]
+      intro o mem
+      cases mem
+  | nullary _ _ body rest ih =>
       dsimp only [variantArms, MatchCode.prepend]
       intro o mem
       simp only [List.map_cons, List.mem_cons] at mem
       rcases mem with rfl | mem
       · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      · have hmem' : o - ((bracedBlock body).code.length + 1) ∈
-            (variantArms rest).branches.map Prod.fst := by
-          rcases mem with ⟨⟨o', p⟩, o'mem, eq⟩
-          refine ⟨⟨o', p⟩, o'mem, ?_⟩
-          simp only [List.map_cons, List.mem_map] at mem
-          dsimp only at eq
-          omega
-        have hle := szgArmsBranches rest (o - ((bracedBlock body).code.length + 1)) hmem'
-        simp only [List.mem_map] at mem
+      · rcases List.mem_map.mp mem with ⟨⟨o', p'⟩, o'mem, rfl⟩
+        have hle := ih o' (by exact List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-  | .payload _ _ _ body rest => by
+  | payload _ _ _ body rest ih =>
       dsimp only [variantArms, MatchCode.prepend]
       intro o mem
       simp only [List.map_cons, List.mem_cons] at mem
       rcases mem with rfl | mem
       · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      · have hmem' : o - ((bracedBlock body).code.length + 2) ∈
-            (variantArms rest).branches.map Prod.fst := by
-          rcases mem with ⟨⟨o', p⟩, o'mem, eq⟩
-          refine ⟨⟨o', p⟩, o'mem, ?_⟩
-          dsimp only at eq
-          omega
-        have hle := szgArmsBranches rest (o - ((bracedBlock body).code.length + 2)) hmem'
-        simp only [List.mem_map] at mem
+      · rcases List.mem_map.mp mem with ⟨⟨o', p'⟩, o'mem, rfl⟩
+        have hle := ih o' (by exact List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-  | .wildcard body _ _ => by
+  | wildcard body _ _ =>
       dsimp only [variantArms]
       intro o mem
-      simp only [List.mem_replicate, List.mem_map] at mem
-      rcases mem with ⟨⟨o', p⟩, o'mem, eq⟩
-      simp only [Prod.fst] at eq
+      simp only [List.mem_map] at mem
+      rcases mem with ⟨⟨o', p'⟩, o'mem, ho'⟩
+      have ho : o' = 1 := by
+        simpa only [Prod.fst] using (List.eq_of_mem_replicate o'mem)
       subst o
+      subst o'
       cases body with
       | braces b =>
           simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
             List.length_append, List.length_singleton, Nat.add_zero]
           omega
-termination_by structural tree
 
 /-- Every static jump target of statement, block, braced-block or arm code stays
     inside that code and every back edge is valid. -/
