@@ -50,7 +50,7 @@ theorem UnterProfilFest.vor (tail : KostenRestZeile) (extra ticks : Nat) :
     simp only [KostenRestZeile.zahle]
     constructor
     · omega
-    · rfl
+    · trivial
   · rw [KostenRestZeile.vor_get?, if_neg below] at found
     cases found
 
