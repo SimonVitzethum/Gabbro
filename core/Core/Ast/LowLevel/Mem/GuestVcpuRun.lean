@@ -28,10 +28,12 @@ def GuestVcpuSelected (h : Katalog.Umgebung) (u : VirtUnit) (s : MemState) (c : 
   bindVirtEntry h.ziel s c launch.core launch.vm.space launch.vm.config = some launch.entry
 
 /-- The register image returned by the guest may change its values. The vCPU's identity,
-    register layout and execution mode are properties of the installed vCPU. -/
+    register layout and execution mode are properties of the installed vCPU. The pending
+    list may omit delivered vectors and preserves the order of the remaining vectors. -/
 def VirtVcpu.SavedImage (before after : VirtVcpu) : Prop :=
   after.id = before.id ∧ after.width = before.width ∧ after.privilege = before.privilege ∧
-    after.registers.map Prod.fst = before.registers.map Prod.fst ∧ after.pc < 2 ^ after.width
+    after.registers.map Prod.fst = before.registers.map Prod.fst ∧ after.pc < 2 ^ after.width ∧
+    after.pendingInterrupts.Sublist before.pendingInterrupts
 
 def GuestVcpuLaunch.save (launch : GuestVcpuLaunch) (last : MemState) (c : Kontext)
     (vmId : Nat) (saved : VirtVcpu) (reason : VirtExit) : MemState :=
