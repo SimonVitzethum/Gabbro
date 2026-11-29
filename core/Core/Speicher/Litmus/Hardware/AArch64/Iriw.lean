@@ -15,7 +15,7 @@ namespace Gabbro.Core.Speicher
 open Gabbro.Core.Speicher.Graph
 
 inductive IriwEv where
-  | ix | iy | wx | wy | r1x | r1y | r2y | r2x | d1 | d2
+  | ix | iy | wx | wy | r1x | r1y | r2y | r2x
   deriving DecidableEq, Repr
 
 open IriwEv
@@ -29,8 +29,6 @@ def irLab : IriwEv → Etikett Bool Nat
   | r1y => ⟨.lesen, true, .rlx, 0, 0⟩
   | r2y => ⟨.lesen, true, .rlx, 1, 0⟩
   | r2x => ⟨.lesen, false, .rlx, 0, 0⟩
-  | d1 => ⟨.zaun, false, .rlx, 0, 0⟩
-  | d2 => ⟨.zaun, false, .rlx, 0, 0⟩
 
 abbrev irPo (a b : IriwEv) : Prop :=
   (a = ix ∧ b ≠ ix) ∨ (a = iy ∧ b ≠ ix ∧ b ≠ iy) ∨
@@ -47,8 +45,8 @@ def irZ : Zusatz IriwEv where
   gleich a b :=
     ((a = ix ∨ a = iy) ∧ (b = ix ∨ b = iy)) ∨
       ((a = wx) ∧ (b = wx)) ∨ ((a = wy) ∧ (b = wy)) ∨
-      ((a = r1x ∨ a = r1y ∨ a = d1) ∧ (b = r1x ∨ b = r1y ∨ b = d1)) ∨
-      ((a = r2y ∨ a = r2x ∨ a = d2) ∧ (b = r2y ∨ b = r2x ∨ b = d2))
+      ((a = r1x ∨ a = r1y) ∧ (b = r1x ∨ b = r1y)) ∨
+      ((a = r2y ∨ a = r2x) ∧ (b = r2y ∨ b = r2x))
   addr _ _ := False
   data _ _ := False
   ctrl _ _ := False
@@ -180,7 +178,7 @@ theorem ir_ob_schritt {a b : IriwEv} (h : irGraph.obSchritt irZ a b) : irObs a b
 
 def irRang (a : IriwEv) : Nat :=
   match a with
-  | ix | iy => 0 | r2x | r1y => 1 | wx | wy => 2 | r2y | r1x => 3 | d1 | d2 => 1
+  | ix | iy => 0 | r2x | r1y => 1 | wx | wy => 2 | r2y | r1x => 3
 
 theorem ir_rang_intern_closed (a b : IriwEv) (h : irIntern a b) : irRang a < irRang b := by
   cases a <;> cases b <;> simp only [irRang, irIntern, irPo, irRbClosed, irMo, irRf, irLab] at h ⊢ <;> tauto
@@ -202,7 +200,7 @@ theorem ir_konsistent : irGraph.AArch64Konsistent irZ :=
 theorem ir_vollstaendig : irGraph.Vollstaendig := by
   intro r hr
   cases r with
-  | ix | iy | wx | wy | d1 | d2 => exact (hr : False).elim
+  | ix | iy | wx | wy => exact (hr : False).elim
   | r1x => exact ⟨wx, Or.inl ⟨rfl, rfl⟩⟩
   | r1y => exact ⟨iy, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
   | r2y => exact ⟨wy, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
