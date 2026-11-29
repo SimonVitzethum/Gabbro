@@ -86,20 +86,20 @@ theorem dmaByteCommit : DmaByteCommitAussage := by
     obtain ⟨_, bus, loaded, row, selected, _, action⟩ := dma
     cases activity : offer.activity with
     | attempt request =>
-      rw [activity] at action ⊢
+      simp only [activity] at action ⊢
       obtain ⟨_, _, _, post⟩ := action
       rw [post]
       exact dmaSuffix_empty before
     | complete id index =>
-      rw [activity] at action ⊢
+      simp only [activity] at action ⊢
       cases computed : bus.resolveCompletion before id index with
       | none =>
-        rw [computed] at action
+        simp only [computed] at action
         obtain ⟨_, _, rfl⟩ := action
         exact Or.inl ⟨dmaSuffix_empty before, rfl⟩
       | some output =>
         rcases output with ⟨position, pending, key⟩
-        rw [computed] at action
+        simp only [computed] at action
         obtain ⟨label, emitted, append, post⟩ := action
         obtain ⟨queued, idEq, indexEq, epoch, supplied, resolved, booked⟩ :=
           IoTransport.resolveCompletion_exact computed
@@ -112,7 +112,7 @@ theorem dmaByteCommit : DmaByteCommitAussage := by
         rw [post]
         exact Function.update_self _ _ _
     | notify id index core position priority =>
-      rw [activity] at action ⊢
+      simp only [activity] at action ⊢
       obtain ⟨_, _, _, _, _, _, _, _, post⟩ := action
       rw [post]
       exact dmaSuffix_empty before

@@ -122,21 +122,21 @@ theorem IommuSchritt.bestimmt {k hw t offer read} {s s' s'' : Zustand L Ort Wert
     exact fun same => ⟨same, ext.trans ext'.symm⟩
   cases act : offer.activity with
   | attempt request =>
-    rw [act] at action action'
+    simp only [act] at action action'
     obtain ⟨_, _, empty, next⟩ := action
     obtain ⟨_, _, empty', next'⟩ := action'
     exact ⟨trace (empty.trans empty'.symm), next.trans next'.symm⟩
   | complete id index =>
-    rw [act] at action action'
+    simp only [act] at action action'
     cases resolves : bus.resolveCompletion s id index with
     | none =>
-      rw [resolves] at action action'
+      simp only [resolves] at action action'
       obtain ⟨_, empty, next⟩ := action
       obtain ⟨_, empty', next'⟩ := action'
       exact ⟨trace (empty.trans empty'.symm), next.trans next'.symm⟩
     | some output =>
       rcases output with ⟨position, pending, location⟩
-      rw [resolves] at action action'
+      simp only [resolves] at action action'
       obtain ⟨label, emitted, append, installed⟩ := action
       obtain ⟨label', emitted', append', installed'⟩ := action'
       cases Option.some.inj (emitted.symm.trans emitted')
@@ -144,7 +144,7 @@ theorem IommuSchritt.bestimmt {k hw t offer read} {s s' s'' : Zustand L Ort Wert
       exact ⟨trace same, installed.trans
         ((congrArg (bus.commitState s position pending) graph).trans installed'.symm)⟩
   | notify id index core position priority =>
-    rw [act] at action action'
+    simp only [act] at action action'
     obtain ⟨_, _, _, empty, atIndex, fault, selected, lookup, installed⟩ := action
     obtain ⟨_, _, _, empty', atIndex', fault', selected', lookup', installed'⟩ := action'
     cases Option.some.inj (selected.symm.trans selected')
