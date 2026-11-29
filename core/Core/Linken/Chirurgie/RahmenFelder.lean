@@ -21,7 +21,7 @@ theorem auswerten_funktionen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → B
   cases b <;> simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
     Rahmen.weiter, Rahmen.ruf, Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.pass,
     Zugriffsform.uebertrag, Fadenform.uebertrag, Befehl.uebertrag, Rahmen.bindeRegion,
-    Id.run, id_eq] at h ⊢
+    Rahmen.bindeGelesen, Rahmen.eintrittArgumente, Id.run, id_eq] at h ⊢
   all_goals
     first
     | exact (h _ _ _ _ _ _ _ _ rfl).elim
