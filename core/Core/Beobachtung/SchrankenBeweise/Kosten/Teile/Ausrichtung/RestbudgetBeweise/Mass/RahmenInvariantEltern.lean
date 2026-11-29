@@ -110,7 +110,7 @@ theorem rahmenInvariant_lauf_eltern (p : Fragment) (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
-    (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke),
+    (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke)
       (kanaele : Endpunkt → Nat → Option Handle),
       Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions, kanaele := kanaele })
     (transfer : ∀ t (s : Zustand) c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
