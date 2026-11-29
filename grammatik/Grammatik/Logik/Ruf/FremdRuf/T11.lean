@@ -1,7 +1,7 @@
 /- Part 11 of `FremdRuf` (C08): the grant-history ghost preservation.
 
-   The grant history is a separate ghost relation over runs (lead decision,
-   2026-11-02): no positional field in `RufMaschineG`, nothing emitted. What
+   The grant history is a separate ghost relation over runs:
+   no positional field in `RufMaschineG`, nothing emitted. What
    the machine steps must preserve is stated here at the ghost level, reusing
    the step judgment (`ProviderSchritt`, T6) and the binding promise
    (`ProviderBindung`, T6):

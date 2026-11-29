@@ -121,7 +121,7 @@ theorem ofCount_codes_distinct (n : Nat) (h : n ≤ 2 ^ 128) :
     The explicit bound is necessary: distinct u128 codes cannot represent every `Nat`.
     This identity is only a migration convention, not a source declaration's identity.
     In particular, `ofCount 0 h` is an empty closed descriptor, NOT `none` (no channel).
-    How the legacy zero channel maps to that distinction remains an owner decision. -/
+    How the zero channel maps to that distinction is open. -/
 def ofCount (n : Nat) (h : n ≤ 2 ^ 128) : ReasonSpec :=
   { name := n
     codes := (List.finRange n).map (Fin.castLE h)
