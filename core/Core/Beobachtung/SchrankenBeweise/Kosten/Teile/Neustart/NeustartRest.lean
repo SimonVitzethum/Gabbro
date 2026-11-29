@@ -99,7 +99,7 @@ private theorem vor_head (tail : KostenRestZeile) {ticks : Nat} (h : 0 < ticks) 
     Option.map_some, Nat.sub_zero]
 
 private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mid)
-    (table : KostenTabelle) (pc : Nat) (cont : KostenRestZeile)
+    (table : KostenTabelle) (pc : Nat) (cont : KostenRestZeile) (noPaesse : cont.paesse = [])
     {left : List (Option KostenRestOrt)}
     (eqn : declRestProfil (some table) pc cont d = some left) :
     ∃ place, left[0]? = some (some place) ∧ place.name = none ∧
@@ -110,7 +110,9 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
         (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
           frows.map (Option.map (KostenRestOrt.mk (some name))))) = some left at eqn
       cases hf : funktionRestProfil (some table) (pc + 1) decreases body with
-      | none => simp only [hf, Option.bind_eq_bind, Option.bind_none] at eqn
+      | none =>
+        simp only [hf, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at eqn
+        cases eqn
       | some frows =>
         simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at eqn
         subst left
@@ -118,18 +120,84 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
         · simp only [List.getElem?_cons_zero]
         · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
             List.sum_nil, Nat.add_zero, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
-          omega
-  | d => by
-      change some (List.map (fun row => some ⟨none, row⟩) (cont.vor (decl d).code.length)) =
-        some left at eqn
+          rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+  | Decl.constant name ordinary written valid value staticValue fits => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
       cases eqn
-      have hpos := decl_code_pos d
-      refine ⟨⟨none, cont.zahle (decl d).code.length⟩, ?_, rfl, ?_⟩
+      have hpos := decl_code_pos (Decl.constant name ordinary written valid value staticValue fits)
+      refine ⟨⟨none, cont.zahle (decl (Decl.constant name ordinary written valid value staticValue fits)).code.length⟩, ?_, rfl, ?_⟩
       · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
       · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
           List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
         rw [fragmentKosten_laenge]
-
+  | Decl.record exported name fields valid distinct => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
+      cases eqn
+      have hpos := decl_code_pos (Decl.record exported name fields valid distinct)
+      refine ⟨⟨none, cont.zahle (decl (Decl.record exported name fields valid distinct)).code.length⟩, ?_, rfl, ?_⟩
+      · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+          List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+        rw [fragmentKosten_laenge]
+  | Decl.tagged exported name first tail valid distinct => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
+      cases eqn
+      have hpos := decl_code_pos (Decl.tagged exported name first tail valid distinct)
+      refine ⟨⟨none, cont.zahle (decl (Decl.tagged exported name first tail valid distinct)).code.length⟩, ?_, rfl, ?_⟩
+      · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+          List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+        rw [fragmentKosten_laenge]
+  | Decl.table item => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
+      cases eqn
+      have hpos := decl_code_pos (Decl.table item)
+      refine ⟨⟨none, cont.zahle (decl (Decl.table item)).code.length⟩, ?_, rfl, ?_⟩
+      · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+          List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+        rw [fragmentKosten_laenge]
+  | Decl.effectGroup item => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
+      cases eqn
+      have hpos := decl_code_pos (Decl.effectGroup item)
+      refine ⟨⟨none, cont.zahle (decl (Decl.effectGroup item)).code.length⟩, ?_, rfl, ?_⟩
+      · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+          List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+        rw [fragmentKosten_laenge]
+  | Decl.environment name abi row => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
+      cases eqn
+      have hpos := decl_code_pos (Decl.environment name abi row)
+      refine ⟨⟨none, cont.zahle (decl (Decl.environment name abi row)).code.length⟩, ?_, rfl, ?_⟩
+      · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+          List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+        rw [fragmentKosten_laenge]
+  | Decl.asyncFunction args => by
+      simp only [declRestProfil] at eqn
+      change some (_ : List (Option KostenRestOrt)) = some left at eqn
+      cases eqn
+      have hpos := decl_code_pos (Decl.asyncFunction args)
+      refine ⟨⟨none, cont.zahle (decl (Decl.asyncFunction args)).code.length⟩, ?_, rfl, ?_⟩
+      · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+          List.sum_nil, Nat.add_zero, schaetzeDekl]
+        rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
+        rw [fragmentKosten_laenge]
 private theorem unitBodyRestProfil_first {before mid after : Scope}
     (first : Decl before mid) (rest : UnitBody mid after)
     {table : KostenTabelle} {pc dispatch : Nat} {rows : List (Option KostenRestOrt)}
@@ -142,7 +210,7 @@ private theorem unitBodyRestProfil_first {before mid after : Scope}
   | none => simp only [h₁, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
   | some left =>
     obtain ⟨place, head, placeName, placeValue⟩ :=
-      declRestProfil_firstRow first table pc cont h₁
+      declRestProfil_firstRow first table pc cont (by rfl) h₁
     have hlen : 0 < left.length := by
       cases left with
       | nil => simp only [List.getElem?_nil] at head
