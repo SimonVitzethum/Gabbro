@@ -98,6 +98,8 @@ structure ExecScope where
   stapel : List Identifier
   code : List (Identifier × Identifier)
   entries : List Identifier
+  werte : List Identifier := []
+  features : List Identifier := []
 
 def ExecScope.slotState (scope : ExecScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.states.map Subtype.val)
@@ -115,6 +117,15 @@ def ExecScope.codeState (scope : ExecScope) (name : Identifier) : Option Nat := 
   let (_, state) ← scope.code.find? (fun p => p.1.val == name.val)
   scope.slotState state
 
+/-- A reported value is bound to an arrival slot, never to an address. -/
+def ExecScope.slotWert (scope : ExecScope) (name : Identifier) : Option Nat :=
+  List.idxOf? name.val (scope.werte.map Subtype.val)
+
+/-- A feature is named by the arrival scope, never by the source program's
+    arithmetic; an unknown name is refused rather than guessed. -/
+def ExecScope.slotFeature (scope : ExecScope) (name : Identifier) : Option Nat :=
+  List.idxOf? name.val (scope.features.map Subtype.val)
+
 /-- Observable outcome of one execution occurrence. -/
 inductive ExecResult where
   | stateDeclared (slot : Nat)
@@ -123,6 +134,8 @@ inductive ExecResult where
   | waited
   | stopped
   | entryDeclared (name : Identifier)
+  | capsRead (destination : Nat) (feature : Option Nat)
+  | cyclesRead (destination : Nat)
 
 /-- The neutral per-core execution frame: declared states, the current
     state (the first declared state is the arrival state), the active
@@ -138,6 +151,9 @@ structure ExecFrame where
   spaces : List Nat := []
   entries : List (Identifier × EntryKind) := []
   result : Option ExecResult := none
+  /-- Data slots filled by capability and cycle reads. A slot is bound by the
+      arrival contract, never by a numeric address; `none` means not reported. -/
+  werte : Nat → Option Nat := fun _ => none
 
 abbrev ExecState := Maschine.Zustand PUnit Nat UInt8 PUnit ExecFrame PUnit
 

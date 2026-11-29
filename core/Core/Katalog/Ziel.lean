@@ -49,6 +49,18 @@ inductive Bildformat where
   | flash
   deriving DecidableEq, Repr
 
+/-- What a target row says about one core feature. A row guarantees a feature,
+    excludes it, or leaves it open; only open is nondeterministic at run time. -/
+inductive Verfuegbarkeit where
+  | garantiert
+  | ausgeschlossen
+  | offen
+  deriving DecidableEq, Repr
+
+/-- A feature is named by a number. The number is chosen by the arrival scope,
+    never by an instruction; no vendor name enters the model. -/
+abbrev Feature := Nat
+
 /-- Architecture, paging and boot configuration of an approved platform profile. -/
 structure ZielDaten where
   triple : String
@@ -67,7 +79,32 @@ structure ZielDaten where
   coreStart : Kernstart
   arrival : Ankunft
   imageFormats : List Bildformat
+  features : List (Feature × Verfuegbarkeit) := []
   deriving DecidableEq, Repr
+
+/-- The row's statement about a feature; a feature the row does not mention is
+    open, so an unlisted feature constrains nothing and no hardware assumption
+    is added or narrowed. -/
+def ZielDaten.verfuegbarkeit (z : ZielDaten) (f : Feature) : Verfuegbarkeit :=
+  (z.features.find? (fun p => p.1 == f)).map Prod.snd |>.getD .offen
+
+/-- The boolean a row permits a `cpu.has f` read to report: true when the row
+    guarantees the feature, false when it excludes it, either when it is open. -/
+def ZielDaten.featureErlaubt (z : ZielDaten) (f : Feature) (v : Nat) : Prop :=
+  match z.verfuegbarkeit f with
+  | .garantiert => v = 1
+  | .ausgeschlossen => v = 0
+  | .offen => v = 0 ∨ v = 1
+
+theorem zielVerfuegbarkeit_leer (z : ZielDaten) (f : Feature) :
+    z.features = [] → z.verfuegbarkeit f = .offen := by
+  intro h
+  simp only [ZielDaten.verfuegbarkeit, h, List.find?_nil, Option.map_none, Option.getD_none]
+
+theorem zielFeatureErlaubt_offen (z : ZielDaten) (f v : Nat) :
+    (z.verfuegbarkeit f = .offen) → (z.featureErlaubt f v ↔ (v = 0 ∨ v = 1)) := by
+  intro h
+  simp only [ZielDaten.featureErlaubt, h]
 
 def Plattform.ziel : Plattform → ZielDaten
   | .x86_64 =>
