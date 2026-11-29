@@ -409,7 +409,8 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     rw [h]
     omega
   rw [codeEq]
-  simpa only [layoutEq, topEq, List.map_append, List.append_assoc, List.map_cons,
-    List.map_nil] using total
+  simpa only [layout, schleifenRestZeilen, KostenRestZeile.vor, List.range_zero,
+    List.map_nil, List.nil_append, List.append_nil, Nat.zero_add, topEq,
+    List.map_append, List.append_assoc, List.map_cons] using total
 
 end Gabbro.Core.Beobachtung
