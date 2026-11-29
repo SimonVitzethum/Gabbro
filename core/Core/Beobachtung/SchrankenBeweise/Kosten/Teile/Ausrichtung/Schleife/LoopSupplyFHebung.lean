@@ -193,9 +193,11 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               simp only [header, functionInstruction, Fragment.functionHeader, kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
       have bodySupply := funktionRestProfil_supplyOrt inner (pc + 1) decreases body fn hfun
-      have total := LoopTestSupplyOrt.append (tailPlaces :=
-        functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
-        headerSupply bodySupply
+      have total := LoopTestSupplyOrt.append (start := pc) (code := [header])
+        (tail := ((measurePrologue decreases).code ++ (bracedBlock body).code ++ [.rueckVoid]))
+        (places := [some (KostenRestOrt.mk none (continuation.zahle 1))])
+        (tailPlaces := functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
+        (suffix := []) headerSupply bodySupply
       simpa only [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Function.comp_apply, List.map_append, Option.map_map, List.append_assoc] using total
   | constant name _ written _ value _ _ =>
@@ -214,7 +216,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · intro i b lookup
         cases i with
-        | zero => cases Option.some.inj lookup; simp only [htree, decl, Fragment.mitScope_code, Fragment.einzel, kostenTaktart]; decide
+        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
         | succ i => simp at lookup; cases lookup
   | tagged _ _ first tail _ _ =>
       simp only [htree, declRestProfil] at profile
@@ -223,7 +225,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · intro i b lookup
         cases i with
-        | zero => cases Option.some.inj lookup; simp only [htree, decl, Fragment.mitScope_code, Fragment.einzel, kostenTaktart]; decide
+        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
         | succ i => simp at lookup; cases lookup
   | table item =>
       simp only [htree, declRestProfil] at profile
@@ -232,7 +234,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · intro i b lookup
         cases i with
-        | zero => cases Option.some.inj lookup; simp only [htree, decl, Fragment.mitScope_code, Fragment.einzel, tableInstruction, kostenTaktart]; decide
+        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
         | succ i => simp at lookup; cases lookup
   | effectGroup item =>
       simp only [htree, declRestProfil] at profile
@@ -241,7 +243,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · intro i b lookup
         cases i with
-        | zero => cases Option.some.inj lookup; simp only [htree, decl, Fragment.mitScope_code, Fragment.einzel, kostenTaktart]; decide
+        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
         | succ i => simp at lookup; cases lookup
   | environment name abi row _ =>
       simp only [htree, declRestProfil] at profile
@@ -250,7 +252,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · intro i b lookup
         cases i with
-        | zero => cases Option.some.inj lookup; simp only [htree, decl, Fragment.mitScope_code, Fragment.einzel, kostenTaktart]; decide
+        | zero => cases Option.some.inj lookup; simp [htree, decl, Fragment.mitScope_code, Fragment.einzel]
         | succ i => simp at lookup; cases lookup
   | asyncFunction a =>
       simp only [htree, declRestProfil] at profile
@@ -258,19 +260,8 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · intro i b lookup
-        simp only [htree, decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
+        simp [htree, decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
           AsyncColdCall.pollCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-          asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup
-        by_cases atHead : i = 0
-        · subst i
-          simp at lookup
-          cases Option.some.inj lookup
-          simp only [asyncFunctionHeader, Fragment.functionHeader, kostenTaktart]; decide
-        · have lower : 1 ≤ i := by omega
-          rw [List.getElem?_append_right lower] at lookup
-          by_cases inPoll : i < 8
-          · simp only [kostenTaktart] at *
-            omega
-          · exact False.elim (by simp only [kostenTaktart] at *)
+          asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup ⊢
 
 end Gabbro.Core.Beobachtung
