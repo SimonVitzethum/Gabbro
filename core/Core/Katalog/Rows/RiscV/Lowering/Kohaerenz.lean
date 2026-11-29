@@ -92,6 +92,10 @@ def LowerRiscVKohaerenzAussage : Prop :=
 /-- Part (a) is proved in full. -/
 theorem lowerRiscVKohaerenz : LowerRiscVKohaerenzAussage := by
   intro E F Ort Wert G H W ab L hk
-  exact ⟨L.wf hk, L.liest_vorher hk, L.atomar hk⟩
+  refine ⟨L.wf hk, ?_, ?_⟩
+  · intro w u hrf hu
+    exact L.liest_vorher hk hrf hu
+  · intro w u w' hrf hu hmo
+    exact L.atomar hk hrf hu hmo
 
 end Gabbro.Core.Katalog.Rows.RiscV.Lowering
