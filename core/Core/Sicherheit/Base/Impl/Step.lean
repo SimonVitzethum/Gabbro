@@ -138,7 +138,7 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
               let binding := optionBinder binder payload
               let below := BCont.cons (BFrame.braced [binding] (by rfl))
                 (restCont rest outerRest)
-              let extended := Umgebung.erweitere env binding payload
+              let extended : Umgebung (binding :: before) := Umgebung.erweitere env binding payload
               enterBraced block below extended .running functions
       | none =>
           match noneBranch with
