@@ -267,6 +267,7 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
           have outer : (expr slot left).code.length < ((expr slot left).code ++
               [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)]).length := by
             simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+            omega
           have h1 := lookup
           rw [List.getElem?_append_left outer] at h1
           exact Option.some.inj (h1.symm.trans here)
@@ -285,7 +286,8 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
         have h1 := lookup
         rw [List.getElem?_append_right outerLe] at h1
         have inR : (expr slot right).code[j]? = some b := by
-          simpa only [j] using h1
+          simpa only [j, List.length_append, List.length_cons, List.length_nil,
+            Nat.zero_add] using h1
         have hback := (hr j b inR).2
         have jEq : i = (expr slot left).code.length + 1 + j := by omega
         have hge : (expr slot left).code.length + 1 ≤ t := by
@@ -324,6 +326,7 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
           have outer : (expr slot left).code.length < ((expr slot left).code ++
               [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)]).length := by
             simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+            omega
           have h1 := lookup
           rw [List.getElem?_append_left outer] at h1
           exact Option.some.inj (h1.symm.trans here)
@@ -338,8 +341,13 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
         have h1 := lookup
         rw [List.getElem?_append_right outerLe] at h1
         have inR : (expr slot right).code[j]? = some b := by
-          simpa only [j] using h1
-        exact (hr j b inR).2
+          simpa only [j, List.length_append, List.length_cons, List.length_nil,
+            Nat.zero_add] using h1
+        have backCombined : schnittRueckDistanz b i := by
+          rw [jEq]
+          exact schnittRueckDistanz_add (hr j b inR).2
+            ((expr slot left).code.length + 1)
+        exact backCombined
 
 theorem expr_zieleBeschraenkt (slot : Nat) (tree : Expr scope type) :
     schnittZieleBeschraenkt (expr slot tree).code := by
