@@ -18,11 +18,9 @@ private theorem laderTabelle {u : Ast.Unit} {derived : KostenTabelle} {entry : N
       entry = summeDeklarationen u.2 + befehlKosten (.starte mainName) + main +
         befehlKosten .ende := by
   unfold schaetzeEintritt at start
-  cases found : derived.lookup mainName with
-  | none => simp only [found, Option.bind_none, reduceCtorEq] at start
-  | some main =>
-      refine ⟨main, found, ?_⟩
-      simpa only [found, Option.bind_some] using (Option.some.inj start).symm
+  obtain ⟨main, found, valEq⟩ := Option.bind_eq_some_iff.mp start
+  refine ⟨main, found, ?_⟩
+  exact (Option.some.inj valEq).symm
 
 /-- At a loader-start cut the entry context owns a fresh frame, so its budget is
     exactly the reservation of the first unit slot and stays under the estimate. -/
@@ -44,10 +42,13 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
   rw [pc, stack, funkt, counts, stopped, returned]
   simp only [Option.isSome_none, Bool.false_or, if_false, Option.bind_eq_bind,
     Option.bind_some, Option.join, id_eq, Nat.zero_add]
-  refine ⟨kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none), rfl, ?_⟩
-  · have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
-      (table := derived) (main := main) computed found (counts := fun _ => none)
-    rw [entryEq] at bound
-    exact (rowBound (by rfl)).trans bound
+  cases hbudget : kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) with
+  | none => simp only [hbudget]
+  | some v =>
+      refine ⟨v, hbudget, ?_⟩
+      have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
+        (table := derived) (main := main) computed found (counts := fun _ => none)
+      rw [entryEq] at bound
+      exact (rowBound hbudget).trans bound
 
 end Gabbro.Core.Beobachtung
