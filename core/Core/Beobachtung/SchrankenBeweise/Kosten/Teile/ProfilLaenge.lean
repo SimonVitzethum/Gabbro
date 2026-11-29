@@ -96,11 +96,11 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     have hylen := bracedRestProfil_laenge_map oracle
-      (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes
+      (pc + ((expr 0 condition).code.length + 1)) (tail.zahle 1) yes
     rw [hYesRows] at hylen
     have hyr := Option.some.inj hylen
     have hnlen := bracedRestProfil_laenge_map oracle
-      (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no
+      (pc + ((expr 0 condition).code.length + 1) + yesRows.length + 1) tail no
     rw [hNoRows] at hnlen
     have hnr := Option.some.inj hnlen
     simp only [List.length_append, kostenRestZeile_vor_laenge,
