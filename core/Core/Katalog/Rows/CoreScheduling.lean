@@ -154,10 +154,10 @@ def conflictingPlan : CoreSchedulePlan :=
   ⟨2, [(0, ⟨0, 0⟩, 0), (0, ⟨1, 0⟩, 1)]⟩
 
 theorem alternatingPlan_wf : CoreSchedulePlanWohlgeformtAussage alternatingPlan := by
-  refine ⟨by omega, ?_, ?_⟩
+  refine ⟨by simp only [alternatingPlan, Nat.reduceLT], ?_, ?_⟩
   · intro e he
     simp only [alternatingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he
-    rcases he with rfl | rfl | rfl | rfl <;> omega
+    rcases he with rfl | rfl | rfl | rfl <;> simp only [alternatingPlan, Nat.reduceLT]
   · intro e₁ he₁ e₂ he₂ hslot hcore
     simp only [alternatingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he₁ he₂
     rcases he₁ with rfl | rfl | rfl | rfl <;>
@@ -166,10 +166,10 @@ theorem alternatingPlan_wf : CoreSchedulePlanWohlgeformtAussage alternatingPlan 
         and_false, and_true, imp_false, true_implies] at hslot hcore ⊢ <;> omega
 
 theorem conflictingPlan_wf : CoreSchedulePlanWohlgeformtAussage conflictingPlan := by
-  refine ⟨by omega, ?_, ?_⟩
+  refine ⟨by simp only [conflictingPlan, Nat.reduceLT], ?_, ?_⟩
   · intro e he
     simp only [conflictingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he
-    rcases he with rfl | rfl <;> omega
+    rcases he with rfl | rfl <;> simp only [conflictingPlan, Nat.reduceLT]
   · intro e₁ he₁ e₂ he₂ hslot hcore
     simp only [conflictingPlan, List.mem_cons, List.mem_nil_iff, or_false] at he₁ he₂
     rcases he₁ with rfl | rfl <;>
@@ -189,7 +189,7 @@ theorem coreScheduled_satisfiable :
     intro h
     have ht : (0 : Nat) = 1 := congrArg Core.thread h
     omega
-  · exact ⟨0, 1, by omega, rfl⟩
+  · exact ⟨0, 1, by (intro h; cases h), rfl⟩
   · exact (coreScheduledPlan_iff exampleIso alternatingPlan alternatingPlan_wf).1 rfl
 
 /-- The condition is not vacuous: a simultaneous assignment of two isolated domains to siblings is
@@ -205,10 +205,10 @@ theorem coreScheduled_nonTrivial :
     intro h
     have ht : (0 : Nat) = 1 := congrArg Core.thread h
     omega
-  · exact ⟨0, 1, by omega, rfl⟩
+  · exact ⟨0, 1, by (intro h; cases h), rfl⟩
   · intro h
     have hres := h 0 ⟨0, 0⟩ ⟨1, 0⟩ rfl 0 rfl 1 rfl
-    exact hres ⟨by omega, rfl⟩
+    exact hres ⟨by (intro h; cases h), rfl⟩
 
 /-- Without an isolated pair every assignment is admissible, whichever cores are siblings. -/
 theorem coreScheduled_trivial_without_isolation (assign : Nat → Core → Option Domain) :
@@ -230,7 +230,7 @@ theorem coreScheduledPlan_erfuellbar :
     intro h
     have ht : (0 : Nat) = 1 := congrArg Core.thread h
     omega
-  · exact ⟨0, 1, by omega, rfl⟩
+  · exact ⟨0, 1, by (intro h; cases h), rfl⟩
   · exact (coreScheduledPlan_iff exampleIso alternatingPlan alternatingPlan_wf).1 rfl
 
 end Gabbro.Core.Katalog.Rows
