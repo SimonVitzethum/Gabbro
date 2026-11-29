@@ -47,7 +47,9 @@ private theorem funktionsname_nodup_position (code : List Befehl)
                 rw [List.mem_filterMap]
                 exact ⟨b2, List.mem_iff_getElem?.mpr ⟨j, hj⟩, h2⟩
               cases hxv : Befehl.funktionsname x with
-              | none => cases h1
+              | none =>
+                  have impossible : none = some name := by simpa only [hxv] using h1
+                  cases impossible
               | some v =>
                   have vEq : v = name := Option.some.inj (by simpa only [hxv] using h1)
                   have hnd2 : (v :: xs.filterMap Befehl.funktionsname).Nodup := by
@@ -65,7 +67,9 @@ private theorem funktionsname_nodup_position (code : List Befehl)
                 rw [List.mem_filterMap]
                 exact ⟨b1, List.mem_iff_getElem?.mpr ⟨i, hi⟩, h1⟩
               cases hxv : Befehl.funktionsname x with
-              | none => cases h2
+              | none =>
+                  have impossible : none = some name := by simpa only [hxv] using h2
+                  cases impossible
               | some v =>
                   have vEq : v = name := Option.some.inj (by simpa only [hxv] using h2)
                   have hnd2 : (v :: xs.filterMap Befehl.funktionsname).Nodup := by
