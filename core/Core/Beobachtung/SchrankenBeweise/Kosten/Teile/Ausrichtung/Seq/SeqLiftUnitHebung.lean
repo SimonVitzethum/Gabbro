@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqBandNamed
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqLiftUnitHilfe
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.ProfilDefiniert
 
 @[expose] public section
 
@@ -99,5 +100,160 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
       rw [mapSome_seq, mapSome_seq]
       simp only [Option.map_some]
       simpa only [prologCode, bodyCode, returnRow, List.append_assoc] using joined
+
+/-- A declaration profile is a named sequential band: a function contributes
+    its own named band behind the non-sequential header; every other
+    declaration is a straight-line loader band. -/
+theorem declRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option KostenTabelle)
+    (pc : Nat) (continuation : KostenRestZeile) (tree : Decl before after)
+    {rows : List (Option KostenRestOrt)}
+    (profile : declRestProfil inner pc continuation tree = some rows) :
+    SeqBandNamed (decl tree).code rows := by
+  cases htree : tree
+  case function fn ordinary params result valid decreases body distinct returns effects =>
+      simp only [htree, declRestProfil] at profile
+      obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let header := functionInstruction before fn params result decreases.isSome
+        (functionCode result decreases body) (declaredEffects effects)
+      let bodyCode := (measurePrologue decreases).code ++ (bracedBlock body).code ++ [Befehl.rueckVoid]
+      have headerBand : SeqBandNamed [header] [some ⟨none, continuation.zahle 1⟩] :=
+        seqBandNamed_einzel header (continuation.zahle 1) none
+      have bodyBand : SeqBandNamed bodyCode
+          (functionRows.map (fun row => Option.map (KostenRestOrt.mk (some fn)) row)) := by
+        exact funktionRestProfil_seqNamed hbraced inner (pc + 1) decreases body fn hfun
+      have headerLast : ∀ b, [header][[header].length - 1]? = some b → ¬ sequentialArt b := by
+        intro b atLast
+        simp only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero,
+          Option.some.injEq] at atLast
+        subst b
+        simp only [header, functionInstruction, Fragment.functionHeader, sequentialArt,
+          kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
+      have joined := SeqBandNamed.append headerBand bodyBand
+        (seqBandNamedSeam_nichtSeq (c2 := bodyCode) headerLast)
+      have codeEq : (decl (Decl.function before fn ordinary params result valid decreases body
+          distinct returns effects)).code = [header] ++ bodyCode := by
+        simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+          functionCode, header, bodyCode, List.append_assoc]
+      rw [codeEq]
+      simpa only [bodyCode, List.map_append, mapSome_seq, List.append_assoc] using joined
+  all_goals
+    simp only [htree, declRestProfil] at profile
+    cases profile
+    exact seqBandNamed_vor continuation (decl tree).code none rfl
+
+/-- A whole unit body is a named sequential band when every braced function
+    body is. The seams between declarations are discharged by the loader's
+    own decreasing continuation rows. -/
+theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option KostenTabelle)
+    (pc : Nat) (dispatch : Nat) (tree : UnitBody before after)
+    {rows : List (Option KostenRestOrt)}
+    (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
+    SeqBandNamed (unitBody tree).code rows := by
+  induction tree generalizing pc rows with
+  | done =>
+      cases profile
+      exact SeqBandNamed.nil
+  | @step before middle after first rest ih =>
+      simp only [unitBodyRestProfil] at profile
+      obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
+      have leftS : SeqBandNamed (decl first).code left :=
+        declRestProfil_seqNamed hbraced inner pc continuation first hleft
+      have rightS : SeqBandNamed (unitBody rest).code right :=
+        ih (pc := pc + left.length) (rows := right) hright
+      cases hrest : rest with
+      | done =>
+          simp only [unitBodyRestProfil, hrest] at hright
+          cases hright
+          simpa only [unitBody, hrest, Fragment.anhaengen, Fragment.leer, List.append_nil] using leftS
+      | step d' rest' =>
+          let cont' : KostenRestZeile := ⟨summeDeklarationen rest' + dispatch, []⟩
+          have rightFirst : ∃ n : Nat, 1 ≤ n ∧ n ≤ schaetzeDekl d' ∧
+              right[0]? = some (some ⟨none, cont'.zahle n⟩) := by
+            simp only [unitBodyRestProfil, hrest] at hright
+            obtain ⟨rl, hrl, hright'⟩ := Option.bind_eq_some_iff.mp hright
+            obtain ⟨rr, hrr, sameR⟩ := Option.bind_eq_some_iff.mp hright'
+            cases sameR
+            obtain ⟨n, hn1, hn2, at0⟩ :=
+              declRestProfil_ersteZeile inner (pc + left.length) cont' d' hrl
+            have lenPos : 0 < rl.length := (List.getElem?_eq_some_iff.mp at0).1
+            refine ⟨n, hn1, hn2, ?_⟩
+            rwa [List.getElem?_append_left lenPos]
+          have seam : ∀ b counts, (decl first).code[(decl first).code.length - 1]? = some b →
+              sequentialArt b → ∀ p : KostenRestOrt, left[left.length - 1]? = some (some p) →
+              ∃ p', right[0]? = some (some p') ∧ SeqSprung p p' counts := by
+            intro b counts last seq p atLeft
+            obtain ⟨n, hn1, hn2, at0⟩ := rightFirst
+            refine ⟨⟨none, cont'.zahle n⟩, at0, ?_⟩
+            cases hd : first with
+            | function fn ordinary params result valid measure body distinct returns effects =>
+                have nonseq := declFunction_letzte_nichtSeq (before := before) fn ordinary params
+                  result valid measure body distinct returns effects
+                exact (nonseq b (by simpa only [hd] using last) seq).elim
+            all_goals
+              have hleftNon : left = (continuation.vor (decl first).code.length).map
+                  (fun row => some ⟨none, row⟩) := by
+                simp only [hd, declRestProfil] at hleft
+                cases hleft
+                rfl
+              have hpos : 0 < (decl first).code.length := declCode_pos_seq first
+              have leftLast : left[left.length - 1]? = some (some ⟨none, continuation.zahle 1⟩) := by
+                rw [hleftNon, List.length_map, KostenRestZeile.vor_laenge]
+                rw [KostenRestZeile.vor_an continuation (decl first).code.length
+                    ((decl first).code.length - 1) (by omega)]
+                simp only [Nat.sub_sub_self (by omega), Option.map_some]
+              rw [leftLast] at atLeft
+              simp only [Option.some.injEq] at atLeft
+              cases atLeft
+              refine ⟨rfl, ?_⟩
+              simp only [SeqSprung, KostenRestOrt.name, Option.map_none, KostenRestOrt.zeile,
+                cont', continuation, KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil]
+              simp only [summeDeklarationen, hrest]
+              omega
+      simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
+        (SeqBandNamed.append leftS rightS seam)
+
+/-- The generated program is a named sequential band at every depth for which
+    its cost table exists. -/
+theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {depth : Nat}
+    {rows : List (Option KostenRestOrt)}
+    (profile : unitRestProfil u depth = some rows) :
+    SeqBandNamed (programm u).code rows := by
+  obtain ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq⟩ :=
+    unitRestProfil_zerlegung profile
+  subst rows
+  have declS : SeqBandNamed (unitBody u.2).code declRows :=
+    unitBodyRestProfil_seqNamed hbraced inner 0 (1 + main + 1) u.2 hdecls
+  have tailS : SeqBandNamed [Befehl.starte mainName, Befehl.ende]
+      [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := by
+    apply SeqBandNamed.append
+    · exact seqBandNamed_einzel (Befehl.starte mainName) ⟨1 + main + 1, []⟩ none
+    · exact seqBandNamed_einzel Befehl.ende ⟨1, []⟩ none
+    · intro b counts last seq p here
+      simp only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero,
+        Option.some.injEq] at last
+      subst b
+      simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false,
+        not_false_eq_true] at seq
+  have seam : ∀ b counts, (unitBody u.2).code[(unitBody u.2).code.length - 1]? = some b →
+      sequentialArt b → ∀ p : KostenRestOrt,
+        declRows[declRows.length - 1]? = some (some p) →
+      ∃ p', [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩][0]? = some (some p') ∧
+        SeqSprung p p' counts := by
+    intro b counts last seq p atLast
+    have rowLast := unitBodyRestProfil_letzteZeile inner 0 (1 + main + 1) u.2 hdecls b last seq
+    rw [rowLast] at atLast
+    simp only [Option.some.injEq] at atLast
+    cases atLast
+    refine ⟨⟨none, ⟨1 + main + 1, []⟩⟩, rfl, ?_⟩
+    simp only [SeqSprung, KostenRestOrt.name, Option.map_none, KostenRestOrt.zeile,
+      KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil]
+    omega
+  have joined := SeqBandNamed.append declS tailS seam
+  simpa only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
+    List.append_assoc] using joined
 
 end Gabbro.Core.Beobachtung
