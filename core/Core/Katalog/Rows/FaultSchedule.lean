@@ -71,17 +71,18 @@ theorem withinEnvelope_satisfiable :
     intro f hf
     cases hf
   · refine ⟨beispielSchedule, ?_, ?_⟩
-    · simp only [beispielSchedule, List.cons_ne_nil]
+    · simpa only [beispielSchedule] using
+        (List.cons_ne_nil ⟨7, .memory, 4096, .bitFlip 1⟩ ([] : List FaultEvent))
     · refine ⟨faultEnvelope_satisfiable, ?_⟩
       intro f hf
       simp only [beispielSchedule, List.mem_singleton] at hf
       subst f
       constructor
-      · simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
-          true_or, true_and]
+      · simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+          reduceCtorEq, eq_self_iff_true, false_or, true_or, true_and]
       · refine ⟨.bitFlip 1, ?_, ?_⟩
-        · simp only [List.mem_cons, List.mem_singleton, reduceCtorEq, eq_self_iff_true,
-            true_or, true_and]
+        · simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+            reduceCtorEq, eq_self_iff_true, false_or, true_or, true_and]
         · simpa only [FaultKindWithin] using (Nat.le_refl 1)
 
 end Gabbro.Core.Katalog.Rows
