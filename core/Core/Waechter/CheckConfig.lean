@@ -79,7 +79,9 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stopCore, `Gabbro.Core.Ast.LowLevel.stopCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.entryDecl, `Gabbro.Core.Ast.LowLevel.entryDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.cpuCaps, `Gabbro.Core.Ast.LowLevel.cpuCapsEntry),
-    (`Gabbro.Core.Ast.LowLevel.ExecTree.cpuCycles, `Gabbro.Core.Ast.LowLevel.cpuCyclesEntry)], #[
+    (`Gabbro.Core.Ast.LowLevel.ExecTree.cpuCycles, `Gabbro.Core.Ast.LowLevel.cpuCyclesEntry),
+    (`Gabbro.Core.Ast.LowLevel.ExecTree.measure, `Gabbro.Core.Ast.LowLevel.measureEntry),
+    (`Gabbro.Core.Ast.LowLevel.ExecTree.attest, `Gabbro.Core.Ast.LowLevel.attestEntry)], #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.suspendSystem, `Gabbro.Core.Ast.LowLevel.SuspendSystemAbgelehntAussage),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.suspendCore, `Gabbro.Core.Ast.LowLevel.SuspendCoreAbgelehntAussage),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.resumeArrival, `Gabbro.Core.Ast.LowLevel.ResumeArrivalAbgelehntAussage)]⟩,
