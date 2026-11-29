@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Index/Slice.lean
+  File:      Core/Ast/Expression/Index/Slice.lean
   Subject:   The length-carrying slice operations of U2. `split_at`, `prefix` and `zip`
              return slices with static lengths; `chunks` and `windows` return length lists
              that stay inside the original bound. Every operation is decided: an unproven
@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Ast.Index.Meaning
+public import Core.Ast.Expression.Index.Meaning
 public import Mathlib.Data.Nat.Init
 
 @[expose] public section
@@ -51,17 +51,20 @@ theorem windowLengths_bounded (n k : Nat) (bound : k ≤ n) :
   obtain ⟨_, rfl⟩ := member
   exact bound
 
+def chunkSize (k remaining : Nat) : Nat := if k ≤ remaining then k else remaining
+
 def chunkLengthsAux (k : Nat) (positive : 0 < k) : (remaining : Nat) → List Nat
   | 0 => []
   | r + 1 =>
-    let size := if k ≤ r + 1 then k else r + 1
-    size :: chunkLengthsAux k positive ((r + 1) - size)
+    chunkSize k (r + 1) :: chunkLengthsAux k positive ((r + 1) - chunkSize k (r + 1))
 termination_by remaining => remaining
 decreasing_by
+  unfold chunkSize
   by_cases here : k ≤ r + 1
-  · simp [here]
+  · simp only [if_pos here]
     omega
-  · simp [here]
+  · simp only [if_neg here]
+    omega
 
 /-- `chunks(k)` for a positive `k`: the last chunk may be shorter, no chunk exceeds `n`. -/
 def chunkLengths (n k : Nat) (positive : 0 < k) : List Nat := chunkLengthsAux k positive n
@@ -78,20 +81,25 @@ theorem chunkLengthsAux_bounded (k : Nat) (positive : 0 < k) (remaining : Nat) :
           intro m member
           simp only [chunkLengthsAux, List.mem_cons] at member
           rcases member with rfl | member
-          · by_cases here : k ≤ r' + 1
-            · simp [here]
-            · simp [here]
-          · have smaller : (r' + 1) - (if k ≤ r' + 1 then k else r' + 1) < r' + 1 := by
+          · unfold chunkSize
+            by_cases here : k ≤ r' + 1
+            · simp only [if_pos here]
+              exact here
+            · simp only [if_neg here]
+              omega
+          · have smaller : (r' + 1) - chunkSize k (r' + 1) < r' + 1 := by
+              unfold chunkSize
               by_cases here : k ≤ r' + 1
-              · simp [here]
+              · simp only [if_pos here]
                 omega
-              · simp [here]
-            have hle := ih ((r' + 1) - (if k ≤ r' + 1 then k else r' + 1)) smaller m member
+              · simp only [if_neg here]
+                omega
+            have hle := ih ((r' + 1) - chunkSize k (r' + 1)) smaller m member
             exact Nat.le_trans hle (Nat.le_of_lt smaller)
 
 theorem chunkLengths_bounded (n k : Nat) (positive : 0 < k) :
     ∀ m ∈ chunkLengths n k positive, m ≤ n := by
   intro m member
-  exact chunkLengthsAux_bounded k positive n m (by simpa [chunkLengths] using member)
+  exact chunkLengthsAux_bounded k positive n m (by simpa only [chunkLengths] using member)
 
 end Gabbro.Core.Ast.Index

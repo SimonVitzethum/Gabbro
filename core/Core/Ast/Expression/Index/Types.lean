@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Index/Types.lean
+  File:      Core/Ast/Expression/Index/Types.lean
   Subject:   The two value types of PLAN U2: an index bound to a collection (`idx<xs>`) and a
              slice whose length is part of its type (`[T; n]`). Both are added as new forms;
              no pinned inductive is changed.

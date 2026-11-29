@@ -1,12 +1,12 @@
 /-
-  File:      Core/Ast/Index/Aussage.lean
+  File:      Core/Ast/Expression/Index/Aussage.lean
   Subject:   The pinned collective statement of the U2 forms. It gathers each form's jointly
              satisfiable premise bundle with its meaning, frame and safety statement, so the
              registry can name one pinned proposition per form.
 -/
 module
 
-public import Core.Ast.Index.Satisfiable
+public import Core.Ast.Expression.Index.Satisfiable
 
 @[expose] public section
 

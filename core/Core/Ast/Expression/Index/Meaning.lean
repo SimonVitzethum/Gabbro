@@ -1,12 +1,12 @@
 /-
-  File:      Core/Ast/Index/Meaning.lean
+  File:      Core/Ast/Expression/Index/Meaning.lean
   Subject:   The meaning of U2 generators and of the fallible index form. An outside answer
              has an explicit else channel: the result is always `proceed` or `elseBranch`,
              never a halt. Indices produced by a generator are in bounds by construction.
 -/
 module
 
-public import Core.Ast.Index.Decision
+public import Core.Ast.Expression.Index.Decision
 
 @[expose] public section
 
@@ -55,10 +55,10 @@ theorem firstPositionAux_inbounds (current : Collection) (accepts : Nat → Bool
       · rename_i accepted
         have equal : found = i := (Option.some.inj value).symm
         subst found
-        exact ⟨by simp, i.bound⟩
+        exact ⟨by simp only [List.mem_cons, eq_self, true_or], i.bound⟩
       · rename_i rejected
         obtain ⟨member, bound⟩ := ih value
-        exact ⟨by simp [member], bound⟩
+        exact ⟨by simp only [List.mem_cons, member, or_true], bound⟩
 
 theorem firstPosition_inbounds (current : Collection) (accepts : Nat → Bool)
     (found : Idx current) (value : firstPosition current accepts = some found) :
@@ -83,13 +83,13 @@ theorem indexElse_inRange (current : Collection) (position : Nat)
     (bound : position < current.length) (otherwise : Outcome (Idx current)) :
     indexElse current (.inRange position) otherwise = .proceed ⟨position, bound⟩ := by
   simp only [indexElse]
-  simp [bound]
+  simp only [dif_pos bound]
 
 theorem indexElse_outOfRange (current : Collection) (position : Nat)
     (unproven : ¬ position < current.length) (otherwise : Outcome (Idx current)) :
     indexElse current (.inRange position) otherwise = otherwise := by
   simp only [indexElse]
-  simp [unproven]
+  simp only [dif_neg unproven]
 
 /-- The meaning is total over outside answers and never produces a halt. The result type has
     exactly the two continuing constructors. -/
