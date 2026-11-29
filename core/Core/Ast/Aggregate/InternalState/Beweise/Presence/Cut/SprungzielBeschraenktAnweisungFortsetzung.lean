@@ -214,19 +214,21 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
               List.length_append, List.length_singleton, Nat.add_zero]
             omega
-      apply szgKontext hp hpPos szgNil
-      · intro t ht
+      have hz : ∀ t ∈ schnittSprungZiele (Befehl.zurueckSprung pass.length) pass.length,
+          t ≤ (pass ++ [Befehl.zurueckSprung pass.length] ++ ([] : List Befehl)).length := by
+        intro t ht
         simp only [schnittSprungZiele, List.mem_singleton] at ht
         subst t
         dsimp only [pass]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-      · dsimp only [pass]
+      have hb : schnittRueckDistanz (Befehl.zurueckSprung pass.length) pass.length := by
+        dsimp only [pass]
         simp only [schnittRueckDistanz]
         cases body with
         | braces b =>
             simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
               List.length_append, List.length_singleton, Nat.add_zero]
+      simpa only [List.append_nil] using (szgKontext hp hpPos (szgNil) hz hb)
   | .access form => by simpa only [stmt, Fragment.mitScope_code] using szgAccess form
   | .emit channel value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
@@ -278,27 +280,29 @@ private theorem szgArms {result scope allowed labels payloads}
   | .payload _ _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code]
-      let eff := (bracedBlock body).anhaengen ((Fragment.einzel (Befehl.blockEnde 1)).mitScope _)
-      have heff : schnittZieleBeschraenkt eff.code := by
-        dsimp only [eff]
+      let pre := (bracedBlock body).code ++ [Befehl.blockEnde 1]
+      have hpre : schnittZieleBeschraenkt pre := by
+        dsimp only [pre]
         exact szgAppend (szgBraced body)
           (szgOhneZiel (Befehl.blockEnde 1) (by simp only [schnittSprungZiele, List.not_mem_nil]))
-      have heffPos : 0 < eff.code.length := by
-        dsimp only [eff]
+      have hprePos : 0 < pre.length := by
+        dsimp only [pre]
         cases body with
         | braces b =>
             simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-              List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              List.length_append, List.length_singleton, Nat.add_zero]
             omega
-      apply szgKontext heff heffPos (by dsimp only [variantArms]; exact szgArms rest)
+      change schnittZieleBeschraenkt
+        (pre ++ [Befehl.springe ((variantArms rest).body.code.length + 1)] ++
+          (variantArms rest).body.code)
+      apply szgKontext hpre hprePos (szgArms rest)
       · intro t ht
         simp only [schnittSprungZiele, List.mem_singleton] at ht
         subst t
-        dsimp only [MatchCode.prepend]
+        dsimp only [pre]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
       · simp only [schnittRueckDistanz]
-  | .wildcard body _ _ => by simpa only [variantArms] using szgBraced body
 termination_by structural tree
 end
 
@@ -311,7 +315,7 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
       intro o mem
       cases mem
   | .nullary _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons,
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons, List.map_map,
         Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       intro o mem
       rcases mem with rfl | mem
@@ -323,7 +327,7 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
   | .payload _ _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons,
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons, List.map_map,
         Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       intro o mem
       rcases mem with rfl | mem
