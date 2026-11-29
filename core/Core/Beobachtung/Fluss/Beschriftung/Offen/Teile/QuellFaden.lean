@@ -17,22 +17,19 @@ public import Core.Ast.Semantik.Runtime.Regeln
 namespace Gabbro.Core.Beobachtung
 
 open Katalog Maschine
-open Ast.Semantik (Fragment Befehl Zustand Plan KlassenRein Klassengut)
-
-namespace QuelleFaden
 
 /-- Every source construction supplies a fragment whose code is frame-only or access. -/
-theorem quellHerkunft_klassenrein {P : Plattform} {p : Fragment}
+theorem quellHerkunft_klassenrein {P : Plattform} {p : Ast.Semantik.Fragment}
     (h : Annahme.Quelle.FragmentHerkunft P p) : p.KlassenRein := by
   cases h with
-  | quelle P t => exact programm_klassenrein t
-  | mitInvarianten P u => exact programm_klassenrein u.baum
+  | quelle P t => exact Ast.Semantik.programm_klassenrein t
+  | mitInvarianten P u => exact Ast.Semantik.programm_klassenrein u.baum
   | verlinkt plan frag link => exact Linken.linke_klassenrein link
 
 /-- The head of an accepted source unit is frame-only or an access: the binding reads the head from
     the code of a source construction, and the head instruction is an element of that code. -/
 theorem quell_kopf_klassengut {E : Ast.Semantik.Einheit} (h : Annahme.Quelle.Akzeptiert E)
-    {s : Ast.Semantik.Zustand} {c : Kontext} {b : Befehl}
+    {s : Ast.Semantik.Zustand} {c : Kontext} {b : Ast.Semantik.Befehl}
     (kopfEq : E.system.kopf s c = some b) : b.Klassengut := by
   obtain ⟨P, p, herkunft, ideal, _⟩ := h.1.2
   have rein : p.KlassenRein := quellHerkunft_klassenrein herkunft
@@ -54,10 +51,10 @@ theorem quell_kopf_klassengut {E : Ast.Semantik.Einheit} (h : Annahme.Quelle.Akz
 
 /-- A lifecycle instruction is neither frame-only nor an access. -/
 theorem befehl_faden_nicht_klassengut (z : Ast.Semantik.Fadenform) :
-    ¬ (Befehl.faden z).Klassengut := by
+    ¬ (Ast.Semantik.Befehl.faden z).Klassengut := by
   intro gut
   rcases gut with priv | access
-  · exact Befehl.privat_ne_faden_klasse (Befehl.faden z) priv z rfl
+  · exact Ast.Semantik.Befehl.privat_ne_faden_klasse (Ast.Semantik.Befehl.faden z) priv z rfl
   · rcases access with ⟨z', eq⟩
     cases eq
 
@@ -68,5 +65,4 @@ theorem quellVergleichFaden : QuellVergleichFadenAussage := by
   intro h₁ h₂ ρ₁ ρ₂ vergleich predictor t c w spur vor vorEq kopfEq tick kopplung
   exact (befehl_faden_nicht_klassengut z (quell_kopf_klassengut accepted kopfEq)).elim
 
-end QuelleFaden
 end Gabbro.Core.Beobachtung
