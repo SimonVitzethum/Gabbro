@@ -283,6 +283,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.InternalState.NumericTransferFromBoundsAussage, 5739085024625434655),
   (`Gabbro.Core.Ast.InternalState.SourceNumericSlotLayoutAussage, 6539881525374129686),
   (`Gabbro.Core.Ast.InternalState.SourceNumericOperandPresenceAussage, 17574691549213943050),
-  (`Gabbro.Core.Ast.InternalState.SourceNumericDecodedPresenceAussage, 0)]
+  (`Gabbro.Core.Ast.InternalState.SourceNumericDecodedPresenceAussage, 9286280850950770981)]
 
 end Gabbro.Core.Waechter
