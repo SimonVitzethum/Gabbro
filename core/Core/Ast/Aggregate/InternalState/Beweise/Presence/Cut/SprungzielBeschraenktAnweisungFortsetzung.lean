@@ -330,26 +330,25 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
             exact hback
-          · have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
-              have lk1 := lk
-              rw [List.getElem?_append_right (by simp only [List.length_append,
-                List.length_cons, List.length_nil, Nat.add_zero]; omega :
-                (bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]).length ≤
-                  bodyCode.length + 1)] at lk1
-              simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero,
-                Nat.add_sub_cancel_left, List.cons_append, List.getElem?_cons_zero] using lk1)
+          · have lk1 : ((bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]) ++
+                [Befehl.blockEnde 1])[bodyCode.length + 1]? = some cmd := by
+              simpa only [List.append_assoc] using lk
+            rw [List.getElem?_append_right (by
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero])] at lk1
+            have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
+              simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
-            constructor
-            · intro t ht
+            exact ⟨by
+              intro t ht
               simp only [schnittSprungZiele, List.not_mem_nil] at ht
-              cases ht
-            · simp only [schnittRueckDistanz]
+              cases ht, by simp only [schnittRueckDistanz]⟩
       have hres := szgDrei (a := p) (b := ft) (c := bodyCode ++
           [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1])
         (by simpa only [full, List.append_assoc] using hp)
         (by simpa only [full, List.append_assoc] using hft)
         (by simpa only [full, List.append_assoc] using hc)
-      simpa only [full, p, ft, fa, endpoints, bodyCode, back, List.append_assoc] using hres
+      simpa only [full, p, ft, fa, endpoints, bodyCode, back, List.append_assoc,
+        List.cons_append, List.nil_append] using hres
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 value)
