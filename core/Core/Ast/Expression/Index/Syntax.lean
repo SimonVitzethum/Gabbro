@@ -1,12 +1,12 @@
 /-
-  File:      Core/Ast/Index/Syntax.lean
+  File:      Core/Ast/Expression/Index/Syntax.lean
   Subject:   The additive U2 form family: the generators that produce `idx<xs>` (`for`,
              `enumerate`, `indices`, `position`, `index(n) else`), the checked access `xs[i]`,
              the length-carrying slice operations and the length-changing operations.
 -/
 module
 
-public import Core.Ast.Index.Types
+public import Core.Ast.Expression.Index.Types
 
 @[expose] public section
 

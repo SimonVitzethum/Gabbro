@@ -1,11 +1,11 @@
 /-
-  File:      Core/Ast/Index/Registry.lean
+  File:      Core/Ast/Expression/Index/Registry.lean
   Subject:   The registry evidence tying each U2 form to its pinned proposition. Every form carries
              a proved packet, so no row is left open in the checker configuration.
 -/
 module
 
-public import Core.Ast.Index.Aussage
+public import Core.Ast.Expression.Index.Aussage
 public import Core.Waechter.Registry
 
 @[expose] public section

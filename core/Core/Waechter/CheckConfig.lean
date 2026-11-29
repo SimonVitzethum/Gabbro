@@ -13,7 +13,7 @@ meta import Core.Ast.Inventory.Entries.Tuples
 meta import Core.Ast.Inventory.Entries.WrittenTypeStatements
 meta import Core.Ast.Inventory.Entries.Text
 meta import Core.Ast.Inventory.Entries.ScalarTypes
-meta import Core.Ast.Index.Registry
+meta import Core.Ast.Expression.Index.Registry
 meta import Core.Ast.LowLevel.Mem.Proofs.Entries
 meta import Core.Ast.LowLevel.Iommu.SpaceEntry
 meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry

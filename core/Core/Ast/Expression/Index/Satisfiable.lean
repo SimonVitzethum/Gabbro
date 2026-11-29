@@ -1,12 +1,12 @@
 /-
-  File:      Core/Ast/Index/Satisfiable.lean
+  File:      Core/Ast/Expression/Index/Satisfiable.lean
   Subject:   One jointly satisfiable premise bundle per U2 form. Each witness is a small
              concrete collection, index or slice; the theorems are proved in Lean and do not
              run a checker or a compiler on a source text.
 -/
 module
 
-public import Core.Ast.Index.Slice
+public import Core.Ast.Expression.Index.Slice
 
 @[expose] public section
 
@@ -16,7 +16,7 @@ namespace Gabbro.Core.Ast.Index
     form witnesses below. -/
 def sampleCollection : Collection := ⟨Gabbro.Core.Ast.indexSomeName, 3⟩
 
-def sampleIndex : Idx sampleCollection := ⟨1, by simp [sampleCollection]⟩
+def sampleIndex : Idx sampleCollection := ⟨1, by change 1 < 3; omega⟩
 
 def sampleSlice : Slice Nat 3 := ⟨fun k => k.val⟩
 
@@ -38,7 +38,7 @@ def IndicesSatisfiable : Prop :=
 theorem indices_satisfiable : IndicesSatisfiable := by
   refine ⟨sampleCollection, sampleIndex, ?_, sampleIndex.bound⟩
   simp only [indicesOf, List.mem_ofFn]
-  exact ⟨⟨1, by simp [sampleCollection]⟩, rfl⟩
+  exact ⟨⟨1, by change 1 < 3; omega⟩, rfl⟩
 
 def PositionSatisfiable : Prop :=
   ∃ (xs : Collection) (found : Idx xs),
@@ -53,8 +53,8 @@ def IndexElseSatisfiable : Prop :=
 
 theorem indexElse_satisfiable : IndexElseSatisfiable := by
   refine ⟨sampleCollection, .inRange 1, .elseBranch, ?_⟩
-  exact ⟨.proceed ⟨1, by simp [sampleCollection]⟩,
-    indexElse_inRange sampleCollection 1 (by simp [sampleCollection]) .elseBranch⟩
+  exact ⟨.proceed ⟨1, by change 1 < 3; omega⟩,
+    indexElse_inRange sampleCollection 1 (by change 1 < 3; omega) .elseBranch⟩
 
 def AccessSatisfiable : Prop :=
   ∃ (xs : Collection) (i : Idx xs), decideAccess xs i = .accepted
@@ -68,21 +68,28 @@ def SplitAtSatisfiable : Prop :=
 
 theorem splitAt_satisfiable : SplitAtSatisfiable := by
   refine ⟨sampleCollection, sampleSlice, 1, ?_, rfl, rfl⟩
-  simp [sampleCollection]
+  change 1 ≤ 3
+  omega
 
 def ChunksSatisfiable : Prop :=
   ∃ (n k : Nat) (positive : 0 < k) (m : Nat), m ∈ chunkLengths n k positive ∧ m ≤ n
 
 theorem chunks_satisfiable : ChunksSatisfiable := by
   refine ⟨3, 2, by omega, 2, ?_, by omega⟩
-  simp [chunkLengths, chunkLengthsAux]
+  simp only [chunkLengths, chunkLengthsAux]
+  unfold chunkSize
+  have h : 2 ≤ 2 + 1 := by omega
+  simp only [if_pos h, List.mem_cons, eq_self, true_or]
 
 def WindowsSatisfiable : Prop :=
   ∃ (n k : Nat) (bound : k ≤ n) (m : Nat), m ∈ windowLengths n k ∧ m ≤ n
 
 theorem windows_satisfiable : WindowsSatisfiable := by
   refine ⟨3, 2, by omega, 2, ?_, by omega⟩
-  simp [windowLengths]
+  simp only [windowLengths, List.mem_replicate]
+  constructor
+  · omega
+  · trivial
 
 def ZipSatisfiable : Prop :=
   ∃ (n : Nat) (s : Slice Nat n) (t : Slice Nat n), (zipSlice s t).span = n

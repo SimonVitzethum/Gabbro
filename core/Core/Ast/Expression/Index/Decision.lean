@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Index/Decision.lean
+  File:      Core/Ast/Expression/Index/Decision.lean
   Subject:   The checker's decisions for U2. A use of `idx<xs>` after a length change is a
              refusal with a concrete reason, never a warning; a plain number needs a proved
              bound. `idx_access_inbounds` and `idx_invalid_after_resize` are the two safety
@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Ast.Index.Syntax
+public import Core.Ast.Expression.Index.Syntax
 
 @[expose] public section
 
@@ -46,13 +46,13 @@ def decideSplitAt (k length : Nat) : Decision :=
 theorem decideAccess_accepted {xs current : Collection} (i : Idx xs)
     (same : sameCollection xs current) : decideAccess current i = .accepted := by
   simp only [decideAccess]
-  simp [same]
+  simp only [if_pos same]
 
 theorem decideAccess_refused {xs current : Collection} (i : Idx xs)
     (different : ¬ sameCollection xs current) :
     decideAccess current i = .refused (.useAfterResize xs current) := by
   simp only [decideAccess]
-  simp [different]
+  simp only [if_neg different]
 
 /-- Safety theorem: an accepted access with a typed index lies inside the current bounds. -/
 def IndexAccessInboundsAussage : Prop :=
@@ -64,7 +64,7 @@ theorem idx_access_inbounds : IndexAccessInboundsAussage := by
   simp only [decideAccess] at decision
   split at decision
   · rename_i same
-    simpa [same.2] using i.bound
+    simpa only [same.2] using i.bound
   · cases decision
 
 /-- Safety theorem: any operation that changes the length invalidates every existing index. -/
@@ -90,23 +90,23 @@ theorem idx_resize_frame (r : Resize) (i : Idx xs)
 theorem decideNumber_accepts_bound (current : Collection) (position : Nat)
     (bound : position < current.length) : decideNumber current position = .accepted := by
   simp only [decideNumber]
-  simp [bound]
+  simp only [if_pos bound]
 
 theorem decideNumber_refuses_unproven (current : Collection) (position : Nat)
     (unproven : ¬ position < current.length) :
     decideNumber current position = .refused (.numericIndexUnproven position current.length) := by
   simp only [decideNumber]
-  simp [unproven]
+  simp only [if_neg unproven]
 
 /-- A split is accepted exactly under the fact `k ≤ n`. -/
 theorem decideSplitAt_accepts (k length : Nat) (bound : k ≤ length) :
     decideSplitAt k length = .accepted := by
   simp only [decideSplitAt]
-  simp [bound]
+  simp only [if_pos bound]
 
 theorem decideSplitAt_refuses (k length : Nat) (unproven : ¬ k ≤ length) :
     decideSplitAt k length = .refused (.splitExceedsLength k length) := by
   simp only [decideSplitAt]
-  simp [unproven]
+  simp only [if_neg unproven]
 
 end Gabbro.Core.Ast.Index
