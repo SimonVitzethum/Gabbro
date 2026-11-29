@@ -91,8 +91,7 @@ theorem code_im_band (ms : List Modul) (acc : Fragment) (o m : Nat × Modul) :
     · cases heq
       have hle' : acc.code.length ≤ p := by assumption
       have hlt' : p < (acc.anhaengen bound).code.length := by
-        rw [fragment_anhaengen_code, List.length_append]
-        exact Nat.lt_of_lt_of_le hlt (by omega)
+        simpa only [bound, fragment_anhaengen_code, List.length_append, bindefragment_laenge] using hlt
       have hbefore := code_foldl_anhaengen_vorne (bindefragmente rest) (acc.anhaengen bound) p hlt'
       rw [hbefore] at hslot
       have hbefore : (acc.anhaengen bound).code[p]? = some b := hslot
