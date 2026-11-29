@@ -137,7 +137,9 @@ private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
       obtain ⟨blockCost, blockEstimate, costEq⟩ := Option.bind_eq_some_iff.mp estimate
       have costEq0 : firstCost + blockCost = cost := Option.some.inj costEq
       have restEq : restCost = blockCost := Option.some.inj (restEstimate.symm.trans blockEstimate)
-      have costEq' : cost = firstCost + restCost := by omega
+      have costEq' : cost = firstCost + restCost := by
+        rw [restEq]
+        exact costEq0.symm
       have hleft : left[0]? = some (tail.zahle (firstCost + restCost)) := by
         rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
           leftProfile firstEstimate]
