@@ -9,73 +9,6 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-private theorem auswerten_erhaelt {b : Befehl} (r : Rahmen) (live : Nat → Bool)
-    (nrufe : ∀ name args bind, b ≠ .rufe name args bind)
-    (nstarte : ∀ name, b ≠ .starte name)
-    (nzurueck : ∀ src target, b ≠ .zurueck src target)
-    (nrueckvoid : b ≠ .rueckVoid) :
-    (b.auswerten r live).funktion = r.funktion ∧
-      (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
-  cases b <;> simp only [Befehl.auswerten, Rahmen.halt, Rahmen.installSchema,
-    Rahmen.schreibe, Rahmen.setzeMass, Rahmen.pass, Zugriffsform.uebertrag,
-    Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.bindeRegion, Id.run, pure,
-    Pure.pure, Monad.toApplicative]
-  case rufe name args bind => exact False.elim (nrufe name args bind rfl)
-  case starte name => exact False.elim (nstarte name rfl)
-  case zurueck src target => exact False.elim (nzurueck src target rfl)
-  case rueckVoid => exact False.elim (nrueckvoid rfl)
-  all_goals
-    repeat' split
-    all_goals first
-      | exact ⟨rfl, rfl⟩
-      | exact ⟨trivial, trivial⟩
-
-private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat → Bool)
-    (noRegion : ∀ receiver init, b ≠ .bindeRegion receiver init) :
-    b.auswerten r live = b.auswerten r := by
-  cases b <;> try rfl
-  case bindeRegion receiver init => exact (noRegion receiver init rfl).elim
-
-private theorem ruf_funktion_oder_pc (r : Rahmen) (name : Identifier)
-    (args : List (Ty .value)) (bind : Option (Ty .value)) :
-    ((r.ruf name args bind).funktion = r.funktion ∧ (r.ruf name args bind).pc = r.pc) ∨
-      (r.ruf name args bind).funktion = some name := by
-  unfold Rahmen.ruf
-  cases bind <;> simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
-  all_goals repeat' first
-    | exact Or.inl ⟨rfl, rfl⟩
-    | exact Or.inr rfl
-    | split
-
-private theorem ruf_fortsetzungen (r : Rahmen) (name : Identifier)
-    (args : List (Ty .value)) (bind : Option (Ty .value)) :
-    (r.ruf name args bind).fortsetzungen = r.fortsetzungen ∨
-      ∃ k, (r.ruf name args bind).fortsetzungen = k :: r.fortsetzungen ∧
-        k.funktion = r.funktion ∧ k.pc = r.pc + 1 := by
-  unfold Rahmen.ruf
-  cases bind <;> simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
-  repeat' first
-    | exact Or.inl rfl
-    | split
-  all_goals first
-    | exact Or.inl rfl
-    | refine Or.inr ⟨?_, rfl, rfl, rfl⟩ <;> rfl
-
-private theorem eintrittArgumente_felder (r : Rahmen) {types : List (Ty .value)} {entry : Rahmen}
-    (h : r.eintrittArgumente types = some entry) : entry.pc = r.pc ∧ entry.funktion = r.funktion := by
-  revert entry
-  unfold Rahmen.eintrittArgumente
-  split
-  · intro entry h
-    cases h
-    exact ⟨rfl, rfl⟩
-  · split
-    · intro entry h
-      cases h
-      exact ⟨rfl, rfl⟩
-    · intro entry h
-      cases h
-
 private theorem laderSpans_ende (tree : UnitBody before after) (off : Nat) :
     (∃ sp ∈ LaderSpans tree off, sp.1 = off + (unitBody tree).code.length ∧
       off + (unitBody tree).code.length < sp.2) ∧
@@ -145,6 +78,51 @@ private theorem laderPcUnit_succVonLage (u : Ast.Unit) {pc : Nat} (here : LaderP
       exact lk.symm
     exact (notEnde bEq).elim
 
+private theorem ruf_none_pc (r : Rahmen) (name : Identifier)
+    (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    (r.ruf name args bind).funktion = none → (r.ruf name args bind).pc = r.pc := by
+  unfold Rahmen.ruf
+  cases bind <;> simp only [Id.run]
+  all_goals
+    have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+    simp only [pureRahmen]
+    repeat' first
+      | intro h; rfl
+      | intro h; cases h
+      | split
+
+private theorem ruf_fortsetzungen (r : Rahmen) (name : Identifier)
+    (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    (r.ruf name args bind).fortsetzungen = r.fortsetzungen ∨
+      (r.ruf name args bind).fortsetzungen =
+        ({ pc := r.pc + 1, temp := r.temp, lokale := r.lokale, zaehler := r.zaehler,
+          obergrenzen := r.obergrenzen, funktion := r.funktion, mass := r.mass,
+          eingang := bind } : Fortsetzung) :: r.fortsetzungen := by
+  unfold Rahmen.ruf
+  cases bind <;> simp only [Id.run]
+  all_goals
+    have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+    simp only [pureRahmen]
+    repeat' first
+      | exact Or.inl rfl
+      | exact Or.inr rfl
+      | split
+
+private theorem eintrittArgumente_felder (r : Rahmen) {types : List (Ty .value)} {entry : Rahmen}
+    (h : r.eintrittArgumente types = some entry) : entry.pc = r.pc ∧ entry.funktion = r.funktion := by
+  revert entry
+  unfold Rahmen.eintrittArgumente
+  split
+  · intro entry h
+    cases h
+    exact ⟨rfl, rfl⟩
+  · split
+    · intro entry h
+      cases h
+      exact ⟨rfl, rfl⟩
+    · intro entry h
+      cases h
+
 private theorem returnLage (u : Ast.Unit) {r : Rahmen} {b : Befehl} (here : LaderLage u r)
     (lookup : (programm u).code[r.pc]? = some b)
     (noDef : ∀ name ps res g skip m calls eff, b ≠ .definiere name ps res g skip m calls eff)
@@ -154,44 +132,32 @@ private theorem returnLage (u : Ast.Unit) {r : Rahmen} {b : Befehl} (here : Lade
     cases hstack : r.fortsetzungen with
     | nil =>
         have pcEq : (r.rueckkehr value).pc = r.pc + 1 := by
-          unfold Rahmen.rueckkehr
-          rw [hstack]
-          rfl
+          simp only [Rahmen.rueckkehr, hstack]
         have funEq : (r.rueckkehr value).funktion = r.funktion := by
-          unfold Rahmen.rueckkehr
-          rw [hstack]
-          rfl
+          simp only [Rahmen.rueckkehr, hstack]
         have rfun : r.funktion = none := funEq.symm.trans outfun
         rw [pcEq]
         exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef notEnde
     | cons k stack =>
         have pcEq : (r.rueckkehr value).pc = k.pc := by
-          unfold Rahmen.rueckkehr
-          rw [hstack]
-          rfl
+          simp only [Rahmen.rueckkehr, hstack]
         have funEq : (r.rueckkehr value).funktion = k.funktion := by
-          unfold Rahmen.rueckkehr
-          rw [hstack]
-          rfl
+          simp only [Rahmen.rueckkehr, hstack]
         have kfun : k.funktion = none := funEq.symm.trans outfun
         rw [pcEq]
-        exact here.2 k (by simp only [hstack, List.mem_cons]) kfun
+        exact here.2 k (by rw [hstack]; exact List.mem_cons_self k stack) kfun
   · intro k mem kfun
     cases hstack : r.fortsetzungen with
     | nil =>
         have fs : (r.rueckkehr value).fortsetzungen = [] := by
-          unfold Rahmen.rueckkehr
-          rw [hstack]
-          rfl
+          simp only [Rahmen.rueckkehr, hstack]
         rw [fs] at mem
         cases mem
     | cons k0 stack =>
         have fs : (r.rueckkehr value).fortsetzungen = stack := by
-          unfold Rahmen.rueckkehr
-          rw [hstack]
-          rfl
+          simp only [Rahmen.rueckkehr, hstack]
         rw [fs] at mem
-        exact here.2 k (List.mem_cons_of_mem k0 mem) kfun
+        exact here.2 k (by rw [hstack]; exact List.mem_cons_of_mem k0 mem) kfun
 
 private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {live : Nat → Bool}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some b) :
@@ -217,57 +183,108 @@ private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
       · rcases hrufe with ⟨name, args, bind, rfl⟩
         constructor
         · intro outfun
-          unfold Befehl.auswerten
-          rcases ruf_funktion_oder_pc r name args bind with ⟨hf, hp⟩ | hf
-          · have rfun : r.funktion = none := hf.symm.trans outfun
-            rw [hp]
-            exact here.1 rfun
-          · exact (hf.symm.trans outfun).elim
+          by_cases named : (r.ruf name args bind).funktion = some name
+          · exact (named.symm.trans outfun).elim
+          · have pcEq := ruf_none_pc r name args bind (by
+              intro h
+              apply named
+              unfold Rahmen.ruf at h
+              cases bind <;> simp only [Id.run] at h
+              all_goals
+                have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+                simp only [pureRahmen] at h
+                repeat' first
+                  | cases h
+                  | split at h
+                  | assumption)
+            rw [pcEq]
+            exact here.1 (by
+              intro rfun
+              apply named
+              unfold Rahmen.ruf
+              cases bind <;> simp only [Id.run]
+              all_goals
+                have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+                simp only [pureRahmen, rfun]
+                repeat' first | rfl | split)
         · intro k mem kfun
-          unfold Befehl.auswerten
-          rcases ruf_fortsetzungen r name args bind with hs | ⟨kont, hs, hkf, hkp⟩
+          rcases ruf_fortsetzungen r name args bind with hs | hs
           · rw [hs] at mem
             exact here.2 k mem kfun
           · rw [hs] at mem
             rcases List.mem_cons.mp mem with hk | memRest
             · subst k
-              have rfun : r.funktion = none := by simpa only [hkf] using kfun
-              rw [hkp]
-              have noDef : ∀ n ps res g skip m calls eff,
-                  (.rufe name args bind : Befehl) ≠ .definiere n ps res g skip m calls eff := by
-                intro n ps res g skip m calls eff eq
-                cases eq
-              exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef (by intro h; cases h)
+              exact laderPcUnit_succVonLage u (here.1 (by simpa using kfun)) lookup
+                (by intro n ps res g skip m calls eff eq; cases eq)
+                (by intro h; cases h)
             · exact here.2 k memRest kfun
       · by_cases hstarte : ∃ name, b = .starte name
         · rcases hstarte with ⟨name, rfl⟩
           constructor
           · intro outfun
-            unfold Befehl.auswerten
-            simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
-            repeat' first
-              | exact here.1 (by simpa only [Rahmen.halt] using outfun)
-              | split
-            all_goals
-              first
-              | exact here.1 (by simpa only [Rahmen.halt] using outfun)
-              | cases outfun
+            by_cases named : ((Befehl.starte name).auswerten r live).funktion = some name
+            · exact (named.symm.trans outfun).elim
+            · have pcEq : ((Befehl.starte name).auswerten r live).pc = r.pc := by
+                simp only [Befehl.auswerten, Id.run]
+                have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+                simp only [pureRahmen]
+                split
+                · rfl
+                · rename_i entry prepared
+                  have fields := eintrittArgumente_felder r prepared
+                  rw [fields.1]
+                  have rpceq : (entry.ruf name _ _).pc = entry.pc ∨
+                      (entry.ruf name _ _).funktion = some name := by
+                    unfold Rahmen.ruf
+                    split <;> simp only [Id.run]
+                    all_goals
+                      have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+                      simp only [pureRahmen]
+                      repeat' first | exact Or.inl rfl | exact Or.inr rfl | split
+                  rcases rpceq with eq | eq
+                  · rw [eq]
+                    rfl
+                  · exfalso
+                    apply named
+                    rw [eq]
+                    rfl
+            rw [pcEq]
+            exact here.1 (by
+              intro rfun
+              apply named
+              simp only [Befehl.auswerten, Id.run, rfun]
+              have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+              simp only [pureRahmen]
+              repeat' first | rfl | split)
           · intro k mem kfun
-            unfold Befehl.auswerten
-            simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
-            repeat' first
-              | exact here.2 k mem kfun
-              | split
-            all_goals
-              first
-              | exact here.2 k mem kfun
-              | rcases List.mem_cons.mp mem with hk | memRest
+            simp only [Befehl.auswerten, Id.run]
+            have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+            simp only [pureRahmen]
+            split
+            · exact here.2 k mem kfun
+            · rename_i entry prepared
+              have fields := eintrittArgumente_felder r prepared
+              have stackEq : (entry.ruf name _ _).fortsetzungen = entry.fortsetzungen ∨
+                  (entry.ruf name _ _).fortsetzungen =
+                    ({ pc := entry.pc + 1, temp := entry.temp, lokale := entry.lokale,
+                      zaehler := entry.zaehler, obergrenzen := entry.obergrenzen,
+                      funktion := entry.funktion, mass := entry.mass, eingang := none } : Fortsetzung) ::
+                      entry.fortsetzungen := by
+                unfold Rahmen.ruf
+                split <;> simp only [Id.run]
+                all_goals
+                  have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+                  simp only [pureRahmen]
+                  repeat' first | exact Or.inl rfl | exact Or.inr rfl | split
+              rcases stackEq with eq | eq
+              · rw [eq]
+                exact here.2 k mem kfun
+              · rw [eq] at mem
+                rcases List.mem_cons.mp mem with hk | memRest
                 · subst k
-                  have noDef : ∀ n ps res g skip m calls eff,
-                      (.starte name : Befehl) ≠ .definiere n ps res g skip m calls eff := by
-                    intro n ps res g skip m calls eff eq
-                    cases eq
-                  exact laderPcUnit_succVonLage u (here.1 (by simpa using kfun)) lookup noDef (by intro h; cases h)
+                  exact laderPcUnit_succVonLage u (here.1 (by simpa using kfun)) lookup
+                    (by intro n ps res g skip m calls eff eq; cases eq)
+                    (by intro h; cases h)
                 · exact here.2 k memRest kfun
         · have nrufe : ∀ name args bind, b ≠ .rufe name args bind := by
             intro name args bind eq
@@ -278,19 +295,60 @@ private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
           have nzurueck : ∀ src target, b ≠ .zurueck src target := by
             intro src target eq
             exact hz ⟨src, target, eq⟩
+          have noRegion : ∀ receiver init, b ≠ .bindeRegion receiver init := by
+            intro receiver init eq
+            cases b <;> simp only at eq
+          have fields : (b.auswerten r live).funktion = r.funktion ∧
+              (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
+            cases b <;> simp only [Befehl.auswerten, Rahmen.halt, Rahmen.installSchema,
+              Rahmen.schreibe, Rahmen.setzeMass, Rahmen.pass, Rahmen.bindeGelesen,
+              Rahmen.weiter, Rahmen.bindeRegion, Id.run]
+            · exact (nrufe _ _ _ rfl).elim
+            · exact (nstarte _ rfl).elim
+            · exact (nzurueck _ _ rfl).elim
+            · exact (hrvoid rfl).elim
+            · exact (noRegion _ _ rfl).elim
+            all_goals
+              have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+              simp only [pureRahmen]
+              repeat' first | exact ⟨rfl, rfl⟩ | split
+          have hout : b.auswerten r = b.auswerten r live := by
+            cases b <;> simp only [Befehl.auswerten]
+            exact (noRegion _ _ rfl).elim
           constructor
           · intro outfun
-            have fields := auswerten_erhaelt r live nrufe nstarte nzurueck hrvoid
             have rfun : r.funktion = none := fields.1 ▸ outfun
-            have hout : b.auswerten r live = b.auswerten r :=
-              auswerten_live_unabhaengig b r live (fun rec init h =>
-                cases b <;> simp only at h)
-            rw [hout] at outfun ⊢
+            rw [hout]
             exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl (b.auswerten r) outfun
           · intro k mem kfun
-            have fields := auswerten_erhaelt r live nrufe nstarte nzurueck hrvoid
             rw [fields.2] at mem
             exact here.2 k mem kfun
+
+private theorem laderLage_formFelder (u : Ast.Unit) {r out : Rahmen} (here : LaderLage u r)
+    (hf : out.funktion = r.funktion) (hs : out.fortsetzungen = r.fortsetzungen)
+    (hp : out.pc = r.pc) : LaderLage u out := by
+  constructor
+  · intro f
+    rw [hf] at f
+    rw [hp]
+    exact here.1 f
+  · intro k mem
+    rw [hs] at mem
+    exact here.2 k mem
+
+private theorem laderLage_formFelderSucc (u : Ast.Unit) {r out : Rahmen} (here : LaderLage u r)
+    (hf : out.funktion = r.funktion) (hs : out.fortsetzungen = r.fortsetzungen)
+    (hp : out.pc = r.pc + 1) {b : Befehl} (lookup : (programm u).code[r.pc]? = some b)
+    (noDef : ∀ name ps res g skip m calls eff, b ≠ .definiere name ps res g skip m calls eff)
+    (notEnde : b ≠ .ende) : LaderLage u out := by
+  constructor
+  · intro f
+    rw [hf] at f
+    rw [hp]
+    exact laderPcUnit_succVonLage u (here.1 f) lookup noDef notEnde
+  · intro k mem
+    rw [hs] at mem
+    exact here.2 k mem
 
 private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : Int}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some (.zugriff z)) :
@@ -298,30 +356,17 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
   have fields : (z.uebertrag r v).funktion = r.funktion ∧
       (z.uebertrag r v).fortsetzungen = r.fortsetzungen := by
     cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
-    all_goals first
-      | exact ⟨rfl, rfl⟩
-      | split <;> exact ⟨rfl, rfl⟩
+    all_goals
+      repeat' first | exact ⟨rfl, rfl⟩ | split
   have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
     cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
-    all_goals first
-      | exact Or.inl rfl
-      | exact Or.inr rfl
-      | split <;> first | exact Or.inl rfl | exact Or.inr rfl
-  constructor
-  · intro outfun
-    have rfun : r.funktion = none := fields.1 ▸ outfun
-    rcases pcStep with hp | hp
-    · rw [hp]
-      exact here.1 rfun
-    · rw [hp]
-      have noDef : ∀ name ps res g skip m calls eff,
-          (.zugriff z : Befehl) ≠ .definiere name ps res g skip m calls eff := by
-        intro n ps res g skip m calls eff eq
-        cases eq
-      exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef (by intro h; cases h)
-  · intro k mem kfun
-    rw [fields.2] at mem
-    exact here.2 k mem kfun
+    all_goals
+      repeat' first | exact Or.inl rfl | exact Or.inr rfl | split
+  rcases pcStep with hp | hp
+  · exact laderLage_formFelder u here fields.1 fields.2 hp
+  · exact laderLage_formFelderSucc u here fields.1 fields.2 hp lookup
+      (by intro n ps res g skip m calls eff eq; cases eq)
+      (by intro h; cases h)
 
 private theorem fadenLage (u : Ast.Unit) {r : Rahmen} {z : Fadenform} {v : Int}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some (.faden z)) :
@@ -329,42 +374,32 @@ private theorem fadenLage (u : Ast.Unit) {r : Rahmen} {z : Fadenform} {v : Int}
   have fields : (z.uebertrag r v).funktion = r.funktion ∧
       (z.uebertrag r v).fortsetzungen = r.fortsetzungen := by
     cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
-    all_goals first
-      | exact ⟨rfl, rfl⟩
-      | split <;> exact ⟨rfl, rfl⟩
+    all_goals
+      repeat' first | exact ⟨rfl, rfl⟩ | split
   have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
     cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
-    all_goals first
-      | exact Or.inl rfl
-      | exact Or.inr rfl
-      | split <;> first | exact Or.inl rfl | exact Or.inr rfl
-  constructor
-  · intro outfun
-    have rfun : r.funktion = none := fields.1 ▸ outfun
-    rcases pcStep with hp | hp
-    · rw [hp]
-      exact here.1 rfun
-    · rw [hp]
-      have noDef : ∀ name ps res g skip m calls eff,
-          (.faden z : Befehl) ≠ .definiere name ps res g skip m calls eff := by
-        intro n ps res g skip m calls eff eq
-        cases eq
-      exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef (by intro h; cases h)
-  · intro k mem kfun
-    rw [fields.2] at mem
-    exact here.2 k mem kfun
+    all_goals
+      repeat' first | exact Or.inl rfl | exact Or.inr rfl | split
+  rcases pcStep with hp | hp
+  · exact laderLage_formFelder u here fields.1 fields.2 hp
+  · exact laderLage_formFelderSucc u here fields.1 fields.2 hp lookup
+      (by intro n ps res g skip m calls eff eq; cases eq)
+      (by intro h; cases h)
 
 theorem LaderLage.uebertrag (u : Ast.Unit) {r : Rahmen} {b : Befehl}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some b)
     {live : Nat → Bool} {v : Int} : LaderLage u (b.uebertrag r live v) := by
-  cases b with
-  | zugriff z =>
-      simpa only [Befehl.uebertrag] using zugriffLage u here lookup (z := z) (v := v)
-  | faden z =>
+  by_cases haccess : ∃ z, b = .zugriff z
+  · rcases haccess with ⟨z, rfl⟩
+    simpa only [Befehl.uebertrag] using zugriffLage u here lookup (z := z) (v := v)
+  · by_cases hfaden : ∃ z, b = .faden z
+    · rcases hfaden with ⟨z, rfl⟩
       simpa only [Befehl.uebertrag] using fadenLage u here lookup (z := z) (v := v)
-  | _ =>
-      have heq : b.uebertrag r live v = b.auswerten r live := by
-        cases b <;> simp only [Befehl.uebertrag]
+    · have heq : b.uebertrag r live v = b.auswerten r live := by
+        cases b with
+        | zugriff z => exact (haccess ⟨z, rfl⟩).elim
+        | faden z => exact (hfaden ⟨z, rfl⟩).elim
+        | _ => rfl
       rw [heq]
       exact laderLage_auswerten u here lookup
 
