@@ -226,8 +226,8 @@ console.put(byte) else timeout;
 - MMIO and I/O ports are one syntax; the compiler emits `in`/`out` or ordered device loads/stores with the barriers
   the device class requires. A device value is linear authority over its window; the windows the platform unit
   declares are handed out once at start, taken from the device space (§4.2).
-- That a driver follows its device's protocol is program logic (GabbroProve); the device's answers are those of its
-  pinned catalogue row (PERFECT-MODEL §3.3).
+- That a driver follows its device's protocol is program logic; the device's answers are checked against its
+  pinned catalogue row when they arrive, and an answer outside it takes the `else` channel (PERFECT-MODEL §4).
 
 **Device values at any address.** Most devices are not at a fixed address: PCIe BARs, devicetree and ACPI nodes,
 hot-plugged functions, windows a driver computes itself.
@@ -594,7 +594,8 @@ entry perf_overflow (o: overflow_info) { … }
 - `backtrace(into buf) -> n` fills `buf` with the code items and offsets of the current frames. The compiler emits
   frame descriptors as data and a generated walker; the walker reads only the current stack region and is proved
   to terminate on it. It is allowed in every entry kind, `fatal` included. Gabbro has no exceptions, so there is no
-  unwinding; a panic is a `fatal` path that may print the backtrace and stop.
+  unwinding. A `fatal` entry is an architectural event the hardware declares unrecoverable (a double fault); it may
+  print the backtrace. No failed check of the program ever reaches it: every check continues on its `else` path.
 
 ### 4.16 Rights granted to guests (L8)
 
@@ -709,7 +710,9 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
   (outside compile-time selection), a code value from any producer but the image record and the in-image compiler,
   `unload` with a handle still out, a timed block whose bound is not proved, a second copy of guest or
   shared-device bytes within one invocation, a fact about shared state used after a release point without
-  re-establishing it (B23), unsupported targets by name. A computed address is never refused for its origin: it
+  re-establishing it (B23), a run-time check without an `else` channel, unsupported targets by name. A failed run-time
+  check always continues on its `else` channel, never stops or ends the program. A computed address is never refused
+  for its origin: it
   is checked against the authority it selects in.
 - Every construct and generated frame accounts for all architectural effects: register and flag state, hidden stack
   traffic, privilege, translation, masks, faults and their exits, interleavings and the atomic rely. A generated
@@ -719,8 +722,9 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
   the hardware frame, `Mmu`, `IrqDelivery` (non-maskable, debug and performance events as the manual specifies,
   blocking rules and terminal outcomes included), `VirtUnit`, `Iommu` (an envelope of IOMMU, interconnect and
   endpoints), `SecureUnit` (a platform envelope), `ResetState` (per processor: the state at the reset vector and at
-  the arrival of a further core), device contracts, the memory-model reading. A device contract states the answers
-  of the device's registers and, only for a device outside the `Iommu` envelope, its DMA: no DMA while DMA is not
+  the arrival of a further core), device contracts, the memory-model reading. A device contract states when the
+  device answers (the CONTENT of every answer is checked, §4.6) and, only for a device outside the `Iommu` envelope,
+  its DMA: no DMA while DMA is not
   enabled, with DMA enabled only at addresses from its declared `dma_addr` fields within their lengths, and no DMA
   for a buffer after the declared completion signal. Where an address came from (a configuration read, a firmware
   table, arithmetic) is never an assumption.
