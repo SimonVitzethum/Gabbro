@@ -149,6 +149,7 @@ theorem contOK_nach_rufe_directCall {result : Option (Ty .value)} {before : Scop
     (ok : (r.ruf call.name (call.args.map Sigma.fst) none).stopp = none) :
     ContOK (stmt (result := result) (.directCall call)) pc0 before.length
       (r.ruf call.name (call.args.map Sigma.fst) none) := by
+  unfold ContOK
   rw [ruf_fortsetzungen r call.name (call.args.map Sigma.fst) none ok]
   intro k hk j hj
   cases hk with
@@ -173,6 +174,7 @@ theorem contOK_nach_rufe_bindDirect {result : Option (Ty .value)} {before : Scop
     ContOK (stmt (result := result) (.bindDirect name ordinary written valid call))
       pc0 (written.binding name false false :: before).length
       (r.ruf call.name (call.args.map Sigma.fst) (some written.type)) := by
+  unfold ContOK
   rw [ruf_fortsetzungen r call.name (call.args.map Sigma.fst) (some written.type) ok]
   intro k hk j hj
   cases hk with
