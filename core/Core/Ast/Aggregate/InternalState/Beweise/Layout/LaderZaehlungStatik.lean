@@ -93,6 +93,7 @@ private theorem zaehleVerlaengert_nach_definiere_mitPrefix :
                   name ps res g skip m calls eff) rfl)
               · have hnil : (expr 0 value).code.length = 0 := by omega
                 rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at dl
+                rw [show 0 - (expr 0 value).code.length = 0 by omega] at dl
                 simp only [List.getElem?_cons_zero, Option.some.injEq] at dl
                 cases dl
           | record exported cn fields valid distinct =>
@@ -132,10 +133,9 @@ private theorem zaehleVerlaengert_nach_definiere_mitPrefix :
               [Befehl.starte mainName, Befehl.ende]))).take
               ((unitBody vor).code.length + (decl first).code.length) =
             (unitBody vor).code ++ (decl first).code by
-              rw [List.take_left]
-              have hsub : (unitBody vor).code.length + (decl first).code.length -
-                  (unitBody vor).code.length = (decl first).code.length := by omega
-              rw [hsub, List.take_left]]
+              rw [← List.append_assoc]
+              apply List.take_left'
+              simp only [List.length_append]]
         rw [show ((unitBody vor).code ++
             ((decl first).code ++ ((unitBody rest).code ++
               [Befehl.starte mainName, Befehl.ende]))).take (unitBody vor).code.length =
