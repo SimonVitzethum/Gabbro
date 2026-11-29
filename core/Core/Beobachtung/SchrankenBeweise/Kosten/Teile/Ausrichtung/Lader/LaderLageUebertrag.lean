@@ -188,36 +188,20 @@ private theorem starte_fortsetzungen (name : Identifier) (r : Rahmen) :
           k.funktion = r.funktion ∧ k.pc = r.pc + 1 := by
   unfold Befehl.auswerten
   simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
-  split
-  · exact Or.inl rfl
-  next _ =>
-    split
-    · exact Or.inl rfl
-    next _ =>
-      split
-      · exact Or.inl rfl
-      next _ =>
-        split
-        · exact Or.inl rfl
-        next _ =>
-          split
-          · exact Or.inl rfl
-          next _ =>
-            split
-            · exact Or.inl rfl
-            next heqEntry =>
-              apply Or.elim (ruf_fortsetzungen _ name _ _)
-              · intro eq
-                apply Or.inl
-                rw [eq]
-                exact (eintrittArgumente_felder r heqEntry).2.2
-              · intro eq
-                apply Or.inr
-                rcases eintrittArgumente_felder r heqEntry with ⟨hp, hf, hs⟩
-                rw [eq, hs]
-                refine ⟨_, rfl, ?_, ?_⟩
-                · simp only [rufFortsetzung, hf]
-                · simp only [rufFortsetzung, hp]
+  repeat' first | exact Or.inl rfl | split
+  all_goals
+    apply Or.elim (ruf_fortsetzungen _ name _ _)
+    · intro eq
+      apply Or.inl
+      rw [eq]
+      exact (eintrittArgumente_felder r (by assumption)).2.2
+    · intro eq
+      apply Or.inr
+      rcases eintrittArgumente_felder r (by assumption) with ⟨hp, hf, hs⟩
+      rw [eq, hs]
+      refine ⟨_, rfl, ?_, ?_⟩
+      · simp only [rufFortsetzung, hf]
+      · simp only [rufFortsetzung, hp]
 
 private theorem returnLage (u : Ast.Unit) {r : Rahmen} {b : Befehl} (here : LaderLage u r)
     (lookup : (programm u).code[r.pc]? = some b)
@@ -408,6 +392,21 @@ private theorem laderLage_formFelderSucc (u : Ast.Unit) {r out : Rahmen} (here :
     rw [hs] at mem
     exact here.2 k mem
 
+private theorem bindeGelesen_felder (r : Rahmen) (ziel : Nat) (typ : Ty .value) (v : Int) :
+    (r.bindeGelesen ziel typ v).funktion = r.funktion ∧
+      (r.bindeGelesen ziel typ v).fortsetzungen = r.fortsetzungen := by
+  unfold Rahmen.bindeGelesen
+  split <;> simp only [Rahmen.schreibe, Rahmen.halt]
+
+private theorem bindeGelesen_pc (r : Rahmen) (ziel : Nat) (typ : Ty .value) (v : Int) :
+    (r.bindeGelesen ziel typ v).pc = r.pc ∨ (r.bindeGelesen ziel typ v).pc = r.pc + 1 := by
+  unfold Rahmen.bindeGelesen
+  split
+  · simp only [Rahmen.schreibe]
+    exact Or.inr rfl
+  · simp only [Rahmen.halt]
+    exact Or.inl rfl
+
 private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : Int}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some (.zugriff z)) :
     LaderLage u (z.uebertrag r v) := by
@@ -415,22 +414,17 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
       (z.uebertrag r v).fortsetzungen = r.fortsetzungen := by
     cases z with
     | lade ziel region index typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split <;> exact ⟨rfl, rfl⟩
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_felder r ziel typ v
     | speichere region index quelle modus => exact ⟨rfl, rfl⟩
     | tausche ziel region index quelle typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split <;> exact ⟨rfl, rfl⟩
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_felder r ziel typ v
     | vergleicheTausche ziel region index erwartet neu typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split <;> exact ⟨rfl, rfl⟩
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_felder r ziel typ v
     | holeUndAddiere ziel region index betrag typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split <;> exact ⟨rfl, rfl⟩
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_felder r ziel typ v
     | erwarte ziel region index erwartet typ modus =>
         by_cases same : v = erwartet
-        · simp only [Zugriffsform.uebertrag, same, Rahmen.bindeGelesen]
-          split <;> exact ⟨rfl, rfl⟩
+        · simpa only [Zugriffsform.uebertrag, same] using bindeGelesen_felder r ziel typ v
         · simp only [Zugriffsform.uebertrag, same]
           exact ⟨rfl, rfl⟩
     | veroeffentliche region index quelle modus => exact ⟨rfl, rfl⟩
@@ -438,32 +432,17 @@ private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : 
   have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
     cases z with
     | lade ziel region index typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split
-        · exact Or.inr rfl
-        · exact Or.inl rfl
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_pc r ziel typ v
     | speichere region index quelle modus => exact Or.inr rfl
     | tausche ziel region index quelle typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split
-        · exact Or.inr rfl
-        · exact Or.inl rfl
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_pc r ziel typ v
     | vergleicheTausche ziel region index erwartet neu typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split
-        · exact Or.inr rfl
-        · exact Or.inl rfl
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_pc r ziel typ v
     | holeUndAddiere ziel region index betrag typ modus =>
-        simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen]
-        split
-        · exact Or.inr rfl
-        · exact Or.inl rfl
+        simpa only [Zugriffsform.uebertrag] using bindeGelesen_pc r ziel typ v
     | erwarte ziel region index erwartet typ modus =>
         by_cases same : v = erwartet
-        · simp only [Zugriffsform.uebertrag, same, Rahmen.bindeGelesen]
-          split
-          · exact Or.inr rfl
-          · exact Or.inl rfl
+        · simpa only [Zugriffsform.uebertrag, same] using bindeGelesen_pc r ziel typ v
         · simp only [Zugriffsform.uebertrag, same]
           exact Or.inl rfl
     | veroeffentliche region index quelle modus => exact Or.inr rfl
@@ -481,27 +460,19 @@ private theorem fadenLage (u : Ast.Unit) {r : Rahmen} {z : Fadenform} {v : Int}
       (z.uebertrag r v).fortsetzungen = r.fortsetzungen := by
     cases z with
     | starte ziel eintritt typ uebergabe =>
-        simp only [Fadenform.uebertrag, Rahmen.bindeGelesen]
-        split <;> exact ⟨rfl, rfl⟩
+        simpa only [Fadenform.uebertrag] using bindeGelesen_felder r ziel typ v
     | beende quelle => exact ⟨rfl, rfl⟩
     | verbinde ziel kind typ =>
-        simp only [Fadenform.uebertrag, Rahmen.bindeGelesen]
-        split <;> exact ⟨rfl, rfl⟩
+        simpa only [Fadenform.uebertrag] using bindeGelesen_felder r ziel typ v
     | wechsle kern kind => exact ⟨rfl, rfl⟩
     | kernStart kern kind => exact ⟨rfl, rfl⟩
   have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
     cases z with
     | starte ziel eintritt typ uebergabe =>
-        simp only [Fadenform.uebertrag, Rahmen.bindeGelesen]
-        split
-        · exact Or.inr rfl
-        · exact Or.inl rfl
+        simpa only [Fadenform.uebertrag] using bindeGelesen_pc r ziel typ v
     | beende quelle => exact Or.inl rfl
     | verbinde ziel kind typ =>
-        simp only [Fadenform.uebertrag, Rahmen.bindeGelesen]
-        split
-        · exact Or.inr rfl
-        · exact Or.inl rfl
+        simpa only [Fadenform.uebertrag] using bindeGelesen_pc r ziel typ v
     | wechsle kern kind => exact Or.inr rfl
     | kernStart kern kind => exact Or.inr rfl
   rcases pcStep with hp | hp
