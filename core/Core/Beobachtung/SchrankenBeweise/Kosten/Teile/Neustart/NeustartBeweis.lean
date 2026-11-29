@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.NeustartProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
 
 @[expose] public section
