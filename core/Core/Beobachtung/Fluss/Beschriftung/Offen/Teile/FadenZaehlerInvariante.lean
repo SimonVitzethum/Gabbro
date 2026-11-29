@@ -99,9 +99,10 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
                   by_cases hd : c = Kontext.faden n
                   · rw [← hd]
                     simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
-                      Zustand.verbrauche, Function.update_self, laufend, ↓reduceIte, if_true]
+                      Zustand.verbrauche, Function.update_self, if_true, laufend]
+                    constructor <;> intro hh <;> cases hh
                   · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
-                      Zustand.verbrauche, Function.update_of_ne hd]
+                      Zustand.verbrauche, Function.update_of_ne hd, if_true]
             · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, ↓reduceIte,
                 Ast.Semantik.Schrittform.nach]
       | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
@@ -124,6 +125,7 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
             simp only [Ast.Semantik.Schrittform.verweigert]
           · rcases h with ⟨_, _, rfl⟩
             dsimp only [Ast.Semantik.Schrittform.faedenNach, Ast.Semantik.Schrittform.nach]
+            rfl
       | beende =>
           rcases step with h | h
           · rcases h with ⟨_, _, rfl⟩
@@ -133,7 +135,10 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
             dsimp only
             by_cases hd : c = Kontext.faden n
             · rw [← hd]
-              simp only [Function.update_self, ↓reduceIte, if_true]
+              simp only [Function.update_self, if_true]
+              constructor
+              · intro hh; cases hh
+              · intro hh; rw [laufend] at hh; cases hh
             · simp only [Function.update_of_ne hd]
 
 /-- A protocol action turns a resting thread non-resting only when it starts the thread at the counter. -/
@@ -169,7 +174,20 @@ private theorem fuehrtAus_status_erhaelt [DecidableEq L]
     v.status = u.status ∧ v.naechsterFaden = u.naechsterFaden := by
   cases h with
   | starte _ => exact (hnicht rfl).elim
-  | _ => exact ⟨rfl, rfl⟩
+  | intern => exact ⟨rfl, rfl⟩
+  | verbinde _ _ => exact ⟨rfl, rfl⟩
+  | beende _ => exact ⟨rfl, rfl⟩
+  | wechsle _ _ _ _ => exact ⟨rfl, rfl⟩
+  | maskiere _ _ => exact ⟨rfl, rfl⟩
+  | prioritaet _ => exact ⟨rfl, rfl⟩
+  | sende _ _ _ => exact ⟨rfl, rfl⟩
+  | leite _ _ _ => exact ⟨rfl, rfl⟩
+  | warte _ => exact ⟨rfl, rfl⟩
+  | sperre _ _ => exact ⟨rfl, rfl⟩
+  | frage _ => exact ⟨rfl, rfl⟩
+  | verbrauche _ => exact ⟨rfl, rfl⟩
+  | rueckkehr _ _ => exact ⟨rfl, rfl⟩
+  | ruecknahmeAbschliessen _ => exact ⟨rfl, rfl⟩
 
 /-- The loader installs the counter invariant: only the entry thread runs and the counter is one. -/
 theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : AussenStart) :
