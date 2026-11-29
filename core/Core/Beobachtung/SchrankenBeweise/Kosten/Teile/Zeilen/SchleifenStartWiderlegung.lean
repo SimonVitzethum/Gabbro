@@ -16,7 +16,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht := by
   intro obligation
   let name : Identifier := keywordName 'x' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
-  let loop : Stmt none [] [] :=
+  let loop : Stmt (writtenResult none) (functionScope [] []) (functionScope [] []) :=
     .whileBounded .trueLit (.lit 1) trivial (by omega) name (.braces .done)
   let u : UnitMitSchranken := ⟨⟨[], .step
     (.function name (directName_of_singleton rfl) [] none
