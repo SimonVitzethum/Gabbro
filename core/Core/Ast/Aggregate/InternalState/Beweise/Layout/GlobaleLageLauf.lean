@@ -29,8 +29,8 @@ private theorem faden_uebertrag_globale (z : Fadenform) (r : Rahmen) (v : Int) :
   cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] <;>
     repeat' first | rfl | split
 
-private theorem starte_globale (frame : Rahmen) (name : Identifier) :
-    ((Befehl.starte name).auswerten frame).globale = frame.globale := by
+private theorem starte_globale (frame : Rahmen) (name : Identifier) (live : Nat → Bool) :
+    ((Befehl.starte name).auswerten frame live).globale = frame.globale := by
   unfold Befehl.auswerten
   dsimp only
   have pureRahmen (r : Rahmen) : (pure r : Id Rahmen) = r := rfl
@@ -66,7 +66,7 @@ theorem globale_auswerten_identisch (b : Befehl) (r : Rahmen) (live : Nat → Bo
   | zugriff z => exact zugriff_uebertrag_globale z r 0
   | faden z => exact faden_uebertrag_globale z r 0
   | rufe name args bind => exact ruf_globale r name args bind
-  | starte name => exact starte_globale r name
+  | starte name => exact starte_globale r name live
   | _ =>
       have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
       simp only [Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe, Rahmen.weiter,
@@ -163,7 +163,7 @@ theorem funktionenPassen_uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Boo
   | starte name =>
       simp only [Befehl.uebertrag]
       exact funktionenPassen_mitFunktionen gut (layoutStarte_funktionen r name) (by
-        rw [starte_globale])
+        rw [starte_globale r name live])
   | _ =>
       all_goals
         simp only [Befehl.uebertrag]
