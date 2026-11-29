@@ -170,7 +170,15 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
 
 /-- Every declaration other than an ordinary function emits only straight-line
     instructions at the profile depth. -/
-private theorem keinLoopDeclRest (d : Decl before after) :
+private theorem keinLoopDeclRest (d : Decl before after)
+    (notFunction : ∀ (n : Identifier) (p : List (Parameter before))
+      (r : Option WrittenType)
+      (v : ∀ t ∈ r.toList, WrittenType.valid before t)
+      (m : Option (Measure (functionScope before p)))
+      (b : BracedBlock (writtenResult r) (functionScope before p))
+      (dd : (p.map (fun x => x.name.val)).Nodup)
+      (re : r.isSome = true → b.returns = true)
+      (e : Option (EffectClause before p)), d ≠ Decl.function n p r v m b dd re e) :
     KeinLoopbefehl (decl d).code := by
   cases d with
   | constant name _ written _ value _ _ =>
@@ -178,19 +186,9 @@ private theorem keinLoopDeclRest (d : Decl before after) :
       exact KeinLoopbefehl.append (expr_keinLoop value 0)
         (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
           (by simp only [kostenTaktart]; decide))
-  | function _ _ _ _ _ _ _ _ _ _ =>
-      intro i b lookup
-      simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code] at lookup
-      by_cases inside : i = 0
-      · subst i
-        simp only [List.getElem?_cons_zero] at lookup
-        have hb : b = .functionHeader _ _ _ _ _ _ _ := by exact Option.some.inj lookup
-        subst b
-        simp only [kostenTaktart]; decide
-      · have lower : 1 ≤ i := by omega
-        rw [List.getElem?_append_right lower] at lookup
-        exact False.elim (by
-          cases b <;> simp only [kostenTaktart, functionCode] at lookup art)
+  | function n p r v m b dd re e =>
+      exact False.elim (notFunction n p r v m b dd re e rfl)
+
   | record _ _ _ _ _ =>
       intro i b lookup
       simp only [decl, Fragment.einzel] at lookup
@@ -258,7 +256,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
           cases i with
           | zero =>
               cases Option.some.inj lookup
-              simp only [header, functionInstruction, kostenTaktart]; decide
+              simp [header, functionInstruction]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
       have bodySupply := funktionRestProfil_supplyOrt inner (pc + 1) decreases body fn hfun
       have total := LoopTestSupplyOrt.append (tailPlaces :=
@@ -271,6 +269,9 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · simpa only [htree] using keinLoopDeclRest tree
+      · simpa only [htree] using keinLoopDeclRest tree (by
+          intro n p r v m b dd re e h
+          rw [htree] at h
+          cases h)
 
 end Gabbro.Core.Beobachtung
