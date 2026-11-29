@@ -7,6 +7,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einstie
 namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Maschine
 
 private theorem fragmentEinzelNone (b : Befehl) (c : Kontext) :
     (Fragment.einzel b).eintritte c = none := rfl
