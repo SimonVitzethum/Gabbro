@@ -38,7 +38,7 @@ private theorem ausdruck_code_positiv : ∀ (S : Scope) (τ : Ty .value) (e : Ex
     (fun _ _ _ => ∀ slot : Nat, True)
     (fun _ _ => ∀ slot : Nat, True)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    τ e slot
+    τ e
   all_goals
     intros
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
