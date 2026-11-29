@@ -400,7 +400,7 @@ theorem typ_tupleValue {ts : ExprItems scope types} (first : TypAusdruck env slo
     · intro frame loaded i v mem
       exact loaded i v (by
         simp only [List.mem_append]
-        exact Or.inl mem)
+        exact Or.inl (by simpa only [List.mem_append] using mem))
     · intro frame loaded i v mem
       exact loaded i v (by
         simp only [List.mem_append]
