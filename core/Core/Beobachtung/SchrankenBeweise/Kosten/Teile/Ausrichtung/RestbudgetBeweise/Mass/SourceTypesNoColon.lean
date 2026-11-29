@@ -46,7 +46,6 @@ theorem SourceTy.keinColon {ty : Ty .value} (source : SourceTy ty) : KeinColonTy
       exact SourceTy.keinColon source
   | recordSchema name labels layout =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact SourceTy.keinColon source
   | sumEnd => simp only [SourceTy, KeinColonTy]
   | sum head tail =>
       simp only [SourceTy, KeinColonTy] at source ⊢
@@ -60,7 +59,6 @@ theorem SourceTy.keinColon {ty : Ty .value} (source : SourceTy ty) : KeinColonTy
   | text capacity => simp only [SourceTy, KeinColonTy]
   | carrierSchema count labels layout exported =>
       simp only [SourceTy, KeinColonTy] at source ⊢
-      exact SourceTy.keinColon source
   | effectGroupSchema effects => simp only [SourceTy, KeinColonTy]
   | address space => simp only [SourceTy, KeinColonTy]
   | ownedRegion => simp only [SourceTy, KeinColonTy]
@@ -229,11 +227,10 @@ private theorem localSourceTy : ∀ {scope : Scope} {type : Ty .value},
   | _, _, clean, .there ref =>
       localSourceTy (by intro b member; exact clean b (List.mem_cons_of_mem _ member)) ref
 
-variable {scope : Scope} {type : Ty .value}
-
 mutual
 
-theorem exprSourceTy (clean : ScopeSourceTy scope) : Expr scope type → SourceTy type
+theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) (type : Ty .value) :
+    Expr scope type → SourceTy type
   | .lit value => by simp only [SourceTy]
   | .binary op left right => by simp only [Arith.result, SourceTy]
   | .trueLit => by simp only [SourceTy]
@@ -247,24 +244,24 @@ theorem exprSourceTy (clean : ScopeSourceTy scope) : Expr scope type → SourceT
   | .logic op left right => by simp only [SourceTy]
   | .arrayValue (element := element) items principal fits =>
       arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
-  | .arrayIndex base index lower upper => exprSourceTy clean base
+  | .arrayIndex base index lower upper => exprSourceTy clean _ base
   | .tupleValue first second rest =>
       tupleTypesSourceTy (by
         intro ty member
         simp only [List.mem_cons] at member
         rcases member with equal | equal | member
-        · subst ty; exact exprSourceTy clean first
-        · subst ty; exact exprSourceTy clean second
+        · subst ty; exact exprSourceTy clean _ first
+        · subst ty; exact exprSourceTy clean _ second
         · exact exprItemsSourceTy clean rest ty member)
   | .tupleField (first := first) (second := second) (types := types) base index =>
       tupleListSourceTy
-        (exprSourceTy (type := tupleType (first :: second :: types)) clean base) _
+        (exprSourceTy clean (tupleType (first :: second :: types)) base) _
         (List.getElem_mem index.isLt)
   | .recordValue ref args fields fits => by
       simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
   | .recordField (name := name) (labels := labels) (types := types) base field index written =>
       tupleListSourceTy
-        (exprSourceTy (type := recordValueType name labels types) clean base) _
+        (exprSourceTy clean (recordValueType name labels types) base) _
         (List.getElem_mem index.isLt)
   | .variantValue ref label index written ordinary available payload => by
       simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
@@ -275,7 +272,7 @@ theorem exprSourceTy (clean : ScopeSourceTy scope) : Expr scope type → SourceT
   | .textLength base => by simp only [SourceTy]
   | .optionIsSome ref visible ordinary => by simp only [SourceTy]
 
-theorem exprItemsSourceTy (clean : ScopeSourceTy scope) :
+theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : ScopeSourceTy scope) :
     ExprItems scope types → ∀ ty ∈ types, SourceTy ty
   | .empty => by intro ty member; cases member
   | .next head tail =>
@@ -283,7 +280,7 @@ theorem exprItemsSourceTy (clean : ScopeSourceTy scope) :
         intro ty member
         simp only [List.mem_cons] at member
         rcases member with equal | member
-        · subst ty; exact exprSourceTy clean head
+        · subst ty; exact exprSourceTy clean _ head
         · exact exprItemsSourceTy clean tail ty member
 
 end
