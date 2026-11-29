@@ -91,7 +91,7 @@ theorem zaehleVerlaengert_amFunktionsEintritt (u : Ast.Unit) {r : Rahmen} {f : F
   have stepCount := zaehleVerlaengert_take_succ ((programm u).code) header
   rw [adr, stepCount]
   simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
-  rw [gEq]
+  rw [← gEq]
   exact fOK
 
 end Gabbro.Core.Ast.InternalState
