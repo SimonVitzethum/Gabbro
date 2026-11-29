@@ -351,21 +351,20 @@ def ZeilenNaht (c1 c2 : List Befehl) (r1 r2 : KostenRestProfil) : Prop :=
 
 /-- Assemble two supplies with an explicit seam and explicit outer bounds. -/
 theorem zeilenversorgung_kette {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
-    {tailZ1 tailZ2 : KostenRestZeile} {budget1 budget2 tailFinal budgetFinal : Nat}
+    {tailZ1 tailZ2 tailErgebnis : KostenRestZeile} {budget1 budget2 budgetFinal : Nat}
     (nonempty1 : c1 ≠ []) (nonempty2 : c2 ≠ [])
     (v1 : Zeilenversorgung c1 r1 tailZ1 budget1)
     (v2 : Zeilenversorgung c2 r2 tailZ2 budget2)
     (naht : ZeilenNaht c1 c2 r1 r2)
     (firstFinal : ∃ first, r1[0]? = some first ∧
-      first.fest ≤ tailFinal + budgetFinal ∧ first.paesse = tailZ2.paesse)
+      first.fest ≤ tailErgebnis.fest + budgetFinal ∧ first.paesse = tailErgebnis.paesse)
     (lastZ : ∀ form, c2[c2.length - 1]? = some (.zugriff form) →
       ∃ row, r2[r2.length - 1]? = some row ∧
-        tailFinal + 1 ≤ row.fest ∧ row.paesse = tailZ2.paesse)
+        tailErgebnis.fest + 1 ≤ row.fest ∧ row.paesse = tailErgebnis.paesse)
     (lastS : ∀ b, c2[c2.length - 1]? = some b → sequentialArt b →
       ∃ row, r2[r2.length - 1]? = some row ∧
-        tailFinal + 1 ≤ row.fest ∧ row.paesse = tailZ2.paesse) :
-    Zeilenversorgung (c1 ++ c2) (r1 ++ r2)
-      { fest := tailFinal, paesse := tailZ2.paesse } budgetFinal := by
+        tailErgebnis.fest + 1 ≤ row.fest ∧ row.paesse = tailErgebnis.paesse) :
+    Zeilenversorgung (c1 ++ c2) (r1 ++ r2) tailErgebnis budgetFinal := by
   obtain ⟨band1, pos1, folge1, ende1⟩ := v1
   obtain ⟨band2, pos2, folge2, ende2⟩ := v2
   obtain ⟨f1, e1, s1⟩ := band1
