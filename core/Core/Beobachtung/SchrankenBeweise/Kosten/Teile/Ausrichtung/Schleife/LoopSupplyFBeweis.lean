@@ -4,8 +4,6 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleif
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyF
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
 
-set_option maxHeartbeats 400000
-
 @[expose] public section
 
 namespace Gabbro.Core.Beobachtung
@@ -117,7 +115,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           ([some ⟨name, layout.2⟩] ++ suffix) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
           (pc + layout.1.length) layout.2 (rows := bodyRows)
-          (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed (by simp)
+          (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed (by simp only [List.getElem?_cons_zero])
         have hlen0 : layout.1.length = init + cond + 1 := by
           dsimp only [layout]
           exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
@@ -211,9 +209,10 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have mid := LoopTestSupplyOrt.append (tailPlaces := postPlaces) bodySupply postSupply
       have total := LoopTestSupplyOrt.append
         (tailPlaces := tailPlaces ++ postPlaces) headSupply' mid
-      simpa [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, index, tailPlaces, postPlaces,
-        List.append_assoc, Nat.add_assoc] using total
+        List.append_assoc, List.cons_append, List.nil_append, List.map_append, List.map_cons,
+        List.map_nil, Function.comp_apply, Nat.add_assoc] using total
 
   | .ite condition yes no => by
       simp only [stmtRestProfil] at profile
@@ -353,7 +352,7 @@ theorem blockRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
             Nat.zero_add] using suffixHead
         · have rightHead : right[0]? = some (tail.zahle cost) := by
             rw [← tailFirst]
-            rw [List.getElem?_append_left (by cases right with | nil => contradiction | cons _ _ => simp)]
+            rw [List.getElem?_append_left (by cases right with | nil => contradiction | cons _ _ => simp only [List.length_cons]; omega)]
           rw [List.getElem?_append_left]
           · rw [List.getElem?_map, rightHead, Option.map_some]
           · simpa only [List.length_map] using (List.getElem?_eq_some_iff.mp rightHead).1
@@ -383,7 +382,7 @@ theorem bracedRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       obtain ⟨inner, innerProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       have innerSupply := blockRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 1)
-        (rows := inner) (suffix := [some ⟨name, tail.zahle 1⟩] ++ suffix) innerProfile (by simp)
+        (rows := inner) (suffix := [some ⟨name, tail.zahle 1⟩] ++ suffix) innerProfile (by simp only [List.getElem?_cons_zero])
       have innerLen : (block body).code.length = inner.length := by
         exact (blockRestProfil_laenge oracle pc (tail.zahle 1) body innerProfile).symm
       have endSupply : LoopTestSupplyOrt (pc + inner.length)
@@ -476,9 +475,10 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
       have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2' 
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply' 
-      simpa [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+      simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, leftPlaces, mid1Places, mid2Places, rightPlaces,
-        List.append_assoc] using total
+        List.append_assoc, List.cons_append, List.nil_append, List.map_append, List.map_cons,
+        List.map_nil, Function.comp_apply] using total
   | .wildcard body _ _ => bracedRestProfil_supplyF oracle oracleBound name body pc tail profile suffixHead
 termination_by structural tree
 end
