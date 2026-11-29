@@ -121,7 +121,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     have halen := armsRestProfil_laenge_map oracle
-      (pc + (expr 0 value).code.length + 1) tail arms
+      (pc + ((expr 0 value).code.length + 1)) tail arms
     rw [hRowsArms] at halen
     have har := Option.some.inj halen
     simp only [List.length_append, kostenRestZeile_vor_laenge]
