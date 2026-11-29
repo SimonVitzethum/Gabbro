@@ -16,7 +16,7 @@ open Gabbro.Core.Aussen
 
 private theorem memProgram_akzeptiert (k : Katalog) (code : List MemInstruction)
     (hwf : KatalogWohlgeformt k) : Annahme.Akzeptiert (memProgram k code) := by
-  refine ⟨⟨hwf, ?_, ⟨zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code, ?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨hwf, ?_, ⟨zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code, ?_, ?_, ?_, List.nodup_nil⟩, ?_, ?_⟩
   · intro i c s u w pl hstep
     dsimp [memProgram, MemInstruction.rule, MemInstruction.step] at hstep
     rcases hstep with ⟨frame, heval, hpl, hu⟩

@@ -218,7 +218,7 @@ theorem e1_halter : SperrHalterHalten E_1 := by
 theorem akzeptiert_E_1 : Akzeptiert E_1 :=
   ⟨⟨Plattform.x86_64.katalog_wohlgeformt, e1_regel_lokal,
     ⟨Gabbro.Core.Aussen.zulassung_m2 _, e1_aussen_gueltig⟩, e1_fluss,
-    e1_schranken_lokal, e1_abschnitt, e1_domaenen⟩, e1_klauseln,
+    e1_schranken_lokal, e1_abschnitt, e1_domaenen, List.nodup_nil⟩, e1_klauseln,
    ⟨fun ρ _ t op args h => by
       dsimp [kanonischeVerwendung, E_1, Quelltabellen.leer] at h
       exact h.elim,

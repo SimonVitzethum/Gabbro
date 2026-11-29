@@ -62,7 +62,12 @@ theorem akzeptiert_fluss [DecidableEq L]
 theorem akzeptiert_domaenen [DecidableEq L]
     {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι} (h : Akzeptiert E) :
     DomaenenLokal E :=
-  h.1.2.2.2.2.2.2
+  h.1.2.2.2.2.2.2.1
+
+theorem akzeptiert_funktionsnamen [DecidableEq L]
+    {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι} (h : Akzeptiert E) :
+    E.funktionsnamen.Nodup :=
+  h.1.2.2.2.2.2.2.2
 
 /-- The trivial rule: no implementation step, no `I` step. -/
 def trivialesRegel
@@ -107,7 +112,7 @@ theorem triviale_regel_lokal (i : Unit) : RegelLokal trivialeEinheit i := by
     (open by default, so the bounds row holds unconditionally). -/
 theorem akzeptiert_erfuellbar : ∃ (E : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit),
     Akzeptiert E := by
-  refine ⟨trivialeEinheit, ⟨Plattform.katalog_wohlgeformt .x86_64, ?_, ⟨Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_⟩,
+  refine ⟨trivialeEinheit, ⟨Plattform.katalog_wohlgeformt .x86_64, ?_, ⟨Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_, List.nodup_nil⟩,
     ?_, ?_⟩
   · intro i
     exact triviale_regel_lokal i
