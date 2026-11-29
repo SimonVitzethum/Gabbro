@@ -41,7 +41,7 @@ decreasing_by
   all_goals
     first
     | simp_wf; omega
-    | (rename_i arms entry hmem
+    | (rename_i hmem
        have hfield : sizeOf entry.snd < sizeOf entry := by
          cases entry with
          | mk l p =>
