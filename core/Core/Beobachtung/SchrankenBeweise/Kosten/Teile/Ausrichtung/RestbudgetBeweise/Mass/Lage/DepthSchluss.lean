@@ -54,10 +54,10 @@ private theorem gespeicherteNameAnzahl_gleichMasse {u : Ast.Unit} {r : Rahmen}
       simp only [hk, Option.map_some] at eqOpt
       have nmEq : nm = name := Subtype.ext (Option.some.inj eqOpt)
       rw [nmEq]
-  obtain ⟨kern', found'⟩ := placed.1 k kmem name knamed
+  obtain ⟨kern', found', installed⟩ := placed.1 k kmem name knamed
   have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
   subst kern'
-  exact measured
+  exact installed measured
 
 /-- One declared kernel contributes at most its depth allowance to the number
     of saved activations bearing its name. -/
@@ -176,18 +176,18 @@ theorem gespeicherteFunktionAnzahl_le_tiefe {u : Ast.Unit} {r : Rahmen}
 /-- A successful budget lookup counts the saved named activations against the
     declared depth, and the remaining depth is positive whenever the saved
     count leaves one allowance unused. -/
-theorem gespeicherteRestbudget_depth_vonZahl {u : Ast.Unit} {stack : List Fortsetzung}
+theorem gespeichertesRestbudget_depth_vonZahl {u : Ast.Unit} {stack : List Fortsetzung}
     {depth saved : Nat}
     (le : gespeicherteFunktionAnzahl stack + 1 ≤ kostenTiefe u)
-    (budget : gespeicherteRestbudget u stack = some (depth, saved)) :
+    (budget : gespeichertesRestbudget u stack = some (depth, saved)) :
     depth + gespeicherteFunktionAnzahl stack = kostenTiefe u ∧ 0 < depth := by
   induction stack generalizing depth saved with
   | nil =>
-    simp only [gespeicherteRestbudget, gespeicherteFunktionAnzahl] at budget ⊢
+    simp only [gespeichertesRestbudget, gespeicherteFunktionAnzahl] at budget ⊢
     cases budget
     omega
   | cons k rest ih =>
-    unfold gespeicherteRestbudget at budget
+    unfold gespeichertesRestbudget at budget
     simp only [Option.bind_eq_some_iff] at budget
     obtain ⟨⟨d, s⟩, budgetRest, current, atRow, pairEq⟩ := budget
     cases pairEq
