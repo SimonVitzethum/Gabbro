@@ -80,7 +80,7 @@ theorem unit_laden_start (k : Katalog) (binding : Binding k) (rule : Regel State
   dsimp only at loaded
   split at loaded
   · rename_i accepted
-    simpa only [I.startzustand, unit, startDeviceBuchung, accepted.2, if_true]
+    simpa only [I.startzustand, unit, Zustand.start, startDeviceBuchung, accepted.2, if_true]
       using (Option.some.inj loaded).symm
   · cases loaded
 

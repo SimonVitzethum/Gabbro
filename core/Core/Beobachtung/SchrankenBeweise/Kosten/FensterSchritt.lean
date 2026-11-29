@@ -43,7 +43,7 @@ theorem kostenKopf_imTakt {P : Plattform} {u : UnitMitSchranken}
         rw [committed]
         change v.lokal = _
         exact protokoll_lokal protocol
-      | antwort _ _ | interrupt _ _ | absturz _ => cases label
+      | antwort _ _ | interrupt _ _ | absturz _ | iommu _ => cases label
 
 theorem kontextkosten_fremderTakt {P : Plattform} {u : UnitMitSchranken}
     (ρ : Lauf (einheitMitSchranken P u)) {a n : Nat} {c : Kontext}

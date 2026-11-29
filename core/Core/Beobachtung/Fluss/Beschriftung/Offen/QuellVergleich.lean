@@ -26,7 +26,7 @@ def QuellVergleichAussenAussage : Prop :=
 def QuellVergleichAntwortAussage : Prop :=
   ProtokollwahlNI fun
     | .antwort _ => True
-    | .kontext .. | .interrupt _ | .absturz => False
+    | .kontext .. | .interrupt _ | .absturz | .iommu .. => False
 
 /-- An idle cut of an accepted fragment with memory and protocol steps keeps coupling. -/
 def QuellVergleichPauseAussage : Prop :=
