@@ -133,7 +133,7 @@ private theorem signaturHatKern {before after} (body : UnitBody before after)
               unfold CallSignature.resolve at resolved ⊢
               simp only [UnitBody.callSignatures, List.filter_cons_of_neg same] at resolved
               exact resolved
-            exact ih resolvedRest sync
+            exact ih resolvedRest
       | asyncFunction args =>
           by_cases same : args.1.name.val == name.val
           · unfold CallSignature.resolve at resolved
@@ -148,22 +148,21 @@ private theorem signaturHatKern {before after} (body : UnitBody before after)
               unfold CallSignature.resolve at resolved ⊢
               simp only [UnitBody.callSignatures, List.filter_cons_of_neg same] at resolved
               exact resolved
-            exact ih resolvedRest sync
+            exact ih resolvedRest
       | _ =>
           have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
             exact resolved
-          exact ih resolvedRest sync
+          exact ih resolvedRest
 
 
 private theorem accepts_gewöhnlich {sig : CallSignature} {dest : CallDestination}
     (g : dest = .discard ∨ ∃ ty, dest = .value ty)
     (good : sig.accepts dest = true) : sig.asynchronous = false := by
   rcases g with rfl | ⟨ty, rfl⟩
-  · simp only [CallSignature.accepts, Bool.not_eq_true] at good
-    exact good
-  · simp only [CallSignature.accepts, Bool.not_eq_true, Bool.false_and,
-      Bool.false_eq_true] at good
-    exact good.1
+  · simp only [CallSignature.accepts] at good
+    cases sig.asynchronous <;> simp at good ⊢
+  · simp only [CallSignature.accepts] at good
+    cases sig.asynchronous <;> simp at good ⊢
 
 /-- The target of an emitted call in an admitted unit has a function kernel. -/
 theorem rufZielHatKern {u : Ast.Unit} (checked : u.2.checkCalls = true)
