@@ -479,6 +479,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungStati
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderInstalls
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LoaderCountTransfer
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBody
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
