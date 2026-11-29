@@ -44,7 +44,7 @@ theorem measurePrologue_letzte_nichtSeq (measure : Option (Measure scope)) :
       cases atLast
   | some m =>
       let code := (expr 0 m.expression).code
-      have idx : (code ++ [.pruefeMass 0]).length - 1 = code.length := by
+      have idx : (code ++ [Befehl.pruefeMass 0]).length - 1 = code.length := by
         simp only [List.length_append, List.length_singleton]
         omega
       simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel] at atLast
@@ -146,7 +146,7 @@ theorem programm_letzte_ist_ende (u : Ast.Unit) {pc : Nat} {b : Befehl}
   rw [← lenLeft] at head
   rw [List.getElem?_append_right (Nat.le_refl _)] at head
   simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at head
-  exact head
+  exact head.symm
 
 /-- The generated end instruction stops the acting frame. -/
 theorem ende_uebertrag_nichtAktiv (r : Rahmen) (live : Nat → Bool) (value : Int) :
