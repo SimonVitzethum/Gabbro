@@ -449,6 +449,10 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftExpr
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.SprungzielAusdruck
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.SprungzielGrenze
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielBeschraenktProgramm
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.Anweisungsbefehl
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielGutBasis
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielGutSegmente
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
