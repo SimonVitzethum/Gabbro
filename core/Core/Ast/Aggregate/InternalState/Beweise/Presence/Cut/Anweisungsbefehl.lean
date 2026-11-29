@@ -75,13 +75,27 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
     type tree slot
   all_goals
     intros
-    try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel]
-    repeat' first
-      | apply bef_append
-      | exact bef_nil
-      | exact bef_leer
-      | exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
-      | solve_by_elim
+    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel]
+  all_goals
+    first
+    | exact bef_nil
+    | exact bef_leer
+    | apply bef_append
+      · solve_by_elim
+      · exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
+    | apply bef_append
+      · apply bef_append
+        · solve_by_elim
+        · solve_by_elim
+      · exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
+    | apply bef_append
+      · apply bef_append
+        · apply bef_append
+          · solve_by_elim
+          · solve_by_elim
+        · solve_by_elim
+      · exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
+    | solve_by_elim
 
 theorem ausdruck_keinAnweisungsbefehl (slot : Nat) (tree : Expr scope type) :
     ∀ (i : Nat) (cmd : Befehl), (expr slot tree).code[i]? = some cmd → IstAnweisungsbefehl cmd = false :=
