@@ -254,11 +254,13 @@ theorem schleifenOk_stmt (tree : Stmt result before after) : schleifenOk (stmt t
       schleifenOk_mitScope (schleifenOk_anhaengen
         (schleifenOk_anhaengen
           (schleifenOk_anhaengen
-            (schleifenOk_expr_then bound (.setzePasszahl 0 ((expr 0 condition).code.length + 1)))
-            (schleifenOk_expr 0 condition))
-          (schleifenOk_branch (whileInstruction condition (bracedBlock body) handler)
-            (SchleifenGrenze.whileBounded bound)))
-        (schleifenOk_anhaengen (schleifenOk_bracedBlock body) (schleifenOk_einzel _)))
+            (schleifenOk_anhaengen
+              (schleifenOk_expr_then bound (.setzePasszahl 0 ((expr 0 condition).code.length + 1)))
+              (schleifenOk_expr 0 condition))
+            (schleifenOk_branch (whileInstruction condition (bracedBlock body) handler)
+              (SchleifenGrenze.whileBounded bound)))
+          (schleifenOk_bracedBlock body))
+        (schleifenOk_einzel _))
   | @Stmt.forRange _ _ _ _ _ _ name _ lo hi _ overflow body =>
       schleifenOk_mitScope (schleifenOk_anhaengen
         (schleifenOk_anhaengen
