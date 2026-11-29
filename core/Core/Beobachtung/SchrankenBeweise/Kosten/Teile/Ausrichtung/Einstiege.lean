@@ -18,10 +18,10 @@ theorem kostenEintrittsPc_startdaten (u : Ast.Unit) (kern : Option Nat)
       kostenEintrittsPc u c := by
   by_cases entry : c = eintritt
   · subst c
-    rw [kostenEintrittsPc, if_pos rfl]
-    exact startdaten_eintritt_pc _ _ _ _ _
-  · rw [kostenEintrittsPc, if_neg entry]
-    exact startdaten_rumpf_pc _ _ _ _ _ entry
+    simpa only [kostenEintrittsPc, if_pos rfl] using
+      startdaten_eintritt_pc (programm u).eingang (programm u).eintritte kern plattform regions
+  · simpa only [kostenEintrittsPc, if_neg entry] using
+      startdaten_rumpf_pc (programm u).eingang (programm u).eintritte kern plattform regions entry
 
 /-- The loader dispatch has its full callee reservation plus its own tick and
     the continuation tick. The latter is at the very next address. -/
