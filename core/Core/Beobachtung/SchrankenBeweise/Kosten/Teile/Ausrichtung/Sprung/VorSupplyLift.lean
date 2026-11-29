@@ -60,8 +60,9 @@ theorem vorSupplySuffixPlain_vor (code : List Befehl) (tail : KostenRestZeile)
       omega
   · have zEq : z = code.length := by omega
     subst z
-    rw [← KostenRestZeile.laengeVor (tail.zahle extra) code.length,
-      List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
+    have atSeam : (((tail.zahle extra).vor code.length ++ suffix)[code.length]?) = suffix[0]? := by
+      rw [List.getElem?_append_right (by rw [KostenRestZeile.laengeVor]), Nat.sub_self]
+    rw [atSeam]
     cases htail : suffix[0]? with
     | none => simp only [Option.map_none, reduceCtorEq]
     | some tailRow =>
