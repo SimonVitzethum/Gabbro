@@ -110,21 +110,21 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
     (name : Identifier) (args : List (Ty .value)) (bind : Option (Ty .value)) :
     (r₁.ruf name args bind).maskiereFortsetzungen β =
       (r₂.ruf name args bind).maskiereFortsetzungen β := by
-  have hpc : r₁.pc = r₂.pc := congrArg Rahmen.pc hfields
-  have htemp : r₁.temp = r₂.temp := congrArg Rahmen.temp hfields
-  have hlok : r₁.lokale = r₂.lokale := congrArg Rahmen.lokale hfields
-  have hret : r₁.rueckgabe = r₂.rueckgabe := congrArg Rahmen.rueckgabe hfields
-  have hstopp : r₁.stopp = r₂.stopp := congrArg Rahmen.stopp hfields
-  have hzaehler : r₁.zaehler = r₂.zaehler := congrArg Rahmen.zaehler hfields
-  have hob : r₁.obergrenzen = r₂.obergrenzen := congrArg Rahmen.obergrenzen hfields
-  have hglob : r₁.globale = r₂.globale := congrArg Rahmen.globale hfields
-  have hfuns : r₁.funktionen = r₂.funktionen := congrArg Rahmen.funktionen hfields
-  have hfunktion : r₁.funktion = r₂.funktion := congrArg Rahmen.funktion hfields
-  have hmass : r₁.mass = r₂.mass := congrArg Rahmen.mass hfields
-  have harr : r₁.arrivalRegions = r₂.arrivalRegions := congrArg Rahmen.arrivalRegions hfields
-  have hplat : r₁.platform = r₂.platform := congrArg Rahmen.platform hfields
-  have henv : r₁.environment = r₂.environment := congrArg Rahmen.environment hfields
-  have haus : r₁.ausgaben = r₂.ausgaben := congrArg Rahmen.ausgaben hfields
+  have hpc : r₁.pc = r₂.pc := congrArg (fun r : Rahmen => r.pc) hfields
+  have htemp : r₁.temp = r₂.temp := congrArg (fun r : Rahmen => r.temp) hfields
+  have hlok : r₁.lokale = r₂.lokale := congrArg (fun r : Rahmen => r.lokale) hfields
+  have hret : r₁.rueckgabe = r₂.rueckgabe := congrArg (fun r : Rahmen => r.rueckgabe) hfields
+  have hstopp : r₁.stopp = r₂.stopp := congrArg (fun r : Rahmen => r.stopp) hfields
+  have hzaehler : r₁.zaehler = r₂.zaehler := congrArg (fun r : Rahmen => r.zaehler) hfields
+  have hob : r₁.obergrenzen = r₂.obergrenzen := congrArg (fun r : Rahmen => r.obergrenzen) hfields
+  have hglob : r₁.globale = r₂.globale := congrArg (fun r : Rahmen => r.globale) hfields
+  have hfuns : r₁.funktionen = r₂.funktionen := congrArg (fun r : Rahmen => r.funktionen) hfields
+  have hfunktion : r₁.funktion = r₂.funktion := congrArg (fun r : Rahmen => r.funktion) hfields
+  have hmass : r₁.mass = r₂.mass := congrArg (fun r : Rahmen => r.mass) hfields
+  have harr : r₁.arrivalRegions = r₂.arrivalRegions := congrArg (fun r : Rahmen => r.arrivalRegions) hfields
+  have hplat : r₁.platform = r₂.platform := congrArg (fun r : Rahmen => r.platform) hfields
+  have henv : r₁.environment = r₂.environment := congrArg (fun r : Rahmen => r.environment) hfields
+  have haus : r₁.ausgaben = r₂.ausgaben := congrArg (fun r : Rahmen => r.ausgaben) hfields
   have hanyStack :
       r₁.fortsetzungen.any (fun k => (k.funktion.map Subtype.val) == some name.val) =
         r₂.fortsetzungen.any (fun k => (k.funktion.map Subtype.val) == some name.val) := by
