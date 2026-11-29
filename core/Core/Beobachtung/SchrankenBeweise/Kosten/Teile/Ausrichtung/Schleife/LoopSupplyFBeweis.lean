@@ -255,15 +255,15 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           noPlaces suffix := by
         have noProfile' : bracedRestProfil oracle (pc + headCode.length + yesRows.length + 1)
             tail no = some noRows := by
-          simpa only [headCode, List.length_append, List.length_singleton] using noProfile
+          exact noProfile
         have inner := bracedRestProfil_supplyF oracle oracleBound name no
           (pc + headCode.length + yesRows.length + 1) tail (rows := noRows)
           (suffix := suffix) noProfile' suffixHead
         exact inner
       have m1 := LoopTestSupplyOrt.append (tailPlaces := yesPlaces) headSupply yesSupply
       have yesLen : (bracedBlock yes).code.length = yesRows.length := by
-        exact bracedRestProfil_laenge oracle (pc + headCode.length) (tail.zahle 1) yes yesProfile'
-      rw [yesLen] at m1
+        exact (bracedRestProfil_laenge oracle (pc + headCode.length) (tail.zahle 1) yes yesProfile').symm
+      rw [yesLen] at midSupply
       have m2 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) m1 midSupply
       have total := LoopTestSupplyOrt.append (tailPlaces := noPlaces) m2 noSupply
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
@@ -387,7 +387,8 @@ theorem bracedRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       rw [← innerLen] at endSupply
       have total := LoopTestSupplyOrt.append innerSupply endSupply
       simpa only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code,
-        Fragment.einzel, List.append_assoc, List.map_append, Function.comp_apply] using total
+        Fragment.einzel, List.append_assoc, List.map_append, List.map_cons, List.map_nil,
+        Function.comp_apply] using total
 
 theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (name : Option Identifier)
