@@ -107,14 +107,14 @@ theorem ppoVonZaunRr {a b f : E} (hf : W.fence f = .rr) (p₁ : G.po a f) (p₂ 
   simp only [ppo]
   exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
-/-- A `fence.tso` orders a store before a load (rule 4). -/
+/-- A `fence.tso` orders a load before a later memory access, or a store before a later store
+    (rule 4): the source gives W→W and R→M, not W→R. -/
 theorem ppoVonTso {a b f : E} (hf : W.fence f = .tso) (p₁ : G.po a f) (p₂ : G.po f b)
-    (ha : schreibe G W a) (hb : lese G W b) : ppo G W a b := by
+    (ha : lese G W a) (hb : mem G W b) : ppo G W a b := by
   have hz : zaunSchritt G W .tso a b := ⟨f, p₁, hf, p₂⟩
-  have hm : mem G W b := Or.inl hb
   have h4 : ppo4 G W a b := by
     simp only [ppo4]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨hz, Or.inr ⟨ha, hm⟩⟩)))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨hz, Or.inr ⟨ha, hb⟩⟩)))))))))
   simp only [ppo]
   exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
