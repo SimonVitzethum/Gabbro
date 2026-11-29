@@ -320,9 +320,14 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
                     (decl first).code.length - 1]? =
                   some (some (KostenRestOrt.mk none (cont.zahle 1))) := by
                 rw [List.getElem?_map]
+                have hbound : (decl first).code.length - 1 < (decl first).code.length := by
+                  omega
                 rw [KostenRestZeile.vor_an cont (decl first).code.length
-                    ((decl first).code.length - 1) (by omega)]
-                simp only [Nat.sub_sub_self (by omega), Option.map_some]
+                    ((decl first).code.length - 1) hbound]
+                have hlast : (decl first).code.length - ((decl first).code.length - 1) = 1 := by
+                  omega
+                rw [hlast]
+                simp only [Option.map_some]
               have idxEq : ((cont.vor (decl first).code.length).map
                   (fun row => some (KostenRestOrt.mk none row))).length - 1 =
                   (decl first).code.length - 1 := by
