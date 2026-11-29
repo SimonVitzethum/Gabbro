@@ -334,6 +334,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.QuellVergleichFaden
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.FadenZaehlerInvariante
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.FadenSichtTransport
+public import Core.Beobachtung.Fluss.Beweise.Zugriff.FamilienNI
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartProfil
