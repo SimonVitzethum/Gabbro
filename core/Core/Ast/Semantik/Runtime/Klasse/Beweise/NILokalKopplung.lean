@@ -178,6 +178,7 @@ theorem klassenNI_stumm_unter {ι : Type} (E : Klasseneinheit ι) (f : ι) (F : 
                   cases ev₂ with
                   | mk wahl₂ sp₂ =>
                       cases wahl₂ with
+                      | iommu _ _ => exact (Lauf.ohneIommu _ ρ₂ rfl label₂).elim
                       | kontext c₂ w₂' =>
                           cases step₂' with
                           | schritt impl₂' =>

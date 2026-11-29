@@ -170,6 +170,9 @@ theorem zugriffIdealBestimmt : ZugriffIdealBestimmtAussage := by
         have genau := h.genau
         have genau' := h'.genau
         exact ⟨genau.1.trans genau'.1.symm, genau.2.trans genau'.2.symm⟩
+  | iommu dma =>
+      cases right with
+      | iommu dma' => exact dma.bestimmt dma' wahl
   | @kontext _ u plan spur c wChoice _ _ regel aus =>
       cases right with
       | @kontext _ u' plan' spur' _ _ _ _ regel' aus' =>

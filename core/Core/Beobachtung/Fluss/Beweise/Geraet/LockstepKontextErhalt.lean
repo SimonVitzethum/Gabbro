@@ -260,6 +260,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                       rw [← auswahlGleich] at auswahl₂
                       rw [keinInterrupt₁] at auswahl₂
                       cases auswahl₂
+                    | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
                     | absturz h =>
                       exact (Bool.false_ne_true (keinAbsturz₂.symm.trans h.1.2)).elim
             | @consume owned₁ answer₁ pending₁ ready₁ sameQuestion₁ =>
@@ -398,6 +399,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                       rw [← auswahlGleich] at auswahl₂
                       rw [keinInterrupt₁] at auswahl₂
                       cases auswahl₂
+                    | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
                     | absturz h =>
                       exact (Bool.false_ne_true (keinAbsturz₂.symm.trans h.1.2)).elim
 
