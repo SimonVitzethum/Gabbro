@@ -17,7 +17,9 @@ theorem tabelle_oracleGut (table : KostenTabelle) :
     oracleGut (fun callee site => (table.lookup callee).map (site + ·)) := by
   intro name site v lookup
   cases h : table.lookup name with
-  | none => cases lookup
+  | none =>
+      simp only [h, Option.map_none] at lookup
+      cases lookup
   | some cost =>
       simp only [h, Option.map_some] at lookup
       cases lookup
