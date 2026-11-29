@@ -26,6 +26,29 @@ public import Core.Ast.TextValue.Bytes
 
 @[expose] public section
 
+namespace Gabbro.Core.Ast.Semantik
+
+/-- The temporary slot an access instruction binds the value read into, if any. -/
+def Zugriffsform.zielSlots : Zugriffsform → List Nat
+  | .lade ziel _ _ _ _ => [ziel]
+  | .speichere .. => []
+  | .tausche ziel _ _ _ _ _ => [ziel]
+  | .vergleicheTausche ziel _ _ _ _ _ _ => [ziel]
+  | .holeUndAddiere ziel _ _ _ _ _ => [ziel]
+  | .erwarte ziel _ _ _ _ _ => [ziel]
+  | .veroeffentliche .. => []
+  | .zaun _ => []
+
+/-- The temporary slot a lifecycle instruction binds a number or outcome into, if any. -/
+def Fadenform.zielSlots : Fadenform → List Nat
+  | .starte ziel _ _ _ => [ziel]
+  | .beende _ => []
+  | .verbinde ziel _ _ => [ziel]
+  | .wechsle _ _ => []
+  | .kernStart _ _ => []
+
+end Gabbro.Core.Ast.Semantik
+
 namespace Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
 
 open Gabbro.Core.Ast.Semantik
@@ -43,25 +66,6 @@ inductive TextBeitrag where
   | unbekannt
   | laenge (lo hi : Nat)
   deriving DecidableEq, Repr
-
-/-- The temporary slot an access instruction binds the value read into, if any. -/
-def Gabbro.Core.Ast.Semantik.Zugriffsform.zielSlots : Zugriffsform → List Nat
-  | .lade ziel _ _ _ _ => [ziel]
-  | .speichere .. => []
-  | .tausche ziel _ _ _ _ _ => [ziel]
-  | .vergleicheTausche ziel _ _ _ _ _ _ => [ziel]
-  | .holeUndAddiere ziel _ _ _ _ _ => [ziel]
-  | .erwarte ziel _ _ _ _ _ => [ziel]
-  | .veroeffentliche .. => []
-  | .zaun _ => []
-
-/-- The temporary slot a lifecycle instruction binds a number or outcome into, if any. -/
-def Gabbro.Core.Ast.Semantik.Fadenform.zielSlots : Fadenform → List Nat
-  | .starte ziel _ _ _ => [ziel]
-  | .beende _ => []
-  | .verbinde ziel _ _ => [ziel]
-  | .wechsle _ _ => []
-  | .kernStart _ _ => []
 
 /-- Every temporary slot an instruction may write. Calls reset temporaries (sound to ignore
     in the join) and returns restore saved ones (covered by the saved-temporary invariant).
