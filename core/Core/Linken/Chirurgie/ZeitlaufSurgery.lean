@@ -54,7 +54,11 @@ theorem Zeitlauf.aus_privatemSegment
           have hmin : min (i₀ + j) (i₀ + n) = i₀ + j :=
             Nat.min_eq_left (Nat.add_le_add_left (Nat.le_of_lt hj) i₀)
           have hmin1 : min (i₀ + (j + 1)) (i₀ + n) = i₀ + (j + 1) :=
-            Nat.min_eq_left (Nat.add_le_add_left (Nat.le_succ_of_le (Nat.le_of_lt hj)) i₀)
+            Nat.min_eq_left (Nat.add_le_add_left (Nat.succ_le_of_lt hj) i₀)
+          have hpost' : ρ.zeit.zustand (i₀ + (j + 1)) =
+              b.maschinennach j c (ρ.zeit.zustand (i₀ + j)) (b.nach c (ρ.zeit.zustand (i₀ + j))) := by
+            rw [Nat.add_assoc]
+            exact hpost
           have hwj : hwM.angebot j = ρ.hw.angebot (i₀ + j) := by
             simp only [hwM, hj, ↓reduceIte]
           have hspur : spM j = some (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) := by
@@ -65,7 +69,7 @@ theorem Zeitlauf.aus_privatemSegment
             (zustandImModul off c (ρ.zeit.zustand (min (i₀ + j) (i₀ + n))))
             (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int))
             (zustandImModul off c (ρ.zeit.zustand (min (i₀ + (j + 1)) (i₀ + n))))
-          rw [hmin, hmin1, hpost]
+          rw [hmin, hmin1, hpost']
           refine I.Schritt.kontext_projiziert plan m off hwM j c
             (ρ.zeit.zustand (i₀ + j)) b hbpriv hpc hhead ?_ ?_
           · rw [hwj]
@@ -94,14 +98,14 @@ theorem Zeitlauf.aus_privatemSegment
             rw [hmin]
             exact keinSchritt_ruhig E.einrichtung E.system E.katalog hwM j _ hwj hiommuj }
   refine ⟨hwM, ρm, ?_, ?_⟩
-  · change sM 0 = zustandImModul off c (ρ.zeit.zustand i₀)
+  · dsimp only [sM]
     rw [Nat.add_zero, Nat.min_eq_left (Nat.le_add_right i₀ n)]
   · have hpred : n - 1 < n := by omega
     have hspurn : spM (n - 1) = some (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) := by
       simp only [spM, hpred, ↓reduceIte]
     refine ⟨⟨n, Or.inr ⟨n - 1, (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)),
       by omega, hspurn⟩⟩, rfl, ?_⟩
-    change sM n = zustandImModul off c (ρ.zeit.zustand (i₀ + n))
+    dsimp only [sM]
     rw [Nat.min_self]
 
 end Gabbro.Core.Linken
