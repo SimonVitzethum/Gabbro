@@ -141,11 +141,11 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
       intro zelle member
       rw [(MemInstruction.mapIoSpace_frame step).1] at member
       exact member
-  | enterDmaFault .. =>
+  | enterDmaFault =>
       intro zelle member
       rw [(MemInstruction.enterDmaFault_frame step).1] at member
       exact member
-  | finishDmaFault .. =>
+  | finishDmaFault =>
       intro zelle member
       rw [(MemInstruction.finishDmaFault_frame step).1] at member
       exact member
@@ -333,6 +333,6 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | attachIoGroup group domain ats => exact rest (by intro a b d e; cases e)
   | declareDmaFaultEntry body => exact rest (by intro a b d e; cases e)
   | mapIoSpace domain virt frames rights => exact rest (by intro a b d e; cases e)
-  | enterDmaFault .. | finishDmaFault .. => exact rest (by intro a b d e; cases e)
+  | enterDmaFault | finishDmaFault => exact rest (by intro a b d e; cases e)
 
 end Gabbro.Core.Ast.LowLevel

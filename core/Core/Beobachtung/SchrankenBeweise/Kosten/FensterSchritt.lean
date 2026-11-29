@@ -268,6 +268,7 @@ theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchran
         rw [committed]
         rfl
       | absturz _ => exact False.elim (window t lower upper _ label)
+      | iommu dma => rw [dma.lokal]
 
 
 private theorem bindetGelesen_weiter_oder_halt (r : Rahmen) (dst : Nat)
@@ -450,6 +451,6 @@ theorem EintrittSegmentAussage.startRahmen {P : Plattform} {u : UnitMitSchranken
           cases label
           obtain ⟨_, _, _, _, rfl⟩ := reset
           exact ⟨_, _, rfl⟩
-        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ => cases label
+        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ | iommu _ => cases label
 
 end Gabbro.Core.Beobachtung

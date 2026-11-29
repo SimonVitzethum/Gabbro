@@ -77,10 +77,10 @@ theorem tlbGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemS
   | mapIoSpace domain virt frames rights =>
     have kept := MemInstruction.mapIoSpace_frame h
     exact inv.aus_gleich kept.1 kept.2.1
-  | enterDmaFault .. =>
+  | enterDmaFault =>
     have kept := MemInstruction.enterDmaFault_frame h
     exact inv.aus_gleich kept.1 kept.2.1
-  | finishDmaFault .. =>
+  | finishDmaFault =>
     have kept := MemInstruction.finishDmaFault_frame h
     exact inv.aus_gleich kept.1 kept.2.1
 
