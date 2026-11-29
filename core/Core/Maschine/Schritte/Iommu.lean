@@ -91,8 +91,8 @@ noncomputable def IoTransport.resolveCompletion (bus : IoTransport Wert)
     let position ← bus.pending.findIdx? (fun pending => decide (pending.request = id ∧ pending.index = index))
     let pending ← bus.pending[position]?
     let current ← bus.visible.resolveByte s pending.translation.physical pending.operation
-    if current.1 ≠ pending.extent ∨ current.2.griff ≠ pending.address.griff ∨
-        current.2.offset ≠ pending.address.offset ∨
+    -- Partitioning the extent can leave the original booked byte unchanged.
+    if current.2.griff ≠ pending.address.griff ∨ current.2.offset ≠ pending.address.offset ∨
         pending.issued.transfer.byte index ≠ some pending.operation then none else
     let key ← (s.buchung.umfang pending.address.griff.objekt)[pending.address.offset]?
     some (position, pending, key)
@@ -102,8 +102,8 @@ theorem IoTransport.resolveCompletion_exact {bus : IoTransport Wert}
     (found : bus.resolveCompletion s id index = some (position, pending, key)) :
     bus.pending[position]? = some pending ∧ pending.request = id ∧ pending.index = index ∧
     id.epoch = s.epoche ∧ pending.issued.transfer.byte index = some pending.operation ∧
-    bus.visible.resolveByte s pending.translation.physical pending.operation =
-      some (pending.extent, pending.address) ∧
+    (∃ extent, bus.visible.resolveByte s pending.translation.physical pending.operation =
+      some (extent, pending.address)) ∧
     (s.buchung.umfang pending.address.griff.objekt)[pending.address.offset]? = some key := by
   unfold resolveCompletion at found
   split at found
@@ -122,12 +122,11 @@ theorem IoTransport.resolveCompletion_exact {bus : IoTransport Wert}
       have same := Option.some.inj (actual.symm.trans entryAt)
       rw [same] at matchKey
       have keyMatches := decide_eq_true_eq.mp matchKey
-      have extentEq : extent = pending.extent := Classical.byContradiction fun h => agrees (.inl h)
-      have handleEq : handle = pending.address.griff := Classical.byContradiction fun h => agrees (.inr (.inl h))
-      have offsetEq : offset = pending.address.offset := Classical.byContradiction fun h => agrees (.inr (.inr (.inl h)))
-      have bytes := Classical.byContradiction fun h => agrees (.inr (.inr (.inr h)))
-      refine ⟨entryAt, keyMatches.1, keyMatches.2, Classical.byContradiction fresh, bytes, ?_, booked⟩
-      rw [resolved, extentEq, handleEq, offsetEq]
+      have handleEq : handle = pending.address.griff := Classical.byContradiction fun h => agrees (.inl h)
+      have offsetEq : offset = pending.address.offset := Classical.byContradiction fun h => agrees (.inr (.inl h))
+      have bytes := Classical.byContradiction fun h => agrees (.inr (.inr h))
+      refine ⟨entryAt, keyMatches.1, keyMatches.2, Classical.byContradiction fresh, bytes, ⟨extent, ?_⟩, booked⟩
+      rw [resolved, handleEq, offsetEq]
 
 def IoTransport.commitState (bus : IoTransport Wert) (s : Zustand L Ort Wert Raum Lok Grund)
     (position : Nat) (pending : IoPendingByte) (graph : SpeicherGraph Ort Wert) :
