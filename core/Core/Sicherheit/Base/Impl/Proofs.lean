@@ -32,8 +32,8 @@ def envValueValid : {ty : Ty .value} → Wert ty → Prop
   | .int lo hi, value => lo ≤ value.wert ∧ value.wert ≤ hi
   | _, _ => True
 
-def EnvWf : {scope : Scope} → Umgebung scope → Prop :=
-  fun env => ∀ (ty : Ty .value) (ref : Local scope ty), envValueValid (env ref)
+def EnvWf {scope : Scope} (env : Umgebung scope) : Prop :=
+  ∀ (ty : Ty .value) (ref : Local scope ty), envValueValid (env ref)
 
 theorem envValueValid_int (value : Zahl lo hi) : envValueValid (ty := .int lo hi) value :=
   ⟨value.unten, value.oben⟩
@@ -46,11 +46,6 @@ theorem baseStep_preserves_env_wf (c next : BaseConfig) (wf : EnvWf c.env)
   cases ty with
   | int lo hi => exact envValueValid_int (next.env ref)
   | _ => trivial
-
-/-- Combine two false Boolean tests. -/
-theorem itemsPair {a b : Bool} (ha : a = false) (hb : b = false) : a || b = false := by
-  rw [ha, hb]
-  rfl
 
 /-- No division node of a checked expression divides by zero. The static `Divisor` witness of a
     `div` node bounds its divisor away from zero, and evaluation preserves that bound. -/
@@ -66,14 +61,22 @@ theorem expr_no_div_zero {scope : Scope} {ty : Ty .value} (env : Umgebung scope)
         | inl h => omega
         | inr h => omega
       simp only [nz, false_or]
-      exact itemsPair (expr_no_div_zero env left) (expr_no_div_zero env right)
-  | binary _ left right => exact itemsPair (expr_no_div_zero env left) (expr_no_div_zero env right)
+      simp only [exprDividesByZero]
+      rw [expr_no_div_zero env left, expr_no_div_zero env right]
+      rfl
+  | binary _ left right => simp only [exprDividesByZero]
+      rw [expr_no_div_zero env left, expr_no_div_zero env right]
+      rfl
   | neg operand | not operand => exact expr_no_div_zero env operand
   | compare _ left right | logic _ left right =>
-      exact itemsPair (expr_no_div_zero env left) (expr_no_div_zero env right)
+      simp only [exprDividesByZero]
+      rw [expr_no_div_zero env left, expr_no_div_zero env right]
+      rfl
   | arrayValue items _ _ => exact items_no_div_zero env items
   | arrayIndex base index _ _ =>
-      exact itemsPair (expr_no_div_zero env base) (expr_no_div_zero env index)
+      simp only [exprDividesByZero]
+      rw [expr_no_div_zero env base, expr_no_div_zero env index]
+      rfl
   | tupleValue first second tail =>
       simp only [exprDividesByZero]
       rw [expr_no_div_zero env first, expr_no_div_zero env second, items_no_div_zero env tail]
@@ -83,9 +86,13 @@ theorem expr_no_div_zero {scope : Scope} {ty : Ty .value} (env : Umgebung scope)
   | recordField base _ _ _ => exact expr_no_div_zero env base
   | variantValue _ _ _ _ _ _ payload => exact case_no_div_zero env payload
   | textConcat left right | substring left _ right =>
-      exact itemsPair (expr_no_div_zero env left) (expr_no_div_zero env right)
+      simp only [exprDividesByZero]
+      rw [expr_no_div_zero env left, expr_no_div_zero env right]
+      rfl
   | textIndex base offset =>
-      exact itemsPair (expr_no_div_zero env base) (expr_no_div_zero env offset)
+      simp only [exprDividesByZero]
+      rw [expr_no_div_zero env base, expr_no_div_zero env offset]
+      rfl
   | textLength base => exact expr_no_div_zero env base
   | _ => rfl
 
@@ -130,7 +137,9 @@ theorem measure_error_excluded {scope : Scope} (env : Umgebung scope) (measure :
 theorem call_error_excluded (functions : List BFunction) (index : Nat)
     (present : (functions[index]?).isSome = true) : functions[index]? ≠ none := by
   cases entry : functions[index]? with
-  | none => simp only [Option.isSome] at present; contradiction
+  | none =>
+        simp only [Option.isSome] at present
+        exact present.elim
   | some _ => simp
 
 end Gabbro.Core.Base.Impl
