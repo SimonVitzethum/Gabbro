@@ -135,7 +135,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, layout, init, cond, jump, tailPlaces, postPlaces,
-        List.append_assoc, List.map_append, Function.comp_apply] using total
+        List.append_assoc, List.map_append, List.map_cons, List.map_nil,
+        Function.comp_apply] using total
 
   | .forRange nameVar ordinary lower upper _ overflow body => by
       rename_i loA loB hiA hiB hstat
@@ -227,7 +228,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         (yesRows.map (fun r => some ⟨name, r⟩) ++
           [some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
         apply LoopTestSupplyOrt.of_keinLoop
-        · rfl
+        · simp only [List.length_map, KostenRestZeile.vor_laenge, headCode,
+            List.length_append, List.length_singleton]
         · exact KeinLoopbefehl.append (expr_keinLoop condition 0) (keinLoopSpringeWenn 0 false _)
       have yesSupply : LoopTestSupplyOrt (pc + headCode.length) (bracedBlock yes).code
           (yesRows.map (fun r => some ⟨name, r⟩))
@@ -271,7 +273,8 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (fun r => some (KostenRestOrt.mk name r)))
         (armRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
         apply LoopTestSupplyOrt.of_keinLoop
-        · rfl
+        · simp only [List.length_map, KostenRestZeile.vor_laenge, headCode,
+            List.length_append, List.length_singleton]
         · exact KeinLoopbefehl.append (expr_keinLoop value 0)
             (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
               (by simp only [kostenTaktart]; decide))
