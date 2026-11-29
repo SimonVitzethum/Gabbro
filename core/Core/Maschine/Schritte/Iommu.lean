@@ -128,8 +128,6 @@ theorem IoTransport.resolveCompletion_exact {bus : IoTransport Wert}
       have bytes := Classical.byContradiction fun h => agrees (.inr (.inr (.inr h)))
       refine ⟨entryAt, keyMatches.1, keyMatches.2, Classical.byContradiction fresh, bytes, ?_, booked⟩
       rw [resolved, extentEq, handleEq, offsetEq]
-      cases pending.address
-      rfl
 
 def IoTransport.commitState (bus : IoTransport Wert) (s : Zustand L Ort Wert Raum Lok Grund)
     (position : Nat) (pending : IoPendingByte) (graph : SpeicherGraph Ort Wert) :
@@ -228,6 +226,7 @@ theorem IommuSchritt.frame {k run cut offer read s spur next}
       simp only [found] at action
       obtain ⟨_, _, _, installed⟩ := action
       rw [installed]
+      rfl
   | notify id index core position priority =>
     simp only [act] at action
     obtain ⟨_, _, _, _, _, _, _, _, rfl⟩ := action
@@ -254,17 +253,17 @@ theorem IommuSchritt.withLocal {k run cut offer read s spur next}
     exact ⟨ingress, noRead, empty, congrArg (fun state => { state with lokal := frames }) installed⟩
   | complete id index =>
     simp only [act] at action ⊢
-    change (match bus.resolveCompletion s id index with
-      | none => _
-      | some _ => _)
+    have localIndependent : bus.resolveCompletion { s with lokal := frames } id index =
+        bus.resolveCompletion s id index := rfl
+    rw [localIndependent]
     cases found : bus.resolveCompletion s id index with
     | none =>
-      simp only [found] at action
+      simp only [found] at action ⊢
       obtain ⟨noRead, empty, installed⟩ := action
       exact ⟨noRead, empty, congrArg (fun state => { state with lokal := frames }) installed⟩
     | some value =>
       rcases value with ⟨position, pending, location⟩
-      simp only [found] at action
+      simp only [found] at action ⊢
       obtain ⟨label, chosen, append, installed⟩ := action
       exact ⟨label, chosen, append, congrArg (fun state => { state with lokal := frames }) installed⟩
   | notify id index core position priority =>
