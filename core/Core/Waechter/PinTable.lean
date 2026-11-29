@@ -406,7 +406,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLinkSatisfiableAussage, 16572714117876924055),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLinkingAussage, 14891914860437121269),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLoadAussage, 4894523550362691646),
-  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617)]
+  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617),
   (`Gabbro.Core.Katalog.Rows.RiscV.RiscVKatalogAussage, 2508912597959402747),
   (`Gabbro.Core.Katalog.Rows.RiscV.RvwmoErfuellbarAussage, 7086110672642353474),
   (`Gabbro.Core.Katalog.Rows.RiscV.SbVerbotenAussage, 1538544354387603959),
