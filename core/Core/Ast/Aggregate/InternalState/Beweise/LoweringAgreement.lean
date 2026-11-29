@@ -19,8 +19,12 @@ open Semantik Maschine Katalog
 private theorem directArrayReadProof : DirectArrayReadAussage := by
   intro frame base element count values index nonnegative inBounds tempH zahlH
   have notNegative : ¬ index.zahl.wert < 0 := by omega
+  have tempH' : (frame.temp base).bind
+      (fun d => (wertAls (.array element count) d : Option (Vector (Wert element) count))) =
+      some values := by
+    simpa only [Wert] using tempH
   simp only [Befehl.auswerten, lowerArrayRead]
-  rw [tempH, zahlH]
+  rw [tempH', zahlH]
   simp only [Option.bind_some, if_neg notNegative, dif_pos inBounds]
   rfl
 
