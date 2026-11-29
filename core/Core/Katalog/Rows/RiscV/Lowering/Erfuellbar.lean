@@ -45,14 +45,14 @@ def lowerIdent (G : Graph E Ort Wert) (W : Welt E)
 
 /-- On the store-buffering graph every program-order edge starts at a write, so the control branch
     is never required. -/
-private theorem sbCtrlFrei : ∀ a b, sbRvGraph.po a b → sbRvGraph.liest a → sbRvGraph.schreibt b →
+theorem sbCtrlFrei : ∀ a b, sbRvGraph.po a b → sbRvGraph.liest a → sbRvGraph.schreibt b →
     ¬ (sbRvGraph.modus a).stark → sbRvWelt.ctrlDep a b := by
   intro a b hp hla _ _
   rcases hp with ⟨rfl, _⟩ | ⟨rfl, _, _⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals simp only [sbRvGraph, sbRvLab, Graph.liest, Art.liest, reduceCtorEq] at hla
 
 /-- The store-buffering graph has no fences, so both fence-encoding obligations are vacuous. -/
-private theorem sbKeinZaun (a : SbRvEv) (h : sbRvGraph.istZaun a) : False := by
+theorem sbKeinZaun (a : SbRvEv) (h : sbRvGraph.istZaun a) : False := by
   cases a <;> simp only [sbRvGraph, sbRvLab, Graph.istZaun, reduceCtorEq] at h
 
 /-- The identity lowering of the store-buffering graph. -/
@@ -81,7 +81,7 @@ inductive RvScEv where
 
 instance : Fintype RvScEv where
   elems := {RvScEv.w0, RvScEv.w1}
-  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true]
+  complete := by intro x; cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_true, true_or, false_or]
 
 abbrev RvScLab : RvScEv → Etikett Bool Nat
   | RvScEv.w0 => ⟨.schreiben, false, .sc, 0, 0⟩
@@ -119,22 +119,25 @@ theorem RvScWf : RvScGraph.Wohlgeformt where
     intro a h
     cases a <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at h
 
+/-- This graph carries no fence encodings, so no blessed fence step can occur. -/
+private theorem rvScKeinZaunSchritt {v : FenceArt} {a b : RvScEv}
+    (h : zaunSchritt RvScGraph RvScWelt v a b) : False := by
+  rcases h with ⟨f, _, hf, _⟩
+  simp only [RvScWelt, Welt.einfach] at hf
+  cases hf
+
 /-- Every preserved-program-order step of this graph is its one program-order edge. -/
 theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
     poLoc RvScGraph RvScWelt a b := by
   rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
   · exact h1.2.1
-  · rcases h2.1 with ⟨hl, _⟩
-    cases a <;> simp only [RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq] at hl
+  · cases a <;> simp only [RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq] at h2
   · rcases h3.1 with hu | hs
     · cases a <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at hu
     · rcases hs with ⟨r, hpaar⟩
       exact False.elim (by simpa only [RvScWelt, Welt.einfach] using hpaar)
   · rcases h4 with h | h | h | h | h | h | h | h | h | h
-    all_goals
-      rcases h with ⟨⟨f, _, hf, _⟩, _, _⟩
-      simp only [RvScWelt, Welt.einfach] at hf
-      cases hf
+    all_goals exact False.elim (rvScKeinZaunSchritt h.1)
   · exact (by rcases h5.2.1 with ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, rfl⟩)
   · exact (by rcases h6.2.1 with ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, rfl⟩)
   · exact (by rcases h7.2.1 with ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, rfl⟩)
@@ -180,7 +183,7 @@ theorem RvScHb {a b : RvScEv} (h : Graph.hb RvScGraph a b) :
   | tail b hbc ih =>
       rcases ih with ⟨rfl, rfl⟩
       rcases hbc with hpo | hsw
-      · exact False.elim (by simpa only [RvScGraph, RvScPoRel] using hpo)
+      · exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hpo)
       · rcases hsw with ⟨w, x, r, _, _, hrf, _, _, _⟩
         exact False.elim hrf
 
@@ -197,7 +200,7 @@ theorem RvScEco {a b : RvScEv} (h : Graph.eco RvScGraph a b) :
       rcases ih with ⟨rfl, rfl⟩
       rcases hbc with hrf | hmo | hrb
       · exact False.elim hrf
-      · exact False.elim (by simpa only [RvScGraph, RvScMo] using hmo)
+      · exact False.elim (by simpa only [RvScGraph, RvScMo, reduceCtorEq] using hmo)
       · rcases hrb with ⟨w, hrf, _, _⟩; exact False.elim hrf
 
 /-- On this graph every `seq_cst` edge is discharged by the RCsc preserved-program-order rule. -/
@@ -246,8 +249,8 @@ private theorem rvScObligationen :
         · exact hpo
         · rcases hmid with ⟨e, f, _, _, hef, hfd, _⟩
           rcases RvScHb hef with ⟨rfl, rfl⟩
-          exact False.elim (by simpa only [RvScGraph, RvScPoRel] using hfd)
-        · exact RvScHb hhb
+          exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hfd)
+        · exact RvScHb hhb.1
         · exact hmo
         · rcases hrb with ⟨w, hrf, _, _⟩
           exact False.elim hrf
