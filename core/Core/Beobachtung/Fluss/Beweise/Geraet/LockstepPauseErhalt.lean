@@ -241,6 +241,9 @@ theorem geraete_pause_erhalt (locals : Umgebung scope) (d : Denotation k scope) 
                     exact (keinSchritt₁ (.interrupt id, spur₁') (some n₁') (by
                       rw [hz₁]
                       exact Lauffolge.schritt step₁)).elim
+            | iommu _ _ =>
+                cases impl₂ with
+                | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
             | absturz =>
                 cases impl₂ with
                 | absturz h₂ =>

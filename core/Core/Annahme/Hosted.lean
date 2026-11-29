@@ -77,7 +77,7 @@ def einheit : Modell where
   katalog := Plattform.x86_64.katalog
   bild := Sicherheit.Laufkonstruktion.bild
   einrichtung := einrichtung
-  system := ⟨fun _ => ⟨regel, regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  system := ⟨fun _ => ⟨regel, regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
   startdaten := startDaten
   startmedium := fun _ _ => 0
   laden := fun s _ => some (startZustand s)

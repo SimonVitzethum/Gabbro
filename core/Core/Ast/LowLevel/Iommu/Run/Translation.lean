@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Iommu.DiscoveryReach
+public import Core.Ast.LowLevel.Iommu.Run.RouteReach
 
 @[expose] public section
 
@@ -25,24 +25,24 @@ theorem ioTranslationProvenance : IoTranslationProvenanceAussage := by
   intro frame z access translation walked
   cases route : frame.ioRoute access.requester with
   | none =>
-    simp only [MemFrame.translateIoAccess, route] at walked
+    simp only [MemFrame.translateIoAccess, translateIoByte, route] at walked
     cases walked
   | some binding =>
     by_cases denied : access.device ∉ binding.group.devices
-    · simp only [MemFrame.translateIoAccess, route, if_pos denied] at walked
+    · simp only [MemFrame.translateIoAccess, translateIoByte, route, if_pos denied] at walked
       cases walked
     · have member : access.device ∈ binding.group.devices := Classical.byContradiction denied
       cases table : frame.ioSpaces[binding.domain]? with
       | none =>
-        simp only [MemFrame.translateIoAccess, route, if_neg denied, table] at walked
+        simp only [MemFrame.translateIoAccess, translateIoByte, route, if_neg denied, table, Option.map_none] at walked
         cases walked
       | some root =>
         cases lookup : root.abbildung (access.address / z.seitengranule) with
         | none =>
-          simp only [MemFrame.translateIoAccess, route, if_neg denied, table, lookup] at walked
+          simp only [MemFrame.translateIoAccess, translateIoByte, route, if_neg denied, table, Option.map_some, lookup] at walked
           cases walked
         | some entry =>
-          simp only [MemFrame.translateIoAccess, route, if_neg denied, table, lookup] at walked
+          simp only [MemFrame.translateIoAccess, translateIoByte, route, if_neg denied, table, Option.map_some, lookup] at walked
           split at walked
           · cases walked
           · rename_i address

@@ -8,24 +8,11 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog
 
-/-- A table walk retains the route and exact entry used to authorize the byte. -/
-structure IoTranslation where
-  binding : IoAttachment
-  entry : Seiteneintrag
-  physical : Nat
-
 /-- A fault reports the failed translation's architectural result. Requester
     blocking includes a requester whose PASID or device differs from its binding. -/
 def MemFrame.translateIoAccess (frame : MemFrame) (z : ZielDaten) (access : IommuAccess) :
-    Except IommuFaultReason IoTranslation := do
-  let some binding := frame.ioRoute access.requester | .error .blockedRequester
-  if access.device ∉ binding.group.devices then .error .blockedRequester else
-  let some root := frame.ioSpaces[binding.domain]? | .error .missingRoot
-  let some entry := root.abbildung (access.address / z.seitengranule) | .error .absent
-  let physical := entry.frame * z.seitengranule + access.address % z.seitengranule
-  if 2 ^ z.physicalBits ≤ physical then .error .address
-  else if access.right = .execute ∨ access.right ∉ entry.rights then .error .rights
-  else .ok ⟨binding, entry, physical⟩
+    Except IommuFaultReason IoTranslation :=
+  translateIoByte frame.ioRoute (fun domain => frame.ioSpaces[domain]?.map Adressraum.abbildung) z access
 
 def MemFrame.checkIoAccess (frame : MemFrame) (z : ZielDaten) (access : IommuAccess) :
     Except IommuFaultReason (Nat × Nat) :=
@@ -44,7 +31,7 @@ theorem MemFrame.checkIoAccess_mapped {frame : MemFrame} {z : ZielDaten} {access
   have noBlock : ¬ access.device ∉ binding.group.devices := fun denied => denied device
   have noDenial : ¬ (access.right = .execute ∨ access.right ∉ entry.rights) :=
     fun denied => denied.elim data (fun deniedRight => deniedRight allowed)
-  simp only [checkIoAccess, translateIoAccess, route, if_neg noBlock, table, lookup,
+  simp only [checkIoAccess, translateIoAccess, translateIoByte, route, if_neg noBlock, table, Option.map_some, lookup,
     if_neg (Nat.not_le.mpr address), if_neg noDenial, Except.map]
 
 def MemFrame.declareDmaFaultEntry (frame : MemFrame) (body : Nat) : Option MemFrame := do

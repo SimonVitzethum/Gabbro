@@ -304,7 +304,7 @@ theorem kostenRestNeustart_erfuellbar :
           rw [sameHw] at offer
           change false = true at offer
           cases offer
-        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ => cases label
+        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ | iommu _ => cases label
   have segment : EintrittSegmentAussage .x86_64 u next 1 2 :=
     ⟨by decide, normal, Or.inr ⟨_, by decide, crash⟩⟩
   obtain ⟨platform, regions, frame⟩ := segment.startRahmen admitted first

@@ -42,7 +42,7 @@ def mehrSchnittUmgebung (k : Katalog) (h : Umgebung) (plan : SchnittPlan) : Umge
     match plan u with
     | none => h.politik.antwort u verlauf q
     | some _ => atomar k.plattform (sicht u verlauf) q
-  { h with politik := ⟨sicht, antwort, h.politik.dma⟩ }
+  { h with politik := { h.politik with sicht := sicht, antwort := antwort } }
 
 /-- The shared policy is governed by the same rows: at an unscheduled cut it equals the
     base answer and sight, at a scheduled cut it is atomic by construction. -/

@@ -31,6 +31,7 @@ structure System (S Ev Wahl B ι : Type) where
   kopf : S → Kontext → Option ι
   fertig : S → Kontext → Prop
   blockiert : S → Kontext → B → Prop
+  iommuAktiv : Bool := false
 
 namespace System
 

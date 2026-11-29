@@ -64,7 +64,7 @@ def deadRegel (c : Kontext) (s : Zustand Bool Unit Unit Unit Bool Unit) (w : Uni
   False
 
 def deadSystem : MaschinenSystem Bool Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨deadRegel, deadRegel⟩, fun _ _ => some (), fun _ _ => False, deadBlockiert⟩
+  ⟨fun _ => ⟨deadRegel, deadRegel⟩, fun _ _ => some (), fun _ _ => False, deadBlockiert, false⟩
 
 def deadEinrichtung : Einrichtung Bool Unit Unit Unit Bool Unit Unit :=
   ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (), fun _ _ _ => False, fun _ _ => True,
@@ -80,11 +80,11 @@ def deadStart : Zustand Bool Unit Unit Unit Bool Unit :=
 def E_dead : Einheit Bool Unit Unit Unit Bool Unit Unit Unit Unit :=
   ⟨Plattform.x86_64.katalog, wBild, deadEinrichtung, deadSystem,
     fun _ => wDaten dispatch1, fun _ => 0, fun _ _ => some deadStart,
-    Eq, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, []⟩
+    Eq, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, [], fun _ => none⟩
 
 def hwDead : HwLauf :=
   ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩,
-    (Umgebung.referenz Plattform.x86_64.katalog 1 sicht0).politik⟩
+    (Umgebung.referenz Plattform.x86_64.katalog 1 sicht0).politik, (fun _ => false)⟩
 
 def ηdead : I.Lauf E_dead :=
   ⟨s0, h1, hwDead, ⟨fun _ => deadStart, fun _ => none, fun t =>

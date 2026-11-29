@@ -77,7 +77,7 @@ def trivialesRegel
 /-- The trivial system: one form with no steps, no head anywhere, nothing finished, never
     blocked. -/
 def trivialesSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
-  ⟨fun _ => trivialesRegel, fun _ _ => none, fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => trivialesRegel, fun _ _ => none, fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The trivial unit on the approved x86-64 rows. -/
 def trivialeEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
@@ -183,7 +183,7 @@ def gebenEinrichtung : Einrichtung Unit Unit Unit Unit Unit Unit Unit :=
 
 /-- The release-witness system: the give-or-stutter rule, nothing finished, never blocked. -/
 def gebenSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨gebenRegel, gebenRegel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => ⟨gebenRegel, gebenRegel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The release-witness unit: hold bound three, the holder's rule offers `geben`. -/
 def E_geben : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
@@ -240,7 +240,7 @@ def wartefreiEinheit : Einheit Bool Unit Unit Unit Unit Unit Unit Unit Unit wher
         ⟨fun _ => true, fun _ => 0⟩⟩,
       fun _ _ => (), id⟩, fun _ => 0, fun _ _ _ => none⟩
   system := ⟨fun _ => ⟨fun _ _ _ _ _ => False, fun _ _ _ _ _ => False⟩,
-    fun _ _ => none, fun _ _ => False, wartefreiBlockiert⟩
+    fun _ _ => none, fun _ _ => False, wartefreiBlockiert, false⟩
   startdaten := fun _ => ⟨fun _ => (), fun _ => .ruht,
     fun _ => ⟨none, .nutzer, (), fun _ => true, 0, false, []⟩,
     ⟨fun _ => true, fun _ => 0⟩⟩
@@ -305,7 +305,7 @@ def kreuzRegel
 
 /-- The cross-waiting system: one silent form, heads nowhere, nothing finished. -/
 def kreuzSystem : MaschinenSystem Bool Unit Unit Unit Unit Unit Unit Unit Unit :=
-  ⟨fun _ => kreuzRegel, fun _ _ => none, fun _ _ => False, kreuzBlockiert⟩
+  ⟨fun _ => kreuzRegel, fun _ _ => none, fun _ _ => False, kreuzBlockiert, false⟩
 
 /-- The cross-waiting unit on the approved x86-64 rows. -/
 def kreuzEinheit : Einheit Bool Unit Unit Unit Unit Unit Unit Unit Unit where
@@ -387,7 +387,7 @@ def staleRegel
 
 /-- A system with one permissive ideal form at every head. -/
 def staleSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
-  ⟨fun _ => staleRegel, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => staleRegel, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The stale-emitting unit on the approved x86-64 rows. -/
 def staleEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
@@ -421,7 +421,7 @@ theorem stale_nicht_aussen_gueltig : ¬ AussenGueltig staleEinheit := by
       ⟨fun _ => true, fun _ => 0⟩ (fun _ => ()) (.leer (fun _ => 0))
   let run : HwLauf :=
     ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩,
-      ⟨fun _ _ => AussenSicht.leer, fun _ _ _ => .warten, fun _ _ _ _ => none⟩⟩
+      ⟨fun _ _ => AussenSicht.leer, fun _ _ _ => .warten, fun _ _ _ _ => none, fun _ => none⟩, (fun _ => false)⟩
   let plan : SchrittPlan Unit Unit Unit Unit :=
     ⟨.frage staleFrage, [], [], fun _ => false, fun _ => .na, fun _ => ()⟩
   let ev := s.stelleFrage 0 c staleFrage

@@ -28,7 +28,7 @@ private def offer : Nat → Gelegenheit
   | 9 => idleOffer (some 1)
   | _ => idleOffer none
 
-private def hw : HwLauf := ⟨offer, flushEnv.politik⟩
+private def hw : HwLauf := ⟨offer, flushEnv.politik, (fun _ => false)⟩
 private def token : Zuruecknahme := ⟨0, 0, 1, 1, 1, false⟩
 private def handler (core send : Nat) := Kontext.handler core shootdownVector (Nat.pair send 0)
 
@@ -213,6 +213,10 @@ private theorem idle (t : Nat) : KeinSchritt (Lauffolge E hw) (t + 11) (some s11
       have offered := crash.1.2
       change false = true at offered
       cases offered
+    | iommu dma =>
+      have absent := dma.1.2.1
+      change none = some _ at absent
+      cases absent
 
 private noncomputable def run : MemRun k flushCode :=
   ⟨flushStart, hw, ⟨state, trace, fun t => by

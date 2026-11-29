@@ -474,6 +474,9 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
               · intro l
                 show ((((((ρ.zeit.zustand t).sperren) l).besitzer) = none))
                 exact ihS l
+          | iommu dma =>
+              rw [dma.frame]
+              exact ⟨ihR, ihS⟩
           | absturz h =>
               obtain ⟨_, hst⟩ := AbsturzSchritt.genau h
               rw [hst]
