@@ -154,18 +154,21 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         have hp := szgExprPositiv 0 bound
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      apply szgKontext hmid hmidPos szgNil
-      · intro t htm
+      have hz : ∀ t ∈ schnittSprungZiele (Befehl.zurueckSprung back) (mid ++ bodyCode).length,
+          t ≤ ((mid ++ bodyCode) ++ [Befehl.zurueckSprung back] ++ ([] : List Befehl)).length := by
+        intro t htm
         simp only [schnittSprungZiele, List.mem_singleton] at htm
         subst t
         dsimp only [mid, boundCode, test, bodyCode, back, exit]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      · dsimp only [back, mid, boundCode, test, bodyCode]
+      have hb : schnittRueckDistanz (Befehl.zurueckSprung back) (mid ++ bodyCode).length := by
+        dsimp only [back, mid, boundCode, test, bodyCode]
         simp only [schnittRueckDistanz]
         have hp := szgExprPositiv 0 bound
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
+      simpa only [List.append_nil] using (szgKontext hmid hmidPos szgNil hz hb)
   | .forRange _ _ lo hi _ overflow body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, forInstruction]
       let bodyCode := (bracedBlock body).code
@@ -200,21 +203,23 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         have hp := szgExprPositiv 0 lo
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      change schnittZieleBeschraenkt
-        (mid ++ [Befehl.forNaechster back (rangeBinding name low high).type] ++ [Befehl.blockEnde 1])
-      apply szgKontext hmid hmidPos (szgOhneZiel (Befehl.blockEnde 1)
-        (by simp only [schnittSprungZiele, List.not_mem_nil]))
-      · intro t htm
+      have hz : ∀ t ∈ schnittSprungZiele (Befehl.forNaechster back (rangeBinding name low high).type) mid.length,
+          t ≤ (mid ++ [Befehl.forNaechster back (rangeBinding name low high).type] ++
+            [Befehl.blockEnde 1]).length := by
+        intro t htm
         simp only [schnittSprungZiele, List.mem_singleton] at htm
         subst t
         dsimp only [mid, endpoints, bodyCode, back]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      · dsimp only [back, mid, endpoints, bodyCode]
+      have hb : schnittRueckDistanz (Befehl.forNaechster back (rangeBinding name low high).type) mid.length := by
+        dsimp only [back, mid, endpoints, bodyCode]
         simp only [schnittRueckDistanz]
         have hp := szgExprPositiv 0 lo
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
+      simpa only [List.append_nil] using (szgKontext hmid hmidPos
+        (szgOhneZiel (Befehl.blockEnde 1) (by simp only [schnittSprungZiele, List.not_mem_nil])) hz hb)
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 value)
@@ -234,11 +239,13 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       have hv := szgExpr 0 value
       have hm : schnittZieleBeschraenkt mc.body.code := by simpa only [mc] using szgArms arms
       have hb := szgArmsBranches arms
-      apply szgKontext hv (by dsimp only [valueCode]; exact szgExprPositiv 0 value) hm
+      apply szgKontext hv (szgExprPositiv 0 value) hm
       · intro t ht
         simp only [schnittSprungZiele, List.mem_map] at ht
         rcases ht with ⟨⟨o0, p0⟩, o0mem, hEq⟩
-        have hle := hb o0 (by simpa only [mc] using List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        have hbmem : o0 ∈ mc.branches.map Prod.fst :=
+          List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩
+        have hle := hb o0 hbmem
         simp only [Function.comp_apply, Prod.fst] at hEq
         rw [← hEq]
         dsimp only [valueCode, mc]
