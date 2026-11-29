@@ -301,9 +301,10 @@ theorem massPC_profile
       have nodupRest : ((alleFunktionen rest).map Subtype.val).Nodup := by
         cases first with
         | function fn ordinary params result valid measure body distinct returns effects =>
-          have nd : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+          have nd : fn.val ∉ (alleFunktionen rest).map Subtype.val ∧
+              ((alleFunktionen rest).map Subtype.val).Nodup := by
             simpa [alleFunktionen] using nodup
-          exact List.Nodup.tail nd
+          exact nd.2
         | constant name ordinary written valid value staticValue fits =>
           simpa only [alleFunktionen] using nodup
         | record exported name fields valid distinct =>
