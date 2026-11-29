@@ -116,8 +116,8 @@ theorem sbRvPoLoc {a b : SbRvEv} (h : poLoc sbRvGraph sbRvWelt a b) :
     at one location. -/
 theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) : poLoc sbRvGraph sbRvWelt a b :=
   ppoNurPoLoc sbRvGraph sbRvWelt (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
-    (by intro e f; cases e <;> decide) (by intro e f; cases e <;> decide)
-    (by intro e f; cases e <;> decide) (by intro e f; cases e <;> decide)
+    (by intro e f; simp only [sbRvWelt, Welt.einfach]) (by intro e f; simp only [sbRvWelt, Welt.einfach])
+    (by intro e f; simp only [sbRvWelt, Welt.einfach]) (by intro e f; simp only [sbRvWelt, Welt.einfach])
     (by intro e; cases e <;> simp only [sbRvGraph, sbRvLab]) h
 
 theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
