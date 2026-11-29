@@ -93,7 +93,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
           (bracedBlock body).code.length := by omega
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
       simp [atRet] at lookup
-      have bEq : b = .rueckVoid := lookup
+      have bEq : b = .rueckVoid := lookup.symm
       subst b
       exact False.elim ((by decide : kostenTaktart (.rueckVoid : Befehl) ≠ .schleifenTest) art)
 
@@ -164,7 +164,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
       have total := LoopTestSupplyOrt.append
         (tailPlaces := [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret' 
-      simpa [List.map_append, Option.map_map, Function.comp_apply, List.append_assoc,
+      simpa [List.map_append, Option.map_map, Function.comp_def, List.append_assoc,
         prologRows, prologPlaces, returnRow, Nat.add_assoc] using total
 
 end Gabbro.Core.Beobachtung
