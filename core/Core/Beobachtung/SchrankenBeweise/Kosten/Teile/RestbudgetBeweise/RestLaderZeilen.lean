@@ -108,10 +108,10 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       have eqPlace : place = ⟨none, continuation.zahle 1⟩ :=
         (Option.some.inj (Option.some.inj lookup)).symm
       subst place
-      simp only [KostenRestZeile.zahle]
-      have length : 0 < (decl (Decl.function name ordinary params result valid measure body distinct
-        returns effects)).code.length := decl_code_pos _
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
+      constructor
+      · exact le_rfl
+      · exact contPaesse
   | constant name ordinary written valid value static fits =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
@@ -120,9 +120,9 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       have eqPlace := vor_mapFest continuation
         (decl (Decl.constant name ordinary written valid value static fits)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
       constructor
-      · exact le_rfl
+      · omega
       · exact contPaesse
   | record exported name fields valid distinct =>
       simp only [declRestProfil, Option.some.injEq] at profile
@@ -230,6 +230,9 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
+                    have eqv : v = (⟨1 + main + 1, []⟩ : KostenRestZeile).wert counts :=
+                      (Option.some.inj value).symm
+                    subst v
                     change (1 + main + 1) ≤ schaetzeEintritt table ⟨[], UnitBody.done⟩
                     unfold schaetzeEintritt
                     simp only [summeDeklarationen, befehlKosten, Wirkungsklasse.kostenZeile_kosten,
@@ -262,7 +265,10 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                       Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
                       Option.bind_some]
                     simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at value ⊢
-                    omega
+                    change place.zeile.fest ≤
+                      schaetzeDekl first + summeDeklarationen rest + (1 + main + 1)
+                    exact (by omega : place.zeile.fest ≤
+                      (summeDeklarationen rest + (1 + main + 1)) + schaetzeDekl first)
               · cases value
 
 end Gabbro.Core.Beobachtung
