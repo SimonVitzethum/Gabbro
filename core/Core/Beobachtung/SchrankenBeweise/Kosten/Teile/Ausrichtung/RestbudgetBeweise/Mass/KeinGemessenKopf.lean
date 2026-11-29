@@ -17,7 +17,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- A command list never places a definition header at any index. -/
 def KeinDefiniereCode (code : List Befehl) : Prop :=
-  ∀ i name ps res g skip m calls eff,
+  ∀ (i : Nat) name ps res g skip m calls eff,
     code[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff)
 
 private theorem KeinDefiniereCode.nil : KeinDefiniereCode [] := by
@@ -58,22 +58,25 @@ private theorem ausdruck_keinDefiniere (slot : Nat) (e : Expr scope type) :
 private theorem args_keinDefiniere (slot : Nat) (args : List (TypedExpr scope)) :
     KeinDefiniereCode (argsCode slot args).code := by
   induction args generalizing slot with
-  | nil => intro i name ps res g skip m calls eff lookup; cases lookup
+  | nil => exact KeinDefiniereCode.nil
   | cons arg args ih =>
     simpa only [argsCode] using KeinDefiniereCode.fragment_anhaengen
       (ausdruck_keinDefiniere slot arg.2) (ih (slot + 1))
 
 private theorem option_keinDefiniere (slot : Nat) (value : OptionInitializer scope count) :
     KeinDefiniereCode (optionCode slot value).code := by
-  simpa only [optionCode] using KeinDefiniereCode.fragment_anhaengen
-    (by cases value
-       | none => exact KeinDefiniereCode.nil
-       | some value => exact ausdruck_keinDefiniere slot value)
-    (by simpa only [Fragment.einzel] using KeinDefiniereCode.single (b := optionInstruction slot value) rfl)
+  cases value with
+  | absent =>
+    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel] using
+      KeinDefiniereCode.single (b := optionInstruction slot OptionInitializer.absent) rfl
+  | present value fits =>
+    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel] using
+      KeinDefiniereCode.append (ausdruck_keinDefiniere slot value)
+        (KeinDefiniereCode.single (b := optionInstruction slot (OptionInitializer.present value fits)) rfl)
 
 private theorem call_keinDefiniere (call : DirectCall scope) (bind : Option (Ty .value)) :
     KeinDefiniereCode (callCode call bind).code := by
-  simpa only [callCode, Fragment.einzel] using KeinDefiniereCode.append
+  simpa only [callCode, Fragment.anhaengen, Fragment.einzel] using KeinDefiniereCode.append
     (args_keinDefiniere 0 call.args)
     (KeinDefiniereCode.single (b := callInstruction call bind) rfl)
 
@@ -95,7 +98,8 @@ private theorem narrow_keinDefiniere {result scope lo hi}
     · intro i name ps res g skip m calls eff lookup
       have none {b : Befehl} (member : b ∈ narrowTest source.index lower upper
           (narrowFailureCode failure).code.length) : b.funktionsname = none :=
-        narrowTest_all (fun b => b.funktionsname = none) rfl rfl rfl rfl rfl rfl rfl member
+        narrowTest_all (fun b => b.funktionsname = none) rfl (by cases lower <;> rfl)
+          (by cases upper <;> rfl) rfl rfl rfl rfl member
       have member : (Befehl.definiere name ps res g skip m calls eff) ∈
           narrowTest source.index lower upper (narrowFailureCode failure).code.length :=
         List.mem_iff_getElem?.mpr ⟨i, lookup⟩
@@ -105,8 +109,8 @@ private theorem narrow_keinDefiniere {result scope lo hi}
       | void =>
         simpa only [narrowFailureCode, Fragment.einzel] using KeinDefiniereCode.single (b := Befehl.rueckVoid) rfl
       | value _ payload _ =>
-        simpa only [narrowFailureCode, Fragment.einzel] using KeinDefiniereCode.append
-          (ausdruck_keinDefiniere 0 payload) (KeinDefiniereCode.single (b := Befehl.zurueck 0 _) rfl)
+        simpa only [narrowFailureCode, Fragment.anhaengen, Fragment.einzel] using KeinDefiniereCode.append
+          (ausdruck_keinDefiniere 0 payload) (KeinDefiniereCode.single rfl)
   · exact KeinDefiniereCode.single rfl
 
 mutual
@@ -114,63 +118,67 @@ mutual
 theorem stmt_keinDefiniere {result before after}
     (tree : Stmt result before after) : KeinDefiniereCode (stmt tree).code :=
   match tree with
-  | .letValue (value := value) => by
+  | .letValue name _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .assignVar (value := value) => by
+  | .assignVar ref _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .ret (value := value) => by
+  | .ret _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .ite (condition := condition) => by
+  | .ite condition yes no => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       apply_rules [KeinDefiniereCode.append, ausdruck_keinDefiniere, KeinDefiniereCode.single,
         braced_keinDefiniere]
-  | .retVoid => by
+      all_goals rfl
+  | .retVoid _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact KeinDefiniereCode.single rfl
-  | .letMutable (value := value) => by
+  | .letMutable _ _ written _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .directCall (call := call) => by
+  | .directCall call => by
       simpa only [stmt, Fragment.mitScope_code] using call_keinDefiniere call none
-  | .bindDirect (call := call) (written := written) => by
+  | .bindDirect _ _ written _ call => by
       simpa only [stmt, Fragment.mitScope_code] using call_keinDefiniere call (some written.type)
-  | .whileBounded (condition := condition) (bound := bound) => by
+  | .whileBounded condition bound _ _ _ body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       apply_rules [KeinDefiniereCode.append, ausdruck_keinDefiniere, KeinDefiniereCode.single,
         braced_keinDefiniere]
-  | .forRange (lo := lo) (hi := hi) => by
+      all_goals rfl
+  | .forRange name _ lo hi _ _ body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       apply_rules [KeinDefiniereCode.append, ausdruck_keinDefiniere, KeinDefiniereCode.single,
         braced_keinDefiniere]
-  | .tupleBind (value := value) => by
+      all_goals rfl
+  | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .assignField (value := value) => by
+  | .assignField _ _ _ _ _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .letMutableValue (value := value) => by
+  | .letMutableValue _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (ausdruck_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .variantMatch (value := value) => by
+  | .variantMatch value arms => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       apply_rules [KeinDefiniereCode.append, ausdruck_keinDefiniere, KeinDefiniereCode.single,
         arms_keinDefiniere]
-  | .letOption (value := value) => by
+      all_goals rfl
+  | .letOption _ _ _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (option_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .retOption (value := value) => by
+  | .retOption _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (option_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
   | .letRegion => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact KeinDefiniereCode.single rfl
-  | .forever (body := body) => by
+  | .forever _ body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (braced_keinDefiniere body) (KeinDefiniereCode.single rfl)
-  | .access (form := form) => by
+  | .access form => by
       simpa only [stmt, Fragment.mitScope_code] using access_keinDefiniere form
   | .emit => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
@@ -178,7 +186,7 @@ theorem stmt_keinDefiniere {result before after}
   | .release => by
       simp only [stmt, Fragment.mitScope_code, releaseFragment, Fragment.einzel]
       exact KeinDefiniereCode.single rfl
-  | .narrowElse (source := source) (lower := lower) (upper := upper) (failure := failure) => by
+  | .narrowElse source _ _ lower upper _ failure => by
       simpa only [stmt, Fragment.mitScope_code] using narrow_keinDefiniere source lower upper failure
 
 theorem block_keinDefiniere {result before after}
@@ -205,15 +213,17 @@ theorem arms_keinDefiniere {result scope allowed labels payloads}
   | .done => by
       simp only [variantArms, Fragment.leer]
       exact KeinDefiniereCode.nil
-  | .nullary (body := body) (rest := rest) => by
+  | .nullary _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel]
       apply_rules [KeinDefiniereCode.append, KeinDefiniereCode.single, braced_keinDefiniere,
         arms_keinDefiniere]
-  | .payload (body := body) (rest := rest) => by
+      all_goals rfl
+  | .payload _ _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel]
       apply_rules [KeinDefiniereCode.append, KeinDefiniereCode.single, braced_keinDefiniere,
         arms_keinDefiniere]
-  | .wildcard (body := body) => by
+      all_goals rfl
+  | .wildcard body _ _ => by
       simpa only [variantArms] using braced_keinDefiniere body
 termination_by structural tree
 end
@@ -225,6 +235,6 @@ theorem KeinGemessenKopf :
     (∀ result before (b : BracedBlock result before), KeinDefiniereCode (bracedBlock b).code) ∧
     (∀ result scope allowed labels payloads (a : VariantArms result scope allowed labels payloads),
       KeinDefiniereCode (variantArms a).body.code) :=
-  ⟨stmt_keinDefiniere, block_keinDefiniere, braced_keinDefiniere, arms_keinDefiniere⟩
+  ⟨@stmt_keinDefiniere, @block_keinDefiniere, @braced_keinDefiniere, @arms_keinDefiniere⟩
 
 end Gabbro.Core.Beobachtung
