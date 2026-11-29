@@ -367,6 +367,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypLageStart
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSchritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.PresencePartial
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruck
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckBeweis
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
