@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.KostenRestSeq
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqBandNamedRelease
 
 @[expose] public section
 
@@ -35,7 +36,7 @@ theorem kostenRestAbnahme_seqBandNamed {u : Ast.Unit} {c : Kontext} {s after : Z
     | none =>
         simp only [profile, Option.bind_none] at here
         cases here
-    | some rows => exact ⟨rows, profile⟩
+    | some rows => exact ⟨rows, rfl⟩
   obtain ⟨rows, profile⟩ := rowsDefined
   exact seqBandNamed_release profile (band depth profile) here head' seq bound'
 
