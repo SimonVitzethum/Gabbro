@@ -51,7 +51,7 @@ private theorem attDerivesSymbols {form : ExecForm} (ts : List LocatedToken) :
   | nil => exact DerivesSymbols.nil
   | cons t ts ih => exact DerivesSymbols.terminal ih
 
-private theorem attParseOfPrint (tree : ExecTree form)
+theorem attParseOfPrint (tree : ExecTree form)
     (prints : tree.production (tree.printPieces.map PrintedToken.value)) :
     ExecParse tree.print tree := by
   obtain ⟨pieces, lexical, align⟩ := PrintedToken.renderLexed 0 tree.printPieces
@@ -62,7 +62,7 @@ private theorem attParseOfPrint (tree : ExecTree form)
   rw [align]
   exact prints
 
-private theorem attParse {form : ExecForm} : ExecParseAussage form := by
+theorem attParse {form : ExecForm} : ExecParseAussage form := by
   intro text tree
   constructor
   · intro parsed
@@ -78,7 +78,7 @@ private theorem attParse {form : ExecForm} : ExecParseAussage form := by
       (attDerivesSymbols (semanticTokens pieces))
     simpa only [canonicalTokens] using prod
 
-private theorem attMeasureInversion : ExecInversionAussage .measure := by
+theorem attMeasureInversion : ExecInversionAussage .measure := by
   intro tree tokens prod
   obtain ⟨pieces, lex, align⟩ := PrintedToken.renderLexed 0 tree.printPieces
   refine ⟨pieces, lex, ?_⟩
@@ -88,7 +88,7 @@ private theorem attMeasureInversion : ExecInversionAussage .measure := by
       rw [attMeasurePrintValues] at align
       exact align.trans prod.symm
 
-private theorem attTestInversion : ExecInversionAussage .attest := by
+theorem attTestInversion : ExecInversionAussage .attest := by
   intro tree tokens prod
   obtain ⟨pieces, lex, align⟩ := PrintedToken.renderLexed 0 tree.printPieces
   refine ⟨pieces, lex, ?_⟩
@@ -98,7 +98,7 @@ private theorem attTestInversion : ExecInversionAussage .attest := by
       rw [attTestPrintValues] at align
       exact align.trans prod.symm
 
-private theorem attMeasureEindeutig : ExecEindeutigAussage .measure := by
+theorem attMeasureEindeutig : ExecEindeutigAussage .measure := by
   intro first second tokens hfirst hsecond
   cases first with
   | measure region reg =>
@@ -116,7 +116,7 @@ private theorem attMeasureEindeutig : ExecEindeutigAussage .measure := by
           subst reg'
           rfl
 
-private theorem attTestEindeutig : ExecEindeutigAussage .attest := by
+theorem attTestEindeutig : ExecEindeutigAussage .attest := by
   intro first second tokens hfirst hsecond
   cases first with
   | attest nonce dest failure =>
@@ -138,11 +138,11 @@ private theorem attTestEindeutig : ExecEindeutigAussage .attest := by
           subst failure'
           rfl
 
-private theorem attMeasureDruck : ExecDruckAussage .measure := by
+theorem attMeasureDruck : ExecDruckAussage .measure := by
   intro tree
   exact ⟨attMeasurePrints tree, attParseOfPrint tree (attMeasurePrints tree)⟩
 
-private theorem attTestDruck : ExecDruckAussage .attest := by
+theorem attTestDruck : ExecDruckAussage .attest := by
   intro tree
   exact ⟨attTestPrints tree, attParseOfPrint tree (attTestPrints tree)⟩
 

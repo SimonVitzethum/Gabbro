@@ -139,30 +139,29 @@ def AttestElseAussage : Prop :=
     frame.attestation.measurements = (s.lokal c).attestation.measurements ∧
     frame.attestation.quote = (s.lokal c).attestation.quote
 
+/-- The prefix shared by the non-degeneracy instances: a declared state, two measurement slots,
+     two `measure` steps, the selected catalogue row and a nonce slot. -/
+def attMeasurePrefix (decl : ExecStateDecl) (row : AttestationRow) : List ExecInstruction :=
+  [.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
+    .measure 0 1, .setAttestationRow row, .readCaps 2 none]
+
 def MeasureJointAussage : Prop :=
   ExecErfuellbarNach .measure fun «prefix» op =>
-    ∃ decl, «prefix» = [.declareState decl, .readCaps 0 none, .readCycles 1] ∧
-      op = .measure 0 1
+    ∃ decl row, «prefix» = attMeasurePrefix decl row ∧ op = .measure 0 1
 
 def AttestJointAussage : Prop :=
   ExecErfuellbarNach .attest fun «prefix» op =>
-    ∃ decl row, «prefix» = [.declareState decl, .setAttestationRow row, .readCaps 0 none] ∧
-      attestationRowWellFormedStatement row ∧ op = .attest 0 1 0
+    ∃ decl row, «prefix» = attMeasurePrefix decl row ∧
+      attestationRowWellFormedStatement row ∧ op = .attest 2 3 4
 
 def AttestElseJointAussage : Prop :=
   ExecErfuellbarNach .attest fun «prefix» op =>
-    ∃ decl row, «prefix» = [.declareState decl, .setAttestationRow row, .readCaps 0 none] ∧
-      ¬ attestationRowWellFormedStatement row ∧ op = .attest 0 1 0
+    ∃ decl row, «prefix» = attMeasurePrefix decl row ∧
+      ¬ attestationRowWellFormedStatement row ∧ op = .attest 2 3 4
 
 /-- Non-degeneracy of the two forms together: a reachable run with two measurements followed by one
      quote, and a reachable run whose unadmitted row takes the `else` channel. -/
-def MeasureAttestJointAussage : Prop :=
-  (ExecErfuellbarNach .attest fun «prefix» op =>
-    ∃ decl row, «prefix» =
-        [.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-          .readCaps 2 none, .measure 2 1, .setAttestationRow row, .readCaps 3 none] ∧
-      attestationRowWellFormedStatement row ∧ op = .attest 3 4 0) ∧
-  AttestElseJointAussage
+def MeasureAttestJointAussage : Prop := AttestJointAussage ∧ AttestElseJointAussage
 
 def MeaningAussageExec : ExecForm → Prop
   | .stateDecl => StateDeclMeaningAussage
