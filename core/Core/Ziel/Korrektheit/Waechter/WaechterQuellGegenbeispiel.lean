@@ -81,12 +81,12 @@ private theorem teilfolgeWaechter : WaechterHalten (einheitVon .x86_64 teilfolge
       have lookup := (linearKopf_aktiv active).trans (Gabbro.Core.Ast.Semantik.kopf_code head)
       rw [← linearRahmen_guard] at guard
       exact (linearBedarf_iff guard).mp (linearPruefe_head frame.2 lookup).1
-    · intro k machine regions context
+    · intro k machine regions kanaele context
       refine ⟨fun _ present => (List.not_mem_nil present).elim, p.code.length, ?_⟩
-      have pc : ((startdaten p.eingang p.eintritte k machine regions).lokal context).pc = 0 := by
+      have pc : ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal context).pc = 0 := by
         change (if context = eintritt then 0 else (none : Option Nat).getD 0) = 0
         split <;> rfl
-      have normalized : linearRahmen ((startdaten p.eingang p.eintritte k machine regions).lokal context) =
+      have normalized : linearRahmen ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal context) =
           linearStart p 0 := congrArg (fun pos => { linearStart p 0 with pc := pos }) pc
       rw [normalized]
       rfl

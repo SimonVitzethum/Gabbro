@@ -55,9 +55,9 @@ theorem sourceNumericOperandPresence_slotFrei (tree : Ast.Unit)
     local-writing instruction forms and across call and return edges, which is the
     open step of the brief. -/
 theorem TypLage.lauf_mit (p : Fragment) (platform : Plattform)
-    (boot : ∀ k machine regions c,
-      TypLage ((p.quellScopeAt ((startdaten p.eingang p.eintritte k machine regions).lokal c).pc).getD [])
-        ((startdaten p.eingang p.eintritte k machine regions).lokal c))
+    (boot : ∀ k machine regions kanaele c,
+      TypLage ((p.quellScopeAt ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal c).pc).getD [])
+        ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal c))
     (preserve : ∀ (b : Befehl) (r : Rahmen) live, p.code[r.pc]? = some b → r.Aktiv →
       TypLage ((p.quellScopeAt r.pc).getD []) r → b.Privat ∧
         TypLage ((p.quellScopeAt (b.auswerten r live).pc).getD []) (b.auswerten r live)) :

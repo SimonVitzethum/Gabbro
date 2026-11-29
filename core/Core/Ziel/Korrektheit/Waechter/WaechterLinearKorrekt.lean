@@ -126,7 +126,7 @@ theorem waechterLinear_korrekt (p : Fragment) (platform : Plattform)
       have concrete := (linearPruefe_head frame.2 head').1
       rw [← linearRahmen_guard] at guard
       exact (linearBedarf_iff guard).mp concrete
-    · intro k machine regions context
+    · intro k machine regions kanaele context
       refine ⟨rfl, ?_⟩
       exact boot (if context = eintritt then 0 else (p.eintritte context).getD 0)
     · intro b r live lookup active before
