@@ -1,0 +1,368 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyFHilfen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyF
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+private theorem keinLoopBackjump (jump : Nat) :
+    KeinLoopbefehl [.zurueckSprung jump] :=
+  keinLoop_singletonF _ _ rfl
+    (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
+
+private theorem keinLoopBlockEnde (n : Nat) :
+    KeinLoopbefehl [.blockEnde n] :=
+  keinLoop_singletonF _ _ rfl
+    (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
+
+private theorem keinLoopForNext (jump index : Nat) :
+    KeinLoopbefehl [.forNaechster jump index] :=
+  keinLoop_singletonF _ _ rfl
+    (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
+
+private theorem keinLoopSprung (distance : Nat) :
+    KeinLoopbefehl [.springe distance] :=
+  keinLoop_singletonF _ _ rfl
+    (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
+
+private theorem keinLoopSpringeWenn (slot : Nat) (value : Bool) (distance : Nat) :
+    KeinLoopbefehl [.springeWenn slot value distance] :=
+  keinLoop_singletonF _ _ rfl
+    (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
+
+mutual
+
+theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
+    (oracleBound : oracleGut oracle) (name : Option Identifier)
+    (tree : Stmt result before after) (pc : Nat) (tail : KostenRestZeile)
+    {rows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
+    (profile : stmtRestProfil oracle pc tail tree = some rows)
+    (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
+    LoopTestSupplyOrt pc (stmt tree).code (rows.map (fun r => some ⟨name, r⟩)) suffix :=
+  match tree with
+  | .whileBounded condition bound _ _ overflow body => by
+      simp only [stmtRestProfil] at profile
+      obtain ⟨bodyCost, estimate, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨bodyRows, computed, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let init := (expr 0 bound).code.length + 1
+      let cond := (expr 0 condition).code.length
+      let layout := schleifenRestZeilen tail (pc + init + cond) init cond bodyCost 0 (boundSchranke bound)
+      let jump := cond + (bracedBlock body).code.length + 1
+      let headCode := (expr 0 bound).code ++ [.setzePasszahl 0 (cond + 1)] ++
+        (expr 0 condition).code ++ [whileInstruction condition (bracedBlock body) overflow]
+      let bodyCode := (bracedBlock body).code
+      have bodyFirst : bodyRows[0]? = some (layout.2.zahle bodyCost) := by
+        simpa only [layout] using bracedRestProfil_ersteZeile oracle oracleBound
+          (pc + layout.1.length) layout.2 body computed estimate
+      have bodyLen : bodyRows.length = bodyCode.length := by
+        simpa only [bodyCode] using bracedRestProfil_laenge oracle _ _ body computed
+      have cleanPrefix : KeinLoopbefehl ((expr 0 bound).code ++
+          [.setzePasszahl 0 (cond + 1)] ++ (expr 0 condition).code) := by
+        apply KeinLoopbefehl.append
+        · exact KeinLoopbefehl.append (expr_keinLoop 0 bound)
+            (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
+              (by simp only [kostenTaktart]; decide))
+        · exact expr_keinLoop 0 condition
+      have headSupply : LoopTestSupplyOrt pc headCode
+          (layout.1.map (fun r => some ⟨name, r⟩))
+          (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++ suffix) := by
+        dsimp only [headCode]
+        exact loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := cond)
+          (bodyCost := bodyCost) (cleanup := 0) (passes := boundSchranke bound)
+          (bodyLength := bodyCode.length) (tail := tail) (name := name)
+          (vorCode := (expr 0 bound).code ++ [.setzePasszahl 0 (cond + 1)] ++
+            (expr 0 condition).code)
+          (testInst := whileInstruction condition (bracedBlock body) overflow)
+          (bodyRows := bodyRows) (suffix := suffix) (by omega) (by simp only [init, cond])
+          cleanPrefix (by simp only [whileInstruction, kostenTaktart])
+          (by simp only [whileInstruction, kostenTestWeite, bodyCode]) bodyFirst
+          (by simpa only [bodyCode] using bodyLen) suffixHead
+      have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
+          (bodyRows.map (fun r => some ⟨name, r⟩))
+          ([some ⟨name, layout.2⟩] ++ suffix) := by
+        have inner := bracedRestProfil_supplyF oracle oracleBound name body
+          (pc + layout.1.length) layout.2 (rows := bodyRows)
+          (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed (by simp)
+        simpa only [headCode, bodyCode, layout] using inner
+      have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
+          [.zurueckSprung jump] [some ⟨name, layout.2⟩] suffix :=
+        LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBackjump jump)
+      have total := LoopTestSupplyOrt.append headSupply
+        (LoopTestSupplyOrt.append bodySupply postSupply)
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        headCode, bodyCode, List.append_assoc] using total
+
+  | .forRange nameVar ordinary lower upper _ overflow body => by
+      rename_i low lowHi high highLo
+      simp only [stmtRestProfil] at profile
+      obtain ⟨bodyCost, estimate, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨bodyRows, computed, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let init := (expr 0 lower).code.length + (expr 1 upper).code.length + 1
+      let layout := schleifenRestZeilen tail (pc + init) init 0 bodyCost 1 (forSchranke lower upper)
+      let jump := (bracedBlock body).code.length + 1
+      let index := (rangeBinding nameVar low highLo).type
+      let forAnfangInst := Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
+        (BracedBlock.rangeUses nameVar body).1
+        ((BracedBlock.rangeUses nameVar body).2 && overflow.isNone)
+      let headCode := (expr 0 lower).code ++ (expr 1 upper).code ++ [forAnfangInst] ++
+        [forInstruction (bracedBlock body) overflow]
+      let bodyCode := (bracedBlock body).code
+      have bodyFirst : bodyRows[0]? = some (layout.2.zahle bodyCost) := by
+        simpa only [layout] using bracedRestProfil_ersteZeile oracle oracleBound
+          (pc + layout.1.length) layout.2 body computed estimate
+      have bodyLen : bodyRows.length = bodyCode.length := by
+        simpa only [bodyCode] using bracedRestProfil_laenge oracle _ _ body computed
+      have cleanPrefix : KeinLoopbefehl ((expr 0 lower).code ++ (expr 1 upper).code ++ [forAnfangInst]) := by
+        apply KeinLoopbefehl.append
+        · exact KeinLoopbefehl.append (expr_keinLoop 0 lower) (expr_keinLoop 1 upper)
+        · exact keinLoop_singletonF _ _ rfl (by simp only [forAnfangInst, kostenTaktart]; decide)
+            (by simp only [forAnfangInst, kostenTaktart]; decide)
+      have headSupply : LoopTestSupplyOrt pc headCode
+          (layout.1.map (fun r => some ⟨name, r⟩))
+          (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++
+            [some ⟨name, tail.zahle 1⟩] ++ suffix) := by
+        dsimp only [headCode]
+        exact loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := 0)
+          (bodyCost := bodyCost) (cleanup := 1) (passes := forSchranke lower upper)
+          (bodyLength := bodyCode.length) (tail := tail) (name := name)
+          (vorCode := (expr 0 lower).code ++ (expr 1 upper).code ++ [forAnfangInst])
+          (testInst := forInstruction (bracedBlock body) overflow)
+          (bodyRows := bodyRows) (suffix := suffix) (by omega) (by simp only [init])
+          cleanPrefix (by simp only [forInstruction, kostenTaktart])
+          (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
+          (by simpa only [bodyCode] using bodyLen) suffixHead
+      have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
+          (bodyRows.map (fun r => some ⟨name, r⟩))
+          ([some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix) := by
+        have inner := bracedRestProfil_supplyF oracle oracleBound name body
+          (pc + layout.1.length) layout.2 (rows := bodyRows)
+          (suffix := [some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix)
+          computed (by simp)
+        simpa only [headCode, bodyCode, layout] using inner
+      have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
+          [.forNaechster jump index, .blockEnde 1]
+          [some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] suffix := by
+        apply LoopTestSupplyOrt.of_keinLoop
+        · rfl
+        · exact KeinLoopbefehl.append (keinLoopForNext jump index) (keinLoopBlockEnde 1)
+      have total := LoopTestSupplyOrt.append headSupply
+        (LoopTestSupplyOrt.append bodySupply postSupply)
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        headCode, bodyCode, forAnfangInst, List.append_assoc, Nat.add_assoc] using total
+
+  | .ite condition yes no => by
+      simp only [stmtRestProfil] at profile
+      obtain ⟨noCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨yesRows, yesProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨noRows, noProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨yesCost, _, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let headCode := (expr 0 condition).code ++ [.springeWenn 0 false ((bracedBlock yes).code.length + 2)]
+      let midCode := [.springe ((bracedBlock no).code.length + 1)]
+      have headSupply : LoopTestSupplyOrt pc headCode
+        ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).map
+          (fun r => some ⟨name, r⟩)
+        (yesRows.map (fun r => some ⟨name, r⟩) ++
+          [some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
+        apply LoopTestSupplyOrt.of_keinLoop
+        · rfl
+        · exact KeinLoopbefehl.append (expr_keinLoop 0 condition) (keinLoopSpringeWenn 0 false _)
+      have yesSupply : LoopTestSupplyOrt (pc + headCode.length) (bracedBlock yes).code
+          (yesRows.map (fun r => some ⟨name, r⟩))
+          ([some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
+        have inner := bracedRestProfil_supplyF oracle oracleBound name yes
+          (pc + headCode.length) (tail.zahle 1) (rows := yesRows)
+          (suffix := [some ⟨name, tail.zahle 1⟩] ++ noRows.map (fun r => some ⟨name, r⟩) ++ suffix)
+          yesProfile (by simp)
+        simpa only [headCode] using inner
+      have midSupply : LoopTestSupplyOrt (pc + headCode.length + yesRows.length) midCode
+          [some ⟨name, tail.zahle 1⟩]
+          (noRows.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+        LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      have noSupply : LoopTestSupplyOrt (pc + headCode.length + yesRows.length + 1) (bracedBlock no).code
+          (noRows.map (fun r => some ⟨name, r⟩)) suffix := by
+        have inner := bracedRestProfil_supplyF oracle oracleBound name no
+          (pc + headCode.length + yesRows.length + 1) tail (rows := noRows)
+          (suffix := suffix) noProfile suffixHead
+        simpa only [headCode, midCode] using inner
+      have total := LoopTestSupplyOrt.append (LoopTestSupplyOrt.append
+        (LoopTestSupplyOrt.append headSupply yesSupply) midSupply) noSupply
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        headCode, midCode, List.append_assoc] using total
+
+  | .variantMatch value arms => by
+      rename_i nameVar labels payloads
+      simp only [stmtRestProfil] at profile
+      obtain ⟨armsCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨armRows, armProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let headCode := (expr 0 value).code ++
+        [.waehleVariante 0 nameVar labels payloads (variantArms arms).branches]
+      have headSupply : LoopTestSupplyOrt pc headCode
+        ((tail.zahle armsCost).vor ((expr 0 value).code.length + 1)).map
+          (fun r => some ⟨name, r⟩)
+        (armRows.map (fun r => some ⟨name, r⟩) ++ suffix) := by
+        apply LoopTestSupplyOrt.of_keinLoop
+        · rfl
+        · exact KeinLoopbefehl.append (expr_keinLoop 0 value)
+            (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
+              (by simp only [kostenTaktart]; decide))
+      have armSupply : LoopTestSupplyOrt (pc + headCode.length) (variantArms arms).body.code
+          (armRows.map (fun r => some ⟨name, r⟩)) suffix := by
+        have inner := armsRestProfil_supplyF oracle oracleBound name arms
+          (pc + headCode.length) tail (rows := armRows) (suffix := suffix) armProfile suffixHead
+        simpa only [headCode] using inner
+      have total := LoopTestSupplyOrt.append headSupply armSupply
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        headCode, List.append_assoc] using total
+
+  | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
+    .directCall .. | .bindDirect .. | .tupleBind .. | .assignField .. |
+    .letMutableValue .. | .letOption .. | .retOption .. | .letRegion .. |
+    .access .. | .emit .. | .release .. | .narrowElse .. => by
+      simp only [stmtRestProfil] at profile
+      obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [KostenRestZeile.vor_laenge, List.length_map]
+      · exact keinLoop_leafF _ (by simp only [IstBlattStmt])
+
+  | .forever label body => by
+      simp only [stmtRestProfil, schaetzeStmt] at profile
+      cases profile
+
+theorem blockRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
+    (oracleBound : oracleGut oracle) (name : Option Identifier)
+    (tree : Block result before after) (pc : Nat) (tail : KostenRestZeile)
+    {rows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
+    (profile : blockRestProfil oracle pc tail tree = some rows)
+    (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
+    LoopTestSupplyOrt pc (block tree).code (rows.map (fun r => some ⟨name, r⟩)) suffix :=
+  match tree with
+  | .done => by
+      cases profile
+      exact LoopTestSupplyOrt.of_keinLoop rfl KeinLoopbefehl.nil
+  | .step first rest => by
+      simp only [blockRestProfil] at profile
+      obtain ⟨cost, restEstimate, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have tailFirst : (right ++ [tail])[0]? = some (tail.zahle cost) :=
+        blockFirst oracle oracleBound (pc + left.length) tail rest rightProfile restEstimate
+      have leftSuffixHead : (right.map (fun r => some ⟨name, r⟩) ++ suffix)[0]? =
+          some (some ⟨name, tail.zahle cost⟩) := by
+        by_cases empty : right = []
+        · subst right
+          simp only [List.nil_append, List.getElem?_cons_zero] at tailFirst
+          have hEq : tail = tail.zahle cost := Option.some.inj tailFirst
+          have festEq : tail.fest = cost + tail.fest := by
+            simpa only [KostenRestZeile.zahle] using congrArg KostenRestZeile.fest hEq
+          have cost0 : cost = 0 := by omega
+          subst cost
+          simpa only [KostenRestZeile.zahle, Nat.zero_add] using suffixHead
+        · have rightHead : right[0]? = some (tail.zahle cost) := by
+            rw [← tailFirst]
+            rw [List.getElem?_append_left (by cases right with | nil => contradiction | cons _ _ => simp)]
+          rw [List.getElem?_append_left]
+          · rw [List.getElem?_map, rightHead, Option.map_some]
+          · simpa only [List.length_map] using (List.getElem?_eq_some_iff.mp rightHead).1
+      have leftSupply := stmtRestProfil_supplyF oracle oracleBound name first pc (tail.zahle cost)
+        (rows := left) (suffix := right.map (fun r => some ⟨name, r⟩) ++ suffix)
+        leftProfile leftSuffixHead
+      have rightSupply := blockRestProfil_supplyF oracle oracleBound name rest (pc + left.length) tail
+        (rows := right) (suffix := suffix) rightProfile suffixHead
+      have total := LoopTestSupplyOrt.append leftSupply rightSupply
+      simpa only [block, Fragment.anhaengen, List.append_assoc] using total
+
+theorem bracedRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
+    (oracleBound : oracleGut oracle) (name : Option Identifier)
+    (tree : BracedBlock result before) (pc : Nat) (tail : KostenRestZeile)
+    {rows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
+    (profile : bracedRestProfil oracle pc tail tree = some rows)
+    (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
+    LoopTestSupplyOrt pc (bracedBlock tree).code (rows.map (fun r => some ⟨name, r⟩)) suffix :=
+  match tree with
+  | .braces body => by
+      rename_i after
+      simp only [bracedRestProfil] at profile
+      obtain ⟨inner, innerProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have innerSupply := blockRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 1)
+        (rows := inner) (suffix := [some ⟨name, tail.zahle 1⟩] ++ suffix) innerProfile (by simp)
+      have endSupply : LoopTestSupplyOrt (pc + inner.length)
+          [.blockEnde (after.length - before.length)] [some ⟨name, tail.zahle 1⟩] suffix :=
+        LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBlockEnde _)
+      have total := LoopTestSupplyOrt.append innerSupply endSupply
+      simpa only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code,
+        Fragment.einzel, List.append_assoc] using total
+
+theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
+    (oracleBound : oracleGut oracle) (name : Option Identifier)
+    (tree : VariantArms result scope allowed labels payloads) (pc : Nat) (tail : KostenRestZeile)
+    {rows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
+    (profile : armsRestProfil oracle pc tail tree = some rows)
+    (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
+    LoopTestSupplyOrt pc (variantArms tree).body.code (rows.map (fun r => some ⟨name, r⟩)) suffix :=
+  match tree with
+  | .done => by
+      cases profile
+      exact LoopTestSupplyOrt.of_keinLoop rfl KeinLoopbefehl.nil
+  | .nullary label caseName body rest => by
+      simp only [armsRestProfil] at profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have leftSupply := bracedRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 1)
+        (rows := left) (suffix := [some ⟨name, tail.zahle 1⟩] ++
+          [some ⟨name, tail.zahle 1⟩] ++ right.map (fun r => some ⟨name, r⟩) ++ suffix)
+        leftProfile (by simp)
+      have midSupply : LoopTestSupplyOrt (pc + left.length + 1)
+          [.springe ((variantArms rest).body.code.length + 1)] [some ⟨name, tail.zahle 1⟩]
+          (right.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+        LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
+        (pc + left.length + 1) tail (rows := right) (suffix := suffix) rightProfile suffixHead
+      have total := LoopTestSupplyOrt.append (LoopTestSupplyOrt.append leftSupply midSupply) rightSupply
+      simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        show left.length = (bracedBlock body).code.length from by
+          exact bracedRestProfil_laenge oracle _ _ body leftProfile,
+        List.append_assoc] using total
+  | .payload label binder ordinary body rest => by
+      simp only [armsRestProfil] at profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have leftSupply := bracedRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 2)
+        (rows := left) (suffix := [some ⟨name, tail.zahle 2⟩, some ⟨name, tail.zahle 1⟩] ++
+          right.map (fun r => some ⟨name, r⟩) ++ suffix) leftProfile (by simp)
+      have mid1 : LoopTestSupplyOrt (pc + left.length) [.blockEnde 1]
+          [some ⟨name, tail.zahle 2⟩]
+          ([some ⟨name, tail.zahle 1⟩] ++ right.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+        LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBlockEnde 1)
+      have mid2 : LoopTestSupplyOrt (pc + left.length + 1)
+          [.springe ((variantArms rest).body.code.length + 1)] [some ⟨name, tail.zahle 1⟩]
+          (right.map (fun r => some ⟨name, r⟩) ++ suffix) :=
+        LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
+        (pc + left.length + 2) tail (rows := right) (suffix := suffix) rightProfile suffixHead
+      have total := LoopTestSupplyOrt.append
+        (LoopTestSupplyOrt.append (LoopTestSupplyOrt.append leftSupply mid1) mid2) rightSupply
+      simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code,
+        show left.length = (bracedBlock body).code.length from by
+          exact bracedRestProfil_laenge oracle _ _ body leftProfile,
+        List.append_assoc] using total
+  | .wildcard body _ _ => bracedRestProfil_supplyF oracle oracleBound name body pc tail profile suffixHead
+termination_by structural tree
+end
+
+end Gabbro.Core.Beobachtung
