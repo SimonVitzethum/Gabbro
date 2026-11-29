@@ -19,7 +19,7 @@ open Semantik Maschine Katalog
 
 /-- A command list never extends the global store at any index. -/
 def KeinVerlaengertCode (code : List Befehl) : Prop :=
-  ∀ i b, code[i]? = some b → verlaengertGlobale b = false
+  ∀ (i : Nat) (b : Befehl), code[i]? = some b → verlaengertGlobale b = false
 
 private theorem KeinVerlaengertCode.nil : KeinVerlaengertCode [] := by
   intro i b lookup
