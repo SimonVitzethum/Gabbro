@@ -96,19 +96,15 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
       have bodyS : RufSupplyKosten (bracedBlock body).code (bodyRows.map attach)
           ([attach returnRow] ++ suffix) oracle := by
         have lifted := RufSupplyKosten.mapOwner (some name) plainBody
-        exact RufSupplyKosten.weakenSuffix (by simpa only [attach, List.append_nil] using lifted)
+        exact RufSupplyKosten.weakenSuffix (by
+          simpa only [attach, List.map_cons, List.map_nil, List.append_nil] using lifted)
       have retS : RufSupplyKosten [.rueckVoid] [attach returnRow] suffix oracle :=
         RufSupplyKosten.of_keinRuf rfl
           (keinRuf_einzel .rueckVoid (by intro art; simp only [kostenTaktart] at art; cases art))
       have total := RufSupplyKosten.append (RufSupplyKosten.append prologS bodyS) retS
-      have allEq :
-          (List.map (Option.map (KostenRestOrt.mk (some name)))
-            (List.map some ((returnRow.zahle bodyCost).vor prolog ++ bodyRows ++ [returnRow]))) =
-          ((returnRow.zahle bodyCost).vor prolog).map attach ++
-            bodyRows.map attach ++ [attach returnRow] := by
-        simp only [List.map_append, List.map_cons, List.map_nil, List.map_map, Function.comp_def,
-          attach, Option.map_some]
-      simpa only [allEq, prolog, returnRow, List.append_assoc] using total
+      simpa only [attach, prolog, returnRow, List.append_assoc, List.map_append,
+        List.map_cons, List.map_nil, List.map_map, Function.comp_def,
+        Option.map_some] using total
 
 /-- Async declarations are not priced by the synchronous call oracle. -/
 def KeineAsyncDekl : Decl before after → Prop
@@ -150,6 +146,7 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
       rw [codeEq]
       simpa only [List.cons_append, List.nil_append] using (RufSupplyKosten.append headerS bodyS)
   case asyncFunction a =>
+      rw [htree] at clean
       cases clean
   all_goals
       apply RufSupplyKosten.of_keinRuf
@@ -181,7 +178,7 @@ theorem unitBodyRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
       let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
       have leftS := declRestProfil_rufSupplyKosten inner pc continuation first
         (right ++ suffix) clean.1 hleft
-      have rightS := ih (pc + left.length) suffix clean.2 hright
+      have rightS := ih (pc + left.length) clean.2 hright
       simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
         (RufSupplyKosten.append leftS rightS)
 
