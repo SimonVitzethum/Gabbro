@@ -57,7 +57,7 @@ theorem measurePrologue_letzte_nichtSeq (measure : Option (Measure scope)) :
 /-- The generated return instruction is not sequential. -/
 theorem nichtSeq_rueckVoid : ¬ sequentialArt .rueckVoid := nichtSeq_rueckVoid_local
 
-private theorem declCode_pos_local (d : Decl before after) : 0 < (decl d).code.length := by
+theorem declCode_pos_seq (d : Decl before after) : 0 < (decl d).code.length := by
   cases d with
   | constant name ordinary written valid value static fits =>
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
@@ -95,31 +95,31 @@ theorem schaetzeDekl_pos_local (d : Decl before after) : 1 ≤ schaetzeDekl d :=
       exact le_rfl
   | constant name ordinary written valid value static fits =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.constant name ordinary written valid value static fits)
+      have h := declCode_pos_seq (Decl.constant name ordinary written valid value static fits)
       omega
   | record exported name fields valid distinct =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.record exported name fields valid distinct)
+      have h := declCode_pos_seq (Decl.record exported name fields valid distinct)
       omega
   | tagged exported name first tail valid distinct =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.tagged exported name first tail valid distinct)
+      have h := declCode_pos_seq (Decl.tagged exported name first tail valid distinct)
       omega
   | table item =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.table item)
+      have h := declCode_pos_seq (Decl.table item)
       omega
   | effectGroup item =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.effectGroup item)
+      have h := declCode_pos_seq (Decl.effectGroup item)
       omega
   | environment name abi row secret =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.environment (before := before) name abi row secret)
+      have h := declCode_pos_seq (Decl.environment (before := before) name abi row secret)
       omega
   | asyncFunction args =>
       simp only [schaetzeDekl, fragmentKosten_laenge]
-      have h := declCode_pos_local (Decl.asyncFunction args)
+      have h := declCode_pos_seq (Decl.asyncFunction args)
       omega
 
 /-- The profile of a braced block ends with exactly one reserved tick for the
@@ -186,5 +186,157 @@ theorem kostenRestAbnahme_seqEnde {u : Ast.Unit} {c : Kontext} {s after : Zustan
   · simpa only [zustandRestbudget] using rahmenRestbudget_beendet halted
   · have positive := kostenRestAmOrt_ge_eins here
     omega
+
+/-- The first row of any declaration profile belongs to the loader's own
+    band: it is nameless, and its reserve fits inside the declaration's cost. -/
+theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : Nat)
+    (cont : KostenRestZeile) (d : Decl before after) {rows : List (Option KostenRestOrt)}
+    (profile : declRestProfil inner pc cont d = some rows) :
+    ∃ n : Nat, 1 ≤ n ∧ n ≤ schaetzeDekl d ∧
+      rows[0]? = some (some ⟨none, cont.zahle n⟩) := by
+  cases hd : d with
+  | function name ordinary params result valid measure body distinct returns effects =>
+      simp only [hd, declRestProfil] at profile
+      obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      refine ⟨1, le_rfl, ?_, rfl⟩
+      simp only [schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
+  all_goals
+    simp only [hd, declRestProfil] at profile
+    cases profile
+    let n := (decl d).code.length
+    have hpos : 0 < n := by
+      dsimp only [n]
+      exact declCode_pos_seq d
+    have at0 : (((cont.vor n).map (fun row => some ⟨none, row⟩)))[0]? =
+        some (some ⟨none, cont.zahle n⟩) := by
+      rw [List.getElem?_map]
+      rw [KostenRestZeile.vor_an cont n 0 hpos]
+      simp only [Nat.sub_zero, Option.map_some]
+    refine ⟨n, Nat.succ_le_of_lt hpos, ?_, ?_⟩
+    · dsimp only [n]
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+    · simpa only [n] using at0
+
+/-- A generated function declaration ends with the non-sequential return
+    instruction, so no successor row is owed at its last position. -/
+theorem declFunction_letzte_nichtSeq {before} (name : Identifier) (ordinary : Bool)
+    (params : List (Ty .value)) (result : Option WrittenType) (valid : Bool)
+    (measure : Option (Measure scope)) (body : BracedBlock (writtenResult result) before)
+    (distinct : Bool) (returns : Bool) (effects : Option (List CarrierEffect)) :
+    let d := Decl.function before name ordinary params result valid measure body distinct returns effects
+    ∀ b, (decl d).code[(decl d).code.length - 1]? = some b → ¬ sequentialArt b := by
+  dsimp only
+  intro b atLast
+  let d := Decl.function before name ordinary params result valid measure body distinct returns effects
+  let header := functionInstruction before name params result measure.isSome
+    (functionCode result measure body) (declaredEffects effects)
+  let c2 := (functionCode result measure body).code
+  have c2Last : c2[c2.length - 1]? = some Befehl.rueckVoid := by
+    dsimp only [c2]
+    simp only [functionCode, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton]
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_cons_zero]
+  have sumIdx : ([header] ++ c2).length - 1 = c2.length := by
+    simp only [List.length_append, List.length_cons, List.length_nil]
+    omega
+  simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel] at atLast
+  rw [sumIdx] at atLast
+  rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil])] at atLast
+  simp only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] at atLast
+  subst b
+  exact nichtSeq_rueckVoid_local
+
+/-- A unit-body profile has exactly one row per emitted instruction. -/
+theorem unitBodyRestProfil_laenge_seq {before} (inner : Option KostenTabelle) (pc : Nat)
+    (dispatch : Nat) (tree : UnitBody before after) {rows : List (Option KostenRestOrt)}
+    (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
+    rows.length = (unitBody tree).code.length := by
+  induction tree generalizing pc rows with
+  | done =>
+      cases profile
+      rfl
+  | @step before middle after first rest ih =>
+      simp only [unitBodyRestProfil] at profile
+      obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
+      have leftLen := declRestProfil_laenge inner pc cont first left hleft
+      have rightLen := ih (pc := pc + left.length) (rows := right) hright
+      simp only [List.length_append, leftLen, rightLen, unitBody, Fragment.anhaengen]
+
+/-- At every sequential last instruction of a unit body the last row belongs
+    to the loader's own band and holds exactly the dispatch reserve. -/
+theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (pc : Nat)
+    (dispatch : Nat) (tree : UnitBody before after) {rows : List (Option KostenRestOrt)}
+    (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
+    ∀ b, (unitBody tree).code[(unitBody tree).code.length - 1]? = some b → sequentialArt b →
+      rows[rows.length - 1]? = some (some ⟨none, ⟨dispatch, []⟩.zahle 1⟩) := by
+  induction tree generalizing pc rows with
+  | done =>
+      intro b last seq
+      simp only [unitBody, Fragment.leer, List.length_nil, Nat.zero_sub,
+        List.getElem?_nil] at last
+      cases last
+  | @step before middle after first rest ih =>
+      simp only [unitBodyRestProfil] at profile
+      obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      cases hrest : rest with
+      | done =>
+          simp only [unitBodyRestProfil, hrest] at hright
+          cases hright
+          intro b last seq
+          simp only [unitBody, hrest, Fragment.anhaengen, Fragment.leer, List.append_nil] at last
+          cases hd : first with
+          | function fn ordinary params result valid measure body distinct returns effects =>
+              have nonseq := declFunction_letzte_nichtSeq (before := before) fn ordinary params
+                result valid measure body distinct returns effects
+              exact (nonseq b (by simpa only [hd] using last) seq).elim
+          all_goals
+            simp only [hd, declRestProfil] at hleft
+            cases hleft
+            let len := (decl first).code.length
+            have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
+            rw [List.length_map, KostenRestZeile.vor_laenge]
+            rw [KostenRestZeile.vor_an (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile)
+                len (len - 1) (by omega)]
+            simp only [Nat.sub_sub_self (by omega), Option.map_some]
+            simp only [hrest, summeDeklarationen, Nat.zero_add]
+      | step d' rest' =>
+          intro b last seq
+          have rightLen := unitBodyRestProfil_laenge_seq inner (pc + left.length) dispatch rest hright
+          have rightCodeLen : (unitBody rest).code.length = right.length := rightLen.symm
+          have codeIdx : ((decl first).code ++ (unitBody rest).code).length - 1 =
+              (decl first).code.length + ((unitBody rest).code.length - 1) := by
+            simp only [unitBody, Fragment.anhaengen, List.length_append]
+            have pos : 0 < (unitBody rest).code.length := by
+              rw [rightCodeLen]
+              have atFirst := (List.getElem?_eq_some_iff.mp (by
+                simpa only [unitBody, Fragment.anhaengen] using last)).1
+              omega
+            omega
+          have lastRight : (unitBody rest).code[(unitBody rest).code.length - 1]? = some b := by
+            simp only [unitBody, Fragment.anhaengen] at last
+            rw [codeIdx, List.getElem?_append_right (by omega)] at last
+            have idx : (decl first).code.length + ((unitBody rest).code.length - 1) -
+                (decl first).code.length = (unitBody rest).code.length - 1 := by omega
+            rw [idx] at last
+            exact last
+          have rowLast := ih (pc := pc + left.length) (rows := right) hright (by simp only [hrest])
+            b lastRight seq
+          rw [show (left ++ right).length - 1 = left.length + (right.length - 1) by
+            simp only [List.length_append]
+            have pos : 0 < right.length := by
+              rw [← rightCodeLen]
+              exact (List.getElem?_eq_some_iff.mp lastRight).1
+            omega]
+          rw [List.getElem?_append_right (by omega)]
+          have idx : left.length + (right.length - 1) - left.length = right.length - 1 := by omega
+          rw [idx]
+          exact rowLast
 
 end Gabbro.Core.Beobachtung
