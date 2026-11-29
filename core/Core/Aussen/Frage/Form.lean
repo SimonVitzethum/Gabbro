@@ -33,14 +33,16 @@ open Gabbro.Core.Maschine
     row (`umgebung`, by name), the loader channel `slot` and the catalogue operation; the
     handle is the frame's public channel view at the row's endpoint, the answer is bound at
     `ziel`. `verbrauche` takes the next
-    arrived answer of the acting context (`Aktion.verbrauche`) and binds it at `ziel`.
+    arrived answer of the acting context (`Aktion.verbrauche`) and binds it at `ziel`;
+    the trailing `elsePc` is the continuation taken when the answer cannot be translated,
+    so a failed check of outside data continues instead of ending the context.
     `frage` maps to `Wirkungsklasse.frage` and `Aktion.frage`; `verbrauche` maps to the
     new class `Wirkungsklasse.verbrauche` (END of the inductive) and `Aktion.verbrauche`.
     An outside object is read or copied with ONE atomic outside question: the form never
     names the same object twice, so there is no double fetch at the source level. -/
 inductive Aussenfrageform where
   | frage (ziel : Nat) (umgebung : List Char) (slot : Nat) (operation : AussenOperation)
-  | verbrauche (ziel : Nat)
+  | verbrauche (ziel : Nat) (elsePc : Nat)
   deriving DecidableEq, Repr
 
 /-- **A catalogue-service call site** (`Rufstelle.dienst` shape). After `waehleUmgebung`
@@ -151,11 +153,10 @@ theorem GleitAnfrage.form64 (g : GleitAnfrage) (h : g.zuFrage32 = none) :
   | vonInt64 n => exact ⟨_, rfl⟩
   | vergleich64 op a b => exact ⟨_, rfl⟩
 
-/-- **An outside error is a reason exit.** Consuming an error answer ends the acting
-    context with the error as its reason (`Ende.grund`), never with a value. The
-    implementer threads this through `verbrauche`: an error answer takes the
-    `beendet (.grund …)` shape of `Schrittform.faedenNach`, so joining it halts the
-    joiner as `.verbinde` on a reason exit does. -/
+/-- **An outside error maps to a reason-end value.** `aussenEnde` names the reason an
+    outside error carries; it is not an outcome of the program. A consume step whose
+    answer cannot be translated takes its `elsePc` continuation, never a reason exit, so a
+    failed check of outside data always continues. -/
 def aussenEnde (e : AussenFehler) : Ende Int AussenFehler :=
   .grund e
 

@@ -397,7 +397,7 @@ theorem leerzustand_griff (c : Kontext) (slot offset : Nat) :
     handle, so the planned access is covered by no authority. -/
 theorem ungeschuetzt_nicht_lokal (platform : Plattform) (k : Wirkungsklasse) (hk : k.gesichert = true)
     (o : Rahmen → Operand)
-    (ho : ∀ r, o r = ⟨.region 0 0, 0, 0, none, .tausche, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner⟩)
+    (ho : ∀ r, o r = ⟨.region 0 0, 0, 0, none, .tausche, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner, 0⟩)
     (t : Rahmen → (Nat → Bool) → Int → Rahmen) :
     ¬ RegelLokal (Regeleinheit platform (Schrittform.ungeschuetzt ⟨k, o, t⟩)) () := by
   intro h
@@ -447,7 +447,7 @@ theorem klassenNichtTrivial (k : Wirkungsklasse) : KlassenNichtTrivialAussage k 
   refine ⟨⟨.x86_64, ⟨k, fun _ => Operand.keiner, fun r _ _ => r⟩, rfl, rfl, rfl, rfl⟩, ?_⟩
   intro hk
   exact ⟨.x86_64, ⟨k, fun _ => ⟨.region 0 0, 0, 0, none, .tausche, Fadenoperand.keiner, 0,
-    Unterbrechungsoperand.keiner⟩, fun r _ _ => r⟩, rfl,
+    Unterbrechungsoperand.keiner, 0⟩, fun r _ _ => r⟩, rfl,
     ungeschuetzt_nicht_lokal .x86_64 k hk _ (fun _ => rfl) _⟩
 
 end Gabbro.Core.Ast.Semantik
