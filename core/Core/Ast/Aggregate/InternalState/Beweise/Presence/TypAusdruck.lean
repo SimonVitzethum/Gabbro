@@ -51,7 +51,7 @@ def Expr.LeseAnforderungen (env : Umgebung scope) : Expr scope type → Semantik
       a.LeseAnforderungen env ++ b.LeseAnforderungen env ++ items.LeseAnforderungen env
   | .recordValue _ items _ _ => items.LeseAnforderungen env
   | .variantValue _ _ _ _ _ _ payload => payload.LeseAnforderungen env
-  | _ => []
+  | _ => ([] : Semantik.LadeAnforderungen)
 
 def ExprItems.LeseAnforderungen (env : Umgebung scope) : ExprItems scope types → Semantik.LadeAnforderungen
   | .empty => ([] : Semantik.LadeAnforderungen)
@@ -64,16 +64,12 @@ def LabeledItems.LeseAnforderungen (env : Umgebung scope) :
 
 def CasePayload.LeseAnforderungen (env : Umgebung scope) :
     CasePayload scope type → Semantik.LadeAnforderungen
-  | .nullary _ => []
+  | .nullary _ => ([] : Semantik.LadeAnforderungen)
   | .value expression => expression.LeseAnforderungen env
-
-end
 
 /-- The checker bounds that the elaborated type does not carry: the two text index forms.
     Every other expression form is discharged from its type alone and contributes only
     the bounds of its sub-expressions. -/
-mutual
-
 def Expr.WaechterFrei (env : Umgebung scope) : Expr scope type → Prop
   | .textIndex base offset =>
       base.WaechterFrei env ∧ offset.WaechterFrei env ∧
@@ -201,7 +197,13 @@ theorem TypBewachter.zweiOperanden
       (a.LeseAnforderungen env ++ b.LeseAnforderungen env) (fun _ => True)
       (fun frame => TemporaryValue slot (a.wert env) frame ∧
         TemporaryValue (slot + 1) (b.wert env) frame) := by
-  refine TypBewachter.anhaengen left (TypBewachter.eingang right (fun _ _ => trivial))
+  have rightReady : TypBewachter (slot + 1) (expr (slot + 1) b).code
+      (b.LeseAnforderungen env)
+      (fun frame => TemporaryValue slot (a.wert env) frame ∧
+        TemporaryValue (slot + 1) (b.wert env) frame)
+      (TemporaryValue (slot + 1) (b.wert env)) :=
+    TypBewachter.eingang right (fun _ _ => trivial)
+  refine TypBewachter.anhaengen left rightReady
     (fun frame h i v mem => h i v (List.mem_append_left _ mem))
     (fun frame h i v mem => h i v (List.mem_append_right _ mem)) (Nat.le_succ _) ?_
   intro middle after first second preserve
