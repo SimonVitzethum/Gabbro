@@ -30,7 +30,7 @@ theorem exprSpans_beleg (u : Ast.Unit) :
   unfold exprSpans at hp
   rcases List.mem_map.mp hp with ⟨s, hs, rfl⟩
   obtain ⟨before, after, hcode, hpre, hstop⟩ := (spanProgramm u).beleg s hs
-  exact ⟨before, after, s.scope, s.ty, s.tree, s.slot, hcode, hpre, hstop⟩
+  exact ⟨before, after, s.scope, s.ty, s.tree, s.slot, hcode, hpre.symm, hstop⟩
 
 /-- Every recorded span lies in the code of the fragment that carries it. -/
 theorem exprSpans_innen (u : Ast.Unit) :
@@ -45,8 +45,7 @@ theorem exprSpans_innen (u : Ast.Unit) :
 theorem exprSpans_disj (u : Ast.Unit) :
     (exprSpans u).Pairwise (fun left right => left.2 ≤ right.1) := by
   unfold exprSpans
-  exact (spanProgramm u).disj.imp (by
-    intro s t h
-    simpa only using h)
+  apply List.pairwise_map.2
+  exact (spanProgramm u).disj
 
 end Gabbro.Core.Ast.InternalState
