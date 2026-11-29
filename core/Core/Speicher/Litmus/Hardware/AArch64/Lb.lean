@@ -128,6 +128,7 @@ theorem lb_kein_akquire (a : LbEv) : ¬ lbGraph.istAkquire a := by
 
 theorem lb_data_false (a b : LbEv) : ¬ (lbZ false).data a b := by
   simp only [lbZ, Bool.false_eq_true, false_and]
+  decide
 
 theorem lb_kein_dob_false (a b : LbEv) : ¬ lbGraph.dob (lbZ false) a b := by
   intro h
@@ -142,9 +143,13 @@ theorem lb_kein_dob_false (a b : LbEv) : ¬ lbGraph.dob (lbZ false) a b := by
   · obtain ⟨x, hx, _, _⟩ := h
     exact hx
   · obtain ⟨x, hx, _⟩ := h
-    rcases hx with hx | hx <;> exact hx
+    rcases hx with hx | hx
+    · exact hx
+    · exact (lb_data_false a x) hx
   · obtain ⟨x, hx, _⟩ := h
-    rcases hx with hx | hx <;> exact hx
+    rcases hx with hx | hx
+    · exact hx
+    · exact (lb_data_false a x) hx
 
 theorem lb_kein_bob_false (a b : LbEv) : ¬ lbGraph.bob (lbZ false) a b := by
   intro h
