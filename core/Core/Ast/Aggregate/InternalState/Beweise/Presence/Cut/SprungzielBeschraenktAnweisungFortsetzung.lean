@@ -178,10 +178,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             omega) hyes j cmd inY
         · by_cases hj1 : j = yesCode.length
           · subst j
-            have lk1 := lk
-            rw [List.getElem?_append_left (by
+            have hltYes : yesCode.length < (yesCode ++ [sp]).length := by
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-              : yesCode.length < (yesCode ++ [sp]).length)] at lk1
+              omega
+            have lk1 := lk
+            rw [List.getElem?_append_left hltYes] at lk1
             rw [List.getElem?_append_right (Nat.le_refl yesCode.length)] at lk1
             have eqcmd : sp = cmd := Option.some.inj (by
               simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
@@ -207,11 +208,12 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
                 simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               rw [hlenEq] at lk
               exact lk
-            have hnoRel := szgRelativ (a := noCode) (full := full) (off := cond.length + 2) (by
+            have hnoRel := szgRelativ (a := noCode) (full := full) (off := cond.length + 1 + (yesCode.length + 1)) (by
               dsimp only [full]
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               omega) hno (j - (yesCode.length + 1)) cmd inN
-            have hidxEq : cond.length + 1 + j = cond.length + 2 + (j - (yesCode.length + 1)) := by
+            have hidxEq : cond.length + 1 + j =
+                cond.length + 1 + (yesCode.length + 1) + (j - (yesCode.length + 1)) := by
               rw [hj2]
               omega
             rw [hidxEq]
