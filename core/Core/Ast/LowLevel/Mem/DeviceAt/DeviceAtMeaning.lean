@@ -89,16 +89,16 @@ theorem deviceAt_meaning : DeviceAtMeaningAussage := by
 /-- A device window never overlaps a held RAM region or the image when the arrival contract's
     device space is clean. -/
 def DeviceAtNoRamOverlapAussage : Prop :=
-  ∀ (target : ZielDaten) (s : MemState) (c : Kontext) slot a n (layout : Identifier) handler
-    next device,
-    DeviceSpaceClean target s c →
+  ∀ (imageBytes : Nat → Option UInt8) (target : ZielDaten) (s : MemState) (c : Kontext)
+    slot a n (layout : Identifier) handler next device,
+    DeviceSpaceClean imageBytes target s c →
     evaluateDeviceAt target s c slot a n layout handler = some next →
     next.result = some (.device device) →
       (∃ space, heldDeviceSpace target s c slot = some space ∧
         space.extent.enthaelt device.window) ∧
       (∀ other r, heldMemRegion target s c other = some r →
         other ∉ (s.lokal c).deviceSlots → device.window.getrennt r.extent) ∧
-      (∀ addr byte, image.bytes addr = some byte → ¬ device.window.drin addr)
+      (∀ addr byte, imageBytes addr = some byte → ¬ device.window.drin addr)
 
 private theorem getrennt_of_enthaelt_left {outer inner other : Strecke}
     (contained : outer.enthaelt inner) (separate : outer.getrennt other) :
@@ -137,7 +137,7 @@ private theorem deviceAt_success {target : ZielDaten} {s : MemState} {c : Kontex
         cases result
 
 theorem deviceAt_no_ram_overlap : DeviceAtNoRamOverlapAussage := by
-  intro target s c slot a n layout handler next device clean evaluated result
+  intro imageBytes target s c slot a n layout handler next device clean evaluated result
   obtain ⟨region, space, contained, window⟩ := deviceAt_success evaluated result
   obtain ⟨ramDisjoint, imageClear⟩ := clean slot region space
   refine ⟨⟨region, space, contained⟩, ?_, ?_⟩
