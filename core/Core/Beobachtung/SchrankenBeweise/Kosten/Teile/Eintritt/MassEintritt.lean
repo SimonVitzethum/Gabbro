@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.MassEinrichtung
 public import Core.Ast.Semantik.Runtime.Atom.Rein
 import Core.Ast.Semantik.Runtime.Befehl
 
