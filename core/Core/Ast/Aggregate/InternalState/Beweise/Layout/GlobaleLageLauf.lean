@@ -174,4 +174,29 @@ theorem funktionenPassen_uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Boo
         · rw [globale_auswerten_laenge]
           split <;> omega
 
+/-- Run-level consequence. The install premise must be discharged from the
+     elaborated code: a header may only name a constant prefix that the globals
+     of the acting frame already cover. -/
+theorem funktionenPassen_lauf (p : Fragment) (P : Plattform)
+    (bounds : Beobachtung.Schrankendaten Nat Rahmen)
+    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe (p.einheit P bounds) h ρ)
+    (installs : ∀ t (s : Zustand) c b, ρ.zeit.zustand t = some s →
+      kopf p.code s c = some b →
+      (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
+      ∀ name ps res g skip m calls eff,
+        b = Befehl.definiere name ps res g skip m calls eff →
+          g ≤ (s.lokal c).globale.length)
+    (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunktionenPassen (s.lokal c) := by
+  refine rahmenInvariant_lauf_eltern p P bounds run
+    (fun scope _ _ _ => funktionenPassen_start scope) ?_
+    (fun r gut dst q a => funktionenPassen_verbrauche r gut dst q a)
+    (fun r gut reason => funktionenPassen_halt r gut reason)
+    (fun r gut => funktionenPassen_weiter r gut)
+    (fun r gut pc => funktionenPassen_kind r gut pc) t cut
+  intro t s c b atCut ok head tick v
+  exact funktionenPassen_uebertrag b (s.lokal c) s.regionLive v
+    (fun name ps res g skip m calls eff hb => installs t s c b atCut head tick _ _ _ _ _ _ _ hb)
+    (ok c)
+
 end Gabbro.Core.Ast.InternalState
