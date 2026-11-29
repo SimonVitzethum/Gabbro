@@ -101,7 +101,7 @@ private theorem keinLoop_narrowFailure (failure : NarrowFailure result scope) :
   cases failure with
   | void _ => exact keinLoop_singleton _ _ rfl (by decide) (by decide)
   | value _ payload _ =>
-      exact KeinLoopbefehl.append (expr_keinLoop 0 payload)
+      exact KeinLoopbefehl.append (expr_keinLoop payload 0)
         (keinLoop_singleton _ _ rfl (by decide) (by decide))
 
 private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower upper : Int)
