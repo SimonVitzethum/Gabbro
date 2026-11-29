@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Syntax
 public import Core.Maschine.Start
+public import Core.Katalog.Rows.Attestation
 
 @[expose] public section
 
@@ -100,6 +101,8 @@ structure ExecScope where
   entries : List Identifier
   werte : List Identifier := []
   features : List Identifier := []
+  /-- Failure handlers of `attest`, named by the arrival contract and never by an address. -/
+  attestHandlers : List (Identifier × Nat) := []
 
 def ExecScope.slotState (scope : ExecScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.states.map Subtype.val)
@@ -126,6 +129,10 @@ def ExecScope.slotWert (scope : ExecScope) (name : Identifier) : Option Nat :=
 def ExecScope.slotFeature (scope : ExecScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.features.map Subtype.val)
 
+/-- Resolve an attestation failure handler by its source name. -/
+def ExecScope.attestHandler (scope : ExecScope) (name : Identifier) : Option Nat :=
+  (scope.attestHandlers.find? (fun binding => binding.1.val == name.val)).map Prod.snd
+
 /-- Observable outcome of one execution occurrence. -/
 inductive ExecResult where
   | stateDeclared (slot : Nat)
@@ -136,6 +143,9 @@ inductive ExecResult where
   | entryDeclared (name : Identifier)
   | capsRead (destination : Nat) (feature : Option Nat)
   | cyclesRead (destination : Nat)
+  | measured (entry : MeasurementEntry)
+  | attested (quote : Quote)
+  | attestFailed (handler : Nat)
 
 /-- The neutral per-core execution frame: declared states, the current
     state (the first declared state is the arrival state), the active
@@ -154,6 +164,9 @@ structure ExecFrame where
   /-- Data slots filled by capability and cycle reads. A slot is bound by the
       arrival contract, never by a numeric address; `none` means not reported. -/
   werte : Nat → Option Nat := fun _ => none
+  /-- The measurement log, the selected catalogue row and the last quote. The log is part of the
+      machine state: only `measure` extends it, and every `attest` quote is formed from it. -/
+  attestation : AttestationState := {}
 
 abbrev ExecState := Maschine.Zustand PUnit Nat UInt8 PUnit ExecFrame PUnit
 
