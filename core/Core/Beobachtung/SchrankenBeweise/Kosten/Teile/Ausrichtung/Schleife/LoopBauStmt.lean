@@ -12,8 +12,8 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 private theorem keinLoop_setzePasszahl (src dist : Nat) :
     KeinLoopbefehl [.setzePasszahl src dist] := by
   apply KeinLoopbefehl.einzel
-  · intro a; cases a
   · decide
+  · intro a; cases a
 
 /-- A single setup instruction supplies the start side at its own address. -/
 private theorem supply_start_single {name : Option Identifier} {start src dist : Nat}
