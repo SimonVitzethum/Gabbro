@@ -151,25 +151,29 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
     intro slot sources targets
     exact rufArgumente_gleich ({ r₁ with fortsetzungen := r₂.fortsetzungen } : Rahmen) r₁
       (fun _ => rfl) slot sources targets
+  have hArgs21 : ∀ slot sources targets,
+      r₂.rufArgumente slot sources targets = r₁.rufArgumente slot sources targets := by
+    intro slot sources targets
+    exact rufArgumente_gleich r₂ r₁ (fun s => (congrFun htemp s).symm) slot sources targets
   unfold Rahmen.ruf
-  simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns,
+  simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns,
     ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
   cases hfind : Funktion.finde r₁.funktionen name with
   | none =>
-      simp only [hArgsEq, hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+      simp only [hArgsEq, hArgs21, hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
-      simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+      simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
   | some callee =>
-      simp only [hArgsEq, hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+      simp only [hArgsEq, hArgs21, hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
       cases hargs : r₁.rufArgumente 0 args callee.parameter with
       | none =>
-          simp only [hArgsEq, hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+          simp only [hArgsEq, hArgs21, hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
-          simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+          simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
       | some _callArgs =>
           cases hbind : bind with
           | none =>
-              simp only [hArgsEq, hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+              simp only [hArgsEq, hArgs21, hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
               have hany :
                   ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
                       r₁.funktion, r₁.mass, none⟩ : Fortsetzung) :: r₁.fortsetzungen).any
@@ -177,30 +181,30 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                     ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
                       r₁.funktion, r₁.mass, none⟩ : Fortsetzung) :: r₂.fortsetzungen).any
                       (fun k => (k.funktion.map Subtype.val) == some name.val) := by
-                simp only [hArgsEq, List.any_cons, hanyStack]
+                simp only [hArgsEq, hArgs21, List.any_cons, hanyStack]
               rw [← hany]
               by_cases habstieg :
                 ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
                     r₁.funktion, r₁.mass, none⟩ : Fortsetzung) :: r₁.fortsetzungen).any
                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                   !callee.misstAbstieg
-              · simp only [hArgsEq, habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
-                simp only [hArgsEq, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
-              · simp only [hArgsEq, habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                simp only [hArgsEq, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+              · simp only [hArgsEq, hArgs21, habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
+                simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
+                simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+              · simp only [hArgsEq, hArgs21, habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
+                simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
+                simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
           | some target =>
               cases hres : callee.result with
               | none =>
-                  simp only [hArgsEq, hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+                  simp only [hArgsEq, hArgs21, hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
                     Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
-                  simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+                  simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
               | some source =>
                   by_cases hfit : !tyFits source target
-                  · simp only [hArgsEq, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
+                  · simp only [hArgsEq, hArgs21, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
                       eq_self_iff_true, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
-                  · simp only [hArgsEq, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
+                  · simp only [hArgsEq, hArgs21, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
                       eq_self_iff_true]
                     have hany :
                         ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
@@ -211,7 +215,7 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                             r₁.funktion, r₁.mass, some target⟩ : Fortsetzung) ::
                             r₂.fortsetzungen).any
                             (fun k => (k.funktion.map Subtype.val) == some name.val) := by
-                      simp only [hArgsEq, List.any_cons, hanyStack]
+                      simp only [hArgsEq, hArgs21, List.any_cons, hanyStack]
                     rw [← hany]
                     by_cases habstieg :
                       ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
@@ -219,15 +223,15 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                           r₁.fortsetzungen).any
                           (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                         !callee.misstAbstieg
-                    · simp only [hArgsEq, habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
-                      simp only [hArgsEq, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                      simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
-                    · simp only [hArgsEq, habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                      simp only [hArgsEq, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
-                      simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+                    · simp only [hArgsEq, hArgs21, habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
+                      simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
+                      simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+                    · simp only [hArgsEq, hArgs21, habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
+                      simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
+                      simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
   all_goals
-    simp only [hArgsEq, Rahmen.maskiereFortsetzungen, Rahmen.halt, List.map_cons, hstack]
-    simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+    simp only [hArgsEq, hArgs21, Rahmen.maskiereFortsetzungen, Rahmen.halt, List.map_cons, hstack]
+    simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
     rw [← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns,
       ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
 
