@@ -12,6 +12,20 @@ namespace Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Beobachtung
 open Maschine Katalog
 
+private theorem Fragment.rmwFormStep (p : Fragment) (platform : Plattform)
+    (s : Zustand) (c : Kontext) (z : Zugriffsform) (mode : Speicher.Modus)
+    (rmw : z.klasse = .rmw mode)
+    (head : (p.einheit platform).system.kopf s c = some (.zugriff z))
+    (enabled : z.klasse.befugt (z.operand (s.lokal c)) s c) (read : Int) :
+    FormSchritt (p.einheit platform) (.zugriff z) c s ()
+      (z.klasse.plan (z.operand (s.lokal c)) read) ((Befehl.zugriff z).form.zugriffNach c s read) := by
+  refine ⟨head, ?_⟩
+  change (Befehl.zugriff z).ideal c s () [_] _
+  apply (z.ideal_iff c s () _ _).2
+  refine Or.inr ⟨enabled, read, Or.inl ?_, rfl, rfl⟩
+  change z.klasse.liest = true
+  simp only [rmw, Wirkungsklasse.liest]
+
 /-- An enabled update at a canonical fragment head refutes local flow.
     The two ideal plans from the same state read distinct values. Both read
     values appear in the public plan, before the memory protocol is applied. -/
@@ -25,14 +39,7 @@ theorem Fragment.rmwHead_refutes_lokal (p : Fragment) (platform : Plattform)
   let b := Befehl.zugriff z
   let operand := z.operand (s.lokal c)
   intro accepted
-  have step (read : Int) : FormSchritt E b c s () (z.klasse.plan operand read)
-      (b.form.zugriffNach c s read) := by
-    refine ⟨head, ?_⟩
-    change b.ideal c s () [z.klasse.plan operand read] (b.form.zugriffNach c s read)
-    apply (Zugriffsform.ideal_iff z c s () _ _).2
-    refine Or.inr ⟨enabled, read, Or.inl ?_, rfl, rfl⟩
-    change z.klasse.liest = true
-    simp only [rmw, Wirkungsklasse.liest]
+  have step := p.rmwFormStep platform s c z mode rmw head enabled
   have same : QuellzustandGleich E s s :=
     ⟨fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl⟩
   have flow := accepted.2.2.2.1.2 b
@@ -42,6 +49,59 @@ theorem Fragment.rmwHead_refutes_lokal (p : Fragment) (platform : Plattform)
   have equalReads := congrArg (fun view => view.1.map Speicher.Etikett.gelesen) equalPlans
   rw [reads 0, reads 1] at equalReads
   exact (by decide : (0 : Int) ≠ 1) (List.cons.inj equalReads).1
+
+/-- Agreement of the values supplied at common public read positions. Even
+    with this agreement, a comparison must still check read occurrence,
+    location, kind, mode and writes in the public plan. -/
+def RmwLeseeingabenGleich (labels : Beobachtung.Etiketten Zelle) (left right : Plan) : Prop :=
+  ∀ (index : Nat) (l r : Speicher.Etikett Zelle Int),
+    left.lesen[index]? = some l → right.lesen[index]? = some r →
+    l.ort = r.ort → oeffentlich (labels.ort l.ort) = true → l.gelesen = r.gelesen
+
+/-- Coupling public read values alone does not suffice over the old domain
+    of arbitrary source states. Changing only a booking preserves the public
+    source-state comparison while changing an authorized update into a refusal. -/
+theorem Fragment.rmwReadCoupling_refutes_arbitrary_states (p : Fragment) (platform : Plattform)
+    (s : Zustand) (c : Kontext) (z : Zugriffsform) (mode : Speicher.Modus)
+    (rmw : z.klasse = .rmw mode)
+    (head : (p.einheit platform).system.kopf s c = some (.zugriff z))
+    (enabled : z.klasse.befugt (z.operand (s.lokal c)) s c) :
+    let E := p.einheit platform
+    ∃ (other leftNext rightNext : Zustand) (left right : Plan),
+      QuellzustandGleich E s other ∧
+      FormSchritt E (.zugriff z) c s () left leftNext ∧
+      FormSchritt E (.zugriff z) c other () right rightNext ∧
+      RmwLeseeingabenGleich E.etiketten left right ∧ PlanSicht E left ≠ PlanSicht E right := by
+  let E := p.einheit platform
+  let other : Zustand := { s with buchung := { s.buchung with haelt := fun _ _ _ => False } }
+  let b := Befehl.zugriff z
+  let left := z.klasse.plan (z.operand (s.lokal c)) 0
+  let leftNext := b.form.zugriffNach c s 0
+  let rightNext := b.form.verweigert c other
+  have denied : ¬ z.klasse.befugt (z.operand (other.lokal c)) other c := by
+    rw [rmw]
+    intro permitted
+    obtain ⟨_, _, _, _, _, _, _, owned⟩ := permitted.1
+    exact owned
+  have refused : FormSchritt E b c other () plan rightNext := by
+    refine ⟨head, ?_⟩
+    change b.ideal c other () [plan] rightNext
+    exact (z.ideal_iff c other () [plan] rightNext).2 (Or.inl ⟨denied, rfl, rfl⟩)
+  have same : QuellzustandGleich E s other :=
+    ⟨fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl⟩
+  refine ⟨other, leftNext, rightNext, left, plan, same,
+    p.rmwFormStep platform s c z mode rmw head enabled 0, refused, ?_, ?_⟩
+  · intro index _ _ _ found
+    change ([] : List (Speicher.Etikett Zelle Int))[index]? = some _ at found
+    rw [List.getElem?_nil] at found
+    cases found
+  · have leftReads : ((PlanSicht E left).1.map Speicher.Etikett.gelesen) = [0] := by
+      change ((PlanSicht E (z.klasse.plan _ 0)).1.map Speicher.Etikett.gelesen) = _
+      rw [rmw] <;> rfl
+    intro agrees
+    have equalReads := congrArg (fun view => view.1.map Speicher.Etikett.gelesen) agrees
+    rw [leftReads] at equalReads
+    exact List.cons_ne_nil _ _ equalReads
 
 /-- Source-local acceptance excludes an enabled update on the actual executor machine. -/
 theorem AsyncExecutorUnit.no_admitted_rmw_head (u : AsyncExecutorUnit capacity)
@@ -169,5 +229,65 @@ theorem asyncExecutorLibrary_refuted : ¬ ∃ (u : AsyncExecutorUnit 0), AsyncEx
 theorem asyncExecutorLibraryErfuellbar_refuted : ¬ AsyncExecutorLibraryErfuellbarAussage := by
   rintro ⟨u, accepted, rules, steps, replay⟩
   exact asyncExecutorLibrary_refuted ⟨u, asyncExecutorLibrary u accepted rules steps replay⟩
+
+/-- The universal commit and epoch laws admit an empty commit channel even
+    when the fragment has actual source origin. The replay duty still needs
+    an observable take. -/
+theorem asyncExecutorCommitEpoch_entartet (capacity : Nat) :
+    ∃ (source : Ast.Unit) (u : AsyncExecutorUnit capacity),
+      u.program = fragment .unit source ∧ Annahme.Quelle.Lokal u.sourceMachine ∧
+      AsyncExecutorCommitRulesAussage u ∧ AsyncExecutorEpochStepsAussage u ∧
+      u.commitInstructions = [] ∧ (∀ event, u.readCommit event = none) := by
+  let source : Ast.Unit := ⟨[], .done⟩
+  let p := fragment .unit source
+  let u : AsyncExecutorUnit capacity := {
+    program := p
+    platform := .x86_64
+    executor := eintritt
+    commitRegion := 0
+    commitOffset := 0
+    commitInstructions := []
+    readLocal := fun _ => ⟨AsyncExecutorState.start capacity, 0⟩
+    decode := fun _ => none }
+  have ignore (c : Kontext) (event : SpeicherAkteur Zelle × Speicher.Etikett Zelle Int) :
+      u.decodeEvent c event = none := by
+    obtain ⟨actor, label⟩ := event
+    cases actor with
+    | aussen | initial => rfl
+    | kontext => simp only [AsyncExecutorUnit.decodeEvent, u, ite_self]
+  have empty (c : Kontext) (events : List (SpeicherAkteur Zelle × Speicher.Etikett Zelle Int)) :
+      events.filterMap (u.decodeEvent c) = [] := by
+    induction events with
+    | nil => rfl
+    | cons event tail ih =>
+      rw [List.filterMap_cons, ih, ignore]
+  have noCommit (event) : u.readCommit event = none := by
+    cases event with
+    | none => rfl
+    | some point =>
+      obtain ⟨choice, spur⟩ := point
+      cases choice with
+      | antwort | interrupt | absturz => rfl
+      | kontext c _ => simp only [AsyncExecutorUnit.readCommit, empty]
+  have privateCode : ∀ b ∈ p.code, b.Privat := by
+    intro b member
+    change b ∈ [.starte mainName, .ende] at member
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl
+    · exact Or.inr (Or.inl rfl)
+    · exact Or.inl rfl
+  have origin : Annahme.Quelle.FragmentHerkunft u.platform u.program := .quelle _ source
+  have sourceLocal : Annahme.Quelle.Lokal u.sourceMachine :=
+    ⟨p.lokal_rahmen .x86_64 privateCode, u.platform, u.program, origin,
+      ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩, u.sourceBinding⟩
+  refine ⟨source, u, rfl, sourceLocal, ?_, ?_, rfl, noCommit⟩
+  · refine ⟨u.sourceSimulation, fun _ member => (List.not_mem_nil member).elim, ?_⟩
+    intro run _ tick entry observed
+    rw [noCommit] at observed
+    cases observed
+  · intro run _
+    refine ⟨rfl, fun tick => ?_⟩
+    simp only [noCommit]
+    split <;> rfl
 
 end Gabbro.Core.Ast.Semantik
