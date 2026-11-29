@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.Registry
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 public import Core.Ast.LowLevel.Mem.Proofs.SplitAt
+public import Core.Ast.LowLevel.Mem.Proofs.RegionAt
 public import Core.Ast.LowLevel.Mem.Proofs.SplitPages.SplitPagesSatisfiability
 public import Core.Ast.LowLevel.Mem.Proofs.Merge.Merge
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
@@ -29,6 +30,20 @@ private theorem kernConj {form : MemForm} (kern : memObligationsKern form) :
     MemRegelSicherAussage form ∧ MemRegelAntwortSicherAussage form ∧
     MemAussenLokalAussage form ∧ MemKostenAussage form ∧
     MemSchrankenAussage ∧ MemEtikettenAussage ∧ MemFlussAussage := kern
+
+public def regionAtEntry : RegistryEntry ``MemTree.regionAt (schemaMem ``MemTree.regionAt) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsMem, MeaningAussageMem, JointAussageMem]
+  rcases (show memObligationsKern .regionAt ∧ RegionAtMeaningAussage ∧
+    RegionAtErfuellbarAussage ∧ RegionAtElseAussage from regionAt_aussage) with
+    ⟨hkern, hMeaning, hJoint, _⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
 
 public def splitAtEntry : RegistryEntry ``MemTree.splitAt (schemaMem ``MemTree.splitAt) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
