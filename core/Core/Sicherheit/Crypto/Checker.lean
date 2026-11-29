@@ -29,6 +29,40 @@ def checks : CryptoForm → CheckEnv → Prop
   | .algorithmFromAllowList, e => e.algorithmOrigin = .allowList ∧ e.algorithmAllowed = true
   | .algorithmFromOutside, _ => False
 
+private instance keyUsableDec (e : CheckEnv) (p : Purpose) : Decidable (keyUsable e p) := by
+  cases hk : keyCell e with
+  | none => simp only [keyUsable, hk]; infer_instance
+  | some cell => simp only [keyUsable, hk]; infer_instance
+
+private instance keyUsableAnyDec (e : CheckEnv) : Decidable (keyUsableAny e) := by
+  cases hk : keyCell e with
+  | none => simp only [keyUsableAny, hk]; infer_instance
+  | some cell => simp only [keyUsableAny, hk]; infer_instance
+
+private instance nonceFreshDec (e : CheckEnv) : Decidable (nonceFresh e) := by
+  cases hn : e.nonce with
+  | none => simp only [nonceFresh, hn]; infer_instance
+  | some n =>
+      cases hc : e.state.cells n with
+      | none => simp only [nonceFresh, hn, hc]; infer_instance
+      | some cell => simp only [nonceFresh, hn, hc]; infer_instance
+
+private instance wrapTargetDec (e : CheckEnv) : Decidable (wrapTarget e) := by
+  cases hc : e.state.cells e.dest with
+  | none => simp only [wrapTarget, hc]; infer_instance
+  | some cell => simp only [wrapTarget, hc]; infer_instance
+
+private instance comparedIsDataDec (e : CheckEnv) : Decidable (comparedIsData e) := by
+  cases hc : e.state.cells e.compared with
+  | none => simp only [comparedIsData, hc]; infer_instance
+  | some cell => simp only [comparedIsData, hc]; infer_instance
+
+private instance algorithmAdmissibleDec (e : CheckEnv) : Decidable (algorithmAdmissible e) := by
+  cases ho : e.algorithmOrigin <;> simp only [algorithmAdmissible, ho] <;> infer_instance
+
+instance (f : CryptoForm) (e : CheckEnv) : Decidable (checks f e) := by
+  cases f <;> simp only [checks] <;> infer_instance
+
 /-- The checker's answer. Decided completely from the written form and the reference facts. -/
 def accepts (f : CryptoForm) (e : CheckEnv) : Bool := decide (checks f e)
 
@@ -52,7 +86,7 @@ def PurposeMismatchRefusedAussage : Prop :=
   ∀ (keyPurpose operationPurpose : Purpose) (e : CheckEnv), ¬ checks (.purposeMismatch keyPurpose operationPurpose) e
 
 theorem purposeMismatch_refused : PurposeMismatchRefusedAussage := by
-  intro from to e h
+  intro kp op e h
   exact h
 
 /-- A crypto operation uses a live key of the purpose named by its type. -/
@@ -78,8 +112,8 @@ def CryptoAlgorithmAussage : Prop :=
 theorem cryptoAlgorithm : CryptoAlgorithmAussage := by
   intro e h
   cases horigin : e.algorithmOrigin with
-  | compileTime => rfl
-  | allowList => rfl
+  | compileTime => simp only [algorithmFrom, horigin]
+  | allowList => simp only [algorithmFrom, horigin]
   | outside =>
       simp only [horigin] at h
       exact False.elim (h.1 rfl)
@@ -93,10 +127,10 @@ theorem cryptoFlow : CryptoFlowAussage := by
   intro e h
   cases hc : e.state.cells e.dest with
   | none =>
-      simp only [wrapTarget, hc] at h
+      simp only [checks, wrapTarget, hc] at h
       exact False.elim h.2
   | some cell =>
-      simp only [wrapTarget, hc] at h
+      simp only [checks, wrapTarget, hc] at h
       exact ⟨h.1, h.2, h.2.2⟩
 
 /-- The complete decision packet of the checker: the Bool agrees with the decided rule, the three
