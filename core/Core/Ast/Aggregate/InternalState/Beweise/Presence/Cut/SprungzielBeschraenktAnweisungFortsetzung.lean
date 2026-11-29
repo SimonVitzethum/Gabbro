@@ -311,23 +311,27 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
       intro o mem
       cases mem
   | .nullary _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons]
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons,
+        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       intro o mem
       rcases mem with rfl | mem
       · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      · rcases List.mem_map.mp mem with ⟨⟨o', p'⟩, o'mem, rfl⟩
-        have hle := szgArmsBranches rest o' (List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
+      · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
+        have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        rw [← hEq]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
   | .payload _ _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons]
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons,
+        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
       intro o mem
       rcases mem with rfl | mem
       · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      · rcases List.mem_map.mp mem with ⟨⟨o', p'⟩, o'mem, rfl⟩
-        have hle := szgArmsBranches rest o' (List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
+      · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
+        have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        rw [← hEq]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
   | .wildcard body _ _ => by
@@ -335,7 +339,7 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
       intro o mem
       simp only [List.mem_map] at mem
       rcases mem with ⟨⟨o', p'⟩, o'mem, ho'⟩
-      have ho : o' = 1 := by simpa only [Prod.fst] using (List.eq_of_mem_replicate o'mem)
+      have ho : o' = 1 := congrArg Prod.fst (List.eq_of_mem_replicate o'mem)
       subst o
       subst o'
       cases body with
