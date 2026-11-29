@@ -147,6 +147,7 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
         some (some ⟨name, tail.zahle cleanup⟩) := by
   simp only [List.append_assoc]
   rw [List.getElem?_append_right (by rw [List.length_map, bodyLen]; omega)]
+  rw [List.length_map, bodyLen]
   rw [show bodyLength + 1 - bodyLength = 1 by omega]
   rw [List.getElem?_append_right (by simp)]
   rw [show 1 - 1 = 0 by omega]
