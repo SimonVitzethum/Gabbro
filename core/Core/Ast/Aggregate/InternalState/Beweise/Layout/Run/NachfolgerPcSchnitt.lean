@@ -27,6 +27,7 @@ def NachfolgerPcSchnittAussage : Prop :=
     (b.auswerten r live).pc ≠ r.pc →
     (b.auswerten r live).pc ∈ schnittSprungZiele b r.pc ∪ {r.pc + 1}
 
+set_option maxHeartbeats 800000 in
 theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
