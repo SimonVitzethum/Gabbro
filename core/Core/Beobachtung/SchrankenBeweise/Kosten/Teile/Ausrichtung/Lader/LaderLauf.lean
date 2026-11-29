@@ -53,11 +53,11 @@ private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
     ∃ sp ∈ LaderSpans tree off, sp.1 = off ∧ off < sp.2 := by
   cases tree with
   | done =>
-      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons]; exact Or.inl rfl, rfl,
+      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons], rfl,
         by omega⟩
   | step first rest =>
       exact ⟨(off, off + (LaderDeclCode first).length),
-        by simp only [LaderSpans, List.mem_append, List.mem_singleton]; exact Or.inl rfl, rfl,
+        by simp only [LaderSpans, List.mem_append, List.mem_singleton], rfl,
         by have := LaderDeclCode.laenge_pos first; omega⟩
 
 /-- Whether an instruction is a definition header that skips a body. -/
@@ -145,7 +145,7 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
       · have pcEq : pc = off := by omega
         subst pc
         exact ⟨(off + 1, off + 2),
-          by simp only [LaderSpans, List.mem_cons, List.mem_singleton]; exact Or.inr (Or.inl rfl),
+          by simp only [LaderSpans, List.mem_cons, List.mem_singleton],
           by omega, by omega⟩
       · have pcEq : pc = off + 1 := by omega
         subst pc
@@ -165,7 +165,6 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
         · by_cases same : pc + 1 < off + (LaderDeclCode first).length
           · refine ⟨(off, off + (LaderDeclCode first).length), ?_, ?_, ?_⟩
             · simp only [LaderSpans, List.mem_append, List.mem_singleton]
-              exact Or.inl rfl
             · omega
             · omega
           · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
