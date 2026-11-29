@@ -28,12 +28,6 @@ private theorem rufRahmen_nichtAktiv {u : Ast.Unit} {r : Rahmen} (inactive : ¬ 
     | none => exact (stopped marker).elim
     | some _ => simp only [marker, Option.isSome_some, Bool.true_or, if_true]
 
-private theorem rufHalt_nichtAktiv (r : Rahmen) (reason : Abschluss) : ¬ (r.halt reason).Aktiv := by
-  rw [Rahmen.Aktiv]
-  simp only [Rahmen.halt, Option.some.injEq, reduceCtorEq, false_and]
-  intro h
-  cases h
-
 /-- A successful call pushes exactly one continuation of the caller and moves
     to the callee. The continuation inherits the caller's counter state. -/
 theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
@@ -47,7 +41,8 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
       unfold Rahmen.ruf at active ⊢
       simp only [Id.run] at active ⊢
       repeat' first
-        | (exfalso; exact rufHalt_nichtAktiv _ _ active)
+        | (exfalso; simpa only [Rahmen.Aktiv, Rahmen.halt, Option.some.injEq,
+            reduceCtorEq, false_and] using active)
         | split
         | (refine ⟨_, ?_, rfl, rfl, rfl⟩; rfl)
   | starte name =>
@@ -55,7 +50,8 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
       simp only [Befehl.auswerten] at active ⊢
       simp only [Id.run] at active ⊢
       repeat' first
-        | (exfalso; exact rufHalt_nichtAktiv _ _ active)
+        | (exfalso; simpa only [Rahmen.Aktiv, Rahmen.halt, Option.some.injEq,
+            reduceCtorEq, false_and] using active)
         | split
         | (refine ⟨_, ?_, rfl, rfl, rfl⟩; rfl)
   | _ => simp only [kostenTaktart] at art; cases art
