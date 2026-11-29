@@ -23,16 +23,23 @@ theorem dmaAt_meaning : DmaAtMeaningAussage := by
   dsimp only [DmaValue.atStep, DmaValue.at]
   split
   · rename_i inside
-    refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
-    · dsimp only
-      omega
-    · dsimp only
-      omega
-    · intro valid
-      rcases valid with ⟨session, found, live, regionEq, positive, lower, upper⟩
-      refine ⟨session, found, live, regionEq, ?_, ?_, ?_⟩ <;> dsimp only <;> omega
+    constructor
+    · rfl
+    · constructor
+      · rfl
+      · constructor
+        · rfl
+        · constructor
+          · omega
+          · constructor
+            · omega
+            · intro valid
+              rcases valid with ⟨session, found, live, regionEq, positive, lower, upper⟩
+              refine ⟨session, found, live, regionEq, ?_, ?_, ?_⟩ <;> omega
   · rename_i outside
-    exact ⟨rfl, rfl⟩
+    constructor
+    · rfl
+    · rfl
 
 def LendYieldAussage : Prop :=
   ∀ k (binding : Binding k) region c before event after,
@@ -50,12 +57,14 @@ theorem lend_yields_dmaValue : LendYieldAussage := by
     rw [afterEq]
     simp only [setLoan, Function.update_self]
   rcases covered with ⟨mapping, mapped, covers⟩
-  have spanNonempty : region.extent.von < region.extent.bis := covers.2.2.1
+  have spanNonempty : region.extent.von < region.extent.bis := covers.2.1.2.1
   refine ⟨?_, ?_⟩
   · rw [found]
     rfl
-  · refine ⟨⟨region, .live, []⟩, found, rfl, rfl, ?_, rfl, ?_⟩
-    · omega
+  · refine ⟨⟨region, .live, []⟩, found, rfl, rfl, ?_, ?_, ?_⟩
+    · exact Nat.le_refl _
+    · change region.extent.von + (region.extent.bis - region.extent.von) ≤ region.extent.bis
+      rw [Nat.add_sub_of_le (Nat.le_of_lt spanNonempty)]
     · omega
 
 private def dmaExampleName : Identifier :=
@@ -78,27 +87,29 @@ private def dmaExampleSessions : Objekt → Option LoanSession :=
   fun object => if object = dmaExampleDevice then some dmaExampleSession else none
 
 private theorem dmaExampleValid : DmaValue.valid dmaExampleSessions dmaExampleValue := by
-  refine ⟨dmaExampleSession, ?_, rfl, rfl, ?_, rfl, ?_⟩
+  refine ⟨dmaExampleSession, ?_, rfl, rfl, ?_, ?_, ?_⟩
   · simp only [dmaExampleSessions, dmaExampleDevice, eq_self, if_true]
+  · omega
   · omega
   · omega
 
 def DmaAtErfuellbarAussage : Prop :=
-  ∃ value offset length handler part,
+  ∃ (value part : DmaValue) (offset length : Nat) (handler : Identifier),
     value.at offset length handler = .selected part ∧
       part.region = value.region ∧ part.device = value.device ∧
       part.address = value.address + offset ∧ part.length = length
 
 theorem dmaAt_erfuellbar : DmaAtErfuellbarAussage := by
-  refine ⟨dmaExampleValue, 1024, 512, dmaExampleOutsideName,
-    ⟨0, dmaExampleDevice, 1024, 512⟩, ?_, rfl, rfl, rfl, rfl⟩
+  refine ⟨dmaExampleValue, ⟨0, dmaExampleDevice, 1024, 512⟩, 1024, 512,
+    dmaExampleOutsideName, ?_, rfl, rfl, rfl, rfl⟩
   simp only [DmaValue.at, dmaExampleValue]
   rw [if_pos]
   · rfl
   · omega
 
 def DmaAtElseErfuellbarAussage : Prop :=
-  ∃ value offset length handler, value.at offset length handler = .outside handler
+  ∃ (value : DmaValue) (offset length : Nat) (handler : Identifier),
+    value.at offset length handler = .outside handler
 
 theorem dmaAtElse_erfuellbar : DmaAtElseErfuellbarAussage := by
   refine ⟨dmaExampleValue, 4000, 200, dmaExampleOutsideName, ?_⟩
@@ -133,14 +144,13 @@ theorem dmaAddr_write_only_dma : DmaAddrWriteAussage := by
   · intro scope field number
     rfl
   · intro scope field name decl value elaborated
-    dsimp only [elaborateDmaWrite] at elaborated
     cases hfield : scope.field field with
-    | none => cases elaborated
+    | none => simp only [elaborateDmaWrite, hfield] at elaborated
     | some fieldDecl =>
       cases hvalue : scope.value name with
-      | none => cases elaborated
+      | none => simp only [elaborateDmaWrite, hfield, hvalue] at elaborated
       | some dmaValue =>
-        simp only [hfield, hvalue] at elaborated
+        simp only [elaborateDmaWrite, hfield, hvalue, Option.bind_some] at elaborated
         split at elaborated
         · rename_i same
           have pairEq : (fieldDecl, dmaValue) = (decl, value) := Option.some.inj elaborated
@@ -152,7 +162,9 @@ theorem dmaAddr_write_only_dma : DmaAddrWriteAussage := by
         · cases elaborated
   · intro decl loans value written
     rcases written.1 with ⟨session, found, live, regionEq, positive, lower, upper⟩
-    exact ⟨session, found, live, regionEq, lower, upper⟩
+    have matched : loans.sessions decl.device = some session := by
+      simpa only [written.2] using found
+    exact ⟨session, matched, live, regionEq, lower, upper⟩
 
 private def dmaExampleAddressRow : Register :=
   ⟨0x28, 8, false, true, false, some 0x30⟩
@@ -167,7 +179,7 @@ private def dmaExampleLoans : LoanState :=
   ⟨Zustand.start (fun _ => {}) (fun _ => .ruht)
       (fun _ => ⟨none, .nutzer, (), fun _ => false, 0, false, []⟩)
       ⟨fun _ => false, fun _ => 0⟩ (fun _ => 0) (.leer (fun _ => 0)),
-    dmaExampleSessions, fun _ => none, []⟩
+    fun _ => none, dmaExampleSessions, []⟩
 
 def DmaAddrErfuellbarAussage : Prop :=
   ∃ (decl : DmaAddrField) (scope : DmaAddrScope) (field : RegisterName) (name : Identifier)
@@ -182,7 +194,8 @@ theorem dmaAddr_erfuellbar : DmaAddrErfuellbarAussage := by
   refine ⟨dmaExampleField, scope, ⟨dmaExampleName, dmaExampleFieldName⟩, dmaExampleName,
     dmaExampleLoans, dmaExampleValue, rfl, rfl, ?_, ?_⟩
   · rfl
-  · exact ⟨dmaExampleValid, rfl⟩
+  · refine ⟨?_, rfl⟩
+    simpa only [dmaExampleLoans] using dmaExampleValid
 
 def DmaAussage : Prop := DmaAtAussage ∧ DmaAddrWriteAussage ∧ DmaAddrErfuellbarAussage
 
