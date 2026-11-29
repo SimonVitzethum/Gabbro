@@ -153,9 +153,9 @@ theorem exampleGuard :
   simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
     reduceCtorEq, false_or, true_or, or_false] at hd he
   rcases hd with rfl | rfl
-  · left
-    rfl
   · rcases he with rfl | rfl
+    · left
+      rfl
     · right
       intro a ha b hb
       simp only [exampleAlloc, List.mem_singleton] at ha hb
@@ -163,8 +163,6 @@ theorem exampleGuard :
       subst b
       simp only [RowsSeparatedAussage, exampleHammerRow, linearMapping, reduceCtorEq,
         Nat.reduceAdd, Nat.reduceLT, true_implies, true_or, false_or]
-    · left
-      rfl
   · rcases he with rfl | rfl
     · right
       intro a ha b hb
