@@ -200,8 +200,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.GuestRunInfiniteFrameErfuellbarAussage, 13438276979416227323),
   (`Gabbro.Core.Ast.LowLevel.GuestVcpuReturnFrameAussage, 10490125443256418730),
   (`Gabbro.Core.Ast.LowLevel.GuestVcpuReturnFrameErfuellbarAussage, 14028310287708081510),
-  (`Gabbro.Core.Ast.Semantik.FadenRegistryJointAussage, 16397202695117689796),
-  (`Gabbro.Core.Ast.Semantik.fadenBefehlSchema, 2910137816239307336),
+  (`Gabbro.Core.Ast.Semantik.FadenRegistryJointAussage, 16600234455918027387),
+  (`Gabbro.Core.Ast.Semantik.fadenBefehlSchema, 17194404451793041023),
   (`Gabbro.Core.Ast.UnitCallTypingAussage, 4244621424307886630),
   (`Gabbro.Core.Ast.UnitCallRoundTripAussage, 14825727590094104409),
   (`Gabbro.Core.Ast.UnitForwardCallErfuellbarAussage, 7424177084370509082),
@@ -301,9 +301,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.Device.ReleaseQuarantineErfuellbarAussage, 8913385271819867146),
   (`Gabbro.Core.Ast.LowLevel.Device.ConsumeGenauEinmalAussage, 1630081788739302335),
   (`Gabbro.Core.Ast.LowLevel.Device.ConsumeErfuellbarAussage, 1984684505663604962),
-  (`Gabbro.Core.Ast.LowLevel.CapsAussage, 1130360171991001721),
-  (`Gabbro.Core.Ast.LowLevel.CyclesAussage, 3736308129352060566),
-  (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 2828268800271736303),
+  (`Gabbro.Core.Ast.LowLevel.CapsAussage, 914873517399209625),
+  (`Gabbro.Core.Ast.LowLevel.CyclesAussage, 14268017880022997866),
+  (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 4574563999242940647),
   (`Gabbro.Core.Ast.LowLevel.RegionAtElseAussage, 16673263438970682558),
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 16781005918325654910),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtResultAussage, 12060270921613092494),
@@ -346,7 +346,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RowsSeparatedAussage, 824415944629355870),
   (`Gabbro.Core.Katalog.Rows.GuardRowsBetweenAussage, 3957575223615858452),
   (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 5521555312361055092),
-  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 8313484645253455920),
-  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 12008548830112196255)]
+  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 873453603207166084),
+  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 888970116096090871)]
 
 end Gabbro.Core.Waechter
