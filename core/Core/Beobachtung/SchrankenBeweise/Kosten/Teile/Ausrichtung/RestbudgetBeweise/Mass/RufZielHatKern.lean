@@ -111,93 +111,67 @@ private theorem programmRufe (u : Ast.Unit) :
   simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, Fragment.mitScope_code, RufeAusQuelle.append_iff]
   exact ⟨unitBodyRufe u.2, RufeAusQuelle.nil u.2.callSites⟩
 
-mutual
 
-private theorem siteZiel_gewöhnlich {result before after}
-    (tree : Stmt result before after) :
-    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
-  intro site mem
-  cases tree with
-  | directCall call =>
-      simp only [Stmt.callSites, List.mem_singleton] at mem
-      subst site
-      exact Or.inl rfl
-  | bindDirect name ordinary written valid call =>
-      simp only [Stmt.callSites, List.mem_singleton] at mem
-      subst site
-      exact Or.inr ⟨written.type, rfl⟩
-  | ite condition yes no =>
-      simp only [Stmt.callSites, List.mem_append] at mem
-      rcases mem with mem | mem
-      · exact bracedZiel_gewöhnlich yes site mem
-      · exact bracedZiel_gewöhnlich no site mem
-  | variantMatch value arms =>
-      simpa only [Stmt.callSites] using armsZiel_gewöhnlich arms site mem
-  | whileBounded condition bound static nonneg overflow body =>
-      simpa only [Stmt.callSites] using bracedZiel_gewöhnlich body site mem
-  | forRange name ordinary lo hi static overflow body =>
-      simpa only [Stmt.callSites] using bracedZiel_gewöhnlich body site mem
-  | forever body =>
-      simpa only [Stmt.callSites] using bracedZiel_gewöhnlich body site mem
-  | _ => simp only [Stmt.callSites] at mem; cases mem
-
-private theorem blockZiel_gewöhnlich {result before after}
-    (tree : Block result before after) :
-    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
-  intro site mem
-  cases tree with
-  | done => simp only [Block.callSites] at mem; cases mem
-  | step first rest =>
-      simp only [Block.callSites, List.mem_append] at mem
-      rcases mem with mem | mem
-      · exact siteZiel_gewöhnlich first site mem
-      · exact blockZiel_gewöhnlich rest site mem
-
-private theorem bracedZiel_gewöhnlich {result before}
-    (tree : BracedBlock result before) :
-    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
-  intro site mem
-  cases tree with
-  | braces body => simpa only [BracedBlock.callSites] using blockZiel_gewöhnlich body site mem
-
-private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
-    (tree : VariantArms result scope allowed labels payloads) :
-    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
-  intro site mem
-  cases tree with
-  | done => simp only [VariantArms.callSites] at mem; cases mem
-  | nullary label caseName body rest =>
-      simp only [VariantArms.callSites, List.mem_append] at mem
-      rcases mem with mem | mem
-      · exact bracedZiel_gewöhnlich body site mem
-      · exact armsZiel_gewöhnlich rest site mem
-  | payload label binder ordinary body rest =>
-      simp only [VariantArms.callSites, List.mem_append] at mem
-      rcases mem with mem | mem
-      · exact bracedZiel_gewöhnlich body site mem
-      · exact armsZiel_gewöhnlich rest site mem
-  | wildcard body labels handler =>
-      simpa only [VariantArms.callSites] using bracedZiel_gewöhnlich body site mem
-termination_by structural tree
-end
-
-private theorem unitBodyZiel_gewöhnlich {before after} (body : UnitBody before after)
-    {site} (mem : site ∈ body.callSites) :
-    site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+/-- A unique synchronous signature names a synchronous function declaration,
+    which has a function kernel. -/
+private theorem signaturHatKern {before after} (body : UnitBody before after)
+    {name : Identifier} {sig : CallSignature}
+    (resolved : CallSignature.resolve body.callSignatures name = some sig)
+    (sync : sig.asynchronous = false) :
+    ∃ kern, findeKern body name = some kern := by
   induction body with
-  | done => simp only [UnitBody.callSites] at mem; cases mem
+  | done =>
+      simp only [UnitBody.callSignatures] at resolved
+      cases resolved
   | step first rest ih =>
       cases first with
-      | function name ordinary params result valid decreases body distinct returns effects =>
-          simp only [UnitBody.callSites, List.mem_append] at mem
-          rcases mem with mem | mem
-          · exact bracedZiel_gewöhnlich body site mem
-          · exact ih mem
+      | function fn ordinary params result valid decreases fnBody distinct returns effects =>
+          by_cases same : fn.val == name.val
+          · simp only [findeKern, same, if_true]
+            exact ⟨⟨⟨_, _, fnBody⟩, decreases⟩, rfl⟩
+          · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
+              unfold CallSignature.resolve at resolved ⊢
+              simp only [UnitBody.callSignatures, List.filter_cons_of_neg same] at resolved
+              exact resolved
+            exact ih resolvedRest sync
       | asyncFunction args =>
-          simp only [UnitBody.callSites, List.mem_append] at mem
-          rcases mem with mem | mem
-          · exact bracedZiel_gewöhnlich args.1.body site mem
-          · exact ih mem
-      | _ => simpa only [UnitBody.callSites] using ih mem
+          by_cases same : args.1.name.val == name.val
+          · unfold CallSignature.resolve at resolved
+            simp only [UnitBody.callSignatures, List.filter_cons_of_pos same] at resolved
+            cases resolved with
+            | none => cases resolved
+            | some found =>
+                have asyncTrue : found.asynchronous = true := by rfl
+                rw [asyncTrue] at sync
+                cases sync
+          · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
+              unfold CallSignature.resolve at resolved ⊢
+              simp only [UnitBody.callSignatures, List.filter_cons_of_neg same] at resolved
+              exact resolved
+            exact ih resolvedRest sync
+      | _ =>
+          have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
+            exact resolved
+          exact ih resolvedRest sync
+
+/-- The target of an emitted call in an admitted unit has a function kernel. -/
+theorem rufZielHatKern {u : Ast.Unit} (checked : u.2.checkCalls = true)
+    {name : Identifier} {args : List (Ty .value)} {bind : Option (Ty .value)} {pc : Nat}
+    (atPC : (programm u).code[pc]? = some (Befehl.rufe name args bind)) :
+    ∃ kern, findeKern u.2 name = some kern := by
+  obtain ⟨site, mem, named, dest⟩ := programmRufe u name args bind pc atPC
+  obtain ⟨typed, resolved⟩ := (unitCallTyping _ _ u.2).mp checked site mem
+  have sync : typed.signature.asynchronous = false := by
+    have good := typed.compatible
+    rcases dest with hdisc | ⟨ty, hval⟩
+    · rw [hdisc] at good
+      simp only [CallSignature.accepts, Bool.not_eq_true] at good
+      exact good
+    · rw [hval] at good
+      simp only [CallSignature.accepts, Bool.not_eq_true, Bool.false_and,
+        Bool.false_eq_true] at good
+      exact good.1
+  rw [← named]
+  exact signaturHatKern u.2 typed.resolved sync
 
 end Gabbro.Core.Beobachtung
