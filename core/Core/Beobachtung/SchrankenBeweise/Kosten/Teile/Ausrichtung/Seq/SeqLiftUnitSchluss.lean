@@ -28,7 +28,8 @@ private theorem kostenRestSequentiell_aus (h : SeqBracedHebung) (art : KostenTak
   obtain ⟨active, outcome⟩ := KostenEigentakt.sequenziellerRahmen tick seq estimate
   by_cases pcBound : (s.lokal c).pc + 1 < (programm u.baum).code.length
   · exact kostenRestAbnahme_seqBandNamed
-      (band := fun depth profile => unitRestProfil_seqNamed h profile)
+      (band := fun depth profile =>
+        unitRestProfil_seqNamed (hbraced := h) (u := u.baum) (depth := depth) profile)
       outcome active budget tick.kopf seq pcBound
   · have bEnde : b = Befehl.ende :=
       programm_letzte_ist_ende u.baum tick.kopf pcBound
@@ -51,16 +52,16 @@ private theorem kostenRestSequentiell_aus (h : SeqBracedHebung) (art : KostenTak
 theorem kostenRestLinear_aus (h : SeqBracedHebung) : KostenRestLinearAussage :=
   kostenRestSequentiell_aus h .linear (by
     intro b art
-    simpa only [sequentialArt, art])
+    exact Or.inr (Or.inl art))
 
 theorem kostenRestZuweisung_aus (h : SeqBracedHebung) : KostenRestZuweisungAussage :=
   kostenRestSequentiell_aus h .zuweisung (by
     intro b art
-    simpa only [sequentialArt, art])
+    exact Or.inl art)
 
 theorem kostenRestZugriff_aus (h : SeqBracedHebung) : KostenRestZugriffAussage :=
   kostenRestSequentiell_aus h .zugriff (by
     intro b art
-    simpa only [sequentialArt, art])
+    exact Or.inr (Or.inr art))
 
 end Gabbro.Core.Beobachtung
