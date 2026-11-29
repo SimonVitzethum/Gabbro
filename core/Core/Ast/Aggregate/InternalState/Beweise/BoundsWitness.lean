@@ -243,7 +243,7 @@ theorem boundsLokale (platform : Plattform)
                   all_goals simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
                   all_goals
                     first
-                    | rfl
+                    | rw [hpc]; rfl
                     | change ((ρ.zeit.zustand t).lokal c0).lokale.length =
                         boundsBootCount + boundsBinds ((ρ.zeit.zustand t).lokal c0).pc
                       exact ih c0
