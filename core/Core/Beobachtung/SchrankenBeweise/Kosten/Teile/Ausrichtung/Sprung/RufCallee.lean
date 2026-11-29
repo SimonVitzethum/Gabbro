@@ -38,7 +38,7 @@ private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
     · rename_i h
       exact h
   unfold kostenEbene at defined ⊢
-  simp only [clean, if_false] at defined ⊢
+  simp only [clean, Bool.false_eq_true, if_false] at defined ⊢
   rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1]
   rw [defined]
   change volleAufrufEbenen (funktionsKerne u.2) 1 inner =

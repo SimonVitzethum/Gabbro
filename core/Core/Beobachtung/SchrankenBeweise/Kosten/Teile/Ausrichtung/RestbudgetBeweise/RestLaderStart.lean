@@ -215,7 +215,7 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
     have hlow : kostenEbene u n = some mid := by
       unfold kostenEbene
       dsimp only
-      simp only [clean, if_false]
+      simp only [clean, Bool.false_eq_true, if_false]
       exact hmid
     have lowerNames : mid.map Prod.fst = kerne.map Prod.fst :=
       volleAufrufEbenen_namen basisNames hmid
