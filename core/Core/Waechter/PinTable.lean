@@ -293,6 +293,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.InternalState.TypLageForNaechsterAussage, 13799413778900491851),
   (`Gabbro.Core.Ast.InternalState.TypLageWaehleVarianteAussage, 15896383138279688489),
   (`Gabbro.Core.Ast.InternalState.typGlobaleEintragAussage, 5695211637165508657),
-  (`Gabbro.Core.Ast.InternalState.typQuellNumerikKopfAussage, 15003905839451552488)]
+  (`Gabbro.Core.Ast.InternalState.typQuellNumerikKopfAussage, 15003905839451552488),
+  (`Gabbro.Core.Ast.InternalState.sprungzielKeinAusdrucksinneresAussage, 0)]
 
 end Gabbro.Core.Waechter
