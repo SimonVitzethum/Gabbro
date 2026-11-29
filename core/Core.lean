@@ -23,6 +23,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.AsyncSchleife
 public import Core.Beobachtung.SchrankenBeweise.Kosten.AufrufEbenen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
