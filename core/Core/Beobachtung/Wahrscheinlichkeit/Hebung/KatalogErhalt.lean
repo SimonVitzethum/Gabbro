@@ -58,7 +58,7 @@ theorem austauschSicht_wartet (p : Plattform) (basis : AussenSicht) (objekt : Ob
   | waitRegister offset expected =>
       obtain ⟨_, _, hready, hregs⟩ := austauschSicht_felder basis objekt body q.handle.origin.object
       simp only [AussenSicht.wartet, op, Plattform.registerWert, hready, hregs]
-  | read | write | resolve | firmware | exchange | registerRead | registerWrite =>
+  | read | write | resolve | firmware | exchange | registerRead | registerWrite | registerConsume =>
       simp only [AussenSicht.wartet, op]
 
 /- Exactly the three operations whose answer carries the object body. -/
@@ -66,7 +66,8 @@ theorem austauschSicht_wartet (p : Plattform) (basis : AussenSicht) (objekt : Ob
 def koerperEmpfindlich (op : AussenOperation) : Bool :=
   match op with
   | .read | .firmware _ _ | .exchange _ => true
-  | .write _ | .resolve _ | .registerRead _ | .registerWrite _ _ | .waitRegister _ _ => false
+  | .write _ | .resolve _ | .registerRead _ | .registerWrite _ _ | .waitRegister _ _
+  | .registerConsume _ => false
 
 theorem koerperEmpfindlich_iff (op : AussenOperation) :
     koerperEmpfindlich op = true ↔
@@ -100,7 +101,7 @@ theorem austauschSicht_erfolg_unempfindlich (p : Plattform) (basis : AussenSicht
           obtain ⟨hgen, halive, _, _⟩ := austauschSicht_felder basis objekt body h.origin.object
           simp only [n, kanaele, AussenSicht.herkunft, hgen, halive]
           rfl
-  | registerRead offset | waitRegister offset _ =>
+  | registerRead offset | waitRegister offset _ | registerConsume offset =>
       obtain ⟨_, _, _, hregs⟩ := austauschSicht_felder basis objekt body q.handle.origin.object
       simp only [AussenSicht.erfolg, op, Plattform.registerWert, hregs]
   | registerWrite offset value =>
@@ -136,7 +137,7 @@ theorem austauschSicht_erfolg_sensibel (p : Plattform) (basis : AussenSicht) (ob
       · simp only [hobj, ite_false]
         rw [austauschSicht_body_verschieden basis objekt q.handle.origin.object body hobj]
   | write bytes | resolve name | registerRead offset | registerWrite offset value
-  | waitRegister offset expected =>
+  | waitRegister offset expected | registerConsume offset =>
       simp only [koerperEmpfindlich, op] at hsens
       cases hsens
 
@@ -177,7 +178,7 @@ theorem atomar_austauschSicht_verschieden {p : Plattform} {basis : AussenSicht} 
       | exchange bytes =>
           simpa only [AussenSicht.erfolg, op, hd, ite_false] using sichtbar
       | write bytes | resolve name | registerRead offset | registerWrite offset value
-      | waitRegister offset expected =>
+      | waitRegister offset expected | registerConsume offset =>
           simp only [koerperEmpfindlich, op] at hsens
           cases hsens
     · exact austauschSicht_erfolg_unempfindlich p basis objekt body q
@@ -266,7 +267,7 @@ theorem atomar_austauschSicht_sichtbar {p : Plattform} {basis : AussenSicht} {ob
       | exchange bytes =>
           simp only [AussenSicht.erfolg, op, erfolgBody, wertBody]
       | write bytes | resolve name | registerRead offset | registerWrite offset value
-      | waitRegister offset expected =>
+      | waitRegister offset expected | registerConsume offset =>
           simp only [koerperEmpfindlich, op] at hsens
           cases hsens
     · rw [austauschSicht_erfolg_unempfindlich p basis objekt body q
@@ -276,7 +277,7 @@ theorem atomar_austauschSicht_sichtbar {p : Plattform} {basis : AussenSicht} {ob
           simp only [koerperEmpfindlich, op] at hsens
           exact (hsens trivial).elim
       | write bytes | resolve name | registerRead offset | registerWrite offset value
-      | waitRegister offset expected =>
+      | waitRegister offset expected | registerConsume offset =>
           cases h : basis.erfolg p q <;> simp only [h, erfolgBody, wertBody, op]
   cases offered : p.operationAngeboten q <;>
     cases valid : q.zugriffe.all (basis.gueltig q.endpoint) <;>

@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9),
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 552 inventory entries: 87 covered, 205 productions, 260 open
-  (121 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
+  Counts over the 553 inventory entries: 87 covered, 205 productions, 261 open
+  (122 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -141,6 +141,7 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L13.4", "4", "Decl / ExecTree", .sofort, "Module interface and module.check"⟩,
     ⟨"low.L13.5", "5", "Decl / ExecTree", .sofort, "compile inside the image"⟩,
     ⟨"low.L13.6", "6", "Decl / ExecTree", .sofort, "load module and unload"⟩,
+    ⟨"low.L13.7", "7", "Decl / ExecTree", .sofort, "update module with state migration"⟩,
     ⟨"low.L14.1", "1", "Decl / ExecTree", .sofort, "Flag declaration"⟩,
     ⟨"low.L14.2", "2", "Decl / ExecTree", .sofort, "Configuration declaration"⟩,
     ⟨"low.L14.3", "3", "Decl / ExecTree", .sofort, "Compile-time selection of items or statements"⟩,
