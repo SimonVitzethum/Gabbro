@@ -83,6 +83,11 @@ def Stmt.liveBefore (statement : Stmt result before after) (liveAfter : Finset N
   | .forever _ body => body.liveBefore ∅
   | .access form => form.readLocals ∪ outerAfter
   | .emit _ value _ => insert value.index liveAfter
+  | .narrowElse source _ _ _ _ _ failure =>
+    let failureReads := match failure with
+      | .void _ => ∅
+      | .value _ payload _ => payload.readLocals
+    insert source.index (failureReads ∪ outerAfter)
 
 def Block.liveBefore (block : Block result before after) (liveAfter : Finset Nat) : Finset Nat :=
   match block with

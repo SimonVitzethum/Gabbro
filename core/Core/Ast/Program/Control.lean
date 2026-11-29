@@ -161,6 +161,19 @@ private theorem optionCode_rueckkanten (slot : Nat) (value : OptionInitializer s
   | absent => exact .single rfl
   | present value _ => exact .snoc (expr_no_back slot value) (Nat.zero_le _)
 
+private theorem narrowCode_rueckkanten (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) : RueckkantenImCode (narrowCode source lower upper failure).code := by
+  refine .snoc (.append ?_ ?_) (Nat.zero_le _)
+  · have signed (value : Int) : (signedLiteral 1 value).rueckweite = 0 := by cases value <;> rfl
+    intro i b atPc
+    have zero := narrowTest_all (fun entry => entry.rueckweite = 0) rfl (signed lower) (signed upper)
+      rfl rfl rfl rfl rfl b (List.mem_iff_getElem?.mpr ⟨i, atPc⟩)
+    rw [zero]
+    exact Nat.zero_le _
+  · cases failure with
+    | void => exact .single rfl
+    | value _ payload _ => exact .snoc (expr_no_back 0 payload) (Nat.zero_le _)
+
 theorem braced_rueckkanten (tree : BracedBlock result before) :
     RueckkantenImCode (bracedBlock tree).code := by
   refine @BracedBlock.rec result
@@ -168,7 +181,7 @@ theorem braced_rueckkanten (tree : BracedBlock result before) :
     (fun _ _ t => RueckkantenImCode (block t).code)
     (fun _ t => RueckkantenImCode (bracedBlock t).code)
     (fun _ _ _ _ t => RueckkantenImCode (variantArms t).body.code)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
   · intros
     exact .snoc (expr_no_back 0 _) (Nat.zero_le _)
   · intros
@@ -232,6 +245,8 @@ theorem braced_rueckkanten (tree : BracedBlock result before) :
   · intros
     exact .single rfl
 
+  · intros
+    exact narrowCode_rueckkanten _ _ _ _
   · intros
     exact .nil
   · intro before middle after head rest headOK restOK

@@ -8,6 +8,15 @@ namespace Gabbro.Core.Ast
 
 open Gabbro.Core.Text
 
+/-- The terminating alternative sees the original scope. -/
+inductive NarrowFailure (result : Option (Ty .value)) (scope : Scope) where
+  | void (declared : result = none)
+  | value (declared : result = some expected) (value : Expr scope type) (fits : Fits type expected)
+
+/-- The successful snapshot shadows its source with an immutable intersection type. -/
+def narrowBinding (source : Local scope (.int lo hi)) (lower upper : Int) : Binding :=
+  ⟨source.binding.name, .int (max lo lower) (min hi upper), false, false, false⟩
+
 mutual
 
 /-- The enclosing function's result is available in each statement and branch. -/
@@ -85,6 +94,10 @@ inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
   | access (form : Access scope after) : Stmt result scope after
   | emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible) :
       Stmt result scope scope
+  | narrowElse (source : Local scope (.int lo hi)) (visible : source.visible)
+      (publicSource : source.binding.secret = false) (lower upper : Int) (ordered : lower ≤ upper)
+      (failure : NarrowFailure result scope) :
+      Stmt result scope (narrowBinding source lower upper :: scope)
 
 /-- Sequential scope composition inside a pair of braces. -/
 inductive Block (result : Option (Ty .value)) : Scope → Scope → Type where

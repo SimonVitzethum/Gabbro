@@ -81,6 +81,15 @@ inductive OptionInitializerReads (scope : Scope) (count : Nat) :
       OptionInitializerReads scope count (.word indexSomeName.val :: openParen :: input)
         (.present value fits) rest
 
+inductive NarrowFailureReads (result : Option (Ty .value)) (scope : Scope) :
+    List Token → NarrowFailure result scope → List Token → Prop where
+  | void (declared : result = none) :
+      NarrowFailureReads result scope (openBrace :: returnKeyword :: semicolon :: closeBrace :: rest)
+        (.void declared) rest
+  | value (declared : result = some expected) (fits : Fits type expected) :
+      ExprReads scope 0 input (value : Expr scope type) (semicolon :: closeBrace :: rest) →
+      NarrowFailureReads result scope (openBrace :: returnKeyword :: input) (.value declared value fits) rest
+
 mutual
 
 inductive StmtReads (result : Option (Ty .value)) : (scope : Scope) →
@@ -181,6 +190,16 @@ inductive StmtReads (result : Option (Ty .value)) : (scope : Scope) →
       StmtReads result scope
         (keyword "emit" :: .natural channel :: comma :: .word value.binding.name.val :: semicolon :: rest)
         ⟨scope, .emit channel value visible⟩ rest
+  | narrowElse {scope : Scope} {lo hi lower upper : Int}
+      (source : Local scope (.int lo hi)) (visible : source.visible)
+      (publicSource : source.binding.secret = false) (ordered : lower ≤ upper)
+      {failure : NarrowFailure result scope} :
+      SignedReads bounds lower (closedRange :: upperInput) →
+      SignedReads upperInput upper (elseKeyword :: failureInput) →
+      NarrowFailureReads result scope failureInput failure rest →
+      StmtReads result scope
+        (keyword "narrow" :: .word source.binding.name.val :: keyword "to" :: bounds)
+        ⟨_, .narrowElse source visible publicSource lower upper ordered failure⟩ rest
 
 /-- The sequence production consumes the closing brace. -/
 inductive BlockItems (result : Option (Ty .value)) :
