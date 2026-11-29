@@ -372,4 +372,36 @@ termination_by structural arms
 
 end
 
+theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (s : Stmt result before after) {rows : List KostenRestZeile}
+    (h : stmtRestProfil oracle pc tail s = some rows) :
+    rows.length = (stmt s).code.length := by
+  have eq := stmtRestProfil_laenge_map oracle pc tail s
+  rw [h] at eq
+  exact Option.some.inj eq
+
+theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
+    (h : blockRestProfil oracle pc tail b = some rows) :
+    rows.length = (block b).code.length := by
+  have eq := blockRestProfil_laenge_map oracle pc tail b
+  rw [h] at eq
+  exact Option.some.inj eq
+
+theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
+    (h : bracedRestProfil oracle pc tail b = some rows) :
+    rows.length = (bracedBlock b).code.length := by
+  have eq := bracedRestProfil_laenge_map oracle pc tail b
+  rw [h] at eq
+  exact Option.some.inj eq
+
+theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
+    {rows : List KostenRestZeile} (h : armsRestProfil oracle pc tail arms = some rows) :
+    rows.length = (variantArms arms).body.code.length := by
+  have eq := armsRestProfil_laenge_map oracle pc tail arms
+  rw [h] at eq
+  exact Option.some.inj eq
+
 end Gabbro.Core.Beobachtung
