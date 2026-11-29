@@ -82,9 +82,10 @@ private theorem RufeAusQuelle.fragment {a b : Fragment} {sites : List CallSite}
 
 private theorem ausdruck_keinRufe (slot : Nat) (e : Expr scope type) (sites : List CallSite) :
     RufeAusQuelle (expr slot e).code sites := by
-  exact RufeAusQuelle.vonListe (fun b mem name args bind neq =>
-    (Ausdruckscode.keinRufe (expr_ausdruckscode slot e) _ b
-      (List.mem_iff_getElem?.mpr mem) name args bind) neq)
+  exact RufeAusQuelle.vonListe (fun b mem name args bind neq => by
+    obtain ⟨i, lookup⟩ := List.mem_iff_getElem?.mp mem
+    exact (Ausdruckscode.keinRufe (expr_ausdruckscode slot e) i b lookup
+      name args bind) neq)
 
 private theorem args_keinRufe (slot : Nat) (args : List (TypedExpr scope)) (sites : List CallSite) :
     RufeAusQuelle (argsCode slot args).code sites := by
@@ -92,7 +93,7 @@ private theorem args_keinRufe (slot : Nat) (args : List (TypedExpr scope)) (site
   | nil => exact RufeAusQuelle.nil sites
   | cons arg args ih =>
       simpa only [argsCode] using RufeAusQuelle.fragment
-        (ausdruck_keinRufe slot arg.2 sites) (ih (slot + 1) sites)
+        (ausdruck_keinRufe slot arg.2 sites) (ih (slot + 1))
 
 private theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope count)
     (sites : List CallSite) : RufeAusQuelle (optionCode slot value).code sites := by
@@ -101,18 +102,17 @@ private theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope co
       simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         List.nil_append] using RufeAusQuelle.single
         (b := optionInstruction slot OptionInitializer.absent)
-        (fun name args bind neq => by
-          simpa only [optionInstruction] using neq) (sites := sites)
+        (fun name args bind neq => by cases neq) (sites := sites)
   | present value fits =>
       simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         List.nil_append] using RufeAusQuelle.append (ausdruck_keinRufe slot value sites)
         (RufeAusQuelle.single (b := optionInstruction slot (OptionInitializer.present value fits))
-          (fun name args bind neq => by
-            simpa only [optionInstruction] using neq) (sites := sites))
+          (fun name args bind neq => by cases neq) (sites := sites))
 
 private theorem call_rufe_herkunft {before : Scope} (call : DirectCall before)
     (bind : Option (Ty .value)) (destination : CallDestination) :
     RufeAusQuelle (callCode call bind).code [⟨before, call, destination⟩] := by
+  unfold RufeAusQuelle
   intro name args bind' i lookup
   simp only [callCode, Fragment.anhaengen, Fragment.einzel] at lookup
   by_cases within : i < (argsCode 0 call.args).code.length
@@ -144,12 +144,20 @@ private theorem narrow_keinRufe {result scope lo hi}
   apply RufeAusQuelle.append
   · apply RufeAusQuelle.append
     · apply RufeAusQuelle.vonListe
-      intro b mem name args bind neq
-      exact narrowTest_all (fun b => ∀ name args bind, b ≠ Befehl.rufe name args bind)
-        (by intro n a bi h; cases h) (by intro n a bi h; cases h) (by intro n a bi h; cases h)
-        (by intro n a bi h; cases h) (by intro n a bi h; cases h)
-        (by intro n a bi h; cases h) (by intro n a bi h; cases h)
-        (by intro n a bi h; cases h) b mem name args bind neq
+      intro b mem
+      have allNo : ∀ b ∈ narrowTest source.index lower upper
+          (narrowFailureCode failure).code.length,
+          ∀ name args bind, b ≠ Befehl.rufe name args bind := by
+        apply narrowTest_all
+        · intro n a bi h; cases h
+        · cases lower <;> intro n a bi h <;> cases h
+        · intro n a bi h; cases h
+        · intro n a bi h; cases h
+        · cases upper <;> intro n a bi h <;> cases h
+        · intro n a bi h; cases h
+        · intro n a bi h; cases h
+        · intro n a bi h; cases h
+      exact allNo b mem
     · cases failure with
       | void =>
           simpa only [narrowFailureCode, Fragment.einzel] using
@@ -158,8 +166,7 @@ private theorem narrow_keinRufe {result scope lo hi}
       | value expected payload _ =>
           simpa only [narrowFailureCode, Fragment.anhaengen, Fragment.einzel] using
             RufeAusQuelle.append (ausdruck_keinRufe 0 payload sites)
-              (RufeAusQuelle.single (b := Befehl.zurueck 0 expected)
-                (fun name args bind neq => by cases neq) (sites := sites))
+              (by apply RufeAusQuelle.single; intro name args bind neq; cases neq)
   · exact RufeAusQuelle.single (b := Befehl.bindeWert 2 (narrowBinding source lower upper).type false)
       (fun name args bind neq => by cases neq) (sites := sites)
 
@@ -171,27 +178,43 @@ private theorem stmt_rufe_herkunft {result before after}
   | .letValue name _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .assignVar ref _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .ret _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .ite condition yes no => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
       apply RufeAusQuelle.append
       · apply RufeAusQuelle.append
         · apply RufeAusQuelle.append
-          · exact ausdruck_keinRufe 0 condition (yes.callSites ++ no.callSites)
-          · apply RufeAusQuelle.single
-            intro name args bind neq
-            cases neq
-        · exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
-            (braced_rufe_herkunft yes)
+          · apply RufeAusQuelle.append
+            · exact ausdruck_keinRufe 0 condition (yes.callSites ++ no.callSites)
+            · apply RufeAusQuelle.single
+              intro name args bind neq
+              cases neq
+          · exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
+              (braced_rufe_herkunft yes)
+        · apply RufeAusQuelle.single
+          intro name args bind neq
+          cases neq
       · apply RufeAusQuelle.append
         · apply RufeAusQuelle.single
           intro name args bind neq
@@ -204,7 +227,11 @@ private theorem stmt_rufe_herkunft {result before after}
   | .letMutable _ _ _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .directCall call => by
       simpa only [stmt, Fragment.mitScope_code, Stmt.callSites] using
         call_rufe_herkunft call none .discard
@@ -258,15 +285,27 @@ private theorem stmt_rufe_herkunft {result before after}
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .assignField _ _ _ _ _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .letMutableValue _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (ausdruck_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact ausdruck_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .variantMatch value arms => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
@@ -280,11 +319,19 @@ private theorem stmt_rufe_herkunft {result before after}
   | .letOption _ _ _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (option_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact option_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .retOption _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites]
-      exact RufeAusQuelle.append (option_keinRufe 0 value []) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact option_keinRufe 0 value []
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
   | .letRegion _ _ _ _ _ _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel, Stmt.callSites]
       exact RufeAusQuelle.nil []
@@ -322,7 +369,11 @@ private theorem braced_rufe_herkunft {result before}
   | @BracedBlock.braces _ _ after body => by
       simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         BracedBlock.callSites]
-      exact RufeAusQuelle.append (block_rufe_herkunft body) (RufeAusQuelle.nil [])
+      apply RufeAusQuelle.append
+      · exact block_rufe_herkunft body
+      · apply RufeAusQuelle.single
+        intro name args bind neq
+        cases neq
 
 private theorem arms_rufe_herkunft {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
