@@ -13,6 +13,7 @@ meta import Core.Ast.Inventory.Entries.Tuples
 meta import Core.Ast.Inventory.Entries.WrittenTypeStatements
 meta import Core.Ast.Inventory.Entries.Text
 meta import Core.Ast.Inventory.Entries.ScalarTypes
+meta import Core.Ast.Index.Registry
 meta import Core.Ast.LowLevel.Mem.Proofs.Entries
 meta import Core.Ast.LowLevel.Iommu.SpaceEntry
 meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
@@ -268,7 +269,19 @@ public meta def auxiliaryEntries : Array RegistryPacket := #[
   ⟨`Gabbro.Core.Ast.WrittenType.ownedRegion, `Gabbro.Core.Ast.Semantik.OwnedRegionTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.ownedRegionTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.ptr, `Gabbro.Core.Ast.Semantik.PointerTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.pointerTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.classified, `Gabbro.Core.Ast.Semantik.ClassifiedTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.classifiedTypeEntry⟩,
-  ⟨`Gabbro.Core.Ast.Semantik.optionMatchForm, `Gabbro.Core.Ast.Semantik.OptionMatchProofPacket, some `Gabbro.Core.Ast.Semantik.optionMatchEntry⟩]
+  ⟨`Gabbro.Core.Ast.Semantik.optionMatchForm, `Gabbro.Core.Ast.Semantik.OptionMatchProofPacket, some `Gabbro.Core.Ast.Semantik.optionMatchEntry⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.forIn, `Gabbro.Core.Ast.Index.ForInFormAussage, some `Gabbro.Core.Ast.Index.forInPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.forEnumerate, `Gabbro.Core.Ast.Index.ForEnumerateFormAussage, some `Gabbro.Core.Ast.Index.forEnumeratePacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.indices, `Gabbro.Core.Ast.Index.IndicesFormAussage, some `Gabbro.Core.Ast.Index.indicesPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.position, `Gabbro.Core.Ast.Index.PositionFormAussage, some `Gabbro.Core.Ast.Index.positionPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.indexElse, `Gabbro.Core.Ast.Index.IndexElseFormAussage, some `Gabbro.Core.Ast.Index.indexElsePacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.access, `Gabbro.Core.Ast.Index.AccessFormAussage, some `Gabbro.Core.Ast.Index.accessPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.splitAt, `Gabbro.Core.Ast.Index.SplitAtFormAussage, some `Gabbro.Core.Ast.Index.splitAtPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.chunks, `Gabbro.Core.Ast.Index.ChunksFormAussage, some `Gabbro.Core.Ast.Index.chunksPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.windows, `Gabbro.Core.Ast.Index.WindowsFormAussage, some `Gabbro.Core.Ast.Index.windowsPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.zip, `Gabbro.Core.Ast.Index.ZipFormAussage, some `Gabbro.Core.Ast.Index.zipPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.prefix, `Gabbro.Core.Ast.Index.PrefixFormAussage, some `Gabbro.Core.Ast.Index.prefixPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.resize, `Gabbro.Core.Ast.Index.ResizeFormAussage, some `Gabbro.Core.Ast.Index.resizePacket⟩]
 
 public meta def openAuxiliaryEntries : Array (Name × Name) := #[
   (`Gabbro.Core.Ast.Semantik.Wirkungsklasse.lokal, `Gabbro.Core.Ast.Semantik.KlassenAussagen),
