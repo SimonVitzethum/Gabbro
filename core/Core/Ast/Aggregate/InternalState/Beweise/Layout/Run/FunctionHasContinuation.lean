@@ -46,6 +46,10 @@ theorem fhdWeiter (r : Rahmen) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation r.weiter := by
   simpa only [FunctionHasContinuation, Rahmen.weiter] using ok
 
+theorem fhdSpringe (r : Rahmen) (pc : Nat) (ok : FunctionHasContinuation r) :
+    FunctionHasContinuation { r with pc := pc } := by
+  simpa only [FunctionHasContinuation] using ok
+
 theorem fhdKind (r : Rahmen) (pc : Nat) (_ : FunctionHasContinuation r) :
     FunctionHasContinuation (r.kindRahmen pc) := by
   constructor
@@ -332,7 +336,9 @@ theorem fhdTransfer (b : Befehl) (r : Rahmen) (live : Nat → Bool) (v : Int)
         simpa only [Befehl.uebertrag, Befehl.auswerten, Id.run] using fhdRueckkehr r none ok
     | _ => simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall
   · have hfalse : IstRufOderRueckkehr b = false := by
-      cases hval : IstRufOderRueckkehr b <;> simp_all
+      cases hval : IstRufOderRueckkehr b
+      · rfl
+      · exact (hcall hval).elim
     have hf := funktion_auswerten b r live hfalse
     have hs := fortsetzungen_auswerten b r live hfalse
     have hueb : b.uebertrag r live v = b.auswerten r live := by
@@ -348,7 +354,7 @@ theorem functionHasContinuation_lauf (p : Fragment) (P : Plattform)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunctionHasContinuation (s.lokal c) := by
-  refine rahmenInvariant_lauf_eltern p P bounds run fhdStart ?_ ?_ fhdHalt fhdWeiter fhdKind t cut
+  refine rahmenInvariant_lauf_eltern p P bounds run fhdStart ?_ ?_ fhdHalt fhdSpringe fhdKind t cut
   · intro t' s' c b atCut allOk head tick v
     exact fhdTransfer b (s'.lokal c) s'.regionLive v (allOk c)
   · intro r ok dst q a

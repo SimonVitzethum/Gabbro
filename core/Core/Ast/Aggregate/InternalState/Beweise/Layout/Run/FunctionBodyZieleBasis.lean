@@ -180,8 +180,10 @@ theorem bzgListeOhneZiel : ∀ code : List Befehl,
     (∀ b ∈ code, schnittSprungZiele b 0 = []) → schnittZieleBeschraenkt code
   | [], _ => szgNil
   | b :: rest, h =>
-      szgAppend (szgOhneZiel b (h b (by simp)))
-        (bzgListeOhneZiel rest (by intro x hx; exact h x (by simp [hx])))
+      szgAppend (szgOhneZiel b (h b (by simp only [List.mem_cons, true_or, or_true])))
+        (bzgListeOhneZiel rest (by
+          intro x hx
+          exact h x (by simp only [List.mem_cons, hx, or_true])))
 
 theorem bzgZieleMeasurePrologue (measure : Option (Measure scope)) :
     schnittZieleBeschraenkt (measurePrologue measure).code := by
