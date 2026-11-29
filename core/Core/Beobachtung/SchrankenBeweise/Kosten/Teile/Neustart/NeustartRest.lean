@@ -179,7 +179,7 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
       simp only [declRestProfil] at eqn
       change some (_ : List (Option KostenRestOrt)) = some left at eqn
       cases eqn
-      have hpos := decl_code_pos (Decl.environment name abi row secret)
+      have hpos := decl_code_pos (Decl.environment name abi row secret : Decl before mid)
       refine ⟨⟨none, cont.zahle (decl (Decl.environment name abi row secret)).code.length⟩, ?_, rfl, ?_⟩
       · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
       · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
@@ -205,10 +205,10 @@ private theorem unitBodyRestProfil_first {before mid after : Scope}
       place.zeile.wert (fun _ => none) = summeDeklarationen (UnitBody.step first rest) + dispatch := by
   let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
   dsimp only [unitBodyRestProfil, cont] at computed ⊢
-  dsimp only [cont] at h₁
   cases h₁ : declRestProfil (some table) pc cont first with
   | none => simp only [h₁, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed; cases computed
   | some left =>
+    dsimp only [cont] at h₁
     obtain ⟨place, head, placeName, placeValue⟩ :=
       declRestProfil_firstRow first table pc cont (by rfl) h₁
     have hlen : 0 < left.length := by
