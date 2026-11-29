@@ -21,7 +21,7 @@ private theorem volleAufrufEbenen_letzte {kerne : List (Identifier × FunktionsK
     | none => simp only [volleAufrufEbenen, hl, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
     | some m =>
       refine ⟨inner, rfl, ?_⟩
-      simpa only [hl] using h
+      simpa only [hl, volleAufrufEbenen, Option.bind_eq_bind, Option.bind_some] using h
   | succ n ih =>
     simp only [volleAufrufEbenen] at h
     cases layer : schaetzeAufrufebene kerne inner with
@@ -41,9 +41,10 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
   unfold schaetzeAufrufebene at layer
   induction kerne with
   | nil => cases member
-  | cons ⟨name', kern'⟩ rest ih =>
+  | cons entry rest ih =>
+    rcases entry with ⟨name', kern'⟩
     simp only [List.mem_cons] at member
-    rcases member with found | member
+    rcases member with found | memRest
     · cases found
       cases hb : schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
           kern.koerper.2.2 with
@@ -62,7 +63,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
         | some _ =>
           simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
             Option.some.injEq] at layer
-          exact ih hrest member
+          exact ih hrest memRest
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
@@ -94,6 +95,6 @@ private theorem kostenTiefe_pos {u : Ast.Unit} {z tab} {E : Nat}
       simp only [FunktionsKern.aktivierungen]
       omega
     have hle := foldl_kosten_nichtkleiner rest e.2.aktivierungen
-    omega
+    exact lt_of_lt_of_le he hle
 
 end Gabbro.Core.Beobachtung
