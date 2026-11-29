@@ -119,6 +119,7 @@ def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontex
   | .enterDmaFault _ _ _ body _ => frame.advance c s (some body)
   | .finishDmaFault .. =>
     { frame.advance c s with status := Function.update s.status c (.beendet (.wert 0)) }
+  | .selectRegion .. => frame.advance c s frame.regionContinuation
   | _ => frame.advance c s
 
 def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
@@ -161,6 +162,9 @@ theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
       simp only [interior, MemFrame.installShootdown, Function.update_self, and_self]
     · simp only [interior, MemFrame.installShootdown, Function.update_of_ne same, and_self]
   case ioGroupOf =>
+    exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
+      frame.advance_virtHost c d s _⟩
+  case selectRegion =>
     exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
       frame.advance_virtHost c d s _⟩
   case enterDmaFault core vector id body fault =>

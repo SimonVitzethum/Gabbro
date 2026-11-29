@@ -65,6 +65,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KopfAsyncLuecke
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KostenRestMassRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.RufeHerkunft
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.RufZielHatKern
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KernInvariante
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
@@ -80,6 +82,11 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.SprungDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupply
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftClean
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftBau
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftOrt
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftUnit
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufLiftBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCallee
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielInnen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
@@ -141,6 +148,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleif
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenEindeutig
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyF
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.PaesseUmschliessend
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.FreiVorWeitergabe
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenFreiUnit
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenFreiUnitLift
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopTestBeweis
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
@@ -421,6 +431,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSchritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypLokal
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.PresencePartial
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypRuf
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSprungBasis
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSprungElab
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruck
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckBeweis
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggregate
@@ -429,6 +441,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypElab
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypZusammenbau
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftExpr
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftCode
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.SprungzielAusdruck
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.SprungzielGrenze
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
@@ -448,6 +462,7 @@ public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
 public import Core.Ast.LowLevel.Mem.Enter.Nested.Registry
+public import Core.Ast.LowLevel.Mem.Proofs.RegionAt
 meta import Core.Waechter.Check
 
 #check_core
