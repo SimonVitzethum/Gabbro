@@ -139,14 +139,14 @@ private theorem devWitnessElabIn (k : Katalog) :
   change elaborateMem devWitnessScope devWitnessTree = some devWitnessOp
   exact devWitnessElab
 
-private theorem x86Granule : Plattform.x86_64.ziel.seitengranule = 4096 := by
-  norm_num [ZielDaten.seitengranule, Plattform.ziel]
+private theorem x86Granule : Plattform.x86_64.katalog.plattform.ziel.seitengranule = 4096 := by
+  decide
 
 private theorem devDeviceSlotsStart (k : Katalog) (code : List MemInstruction) :
     ((I.startzustand (memProgram k code) (devWitnessStart k)).2.lokal entryContext).deviceSlots =
       [1] := by
   simp only [I.startzustand, memProgram, Zustand.start, memBoot, devWitnessStart,
-    devWitnessExtent, List.length_cons, List.length_nil]
+    devWitnessExtent, List.length_cons, List.length_nil, if_true, Nat.zero_add]
 
 private theorem devHeldIndexStart (k : Katalog) (granule : k.plattform.ziel.seitengranule = 4096)
     (code : List MemInstruction) :
@@ -154,10 +154,11 @@ private theorem devHeldIndexStart (k : Katalog) (granule : k.plattform.ziel.seit
       (I.startzustand (memProgram k code) (devWitnessStart k)).2 entryContext 1 =
       some (0, ⟨⟨4096, 8192⟩, []⟩) := by
   simp only [heldDeviceSpaceIndex, I.startzustand, memProgram, memUnit, Zustand.start, memBoot,
-    devWitnessStart, devWitnessExtent, List.idxOf?_cons, beq_self_eq_true, if_true,
-    List.getElem?_cons_zero, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
-    Bool.and_eq_true, Option.map_some, Option.getD_some, granule]
-  norm_num
+    devWitnessStart, devWitnessExtent, List.idxOf?_cons, List.length_cons, List.length_nil,
+    beq_self_eq_true, if_true, List.getElem?_cons_zero, MemFrame.unreserved, Adressraum.unreserved,
+    List.all_nil, Bool.and_eq_true, true_and, Option.map_some, Option.getD_some,
+    List.foldl_cons, List.foldl_nil, List.map_cons, List.map_nil, granule,
+    show max 0 4096 = 4096 from rfl]
 
 private theorem devHeldSpace (k : Katalog) :
     heldDeviceSpace k.plattform.ziel
@@ -166,7 +167,7 @@ private theorem devHeldSpace (k : Katalog) :
   change Option.map Prod.snd (heldDeviceSpaceIndex k.plattform.ziel
     (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1) =
     some ⟨⟨4096, 8192⟩, []⟩
-  rw [devHeldIndexStart k (by simpa [k] using x86Granule) [devWitnessOp]]
+  rw [devHeldIndexStart k x86Granule [devWitnessOp]]
   rfl
 
 def DeviceAtErfuellbarAussage : Prop := MemErfuellbarAussage .deviceAt
@@ -198,7 +199,7 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
         some (0, space) := by
       change heldDeviceSpaceIndex k.plattform.ziel
         (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 = _
-      exact devHeldIndexStart k (by simpa [k] using x86Granule) [devWitnessOp]
+      exact devHeldIndexStart k x86Granule [devWitnessOp]
     simp only [evaluateDeviceAt, hfound, if_pos hinside]
     rfl
   have hhead : memHead k.plattform.ziel [devWitnessOp] s entryContext = some devWitnessOp :=
@@ -293,7 +294,7 @@ theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
     change Option.map Prod.snd (heldDeviceSpaceIndex k.plattform.ziel
       (I.startzustand (memProgram k [.deviceAt 1 200 100 devLayoutName devWitnessHandler])
         (devWitnessStart k)).2 entryContext 1) = some space
-    rw [devHeldIndexStart k (by simpa [k] using x86Granule) [.deviceAt 1 200 100 devLayoutName devWitnessHandler]]
+    rw [devHeldIndexStart k x86Granule [.deviceAt 1 200 100 devLayoutName devWitnessHandler]]
     rfl
   have hout : ¬ (space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis) := by
     change ¬ (4096 ≤ 200 ∧ 300 ≤ 8192)
@@ -309,7 +310,7 @@ theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
     change heldDeviceSpaceIndex k.plattform.ziel
       (I.startzustand (memProgram k [.deviceAt 1 200 100 devLayoutName devWitnessHandler])
         (devWitnessStart k)).2 entryContext 1 = some (0, space)
-    exact devHeldIndexStart k (by simpa [k] using x86Granule) [.deviceAt 1 200 100 devLayoutName devWitnessHandler]
+    exact devHeldIndexStart k x86Granule [.deviceAt 1 200 100 devLayoutName devWitnessHandler]
   simp only [evaluateDeviceAt, hfound, if_neg (by omega : ¬ (0 < 100 ∧
     space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis))]
 
@@ -325,12 +326,12 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
   · change heldDeviceSpace k.plattform.ziel
       (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 = some space
-    rw [heldDeviceSpace, devHeldIndexStart k (by simpa [k] using x86Granule) [devWitnessOp]]
+    rw [heldDeviceSpace, devHeldIndexStart k x86Granule [devWitnessOp]]
     rfl
   · intro slot region held
     by_cases hslot : slot = 1
     · subst slot
-      have hfound := devHeldIndexStart k (by simpa [k] using x86Granule) [devWitnessOp]
+      have hfound := devHeldIndexStart k x86Granule [devWitnessOp]
       change heldDeviceSpace k.plattform.ziel
         (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 =
         some region at held
@@ -342,7 +343,9 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
         change heldDeviceSpace k.plattform.ziel
           (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext slot = none
         rw [heldDeviceSpace, heldDeviceSpaceIndex, devDeviceSlotsStart k [devWitnessOp]]
-        simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hslot, if_false, List.idxOf?_nil]
+        have hne : 1 ≠ slot := by intro equal; exact hslot equal.symm
+        simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hne, if_false,
+          Option.map_none, List.idxOf?_nil]
       rw [nohold] at held
       cases held
     constructor
