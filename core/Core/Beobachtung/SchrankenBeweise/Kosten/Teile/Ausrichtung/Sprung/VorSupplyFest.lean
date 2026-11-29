@@ -260,7 +260,7 @@ theorem stmtRestProfil_supplyFest_leaf (oracle : Identifier → Nat → Option N
           exact member
         obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp member'
         have innen := Vorziel.stmtVorZielInnen _ i b head art z hz
-        have upper : target - pc ≤ (stmt _).code.length := by omega
+        rw [← hzeq]
         omega)
 
 end Gabbro.Core.Beobachtung
