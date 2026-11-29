@@ -112,12 +112,14 @@ theorem rb (A : Abbildung H G g) {r w : F} (hr : H.rb r w) : G.rb (g r) (g w) :=
   obtain ⟨w', hrf, hm, hne⟩ := hr
   exact ⟨g w', (A.rf w' r).1 hrf, (A.mo w' w).1 hm, fun e => hne (A.inj _ _ e)⟩
 
-theorem eco (A : Abbildung H G g) {a b : F} (he : H.eco a b) : G.eco (g a) (g b) :=
-  transGen_mono (fun x y hxy => by
+theorem eco (A : Abbildung H G g) {a b : F} (he : H.eco a b) : G.eco (g a) (g b) := by
+  have hstep : ∀ x y : F, H.ecoSchritt x y → G.ecoSchritt (g x) (g y) := by
+    intro x y hxy
     rcases hxy with h | h | h
     · exact Or.inl ((A.rf x y).1 h)
     · exact Or.inr (Or.inl ((A.mo x y).1 h))
-    · exact Or.inr (Or.inr (A.rb h))) he
+    · exact Or.inr (Or.inr (A.rb h))
+  exact transGen_mono hstep he
 
 theorem wf (A : Abbildung H G g) (hw : G.Wohlgeformt) : H.Wohlgeformt where
   po_trans := fun a b c h1 h2 => (A.po a c).2 (hw.po_trans _ _ _ ((A.po a b).1 h1) ((A.po b c).1 h2))
