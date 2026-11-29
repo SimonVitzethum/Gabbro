@@ -60,8 +60,7 @@ theorem index_lt_length_of_getElem?_some : ∀ (l : List α) (i : Nat),
   induction l with
   | nil =>
       intro i h
-      exact False.elim (by
-        cases i <;> simpa only [List.getElem?_nil, ne_eq, not_false_eq_true] using h)
+      exact False.elim (h (by cases i <;> rfl))
   | cons x xs ih =>
       intro i h
       cases i with
@@ -130,7 +129,6 @@ theorem TypLageL.setAtOderLeer {scope : Scope} {lokale : List (Option Dynamisch)
     · left
       refine ⟨v, ?_⟩
       rw [hv]
-      rfl
     · right
       exact ⟨by rw [hv], empty⟩
   · rw [getElem?_set_ne lokale target.index ref.index slot same]
@@ -156,8 +154,7 @@ theorem TypLageL.entkopf {scope : Scope} {binding : Binding}
       rw [h]; intro hn; cases hn
   cases lokale with
   | nil =>
-      exact False.elim (by
-        simpa only [List.getElem?_nil, ne_eq, not_false_eq_true] using hsome)
+      exact False.elim (hsome rfl)
   | cons slot rest =>
       refine ⟨slot, rest, rfl, ?_⟩
       intro type ref
@@ -180,7 +177,7 @@ theorem TypLage.binden {scope : Scope} {frame : Rahmen} (located : TypLage scope
     (q : QuelleTypisiert frame src binding.type) (live : Nat → Bool) :
     TypLage (binding :: scope) ((.binden name src : Befehl).auswerten frame live) := by
   change TypLageL (binding :: scope) (frame.temp src :: frame.lokale)
-  exact TypLageL.cons (TypLage.alsL located) binding (frame.temp src) q
+  exact @TypLageL.cons scope frame.lokale located binding (frame.temp src) q
 
 theorem TypLage.bindeWert {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
     {src : Nat} {binding : Binding} {value : Wert binding.type} (global : Bool)
@@ -193,7 +190,7 @@ theorem TypLage.bindeWert {scope : Scope} {frame : Rahmen} (located : TypLage sc
   have hslot : (frame.temp src).bind (wertIn binding.type) = some ⟨binding.type, v⟩ := by
     rw [q']
     simpa only [Option.bind_some] using hv
-  exact TypLageL.cons (TypLage.alsL located) binding _ ⟨v, hslot⟩
+  exact @TypLageL.cons scope frame.lokale located binding _ ⟨v, hslot⟩
 
 theorem TypLage.zuweisen {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
     {T : Ty .value} (target : Local scope T) {src : Nat}
@@ -206,7 +203,7 @@ theorem TypLage.zuweisen {scope : Scope} {frame : Rahmen} (located : TypLage sco
     rw [q']
     simpa only [Option.bind_some] using hv
   rw [hslot]
-  exact TypLageL.setAt (TypLage.alsL located) target (some ⟨T, v⟩) ⟨v, rfl⟩
+  exact @TypLageL.setAt scope frame.lokale located T target (some ⟨T, v⟩) ⟨v, rfl⟩
 
 /-- An installed nominal schema is its own typed value. -/
 theorem TypLage.installSchema {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
@@ -214,7 +211,7 @@ theorem TypLage.installSchema {scope : Scope} {frame : Rahmen} (located : TypLag
     (typed : ∃ v : Wert binding.type, schema = ⟨binding.type, v⟩) :
     TypLage (binding :: scope) (frame.installSchema schema) := by
   change TypLageL (binding :: scope) (some schema :: frame.lokale)
-  exact TypLageL.cons (TypLage.alsL located) binding (some schema) (by
+  exact @TypLageL.cons scope frame.lokale located binding (some schema) (by
     rcases typed with ⟨v, hv⟩
     exact ⟨v, by rw [hv]⟩)
 
@@ -225,7 +222,7 @@ theorem TypLage.definiereRecord {scope : Scope} {frame : Rahmen} (located : TypL
     TypLage (binding :: scope) ((.definiereRecord name labels types : Befehl).auswerten frame live) := by
   change TypLageL (binding :: scope)
     (some ⟨recordSchemaType name labels types, PUnit.unit⟩ :: frame.lokale)
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨PUnit.unit, rfl⟩
 
@@ -236,7 +233,7 @@ theorem TypLage.definiereVariante {scope : Scope} {frame : Rahmen} (located : Ty
     TypLage (binding :: scope) ((.definiereVariante name labels cases : Befehl).auswerten frame live) := by
   change TypLageL (binding :: scope)
     (some ⟨variantSchemaType name labels cases, PUnit.unit⟩ :: frame.lokale)
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨PUnit.unit, rfl⟩
 
@@ -248,7 +245,7 @@ theorem TypLage.definiereTraeger {scope : Scope} {frame : Rahmen} (located : Typ
       ((.definiereTraeger count labels layout exported : Befehl).auswerten frame live) := by
   change TypLageL (binding :: scope)
     (some ⟨.carrierSchema count labels layout exported, PUnit.unit⟩ :: frame.lokale)
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨PUnit.unit, rfl⟩
 
@@ -259,7 +256,7 @@ theorem TypLage.definiereEffektgruppe {scope : Scope} {frame : Rahmen} (located 
     TypLage (binding :: scope) ((.definiereEffektgruppe effects : Befehl).auswerten frame live) := by
   change TypLageL (binding :: scope)
     (some ⟨.effectGroupSchema effects, PUnit.unit⟩ :: frame.lokale)
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨PUnit.unit, rfl⟩
 
@@ -275,7 +272,7 @@ theorem TypLage.forAnfang_erfolg {scope : Scope} {frame : Rahmen} (located : Typ
     ((.forAnfang lower upper index skipEmpty shadowed missingHandler : Befehl).auswerten frame).lokale
   rcases hwrite with ⟨v, hv⟩
   rw [hv]
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨v, rfl⟩
 
@@ -284,7 +281,7 @@ theorem TypLage.forNaechster_erfolg {scope : Scope} {frame : Rahmen} (located : 
     (hwrite : ∃ v : Wert index,
       ((.forNaechster back index : Befehl).auswerten frame).lokale = some ⟨index, v⟩ :: frame.lokale.drop 1) :
     TypLage (binding :: scope) ((.forNaechster back index : Befehl).auswerten frame) := by
-  rcases TypLageL.entkopf (scope := scope) (binding := binding) (lokale := frame.lokale) (TypLage.alsL located) with
+  rcases @TypLageL.entkopf scope binding frame.lokale located with
     ⟨slot, rest, hframe, restLoc⟩
   change TypLageL (binding :: scope) ((.forNaechster back index : Befehl).auswerten frame).lokale
   rcases hwrite with ⟨v, hv⟩
@@ -305,7 +302,7 @@ theorem TypLage.waehleVariante_erfolg {scope : Scope} {frame : Rahmen} (located 
   change TypLageL (binding :: scope) ((.waehleVariante source name labels cases branches : Befehl).auswerten frame).lokale
   rcases hwrite with ⟨v, hv⟩
   rw [hv]
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨v, rfl⟩
 
@@ -326,16 +323,16 @@ theorem TypLage.setzeRecordFeld {scope : Scope} {frame : Rahmen} (located : TypL
     cases h1 : frame.lokale[target.index]?.join.bind (wertAls (recordValueType name labels types)) with
     | none =>
         right
-        exact ⟨by simp only [up, h1], rfl⟩
+        exact ⟨by simp only [up, h1, Option.bind_none], rfl⟩
     | some old =>
         cases h2 : (frame.temp source).bind (wertAls (types.get index)) with
         | none =>
             right
-            exact ⟨by simp only [up, h1, h2], rfl⟩
+            exact ⟨by simp only [up, h1, h2, Option.bind_some, Option.bind_none], rfl⟩
         | some value =>
             left
-            exact ⟨tupleSet types index value old, by simp only [up, h1, h2]⟩
-  exact TypLageL.setAtOderLeer (TypLage.alsL located) target up htyp
+            exact ⟨tupleSet types index value old, by simp only [up, h1, h2, Option.bind_some]⟩
+  exact @TypLageL.setAtOderLeer scope frame.lokale located (recordValueType name labels types) target up htyp
 
 /-- The slots produced by a tuple binding carry exactly the pattern's types. -/
 def namenBindings (names : List (Option Identifier)) (types : List (Ty .value)) : Scope :=
@@ -359,8 +356,8 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
       cases types with
       | nil => cases hlen
       | cons t ts =>
-          have hlen' : names.length = ts.length := by
-            simpa only [List.length_cons] using hlen
+          have hlen' : names.length = ts.length :=
+            Nat.succ.inj (by simpa only [List.length_cons] using hlen)
           cases name with
           | none =>
               have rest := bindeTupel_typisiert located names ts hlen' product.2
@@ -385,12 +382,11 @@ theorem TypLage.bindeTupel {scope : Scope} {frame : Rahmen} (located : TypLage s
     (((((frame.temp src).bind (wertAls (tupleType types))).map fun p =>
       tupleLocals types p (pattern.names.map Option.isSome)).getD []).reverse ++ frame.lokale)
   rcases q with ⟨value, q'⟩
-  rcases wertAls_vonWert (tupleType types) value with ⟨v, hv⟩
   rw [q']
-  simp only [Option.bind_some, hv, Option.map_some, Option.getD_some]
+  simp only [Option.bind_some, wertAls_selbst, Option.map_some, Option.getD_some]
   change TypLageL (namenBindings pattern.names types ++ scope)
-    ((tupleLocals types v (pattern.names.map Option.isSome)).reverse ++ frame.lokale)
-  exact bindeTupel_typisiert (TypLage.alsL located) pattern.names types hlen v
+    ((tupleLocals types value (pattern.names.map Option.isSome)).reverse ++ frame.lokale)
+  exact @bindeTupel_typisiert scope frame.lokale located pattern.names types hlen value
 
 theorem TypLage.bindeRegion_erfolg {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
     {receiver : Nat} {init : RegionInitializer} (binding : Binding) (hbind : binding.type = init.type)
@@ -400,7 +396,7 @@ theorem TypLage.bindeRegion_erfolg {scope : Scope} {frame : Rahmen} (located : T
   change TypLageL (binding :: scope) ((.bindeRegion receiver init : Befehl).auswerten frame).lokale
   rcases hwrite with ⟨v, hv⟩
   rw [hv]
-  apply TypLageL.cons (TypLage.alsL located) binding
+  apply @TypLageL.cons scope frame.lokale located binding
   rw [hbind]
   exact ⟨v, rfl⟩
 
@@ -456,15 +452,18 @@ theorem stmt_forRange_ziel {result scope} (name : Identifier) (ordinary : ordina
     (staticBounds : lower.static ∧ upper.static) (overflow : Option Identifier)
     (body : BracedBlock result (rangeBinding name low high :: scope)) :
     let index := (rangeBinding name low high).type
+    let loopScope := rangeBinding name low high :: scope
+    let (shadow, writes) := BracedBlock.rangeUses name body
+    let b := bracedBlock body
+    let endpoints := (expr 0 lower).anhaengen (expr 1 upper)
+    let setup := Fragment.einzel (.forAnfang 0 1 index (b.code.length + 4) shadow (writes && overflow.isNone))
+    let branch := { Fragment.einzel (forInstruction b overflow) with
+      schleifen := [(0, SchleifenGrenze.forRange lower upper)] }
+    let again := Fragment.einzel (.forNaechster (b.code.length + 1) index)
     stmt (.forRange name ordinary lower upper staticBounds overflow body : Stmt result scope scope) =
-      (((((expr 0 lower).anhaengen (expr 1 upper)).anhaengen
-        (.einzel (.forAnfang 0 1 index (body.code.length + 4)
-          (BracedBlock.rangeUses name body).1
-          ((BracedBlock.rangeUses name body).2 && overflow.isNone)))).anhaengen
-        ((.einzel (forInstruction body overflow)).mitScope (rangeBinding name low high :: scope))).anhaengen
-        body).anhaengen
-        ((.einzel (.forNaechster (body.code.length + 1) index)).mitScope (rangeBinding name low high :: scope))).anhaengen
-        ((.einzel (.blockEnde 1)).mitScope (rangeBinding name low high :: scope))).mitScope scope := rfl
+      ((((endpoints.anhaengen setup).anhaengen (branch.mitScope loopScope)).anhaengen b).anhaengen
+        (again.mitScope loopScope)).anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope)).mitScope scope := by
+  rfl
 
 theorem stmt_variantMatch_ziel {result scope name labels payloads}
     (value : Expr scope (variantValueType name labels payloads))
