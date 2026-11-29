@@ -75,7 +75,7 @@ def sBounds2 (P : Plattform) (s : AussenStart) : Zustand :=
 theorem boundsLesenPc {pc : Nat} (h : boundsCode[pc]? = some (.lesen 0 0)) : pc = 2 := by
   have hlt : pc < 6 := (List.getElem?_eq_some_iff.mp h).1
   rw [boundsUnit_code] at h
-  interval_cases pc <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_cons] at h <;> cases h <;> rfl
+  interval_cases pc <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ] at h <;> cases h <;> rfl
 
 /-- At every reachable head of every ideal run, the static facts describe the operands. -/
 theorem boundsFactsAtHeads : NumericFactsAtHeads (fragment Ast.Category.unit boundsUnit) boundsFacts := by
