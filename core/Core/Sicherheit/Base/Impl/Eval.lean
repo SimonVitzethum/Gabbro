@@ -73,7 +73,7 @@ def prependSlots {scope : Scope} (env : Umgebung scope) (slots : List Slot)
   | binding :: rest, value :: values => do
       let inner ← prependSlots env values rest
       if h : binding.type = value.1 then
-        some (inner.erweitere binding (cast (congrArg Wert h.symm) value.2))
+        some (Umgebung.erweitere inner binding (cast (congrArg Wert h.symm) value.2))
       else none
   | _, _ => none
 termination_by bindings.length
@@ -82,7 +82,7 @@ termination_by bindings.length
 def tupleNamedSlots (pattern : TuplePattern) (types : List (Ty .value))
     (value : Wert (tupleType types)) : List Slot :=
   ((List.ofFn fun i : Fin types.length =>
-    match pattern.names.get? i.val with
+    match pattern.names[i.val]? with
     | some (some _) => some (⟨types.get i, tupleGet types i value⟩ : Slot)
     | _ => none)).filterMap id |>.reverse
 
@@ -110,15 +110,16 @@ theorem bracedData_identity {result : Option (Ty .value)} {scope : Scope}
   | braces block => exact BBlock.bindings_append block
 
 /-- Select the arm at a given tag index; the wildcard arm consumes all remaining cases. -/
-def selectArm {result : Option (Ty .value)} {scope : Scope} :
-    {allow : Bool} → {labels : List Identifier} → {payloads : List (Option (Ty .value))} →
-    VariantArms result scope allow labels payloads → Nat →
-    Option (Σ after : Scope, BBlock result scope after × List Binding)
-  | _, _, .done, _ => none
-  | _, _, .nullary _ _ body _, 0 => some (bracedData body)
-  | _, _, .nullary _ _ _ rest, n + 1 => selectArm rest n
-  | _, _, .payload _ _ _ body _, 0 => some (bracedData body)
-  | _, _, .payload _ _ _ rest, n + 1 => selectArm rest n
-  | _, _, .wildcard body _ _, _ => some (bracedData body)
+def selectArm {result : Option (Ty .value)} {scope : Scope} {allow : Bool}
+    {labels : List Identifier} {payloads : List (Option (Ty .value))}
+    (arms : VariantArms result scope allow labels payloads) (index : Nat) :
+    Option (Σ after : Scope, BBlock result scope after × List Binding) :=
+  match arms with
+  | .done => none
+  | .nullary _ _ body rest =>
+      if index = 0 then some (bracedData body) else selectArm rest (index - 1)
+  | .payload _ _ _ body rest =>
+      if index = 0 then some (bracedData body) else selectArm rest (index - 1)
+  | .wildcard body _ _ => some (bracedData body)
 
 end Gabbro.Core.Base.Impl
