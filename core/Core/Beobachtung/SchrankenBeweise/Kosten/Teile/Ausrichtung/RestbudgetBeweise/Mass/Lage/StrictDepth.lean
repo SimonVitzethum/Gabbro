@@ -235,7 +235,7 @@ theorem gespeicherteFunktionAnzahl_strict_mitMasse {u : Ast.Unit} {r : Rahmen}
   have aktiveGleich : (r.aktiveMasse name.val).length =
       (gespeicherteMasse name.val r.fortsetzungen).length + 1 := by
     rw [Rahmen.aktiveMasse, named, massValue, eintrag]
-    simp only [Option.toList_some, List.length_cons]
+    simp only [Option.toList_some, List.length_append, List.length_cons, List.length_nil]
     omega
   have bounded := kostenMassAktivierungen_le good ordered found interval
   have strict : gespeicherteNameAnzahl name.val r.fortsetzungen + 1 ≤ kern.aktivierungen := by
