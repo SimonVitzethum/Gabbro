@@ -91,4 +91,86 @@ theorem restProfilRueckkante_verlegt (prefix suffix : List (Option KostenRestOrt
   rw [show prefix.length + edge - distance = prefix.length + (edge - distance) by omega]
   exact relocated target
 
+/-- A while's emitted back instruction selects the two charged rows at its
+    actual source and destination offsets. -/
+theorem whileRestProfil_rueckkante (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (a : Surface.BoundedWhileArgs scope result) {rows : KostenRestProfil}
+    (profile : stmtRestProfil oracle pc tail
+      (.whileBounded a.condition a.bound a.staticBound a.nonnegative a.overflow a.body) = some rows) :
+    let tree := Stmt.whileBounded a.condition a.bound a.staticBound a.nonnegative a.overflow a.body
+    ∃ edge next,
+      let jump := (expr 0 a.condition).code.length + (bracedBlock a.body).code.length + 1
+      (stmt tree).code[edge]? = some (.zurueckSprung jump) ∧
+        jump ≤ edge ∧ rows[edge - jump]? = some next ∧ rows[edge]? = some (next.zahle 1) := by
+  dsimp only
+  simp only [stmtRestProfil] at profile
+  obtain ⟨bodyCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+  cases same
+  let init := (expr 0 a.bound).code.length + 1
+  let cond := (expr 0 a.condition).code.length
+  let jump := cond + (bracedBlock a.body).code.length + 1
+  let layout := schleifenRestZeilen tail (pc + init + cond) init cond bodyCost 0 (boundSchranke a.bound)
+  have bodyLength := bracedRestProfil_laenge _ _ _ a.body bodyProfile
+  obtain ⟨next, target, current, _⟩ :=
+    schleifenRestZeilen_rueckkante tail (pc + init + cond) init cond bodyCost 0
+      (boundSchranke a.bound) bodyRows []
+  rw [List.append_nil, bodyLength] at target current
+  let prefix := (expr 0 a.bound).code ++ [.setzePasszahl 0 (cond + 1)] ++
+    (expr 0 a.condition).code ++ [whileInstruction a.condition (bracedBlock a.body) a.overflow] ++
+    (bracedBlock a.body).code
+  have edge : layout.1.length + (bracedBlock a.body).code.length = prefix.length := by
+    simp only [layout, schleifenRestZeilen_kopf_laenge, prefix, init, cond,
+      List.length_append, List.length_singleton]
+  refine ⟨layout.1.length + (bracedBlock a.body).code.length, next, ?_, ?_, target, current⟩
+  · rw [edge]
+    change (prefix ++ [.zurueckSprung jump])[prefix.length]? = some (.zurueckSprung jump)
+    rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+  · simp only [layout, schleifenRestZeilen_kopf_laenge, init, cond]
+    omega
+
+/-- A range's emitted back instruction targets its test row, because its
+    separate condition fragment has length zero. -/
+theorem forRestProfil_rueckkante (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (a : Surface.ForRangeArgs scope result) {rows : KostenRestProfil}
+    (profile : stmtRestProfil oracle pc tail
+      (.forRange a.name a.ordinary a.lower a.upper a.staticBounds a.overflow a.body) = some rows) :
+    let tree := Stmt.forRange a.name a.ordinary a.lower a.upper a.staticBounds a.overflow a.body
+    ∃ edge next,
+      let jump := (bracedBlock a.body).code.length + 1
+      (stmt tree).code[edge]? = some (.forNaechster jump (rangeBinding a.name a.lo a.hi).type) ∧
+        jump ≤ edge ∧ rows[edge - jump]? = some next ∧ rows[edge]? = some (next.zahle 1) := by
+  dsimp only
+  simp only [stmtRestProfil] at profile
+  obtain ⟨bodyCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+  cases same
+  let endpoints := (expr 0 a.lower).code ++ (expr 1 a.upper).code
+  let init := (expr 0 a.lower).code.length + (expr 1 a.upper).code.length + 1
+  let bodyCode := (bracedBlock a.body).code
+  let index := (rangeBinding a.name a.lo a.hi).type
+  let setup := Befehl.forAnfang 0 1 index (bodyCode.length + 4)
+    (BracedBlock.rangeUses a.name a.body).1 ((BracedBlock.rangeUses a.name a.body).2 && a.overflow.isNone)
+  let jump := bodyCode.length + 1
+  let layout := schleifenRestZeilen tail (pc + init) init 0 bodyCost 1 (forSchranke a.lower a.upper)
+  have bodyLength := bracedRestProfil_laenge _ _ _ a.body bodyProfile
+  obtain ⟨next, target, current, _⟩ :=
+    schleifenRestZeilen_rueckkante tail (pc + init) init 0 bodyCost 1
+      (forSchranke a.lower a.upper) bodyRows [tail.zahle 1]
+  simp only [bodyLength, Nat.zero_add, List.append_assoc, List.singleton_append] at target current
+  let prefix := endpoints ++ [setup] ++ [forInstruction (bracedBlock a.body) a.overflow] ++ bodyCode
+  have edge : layout.1.length + bodyCode.length = prefix.length := by
+    simp only [layout, schleifenRestZeilen_kopf_laenge, prefix, init, endpoints, Nat.add_zero,
+      List.length_append, List.length_singleton]
+  refine ⟨layout.1.length + bodyCode.length, next, ?_, ?_, ?_, ?_⟩
+  · rw [edge]
+    change (prefix ++ [.forNaechster jump index] ++ [.blockEnde 1])[prefix.length]? =
+      some (.forNaechster jump index)
+    rw [List.append_assoc, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+      List.singleton_append, List.getElem?_cons_zero]
+  · simp only [layout, schleifenRestZeilen_kopf_laenge, init, Nat.add_zero, bodyCode]
+    omega
+  · simpa only [List.append_assoc, List.singleton_append] using target
+  · simpa only [List.append_assoc, List.singleton_append] using current
+
 end Gabbro.Core.Beobachtung
