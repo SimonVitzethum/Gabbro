@@ -8,7 +8,7 @@ public import Core.Ast.LowLevel.Iommu.FaultActivation
 public import Core.Ast.LowLevel.Mem.RegionObligations
 public import Core.Ast.LowLevel.Mem.SpaceObligations
 public import Core.Ast.LowLevel.Mem.VirtObligations
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtMeaning
+public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
 
 @[expose] public section
 

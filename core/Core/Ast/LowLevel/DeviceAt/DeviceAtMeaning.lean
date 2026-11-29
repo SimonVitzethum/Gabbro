@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceSpace
+public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
 
 @[expose] public section
 
