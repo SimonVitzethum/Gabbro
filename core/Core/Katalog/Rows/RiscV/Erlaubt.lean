@@ -21,9 +21,13 @@ open Gabbro.Core.Speicher.Graph
 /-- The six events: initial writes, then `a₁; b₁` and `a₂; b₂`. -/
 inductive SbRvEv where
   | ix | iy | a1 | b1 | a2 | b2
-  deriving DecidableEq, Repr, Fintype
+  deriving DecidableEq, Repr
 
 open SbRvEv
+
+instance : Fintype SbRvEv where
+  elems := {ix, iy, a1, b1, a2, b2}
+  complete := by intro x; cases x <;> simp
 
 abbrev sbRvLab : SbRvEv → Etikett Bool Nat
   | ix => ⟨.schreiben, false, .rlx, 0, 0⟩
@@ -87,7 +91,7 @@ theorem sb_erlaubt : SbErlaubtAussage := by
     decide
   · show sbRvPo a2 b2
     decide
-  · exact ⟨iy, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, by decide⟩
-  · exact ⟨ix, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨iy, Or.inl ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 end Gabbro.Core.Katalog.Rows.RiscV
