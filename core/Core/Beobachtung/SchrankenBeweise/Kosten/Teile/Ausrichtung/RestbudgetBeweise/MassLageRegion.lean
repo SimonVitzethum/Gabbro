@@ -16,7 +16,7 @@ open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- The end of a declared kernel's measure prologue in the installed code. -/
-def MassPrologEnde (u : Ast.Unit) {kern : FunktionsKern}
+def MassPrologEnde (u : Ast.Unit) (kern : FunktionsKern)
     (m : Measure kern.koerper.1) (ende : Nat) : Prop :=
   ∃ pre post header, (programm u).code =
       (pre ++ [header]) ++ (measurePrologue (some m)).code ++ post ∧
@@ -24,13 +24,13 @@ def MassPrologEnde (u : Ast.Unit) {kern : FunktionsKern}
 
 /-- A counter is in the body of a declared kernel when it is at or past the
     end of that kernel's measure prologue. -/
-def MassImRumpf (u : Ast.Unit) {kern : FunktionsKern}
+def MassImRumpf (u : Ast.Unit) (kern : FunktionsKern)
     (m : Measure kern.koerper.1) (pc : Nat) : Prop :=
-  ∃ ende, MassPrologEnde u m ende ∧ ende ≤ pc
+  ∃ ende, MassPrologEnde u kern m ende ∧ ende ≤ pc
 
 /-- A counter is in the prologue of a declared kernel when it lies after the
     function address and before the end of that kernel's measure prologue. -/
-def MassImProlog (u : Ast.Unit) {kern : FunktionsKern}
+def MassImProlog (u : Ast.Unit) (kern : FunktionsKern)
     (m : Measure kern.koerper.1) (pc : Nat) : Prop :=
   ∃ pre post header, (programm u).code =
       (pre ++ [header]) ++ (measurePrologue (some m)).code ++ post ∧
@@ -39,7 +39,7 @@ def MassImProlog (u : Ast.Unit) {kern : FunktionsKern}
 /-- Every declared kernel with a measure has a prologue end. -/
 theorem MassPrologEnde.exists {u : Ast.Unit} {name : Identifier} {kern : FunktionsKern}
     {m : Measure kern.koerper.1} (found : findeKern u.2 name = some kern)
-    (declared : kern.mass = some m) : ∃ ende, MassPrologEnde u m ende := by
+    (declared : kern.mass = some m) : ∃ ende, MassPrologEnde u kern m ende := by
   obtain ⟨pre, post, header, layout⟩ := findeKern_measurePrologue (u := u) found declared
   exact ⟨((pre ++ [header]) ++ (measurePrologue (some m)).code).length, pre, post, header, layout, rfl⟩
 
@@ -49,7 +49,7 @@ theorem pruefeMass_nachfolger_imRumpf {u : Ast.Unit} {pc slot : Nat}
     (head : (programm u).code[pc]? = some (.pruefeMass slot))
     (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup) :
     ∃ name kern m, findeKern u.2 name = some kern ∧ kern.mass = some m ∧
-      MassImRumpf u m (pc + 1) := by
+      MassImRumpf u kern m (pc + 1) := by
   obtain ⟨name, kern, m, pre, post, mem, foundMaybe, declared, header,
     tail, code, position, zero⟩ := programm_pruefeMass_herkunft (u := u) head
   have found := foundMaybe nodup
