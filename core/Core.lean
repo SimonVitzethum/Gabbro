@@ -274,6 +274,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.QuellVergleichFaden
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 public import Core.Ast.Aggregate.InternalState.StaticCheck
@@ -284,6 +285,8 @@ public import Core.Ast.Aggregate.InternalState.SourceFactsRegistry
 public import Core.Ast.Aggregate.InternalState.DirectExecution
 public import Core.Ast.Aggregate.InternalState.IndexRegistry
 public import Core.Ast.LowLevel.Proofs.DeviceBoundaryRegistry
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsUnit
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.LoweringAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
