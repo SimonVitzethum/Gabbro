@@ -37,7 +37,6 @@ theorem SeqBand.named {code : List Befehl} {places : List (Option KostenRestOrt)
   cases here
   refine ⟨⟨owner, next⟩, ?_, ?_, ?_⟩
   · rw [hnext]
-    rfl
   · rfl
   · simpa only [KostenRestOrt.zeile] using drop
 
@@ -75,8 +74,9 @@ theorem SeqBandNamed.append {c1 c2 : List Befehl}
   · have head1 : c1[i]? = some b := by
       rwa [List.getElem?_append_left left] at head
     by_cases strict : i + 1 < c1.length
-    · have place1 : p1[i]? = some (some p) := by
-        rwa [List.getElem?_append_left left] at place
+    ·       have place1 : p1[i]? = some (some p) := by
+        rw [List.getElem?_append_left (by rw [len1]; exact left)] at place
+        exact place
       obtain ⟨p', next, sprung⟩ := folge1 i b counts strict head1 seq p place1
       refine ⟨p', ?_, sprung⟩
       rw [List.getElem?_append_left (by rw [len1]; omega)]
