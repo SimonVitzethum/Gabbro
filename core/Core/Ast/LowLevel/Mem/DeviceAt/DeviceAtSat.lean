@@ -160,14 +160,14 @@ private theorem devHeldIndexStart (k : Katalog) (granule : k.plattform.ziel.seit
     List.foldl_cons, List.foldl_nil, List.map_cons, List.map_nil, granule,
     show max 0 4096 = 4096 from rfl]
 
-private theorem devHeldSpace (k : Katalog) :
+private theorem devHeldSpace (k : Katalog) (granule : k.plattform.ziel.seitengranule = 4096) :
     heldDeviceSpace k.plattform.ziel
       (I.startzustand (memUnit k devWitnessOp) (devWitnessStart k)).2 entryContext 1 =
       some ⟨⟨4096, 8192⟩, []⟩ := by
   change Option.map Prod.snd (heldDeviceSpaceIndex k.plattform.ziel
     (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1) =
     some ⟨⟨4096, 8192⟩, []⟩
-  rw [devHeldIndexStart k x86Granule [devWitnessOp]]
+  rw [devHeldIndexStart k granule [devWitnessOp]]
   rfl
 
 def DeviceAtErfuellbarAussage : Prop := MemErfuellbarAussage .deviceAt
@@ -187,7 +187,8 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
     unfold Strecke.getrennt
     change 4096 ≤ 0x10000000 ∨ 0x10000200 ≤ 0
     exact Or.inl (by omega)
-  have hspace : heldDeviceSpace k.plattform.ziel s entryContext 1 = some space := devHeldSpace k
+  have hspace : heldDeviceSpace k.plattform.ziel s entryContext 1 = some space :=
+    devHeldSpace k x86Granule
   have hinside : 0 < devWitnessN ∧ space.extent.von ≤ devWitnessA ∧
       devWitnessA + devWitnessN ≤ space.extent.bis := by
     change 0 < 512 ∧ 4096 ≤ 5000 ∧ 5000 + 512 ≤ 8192
@@ -339,43 +340,44 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
       simp only [Option.map_some] at held
       have hspace : region = space := (Option.some.inj held).symm
       subst region
+      constructor
+      · intro other r hr otherSlot
+        have hram : r.extent = devWitnessExtent := by
+          simp only [heldMemRegion, memStartBooking] at hr
+          cases hget : (s.lokal entryContext).regions[other]? with
+          | none => simp [hget] at hr
+          | some slotRegion =>
+            have hlt : other < 1 := (List.getElem?_eq_some_iff.mp hget).1
+            have hother : other = 0 := by omega
+            subst other
+            simp only [List.getElem?_cons_zero] at hget
+            cases Option.some.inj hget
+            simp only [Option.join_some, decide_true, Bool.and_eq_true, true_and] at hr
+            exact Option.some.inj hr
+        rw [hram]
+        unfold Strecke.getrennt
+        change 8192 ≤ devWitnessExtent.von ∨ devWitnessExtent.bis ≤ 4096
+        change 8192 ≤ 0 ∨ 4096 ≤ 4096
+        omega
+      · intro a byte imageByte
+        change (if a = 0 then some 0 else none) = some byte at imageByte
+        split at imageByte
+        · rename_i azero
+          subst a
+          intro inWindow
+          change 4096 ≤ 0 ∧ 0 < 8192 at inWindow
+          omega
+        · cases imageByte
     · have noheld : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
         change heldDeviceSpace k.plattform.ziel
           (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext slot = none
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, devDeviceSlotsStart k [devWitnessOp]]
         have hne : 1 ≠ slot := by intro equal; exact hslot equal.symm
-        simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hne, if_false,
-          Option.map_none, List.idxOf?_nil]
+        have hidx : ([1] : List Nat).idxOf? slot = none := by
+          simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hne, if_false, List.idxOf?_nil]
+        rw [heldDeviceSpace, heldDeviceSpaceIndex, devDeviceSlotsStart k [devWitnessOp], hidx]
+        rfl
       rw [nohold] at held
       cases held
-    constructor
-    · intro other r hr otherSlot
-      have hram : r.extent = devWitnessExtent := by
-        simp only [heldMemRegion, memStartBooking] at hr
-        cases hget : (s.lokal entryContext).regions[other]? with
-        | none => simp [hget] at hr
-        | some slotRegion =>
-          have hlt : other < 1 := (List.getElem?_eq_some_iff.mp hget).1
-          have hother : other = 0 := by omega
-          subst other
-          simp only [List.getElem?_cons_zero] at hget
-          cases Option.some.inj hget
-          simp only [Option.join_some, decide_true, Bool.and_eq_true, true_and] at hr
-          exact Option.some.inj hr
-      rw [hram]
-      unfold Strecke.getrennt
-      change 8192 ≤ devWitnessExtent.von ∨ devWitnessExtent.bis ≤ 4096
-      change 8192 ≤ 0 ∨ 4096 ≤ 4096
-      omega
-    · intro a byte imageByte
-      change (if a = 0 then some 0 else none) = some byte at imageByte
-      split at imageByte
-      · rename_i azero
-        subst a
-        intro inWindow
-        change 4096 ≤ 0 ∧ 0 < 8192 at inWindow
-        omega
-      · cases imageByte
 
 def DeviceAtAussage : Prop :=
   memObligationsKern .deviceAt ∧ DeviceAtMeaningAussage ∧ DeviceAtNoRamOverlapAussage ∧
