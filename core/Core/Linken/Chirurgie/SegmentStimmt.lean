@@ -80,6 +80,19 @@ theorem zustandsBedarfBei_stimmt (p : Fragment) (c : Kontext) {s s' : Zustand}
   · rw [← h.2]
     exact guard
 
+/-- Neither the frame transfer nor the machine effect changes the liveness map. These are the two
+    equations needed to carry region agreement through a private step. -/
+theorem nach_regionLive (b : Befehl) (c : Kontext) (s : Zustand) :
+    Gabbro.Core.Ast.Semantik.Zustand.regionLive (b.nach c s) =
+      Gabbro.Core.Ast.Semantik.Zustand.regionLive s := by
+  rfl
+
+theorem maschinennach_regionLive (b : Befehl) (t : Nat) (c : Kontext) (s u : Zustand) :
+    Gabbro.Core.Ast.Semantik.Zustand.regionLive (b.maschinennach t c s u) =
+      Gabbro.Core.Ast.Semantik.Zustand.regionLive u := by
+  unfold Befehl.maschinennach Gabbro.Core.Ast.Semantik.Zustand.regionLive
+  cases (b.plan (s.lokal c) 0).aktion <;> rfl
+
 /-- Assigning a core to a context changes no entry condition: an entry state lives in the status and
     the local state of its context. -/
 theorem eintrittszustand_mit_kern (m : Modul) (s : Zustand) (k : Nat) (kern : KernZustand Nat) :

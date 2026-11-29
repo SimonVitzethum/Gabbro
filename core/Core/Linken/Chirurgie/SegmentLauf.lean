@@ -22,20 +22,16 @@ theorem offeneLaufChirurgie_segment_mitRegion
     (h : ChirurgieSegment plan)
     (hregion : ∀ (frag : Fragment), linke plan = some frag →
       ∀ (ρ : I.Lauf (frag.einheit plan.plattform)) (_ : I.Laeufe _ ρ)
-        (t : I.Schnitt _ ρ) (op : PartielleOperation) (args : Operanden op),
-        (kanonischeVerwendung _).bedarf ρ t op args →
-        ∃ (m : Modul) (_ : m ∈ plan.module) (off : Nat) (c : Kontext) (i₀ : Nat),
-          i₀ ≤ t.val ∧
-          (∀ j, i₀ ≤ j → j ≤ t.val →
-            Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j) =
-          Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand i₀))) :
+        (t : I.Schnitt _ ρ) (i₀ : Nat), i₀ ≤ t.val →
+        ∀ j, i₀ ≤ j → j ≤ t.val →
+          Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j) =
+            Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand i₀)) :
     OffeneLaufChirurgieAussage plan := by
   classical
   intro frag hlink ρ hρ t op args need
   obtain ⟨m, hm, off, c, i₀, hle, hentry, hguardm, hschritte⟩ :=
     h frag hlink ρ hρ t op args need
-  obtain ⟨_m', _hm', _off', _c', _i₀', _hle', hreg⟩ :=
-    hregion frag hlink ρ hρ t op args need
+  have hreg := hregion frag hlink ρ hρ t i₀ hle
   let n := t.val - i₀
   have hn : i₀ + n = t.val := by omega
   let sBasis := zustandImModul off c (ρ.zeit.zustand i₀)
@@ -68,7 +64,7 @@ theorem offeneLaufChirurgie_segment_mitRegion
         · change StimmtAmKontext c sStart sBasis
           exact ⟨rfl, rfl⟩
         · change ((sStart.kerne 0).laeuft = some c)
-          simp only [sStart, Function.update_self]
+          simp only [sStart, Function.update_self, kernStart]
     | succ k ih =>
         have hklt : k < n := Nat.lt_of_succ_le hk
         have hI := ih (Nat.le_of_lt hklt)
@@ -88,11 +84,12 @@ theorem offeneLaufChirurgie_segment_mitRegion
           have hnach : StimmtAmKontext c (b.nach c (sm k))
               (b.nach c (zustandImModul off c (ρ.zeit.zustand (i₀ + k)))) :=
             nach_stimmt b c hI.1 hregion_eq
+          have hM : SchrittBeiM k := ⟨hklt, hs⟩
           have hsm_succ : sm (k + 1) = b.maschinennach k c (sm k) (b.nach c (sm k)) := by
             dsimp only [sm]
-            have hM : SchrittBeiM k := ⟨hklt, hs⟩
-            rw [hM]
-            simp only [↓reduceDIte, schrittB, hs, ↓reduceDIte]
+            rw [dif_pos hM]
+            dsimp only [schrittB]
+            rw [dif_pos hs]
           refine ⟨?_, ?_, ?_⟩
           · rw [hsm_succ]
             refine stimmtAmKontext_trans c
@@ -101,7 +98,7 @@ theorem offeneLaufChirurgie_segment_mitRegion
             exact stimmtAmKontext_symm c hstimmt'
           · rw [hsm_succ]
             exact maschinennach_erhaelt_laeuft b k c (sm k) (b.nach c (sm k)) 0 hI.2.1
-          · rw [hsm_succ]
+          · rw [hsm_succ, maschinennach_regionLive, nach_regionLive]
             exact hI.2.2
         · have hleft : StimmtAmKontext c (ρ.zeit.zustand (i₀ + k + 1))
               (ρ.zeit.zustand (i₀ + k)) := by
@@ -112,14 +109,17 @@ theorem offeneLaufChirurgie_segment_mitRegion
           have hzm : StimmtAmKontext c (zustandImModul off c (ρ.zeit.zustand (i₀ + k + 1)))
               (zustandImModul off c (ρ.zeit.zustand (i₀ + k))) :=
             stimmtAmKontext_zustandImModul off c hleft
+          have hM : ¬ SchrittBeiM k := fun hM => hs hM.2
           have hsm_succ : sm (k + 1) = sm k := by
             dsimp only [sm]
-            have hM : ¬ SchrittBeiM k := fun hM => hs hM.2
-            rw [hM]
-            simp only [↓reduceDIte]
-          refine ⟨?_, hI.2.1, hI.2.2⟩
-          rw [hsm_succ]
-          exact stimmtAmKontext_trans c hI.1 (stimmtAmKontext_symm c hzm)
+            rw [dif_neg hM]
+          refine ⟨?_, ?_, ?_⟩
+          · rw [hsm_succ]
+            exact stimmtAmKontext_trans c hI.1 (stimmtAmKontext_symm c hzm)
+          · rw [hsm_succ]
+            exact hI.2.1
+          · rw [hsm_succ]
+            exact hI.2.2
   let geo : Gelegenheit :=
     { core := some 0, interrupt := fun _ => false, interrupts := [], delivery := fun _ => false,
       medium := false, crash := false, cycles := 0 }
@@ -136,27 +136,31 @@ theorem offeneLaufChirurgie_segment_mitRegion
         by_cases hklt : k < n
         · by_cases hs : SchrittBei k
           · have hM : SchrittBeiM k := ⟨hklt, hs⟩
-            obtain ⟨b, hbpriv, hhead, hstimmt'⟩ := hs
+            obtain ⟨b, hbpriv, hhead, _hstimmt'⟩ := hs
             have hI := hinv k (Nat.le_of_lt hklt)
             have hhead_sm : kopf m.fragment.code (sm k) c = some b := by
               rw [kopf_stimmt m.fragment.code c hI.1]
               exact hhead
             have hsm_succ : sm (k + 1) = b.maschinennach k c (sm k) (b.nach c (sm k)) := by
               dsimp only [sm]
-              rw [hM]
-              simp only [↓reduceDIte, schrittB, hs, ↓reduceDIte]
-            refine Takt.schritt rfl ?_
+              rw [dif_pos hM]
+              dsimp only [schrittB]
+              rw [dif_pos hs]
+            have hspM : spM k = some (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) := by
+              dsimp only [spM]
+              rw [dif_pos hM]
+            refine Takt.schritt hspM ?_
             change I.Schritt E.einrichtung E.system E.katalog hwM k (sm k)
               (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) (sm (k + 1))
             rw [hsm_succ]
             refine .kontext ?_ ?_ ?_ ?_
             · change (if SchrittBeiM k then geo else ruhigeGelegenheit).crash = false
-              rw [hM]
+              rw [dif_pos hM]
               rfl
             · unfold KannSchreiten
               refine ⟨0, ?_, hI.2.1, ?_⟩
               · change (if SchrittBeiM k then geo else ruhigeGelegenheit).core = some 0
-                rw [hM]
+                rw [dif_pos hM]
                 rfl
               · exact (kopf_aktiv m.fragment.code (sm k) c b hhead_sm).1
             · refine ⟨b, hhead_sm, ?_⟩
@@ -166,24 +170,26 @@ theorem offeneLaufChirurgie_segment_mitRegion
           · have hM : ¬ SchrittBeiM k := fun hM => hs hM.2
             have hsm_succ : sm (k + 1) = sm k := by
               dsimp only [sm]
-              rw [hM]
-              simp only [↓reduceDIte]
-            refine Takt.wartet rfl hsm_succ ?_
+              rw [dif_neg hM]
+            have hspM : spM k = none := by
+              dsimp only [spM]
+              rw [dif_neg hM]
+            refine Takt.wartet hspM hsm_succ ?_
             apply keinSchritt_ruhig E.einrichtung E.system E.katalog hwM k (sm k)
             · change (if SchrittBeiM k then geo else ruhigeGelegenheit) = ruhigeGelegenheit
-              rw [hM]
-              rfl
+              rw [dif_neg hM]
             · rfl
         · have hM : ¬ SchrittBeiM k := fun hM => hklt hM.1
           have hsm_succ : sm (k + 1) = sm k := by
             dsimp only [sm]
-            rw [hM]
-            simp only [↓reduceDIte]
-          refine Takt.wartet rfl hsm_succ ?_
+            rw [dif_neg hM]
+          have hspM : spM k = none := by
+            dsimp only [spM]
+            rw [dif_neg hM]
+          refine Takt.wartet hspM hsm_succ ?_
           apply keinSchritt_ruhig E.einrichtung E.system E.katalog hwM k (sm k)
           · change (if SchrittBeiM k then geo else ruhigeGelegenheit) = ruhigeGelegenheit
-            rw [hM]
-            rfl
+            rw [dif_neg hM]
           · rfl }
   obtain ⟨tm, _htm_le, htm_state⟩ := Zeitlauf.schnitt_deckt ρm n
   refine ⟨m, hm, hwM, ρm, ?_, tm, ?_⟩
@@ -195,6 +201,8 @@ theorem offeneLaufChirurgie_segment_mitRegion
     have hguard_sm : zustandsBedarfBei m.fragment c (sm n) op args :=
       zustandsBedarfBei_stimmt m.fragment c (stimmtAmKontext_symm c hsm_n) op args hguardm
     rw [htm_state, tabellen_guard_form]
+    change ∃ c b, kopf m.fragment.code (sm n) c = some b ∧
+      b.guard ((sm n).lokal c) = some ⟨op, args⟩
     simpa only [zustandsBedarfBei] using hguard_sm
 
 end Gabbro.Core.Linken
