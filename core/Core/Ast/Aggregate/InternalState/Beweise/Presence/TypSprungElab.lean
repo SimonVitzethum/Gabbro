@@ -121,7 +121,8 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                     omega
   | forTest exit handler =>
       apply reach
-      simp only [Befehl.auswerten, Id.run, Id.pure_eq] at ok ⊢
+      simp only [Befehl.auswerten, Id.run] at ok ⊢
+      dsimp at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
@@ -160,7 +161,8 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 omega
   | forNaechster back index =>
       apply reach
-      simp only [Befehl.auswerten, Id.run, Id.pure_eq] at ok ⊢
+      simp only [Befehl.auswerten, Id.run] at ok ⊢
+      dsimp at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
