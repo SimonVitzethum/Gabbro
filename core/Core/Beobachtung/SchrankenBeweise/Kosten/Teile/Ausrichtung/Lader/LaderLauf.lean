@@ -32,7 +32,8 @@ private theorem decl_code_nichtleer (tree : Decl before after) : 0 < (decl tree)
         List.length_append, List.length_cons, List.length_nil]
       have := expr_code_nichtleer 0 value
       omega
-  | _ => simp [decl, asyncFunctionFragment]
+  | _ => simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+      asyncFunctionFragment, List.length_append, List.length_cons, List.length_nil] <;> omega
 
 theorem LaderDeclCode.laenge_pos (tree : Decl before after) : 0 < (LaderDeclCode tree).length := by
   have hpos := decl_code_nichtleer tree
