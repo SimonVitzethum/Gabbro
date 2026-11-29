@@ -83,6 +83,11 @@ def capsWert (frame : ExecFrame) (dest : Nat) (feature : Option Nat) : Nat :=
   | none => 1
   | some _ => ((frame.werte dest).getD (dest % 2)) % 2
 
+/-- The cycle value reported from a frame slot. No per-core counter exists in
+    the machine state, so this is only a report, not a monotonicity claim. -/
+def cyclesWert (frame : ExecFrame) (dest : Nat) : Nat :=
+  (frame.werte dest).getD dest
+
 def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext) :
     Option ExecFrame :=
   let frame := s.lokal c
@@ -130,7 +135,7 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
       if frame.current.isSome ∧ ¬ frame.halted then
         let wert := (frame.werte dest).getD dest
         pure { frame with
-          werte := Function.update frame.werte dest (some wert)
+          werte := Function.update frame.werte dest (some (cyclesWert frame dest))
           result := some (.cyclesRead dest) }
       else none
 
