@@ -328,7 +328,7 @@ theorem fragA_akzeptiert : Akzeptiert (fragA.einheit .x86_64) := by
   refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, fun b => Befehl.regelLokal fragA .x86_64 b,
     ⟨Aussen.zulassung_m2 _, ?_⟩, Beobachtung.fragment_fluss_lokal fragA .x86_64
       (fun b hb => fragA_rein b hb), schrankenLokal_leer (E := E) rfl rfl rfl,
-    abschnittWartefrei_ohne_blockade E (fun _ _ _ hb => hb), hdom⟩, ?_, ?_⟩
+    abschnittWartefrei_ohne_blockade E (fun _ _ _ hb => hb), hdom, List.nodup_nil⟩, ?_, ?_⟩
   · apply aussen_gueltig_aus_kontext
     intro run t s c w spur next step
     cases step with

@@ -291,7 +291,7 @@ private theorem jlWaechter (code : List ExecInstruction) :
     exact (hne rfl).elim
 private theorem jlAkzeptiert (code : List ExecInstruction) :
     Annahme.Akzeptiert (execProgram Plattform.x86_64.katalog code) := by
-  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_, ?_, ?_, ?_, ?_, ?_, List.nodup_nil⟩,
     jlKlauseln code, jlWaechter code⟩
   · intro i
     exact execRegelLokal Plattform.x86_64.katalog i
