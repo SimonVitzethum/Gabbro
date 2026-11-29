@@ -13,26 +13,28 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
-/-- The open run surgery for an interleaved segment, under the one additional premise that the
-    model's liveness map is constant on the segment. The premise is necessary for the step transfer:
-    `Befehl.nach` of the private instruction `bindeRegion` reads `s.regionLive`, which the segment
-    premise's `StimmtAmKontext` does not carry. Everything else — interleaved ticks, the hardware
-    construction and the guard transfer — is proved from `ChirurgieSegment` alone. -/
-theorem offeneLaufChirurgie_segment_mitRegion
+/-- The open run surgery for an interleaved segment. The segment data carry that the liveness map
+    is unchanged on every segment tick, which the step transfer needs: `Befehl.nach` of the private
+    instruction `bindeRegion` reads `s.regionLive`, and `StimmtAmKontext` does not carry it. -/
+theorem offeneLaufChirurgie_segment
     (plan : Bauplan)
-    (h : ChirurgieSegment plan)
-    (hregion : ∀ (frag : Fragment), linke plan = some frag →
-      ∀ (ρ : I.Lauf (frag.einheit plan.plattform)) (_ : I.Laeufe _ ρ)
-        (t : I.Schnitt _ ρ) (i₀ : Nat), i₀ ≤ t.val →
-        ∀ j, i₀ ≤ j → j ≤ t.val →
-          Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j) =
-            Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand i₀)) :
+    (h : ChirurgieSegment plan) :
     OffeneLaufChirurgieAussage plan := by
   classical
   intro frag hlink ρ hρ t op args need
-  obtain ⟨m, hm, off, c, i₀, hle, hentry, hguardm, hschritte⟩ :=
+  obtain ⟨m, hm, off, c, i₀, hle, hentry, hguardm, hregStep, hschritte⟩ :=
     h frag hlink ρ hρ t op args need
-  have hreg := hregion frag hlink ρ hρ t i₀ hle
+  have hreg : ∀ j, i₀ ≤ j → j ≤ t.val →
+      Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j) =
+        Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand i₀) := by
+    intro j hj1 hj2
+    induction j with
+    | zero => rw [show i₀ = 0 by omega]
+    | succ j ih =>
+      rcases Nat.lt_or_ge j i₀ with hlt | hge
+      · rw [show j + 1 = i₀ by omega]
+      · rw [hregStep j hge (by omega)]
+        exact ih hge (by omega)
   let n := t.val - i₀
   have hn : i₀ + n = t.val := by omega
   let sBasis := zustandImModul off c (ρ.zeit.zustand i₀)

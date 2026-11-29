@@ -31,6 +31,9 @@ def ChirurgieSegment (plan : Bauplan) : Prop :=
         i₀ ≤ t.val ∧
         Eintrittszustand m (zustandImModul off c (ρ.zeit.zustand i₀)) ∧
         zustandsBedarfBei m.fragment c (zustandImModul off c (ρ.zeit.zustand t.val)) op args ∧
+        (∀ j, i₀ ≤ j → j < t.val →
+          Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand (j + 1)) =
+            Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j)) ∧
         ∀ j, i₀ ≤ j → j < t.val →
           StimmtAmKontext c (ρ.zeit.zustand (j + 1)) (ρ.zeit.zustand j) ∨
           ∃ b : Befehl, b.Privat ∧
