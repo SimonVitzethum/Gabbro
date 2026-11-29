@@ -96,7 +96,7 @@ def CyclesMeaningAussage : Prop :=
 
 def CapsJointAussage : Prop :=
   (ExecErfuellbarNach .cpuCaps fun «prefix» op =>
-    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 0 (some 0)) ∨
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 0 (some 0)) ∧
   (ExecErfuellbarNach .cpuCaps fun «prefix» op =>
     ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 1 (some 0))
 
