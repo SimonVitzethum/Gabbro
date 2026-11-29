@@ -167,7 +167,17 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           · exact keinTestAusKeinLoop (expr_keinLoop upper 1)
         · exact keinTestSingletonF (b := forAnfangInst) rfl
             (by simp only [forAnfangInst, kostenTaktart]; decide)
-      have headSupply : LoopTestSupplyOrt pc headCode
+      have headSupply := (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := 0)
+          (bodyCost := bodyCost) (cleanup := 1) (passes := forSchranke lower upper)
+          (bodyLength := bodyCode.length) (tail := tail) (name := name)
+          (vorCode := (expr 0 lower).code ++ (expr 1 upper).code ++ [forAnfangInst])
+          (testInst := forInstruction (bracedBlock body) overflow)
+          (bodyRows := bodyRows) (suffix := suffix) (by omega)
+          (by simp only [List.length_append, List.length_singleton, init])
+          cleanPrefix (by simp only [forInstruction, kostenTaktart])
+          (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
+          (by simpa only [bodyCode] using bodyLen) suffixHead)
+      have headSupply' : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some (KostenRestOrt.mk name r)))
           ((bodyRows.map (fun r => some (KostenRestOrt.mk name r)) ++
             [some (KostenRestOrt.mk name layout.2),
@@ -178,16 +188,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
             List.nil_append, List.map_cons, List.map_nil, Nat.sub_zero]
         simpa only [layout, vor1, Nat.add_zero, KostenRestZeile.vor_laenge,
           List.map_nil, List.map_cons, List.nil_append, List.append_nil,
-          List.append_assoc] using
-          (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := 0)
-          (bodyCost := bodyCost) (cleanup := 1) (passes := forSchranke lower upper)
-          (bodyLength := bodyCode.length) (tail := tail) (name := name)
-          (vorCode := (expr 0 lower).code ++ (expr 1 upper).code ++ [forAnfangInst])
-          (testInst := forInstruction (bracedBlock body) overflow)
-          (bodyRows := bodyRows) (suffix := suffix) (by omega) (by simp only [List.length_append, List.length_singleton, init])
-          cleanPrefix (by simp only [forInstruction, kostenTaktart])
-          (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
-          (by simpa only [bodyCode] using bodyLen) suffixHead)
+          List.append_assoc] using headSupply
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
           (bodyRows.map (fun r => some ⟨name, r⟩))
           ([some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix) := by
@@ -215,7 +216,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         some (KostenRestOrt.mk name (tail.zahle 1))]
       have mid := LoopTestSupplyOrt.append (tailPlaces := postPlaces) bodySupply postSupply
       have total := LoopTestSupplyOrt.append
-        (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
+        (tailPlaces := tailPlaces ++ postPlaces) headSupply' mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, index, tailPlaces, postPlaces,
         List.append_assoc, List.map_append, List.map_cons, List.map_nil,
