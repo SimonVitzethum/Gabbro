@@ -145,8 +145,9 @@ theorem typ_textIndex {base : Expr scope (.text capacity)} {offset : Expr scope 
   let index := (offset.wert env).wert
   have nonnegative : ¬ index < 0 := by
     intro negative
+    have negative' : (offset.wert env).wert < 0 := by simpa only [index] using negative
     have impossible : (base.wert env).bytes.size < (base.wert env).bytes.size := by
-      simpa only [if_pos negative] using bound
+      simpa only [if_pos negative'] using bound
     exact (Nat.lt_irrefl _ impossible)
   have fits : index.toNat < text.bytes.size := by
     simpa only [if_neg nonnegative, text, index] using bound
@@ -184,12 +185,18 @@ theorem typ_substring {base : Expr scope (.text capacity)}
           TemporaryValue (slot + 1) (first.wert env) frame)
         (observedLast) := by
       refine TypBewachter.eingang lastTyp (fun _ _ => ?_)
-      exact ⟨trivial, trivial⟩
+      exact trivial
     refine TypBewachter.anhaengen combined lastReady ?_ ?_ (by omega) ?_
     · intro frame h i v mem
-      exact h i v (List.mem_append_left _ mem)
+      exact h i v (by
+        have split : (i, v) ∈ base.LeseAnforderungen env ∨ (i, v) ∈ first.LeseAnforderungen env := by
+          simpa only [List.mem_append] using mem
+        simp only [List.mem_append]
+        exact split.elim Or.inl (fun hf => Or.inr (Or.inl hf)))
     · intro frame h i v mem
-      exact h i v (List.mem_append_right _ (List.mem_append_right _ mem))
+      exact h i v (by
+        simp only [List.mem_append]
+        exact Or.inr (Or.inr mem))
     · intro previous after values final preserve
       exact ⟨(preserve slot (by omega)).trans values.1,
         (preserve (slot + 1) (by omega)).trans values.2, final⟩
@@ -202,9 +209,11 @@ theorem typ_substring {base : Expr scope (.text capacity)}
   let text := base.wert env
   let lower := (first.wert env).wert
   let upper := (last.wert env).wert
-  change 0 ≤ lower ∧ lower ≤ upper ∧ upper ≤ (text.bytes.size : Int) at bound
+  have allowed : 0 ≤ (first.wert env).wert ∧ (first.wert env).wert ≤ (last.wert env).wert ∧
+      (last.wert env).wert ≤ ((base.wert env).bytes.size : Int) := by
+    simpa only [lower, upper, text] using bound
   simp only [Befehl.auswerten, Id.run, Rahmen.zahl, baseValue, firstValue, lastValue,
-    Option.bind_some, textReadback _ (base.wert env), alsGanzzahl, Expr.wert, if_pos bound]
+    Option.bind_some, textReadback _ (base.wert env), alsGanzzahl, Expr.wert, if_pos allowed]
   rfl
 
 theorem typ_optionIsSome (ref : Local scope (indexOptionType count)) (visible : ref.visible)
@@ -386,7 +395,8 @@ theorem typ_tupleValue {ts : ExprItems scope types} (first : TypAusdruck env slo
       (a.LeseAnforderungen env ++ b.LeseAnforderungen env ++ ts.LeseAnforderungen env)
       (fun _ => True) (TupleTemps slot (_ :: _ :: types) ((Expr.tupleValue a b ts).wert env)) := by
     have combined := TypBewachter.zweiOperanden first second
-    refine TypBewachter.anhaengen combined tail ?_ ?_ (by omega) ?_
+    refine TypBewachter.anhaengen combined
+      (TypBewachter.eingang tail (fun _ _ => trivial)) ?_ ?_ (by omega) ?_
     · intro frame loaded i v mem
       exact loaded i v (List.mem_append_left _ mem)
     · intro frame loaded i v mem
