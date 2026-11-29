@@ -80,6 +80,7 @@ inductive Befehl where
   | prioritaet (grenze : Nat)
   | sendeUnterbrechung (vektor kern : Nat)
   | leiteLeitung (leitung kern prioritaet : Nat)
+  | emit (channel source : Nat)
 
 /-- Exact evaluation at the instruction boundary. Each result retains its source range. -/
 def Befehl.auswerten (b : Befehl) (frame : Rahmen) (live : Nat → Bool := fun _slot => false) : Rahmen :=
@@ -281,6 +282,13 @@ def Befehl.auswerten (b : Befehl) (frame : Rahmen) (live : Nat → Bool := fun _
   | .prioritaet .., frame => { frame with pc := frame.pc + 1 }
   | .sendeUnterbrechung .., frame => { frame with pc := frame.pc + 1 }
   | .leiteLeitung .., frame => { frame with pc := frame.pc + 1 }
+  | .emit channel source, frame =>
+    match frame.lokale[source]?.join.bind alsGanzzahl with
+    | none => frame.halt .ungueltigerWert
+    | some value =>
+      { frame with
+        pc := frame.pc + 1
+        ausgaben := frame.ausgaben ++ [.wert channel value.zahl.wert] }
 
 abbrev Bedarf := (op : PartielleOperation) × Operanden op
 
