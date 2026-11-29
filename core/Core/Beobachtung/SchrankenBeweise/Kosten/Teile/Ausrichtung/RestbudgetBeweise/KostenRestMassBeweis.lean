@@ -381,16 +381,19 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
   have headBody : (unitBody u.2).code[pc]? = some (.pruefeMass slot) := by
     have progEq : (programm u).code = (unitBody u.2).code ++ [.starte mainName, .ende] := by
       simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
+    have progLen : (programm u).code.length = (unitBody u.2).code.length + 2 := by rw [progEq]; simp
     rw [progEq] at head
     by_cases within : pc < (unitBody u.2).code.length
     · rwa [List.getElem?_append_left within] at head
-    · have ge : (unitBody u.2).code.length ≤ pc := Nat.le_of_not_gt within
-      have pcBound : pc < (programm u).code.length := (List.getElem?_eq_some_iff.mp (by simpa only [progEq] using head)).1
-      have idx : pc - (unitBody u.2).code.length = 0 ∨ pc - (unitBody u.2).code.length = 1 := by omega
-      rw [List.getElem?_append_right ge] at head
-      rcases idx with h0 | h1
-      · rw [h0] at head; simp only [List.getElem?_cons_zero] at head; cases head
-      · rw [h1] at head; simp only [List.getElem?_cons_zero, List.getElem?_nil] at head; cases head
+    · have pcBound : pc < (unitBody u.2).code.length + 2 := by
+        have b := (List.getElem?_eq_some_iff.mp head).1
+        simpa only [List.length_append, List.length_cons, List.length_nil] using b
+      have pcEq : pc = (unitBody u.2).code.length ∨ pc = (unitBody u.2).code.length + 1 := by omega
+      rcases pcEq with rfl | rfl
+      · rw [List.getElem?_append_right (Nat.le_refl _)] at head
+        simp at head
+      · rw [List.getElem?_append_right (by omega)] at head
+        simp at head
   obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
     declared, code, rowsEqDecl, preRowsLen, funProfile, position, zero⟩ :=
     massPC_profile (some t) (1 + main + 1) u.2 headBody nodup hdecls
@@ -401,7 +404,7 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
       Nat.zero_add, Nat.add_zero]
     omega
   obtain ⟨row, nextRow, lastRow, firstRow, drop⟩ :=
-    funktionRestProfil_abfallWert funProfile rfl counts
+    funktionRestProfil_abfallWert funProfile declared counts
   let prolog := (measurePrologue (some m)).code.length
   have positionPC : pc = pre.length + prolog - 1 := by
     dsimp only [prolog]
