@@ -116,4 +116,118 @@ theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRe
       simp only [KostenRestZeile.wert, KostenRestZeile.zahle, basePaesse, paesse] at srcFest ⊢
       omega
 
+/-- Forward-edge row supply with fixed reservations. A forward target keeps
+    the pass list and releases one tick of the fixed part. -/
+def VorSupplySuffixFest (code : List Befehl) (rows suffix : KostenRestProfil)
+    (pc : Nat) : Prop :=
+  rows.length = code.length ∧
+  ∀ (i : Nat) (b : Befehl) (target : Nat) (row : KostenRestZeile),
+    code[i]? = some b → kostenTaktart b = .vorwaertskante →
+    target ∈ Vorziel.vorZiele (pc + i) b → pc + i < target →
+    rows[i]? = some row →
+    ∃ row', (rows ++ suffix)[target - pc]? = some row' ∧
+      row'.fest + 1 ≤ row.fest ∧ row'.paesse = row.paesse
+
+theorem VorSupplySuffixFest.nil (suffix : KostenRestProfil) (pc : Nat) :
+    VorSupplySuffixFest [] [] suffix pc := by
+  refine ⟨rfl, ?_⟩
+  intro i b target row head
+  simp only [List.getElem?_nil, reduceCtorEq] at head
+
+theorem VorSupplySuffixFest.of_keinVor {code : List Befehl} {rows suffix : KostenRestProfil}
+    {pc : Nat} (len : rows.length = code.length)
+    (clean : ∀ i b, code[i]? = some b → kostenTaktart b ≠ .vorwaertskante) :
+    VorSupplySuffixFest code rows suffix pc := by
+  refine ⟨len, ?_⟩
+  intro i b target row head art
+  exact (clean i b head art).elim
+
+theorem VorSupplySuffixFest.append {codeL codeR : List Befehl}
+    {rowsL rowsR suffix : KostenRestProfil} {pc : Nat}
+    (front : VorSupplySuffixFest codeL rowsL (rowsR ++ suffix) pc)
+    (back : VorSupplySuffixFest codeR rowsR suffix (pc + rowsL.length)) :
+    VorSupplySuffixFest (codeL ++ codeR) (rowsL ++ rowsR) suffix pc := by
+  obtain ⟨lenL, stepL⟩ := front
+  obtain ⟨lenR, stepR⟩ := back
+  refine ⟨by simp only [List.length_append, lenL, lenR], ?_⟩
+  intro i b target row head art member advance here
+  by_cases inside : i < codeL.length
+  · have headL : codeL[i]? = some b := by
+      rw [← List.getElem?_append_left inside]
+      exact head
+    have hereL : rowsL[i]? = some row := by
+      rw [List.getElem?_append_left (by rwa [lenL])] at here
+      exact here
+    obtain ⟨row', found, fest, paesse⟩ :=
+      stepL i b target row headL art member advance hereL
+    refine ⟨row', ?_, fest, paesse⟩
+    simpa only [List.append_assoc] using found
+  · have lower : codeL.length ≤ i := Nat.le_of_not_gt inside
+    have headR : codeR[i - codeL.length]? = some b := by
+      rw [← List.getElem?_append_right lower]
+      exact head
+    have pcEq : (pc + rowsL.length) + (i - rowsL.length) = pc + i := by
+      rw [lenL]
+      omega
+    have member' : target ∈ Vorziel.vorZiele ((pc + rowsL.length) + (i - rowsL.length)) b := by
+      rw [pcEq]
+      exact member
+    have lowerRows : rowsL.length ≤ i := by rw [lenL]; exact lower
+    have hereR : rowsR[i - rowsL.length]? = some row := by
+      rw [List.getElem?_append_right lowerRows] at here
+      exact here
+    obtain ⟨row', found, fest, paesse⟩ :=
+      stepR (i - rowsL.length) b target row headR art member'
+        (by rw [pcEq]; exact advance) hereR
+    refine ⟨row', ?_, fest, paesse⟩
+    rw [List.append_assoc, List.getElem?_append_right (by omega : rowsL.length ≤ target - pc)]
+    have idx : target - pc - rowsL.length = target - (pc + rowsL.length) := by omega
+    rw [idx]
+    exact found
+
+/-- A countdown band supplies every forward edge under fixed reservations. -/
+theorem vorSupplySuffixFest_zahleVor (code : List Befehl) (base tail : KostenRestZeile)
+    (pc : Nat) (suffix : KostenRestProfil)
+    (baseFest : tail.fest + 1 ≤ base.fest) (basePaesse : base.paesse = tail.paesse)
+    (unter : UnterProfilFest suffix tail)
+    (reach : ∀ i b target,
+      code[i]? = some b → kostenTaktart b = .vorwaertskante →
+      target ∈ Vorziel.vorZiele (pc + i) b → pc + i < target →
+      target - pc < code.length + suffix.length) :
+    VorSupplySuffixFest code (base.vor code.length) suffix pc := by
+  refine ⟨KostenRestZeile.laengeVor _ _, ?_⟩
+  intro i b target row head art member advance here
+  have iBelow : i < code.length := (List.getElem?_eq_some_iff.mp head).1
+  rw [KostenRestZeile.vor_get?, if_pos iBelow] at here
+  have rowEq : base.zahle (code.length - i) = row := Option.some.inj here
+  subst row
+  have targetBelow : target - pc < code.length + suffix.length :=
+    reach i b target head art member advance
+  by_cases inside : target - pc < code.length
+  · refine ⟨base.zahle (code.length - (target - pc)), ?_, ?_, ?_⟩
+    · rw [List.getElem?_append_left (by simpa only [KostenRestZeile.laengeVor] using inside),
+        KostenRestZeile.vor_get?, if_pos inside]
+    · simp only [KostenRestZeile.zahle]
+      omega
+    · simp only [KostenRestZeile.zahle, basePaesse]
+  · have lower : code.length ≤ target - pc := Nat.le_of_not_gt inside
+    have suffixBelow : target - pc - code.length < suffix.length := by omega
+    let dst := suffix[target - pc - code.length]
+    have hdst : suffix[target - pc - code.length]? = some dst := by
+      rw [List.getElem?_eq_some_iff]
+      exact ⟨suffixBelow, rfl⟩
+    refine ⟨dst, ?_, ?_, ?_⟩
+    · rw [List.getElem?_append_right (by simpa only [KostenRestZeile.laengeVor] using lower)]
+      have idxEq : target - pc - (base.vor code.length).length = target - pc - code.length := by
+        rw [KostenRestZeile.laengeVor]
+      rw [idxEq]
+      exact hdst
+    · simp only [KostenRestZeile.zahle] at baseFest
+      simp only [UnterProfilFest] at unter
+      obtain ⟨dstFest, dstPaesse⟩ := unter (target - pc - code.length) dst hdst
+      omega
+    · simp only [KostenRestZeile.zahle]
+      rw [dstPaesse]
+      exact basePaesse.symm
+
 end Gabbro.Core.Beobachtung
