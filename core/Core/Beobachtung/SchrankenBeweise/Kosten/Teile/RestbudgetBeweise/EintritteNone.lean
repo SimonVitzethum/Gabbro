@@ -36,6 +36,7 @@ termination_by sizeOf items
 private theorem caseCodeEintritte (slot : Nat) (payload : CasePayload scope payload) (c : Kontext) :
     (caseCode slot payload).eintritte c = none := by
   cases payload <;> simp only [caseCode, exprEintritte, Fragment.leer, Option.none_or, Option.map_none]
+termination_by sizeOf payload
 
 private theorem argsCodeEintritte (slot : Nat) (args : List (TypedExpr scope)) (c : Kontext) :
     (argsCode slot args).eintritte c = none := by
