@@ -12,6 +12,7 @@ module
 
 public import Core.Ast.Aggregate.InternalState.SourceFacts
 public import Core.Ziel.Korrektheit.Waechter.WaechterBedarf
+public import Core.Ast.Semantik.Kernregister
 import Init.Omega
 
 @[expose] public section
@@ -40,11 +41,8 @@ private theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List Nu
   | none =>
       simp only [hfacts, Option.any_none, Bool.false_eq_true] at accepted
   | some row =>
-      have hcheck : (!row.isEmpty && row.all NumericFact.check) = true := by
-        simpa only [hfacts, Option.any_some] using accepted
-      have hconj : (!row.isEmpty = true) ∧ (row.all NumericFact.check = true) := by
-        simpa only [Bool.and_eq_true] using hcheck
-      exact ⟨row, hfacts, hconj.2⟩
+      simp only [Option.any_some, Bool.and_eq_true] at accepted
+      exact ⟨row, rfl, accepted.2⟩
 
 /-- A slot fact describes the local operand once the emitted extent equals the
     runtime local count. -/
@@ -53,7 +51,7 @@ private theorem slotFactDescribes (index : Nat) (extent : Int) (frame : Rahmen)
     NumericFact.Describes
       (.index (Interval.point (index : Int)) (Interval.point extent))
       (Span.index (index : Int) (frame.lokale.length : Int)) := by
-  unfold NumericFact.Describes Span.index Interval.point Interval.Contains
+  simp only [NumericFact.Describes, Span.index, Interval.point, Interval.Contains]
   refine ⟨(index : Int), (frame.lokale.length : Int), rfl, ⟨le_rfl, le_rfl⟩, ?_⟩
   rw [hextent]
   exact ⟨le_rfl, le_rfl⟩
@@ -64,7 +62,7 @@ private theorem textLengthFactDescribes (capacity : Nat) (text : TextValue capac
     NumericFact.Describes
       (.span ⟨Interval.point 0, ⟨0, (capacity : Int)⟩, Interval.point (capacity : Int)⟩)
       (Span.length (text.bytes.size : Int) (capacity : Int)) := by
-  unfold NumericFact.Describes Span.Abstracts Span.length Interval.point Interval.Contains
+  simp only [NumericFact.Describes, Span.Abstracts, Span.length, Interval.point, Interval.Contains]
   refine ⟨?_, ?_, ?_⟩
   · exact ⟨le_rfl, le_rfl⟩
   · constructor
@@ -81,7 +79,7 @@ private theorem arrayFactDescribes (code : List Befehl) (frame : Rahmen)
     (hz : frame.zahl (base + 1) = some g) :
     NumericFact.Describes (.index ⟨lo, hi⟩ (Interval.point (count : Int)))
       (Span.index g.zahl.wert (count : Int)) := by
-  unfold NumericFact.Describes Span.index Interval.point Interval.Contains
+  simp only [NumericFact.Describes, Span.index, Interval.point, Interval.Contains]
   refine ⟨g.zahl.wert, (count : Int), rfl, ?_, ?_⟩
   · exact hf.1 (base + 1) lo hi hlook g hz
   · exact ⟨le_rfl, le_rfl⟩
@@ -100,7 +98,7 @@ private theorem textIndexFactDescribes (code : List Befehl) (frame : Rahmen)
       (Span.index g.zahl.wert (text.bytes.size : Int)) := by
   obtain ⟨cap, v, hdtext, hbytes⟩ := wertAls_text_form htext
   have hsize := hf.2.1 base minLength maxLength hT d hd cap v hdtext
-  unfold NumericFact.Describes Span.index Interval.Contains
+  simp only [NumericFact.Describes, Span.index, Interval.Contains]
   refine ⟨g.zahl.wert, (text.bytes.size : Int), rfl, ?_, ?_⟩
   · exact hf.1 (base + 1) lo hi hI g hz
   · constructor
@@ -130,7 +128,7 @@ private theorem substringFactDescribes (code : List Befehl) (frame : Rahmen)
       ⟨first.zahl.wert, last.zahl.wert, (text.bytes.size : Int)⟩ := by
   obtain ⟨cap, v, hdtext, hbytes⟩ := wertAls_text_form htext
   have hsize := hf.2.1 base minLength maxLength hT d hd cap v hdtext
-  unfold NumericFact.Describes Span.Abstracts Interval.Contains
+  simp only [NumericFact.Describes, Span.Abstracts, Interval.Contains]
   refine ⟨?_, ?_, ?_⟩
   · exact hf.1 (base + 1) loFirst hiFirst hFirst first hzFirst
   · exact hf.1 (base + 2) loLast hiLast hLast last hzLast
