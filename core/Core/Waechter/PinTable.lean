@@ -356,15 +356,15 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerElseErfuellbarAussage, 16298995922279485320),
   (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseAussage, 13856026785615232845),
   (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseErfuellbarAussage, 16276815876802667491),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellSyntaxAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellOriginAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellMeaningAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellTotalAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellPurityAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellElseAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellRefinementAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.CellSatisfiableAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Cell.cellSchema, 0)
+  (`Gabbro.Core.Ast.LowLevel.CellSyntaxAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellOriginAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellMeaningAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellTotalAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellPurityAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellElseAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellRefinementAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CellSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.cellSchema, 0)
 ]
 
 end Gabbro.Core.Waechter

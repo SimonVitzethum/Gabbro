@@ -235,7 +235,9 @@ def cellEvaluate : CellTree form → CellState → Option CellValue
 
 theorem cellEvaluate_total (tree : CellTree form) (s : CellState) :
     (cellEvaluate tree s).isSome = true ∨ cellEvaluate tree s = none := by
-  cases cellEvaluate tree s <;> simp
+  cases h : cellEvaluate tree s with
+  | none => exact Or.inr h
+  | some value => exact Or.inl (by rw [h]; rfl)
 
 /-- The slot a successful cell writes and the handler its else channel forwards to. -/
 def cellOut : CellTree form → Identifier
