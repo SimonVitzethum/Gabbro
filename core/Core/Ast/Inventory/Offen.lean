@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9),
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 552 inventory entries: 85 covered, 205 productions, 262 open
-  (123 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
+  Counts over the 552 inventory entries: 87 covered, 205 productions, 260 open
+  (121 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 123 entries. -/
+/-- 121 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -104,10 +104,8 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SGerTeil.bank", "Bank", "Decl (device/register)", .sofort, "A register bank with its written range."⟩,
     ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
     ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
-    ⟨"low.L1.6", "6", "MemTree", .sofort, "at: select inside a held region by a computed address"⟩,
     ⟨"low.L2.2", "2", "Device / DeviceSyntax", .sofort, "device at a computed address in the held device space as a layout"⟩,
     ⟨"low.L2.4", "4", "Device / DeviceSyntax", .sofort, "lend a region to a device, dma values and dma_addr fields (the lend constructor exists without dma values)"⟩,
-    ⟨"low.L2.5", "5", "Device / DeviceSyntax", .sofort, "take back a region, or quarantine it (the take-back constructor exists without release from quarantine)"⟩,
     ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
     ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,
     ⟨"low.L4.7", "7", "ExecTree / ExecForm", .sofort, "cpu.caps and cpu.has"⟩, -- skeleton (rejected)

@@ -13,25 +13,18 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
-/-- Linker acceptance for a private linked whole with an interleaved segment. The segment premise is
-    discharged by `offeneLaufChirurgie_segment_mitRegion`; the liveness premise is the one step the
-    statement still needs. -/
+/-- Linker acceptance for a private linked whole with an interleaved segment: the open run surgery
+    follows from the segment data by `offeneLaufChirurgie_segment`. -/
 theorem linker_akzeptiert_aus_offen_segment
     (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
     (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
     (hoff : ∀ m ∈ plan.module, OffenAkzeptiertAussage m plan.plattform)
-    (hseg : ChirurgieSegment plan)
-    (hregion : ∀ (frag : Fragment), linke plan = some frag →
-      ∀ (ρ : I.Lauf (frag.einheit plan.plattform)) (_ : I.Laeufe _ ρ)
-        (t : I.Schnitt _ ρ) (i₀ : Nat), i₀ ≤ t.val →
-        ∀ j, i₀ ≤ j → j ≤ t.val →
-          Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j) =
-            Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand i₀)) :
+    (hseg : ChirurgieSegment plan) :
     Akzeptiert (frag.einheit plan.plattform) := by
   apply linker_akzeptiert_aus_offen plan frag hlink hpriv offen hoff
-  exact offeneLaufChirurgie_segment_mitRegion plan hseg hregion
+  exact offeneLaufChirurgie_segment plan hseg
 
 /-- The interleaved segment bundle is satisfiable: the guard-free example plan has no guard use to
     cover, and all of its instructions are private. -/
