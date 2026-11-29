@@ -153,11 +153,11 @@ theorem contOK_nach_rufe_directCall {result : Option (Ty .value)} {before : Scop
   intro k hk j hj
   cases hk with
   | head =>
-      obtain ⟨hpcl, _, _, inside, end⟩ :=
+      obtain ⟨hpcl, _, _, inside, heightEnd⟩ :=
         rufe_kont_gerichtet_directCall (result := result) call hpc hlocal ok
       have hj' : j = (argsCode 0 call.args).code.length + 1 := by omega
       subst j
-      exact ⟨inside, end⟩
+      exact ⟨inside, heightEnd⟩
   | tail _ hkold => exact hold k hkold j hj
 
 /-- The corresponding preservation for a bound direct call. -/
@@ -177,12 +177,12 @@ theorem contOK_nach_rufe_bindDirect {result : Option (Ty .value)} {before : Scop
   intro k hk j hj
   cases hk with
   | head =>
-      obtain ⟨hpcl, _, _, inside, end⟩ :=
+      obtain ⟨hpcl, _, _, inside, heightEnd⟩ :=
         rufe_kont_gerichtet_bindDirect (result := result) name ordinary written valid call
           hpc hlocal ok
       have hj' : j = (argsCode 0 call.args).code.length + 1 := by omega
       subst j
-      exact ⟨inside, end⟩
+      exact ⟨inside, heightEnd⟩
   | tail _ hkold => exact hold k hkold j hj
 
 end Gabbro.Core.Ast.InternalState
