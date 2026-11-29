@@ -21,13 +21,17 @@ private theorem halt_nichtAktiv (r : Rahmen) (reason : Abschluss) : ¬ (r.halt r
   intro h
   cases h
 
+theorem LaderDeclCode.laenge_pos (tree : Decl before after) : 0 < (LaderDeclCode tree).length := by
+  cases tree <;> simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take] <;> omega
+
 private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
-    ∃ sp ∈ LaderSpans tree off, sp.1 = off := by
+    ∃ sp ∈ LaderSpans tree off, sp.1 = off ∧ off < sp.2 := by
   cases tree with
   | done =>
-      exact ⟨(off, off + 1), by simp [LaderSpans], rfl⟩
+      exact ⟨(off, off + 1), by simp [LaderSpans], rfl, by omega⟩
   | step first rest =>
-      exact ⟨(off, off + (LaderDeclCode first).length), by simp [LaderSpans], rfl⟩
+      exact ⟨(off, off + (LaderDeclCode first).length), by simp [LaderSpans], rfl,
+        by have := LaderDeclCode.laenge_pos first; omega⟩
 
 /-- Whether an instruction is a definition header that skips a body. -/
 def IstDefiniereKopf (b : Befehl) : Prop :=
@@ -38,24 +42,6 @@ theorem IstDefiniereKopf.functionHeader (name : Identifier) (ps : List (Ty .valu
     (eff : Option (List CarrierEffect)) :
     IstDefiniereKopf (.definiere name ps res g skip m calls eff) := by
   exact ⟨name, ps, res, g, skip, m, calls, eff, rfl⟩
-
-private theorem laderDeclCode_laengeEins (tree : Decl before after)
-    (h : ∃ b, (decl tree).code[0]? = some b) : (LaderDeclCode tree).length = 1 := by
-  have hnonempty : 0 < (decl tree).code.length :=
-    (List.getElem?_eq_some_iff.mp (by rcases h with ⟨b, hb⟩; exact hb)).1
-  cases tree with
-  | function name ordinary parameters result valid measure body distinct returns effects =>
-      simp only [LaderDeclCode, List.length_take]
-      exact Nat.min_eq_left hnonempty
-  | asyncFunction args =>
-      simp only [LaderDeclCode, List.length_take]
-      exact Nat.min_eq_left hnonempty
-  | _ =>
-      have hl : (decl tree).code.length = 1 := by
-        rcases h with ⟨b, hb⟩
-        cases tree <;> simp only [decl, Fragment.mitScope_code, Fragment.einzel] at hb ⊢ <;>
-          cases hb <;> rfl
-      simpa only [LaderDeclCode, hl]
 
 /-- A declaration is straight-line, or its only loader instruction is a
     definition header at offset zero. -/
@@ -70,10 +56,18 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
       have firstHead : (decl (Decl.function name ordinary parameters result valid measure body
           distinct returns effects : Decl before before)).code[0]? = some header := by
         simp only [header, decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-          List.getElem?_cons_zero]
-      refine Or.inr ⟨laderDeclCode_laengeEins _ ⟨header, firstHead⟩, header, firstHead, ?_⟩
-      simp only [header, functionInstruction, Fragment.functionHeader]
-      apply IstDefiniereKopf.functionHeader
+          List.cons_append, List.getElem?_cons_zero]
+      have hnonempty : 0 < (decl (Decl.function name ordinary parameters result valid measure body
+          distinct returns effects : Decl before before)).code.length := by
+        cases hcode : (decl (Decl.function name ordinary parameters result valid measure body
+          distinct returns effects : Decl before before)).code with
+        | nil => simp only [List.getElem?_nil] at firstHead; cases firstHead
+        | cons => simp only [List.length_cons, Nat.succ_pos]
+      refine Or.inr ⟨?_, header, firstHead, ?_⟩
+      · simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
+        exact Nat.min_eq_left hnonempty
+      · simp only [header, functionInstruction, Fragment.functionHeader]
+        apply IstDefiniereKopf.functionHeader
   | asyncFunction args =>
       let header := asyncFunctionHeader args.1.name
         (args.1.parameters.map fun p => (Parameter.written p).type)
@@ -82,10 +76,17 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
           (functionCode args.1.result none args.1.body))
       have firstHead : (decl (Decl.asyncFunction args : Decl before before)).code[0]? = some header := by
         simp only [header, decl, Fragment.mitScope_code, asyncFunctionFragment,
-          Fragment.anhaengen, Fragment.einzel, List.getElem?_cons_zero]
-      refine Or.inr ⟨laderDeclCode_laengeEins _ ⟨header, firstHead⟩, header, firstHead, ?_⟩
-      simp only [header, asyncFunctionHeader, Fragment.functionHeader]
-      apply IstDefiniereKopf.functionHeader
+          Fragment.anhaengen, Fragment.einzel, List.cons_append,
+          List.getElem?_cons_zero]
+      have hnonempty : 0 < (decl (Decl.asyncFunction args : Decl before before)).code.length := by
+        cases hcode : (decl (Decl.asyncFunction args : Decl before before)).code with
+        | nil => simp only [List.getElem?_nil] at firstHead; cases firstHead
+        | cons => simp only [List.length_cons, Nat.succ_pos]
+      refine Or.inr ⟨?_, header, firstHead, ?_⟩
+      · simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
+        exact Nat.min_eq_left hnonempty
+      · simp only [header, asyncFunctionHeader, Fragment.functionHeader]
+        apply IstDefiniereKopf.functionHeader
   | _ => left; simp only [LaderDeclCode]
 
 private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {b : Befehl}
@@ -137,7 +138,8 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
             · simp [LaderSpans]
             · omega
             · omega
-          · obtain ⟨sp', sp'mem, sp'eq⟩ := laderSpans_anfang rest (off + (decl first).code.length)
+          · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
+            have pcSucc : pc + 1 = off + (decl first).code.length := by omega
             refine ⟨sp', ?_, ?_, ?_⟩
             · simpa only [LaderSpans, List.mem_append] using Or.inr sp'mem
             · omega
@@ -159,7 +161,7 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
         have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail)[pc]? = some b := by
           simpa only [List.append_assoc] using lookup
         have within' : pc + 1 < ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail).length := by
-          simpa only [List.length_append, preLen] using within
+          simpa only [List.length_append, preLen, hlen] using within
         obtain ⟨sp', mem', lo', hi'⟩ := ih (off + (decl first).code.length) (pre ++ (decl first).code)
           preLen pc b lookup' ihHere noDef within'
         exact ⟨sp', by simpa only [LaderSpans, List.mem_append] using Or.inr mem', lo', hi'⟩
