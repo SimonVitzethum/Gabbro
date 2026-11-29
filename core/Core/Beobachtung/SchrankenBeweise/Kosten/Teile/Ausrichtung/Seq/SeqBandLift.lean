@@ -24,7 +24,6 @@ private theorem stmt_kosten_ge_laenge (oracle : Identifier → Nat → Option Na
       have siteLe : fragmentKosten (callCode call (some written.type)) ≤ cost :=
         gut call.name _ _ hcost
       simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using siteLe
-  case forever => cases hcost
   all_goals
       simp only [schaetzeStmt, fragmentKosten_laenge, Option.some.injEq] at hcost
       subst cost
@@ -66,7 +65,7 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
     SeqBand (stmt tree).code (rows.map (fun r => some ⟨owner, r⟩))
       (tail.zahle cost) tail owner := by
   match tree with
-  | .whileBounded condition bound static nonneg overflow body => by
+  | .whileBounded condition bound static nonneg overflow body =>
       simp only [stmtRestProfil] at profile
       obtain ⟨bodyCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -222,7 +221,7 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       rw [rowsEq]
       simpa only [topEq, List.map_append, List.append_assoc] using total
 
-  | .forRange name ordinary lower upper static overflow body => by
+  | .forRange name ordinary lower upper static overflow body =>
       simp only [stmtRestProfil] at profile
       obtain ⟨bodyCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -422,7 +421,7 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       rw [rowsEq]
       simpa only [topEq, List.map_append, List.append_assoc] using total
 
-  | .ite condition yes no => by
+  | .ite condition yes no =>
       simp only [stmtRestProfil] at profile
       obtain ⟨noCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨yesRows, yesProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -553,7 +552,7 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       rw [codeEq, rowsEq]
       simpa only [List.map_append, List.append_assoc] using total
 
-  | .variantMatch value arms => by
+  | .variantMatch value arms =>
       simp only [stmtRestProfil] at profile
       obtain ⟨armsCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨armRows, armProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -647,7 +646,7 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
         cases last
       · intro nonempty
         exact (nonempty rfl).elim
-  | .step first rest => by
+  | .step first rest =>
       simp only [blockRestProfil] at profile
       obtain ⟨restCost, hRest, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -723,7 +722,7 @@ theorem bracedRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
     SeqBand (bracedBlock tree).code (rows.map (fun r => some ⟨owner, r⟩))
       (tail.zahle cost) tail owner := by
   match tree with
-  | .braces body => by
+  | .braces body =>
       simp only [bracedRestProfil] at profile
       obtain ⟨inner, innerProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -791,7 +790,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
         cases last
       · intro nonempty
         exact (nonempty rfl).elim
-  | .nullary label caseName body rest => by
+  | .nullary label caseName body rest =>
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -854,7 +853,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
           omega
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
           List.map_append, List.append_assoc, topEq] using total
-  | .payload label binder ordinary body rest => by
+  | .payload label binder ordinary body rest =>
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -947,7 +946,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
           omega
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
           Fragment.mitScope_code, List.map_append, List.append_assoc, topEq] using total
-  | .wildcard body _ _ => by
+  | .wildcard body _ _ =>
       exact bracedRestProfil_seqBand oracle gut owner body pc tail cost hcost profile
 
 end
