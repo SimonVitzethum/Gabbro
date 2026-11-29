@@ -40,11 +40,11 @@ private theorem ausdruck_code_positiv : ∀ (S : Scope) (τ : Ty .value) (e : Ex
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     τ e
   all_goals
-    intros
-    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
+    try intros
+    try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
       Fragment.einzel, Fragment.leer, List.length_append, List.length_cons,
       List.length_nil]
-    omega
+    try omega
 
 private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
     schnittZielGut (expr slot tree).code := by
