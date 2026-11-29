@@ -56,39 +56,39 @@ theorem seqBand_append_nichtSeq {c1 c2 : List Befehl}
 
 private theorem nichtSeq_setzePasszahl (dst hops : Nat) :
     ¬ sequentialArt (.setzePasszahl dst hops) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_forAnfang (a b : Nat) (c : Ty .value) (d : Nat) (e f : Bool) :
     ¬ sequentialArt (.forAnfang a b c d e f) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_springeWenn (dst : Nat) (flag : Bool) (abstand : Nat) :
     ¬ sequentialArt (.springeWenn dst flag abstand) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_springe (abstand : Nat) : ¬ sequentialArt (.springe abstand) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_zurueckSprung (abstand : Nat) :
     ¬ sequentialArt (.zurueckSprung abstand) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_forNaechster (zurueck : Nat) (index : Ty .value) :
     ¬ sequentialArt (.forNaechster zurueck index) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_while (condition : Expr scope .bool) (body : Fragment)
     (handler : Identifier) : ¬ sequentialArt (whileInstruction condition body handler) := by
-  simp only [whileInstruction, sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [whileInstruction, sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_for (body : Fragment) (handler : Option Identifier) :
     ¬ sequentialArt (forInstruction body handler) := by
-  simp only [forInstruction, sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [forInstruction, sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 private theorem nichtSeq_waehleVariante (source : Nat) (name : List Char)
     (labels : List Identifier) (cases : List (Option (Ty .value)))
     (branches : List (Nat × Bool)) :
     ¬ sequentialArt (.waehleVariante source name labels cases branches) := by
-  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false]
+  simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
 
 end Gabbro.Core.Beobachtung
