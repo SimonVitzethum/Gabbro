@@ -183,11 +183,9 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {j : Nat}
   rw [List.find?_append]
   cases hfind : p.quellScopes.find? pred with
   | none =>
-      rw [hfind]
       simp only [Option.none_or, List.find?_cons, hpred, List.find?_nil,
         Option.map_none, Option.map_some]
   | some row =>
-      rw [hfind]
       simp only [Option.some_or]
 
 /-- Appending preserves the scope predicate when the left part's jumps stay in it
@@ -211,12 +209,13 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
       rw [quellScopeAt_anhaengen_links hbBounded left]
       exact hS
     by_cases inside : ziel < a.code.length
-    · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
+    ·       have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
         rw [quellScopeAt_anhaengen_links hbBounded inside]
         rcases hzScope with hzEnd | ⟨T, hT⟩
         · omega
         · rw [hT] at hzEq
           simp only [Option.some_or] at hzEq
+          rw [hT]
           exact Option.some.inj hzEq
       refine ⟨S, hqI, ?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
@@ -267,13 +266,14 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
     have hqIS : (a.anhaengen b).quellScopeAt i = some S := by rw [hqI]; exact hS
     refine ⟨S, hqIS, ?_, ?_⟩
     by_cases inside : ziel0 < b.code.length
-    · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
+    ·       have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
         rw [hzielEq]
         rw [quellScopeAt_anhaengen_rechts haBounded inside]
         rcases hzScope with hzEnd | ⟨T, hT⟩
         · omega
         · rw [hT] at hzEq
           simp only [Option.some_or] at hzEq
+          rw [hT]
           exact Option.some.inj hzEq
       refine ⟨?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
@@ -363,6 +363,7 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
       · omega
       · rw [hT] at hzEq
         simp only [Option.some_or] at hzEq
+        rw [hT]
         exact Option.some.inj hzEq
     refine ⟨?_, ?_⟩
     · right; exact ⟨S, hqZ⟩
@@ -404,7 +405,7 @@ theorem quellScopes_anhaengen_assoc (a b c : Fragment) :
     ((a.anhaengen b).anhaengen c).quellScopes =
       (a.anhaengen (b.anhaengen c)).quellScopes := by
   simp only [Fragment.anhaengen, List.length_append, List.append_assoc, List.map_append,
-    List.map_map, Function.comp_apply, Nat.add_assoc]
+    List.map_map, Function.comp_def, Nat.add_assoc]
 
 theorem code_anhaengen_assoc (a b c : Fragment) :
     ((a.anhaengen b).anhaengen c).code.length =
