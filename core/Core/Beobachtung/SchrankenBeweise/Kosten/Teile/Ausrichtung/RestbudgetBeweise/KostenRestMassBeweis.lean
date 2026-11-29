@@ -370,93 +370,42 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
       nextValue + 1 ≤ currentValue := by
   obtain ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq⟩ :=
     unitRestProfil_zerlegung profile
-  subst rows
-  have innerSome : ∃ t, inner = some t := by
-    cases inner with
-    | none =>
-      have depthZero : depth = 0 := blank rfl
-      omega
-    | some t => exact ⟨t, rfl⟩
-  obtain ⟨t, rfl⟩ := innerSome
-  have headBody : (unitBody u.2).code[pc]? = some (.pruefeMass slot) := by
-    have progEq : (programm u).code = (unitBody u.2).code ++ [.starte mainName, .ende] := by
-      simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
-    have progLen : (programm u).code.length = (unitBody u.2).code.length + 2 := by rw [progEq]; simp
-    rw [progEq] at head
-    by_cases within : pc < (unitBody u.2).code.length
-    · rwa [List.getElem?_append_left within] at head
-    · have pcBound : pc < (unitBody u.2).code.length + 2 := by
-        have b := (List.getElem?_eq_some_iff.mp head).1
-        simpa only [List.length_append, List.length_cons, List.length_nil] using b
-      have pcEq : pc = (unitBody u.2).code.length ∨ pc = (unitBody u.2).code.length + 1 := by omega
-      rcases pcEq with rfl | rfl
-      · rw [List.getElem?_append_right (Nat.le_refl _)] at head
-        simp at head
-      · rw [List.getElem?_append_right (by omega)] at head
-        simp at head
-  obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
-    declared, code, rowsEqDecl, preRowsLen, funProfile, position, zero⟩ :=
-    massPC_profile (some t) (1 + main + 1) u.2 headBody nodup hdecls
-  subst slot
-  have prologPos : 0 < (measurePrologue (some m)).code.length := by
-    simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.zero_add, Nat.add_zero]
-    omega
   obtain ⟨row, nextRow, lastRow, firstRow, drop⟩ :=
     funktionRestProfil_abfallWert funProfile declared counts
   let prolog := (measurePrologue (some m)).code.length
-  have positionPC : pc = pre.length + prolog - 1 := by
+  have prologEq : prolog = (expr 0 m.expression).code.length + 1 := by
     dsimp only [prolog]
-    simpa only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
-      List.length_append, List.length_singleton, List.length_cons, List.length_nil,
-      Nat.zero_add, Nat.add_zero] using position
+    simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton]
+  have positionPC : pc = pre.length + prolog - 1 := by omega
   have nextPC : pc + 1 = pre.length + prolog := by omega
-  have rowsAt : (declRows ++
-      [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩])[pc]? =
-      some (some ⟨some name, row⟩) := by
-    rw [rowsEqDecl]
-    rw [List.getElem?_append_left (by
-      have rowsLen : declRows.length = (programm u).code.length := unitRestProfil_laenge profile
-      have codeLen : (programm u).code.length = pre.length + 1 + prolog +
-          (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
-        rw [code]
-        simp only [List.length_append, List.length_cons, List.length_nil, List.length_singleton]
-        omega
-      rw [rowsLen, codeLen]
-      omega)]
-    have base : preRows.length + 1 + (prolog - 1) = pc := by omega
-    rw [← base]
-    rw [List.append_assoc]
+  have declLen : declRows.length = (unitBody u.2).code.length :=
+    (unitBodyRestProfil_band (some t) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
+  have pcInDecl : pc < declRows.length := by
+    have hb := (List.getElem?_eq_some_iff.mp headBody).1
+    omega
+  have baseHere : pc = preRows.length + 1 + (prolog - 1) := by omega
+  have rowsAt : rows[pc]? = some (some ⟨some name, row⟩) := by
+    rw [rowsEq, List.getElem?_append_left pcInDecl]
+    rw [rowsEqDecl, baseHere]
     rw [List.getElem?_append_left (by omega)]
     rw [List.getElem?_append_left (by omega)]
-    simp only [List.getElem?_map, List.getElem?_cons_zero, Option.map_some]
-    have idx : pre.length + 1 + (prolog - 1) - (preRows.length + 1) = prolog - 1 := by omega
-    rw [idx, lastRow]
-    rfl
-  have rowsAtNext : (declRows ++
-      [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩])[pc + 1]? =
-      some (some ⟨some name, nextRow⟩) := by
-    rw [rowsEqDecl]
-    rw [List.getElem?_append_left (by
-      have rowsLen : declRows.length = (programm u).code.length := unitRestProfil_laenge profile
-      have codeLen : (programm u).code.length = pre.length + 1 + prolog +
-          (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
-        rw [code]
-        simp only [List.length_append, List.length_cons, List.length_nil, List.length_singleton]
-        omega
-      rw [rowsLen, codeLen]
-      omega)]
-    rw [nextPC]
-    have base : preRows.length + 1 + prolog = pre.length + 1 + prolog := by omega
-    rw [← base]
-    rw [List.append_assoc]
+    simp only [List.getElem?_map, lastRow, Option.map_some]
+  have rowsAtNext : rows[pc + 1]? = some (some ⟨some name, nextRow⟩) := by
+    rw [rowsEq]
+    rw [List.getElem?_append_left (by omega)]
+    rw [rowsEqDecl, nextPC]
+    have baseNext : pre.length + prolog = preRows.length + 1 + prolog := by omega
+    rw [← baseNext]
     rw [List.getElem?_append_left (by omega)]
     rw [List.getElem?_append_left (by omega)]
-    simp only [List.getElem?_map, List.getElem?_cons_zero, Option.map_some]
-    have idx : pre.length + 1 + prolog - (preRows.length + 1) = prolog := by omega
+    have idx : pre.length + prolog - (preRows.length + 1) = prolog := by omega
     rw [idx, firstRow]
-    rfl
+    simp only [List.getElem?_map, Option.map_some]
+  refine ⟨name, row.wert counts, nextRow.wert counts, ?_, ?_, drop⟩
+  · exact kostenRestAmOrt_ausZeile profile rowsAt rfl counts
+  · exact kostenRestAmOrt_ausZeile profile rowsAtNext rfl counts
+
   refine ⟨name, row.wert counts, nextRow.wert counts, ?_, ?_, drop⟩
   · exact kostenRestAmOrt_ausZeile profile rowsAt rfl counts
   · exact kostenRestAmOrt_ausZeile profile rowsAtNext rfl counts
