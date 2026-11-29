@@ -73,7 +73,7 @@ theorem seqStart_ein (tail row : KostenRestZeile) (b : Befehl)
     SeqStart [row] tail (row.fest - tail.fest) := by
   obtain ⟨band, _, _, _⟩ := zeilenversorgung_ein tail row b fest paesse
   intro _
-  exact band.2.2 (by simp)
+  exact band.2.2 (by intro h; cases h)
 
 /-- A seam obtained from the end bound of the left segment and the start bound
     of the right one, provided their pass lists agree. -/
