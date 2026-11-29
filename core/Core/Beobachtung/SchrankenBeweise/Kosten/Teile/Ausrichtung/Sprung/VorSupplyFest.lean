@@ -111,7 +111,7 @@ theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRe
         omega
       have srcPaesse : (base.zahle (code.length - i)).paesse = tail.paesse := by
         simpa only [KostenRestZeile.zahle] using basePaesse
-      simp only [KostenRestZeile.wert, KostenRestZeile.zahle, srcPaesse, paesse] at srcFest ⊢
+      simp only [KostenRestZeile.wert, KostenRestZeile.zahle, basePaesse, paesse] at srcFest ⊢
       omega
 
 end Gabbro.Core.Beobachtung
