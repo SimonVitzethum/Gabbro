@@ -1,5 +1,5 @@
 /-
-  Subject: Satisfiability of the accumulator premises (stream E8, owner rule of 2026-11-19).
+  Subject: Satisfiability of the accumulator premises (stream E8).
 
   `akku_erfuellbar`: a full program with one per-core `or` accumulator over two distinct cells is admitted
   (`AccumulatorAdmission`, connected core query), so the premises of the accumulator lemmas of `Kernzelle/` hold
