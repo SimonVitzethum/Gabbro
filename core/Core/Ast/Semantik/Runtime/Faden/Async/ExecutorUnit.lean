@@ -125,8 +125,24 @@ def asyncExecutorBankSlot (serial offset : Nat) : Nat := 1 + 2 * offset + serial
 theorem asyncExecutorBankSlot_ne {left right : Nat} (differentBank : left % 2 ≠ right % 2)
     (l r : Nat) : asyncExecutorBankSlot left l ≠ asyncExecutorBankSlot right r := by
   intro same
-  unfold asyncExecutorBankSlot at same
-  omega
+  have parity (serial offset : Nat) :
+      asyncExecutorBankSlot serial offset % 2 = (1 + serial % 2) % 2 := by
+    unfold asyncExecutorBankSlot
+    rw [Nat.add_right_comm 1 (2 * offset) (serial % 2), Nat.add_mod (1 + serial % 2) (2 * offset) 2,
+      Nat.mul_mod_right, Nat.add_zero, Nat.mod_mod]
+  have residue := congrArg (fun n => n % 2) same
+  rw [parity left l, parity right r] at residue
+  rcases Nat.mod_two_eq_zero_or_one left with l₀ | l₁
+  · rcases Nat.mod_two_eq_zero_or_one right with r₀ | r₁
+    · exact differentBank (l₀.trans r₀.symm)
+    · rw [l₀, r₁] at residue
+      change 1 = 0 at residue
+      cases residue
+  · rcases Nat.mod_two_eq_zero_or_one right with r₀ | r₁
+    · rw [l₁, r₀] at residue
+      change 0 = 1 at residue
+      cases residue
+    · exact differentBank (l₁.trans r₁.symm)
 
 def asyncExecutorSnapshot (capacity serial : Nat) (cell : Nat → Nat) : AsyncExecutorLocal capacity :=
   let head := cell 0
