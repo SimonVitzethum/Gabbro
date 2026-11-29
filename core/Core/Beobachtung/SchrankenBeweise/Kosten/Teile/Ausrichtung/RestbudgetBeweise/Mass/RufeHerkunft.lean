@@ -169,7 +169,9 @@ private theorem access_keinRufe {before after} (form : Access before after) (sit
     repeat' constructor
     all_goals first
       | exact ausdruck_keinRufe _ _ sites
-      | intro name args bind neq; cases neq
+      | (intro name args bind i lookup; cases i with
+          | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
+          | succ i => simp at lookup)
 
 private theorem narrow_keinRufe {result scope lo hi}
     (source : Local scope (.int lo hi)) (lower upper : Int)
