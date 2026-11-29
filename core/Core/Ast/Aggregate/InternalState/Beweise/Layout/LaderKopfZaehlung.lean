@@ -29,7 +29,7 @@ private theorem definiere_decl_gleich {before after : Scope} (d : Decl before af
     (inside : i < (LaderDeclCode d).length)
     (lookup : (decl d).code[i]? = some (.definiere name ps res g skip m calls eff)) :
     g = before.length ∧ i = 0 := by
-  obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip d inside lookup
+  obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip d (m := 0) inside lookup
   subst i
   cases d with
   | function fn ordinary parameters result valid measure body distinct returns effects =>
@@ -99,7 +99,7 @@ private theorem definiere_decl_gleich {before after : Scope} (d : Decl before af
         Option.some.injEq] at lookup
       cases lookup
 
-/-- Counting lemma with an explicit elaborated vor. The globals operand of a
+/-- Counting lemma with an explicit elaborated prefix. The globals operand of a
     header in a loader band equals the extension count of all commands preceding
     it. -/
 private theorem laderkopf_zaehle_mitPrefix :
@@ -131,11 +131,12 @@ private theorem laderkopf_zaehle_mitPrefix :
         cases lk
       · have pcEq : pc = (unitBody vor).code.length + 1 := by omega
         subst pc
-        have lk : [Befehl.starte mainName, Befehl.ende][1]? =
-            some (.definiere name ps res g skip m calls eff) := by
-          simpa only [List.getElem?_append_right (by omega), Nat.add_sub_cancel_left] using lookup
-        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lk
-        cases lk
+        have hle : (unitBody vor).code.length ≤ (unitBody vor).code.length + 1 := Nat.le_succ _
+        rw [List.getElem?_append_right hle] at lookup
+        have idx : (unitBody vor).code.length + 1 - (unitBody vor).code.length = 1 := by omega
+        rw [idx] at lookup
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lookup
+        cases lookup
   | @step before middle after first rest ih =>
       intro vor pc name ps res g skip m calls eff lookup here
       simp only [unitBody, Fragment.anhaengen] at lookup
@@ -159,7 +160,6 @@ private theorem laderkopf_zaehle_mitPrefix :
           rw [List.getElem?_append_right hle] at lookup1
           simpa only [Nat.add_sub_cancel_left] using lookup1
         obtain ⟨hg, hi0⟩ := definiere_decl_gleich first iEq declLookup
-        subst i
         have pcEq : pc = (unitBody vor).code.length := by omega
         subst pc
         have hscore : zaehleVerlaengert (unitBody vor).code = zaehleGlobaleDekl vor :=
@@ -168,8 +168,8 @@ private theorem laderkopf_zaehle_mitPrefix :
         simp only [List.length_nil, Nat.zero_add] at hl
         have hgScope : g = zaehleVerlaengert (unitBody vor).code := by omega
         simpa only [List.take_left] using hgScope
-      · have off' := (unitBody vor).code.length + (decl first).code.length
-        have ihHere : ∃ sp ∈ LaderSpans rest off', sp.1 ≤ pc ∧ pc < sp.2 :=
+      · have ihHere : ∃ sp ∈ LaderSpans rest
+            ((unitBody vor).code.length + (decl first).code.length), sp.1 ≤ pc ∧ pc < sp.2 :=
           ⟨sp, spRest, lo, hi⟩
         let one : UnitBody before middle := .step first .done
         let vor' : UnitBody [] middle := unitBodyAnhaengen vor one
@@ -177,15 +177,18 @@ private theorem laderkopf_zaehle_mitPrefix :
             (unitBody vor).code ++ (decl first).code := by
           dsimp only [vor', one]
           rw [unitBody_anhaengen_code]
-          simp only [unitBody, Fragment.anhaengen, List.nil_append]
+          simp only [unitBody, Fragment.anhaengen, Fragment.leer, List.nil_append]
         have lookup' : ((unitBody vor').code ++ (unitBody rest).code ++
             [Befehl.starte mainName, Befehl.ende])[pc]? =
               some (.definiere name ps res g skip m calls eff) := by
           rw [prefCode]
           simpa only [List.append_assoc] using lookup
-        have res := ih vor' pc name ps res g skip m calls eff lookup' ihHere
-        rw [← prefCode] at res
-        rw [res]
+        have ihHere' : ∃ sp ∈ LaderSpans rest (unitBody vor').code.length,
+            sp.1 ≤ pc ∧ pc < sp.2 := by
+          simpa only [prefCode, List.length_append] using ihHere
+        have result := ih vor' lookup' ihHere'
+        rw [← prefCode] at result
+        rw [result]
         congr 1
         omega
 termination_by body
@@ -207,7 +210,9 @@ theorem definiere_globale_zaehle_unit (u : Ast.Unit) {pc : Nat} {name : Identifi
   have hnil : (unitBody (UnitBody.done : UnitBody [] [])).code = [] := rfl
   rw [← hnil] at lookup
   simpa only [hnil, List.nil_append] using
-    (laderkopf_zaehle_mitPrefix u.2 (UnitBody.done : UnitBody [] []) pc name ps res g skip m calls eff
+    (laderkopf_zaehle_mitPrefix u.2 (UnitBody.done : UnitBody [] [])
+      (pc := pc) (name := name) (ps := ps) (res := res) (g := g) (skip := skip)
+      (m := m) (calls := calls) (eff := eff)
       (by simpa only [hnil, List.nil_append] using lookup)
       (by simpa only [hnil, List.nil_append] using here))
 
