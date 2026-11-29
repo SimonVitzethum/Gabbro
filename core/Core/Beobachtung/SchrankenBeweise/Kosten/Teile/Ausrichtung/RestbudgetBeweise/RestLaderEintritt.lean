@@ -40,10 +40,11 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
   unfold KostenRestInvariant
   rw [zustandRestbudget, rahmenRestbudget]
   rw [pc, stack, funkt, counts, stopped, returned]
-  simp only [Option.isSome_none, Bool.false_or, if_false, Option.bind_eq_bind,
-    Option.bind_some, Option.join, id_eq, Nat.zero_add]
+  simp only [Option.isSome_none, Bool.false_or, Bool.false_eq_true_eq_False, if_false,
+    gespeichertesRestbudget, Option.bind_eq_bind, Option.bind_some, Option.join, id_eq,
+    Nat.zero_add]
   cases hbudget : kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) with
-  | none => simp only [hbudget]
+  | none => contradiction
   | some v =>
       refine ⟨v, hbudget, ?_⟩
       have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
