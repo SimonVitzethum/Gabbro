@@ -9,6 +9,7 @@ module
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLage
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypRuf
+public import Core.Ast.Semantik.Runtime.ValueCoercion
 import Init.Omega
 
 @[expose] public section
@@ -195,34 +196,7 @@ def typBefehlGlobaleTyp : Befehl → Option (Ty .value)
 /-- A value that already has the requested type survives `wertIn` unchanged. -/
 theorem typ_wertIn_self (ty : Ty .value) (w : Wert ty) :
     wertIn ty (⟨ty, w⟩ : Dynamisch) = some ⟨ty, w⟩ := by
-  cases ty with
-  | int lo hi =>
-      cases w
-      simp only [wertIn, wertAls, dif_pos, Option.map_some]
-  | text cap =>
-      cases w
-      simp only [wertIn, wertAls, dif_pos, Option.map_some]
-  | array el count =>
-      cases count with
-      | zero =>
-          cases w
-          simp only [wertIn, wertAls, Option.map_some]
-      | succ n => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | bool => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | productEnd => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | product head tail => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | record name labels layout => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | recordSchema name labels layout => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | sumEnd => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | sum head tail => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | variant name labels hasPayload layout => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | variantSchema name labels hasPayload layout => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | carrierSchema count labels layout exported => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | effectGroupSchema effects => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | address space => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | ownedRegion => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | regionView element => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
-  | ptr space recht referent => simp only [wertIn, wertAls, dif_pos trivial, Option.map_some]
+  simp only [wertIn, wertAls_selbst, Option.map_some]
 
 /-- A constant declaration's global command installs a value of the declared type
     when its source temporary carries such a value. -/
