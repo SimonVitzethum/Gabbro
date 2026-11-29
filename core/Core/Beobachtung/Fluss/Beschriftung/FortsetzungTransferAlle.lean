@@ -255,6 +255,9 @@ private theorem transfer_rufe (β : Beschriftung) (r : Rahmen) (live : Nat → B
   apply transfer_von_maskiert β (.rufe name args bind) r live
   simpa only [Befehl.auswerten] using ruf_maskiert β r name args bind
 
+private theorem zahl_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat) :
+    (r.maskiereFortsetzungen β).zahl slot = r.zahl slot := rfl
+
 private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat) :
     ((r.maskiereFortsetzungen β).setzeMass slot).maskiereFortsetzungen β =
       (r.setzeMass slot).maskiereFortsetzungen β := by
@@ -262,12 +265,12 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
   unfold Rahmen.setzeMass
   cases hfun : r.funktion with
   | none =>
-      simp only [hfun, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+      simp only [zahl_maskiert, hfun, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some name =>
       cases hzahl : r.zahl slot with
       | none =>
-          simp only [hfun, hzahl, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+          simp only [zahl_maskiert, hfun, hzahl, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some value =>
           have hfind := find?_maskiert β r.fortsetzungen
@@ -280,7 +283,7 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                     (fun k => (k.funktion.map Subtype.val) == some name.val) = none := by
                 rw [hfind, found]
                 rfl
-              simp only [hfun, hzahl, found, foundL, Id.run, pure, if_true, if_false,
+              simp only [zahl_maskiert, hfun, hzahl, found, foundL, Id.run, pure, if_true, if_false,
                 Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           | some k =>
               have foundL : (r.fortsetzungen.map (quellFortsetzungSicht β)).find?
@@ -289,18 +292,18 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                 rw [hfind, found]
                 rfl
               by_cases hneg : value.zahl.wert < 0
-              · simp only [hfun, hzahl, found, foundL, hneg, Id.run, pure, if_true,
+              · simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, Id.run, pure, if_true,
                   Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
               · cases old : k.mass with
                 | none =>
-                    simp only [hfun, hzahl, found, foundL, hneg, old, qfsMass, Id.run, pure,
+                    simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, Id.run, pure,
                       if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
                 | some oldValue =>
                     by_cases hge : value.zahl.wert.toNat ≥ oldValue
-                    · simp only [hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
+                    · simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
                         pure, if_false, Bool.false_eq_true, eq_self_iff_true,
                         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
-                    · simp only [hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
+                    · simp only [zahl_maskiert, hfun, hzahl, found, foundL, hneg, old, qfsMass, hge, Id.run,
                         pure, if_false, Bool.false_eq_true, eq_self_iff_true,
                         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
