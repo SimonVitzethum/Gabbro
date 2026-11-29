@@ -133,87 +133,94 @@ theorem faedenNach_erfuellt (code : List Befehl) (f : Fadenform) (c : Kontext)
   cases f with
   | starte ziel eintritt typ uebergabe =>
       intro c'
-      by_cases hc : c' = c
-      · rw [hc]
-        change RahmenErfuellt code
-          (((Function.update s.lokal c
-             ((Befehl.faden (.starte ziel eintritt typ uebergabe)).form.uebertrag
-               (s.lokal c) s.regionLive (s.naechsterFaden : Int))) c))
-        rw [Function.update_self]
-        change RahmenErfuellt code
-          ((.starte ziel eintritt typ uebergabe : Fadenform).uebertrag (s.lokal c) (s.naechsterFaden : Int))
-        exact fadenUebertrag_erfuellt code (.starte ziel eintritt typ uebergabe) (s.lokal c)
-          (s.naechsterFaden : Int) hmem (h c)
-      · by_cases hcf : c' = .faden s.naechsterFaden
-        · rw [hcf]
-          change RahmenErfuellt code
-            ({ ((s.lokal c).kindRahmen eintritt) with fortsetzungen := [] } : Rahmen)
-          apply rahmenLeer_erfuellt <;> rfl
-        · rw [Function.update_of_ne hcf, Function.update_of_ne hc]
+      have hlokal :
+          (Schrittform.faedenNach (Befehl.faden (.starte ziel eintritt typ uebergabe)).form c s).lokal =
+            Function.update (Function.update s.lokal c
+              ((.starte ziel eintritt typ uebergabe : Fadenform).uebertrag (s.lokal c) (s.naechsterFaden : Int)))
+              (.faden s.naechsterFaden)
+              ({ ((s.lokal c).kindRahmen eintritt) with fortsetzungen := [] }) := by
+        rfl
+      rw [hlokal]
+      by_cases hcf : c' = .faden s.naechsterFaden
+      · rw [hcf, Function.update_self]
+        apply rahmenLeer_erfuellt <;> rfl
+      · rw [Function.update_of_ne hcf]
+        by_cases hc : c' = c
+        · rw [hc, Function.update_self]
+          exact fadenUebertrag_erfuellt code (.starte ziel eintritt typ uebergabe) (s.lokal c)
+            (s.naechsterFaden : Int) hmem (h c)
+        · rw [Function.update_of_ne hc]
           exact h c'
   | beende quelle =>
       intro c'
+      have hlokal :
+          (Schrittform.faedenNach (Befehl.faden (.beende quelle)).form c s).lokal =
+            Function.update s.lokal c ((.beende quelle : Fadenform).uebertrag (s.lokal c) 0) := by
+        rfl
+      rw [hlokal]
       by_cases hc : c' = c
-      · rw [hc]
-        change RahmenErfuellt code
-          (((Function.update s.lokal c
-             ((Befehl.faden (.beende quelle)).form.uebertrag (s.lokal c) s.regionLive 0)) c))
-        rw [Function.update_self]
-        change RahmenErfuellt code ((.beende quelle : Fadenform).uebertrag (s.lokal c) 0)
+      · rw [hc, Function.update_self]
         exact fadenUebertrag_erfuellt code (.beende quelle) (s.lokal c) 0 hmem (h c)
       · rw [Function.update_of_ne hc]
         exact h c'
   | verbinde ziel kind typ =>
       intro c'
       let kindNr := (Fadenform.operand (.verbinde ziel kind typ) (s.lokal c)).kind
+      have hlokal :
+          (Schrittform.faedenNach (Befehl.faden (.verbinde ziel kind typ)).form c s).lokal =
+            match s.status (.faden kindNr) with
+            | .beendet (.wert w) =>
+              Function.update s.lokal c ((.verbinde ziel kind typ : Fadenform).uebertrag (s.lokal c) w)
+            | .beendet (.grund _) =>
+              Function.update s.lokal c ((s.lokal c).halt .ungueltigerWert)
+            | .ruht | .laeuft => s.lokal := by
+        rfl
       cases hst : s.status (.faden kindNr) with
       | ruht =>
-          change RahmenErfuellt code (s.lokal c')
+          rw [hlokal, hst]
           exact h c'
       | laeuft =>
-          change RahmenErfuellt code (s.lokal c')
+          rw [hlokal, hst]
           exact h c'
       | beendet ende =>
           cases ende with
           | wert w =>
+              rw [hlokal, hst]
+              simp only
               by_cases hc : c' = c
-              · rw [hc]
-                change RahmenErfuellt code
-                  (((Function.update s.lokal c
-                     ((Befehl.faden (.verbinde ziel kind typ)).form.uebertrag (s.lokal c) s.regionLive w)) c))
-                rw [Function.update_self]
-                change RahmenErfuellt code ((.verbinde ziel kind typ : Fadenform).uebertrag (s.lokal c) w)
+              · rw [hc, Function.update_self]
                 exact fadenUebertrag_erfuellt code (.verbinde ziel kind typ) (s.lokal c) w hmem (h c)
               · rw [Function.update_of_ne hc]
                 exact h c'
           | grund gr =>
+              rw [hlokal, hst]
+              simp only
               by_cases hc : c' = c
-              · rw [hc]
-                change RahmenErfuellt code ((s.lokal c).halt .ungueltigerWert)
+              · rw [hc, Function.update_self]
                 exact halt_erfuellt code (s.lokal c) _ (h c)
               · rw [Function.update_of_ne hc]
                 exact h c'
   | wechsle kern kind =>
       intro c'
+      have hlokal :
+          (Schrittform.faedenNach (Befehl.faden (.wechsle kern kind)).form c s).lokal =
+            Function.update s.lokal c ((.wechsle kern kind : Fadenform).uebertrag (s.lokal c) 0) := by
+        rfl
+      rw [hlokal]
       by_cases hc : c' = c
-      · rw [hc]
-        change RahmenErfuellt code
-          (((Function.update s.lokal c
-             ((Befehl.faden (.wechsle kern kind)).form.uebertrag (s.lokal c) s.regionLive 0)) c))
-        rw [Function.update_self]
-        change RahmenErfuellt code ((.wechsle kern kind : Fadenform).uebertrag (s.lokal c) 0)
+      · rw [hc, Function.update_self]
         exact fadenUebertrag_erfuellt code (.wechsle kern kind) (s.lokal c) 0 hmem (h c)
       · rw [Function.update_of_ne hc]
         exact h c'
   | kernStart kern kind =>
       intro c'
+      have hlokal :
+          (Schrittform.faedenNach (Befehl.faden (.kernStart kern kind)).form c s).lokal =
+            Function.update s.lokal c ((.kernStart kern kind : Fadenform).uebertrag (s.lokal c) 0) := by
+        rfl
+      rw [hlokal]
       by_cases hc : c' = c
-      · rw [hc]
-        change RahmenErfuellt code
-          (((Function.update s.lokal c
-             ((Befehl.faden (.kernStart kern kind)).form.uebertrag (s.lokal c) s.regionLive 0)) c))
-        rw [Function.update_self]
-        change RahmenErfuellt code ((.kernStart kern kind : Fadenform).uebertrag (s.lokal c) 0)
+      · rw [hc, Function.update_self]
         exact fadenUebertrag_erfuellt code (.kernStart kern kind) (s.lokal c) 0 hmem (h c)
       · rw [Function.update_of_ne hc]
         exact h c'
