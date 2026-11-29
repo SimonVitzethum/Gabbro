@@ -15,17 +15,17 @@ open Gabbro.Core.Katalog
 /-- The entry-data construction keeps every frame field but the locals and temporaries. -/
 theorem eintrittArgumente_felder (r : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
     (h : r.eintrittArgumente types = some entry) :
-    entry.funktionen = r.funktionen ∧ entry.fortsetzungen = r.fortsetzungen := by
+    entry.funktionen = r.funktionen ∧ entry.fortsetzungen = r.fortsetzungen ∧ entry.pc = r.pc := by
   unfold Rahmen.eintrittArgumente at h
   by_cases hnil : types = []
   · simp only [hnil, if_true] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl⟩
   · simp only [hnil, if_false] at h
     by_cases hok : types.all (fun x => x == Ty.ownedRegion) && types.length ≤ r.arrivalRegions.length
     · simp only [hok, if_true] at h
       cases h
-      exact ⟨rfl, rfl⟩
+      exact ⟨rfl, rfl, rfl⟩
     · simp only [hok, if_false] at h
       cases h
 
@@ -35,7 +35,11 @@ theorem eintrittArgumente_funktionen (r : Rahmen) (types : List (Ty .value)) (en
 
 theorem eintrittArgumente_fortsetzungen (r : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
     (h : r.eintrittArgumente types = some entry) : entry.fortsetzungen = r.fortsetzungen :=
-  (eintrittArgumente_felder r types entry h).2
+  (eintrittArgumente_felder r types entry h).2.1
+
+theorem eintrittArgumente_pc (r : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
+    (h : r.eintrittArgumente types = some entry) : entry.pc = r.pc :=
+  (eintrittArgumente_felder r types entry h).2.2
 
 /-- A call never removes a function definition: every early exit keeps the table and the successful
     transfer writes back the same table. -/
@@ -100,9 +104,12 @@ theorem starte_auswerten (r : Rahmen) (name : Identifier) (live : Nat → Bool) 
                 rw [hkeep]
                 exact eintrittArgumente_fortsetzungen r target.parameter entry h5
               · right
-                refine ⟨k, ?_, hkpc⟩
-                rw [hk]
-                exact eintrittArgumente_fortsetzungen r target.parameter entry h5
+                refine ⟨k, ?_, ?_⟩
+                · rw [hk]
+                  exact congrArg (fun stack => k :: stack)
+                    (eintrittArgumente_fortsetzungen r target.parameter entry h5)
+                · rw [eintrittArgumente_pc r target.parameter entry h5]
+                  exact hkpc
   · constructor
     · simp only [Befehl.auswerten, hn, Rahmen.halt, Id.run]; rfl
     · left; simp only [Befehl.auswerten, hn, Rahmen.halt, Id.run]; rfl
