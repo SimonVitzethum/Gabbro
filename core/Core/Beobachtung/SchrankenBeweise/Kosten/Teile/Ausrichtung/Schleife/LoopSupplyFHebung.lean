@@ -77,12 +77,14 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
     · have within := (List.getElem?_eq_some_iff.mp lookup).1
       have idxBound : i - (measurePrologue measure).code.length <
           (bracedBlock body).code.length + 1 := by omega
-      simp only [List.map_append, List.length_map, KostenRestZeile.vor_laenge] at here
+      simp only [List.map_append, List.length_map, KostenRestZeile.vor_laenge,
+        List.length_replicate] at here
       rw [List.getElem?_append_right (by omega)] at here
       rw [List.getElem?_map, List.getElem?_replicate, if_pos idxBound] at here
       simp only [Option.map_none] at here
       cases here
     · have within := (List.getElem?_eq_some_iff.mp lookup).1
+      simp only [List.length_append, List.length_singleton] at within
       have atRet : i - (measurePrologue measure).code.length =
           (bracedBlock body).code.length := by omega
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
@@ -91,6 +93,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
       have bEq : b = .rueckVoid := Option.some.inj lookup.symm
       subst b
       simp only [kostenTaktart] at art
+      cases art
 
 /-- The profile of one function supplies the static rows at every emitted loop
     test. At depth zero the body owns no row and the obligation is vacuous. -/
@@ -151,11 +154,14 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               cases Option.some.inj lookup
               simp only [kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
-      rw [seamLen] at ret
+      have ret' : LoopTestSupplyOrt
+          (pc + (measurePrologue measure).code.length + (bracedBlock body).code.length)
+          [.rueckVoid] [some (KostenRestOrt.mk (some name) returnRow)] [] := by
+        simpa only [Nat.add_assoc, seamLen] using ret
       have m1 := LoopTestSupplyOrt.append (tailPlaces :=
         bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
       have total := LoopTestSupplyOrt.append
-        (tailPlaces := [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret
+        (tailPlaces := [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret' 
       simpa [List.map_append, Option.map_map, Function.comp_apply, List.append_assoc,
         prologRows, prologPlaces, returnRow] using total
 
