@@ -201,34 +201,34 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
       cases same
       refine ⟨1, le_rfl, ?_, rfl⟩
       simp only [schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
-  all_goals
-    simp only [hd, declRestProfil] at profile
-    cases profile
-    let n := (decl d).code.length
-    have hpos : 0 < n := by
-      dsimp only [n]
-      exact declCode_pos_seq d
-    have at0 : (((cont.vor n).map (fun row => some ⟨none, row⟩)))[0]? =
-        some (some ⟨none, cont.zahle n⟩) := by
-      rw [List.getElem?_map]
-      rw [KostenRestZeile.vor_an cont n 0 hpos]
-      simp only [Nat.sub_zero, Option.map_some]
-    refine ⟨n, Nat.succ_le_of_lt hpos, ?_, ?_⟩
-    · dsimp only [n]
-      simp only [schaetzeDekl, fragmentKosten_laenge]
-    · simpa only [n] using at0
+      exact le_rfl
+  | _ =>
+      simp only [hd, declRestProfil] at profile
+      cases profile
+      let n := (decl d).code.length
+      have hpos : 0 < n := by
+        dsimp only [n]
+        exact declCode_pos_seq d
+      have at0 : (((cont.vor n).map (fun row => some ⟨none, row⟩)))[0]? =
+          some (some ⟨none, cont.zahle n⟩) := by
+        rw [List.getElem?_map]
+        rw [KostenRestZeile.vor_an cont n 0 hpos]
+        simp only [Nat.sub_zero, Option.map_some]
+      refine ⟨n, Nat.succ_le_of_lt hpos, ?_, ?_⟩
+      · dsimp only [n]
+        simp only [schaetzeDekl, fragmentKosten_laenge]
+      · simpa only [n] using at0
 
 /-- A generated function declaration ends with the non-sequential return
     instruction, so no successor row is owed at its last position. -/
-theorem declFunction_letzte_nichtSeq {before} (name : Identifier) (ordinary : Bool)
+theorem declFunction_letzte_nichtSeq {before : Scope} (name : Identifier) (ordinary : Bool)
     (params : List (Ty .value)) (result : Option WrittenType) (valid : Bool)
     (measure : Option (Measure scope)) (body : BracedBlock (writtenResult result) before)
     (distinct : Bool) (returns : Bool) (effects : Option (List CarrierEffect)) :
-    let d := Decl.function before name ordinary params result valid measure body distinct returns effects
+    let d := Decl.function name ordinary params result valid measure body distinct returns effects
     ∀ b, (decl d).code[(decl d).code.length - 1]? = some b → ¬ sequentialArt b := by
   dsimp only
   intro b atLast
-  let d := Decl.function before name ordinary params result valid measure body distinct returns effects
   let header := functionInstruction before name params result measure.isSome
     (functionCode result measure body) (declaredEffects effects)
   let c2 := (functionCode result measure body).code
@@ -273,7 +273,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
     (dispatch : Nat) (tree : UnitBody before after) {rows : List (Option KostenRestOrt)}
     (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
     ∀ b, (unitBody tree).code[(unitBody tree).code.length - 1]? = some b → sequentialArt b →
-      rows[rows.length - 1]? = some (some ⟨none, ⟨dispatch, []⟩.zahle 1⟩) := by
+      rows[rows.length - 1]? = some (some ⟨none, (⟨dispatch, []⟩ : KostenRestZeile).zahle 1⟩) := by
   induction tree generalizing pc rows with
   | done =>
       intro b last seq
@@ -293,46 +293,45 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
           simp only [unitBody, hrest, Fragment.anhaengen, Fragment.leer, List.append_nil] at last
           cases hd : first with
           | function fn ordinary params result valid measure body distinct returns effects =>
-              have nonseq := declFunction_letzte_nichtSeq (before := before) fn ordinary params
+              have nonseq := declFunction_letzte_nichtSeq fn ordinary params
                 result valid measure body distinct returns effects
               exact (nonseq b (by simpa only [hd] using last) seq).elim
-          all_goals
-            simp only [hd, declRestProfil] at hleft
-            cases hleft
-            let len := (decl first).code.length
-            have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
-            rw [List.length_map, KostenRestZeile.vor_laenge]
-            rw [KostenRestZeile.vor_an (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile)
-                len (len - 1) (by omega)]
-            simp only [Nat.sub_sub_self (by omega), Option.map_some]
-            simp only [hrest, summeDeklarationen, Nat.zero_add]
+          | _ =>
+              simp only [hd, declRestProfil] at hleft
+              cases hleft
+              let len := (decl first).code.length
+              have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
+              rw [List.length_map, KostenRestZeile.vor_laenge]
+              rw [KostenRestZeile.vor_an (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile)
+                  len (len - 1) (by omega)]
+              simp only [Nat.sub_sub_self (by omega), Option.map_some]
+              simp only [hrest, summeDeklarationen, Nat.zero_add]
       | step d' rest' =>
           intro b last seq
           have rightLen := unitBodyRestProfil_laenge_seq inner (pc + left.length) dispatch rest hright
-          have rightCodeLen : (unitBody rest).code.length = right.length := rightLen.symm
-          have codeIdx : ((decl first).code ++ (unitBody rest).code).length - 1 =
-              (decl first).code.length + ((unitBody rest).code.length - 1) := by
-            simp only [unitBody, Fragment.anhaengen, List.length_append]
-            have pos : 0 < (unitBody rest).code.length := by
-              rw [rightCodeLen]
-              have atFirst := (List.getElem?_eq_some_iff.mp (by
-                simpa only [unitBody, Fragment.anhaengen] using last)).1
-              omega
+          have tailPos : 0 < ((decl d').code ++ (unitBody rest').code).length := by
+            simp only [List.length_append]
+            have hp := declCode_pos_seq d'
             omega
-          have lastRight : (unitBody rest).code[(unitBody rest).code.length - 1]? = some b := by
-            simp only [unitBody, Fragment.anhaengen] at last
+          have codeIdx : ((decl first).code ++ ((decl d').code ++ (unitBody rest').code)).length - 1 =
+              (decl first).code.length + (((decl d').code ++ (unitBody rest').code).length - 1) := by
+            simp only [List.length_append]
+            omega
+          have lastRight : ((decl d').code ++ (unitBody rest').code)[
+              (((decl d').code ++ (unitBody rest').code).length - 1)]? = some b := by
             rw [codeIdx, List.getElem?_append_right (by omega)] at last
-            have idx : (decl first).code.length + ((unitBody rest).code.length - 1) -
-                (decl first).code.length = (unitBody rest).code.length - 1 := by omega
+            have idx : (decl first).code.length +
+                (((decl d').code ++ (unitBody rest').code).length - 1) -
+                (decl first).code.length =
+                (((decl d').code ++ (unitBody rest').code).length - 1) := by omega
             rw [idx] at last
             exact last
-          have rowLast := ih (pc := pc + left.length) (rows := right) hright (by simp only [hrest])
-            b lastRight seq
+          have rowLast := ih (pc := pc + left.length) (rows := right) hright b lastRight seq
+          have posRightRows : 0 < right.length := by
+            rw [rightLen]
+            simpa only [unitBody, hrest, Fragment.anhaengen] using tailPos
           rw [show (left ++ right).length - 1 = left.length + (right.length - 1) by
             simp only [List.length_append]
-            have pos : 0 < right.length := by
-              rw [← rightCodeLen]
-              exact (List.getElem?_eq_some_iff.mp lastRight).1
             omega]
           rw [List.getElem?_append_right (by omega)]
           have idx : left.length + (right.length - 1) - left.length = right.length - 1 := by omega
