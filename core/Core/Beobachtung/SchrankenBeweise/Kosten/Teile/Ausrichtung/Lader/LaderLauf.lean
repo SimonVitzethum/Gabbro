@@ -21,8 +21,18 @@ private theorem halt_nichtAktiv (r : Rahmen) (reason : Abschluss) : ¬ (r.halt r
   intro h
   cases h
 
+private theorem expr_code_nichtleer (slot : Nat) (tree : Expr scope type) :
+    0 < (expr slot tree).code.length := by
+  cases tree <;> simp [expr, Fragment.anhaengen, Fragment.einzel, Fragment.leer] <;> omega
+
 private theorem decl_code_nichtleer (tree : Decl before after) : 0 < (decl tree).code.length := by
-  cases tree <;> simp [decl, Fragment.mitScope_code] <;> omega
+  cases tree with
+  | constant name ordinary written valid value static fits =>
+      simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.length_append, List.length_cons, List.length_nil]
+      have := expr_code_nichtleer 0 value
+      omega
+  | _ => simp [decl, asyncFunctionFragment]
 
 theorem LaderDeclCode.laenge_pos (tree : Decl before after) : 0 < (LaderDeclCode tree).length := by
   have hpos := decl_code_nichtleer tree
@@ -74,7 +84,7 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
           distinct returns effects : Decl before before)).code.length := by
         cases hcode : (decl (Decl.function name ordinary parameters result valid measure body
           distinct returns effects : Decl before before)).code with
-        | nil => cases firstHead
+        | nil => rw [hcode] at firstHead; cases firstHead
         | cons => simp only [List.length_cons, Nat.succ_pos]
       refine Or.inr ⟨?_, header, firstHead, ?_⟩
       · simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
@@ -93,7 +103,7 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
           List.getElem?_cons_zero]
       have hnonempty : 0 < (decl (Decl.asyncFunction args : Decl before before)).code.length := by
         cases hcode : (decl (Decl.asyncFunction args : Decl before before)).code with
-        | nil => cases firstHead
+        | nil => rw [hcode] at firstHead; cases firstHead
         | cons => simp only [List.length_cons, Nat.succ_pos]
       refine Or.inr ⟨?_, header, firstHead, ?_⟩
       · simp only [LaderDeclCode, decl, Fragment.mitScope_code, List.length_take]
@@ -174,8 +184,12 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
         have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail)[pc]? = some b := by
           simpa only [List.append_assoc] using lookup
         have within' : pc + 1 < ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail).length := by
-          simp only [unitBody, Fragment.anhaengen, List.length_append, hlen] at within
-          omega
+          have eqLen : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail).length =
+              (pre ++ ((decl first).code ++ (unitBody rest).code) ++ tail).length := by
+            simp only [List.length_append]
+            omega
+          rw [eqLen]
+          simpa only [unitBody, Fragment.anhaengen] using within
         obtain ⟨sp', mem', lo', hi'⟩ := ih (off + (decl first).code.length) (pre ++ (decl first).code)
           preLen pc b lookup' ihHere noDef within'
         exact ⟨sp', by simpa only [LaderSpans, List.mem_append] using Or.inr mem', lo', hi'⟩
