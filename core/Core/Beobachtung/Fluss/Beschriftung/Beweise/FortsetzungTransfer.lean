@@ -18,7 +18,7 @@ private theorem maskiereLokal_idempotent (label : Nat → Etikett) (i : Nat)
     · simp only [maskiereLokal, if_pos visible, ih]
     · simp only [maskiereLokal, if_neg visible, ih]
 
-private theorem fortsetzungSicht_idempotent (β : Beschriftung) (k : Fortsetzung) :
+theorem fortsetzungSicht_idempotent (β : Beschriftung) (k : Fortsetzung) :
     quellFortsetzungSicht β (quellFortsetzungSicht β k) = quellFortsetzungSicht β k := by
   have temp : (fun slot => if oeffentlich (β.temp (k.pc - 1) slot) = true then
       (if oeffentlich (β.temp (k.pc - 1) slot) = true then k.temp slot else none) else none) =
