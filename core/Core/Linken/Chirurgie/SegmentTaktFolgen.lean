@@ -2,6 +2,7 @@ module
 
 public import Core.Linken.Chirurgie.RegionInvarianz
 public import Core.Linken.Chirurgie.Takt
+public import Core.Linken.Chirurgie.SegmentEintritt
 
 @[expose] public section
 
@@ -59,7 +60,7 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
   | schritt _ step =>
     cases step with
     | kontext _ _ regel aus =>
-      rename_i u pl spur c' w
+      rename_i s0 s1 u pl spur c' w
       obtain ⟨i, hi, idealStep⟩ := regel
       have hbmem : i ∈ (verknuepfteFragmente plan).code := kopf_mem hi
       have hbpriv : i.Privat := hpriv i hbmem
