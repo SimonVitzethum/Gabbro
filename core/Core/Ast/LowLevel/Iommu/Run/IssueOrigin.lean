@@ -21,7 +21,7 @@ private theorem pending_advance (frame : MemFrame) (c : Kontext) (s : MemState) 
 
 private theorem pending_context (op : MemInstruction) (frame : MemFrame) (cut : Nat) (c : Kontext)
     (s : MemState) : pendingIoBytes (op.successor frame cut c s) = pendingIoBytes s := by
-  cases op <;> first | rfl | exact pending_advance frame c s _
+  cases op <;> first | rfl | exact pending_advance frame c s none | exact pending_advance frame c s _
 
 private theorem admittedByte_exact {visible : IoVisible UInt8} {s : MemState} {request id index item}
     (admitted : visible.admitByte s request id index = some (.ok item)) :
@@ -74,7 +74,9 @@ theorem ioPendingIssued {k code virtHost} {unit : IommuDiscovery k}
     ∀ item ∈ pendingIoBytes s, IoByteIssuedBefore run cut item := by
   induction cut generalizing s with
   | zero =>
-    rw [real.anfang, memProgram_geladen real.1 real.2.2.1] at here
+    rw [real.anfang] at here
+    change (memProgram k code virtHost (some unit)).laden run.start (env.lade image) = some s at here
+    rw [memProgram_geladen (k := k) (code := code) real.1 real.2.2.1] at here
     cases Option.some.inj here
     exact fun _ member => (List.not_mem_nil member).elim
   | succ cut ih =>
@@ -135,8 +137,9 @@ theorem ioPendingIssued {k code virtHost} {unit : IommuDiscovery k}
                   cases Option.some.inj (show some pending = some item from admitted)
                   obtain ⟨index, _, evaluated⟩ := List.mem_filterMap.mp decision
                   obtain ⟨id, requested, position, offered, walked⟩ := admittedByte_exact evaluated
-                  refine ⟨cut, Nat.lt_succ_self _, before, s, bus, offer, _, occurrence, loaded, ?_, ?_, ?_, ?_⟩
+                  refine ⟨cut, Nat.lt_succ_self _, before, s, bus, offer, _, occurrence, loaded, ?_, ?_, ?_, ?_, ?_⟩
                   · rw [activity, requested]
+                  · rwa [requested]
                   · rwa [selected]
                   · rwa [requested, position]
                   · rwa [requested, position]
