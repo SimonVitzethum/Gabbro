@@ -20,14 +20,14 @@ private theorem rufe_nichtAusdruck (name : Identifier) (args : List (Ty .value))
   intro h
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
-  simp [Befehl.auswerten, Rahmen.ruf, Rahmen.start] at out
+  simp [Befehl.auswerten, Rahmen.ruf, Funktion.finde, Rahmen.start] at out
 
 private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
     ¬ (Befehl.starte name).Ausdrucksschritt room := by
   intro h
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
-  simp [Befehl.auswerten, Rahmen.start] at out
+  simp [Befehl.auswerten, Funktion.finde, Rahmen.start] at out
 
 theorem ausdruckscode_keinRuf {code : List Befehl} (h : Ausdruckscode code) : KeinRufbefehl code := by
   unfold KeinRufbefehl
