@@ -338,7 +338,8 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               omega
             rw [List.getElem?_append_right (by
-              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]), hidx] at lk1
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              omega), hidx] at lk1
             have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
               simpa only [List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
