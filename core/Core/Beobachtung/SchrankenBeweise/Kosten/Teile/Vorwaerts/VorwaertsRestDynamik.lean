@@ -55,7 +55,7 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
               simp only [h, g, Id.run, idPure_fortsetzungen, idPure_funktion, idPure_zaehler]
               exact ⟨trivial, trivial, trivial⟩
   all_goals simp only [Befehl.auswerten, idPure_fortsetzungen, idPure_funktion, idPure_zaehler]
-  all_goals exact ⟨rfl, rfl, rfl⟩
+  all_goals exact ⟨trivial, trivial, trivial⟩
 
 private theorem inactiveBudget {u : Ast.Unit} {r : Rahmen}
     (inactive : ¬ r.Aktiv) : rahmenRestbudget u r = some 0 := by
