@@ -235,8 +235,13 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
           cases nimmt <;> cases hc
         simpa only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne] using gut.2.2 n hn hlt
   | absturz h =>
-      rw [h.genau.2]
-      simp only [Zustand.wiederanlauf, Zustand.start, Fragment.einheit, Ast.Semantik.einrichtung, Ast.Semantik.eintritt]
+      have counter : s'.naechsterFaden = 1 := by
+        rw [h.genau.2]
+        dsimp only [Zustand.wiederanlauf, Zustand.start]
+      have statusN : s'.status = fun c => if c = Ast.Semantik.eintritt then .laeuft else .ruht := by
+        rw [h.genau.2]
+        dsimp only [Zustand.wiederanlauf, Zustand.start]
+      rw [counter, statusN, Ast.Semantik.eintritt]
       refine ⟨rfl, ?_, ?_⟩
       · intro n hn hlt
         omega
@@ -262,14 +267,15 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
         rw [← lauf.anfang]
         exact eq
       have loaded := (Fragment.laden_start p platform .leer gl).1
-      rw [← eq] at loaded
       rw [loaded]
       exact fadenZaehler_gut_start p platform ρ.start
   | succ t ih =>
       intro eq
       cases hbefore : ρ.zeit.zustand t with
       | none =>
-          cases tick : ρ.zeit.takt t with
+          have takt := ρ.zeit.takt t
+          rw [hbefore] at takt
+          cases takt with
           | wartet label gleich pause =>
               rw [gleich, hbefore] at eq
               cases eq
@@ -277,21 +283,22 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
       | some s0 =>
           cases hafter : ρ.zeit.zustand (t + 1) with
           | none =>
-              cases tick : ρ.zeit.takt t with
-              | wartet label gleich pause =>
-                  rw [gleich, hbefore] at hafter
-                  cases hafter
+              have takt := ρ.zeit.takt t
+              rw [hbefore, hafter] at takt
+              cases takt with
+              | wartet label gleich pause => cases gleich
               | schritt label step => cases step
           | some s1 =>
+              rw [hafter] at eq
               obtain rfl := Option.some.inj eq
               have gut0 := ih hbefore
-              cases tick : ρ.zeit.takt t with
+              have takt := ρ.zeit.takt t
+              rw [hbefore, hafter] at takt
+              cases takt with
               | wartet label gleich pause =>
-                  rw [hafter, hbefore] at gleich
-                  obtain rfl := Option.some.inj gleich
+                  cases gleich
                   exact gut0
               | schritt label step =>
-                  rw [hbefore, hafter] at step
                   cases step with
                   | schritt impl =>
                       exact fadenZaehler_gut_schritt p platform gut0 impl
