@@ -69,8 +69,10 @@ theorem divModul_eintritte (c : Kontext) : divModul.fragment.eintritte c = none 
 def E_div : Ast.Semantik.Einheit := (verknuepfteFragmente divPlan).einheit .x86_64
 
 /-- No instruction of the module is a function definition. -/
-theorem divModul_kein_definiere_befehl (b : Befehl) (hb : b ∈ divModul.fragment.code) :
-    b ≠ .definiere _ _ _ _ _ _ _ _ := by
+theorem divModul_kein_definiere_befehl (b : Befehl) (hb : b ∈ divModul.fragment.code)
+    (name : Identifier) (ps : List (Ty .value)) (res : Option (Ty .value))
+    (glob skip : Nat) (ms : Bool) (calls : List Rufstelle) (eff : Option (List CarrierEffect)) :
+    b ≠ .definiere name ps res glob skip ms calls eff := by
   rw [divModul_code] at hb
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl <;> intro h <;> cases h
@@ -84,7 +86,7 @@ theorem divModul_keinEintrittsPc (p : Nat) : ¬ EintrittsPc divModul p := by
     cases hc
   · have hmem : (.definiere name ps res glob skip ms calls eff) ∈ divModul.fragment.code :=
       List.mem_of_getElem? hcode
-    exact (divModul_kein_definiere_befehl _ hmem) rfl
+    exact (divModul_kein_definiere_befehl _ hmem name ps res glob skip ms calls eff) rfl
 
 /-- No state is an entry state of the module. -/
 theorem divModul_keinEintrittszustand (s : Zustand) : ¬ Eintrittszustand divModul s := by
