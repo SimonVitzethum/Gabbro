@@ -182,7 +182,7 @@ theorem kostenRestMass_beiPositiverTiefe {u : Ast.Unit} {r next : Rahmen}
     have rowSlot'' : rows[r.pc]? = some (some place') := by
       rw [rowsEq]
       exact rowSlot'
-    have places : place = place' := Option.some.inj (rowSlot.symm.trans rowSlot'')
+    have places : place = place' := Option.some.inj (Option.some.inj (rowSlot.symm.trans rowSlot''))
     exact owner.symm.trans (by rw [places]; exact owner')
   have hereEq' : kostenRestAmOrt u depth r.pc r.funktion r.zaehler = some currentValue := by
     rw [named]
