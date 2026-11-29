@@ -48,7 +48,9 @@ theorem UnterProfilFest.vor (tail : KostenRestZeile) (extra ticks : Nat) :
     have rowEq : (tail.zahle extra).zahle (ticks - i) = row := Option.some.inj found
     subst row
     simp only [KostenRestZeile.zahle]
-    omega
+    constructor
+    · omega
+    · rfl
   · rw [KostenRestZeile.vor_get?, if_neg below] at found
     cases found
 
