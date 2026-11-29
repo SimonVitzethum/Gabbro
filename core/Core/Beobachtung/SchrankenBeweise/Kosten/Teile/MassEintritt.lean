@@ -29,9 +29,19 @@ def KostenMassEintrittAussage {P : Plattform} {u : UnitMitSchranken}
       pre.length ≤ (s'.lokal c).pc ∧
         (s'.lokal c).pc < pre.length + (expr 0 m.expression).code.length)
 
-private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
+private theorem bindeRegion_nichtAusdruck (receiver : Nat) (init : RegionInitializer) (room : Nat) :
+    ¬ (Befehl.bindeRegion receiver init).Ausdrucksschritt room := by
+  intro step
+  let r : Rahmen := Rahmen.start []
+  have effect := step.2 r
+  simp only [Befehl.auswerten, Rahmen.bindeRegion, Id.run, r, Rahmen.start, List.map_nil,
+    List.getElem?_nil, Option.join_none, Option.bind_none, Rahmen.halt] at effect
+
+private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat → Bool)
+    (noRegion : ∀ receiver init, b ≠ .bindeRegion receiver init) :
     b.auswerten r live = b.auswerten r := by
-  cases b <;> rfl
+  cases b <;> try rfl
+  case bindeRegion receiver init => exact (noRegion receiver init rfl).elim
 
 /-- A supplied entry cut with a crash-free prefix projects to the typed source
     prefix of the reached check. The local walk is obtained from the window. -/
@@ -72,8 +82,15 @@ theorem kostenMassQuellpraefix_vonEintritt {P : Plattform} {u : UnitMitSchranken
         some instruction := by
       simpa only [List.getElem?_append_right bounds.1] using prefixLookup
     have member : instruction ∈ (expr 0 m.expression).code := List.mem_of_getElem? operandLookup
+    have noRegion : ∀ receiver init, instruction ≠ .bindeRegion receiver init := by
+      intro receiver init same
+      obtain ⟨i, lookup⟩ := List.mem_iff_getElem?.mp member
+      subst instruction
+      exact bindeRegion_nichtAusdruck receiver init _
+        ((expr_ausdruckscode 0 m.expression) i _ lookup)
+    have neutral := auswerten_live_unabhaengig instruction (s'.lokal c) s'.regionLive noRegion
     intro value
-    simpa only [auswerten_live_unabhaengig] using
+    simpa only [neutral] using
       Befehl.uebertrag_privat instruction ((expr_rein 0 m.expression) instruction member)
         (s'.lokal c) s'.regionLive value
   have equal : a + (t - a) = t := Nat.add_sub_of_le lower
