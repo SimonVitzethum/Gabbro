@@ -243,9 +243,8 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
   | div left right nonzero => simp only [quotientType, SourceTy]
   | compare op left right => simp only [SourceTy]
   | logic op left right => simp only [SourceTy]
-  | arrayValue (element := element) items principal fits =>
-      simpa only [SourceTy] using
-        arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
+  | arrayValue items principal fits =>
+      simpa only [SourceTy] using arrayElementSourceTy (exprItemsSourceTy clean items) principal
   | arrayIndex base index lower upper =>
       simpa only [SourceTy] using exprSourceTy clean base
   | tupleValue first second rest =>
