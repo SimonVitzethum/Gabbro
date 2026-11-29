@@ -260,24 +260,7 @@ theorem erhaelt_bindToken (target : ZielDaten) (name : Identifier) (s : MemState
   cases hres : (s.lokal c).result with
   | none => simp only [hres] at h <;> cases h
   | some result =>
-    cases result with
-    | pending token => simp only [hres] at h; exact bindMarke_erhaelt h
-    | partition _ _ => simp only [hres] at h <;> cases h
-    | merged _ => simp only [hres] at h <;> cases h
-    | space _ => simp only [hres] at h <;> cases h
-    | mapped => simp only [hres] at h <;> cases h
-    | «protected» => simp only [hres] at h <;> cases h
-    | frames _ => simp only [hres] at h <;> cases h
-    | activated => simp only [hres] at h <;> cases h
-    | vm _ => simp only [hres] at h <;> cases h
-    | virtUnsupported => simp only [hres] at h <;> cases h
-    | vcpu _ _ => simp only [hres] at h <;> cases h
-    | vmExit _ => simp only [hres] at h <;> cases h
-    | ioSpace _ => simp only [hres] at h <;> cases h
-    | ioGroup _ => simp only [hres] at h <;> cases h
-    | ioNotIsolated _ => simp only [hres] at h <;> cases h
-    | ioAttached _ _ => simp only [hres] at h <;> cases h
-    | ioFaultDeclared _ => simp only [hres] at h <;> cases h
-    | ioFault _ => simp only [hres] at h <;> cases h
+    cases result <;> simp only [hres] at h
+    all_goals first | exact bindMarke_erhaelt h | cases h
 
 end Gabbro.Core.Ast.LowLevel
