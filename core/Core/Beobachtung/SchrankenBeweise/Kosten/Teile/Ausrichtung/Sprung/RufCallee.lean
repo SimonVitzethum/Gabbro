@@ -226,4 +226,26 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
     exact declSlot
   rw [kostenRestAmOrt_ausZeile profile hslot rfl counts, valueEq]
 
+/-- The callee-entry barrier for a direct call. The caller's call row reserves
+    `tail + 1 + calleeCost` where `calleeCost` is the lookup of the callee in the
+    call oracle of the caller's level; that oracle is the cost table of the
+    deeper level. The first row of the callee's prologue at that deeper level
+    is priced by the very same lookup, so the reached entry never exceeds the
+    reserved callee part. A callee without a source kernel (an async head) is
+    excluded by the two explicit kernel hypotheses. -/
+theorem rufCallee_entry_le
+    (u : Ast.Unit) (d : Nat) (name : Identifier)
+    {callerTable : KostenTabelle} (computed : kostenEbene u d = some callerTable)
+    {calleeCost : Nat} (callCost : callerTable.lookup name = some calleeCost)
+    {kern : FunktionsKern} {m : Measure kern.koerper.1}
+    (found : findeKern u.2 name = some kern) (mass : kern.mass = some m)
+    {unitRows : List (Option KostenRestOrt)} (profile : unitRestProfil u d = some unitRows)
+    (counts : Nat → Option Nat) :
+    ∃ (adresse : Nat) (calleeEntry : Nat),
+      kostenRestAmOrt u d adresse (some name) counts = some calleeEntry ∧
+      calleeEntry ≤ calleeCost := by
+  obtain ⟨adresse, entry⟩ :=
+    kostenRestAmOrt_eintritt_ist_tabelle u d name found mass profile computed callCost counts
+  exact ⟨adresse, calleeCost, entry, le_rfl⟩
+
 end Gabbro.Core.Beobachtung
