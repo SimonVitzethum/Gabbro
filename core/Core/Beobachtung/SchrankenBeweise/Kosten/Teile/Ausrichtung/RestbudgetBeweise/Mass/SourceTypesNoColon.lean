@@ -232,17 +232,17 @@ mutual
 theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .value}
     (tree : Expr scope type) : SourceTy type :=
   match tree with
-  | .lit value => trivial
-  | .binary op left right => trivial
-  | .trueLit => trivial
-  | .falseLit => trivial
-  | «variable» ref _ _ => localSourceTy clean ref
-  | .negativeLit magnitude => trivial
-  | .neg operand => trivial
-  | .not operand => trivial
-  | .div left right nonzero => trivial
-  | .compare op left right => trivial
-  | .logic op left right => trivial
+  | .lit value => by simp only [SourceTy]
+  | .binary op left right => by simp only [Arith.result, SourceTy]
+  | .trueLit => by simp only [SourceTy]
+  | .falseLit => by simp only [SourceTy]
+  | Expr.variable ref _ _ => localSourceTy clean ref
+  | .negativeLit magnitude => by simp only [SourceTy]
+  | .neg operand => by simp only [SourceTy]
+  | .not operand => by simp only [SourceTy]
+  | .div left right nonzero => by simp only [quotientType, SourceTy]
+  | .compare op left right => by simp only [SourceTy]
+  | .logic op left right => by simp only [SourceTy]
   | .arrayValue items principal _ =>
       arrayElementSourceTy (exprItemsSourceTy clean items) principal
   | .arrayIndex base _ _ _ => exprSourceTy clean base
@@ -264,12 +264,12 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
         simpa only [recordValueType, SourceTy] using source) _ (List.getElem_mem index.isLt)
   | .variantValue ref _ _ _ _ _ _ =>
       by simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | .textLiteral decoded => trivial
-  | .textConcat left right => trivial
-  | .textIndex base offset => trivial
-  | .substring base first last => trivial
-  | .textLength base => trivial
-  | .optionIsSome ref visible ordinary => trivial
+  | .textLiteral decoded => by simp only [SourceTy]
+  | .textConcat left right => by simp only [SourceTy]
+  | .textIndex base offset => by simp only [SourceTy]
+  | .substring base first last => by simp only [SourceTy]
+  | .textLength base => by simp only [SourceTy]
+  | .optionIsSome ref visible ordinary => by simp only [SourceTy]
 
 theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : ScopeSourceTy scope)
     (tree : ExprItems scope types) : ∀ ty ∈ types, SourceTy ty :=
