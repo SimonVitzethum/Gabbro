@@ -157,7 +157,7 @@ private theorem stmt_quellklassenrein (tree : Stmt result before after) : (stmt 
     (fun _ _ t => (block t).QuellklassenRein)
     (fun _ t => (bracedBlock t).QuellklassenRein)
     (fun _ _ _ _ t => (variantArms t).body.QuellklassenRein)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
   all_goals
     intros
     simp_all only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, releaseFragment, accessCode_quellklassenrein, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
