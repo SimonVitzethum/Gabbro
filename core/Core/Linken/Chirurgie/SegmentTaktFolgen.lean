@@ -91,7 +91,16 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
           (fun h => hci h.symm) hi u regel aus
     | antwort _ antwort =>
       left
-      exact stimmtAmKontext_nach_antwort c (ρ.zeit.zustand j) _
+      obtain ⟨_, _, _, hnext⟩ := antwort
+      have hmem := stimmtAmKontext_nach_antwort c (ρ.zeit.zustand j) _
+      unfold StimmtAmKontext at hmem ⊢
+      constructor
+      · change (ρ.zeit.zustand (j + 1)).status c = (ρ.zeit.zustand j).status c
+        rw [hnext]
+        exact hmem.1
+      · change (ρ.zeit.zustand (j + 1)).lokal c = (ρ.zeit.zustand j).lokal c
+        rw [hnext]
+        exact hmem.2
     | interrupt _ interrupt =>
       left
       exact StimmtAmKontext_nach_interrupt c interrupt hclaeuft
