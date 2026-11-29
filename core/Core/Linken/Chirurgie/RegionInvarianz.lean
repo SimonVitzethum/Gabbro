@@ -35,29 +35,21 @@ theorem interrupt_regionLive {E : Einheit} {run t id s spur s'}
 theorem iommu_regionLive {k run cut offer read s spur next}
     (step : IommuSchritt k run cut offer read s spur next) :
     Zustand.regionLive next = Zustand.regionLive s := by
+  unfold IommuSchritt at step
   rcases step with ⟨_, bus, _, _, _, _, rest⟩
-  cases hact : offer.activity with
-  | attempt request =>
-      simp only [hact] at rest
-      obtain ⟨_, _, _, _, nextEq⟩ := rest
-      rw [nextEq]
+  split at rest
+  · obtain ⟨_, _, _, rfl⟩ := rest
+    rfl
+  · rename_i id index
+    split at rest
+    · obtain ⟨_, _, rfl⟩ := rest
       rfl
-  | complete id index =>
-      simp only [hact] at rest
-      cases hres : bus.resolveCompletion s id index
-      · rw [hres] at rest
-        obtain ⟨_, _, nextEq⟩ := rest
-        rw [nextEq]
-        rfl
-      · rw [hres] at rest
-        obtain ⟨label, _, _, nextEq⟩ := rest
-        rw [nextEq]
-        rfl
-  | notify id index core position priority =>
-      simp only [hact] at rest
-      obtain ⟨atIndex, fault, _, _, nextEq⟩ := rest
-      rw [nextEq]
+    · obtain ⟨label, _, _, hnext⟩ := rest
+      rw [hnext]
       rfl
+  · obtain ⟨atIndex, fault, _, _, hnext⟩ := rest
+    rw [hnext]
+    rfl
 
 /-- A private context step of the linked whole leaves the liveness map untouched. The rule gives
     the frame transfer `b.nach`, and the machine execution of a private action keeps the rights and
@@ -75,12 +67,13 @@ theorem kontext_regionLive (plan : Bauplan)
   | kontext keinAbsturz bereit regel aus =>
       obtain ⟨b, head, idealStep⟩ := regel
       have idealPrivat : b.ideal c s w [p] u := by
-        simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal] using idealStep
+        simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal,
+          Fragment.einheit, Schrankendaten.leer] using idealStep
       have hbmem : b ∈ (verknuepfteFragmente plan).code := kopf_mem head
       have hbpriv : b.Privat := hpriv b hbmem
-      obtain ⟨_, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealPrivat
+      obtain ⟨hp, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealPrivat
       have hregel : b.impl c s w [p] u :=
-        (b.impl_privat hbpriv c s w [p] u).2 ⟨rfl, hnach⟩
+        (b.impl_privat hbpriv c s w [p] u).2 ⟨hp, hnach⟩
       have hfull := b.vollzug_genau_privat hbpriv
         (e := ((verknuepfteFragmente plan).einheit plan.plattform).einrichtung) hregel aus
       obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
