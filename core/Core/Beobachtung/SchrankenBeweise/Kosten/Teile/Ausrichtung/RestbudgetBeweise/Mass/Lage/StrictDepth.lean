@@ -43,7 +43,7 @@ private theorem foldl_add_start {α : Type} (list : List α) (a : α → Nat) (s
   | nil => simp only [List.foldl_nil, Nat.add_zero]
   | cons y ys ih =>
     simp only [List.foldl_cons]
-    rw [ih (start + a y), ih (a y)]
+    rw [ih (start + a y), ih (0 + a y)]
     omega
 
 private theorem foldl_strict_ausPunkt {α : Type} (list : List α) (a b : α → Nat)
@@ -58,7 +58,7 @@ private theorem foldl_strict_ausPunkt {α : Type} (list : List α) (a b : α →
       rcases hit with rfl | hit
       · have other : ∀ z ∈ ys, a z ≤ b z := by
           intro z mem
-          exact point z (List.mem_cons_of_mem y mem)
+          exact point z (List.mem_cons_of_mem x mem)
         have rest := foldl_ge_ausPunkt ys a b other 0
         rw [foldl_add_start ys a (0 + a x), foldl_add_start ys b (0 + b x)]
         omega
@@ -168,8 +168,11 @@ theorem gespeicherteFunktionAnzahl_strict_amCheck {u : Ast.Unit} {r : Rahmen}
     have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
     subst kern'
     exact installed measured
+  have hcond : (Option.map Subtype.val (some name) == some name.val) = true := by
+    rw [Option.map_some]
+    exact beq_self_eq_true _
   have eintrag : massEintrag name.val (some name) none = none := by
-    simp only [massEintrag, Option.map_some, beq_self_eq_true, if_true]
+    rw [massEintrag, hcond, if_true]
   have aktiveGleich : (r.aktiveMasse name.val).length =
       (gespeicherteMasse name.val r.fortsetzungen).length := by
     rw [Rahmen.aktiveMasse, named, fresh, eintrag]
