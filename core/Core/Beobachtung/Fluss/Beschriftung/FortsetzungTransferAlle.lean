@@ -162,6 +162,7 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
   | none =>
       simp only [hArgsEq, hArgs21, hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
+        try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
       try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
   | some callee =>
       simp only [hArgsEq, hArgs21, hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
@@ -169,6 +170,7 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
       | none =>
           simp only [hArgsEq, hArgs21, hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
+            try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
           try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
       | some _callArgs =>
           cases hbind : bind with
@@ -199,11 +201,13 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
               | none =>
                   simp only [hArgsEq, hArgs21, hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
                     Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
+                    try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
                   try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
               | some source =>
                   by_cases hfit : !tyFits source target
                   · simp only [hArgsEq, hArgs21, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
                       eq_self_iff_true, Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
+                      try simp only [hArgsEq, hArgs21, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
                   · simp only [hArgsEq, hArgs21, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
                       eq_self_iff_true]
                     have hany :
