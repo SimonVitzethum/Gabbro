@@ -30,9 +30,10 @@ private theorem funktionsname_nodup_position (code : List Befehl)
       have tailNodup : (xs.filterMap Befehl.funktionsname).Nodup := by
         cases hx : Befehl.funktionsname x with
         | none => simpa only [List.filterMap, hx] using nodup
-        | some _ =>
-            have hnd := nodup.of_cons
-            simpa only [List.filterMap, hx] using hnd
+        | some v =>
+            have hnd : (v :: xs.filterMap Befehl.funktionsname).Nodup := by
+              simpa only [List.filterMap, hx] using nodup
+            exact hnd.of_cons
       cases i with
       | zero =>
           simp only [List.getElem?_cons_zero, Option.some.injEq] at hi
@@ -44,11 +45,11 @@ private theorem funktionsname_nodup_position (code : List Befehl)
               exfalso
               have mem : name ∈ xs.filterMap Befehl.funktionsname := by
                 rw [List.mem_filterMap]
-                exact ⟨b2, List.getElem?_mem hj, h2⟩
+                exact ⟨b2, List.mem_iff_getElem?.mpr ⟨j, hj⟩, h2⟩
               cases hxv : Befehl.funktionsname x with
-              | none => simp only [hxv] at h1
+              | none => cases h1
               | some v =>
-                  have vEq : v = name := by simpa only [hxv] using h1
+                  have vEq : v = name := Option.some.inj (by simpa only [hxv] using h1)
                   subst v
                   have hnd2 : (name :: xs.filterMap Befehl.funktionsname).Nodup := by
                     simpa only [List.filterMap, hxv] using nodup
@@ -61,11 +62,11 @@ private theorem funktionsname_nodup_position (code : List Befehl)
               exfalso
               have mem : name ∈ xs.filterMap Befehl.funktionsname := by
                 rw [List.mem_filterMap]
-                exact ⟨b1, List.getElem?_mem hi, h1⟩
+                exact ⟨b1, List.mem_iff_getElem?.mpr ⟨i, hi⟩, h1⟩
               cases hxv : Befehl.funktionsname x with
-              | none => simp only [hxv] at h2
+              | none => cases h2
               | some v =>
-                  have vEq : v = name := by simpa only [hxv] using h2
+                  have vEq : v = name := Option.some.inj (by simpa only [hxv] using h2)
                   subst v
                   have hnd2 : (name :: xs.filterMap Befehl.funktionsname).Nodup := by
                     simpa only [List.filterMap, hxv] using nodup
@@ -76,46 +77,50 @@ private theorem funktionsname_nodup_position (code : List Befehl)
 
 /-- A header emitted for the kernel found by the estimator carries that
     kernel's name and is followed immediately by its measure prologue. -/
+private theorem findeKern_prologMitKopf_body {before after : Scope}
+    {source : UnitBody before after} {name : Identifier} {kern : FunktionsKern}
+    (found : findeKern source name = some kern) :
+    ∃ (pre post : List Befehl) (header : Befehl),
+      (unitBody source).code = (pre ++ [header]) ++ (measurePrologue kern.mass).code ++ post ∧
+      Befehl.funktionsname header = some name.val := by
+  induction source with
+  | done => cases found
+  | @step before middle after first rest ih =>
+      have next (lookup : findeKern rest name = some kern) :
+          ∃ (pre post : List Befehl) (header : Befehl),
+            (unitBody (.step first rest)).code =
+              (pre ++ [header]) ++ (measurePrologue kern.mass).code ++ post ∧
+            Befehl.funktionsname header = some name.val := by
+        obtain ⟨pre, post, header, layout, head⟩ := ih lookup
+        refine ⟨(decl first).code ++ pre, post, header, ?_, head⟩
+        simp only [unitBody, Fragment.anhaengen, layout, List.append_assoc]
+      cases first with
+      | function fn ordinary params result valid measure body distinct returns effects =>
+          rw [findeKern] at found
+          split at found
+          · cases found
+            rename_i names
+            have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp names)
+            subst fn
+            let code := functionCode result measure body
+            refine ⟨[], (bracedBlock body).code ++ [.rueckVoid] ++ (unitBody rest).code,
+              functionInstruction before name params result measure.isSome code
+                (declaredEffects effects), ?_, ?_⟩
+            · simp only [Fragment.mitScope, Fragment.mitGrenzen, unitBody, decl, code,
+                functionCode, Fragment.anhaengen, Fragment.einzel, List.nil_append,
+                List.append_assoc]
+            · simp only [Befehl.funktionsname, functionInstruction,
+                Fragment.functionHeader]
+          · exact next found
+      | _ => exact next found
+
 theorem findeKern_prologMitKopf {u : Ast.Unit} {name : Identifier}
     {kern : FunktionsKern} {m : Measure kern.koerper.1}
     (found : findeKern u.2 name = some kern) (declared : kern.mass = some m) :
     ∃ (pre post : List Befehl) (header : Befehl),
       (programm u).code = (pre ++ [header]) ++ (measurePrologue (some m)).code ++ post ∧
       Befehl.funktionsname header = some name.val := by
-  have walk : ∃ (pre post : List Befehl) (header : Befehl),
-      (unitBody u.2).code = (pre ++ [header]) ++ (measurePrologue kern.mass).code ++ post ∧
-      Befehl.funktionsname header = some name.val := by
-    induction u.2 with
-    | done => cases found
-    | @step before middle after first rest ih =>
-        have next (lookup : findeKern rest name = some kern) :
-            ∃ (pre post : List Befehl) (header : Befehl),
-              (unitBody (.step first rest)).code =
-                (pre ++ [header]) ++ (measurePrologue kern.mass).code ++ post ∧
-              Befehl.funktionsname header = some name.val := by
-          obtain ⟨pre, post, header, layout, head⟩ := ih lookup
-          refine ⟨(decl first).code ++ pre, post, header, ?_, head⟩
-          simp only [unitBody, Fragment.anhaengen, layout, List.append_assoc]
-        cases first with
-        | function fn ordinary params result valid measure body distinct returns effects =>
-            rw [findeKern] at found
-            split at found
-            · cases found
-              rename_i names
-              have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp names)
-              subst fn
-              let code := functionCode result measure body
-              refine ⟨[], (bracedBlock body).code ++ [.rueckVoid] ++ (unitBody rest).code,
-                functionInstruction before name params result measure.isSome code
-                  (declaredEffects effects), ?_, ?_⟩
-              · simp only [Fragment.mitScope, Fragment.mitGrenzen, unitBody, decl, code,
-                  functionCode, Fragment.anhaengen, Fragment.einzel, List.nil_append,
-                  List.append_assoc]
-              · simp only [Befehl.funktionsname, functionInstruction,
-                  Fragment.functionHeader]
-            · exact next found
-        | _ => exact next found
-  obtain ⟨pre, post, header, layout, head⟩ := walk
+  obtain ⟨pre, post, header, layout, head⟩ := findeKern_prologMitKopf_body found
   refine ⟨pre, post ++ [.starte mainName, .ende], header, ?_, head⟩
   simp only [Fragment.mitScope, Fragment.mitGrenzen, programm, Fragment.anhaengen,
     Fragment.einzel, layout, declared, List.append_assoc, List.singleton_append]
@@ -133,15 +138,15 @@ theorem funktion_adresse_istKopfPosition (u : Ast.Unit) (r : Rahmen)
   obtain ⟨d, skip, atD, adresse⟩ := herkunft f mem
   have atPre : (programm u).code[pre.length]? = some header := by
     rw [layout]
-    rw [List.getElem?_append_right (by omega)]
-    simp only [List.getElem?_cons_zero]
-  have eqPos : d = pre.length := by
-    apply funktionsname_nodup_position (programm u).code
-    · simpa only [Fragment.funktionsnamen] using nodup
-    · rw [atD]
-      simp only [Befehl.funktionsname]
-    · exact atPre
-    · exact headName
-  omega
+    rw [List.getElem?_append_left (by simp)]
+    rw [List.getElem?_append_right (by simp)]
+    simp
+  have eqPos : d = pre.length :=
+    funktionsname_nodup_position (programm u).code
+      (by simpa only [Fragment.funktionsnamen] using nodup)
+      (b1 := Befehl.definiere f.name f.parameter f.result f.konstanten skip
+        f.misstAbstieg f.ruft f.effects) (b2 := header) (name := f.name.val)
+      atD (by simp only [Befehl.funktionsname]) atPre headName
+  rw [adresse, eqPos]
 
 end Gabbro.Core.Beobachtung
