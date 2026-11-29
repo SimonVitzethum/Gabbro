@@ -168,17 +168,17 @@ theorem faedenNach_erfuellt (code : List Befehl) (f : Fadenform) (c : Kontext)
       cases hst : s.status (.faden ((Fadenform.operand (.verbinde ziel kind typ) (s.lokal c)).kind)) with
       | ruht =>
           simp only [Schrittform.faedenNach, Befehl.form, Befehl.klasse, Fadenform.klasse,
-            Befehl.operand, Fadenform.operand, hst]
+            Befehl.operand, hst]
           exact h c'
       | laeuft =>
           simp only [Schrittform.faedenNach, Befehl.form, Befehl.klasse, Fadenform.klasse,
-            Befehl.operand, Fadenform.operand, hst]
+            Befehl.operand, hst]
           exact h c'
       | beendet ende =>
           cases ende with
           | wert w =>
               simp only [Schrittform.faedenNach, Befehl.form, Befehl.klasse, Fadenform.klasse,
-            Befehl.operand, Fadenform.operand, hst]
+            Befehl.operand, hst]
               by_cases hc : c' = c
               · rw [hc, Function.update_self]
                 change RahmenErfuellt code ((.verbinde ziel kind typ : Fadenform).uebertrag (s.lokal c) w)
@@ -187,7 +187,7 @@ theorem faedenNach_erfuellt (code : List Befehl) (f : Fadenform) (c : Kontext)
                 exact h c'
           | grund gr =>
               simp only [Schrittform.faedenNach, Befehl.form, Befehl.klasse, Fadenform.klasse,
-            Befehl.operand, Fadenform.operand, hst]
+            Befehl.operand, hst]
               by_cases hc : c' = c
               · rw [hc, Function.update_self]
                 exact halt_erfuellt code (s.lokal c) _ (h c)
