@@ -17,10 +17,10 @@ theorem tabelle_oracleGut (table : KostenTabelle) :
     oracleGut (fun callee site => (table.lookup callee).map (site + ·)) := by
   intro name site v lookup
   cases h : table.lookup name with
-  | none => simp only [h, Option.map_none] at lookup
+  | none => cases lookup
   | some cost =>
       simp only [h, Option.map_some] at lookup
-      subst v
+      cases lookup
       exact Nat.le_add_right _ _
 
 private theorem keinLoop_singletonF (b : Befehl) (art : KostenTaktart)
