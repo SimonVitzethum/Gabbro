@@ -243,24 +243,24 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
   | .div left right nonzero => by simp only [quotientType, SourceTy]
   | .compare op left right => by simp only [SourceTy]
   | .logic op left right => by simp only [SourceTy]
-  | .arrayValue items principal _ =>
-      arrayElementSourceTy (exprItemsSourceTy clean items) principal
-  | .arrayIndex base _ _ _ => exprSourceTy clean base
+  | .arrayValue (element := element) items principal _ =>
+      arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
+  | .arrayIndex base _ _ _ => exprSourceTy (type := _) clean base
   | .tupleValue first second rest =>
       tupleTypesSourceTy (by
         intro ty member
         simp only [List.mem_cons] at member
         rcases member with equal | equal | member
-        · subst ty; exact exprSourceTy clean first
-        · subst ty; exact exprSourceTy clean second
+        · subst ty; exact exprSourceTy (type := _) clean first
+        · subst ty; exact exprSourceTy (type := _) clean second
         · exact exprItemsSourceTy clean rest ty member)
   | .tupleField base index =>
-      tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
+      tupleListSourceTy (exprSourceTy (type := _) clean base) _ (List.getElem_mem index.isLt)
   | .recordValue ref _ _ _ =>
       by simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
   | .recordField base _ index _ =>
       tupleListSourceTy (by
-        have source := exprSourceTy clean base
+        have source := exprSourceTy (type := _) clean base
         simpa only [recordValueType, SourceTy] using source) _ (List.getElem_mem index.isLt)
   | .variantValue ref _ _ _ _ _ _ =>
       by simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
@@ -280,7 +280,7 @@ theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : Sc
         intro ty member
         simp only [List.mem_cons] at member
         rcases member with equal | member
-        · subst ty; exact exprSourceTy clean head
+        · subst ty; exact exprSourceTy (type := _) clean head
         · exact exprItemsSourceTy clean tail ty member
 termination_by structural tree
 end
