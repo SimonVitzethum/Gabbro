@@ -120,8 +120,8 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
             have bEq : b = .setzePasszahl 0 (cond + 1) := Option.some.inj last.symm
             subst b
             exact liftSeq_nichtSeq_setzePasszahl 0 (cond + 1))
-      simpa only [codeEmpty, List.append_nil, List.map_append, List.nil_append,
-        List.map_nil] using s1BandAt
+      simpa only [codeEmpty, condZero, KostenRestZeile.vor, List.range_zero,
+        List.append_nil, List.map_append, List.nil_append, List.map_nil] using s1BandAt
     · have nonempty2 : (expr 0 condition).code ≠ [] := by
         apply (liftSeq_nichtLeer_iff_laeng _).2
         have : 0 < cond := by omega
