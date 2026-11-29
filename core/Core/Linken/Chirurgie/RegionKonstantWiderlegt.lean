@@ -87,7 +87,9 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant regionEinheitLeer :
     unfold AngebotGueltig
     by_cases hi : i = 0
     · subst i
-      dsimp only [hw, ↓reduceIte, ruhigeGelegenheit]
+      dsimp only [hw]
+      rw [if_pos rfl]
+      dsimp only [ruhigeGelegenheit]
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · intro core hc
         cases hc
@@ -99,7 +101,9 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant regionEinheitLeer :
         cases he
       · intro hc
         exact hpers
-    · dsimp only [hw, hi, ↓reduceIte, ruhigeGelegenheit]
+    · dsimp only [hw]
+      rw [if_neg hi]
+      dsimp only [ruhigeGelegenheit]
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · intro core hc
         cases hc
