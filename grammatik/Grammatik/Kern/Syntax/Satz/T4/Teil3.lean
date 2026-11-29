@@ -141,7 +141,7 @@ theorem exec_gut (P : Programm D) (O : Orakel D) (passes fuel : Nat) (hO : GutO 
     GutAusgang V.schreibt V.gschreibt σ (exec P O passes fuel V b σ ρ) :=
   block_gut O passes _ (rufAt_gut P O passes hO hP hS fuel) hO b σ ρ hh hscope hresid
 
-/-! ### The scope discipline follows from the floor (C11, owner 2026-11-02)
+/-! ### The scope discipline follows from the floor (C11)
 
     A scoped return releases exactly the locks its frame holds beyond the
     residual (`RueckRessourcen.genau`): by held-count preservation those are
