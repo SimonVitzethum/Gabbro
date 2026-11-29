@@ -94,9 +94,10 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
         (RestProfilBand.vor (pc + 1) (measurePrologue measure).code ⟨0, []⟩)
       rw [List.append_assoc]
       apply RestEinheitBand.folge prolog
-      simpa only [List.length_append, List.length_singleton, Option.map_none] using
-        RestEinheitBand.gesperrt (pc + 1 + (measurePrologue measure).code.length)
-          ((bracedBlock body).code ++ [.rueckVoid]) (blank rfl)
+      have disabled := RestEinheitBand.gesperrt (pc + 1 + (measurePrologue measure).code.length)
+        ((bracedBlock body).code ++ [.rueckVoid]) (blank rfl)
+      rw [List.length_append, List.length_singleton] at disabled
+      exact disabled
     | some table =>
       simp only [funktionRestProfil] at hfun
       obtain ⟨cost, _, hfun⟩ := Option.bind_eq_some_iff.mp hfun
@@ -221,7 +222,7 @@ theorem kostenRestAmOrt_ausZeile {u : Ast.Unit} {depth pc : Nat}
     kostenRestAmOrt u depth pc name counts = some (place.zeile.wert counts) := by
   subst name
   simp only [kostenRestAmOrt, profile, row, Option.bind_eq_bind, Option.bind_some,
-    Option.join, id_eq, if_pos rfl]
+    Option.join, id_eq, if_pos rfl, if_true]
 
 /-- The ordinary entry begins at zero. Other contexts select their actual
     fragment entry, with the same fallback as the machine's boot frame. -/
