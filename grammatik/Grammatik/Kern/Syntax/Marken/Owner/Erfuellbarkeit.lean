@@ -1,5 +1,5 @@
 /-
-  Subject: Satisfiability of the owner premises (stream E3, owner rule of 2026-11-19).
+  Subject: Satisfiability of the owner premises (stream E3).
 
   * `owner_erfuellbar`: a valid owner state, a mint of the declared owner mark, and a borrow and a transfer of the
     minted token into a second frame are jointly defined -- the premises of the conservation lemmas of
