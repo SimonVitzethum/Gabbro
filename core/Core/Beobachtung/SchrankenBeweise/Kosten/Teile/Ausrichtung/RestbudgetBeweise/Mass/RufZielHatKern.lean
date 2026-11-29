@@ -154,6 +154,17 @@ private theorem signaturHatKern {before after} (body : UnitBody before after)
             exact resolved
           exact ih resolvedRest sync
 
+
+private theorem accepts_gewöhnlich {sig : CallSignature} {dest : CallDestination}
+    (g : dest = .discard ∨ ∃ ty, dest = .value ty)
+    (good : sig.accepts dest = true) : sig.asynchronous = false := by
+  rcases g with rfl | ⟨ty, rfl⟩
+  · simp only [CallSignature.accepts, Bool.not_eq_true] at good
+    exact good
+  · simp only [CallSignature.accepts, Bool.not_eq_true, Bool.false_and,
+      Bool.false_eq_true] at good
+    exact good.1
+
 /-- The target of an emitted call in an admitted unit has a function kernel. -/
 theorem rufZielHatKern {u : Ast.Unit} (checked : u.2.checkCalls = true)
     {name : Identifier} {args : List (Ty .value)} {bind : Option (Ty .value)} {pc : Nat}
@@ -161,16 +172,8 @@ theorem rufZielHatKern {u : Ast.Unit} (checked : u.2.checkCalls = true)
     ∃ kern, findeKern u.2 name = some kern := by
   obtain ⟨site, mem, named, dest⟩ := programmRufe u name args bind pc atPC
   obtain ⟨typed, resolved⟩ := (unitCallTyping _ _ u.2).mp checked site mem
-  have sync : typed.signature.asynchronous = false := by
-    have good := typed.compatible
-    rcases dest with hdisc | ⟨ty, hval⟩
-    · rw [hdisc] at good
-      simp only [CallSignature.accepts, Bool.not_eq_true] at good
-      exact good
-    · rw [hval] at good
-      simp only [CallSignature.accepts, Bool.not_eq_true, Bool.false_and,
-        Bool.false_eq_true] at good
-      exact good.1
+  have sync : typed.signature.asynchronous = false :=
+    accepts_gewöhnlich dest typed.compatible
   rw [← named]
   exact signaturHatKern u.2 typed.resolved sync
 
