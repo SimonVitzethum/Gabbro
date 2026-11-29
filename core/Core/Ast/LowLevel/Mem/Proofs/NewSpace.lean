@@ -416,9 +416,14 @@ theorem guestSpaceHostIsolation_erfuellbar : GuestSpaceHostIsolationErfuellbarAu
         simp only [MemFrame.advance, Function.update_self, nextFrame]
         change ((s.lokal entryContext).spaces ++ [space])[slot]? = some space
         rw [List.getElem?_append_right (Nat.le_refl slot), Nat.sub_self] <;> rfl
-      exact ⟨k, pre ++ [.newGuestSpace tablesSlot], start, next.advance entryContext s, slot, space,
-        System.IErreichbar.schritt entryContext () _ reachable ideal, found, rfl,
-        guestSpaceHostIsolation _ _ _ _ _ found rfl⟩
+      let op := MemInstruction.newGuestSpace tablesSlot
+      let E := memProgram k (pre ++ [op])
+      let origin := (I.startzustand E start).2
+      have reached : E.system.IErreichbar origin (next.advance entryContext s) :=
+        System.IErreichbar.schritt (Sy := E.system) (s := s)
+          entryContext () [op.schrittPlan s entryContext] reachable ideal
+      exact ⟨k, pre ++ [op], start, next.advance entryContext s, slot, space, reached, found, rfl,
+        guestSpaceHostIsolation k.plattform.ziel _ entryContext slot space found rfl⟩
 
 theorem newGuestSpace_aussage : NewGuestSpaceAussage :=
   ⟨memObligationsKern_alle .newGuestSpace, newGuestSpaceMeaning,
