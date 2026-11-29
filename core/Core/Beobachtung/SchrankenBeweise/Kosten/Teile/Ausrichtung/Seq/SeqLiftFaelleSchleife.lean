@@ -300,18 +300,11 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
       exact ⟨layout.2, rfl, le_rfl, rfl⟩
   have v4b : SeqBand [.blockEnde 1] [some ⟨owner, tail.zahle 1⟩]
       (tail.zahle 1) tail owner := by
-    refine ⟨rfl, ?_, ?_, ?_⟩
-    · intro i b counts hi
-      simp only [List.length_singleton] at hi
-      omega
-    · intro b counts last seq
-      have bEq : b = .blockEnde 1 := Option.some.inj (by
-        simpa only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero] using last.symm)
-      subst b
-      simp only [KostenRestZeile.zahle, KostenRestZeile.wert]
-      omega
-    · intro nonempty
-      exact ⟨tail.zahle 1, rfl, le_rfl, rfl⟩
+    apply seqBand_ein
+    intro counts seq
+    refine ⟨rfl, ?_⟩
+    simp only [KostenRestZeile.zahle_wert]
+    omega
   have s4Band : SeqBand [.forNaechster jump index, .blockEnde 1]
       [some ⟨owner, layout.2⟩, some ⟨owner, tail.zahle 1⟩] layout.2 tail owner := by
     have combined := seqBand_append_nichtSeq
@@ -416,9 +409,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     rw [h]
     omega
   rw [codeEq]
-  change SeqBand _ ((setup.vor init ++ [atTest] ++ bodyRows ++
-    [layout.2, tail.zahle 1]).map (fun r : KostenRestZeile => some ⟨owner, r⟩))
-    (tail.zahle cost) tail owner
-  simpa only [topEq, List.map_append, List.append_assoc, List.map_cons, List.map_nil] using total
+  simpa only [layoutEq, topEq, List.map_append, List.append_assoc, List.map_cons,
+    List.map_nil] using total
 
 end Gabbro.Core.Beobachtung
