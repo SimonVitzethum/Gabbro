@@ -239,8 +239,8 @@ theorem cellEvaluate_total (tree : CellTree form) (s : CellState) :
 
 /-- The slot a successful cell writes and the handler its else channel forwards to. -/
 def cellOut : CellTree form → Identifier
-  | .mma _ _ _ _ _ _ out _ => out
-  | .mmaSparse _ _ _ _ _ _ out _ => out
+  | .mma _ _ _ _ _ _ _ out _ => out
+  | .mmaSparse _ _ _ _ _ _ _ out _ => out
   | .intersectBox _ _ out _ => out
   | .intersectTriangle _ _ out _ => out
   | .traverse _ _ _ out _ => out
@@ -249,8 +249,8 @@ def cellOut : CellTree form → Identifier
   | .gather _ _ out _ => out
 
 def cellOtherwise : CellTree form → Identifier
-  | .mma _ _ _ _ _ _ _ otherwise => otherwise
-  | .mmaSparse _ _ _ _ _ _ _ otherwise => otherwise
+  | .mma _ _ _ _ _ _ _ _ otherwise => otherwise
+  | .mmaSparse _ _ _ _ _ _ _ _ otherwise => otherwise
   | .intersectBox _ _ _ otherwise => otherwise
   | .intersectTriangle _ _ _ otherwise => otherwise
   | .traverse _ _ _ _ otherwise => otherwise
