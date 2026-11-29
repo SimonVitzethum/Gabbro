@@ -28,7 +28,6 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
     | some value =>
       by_cases negative : value.zahl.wert < 0
       · simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_pos negative] at active
-        exact False.elim active.1
       · cases previous : r.fortsetzungen.find?
             (fun k => (k.funktion.map Subtype.val) == some name.val) with
         | none =>
@@ -58,9 +57,10 @@ private theorem unitRestProfil_zerlegung_null {u : Ast.Unit} {rows : List (Optio
   simp only at profile
   obtain ⟨table, htable, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨main, hmain, profile⟩ := Option.bind_eq_some_iff.mp profile
-  obtain ⟨inner, hinner, profile⟩ := Option.bind_eq_some_iff.mp profile
+  change (unitBodyRestProfil none 0 (1 + main + 1) u.2).bind
+      (fun ds => some (ds ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩])) =
+    some rows at profile
   obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
-  subst inner
   exact ⟨table, main, declRows, htable, hmain, hdecls, Option.some.inj same⟩
 
 /-- At the loader layer the first body position of a measured function is a
@@ -112,15 +112,15 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
     have prof2 : some (((⟨0, []⟩ : KostenRestZeile).vor prolog).map some ++
         List.replicate ((bracedBlock kern.koerper.2.2).code.length + 1) none) = some functionRows := by
       dsimp only [prolog]
-      simpa only [funktionRestProfil] using prof
+      simpa only [funktionRestProfil, Option.pure_def] using prof
     exact (Option.some.inj prof2).symm
   have functionAt : functionRows[prolog]? = some none := by
     rw [functionRowsShape]
     rw [List.getElem?_append_right (by
-      simp only [List.length_map, KostenRestZeile.vor_laenge])]
-    simp only [List.getElem?_replicate, if_pos (by
       simp only [List.length_map, KostenRestZeile.vor_laenge]
-      omega)]
+      exact le_rfl)]
+    simp only [List.getElem?_replicate]
+    rw [if_pos (by omega)]
   have declLen : declRows.length = (unitBody u.2).code.length :=
     (unitBodyRestProfil_band none (depth := 0) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have codeLen : (unitBody u.2).code.length = pre.length + prolog +
@@ -137,6 +137,7 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
       (bracedBlock kern.koerper.2.2).code.length + 1 := by
     rw [functionRowsShape]
     simp only [List.length_append, List.length_map, KostenRestZeile.vor_laenge, List.length_replicate]
+    omega
   have hidx : pc + 1 - preRows.length <
       (functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
     simp only [List.length_map]
