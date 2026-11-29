@@ -15,7 +15,7 @@ open Gabbro.Core.Ast
     and one for a `break` mark. -/
 inductive BFrame : Scope → Scope → Type where
   | block {result : Option (Ty .value)} {before after : Scope}
-      (current : BBlock result before after) : BFrame before after
+      (current : BBlock result before after) : BFrame after before
   | braced {before after : Scope} (bindings : List Binding)
       (identity : after = bindings ++ before) : BFrame before after
   | loop {result : Option (Ty .value)} {scope : Scope}
