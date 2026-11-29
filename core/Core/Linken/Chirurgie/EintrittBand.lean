@@ -90,11 +90,12 @@ theorem code_im_band (ms : List Modul) (acc : Fragment) (o m : Nat × Modul) :
     rcases hband with heq | htail
     · cases heq
       have hle' : acc.code.length ≤ p := by assumption
-      have hbefore : (acc.anhaengen bound).code[p]? = some b := by
-        rw [code_foldl_anhaengen_vorne (bindefragmente rest) (acc.anhaengen bound) p]
-        · exact hslot
-        · rw [fragment_anhaengen_code, List.length_append]
-          exact Nat.lt_of_lt_of_le hlt (by omega)
+      have hlt' : p < (acc.anhaengen bound).code.length := by
+        rw [fragment_anhaengen_code, List.length_append]
+        exact Nat.lt_of_lt_of_le hlt (by omega)
+      have hbefore := code_foldl_anhaengen_vorne (bindefragmente rest) (acc.anhaengen bound) p hlt'
+      rw [hbefore] at hslot
+      have hbefore : (acc.anhaengen bound).code[p]? = some b := hslot
       have hbound : bound.code[p - acc.code.length]? = some b := by
         rw [fragment_anhaengen_code, List.getElem?_append_right hle'] at hbefore
         simpa only [bound] using hbefore
@@ -104,9 +105,7 @@ theorem code_im_band (ms : List Modul) (acc : Fragment) (o m : Nat × Modul) :
         exact (hnotbridge rfl).elim
     · have hacc : (acc.anhaengen bound).code.length = acc.code.length + m'.fragment.code.length := by
         simp only [bound, fragment_anhaengen_code, List.length_append, bindefragment_laenge]
-      have hle'' : (acc.anhaengen bound).code.length ≤ p := by rw [hacc]; omega
-      have hlt'' : p < o.1 + o.2.fragment.code.length := hlt
       rw [← hacc] at htail
-      exact ih (acc.anhaengen bound) htail p b hle'' hlt'' hslot hnotbridge
+      exact ih (acc.anhaengen bound) htail p b hle hlt hslot hnotbridge
 
 end Gabbro.Core.Linken
