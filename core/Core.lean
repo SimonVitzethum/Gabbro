@@ -62,6 +62,7 @@ public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartRegionVoll
 public import Core.Ast.Semantik.Runtime.Speicherplan.Zelle
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
+public import Core.Ast.Semantik.Runtime.Speicherplan.RamHandoff
 public import Core.Ast.Semantik.Runtime.Befehl
 public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Klasse.Klasse

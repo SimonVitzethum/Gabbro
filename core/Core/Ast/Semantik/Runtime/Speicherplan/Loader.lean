@@ -40,9 +40,34 @@ def bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
 
 def startmedium (_ : AussenStart) (_ : Nat) : UInt8 := 0
 
-/-- Both machines install one booking entry per granted byte. -/
+/-- The successful handoff books each granted byte and gives its generation-zero
+    handle's read and write rights to the entry context. Admissibility remains
+    a premise of both machine runs. -/
 def startbuchung (a : AussenStart) : Sicherheit.Buchung Zelle :=
-  Beobachtung.handoffBooking 1 a.regions .leer
+  { Beobachtung.handoffBooking 1 a.regions .leer with
+    haelt := match a.regions with
+      | [] => fun _context _handle _right => False
+      | _ :: _ => fun context handle right =>
+        context = eintritt ∧ handle.gen = 0 ∧ handle.objekt < a.regions.length ∧
+          (right = .lesen ∨ right = .schreiben) }
+
+theorem startbuchung_umfang (a : AussenStart) :
+    (startbuchung a).umfang = Beobachtung.handoffCells 1 a.regions := rfl
+
+theorem startbuchung_haelt (a : AussenStart) (context : Kontext) (handle : Griff)
+    (right : Sicherheit.Speicherrecht) :
+    (startbuchung a).haelt context handle right ↔
+      context = eintritt ∧ handle.gen = 0 ∧ handle.objekt < a.regions.length ∧
+        (right = .lesen ∨ right = .schreiben) := by
+  cases regions : a.regions with
+  | nil =>
+    simp only [startbuchung, regions, List.length_nil, Nat.not_lt_zero, false_and, and_false]
+  | cons => simp only [startbuchung, regions]
+
+theorem startbuchung_eindeutig (a : AussenStart) : (startbuchung a).Eindeutig := by
+  intro context other handle right _ holds otherHolds
+  exact ((startbuchung_haelt a context handle right).mp holds).1.trans
+    ((startbuchung_haelt a other handle right).mp otherHolds).1.symm
 
 /-- Import one selected firmware handle from the outside start snapshot.
     The returned handle and its authority come from the same validated entry. -/

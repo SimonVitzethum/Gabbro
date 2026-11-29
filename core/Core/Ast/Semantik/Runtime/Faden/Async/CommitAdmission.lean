@@ -146,61 +146,6 @@ private theorem sourceClasses {p : Fragment} {platform : Plattform}
   | mitInvarianten _ unit => exact programm_klassenrein unit.baum
   | verlinkt _ _ linked => exact Linken.linke_klassenrein linked
 
-private theorem sourceForm_preserves_holdings (p : Fragment) (platform : Plattform)
-    (classes : p.KlassenRein) {b : Befehl} {c : Kontext} {s localNext : Zustand} {choice : PUnit} {q : Plan}
-    (head : (p.einheit platform).system.kopf s c = some b)
-    (step : ((p.einheit platform).system.regel b).ideal c s choice [q] localNext) :
-    localNext.buchung.haelt = s.buchung.haelt := by
-  change b.ideal c s choice [q] localNext at step
-  rcases classes b (kopf_mem head) with privateForm | ⟨z, rfl⟩
-  · rw [((b.ideal_privat privateForm c s choice [q] localNext).1 step).2] <;> rfl
-  · rcases (z.ideal_iff c s choice [q] localNext).1 step with ⟨_, _, refused⟩ | ⟨_, _, _, _, granted⟩
-    · rw [refused] <;> rfl
-    · rw [granted]
-      cases z <;> rfl
-
-/-- The source loader records the extent of each owned RAM grant but leaves
-    its holder relation empty. No step of the current source grammar creates
-    a holder, and a restart installs another empty ledger. -/
-theorem Fragment.sourceRun_no_holdings (p : Fragment) (platform : Plattform)
-    (origin : Annahme.Quelle.FragmentHerkunft platform p) (run : I.Lauf (p.einheit platform))
-    (valid : I.Laeufe (p.einheit platform) run) (tick : Nat) :
-    (run.zeit.zustand tick).buchung.haelt = fun _ _ _ => False := by
-  induction tick with
-  | zero =>
-    rw [valid.2.2.2.1] <;> rfl
-  | succ tick ih =>
-    cases run.zeit.takt tick with
-    | wartet _ same _ => rw [same, ih]
-    | schritt _ step =>
-      cases step with
-      | @kontext _ _ q _ _ choice _ _ rule executes =>
-        obtain ⟨b, head, transfer⟩ := rule
-        have still := b.impl_aktion_still (w := choice) (by exact transfer)
-        obtain ⟨_, _, _, protocolState, action, _, state⟩ := executes
-        obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, stable⟩ := action.still_erhaelt still
-        rw [state]
-        change protocolState.buchung.haelt = _
-        rw [stable]
-        exact (sourceForm_preserves_holdings p platform (sourceClasses origin) head transfer).trans ih
-      | antwort _ step =>
-        rw [step.2.2.2]
-        exact ih
-      | interrupt _ step =>
-        obtain ⟨_, _, _, _, _, _, _, _, _, _, state⟩ := step
-        rw [state]
-        exact ih
-      | absturz step =>
-        rw [step.genau.2] <;> rfl
-
-theorem Fragment.sourceRun_no_befugt (p : Fragment) (platform : Plattform)
-    (origin : Annahme.Quelle.FragmentHerkunft platform p) (run : I.Lauf (p.einheit platform))
-    (valid : I.Laeufe (p.einheit platform) run) (tick : Nat) (c : Kontext) (cell : Zelle) (right) :
-    ¬ Zustand.befugt (run.zeit.zustand tick) c cell right := by
-  rintro ⟨_, _, _, _, _, _, _, held⟩
-  rw [p.sourceRun_no_holdings platform origin run valid tick] at held
-  exact held
-
 private theorem sourcePlan_noRmw {E : Einheit} (accepted : Annahme.Quelle.Lokal E)
     {c : Kontext} {s next : Zustand} {b : Befehl} {choice : PUnit} {p : Plan}
     (head : E.system.kopf s c = some b) (rule : (E.system.regel b).ideal c s choice [p] next)
