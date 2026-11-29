@@ -360,7 +360,7 @@ instance : Encodable Dienst :=
 
 abbrev AussenOperationSummeTyp : Type :=
   Nat ⊕ (List UInt8) ⊕ (List UInt8) ⊕ (Dienst × List UInt8) ⊕ (List UInt8) ⊕
-    Nat ⊕ (Nat × Nat) ⊕ (Nat × Nat)
+    Nat ⊕ (Nat × Nat) ⊕ (Nat × Nat) ⊕ Nat
 
 def aussenOperationZuSumme : AussenOperation → AussenOperationSummeTyp
   | .read => .inl 0
@@ -370,7 +370,8 @@ def aussenOperationZuSumme : AussenOperation → AussenOperationSummeTyp
   | .exchange message => .inr (.inr (.inr (.inr (.inl message))))
   | .registerRead offset => .inr (.inr (.inr (.inr (.inr (.inl offset)))))
   | .registerWrite offset value => .inr (.inr (.inr (.inr (.inr (.inr (.inl (offset, value)))))))
-  | .waitRegister offset expected => .inr (.inr (.inr (.inr (.inr (.inr (.inr ((offset, expected))))))))
+  | .waitRegister offset expected => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl (offset, expected))))))))
+  | .registerConsume offset => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr offset)))))))
 
 def aussenOperationVonSumme : AussenOperationSummeTyp → Option AussenOperation
   | .inl _ => Option.some .read
@@ -381,8 +382,10 @@ def aussenOperationVonSumme : AussenOperationSummeTyp → Option AussenOperation
   | .inr (.inr (.inr (.inr (.inr (.inl offset))))) => Option.some (.registerRead offset)
   | .inr (.inr (.inr (.inr (.inr (.inr (.inl (offset, value))))))) =>
     Option.some (.registerWrite offset value)
-  | .inr (.inr (.inr (.inr (.inr (.inr (.inr ((offset, expected)))))))) =>
+  | .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl (offset, expected)))))))) =>
     Option.some (.waitRegister offset expected)
+  | .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr offset))))))) =>
+    Option.some (.registerConsume offset)
 
 instance : Encodable AussenOperation :=
   Encodable.ofLeftInjection aussenOperationZuSumme aussenOperationVonSumme
