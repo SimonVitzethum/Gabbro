@@ -53,7 +53,7 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
   induction tree generalizing off pre with
   | done =>
       intro pc b lookup here d edge
-      simp only [unitBody, Fragment.leer, List.nil_append] at lookup
+      simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup
       rcases here with ⟨sp, spMem, lo, hi⟩
       simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false] at spMem
       rcases spMem with rfl | rfl
