@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.ProfilUpperFest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.ProfilUpperFest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ErsteZeile
