@@ -127,32 +127,23 @@ private theorem FunktionenHerkunft.kind {u : Ast.Unit} {r : Rahmen} (pc : Nat)
     (herkunft : FunktionenHerkunft u r) : FunktionenHerkunft u (r.kindRahmen pc) :=
   herkunft.mitFunktionen (by rfl)
 
-/-- Every function installed at any cut of an admitted run traces back to a
-    definition header of the program. -/
-theorem funktionenHerkunft_lauf (P : Plattform) (u : UnitMitSchranken) {h : Umgebung}
-    {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
-    (t : Nat) {c : Kontext} {s : Zustand} (cut : ρ.zeit.zustand t = some s) :
-    FunktionenHerkunft u.baum (s.lokal c) := by
-  let p := fragment .unit u.baum
-  have codeEq : p.code = (programm u.baum).code := rfl
-  refine rahmenInvariant_lauf p P (schrankenAusDeklaration u.deklaration) (ρ := ρ)
-    (h := h) run ?_ ?_ ?_ ?_ ?_ ?_ t cut c
-  · intro scope pc platform regions
-    intro f mem
-    simp only [Rahmen.start] at mem
-    cases mem
-  · intro tick sAct cAct b before ok atCut tickSpur v
-    have head := kopf_position atCut
-    rw [codeEq] at head
-    exact (ok cAct).transfer b sAct.regionLive v head
-  · intro r ok dst q a
-    unfold verbraucheSchreibe
-    split <;> exact ok
-  · intro r ok reason
-    exact ok.halt reason
-  · intro r ok
-    exact ok.weiter
-  · intro r pc
-    exact FunktionenHerkunft.kind pc
+/-- A direct call keeps the provenance of every installed function. -/
+theorem FunktionenHerkunft.ruf {u : Ast.Unit} {r : Rahmen}
+    (herkunft : FunktionenHerkunft u r) (name : Identifier)
+    (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    FunktionenHerkunft u (r.ruf name args bind) :=
+  herkunft.mitFunktionen (Rahmen.ruf_funktionen r name args bind)
+
+/-- A measure installation keeps the provenance of every installed function. -/
+theorem FunktionenHerkunft.setzeMass {u : Ast.Unit} {r : Rahmen}
+    (herkunft : FunktionenHerkunft u r) (slot : Nat) :
+    FunktionenHerkunft u (r.setzeMass slot) :=
+  herkunft.mitFunktionen rfl
+
+/-- A return keeps the provenance of every installed function. -/
+theorem FunktionenHerkunft.rueckkehr {u : Ast.Unit} {r : Rahmen}
+    (herkunft : FunktionenHerkunft u r) (result : Option Dynamisch) :
+    FunktionenHerkunft u (r.rueckkehr result) :=
+  herkunft.mitFunktionen rfl
 
 end Gabbro.Core.Beobachtung
