@@ -76,6 +76,7 @@ theorem kontext_regionLive_regel (pl : Bauplan)
     (b.impl_privat hbpriv c s w [p] u).2 ⟨hp, hnach⟩
   have hfull := b.vollzug_genau_privat hbpriv (e := e) hregel aus
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
+  unfold Gabbro.Core.Ast.Semantik.Zustand.regionLive
   rw [hrechte, hleihen, hnach]
   rfl
 
