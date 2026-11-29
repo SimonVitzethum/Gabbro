@@ -80,6 +80,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.SprungDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupply
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCallee
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielInnen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorSupplyOrt
@@ -134,6 +135,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleif
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenPassGrenze
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenEindeutig
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyF
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.PaesseUmschliessend
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopTestBeweis
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
@@ -316,6 +318,9 @@ public import Core.Linken.Chirurgie.Eintritt
 public import Core.Linken.Chirurgie.Fremdruf
 public import Core.Linken.Chirurgie.ChirurgieGegenbeispiel
 public import Core.Linken.Chirurgie.Segment
+public import Core.Linken.Chirurgie.SegmentStimmt
+public import Core.Linken.Chirurgie.SegmentLauf
+public import Core.Linken.Chirurgie.SegmentSchluss
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
@@ -415,6 +420,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggre
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckInduktion
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypElab
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypZusammenbau
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftExpr
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypHerkunftCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
@@ -428,6 +435,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.KeinVerlaengert
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageBruecke
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageLauf
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderInstalls
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
