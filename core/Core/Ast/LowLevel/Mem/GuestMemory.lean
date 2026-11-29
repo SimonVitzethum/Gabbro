@@ -101,27 +101,36 @@ theorem GuestByteAccess.reads (access : GuestByteAccess) (byte : Nat) :
   · rintro label rfl
     trivial
 
-theorem GuestByteAccess.execute_iff {grants t s c} {access : GuestByteAccess} {byte trace next} :
-    FuehrtSchrittAus (guestMemSetup grants) t c s s (access.plan byte) trace next ↔
-      trace.aussen = [] ∧ next = { s with graph := next.graph } ∧
+theorem GuestByteAccess.executeWith_iff
+    {setup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit} {t s u c}
+    {access : GuestByteAccess} {byte trace next} :
+    FuehrtSchrittAus setup t c s u (access.plan byte) trace next ↔
+      Zustandsrahmen s u ∧ trace.aussen = [] ∧ next = { u with graph := next.graph } ∧
         Speicherfolge s.initial (.kontext c) s.graph [access.label byte] trace.speicher next.graph := by
   have internal : (access.plan byte).aktion = .intern := by cases access <;> rfl
   constructor
-  · rintro ⟨_, _, _, state, action, graph, nextEq⟩
+  · rintro ⟨frame, _, _, state, action, graph, nextEq⟩
     rw [internal] at action graph
     generalize trace.aussen = events at action graph
     cases action with
     | intern =>
-      refine ⟨rfl, nextEq, ?_⟩
+      refine ⟨frame, rfl, nextEq, ?_⟩
       simpa only [Aktion.graphEreignisse, List.nil_append, List.map_nil, List.append_nil,
         GuestByteAccess.labels] using graph
-  · rintro ⟨ext, nextEq, graph⟩
-    refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
-      access.reads byte, [], s, ?_, ?_, nextEq⟩
+  · rintro ⟨frame, ext, nextEq, graph⟩
+    refine ⟨frame, access.reads byte, [], u, ?_, ?_, nextEq⟩
     · rw [internal, ext]
       exact .intern
     · simpa only [internal, ext, Aktion.graphEreignisse, List.nil_append, List.map_nil,
         List.append_nil, GuestByteAccess.labels] using graph
+
+theorem GuestByteAccess.execute_iff {grants t s c} {access : GuestByteAccess} {byte trace next} :
+    FuehrtSchrittAus (guestMemSetup grants) t c s s (access.plan byte) trace next ↔
+      trace.aussen = [] ∧ next = { s with graph := next.graph } ∧
+        Speicherfolge s.initial (.kontext c) s.graph [access.label byte] trace.speicher next.graph := by
+  rw [GuestByteAccess.executeWith_iff]
+  exact ⟨And.right, fun tail =>
+    ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, tail⟩⟩
 
 theorem guestMemoryStep_exists {h u grants t s c core slot config address generation physical byte}
     (translated : BoundVirtStep h u s c core slot config (.memory address .read)
