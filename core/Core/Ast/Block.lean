@@ -69,6 +69,9 @@ def Stmt.printPieces : Stmt result before after → List PrintedToken
   | .forever label body => [printForever] ++ loopLabelPieces label ++ body.printPieces
   | .access form => printMem :: form.printPieces
   | .emit channel value _ => [printEmit, printInteger channel, printComma, value.binding.name.print, printSemicolon]
+  | .release channel value _ projection _ =>
+    [printRelease, printInteger channel, printComma, value.binding.name.print, printComma] ++
+      projection.printPieces ++ [printSemicolon]
 
 def Block.printItems : Block result before after → List PrintedToken
   | .done => []
@@ -166,7 +169,7 @@ theorem Stmt.printReads (tree : Stmt result before after) (rest : List Token) :
         (arms.printPieces.map PrintedToken.value ++ closeBrace :: rest) arms rest)
     ?letValue ?assignVar ?ret ?ite ?retVoid ?letMutable ?directCall ?bindDirect
     ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion
-    ?forever ?access ?emit ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard tree rest
+    ?forever ?access ?emit ?release ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard tree rest
   case letValue =>
     intros
     rename_i before ty name ordinary expr rest
@@ -393,6 +396,18 @@ theorem Stmt.printReads (tree : Stmt result before after) (rest : List Token) :
     intros
     rename_i channel value visible rest
     exact .emit channel value visible
+  case release =>
+    intros
+    rename_i lo hi channel value visible projection domain rest
+    have read := projection.printReads (rest := semicolon :: rest)
+    rw [show projection.eingang.1 = lo from congrArg Prod.fst domain,
+      show projection.eingang.2 = hi from congrArg Prod.snd domain] at read
+    simpa only [Stmt.printTokens, Stmt.printPieces, List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append, hpName, hpSemi,
+      (show printRelease.value = keyword "release" from rfl),
+      (show (printInteger channel).value = .natural channel from rfl),
+      (show printComma.value = comma from rfl)] using
+      (StmtReads.release (result := result) channel value visible projection domain read)
   case armsDone =>
     intros
     exact .done

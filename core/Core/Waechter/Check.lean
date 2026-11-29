@@ -217,7 +217,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.Stmt.forRange, `Gabbro.Core.Ast.Semantik.forRangeEntry),
     (`Gabbro.Core.Ast.Stmt.forever, `Gabbro.Core.Ast.Semantik.foreverEntry),
     (`Gabbro.Core.Ast.Stmt.access, `Gabbro.Core.Ast.Semantik.accessEntry),
-    (`Gabbro.Core.Ast.Stmt.emit, `Gabbro.Core.Ast.Semantik.emitEntry) ], #[]⟩,
+    (`Gabbro.Core.Ast.Stmt.emit, `Gabbro.Core.Ast.Semantik.emitEntry),
+    (`Gabbro.Core.Ast.Stmt.release, `Gabbro.Core.Ast.Semantik.releaseEntry) ], #[]⟩,
   ⟨`Gabbro.Core.Ast.Decl, `Gabbro.Core.Ast.Semantik.declSchema, #[
     (`Gabbro.Core.Ast.Decl.constant, `Gabbro.Core.Ast.Semantik.constantEntry),
     (`Gabbro.Core.Ast.Decl.function, `Gabbro.Core.Ast.Semantik.functionEntry),
@@ -255,7 +256,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.Semantik.Befehl.starte, `Gabbro.Core.Ast.Semantik.kern_starte),
     (`Gabbro.Core.Ast.Semantik.Befehl.ende, `Gabbro.Core.Ast.Semantik.kern_ende),
     (`Gabbro.Core.Ast.Semantik.Befehl.waehleUmgebung, `Gabbro.Core.Ast.Semantik.environmentBefehlEntry),
-    (`Gabbro.Core.Ast.Semantik.Befehl.emit, `Gabbro.Core.Ast.Semantik.kernEmitEntry) ], #[
+    (`Gabbro.Core.Ast.Semantik.Befehl.emit, `Gabbro.Core.Ast.Semantik.kernEmitEntry),
+    (`Gabbro.Core.Ast.Semantik.Befehl.release, `Gabbro.Core.Ast.Semantik.kernReleaseEntry) ], #[
     (`Gabbro.Core.Ast.Semantik.Befehl.zugriff, `Gabbro.Core.Ast.Semantik.ZugriffBefehlAussage),
     (`Gabbro.Core.Ast.Semantik.Befehl.aussen, `Gabbro.Core.Aussenfrage.AussenFrageAussagen),
     (`Gabbro.Core.Ast.Semantik.Befehl.maskiere, `Gabbro.Core.Ast.Semantik.MaskeSimAussage),

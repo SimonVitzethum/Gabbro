@@ -309,6 +309,14 @@ private theorem inv_emit (channel source : Nat) :
     Option.orElse, pure, Pure.pure, Monad.toApplicative, Bind.bind, Monad.toBind]
   rfl
 
+private theorem inv_release (channel source : Nat) (secret : Bool) (lo hi : Int) :
+    befehlVonCode (befehlZuCode (.release channel source secret lo hi)) =
+      some (.release channel source secret lo hi) := by
+  simp only [befehlVonCode, befehlVonCodeA, befehlVonCodeB, befehlZuCode, natZuCode,
+    codeZuNat, codeZuNat_natZuCode, Encodable.encodek, Option.bind_some,
+    Option.orElse, pure, Pure.pure, Monad.toApplicative, Bind.bind, Monad.toBind]
+  rfl
+
 theorem befehlCode_ofCode : ∀ b : Befehl, befehlVonCode (befehlZuCode b) = some b
   | .literal f0 f1 => inv_literal f0 f1
   | .binaer f0 f1 => inv_binaer f0 f1
@@ -368,6 +376,7 @@ theorem befehlCode_ofCode : ∀ b : Befehl, befehlVonCode (befehlZuCode b) = som
   | .sendeUnterbrechung f0 f1 => inv_sendeUnterbrechung f0 f1
   | .leiteLeitung f0 f1 f2 => inv_leiteLeitung f0 f1 f2
   | .emit channel source => inv_emit channel source
+  | .release channel source secret lo hi => inv_release channel source secret lo hi
 
 instance : Encodable Befehl :=
   Encodable.ofLeftInjection

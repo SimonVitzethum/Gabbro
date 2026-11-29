@@ -66,14 +66,14 @@ private theorem braced_ohneMass (tree : BracedBlock result before) :
     (fun _ _ t => OhneMass (block t).code)
     (fun _ t => OhneMass (bracedBlock t).code)
     (fun _ _ _ _ t => OhneMass (variantArms t).body.code)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
   all_goals
     intros
     first
     | assumption
     | apply access_ohneMass
     | (simp only [Fragment.mitScope, Fragment.mitGrenzen, stmt, block, bracedBlock, variantArms, callCode, callInstruction, whileInstruction,
-        forInstruction, MatchCode.prepend, Bool.false_eq_true, if_false, if_true, Fragment.anhaengen,
+        forInstruction, releaseFragment, MatchCode.prepend, Bool.false_eq_true, if_false, if_true, Fragment.anhaengen,
         Fragment.einzel]
        try split
        all_goals

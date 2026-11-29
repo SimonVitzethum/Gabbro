@@ -279,9 +279,12 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.KanonischerAufruf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAntwortAuswahl
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellDienstruf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabePunkt
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabeLauf
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabeTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeLauf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeTransfer
 public import Core.Ast.ProgramRegistry.Emit
+public import Core.Ast.ProgramRegistry.Release
 public import Core.Ast.Semantik.Runtime.Atom.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
@@ -310,6 +313,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
 public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
+public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
