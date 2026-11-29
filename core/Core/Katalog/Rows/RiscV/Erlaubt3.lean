@@ -106,7 +106,7 @@ theorem IriwRb {r w : IriwEv} (h : Graph.rb IriwGraph r w) : (r = IriwEv.r1y ∧
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [IriwGraph, IriwRf, IriwMo] <;> decide
 
-theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = IriwEv.iy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.iy ∧ b = IriwEv.r1y) ∨ (a = IriwEv.ix ∧ b = IriwEv.r1x) ∨ (a = IriwEv.wy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.ix ∧ b = IriwEv.r2x) ∨ (a = IriwEv.iy ∧ b = IriwEv.wy) ∨ (a = IriwEv.wx ∧ b = IriwEv.r1x) ∨ (a = IriwEv.ix ∧ b = IriwEv.wx) := by
+theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = IriwEv.ix ∧ b = IriwEv.r2x) ∨ (a = IriwEv.iy ∧ b = IriwEv.r1y) ∨ (a = IriwEv.wx ∧ b = IriwEv.r1x) ∨ (a = IriwEv.wy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.ix ∧ b = IriwEv.r1x) ∨ (a = IriwEv.iy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.iy ∧ b = IriwEv.wy) ∨ (a = IriwEv.ix ∧ b = IriwEv.wx) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [IriwGraph, IriwPo, IriwLab, Graph.ort, IriwWelt, Welt.einfach] <;> decide
 
@@ -148,10 +148,10 @@ theorem iriw_erlaubt : IriwErlaubtAussage := by
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · show IriwRf IriwEv.wx IriwEv.r1x; decide
   · show IriwPo IriwEv.r1x IriwEv.r1y; decide
-  · exact ⟨IriwEv.iy, Or.inr ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨IriwEv.iy, Or.inr (Or.inl ⟨rfl, rfl⟩), Or.inr ⟨rfl, rfl⟩, by decide⟩
   · show IriwRf IriwEv.wy IriwEv.r2y; decide
   · show IriwPo IriwEv.r2y IriwEv.r2x; decide
-  · exact ⟨IriwEv.ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨IriwEv.ix, Or.inr (Or.inr ⟨rfl, rfl⟩), Or.inl ⟨rfl, rfl⟩, by decide⟩
 
 /-! ## The Co outcome of RVWMO -/
 
@@ -230,7 +230,7 @@ theorem CoRb {r w : CoEv} (h : Graph.rb CoGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
   cases w' <;> cases r <;> cases w <;> simp only [CoGraph, CoRf, CoMo] at f m
 
-theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = CoEv.w0 ∧ b = CoEv.r1) ∨ (a = CoEv.r1 ∧ b = CoEv.r2) ∨ (a = CoEv.w1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.w1) ∨ (a = CoEv.w1 ∧ b = CoEv.r1) := by
+theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = CoEv.w0 ∧ b = CoEv.r1) ∨ (a = CoEv.w1 ∧ b = CoEv.r1) ∨ (a = CoEv.w0 ∧ b = CoEv.w1) ∨ (a = CoEv.r1 ∧ b = CoEv.r2) ∨ (a = CoEv.w1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r2) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [CoGraph, CoPo, CoLab, Graph.ort, CoWelt, Welt.einfach] <;> decide
 
@@ -368,7 +368,7 @@ theorem Zp2wRb {r w : Zp2wEv} (h : Graph.rb Zp2wGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
   cases w' <;> cases r <;> cases w <;> simp only [Zp2wGraph, Zp2wRf, Zp2wMo] at f m
 
-theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2) ∨ (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) := by
+theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = Zp2wEv.ix ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) ∨ (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [Zp2wGraph, Zp2wPo, Zp2wLab, Graph.ort, Zp2wWelt, Welt.einfach] <;> decide
 
