@@ -69,7 +69,8 @@ theorem offeneLaufChirurgie_segment_mitRegion
         have hklt : k < n := Nat.lt_of_succ_le hk
         have hI := ih (Nat.le_of_lt hklt)
         by_cases hs : SchrittBei k
-        · obtain ⟨b, hbpriv, hhead, hstimmt'⟩ := hs
+        · have hsOrig := hs
+          obtain ⟨b, hbpriv, hhead, hstimmt'⟩ := hsOrig
           have hhead_sm : kopf m.fragment.code (sm k) c = some b := by
             rw [kopf_stimmt m.fragment.code c hI.1]
             exact hhead
@@ -88,9 +89,9 @@ theorem offeneLaufChirurgie_segment_mitRegion
           have hM : SchrittBeiM k := ⟨hklt, hs⟩
           have hsm_succ : sm (k + 1) = b.maschinennach k c (sm k) (b.nach c (sm k)) := by
             dsimp only [sm]
-            rw [if_pos hM]
+            simp only [hM]
             dsimp only [schrittB]
-            rw [dif_pos hs]
+            simp only [hs]
           refine ⟨?_, ?_, ?_⟩
           · rw [hsm_succ]
             refine stimmtAmKontext_trans c
@@ -113,7 +114,7 @@ theorem offeneLaufChirurgie_segment_mitRegion
           have hM : ¬ SchrittBeiM k := fun hM => hs hM.2
           have hsm_succ : sm (k + 1) = sm k := by
             dsimp only [sm]
-            rw [if_neg hM]
+            simp only [hM]
           refine ⟨?_, ?_, ?_⟩
           · rw [hsm_succ]
             exact stimmtAmKontext_trans c hI.1 (stimmtAmKontext_symm c hzm)
@@ -136,8 +137,8 @@ theorem offeneLaufChirurgie_segment_mitRegion
       takt := fun k => by
         by_cases hklt : k < n
         · by_cases hs : SchrittBei k
-          · have hM : SchrittBeiM k := ⟨hklt, hs⟩
-            have hsOrig := hs
+          · have hsOrig := hs
+            have hM : SchrittBeiM k := ⟨hklt, hs⟩
             obtain ⟨b, hbpriv, hhead, _hstimmt'⟩ := hsOrig
             have hI := hinv k (Nat.le_of_lt hklt)
             have hhead_sm : kopf m.fragment.code (sm k) c = some b := by
@@ -145,24 +146,24 @@ theorem offeneLaufChirurgie_segment_mitRegion
               exact hhead
             have hsm_succ : sm (k + 1) = b.maschinennach k c (sm k) (b.nach c (sm k)) := by
               dsimp only [sm]
-              rw [if_pos hM]
+              simp only [hM]
               dsimp only [schrittB]
-              rw [dif_pos hs]
+              simp only [hs]
             have hspM : spM k = some (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) := by
               dsimp only [spM]
-              rw [if_pos hM]
+              simp only [hM]
             refine Takt.schritt hspM ?_
             change I.Schritt E.einrichtung E.system E.katalog hwM k (sm k)
               (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) (sm (k + 1))
             rw [hsm_succ]
             refine .kontext ?_ ?_ ?_ ?_
             · change (if SchrittBeiM k then geo else ruhigeGelegenheit).crash = false
-              rw [if_pos hM]
+              simp only [hM]
               rfl
             · unfold KannSchreiten
               refine ⟨0, ?_, hI.2.1, ?_⟩
               · change (if SchrittBeiM k then geo else ruhigeGelegenheit).core = some 0
-                rw [if_pos hM]
+                simp only [hM]
                 rfl
               · exact (kopf_aktiv m.fragment.code (sm k) c b hhead_sm).1
             · refine ⟨b, hhead_sm, ?_⟩
@@ -172,26 +173,26 @@ theorem offeneLaufChirurgie_segment_mitRegion
           · have hM : ¬ SchrittBeiM k := fun hM => hs hM.2
             have hsm_succ : sm (k + 1) = sm k := by
               dsimp only [sm]
-              rw [if_neg hM]
+              simp only [hM]
             have hspM : spM k = none := by
               dsimp only [spM]
-              rw [if_neg hM]
+              simp only [hM]
             refine Takt.wartet hspM hsm_succ ?_
             apply keinSchritt_ruhig E.einrichtung E.system E.katalog hwM k (sm k)
             · change (if SchrittBeiM k then geo else ruhigeGelegenheit) = ruhigeGelegenheit
-              rw [if_neg hM]
+              simp only [hM]
             · rfl
         · have hM : ¬ SchrittBeiM k := fun hM => hklt hM.1
           have hsm_succ : sm (k + 1) = sm k := by
             dsimp only [sm]
-            rw [if_neg hM]
+            simp only [hM]
           have hspM : spM k = none := by
             dsimp only [spM]
-            rw [if_neg hM]
+            simp only [hM]
           refine Takt.wartet hspM hsm_succ ?_
           apply keinSchritt_ruhig E.einrichtung E.system E.katalog hwM k (sm k)
           · change (if SchrittBeiM k then geo else ruhigeGelegenheit) = ruhigeGelegenheit
-            rw [if_neg hM]
+            simp only [hM]
           · rfl }
   obtain ⟨tm, _htm_le, htm_state⟩ := Zeitlauf.schnitt_deckt ρm n
   refine ⟨m, hm, hwM, ρm, ?_, tm, ?_⟩
