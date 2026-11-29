@@ -64,7 +64,7 @@ private theorem funktionsKerne_step_sub {before mid after : Scope}
     {name : Identifier} {kern : FunktionsKern} (mem : (name, kern) ∈ funktionsKerne rest) :
     (name, kern) ∈ funktionsKerne (UnitBody.step first rest) :=
   match first with
-  | Decl.function name' ordinary parameters result valid decreases body distinct returns effects => by
+  | Decl.function .. => by
       simp only [funktionsKerne]
       exact Or.inr mem
   | Decl.constant .. => by simpa only [funktionsKerne] using mem
