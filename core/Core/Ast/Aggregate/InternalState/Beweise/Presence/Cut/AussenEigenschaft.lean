@@ -220,6 +220,37 @@ theorem CutFragment.hkL.vonKeinZiel {a b : CutFragment}
   rw [hz] at ht
   cases ht
 
+/-- The left-append obligation of a concatenation follows from the obligations
+    of its parts against the whole remaining suffix. -/
+theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
+    (hac : a.hkL (b.anhaengen c)) (hbc : b.hkL c) : (a.anhaengen b).hkL c := by
+  intro n i cmd t lookup ht hfrei s hs
+  simp only [CutFragment.code_anhaengen] at lookup
+  by_cases hleft : i < a.code.length
+  · have inA : a.code[i]? = some cmd := (List.getElem?_append_left hleft).symm.trans lookup
+    have hfreiA : ∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop) := by
+      intro s hsA h
+      exact hfrei s (List.mem_append_left _ hsA) h
+    have hsShift : SpanEntry.verschiebe b.code.length s ∈ (b.anhaengen c).spans := by
+      simp only [CutFragment.spans_anhaengen, List.mem_append]
+      exact Or.inr (List.mem_map.mpr ⟨s, hs, rfl⟩)
+    have hout := hac n i cmd t inA ht hfreiA (SpanEntry.verschiebe b.code.length s) hsShift
+    simp only [SpanEntry.verschiebe]
+    omega
+  · let j := i - a.code.length
+    have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
+    have inB : b.code[j]? = some cmd := by
+      rw [List.getElem?_append_right ile] at lookup
+      exact lookup
+    have hfreiB : ∀ s ∈ b.spans, ¬(s.start ≤ j ∧ j < s.stop) := by
+      intro s hsB h
+      apply hfrei (SpanEntry.verschiebe a.code.length s)
+      · simp only [CutFragment.spans_anhaengen, List.mem_append]
+        exact Or.inr (List.mem_map.mpr ⟨s, hsB, rfl⟩)
+      · simp only [SpanEntry.verschiebe]
+        omega
+    exact hbc (n + a.code.length) j cmd t inB ht hfreiB s hs
+
 /-- The invariant carried through elaboration. Back-edge validity is handled
     where it is needed, at the concrete append site, so the invariant itself is
     just outer safety. -/
