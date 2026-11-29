@@ -25,14 +25,14 @@ theorem vorZiel_ausAktiv (b : Befehl) (art : kostenTaktart b = .vorwaertskante)
   case springeWenn source bei distance =>
       simp only [Befehl.auswerten, Vorziel.vorZiele]
       by_cases taken : (r.temp source).bind alsBoolean = some bei
-      · simp [taken]
-      · simp [taken]
+      · simp only [taken, if_true, List.mem_cons]
+        exact Or.inr (Or.inl trivial)
+      · simp only [taken, if_false, List.mem_cons, List.mem_singleton, false_or]
+        exact Or.inl trivial
   case springe distance =>
-      simp only [Befehl.auswerten, Vorziel.vorZiele]
-      simp
+      simp only [Befehl.auswerten, Vorziel.vorZiele, List.mem_singleton]
   case definiere name params result globals skip measure calls effects =>
-      simp only [Befehl.auswerten, Vorziel.vorZiele]
-      simp
+      simp only [Befehl.auswerten, Vorziel.vorZiele, List.mem_singleton]
   case waehleVariante source name labels cases branches =>
       simp only [Befehl.auswerten, Id.run, Vorziel.vorZiele, List.mem_map]
       cases h : (r.temp source).bind (wertAls (variantValueType name labels cases)) with
