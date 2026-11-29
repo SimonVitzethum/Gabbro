@@ -51,13 +51,13 @@ theorem stmtRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
     rows[0]? = some (tail.zahle cost) := by
   have positive := stmt_code_pos tree
   cases tree
-  case whileBounded condition bound static nonnegative handler body =>
+  case whileBounded lo hi nonnegativeProof handler condition bound static body =>
     simp only [stmtRestProfil] at profile
     obtain ⟨bodyCost, estimatedBody, profile⟩ := Option.bind_eq_some_iff.mp profile
     obtain ⟨_, _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have estimated := schaetzeWhile_testRest
-      ⟨condition, _, _, bound, static, nonnegative, handler, body⟩ estimatedBody
+      ⟨condition, lo, hi, bound, static, nonnegativeProof, handler, body⟩ estimatedBody
     rw [estimate] at estimated
     rw [Option.some.inj estimated]
     simp only [List.append_assoc]
@@ -66,13 +66,13 @@ theorem stmtRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
       first_schleife tail (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
         ((expr 0 bound).code.length + 1) (expr 0 condition).code.length bodyCost 0
         (boundSchranke bound) (by omega)
-  case forRange name ordinary lower upper static handler body =>
+  case forRange low lowHi highLo high name ordinary overflow lower upper static body =>
     simp only [stmtRestProfil] at profile
     obtain ⟨bodyCost, estimatedBody, profile⟩ := Option.bind_eq_some_iff.mp profile
     obtain ⟨_, _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have estimated := schaetzeFor_testRest
-      ⟨name, ordinary, _, _, _, _, lower, upper, static, handler, body⟩ estimatedBody
+      ⟨name, ordinary, low, lowHi, highLo, high, lower, upper, static, overflow, body⟩ estimatedBody
     rw [estimate] at estimated
     rw [Option.some.inj estimated]
     simp only [List.append_assoc]
@@ -108,6 +108,28 @@ theorem stmtRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
     congr 2
     omega
   case forever => cases estimate
+  case directCall call =>
+    simp only [stmtRestProfil, estimate, Option.bind_eq_bind, Option.bind_some,
+      Option.pure_def, Option.some.injEq] at profile
+    cases profile
+    rw [first_vor _ positive, zahle_zahle]
+    congr 2
+    apply Nat.sub_add_cancel
+    have hs : oracle call.name (fragmentKosten (callCode call none)) = some cost := by
+      simpa only [schaetzeStmt] using estimate
+    simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
+      (oracleBound call.name (fragmentKosten (callCode call none)) cost hs)
+  case bindDirect name ordinary written valid call =>
+    simp only [stmtRestProfil, estimate, Option.bind_eq_bind, Option.bind_some,
+      Option.pure_def, Option.some.injEq] at profile
+    cases profile
+    rw [first_vor _ positive, zahle_zahle]
+    congr 2
+    apply Nat.sub_add_cancel
+    have hs : oracle call.name (fragmentKosten (callCode call (some written.type))) = some cost := by
+      simpa only [schaetzeStmt] using estimate
+    simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
+      (oracleBound call.name (fragmentKosten (callCode call (some written.type))) cost hs)
   all_goals
     simp only [stmtRestProfil, estimate, Option.bind_eq_bind, Option.bind_some,
       Option.pure_def, Option.some.injEq] at profile
@@ -115,9 +137,7 @@ theorem stmtRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
     rw [first_vor _ positive, zahle_zahle]
     congr 2
     apply Nat.sub_add_cancel
-    first
-    | exact oracleBound _ _ _ (by simpa only [schaetzeStmt, fragmentKosten_laenge] using estimate)
-    | simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj estimate)
+    simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj estimate)
 
 private theorem blockRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
