@@ -46,9 +46,28 @@ private theorem FunktionenHerkunft.definiere {u : Ast.Unit} {r : Rahmen}
     FunktionenHerkunft u (b.auswerten r (fun _ => false)) := by
   intro f mem
   simp only [Befehl.auswerten, bEq, Id.run] at mem
-  rcases mem with rfl | mem
-  · exact ⟨pc, skip, by simpa only [bEq] using head, rfl⟩
-  · exact herkunft f mem
+  cases mem with
+  | head =>
+      exact ⟨pc, skip, by simpa only [bEq] using head, rfl⟩
+  | tail _ mem =>
+      exact herkunft f mem
+
+private theorem Rahmen.eintrittArgumente_funktionen {r : Rahmen} {types : List (Ty .value)}
+    {entry : Rahmen} (prepared : r.eintrittArgumente types = some entry) :
+    entry.funktionen = r.funktionen := by
+  unfold Rahmen.eintrittArgumente at prepared
+  by_cases empty : types = []
+  · simp only [empty, if_true] at prepared
+    cases prepared
+    rfl
+  · simp only [empty, if_false] at prepared
+    by_cases fits : types.all (fun ty => ty == Ty.ownedRegion) &&
+        types.length ≤ r.arrivalRegions.length
+    · simp only [fits, if_true] at prepared
+      cases prepared
+      rfl
+    · simp only [fits, if_false] at prepared
+      cases prepared
 
 private theorem Rahmen.ruf_funktionen (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
@@ -75,13 +94,18 @@ private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
         simp only [Befehl.uebertrag, Fadenform.funktionen_uebertrag])
   | rufe name args bind =>
       exact herkunft.mitFunktionen (by
-        simp only [Befehl.uebertrag, Rahmen.ruf_funktionen])
+        simp only [Befehl.uebertrag, Befehl.auswerten, Rahmen.ruf_funktionen])
   | starte name =>
       apply herkunft.mitFunktionen
       simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
       have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
-      simp only [pureRahmen, Rahmen.ruf_funktionen]
+      simp only [pureRahmen]
       repeat' first | rfl | split
+      all_goals
+        first
+        | rfl
+        | (rw [Rahmen.ruf_funktionen];
+           exact Rahmen.eintrittArgumente_funktionen (by assumption))
   | _ =>
       apply herkunft.mitFunktionen
       simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, Rahmen.schreibe,
@@ -104,8 +128,8 @@ private theorem FunktionenHerkunft.kind {u : Ast.Unit} {r : Rahmen} (pc : Nat)
 
 private theorem funktionenHerkunft_start (u : Ast.Unit) (scope : Scope) (pc : Nat)
     (platform : Plattform) (regions : List Strecke) :
-    FunktionenHerkunft u { Rahmen.start scope with pc := pc, platform := platform,
-      arrivalRegions := regions } := by
+    FunktionenHerkunft u ({ Rahmen.start scope with pc := pc, platform := platform,
+      arrivalRegions := regions } : Rahmen) := by
   intro f mem
   simp only [Rahmen.start] at mem
   cases mem
