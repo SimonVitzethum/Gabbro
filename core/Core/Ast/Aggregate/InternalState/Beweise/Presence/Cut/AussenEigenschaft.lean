@@ -105,6 +105,13 @@ theorem CutFragment.hkL.vonLeerCode {a b : CutFragment} (h : a.code = []) : a.hk
 /-- When no jump of the right fragment leaves it backwards, every target lies
     at or after the right fragment's start, hence past every span of the left
     fragment. -/
+theorem CutFragment.hkR.vonKeinZiel {a b : CutFragment}
+    (h : ∀ i cmd, b.code[i]? = some cmd → schnittSprungZiele cmd i = []) : a.hkR b := by
+  intro n i cmd t lookup ht hfrei s hs
+  have hz := schnittSprungZiele_verschoben_leer (h i cmd lookup) (n := n + a.code.length)
+  rw [hz] at ht
+  cases ht
+
 theorem CutFragment.hkR.vonGanzInSpannen {a b : CutFragment} (h : b.ganzInSpannen) :
     a.hkR b := by
   intro n i cmd t lookup ht hfrei s hs
@@ -206,6 +213,10 @@ theorem CutFragment.hkL.vonLeerSpannen {a b : CutFragment} (h : b.spans = []) : 
   intro n i cmd t lookup ht hfrei s hs
   rw [h] at hs
   cases hs
+
+theorem schnittRueckDistanz.vonKeinZiel0 {b : Befehl}
+    (h : schnittSprungZiele b 0 = []) : schnittRueckDistanz b 0 := by
+  cases b <;> simp only [schnittSprungZiele, schnittRueckDistanz, List.cons_ne_nil] at h ⊢
 
 theorem schnittSprungZiele_verschoben_leer {cmd : Befehl} {i n : Nat}
     (h : schnittSprungZiele cmd i = []) : schnittSprungZiele cmd (n + i) = [] := by
