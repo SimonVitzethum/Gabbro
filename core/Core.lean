@@ -42,6 +42,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenSupply
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenLiftOrt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassPc
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.KostenRestMassBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.KostenRestMassFinal
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
@@ -329,10 +332,12 @@ public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
 public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
+import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
 import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.Aggregate.InternalState.Beweise.NarrowRegistry
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectOperands
 public import Core.Ast.Aggregate.InternalState.SourceLayout
+public import Core.Ast.Aggregate.InternalState.Beweise.SourceLayoutTransfer
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
