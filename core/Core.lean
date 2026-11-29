@@ -340,6 +340,7 @@ public import Core.Ast.Aggregate.InternalState.SourceLayout
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceLayoutTransfer
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.ScopeSpans
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Statisch
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.ExpressionOperands
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
