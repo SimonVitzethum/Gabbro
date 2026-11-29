@@ -16,6 +16,17 @@ open Gabbro.Core.Katalog
 /-- The code of an appended fragment is the concatenation of the two code lists. -/
 theorem fragment_anhaengen_code (a b : Fragment) : (a.anhaengen b).code = a.code ++ b.code := rfl
 
+/-- Folding with a nonempty accumulator appends exactly the folded code to its length. -/
+theorem foldl_anhaengen_laenge (fs : List Fragment) (acc : Fragment) :
+    (fs.foldl Fragment.anhaengen acc).code.length =
+      acc.code.length + (fs.foldl Fragment.anhaengen Fragment.leer).code.length := by
+  induction fs generalizing acc with
+  | nil => simp only [List.foldl_nil, Nat.add_zero]
+  | cons f fs ih =>
+    rw [List.foldl_cons, ih, ih]
+    simp only [fragment_anhaengen_code, List.length_append, Fragment.leer, List.length_nil, Nat.zero_add]
+    omega
+
 /-- A head strictly inside the accumulator survives any number of appended fragments. -/
 theorem kopf_foldl_anhaengen_vorne (fs : List Fragment) (acc : Fragment) (s : Zustand)
     (c : Kontext) (b : Befehl) (h : (s.lokal c).pc < acc.code.length)
@@ -29,7 +40,7 @@ theorem kopf_foldl_anhaengen_vorne (fs : List Fragment) (acc : Fragment) (s : Zu
       rw [fragment_anhaengen_code, List.length_append]
       exact Nat.lt_of_lt_of_le h (Nat.le_add_right _ _)
     have hf := ih (acc.anhaengen f) h' head
-    rw [fragment_anhaengen_code, kopf_anhaengen_vorne acc f s c h] at hf
+    rw [kopf_anhaengen_vorne acc f s c h] at hf
     exact hf
 
 /-- A head past the accumulator belongs to one of the appended fragments, and its position lies
@@ -88,7 +99,7 @@ theorem zustandsBedarfBei_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : 
       · left
         obtain ⟨b, head, guard⟩ := hacc
         refine ⟨b, ?_, guard⟩
-        rw [fragment_anhaengen_code, kopf_anhaengen_vorne acc bound s c hlt] at head
+        rw [kopf_anhaengen_vorne acc bound s c hlt] at head
         exact head
       · right
         have hge : acc.code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
@@ -101,9 +112,9 @@ theorem zustandsBedarfBei_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : 
             rw [zustandImModul_lokal_pc] at hpos
             omega
           · refine ⟨b, ?_, ?_⟩
-            · apply kopf_gleich_am_pc
-              rw [zustandImModul_lokal_pc]
-              exact input
+            · rw [kopf_gleich_am_pc m.fragment.code bound.code
+                (zustandImModul acc.code.length c s) c (input.trans lookup.symm)]
+              exact head_bound
             · rw [zustandImModul_frame, frameZurueck_guard]
               exact guard
         · obtain ⟨rfl, _, _⟩ := bridge
@@ -153,8 +164,8 @@ theorem kopf_im_fragment_foldl (pre : List Fragment) (f : Fragment) (post : List
       simp only [acc', fragment_anhaengen_code, List.length_append]
     have hpre : ((g :: pre).foldl Fragment.anhaengen Fragment.leer).code.length =
         g.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length := by
-      rw [List.foldl_cons, fragment_anhaengen_code, List.length_append]
-      simp only [Fragment.leer, List.length_nil, Nat.zero_add]
+      rw [List.foldl_cons, foldl_anhaengen_laenge]
+      simp only [fragment_anhaengen_code, List.length_append, Fragment.leer, List.length_nil, Nat.zero_add]
     rw [hpre] at hle hlt
     have hle' : acc'.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length ≤ (s.lokal c).pc := by
       rw [hacc']
@@ -163,11 +174,8 @@ theorem kopf_im_fragment_foldl (pre : List Fragment) (f : Fragment) (post : List
       rw [hacc']
       omega
     have ihres := ih acc' hle' hlt' head
-    have hoff : acc'.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length =
-        acc.code.length + (g.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length) := by
-      rw [hacc']
-      omega
-    rw [← hoff] at ihres
-    exact ihres
+    rw [hpre]
+    rw [hacc'] at ihres
+    convert ihres using 2 <;> omega
 
 end Gabbro.Core.Linken
