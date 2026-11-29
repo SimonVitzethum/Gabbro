@@ -363,7 +363,7 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
                   (tupleLocals ts product.2 (names.map Option.isSome)).reverse by
                 simp only [List.map_cons, Option.isSome_none, tupleLocals,
                   if_neg (show ¬ (false = true) by intro h; cases h)]]
-              exact rest
+              exact fun {type} ref => rest ref
           | some id =>
               have headTyped := TypLageL.cons located ⟨id, t, false, false, false⟩
                 (some ⟨t, product.1⟩) ⟨product.1, rfl⟩
@@ -385,7 +385,7 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
                     ⟨id, t, false, false, false⟩ :: scope by rfl]
               rw [show ([some ⟨t, product.1⟩] : List (Option Dynamisch)) ++ lokale =
                     some ⟨t, product.1⟩ :: lokale by rfl]
-              exact rest
+              exact fun {type} ref => rest ref
 
 theorem TypLage.bindeTupel {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
     (pattern : TuplePattern) (types : List (Ty .value))
