@@ -379,7 +379,7 @@ theorem fadenZaehler_gekoppelt_gleich (p : Fragment) (platform : Plattform)
     v₁.naechsterFaden = v₂.naechsterFaden := by
   obtain ⟨_, st, _⟩ := kopplung
   obtain ⟨_, _, _, _, statusEq, _⟩ := st v₁ v₂ zustand₁ zustand₂
-  exact fadenZaehler_gut_gleich (fadenZaehler_gut_lauf p platform vergleich.links t zustand₁)
-    (fadenZaehler_gut_lauf p platform vergleich.rechts t zustand₂) statusEq
+  exact fadenZaehler_gut_gleich (fadenZaehler_gut_lauf p platform vergleich.links t v₁ zustand₁)
+    (fadenZaehler_gut_lauf p platform vergleich.rechts t v₂ zustand₂) statusEq
 
 end Gabbro.Core.Beobachtung
