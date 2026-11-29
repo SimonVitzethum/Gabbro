@@ -194,10 +194,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         exact szgAppend (szgAppend hb hset) ht
       have hp : ∀ i cmd, p[i]? = some cmd →
           (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        szgRelativ (a := p) (full := full) (off := 0) (by
-          dsimp only [full]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hp0
+        by simpa only [Nat.zero_add] using
+          (szgRelativ (a := p) (full := full) (off := 0) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hp0)
       have hwt : (∀ t ∈ schnittSprungZiele wt p.length, t ≤ full.length) ∧
           schnittRueckDistanz wt p.length := by
         constructor
@@ -207,7 +208,8 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           dsimp only [wt, p, full, boundCode, test, bodyCode, set]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
           omega
-        · simp only [schnittRueckDistanz]
+        · dsimp only [wt]
+          simp only [schnittRueckDistanz]
       have hbody0 : schnittZieleBeschraenkt bodyCode := by dsimp only [bodyCode]; exact szgBraced body
       have hle : back ≤ p.length + 1 + bodyCode.length := by
         dsimp only [back, p, set]
@@ -251,8 +253,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
           subst cmd
           exact hback
-      simpa only [full, p, wt, back, boundCode, test, bodyCode, set] using
-        (szgDrei (a := p) (b := wt) (c := bodyCode ++ [Befehl.zurueckSprung back]) hp hwt hc)
+      have hres := szgDrei (a := p) (b := wt) (c := bodyCode ++ [Befehl.zurueckSprung back])
+        (by simpa only [full, List.append_assoc] using hp)
+        (by simpa only [full, List.append_assoc] using hwt)
+        (by simpa only [full, List.append_assoc] using hc)
+      simpa only [full, p, wt, back, boundCode, test, bodyCode, set, List.append_assoc] using hres
   | @Stmt.forRange _ _ low _ _ hi name _ lo hiE _ overflow body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, forInstruction]
       let bodyCode := (bracedBlock body).code
@@ -332,9 +337,10 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
             exact hback
-          · have lk1 : ((bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]) ++
+          ·             have lk1 : ((bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]) ++
                 [Befehl.blockEnde 1])[bodyCode.length + 1]? = some cmd := by
-              simpa only [List.append_assoc] using lk
+              rw [List.append_assoc]
+              simpa only [List.cons_append, List.nil_append] using lk
             have hidx : bodyCode.length + 1 -
                 (bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]).length = 0 := by
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
@@ -345,11 +351,10 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
               simpa only [List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
-            constructor
+            refine ⟨?_, ?_⟩
             · intro t ht
-              simp only [schnittSprungZiele, List.not_mem_nil] at ht
-              exact False.elim ht
-            · simp only [schnittRueckDistanz]
+              cases ht
+            · trivial
       have hres := szgDrei (a := p) (b := ft) (c := bodyCode ++
           [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1])
         (by simpa only [full, List.append_assoc] using hp)
