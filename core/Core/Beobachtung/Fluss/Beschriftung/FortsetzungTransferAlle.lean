@@ -212,6 +212,10 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
                       simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
                     · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
                       simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack, List.map_cons]
+  all_goals
+    simp only [Rahmen.maskiereFortsetzungen, Rahmen.halt, List.map_cons, hstack,
+      ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns,
+      ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
 
 private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
