@@ -18,7 +18,7 @@ def AcceleratorRow.beispiel : AcceleratorRow :=
     units := [.mma [.f16, .bf16], .rayIntersect, .rayTraverse, .textureSample] }
 
 /-- Satisfiability: a concrete accelerator row meets every well-formedness
-    condition. The row uses a documented layout identity and positive sizes. -/
+    condition. The row uses a positive layout identity, sizes and time limit. -/
 theorem acceleratorRow_satisfiable : ∃ row : AcceleratorRow, row.gut := by
   refine ⟨AcceleratorRow.beispiel, ?_⟩
   simp only [AcceleratorRow.gut, AcceleratorRow.beispiel,
@@ -28,6 +28,18 @@ theorem acceleratorRow_satisfiable : ∃ row : AcceleratorRow, row.gut := by
     reduceCtorEq, not_false_eq_true, false_or, true_or, or_false, false_imp_iff,
     imp_true_iff, Nat.reduceLT, Nat.reduceAdd, Nat.reduceSub,
     true_and, and_true]
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [List.cons_ne_nil]
+  · intro r hr
+    subst r
+    omega
+  · intro u hu
+    rcases hu with rfl | rfl | rfl | rfl
+    · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
+        reduceCtorEq, not_false_eq_true, List.cons_ne_nil, true_and, and_true]
+    · trivial
+    · trivial
+    · trivial
 
 /-- Non-triviality: a row whose fence has no positive time limit is not well
     formed, so the conditions are not vacuous. -/
@@ -42,6 +54,5 @@ theorem acceleratorRow_nichtTrivial : ∃ row : AcceleratorRow, ¬ row.gut := by
     reduceCtorEq, not_false_eq_true, false_or, true_or, or_false, false_imp_iff,
     imp_true_iff, Nat.reduceLT, Nat.reduceAdd, Nat.reduceSub,
     true_and, and_true, false_and, and_false] at h
-  exact h
 
 end Gabbro.Core.Katalog
