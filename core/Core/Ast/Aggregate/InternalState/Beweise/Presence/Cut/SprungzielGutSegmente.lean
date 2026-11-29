@@ -29,6 +29,24 @@ theorem bracedBlock_letzte (tree : BracedBlock result before) :
       refine ⟨Befehl.blockEnde _, append_last (block body).code _, ?_⟩
       simp only [IstAnweisungsbefehl, IstAusdrucksbefehl, Bool.not_false, Bool.not_true]
 
+private theorem ausdruck_code_positiv : ∀ (S : Scope) (τ : Ty .value) (e : Expr S τ) (slot : Nat),
+    0 < (expr slot e).code.length := by
+  intro S τ e
+  revert S
+  refine @Expr.rec S
+    (fun _ t => ∀ (S : Scope), 0 < (expr 0 t).code.length)
+    (fun _ _ => ∀ (S : Scope), True)
+    (fun _ _ _ => ∀ (S : Scope), True)
+    (fun _ _ => ∀ (S : Scope), True)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    τ e
+  all_goals
+    intros
+    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
+      Fragment.einzel, Fragment.leer, List.length_append, List.length_cons,
+      List.length_nil]
+    omega
+
 private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
     schnittZielGut (expr slot tree).code := by
   apply schnittZielGut.vonEndetAnGrenze
@@ -36,21 +54,7 @@ private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
     obtain ⟨before, after, S, τ, e, slot', layout, eq⟩ :=
       expr_endetAnGrenze slot tree i b lookup t ht
     rw [eq]
-    have hlen : 0 < (expr slot' e).code.length := by
-      revert slot'
-      refine @Expr.rec scope
-        (fun _ t => ∀ slot, 0 < (expr slot t).code.length)
-        (fun _ _ => ∀ slot, True)
-        (fun _ _ _ => ∀ slot, True)
-        (fun _ _ => ∀ slot, True)
-        ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-        type e slot'
-      all_goals
-        intros
-        simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
-          Fragment.einzel, Fragment.leer, List.length_append, List.length_cons,
-          List.length_nil]
-        omega
+    have hlen := ausdruck_code_positiv S τ e slot'
     omega
   · exact expr_endetAnGrenze slot tree
 
@@ -109,7 +113,7 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
         · exact Or.inr (Or.inl rfl)
         · exact Or.inr (Or.inr ⟨prev, by
             simpa only [List.append_assoc] using
-              ((List.getElem?_append_left (by omega : t - 1 < pre.length)).symm.trans atPrev),
+              ((List.getElem?_append_left (by omega : t - 1 < pre.length)).trans atPrev),
             istAn⟩)
     · have hLi : pre.length ≤ i := Nat.le_of_not_gt hL
       by_cases hB : i = pre.length
