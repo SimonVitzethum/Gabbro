@@ -54,7 +54,8 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
           simp only [List.getElem?_replicate, if_pos (by omega)]
       simpa only [prologCode, bodyCode, tail0, List.append_assoc] using
         (SeqBandNamed.append prolog rest
-          (seqBandNamedSeam_nichtSeq (measurePrologue_letzte_nichtSeq measure)))
+          (seqBandNamedSeam_nichtSeq (c2 := bodyCode ++ [Befehl.rueckVoid])
+            (measurePrologue_letzte_nichtSeq measure)))
   | some table =>
       dsimp only at profile
       obtain ⟨bodyCost, hcost, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -83,7 +84,7 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
           ∃ p', [some ⟨some name, returnRow⟩][0]? = some (some p') ∧
             SeqSprung p p' counts := by
         intro b counts last seq p atLast
-        have mapLen : (bodyRows.map (fun row => some ⟨some name, row⟩)).length - 1 =
+        have mapLen : (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))).length - 1 =
             bodyRows.length - 1 := by simp only [List.length_map]
         rw [mapLen, List.getElem?_map, bodyRowsLast] at atLast
         simp only [Option.map_some, Option.some.injEq] at atLast
@@ -92,7 +93,8 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
         exact seqSprung_eins (some name) returnRow counts
       have bodyRet := SeqBandNamed.append bodyS ret seamBodyRet
       have joined := SeqBandNamed.append prolog bodyRet
-        (seqBandNamedSeam_nichtSeq (measurePrologue_letzte_nichtSeq measure))
+        (seqBandNamedSeam_nichtSeq (c2 := bodyCode ++ [Befehl.rueckVoid])
+          (measurePrologue_letzte_nichtSeq measure))
       simp only [List.map_append, List.map_cons, List.map_nil]
       rw [mapSome_seq, mapSome_seq]
       simp only [Option.map_some]
