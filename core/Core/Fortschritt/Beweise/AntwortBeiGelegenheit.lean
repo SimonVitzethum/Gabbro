@@ -193,6 +193,7 @@ private theorem fertigLebendig_still (s : AussenStart) (bytes : List UInt8)
     | antwort _ reply => exact kein_antwort_fertig s bytes g g' reply
     | interrupt _ enters => exact kein_interrupt_fertig enters
     | absturz crash => exact kein_absturz_fertig crash
+    | iommu dma => exact Bool.false_ne_true (by assumption)
 
 /-- THE WITNESS. Under the unchanged rules an admitted maximal run of a raw unit
     consumes a valid open answer at the very cut at which a dispatched, live and

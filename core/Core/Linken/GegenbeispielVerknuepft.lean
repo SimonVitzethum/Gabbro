@@ -263,6 +263,7 @@ theorem forceStep (ρ : I.Lauf E_linked) (hρ : I.Laeufe E_linked ρ)
       have hcon := crash.1.2
       rw [hNoCrash] at hcon
       exact Bool.false_ne_true hcon
+    | iommu dma => exact (Bool.false_ne_true (by assumption)).elim
   | wartet label _ _ =>
     cases label
 

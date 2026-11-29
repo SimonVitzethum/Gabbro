@@ -57,7 +57,7 @@ def falsifizierbareEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Uni
       let d := falsifizierbareDaten s.bootCore
       some (Zustand.start d.lokal d.status d.kerne d.rechte
         falsifizierbareEinrichtung.initial (.leer (fun _ => 0)))),
-    Eq, (fun _ => 1), .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, []⟩
+    Eq, (fun _ => 1), .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, [], fun _ => none⟩
 
 def falsifizierbareSicht (t : Nat) : AussenVerlauf → AussenSicht := fun _ =>
   ⟨fun _ => ⟨0, false, false, [], fun _ => 0⟩, fun _ _ => none, fun _ _ => none⟩
@@ -117,6 +117,7 @@ theorem falsifizierbares_letztesAngebot_ideal {L Ort Wert Raum Lok Grund Bedingu
       obtain ⟨_, _, _, _, offered, _⟩ := enters
       exact Bool.false_ne_true offered
   | absturz crash => exact Bool.false_ne_true crash.1.2
+  | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 theorem falsifizierbares_letztesAngebot_konkret {L Ort Wert Raum Lok Grund Bedingung Wahl F : Type}
     [DecidableEq L] (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F)
@@ -137,6 +138,7 @@ theorem falsifizierbares_letztesAngebot_konkret {L Ort Wert Raum Lok Grund Bedin
           obtain ⟨_, _, _, _, offered, _⟩ := enters
           exact Bool.false_ne_true offered
       | absturz crash => exact Bool.false_ne_true crash.1.2
+      | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 /-! ### The concrete run and its one private step -/
 

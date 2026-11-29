@@ -50,6 +50,7 @@ theorem sicherheit_erfuellbar :
       | absturz offered =>
         have no := offered.1.2
         cases no
+      | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
   obtain ⟨a, zul⟩ := zulStart_erfuellbar (erlaubt leer) bild_gueltig
   let ρ : Lauf E := ⟨a, hw, ⟨fun _ => some start, fun _ => none, fun t => .wartet rfl rfl (stuck t)⟩⟩
   have keine (t vor spur nach) : ¬ Uebergang E ρ t vor spur nach := by

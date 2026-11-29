@@ -102,6 +102,7 @@ theorem folge_fertig (h : Umgebung) (s : AussenStart) (k t : Nat) :
     change none = some _ at hoffer
     cases hoffer
   | absturz crash => exact Bool.false_ne_true crash.1.2
+  | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 def folgeZeit (h : Umgebung) (s : AussenStart) (k : Nat) (assigned : s.assignment 0 = some k) :
     Zeitlauf (I.Schritt folgeEinheit.einrichtung folgeEinheit.system folgeEinheit.katalog
