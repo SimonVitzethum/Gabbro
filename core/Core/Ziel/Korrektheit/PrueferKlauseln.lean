@@ -189,6 +189,7 @@ theorem deklariert_gilt_immer (P : Katalog.Plattform) (u : UnitMitInvarianten)
         have hw0 : (elaborierenMitInvarianten P u).einrichtung.wiederanlauf.initial =
             fun _ _ => 0 := rfl
         exact absturzSchritt_startet _ _ ok h hw0 q hmem
+      | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
 
 /-- SOUNDNESS over units with declared invariants: a checker-accepted elaborated unit
     satisfies `KlauselnWahr` — requires and ensures tables are empty, and every declared

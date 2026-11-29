@@ -2,7 +2,7 @@ module
 
 public import Core.Ast.Semantik.Runtime.Atom.Beweise.Komponierbar
 public import Core.Ideal.Eigenschaften
-public import Core.Maschine.Protokoll
+public import Core.Maschine.Schritte.Protokoll
 
 @[expose] public section
 

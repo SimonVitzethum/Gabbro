@@ -25,7 +25,7 @@ theorem invarianten_nichtLeerInstanz :
   let qt : Quelltabellen Zustand := ⟨⟨[], [], [inv]⟩, fun _ _ _ => False⟩
   let E : Modell := einheit start (fun _ _ _ _ => False) qt
   let H : Umgebung := umgebung leer
-  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik, (fun _ => false)⟩
   have conform : hw.konform katalog H := by
     refine ⟨rfl, fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · exact fun _ h => nomatch h
@@ -48,6 +48,7 @@ theorem invarianten_nichtLeerInstanz :
         obtain ⟨_, _, _, _, offered, _⟩ := enters
         cases offered
       | absturz crash => exact Bool.false_ne_true crash.1.2
+      | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
   obtain ⟨a, zul⟩ := zulStart_erfuellbar (erlaubt leer) bild_gueltig
   let ρ : Lauf E := ⟨a, hw, ⟨fun _ => some start, fun _ => none, fun t => .wartet rfl rfl (stuck t)⟩⟩
   have run : Maschine.Laeufe E H ρ := ⟨erlaubt leer, conform, zul, rfl, rfl⟩

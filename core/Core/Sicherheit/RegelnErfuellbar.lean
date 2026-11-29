@@ -102,7 +102,7 @@ private theorem arithmetik_grenzen {p : Fragment} (platform : Plattform)
     (startOk : ∀ q ∈ ps, q.haelt p.speicher.initial)
     (restartOk : ∀ q ∈ ps, q.haelt (fun _ => 0)) :
     GrenzenSicher (p.sicherheitsEinheit platform) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro H start s _ _ h
     change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (H.lade Ast.Semantik.bild) = some s at h
     rw [Ast.Semantik.laden_offen] at h
@@ -151,6 +151,9 @@ private theorem arithmetik_grenzen {p : Fragment} (platform : Plattform)
     exact invariantenAusPruefung platform tab nach (fun q hq => by
       rw [hinit]
       exact restartOk q hq)
+  · intro _ _ _ _ _ _ _ enabled
+    change false = true at enabled
+    cases enabled
 
 private theorem arithmetik_schritt
     (p : Fragment) (platform : Plattform) (hw : HwLauf) (t : Nat)

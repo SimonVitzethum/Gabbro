@@ -43,7 +43,7 @@ theorem kostenKopf_imTakt {P : Plattform} {u : UnitMitSchranken}
         rw [committed]
         change v.lokal = _
         exact protokoll_lokal protocol
-      | antwort _ _ | interrupt _ _ | absturz _ => cases label
+      | antwort _ _ | interrupt _ _ | absturz _ | iommu _ => cases label
 
 theorem kontextkosten_fremderTakt {P : Plattform} {u : UnitMitSchranken}
     (ρ : Lauf (einheitMitSchranken P u)) {a n : Nat} {c : Kontext}
@@ -60,7 +60,7 @@ theorem kontextkosten_fremderTakt {P : Plattform} {u : UnitMitSchranken}
       cases w
       have different : c ≠ d := fun same => foreign spurv (same ▸ event)
       simp only [decide_eq_false different, Bool.false_eq_true, ite_false, Nat.add_zero]
-    | antwort _ | interrupt _ | absturz =>
+    | antwort _ | interrupt _ | absturz | iommu _ _ =>
       simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
 
 /-- The tick cost of a crash-free interval follows from a potential consumed
@@ -268,6 +268,7 @@ theorem FensterOhneAbsturzAussage.fremd_lokal {P : Plattform} {u : UnitMitSchran
         rw [committed]
         rfl
       | absturz _ => exact False.elim (window t lower upper _ label)
+      | iommu dma => rw [dma.lokal]
 
 
 private theorem bindetGelesen_weiter_oder_halt (r : Rahmen) (dst : Nat)
@@ -476,6 +477,6 @@ theorem EintrittSegmentAussage.startRahmen {P : Plattform} {u : UnitMitSchranken
           cases label
           obtain ⟨_, _, _, _, rfl⟩ := reset
           exact ⟨_, _, rfl⟩
-        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ => cases label
+        | kontext _ _ _ _ | antwort _ _ | interrupt _ _ | iommu _ => cases label
 
 end Gabbro.Core.Beobachtung

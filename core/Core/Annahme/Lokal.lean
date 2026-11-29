@@ -99,7 +99,7 @@ def AussenGueltig [DecidableEq L] (E : Einheit L Ort Wert Raum Lok Grund Bedingu
     | .antwort a =>
       ∀ H, Hardware E.katalog H → run.konform E.katalog H → a.reply.result.isOk = true →
         Aussen.GueltigBeiCommit E.katalog.plattform (run.politik.sicht t s.verlauf) a.question
-    | .interrupt _ | .absturz => True) ∧
+    | .interrupt _ | .absturz | .iommu .. => True) ∧
   ∀ (η : I.Lauf E), I.Laeufe E η → ∀ t a spur,
     η.zeit.spur t = some (.antwort a, spur) → a.reply.result.isOk = true →
     ∃ c, c.nummer = a.context ∧ AussengriffeEigen (η.zeit.zustand t) c a.question

@@ -37,7 +37,7 @@ def Stmt.callSites : Stmt result before after → List CallSite
   | .whileBounded _ _ _ _ _ body | .forRange _ _ _ _ _ _ body | .forever _ body => body.callSites
   | .letValue .. | .assignVar .. | .letMutable .. | .ret .. | .retVoid .. | .retOption ..
   | .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. | .letRegion ..
-  | .access .. | .emit .. => []
+  | .access .. | .emit .. | .release .. => []
 
 def Block.callSites : Block result before after → List CallSite
   | .done => []

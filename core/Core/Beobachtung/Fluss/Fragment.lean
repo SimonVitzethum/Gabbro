@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.Satz
 public import Core.Beobachtung.Fluss.Quellfragment
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe
 public import Core.Verfeinerung.Formen.Familie
 
 @[expose] public section
@@ -151,18 +152,7 @@ theorem fragment_kontext_schritt_ausgabe
           simp only [List.filterMap_nil, List.flatMap_nil, List.nil_append, hKontext,
             hKeinEnde, if_false, List.append_nil]
 
-private theorem ausgabeBeob_aus_sicht (p : Fragment) (platform : Plattform) (c : Kontext)
-    (s n : Ast.Semantik.Zustand) :
-    ausgabeBeob (p.einheit platform) c (s.lokal c) (n.lokal c) =
-      (AusgabeSicht (p.einheit platform) c s n).map (fun
-        | .wert channel value => .ausgabe c channel value
-        | .freigabe site _ value => .freigabe c site value) := by
-  simp only [ausgabeBeob, AusgabeSicht, AusgabeZuwachs, List.map_map]
-  apply List.map_congr_left
-  intro event _
-  cases event <;> rfl
-
-/-- Same-cut offers select matching frame-only steps and append equal public events. -/
+/-- Same-cut offers select matching frame-only steps and append equivalent public events. -/
 theorem rahmenschritt_koppelt
     {p : Fragment} {plattform : Plattform} {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit plattform)}
     (vergleich : Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂)
@@ -300,10 +290,12 @@ theorem rahmenschritt_koppelt
                     (privat_am_kopf zustand kopf privat) spurGlied zustand nachEq₁
                   have obs₂ := fragment_kontext_schritt_ausgabe p plattform (predictor := predictor)
                     (privat_am_kopf zustand₂ kopf₂ privat) tick₂ zustand₂ nachEq₂
-                  have same : schrittBeob ρ₁ predictor t = schrittBeob ρ₂ predictor t := by
-                    rw [obs₁, obs₂, hlokal₁, hlokal₂, ausgabeBeob_aus_sicht,
-                      ausgabeBeob_aus_sicht, journalEq]
-                  apply kopplung_nach_gleicher_beob ⟨cov, st, len⟩ same
+                  have same : List.Forall₂ (EreignisAequiv (p.einheit plattform).fluss.freigabe)
+                      (schrittBeob ρ₁ predictor t) (schrittBeob ρ₂ predictor t) := by
+                    rw [obs₁, obs₂, hlokal₁, hlokal₂]
+                    exact ausgabeBeob_ausgabeSicht (p.einheit plattform) (fluss.1 _ _ _ _ _ formuliert₁).1
+                      (fluss.1 _ _ _ _ _ formuliert₂).1 journalEq
+                  apply kopplung_nach_beob ⟨cov, st, len⟩ same
                   · -- state: publicly equal post-states, preserved machine fields
                     intro a b ha hb
                     rw [nachEq₁] at ha
@@ -405,6 +397,8 @@ theorem rahmenschritt_koppelt
                         (List.cons.inj hplan₂).1, sameAction, softwareEq]
             | antwort a =>
               exact (keineAntwort₂ a sp₂ label₂).elim
+            | iommu _ _ =>
+              exact (Lauf.ohneIommu (p.einheit plattform) ρ₂ rfl label₂).elim
             | interrupt id =>
               cases step₂' with
               | schritt impl₂' =>

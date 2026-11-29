@@ -209,7 +209,7 @@ def AsyncExecutorUnit.decodeEvent (u : AsyncExecutorUnit capacity) (context : Ko
         label.art = .rmw ∧ label.modus ≠ .na ∧ label.gelesen ≠ label.geschrieben then
       u.decode label.geschrieben
     else none
-  | (.initial _, _) | (.aussen, _) => none
+  | (.initial _, _) | (.aussen, _) | (.iommu _ _ _, _) => none
 
 def AsyncExecutorUnit.readCommit (u : AsyncExecutorUnit capacity)
     (event : Option (SchrittWahl PUnit × SchrittSpur Zelle Int)) :
@@ -237,7 +237,7 @@ theorem AsyncExecutorUnit.readCommit_rmw_label (u : AsyncExecutorUnit capacity) 
       | cons second tail => cases decoded
   obtain ⟨⟨actor, label⟩, inSpur, found⟩ := List.mem_filterMap.mp hit
   cases actor with
-  | initial | aussen => cases found
+  | initial | aussen | iommu _ _ _ => cases found
   | kontext actor =>
     by_cases h : actor = context ∧ context = u.executor ∧ label.ort = .region u.commitRegion u.commitOffset ∧
         label.art = .rmw ∧ label.modus ≠ .na ∧ label.gelesen ≠ label.geschrieben

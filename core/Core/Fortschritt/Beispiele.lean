@@ -43,7 +43,7 @@ def toggleRegel (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (w : U
 
 def toggleSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
   ⟨fun _ => ⟨toggleRegel, toggleRegel⟩, fun _ _ => some (), fun _ _ => False,
-    fun _ _ _ => False⟩
+    fun _ _ _ => False, false⟩
 
 def wDaten (Dispatch : Kern → Option Kontext) : Startdaten Unit Unit Bool Unit :=
   ⟨fun _ => false, fun _ => .laeuft,
@@ -73,7 +73,7 @@ def E_w (Dispatch : Kern → Option Kontext) : Einheit Unit Unit Unit Unit Bool 
     fun _ _ => some (Zustand.start (fun _ => false) (fun _ => .laeuft)
       (fun j => ⟨Dispatch j, .nutzer, (), fun _ => false, 0, false, []⟩)
       ⟨fun _ => false, fun _ => 0⟩ (fun _ => ()) (.leer (fun _ => 0))),
-    Eq, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, []⟩
+    Eq, fun _ => 1, .leer, eineTabelle, .leer, .leer, .leer, fun _ => .leer, [], fun _ => none⟩
 
 def sicht0 : Nat → AussenVerlauf → AussenSicht :=
   fun _ _ => ⟨fun _ => ⟨0, false, false, [], fun _ => 0⟩, fun _ _ => none, fun _ _ => none⟩
@@ -217,7 +217,7 @@ theorem pos_waitfrei : WaitFrei (E := E_w dispatch1) ρ1 η1 := by
       have hkk : Kontextkosten ρ1 A a n =
           I.zaehle (fun t => match ρ1.zeit.spur t with
             | some (.kontext d _, _) => decide (A = d)
-            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) a n := rfl
+            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) a n := rfl
       rw [hkk]
       apply zaehle_all_true
       intro t

@@ -48,6 +48,7 @@ private theorem schritt_epoche {hw t s label s'}
     have same := congrArg Zustand.epoche state
     exact same
   | absturz crash => exact Or.inr crash.neustart.2.2.2.2.2.2.1
+  | iommu dma => exact Or.inl ⟨by rw [dma.frame], dma.viele.erweitert⟩
 
 private theorem takt_epoche (η : Lauf E) (t : Nat) :
     ((η.zeit.zustand (t + 1)).epoche = (η.zeit.zustand t).epoche ∧

@@ -16,7 +16,7 @@ open Gabbro.Core.Katalog
 
 /-- A fragment from a plain instruction list: no clauses, empty scope, no entries, no memory. -/
 def codeFrag (code : List Befehl) : Fragment :=
-  ⟨code, .leer, [], fun _ => none, .leer, [], [], none, []⟩
+  { Fragment.leer with code := code }
 
 theorem codeFrag_code (code : List Befehl) : (codeFrag code).code = code :=
   rfl
@@ -276,6 +276,9 @@ theorem lauf_temp1 (ρ : I.Lauf (fragA.einheit .x86_64))
         obtain ⟨_, _, p, _, hstate⟩ := crash
         rw [hstate]
         exact Or.inl rfl
+      | iommu dma =>
+        rw [dma.lokal]
+        exact ih c
     | wartet label eq hp =>
       rw [eq]
       exact ih c

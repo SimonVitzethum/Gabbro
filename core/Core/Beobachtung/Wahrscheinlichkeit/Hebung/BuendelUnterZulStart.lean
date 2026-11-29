@@ -26,7 +26,7 @@ variable {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
 
 /-- A hardware history without core opportunities, arrivals, interrupts or crashes. -/
 def idlerHwlauf (h : Umgebung) : HwLauf :=
-  ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
+  ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik, (fun _ => false)⟩
 
 theorem idlerHwlauf_konform (E : Maschine.Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (h : Umgebung) (hardware : Hardware E.katalog h) : (idlerHwlauf h).konform E.katalog h := by
@@ -69,6 +69,7 @@ theorem idlerHwlauf_keinSchritt
       have angebot := offer.2
       change false = true at angebot
       cases angebot
+  | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 /-- A takt without a possible step is the pause takt. -/
 theorem takt_ist_wartet

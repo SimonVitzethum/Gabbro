@@ -426,7 +426,17 @@ theorem auswerten_projektion (off : Nat) (b : Befehl) (r : Rahmen) (live : Nat â
     | none => simpa only [value] using (halt_proj off r .ungueltigerWert).symm
     | some value =>
       have next : r.pc + 1 - off = r.pc - off + 1 := by omega
-      simp only [frameZurueck, next]
+      simp only [frameZurueck, List.map_append, List.map_cons, List.map_nil, next]
+
+  | release channel source secret lo hi =>
+    have localValue : (frameZurueck off r).releaseValue source lo hi = r.releaseValue source lo hi := by
+      simp only [Rahmen.releaseValue, frameZurueck_lokale]
+    simp only [Befehl.auswerten, localValue]
+    cases value : r.releaseValue source lo hi with
+    | none => exact (halt_proj off r .ungueltigerWert).symm
+    | some value =>
+      have next : r.pc + 1 - off = r.pc - off + 1 := by omega
+      simp only [frameZurueck, List.map_append, List.map_cons, List.map_nil, next]
 
 /-- A relocated step commutes with the original step. -/
 theorem nach_projektion_kommutiert (off : Nat) (c : Kontext) (b : Befehl) (s : Zustand)

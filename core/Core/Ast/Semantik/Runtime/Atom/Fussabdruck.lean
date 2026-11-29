@@ -214,7 +214,7 @@ def Befehl.schreibtMoeglich : Befehl → Zelle → Bool
   | .definiereTraeger .., _ | .optionIstBesetzt .., _ | .definiereEffektgruppe .., _
   | .waehleUmgebung .., _ => false
   | .textLiteral .., _ | .textConcat .., _ | .textIndex .., _ | .substring .., _ | .textLength .., _ => false
-  | .maskiere .., _ | .prioritaet .., _ | .sendeUnterbrechung .., _ | .leiteLeitung .., _ | .emit .., _ => false
+  | .maskiere .., _ | .prioritaet .., _ | .sendeUnterbrechung .., _ | .leiteLeitung .., _ | .emit .., _ | .release .., _ => false
   | .aussen _, _ => false
 
 /-- **A writing class belongs to an access instruction**: every instruction of a class that writes the shared memory is

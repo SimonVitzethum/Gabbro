@@ -57,7 +57,8 @@ theorem memHead_append_of_some {z code s c op} (suffix : List MemInstruction)
   · obtain ⟨name, _, _, _, fetched, _⟩ := memHandlerHead_site handler
     have extended : memHandlerHead (code ++ suffix) s c = some op := by
       cases c <;> try cases handler
-      simpa only [memHandlerHead, memHandlerHeadFor, List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1]
+      simpa only [memHandlerHead, Bool.not_false, if_true, memHandlerHeadFor,
+        List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1]
         using handler
     simp only [memHead, running, if_neg context, Option.bind_eq_bind, extended,
       Option.bind_some, checked, if_true]

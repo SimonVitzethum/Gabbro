@@ -20,7 +20,7 @@ def Umgebung.referenz (k : Katalog) (cores : Nat) (sicht : Nat → AussenVerlauf
   interrupt := unterbrechungen
   medium := fun r s e t => k.enthaelt .persistence ∧ persistenz r s e t
   politik :=
-    ⟨sicht, fun i history q => atomar k.plattform (sicht i history) q, fun _ _ _ _ => none⟩
+    ⟨sicht, fun i history q => atomar k.plattform (sicht i history) q, fun _ _ _ _ => none, fun _ => none⟩
 
 theorem Umgebung.referenz_hardware (k : Katalog) (cores : Nat) (sicht : Nat → AussenVerlauf → AussenSicht)
     (valid : KatalogWohlgeformt k) (positive : 0 < cores) : Hardware k (Umgebung.referenz k cores sicht) where

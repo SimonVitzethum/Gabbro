@@ -5,7 +5,7 @@ public import Core.Ast.LowLevel.Execution
 public import Core.Annahme.AussenLauf
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Mathlib.Data.Nat.Pairing
-public import Core.Maschine.Protokoll
+public import Core.Maschine.Schritte.Protokoll
 
 @[expose] public section
 
@@ -24,6 +24,17 @@ def memStartBooking (start : AussenStart) : Sicherheit.Buchung Nat :=
     haelt := fun c handle _ =>
       c = entryContext ∧ handle.gen = 0 ∧ handle.objekt < start.regions.length }
 
+def MemFrame.ioSnapshot (frame : MemFrame) (visible : IoVisible UInt8) : IoVisible UInt8 :=
+  { visible with
+    route := frame.ioRoute
+    table := fun d => frame.ioSpaces[d]?.map Adressraum.abbildung
+    regions := frame.regions.filterMap (Option.map fun region => (region.extent, region.backing))
+    arrival := frame.arrivalRegions }
+
+def MemFrame.startIommu (frame : MemFrame) (unit : IommuDiscovery k) : IoTransport UInt8 :=
+  { visible := frame.ioSnapshot ⟨unit.unitId, k, unit.paths, unit.load, unit.faultVector, entryContext,
+      fun _ => none, fun _ => none, [], [], id⟩ }
+
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     (resume : Option Nat := none) : MemState :=
   let updated := { next with
@@ -37,7 +48,11 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     virtHost := (s.lokal c).virtHost
     arrivalRegions := (s.lokal c).arrivalRegions
     ioLoad := (s.lokal c).ioLoad }
-  { s with lokal := Function.update s.lokal c updated }
+  { s with
+    lokal := Function.update s.lokal c updated
+    iommu := if c = entryContext then
+      s.iommu.map (fun bus => { bus with visible := updated.ioSnapshot bus.visible })
+    else s.iommu }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState)
     (resume : Option Nat := none) :
@@ -75,7 +90,7 @@ def MemInstruction.schrittPlan (op : MemInstruction) (s : MemState) (c : Kontext
   { plan with aktion :=
       match op with
       | .shootdownSend core token => .sende shootdownVector core (some ((s.lokal c).pc, token))
-      | .shootdownAck .. => .beende
+      | .shootdownAck .. | .finishDmaFault .. => .beende
       | _ => (op.abschluss s c).elim .intern .ruecknahmeAbschliessen }
 
 def MemInstruction.schrittSpur (op : MemInstruction) (s : MemState) (c : Kontext) :
@@ -101,6 +116,9 @@ def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontex
   | .shootdownAck owner .. =>
     { frame.installShootdown owner s with status := Function.update s.status c (.beendet (.wert 0)) }
   | .ioGroupOf .. => frame.advance c s frame.ioContinuation
+  | .enterDmaFault _ _ _ body _ => frame.advance c s (some body)
+  | .finishDmaFault .. =>
+    { frame.advance c s with status := Function.update s.status c (.beendet (.wert 0)) }
   | _ => frame.advance c s
 
 def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
@@ -109,7 +127,7 @@ def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) 
   match op with
   | .shootdownSend core token =>
     { u with software := u.software ++ [⟨t, core, shootdownVector, some ((s.lokal c).pc, token)⟩] }
-  | .shootdownAck .. => Abschlussrueckkehr s u c
+  | .shootdownAck .. | .finishDmaFault .. => Abschlussrueckkehr s u c
   | _ => u
 
 theorem MemInstruction.successor_lokal (op : MemInstruction) (frame : MemFrame) (t : Nat)
@@ -145,6 +163,9 @@ theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
   case ioGroupOf =>
     exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
       frame.advance_virtHost c d s _⟩
+  case enterDmaFault core vector id body fault =>
+    exact ⟨frame.advance_deviceCatalogue c d s (some body),
+      frame.advance_physicalCores c d s (some body), frame.advance_virtHost c d s (some body)⟩
 
 theorem MemInstruction.interior_kerne (op : MemInstruction) (frame : MemFrame)
     (c : Kontext) (s : MemState) : (op.interior frame c s).kerne = s.kerne := by
@@ -170,7 +191,7 @@ def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option Me
           if count = 0 then none
           else if frame.shootdownSent < count then some (.shootdownSend frame.shootdownSent token)
           else if (List.range count).all (frame.hasAcknowledged token) then some op else none
-    | .shootdownSend .. | .shootdownAck .. => none
+    | .shootdownSend .. | .shootdownAck .. | .enterDmaFault .. | .finishDmaFault .. => none
     | _ => some op
 
 def memHandlerHeadFor (lookup : Nat → Option MemInstruction) (s : MemState) (c : Kontext) :
@@ -187,11 +208,24 @@ def memHandlerHeadFor (lookup : Nat → Option MemInstruction) (s : MemState) (c
     some (.shootdownAck entryContext core id token)
   else none
 
-def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
-    Option MemInstruction :=
-  memHandlerHeadFor (fun pc => code[pc]?) s c
+def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) (iommu : Bool := false) :
+    Option MemInstruction := do
+  if !iommu then return ← memHandlerHeadFor (fun pc => code[pc]?) s c
+  let .handler core vector instanceId := c | none
+  let id := Nat.unpair instanceId
+  if let some fault := memDeliveredIoFault s id then
+    let bus ← s.iommu
+    if vector ≠ bus.visible.faultVector then none else
+    let frame := s.lokal c
+    match frame.ioFaultPayload with
+    | none => ((s.lokal entryContext).ioFaultEntry).map fun body => .enterDmaFault core vector id body fault.info
+    | some _ =>
+      match code[frame.pc]? with
+      | some op => op.dispatch frame
+      | none => some (.finishDmaFault core vector id)
+  else memHandlerHeadFor (fun pc => code[pc]?) s c
 
-def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
+def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) (iommu : Bool := false) :
     Option MemInstruction :=
   match s.status c with
   | .laeuft => do
@@ -200,7 +234,7 @@ def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c 
         let op ← code[(s.lokal c).pc]?
         op.dispatch (s.lokal c)
       else
-        memHandlerHead code s c
+        memHandlerHead code s c iommu
     if (op.evaluate target s c).isSome then some op else none
   | .ruht | .beendet _ => none
 
@@ -249,6 +283,8 @@ private theorem ausfuehrung (op : MemInstruction) (frame : MemFrame) (t : Nat)
   | shootdownSend core token =>
     exact .sende shootdownVector core (some ((s.lokal c).pc, token))
   | shootdownAck owner core id token =>
+    exact FuehrtAus.beende (ausgang := .wert 0) (by simp only [interior, Function.update_self])
+  | finishDmaFault core vector id =>
     exact FuehrtAus.beende (ausgang := .wert 0) (by simp only [interior, Function.update_self])
   | flushSpace name =>
     cases h : (MemInstruction.flushSpace name).abschluss s c with
@@ -313,10 +349,12 @@ theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e
 end MemInstruction
 
 def memLoadedStart (k : Katalog) (start : AussenStart) (physicalCores : Nat)
-    (virtHost : Option MemVirtHost := none) (ioLoad : Option IommuLoad := none) : MemState :=
-  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores) ioLoad
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) : MemState :=
+  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores)
+    (iommu.map IommuDiscovery.load)
   { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)) with
-    buchung := memStartBooking start }
+    buchung := memStartBooking start
+    iommu := iommu.map ((d.lokal entryContext).startIommu) }
 
 def memProgram (k : Katalog) (code : List MemInstruction)
     (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) : MemUnit :=
@@ -325,32 +363,33 @@ def memProgram (k : Katalog) (code : List MemInstruction)
   { katalog := k
     bild := image
     einrichtung := memSetup
-    system := ⟨MemInstruction.rule target, memHead target code,
-      fun s c => memHead target code s c = none, fun _ _ _ => False⟩
+    system := ⟨MemInstruction.rule target, fun s c => memHead target code s c iommu.isSome,
+      fun s c => memHead target code s c iommu.isSome = none, fun _ _ _ => False, iommu.isSome⟩
     startdaten := fun start =>
       memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount) ioLoad
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        some (memLoadedStart k start load.kernzahl virtHost ioLoad)
+        some (memLoadedStart k start load.kernzahl virtHost iommu)
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
     quelltabellen := ⟨.leer, fun _ _ _ => False⟩
-    startbuchung := memStartBooking }
+    startbuchung := memStartBooking
+    startIommu := fun d => iommu.map ((d.lokal entryContext).startIommu) }
 
 /-- The loaded frame takes its core count from the same environment that justifies the run. -/
 theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Katalog.Umgebung} {start : AussenStart}
     {virtHost : Option MemVirtHost} {iommu : Option (IommuDiscovery k)} (hardware : Hardware k h)
     (allowed : (memProgram k code virtHost iommu).ZulStart h start) :
     (memProgram k code virtHost iommu).laden start (h.lade image) =
-      some (memLoadedStart k start h.kernzahl virtHost (iommu.map IommuDiscovery.load)) := by
+      some (memLoadedStart k start h.kernzahl virtHost iommu) := by
   have valid : image.gueltig h.ziel := hardware.ziel.symm ▸ allowed.1
   have row := hardware.lader image valid
   have starts : (h.lade image).starts 0 = some 0 := lader_start row 0
   have byte : (h.lade image).bytes 0 = some 0 := (row.2.1 0 0 rfl).2
   change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
-    some (memLoadedStart k start h.kernzahl virtHost (iommu.map IommuDiscovery.load)) else none) = _
+    some (memLoadedStart k start h.kernzahl virtHost iommu) else none) = _
   rw [if_pos ⟨starts, byte⟩]
 
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
@@ -426,37 +465,14 @@ theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
             apply Or.inr
             change ((memBoot [] (some 0) (physicalCores := some 0)).lokal entryContext).physicalCores = _
             simp only [memBoot, ↓reduceIte]
+          | iommu dma =>
+            rw [dma.lokal]
+            exact ih before
 
 def memUnit (k : Katalog) (op : MemInstruction) : MemUnit := memProgram k [op]
 
 def memSafetyUnit (k : Katalog) (op : MemInstruction) :
     Sicherheit.Einheit PUnit Nat UInt8 PUnit MemFrame PUnit PUnit PUnit MemInstruction :=
   ⟨memUnit k op, []⟩
-
-/-- Only the current core's frame can supply the stage-two table. Both kinds of pending
-    invalidation must finish before the unit is given its next entry. -/
-def stageTwoReady (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
-    (space : Adressraum) : Prop :=
-  (s.kerne core).laeuft = some c ∧ stageTwoTableReady z s c slot space
-
-instance (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat) (space : Adressraum) :
-    Decidable (stageTwoReady z s c core slot space) := by
-  unfold stageTwoReady
-  infer_instance
-
-/-- Entry binds a live stage-two reservation and the continuation of the acting frame. It
-    acquires neither virtualization mode nor a vCPU. Those checks belong to the entry form. -/
-def bindVirtEntry (z : ZielDaten) (s : MemState) (c : Kontext) (core slot : Nat)
-    (config : VirtConfig) : Option VirtEntry := do
-  let space ← (s.lokal c).spaces[slot]?
-  if stageTwoReady z s c core slot space then
-    some ⟨core, config, space.tabellen, space.abbildung, (s.lokal c).pc + 1⟩
-  else none
-
-/-- Resolve the table at the point of the hardware action. The caller supplies a local slot,
-    never a translation view or a previously constructed entry packet. -/
-def BoundVirtStep (h : Katalog.Umgebung) (u : VirtUnit) (s : MemState) (c : Kontext)
-    (core slot : Nat) (config : VirtConfig) (request : VirtRequest) (result : VirtOutcome) : Prop :=
-  ∃ entry, bindVirtEntry h.ziel s c core slot config = some entry ∧ u.step entry request result
 
 end Gabbro.Core.Ast.LowLevel

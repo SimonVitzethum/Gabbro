@@ -93,6 +93,9 @@ private theorem impl_sicher_ohne_rennen (grenzen : GrenzenSicher E)
     | absturz schritt =>
       have voll := absturz_sicher (H := H) grenzen schritt vorher.2.1
       exact ⟨voll.1.ohneRennen, voll.2.1, voll.2.2⟩
+    | iommu dma =>
+      have voll := iommu_sicher (H := H) grenzen (by assumption) dma vorher.2.1 vorher.2.2
+      exact ⟨voll.1.ohneRennen, voll.2.1, voll.2.2⟩
   exact ⟨sicher.1, sicher.1.invarianten vorher.1, sicher.2.1, sicher.2.2⟩
 
 /-- The four safety legs from per-form duties without the race leg and a run-level race

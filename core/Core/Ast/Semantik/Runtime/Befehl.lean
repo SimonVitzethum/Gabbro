@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.Semantik.Runtime.Frame
 public import Core.Ast.Semantik.Runtime.Atom.Form
+public import Core.Ast.Semantik.Runtime.Atom.Pegel
 public import Core.Ast.Semantik.Runtime.Faden.Form
 public import Core.Aussen.Frage.Form
 import Init.Data.Vector.OfFn
@@ -81,6 +82,12 @@ inductive Befehl where
   | sendeUnterbrechung (vektor kern : Nat)
   | leiteLeitung (leitung kern prioritaet : Nat)
   | emit (channel source : Nat)
+  | release (channel source : Nat) (secret : Bool) (lo hi : Int)
+
+/-- Read the raw integer within the domain fixed by the written source type. -/
+def Rahmen.releaseValue (frame : Rahmen) (source : Nat) (lo hi : Int) : Option Int :=
+  (frame.lokale[source]?.join.bind alsGanzzahl).bind fun value =>
+    if lo ≤ value.zahl.wert ∧ value.zahl.wert ≤ hi then some value.zahl.wert else none
 
 /-- Exact evaluation at the instruction boundary. Each result retains its source range. -/
 def Befehl.auswerten (b : Befehl) (frame : Rahmen) (live : Nat → Bool := fun _slot => false) : Rahmen :=
@@ -289,6 +296,15 @@ def Befehl.auswerten (b : Befehl) (frame : Rahmen) (live : Nat → Bool := fun _
       { frame with
         pc := frame.pc + 1
         ausgaben := frame.ausgaben ++ [.wert channel value.zahl.wert] }
+
+  | .release _ source secret lo hi, frame =>
+    match frame.releaseValue source lo hi with
+    | none => frame.halt .ungueltigerWert
+    | some value =>
+      let label := (if secret then Beobachtung.Pegel.geheim else Beobachtung.Pegel.offen).zuEtikett
+      { frame with
+        pc := frame.pc + 1
+        ausgaben := frame.ausgaben ++ [.freigabe frame.pc label value] }
 
 abbrev Bedarf := (op : PartielleOperation) × Operanden op
 

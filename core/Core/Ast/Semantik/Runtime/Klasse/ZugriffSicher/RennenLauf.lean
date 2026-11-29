@@ -392,6 +392,7 @@ theorem quellLaufRennen (p : Fragment) (platform : Plattform) (klassenrein : p.K
               · intro d hd
                 rw [ziel]
                 exact (ih vor vorher).2.2 d hd
+            | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
             | absturz h =>
               obtain ⟨_, _, pers, crash, rfl⟩ := h
               refine ⟨?_, ?_, ?_⟩

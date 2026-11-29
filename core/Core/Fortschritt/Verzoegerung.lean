@@ -62,7 +62,7 @@ theorem impl_schritt_braucht_gelegenheit {ρ : Maschine.Lauf E} {t c w spur}
           | interrupt _ _ =>
             have hcontra := Option.some.inj (label.symm.trans hstep)
             cases congrArg Prod.fst hcontra
-          | absturz _ =>
+          | absturz _ | iommu _ =>
             have hcontra := Option.some.inj (label.symm.trans hstep)
             cases congrArg Prod.fst hcontra
       | wartet label _ _ =>
@@ -86,7 +86,7 @@ theorem ideal_schritt_braucht_gelegenheit {η : I.Lauf E} {t c w spur}
     | interrupt _ _ =>
       have hcontra := Option.some.inj (label.symm.trans hstep)
       cases congrArg Prod.fst hcontra
-    | absturz _ =>
+    | absturz _ | iommu _ =>
       have hcontra := Option.some.inj (label.symm.trans hstep)
       cases congrArg Prod.fst hcontra
   | wartet label _ _ =>

@@ -46,7 +46,7 @@ theorem Fragment.beschriftet_fluss_lokal (p : Fragment) (platform : Plattform) (
       have frameOnly := rein f (kopf_mem (code := p.code) step.1)
       have transfer := ((f.ideal_privat frameOnly c v w [plan] u).mp step.2).2
       subst u
-      refine ⟨ausgabeLokal_rahmen _ rfl f c v frameOnly, fun privat => ?_⟩
+      refine ⟨ausgabeLokal_rahmen p _ rfl rfl f rfl (fun _ => oeffentlich_leer) c v frameOnly, fun privat => ?_⟩
       exact (Bool.false_ne_true privat.symm).elim
     · intro _ c v₁ w₁ p₁ u₁ v₂ w₂ p₂ u₂ gleich links rechts
       have transfer₁ : [p₁] = [f.plan (v₁.lokal c) 0] ∧ u₁ = f.nach c v₁ := (f.ideal_privat (rein f (kopf_mem (code := p.code) links.1)) c v₁ w₁ [p₁] u₁).1 links.2

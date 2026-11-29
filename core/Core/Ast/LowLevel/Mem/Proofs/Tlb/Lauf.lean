@@ -77,6 +77,12 @@ theorem tlbGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemS
   | mapIoSpace domain virt frames rights =>
     have kept := MemInstruction.mapIoSpace_frame h
     exact inv.aus_gleich kept.1 kept.2.1
+  | enterDmaFault =>
+    have kept := MemInstruction.enterDmaFault_frame h
+    exact inv.aus_gleich kept.1 kept.2.1
+  | finishDmaFault =>
+    have kept := MemInstruction.finishDmaFault_frame h
+    exact inv.aus_gleich kept.1 kept.2.1
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbGedeckt
