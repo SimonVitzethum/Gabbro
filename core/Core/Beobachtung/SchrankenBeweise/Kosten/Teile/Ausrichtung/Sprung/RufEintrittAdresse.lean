@@ -142,9 +142,10 @@ theorem kostenRestAmOrt_calleeAdresse_ist_tabelle
     rw [List.getElem?_append_left (by
       simp only [List.length_append, List.length_map, prefixLen]
       omega)]
-    rw [List.getElem?_append_right (by rw [prefixLen]; omega)]
+    rw [List.getElem?_append_right (by rw [prefixLen])]
     rw [show pre.length + 1 - preRows.length = 0 by omega]
     rw [List.getElem?_map, atRow]
+    simp only [Option.map_some]
   have unitSlot : unitRows[pre.length + 1]? = some (some ⟨some name, row⟩) := by
     rw [unitRowsEq]
     rw [List.getElem?_append_left (by
