@@ -43,8 +43,10 @@ inductive ExecTree : ExecForm → Type where
   /-- `entry NAME KIND stack per core|own [priority N];`. -/
   | entryDecl (name : Identifier) (kind : EntryKind) (stack : EntryStack)
       (priority : Option Nat) : ExecTree .entryDecl
-  /-- Inventory `low.L4.7`: `let x = cpu.caps;` or `let x = cpu.has(f);`. -/
-  | cpuCaps (destination : Identifier) (feature : Option Identifier) : ExecTree .cpuCaps
+  /-- Inventory `low.L4.7`: `let x = cpu.caps else h;` or `let x = cpu.has(f) else h;`.
+      The trailing handler is mandatory: a target row that permits no answer takes it. -/
+  | cpuCaps (destination : Identifier) (feature : Option Identifier) (handler : Identifier) :
+      ExecTree .cpuCaps
   /-- Inventory `low.L4.8`: `let t = cpu.cycles;`. -/
   | cpuCycles (destination : Identifier) : ExecTree .cpuCycles
   /-- Inventory `low.L4.9`: `suspend system resume at f(args) else failed;`. Rejected until enabled. -/
@@ -125,11 +127,11 @@ def ExecTree.printPieces : ExecTree form → List PrintedToken
         (match stack with | .perCore => [lowWord 'p' "er", lowWord 'c' "ore"] | .own => [lowWord 'o' "wn"]) ++
         (priority.map (fun n => [lowWord 'p' "riority", printInteger n])).getD [] ++
         [printSemicolon]
-  | .cpuCaps destination feature =>
+  | .cpuCaps destination feature handler =>
       [letName.print, destination.print, printAssignment, lowWord 'c' "pu", printDot,
         lowWord 'c' "aps"] ++
         (feature.map (fun f => [printDot, lowWord 'h' "as", printOpen, f.print, printClose])).getD [] ++
-        [printSemicolon]
+        [lowWord 'e' "lse", handler.print, printSemicolon]
   | .cpuCycles destination =>
       [letName.print, destination.print, printAssignment, lowWord 'c' "pu", printDot,
         lowWord 'c' "ycles", printSemicolon]
@@ -186,13 +188,14 @@ def ExecTree.production : ExecTree form → List Token → Prop
         tokens = [keyword "entry", .word name.val, entryKindKeyword kind, keyword "stack"] ++
           (match stack with | .perCore => [keyword "per", keyword "core"] | .own => [keyword "own"]) ++
           [keyword "priority", .natural n, semicolon])
-  | .cpuCaps destination feature => fun tokens =>
+  | .cpuCaps destination feature handler => fun tokens =>
       (feature.isNone ∧
         tokens = [letKeyword, .word destination.val, assignment, keyword "cpu", dot,
-          keyword "caps", semicolon]) ∨
+          keyword "caps", keyword "else", .word handler.val, semicolon]) ∨
       (∃ f, feature = some f ∧
         tokens = [letKeyword, .word destination.val, assignment, keyword "cpu", dot,
-          keyword "caps", dot, keyword "has", openParen, .word f.val, closeParen, semicolon])
+          keyword "caps", dot, keyword "has", openParen, .word f.val, closeParen,
+          keyword "else", .word handler.val, semicolon])
   | .cpuCycles destination => fun tokens =>
       tokens = [letKeyword, .word destination.val, assignment, keyword "cpu", dot,
         keyword "cycles", semicolon]

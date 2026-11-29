@@ -135,6 +135,7 @@ inductive ExecResult where
   | stopped
   | entryDeclared (name : Identifier)
   | capsRead (destination : Nat) (feature : Option Nat)
+  | capsElse (handler : Nat)
   | cyclesRead (destination : Nat)
 
 /-- The neutral per-core execution frame: declared states, the current

@@ -17,7 +17,7 @@ inductive ExecInstruction where
   | stopCore
   | declareEntry (name : Identifier) (kind : EntryKind) (stack : EntryStack)
       (priority : Option Nat)
-  | readCaps (destination : Nat) (feature : Option Nat)
+  | readCaps (destination : Nat) (feature : Option Nat) (handler : Nat)
   | readCycles (destination : Nat)
 
 /-- Name resolution uses the arrival-contract scope. A `jump` pins the
@@ -45,12 +45,13 @@ def elaborateExec (scope : ExecScope) : ExecTree form → Option ExecInstruction
   | .entryDecl name kind stack priority =>
       (List.idxOf? name.val (scope.entries.map Subtype.val)).map
         (fun _ => .declareEntry name kind stack priority)
-  | .cpuCaps dest feature => do
+  | .cpuCaps dest feature handler => do
       let destination ← scope.slotWert dest
       let f ← match feature with
         | none => pure none
         | some name => (scope.slotFeature name).map some
-      pure (.readCaps destination f)
+      let h ← scope.slotCode handler
+      pure (.readCaps destination f h)
   | .cpuCycles dest =>
       (scope.slotWert dest).map .readCycles
   | .suspendSystem _ _ _ => none
@@ -82,6 +83,24 @@ def capsWert (frame : ExecFrame) (dest : Nat) (feature : Option Nat) : Nat :=
   match feature with
   | none => 1
   | some _ => ((frame.werte dest).getD (dest % 2)) % 2
+
+/-- Whether the selected target row permits an answer to this capability read.
+    Every current row leaves the feature open, so no row withholds the answer;
+    the else channel is nevertheless mandatory in the source form. -/
+def capsAntwortErlaubt (_frame : ExecFrame) (_dest : Nat) (_feature : Option Nat) : Bool :=
+  true
+
+/-- The continuation of a capability read: either the answer is bound in the
+    destination slot, or the question takes the else handler of its form. A
+    withheld answer always resumes at the handler, never at a failure or end. -/
+inductive CapsContinuation where
+  | bind (destination : Nat) (value : Nat)
+  | branch (handler : Nat)
+  deriving DecidableEq
+
+def capsResume (destination handler : Nat) (antwortErlaubt : Bool) (v : Nat) :
+    CapsContinuation :=
+  if antwortErlaubt then .bind destination v else .branch handler
 
 /-- The cycle value reported from a frame slot. No per-core counter exists in
     the machine state, so this is only a report, not a monotonicity claim. -/
@@ -125,11 +144,16 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
           result := some (.entryDeclared name)
           entries := frame.entries ++ [(name, kind)] }
       else none
-  | .readCaps dest feature =>
+  | .readCaps dest feature handler =>
       if frame.current.isSome ∧ ¬ frame.halted then
-        pure { frame with
-          werte := Function.update frame.werte dest (some (capsWert frame dest feature))
-          result := some (.capsRead dest feature) }
+        let allowed := capsAntwortErlaubt frame dest feature
+        match capsResume dest handler allowed (capsWert frame dest feature) with
+        | .bind d value =>
+          pure { frame with
+            werte := Function.update frame.werte d (some value)
+            result := some (.capsRead dest feature) }
+        | .branch h =>
+          pure { frame with result := some (.capsElse h) }
       else none
   | .readCycles dest =>
       if frame.current.isSome ∧ ¬ frame.halted then
