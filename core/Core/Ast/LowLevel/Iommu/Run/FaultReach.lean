@@ -40,7 +40,7 @@ private def schedule : HwLauf :=
     | 2 => offer none [.erhoben 0 irq, .erhoben 0 irq]
     | 3 => offer none [.zustellen 0 receipt irq]
     | 6 => offer none [.zustellen 0 unrelated irq]
-    | _ => offer none), env.politik⟩
+    | _ => offer none), env.politik, (fun t => (env.politik.iommu t).isSome)⟩
 
 private theorem hardware : Hardware k env := by
   have ref := Katalog.Umgebung.referenz_hardware k 1 (fun _ _ => AussenSicht.leer)
@@ -127,13 +127,13 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
   have ingress : unit.paths.admitsIngress entry.ingress :=
     ⟨examplePasid, ⟨rfl, List.Mem.tail _ (List.Mem.head _)⟩, rfl⟩
   have step1 : ImplSchritt memSetup E.system k schedule 1 s1 attemptTrace s2 :=
-    .iommu (enabled := rfl) ⟨⟨iommuSelected, rfl, rfl, rfl, rfl, fun _ => rfl⟩, bus, rfl, rfl, rfl, rfl,
+    .iommu (enabled := rfl) ⟨⟨iommuSelected, rfl, rfl, rfl, rfl, (fun _ => rfl), rfl⟩, bus, rfl, rfl, rfl, rfl,
       ingress, rfl, rfl, rfl⟩
   let notified : IoTransport UInt8 := { issued with faults := issued.faults.eraseIdx 0
     notifications := issued.notifications ++ [(receipt, fault)] }
   let s3 : MemState := { s2 with iommu := some notified }
   have step2 : ImplSchritt memSetup E.system k schedule 2 s2 notifyTrace s3 :=
-    .iommu (enabled := rfl) ⟨⟨iommuSelected, rfl, rfl, rfl, rfl, fun _ => rfl⟩, issued, rfl, rfl, rfl, rfl,
+    .iommu (enabled := rfl) ⟨⟨iommuSelected, rfl, rfl, rfl, rfl, (fun _ => rfl), rfl⟩, issued, rfl, rfl, rfl, rfl,
       rfl, rfl, rfl, rfl, 0, fault, rfl, rfl, rfl⟩
   let event := Ereignis.interrupt 0 irq .handler
   let label := aussenEtikett memSetup event

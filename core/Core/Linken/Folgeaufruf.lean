@@ -17,7 +17,7 @@ def folgeEinheit : Ast.Semantik.Einheit :=
   beispielFragment.einheit beispielPlan.plattform
 
 def folgeHw (h : Umgebung) (k : Nat) : HwLauf :=
-  ⟨fun _ => ⟨some k, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
+  ⟨fun _ => ⟨some k, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik, (fun _ => false)⟩
 
 theorem folgeHw_konform (h : Umgebung) (s : AussenStart) (zul : folgeEinheit.ZulStart h s)
     (k : Nat) (assigned : s.assignment 0 = some k) :

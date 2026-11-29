@@ -76,13 +76,13 @@ private def witnessAngebot (kern : Nat) (irq : Unterbrechung) : Nat → Gelegenh
 /-- A witness run over the reference policy. -/
 private def witnessLauf (kern : Nat) (irq : Unterbrechung) : HwLauf :=
   ⟨witnessAngebot kern irq,
-    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik⟩
+    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik, (fun _ => false)⟩
 
 /-- A silent run: raises without any selection. -/
 private def stummLauf : HwLauf :=
   ⟨fun _ => ⟨none, fun _ => false, [.erhoben 0 (.maskierbar 0 0)], fun _ => false, false,
     false, 0⟩,
-    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik⟩
+    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik, (fun _ => false)⟩
 
 /-- The silent run never selects: its only signal is a raise. -/
 private theorem stumm_keine_auswahl (t' : Nat) (id : Nat × Nat) :
@@ -111,7 +111,7 @@ theorem debugTreffer : DebugTrefferAussage := by
     | _ + 2 => []
   let hw : HwLauf :=
     ⟨fun t => ⟨none, fun c => decide (c = kern), signale t, fun _ => false, false, false, t⟩,
-      h.politik⟩
+      h.politik, (fun _ => false)⟩
   refine ⟨hw, ⟨rfl, fun t => ⟨?_, ?_, ?_, ?_, ?_⟩⟩, rfl, rfl⟩
   · intro _ impossible
     cases impossible

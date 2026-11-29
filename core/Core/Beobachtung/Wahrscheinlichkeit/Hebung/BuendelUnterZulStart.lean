@@ -26,7 +26,7 @@ variable {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
 
 /-- A hardware history without core opportunities, arrivals, interrupts or crashes. -/
 def idlerHwlauf (h : Umgebung) : HwLauf :=
-  ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
+  ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik, (fun _ => false)⟩
 
 theorem idlerHwlauf_konform (E : Maschine.Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (h : Umgebung) (hardware : Hardware E.katalog h) : (idlerHwlauf h).konform E.katalog h := by

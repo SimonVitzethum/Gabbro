@@ -28,7 +28,7 @@ private def code := [allocate, discover, attach, mapping]
 private def E := memProgram k code (iommu := some unit)
 private def hw : HwLauf :=
   ⟨fun cut => ⟨if cut < 4 then some 0 else none, fun _ => false, [], fun _ => false, false, false, 0⟩,
-    env.politik⟩
+    env.politik, (fun _ => false)⟩
 
 private def s0 := memLoadedStart k start 1 (iommu := some unit)
 private def space : Adressraum := ⟨tables, [], 0, [], false⟩
@@ -267,7 +267,8 @@ private def dmaPolicy : AussenPolitik := { env.politik with iommu := fun
   | 4 => some issueWrite | 5 => some completeWrite | 6 => some issueRead
   | 7 => some completeRead | 8 => some issueDenied | _ => none }
 private def dmaEnv : Katalog.Umgebung := { env with politik := dmaPolicy }
-private def dmaHw : HwLauf := { hw with politik := dmaPolicy }
+private def dmaHw : HwLauf :=
+  { hw with politik := dmaPolicy, iommuGelegenheit := fun t => (dmaPolicy.iommu t).isSome }
 
 private theorem physicalIngress : unit.paths.admitsIngress input :=
   ⟨examplePasid, ⟨rfl, List.Mem.tail _ (List.Mem.head _)⟩, rfl⟩
@@ -338,9 +339,12 @@ private theorem dmaCut {t : Nat} {offer : IommuOffer} {read : Option UInt8} {bef
 private theorem controllerScheduled {cut offer}
     (programmed : dmaPolicy.iommu cut = some offer) (outside : 4 ≤ cut) :
     dmaHw.iommuAngeboten k cut offer := by
-  refine ⟨iommuSelected, programmed, rfl, ?_, rfl, fun _ => rfl⟩
-  change (if cut < 4 then some 0 else none) = none
-  exact if_neg (Nat.not_lt.mpr outside)
+  refine ⟨iommuSelected, programmed, rfl, ?_, rfl, (fun _ => rfl), ?_⟩
+  · change (if cut < 4 then some 0 else none) = none
+    exact if_neg (Nat.not_lt.mpr outside)
+  · change (dmaPolicy.iommu cut).isSome = true
+    rw [programmed]
+    rfl
 
 /-- Both commits and the blocked alternate PASID occur in one loaded run.
     The source program has no enabled context at any of the device cuts. -/

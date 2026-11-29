@@ -25,7 +25,7 @@ theorem sicherheit_erfuellbar :
   let d : Invariante Unit Laufkonstruktion.Zustand := ⟨none, fun _ => True⟩
   let E := einheit start (fun _ _ _ _ => False) [d]
   let H := umgebung leer
-  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik, (fun _ => false)⟩
   have conform : hw.konform katalog H := by
     refine ⟨rfl, fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · exact fun _ h => nomatch h

@@ -78,7 +78,7 @@ def txtAngebot (k : Nat) : Gelegenheit :=
 
 /-- The hardware history for the witness run. -/
 def txtHw (h : Umgebung) (k : Nat) : HwLauf :=
-  ⟨fun _ => txtAngebot k, h.politik⟩
+  ⟨fun _ => txtAngebot k, h.politik, (fun _ => false)⟩
 
 /-- The boot status at the entry context. -/
 theorem txt_status_entry (s : AussenStart) :

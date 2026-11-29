@@ -84,7 +84,7 @@ def E_dead : Einheit Bool Unit Unit Unit Bool Unit Unit Unit Unit :=
 
 def hwDead : HwLauf :=
   ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩,
-    (Umgebung.referenz Plattform.x86_64.katalog 1 sicht0).politik⟩
+    (Umgebung.referenz Plattform.x86_64.katalog 1 sicht0).politik, (fun _ => false)⟩
 
 def ηdead : I.Lauf E_dead :=
   ⟨s0, h1, hwDead, ⟨fun _ => deadStart, fun _ => none, fun t =>

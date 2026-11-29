@@ -17,7 +17,7 @@ def letztesAngebot (hw : HwLauf) : HwLauf :=
   ⟨(fun
     | 0 => hw.angebot 0
     | _ + 1 => ⟨none, fun _ => false, [], fun _ => false, false, false, (hw.angebot 0).cycles⟩),
-    hw.politik⟩
+    hw.politik, (fun | 0 => hw.iommuGelegenheit 0 | _ + 1 => false)⟩
 
 private theorem letztesAngebot_konform {k h hw} (valid : HwLauf.konform k h hw) :
     (letztesAngebot hw).konform k h := by
@@ -44,6 +44,7 @@ private theorem letztesAngebot_ideal {hw} (t : Nat) (s : Zustand L Ort Wert Raum
     obtain ⟨_, _, _, _, offered, _⟩ := enters
     exact Bool.false_ne_true offered
   | absturz crash => exact Bool.false_ne_true crash.1.2
+  | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 private theorem letztesAngebot_konkret {hw} (t : Nat) (s : Zustand L Ort Wert Raum Lok Grund) :
     KeinSchritt (Lauffolge E (letztesAngebot hw)) (t + 1) (some s) := by
@@ -62,6 +63,7 @@ private theorem letztesAngebot_konkret {hw} (t : Nat) (s : Zustand L Ort Wert Ra
       obtain ⟨_, _, _, _, offered, _⟩ := enters
       exact Bool.false_ne_true offered
     | absturz crash => exact Bool.false_ne_true crash.1.2
+    | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 private theorem hoechstens_eine_markierung (markiert : Nat → Bool)
     (spaeter : ∀ t, markiert (t + 1) = false) (a n : Nat) :
