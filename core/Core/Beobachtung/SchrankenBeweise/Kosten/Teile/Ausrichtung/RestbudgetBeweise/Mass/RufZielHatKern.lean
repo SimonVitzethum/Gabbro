@@ -103,8 +103,13 @@ private theorem unitBodyRufe {before after} (body : UnitBody before after) :
   | done => simp only [unitBody, Fragment.leer, UnitBody.callSites]; exact RufeAusQuelle.nil []
   | step first rest ih =>
       simp only [unitBody, Fragment.anhaengen_code, UnitBody.callSites, RufeAusQuelle.append_iff]
-      exact ⟨declRufe first _ (by intro site mem; exact List.mem_append_left _ mem),
-        RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem) ih⟩
+      exact ⟨declRufe first _ (by
+          intro site mem
+          cases first <;> simp only [deklSites, UnitBody.callSites] at mem ⊢
+          all_goals exact List.mem_append_left _ mem),
+        RufeAusQuelle.mono (by
+          intro x mem
+          simpa only [UnitBody.callSites] using List.mem_append_right _ mem) ih⟩
 
 private theorem programmRufe (u : Ast.Unit) :
     RufeAusQuelle (programm u).code u.2.callSites := by
@@ -132,7 +137,7 @@ private theorem signaturHatKern {before after} (body : UnitBody before after)
             exact ⟨⟨⟨_, _, fnBody⟩, decreases⟩, rfl⟩
           · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
               simpa [CallSignature.resolve, UnitBody.callSignatures, same] using resolved
-            simpa only [findeKern, same, if_false] using ih resolvedRest
+            simpa [findeKern, same] using ih resolvedRest
       | asyncFunction args =>
           by_cases same : args.1.name.val == name.val
           · cases hfilter : List.filter (fun signature => signature.name.val == name.val)
