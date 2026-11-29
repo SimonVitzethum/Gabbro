@@ -20,12 +20,24 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
-/-- An entry program counter of a module: either a context entry recorded in the fragment, or the
-    instruction right after a function definition (a call lands behind the definition header). -/
+/-- The instructions that store a continuation whose resume position is the successor slot: a call
+    and a start both end in `Rahmen.ruf`, which pushes `pc + 1`; every other instruction keeps,
+    clears or pops the continuation stack. -/
+def _root_.Gabbro.Core.Ast.Semantik.Befehl.legtFortsetzungAn : Befehl → Bool
+  | .rufe _ _ _ => true
+  | .starte _ => true
+  | _ => false
+
+/-- An entry program counter of a module: a recorded context entry, the slot behind a function
+    definition (a call lands there), the module start (start of the whole or fall-through from the
+    previous module), and the successor of a slot whose instruction stored a continuation (a return
+    into the module resumes there). -/
 def EintrittsPc (m : Modul) (p : Nat) : Prop :=
   (∃ c, m.fragment.eintritte c = some p) ∨
     (∃ i name ps res glob skip ms calls eff,
-      m.fragment.code[i]? = some (.definiere name ps res glob skip ms calls eff) ∧ p = i + 1)
+      m.fragment.code[i]? = some (.definiere name ps res glob skip ms calls eff) ∧ p = i + 1) ∨
+    p = 0 ∨
+    (∃ i b, m.fragment.code[i]? = some b ∧ b.legtFortsetzungAn = true ∧ p = i + 1)
 
 /-- An entry state of a module: some context runs at an entry program counter with no return value
     and no stop reason. Calls clear temporaries on entry, so no condition on them is needed. -/
