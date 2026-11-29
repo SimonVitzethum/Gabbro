@@ -286,7 +286,8 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           dsimp only [ft, p, full, endpoints, bodyCode, fa]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
           omega
-        · simp only [schnittRueckDistanz]
+        · dsimp only [ft]
+          simp only [schnittRueckDistanz]
       have hbody0 : schnittZieleBeschraenkt bodyCode := by dsimp only [bodyCode]; exact szgBraced body
       have hle : back ≤ p.length + 1 + bodyCode.length := by dsimp only [back]; omega
       have hteq : p.length + 1 + bodyCode.length - back = endpoints.length + 1 := by
