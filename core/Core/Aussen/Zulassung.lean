@@ -62,6 +62,7 @@ theorem namen_nur_griff_gilt (p : Plattform) (s : AussenSicht) (q : Frage) (h : 
     | registerRead offset => simp only [AussenSicht.erfolg] at erf; cases erf
     | registerWrite offset value => simp only [AussenSicht.erfolg] at erf; cases erf
     | waitRegister offset expected => simp only [AussenSicht.erfolg] at erf; cases erf
+    | registerConsume offset => simp only [AussenSicht.erfolg] at erf; cases erf
 
 /-- **The concrete M2 rows satisfy the admission rule**, proved structurally over the
     row definitions: same-event ownership from the atomic answer, the failure channel

@@ -19,10 +19,12 @@ inductive RegisterAccess where
   | read (offset : Nat)
   | write (offset value : Nat)
   | fallibleRead (offset : Nat) (range : ReadRange)
+  | consume (offset : Nat)
 
 def RegisterAccess.operation : RegisterAccess → AussenOperation
   | .read offset | .fallibleRead offset _ => .registerRead offset
   | .write offset value => .registerWrite offset value
+  | .consume offset => .registerConsume offset
 
 structure Binding (k : Katalog) where
   handle : Handle
@@ -57,14 +59,14 @@ def RegisterAccess.result (access : RegisterAccess) (answer : Antwort) : Result 
   | .error failure => .refused failure
   | .ok (.register value) =>
     match access with
-    | .read _ => .value value
+    | .read _ | .consume _ => .value value
     | .fallibleRead _ range =>
       if range.lower ≤ value ∧ value ≤ range.upper then .value value else .readOutOfRange value
     | .write .. => .unexpectedAnswer
   | .ok (.registerWritten offset value) =>
     match access with
     | .write expected data => if (offset, value) = (expected, data) then .written else .unexpectedAnswer
-    | .read _ | .fallibleRead .. => .unexpectedAnswer
+    | .read _ | .fallibleRead .. | .consume _ => .unexpectedAnswer
   | .ok _ => .unexpectedAnswer
 
 structure Frame where

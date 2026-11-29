@@ -47,7 +47,7 @@ theorem ladefehlerBeob_niedrig {s₁ s₂ : AussenStart} (gleich : NiedrigGleich
 def registerAdresse (p : Plattform) (q : Frage) : Option (GeratBus × Nat) := do
   let d ← p.geraet q.endpoint
   let offset ← match q.operation with
-    | .registerRead offset | .registerWrite offset _ | .waitRegister offset _ => some offset
+    | .registerRead offset | .registerWrite offset _ | .waitRegister offset _ | .registerConsume offset => some offset
     | .read | .write _ | .resolve _ | .firmware _ _ | .exchange _ => none
   return (d.bus, d.window.von + offset)
 
