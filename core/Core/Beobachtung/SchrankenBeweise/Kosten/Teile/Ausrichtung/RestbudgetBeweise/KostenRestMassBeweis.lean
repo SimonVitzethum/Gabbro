@@ -408,7 +408,7 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
   have positionPC : pc = pre.length + prolog - 1 := by omega
   have nextPC : pc + 1 = pre.length + prolog := by omega
   have declLen : declRows.length = (unitBody u.2).code.length :=
-    (unitBodyRestProfil_band (some t) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
+    (unitBodyRestProfil_band (some t) (depth := 0) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have pcInDecl : pc < declRows.length := by
     have hb := (List.getElem?_eq_some_iff.mp headBody).1
     omega
