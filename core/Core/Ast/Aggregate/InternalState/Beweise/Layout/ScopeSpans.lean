@@ -108,7 +108,8 @@ theorem quellScopeAt_anhaengen_links {a b : Fragment} (hb : ScopesBounded b)
     obtain ⟨inner, innerMember, rfl⟩ := List.mem_map.mp member
     have bound := hb inner innerMember
     have outside : ¬ a.code.length + inner.1 ≤ i := by omega
-    simp only [atLeft, shifted, outside, decide_false, Bool.false_and]
+    simp only [atLeft, shifted, outside, decide_false, Bool.false_and,
+      Bool.false_eq_true, not_false_eq_true]
   unfold Fragment.quellScopeAt
   simp only [Fragment.anhaengen, List.find?_append]
   change ((a.quellScopes.find? atLeft).or
