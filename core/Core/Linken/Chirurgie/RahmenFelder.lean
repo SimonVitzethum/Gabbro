@@ -12,8 +12,59 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
+/-- A call never removes a function definition: every early exit keeps the table and the successful
+    transfer writes back the same table. -/
+theorem ruf_funktionen (r : Rahmen) (name : Identifier) (args : List (Ty .value))
+    (bind : Option (Ty .value)) : (r.ruf name args bind).funktionen = r.funktionen := by
+  unfold Rahmen.ruf
+  simp only [Rahmen.halt, Id.run, id_eq]
+  repeat' first | rfl | split
+
+/-- The entry-data construction keeps the function table of its frame. -/
+theorem eintrittArgumente_funktionen (r : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
+    (h : r.eintrittArgumente types = some entry) : entry.funktionen = r.funktionen := by
+  unfold Rahmen.eintrittArgumente at h
+  by_cases hnil : types = []
+  · simp only [hnil, if_true] at h
+    cases h
+    rfl
+  · simp only [hnil, if_false] at h
+    by_cases hok : types.all (fun x => x == Ty.ownedRegion) &&
+        decide (types.length ≤ r.arrivalRegions.length) = true
+    · simp only [hok, if_true] at h
+      cases h
+      rfl
+    · simp only [hok, if_false] at h
+      cases h
+
+/-- A start keeps the function table: its preamble only refuses, and the final call keeps the
+    table of the frame handed to it. -/
+theorem starte_funktionen (r : Rahmen) (name : Identifier) (live : Nat → Bool) :
+    (Befehl.auswerten (.starte name) r live).funktionen = r.funktionen := by
+  unfold Befehl.auswerten
+  dsimp only [Id.run]
+  cases hnd : (r.funktionen.map fun f => f.name.val).Nodup with
+  | false => simp only [hnd, Bool.not_eq_true, ↓reduceIte]; rfl
+  | true =>
+    cases hrek : r.funktionen.find? (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
+    | some _ => simp only [hnd, hrek, ↓reduceIte]; rfl
+    | none =>
+      cases hbad : (r.funktionen.flatMap Funktion.ruft).find? (fun call => !(call.passt r.funktionen)) with
+      | some _ => simp only [hnd, hrek, hbad, ↓reduceIte]; rfl
+      | none =>
+        cases htgt : Funktion.finde r.funktionen name with
+        | none => simp only [hnd, hrek, hbad, htgt, ↓reduceIte]; rfl
+        | some target =>
+          cases hent : r.eintrittArgumente target.parameter with
+          | none => simp only [hnd, hrek, hbad, htgt, hent, ↓reduceIte]; rfl
+          | some entry =>
+            simp only [hnd, hrek, hbad, htgt, hent, Bool.not_eq_true, ↓reduceIte]
+            rw [ruf_funktionen]
+            exact eintrittArgumente_funktionen r target.parameter entry hent
+
 /-- Only `definiere` changes a context's function table. The case split follows the instruction
-    constructors; each surviving branch is a record update that leaves the field untouched. -/
+    constructors; `starte` is discharged by its own lemma and each remaining branch is a record
+    update that leaves the field untouched. -/
 theorem auswerten_funktionen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → Bool)
     (h : ∀ name ps res globals skip measure calls effects,
       b ≠ .definiere name ps res globals skip measure calls effects) :
@@ -21,7 +72,7 @@ theorem auswerten_funktionen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → B
   cases b <;> simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
     Rahmen.weiter, Rahmen.ruf, Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.pass,
     Zugriffsform.uebertrag, Fadenform.uebertrag, Befehl.uebertrag, Rahmen.bindeRegion,
-    Rahmen.bindeGelesen, Rahmen.eintrittArgumente, Id.run, id_eq] at h ⊢
+    Rahmen.bindeGelesen, starte_funktionen, Id.run, id_eq] at h ⊢
   all_goals
     first
     | exact (h _ _ _ _ _ _ _ _ rfl).elim
