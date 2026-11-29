@@ -183,7 +183,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
     v ≤ schaetzeEintritt table u := by
   rcases u with ⟨scope, body⟩
   unfold kostenRestAmOrt at value
-  cases hrows : unitRestProfil u depth with
+  cases hrows : unitRestProfil ⟨scope, body⟩ depth with
   | none => simp only [hrows, Option.bind_eq_bind, Option.bind_none] at value; cases value
   | some rows =>
       simp only [hrows, Option.bind_eq_bind, Option.bind_some] at value
@@ -200,16 +200,15 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                 have owner : place.name = none := name_none_of_map place.name agrees
                 have eqv : place.zeile.wert counts = v := Option.some.inj value
                 subst v
-                obtain ⟨found, selected, inner, declRows, _, foundMain, _, hdecls, same⟩ :=
+                obtain ⟨tbl0, main0, inner, declRows, computed0, callee0, _, hdecls, same⟩ :=
                   unitRestProfil_zerlegung hrows
-                have eqTable : found = table := Option.some.inj ((Option.some.inj found).symm.trans computed)
-                subst found
-                have eqMain : selected = main := Option.some.inj ((Option.some.inj foundMain).symm.trans callee)
-                subst selected
-                have sameRows : rows = declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] :=
-                  Option.some.inj same.symm
+                have eqTable : tbl0 = table := Option.some.inj (computed0.symm.trans computed)
+                subst tbl0
+                have eqMain : main0 = main := Option.some.inj (callee0.symm.trans callee)
+                subst main0
+                have sameRows : rows = declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := same
                 subst rows
-                cases body : u.2 with
+                cases body with
                 | done =>
                     simp only [unitBodyRestProfil, List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj hslot).symm
