@@ -27,140 +27,23 @@ def NachfolgerPcSchnittAussage : Prop :=
     (b.auswerten r live).pc ≠ r.pc →
     (b.auswerten r live).pc ∈ schnittSprungZiele b r.pc ∪ {r.pc + 1}
 
-private theorem springeWenn_pc (r : Rahmen) (src : Nat) (when : Bool) (distance : Nat) :
-    r.pc + (if (r.temp src).bind alsBoolean = some when then distance else 1) ∈
-      schnittSprungZiele (Befehl.springeWenn src when distance) r.pc ∪ {r.pc + 1} := by
-  by_cases h : (r.temp src).bind alsBoolean = some when
-  · simp only [h, if_true, schnittSprungZiele, List.mem_union, List.mem_singleton,
-      List.mem_cons]
-  · simp only [h, if_false, schnittSprungZiele, List.mem_union, List.mem_singleton,
-      List.mem_cons]
-
 theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
     Bool.true_eq_false] at hcall
-  case springeWenn src when distance =>
-      exact springeWenn_pc r src when distance
-  case whileTest src exit handler =>
-      simp only [Befehl.auswerten]
-      split
-      next test =>
-        unfold Rahmen.pass
-        split
-        next hnot =>
-          simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
-        next htake =>
-          split
-          next n =>
-            simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
-            exact Or.inr rfl
-          next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-      next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  case forAnfang lower upper index skipEmpty shadowed missingHandler =>
-      simp only [Befehl.auswerten, Id.run]
-      split
-      next a =>
-        split
-        next b =>
-          by_cases hbad : (shadowed || (missingHandler && decide (a.zahl.wert < b.zahl.wert))) = true
-          · simp only [hbad, if_true, Rahmen.halt, reduceCtorEq] at hstop
-          · simp only [hbad, if_false]
-            by_cases hle : b.zahl.wert ≤ a.zahl.wert
-            · simp only [hle, if_true, schnittSprungZiele, List.mem_union,
-                List.mem_singleton, List.mem_cons]
-            · simp only [hle, if_false]
-              split
-              next initial =>
-                simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
-                exact Or.inr rfl
-              next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-        next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-      next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  case forTest exit handler =>
-      simp only [Befehl.auswerten, Id.run]
-      split
-      next current =>
-        split
-        next upper =>
-          unfold Rahmen.pass
-          split
-          next hnot =>
-            simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
-          next htake =>
-            split
-            next n =>
-              simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
-              exact Or.inr rfl
-            next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-        next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-      next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  case waehleVariante source name labels cases branches =>
-      simp only [Befehl.auswerten, Id.run]
-      split
-      next value =>
-        split
-        next pair =>
-          split
-          next entry =>
-            simp only [schnittSprungZiele, List.mem_union]
-            exact List.mem_union.mpr (Or.inl (List.mem_map.mpr ⟨entry.1, entry.2, rfl⟩))
-          next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-        next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-      next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  case zugriff form =>
-      cases form <;> simp only [Befehl.auswerten, Zugriffsform.uebertrag,
-        Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe,
-        schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons,
-        List.not_mem_nil, or_false, false_or] at hstop hmove ⊢
-      split at hmove
-      next hmatch => simp only [hmatch, if_true, Rahmen.bindeGelesen,
-          Rahmen.schreibe, schnittSprungZiele, List.mem_union,
-          List.mem_singleton, List.mem_cons] at hstop ⊢
-        exact Or.inr rfl
-      next hmatch => simp only [hmatch, if_false] at hmove
-  case faden form =>
-      cases form <;> simp only [Befehl.auswerten, Fadenform.uebertrag,
-        Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe, schnittSprungZiele,
-        List.mem_union, List.mem_singleton, List.mem_cons, List.not_mem_nil,
-        or_false, false_or] at hstop hmove ⊢
-  case setzePasszahl src stelle =>
-      simp only [Befehl.auswerten]
-      split
-      next value =>
-        simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
-        exact Or.inr rfl
-      next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  case pruefeMass src =>
-      simp only [Befehl.auswerten, Id.run]
-      split
-      next name =>
-        split
-        next value =>
-          by_cases hneg : value.zahl.wert < 0
-          · simp only [hneg, if_true, Rahmen.halt, reduceCtorEq] at hstop
-          · simp only [hneg, if_false]
-            split
-            next k =>
-              split
-              next old =>
-                by_cases hge : value.zahl.wert.toNat ≥ old
-                · simp only [hge, if_true, Rahmen.halt, reduceCtorEq] at hstop
-                · simp only [hge, if_false, schnittSprungZiele, List.mem_union,
-                    List.mem_singleton, List.mem_cons]
-                  exact Or.inr rfl
-              next => simp only [schnittSprungZiele, List.mem_union,
-                  List.mem_singleton, List.mem_cons]
-                exact Or.inr rfl
-            next => simp only [schnittSprungZiele, List.mem_union,
-                List.mem_singleton, List.mem_cons]
-              exact Or.inr rfl
-        next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-      next => simp only [Rahmen.halt, reduceCtorEq] at hstop
   all_goals
-      simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
-        Rahmen.installSchema, Rahmen.bindeRegion, schnittSprungZiele,
-        List.mem_union, List.mem_singleton, List.mem_cons, List.not_mem_nil,
-        or_false, false_or] at hstop hmove ⊢
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
+      Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
+      Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.pass, Rahmen.setzeMass,
+      schnittSprungZiele, Id.run, List.mem_union_iff, List.mem_singleton,
+      List.mem_cons, List.not_mem_nil, or_false, false_or] at hstop hmove ⊢
+    repeat' first
+      | split at hstop
+      | split at hmove
+      | split at ⊢
+    all_goals
+      simp_all only [Rahmen.halt, reduceCtorEq, List.mem_union_iff,
+        List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false, false_or,
+        schnittSprungZiele]
 
 end Gabbro.Core.Ast.InternalState
