@@ -71,7 +71,7 @@ theorem UnterProfilFest.einzel (row tail : KostenRestZeile) (fest : row.fest ≤
     suffix pays from a row that is at least one tick above the tail. -/
 theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRestZeile)
     (pc : Nat) (counts : Nat → Option Nat) (suffix : KostenRestProfil)
-    (baseFest : tail.fest + 1 ≤ base.fest) (basePaesse : base.paesse = tail.paesse)
+    (baseFest : tail.fest ≤ base.fest) (basePaesse : base.paesse = tail.paesse)
     (unter : UnterProfilFest suffix tail)
     (reach : ∀ i b target,
       code[i]? = some b → kostenTaktart b = .vorwaertskante →
@@ -191,7 +191,7 @@ theorem VorSupplySuffixFest.append {codeL codeR : List Befehl}
 /-- A countdown band supplies every forward edge under fixed reservations. -/
 theorem vorSupplySuffixFest_zahleVor (code : List Befehl) (base tail : KostenRestZeile)
     (pc : Nat) (suffix : KostenRestProfil)
-    (baseFest : tail.fest + 1 ≤ base.fest) (basePaesse : base.paesse = tail.paesse)
+    (baseFest : tail.fest ≤ base.fest) (basePaesse : base.paesse = tail.paesse)
     (unter : UnterProfilFest suffix tail)
     (reach : ∀ i b target,
       code[i]? = some b → kostenTaktart b = .vorwaertskante →
