@@ -2,6 +2,8 @@ module
 
 public import Core.Ast.Program.StatementPrefixes
 public import Core.Ast.Program.Access.Comparison
+public import Core.Ast.Aggregate.InternalState.NarrowGrammar
+public import Core.Ast.Program.Comparison.Narrow
 
 @[expose] public section
 
@@ -238,7 +240,6 @@ theorem release (channel : Nat) (value : Local scope (.int lo hi)) (visible : va
   | _ =>
     exfalso
     exact (of_decide_eq_false rfl) (List.cons.inj eq).1
-
 theorem access (accessRead : AccessReads scope input ⟨after, form⟩ rest)
     (accessDet : ∀ {b suffix}, AccessReads scope input b suffix →
       (⟨after, form⟩ : AccessStatement scope) = b ∧ rest = suffix)

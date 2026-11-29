@@ -49,6 +49,7 @@ private theorem eventFreeStmt (stmt : Stmt result before after) : EventFree stmt
   match stmt with
   | .ret .. | .retVoid .. | .retOption .. => .exit
   | .ite _ yes no => .branch (eventFreeBraced yes) (eventFreeBraced no)
+  | .narrowElse .. => .branch .skip .exit
   | .variantMatch _ arms => eventFreeArms arms
   | .whileBounded _ _ _ _ _ body | .forRange _ _ _ _ _ _ body => .loop (eventFreeBraced body)
   | .forever _ body => .loop (eventFreeBraced body)

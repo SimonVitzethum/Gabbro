@@ -138,18 +138,31 @@ private theorem optionCode_quellklassenrein (slot : Nat) (value : OptionInitiali
       | exact Or.inl (Or.inl rfl)
       | exact Or.inl (Or.inr rfl)
 
+private theorem narrowCode_quellklassenrein (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) : (narrowCode source lower upper failure).QuellklassenRein := by
+  simp only [narrowCode, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff]
+  refine ⟨⟨?_, ?_⟩, Or.inl (Or.inl rfl)⟩
+  · have literalClass (n : Int) : (signedLiteral 1 n).klasse = .lokal := by cases n <;> rfl
+    apply narrowTest_all
+    all_goals first | exact Or.inl (Or.inl rfl) | exact Or.inl (Or.inl (literalClass _))
+  · cases failure with
+    | void => exact (Fragment.quellklassenrein_einzel_iff _).2 (Or.inl (Or.inl rfl))
+    | value _ payload _ =>
+      exact (Fragment.quellklassenrein_anhaengen_iff _ _).2
+        ⟨expr_quellklassenrein 0 payload, (Fragment.quellklassenrein_einzel_iff _).2 (Or.inl (Or.inl rfl))⟩
+
 private theorem stmt_quellklassenrein (tree : Stmt result before after) : (stmt tree).QuellklassenRein := by
   refine @Stmt.rec result
     (fun _ _ t => (stmt t).QuellklassenRein)
     (fun _ _ t => (block t).QuellklassenRein)
     (fun _ t => (bracedBlock t).QuellklassenRein)
     (fun _ _ _ _ t => (variantArms t).body.QuellklassenRein)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
   all_goals
     intros
     simp_all only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, releaseFragment, accessCode_quellklassenrein, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
       ↓reduceIte, Fragment.quellklassenrein_leer, Fragment.quellklassenrein_einzel_iff, Fragment.quellklassenrein_anhaengen_iff, expr_quellklassenrein,
-      argsCode_quellklassenrein, optionCode_quellklassenrein, true_and, and_true]
+      argsCode_quellklassenrein, optionCode_quellklassenrein, narrowCode_quellklassenrein, true_and, and_true]
   all_goals
     repeat' first
       | exact Or.inl (Or.inl rfl)

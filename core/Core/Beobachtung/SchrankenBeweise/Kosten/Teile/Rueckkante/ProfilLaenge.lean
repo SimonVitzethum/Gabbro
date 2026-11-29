@@ -250,7 +250,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | .access .. | .emit .. | .release .. => by
+  | .access .. | .emit .. | .release .. | .narrowElse .. => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows

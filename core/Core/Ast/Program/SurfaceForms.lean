@@ -38,6 +38,23 @@ def release (scope : Scope) (result : Option (Ty .value)) :
   tree := fun a => ⟨scope, .release a.channel a.value a.visible a.projection a.domain⟩
   production := fun a tokens => StmtReads result scope tokens
     ⟨scope, .release a.channel a.value a.visible a.projection a.domain⟩ []
+structure NarrowArgs (scope : Scope) (result : Option (Ty .value)) where
+  {lo hi : Int}
+  source : Local scope (.int lo hi)
+  visible : source.visible
+  publicSource : source.binding.secret = false
+  lower : Int
+  upper : Int
+  ordered : lower ≤ upper
+  failure : NarrowFailure result scope
+
+def NarrowArgs.tree (args : NarrowArgs scope result) : Statement result scope :=
+  ⟨_, .narrowElse args.source args.visible args.publicSource args.lower args.upper args.ordered args.failure⟩
+
+def narrowElse (scope : Scope) (result : Option (Ty .value)) :
+    Rule (.statement scope result) (NarrowArgs scope result) where
+  tree := NarrowArgs.tree
+  production := fun args tokens => StmtReads result scope tokens args.tree []
 
 /-- SYNTAX §6, explicit void return. -/
 def returnVoid (scope : Scope) (result : Option (Ty .value)) : Rule (.statement scope result) (ReturnVoidArgs scope result) where
