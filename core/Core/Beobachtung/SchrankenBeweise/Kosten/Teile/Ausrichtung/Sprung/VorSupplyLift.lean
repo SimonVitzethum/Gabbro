@@ -16,7 +16,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
     forward edge over to it. -/
 def UnterProfil (rows : KostenRestProfil) (tail : KostenRestZeile)
     (counts : Nat → Option Nat) : Prop :=
-  ∀ i row, rows[i]? = some row → row.wert counts ≤ tail.wert counts
+  ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row → row.wert counts ≤ tail.wert counts
 
 theorem UnterProfil.append {rowsL rowsR : KostenRestProfil} {tail : KostenRestZeile}
     {counts : Nat → Option Nat}
@@ -37,6 +37,7 @@ theorem vorSupplySuffixPlain_vor (code : List Befehl) (tail : KostenRestZeile)
     (innen : Vorziel.VorZielInnen code)
     (unter : UnterProfil suffix tail counts) :
     VorSupplySuffixPlain code ((tail.zahle extra).vor code.length) suffix pc counts := by
+  unfold VorSupplySuffixPlain
   refine ⟨KostenRestZeile.laengeVor _ _, ?_⟩
   intro i b target row head art member advance here
   have iBelow : i < code.length := (List.getElem?_eq_some_iff.mp head).1
@@ -86,6 +87,6 @@ theorem stmtRestProfil_supply_leaf (oracle : Identifier → Nat → Option Nat)
     obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     exact vorSupplySuffixPlain_vor (stmt _).code tail (cost - (stmt _).code.length)
-      pc counts suffix (stmtVorZielInnen _) unter
+      pc counts suffix (Vorziel.stmtVorZielInnen _) unter
 
 end Gabbro.Core.Beobachtung
