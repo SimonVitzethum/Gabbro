@@ -131,16 +131,16 @@ theorem declRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option Kost
           kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
       have joined := SeqBandNamed.append headerBand bodyBand
         (seqBandNamedSeam_nichtSeq (c2 := bodyCode) headerLast)
-      have codeEq : (decl (Decl.function before fn ordinary params result valid decreases body
+      have codeEq : (decl (Decl.function fn ordinary params result valid decreases body
           distinct returns effects)).code = [header] ++ bodyCode := by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           functionCode, header, bodyCode, List.append_assoc]
       rw [codeEq]
       simpa only [bodyCode, List.map_append, mapSome_seq, List.append_assoc] using joined
-  all_goals
-    simp only [htree, declRestProfil] at profile
-    cases profile
-    exact seqBandNamed_vor continuation (decl tree).code none rfl
+  | _ =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      simpa only [htree] using (seqBandNamed_vor continuation (decl tree).code none rfl)
 
 /-- A whole unit body is a named sequential band when every braced function
     body is. The seams between declarations are discharged by the loader's
@@ -213,7 +213,7 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
                 cont', continuation, KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil]
               simp only [summeDeklarationen, hrest]
               omega
-      simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
+      simpa only [unitBody, Fragment.anhaengen, hrest, List.append_assoc] using
         (SeqBandNamed.append leftS rightS seam)
 
 /-- The generated program is a named sequential band at every depth for which
@@ -229,15 +229,24 @@ theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {dept
     unitBodyRestProfil_seqNamed hbraced inner 0 (1 + main + 1) u.2 hdecls
   have tailS : SeqBandNamed [Befehl.starte mainName, Befehl.ende]
       [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := by
-    apply SeqBandNamed.append
-    · exact seqBandNamed_einzel (Befehl.starte mainName) ⟨1 + main + 1, []⟩ none
-    · exact seqBandNamed_einzel Befehl.ende ⟨1, []⟩ none
-    · intro b counts last seq p here
-      simp only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero,
-        Option.some.injEq] at last
-      subst b
-      simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false,
-        not_false_eq_true] at seq
+    refine ⟨rfl, ?_⟩
+    intro i b counts hi head seq p here
+    cases i with
+    | zero =>
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at head
+        subst b
+        simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false,
+          not_false_eq_true] at seq
+    | succ i =>
+        cases i with
+        | zero =>
+            simp only [List.getElem?_cons_zero, Option.some.injEq] at head
+            subst b
+            simp only [List.length_cons, List.length_nil] at hi
+            omega
+        | succ i =>
+            simp only [List.length_cons, List.length_nil] at hi
+            omega
   have seam : ∀ b counts, (unitBody u.2).code[(unitBody u.2).code.length - 1]? = some b →
       sequentialArt b → ∀ p : KostenRestOrt,
         declRows[declRows.length - 1]? = some (some p) →
@@ -254,6 +263,6 @@ theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {dept
     omega
   have joined := SeqBandNamed.append declS tailS seam
   simpa only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
-    List.append_assoc] using joined
+    List.append_assoc, List.cons_append, List.nil_append] using joined
 
 end Gabbro.Core.Beobachtung
