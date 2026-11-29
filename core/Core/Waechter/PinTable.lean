@@ -358,7 +358,18 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseErfuellbarAussage, 16276815876802667491),
   (`Gabbro.Core.Ast.LowLevel.Accel.BarrierAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.Accel.SubgroupAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Accel.ScopedAtomicAussage, 0)
+  (`Gabbro.Core.Ast.LowLevel.Accel.ScopedAtomicAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoMpVerbotenAussage, 13660043599422828822),
+  (`Gabbro.Core.Speicher.XTsoLbVerbotenAussage, 1969857268928159536),
+  (`Gabbro.Core.Speicher.XTsoIriwVerbotenAussage, 8971098139812349993),
+  (`Gabbro.Core.Speicher.XTsoWrcVerbotenAussage, 17126111602822026748),
+  (`Gabbro.Core.Speicher.XTsoSbFenceVerbotenAussage, 10748647141905059862),
+  (`Gabbro.Core.Speicher.XTsoZweiPlusZweiWVerbotenAussage, 4356305586776420082),
+  (`Gabbro.Core.Speicher.XTsoCoRRVerbotenAussage, 17863816455167449039),
+  (`Gabbro.Core.Speicher.XTsoCoWWVerbotenAussage, 15866820965906905671),
+  (`Gabbro.Core.Speicher.XTsoSbErlaubtAussage, 2234565913123304863),
+  (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 4640078261856367202),
+  (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002)
 ]
 
 end Gabbro.Core.Waechter
