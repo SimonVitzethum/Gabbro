@@ -287,7 +287,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
             have i0 : i = 0 := by omega
             have firstLookup : (decl (Decl.function fn ordinary parameters result valid measure
                 body distinct returns effects : Decl sc0 sc1)).code[0]? =
-                some (functionInstruction bs fn parameters result measure.isSome
+                some (functionInstruction sc0 fn parameters result measure.isSome
                   (functionCode result measure body) (declaredEffects effects)) := by
               simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
                 List.cons_append, List.getElem?_cons_zero]
