@@ -39,7 +39,6 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilenversorgung
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ZeilenversorgungGerade
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restlinear
