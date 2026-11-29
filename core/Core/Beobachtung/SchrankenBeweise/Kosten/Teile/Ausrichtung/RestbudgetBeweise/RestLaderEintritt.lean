@@ -31,8 +31,10 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
     {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)}
     (run : Laeufe (einheitMitSchranken P u) h ρ)
     {a b : Nat} {s : Zustand} (segment : EintrittSegmentAussage P u ρ a b)
-    (loader : a = 0) (cut : ρ.zeit.zustand a = some s) :
+    (loader : a = 0) (cut : ρ.zeit.zustand a = some s)
+    (defined : ∃ v, kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) = some v) :
     KostenRestInvariant u.baum eintritt s E 0 := by
+  obtain ⟨v, definedV⟩ := defined
   obtain ⟨derived, entry, computed, start, bound⟩ := kostenEbene_ausEstimate estimate
   obtain ⟨main, found, entryEq⟩ := laderTabelle computed start
   obtain ⟨pc, stack, funkt, counts, stopped, returned⟩ :=
@@ -43,17 +45,12 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
   simp only [Option.isSome_none, Bool.false_or, Bool.false_eq_true, if_false,
     gespeichertesRestbudget, Option.bind_eq_bind, Option.bind_some, Option.bind_none,
     Option.join, Option.pure_def, id_eq, Nat.zero_add]
-  cases hbudget : kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) with
-  | none =>
-      simp only [Option.bind_none]
-      trace_state
-      done
-  | some v =>
-      simp only [Option.bind_some]
-      refine ⟨v, rfl, ?_⟩
-      have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
-        (table := derived) (main := main) computed found (counts := fun _ => none)
-      rw [entryEq] at bound
-      exact (rowBound hbudget).trans bound
+  rw [definedV]
+  simp only [Option.bind_some]
+  refine ⟨v, rfl, ?_⟩
+  have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
+    (table := derived) (main := main) computed found (counts := fun _ => none)
+  rw [entryEq] at bound
+  exact (rowBound definedV).trans bound
 
 end Gabbro.Core.Beobachtung
