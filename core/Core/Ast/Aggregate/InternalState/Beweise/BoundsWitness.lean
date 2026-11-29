@@ -100,6 +100,73 @@ theorem boundsBootPc (kern : Option Nat) (platform : Plattform) (regions : List 
   · rw [if_pos h]
   · rw [if_neg h, boundsEintritte, Option.getD_none]
 
+/-- No instruction of the witness code defines a function, so every frame stays free of entries. -/
+theorem boundsFunktionen (platform : Plattform)
+    (ρ : I.Lauf ((fragment Ast.Category.unit boundsUnit).einheit platform))
+    (hρ : I.Laeufe ((fragment Ast.Category.unit boundsUnit).einheit platform) ρ) :
+    ∀ t c, ((ρ.zeit.zustand t).lokal c).funktionen = [] := by
+  intro t
+  induction t with
+  | zero =>
+      intro c
+      rw [hρ.2.2.2.1]
+      rfl
+  | succ t ih =>
+      intro c
+      cases ρ.zeit.takt t with
+      | wartet label eq =>
+          have heq := (ρ.zeit.wartet label).1
+          rw [heq]
+          exact ih c
+      | schritt label step =>
+          cases step with
+          | kontext hkb hber hreg haus =>
+              rename_i u plan spur c0 w
+              obtain ⟨b, head, ideal⟩ := hreg
+              have hmem : b ∈ boundsCode := by
+                simpa only [boundsCode] using kopf_mem head
+              have hbPriv : b.Privat := by
+                rw [boundsUnit_code] at hmem
+                simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+                rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl
+                all_goals
+                  unfold Befehl.Privat Befehl.klasse
+                  first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
+              obtain ⟨planEq, uEq⟩ :=
+                (b.ideal_privat hbPriv c0 (ρ.zeit.zustand t) () [plan] u).1 ideal
+              have hplanEq : plan = b.plan ((ρ.zeit.zustand t).lokal c0) 0 := by
+                injection planEq with h
+              obtain ⟨_, _, _, v, foi, _, heq⟩ := haus
+              rw [hplanEq] at foi
+              have hstill : (b.plan ((ρ.zeit.zustand t).lokal c0) 0).aktion.Still :=
+                (b.privat_still_leer hbPriv ((ρ.zeit.zustand t).lokal c0)).1
+              obtain ⟨_, _, lokalEq, _⟩ := foi.still_erhaelt hstill
+              rw [heq, lokalEq]
+              by_cases hc : c = c0
+              · subst c
+                rw [uEq]
+                rw [boundsUnit_code] at hmem
+                simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+                rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl
+                all_goals
+                  simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe, Rahmen.halt,
+                    Rahmen.ruf, Function.update_self, ih c0, Funktion.finde, List.map_nil,
+                    List.flatMap_nil]
+              · rw [Function.update_of_ne hc]
+                exact ih c
+          | antwort _ h =>
+              obtain ⟨_, _, _, heqst⟩ := h
+              rw [heqst]
+              exact ih c
+          | interrupt _ h =>
+              obtain ⟨_, _, _, _, _, _, _, _, _, _, heqst⟩ := h
+              rw [heqst]
+              exact ih c
+          | absturz h =>
+              obtain ⟨_, hst⟩ := AbsturzSchritt.genau h
+              rw [hst]
+              rfl
+
 /-- Every frame at every ideal cut has the local count determined by its position.
     All instructions of the witness are private; external and interrupt steps leave
     the local map unchanged and a crash resets it to the boot frame. -/
@@ -120,7 +187,7 @@ theorem boundsLokale (platform : Plattform)
           boundsBinds ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
             (fragment Ast.Category.unit boundsUnit).eintritte (ρ.start.assignment 0) platform
             ρ.start.regions).lokal c).pc
-      rw [boundsBootLokale, boundsBootPc, boundsBinds]
+      rw [boundsBootLokale, boundsBootPc, boundsBinds, Nat.add_zero]
   | succ t ih =>
       intro c
       cases htakt : ρ.zeit.takt t with
@@ -165,7 +232,9 @@ theorem boundsLokale (platform : Plattform)
                 all_goals
                   cases hget
                   simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe,
-                    Function.update_self, Rahmen.halt, if_false, List.length_cons]
+                    Function.update_self, Rahmen.halt, if_false, List.length_cons,
+                    boundsFunktionen platform ρ hρ t c0, Funktion.finde, List.map_nil,
+                    List.flatMap_nil]
                   rw [ih c0]
                   simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
               · rw [lokalEq, uEq]
