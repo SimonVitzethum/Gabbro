@@ -15,7 +15,8 @@ open Maschine
     the top of the scope stack, exactly as the instructions address them. The entry levels
     are `lokal 0`: the locals at the first cut are the entry bindings in scope order.
     `ergebnis` is the level of the returned value. Control state (`pc`, stop reason, counters,
-    saved continuations, function table, platform data) has no table: it is always public. -/
+    continuation metadata, function table, platform data) has no table: it is always public.
+    The source view uses the call site's labels for the saved values in a continuation. -/
 structure Beschriftung where
   temp : Nat → Nat → Beobachtung.Etikett := fun _ _ => ∅
   lokal : Nat → Nat → Beobachtung.Etikett := fun _ _ => ∅
@@ -58,5 +59,21 @@ theorem sicht_alleOeffentlich (r : Rahmen) : r.sicht .alleOeffentlich = r := by
 theorem sicht_pc {β : Beschriftung} {r₁ r₂ : Rahmen} (h : r₁.sicht β = r₂.sicht β) :
     r₁.pc = r₂.pc :=
   (congrArg Rahmen.pc h : (r₁.sicht β).pc = (r₂.sicht β).pc)
+
+/-- A continuation saves the caller at the instruction before the resumed position. -/
+def _root_.Gabbro.Core.Beobachtung.quellFortsetzungSicht
+    (β : Beschriftung) (k : Fortsetzung) : Fortsetzung :=
+  let aufruf := k.pc - 1
+  { k with
+    temp := fun slot => if Beobachtung.oeffentlich (β.temp aufruf slot) then k.temp slot else none
+    lokale := maskiereLokal (β.lokal aufruf) 0 k.lokale }
+
+/-- Erase secret saved values while retaining the metadata of the call stack. -/
+def Rahmen.maskiereFortsetzungen (β : Beschriftung) (r : Rahmen) : Rahmen :=
+  { r with fortsetzungen := r.fortsetzungen.map (Beobachtung.quellFortsetzungSicht β) }
+
+/-- Apply the source observation to the saved values as well as the current frame. -/
+def Rahmen.quellSicht (β : Beschriftung) (r : Rahmen) : Rahmen :=
+  (r.maskiereFortsetzungen β).sicht β
 
 end Gabbro.Core.Ast.Semantik

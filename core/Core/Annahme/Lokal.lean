@@ -256,15 +256,13 @@ theorem domaenenLokal_ohne_kopf [DecidableEq L]
   exact False.elim (Option.some_ne_none i (hkopf.symm.trans (nie s c)))
 
 /-- **`Lokal E`: the local rules** — catalogue, authority, outside validity, labelled
-    flow, stack/memory bounds, wait-free lock sections and domain isolation at source
-    initialisation and at each form. The bounds row is third from last, the section row
-    second from last and the isolation row last, so units with open bounds are accepted
-    exactly as before. The isolation row (MK-17d, meaning change) constrains the recorded
-    implementation steps: the declared table passes the line, and every form that can
-    stand at a head respects the unit's own table. -/
+    flow, stack/memory bounds, wait-free lock sections, domain isolation and unambiguous
+    function definitions. Domain isolation constrains the recorded implementation steps:
+    every form that can stand at a head respects the unit's own checked table. -/
 def Lokal [DecidableEq L] (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι) : Prop :=
   KatalogWohlgeformt E.katalog ∧ (∀ i, RegelLokal E i) ∧ AussenLokal E ∧
-    Beobachtung.FlussLokal E ∧ SchrankenLokal E ∧ AbschnittWartefrei E ∧ DomaenenLokal E
+    Beobachtung.FlussLokal E ∧ SchrankenLokal E ∧ AbschnittWartefrei E ∧ DomaenenLokal E ∧
+    E.funktionsnamen.Nodup
 
 /-- Satisfiability with both rights: a read and a write can use the same owned location. -/
 theorem befugt_erfuellbar (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι)
