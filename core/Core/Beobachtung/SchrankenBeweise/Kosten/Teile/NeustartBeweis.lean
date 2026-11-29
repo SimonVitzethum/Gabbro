@@ -70,6 +70,110 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
           cases layer
         | some _ => exact ih memRest hrest
 
+
+private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before after)
+    (table : KostenTabelle) (pc dispatch : Nat)
+    (allFinite : ∀ name kern, (name, kern) ∈ funktionsKerne body →
+      ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
+        kern.koerper.2.2 = some b) :
+    ∃ rows, unitBodyRestProfil (some table) pc dispatch body = some rows := by
+  induction body generalizing pc dispatch with
+  | done => exact ⟨[], rfl⟩
+  | step first rest ih =>
+    let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
+    have hfirst : ∃ left, declRestProfil (some table) pc cont first = some left := by
+      cases first with
+      | function name ordinary parameters result valid decreases fbody distinct returns effects =>
+        have found : (name, ⟨⟨_, _, fbody⟩, decreases⟩) ∈ funktionsKerne
+            (.step (.function name ordinary parameters result valid decreases fbody distinct returns effects) rest) := by
+          simp only [funktionsKerne, List.mem_cons_self]
+        obtain ⟨b, hb⟩ := allFinite name ⟨⟨_, _, fbody⟩, decreases⟩ found
+        obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
+          (oracle := fun callee site => (table.lookup callee).map (site + ·))
+          (pc := pc + 1 + (measurePrologue decreases).code.length) (tail := ⟨1, []⟩)
+          (body := fbody) hb
+        refine ⟨some ⟨none, cont.zahle 1⟩ :: rows.map (Option.map (KostenRestOrt.mk (some name))), ?_⟩
+        unfold declRestProfil funktionRestProfil
+        dsimp only
+        rw [hb, hrows]
+        simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.map_some]
+      | d =>
+        exact ⟨(cont.vor (decl d).code.length).map (fun row => some ⟨none, row⟩), by
+          rfl⟩
+    obtain ⟨left, hleft⟩ := hfirst
+    have restFinite : ∀ name kern, (name, kern) ∈ funktionsKerne rest →
+        ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
+          kern.koerper.2.2 = some b := by
+      intro name kern mem
+      exact allFinite name kern (by simp only [funktionsKerne, List.mem_cons, mem, or_true])
+    obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch restFinite
+    refine ⟨left ++ right, ?_⟩
+    dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
+    simp only [hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+
+private theorem decl_code_pos {before after} (d : Decl before after) : 0 < (decl d).code.length := by
+  cases d <;>
+    simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+      asyncFunctionFragment, List.length_append, List.length_cons, List.length_nil,
+      Nat.zero_add, Nat.add_zero] <;> omega
+
+private theorem vor_head (tail : KostenRestZeile) {ticks : Nat} (h : 0 < ticks) :
+    (tail.vor ticks)[0]? = some (tail.zahle ticks) := by
+  simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range h,
+    Option.map_some, Nat.sub_zero]
+
+private theorem unitBodyRestProfil_first {before after} (body : UnitBody before after)
+    {table : KostenTabelle} {pc dispatch : Nat} {rows : List (Option KostenRestOrt)}
+    (computed : unitBodyRestProfil (some table) pc dispatch body = some rows) :
+    body ≠ .done →
+    ∃ place, rows[0]? = some (some place) ∧ place.name = none ∧
+      place.zeile.wert (fun _ => none) = summeDeklarationen body + dispatch := by
+  intro hdone
+  cases body with
+  | done => exact False.elim (hdone rfl)
+  | step first rest =>
+    let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
+    dsimp only [unitBodyRestProfil, cont] at computed
+    cases hfirst : declRestProfil (some table) pc cont first with
+    | none => simp only [hfirst, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+    | some left =>
+      cases hrest : unitBodyRestProfil (some table) (pc + left.length) dispatch rest with
+      | none => simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+      | some right =>
+        simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+          Option.some.injEq] at computed
+        subst rows
+        cases first with
+        | function name ordinary parameters result valid decreases fbody distinct returns effects =>
+          cases hfunk : funktionRestProfil (some table) (pc + 1) decreases fbody with
+          | none => simp only [declRestProfil, hfunk, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at hfirst
+          | some frows =>
+            have hleftEq : left = some ⟨none, cont.zahle 1⟩ ::
+                frows.map (Option.map (KostenRestOrt.mk (some name))) := by
+              simpa only [declRestProfil, hfunk, Option.bind_eq_bind, Option.bind_some,
+                Option.pure_def] using hfirst
+            subst left
+            refine ⟨⟨none, cont.zahle 1⟩, ?_, rfl, ?_⟩
+            · simp only [List.cons_append, List.getElem?_cons_zero]
+            · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+                List.sum_nil, Nat.add_zero, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
+              dsimp only [cont]
+              omega
+        | d =>
+          have hleftEq : left = (cont.vor (decl d).code.length).map
+              (fun row => some ⟨none, row⟩) := by
+            simpa only [declRestProfil] using hfirst
+          subst left
+          have hpos := decl_code_pos d
+          refine ⟨⟨none, cont.zahle (decl d).code.length⟩, ?_, rfl, ?_⟩
+          · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
+          · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+              List.sum_nil, Nat.add_zero]
+            simp only [schaetzeDekl]
+            rw [fragmentKosten_laenge]
+            dsimp only [cont]
+            omega
+
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
   induction l generalizing start with
