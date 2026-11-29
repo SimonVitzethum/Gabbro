@@ -12,7 +12,7 @@ variable {L Ort Wert Raum Lok Grund : Type}
 
 def ioSpeicherrecht : IommuByteOperation → Sicherheit.Speicherrecht
   | .read => .lesen
-  | .write _ => .schreiben
+  | .write _byte => .schreiben
 
 /-- The address resolves through the original booked grant even when the
     mapped extent shares a backing handle with a neighbouring extent. -/
@@ -73,14 +73,14 @@ noncomputable def IoTransport.issue (bus : IoTransport Wert) (s : Zustand L Ort 
   let decisions := (List.range offer.transfer.length).filterMap (bus.visible.admitByte s offer id)
   { bus with pending := bus.pending ++ decisions.filterMap (fun decision => decision.toOption)
              faults := bus.faults ++ decisions.filterMap (fun decision =>
-               match decision with | .error fault => some fault | .ok _ => none) }
+               match decision with | .error fault => some fault | .ok _pending => none) }
 
 def IoPendingByte.label (op : IoPendingByte) (v : IoVisible Wert) (location : Ort) (read : Option UInt8) :
     Option (Etikett Ort Wert) :=
   match op.operation, read with
   | .read, some value => some ⟨.lesen, location, .na, v.byte value, v.byte 0⟩
   | .write value, none => some ⟨.schreiben, location, .na, v.byte value, v.byte value⟩
-  | .read, none | .write _, some _ => none
+  | .read, none | .write _byte, some _read => none
 
 noncomputable def IoTransport.resolveCompletion (bus : IoTransport Wert)
     (s : Zustand L Ort Wert Raum Lok Grund) (id : IommuRequestId) (index : Nat) :
