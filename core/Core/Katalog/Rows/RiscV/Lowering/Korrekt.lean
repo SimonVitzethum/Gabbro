@@ -38,7 +38,8 @@ theorem rvwmoOb_trans {a b c : F} (h1 : rvwmoOb H W a b) (h2 : rvwmoOb H W b c) 
 /-- The row's model axiom gives acyclicity of `rvwmoOb`. -/
 theorem rvwmoOb_azyklisch (hk : RvwmoKonsistent H W) : Azyklisch (rvwmoOb H W) := by
   intro a ha
-  exact hk.2.2.1 a (transGen_von_trans (fun _ _ _ h1 h2 => rvwmoOb_trans h1 h2) ha)
+  exact hk.2.2.1 a (transGen_von_trans (r := rvwmoOb H W)
+    (fun _ _ _ h1 h2 => rvwmoOb_trans (H := H) (W := W) h1 h2) ha)
 
 /-- **Part (b), happens-before is irreflexive.** A source `hb` cycle maps to an `rvwmoOb` cycle. -/
 theorem hb_irrefl_von_ob (hk : RvwmoKonsistent H W)
