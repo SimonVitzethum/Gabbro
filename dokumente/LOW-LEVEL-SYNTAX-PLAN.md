@@ -39,7 +39,7 @@ PLAN-COMPILER-READY §3), then the compiler on GIR (C, K); Stage 0, the runner a
 The authority ledger (live spans, spaces, permissions, memory class, ownership, epoch, per-core execution state) is
 part of machine state in the model and is tracked statically by the checker as a typestate of each code point. The
 user never passes it around. Authority over memory, devices and code is a value the code holds (a region, a device
-value, a code item); a number only selects inside such a value, with a check (§4.2, §4.6). Privileged operations are
+value, a code value); a number only selects inside such a value, with a check (§4.2, §4.6). Privileged operations are
 constructs of the language (§4), never functions standing for one machine instruction over a threaded context.
 
 ## 3. The neutral architectural state (model)
@@ -233,7 +233,7 @@ console.put(byte) else timeout;
 hot-plugged functions, windows a driver computes itself.
 
 ```gabbro
-layout nvme_regs { cap: u64 @0x00 r, cc: u32 @0x14 rw, csts: u32 @0x1C r { rdy: bit 0 }, asq: dma_addr @0x28, … }
+layout nvme_regs { cap: u64 @0x00 r, cc: u32 @0x14 rw, csts: u32 @0x1C r { rdy: bit 0 }, aqa: u32 @0x24 rw, asq: dma_addr @0x28 len aqa, … }
 let bar  = pci.config(fn).bar(0) else absent;                    // an address and a size, plain numbers
 let base = bar.base + queue * 0x1000;                            // free arithmetic
 let nvme = device at base len 0x4000 as nvme_regs in io else not_owned;
@@ -258,7 +258,7 @@ let nvme = device at base len 0x4000 as nvme_regs in io else not_owned;
 **DMA: device-side addresses have their own type.**
 
 ```gabbro
-layout nic_desc { buf: dma_addr @0 len @8, flags: u32 @12 { hw_owned: bit 31 } }
+layout nic_desc { buf: dma_addr @0 len size, size: u32 @8, flags: u32 @12 { hw_owned: bit 31 } }
 let t = lend rx to nic;                                  // t : dma<rx, nic>
 d.buf.write(t.at(off, 2048)) else outside;               // address and length, inside rx only
 enable dma nic else unchecked;                           // bus mastering on, after the checks below
@@ -266,7 +266,7 @@ enable dma nic else unchecked;                           // bus mastering on, af
 let rx = take back t from nic else quarantined;          // returns rx, or keeps it out of use forever
 ```
 
-- A layout declares every field the device reads as a memory address (`dma_addr`, with the field that bounds its
+- A layout declares every field the device reads as a memory address (`dma_addr … len f`, naming the field `f` that bounds its
   length). Such a field can only be written with a `dma<r, d>` value: `lend r to d` produces it for a region `r` the
   code moves to device `d`, and `t.at(off, n)` selects inside `r` with the same check as §4.2. Writing a plain number
   into a `dma_addr` field is refused; arithmetic on the offset is free.
