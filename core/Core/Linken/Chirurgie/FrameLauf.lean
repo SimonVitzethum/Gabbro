@@ -35,7 +35,7 @@ theorem rueckkehr_fortsetzungen_teilmenge (r : Rahmen) (result : Option Dynamisc
     ∀ k, k ∈ (r.rueckkehr result).fortsetzungen → k ∈ r.fortsetzungen := by
   cases hstack : r.fortsetzungen with
   | nil => intro k hk; simpa only [Rahmen.rueckkehr, hstack] using hk
-  | cons k' stack => intro k hk; simp only [Rahmen.rueckkehr, hstack]; exact List.mem_cons_of_mem k' hk
+  | cons k' stack => intro k hk; exact List.mem_cons_of_mem k' hk
 
 /-- A frame-only evaluation preserves the entry-target property provided the head of the acting
     context at that instruction comes from the same code. -/
