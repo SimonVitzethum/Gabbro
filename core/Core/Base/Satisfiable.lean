@@ -23,17 +23,23 @@ private def satName : Identifier :=
       cases h⟩⟩
 
 private theorem satOrdinary : ordinaryLocal satName := by
-  decide
+  unfold ordinaryLocal ordinaryAtomWord
+  repeat' constructor <;> intro h <;> cases h
 
 private theorem satDirect : directName satName := by
-  decide
+  unfold directName
+  constructor
+  · exact satOrdinary
+  · simp only [satName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+    rintro (h | h | h | h | h | h | h | h | h | h) <;> cases h
 
 private def satRegionBinding : Binding := ⟨satName, .ownedRegion, false, false, false⟩
 
 private def satScope : Scope := [satRegionBinding]
 
 private theorem satHereVisible : (Local.here : Local satScope .ownedRegion).nameVisible := by
-  rfl
+  change True
+  trivial
 
 private def satStore : BMemory (some .bool) satScope satScope :=
   .store (Local.here : Local satScope .ownedRegion) satHereVisible satOrdinary
@@ -62,11 +68,11 @@ theorem BaseUnit_nonempty :
       BFunction.hasMeasure fn = true ∧ BFunction.hasMemory fn = true := by
   refine ⟨{ functions := [satFunction], types := [], regionTables := [], entries := [], channels := [], rowChoices := [] }, satFunction, ?_, ?_, ?_, ?_⟩
   · simp
-  · simp [BFunction.hasCall, satFunction, satBody, satLoop, satCall, BBlock.has,
-      BStmt.hasCall, BCore.hasCall]
-  · simp [BFunction.hasMeasure, satFunction, satBody, satLoop, satCall, BBlock.has,
-      BStmt.hasMeasure, BCore.hasMeasure]
-  · simp [BFunction.hasMemory, satFunction, satBody, satLoop, satCall, satStore, BBlock.has,
-      BStmt.hasMemory]
+  · simp [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
+      satFunction, satBody, satLoop, satCall]
+  · simp [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure, BCore.hasMeasure,
+      satFunction, satBody, satLoop, satCall]
+  · simp [BFunction.hasMemory, BBraced.has, BBlock.has, BStmt.hasMemory,
+      satFunction, satBody, satStore]
 
 end Gabbro.Core.Base
