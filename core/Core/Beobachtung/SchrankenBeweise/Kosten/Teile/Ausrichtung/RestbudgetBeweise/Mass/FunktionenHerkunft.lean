@@ -19,7 +19,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 def FunktionenHerkunft (u : Ast.Unit) (r : Rahmen) : Prop :=
   ∀ f ∈ r.funktionen, ∃ d skip,
     (programm u).code[d]? = some (Befehl.definiere f.name f.parameter f.result f.konstanten
-      skip f.misstAbstieg f.ruft f.effekte) ∧ f.adresse = d + 1
+      skip f.misstAbstieg f.ruft f.effects) ∧ f.adresse = d + 1
 
 private theorem Zugriffsform.funktionen_uebertrag (z : Zugriffsform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktionen = r.funktionen := by
@@ -31,26 +31,21 @@ private theorem Fadenform.funktionen_uebertrag (z : Fadenform) (r : Rahmen) (v :
   cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] <;>
     split <;> rfl
 
-private theorem Befehl.funktionen_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
-    (b.auswerten r live).funktionen =
-      match b with
-      | .definiere name ps res globals _ m calls eff =>
-          { name := name, adresse := r.pc + 1, parameter := ps, result := res,
-            konstanten := globals, misstAbstieg := m, ruft := calls, effects := eff } :: r.funktionen
-      | .zugriff z => (z.uebertrag r 0).funktionen
-      | .faden z => (z.uebertrag r 0).funktionen
-      | _ => r.funktionen := by
-  cases b <;> simp only [Befehl.auswerten, Befehl.uebertrag, Zugriffsform.uebertrag,
-    Fadenform.uebertrag, Rahmen.schreibe, Rahmen.weiter]
-
-private theorem FunktionenHerkunft.auswerten {u : Ast.Unit} {r : Rahmen}
-    (herkunft : FunktionenHerkunft u r) (b : Befehl) (live : Nat → Bool)
-    (head : (programm u).code[r.pc]? = some b) :
-    FunktionenHerkunft u (b.auswerten r live) := by
+private theorem FunktionenHerkunft.mitFunktionen {u : Ast.Unit} {r r' : Rahmen}
+    (herkunft : FunktionenHerkunft u r) (eq : r'.funktionen = r.funktionen) :
+    FunktionenHerkunft u r' := by
   intro f mem
-  rw [Befehl.funktionen_auswerten] at mem
+  rw [eq] at mem
+  exact herkunft f mem
+
+private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
+    (herkunft : FunktionenHerkunft u r) (b : Befehl) (live : Nat → Bool) (v : Int)
+    (head : (programm u).code[r.pc]? = some b) :
+    FunktionenHerkunft u (b.uebertrag r live v) := by
   cases b with
   | definiere name ps res globals skip m calls eff =>
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
+      intro f mem
       simp only at mem
       rcases mem with headEq | tail
       · subst f
@@ -58,27 +53,17 @@ private theorem FunktionenHerkunft.auswerten {u : Ast.Unit} {r : Rahmen}
         simpa only using head
       · exact herkunft f tail
   | zugriff z =>
-      rw [Zugriffsform.funktionen_uebertrag] at mem
-      exact herkunft f mem
+      exact herkunft.mitFunktionen (by
+        simp only [Befehl.uebertrag, Zugriffsform.funktionen_uebertrag])
   | faden z =>
-      rw [Fadenform.funktionen_uebertrag] at mem
-      exact herkunft f mem
-  | _ => exact herkunft f mem
-
-private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
-    (herkunft : FunktionenHerkunft u r) (b : Befehl) (live : Nat → Bool) (v : Int)
-    (head : (programm u).code[r.pc]? = some b) :
-    FunktionenHerkunft u (b.uebertrag r live v) := by
-  cases b with
-  | zugriff z =>
-      rw [Befehl.uebertrag, Zugriffsform.funktionen_uebertrag]
-      exact herkunft
-  | faden z =>
-      rw [Befehl.uebertrag, Fadenform.funktionen_uebertrag]
-      exact herkunft
+      exact herkunft.mitFunktionen (by
+        simp only [Befehl.uebertrag, Fadenform.funktionen_uebertrag])
   | _ =>
-      simp only [Befehl.uebertrag]
-      exact herkunft.auswerten b live head
+      apply herkunft.mitFunktionen
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, Rahmen.schreibe, Rahmen.weiter,
+        Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr, Rahmen.ruf,
+        Rahmen.setzeMass, Rahmen.eintrittArgumente, Rahmen.bindeRegion]
+      repeat' first | rfl | split
 
 private theorem FunktionenHerkunft.halt {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (reason : Abschluss) :
