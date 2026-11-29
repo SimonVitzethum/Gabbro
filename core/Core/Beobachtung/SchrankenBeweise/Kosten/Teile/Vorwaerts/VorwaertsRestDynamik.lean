@@ -30,10 +30,8 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
   all_goals cases art
   all_goals simp [Befehl.auswerten]
   all_goals dsimp [Id.run]
-  all_goals
-    repeat' first
-      | split <;> rfl
-      | rfl
+  all_goals repeat' split
+  all_goals rfl
 
 private theorem inactiveBudget {u : Ast.Unit} {r : Rahmen}
     (inactive : ¬ r.Aktiv) : rahmenRestbudget u r = some 0 := by
