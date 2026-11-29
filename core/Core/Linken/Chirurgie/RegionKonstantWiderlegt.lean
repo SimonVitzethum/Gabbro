@@ -1,6 +1,5 @@
 module
 
-public import Core.Linken.Chirurgie.ChirurgieGegenbeispiel
 public import Core.Linken.Chirurgie.Ruhig
 public import Core.Linken.Chirurgie.RegionInvarianz
 
@@ -25,11 +24,19 @@ def regionLiveKonstant (E : Einheit) : Prop :=
     with an empty grant list, so every liveness slot flips from live to dead. The segment premise of
     the surgery only constrains status and frame, never a crash offer, so no privacy assumption can
     rule this out. -/
-theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
+/-- A plan with no module still has a linked unit with a catalogue and an empty code; its liveness
+    premise already fails at the crash boundary. -/
+def regionPlanLeer : Bauplan :=
+  { module := [], abhaengigkeiten := [], plattform := .x86_64, einstieg := "" }
+
+/-- The linked unit of the empty plan. -/
+def regionEinheitLeer : Einheit := (verknuepfteFragmente regionPlanLeer).einheit .x86_64
+
+theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant regionEinheitLeer := by
   intro hkonst
   obtain ⟨h, run0, hardware, fair⟩ :=
-    katalog_nichtLeer E_div.katalog Plattform.x86_64.katalog_wohlgeformt
-  have image : E_div.bild.gueltig E_div.katalog.plattform.ziel := by
+    katalog_nichtLeer regionEinheitLeer.katalog Plattform.x86_64.katalog_wohlgeformt
+  have image : regionEinheitLeer.bild.gueltig regionEinheitLeer.katalog.plattform.ziel := by
     change bild.gueltig Plattform.x86_64.ziel
     refine ⟨List.Mem.head _, ?_, ?_⟩
     · intro a byte present
@@ -43,17 +50,17 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
       have ha : a = 0 := List.mem_singleton.mp mem
       subst a
       exact ⟨0, rfl⟩
-  let assignment := fun i => if i < E_div.bild.entries.length then some 0 else none
+  let assignment := fun i => if i < regionEinheitLeer.bild.entries.length then some 0 else none
   let start : AussenStart := ⟨0, assignment, [⟨0, 4096⟩], fun _ => none, h.politik.sicht 0 []⟩
-  have hzul : E_div.ZulStart h start := by
+  have hzul : regionEinheitLeer.ZulStart h start := by
     refine ⟨image, hardware.kerne, ?_, ?_, ?_, ?_, ?_, rfl⟩
     · intro i hi
       refine ⟨0, ?_⟩
-      change (if i < E_div.bild.entries.length then some 0 else none) = some 0
+      change (if i < regionEinheitLeer.bild.entries.length then some 0 else none) = some 0
       rw [if_pos hi]
     · intro i c hi
-      change (if i < E_div.bild.entries.length then some 0 else none) = some c at hi
-      by_cases hsmall : i < E_div.bild.entries.length
+      change (if i < regionEinheitLeer.bild.entries.length then some 0 else none) = some c at hi
+      by_cases hsmall : i < regionEinheitLeer.bild.entries.length
       · rw [if_pos hsmall] at hi
         cases hi
         exact ⟨hsmall, hardware.kerne⟩
@@ -70,13 +77,13 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
       · exact Or.inl (by change 4096 ≤ 0x10000000; omega)
     · intro a byte present
       cases present
-  have hpers : E_div.katalog.enthaelt .persistence := by
+  have hpers : regionEinheitLeer.katalog.enthaelt .persistence := by
     change .persistence ∈ Plattform.x86_64.zeilen
     simp only [Plattform.zeilen, ZielZeilen, List.mem_cons, List.mem_append, true_or, or_true]
   let hw : HwLauf :=
     { angebot := fun i => if i = 0 then { ruhigeGelegenheit with crash := true } else ruhigeGelegenheit,
       politik := h.politik, iommuGelegenheit := fun _ => false }
-  have hwkonform : hw.konform E_div.katalog h := by
+  have hwkonform : hw.konform regionEinheitLeer.katalog h := by
     refine ⟨rfl, ?_⟩
     intro i
     by_cases hi : i = 0
@@ -85,17 +92,17 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
       simp [AngebotGueltig, ruhigeGelegenheit, hpers]
     · dsimp only [hw]
       simp [AngebotGueltig, ruhigeGelegenheit, hi]
-  let s0 := (I.startzustand E_div start).2
-  let s1 := s0.wiederanlauf E_div.einrichtung.wiederanlauf 0 (nachAbsturz s0.persistenz)
-  have offer : AbsturzAngeboten E_div.katalog hw 0 := by
+  let s0 := (I.startzustand regionEinheitLeer start).2
+  let s1 := s0.wiederanlauf regionEinheitLeer.einrichtung.wiederanlauf 0 (nachAbsturz s0.persistenz)
+  have offer : AbsturzAngeboten regionEinheitLeer.katalog hw 0 := by
     refine ⟨hpers, ?_⟩
     dsimp only [hw]
     simp only [↓reduceIte, ruhigeGelegenheit]
-  have step0 : I.Schritt E_div.einrichtung E_div.system E_div.katalog hw 0 s0
+  have step0 : I.Schritt regionEinheitLeer.einrichtung regionEinheitLeer.system regionEinheitLeer.katalog hw 0 s0
       (.absturz, absturzSpur) s1 :=
     .absturz (absturz_schritt_erfuellbar _ _ offer s0)
-  let zt : Zeitlauf (I.Schritt E_div.einrichtung E_div.system E_div.katalog hw)
-      (fun i _ => ¬ AbsturzAngeboten E_div.katalog hw i) :=
+  let zt : Zeitlauf (I.Schritt regionEinheitLeer.einrichtung regionEinheitLeer.system regionEinheitLeer.katalog hw)
+      (fun i _ => ¬ AbsturzAngeboten regionEinheitLeer.katalog hw i) :=
     { zustand := fun i => if i = 0 then s0 else s1
       spur := fun i => if i = 0 then some (.absturz, absturzSpur) else none
       takt := by
@@ -113,8 +120,8 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
           obtain ⟨_, hcrash⟩ := hoff
           rw [hcfalse] at hcrash
           cases hcrash }
-  let ρ : I.Lauf E_div := ⟨start, h, hw, zt, fun _ => none⟩
-  have hρ : I.Laeufe E_div ρ := by
+  let ρ : I.Lauf regionEinheitLeer := ⟨start, h, hw, zt, fun _ => none⟩
+  have hρ : I.Laeufe regionEinheitLeer ρ := by
     refine ⟨hardware, hwkonform, hzul, ?_, ?_, ?_, rfl⟩
     · rfl
     · refine ⟨?_, ?_⟩
@@ -127,25 +134,25 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
         have hangebot : hw.angebot i = ruhigeGelegenheit := by
           dsimp only [hw]
           simp only [hi, ↓reduceIte]
-        exact keinSchritt_ruhig E_div.einrichtung E_div.system E_div.katalog hw i
+        exact keinSchritt_ruhig regionEinheitLeer.einrichtung regionEinheitLeer.system regionEinheitLeer.katalog hw i
           (ρ.zeit.zustand i) hangebot rfl event next step
       · intro hendlich
         exact ⟨0, fun i hi => rfl⟩
     · intro i c occupied
       cases occupied
-  let cut : I.Schnitt E_div ρ := ⟨1, Or.inr ⟨0, (.absturz, absturzSpur), rfl, rfl⟩⟩
+  let cut : I.Schnitt regionEinheitLeer ρ := ⟨1, Or.inr ⟨0, (.absturz, absturzSpur), rfl, rfl⟩⟩
   have hconst := hkonst ρ hρ cut 0 (by omega)
   have hEq := hconst 1 (by omega) (by rfl)
   have hlive0 : Zustand.regionLive (ρ.zeit.zustand 0) 0 = true := by
     dsimp only [ρ, zt]
     simp only [↓reduceIte]
     unfold Zustand.regionLive
-    dsimp [s0, I.startzustand, Zustand.start, E_div, Fragment.einheit, startdaten, start]
+    dsimp [s0, I.startzustand, Zustand.start, regionEinheitLeer, Fragment.einheit, startdaten, start]
     rfl
   have hdead1 : Zustand.regionLive (ρ.zeit.zustand 1) 0 = false := by
     dsimp only [ρ, zt]
     unfold Zustand.regionLive
-    dsimp [s1, Zustand.wiederanlauf, Zustand.start, startdaten, Fragment.einheit, E_div, einrichtung]
+    dsimp [s1, Zustand.wiederanlauf, Zustand.start, startdaten, Fragment.einheit, regionEinheitLeer, einrichtung]
     rfl
   have hfun := congrFun hEq 0
   rw [hlive0, hdead1] at hfun
