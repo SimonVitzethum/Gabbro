@@ -229,60 +229,62 @@ private theorem localSourceTy : ∀ {scope : Scope} {type : Ty .value},
 
 mutual
 
-theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) (type : Ty .value) :
-    Expr scope type → SourceTy type
-  | .lit value => by simp only [SourceTy]
-  | .binary op left right => by simp only [Arith.result, SourceTy]
-  | .trueLit => by simp only [SourceTy]
-  | .falseLit => by simp only [SourceTy]
-  | Expr.variable ref visible ordinary => localSourceTy clean ref
-  | .negativeLit magnitude => by simp only [SourceTy]
-  | .neg operand => by simp only [SourceTy]
-  | .not operand => by simp only [SourceTy]
-  | .div left right nonzero => by simp only [quotientType, SourceTy]
-  | .compare op left right => by simp only [SourceTy]
-  | .logic op left right => by simp only [SourceTy]
-  | .arrayValue (element := element) items principal fits =>
-      arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
-  | .arrayIndex base index lower upper => exprSourceTy clean _ base
-  | .tupleValue first second rest =>
-      tupleTypesSourceTy (by
-        intro ty member
-        simp only [List.mem_cons] at member
-        rcases member with equal | equal | member
-        · subst ty; exact exprSourceTy clean _ first
-        · subst ty; exact exprSourceTy clean _ second
-        · exact exprItemsSourceTy clean rest ty member)
-  | .tupleField (first := first) (second := second) (types := types) base index =>
-      tupleListSourceTy
-        (exprSourceTy clean (tupleType (first :: second :: types)) base) _
-        (List.getElem_mem index.isLt)
-  | .recordValue ref args fields fits => by
+theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .value}
+    (tree : Expr scope type) : SourceTy type := by
+  cases tree with
+  | lit value => simp only [SourceTy]
+  | binary op left right => simp only [Arith.result, SourceTy]
+  | trueLit => simp only [SourceTy]
+  | falseLit => simp only [SourceTy]
+  | Expr.variable ref visible ordinary => exact localSourceTy clean ref
+  | negativeLit magnitude => simp only [SourceTy]
+  | neg operand => simp only [SourceTy]
+  | not operand => simp only [SourceTy]
+  | div left right nonzero => simp only [quotientType, SourceTy]
+  | compare op left right => simp only [SourceTy]
+  | logic op left right => simp only [SourceTy]
+  | arrayValue (element := element) items principal fits =>
+      simpa only [SourceTy] using
+        arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
+  | arrayIndex base index lower upper =>
+      simpa only [SourceTy] using exprSourceTy clean base
+  | tupleValue first second rest =>
+      apply tupleTypesSourceTy
+      intro ty member
+      simp only [List.mem_cons] at member
+      rcases member with equal | equal | member
+      · subst ty; exact exprSourceTy clean first
+      · subst ty; exact exprSourceTy clean second
+      · exact exprItemsSourceTy clean rest ty member
+  | tupleField base index =>
+      exact tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
+  | recordValue ref args fields fits => by
       simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | .recordField (name := name) (labels := labels) (types := types) base field index written =>
-      tupleListSourceTy
-        (exprSourceTy clean (recordValueType name labels types) base) _
-        (List.getElem_mem index.isLt)
-  | .variantValue ref label index written ordinary available payload => by
+  | recordField base field index written =>
+      have baseSource := exprSourceTy clean base
+      simp only [recordValueType, SourceTy] at baseSource
+      exact tupleListSourceTy baseSource _ (List.getElem_mem index.isLt)
+  | variantValue ref label index written ordinary available payload => by
       simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | .textLiteral decoded => by simp only [SourceTy]
-  | .textConcat left right => by simp only [SourceTy]
-  | .textIndex base offset => by simp only [SourceTy]
-  | .substring base first last => by simp only [SourceTy]
-  | .textLength base => by simp only [SourceTy]
-  | .optionIsSome ref visible ordinary => by simp only [SourceTy]
+  | textLiteral decoded => simp only [SourceTy]
+  | textConcat left right => simp only [SourceTy]
+  | textIndex base offset => simp only [SourceTy]
+  | substring base first last => simp only [SourceTy]
+  | textLength base => simp only [SourceTy]
+  | optionIsSome ref visible ordinary => simp only [SourceTy]
 
-theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : ScopeSourceTy scope) :
-    ExprItems scope types → ∀ ty ∈ types, SourceTy ty
-  | .empty => by intro ty member; cases member
-  | .next head tail =>
-      by
-        intro ty member
-        simp only [List.mem_cons] at member
-        rcases member with equal | member
-        · subst ty; exact exprSourceTy clean _ head
-        · exact exprItemsSourceTy clean tail ty member
-
+theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : ScopeSourceTy scope)
+    (tree : ExprItems scope types) : ∀ ty ∈ types, SourceTy ty := by
+  cases tree with
+  | empty => intro ty member; cases member
+  | next head tail =>
+      intro ty member
+      simp only [List.mem_cons] at member
+      rcases member with equal | member
+      · subst ty; exact exprSourceTy clean head
+      · exact exprItemsSourceTy clean tail ty member
+termination_by sizeOf tree
+decreasing_by simp_wf; omega
 end
 
 end Gabbro.Core.Beobachtung
