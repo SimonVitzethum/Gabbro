@@ -258,7 +258,12 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         rw [← hlen]
         exact quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)
       rw [hzielEq, hzEnd, hcombinedNone, Option.none_or, hqI]
-      simpa only [hbEndNone, Option.none_or] using hb i' cmd hmemB ziel0 hz0
+      have hbEndNone' : b.quellScopeAt ziel0 = none := by
+        rw [hzEnd]
+        exact hbEndNone
+      have hbEq := hb i' cmd hmemB ziel0 hz0
+      rw [hbEndNone', Option.none_or] at hbEq
+      exact hbEq
 
 /-- Backward-distance and target bounds survive appending. -/
 theorem typSprungIntern_anhaengen {a b : Fragment}
@@ -330,7 +335,13 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
     rw [quellScopeAt_laenge (p.mitScope scope) (scopesBounded_mitScope p scope hpBounded)]
     rw [Option.none_or]
     rw [quellScopeAt_mitScope hiLt, typOption_or_idem]
-    exact hp i cmd hmem ziel hz
+    have hlenNone : p.quellScopeAt p.code.length = none := quellScopeAt_laenge p hpBounded
+    have hzNone : p.quellScopeAt ziel = none := by
+      rw [hzEnd]
+      exact hlenNone
+    have hpEq := hp i cmd hmem ziel hz
+    rw [hzNone, Option.none_or] at hpEq
+    exact hpEq
 
 /-- `mitGrenzen` only adds an outer scope and changes bookkeeping fields. -/
 theorem typSprungOKBei_mitGrenzen {p : Fragment} {before after : Scope}
