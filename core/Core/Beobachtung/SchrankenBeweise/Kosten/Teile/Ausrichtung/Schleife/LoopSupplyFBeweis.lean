@@ -427,8 +427,13 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 1) tail (rows := right) (suffix := suffix) rightProfile suffixHead
       rw [← leftLen] at rightSupply
+      have rightSupply' : LoopTestSupplyOrt
+          (pc + ((bracedBlock body).code ++
+            [Befehl.springe ((variantArms rest).body.code.length + 1)]).length)
+          (variantArms rest).body.code rightPlaces suffix := by
+        simpa only [List.length_append, List.length_singleton] using rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) leftSupply midSupply
-      have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m1 rightSupply
+      have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m1 rightSupply' 
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         leftPlaces, midPlaces, rightPlaces, List.append_assoc,
         List.map_append, List.map_cons, List.map_nil, Function.comp_apply] using total
@@ -458,9 +463,14 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 2) tail (rows := right) (suffix := suffix) rightProfile suffixHead
       rw [← leftLen] at rightSupply
+      have rightSupply' : LoopTestSupplyOrt
+          (pc + (((bracedBlock body).code ++ [Befehl.blockEnde 1]) ++
+            [Befehl.springe ((variantArms rest).body.code.length + 1)]).length)
+          (variantArms rest).body.code rightPlaces suffix := by
+        simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
       have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2
-      have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply
+      have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply' 
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, leftPlaces, mid1Places, mid2Places, rightPlaces,
         List.append_assoc, List.map_append, List.map_cons, List.map_nil,
