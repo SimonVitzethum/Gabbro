@@ -267,8 +267,7 @@ theorem accelWitnessWritesSafe :
       List.getElem?_cons_zero, List.getElem?_nil,
       Nat.reduceAdd, Nat.reduceMul]
     exact ⟨True.intro, True.intro, Or.inl (by omega)⟩
-  · simp only [accelWritesSafe]
-    refine ⟨?_, ?_, ?_, ?_, ?_, True.intro⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, True.intro⟩
     · simp only [accelWitnessOtherWrite]
       omega
     · exact Or.inr rfl
