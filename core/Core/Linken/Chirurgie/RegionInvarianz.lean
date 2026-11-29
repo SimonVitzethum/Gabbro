@@ -44,17 +44,43 @@ theorem iommu_regionLive {k run cut offer read s spur next}
       rfl
   | complete id index =>
       simp only [hact] at rest
-      rcases bus.resolveCompletion s id index with _ | ⟨position, pending, location⟩
+      cases hres : bus.resolveCompletion s id index at rest
       · obtain ⟨_, _, nextEq⟩ := rest
         rw [nextEq]
         rfl
-      · obtain ⟨_, _, _, _, _, nextEq⟩ := rest
+      · obtain ⟨label, _, _, nextEq⟩ := rest
         rw [nextEq]
         rfl
   | notify id index core position priority =>
       simp only [hact] at rest
-      obtain ⟨_, _, _, _, _, nextEq⟩ := rest
+      obtain ⟨atIndex, fault, _, _, nextEq⟩ := rest
       rw [nextEq]
+      rfl
+
+/-- A private context step of the linked whole leaves the liveness map untouched. The rule gives
+    the frame transfer `b.nach`, and the machine execution of a private action keeps the rights and
+    leases of that frame. -/
+theorem kontext_regionLive (plan : Bauplan)
+    (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    {run : HwLauf} {t : Nat} {s s' u : Zustand}
+    {p : Plan} {spur : SchrittSpur Zelle Int} {c : Kontext} {w : PUnit} :
+    let E := (verknuepfteFragmente plan).einheit plan.plattform
+    I.Schritt E.einrichtung E.system E.katalog run t s (.kontext c w, spur) s' →
+    Zustand.regionLive s' = Zustand.regionLive s := by
+  dsimp only
+  intro step
+  cases step with
+  | kontext keinAbsturz bereit regel aus =>
+      obtain ⟨b, head, idealStep⟩ := regel
+      have hbmem : b ∈ (verknuepfteFragmente plan).code := kopf_mem head
+      have hbpriv : b.Privat := hpriv b hbmem
+      have hregel : b.impl c s w [p] u :=
+        (b.impl_privat hbpriv c s w [p] u).2 ((b.ideal_privat hbpriv c s w [p] u).1 idealStep)
+      obtain ⟨_, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealStep
+      have hfull := b.vollzug_genau_privat hbpriv
+        (e := (verknuepfteFragmente plan).einheit plan.plattform.einrichtung) hregel aus
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
+      rw [hrechte, hleihen, hnach]
       rfl
 
 end Gabbro.Core.Linken
