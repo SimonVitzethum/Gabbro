@@ -52,7 +52,7 @@ private theorem KeinVerlaengertCode.fragment_anhaengen {a b : Fragment}
 
 /-- An expression command leaves the whole frame but its pc and temporaries
      untouched; a global extension would lengthen the global store. -/
-private theorem ausdruck_keinVerlaengert (slot : Nat) (e : Expr scope type) :
+theorem ausdruck_keinVerlaengert (slot : Nat) (e : Expr scope type) :
     KeinVerlaengertCode (expr slot e).code := by
   intro i b lookup
   cases hv : verlaengertGlobale b with
@@ -158,7 +158,7 @@ private theorem access_keinVerlaengert {before after} (form : Access before afte
           (KeinVerlaengertCode.single
             (b := .zugriff (.veroeffentliche region.index 0 1 mode.modus)) rfl)
 
-private theorem keinVerlaengert_vonListe {code : List Befehl}
+theorem keinVerlaengert_vonListe {code : List Befehl}
     (h : ∀ b ∈ code, verlaengertGlobale b = false) : KeinVerlaengertCode code := by
   intro i b lookup
   exact h b (List.mem_iff_getElem?.mpr ⟨i, lookup⟩)
@@ -371,5 +371,14 @@ theorem functionCode_keinVerlaengert {result} (measure : Option (Measure scope))
     exact KeinVerlaengertCode.fragment_anhaengen hq
       (KeinVerlaengertCode.single (b := Befehl.rueckVoid) rfl)
   simpa only [functionCode, Fragment.mitScope_code] using hp
+
+/-- The commands of an async poll prologue extend no global store. -/
+theorem asyncPollPrologue_keinVerlaengert (name : Identifier) (params : List (Ty .value)) (slot : Nat) :
+    KeinVerlaengertCode (asyncPollPrologue name params slot) := by
+  apply keinVerlaengert_vonListe
+  intro b mem
+  simp only [asyncPollPrologue, AsyncColdCall.pollCode, List.mem_append,
+    List.mem_cons, List.mem_singleton] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 end Gabbro.Core.Ast.InternalState
