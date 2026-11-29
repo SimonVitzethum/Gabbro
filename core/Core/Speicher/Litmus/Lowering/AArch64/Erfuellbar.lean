@@ -13,12 +13,13 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Katalog
 namespace Gabbro.Core.Speicher
 
 open Gabbro.Core.Speicher.Graph
+open a64SbEv
 
 namespace LowerAArch64
 
 /-- No event of the store-buffering instance is release/acquire. -/
 theorem a64sb_kein_stark (a : a64SbEv) : ¬ (a64sbLab a).modus.stark := by
-  cases a <;> simp only [a64sbLab, Modus.stark, reduceCtorEq]
+  cases a <;> simp only [a64sbLab, Modus.stark, reduceCtorEq] <;> trivial
 
 /-- The identity is a lowering of the store-buffering graph: no event is strong, no program-order
     edge runs from a read to a write, and there are no synchronising fences. -/
@@ -33,18 +34,22 @@ def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
     exact False.elim (a64sb_kein_stark a h)
   ctrl := by
     intro a b hpo hl hs hn
-    exfalso
-    cases a <;> cases b <;>
-      simp only [a64sbPo, a64sbLab, Graph.liest, Graph.schreibt, Art.liest, Art.schreibt,
-        Modus.stark, reduceCtorEq] at hpo hl hs hn ⊢ <;> tauto
+    clear hn
+    change a64sbPo a b at hpo
+    change (a64sbLab a).art.liest at hl
+    change (a64sbLab b).art.schreibt at hs
+    change False
+    revert hpo hl hs
+    cases a <;> cases b <;> decide
   syncZaun := by
     intro a h
-    cases a <;> simp only [Graph.istSyncZaun, Graph.istZaun, Graph.modus, a64sbGraph,
-      a64sbLab, Modus.stark, reduceCtorEq] at h ⊢ <;> tauto
+    exact False.elim (a64sb_kein_stark a h.2)
   scZaun := by
     intro a h
-    cases a <;> simp only [Graph.istSCZaun, Graph.istZaun, Graph.modus, a64sbGraph,
-      a64sbLab, Modus.stark, reduceCtorEq] at h ⊢ <;> tauto
+    exfalso
+    apply a64sb_kein_stark a
+    rw [h.2]
+    trivial
 
 /-- **The lowering is satisfiable with several contexts.** -/
 def lowerAArch64ErfuellbarAussage : Prop :=
@@ -56,10 +61,10 @@ def lowerAArch64ErfuellbarAussage : Prop :=
 theorem lowerAArch64_erfuellbar : lowerAArch64ErfuellbarAussage := by
   refine ⟨a64SbEv, a64SbEv, Bool, Nat, a64sbGraph, a64sbGraph, a64sbZ, id, ?_, ?_, ?_,
     a64sb_konsistent⟩
-  · exact ⟨wx⟩
+  · exact ⟨ix⟩
   · refine ⟨wx, wy, ?_⟩
     show ¬ a64sbZ.gleich wx wy
-    cases wx <;> cases wy <;> simp only [a64sbZ, reduceCtorEq]
+    decide
   · exact a64sbLower
 
 end LowerAArch64
