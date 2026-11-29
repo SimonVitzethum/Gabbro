@@ -175,7 +175,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         dsimp only [headCode]
         have vor1 : tail.vor 1 = [tail.zahle 1] := by
           simp only [KostenRestZeile.vor, List.range_succ, List.range_zero,
-            List.map_cons, List.map_nil, Nat.sub_zero]
+            List.nil_append, List.map_cons, List.map_nil, Nat.sub_zero]
         simpa only [layout, vor1, Nat.add_zero, KostenRestZeile.vor_laenge,
           List.map_nil, List.nil_append, List.append_nil, List.append_assoc] using
           (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := 0)
@@ -239,11 +239,11 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         · simp only [List.length_map, KostenRestZeile.vor_laenge, headCode,
             List.length_append, List.length_singleton]
         · exact KeinLoopbefehl.append (expr_keinLoop condition 0) (keinLoopSpringeWenn 0 false _)
+      have yesProfile' : bracedRestProfil oracle (pc + headCode.length) (tail.zahle 1) yes =
+          some yesRows := by
+        simpa only [headCode, List.length_append, List.length_singleton] using yesProfile
       have yesSupply : LoopTestSupplyOrt (pc + headCode.length) (bracedBlock yes).code
           yesPlaces (midPlaces ++ (noPlaces ++ suffix)) := by
-        have yesProfile' : bracedRestProfil oracle (pc + headCode.length) (tail.zahle 1) yes =
-            some yesRows := by
-          simpa only [headCode, List.length_append, List.length_singleton] using yesProfile
         have inner := bracedRestProfil_supplyF oracle oracleBound name yes
           (pc + headCode.length) (tail.zahle 1) (rows := yesRows)
           (suffix := midPlaces ++ (noPlaces ++ suffix)) yesProfile' (by simp)
@@ -359,7 +359,7 @@ theorem blockRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         (rows := right) (suffix := suffix) rightProfile suffixHead
       have leftLen : (stmt first).code.length = left.length := by
         exact (stmtRestProfil_laenge oracle pc (tail.zahle cost) first leftProfile).symm
-      rw [leftLen] at leftSupply
+      rw [← leftLen] at rightSupply
       have total := LoopTestSupplyOrt.append leftSupply rightSupply
       simpa only [block, Fragment.anhaengen, List.append_assoc, List.map_append,
         Function.comp_apply] using total
@@ -384,7 +384,7 @@ theorem bracedRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have endSupply : LoopTestSupplyOrt (pc + inner.length)
           [.blockEnde (after.length - before.length)] [some ⟨name, tail.zahle 1⟩] suffix :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBlockEnde _)
-      rw [innerLen] at innerSupply
+      rw [← innerLen] at endSupply
       have total := LoopTestSupplyOrt.append innerSupply endSupply
       simpa only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code,
         Fragment.einzel, List.append_assoc, List.map_append, Function.comp_apply] using total
