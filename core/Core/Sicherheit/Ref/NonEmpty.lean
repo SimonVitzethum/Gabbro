@@ -131,8 +131,14 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   apply notAllSteps_of_notAt
   intro h
   simp only [toctouFreeAt] at h
-  exact (by decide :
-    ¬ ((init.answered.filter fun m => m.qid = msgOld.qid).getLast? = some msgOld)) h
+  change some msgNew = some msgOld at h
+  have hne : msgNew ≠ msgOld := by
+    intro heq
+    have hp := congrArg Msg.payload heq
+    change 11 = 10 at hp
+    cases hp
+  cases h
+  exact hne rfl
 
 theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
   let step : Step := .send 0 { qid := 0, label := 1, payload := 5 } 0 false
@@ -214,8 +220,8 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
   intro hNI
   have h := hNI r₁ r₂ (Or.inl rfl) (Or.inr rfl) ?_
   · rcases h with h | h
-    · exact (by decide : ¬ List.IsPrefix [1] [2]) h
-    · exact (by decide : ¬ List.IsPrefix [2] [1]) h
+    · cases h
+    · cases h
   · rfl
 
 theorem refSatisfyingRunNonTrivial :
