@@ -62,18 +62,10 @@ private theorem declRestProfil_erfolg {before after : Scope} (inner : Option Kos
 private theorem funktionsKerne_step_sub {before mid after : Scope}
     (first : Decl before mid) (rest : UnitBody mid after)
     {name : Identifier} {kern : FunktionsKern} (mem : (name, kern) ∈ funktionsKerne rest) :
-    (name, kern) ∈ funktionsKerne (UnitBody.step first rest) :=
-  match first with
-  | Decl.function .. => by
-      simp only [funktionsKerne]
-      exact Or.inr mem
-  | Decl.constant .. => by simpa only [funktionsKerne] using mem
-  | Decl.record .. => by simpa only [funktionsKerne] using mem
-  | Decl.tagged .. => by simpa only [funktionsKerne] using mem
-  | Decl.table .. => by simpa only [funktionsKerne] using mem
-  | Decl.effectGroup .. => by simpa only [funktionsKerne] using mem
-  | Decl.environment .. => by simpa only [funktionsKerne] using mem
-  | Decl.asyncFunction .. => by simpa only [funktionsKerne] using mem
+    (name, kern) ∈ funktionsKerne (UnitBody.step first rest) := by
+  cases first <;> simp only [funktionsKerne]
+  · exact Or.inr mem
+  · exact mem
 
 private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
     (pc dispatch : Nat) (body : UnitBody before after)
