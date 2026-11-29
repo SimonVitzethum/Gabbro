@@ -155,7 +155,7 @@ private theorem stopWaechterHalten (k : Katalog) (code : List ExecInstruction) :
 private theorem stopAkzeptiertX86 (code : List ExecInstruction) :
     Akzeptiert (execProgram Plattform.x86_64.katalog code) := by
   refine ⟨?_, stopKlauselnWahr _ code, stopWaechterHalten _ code⟩
-  refine ⟨by simpa only [execProgram] using Plattform.katalog_wohlgeformt .x86_64, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨by simpa only [execProgram] using Plattform.katalog_wohlgeformt .x86_64, ?_, ?_, ?_, ?_, ?_, ?_, List.nodup_nil⟩
   · intro i
     exact execRegelLokal Plattform.x86_64.katalog i
   · exact ⟨zulassung_m2 _, by
