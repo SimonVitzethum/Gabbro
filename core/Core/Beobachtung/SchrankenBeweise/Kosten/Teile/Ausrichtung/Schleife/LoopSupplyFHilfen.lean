@@ -149,7 +149,7 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
   rw [List.getElem?_append_right (by rw [List.length_map, bodyLen]; omega)]
   rw [List.length_map, bodyLen]
   rw [show bodyLength + 1 - bodyLength = 1 by omega]
-  rw [List.getElem?_append_right (by simp only [List.length_singleton])]
+  rw [List.getElem?_append_right (by simp only [List.length_singleton]; omega)]
   rw [List.length_singleton]
   rw [show 1 - 1 = 0 by omega]
   by_cases zero : cleanup = 0
