@@ -32,20 +32,45 @@ def SourceTy : Ty .value → Prop
 
 theorem SourceTy.keinColon : ∀ {ty : Ty .value}, SourceTy ty → KeinColonTy ty := by
   intro ty source
-  cases ty with
-  | variant name labels hasPayload layout => exact source.1
-  | variantSchema name labels hasPayload layout => exact source.1
-  | array element count => exact SourceTy.keinColon source
-  | product head tail =>
-      exact ⟨SourceTy.keinColon source.1, SourceTy.keinColon source.2⟩
-  | record name labels layout => exact SourceTy.keinColon source
-  | recordSchema name labels layout => exact SourceTy.keinColon source
-  | sum head tail =>
-      exact ⟨SourceTy.keinColon source.1, SourceTy.keinColon source.2⟩
-  | regionView element => exact SourceTy.keinColon source
-  | ptr space recht referent => exact SourceTy.keinColon source
-  | carrierSchema count labels layout exported => exact SourceTy.keinColon source
-  | _ => trivial
+  induction ty with
+  | int lo hi => simp only [SourceTy, KeinColonTy]
+  | bool => simp only [SourceTy, KeinColonTy]
+  | array element count ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ih source
+  | productEnd => simp only [SourceTy, KeinColonTy]
+  | product head tail ihHead ihTail =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ⟨ihHead source.1, ihTail source.2⟩
+  | record name labels layout ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ih source
+  | recordSchema name labels layout ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ih source
+  | sumEnd => simp only [SourceTy, KeinColonTy]
+  | sum head tail ihHead ihTail =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ⟨ihHead source.1, ihTail source.2⟩
+  | variant name labels hasPayload layout ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact source.1
+  | variantSchema name labels hasPayload layout ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact source.1
+  | text capacity => simp only [SourceTy, KeinColonTy]
+  | carrierSchema count labels layout exported ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ih source
+  | effectGroupSchema effects => simp only [SourceTy, KeinColonTy]
+  | address space => simp only [SourceTy, KeinColonTy]
+  | ownedRegion => simp only [SourceTy, KeinColonTy]
+  | regionView element ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ih source
+  | ptr space recht referent ih =>
+      simp only [SourceTy, KeinColonTy] at source ⊢
+      exact ih source
 
 /-- All bindings of a source scope are source-shaped. -/
 def ScopeSourceTy (scope : Scope) : Prop :=
@@ -204,60 +229,63 @@ private theorem localSourceTy : ∀ {scope : Scope} {type : Ty .value},
   | _, _, clean, .there ref =>
       localSourceTy (by intro b member; exact clean b (List.mem_cons_of_mem _ member)) ref
 
+variable {scope : Scope} {type : Ty .value}
+
 mutual
 
-theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .value}
-    (tree : Expr scope type) : SourceTy type := by
-  cases tree with
-  | lit value => simp only [SourceTy]
-  | binary op left right => simp only [Arith.result, SourceTy]
-  | trueLit => simp only [SourceTy]
-  | falseLit => simp only [SourceTy]
-  | «variable» ref visible ordinary => exact localSourceTy clean ref
-  | negativeLit magnitude => simp only [SourceTy]
-  | neg operand => simp only [SourceTy]
-  | not operand => simp only [SourceTy]
-  | div left right nonzero => simp only [quotientType, SourceTy]
-  | compare op left right => simp only [SourceTy]
-  | logic op left right => simp only [SourceTy]
-  | arrayValue items principal fits =>
-      exact arrayElementSourceTy (exprItemsSourceTy clean items) principal
-  | arrayIndex base index lower upper =>
-      simpa only [SourceTy] using exprSourceTy clean base
-  | tupleValue first second rest =>
-      apply tupleTypesSourceTy
-      intro ty member
-      simp only [List.mem_cons] at member
-      rcases member with equal | equal | member
-      · subst ty; exact exprSourceTy clean first
-      · subst ty; exact exprSourceTy clean second
-      · exact exprItemsSourceTy clean rest ty member
-  | tupleField base index =>
-      exact tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
-  | recordValue ref args fields fits =>
+theorem exprSourceTy (clean : ScopeSourceTy scope) : Expr scope type → SourceTy type
+  | .lit value => by simp only [SourceTy]
+  | .binary op left right => by simp only [Arith.result, SourceTy]
+  | .trueLit => by simp only [SourceTy]
+  | .falseLit => by simp only [SourceTy]
+  | «variable» ref visible ordinary => localSourceTy clean ref
+  | .negativeLit magnitude => by simp only [SourceTy]
+  | .neg operand => by simp only [SourceTy]
+  | .not operand => by simp only [SourceTy]
+  | .div left right nonzero => by simp only [quotientType, SourceTy]
+  | .compare op left right => by simp only [SourceTy]
+  | .logic op left right => by simp only [SourceTy]
+  | .arrayValue (element := element) items principal fits =>
+      arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
+  | .arrayIndex base index lower upper => exprSourceTy clean base
+  | .tupleValue first second rest =>
+      tupleTypesSourceTy (by
+        intro ty member
+        simp only [List.mem_cons] at member
+        rcases member with equal | equal | member
+        · subst ty; exact exprSourceTy clean first
+        · subst ty; exact exprSourceTy clean second
+        · exact exprItemsSourceTy clean rest ty member)
+  | .tupleField (first := first) (second := second) (types := types) base index =>
+      tupleListSourceTy
+        (exprSourceTy (type := tupleType (first :: second :: types)) clean base) _
+        (List.getElem_mem index.isLt)
+  | .recordValue ref args fields fits =>
       simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | recordField base field index written =>
-      exact tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
-  | variantValue ref label index written ordinary available payload =>
+  | .recordField (name := name) (labels := labels) (types := types) base field index written =>
+      tupleListSourceTy
+        (exprSourceTy (type := recordValueType name labels types) clean base) _
+        (List.getElem_mem index.isLt)
+  | .variantValue ref label index written ordinary available payload =>
       simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
-  | textLiteral decoded => simp only [SourceTy]
-  | textConcat left right => simp only [SourceTy]
-  | textIndex base offset => simp only [SourceTy]
-  | substring base first last => simp only [SourceTy]
-  | textLength base => simp only [SourceTy]
-  | optionIsSome ref visible ordinary => simp only [SourceTy]
+  | .textLiteral decoded => by simp only [SourceTy]
+  | .textConcat left right => by simp only [SourceTy]
+  | .textIndex base offset => by simp only [SourceTy]
+  | .substring base first last => by simp only [SourceTy]
+  | .textLength base => by simp only [SourceTy]
+  | .optionIsSome ref visible ordinary => by simp only [SourceTy]
 
-private theorem exprItemsSourceTy {scope types} (clean : ScopeSourceTy scope)
-    (tree : ExprItems scope types) : ∀ ty ∈ types, SourceTy ty := by
-  cases tree with
-  | empty => intro ty member; cases member
-  | next head tail =>
-      intro ty member
-      simp only [List.mem_cons] at member
-      rcases member with equal | member
-      · subst ty; exact exprSourceTy clean head
-      · exact exprItemsSourceTy clean tail ty member
-termination_by structural tree
+theorem exprItemsSourceTy (clean : ScopeSourceTy scope) :
+    ExprItems scope types → ∀ ty ∈ types, SourceTy ty
+  | .empty => by intro ty member; cases member
+  | .next head tail =>
+      by
+        intro ty member
+        simp only [List.mem_cons] at member
+        rcases member with equal | member
+        · subst ty; exact exprSourceTy clean head
+        · exact exprItemsSourceTy clean tail ty member
+
 end
 
 end Gabbro.Core.Beobachtung
