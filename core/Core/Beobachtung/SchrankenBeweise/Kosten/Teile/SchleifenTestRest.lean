@@ -126,13 +126,13 @@ theorem kostenRestSchleifenTest_imTakt
       simpa only [Befehl.auswerten, checked] using pays cond (some handler)
   · cases readIndex : r.lokale.head?.join.bind alsGanzzahl with
     | none =>
-      simpa only [Befehl.auswerten, Id.run, Id.run_pure, readIndex] using stops .ungueltigerWert
+      simpa only [Befehl.auswerten, Id.run, Id.run_pure, pure, readIndex] using stops .ungueltigerWert
     | some index =>
       cases readUpper : r.obergrenzen r.pc with
       | none =>
-        simpa only [Befehl.auswerten, Id.run, Id.run_pure, readIndex, readUpper] using stops .ungueltigerWert
+        simpa only [Befehl.auswerten, Id.run, Id.run_pure, pure, readIndex, readUpper] using stops .ungueltigerWert
       | some upper =>
-        simpa only [Befehl.auswerten, Id.run, Id.run_pure, readIndex, readUpper] using
+        simpa only [Befehl.auswerten, Id.run, Id.run_pure, pure, readIndex, readUpper] using
           pays (decide (index.zahl.wert < upper.zahl.wert)) handler
 
 end Gabbro.Core.Beobachtung
