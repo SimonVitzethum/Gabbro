@@ -199,7 +199,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         rfl
       exact hkd i name ps res g skip m calls eff lookup
   | environment cn abi row secret =>
-      have hkd : KeinDefiniereCode (decl (Decl.environment cn abi row secret)).code := by
+      have hkd : KeinDefiniereCode (decl (Decl.environment cn abi row secret : Decl before before)).code := by
         simp only [decl, Fragment.einzel, Fragment.mitScope_code]
         apply kdcVonListe
         intro b mem
