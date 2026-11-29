@@ -172,13 +172,18 @@ theorem mp_ob_schritt {a b : MpEv} (h : mpGraph.obSchritt mpZ a b) : mpObs a b :
 def mpRang (a : MpEv) : Nat :=
   match a with | ix => 0 | iy => 0 | wf => 1 | f1 => 1 | rF => 2 | f2 => 2 | rD => 3 | wd => 4
 
-theorem mp_rang_intern (a b : MpEv) (h : mpGraph.internSchritt a b) : mpRang a < mpRang b := by
-  exact (by
-    cases a <;> cases b <;>
-      simp only [mpRang, mpIntern, mpPo, mpRb, mpMo, mpRf, mpLab] at h ⊢ <;> tauto) (mp_intern h)
+theorem mp_rang_intern_closed (a b : MpEv) (h : mpIntern a b) : mpRang a < mpRang b := by
+  cases a <;> cases b <;>
+    simp only [mpRang, mpIntern, mpPo, mpRb, mpMo, mpRf, mpLab] at h ⊢ <;> tauto
 
-theorem mp_rang_ob (a b : MpEv) (h : mpGraph.obSchritt mpZ a b) : mpRang a < mpRang b := by
-  exact (by cases a <;> cases b <;> simp only [mpRang, mpObs] at h ⊢ <;> tauto) (mp_ob_schritt h)
+theorem mp_rang_intern (a b : MpEv) (h : mpGraph.internSchritt a b) : mpRang a < mpRang b :=
+  mp_rang_intern_closed a b (mp_intern h)
+
+theorem mp_rang_ob_closed (a b : MpEv) (h : mpObs a b) : mpRang a < mpRang b := by
+  cases a <;> cases b <;> simp only [mpRang, mpObs] at h ⊢ <;> tauto
+
+theorem mp_rang_ob (a b : MpEv) (h : mpGraph.obSchritt mpZ a b) : mpRang a < mpRang b :=
+  mp_rang_ob_closed a b (mp_ob_schritt h)
 
 theorem mp_konsistent : mpGraph.AArch64Konsistent mpZ :=
   aarch64_konsistent_von_rang mp_wf mpRang mp_rang_intern mpRang mp_rang_ob
