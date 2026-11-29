@@ -61,7 +61,7 @@ def XLowerKohaerenzUnterAussage : Prop :=
 
 theorem xlower_kohaerenz_unter : XLowerKohaerenzUnterAussage := by
   intro F E Ort Wert H G g A hk hl a b hab heco
-  exact hk.ghb (g a) (.single (G.ghb_trans (hl a b hab) (G.xtso_eco_ghb hk ((A.eco b a).1 heco))))
+  exact hk.ghb (g a) (.single (G.ghb_trans (hl a b hab) (G.xtso_eco_ghb hk (A.eco heco))))
 
 /-- **Irreflexive happens-before under `HbLift`.** -/
 def XLowerHbUnterAussage : Prop :=
