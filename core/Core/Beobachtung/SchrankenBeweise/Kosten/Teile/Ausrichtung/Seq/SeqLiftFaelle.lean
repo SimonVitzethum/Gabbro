@@ -9,7 +9,7 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-theorem liftSeq_nichtLeer_iff_laeng (c : List Befehl) : c ≠ [] ↔ 0 < c.length := by
+theorem liftSeq_nichtLeer_iff_laeng {α : Type} (c : List α) : c ≠ [] ↔ 0 < c.length := by
   constructor
   · intro ne
     cases c with
