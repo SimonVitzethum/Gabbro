@@ -463,6 +463,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ProgrammSchn
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanDaten
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanElaborierung
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanEigenschaften
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ZielAusserhalbSpannen
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
