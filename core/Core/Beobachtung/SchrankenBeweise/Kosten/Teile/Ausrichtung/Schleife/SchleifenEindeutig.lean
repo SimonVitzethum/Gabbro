@@ -304,7 +304,7 @@ theorem schleifenOk_bracedBlock (tree : BracedBlock result before) :
     schleifenOk (bracedBlock tree) :=
   match tree with
   | @BracedBlock.braces _ _ after body =>
-      schleifenOk_mitScope
+      schleifenOk_mitScope (scope := after)
         (schleifenOk_anhaengen (schleifenOk_block body) (schleifenOk_einzel _))
 
 theorem schleifenOk_variantArms (tree : VariantArms result scope allowed labels payloads) :
