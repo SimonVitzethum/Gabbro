@@ -48,7 +48,7 @@ theorem Fragment.rmwHead_refutes_lokal (p : Fragment) (platform : Plattform)
     rw [rmw] <;> rfl
   have equalReads := congrArg (fun view => view.1.map Speicher.Etikett.gelesen) equalPlans
   rw [reads 0, reads 1] at equalReads
-  exact (by decide : (0 : Int) ≠ 1) (List.cons.inj equalReads).1
+  exact (by omega : (0 : Int) ≠ 1) (List.cons.inj equalReads).1
 
 /-- Agreement of the values supplied at common public read positions. Even
     with this agreement, a comparison must still check read occurrence,
