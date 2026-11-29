@@ -135,7 +135,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have hob := oracleBound call.name (fragmentKosten (callCode call none)) c hs'
       rw [fragmentKosten_laenge] at hob
       omega
-  | s@(.bindDirect name ordinary written valid call) => by
+  | .bindDirect name ordinary written valid call => by
       simp only [stmtRestProfil] at profile
       obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
