@@ -122,12 +122,14 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
   | function fn ordinary parameters result valid measure body distinct returns effects =>
       have hb : KeinDefiniereCode (functionCode result measure body).code :=
         kdcFunctionCode measure body
-      change ([functionInstruction before fn parameters result measure.isSome
+      have declLookup : ([functionInstruction before fn parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)] ++
-        (functionCode result measure body).code)[i]? ≠
-          some (Befehl.definiere name ps res g skip m calls eff) at lookup ⊢
-      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at lookup
-      exact hb (i - 1) name ps res g skip m calls eff lookup
+        (functionCode result measure body).code)[i]? =
+          some (Befehl.definiere name ps res g skip m calls eff) := by
+        simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+          List.singleton_append] using lookup
+      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at declLookup
+      exact hb (i - 1) name ps res g skip m calls eff declLookup
   | asyncFunction args =>
       let body := functionCode args.1.result none args.1.body
       let poll := asyncPollBody args.1.name
@@ -136,34 +138,74 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         (args.1.parameters.map fun p => (Parameter.written p).type)
         (writtenResult args.1.result) before.length (declaredEffects args.1.effects) poll
       have hb : KeinDefiniereCode poll.code := kdcAsyncPollBody _ _ body (kdcFunctionCode none args.1.body)
-      change ([head] ++ poll.code)[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) at lookup ⊢
-      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at lookup
-      exact hb (i - 1) name ps res g skip m calls eff lookup
+      have declLookup : ([head] ++ poll.code)[i]? =
+          some (Befehl.definiere name ps res g skip m calls eff) := by
+        simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+          List.singleton_append] using lookup
+      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at declLookup
+      exact hb (i - 1) name ps res g skip m calls eff declLookup
   | constant cn ordinary written valid value static fits =>
       have hb := Ausdruckscode.keinDefiniere (expr_ausdruckscode 0 value)
-      change ((expr 0 value).code ++ [Befehl.bindeWert 0 written.type true])[i]? ≠
-        some (Befehl.definiere name ps res g skip m calls eff) at lookup ⊢
+      have declLookup : ((expr 0 value).code ++ [Befehl.bindeWert 0 written.type true])[i]? =
+          some (Befehl.definiere name ps res g skip m calls eff) := by
+        simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+          List.singleton_append] using lookup
       by_cases within : i < (expr 0 value).code.length
-      · rw [List.getElem?_append_left within] at lookup
-        exact (hb i (Befehl.definiere name ps res g skip m calls eff) lookup
+      · rw [List.getElem?_append_left within] at declLookup
+        exact (hb i (Befehl.definiere name ps res g skip m calls eff) declLookup
           name ps res g skip m calls eff) rfl
-      · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at lookup
+      · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at declLookup
         have hidx : i - (expr 0 value).code.length = 0 := by
-          have hs := List.getElem?_eq_some_iff.mp lookup
+          have hs := (List.getElem?_eq_some_iff.mp declLookup).1
           simp only [List.length_cons, List.length_nil] at hs
           omega
-        rw [hidx] at lookup
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
-        cases lookup
-  | _ =>
-      have hkd : KeinDefiniereCode (decl d).code := by
-        cases d <;> simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction]
-        all_goals
-          apply kdcVonListe
-          intro b mem
-          simp only [List.mem_singleton] at mem
-          subst b
-          rfl
+        rw [hidx] at declLookup
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at declLookup
+        cases declLookup
+  | record exported cn fields valid distinct =>
+      have hkd : KeinDefiniereCode (decl (Decl.record exported cn fields valid distinct : Decl before after)).code := by
+        simp only [decl, Fragment.einzel, Fragment.mitScope_code]
+        apply kdcVonListe
+        intro b mem
+        simp only [List.mem_singleton] at mem
+        subst b
+        rfl
+      exact hkd i name ps res g skip m calls eff lookup
+  | tagged exported cn first tail valid distinct =>
+      have hkd : KeinDefiniereCode (decl (Decl.tagged exported cn first tail valid distinct : Decl before after)).code := by
+        simp only [decl, Fragment.einzel, Fragment.mitScope_code]
+        apply kdcVonListe
+        intro b mem
+        simp only [List.mem_singleton] at mem
+        subst b
+        rfl
+      exact hkd i name ps res g skip m calls eff lookup
+  | table item =>
+      have hkd : KeinDefiniereCode (decl (Decl.table item : Decl before after)).code := by
+        simp only [decl, Fragment.einzel, Fragment.mitScope_code]
+        apply kdcVonListe
+        intro b mem
+        simp only [List.mem_singleton] at mem
+        subst b
+        rfl
+      exact hkd i name ps res g skip m calls eff lookup
+  | effectGroup item =>
+      have hkd : KeinDefiniereCode (decl (Decl.effectGroup item : Decl before after)).code := by
+        simp only [decl, Fragment.einzel, Fragment.mitScope_code]
+        apply kdcVonListe
+        intro b mem
+        simp only [List.mem_singleton] at mem
+        subst b
+        rfl
+      exact hkd i name ps res g skip m calls eff lookup
+  | environment cn abi row secret =>
+      have hkd : KeinDefiniereCode (decl (Decl.environment cn abi row secret : Decl before after)).code := by
+        simp only [decl, Fragment.einzel, Fragment.mitScope_code]
+        apply kdcVonListe
+        intro b mem
+        simp only [List.mem_singleton] at mem
+        subst b
+        rfl
       exact hkd i name ps res g skip m calls eff lookup
 
 private theorem laderPcBeiDefiniere_mitPrefix :
@@ -182,8 +224,8 @@ private theorem laderPcBeiDefiniere_mitPrefix :
       simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup
       rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup
       have hlt : pc - pre.length < 2 := by
-        have hs := List.getElem?_eq_some_iff.mp lookup
-        simpa only [List.length_cons, List.length_nil] using hs
+        have hs := (List.getElem?_eq_some_iff.mp lookup).1
+        omega
       have hzero : pc - pre.length = 0 ∨ pc - pre.length = 1 := by omega
       rcases hzero with h0 | h1
       · rw [h0] at lookup
@@ -211,6 +253,7 @@ private theorem laderPcBeiDefiniere_mitPrefix :
           by_contra hne
           have hpos : 0 < pc - off := Nat.pos_of_ne_zero hne
           exact declCode_keinDefiniere_hinterNull first hpos iEq declLookup
+        have hpos := LaderDeclCode.laenge_pos first
         have inside : pc - off < (LaderDeclCode first).length := by omega
         obtain ⟨_, hskip⟩ := LaderDeclCode.definiere_skip first (m := 0) inside declLookup
         have pcEq : pc = off := by omega
