@@ -15,6 +15,15 @@ def ioBookingRight : IommuByteOperation → Sicherheit.Speicherrecht
   | .read => .lesen
   | .write _ => .schreiben
 
+def ioByteKey (address : Sicherheit.Adresse) : Nat :=
+  guestByte address.griff.objekt address.offset
+
+def ioByteLabel (address : Sicherheit.Adresse) (op : IommuByteOperation) (read : UInt8) :
+    Speicher.Etikett Nat UInt8 :=
+  match op with
+  | .read => ⟨.lesen, ioByteKey address, .na, read, 0⟩
+  | .write byte => ⟨.schreiben, ioByteKey address, .na, byte, byte⟩
+
 /-- The byte address is the original loader grant's key. The local extent
     is checked independently because a partition shares its backing handles. -/
 structure IoByteBooking (state : MemState) (owner : Kontext) (extent : MemRegion)
@@ -27,27 +36,17 @@ structure IoByteBooking (state : MemState) (owner : Kontext) (extent : MemRegion
     (state.lokal owner).arrivalRegions[address.griff.objekt]? = some grant ∧
     grant.enthaelt ⟨physical, physical + 1⟩ ∧
     physical = grant.von + address.offset
-  booked : (state.buchung.umfang address.griff.objekt)[address.offset]? =
-    some (guestByte address.griff.objekt address.offset)
+  booked : (state.buchung.umfang address.griff.objekt)[address.offset]? = some (ioByteKey address)
   valid : state.rechte.Gueltig address.griff
   held : state.buchung.haelt owner address.griff (ioBookingRight op)
 
 theorem IoByteBooking.access {state owner extent physical op address}
     (booking : IoByteBooking state owner extent physical op address)
     (value : UInt8) :
-    let key := guestByte address.griff.objekt address.offset
-    let label : Speicher.Etikett Nat UInt8 :=
-      match op with
-      | .read => ⟨.lesen, key, .na, value, 0⟩
-      | .write byte => ⟨.schreiben, key, .na, byte, byte⟩
-    Sicherheit.Speicherzugriff state owner label address := by
-  refine ⟨booking.valid, booking.booked, ?_, ?_⟩
-  · cases op
-    · exact fun _ => booking.held
-    · exact False.elim
-  · cases op
-    · exact False.elim
-    · exact fun _ => booking.held
+    Sicherheit.Speicherzugriff state owner (ioByteLabel address op value) address := by
+  cases op with
+  | read => exact ⟨booking.valid, booking.booked, fun _ => booking.held, False.elim⟩
+  | write => exact ⟨booking.valid, booking.booked, False.elim, fun _ => booking.held⟩
 
 theorem IoByteBooking.excludes_disjoint_extent {state owner extent physical op address}
     (booking : IoByteBooking state owner extent physical op address) {other : Strecke}
