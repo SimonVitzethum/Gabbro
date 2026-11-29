@@ -56,15 +56,16 @@ theorem sourceNumericOperandPresence_slotFrei (tree : Ast.Unit)
     open step of the brief. -/
 theorem TypLage.lauf_mit (p : Fragment) (platform : Plattform)
     (boot : ∀ k machine regions c,
-      TypLage p.eingang ((startdaten p.eingang p.eintritte k machine regions).lokal c))
-    (preserve : ∀ b r live, p.code[r.pc]? = some b → r.Aktiv →
-      TypLage (p.quellScopeAt r.pc).getD [] r →
-      b.Privat ∧ TypLage (p.quellScopeAt (b.auswerten r live).pc).getD []
-        (b.auswerten r live)) :
+      TypLage ((p.quellScopeAt ((startdaten p.eingang p.eintritte k machine regions).lokal c).pc).getD [])
+        ((startdaten p.eingang p.eintritte k machine regions).lokal c))
+    (preserve : ∀ (b : Befehl) (r : Rahmen) live, p.code[r.pc]? = some b → r.Aktiv →
+      TypLage ((p.quellScopeAt r.pc).getD []) r → b.Privat ∧
+        TypLage ((p.quellScopeAt (b.auswerten r live).pc).getD []) (b.auswerten r live)) :
     ∀ (ρ : I.Lauf (p.einheit platform)), I.Laeufe _ ρ → ∀ (t : Nat) c,
-      TypLage (p.quellScopeAt (ρ.zeit.zustand t).pc).getD [] ((ρ.zeit.zustand t).lokal c) := by
+      TypLage ((p.quellScopeAt ((ρ.zeit.zustand t).lokal c).pc).getD [])
+        ((ρ.zeit.zustand t).lokal c) := by
   apply privatRahmen_lauf p platform
-    (fun r => TypLage (p.quellScopeAt r.pc).getD [] r)
+    (fun r => TypLage ((p.quellScopeAt r.pc).getD []) r)
   · exact boot
   · exact preserve
 
