@@ -8,6 +8,8 @@ public import Core.Sicherheit.Ref.Machine
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 /-- Where an ordered access applies. The checker decides the scope from the held authority;
     it is written here as a base-level index, not resolved by a runtime check. -/
 inductive BAccessScope where

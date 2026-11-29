@@ -7,6 +7,8 @@ public import Core.Ast.Tree.Root
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 /-- The structured concurrency constructs. A lock is a checked handle, a wait is only ever on a
     declared condition, and a child runs a structured body rather than an instruction address. -/
 inductive BConcurrency (Body : Option (Ty .value) → Scope → Type)

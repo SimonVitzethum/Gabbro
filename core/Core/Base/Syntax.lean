@@ -11,6 +11,8 @@ public import Core.Base.Security
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 mutual
 
 /-- The base calculus statement family. It is a structured kernel AST with the same result and
