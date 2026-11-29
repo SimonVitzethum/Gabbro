@@ -34,7 +34,7 @@ private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
   change volleAufrufEbenen (funktionsKerne u.2) 1 inner =
     schaetzeAufrufebene (funktionsKerne u.2) inner
   cases layer : schaetzeAufrufebene (funktionsKerne u.2) inner
-  · rfl
+  · simp only [volleAufrufEbenen, layer, Option.bind_none]
   · simp only [volleAufrufEbenen, layer, Option.bind_some]
 
 /-- The prologue length is positive for a measured function and its pinned
@@ -86,7 +86,10 @@ theorem funktionEintritt_zeile_ist_tabelle
       simp only [funktionRestProfil] at profile
       cases profile
       refine ⟨(⟨0, []⟩ : KostenRestZeile).zahle prolog, ?_, ?_⟩
-      · rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
+      · rw [List.getElem?_append_left (by
+          simp only [List.length_map, KostenRestZeile.vor_laenge]
+          exact positive)]
+        rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
         simp only [prolog, KostenRestZeile.zahle, Nat.sub_zero]
         rfl
       · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
@@ -94,16 +97,17 @@ theorem funktionEintritt_zeile_ist_tabelle
         rw [costEq]
         exact prolog_kosten m
   | succ n =>
-      have innerDefined : kostenEbene u n = some inner.getD [] := by
+      obtain ⟨innerTable, innerDefined, innerNow⟩ :
+          ∃ t : KostenTabelle, kostenEbene u n = some t ∧ inner = some t := by
         simp only [innerBei] at innerEq
         cases tableBefore : kostenEbene u n with
         | none => simp only [tableBefore, Option.map_none, reduceCtorEq] at innerEq
         | some t =>
             simp only [tableBefore, Option.map_some, Option.some.injEq] at innerEq
-            subst inner
-            rfl
-      let oracle := fun callee site => (inner.getD [].lookup callee).map (site + ·)
-      have layer : schaetzeAufrufebene (funktionsKerne u.2) (inner.getD []) = some table :=
+            exact ⟨t, rfl, innerEq⟩
+      subst inner
+      let oracle := fun callee site => (innerTable.lookup callee).map (site + ·)
+      have layer : schaetzeAufrufebene (funktionsKerne u.2) innerTable = some table :=
         (computed.symm.trans (kostenEbene_succ u n innerDefined)).symm
       have layerLookup := schaetzeAufrufebene_lookup layer name
       rw [found] at layerLookup
