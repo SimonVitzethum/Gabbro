@@ -244,8 +244,13 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
   | .compare op left right => by simp only [SourceTy]
   | .logic op left right => by simp only [SourceTy]
   | .arrayValue (element := element) items principal _ =>
-      arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
-  | .arrayIndex base _ _ _ => exprSourceTy (type := _) clean base
+      by simpa only [SourceTy] using
+        arrayElementSourceTy (exprItemsSourceTy clean items) (element := element) principal
+  | .arrayIndex (element := element) (count := count) base _ _ _ =>
+      by
+        have source : SourceTy (Ty.array element count) :=
+          exprSourceTy (type := Ty.array element count) clean base
+        simpa only [SourceTy] using source
   | .tupleValue first second rest =>
       tupleTypesSourceTy (by
         intro ty member
