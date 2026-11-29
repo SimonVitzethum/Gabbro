@@ -428,7 +428,7 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
     rw [List.getElem?_append_left hidx]
     have idxEq : pc - preRows.length = prolog - 1 := by omega
     rw [idxEq, List.getElem?_map, lastRow]
-    simp only [Option.map_some]
+    rfl
   have rowsAtNext : rows[pc + 1]? = some (some ⟨some name, nextRow⟩) := by
     have pcNextInDecl : pc + 1 < declRows.length := by
       have hb := (List.getElem?_eq_some_iff.mp headBody).1
@@ -448,7 +448,7 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
     rw [List.getElem?_append_left hidx]
     have idxEq : pc + 1 - preRows.length = prolog := by omega
     rw [idxEq, List.getElem?_map, firstRow]
-    simp only [Option.map_some]
+    rfl
   refine ⟨name, row.wert counts, nextRow.wert counts, ?_, ?_, drop⟩
   · exact kostenRestAmOrt_ausZeile profile rowsAt rfl counts
   · exact kostenRestAmOrt_ausZeile profile rowsAtNext rfl counts
