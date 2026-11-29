@@ -114,8 +114,9 @@ private theorem programmRufe (u : Ast.Unit) :
 mutual
 
 private theorem siteZiel_gewöhnlich {result before after}
-    (tree : Stmt result before after) {site} (mem : site ∈ tree.callSites) :
-    site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+    (tree : Stmt result before after) :
+    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+  intro site mem
   cases tree with
   | directCall call =>
       simp only [Stmt.callSites, List.mem_singleton] at mem
@@ -138,11 +139,12 @@ private theorem siteZiel_gewöhnlich {result before after}
       simpa only [Stmt.callSites] using blockZiel_gewöhnlich body mem
   | forever body =>
       simpa only [Stmt.callSites] using blockZiel_gewöhnlich body mem
-  | _ => simp only [Stmt.callSites] at mem
+  | _ => simp only [Stmt.callSites] at mem; cases mem
 
 private theorem blockZiel_gewöhnlich {result before after}
-    (tree : Block result before after) {site} (mem : site ∈ tree.callSites) :
-    site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+    (tree : Block result before after) :
+    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+  intro site mem
   cases tree with
   | done => simp only [Block.callSites] at mem; cases mem
   | step first rest =>
@@ -152,15 +154,16 @@ private theorem blockZiel_gewöhnlich {result before after}
       · exact blockZiel_gewöhnlich rest mem
 
 private theorem bracedZiel_gewöhnlich {result before}
-    (tree : BracedBlock result before) {site} (mem : site ∈ tree.callSites) :
-    site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+    (tree : BracedBlock result before) :
+    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+  intro site mem
   cases tree with
   | braces body => simpa only [BracedBlock.callSites] using blockZiel_gewöhnlich body mem
 
 private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
-    (tree : VariantArms result scope allowed labels payloads) {site}
-    (mem : site ∈ tree.callSites) :
-    site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+    (tree : VariantArms result scope allowed labels payloads) :
+    ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
+  intro site mem
   cases tree with
   | done => simp only [VariantArms.callSites] at mem; cases mem
   | nullary label caseName body rest =>
