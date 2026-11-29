@@ -24,7 +24,7 @@ def CutFragment.vonFragment (f : Fragment) : CutFragment where
   spans := []
   beleg := by intro s hs; cases hs
   innen := by intro s hs; cases hs
-  disj := by simp
+  disj := by exact List.Pairwise.nil
 
 theorem CutFragment.code_vonFragment (f : Fragment) : (CutFragment.vonFragment f).code = f.code := rfl
 
