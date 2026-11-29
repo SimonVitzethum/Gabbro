@@ -12,7 +12,7 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Text
 
 /-- A small checked name used by the witness. -/
-private def witnessName : Identifier :=
+def witnessName : Identifier :=
   ⟨['v'], ⟨'v', [], rfl, by
     unfold isNameStart isLetter
     left
@@ -41,19 +41,19 @@ private theorem witnessOrdinary : ordinaryLocal witnessName := by
           cases h
 
 /-- The braced yes-branch of the witness branch. -/
-private def yesBody : BBlock (some .bool) [] [] :=
+def yesBody : BBlock (some .bool) [] [] :=
   BBlock.step .empty BBlock.done
 
 /-- The then/else of the witness branch. -/
-private def witnessIte : BCore (some .bool) [] [] :=
+def witnessIte : BCore (some .bool) [] [] :=
   .ite Expr.trueLit (BBraced.braces yesBody) (BBraced.braces BBlock.done)
 
 /-- The binding after the branch. -/
-private def witnessLet : BCore (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
+def witnessLet : BCore (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
   .letImmutable witnessName witnessOrdinary (Expr.lit 0)
 
 /-- The body of the witness block: a branch followed by an immutable binding. -/
-private def witnessBlock : BBlock (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
+def witnessBlock : BBlock (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
   BBlock.step (BStmt.core witnessIte)
     (BBlock.step (BStmt.core witnessLet) BBlock.done)
 
@@ -62,7 +62,7 @@ def witnessStart : BaseConfig :=
   mk leereUmgebung (restCont witnessBlock .nil) .running []
 
 /-- The successor of a running configuration with a nonempty continuation. -/
-private def stepNext (c : BaseConfig) : BaseConfig :=
+def stepNext (c : BaseConfig) : BaseConfig :=
   match c.rest with
   | .cons frame outer => stepFrameTotal c.env c.functions frame outer
   | .nil => c
@@ -75,7 +75,7 @@ def c3 : BaseConfig := stepNext c2
 def c4 : BaseConfig := stepNext c3
 def c5 : BaseConfig := stepNext c4
 
-private def witnessRun : List BaseConfig := [c0, c1, c2, c3, c4, c5]
+def witnessRun : List BaseConfig := [c0, c1, c2, c3, c4, c5]
 
 private theorem step_c0 : BaseStep c0 c1 := by
   rfl
@@ -97,9 +97,9 @@ private theorem step_c4 : BaseStep c4 c5 := by
 theorem baseImplCore_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true ∧
-      ∃ c1 c2 c3 c4 c5 : BaseConfig,
-        BaseStep c0 c1 ∧ BaseStep c1 c2 ∧ BaseStep c2 c3 ∧
-        BaseStep c3 c4 ∧ BaseStep c4 c5 := by
+      ∃ n1 n2 n3 n4 n5 : BaseConfig,
+        BaseStep c0 n1 ∧ BaseStep n1 n2 ∧ BaseStep n2 n3 ∧
+        BaseStep n3 n4 ∧ BaseStep n4 n5 := by
   obtain ⟨unit, fn, inUnit, call, measure, memory⟩ := BaseUnit_nonempty
   exact ⟨unit, fn, inUnit, call, measure, c1, c2, c3, c4, c5,
     step_c0, step_c1, step_c2, step_c3, step_c4⟩
