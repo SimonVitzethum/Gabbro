@@ -148,11 +148,11 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
     (hcost : schaetzeStmt oracle (Stmt.variantMatch value arms) = some cost)
     {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail (Stmt.variantMatch value arms) = some rows)
-    (harms : ∀ (tree : VariantArms result scope false labels payloads) (pc' : Nat)
-        (tail' : KostenRestZeile) (cost' : Nat) (hcost' : schaetzeArme oracle tree = some cost')
+    (harms : ∀ (pc' : Nat) (tail' : KostenRestZeile) (cost' : Nat)
+        (hcost' : schaetzeArme oracle arms = some cost')
         {rows' : KostenRestProfil},
-        armsRestProfil oracle pc' tail' tree = some rows' →
-        SeqBand (variantArms tree).body.code (rows'.map (fun r => some ⟨owner, r⟩))
+        armsRestProfil oracle pc' tail' arms = some rows' →
+        SeqBand (variantArms arms).body.code (rows'.map (fun r => some ⟨owner, r⟩))
           (tail'.zahle cost') tail' owner) :
     SeqBand (stmt (Stmt.variantMatch value arms)).code
       (rows.map (fun r => some ⟨owner, r⟩)) (tail.zahle cost) tail owner := by
@@ -180,7 +180,7 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
     simpa only [topEq] using v
   have s2Band : SeqBand (variantArms arms).body.code
       (armRows.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle armsCost) tail owner :=
-    harms arms (pc + (expr 0 value).code.length + 1) tail armsCost hArmsCost armProfile
+    harms (pc + (expr 0 value).code.length + 1) tail armsCost hArmsCost armProfile
   have total : SeqBand
       (((expr 0 value).code ++ [.waehleVariante 0 name labels payloads (variantArms arms).branches]) ++
         (variantArms arms).body.code)
