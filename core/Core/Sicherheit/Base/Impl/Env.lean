@@ -90,8 +90,8 @@ def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
   | .callDirect .. | .callIndirect .. | .returnValue ..
   | .returnVoid .. | .break .. => []
   | .letTuple pattern _ _ value => pattern.bindings (tupleTypes value)
-  | .letOption _ name _ _ _ value =>
-      [⟨name, indexOptionType (optionCount value), false, false, false⟩]
+  | .letOption mutable name _ _ _ value =>
+      [⟨name, indexOptionType (optionCount value), mutable, false, false⟩]
 
 /-- Every memory form's net binder prefix. -/
 def BMemory.bindings {result : Option (Ty .value)} {before after : Scope}
