@@ -54,13 +54,20 @@ theorem boundsUnit_code :
   rfl
 
 /-- The number of local bindings pushed before a position of the witness code. -/
-def boundsBinds (pc : Nat) : Nat :=
-  if pc ≤ 1 then 0 else if pc ≤ 3 then 1 else 2
+def boundsBinds : Nat → Nat
+  | 0 => 0
+  | 1 => 0
+  | 2 => 1
+  | 3 => 1
+  | _ => 2
+
+/-- The number of locals in the fragment's boot scope. -/
+def boundsBootCount : Nat := (fragment Ast.Category.unit boundsUnit).eingang.length
 
 /-- The static facts: one index fact at the single numeric instruction. -/
 def boundsFacts (pc : Nat) : Option (List NumericFact) :=
   if pc = 2 then
-    some [.index (Interval.point 0) (Interval.point (boundsUnit.1.length + 1))]
+    some [.index (Interval.point 0) (Interval.point (boundsBootCount + 1))]
   else none
 
 /-- The static check accepts the witness fragment. -/
@@ -78,9 +85,9 @@ theorem boundsEintritte (c : Kontext) : (fragment Ast.Category.unit boundsUnit).
 theorem boundsBootLokale (kern : Option Nat) (platform : Plattform) (regions : List Strecke) (c : Kontext) :
     ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
       (fragment Ast.Category.unit boundsUnit).eintritte kern platform regions).lokal c).lokale.length =
-      boundsUnit.1.length := by
+      boundsBootCount := by
   change (List.map (fun binding => anfangswert binding.type)
-    (fragment Ast.Category.unit boundsUnit).eingang).length = boundsUnit.1.length
+    (fragment Ast.Category.unit boundsUnit).eingang).length = boundsBootCount
   rw [List.length_map]
   rfl
 
@@ -100,7 +107,7 @@ theorem boundsLokale (platform : Plattform)
     (ρ : I.Lauf ((fragment Ast.Category.unit boundsUnit).einheit platform))
     (hρ : I.Laeufe ((fragment Ast.Category.unit boundsUnit).einheit platform) ρ) :
     ∀ t c, ((ρ.zeit.zustand t).lokal c).lokale.length =
-      boundsUnit.1.length + boundsBinds ((ρ.zeit.zustand t).lokal c).pc := by
+      boundsBootCount + boundsBinds ((ρ.zeit.zustand t).lokal c).pc := by
   intro t
   induction t with
   | zero =>
@@ -109,7 +116,7 @@ theorem boundsLokale (platform : Plattform)
       change ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
         (fragment Ast.Category.unit boundsUnit).eintritte (ρ.start.assignment 0) platform
         ρ.start.regions).lokal c).lokale.length =
-        boundsUnit.1.length +
+        boundsBootCount +
           boundsBinds ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
             (fragment Ast.Category.unit boundsUnit).eintritte (ρ.start.assignment 0) platform
             ρ.start.regions).lokal c).pc
@@ -139,7 +146,6 @@ theorem boundsLokale (platform : Plattform)
                 (b.ideal_privat hbPriv c0 (ρ.zeit.zustand t) () [plan] u).1 ideal
               have hplanEq : plan = b.plan ((ρ.zeit.zustand t).lokal c0) 0 := by
                 injection planEq with h
-                exact h
               obtain ⟨_, _, _, v, foi, _, heq⟩ := haus
               rw [hplanEq] at foi
               have hstill : (b.plan ((ρ.zeit.zustand t).lokal c0) 0).aktion.Still :=
@@ -158,11 +164,10 @@ theorem boundsLokale (platform : Plattform)
                   simp only [List.getElem?_cons_zero, List.getElem?_cons_succ] at hget
                 all_goals
                   cases hget
-                  rw [ih c0]
-                  simp only [boundsBinds]
                   simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe,
-                    Function.update_self, Rahmen.halt, if_false, List.length_cons,
-                    Nat.add_zero, Nat.zero_add, Nat.add_assoc]
+                    Function.update_self, Rahmen.halt, if_false, List.length_cons]
+                  rw [ih c0]
+                  simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
               · rw [lokalEq, uEq]
                 simp only [Befehl.nach, Function.update_of_ne hc]
                 exact ih c
