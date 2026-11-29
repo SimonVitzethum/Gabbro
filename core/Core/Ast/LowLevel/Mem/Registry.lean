@@ -180,6 +180,7 @@ def GuestSpaceHostIsolationErfuellbarAussage : Prop :=
     (MemInstruction.activateSpace slot).evaluate k.plattform.ziel s entryContext = none
 
 def MeaningAussageMem : MemForm → Prop
+  | .regionAt => RegionAtMeaningAussage
   | .splitAt => SplitAtMeaningAussage
   | .splitPages => SplitPagesMeaningAussage
   | .merge => MergeMeaningAussage
@@ -215,6 +216,22 @@ def JointAussageMem : MemForm → Prop
 
 def SplitAtAussage : Prop :=
   memObligationsKern .splitAt ∧ SplitAtMeaningAussage ∧ MemErfuellbarAussage .splitAt
+
+def RegionAtErfuellbarAussage : Prop := MemErfuellbarAussage .regionAt
+
+/-- An occurrence whose computed span lies outside the held region keeps the regions and forwards
+    to the handler. This is the separate joint-satisfiability instance of the failure branch. -/
+def RegionAtElseAussage : Prop :=
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot a n handler : Nat) (region : MemRegion),
+    heldMemRegion target s c slot = some region ∧
+    ¬ (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) ∧
+    ∃ next, (MemInstruction.selectRegion slot a n handler).evaluate target s c = some next ∧
+      next.regions = (s.lokal c).regions ∧ next.result = some (.outside handler) ∧
+      next.regionContinuation = some handler
+
+def RegionAtAussage : Prop :=
+  memObligationsKern .regionAt ∧ RegionAtMeaningAussage ∧
+    RegionAtErfuellbarAussage ∧ RegionAtElseAussage
 
 def SplitPagesAussage : Prop :=
   memObligationsKern .splitPages ∧ SplitPagesMeaningAussage ∧ MemErfuellbarAussage .splitPages
@@ -257,7 +274,8 @@ def statementsMem (constructor : Lean.Name) (form : MemForm) : RegistryStatement
   jointlySatisfiable := JointAussageMem form
 
 def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
-  let form := if constructor == ``MemTree.splitAt then MemForm.splitAt
+  let form := if constructor == ``MemTree.regionAt then MemForm.regionAt
+    else if constructor == ``MemTree.splitAt then MemForm.splitAt
     else if constructor == ``MemTree.splitPages then MemForm.splitPages
     else if constructor == ``MemTree.merge then MemForm.merge
     else if constructor == ``MemTree.newSpace then MemForm.newSpace

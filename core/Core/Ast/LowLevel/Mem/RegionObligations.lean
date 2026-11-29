@@ -82,4 +82,53 @@ theorem splitAt_meaning : SplitAtMeaningAussage := by
     · intro outside
       simp only [MemInstruction.evaluate, held, Option.bind_eq_bind, Option.bind_some, if_neg outside]
 
+/-- The three spans of a computed selection cover exactly the held span and keep its backing. -/
+def PartitionAtPost (before after : MemFrame) (region : MemRegion) (slot a n : Nat) : Prop :=
+  ∃ pre selected post : MemRegion,
+    after.result = some (.selected pre selected post) ∧
+    pre.extent = ⟨region.extent.von, a⟩ ∧
+    selected.extent = ⟨a, a + n⟩ ∧
+    post.extent = ⟨a + n, region.extent.bis⟩ ∧
+    pre.backing = region.backing ∧ selected.backing = region.backing ∧ post.backing = region.backing ∧
+    after.regions = before.regions.set slot (some pre) ++ [some selected, some post] ∧
+    ∀ addr, region.extent.drin addr ↔
+      pre.extent.drin addr ∨ selected.extent.drin addr ∨ post.extent.drin addr
+
+def RegionAtMeaningAussage : Prop :=
+  ∀ target s c slot a n handler,
+    (heldMemRegion target s c slot = none →
+      (MemInstruction.selectRegion slot a n handler).evaluate target s c =
+        some { (s.lokal c) with result := some (.outside handler) }) ∧
+    ∀ region, heldMemRegion target s c slot = some region →
+      (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis →
+        ∃ next, (MemInstruction.selectRegion slot a n handler).evaluate target s c = some next ∧
+          PartitionAtPost (s.lokal c) next region slot a n) ∧
+      (¬ (region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
+        (MemInstruction.selectRegion slot a n handler).evaluate target s c =
+          some { (s.lokal c) with result := some (.outside handler) })
+
+private theorem partitionAt_post (frame : MemFrame) (slot : Nat) (region : MemRegion) (a n : Nat)
+    (inside : region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) :
+    PartitionAtPost frame (frame.selectSpan slot region a n) region slot a n := by
+  refine ⟨_, _, _, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  intro addr
+  change (region.extent.von ≤ addr ∧ addr < region.extent.bis) ↔
+    (region.extent.von ≤ addr ∧ addr < a) ∨ (a ≤ addr ∧ addr < a + n) ∨
+      (a + n ≤ addr ∧ addr < region.extent.bis)
+  omega
+
+theorem regionAt_meaning : RegionAtMeaningAussage := by
+  intro target s c slot a n handler
+  constructor
+  · intro missing
+    simp only [MemInstruction.evaluate, missing]
+  · intro region held
+    constructor
+    · intro inside
+      refine ⟨_, ?_, partitionAt_post (s.lokal c) slot region a n inside⟩
+      simp only [MemInstruction.evaluate, held]
+      rw [if_pos inside]
+    · intro outside
+      simp only [MemInstruction.evaluate, held, if_neg outside]
+
 end Gabbro.Core.Ast.LowLevel
