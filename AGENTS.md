@@ -53,14 +53,14 @@ Every piece of work belongs to exactly one layer. Putting it in the wrong layer 
 Consequences:
 
 - **The model comes first.** A construct, clause, type rule or acceptance rule changes in the Lean model first
-  (machine G, `Akzeptiert`, `gabbro_ziel` still proved), then in the checker, the compiler and
+  (`core/`: `Impl` with its error steps, `Accepted`, `gabbro_goal` still proved), then in the checker, the compiler and
   `SYNTAX.md`/`LANGUAGE.md`. A form the checker accepts and the model lacks is a checker bug. Where the model has no
   rule yet, refuse.
 - **Guarantees come from generic theorems only.** Nothing in the compiler, checker or printers exists for
   particular programs. There are no per-program Lean files and no witnesses.
 - **A decidable declared property is a capability of the language**, not user logic; once the checker decides it,
   no run-time check of it remains.
-- **Undecidability is proved, not assumed**: a declared property that the checker does not
+- **Undecidability is proved, not assumed**: a clause kind that the checker does not
   decide and that is left to an optional proof (GabbroProve) or a run-time check carries a Lean proof that no checker decides it
   (`¬ ComputablePred …`, by reduction from the halting problem over the model's program encoding), at least for
   every planned form; a decidable sub-fragment stays a checker rule. An unproved "undecidable" is a finding.
