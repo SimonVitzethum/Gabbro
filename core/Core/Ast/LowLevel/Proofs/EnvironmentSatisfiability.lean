@@ -15,9 +15,10 @@ open Gabbro.Core.Text Annahme Katalog Maschine
 /-- Frame-only code with a local flow proof satisfies locality independently of its clauses and guards. -/
 theorem Fragment.lokal_rahmen_aus_fluss (p : Fragment) (platform : Plattform)
     (rein : ∀ b ∈ p.code, b.Privat)
-    (fluss : Beobachtung.FlussLokal (p.einheit platform)) : Lokal (p.einheit platform) := by
+    (fluss : Beobachtung.FlussLokal (p.einheit platform))
+    (namen : p.funktionsnamen.Nodup) : Lokal (p.einheit platform) := by
   refine ⟨platform.katalog_wohlgeformt, fun b => Befehl.regelLokal p platform b, ⟨Aussen.zulassung_m2 _, ?_⟩,
-    fluss, ?_, ?_, ?_⟩
+    fluss, ?_, ?_, ?_, namen⟩
   · apply aussen_gueltig_aus_kontext
     intro run t s c w spur next step
     cases step with
@@ -45,8 +46,10 @@ theorem Fragment.lokal_rahmen_aus_fluss (p : Fragment) (platform : Plattform)
 /-- The frame-only rule with public locals obtains its flow proof by equality. -/
 theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
     (rein : ∀ b ∈ p.code, b.Privat)
-    (offen : p.hatGeheimeLokale = false := by rfl) : Lokal (p.einheit platform) :=
-  p.lokal_rahmen_aus_fluss platform rein (Beobachtung.fragment_fluss_lokal p platform rein offen)
+    (offen : p.hatGeheimeLokale = false := by rfl)
+    (namen : p.funktionsnamen.Nodup := by first | exact List.nodup_nil | exact List.nodup_singleton _) :
+    Lokal (p.einheit platform) :=
+  p.lokal_rahmen_aus_fluss platform rein (Beobachtung.fragment_fluss_lokal p platform rein offen) namen
 
 theorem Fragment.waechter_ohne_bedarf (p : Fragment) (platform : Plattform)
     (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none) :
@@ -66,9 +69,11 @@ theorem Fragment.waechter_ohne_bedarf (p : Fragment) (platform : Plattform)
 theorem Fragment.akzeptiert_ohne_bedarf (p : Fragment) (platform : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
     (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none)
-    (offen : p.hatGeheimeLokale = false := by rfl) : Akzeptiert (p.einheit platform) := by
+    (offen : p.hatGeheimeLokale = false := by rfl)
+    (namen : p.funktionsnamen.Nodup := by first | exact List.nodup_nil | exact List.nodup_singleton _) :
+    Akzeptiert (p.einheit platform) := by
   let E := p.einheit platform
-  refine ⟨p.lokal_rahmen platform rein offen, ?_, ?_⟩
+  refine ⟨p.lokal_rahmen platform rein offen namen, ?_, ?_⟩
   · intro run conforms
     change (∀ pred ∈ p.klauseln.voraus, _) ∧
       (∀ _ : I.Schnitt E run, ∀ pred ∈ p.klauseln.invariant, _) ∧
