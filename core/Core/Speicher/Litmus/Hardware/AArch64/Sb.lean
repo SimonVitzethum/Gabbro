@@ -119,15 +119,43 @@ abbrev sbObs (a b : SbEv) : Prop :=
   (a = iy ∧ b = ry) ∨ (a = ix ∧ b = rx) ∨ (a = ry ∧ b = wy) ∨
     (a = rx ∧ b = wx) ∨ (a = ix ∧ b = wx) ∨ (a = iy ∧ b = wy)
 
+theorem sb_kein_freigabe (a : SbEv) : ¬ sbGraph.istFreigabe a := by
+  cases a <;> simp only [Graph.istFreigabe, sbGraph, sbLab, Art.schreibt, Modus.stark, reduceCtorEq]
+
+theorem sb_kein_akquire (a : SbEv) : ¬ sbGraph.istAkquire a := by
+  cases a <;> simp only [Graph.istAkquire, sbGraph, sbLab, Art.liest, Modus.stark, reduceCtorEq]
+
 theorem sb_kein_dob (a b : SbEv) : ¬ sbGraph.dob sbZ a b := by
-  cases a <;> cases b <;>
-    simp only [Graph.dob, sbZ, Graph.coi, Graph.rfi, sbGraph, sbMo, sbRf, sbPo, sbLab,
-      Art.liest, Art.schreibt, reduceCtorEq] <;> decide
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · exact h
+  · exact h
+  · exact h.1
+  · obtain ⟨x, hx, _, _, _⟩ := h
+    rcases hx with hx | ⟨y, hy, _⟩
+    · exact hx
+    · exact hy
+  · obtain ⟨x, hx, _, _⟩ := h
+    exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
 
 theorem sb_kein_bob (a b : SbEv) : ¬ sbGraph.bob sbZ a b := by
-  cases a <;> cases b <;>
-    simp only [Graph.bob, sbZ, Graph.istFreigabe, Graph.istAkquire, Graph.coi, sbGraph,
-      sbMo, sbPo, sbLab, Art.liest, Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · obtain ⟨f, _, hf, _⟩ := h
+    exact hf
+  · exact (sb_kein_freigabe a) h.1
+  · obtain ⟨f, _, hf, _⟩ := h.2
+    exact hf
+  · exact (sb_kein_akquire a) h.1
+  · obtain ⟨f, _, hf, _, _⟩ := h.2
+    exact hf
+  · exact (sb_kein_freigabe b) h.2
+  · obtain ⟨x, _, hx, _⟩ := h
+    exact (sb_kein_freigabe x) hx
 
 theorem sb_ob_schritt {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbObs a b := by
   rcases h with h | h | h | h
