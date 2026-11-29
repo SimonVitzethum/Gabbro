@@ -288,17 +288,17 @@ private theorem ausdruck_gut (slot : Nat) (tree : Expr scope type) :
     intros; rename_i base ih slot
     simp only [expr, Fragment.anhaengen, Fragment.einzel]
     exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
-  case itemsEmpty => intro; exact gut_nil
+  case itemsEmpty => intros; simp only [itemCode]; exact gut_nil
   case itemsNext =>
     intros; rename_i head tail headIH tailIH slot
     simp only [itemCode, Fragment.anhaengen]
     exact gut_append (headIH slot) (tailIH (slot + 1))
-  case labeledEmpty => intro; exact gut_nil
+  case labeledEmpty => intros; simp only [labeledCode]; exact gut_nil
   case labeledNext =>
     intros; rename_i label head tail headIH tailIH slot
     simp only [labeledCode, Fragment.anhaengen]
     exact gut_append (headIH slot) (tailIH (slot + 1))
-  case payloadNullary => intro; exact gut_nil
+  case payloadNullary => intros; simp only [caseCode]; exact gut_nil
   case payloadValue =>
     intros; rename_i payload ih slot
     simpa only [caseCode] using ih slot
