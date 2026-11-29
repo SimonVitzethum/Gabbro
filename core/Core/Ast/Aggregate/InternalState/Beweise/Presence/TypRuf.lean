@@ -64,17 +64,19 @@ theorem TypLageL.appendSingleton {A : Scope} {la : List (Option Dynamisch)}
     have bound : ra.index < la.length := TypLageL.index_lt located ra
     rw [List.getElem?_append_left bound]
     exact located ra
-  · cases rb
-    simp only [Local.index, Nat.add_zero] at eqlb
-    rw [eqlb]
-    have bound : la.length ≤ A.length := by omega
-    rw [List.getElem?_append_right bound]
-    have sub : A.length - la.length = 0 := by omega
-    rw [sub]
-    simp only [List.getElem?_cons_zero]
-    rcases head with ⟨w, hw⟩
-    subst v
-    exact Or.inl ⟨w, rfl⟩
+  · cases rb with
+    | here =>
+        simp only [Local.index, Nat.add_zero] at eqlb
+        rw [eqlb]
+        have bound : la.length ≤ A.length := by omega
+        rw [List.getElem?_append_right bound]
+        have sub : A.length - la.length = 0 := by omega
+        rw [sub]
+        simp only [List.getElem?_cons_zero]
+        rcases head with ⟨w, hw⟩
+        subst v
+        exact Or.inl ⟨w, rfl⟩
+    | there empty => cases empty
 
 /-- The parameter bindings of a declaration, newest first after reversal. -/
 def paramScope {before : Scope} (params : List (Parameter before)) : Scope :=
@@ -116,7 +118,7 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
           | false =>
               simp only [compatible, Bool.not_false, if_true, reduceCtorEq] at h
           | true =>
-              simp only [compatible, Bool.not_true, if_false] at h
+              simp only [compatible, Bool.not_true, Bool.false_eq_true, if_false, paramTypes] at h
               cases htemp : (frame.temp slot).bind (wertIn p.written.type) with
               | none =>
                   rw [htemp] at h
@@ -156,8 +158,8 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                         · rw [List.length_reverse, tailLen]
                         · exact tailLocated
                         · exact ⟨vv, rfl⟩
-                      simpa only [List.reverse_cons, Parameter.binding, WrittenType.binding]
-                        using consLocated
+                      simpa only [List.reverse_cons, Parameter.binding, WrittenType.binding,
+                        paramScope] using consLocated
 
 /-- The constant locals at a function entry come from the caller's globals, in
     declaration order. -/
@@ -257,10 +259,16 @@ theorem typLageRufEintritt : TypLageRufEintrittAussage := by
       rw [List.getElem?_append_left bound]
       exact argLocated ra
     · rw [eqlb]
-      have bound : args.reverse.length ≤ (paramScope parameters).reverse.length + rb.index := by omega
+      have argsRevLen : args.reverse.length = (paramScope parameters).reverse.length := by
+        rw [List.length_reverse, argsLen, List.length_reverse]
+      have bound : args.reverse.length ≤ (paramScope parameters).reverse.length + rb.index := by
+        rw [argsRevLen]
+        omega
       rw [List.getElem?_append_right bound]
       have sub : (paramScope parameters).reverse.length + rb.index - args.reverse.length =
-          rb.index := by omega
+          rb.index := by
+        rw [argsRevLen]
+        omega
       rw [sub]
       exact constLocated rb
   change TypLageL (functionScope before parameters) (r.ruf name sources bind).lokale
