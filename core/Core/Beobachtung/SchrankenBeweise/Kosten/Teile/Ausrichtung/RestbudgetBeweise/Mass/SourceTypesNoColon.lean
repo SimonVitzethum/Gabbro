@@ -84,8 +84,15 @@ theorem ScopeSourceTy.append {left right : Scope}
   · exact rightClean binding member
 
 private theorem colon_not_nameStart : ¬ isNameStart ':' := by
-  unfold isNameStart isLetter
-  decide
+  intro start
+  simp only [isNameStart, isLetter] at start
+  rcases start with letter | underscore
+  · rcases letter with lower | upper | member
+    · omega
+    · omega
+    · simp only [List.mem_cons, List.mem_singleton] at member
+      rcases member with eq | eq | eq | eq | eq | eq | eq <;> cases eq
+  · cases underscore
 
 /-- A source identifier cannot begin with the generated private tag marker. -/
 theorem identifierKeinColon (name : Identifier) : ∀ suffix, name.val ≠ ':' :: suffix := by
