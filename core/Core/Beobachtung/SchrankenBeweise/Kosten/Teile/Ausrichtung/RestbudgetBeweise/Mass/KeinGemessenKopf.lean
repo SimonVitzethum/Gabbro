@@ -42,6 +42,7 @@ private theorem KeinDefiniereCode.single {b : Befehl} (none : b.funktionsname = 
     have eq : b = Befehl.definiere name ps res g skip m calls eff := Option.some.inj lookup
     rw [eq] at none
     simp only [Befehl.funktionsname] at none
+    cases none
   | succ i => simp at lookup
 
 private theorem KeinDefiniereCode.fragment_anhaengen {a b : Fragment}
@@ -67,10 +68,10 @@ private theorem option_keinDefiniere (slot : Nat) (value : OptionInitializer sco
     KeinDefiniereCode (optionCode slot value).code := by
   cases value with
   | absent =>
-    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel] using
+    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer] using
       KeinDefiniereCode.single (b := optionInstruction slot OptionInitializer.absent) rfl
   | present value fits =>
-    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel] using
+    simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer] using
       KeinDefiniereCode.append (ausdruck_keinDefiniere slot value)
         (KeinDefiniereCode.single (b := optionInstruction slot (OptionInitializer.present value fits)) rfl)
 
@@ -99,12 +100,13 @@ private theorem narrow_keinDefiniere {result scope lo hi}
       have none {b : Befehl} (member : b ∈ narrowTest source.index lower upper
           (narrowFailureCode failure).code.length) : b.funktionsname = none :=
         narrowTest_all (fun b => b.funktionsname = none) rfl (by cases lower <;> rfl)
-          (by cases upper <;> rfl) rfl rfl rfl rfl member
+          (by cases upper <;> rfl) rfl rfl rfl rfl rfl member
       have member : (Befehl.definiere name ps res g skip m calls eff) ∈
           narrowTest source.index lower upper (narrowFailureCode failure).code.length :=
         List.mem_iff_getElem?.mpr ⟨i, lookup⟩
       have this := none member
       simp only [Befehl.funktionsname] at this
+      cases this
     · cases failure with
       | void =>
         simpa only [narrowFailureCode, Fragment.einzel] using KeinDefiniereCode.single (b := Befehl.rueckVoid) rfl
@@ -172,7 +174,7 @@ theorem stmt_keinDefiniere {result before after}
   | .retOption _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact KeinDefiniereCode.append (option_keinDefiniere 0 value) (KeinDefiniereCode.single rfl)
-  | .letRegion => by
+  | .letRegion _ _ _ _ _ _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact KeinDefiniereCode.single rfl
   | .forever _ body => by
@@ -180,10 +182,10 @@ theorem stmt_keinDefiniere {result before after}
       exact KeinDefiniereCode.append (braced_keinDefiniere body) (KeinDefiniereCode.single rfl)
   | .access form => by
       simpa only [stmt, Fragment.mitScope_code] using access_keinDefiniere form
-  | .emit => by
+  | .emit _ _ _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact KeinDefiniereCode.single rfl
-  | .release => by
+  | .release _ _ _ _ _ => by
       simp only [stmt, Fragment.mitScope_code, releaseFragment, Fragment.einzel]
       exact KeinDefiniereCode.single rfl
   | .narrowElse source _ _ lower upper _ failure => by
