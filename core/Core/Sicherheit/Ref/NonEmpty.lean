@@ -23,6 +23,24 @@ theorem allSteps_singleton_of {P : State → Step → Prop} (s : State) (t : Ste
       change none = some st at hk
       cases hk
 
+theorem allSteps_double_of {P : State → Step → Prop} (s : State) (t₁ t₂ : Step)
+    (h1 : P s t₁) (h2 : P (s.after [t₁]) t₂) : AllSteps s [t₁, t₂] P := by
+  intro k st hk
+  cases k with
+  | zero =>
+      change some t₁ = some st at hk
+      cases hk
+      exact h1
+  | succ k =>
+      cases k with
+      | zero =>
+          change some t₂ = some st at hk
+          cases hk
+          exact h2
+      | succ k =>
+          change none = some st at hk
+          cases hk
+
 theorem noHB_into_one (es : List Event) (r : Event)
     (h1 : es[1]? = some r) (hrf : r.rf = none)
     (hctx : ∀ a, es[0]? = some a → a.ctx ≠ r.ctx) :
@@ -76,21 +94,27 @@ theorem noHB_into_zero (es : List Event) (a : Event)
     exact ih2k hk
 
 theorem refMemorySafeViolated : ∃ init steps, ¬ MemorySafe init steps := by
+  let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none }
-  let step : Step := .access 0 ev 0 none 0
+  let step : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  rcases h with ⟨cell, hmem, _⟩
-  change none = some cell at hmem
-  cases hmem
+  simp only [memorySafeAt] at h
+  rcases h with ⟨hu, _⟩
+  simp only [Usable] at hu
+  rcases hu with ⟨hheld, _⟩
+  change cap ∈ ([] : List Cap) at hheld
+  cases hheld
 
 theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
+  let capA : Cap := { loc := 11, gen := 0, write := true }
+  let capB : Cap := { loc := 11, gen := 0, write := false }
   let evA : Event := { ctx := 0, kind := .write, loc := 11, order := .na, value := 1, rf := none }
   let evB : Event := { ctx := 1, kind := .read, loc := 11, order := .na, value := 0, rf := none }
-  let stepA : Step := .access 0 evA 0 none 0
-  let stepB : Step := .access 1 evB 0 none 0
+  let stepA : Step := .access 0 capA evA none 0
+  let stepB : Step := .access 1 capB evB none 0
   let init : State := State.empty (fun _ => 0)
   let steps : Run := [stepA, stepB]
   refine ⟨init, steps, ?_⟩
@@ -124,13 +148,14 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
 theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   let msgOld : Msg := { qid := 3, label := 0, payload := 10 }
   let msgNew : Msg := { qid := 3, label := 0, payload := 11 }
+  let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none }
-  let step : Step := .access 0 ev 0 (some msgOld) 0
+  let step : Step := .access 0 cap ev (some msgOld) 0
   let init : State := { State.empty (fun _ => 0) with answered := [msgOld, msgNew] }
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  simp only [toctouFreeAt] at h
+  simp only [toctouFreeAt, NewestAnswer] at h
   change some msgNew = some msgOld at h
   have hne : msgNew ≠ msgOld := by
     intro heq
@@ -141,68 +166,93 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   exact hne heq
 
 theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
-  let step : Step := .send 0 { qid := 0, label := 1, payload := 5 } 0 false
+  let allocStep : Step := .alloc 0 7 1 0 .data 0 0
+  let endStep : Step := .endCtx 0
+  let cap : Cap := { loc := 7, gen := 0, write := true }
+  let cell : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  let init : State := State.empty (fun _ => 0)
+  refine ⟨init, [allocStep, endStep], ?_⟩
+  intro h
+  have h1 := h 1 endStep rfl
+  simp only [leakFreeAt] at h1
+  have hcap : cap ∈ (init.after [allocStep]).held 0 := by
+    change cap ∈ [cap]
+    simp only [List.mem_cons]
+    left
+    rfl
+  have hne := h1 cap hcap cell (by rfl) (by rfl)
+  exact hne rfl
+
+theorem refNoDownFlowViolated : ∃ init steps, ¬ NoDownFlow init steps := by
+  let step : Step := .send 0 { qid := 0, label := 1, payload := 5 } 0 false none
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  simp only [leakFreeAt] at h
+  simp only [noDownFlowAt] at h
   rcases h with h | h <;> cases h
 
 theorem refCryptoHygienicViolated : ∃ init steps, ¬ CryptoHygienic init steps := by
-  let allocStep : Step := .alloc 0 7 1 .key 0
+  let allocStep : Step := .alloc 0 7 1 1 .key 0 0
+  let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none }
-  let accessStep : Step := .access 0 ev 0 none 0
+  let accessStep : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
-  let cellVal : Cell := { value := 0, owner := 0, gen := 0, label := 1, kind := .key, live := true }
+  let cellVal : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 1, kind := .key, purpose := 0, state := .live }
   refine ⟨init, [allocStep, accessStep], ?_⟩
   intro h
   have h1 := h 1 accessStep rfl
   simp only [cryptoHygienicAt] at h1
-  have hmem : (init.after [allocStep]).mem 7 = some cellVal := by rfl
-  have hc := h1 cellVal hmem
+  have hc := h1 cellVal (by rfl)
   exact hc rfl
 
 theorem refErasureViolated : ∃ init steps, ¬ Erasure init steps := by
-  let allocStep : Step := .alloc 0 7 1 .data 0
-  let writeEv : Event := { ctx := 0, kind := .write, loc := 7, order := .na, value := 5, rf := none }
-  let writeStep : Step := .access 0 writeEv 0 none 0
-  let freeStep : Step := .free 0 7 0
-  let init : State := State.empty (fun _ => 0)
-  let cellVal : Cell := { value := 5, owner := 0, gen := 0, label := 1, kind := .data, live := true }
-  refine ⟨init, [allocStep, writeStep, freeStep], ?_⟩
+  let secretCell : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live }
+  let init : State :=
+    { State.empty (fun _ => 0) with
+      cells := fun l => if l = 7 then some secretCell else none,
+      word := fun l => if l = 7 then 5 else 0 }
+  let step : Step := .switchDomain 0 1
+  refine ⟨init, [step], ?_⟩
+  apply notAllSteps_of_notAt
   intro h
-  have h2 := h 2 freeStep rfl
-  simp only [erasureAt] at h2
-  have hmem : (init.after [allocStep, writeStep]).mem 7 = some cellVal := by rfl
-  have hc := h2 cellVal hmem
-  rcases hc with hc | hc <;> cases hc
+  simp only [erasureAt, SecretsErased] at h
+  have hw := h 7 secretCell rfl rfl (by decide)
+  change 5 = 0 at hw
+  cases hw
 
 theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }
-  let step : Step := .grant 0 1 cap
+  let step : Step := .grant 0 1 cap none
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  simp only [confinementAt] at h
-  change cap ∈ ([] : List Cap) at h
-  cases h
+  simp only [confinementAt, Usable] at h
+  rcases h with ⟨hheld, _⟩
+  change cap ∈ ([] : List Cap) at hheld
+  cases hheld
 
-theorem refTimeIsolationViolated : ∃ iso init steps, ¬ TimeIsolation iso init steps := by
-  let iso : Domain → Domain → Prop := fun _ _ => True
-  let step : Step := .clockRead 0 5
+theorem refTimeIsolationViolated : ∃ iso runs, ¬ TimeIsolation iso runs := by
+  let iso : Domain → Prop := fun _ => True
+  let ra : Run := [.clockRead 0 5]
+  let rb : Run := [.clockRead 0 7]
+  let runs : State × Run → Prop := fun p => p.2 = ra ∨ p.2 = rb
   let init : State := State.empty (fun _ => 0)
-  refine ⟨iso, init, [step], ?_⟩
-  apply notAllSteps_of_notAt
-  intro h
-  simp only [timeIsolationAt] at h
-  have hEq := h ⟨0, trivial⟩
-  cases hEq
+  refine ⟨iso, runs, ?_⟩
+  intro hTI
+  have hdur : durOf 0 init ra = durOf 0 init rb := by rfl
+  have hobs := hTI (init, ra) (init, rb) (Or.inl rfl) (Or.inr rfl) 0 trivial hdur
+  change [5] = [7] at hobs
+  injection hobs with hhead
+  cases hhead
 
 theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init steps := by
   let budget : Domain → Option Nat := fun _ => some 0
-  let step : Step := .alloc 0 7 0 .data 1
+  let step : Step := .alloc 0 7 1 0 .data 0 1
   let init : State := State.empty (fun _ => 0)
   refine ⟨budget, init, [step], ?_⟩
   intro hB
@@ -213,8 +263,8 @@ theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init
 theorem refNIViolated : ∃ runs, ¬ NI runs := by
   let msg1 : Msg := { qid := 0, label := 0, payload := 1 }
   let msg2 : Msg := { qid := 0, label := 0, payload := 2 }
-  let r₁ : Run := [.send 0 msg1 0 false]
-  let r₂ : Run := [.send 0 msg2 0 false]
+  let r₁ : Run := [.send 0 msg1 0 false none]
+  let r₂ : Run := [.send 0 msg2 0 false none]
   let runs : Run → Prop := fun r => r = r₁ ∨ r = r₂
   refine ⟨runs, ?_⟩
   intro hNI
@@ -231,33 +281,74 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
 theorem refSatisfyingRunNonTrivial :
     ∃ init steps, steps ≠ [] ∧
       MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
-      LeakFree init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
-      Confinement init steps := by
-  let step : Step := .alloc 0 7 0 .data 0
+      LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧
+      Erasure init steps ∧ Confinement init steps := by
+  let cap : Cap := { loc := 1, gen := 0, write := true }
+  let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none }
+  let allocStep : Step := .alloc 0 1 1 0 .data 0 0
+  let accessStep : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
-  let steps : Run := [step]
-  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  let steps : Run := [allocStep, accessStep]
+  let dataCell : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
-    change [step] = [] at h
+    change [allocStep, accessStep] = [] at h
     cases h
-  · exact allSteps_singleton_of init step trivial
-  · intro i j hRace
+  · apply allSteps_double_of
+    · intro b cell hmem hlive
+      change none = some cell at hmem
+      cases hmem
+    · constructor
+      · constructor
+        · change cap ∈ [cap]
+          simp only [List.mem_cons]
+          left
+          rfl
+        · exact ⟨dataCell, rfl, rfl, rfl⟩
+      · refine ⟨dataCell, rfl, by decide, by decide, ?_⟩
+        intro hwrite
+        rfl
+  · have hes : (init.after steps).events = [ev] := by rfl
+    intro i j hRace
     rcases hRace with ⟨a, b, ha, hb, hconf, hatom, hnot1, hnot2⟩
-    change none = some a at ha
-    cases ha
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
+    rw [hes] at ha hb
+    cases i with
+    | zero =>
+        cases j with
+        | zero =>
+            change some ev = some a at ha
+            change some ev = some b at hb
+            cases ha
+            cases hb
+            simp only [Conflict] at hconf
+            rcases hconf with ⟨_, hctx, _⟩
+            exact hctx rfl
+        | succ j =>
+            change none = some b at hb
+            cases hb
+    | succ i =>
+        change none = some a at ha
+        cases ha
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · apply allSteps_double_of
+    · trivial
+    · intro cell hc
+      change some dataCell = some cell at hc
+      cases hc
+      decide
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
 
 theorem refNonEmpty : RefNonEmptyStatement := by
   refine ⟨refMemorySafeViolated, refRaceFreeViolated, refToctouFreeViolated,
-    refLeakFreeViolated, refCryptoHygienicViolated, refErasureViolated,
-    refConfinementViolated, refTimeIsolationViolated, refBudgetsMetViolated,
-    refNIViolated, ?_⟩
+    refLeakFreeViolated, refNoDownFlowViolated, refCryptoHygienicViolated,
+    refErasureViolated, refConfinementViolated, refTimeIsolationViolated,
+    refBudgetsMetViolated, refNIViolated, ?_⟩
   rcases refSatisfyingRunNonTrivial with
-    ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hcrypto, herasure, hconf⟩
-  exact ⟨init, steps, hmem, hrace, htoctou, hleak, hcrypto, herasure, hconf⟩
+    ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hnd, hcrypto, herasure, hconf⟩
+  exact ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hnd, hcrypto, herasure, hconf⟩
 
 end Gabbro.Core.Ref
