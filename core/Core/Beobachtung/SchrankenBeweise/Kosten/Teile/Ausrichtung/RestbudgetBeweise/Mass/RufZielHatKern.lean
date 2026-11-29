@@ -34,7 +34,7 @@ private theorem functionCodeRufe {result scope} (measure : Option (Measure scope
     [Befehl.rueckVoid]) sites
   cases measure with
   | none =>
-      simp only [measurePrologue]
+      simp only [measurePrologue, Fragment.anhaengen_code, Fragment.einzel_code]
       rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
       refine ⟨RufeAusQuelle.nil sites,
         RufeAusQuelle.mono sub (braced_rufe_herkunft body), ?_⟩
@@ -43,7 +43,7 @@ private theorem functionCodeRufe {result scope} (measure : Option (Measure scope
       | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
       | succ i => simp at lookup
   | some m =>
-      simp only [measurePrologue]
+      simp only [measurePrologue, Fragment.anhaengen_code, Fragment.einzel_code]
       rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
       refine ⟨ausdruck_keinRufe 0 m.expression sites, ?_,
         RufeAusQuelle.mono sub (braced_rufe_herkunft body), ?_⟩
@@ -74,15 +74,14 @@ private theorem asyncFragmentRufe (name : Identifier) (params : List (Ty .value)
     ([Befehl.lesen 0 0, Befehl.blockEnde 1] ++ asyncPollPrologue name params 0 ++
       body.code)) sites
   rw [RufeAusQuelle.append_iff, RufeAusQuelle.append_iff, RufeAusQuelle.append_iff]
-  repeat' constructor
-  all_goals first
-    | exact hbody
-    | exact RufeAusQuelle.vonListe (asyncPrologue_keinRufe name params 0)
-    | exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
+  refine ⟨?_, ?_, ?_, hbody⟩
+  · exact RufeAusQuelle.einfach
+      (b := asyncFunctionHeader name params result globals effects (asyncPollBody name params body))
+      (by intro n a bi h; cases h) (sites := sites)
+  · exact RufeAusQuelle.vonListe (fun b mem n a bi h => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+      rcases mem with rfl | rfl <;> cases h)
+  · exact RufeAusQuelle.vonListe (asyncPrologue_keinRufe name params 0)
 
 private theorem declRufe {before after} (d : Decl before after) (sites : List CallSite)
     (sub : ∀ site ∈ deklSites d, site ∈ sites) : RufeAusQuelle (decl d).code sites := by
@@ -90,55 +89,41 @@ private theorem declRufe {before after} (d : Decl before after) (sites : List Ca
   | constant name written _ value _ _ =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code,
         RufeAusQuelle.append_iff]
-      repeat' constructor
-      all_goals first
-        | exact ausdruck_keinRufe _ value sites
-        | exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
+      exact ⟨ausdruck_keinRufe 0 value sites,
+        RufeAusQuelle.einfach
+          (b := Befehl.bindeWert 0 written.type true)
+          (by intro n a bi h; cases h) (sites := sites)⟩
   | function name ordinary parameters result valid measure body distinct returns effects =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.anhaengen_code, Fragment.einzel_code]
-      refine RufeAusQuelle.append_iff.mpr ?_
-      constructor
-      · exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
-      · exact functionCodeRufe measure body sites sub
+      exact RufeAusQuelle.append_iff.mpr
+        ⟨RufeAusQuelle.einfach
+            (b := functionInstruction before name parameters result measure.isSome
+              (functionCode result measure body) (declaredEffects effects))
+            (by intro n a bi h; cases h) (sites := sites),
+          functionCodeRufe measure body sites sub⟩
   | record exported name fields valid distinct =>
       simp only [decl, deklSites, UnitBody.callSites]
-      exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
-  | tagged name first tail _ _ =>
-      exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
+      exact RufeAusQuelle.einfach
+        (b := Befehl.definiereRecord name.val (recordLabels fields) (recordTypes fields))
+        (by intro n a bi h; cases h) (sites := sites)
+  | tagged exported name first tail valid distinct =>
+      simp only [decl, deklSites, UnitBody.callSites]
+      exact RufeAusQuelle.einfach
+        (b := Befehl.definiereVariante name.val (variantLabels (first :: tail))
+          (variantPayloads (first :: tail)))
+        (by intro n a bi h; cases h) (sites := sites)
   | table item =>
-      exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
+      simp only [decl, deklSites, UnitBody.callSites]
+      exact RufeAusQuelle.einfach (b := tableInstruction item)
+        (by intro n a bi h; cases h) (sites := sites)
   | effectGroup item =>
-      exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
-  | environment name abi row _ =>
-      exact (by
-            intro name args bind i lookup
-            cases i with
-            | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
-            | succ i => simp at lookup)
+      simp only [decl, deklSites, UnitBody.callSites]
+      exact RufeAusQuelle.einfach (b := Befehl.definiereEffektgruppe item.resolved)
+        (by intro n a bi h; cases h) (sites := sites)
+  | environment name abi row secret =>
+      simp only [decl, deklSites, UnitBody.callSites]
+      exact RufeAusQuelle.einfach (b := Befehl.waehleUmgebung name abi row)
+        (by intro n a bi h; cases h) (sites := sites)
   | asyncFunction args =>
       simp only [decl, deklSites, UnitBody.callSites, Fragment.mitScope_code]
       exact asyncFragmentRufe args.1.name
