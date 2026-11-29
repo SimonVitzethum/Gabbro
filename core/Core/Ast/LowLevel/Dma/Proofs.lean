@@ -29,11 +29,18 @@ theorem dmaAt_meaning : DmaAtMeaningAussage := by
   · by_cases inside : 0 < length ∧ offset + length ≤ value.length
     · simp only [DmaValue.at, inside, if_true, DmaAtResultAussage]
       refine ⟨rfl, rfl, ?_, ?_, ?_⟩
-      · omega
-      · omega
+      · change value.address ≤ value.address + offset
+        omega
+      · change value.address + offset + length ≤ value.address + value.length
+        omega
       · intro valid
         rcases valid with ⟨session, found, live, regionEq, positive, lower, upper⟩
-        refine ⟨session, found, live, regionEq, ?_, ?_, ?_⟩ <;> omega
+        refine ⟨session, found, live, regionEq, ?_, ?_, ?_⟩
+        · exact inside.1
+        · change session.region.extent.von ≤ value.address + offset
+          omega
+        · change value.address + offset + length ≤ session.region.extent.bis
+          omega
     · simp only [DmaValue.at, inside, if_false, DmaAtResultAussage]
 
 def LendYieldAussage : Prop :=
@@ -57,7 +64,7 @@ theorem lend_yields_dmaValue : LendYieldAussage := by
   · rw [found]
     rfl
   · refine ⟨⟨region, .live, []⟩, found, rfl, rfl, ?_, ?_, ?_⟩
-    · omega
+    · exact Nat.sub_pos_of_lt spanNonempty
     · exact Nat.le_refl _
     · change region.extent.von + (region.extent.bis - region.extent.von) ≤ region.extent.bis
       rw [Nat.add_sub_of_le (Nat.le_of_lt spanNonempty)]
@@ -74,7 +81,7 @@ private def dmaExampleOutsideName : Identifier :=
 private def dmaExampleDevice : Objekt := ⟨.virtio, 3⟩
 
 private def dmaExampleSession : LoanSession :=
-  ⟨⟨⟨5, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩
+  ⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩
 
 private def dmaExampleValue : DmaValue := ⟨0, dmaExampleDevice, 0, 4096⟩
 
@@ -84,7 +91,7 @@ private def dmaExampleSessions : Objekt → Option LoanSession :=
 private theorem dmaExampleValid : DmaValue.valid dmaExampleSessions dmaExampleValue := by
   unfold DmaValue.valid dmaExampleSessions dmaExampleValue dmaExampleSession dmaExampleDevice
   simp only [eq_self, if_true]
-  refine ⟨⟨⟨⟨5, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> omega
+  refine ⟨⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> omega
 
 def DmaAtErfuellbarAussage : Prop :=
   ∃ (value part : DmaValue) (offset length : Nat) (handler : Identifier),
@@ -97,8 +104,9 @@ theorem dmaAt_erfuellbar : DmaAtErfuellbarAussage := by
     dmaExampleOutsideName, ?_, rfl, rfl, rfl, rfl⟩
   unfold DmaValue.at
   rw [if_pos]
+  · change 0 < (512 : Nat) ∧ 1024 + 512 ≤ 4096
+    omega
   · rfl
-  · omega
 
 def DmaAtElseErfuellbarAussage : Prop :=
   ∃ (value : DmaValue) (offset length : Nat) (handler : Identifier),
@@ -108,8 +116,9 @@ theorem dmaAtElse_erfuellbar : DmaAtElseErfuellbarAussage := by
   refine ⟨⟨0, dmaExampleDevice, 0, 4096⟩, 4000, 200, dmaExampleOutsideName, ?_⟩
   unfold DmaValue.at
   rw [if_neg]
+  · change ¬ (0 < (200 : Nat) ∧ 4000 + 200 ≤ 4096)
+    omega
   · rfl
-  · omega
 
 def DmaAtAussage : Prop :=
   LendYieldAussage ∧ DmaAtMeaningAussage ∧ DmaAtErfuellbarAussage ∧ DmaAtElseErfuellbarAussage
@@ -156,7 +165,7 @@ theorem dmaAddr_write_only_dma : DmaAddrWriteAussage := by
           have valueEq : dmaValue = value := congrArg Prod.snd pairEq
           subst decl
           subst value
-          exact ⟨hfield, hvalue, same, rfl, rfl⟩
+          exact ⟨rfl, rfl, same, fieldDecl.named, rfl⟩
         · cases elaborated
   · intro decl loans value written
     rcases written.1 with ⟨session, found, live, regionEq, positive, lower, upper⟩
