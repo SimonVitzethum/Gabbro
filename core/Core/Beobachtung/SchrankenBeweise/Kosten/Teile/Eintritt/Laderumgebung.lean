@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Bindung
 public import Core.Ast.Semantik.Runtime.Walk
+public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
 import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
 import Core.Annahme.HostedLauf
 import Core.Sicherheit.Laufkonstruktion
@@ -13,6 +14,20 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast
 open Ast.Semantik Maschine Katalog Annahme
+
+/-- Loading and restart both enter the initial source scope at instruction zero. -/
+theorem EintrittSegmentAussage.startRahmen_typisiert {P : Plattform} {u : UnitMitSchranken}
+    {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {s : Zustand}
+    (segment : EintrittSegmentAussage P u ρ a b)
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    (cut : ρ.zeit.zustand a = some s) :
+    (s.lokal eintritt).Aktiv ∧ (s.lokal eintritt).pc = 0 ∧
+      (s.lokal eintritt).traegt leereUmgebung := by
+  obtain ⟨_, _, boot⟩ := segment.startRahmen run cut
+  rw [boot]
+  refine ⟨⟨rfl, rfl⟩, rfl, ?_⟩
+  intro _ localRef
+  cases localRef
 
 private def schemaUnit (name : Identifier) : Ast.Unit :=
   ⟨[recordBinding name []], .step
