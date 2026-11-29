@@ -45,16 +45,19 @@ theorem seqBand_of_versorgung {code : List Befehl} {rows : KostenRestProfil}
     obtain ⟨row, next, hrow, hnext, fest, paesse⟩ := folge.2 i hi b head seq
     refine ⟨row, next, ?_, ?_, seqWert_abfall fest paesse counts⟩
     · rw [List.getElem?_map, hrow]
+      rfl
     · rw [List.getElem?_map, hnext]
+      rfl
   · intro b counts last seq
     obtain ⟨row, hrow, fest, paesse⟩ := ende b last seq
     refine ⟨row, ?_, paesse, seqWert_abfall fest paesse counts⟩
-    rw [List.getElem?_map, List.length_map, ← folge.1]
-    exact hrow
+    rw [List.getElem?_map, hrow]
+    rfl
   · intro nonempty
     obtain ⟨first, hfirst, bound, paesse⟩ := start nonempty
     refine ⟨first, ?_, ?_, ?_⟩
     · rw [List.getElem?_map, hfirst]
+      rfl
     · simp only [KostenRestZeile.zahle]
       omega
     · simpa only [KostenRestZeile.zahle] using paesse
@@ -78,8 +81,10 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
   · intro i b counts hi head seq
     rw [List.length_append] at hi
     by_cases left : i < c1.length
-    · by_cases strict : i + 1 < c1.length
-      ·         obtain ⟨row, next, hrow, hnext, drop⟩ := folge1 i b counts strict head seq
+    · have head1 : c1[i]? = some b := by
+        rwa [List.getElem?_append_left left] at head
+      by_cases strict : i + 1 < c1.length
+      · obtain ⟨row, next, hrow, hnext, drop⟩ := folge1 i b counts strict head1 seq
         refine ⟨row, next, ?_, ?_, drop⟩
         · rw [List.getElem?_append_left (by rw [len1]; exact left)]
           exact hrow
