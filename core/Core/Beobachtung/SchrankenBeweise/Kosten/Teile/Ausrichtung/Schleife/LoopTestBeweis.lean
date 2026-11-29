@@ -34,7 +34,7 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
           some (bodyRow.wert counts)) ∧
         (∀ counts, kostenRestAmOrt u.baum depth (r.pc + skip) r.funktion counts =
           some (exitRow.wert counts)) := by
-  intro depth current here
+  intro r depth current here
   obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
   obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ :=
