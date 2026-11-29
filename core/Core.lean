@@ -37,6 +37,7 @@ public import Core.Katalog.Rows.EccMemory
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
+public import Core.Linken.Chirurgie.EintrittBand
 meta import Core.Waechter.CheckConfig
 public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
