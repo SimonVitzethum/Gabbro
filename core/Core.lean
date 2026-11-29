@@ -335,7 +335,6 @@ public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.LoweringAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
-public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound

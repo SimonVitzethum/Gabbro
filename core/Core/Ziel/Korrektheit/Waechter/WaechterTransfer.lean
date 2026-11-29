@@ -116,7 +116,7 @@ theorem unbekanntInt_mem (code : List Befehl) (slot : Nat) (b : Befehl)
 /-- An outside question poisons its answer slot for integers: the answer value is unknown. -/
 theorem aussenFrage_poisonInt (code : List Befehl) (ziel : Nat)
     (operation : Gabbro.Core.Katalog.AussenOperation) (args : List Nat)
-    (hmem : Befehl.aussen (.frage ziel operation args) ∈ code) :
+    (hmem : Befehl.aussen (.frage ziel umgebung slot operation) ∈ code) :
     slotUnbekanntInt code ziel = true := by
   apply unbekanntInt_mem code ziel _ _ hmem
   simp only [beitragInt, schreibtTemp, List.mem_cons_self, if_true]
@@ -209,7 +209,7 @@ theorem umgebungText_unbekannt (code : List Befehl) (slot : Nat)
 /-- An outside question poisons its answer slot for text lengths. -/
 theorem aussenFrage_poisonText (code : List Befehl) (ziel : Nat)
     (operation : Gabbro.Core.Katalog.AussenOperation) (args : List Nat)
-    (hmem : Befehl.aussen (.frage ziel operation args) ∈ code) :
+    (hmem : Befehl.aussen (.frage ziel umgebung slot operation) ∈ code) :
     slotUnbekanntText code ziel = true := by
   apply unbekanntText_mem code ziel _ _ hmem
   simp only [beitragText, schreibtTemp, List.mem_cons_self, if_true]

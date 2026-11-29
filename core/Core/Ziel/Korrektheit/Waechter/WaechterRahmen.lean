@@ -264,13 +264,13 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                   exact hnpriv (Befehl.privat_von_kein_zugriff h1 h2 hc)
                 obtain ⟨form, rfl⟩ := h3
                 cases form with
-                | frage ziel operation args =>
+                | frage ziel umgebung slot operation =>
                     simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                       AussenfrageformKlasse] at ideal'
                     rcases ideal' with ⟨_, same, refuse⟩ | ⟨_, vv, _, same, granted⟩
                     · have hpe : plan = Semantik.plan := (List.cons.inj same).1
                       have hU : u =
-                          (Befehl.aussen (.frage ziel operation args)).form.verweigert
+                          (Befehl.aussen (.frage ziel umgebung slot operation)).form.verweigert
                             c s := refuse
                       have huF : ∀ c', RahmenErfuellt p.code (u.lokal c') := by
                         intro c'
@@ -283,12 +283,12 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                       exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hplan hfa heq
                     · have hpe : plan =
                           (Befehl.aussen
-                            (.frage ziel operation args)).form.plan
+                            (.frage ziel umgebung slot operation)).form.plan
                             (s.lokal c) vv := (List.cons.inj same).1
                       have hU : u = (Befehl.aussen
-                          (.frage ziel operation args)).form.zugriffNach c s vv := granted
+                          (.frage ziel umgebung slot operation)).form.zugriffNach c s vv := granted
                       have hue : (Befehl.aussen
-                          (.frage ziel operation args)).form.uebertrag
+                          (.frage ziel umgebung slot operation)).form.uebertrag
                           (s.lokal c) (Ast.Semantik.Zustand.regionLive s) vv =
                           (s.lokal c).weiter :=
                         aussenUebertrag_weiter _ _ _ _
@@ -300,7 +300,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                             rw [hU]
                             show (((Function.update s.lokal c
                               ((Befehl.aussen
-                                (.frage ziel operation args)).form.uebertrag
+                                (.frage ziel umgebung slot operation)).form.uebertrag
                                 (s.lokal c) (Ast.Semantik.Zustand.regionLive s) vv))) c) =
                               ((s.lokal c).weiter)
                             rw [hue, Function.update_self]
@@ -310,7 +310,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                             rw [hU]
                             show (((Function.update s.lokal c
                               ((Befehl.aussen
-                                (.frage ziel operation args)).form.uebertrag
+                                (.frage ziel umgebung slot operation)).form.uebertrag
                                 (s.lokal c) (Ast.Semantik.Zustand.regionLive s) vv))) c') =
                               (s.lokal) c'
                             rw [hue, Function.update_of_ne heq2]

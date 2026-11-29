@@ -80,7 +80,7 @@ def schreibtTemp : Befehl → List Nat
   | .baueRecord dst _ _ _ _ | .liesRecordFeld dst _ _ _ _ | .baueVariante dst _ _ _ _
   | .textLiteral dst _ | .textConcat dst _ _ | .textIndex dst _ | .substring dst _
   | .textLength dst _ | .optionIstBesetzt dst _ => [dst]
-  | .aussen (.frage ziel _ _) => [ziel]
+  | .aussen (.frage ziel _ _ _) => [ziel]
   | .aussen (.verbrauche ziel) => [ziel]
   | .zugriff z => z.zielSlots
   | .faden f => f.zielSlots

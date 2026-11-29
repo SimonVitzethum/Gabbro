@@ -8,6 +8,7 @@ public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
 public import Core.Ast.Declaration.AsyncFrame
+public import Core.Beobachtung.Projektion
 
 @[expose] public section
 
@@ -365,6 +366,14 @@ def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
   ⟨p.klauseln, fun s op args => ∃ c b, kopf p.code s c = some b ∧
     b.guard (s.lokal c) = some ⟨op, args⟩⟩
 
+/-- The channels the loader hands to the entry frame: exactly the public channels of the
+    unit's endpoint labels (`Beobachtung.niedereAussensicht`). A secret channel yields no
+    handle, so a question over it is refused and two low-equal starts give equal frames. -/
+def Fragment.oeffentlicheKanaele (p : Fragment) (start : AussenStart) :
+    Endpunkt → Nat → Option Handle :=
+  (Beobachtung.niedereAussensicht ({ endpunkt := p.endpunktEtikett } : Etiketten Zelle)
+    start.outside).2.1
+
 /-- The current forms each take one concrete step at their linearisation point. State
     matching is equality at those points and the number of private steps is zero. -/
 def Fragment.einheit (p : Fragment) (platform : Plattform)
@@ -374,8 +383,10 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   einrichtung := einrichtung p.eingang p.eintritte p.speicher
   system := system p.code grenzen.stapel
   startdaten := fun start => startdaten p.eingang p.eintritte (start.assignment 0) platform start.regions
+    (p.oeffentlicheKanaele start)
   startmedium := startmedium
   laden := fun start image => laden p.eingang p.eintritte p.speicher platform start image grenzen.speicher
+    (p.oeffentlicheKanaele start)
   lokalerBezug := Eq
   stotterLaenge := fun _ => 0
   quelltabellen := p.tabellen
