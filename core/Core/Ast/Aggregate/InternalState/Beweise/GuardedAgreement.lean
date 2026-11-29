@@ -78,3 +78,8 @@ theorem guardedNumericFactAgreement : GuardedNumericFactAgreementAussage := by
   | _ => cases relevant
 
 end Gabbro.Core.Ast.InternalState
+
+#check decide_true
+#check decide_false
+#check decide_eq_true_eq
+#check decide_iff
