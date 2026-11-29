@@ -69,8 +69,9 @@ theorem Rahmen.BewachterLauf.anhaengen (pre : Rahmen.BewachterLauf code first mi
   | ende => exact fun post => post
   | weiter step checked _ ih => exact fun post => .weiter step checked (ih post)
 
-private theorem Rahmen.Lauf.ersterSchritt (walk : Rahmen.Lauf code start finish) :
-    start = finish ∨ ∃ next, Rahmen.Schritt code start next ∧ Rahmen.Lauf code next finish := by
+private theorem Rahmen.Lauf.ersterSchritt {code : List Befehl} {first finish : Rahmen}
+    (walk : Rahmen.Lauf code first finish) :
+    first = finish ∨ ∃ next, Rahmen.Schritt code first next ∧ Rahmen.Lauf code next finish := by
   induction walk with
   | start => exact .inl rfl
   | schritt _ step ih =>
@@ -79,8 +80,8 @@ private theorem Rahmen.Lauf.ersterSchritt (walk : Rahmen.Lauf code start finish)
       exact .inr ⟨_, step, .start⟩
     · exact .inr ⟨next, first, rest.schritt step⟩
 
-private theorem Rahmen.Schritt.eindeutig (left : Rahmen.Schritt code start a)
-    (right : Rahmen.Schritt code start b) : a = b := by
+private theorem Rahmen.Schritt.eindeutig {code : List Befehl} {first a b : Rahmen}
+    (left : Rahmen.Schritt code first a) (right : Rahmen.Schritt code first b) : a = b := by
   obtain ⟨i, _, _, lookup, rfl⟩ := left
   obtain ⟨j, _, _, lookup', rfl⟩ := right
   cases Option.some.inj (lookup.symm.trans lookup')
@@ -89,8 +90,9 @@ private theorem Rahmen.Schritt.eindeutig (left : Rahmen.Schritt code start a)
 /-- If an observed evaluation reaches the end of the allowed prefix, every
     frame evaluation in that prefix follows its checked steps. -/
 theorem Rahmen.BewachterLauf.waechter
-    (observed : Rahmen.BewachterLauf code start last) (endOfPrefix : code[last.pc]? = none) :
-    start.WaechterHalten code := by
+    {code : List Befehl} {first last : Rahmen}
+    (observed : Rahmen.BewachterLauf code first last) (endOfPrefix : code[last.pc]? = none) :
+    first.WaechterHalten code := by
   revert endOfPrefix
   induction observed with
   | ende =>
@@ -123,14 +125,14 @@ theorem kostenLauf_bewachterSchritt {P : Plattform} {u : UnitMitSchranken}
     {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)}
     (accepted : Akzeptiert (einheitMitSchranken P u))
     (run : Laeufe (einheitMitSchranken P u) h ρ)
-    {t : Nat} {s : Zustand} {c : Kontext} {prefix suffix : List Befehl}
+    {t : Nat} {s : Zustand} {c : Kontext} {prefixCode suffix : List Befehl}
     {next last : Rahmen}
     (loaded : ρ.zeit.zustand t = some s)
-    (code : (programm u.baum).code = prefix ++ suffix)
+    (code : (programm u.baum).code = prefixCode ++ suffix)
     (status : s.status c = .laeuft)
-    (step : Rahmen.Schritt prefix (s.lokal c) next)
-    (rest : Rahmen.BewachterLauf prefix next last) :
-    Rahmen.BewachterLauf prefix (s.lokal c) last := by
+    (step : Rahmen.Schritt prefixCode (s.lokal c) next)
+    (rest : Rahmen.BewachterLauf prefixCode next last) :
+    Rahmen.BewachterLauf prefixCode (s.lokal c) last := by
   refine .weiter step ?_ rest
   intro b lookup g guard
   obtain ⟨_, stopped, returned, _, _⟩ := step
@@ -148,6 +150,7 @@ private theorem kostenStatus_imTakt {P : Plattform} {u : UnitMitSchranken}
     s.status c = .laeuft := by
   have step := ρ.zeit.takt t
   rw [loaded, tick] at step
+  generalize ρ.zeit.zustand (t + 1) = after at step
   cases step with
   | wartet mark _ _ => cases mark
   | schritt mark step =>
