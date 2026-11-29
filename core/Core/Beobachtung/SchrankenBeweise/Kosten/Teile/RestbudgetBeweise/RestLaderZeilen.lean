@@ -196,7 +196,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
               split at value
               · rename_i agrees
                 have owner : place.name = none := name_none_of_map place.name agrees
-                simp only [Option.some.injEq] at value
+                have eqv : place.zeile.wert counts = v := Option.some.inj value
                 subst v
                 obtain ⟨found, selected, inner, declRows, _, foundMain, _, hdecls, same⟩ :=
                   unitRestProfil_zerlegung hrows
