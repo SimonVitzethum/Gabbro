@@ -1,6 +1,7 @@
 module
 
 public import Core.Linken.Chirurgie.SegmentStimmt
+public import Core.Linken.Chirurgie.Eintritt
 
 @[expose] public section
 
