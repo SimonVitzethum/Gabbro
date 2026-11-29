@@ -111,9 +111,9 @@ theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
       Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run,
       List.length_cons]
   all_goals
-    simp only [List.length_cons]
     repeat' first
     | split
+    | simp only [List.length_cons]
     | omega
     | exact Nat.le_refl _
 
