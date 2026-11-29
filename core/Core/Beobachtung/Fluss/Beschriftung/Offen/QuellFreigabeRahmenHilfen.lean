@@ -190,14 +190,41 @@ theorem view_freigabeSicht {l r} (h : P.rahmenSicht B l = P.rahmenSicht B r) :
     P.freigabeSicht l = P.freigabeSicht r := by
   simpa only [Fragment.rahmenSicht, codeAnyRelease, if_true] using congrArg (fun v : Rahmen => v.ausgaben) h
 
+private theorem ruf_kanaele (frame : Rahmen) (name : Identifier) (sources : List (Ty .value))
+    (bind : Option (Ty .value)) :
+    (frame.ruf name sources bind).kanaele = frame.kanaele := by
+  simp only [Rahmen.ruf, Id.run]
+  repeat
+    first
+    | rfl
+    | split
+
+private theorem eintrittArgumente_kanaele {frame : Rahmen} {types : List (Ty .value)}
+    {entry : Rahmen} (h : frame.eintrittArgumente types = some entry) :
+    entry.kanaele = frame.kanaele := by
+  unfold Rahmen.eintrittArgumente at h
+  split at h
+  · cases h
+    rfl
+  · split at h
+    · cases h
+      rfl
+    · cases h
+
 theorem auswerten_kanaele (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
     (b.auswerten r live).kanaele = r.kanaele := by
-  unfold Befehl.auswerten
   cases b <;>
-    simp only [Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt, Rahmen.ruf,
-      Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.pass, Rahmen.eintrittArgumente,
-      Rahmen.bindeRegion, Id.run] <;>
-    repeat' split <;> rfl
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+      Rahmen.pass, Rahmen.setzeMass, ruf_kanaele, Rahmen.rueckkehr,
+      Rahmen.bindeRegion, Id.run]
+  all_goals
+    repeat
+      first
+      | rfl
+      | split
+      | rw [ruf_kanaele]
+      | apply eintrittArgumente_kanaele
+        assumption
 
 theorem view_eq {a b : Rahmen}
     (hkan : a.kanaele = b.kanaele)
