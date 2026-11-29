@@ -109,17 +109,4 @@ theorem bracedData_identity {result : Option (Ty .value)} {scope : Scope}
   cases body with
   | braces block => exact BBlock.bindings_append block
 
-/-- Select the arm at a given tag index; the wildcard arm consumes all remaining cases. -/
-def selectArm {result : Option (Ty .value)} {scope : Scope} {allow : Bool}
-    {labels : List Identifier} {payloads : List (Option (Ty .value))}
-    (arms : VariantArms result scope allow labels payloads) (index : Nat) :
-    Option (Σ after : Scope, BBlock result scope after × List Binding) :=
-  match arms with
-  | .done => none
-  | .nullary _ _ body rest =>
-      if index = 0 then some (bracedData body) else selectArm rest (index - 1)
-  | .payload _ _ _ body rest =>
-      if index = 0 then some (bracedData body) else selectArm rest (index - 1)
-  | .wildcard body _ _ => some (bracedData body)
-
 end Gabbro.Core.Base.Impl
