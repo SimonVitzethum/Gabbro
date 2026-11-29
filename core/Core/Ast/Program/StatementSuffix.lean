@@ -111,7 +111,7 @@ local macro "statement_suffix" recursor:ident read:term : tactic =>
       (motive_3 := fun _ input _ rest _ => rest <:+ input)
       (motive_4 := fun _ _ input _ _ _ rest _ => rest <:+ input)
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ $read <;>
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ $read <;>
     (intros
      repeat first
      | assumption

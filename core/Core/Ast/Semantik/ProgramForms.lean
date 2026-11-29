@@ -11,6 +11,16 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Maschine Katalog
 
+def emitForm (scope : Scope) (result : Option (Ty .value)) :
+    Quellform (.statement scope result) (Surface.EmitArgs scope) where
+  produktion := Surface.emit scope result
+  befehl := fun a => .emit a.channel a.value.index
+  position := fun _ => 0
+
+def EmitJointAussage : Prop :=
+  ∀ platform start, ∃ (scope : Scope) (a : Surface.EmitArgs scope),
+    (emitForm scope none).ErfuellbarAm platform start a
+
 def returnVoidForm (scope : Scope) (result : Option (Ty .value)) : Quellform (.statement scope result) (Surface.ReturnVoidArgs scope result) where
   produktion := Surface.returnVoid scope result
   befehl := fun _ => .rueckVoid

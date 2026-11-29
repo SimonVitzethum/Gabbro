@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.Fluss.Quellregel
 public import Core.Ast.Semantik.Elaborierung
 public import Core.Ast.Semantik.Runtime.Mehrkontext.System
+public import Core.Ast.Semantik.Runtime.Atom.Ausgabe
 
 @[expose] public section
 
@@ -10,6 +11,20 @@ namespace Gabbro.Core.Beobachtung
 
 open Katalog Maschine
 open Ast.Semantik (Fragment)
+
+theorem ausgabeLokal_rahmen (E : Ast.Semantik.Einheit)
+    (journal : E.fluss.ausgaben = Ast.Semantik.Rahmen.ausgaben)
+    (f : Ast.Semantik.Befehl) (c : Kontext) (s : Ast.Semantik.Zustand) (privat : f.Privat) :
+    AusgabeLokal E f c s (f.nach c s) := by
+  obtain ⟨extra, append, noRelease⟩ := f.auswerten_ausgabe (s.lokal c) s.regionLive privat
+  change E.fluss.ausgaben ((f.nach c s).lokal c) =
+    E.fluss.ausgaben (s.lokal c) ++ AusgabeZuwachs E c s (f.nach c s) ∧ _
+  have next : E.fluss.ausgaben ((f.nach c s).lokal c) = (s.lokal c).ausgaben ++ extra := by
+    simp only [journal, Ast.Semantik.Befehl.nach, Function.update_self, append]
+  have changeJournal : AusgabeZuwachs E c s (f.nach c s) = extra := by
+    simp only [AusgabeZuwachs, Flussdaten.ausgabeZuwachs, next, journal, List.drop_left]
+  exact ⟨by rw [next, changeJournal, journal], fun id label value member =>
+    (noRelease id label value (changeJournal ▸ member)).elim⟩
 
 /-- Frame projection retains everything needed to select the next instruction. -/
 theorem Fragment.kopf_aus_sicht (p : Fragment) (platform : Plattform)
@@ -54,8 +69,11 @@ theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
     · simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
   · intro f
     constructor
-    · intro c v w plan u _
-      refine ⟨⟨rfl, fun _ _ _ mem => (List.not_mem_nil mem).elim⟩, fun privat => ?_⟩
+    · intro c v w plan u step
+      have frameOnly := rein f (Ast.Semantik.kopf_mem (code := p.code) step.1)
+      have transfer := ((f.ideal_privat frameOnly c v w [plan] u).mp step.2).2
+      subst u
+      refine ⟨ausgabeLokal_rahmen _ rfl f c v frameOnly, fun privat => ?_⟩
       exact (Bool.false_ne_true privat.symm).elim
     · intro _ c v₁ w₁ p₁ u₁ v₂ w₂ p₂ u₂ gleich links rechts
       have transfer₁ : [p₁] = [f.plan (v₁.lokal c) 0] ∧ u₁ = f.nach c v₁ := (f.ideal_privat (rein f (Ast.Semantik.kopf_mem (code := p.code) links.1)) c v₁ w₁ [p₁] u₁).1 links.2
@@ -72,13 +90,14 @@ theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
         funext slot
         simp only [Ast.Semantik.Zustand.regionLive, rechte, leihen]
       have hplan : f.plan (v₁.lokal c) 0 = f.plan (v₂.lokal c) 0 := by rw [lokal]
-      refine ⟨⟨?_, ende, initial, rechte, leihen, antwort⟩, by rw [hplan], rfl⟩
-      intro d
-      change ((p.einheit plattform).fluss.lokal d).gleich _ _
-      rw [sicht d]
-      intro _ _
-      change Function.update v₁.lokal c (f.auswerten (v₁.lokal c) (Ast.Semantik.Zustand.regionLive v₁)) d =
-        Function.update v₂.lokal c (f.auswerten (v₂.lokal c) (Ast.Semantik.Zustand.regionLive v₂)) d
-      rw [lokal, region]
+      refine ⟨⟨?_, ende, initial, rechte, leihen, antwort⟩, by rw [hplan], ?_⟩
+      · intro d
+        change ((p.einheit plattform).fluss.lokal d).gleich _ _
+        rw [sicht d]
+        intro _ _
+        change Function.update v₁.lokal c (f.auswerten (v₁.lokal c) (Ast.Semantik.Zustand.regionLive v₁)) d =
+          Function.update v₂.lokal c (f.auswerten (v₂.lokal c) (Ast.Semantik.Zustand.regionLive v₂)) d
+        rw [lokal, region]
+      · simp only [AusgabeSicht, AusgabeZuwachs, Ast.Semantik.Befehl.nach, lokal, region]
 
 end Gabbro.Core.Beobachtung

@@ -166,6 +166,9 @@ def befehlSchema (constructor : Name) : RegistrySchema constructor :=
   else if constructor = ``Befehl.waehleUmgebung then
     ⟨.core, Quellform.kernStatements (Context := PUnit) (fun _ => environmentUnitForm)
       EnvironmentUnitErfuellbarAussage constructor⟩
+  else if constructor = ``Befehl.emit then
+    ⟨.core, Quellform.kernStatements (fun (ctx : StatementContext) => emitForm ctx.1 ctx.2)
+      EmitJointAussage constructor⟩
   else nichtSpezifiziert constructor
 
 -- Mirror kernLiteralEntry by reducing befehlSchema after selecting an auxiliary instruction.
@@ -289,6 +292,11 @@ def Quellform.kernEintrag {Context : Type} {cat : Context → Category} {args : 
   implementationRule := source.implementationRule
   preservation := source.preservation
   jointlySatisfiable := source.jointlySatisfiable
+
+def kernEmitEntry : RegistryEntry ``Befehl.emit (befehlSchema ``Befehl.emit) := by
+  simp only [befehlSchema, programConstructors, List.mem_cons, List.not_mem_nil, Lean.Name.str.injEq,
+    String.reduceEq, and_false, false_or, or_false, ite_true, ite_false]
+  exact Quellform.kernEintrag emitProofs
 
 def kernLiteralEntry : RegistryEntry ``Befehl.literal (befehlSchema ``Befehl.literal) := by
   rw [befehlSchema, ite_eq_left rfl]

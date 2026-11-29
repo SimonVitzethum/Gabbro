@@ -9,9 +9,7 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Maschine Katalog Beobachtung
 
-/-- The fragment unit with declared flow levels. It is `Fragment.einheit` with one change:
-    the local state of every context is compared through the public view of the declaration.
-    The unit has no output journal and no released value yet; those belong to the next stage. -/
+/-- Compare the local state of each context through the declaration's public view. -/
 def Fragment.beschriftet (p : Fragment) (platform : Plattform) (β : Beschriftung) : Einheit :=
   { p.einheit platform with
     fluss := { p.flussdaten with
@@ -29,10 +27,8 @@ theorem kopf_code {code : List Befehl} {s : Zustand} {c : Kontext} {f : Befehl}
   repeat' split at h
   all_goals first | exact h | cases h
 
-/-- **The labelled flow rule is a source rule.** If every instruction of the fragment keeps the
-    public view of the frame at each position where it stands, the labelled unit satisfies
-    `FlussLokal`. The start rule needs nothing: the entry frame does not read the start's
-    inputs yet, and the unit has no journal. -/
+/-- Frame-only instructions that preserve public views satisfy the local flow rule.
+    The entry frame starts with an empty journal. -/
 theorem Fragment.beschriftet_fluss_lokal (p : Fragment) (platform : Plattform) (β : Beschriftung)
     (rein : ∀ f ∈ p.code, f.Privat)
     (form : ∀ (pc : Nat) (f : Befehl), p.code[pc]? = some f → f.SichtErhaltendBei β pc) :
@@ -46,8 +42,11 @@ theorem Fragment.beschriftet_fluss_lokal (p : Fragment) (platform : Plattform) (
     · simp only [I.startzustand, Fragment.beschriftet, Fragment.einheit, startdaten, Zustand.start, regionen]
   · intro f
     constructor
-    · intro c v w plan u _
-      refine ⟨⟨rfl, fun _ _ _ mem => (List.not_mem_nil mem).elim⟩, fun privat => ?_⟩
+    · intro c v w plan u step
+      have frameOnly := rein f (kopf_mem (code := p.code) step.1)
+      have transfer := ((f.ideal_privat frameOnly c v w [plan] u).mp step.2).2
+      subst u
+      refine ⟨ausgabeLokal_rahmen _ rfl f c v frameOnly, fun privat => ?_⟩
       exact (Bool.false_ne_true privat.symm).elim
     · intro _ c v₁ w₁ p₁ u₁ v₂ w₂ p₂ u₂ gleich links rechts
       have transfer₁ : [p₁] = [f.plan (v₁.lokal c) 0] ∧ u₁ = f.nach c v₁ := (f.ideal_privat (rein f (kopf_mem (code := p.code) links.1)) c v₁ w₁ [p₁] u₁).1 links.2
@@ -57,20 +56,31 @@ theorem Fragment.beschriftet_fluss_lokal (p : Fragment) (platform : Plattform) (
       obtain ⟨lokale, ende, initial, rechte, leihen, antwort⟩ := gleich
       have hplan : f.plan (v₁.lokal c) 0 = f.plan (v₂.lokal c) 0 :=
         f.plan_privat_unabhaengig (rein f (kopf_mem (code := p.code) links.1)) _ _ _
-      refine ⟨⟨?_, ende, initial, rechte, leihen, antwort⟩, by rw [hplan], rfl⟩
       have region : Zustand.regionLive v₁ = Zustand.regionLive v₂ := by
         funext slot
         simp only [Zustand.regionLive, rechte, leihen]
       have kopf₁ : p.code[(v₁.lokal c).pc]? = some f := kopf_code (code := p.code) links.1
-      intro d _ _
-      change ((Function.update v₁.lokal c (f.auswerten (v₁.lokal c) (Zustand.regionLive v₁))) d).sicht β =
-        ((Function.update v₂.lokal c (f.auswerten (v₂.lokal c) (Zustand.regionLive v₂))) d).sicht β
-      rw [region]
-      by_cases hd : d = c
-      · subst hd
-        rw [Function.update_self, Function.update_self]
-        exact form _ f kopf₁ (v₁.lokal d) (v₂.lokal d) _ rfl (lokale d ⟨0, Nat.zero_lt_succ _⟩ rfl)
-      · rw [Function.update_of_ne hd, Function.update_of_ne hd]
-        exact lokale d ⟨0, Nat.zero_lt_succ _⟩ rfl
+      have before : (v₁.lokal c).sicht β = (v₂.lokal c).sicht β :=
+        lokale c ⟨0, Nat.zero_lt_succ _⟩ rfl
+      have after : (f.auswerten (v₁.lokal c) (Zustand.regionLive v₁)).sicht β =
+          (f.auswerten (v₂.lokal c) (Zustand.regionLive v₂)).sicht β := by
+        rw [region]
+        exact form _ f kopf₁ _ _ _ rfl before
+      refine ⟨⟨?_, ende, initial, rechte, leihen, antwort⟩, by rw [hplan], ?_⟩
+      · intro d _ _
+        change ((Function.update v₁.lokal c (f.auswerten (v₁.lokal c) (Zustand.regionLive v₁))) d).sicht β =
+          ((Function.update v₂.lokal c (f.auswerten (v₂.lokal c) (Zustand.regionLive v₂))) d).sicht β
+        by_cases hd : d = c
+        · subst hd
+          simpa only [Function.update_self] using after
+        · rw [Function.update_of_ne hd, Function.update_of_ne hd]
+          exact lokale d ⟨0, Nat.zero_lt_succ _⟩ rfl
+      · have oldJournal := congrArg Rahmen.ausgaben before
+        change (v₁.lokal c).ausgaben = (v₂.lokal c).ausgaben at oldJournal
+        have newJournal := congrArg Rahmen.ausgaben after
+        change (f.auswerten (v₁.lokal c) (Zustand.regionLive v₁)).ausgaben =
+          (f.auswerten (v₂.lokal c) (Zustand.regionLive v₂)).ausgaben at newJournal
+        simp only [AusgabeSicht, AusgabeZuwachs, Flussdaten.ausgabeZuwachs, Fragment.beschriftet,
+          Fragment.flussdaten, Befehl.nach, Function.update_self, oldJournal, newJournal]
 
 end Gabbro.Core.Ast.Semantik

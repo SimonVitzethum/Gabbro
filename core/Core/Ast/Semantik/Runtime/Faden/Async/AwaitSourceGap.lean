@@ -54,7 +54,7 @@ private theorem eventFreeStmt (stmt : Stmt result before after) : EventFree stmt
   | .forever _ body => .loop (eventFreeBraced body)
   | .letValue .. | .assignVar .. | .letMutable .. | .directCall .. | .bindDirect ..
   | .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. | .letRegion ..
-  | .access .. => .skip
+  | .access .. | .emit .. => .skip
 
 private theorem eventFreeBlock (block : Block result before after) : EventFree block.futureFlow :=
   match block with
