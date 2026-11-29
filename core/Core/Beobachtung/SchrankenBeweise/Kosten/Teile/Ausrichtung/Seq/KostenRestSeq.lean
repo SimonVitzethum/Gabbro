@@ -2,8 +2,6 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqBand
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialRest
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequenziellerRahmen
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Orte
 
 @[expose] public section
 
@@ -12,8 +10,30 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-/-- The one-tick debit for a sequential instruction whose successor still has
-    a row. The no-successor case is handled by the halted outcome. -/
+private theorem seqAktiv_nichtBeendet {r : Rahmen} (active : r.Aktiv) :
+    (r.stopp.isSome || r.rueckgabe.isSome) = false := by
+  rw [Rahmen.Aktiv] at active
+  rcases active with ⟨stopped, returned⟩
+  simp only [stopped, returned, Option.isSome_none, Bool.false_or]
+
+private theorem seqRahmenRestbudget_nichtAktiv {u : Ast.Unit} {r : Rahmen}
+    (inactive : ¬ r.Aktiv) : rahmenRestbudget u r = some 0 := by
+  unfold rahmenRestbudget
+  rw [Rahmen.Aktiv] at inactive
+  by_cases stopped : r.stopp = none
+  · have returned : r.rueckgabe ≠ none := by
+      intro same
+      exact inactive ⟨stopped, same⟩
+    cases marker : r.rueckgabe with
+    | none => exact (returned marker).elim
+    | some _ => simp only [stopped, marker, Option.isSome_none, Option.isSome_some,
+        Bool.false_or, Bool.true_or, if_true]
+  · cases marker : r.stopp with
+    | none => exact (stopped marker).elim
+    | some _ => simp only [marker, Option.isSome_some, Bool.true_or, if_true]
+
+/-- The one-tick debit for a sequential instruction with a successor row. The
+    terminal instruction ends the frame and is handled by the halted outcome. -/
 theorem kostenRestAbnahme_seqMitFolger {u : Ast.Unit} {c : Kontext} {s after : Zustand}
     {rest : Nat} {b : Befehl}
     (outcome : ¬ (after.lokal c).Aktiv ∨
@@ -25,6 +45,7 @@ theorem kostenRestAbnahme_seqMitFolger {u : Ast.Unit} {c : Kontext} {s after : Z
     (budget : zustandRestbudget u c s = some rest)
     (head : (programm u).code[(s.lokal c).pc]? = some b)
     (sequential : sequentialArt b)
+    (pcBound : (s.lokal c).pc + 1 < (programm u).code.length)
     (release : ∀ depth pc name counts current,
       kostenRestAmOrt u depth pc name counts = some current →
       (programm u).code[pc]? = some b → sequentialArt b →
@@ -36,56 +57,19 @@ theorem kostenRestAbnahme_seqMitFolger {u : Ast.Unit} {c : Kontext} {s after : Z
     zustandRestbudget_ort active budget
   rcases outcome with halted | moved
   · refine ⟨0, ?_, ?_⟩
-    · simpa only [zustandRestbudget] using rahmenRestbudget_nichtAktiv halted
+    · simpa only [zustandRestbudget] using seqRahmenRestbudget_nichtAktiv halted
     · have positive := kostenRestAmOrt_ge_eins here
       omega
   · rcases moved with ⟨activeOut, pcEq, stackEq, funEq, countEq⟩
-    obtain ⟨depthOut, savedOut, _, stackOut, hereOut, _⟩ :=
-      zustandRestbudget_ort activeOut (by
-        unfold zustandRestbudget
-        rw [rahmenRestbudget, Rahmen.Aktiv] at activeOut ⊢
-        simp only [activeOut.1, activeOut.2, Bool.true_or, Bool.false_or, if_false]
-        have runs : ∃ pair, gespeichertesRestbudget u (after.lokal c).fortsetzungen = some pair := by
-          unfold zustandRestbudget at budget
-          rw [rahmenRestbudget, Rahmen.Aktiv] at budget
-          simp only [active.1, active.2, Bool.false_or, Bool.false_eq_true, if_false] at budget
-          split at budget <;> rename_i p <;> simp at budget
-          · exact ⟨p, rfl⟩
-          · cases budget
-        obtain ⟨pair, pairEq⟩ := runs
-        rw [pairEq]
-        split <;> rename_i q <;> simp [*])
-    have depthEq : depthOut = depth := by
-      rw [stackEq] at stackOut
-      cases stackBudget : gespeichertesRestbudget u (s.lokal c).fortsetzungen with
-      | none => cases stackBudget at stackOut
-      | some pairS =>
-          cases pairS with
-          | mk d sv =>
-              rw [stackBudget] at stackOut
-              exact Option.some.inj stackOut |>.1
-    subst depthOut
-    have pcBound : (s.lokal c).pc + 1 < (programm u).code.length := by
-      unfold kostenRestAmOrt at hereOut
-      split at hereOut
-      · rename_i rows
-        have idx : (after.lokal c).pc < rows.length := by
-          split at hereOut
-          · rename_i slot
-            exact (List.getElem?_eq_some_iff.mp slot).1
-          · cases hereOut
-        rw [unitRestProfil_laenge] at idx
-        rw [pcEq] at idx
-        exact idx
-      · cases hereOut
     obtain ⟨nextRow, nextHere, drop⟩ := release depth (s.lokal c).pc
       (s.lokal c).funktion (s.lokal c).zaehler current here head sequential pcBound
     refine ⟨saved + nextRow, ?_, ?_⟩
     · unfold zustandRestbudget
-      rw [rahmenRestbudget, Rahmen.Aktiv] at activeOut ⊢
-      simp only [activeOut.1, activeOut.2, Bool.true_or, Bool.false_or, if_false] at *
+      rw [rahmenRestbudget, seqAktiv_nichtBeendet activeOut]
+      rw [if_neg Bool.false_eq_true_eq_False]
       rw [pcEq, stackEq, funEq, countEq]
-      simp only [stackBudget, nextHere]
+      simp only [stackBudget, nextHere, Option.bind_eq_bind, Option.bind_some,
+        Option.pure_def]
     · omega
 
 /-- A sequential band of the whole program yields the release premise. -/
@@ -98,7 +82,7 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     (head : (programm u).code[pc]? = some b) (seq : sequentialArt b)
     (pcBound : pc + 1 < (programm u).code.length) :
     ∃ next, kostenRestAmOrt u depth (pc + 1) name counts = some next ∧ next + 1 ≤ current := by
-  obtain ⟨row, rowAt, rowEq⟩ : ∃ row, rows[pc]? = some (some ⟨owner, row⟩) ∧
+  obtain ⟨row, rowEq⟩ : ∃ row, rows[pc]? = some (some ⟨owner, row⟩) ∧
       row.wert counts = current := by
     unfold kostenRestAmOrt at here
     rw [profile] at here
@@ -109,10 +93,10 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     | some placeOpt =>
         cases placeOpt with
         | none =>
-            simp only [slot, Option.some_bind, Option.bind_none, Option.join_none] at here
+            simp only [slot, Option.join_some, Option.bind_none] at here
             cases here
         | some place =>
-            simp only [slot, Option.some_bind, Option.bind_some, Option.join_some] at here
+            simp only [slot, Option.bind_some, Option.join_some] at here
             by_cases matches : place.name.map Subtype.val = name.map Subtype.val
             · simp only [matches, if_true, Option.some.injEq] at here
               exact ⟨place.zeile, slot, here.symm⟩
@@ -122,7 +106,7 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
   refine ⟨next.wert counts, ?_, ?_⟩
   · unfold kostenRestAmOrt
     rw [profile, nextAt]
-    simp only [Option.some_bind, Option.bind_some, Option.join_some, if_pos rfl]
+    simp only [Option.bind_some, Option.join_some, if_pos rfl]
   · rw [← rowEq]
     exact drop
 
