@@ -141,6 +141,12 @@ private theorem sum_add_map {α : Type} (names : List α) (a b : α → Nat) :
     rw [ih]
     omega
 
+private theorem sum_map_zero {α : Type} (list : List α) :
+    (list.map (fun _ => (0 : Nat))).sum = 0 := by
+  induction list with
+  | nil => rfl
+  | cons x xs ih => simp only [List.map_cons, List.sum_cons, ih, Nat.zero_add]
+
 private theorem sum_zaehleName_verteilt {names xs : List (List Char)} (nodup : names.Nodup)
     (sub : ∀ x ∈ xs, x ∈ names) :
     (names.map (fun n => zaehleName n xs)).sum = xs.length := by
@@ -149,7 +155,8 @@ private theorem sum_zaehleName_verteilt {names xs : List (List Char)} (nodup : n
       induction names with
       | nil => rfl
       | cons n more ih2 =>
-        simp [zaehleName]
+        simp only [zaehleName, List.length_nil]
+        exact sum_map_zero (n :: more)
   | cons x rest ih =>
       have restSub : ∀ y ∈ rest, y ∈ names := by
         intro y mem
@@ -203,9 +210,13 @@ private theorem gespeicherteNamen_laenge (stack : List Fortsetzung) :
   | cons k rest ih =>
       cases named : k.funktion with
       | none =>
-        simp [gespeicherteNamen, gespeicherteFunktionAnzahl, named, ih]
+        simp only [gespeicherteNamen, gespeicherteFunktionAnzahl, named, Option.map_none,
+          Option.toList_none, List.nil_append, Option.isSome_none, reduceCtorEq, if_false,
+          Nat.zero_add, ih]
       | some f =>
-        simp [gespeicherteNamen, gespeicherteFunktionAnzahl, named, ih]
+        simp only [gespeicherteNamen, gespeicherteFunktionAnzahl, named, Option.map_some,
+          Option.toList_some, List.cons_append, List.length_cons, Option.isSome_some,
+          reduceCtorEq, if_true, List.nil_append, ih]
         omega
 
 private theorem gespeicherteNamen_zaehler (name : List Char) (stack : List Fortsetzung) :
