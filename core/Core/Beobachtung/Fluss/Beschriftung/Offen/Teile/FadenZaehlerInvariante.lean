@@ -251,15 +251,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
             · rw [zaehler]
               omega
             · intro n hn hlt
-              dsimp only at hlt
-              rcases fuehrtAus_status_nichtRuht aktionSave n hlt with hu | ⟨_, hnd⟩
-              · exact gutU.2.1 n hn hu
-              · subst hnd
-                dsimp only
-                rw [Function.update_self]
-                intro hruht
-                cases hruht
-            · intro n hn hlt
+              rw [zaehler] at hlt
               by_cases hnd : n = s.naechsterFaden
               · subst hnd
                 dsimp only
@@ -269,10 +261,23 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
               · have hnv : v.status (.faden n) = u.status (.faden n) := by
                   dsimp only
                   rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
+                rw [hnv]
+                apply gutU.2.1 n hn
+                rw [rahmen.naechsterFaden]
+                omega
+            · intro n hn hlt
+              by_cases hnd : n = s.naechsterFaden
+              · subst hnd
+                rw [zaehler]
+                omega
+              · have hnv : v.status (.faden n) = u.status (.faden n) := by
+                  dsimp only
+                  rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
                 have hnu : u.status (.faden n) ≠ .ruht := by
-                  rw [← hnv]
-                  exact hlt
+                  rwa [← hnv]
                 have hun : n < u.naechsterFaden := gutU.2.2 n hn hnu
+                rw [rahmen.naechsterFaden] at hun
+                rw [zaehler]
                 omega
         | intern | verbinde _ | beende | wechsle _ _ | maskiere _ _ | prioritaet _
         | sende _ _ _ | leite _ _ _ | warte _ | sperre _ _ | frage _ | verbrauche _
@@ -280,7 +285,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
             obtain ⟨stEq, counterEq⟩ := fuehrtAus_status_erhaelt aktionSave (by intro h; cases h)
             apply fadenZaehler_gut_congr counterEq.symm
             intro n
-            rw [stEq]
+            exact (congrFun stEq n).symm
       exact fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gutV
   | antwort _ h =>
       obtain ⟨_, _, _, next⟩ := h
