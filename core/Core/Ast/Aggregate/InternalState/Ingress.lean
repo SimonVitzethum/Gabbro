@@ -123,7 +123,7 @@ def NumericReplyTransferErfuellbarAussage : Prop :=
     (ev : AntwortEreignis) (raw : Dynamisch) (number : Semantik.Ganzzahl),
     Maschine.I.Laeufe (p.einheit platform) run ∧
     let s := run.zeit.zustand cut.val
-    Semantik.kopf p.code s c = some (.aussen (.verbrauche slot)) ∧
+    Semantik.kopf p.code s c = some (.aussen (.verbrauche slot 0)) ∧
     s.naechsteAntwort c = some ev ∧
     AntwortEreignis.gueltigBeiCommit (s.lokal c).platform ev ∧
     ev.reply.uebersetzt ev.question = some raw ∧ Semantik.alsGanzzahl raw = some number ∧

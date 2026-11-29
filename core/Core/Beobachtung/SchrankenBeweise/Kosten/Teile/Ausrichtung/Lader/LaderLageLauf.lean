@@ -122,35 +122,6 @@ private theorem laderLage_nach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zu
   exact laderLage_update u ok
     (laderLage_transferGrenze u (ok c) lookup s.regionLive stapel v)
 
-private theorem laderLage_verbraucheNach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zustand}
-    (ok : ∀ d, LaderLage u (s.lokal d))
-    (lookup : (programm u).code[(s.lokal c).pc]? = some b)
-    (stapel : Option Nat)
-    (noDef : ∀ name ps res g skip m calls eff, b ≠ .definiere name ps res g skip m calls eff)
-    (notEnde : b ≠ .ende) :
-    ∀ d, LaderLage u (((b.form.mitStapelgrenze stapel).verbraucheNach c s).lokal d) := by
-  unfold Schrittform.verbraucheNach
-  cases hna : s.naechsteAntwort c with
-  | none =>
-      simpa only [hna] using laderLage_nach u ok lookup stapel 0
-  | some a =>
-      simp only [hna]
-      by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
-      · rw [if_pos hg]
-        cases htr : Antwort.uebersetzt a.question a.reply with
-        | none =>
-            change ∀ d, LaderLage u (Function.update s.lokal c ((s.lokal c).weiter) d)
-            exact laderLage_update u ok (laderLage_weiter u (ok c) (by simpa only [Zustand.verbrauche] using lookup) noDef notEnde)
-        | some v =>
-            change ∀ d, LaderLage u (Function.update s.lokal c
-              (verbraucheSchreibe (b.operand (s.lokal c)).ziel a.question (s.lokal c) a.reply) d)
-            exact laderLage_update u ok (laderLage_verbraucheSchreibe u (ok c)
-              (b.operand (s.lokal c)).ziel a.question a.reply
-              (by simpa only [Zustand.verbrauche] using lookup) noDef notEnde)
-      · rw [if_neg hg]
-        change ∀ d, LaderLage u (Function.update s.lokal c ((s.lokal c).halt Abschluss.ungueltigerWert) d)
-        exact laderLage_update u ok (laderLage_halt u (ok c) _)
-
 private theorem laderLage_faedenNach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zustand}
     (ok : ∀ d, LaderLage u (s.lokal d))
     (lookup : (programm u).code[(s.lokal c).pc]? = some b)
@@ -210,6 +181,7 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
     {c : Kontext} {s u' : Zustand} {plans : List Plan}
     (ok : ∀ d, LaderLage u.baum (s.lokal d))
     (lookup : (programm u.baum).code[(s.lokal c).pc]? = some b)
+    (notVerbrauche : b.klasse ≠ .verbrauche)
     (step : (b.form.mitStapelgrenze (schrankenAusDeklaration u.deklaration).stapel).ideal
       c s PUnit.unit plans u') :
     ∀ d, LaderLage u.baum (u'.lokal d) := by
@@ -221,21 +193,7 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
     rw [hEq]
     exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
   case verbrauche =>
-    obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    have hk' : b.klasse = .verbrauche := hk
-    have notDef : ∀ n ps res g skip m calls eff, b ≠ .definiere n ps res g skip m calls eff := by
-      intro n ps res g skip m calls eff eq
-      rw [eq] at hk'
-      simp only [Befehl.klasse] at hk'
-      cases hk'
-    have notEnd : b ≠ .ende := by
-      intro eq
-      rw [eq] at hk'
-      simp only [Befehl.klasse] at hk'
-      cases hk'
-    exact laderLage_verbraucheNach u.baum ok lookup
-      (schrankenAusDeklaration u.deklaration).stapel notDef notEnd
+    exact (notVerbrauche hk).elim
   case lesen | schreiben | rmw | zaun | sperre | frage =>
     cases step with
     | inl refused =>
@@ -294,9 +252,18 @@ theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgeb
                       change LaderLage u.baum (v.lokal d)
                       rw [protokoll_lokal protocol]
                       have headPos := kopf_position head
+                      have rein := fragment_quellklassenrein .unit u.baum b (List.mem_of_getElem? headPos)
+                      have notVerbrauche : b.klasse ≠ .verbrauche := by
+                        intro hverb
+                        rcases rein with (hloc | hruf) | ⟨z, hz⟩
+                        · rw [hloc] at hverb; cases hverb
+                        · rw [hruf] at hverb; cases hverb
+                        · rw [hz] at hverb
+                          simp only [Befehl.klasse, Zugriffsform.klasse] at hverb
+                          cases z <;> cases hverb
                       exact laderLage_ideal u ok
                         (by simpa only [show (fragment .unit u.baum).code = (programm u.baum).code from rfl]
-                          using headPos) instruction d
+                          using headPos) notVerbrauche instruction d
                   | antwort _ answer =>
                       obtain ⟨_, _, _, after⟩ := answer
                       rw [after]
