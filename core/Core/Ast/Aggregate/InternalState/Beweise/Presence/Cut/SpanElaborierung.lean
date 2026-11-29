@@ -248,7 +248,8 @@ theorem spanBracedBlock_code (tree : BracedBlock result before) :
   cases tree with
   | braces body =>
       simp only [spanBracedBlock, bracedBlock, CutFragment.code_anhaengen,
-        Fragment.anhaengen, Fragment.mitScope_code, spanBlock_code]
+        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code, spanBlock_code]
 
 theorem spanVariantArms_body_code (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).body.code = (variantArms arms).body.code := by
@@ -264,7 +265,7 @@ theorem spanVariantArms_body_code (arms : VariantArms result scope allowed label
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
         spanBracedBlock_code, ih]
-  | .wildcard _ body _ _ =>
+  | .wildcard (labels := labels) body _ _ =>
       simp only [spanVariantArms, variantArms, spanBracedBlock_code]
 termination_by arms
 
@@ -327,7 +328,7 @@ theorem spanDecl_code (tree : Decl before after) :
   cases tree <;> simp only [spanDecl, decl, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
     Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
     spanFunctionCode_code, CutFragment.code_vonFragment, asyncFunctionFragment,
-    asyncPollBody, List.append_assoc]
+    asyncPollBody, List.append_assoc, List.nil_append, List.append_nil]
 
 def spanUnitBody : UnitBody before after → CutFragment
   | .done => CutFragment.leer
