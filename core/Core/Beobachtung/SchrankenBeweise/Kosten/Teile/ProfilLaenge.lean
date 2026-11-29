@@ -266,6 +266,8 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     subst rows
     rw [kostenRestZeile_vor_laenge]
 
+termination_by structural s
+
 theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) :
     (blockRestProfil oracle pc tail b).map List.length =
@@ -293,6 +295,8 @@ theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) 
     rw [hrl, hrr]
     simp only [block, Fragment.anhaengen, List.length_append]
 
+termination_by structural b
+
 theorem bracedRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) :
     (bracedRestProfil oracle pc tail b).map List.length =
@@ -315,6 +319,8 @@ theorem bracedRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat)
     simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
+
+termination_by structural b
 
 theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads) :
@@ -370,6 +376,8 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     rename_i body nonempty shape
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge_map oracle pc tail body
+
+termination_by structural arms
 
 end
 
