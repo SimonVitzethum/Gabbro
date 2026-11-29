@@ -35,9 +35,9 @@ theorem payloadsCleanOfValue {scope name labels payloads}
     (clean : ScopeSourceTy scope) (value : Expr scope (variantValueType name labels payloads)) :
     OptionPayloadsSourceTy payloads := by
   have sourceValue : SourceTy (variantValueType name labels payloads) := exprSourceTy clean value
-  have layoutClean : SourceTy (variantLayout payloads) := by
-    simpa only [variantValueType, SourceTy] using sourceValue.2
-  exact variantLayoutSourceTy layoutClean
+  have joined : (∀ suffix, name ≠ ':' :: suffix) ∧ SourceTy (variantLayout payloads) := by
+    simpa only [variantValueType, SourceTy] using sourceValue
+  exact variantLayoutSourceTy joined.2
 
 theorem asyncPrologueRufeSauber (name : Identifier) (params : List (Ty .value)) (slot : Nat) :
     RufeSauber (asyncPollPrologue name params slot) := by
@@ -88,17 +88,20 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     before after tree clean
   all_goals
     intros
-    try simp only [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
-      callCode, callInstruction, measurePrologue, functionCode, argsCode, optionCode,
-      optionInstruction, optionOperand, narrowCode, narrowFailureCode, accessCode,
-      releaseFragment, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-      Fragment.leer, List.nil_append]
+    try simp only [stmt, block, bracedBlock, releaseFragment, Fragment.mitScope_code,
+      Fragment.anhaengen, Fragment.einzel, Fragment.leer, List.nil_append]
     repeat' rw [RufeSauber.append_iff]
+    repeat' constructor
     all_goals
       first
-      | solve_by_elim [rangeSourceScope, consSourceScope, payloadsCleanOfValue,
-          callCodeRufeSauber, ausdruckRufeSauber, rufeSauberSingleton,
-          rufeSauber_of_ausQuelleLeer, option_keinRufe, access_keinRufe, narrow_keinRufe]
+      | exact ausdruckRufeSauber _ _
+      | exact callCodeRufeSauber _ _ ‹ScopeSourceTy _›
+      | exact rufeSauber_of_ausQuelleLeer (option_keinRufe _ _ [])
+      | exact rufeSauber_of_ausQuelleLeer (access_keinRufe _ [])
+      | exact rufeSauber_of_ausQuelleLeer (narrow_keinRufe _ _ _ [])
+      | exact RufeSauber.nil []
+      | solve_by_elim [rangeSourceScope, consSourceScope, payloadsCleanOfValue]
+      | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
       | apply RufeSauber.vonListe
         intro b mem n a bi h
         aesop
@@ -139,15 +142,17 @@ theorem armsRufeSauber {result scope allowed labels payloads}
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code]
       repeat' rw [RufeSauber.append_iff]
-      exact ⟨⟨bracedRufeSauber body (by
-        intro b mem
-        simp only [List.mem_cons] at mem
-        rcases mem with equal | mem
-        · subst b
-          simpa only [payloadBinding] using payloadsClean.1
-        · exact clean b mem),
-        rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-        armsRufeSauber rest clean payloadsClean.2⟩
+      repeat' constructor
+      all_goals first
+        | exact bracedRufeSauber body (by
+            intro b mem
+            simp only [List.mem_cons] at mem
+            rcases mem with equal | mem
+            · subst b
+              simpa only [payloadBinding] using payloadsClean.1
+            · exact clean b mem)
+        | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
+        | exact armsRufeSauber rest clean payloadsClean.2
   | VariantArms.wildcard body nonempty shape =>
       simpa only [variantArms] using bracedRufeSauber body clean
 termination_by sizeOf tree
