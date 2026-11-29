@@ -39,27 +39,33 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
     {name : Identifier} {kern : FunktionsKern} (member : (name, kern) ∈ kerne) :
     ∃ b, schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
       kern.koerper.2.2 = some b := by
-  unfold schaetzeAufrufebene at layer
+  let oracle := fun callee site => (mid.lookup callee).map (site + ·)
+  let f := fun x : Identifier × FunktionsKern =>
+    do let body ← schaetzeBracedBlock oracle x.2.koerper.2.2
+       some (x.1, x.2.prologKosten + body + befehlKosten .rueckVoid)
+  change kerne.mapM f = some derived at layer
   induction kerne with
   | nil => cases member
   | cons entry rest ih =>
     simp only [List.mem_cons] at member
     rcases member with rfl | memRest
     · rw [List.mapM_cons] at layer
-      cases hb : schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
-          kern.koerper.2.2 with
+      cases hb : schaetzeBracedBlock oracle kern.koerper.2.2 with
       | none =>
         simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
-      | some b => exact ⟨b, hb⟩
+      | some _ => exact ⟨_, by simpa only [hb]⟩
     · rw [List.mapM_cons] at layer
       rcases entry with ⟨name', kern'⟩
-      cases hb : schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
-          kern'.koerper.2.2 with
+      cases hb : schaetzeBracedBlock oracle kern'.koerper.2.2 with
       | none =>
         simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
       | some b =>
-        simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
-        exact ih layer memRest
+        simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
+        cases hrest : rest.mapM f with
+        | none => simp only [hrest, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at layer
+        | some _ =>
+          simp only [hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
+          exact ih layer memRest
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
