@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RestLaderStart
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.EintritteLeer
 
 @[expose] public section
 
@@ -23,7 +24,7 @@ private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
 
 private theorem declRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
     (pc : Nat) (cont : KostenRestZeile) (d : Decl before after) :
-    ∀ {rows : List (Option KostenRestOrt)} {place : KostenRestOrt},
+    ∀ (rows : List (Option KostenRestOrt)) (place : KostenRestOrt),
       declRestProfil inner pc cont d = some rows →
       rows[0]? = some (some place) → place.name = none :=
   match d with
@@ -51,7 +52,7 @@ private theorem declRestProfil_ersterName {before after : Scope} (inner : Option
 
 private theorem unitBodyRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
     (pc dispatch : Nat) (body : UnitBody before after) :
-    ∀ {rows : List (Option KostenRestOrt)} {place : KostenRestOrt},
+    ∀ (rows : List (Option KostenRestOrt)) (place : KostenRestOrt),
       unitBodyRestProfil inner pc dispatch body = some rows →
       rows[0]? = some (some place) → place.name = none :=
   match body with
@@ -69,11 +70,11 @@ private theorem unitBodyRestProfil_ersterName {before after : Scope} (inner : Op
       cases left with
       | nil =>
         simp only [List.nil_append] at profile slot
-        exact unitBodyRestProfil_ersterName inner (pc + 0) dispatch rest profile slot
+        exact unitBodyRestProfil_ersterName inner (pc + 0) dispatch rest rows place profile slot
       | cons place leftRest =>
         have hname := declRestProfil_ersterName inner pc
-          (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile) first hleft
-          (rfl : (place :: leftRest)[0]? = some (some place))
+          (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile) first
+          (place :: leftRest) place hleft (rfl : (place :: leftRest)[0]? = some (some place))
         have eq := Option.some.inj profile
         subst rows
         have eqslot := Option.some.inj slot
@@ -83,16 +84,16 @@ private theorem unitBodyRestProfil_ersterName {before after : Scope} (inner : Op
 theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)} (profile : unitRestProfil u depth = some rows) :
     ∃ place, rows[0]? = some (some place) ∧ place.name = none := by
-  obtain ⟨table, main, inner, declRows, computed, callee, blank, hdecls, rowseq⟩ :=
+  obtain ⟨table, main, inner, declRows, computed, callee, blank, hdeclProfile, rowseq⟩ :=
     unitRestProfil_zerlegung profile
   subst rows
-  cases hdecls : declRows with
+  cases hshape : declRows with
   | nil =>
     refine ⟨⟨none, ⟨1 + main + 1, []⟩⟩, ?_, rfl⟩
     simp only [List.nil_append, List.getElem?_cons_zero]
   | cons place rest =>
-    have hname := unitBodyRestProfil_ersterName inner 0 (1 + main + 1) u.2 hdecls
-      (rfl : (place :: rest)[0]? = some (some place))
+    have hname := unitBodyRestProfil_ersterName inner 0 (1 + main + 1) u.2 declRows place hdeclProfile
+      (by simp only [List.cons_append, List.getElem?_cons_zero])
     exact ⟨place, by simp only [List.cons_append, List.getElem?_cons_zero], hname⟩
 
 theorem kostenRestAmOrt_null_definiert {u : Ast.Unit} {depth : Nat}
@@ -118,6 +119,7 @@ theorem startRahmenFelder_alle {P : Plattform} {u : UnitMitSchranken} {h : Umgeb
   have started := ((fragment .unit u.baum).laden_start P (schrankenAusDeklaration u.deklaration)
     (run.anfang.symm.trans cut)).1
   rw [started]
+  dsimp only [I.startzustand, Zustand.start, Fragment.einheit]
   have pcEq := kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions c
   rw [pcEq, pc0]
   exact ⟨rfl, rfl, rfl, rfl, rfl⟩
@@ -146,7 +148,7 @@ theorem kostenRestLader_alle {P : Plattform} {u : UnitMitSchranken} {tab : Koste
   obtain ⟨rows, profile⟩ := unitRestProfil_erfolg computed found
   obtain ⟨v, definedV⟩ := kostenRestAmOrt_null_definiert (u := u.baum) profile
   obtain ⟨pc, stack, funkt, counts, stopped, returned⟩ :=
-    startRahmenFelder_alle c segment loader run cut (kostenEintrittsPc_null u.baum c)
+    startRahmenFelder_alle segment loader run cut c (kostenEintrittsPc_null u.baum c)
   unfold KostenRestInvariant
   rw [zustandRestbudget, rahmenRestbudget]
   rw [pc, stack, funkt, counts, stopped, returned]
