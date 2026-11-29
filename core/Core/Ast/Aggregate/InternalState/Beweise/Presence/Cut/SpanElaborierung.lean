@@ -234,7 +234,7 @@ theorem spanStmt_code (tree : Stmt result before after) :
     spanNarrowFailure_code, narrowCode, CutFragment.code_vonFragment, spanBracedBlock_code,
     spanVariantArms_body_code, spanVariantArms_branches]
 termination_by sizeOf tree
-decreasing_by simp_all <;> omega
+decreasing_by simp
 
 theorem spanBlock_code (tree : Block result before after) :
     (spanBlock tree).code = (block tree).code := by
@@ -245,7 +245,7 @@ theorem spanBlock_code (tree : Block result before after) :
       have h2 := spanBlock_code rest
       simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen, h1, h2]
 termination_by sizeOf tree
-decreasing_by simp_all <;> omega
+decreasing_by simp
 
 theorem spanBracedBlock_code (tree : BracedBlock result before) :
     (spanBracedBlock tree).code = (bracedBlock tree).code := by
@@ -255,7 +255,7 @@ theorem spanBracedBlock_code (tree : BracedBlock result before) :
         CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, spanBlock_code]
 termination_by sizeOf tree
-decreasing_by simp_all <;> omega
+decreasing_by simp
 
 theorem spanVariantArms_body_code (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).body.code = (variantArms arms).body.code := by
@@ -274,7 +274,7 @@ theorem spanVariantArms_body_code (arms : VariantArms result scope allowed label
   | .wildcard (labels := labels) body _ _ =>
       simp only [spanVariantArms, variantArms, spanBracedBlock_code]
 termination_by sizeOf arms
-decreasing_by simp_all <;> omega
+decreasing_by simp
 
 theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).branches = (variantArms arms).branches := by
@@ -292,7 +292,7 @@ theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels
         Fragment.einzel, Fragment.mitScope_code, spanBracedBlock_code, ih]
   | .wildcard (labels := labels) body _ _ => rfl
 termination_by sizeOf arms
-decreasing_by simp_all <;> omega
+decreasing_by simp
 end
 
 
