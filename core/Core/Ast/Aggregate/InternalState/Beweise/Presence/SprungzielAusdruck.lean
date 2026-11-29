@@ -70,12 +70,12 @@ theorem schnittSprungZiele_ge {b : Befehl} {i n t : Nat}
       omega
   | waehleVariante src name labels cases branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht
-      obtain ⟨(offset, bind), mem, eq⟩ := ht
+      obtain ⟨⟨offset, bind⟩, mem, eq⟩ := ht
       omega
   | rufe name args bind =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       omega
-  | _ => simp only [schnittSprungZiele, List.not_mem_nil] at ht
+  all_goals simp only [schnittSprungZiele, List.not_mem_nil] at ht
 
 /-- A target list commutes with shifting the source position. -/
 theorem schnittSprungZiele_verschoben {b : Befehl} {i n t : Nat}
@@ -109,12 +109,12 @@ theorem schnittSprungZiele_verschoben {b : Befehl} {i n t : Nat}
       omega
   | waehleVariante src name labels cases branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht ⊢
-      obtain ⟨(offset, bind), mem, rfl⟩ := ht
-      exact ⟨(offset, bind), mem, by omega⟩
+      obtain ⟨⟨offset, bind⟩, mem, rfl⟩ := ht
+      exact ⟨⟨offset, bind⟩, mem, by omega⟩
   | rufe name args bind =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
-  | _ => simp only [schnittSprungZiele, List.not_mem_nil] at ht
+  all_goals simp only [schnittSprungZiele, List.not_mem_nil] at ht
 
 /-- The inverse shift recovers the unshifted target. -/
 theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
@@ -148,12 +148,12 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
       exact Nat.add_left_cancel ht
   | waehleVariante src name labels cases branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht ⊢
-      obtain ⟨(offset, bind), mem, eq⟩ := ht
+      obtain ⟨⟨offset, bind⟩, mem, eq⟩ := ht
       exact ⟨(offset, bind), mem, Nat.add_left_cancel eq⟩
   | rufe name args bind =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
-  | _ => simp only [schnittSprungZiele, List.not_mem_nil] at ht
+  all_goals simp only [schnittSprungZiele, List.not_mem_nil] at ht
 
 /-- Every target stays inside the code and every back edge is valid. -/
 def schnittZieleBeschraenkt (code : List Befehl) : Prop :=
