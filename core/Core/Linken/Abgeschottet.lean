@@ -164,7 +164,8 @@ theorem linker_akzeptiert_aus_guard_transfer (plan : Bauplan) (frag : Fragment)
   refine ⟨⟨Plattform.katalog_wohlgeformt plan.plattform, fun b => Befehl.regelLokal _ _ b,
     ⟨Aussen.zulassung_m2 _, ?_⟩, Beobachtung.fragment_fluss_lokal _ _ hpriv offen,
     schrankenLokal_leer (E := E) rfl rfl rfl,
-    abschnittWartefrei_ohne_blockade E (fun _ _ _ hb => hb), hdom⟩, ?_, ?_⟩
+    abschnittWartefrei_ohne_blockade E (fun _ _ _ hb => hb), hdom,
+    verknuepfte_funktionsnamen_nodup plan hok⟩, ?_, ?_⟩
   · apply aussen_gueltig_aus_kontext
     intro run t s c w spur next step
     cases step with

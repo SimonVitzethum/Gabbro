@@ -157,4 +157,83 @@ theorem quellFortsetzungRueckkehr_erfuellbar : QuellFortsetzungRueckkehrErfuellb
     | zero => exact fun exposed => (Bool.false_ne_true (pegel_secret_verborgen.symm.trans exposed)).elim
     | succ _ => exact fun _ => oeffentlich_leer
 
+/-- Resume rows cannot expose hidden saved values, and masking must not hide
+    a live view that the region-binding instruction checks for exclusivity. -/
+def QuellFortsetzungRahmen (β : Beschriftung) (r : Rahmen) : Prop :=
+  (∀ k ∈ r.fortsetzungen, QuellFortsetzungKante β k) ∧
+    ∀ slot, (r.maskiereFortsetzungen β).borrowsRegion slot = r.borrowsRegion slot
+
+/-- A frame transfer can use the masked stack when return and authority
+    checks agree with the unmasked execution. -/
+def QuellFortsetzungTransferAussage : Prop :=
+  ∀ (β : Beschriftung) (f : Befehl) (r : Rahmen) (live : Nat → Bool),
+    QuellFortsetzungRahmen β r →
+    (f.auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      (f.auswerten r live).quellSicht β
+
+/-- The transfer law lifts the existing finite checker's per-instruction proof
+    to equality of source views, including their saved continuations. -/
+theorem quellFortsetzungTransfer_sicht (transfer : QuellFortsetzungTransferAussage)
+    {β : Beschriftung} {f : Befehl} {pc : Nat} (regel : f.SichtErhaltendBei β pc)
+    {r₁ r₂ : Rahmen} (live : Nat → Bool) (amPc : r₁.pc = pc)
+    (sicht : r₁.quellSicht β = r₂.quellSicht β)
+    (kante₁ : QuellFortsetzungRahmen β r₁) (kante₂ : QuellFortsetzungRahmen β r₂) :
+    (f.auswerten r₁ live).quellSicht β = (f.auswerten r₂ live).quellSicht β := by
+  have same : (f.auswerten (r₁.maskiereFortsetzungen β) live).sicht β =
+      (f.auswerten (r₂.maskiereFortsetzungen β) live).sicht β :=
+    regel (r₁.maskiereFortsetzungen β) (r₂.maskiereFortsetzungen β) live amPc sicht
+  rw [← transfer β f r₁ live kante₁, ← transfer β f r₂ live kante₂]
+  exact congrArg (Rahmen.maskiereFortsetzungen β) same
+
+/-- The transfer premise permits a saved secret with two distinct values at the
+    same call site, even when a result will be bound in a public slot. -/
+theorem quellFortsetzungTransfer_erfuellbar :
+    ∃ (β : Beschriftung) (r₁ r₂ : Rahmen), r₁.fortsetzungen ≠ r₂.fortsetzungen ∧
+      r₁.quellSicht β = r₂.quellSicht β ∧ QuellFortsetzungRahmen β r₁ ∧
+      QuellFortsetzungRahmen β r₂ := by
+  let β : Beschriftung := { lokal := fun pc i => quellEtikett (if pc = 0 then i == 0 else i == 1) }
+  let k (bit : Bool) : Fortsetzung := ⟨1, fun _ => none, [some ⟨.bool, bit⟩], fun _ => none,
+    fun _ => none, none, none, some .bool⟩
+  let r (bit : Bool) : Rahmen := { Rahmen.start [] with fortsetzungen := [k bit] }
+  have kanten (bit : Bool) : QuellFortsetzungRahmen β (r bit) := by
+    refine ⟨?_, fun _ => rfl⟩
+    intro saved hk
+    change saved ∈ [k bit] at hk
+    rw [List.mem_singleton.mp hk]
+    refine ⟨fun _ _ => oeffentlich_leer, ?_⟩
+    intro i
+    cases i with
+    | zero => exact fun exposed => (Bool.false_ne_true (pegel_secret_verborgen.symm.trans exposed)).elim
+    | succ _ => exact fun _ => oeffentlich_leer
+  refine ⟨β, r false, r true, ?_, rfl, kanten false, kanten true⟩
+  intro same
+  have locals := congrArg Fortsetzung.lokale (List.cons.inj same).1
+  cases locals
+
+/-- A saved secret can become visible on return if the resume edge is unchecked. -/
+theorem quellFortsetzungRueckkehr_ohneKante :
+    ∃ (β : Beschriftung) (r₁ r₂ : Rahmen),
+      r₁.quellSicht β = r₂.quellSicht β ∧
+      (r₁.rueckkehr none).quellSicht β ≠ (r₂.rueckkehr none).quellSicht β := by
+  let β : Beschriftung := { lokal := fun pc _ => if pc = 0 then Pegel.geheim.zuEtikett else ∅ }
+  let k₁ : Fortsetzung := ⟨1, fun _ => none, [some ⟨.bool, false⟩], fun _ => none,
+    fun _ => none, none, none, none⟩
+  let k₂ : Fortsetzung := { k₁ with lokale := [some ⟨.bool, true⟩] }
+  let r : Rahmen := { Rahmen.start [] with pc := 2 }
+  let r₁ : Rahmen := { r with fortsetzungen := [k₁] }
+  let r₂ : Rahmen := { r with fortsetzungen := [k₂] }
+  have masked : quellFortsetzungSicht β k₁ = quellFortsetzungSicht β k₂ := by
+    simp only [quellFortsetzungSicht, β, k₁, k₂, Nat.sub_self, if_true, maskiereLokal,
+      pegel_secret_verborgen, Bool.false_eq_true, if_false]
+  refine ⟨β, r₁, r₂, ?_, ?_⟩
+  · change { r.sicht β with fortsetzungen := [quellFortsetzungSicht β k₁] } =
+      { r.sicht β with fortsetzungen := [quellFortsetzungSicht β k₂] }
+    rw [masked]
+  · intro h
+    have eq := congrArg Rahmen.lokale h
+    change maskiereLokal (β.lokal 1) 0 k₁.lokale = maskiereLokal (β.lokal 1) 0 k₂.lokale at eq
+    have publicRow : β.lokal 1 = fun _ => (∅ : Etikett) := rfl
+    rw [publicRow, maskiereLokal_leer, maskiereLokal_leer] at eq
+    cases eq
+
 end Gabbro.Core.Beobachtung

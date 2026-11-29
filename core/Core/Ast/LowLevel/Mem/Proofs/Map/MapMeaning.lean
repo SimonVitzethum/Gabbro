@@ -153,7 +153,8 @@ private theorem mapMeaningFor (kind : MemoryKind) : MapMeaningFor kind := by
             (List.range ((region.extent.bis - region.extent.von) / target.seitengranule)).all fun i =>
               decide (¬ token.contains (virt / target.seitengranule + i))) = true :=
         ⟨hkind, hrights, hseiten, hvalid, hallAbb, hallTok⟩
-      rw [if_pos hc]
+      simp only [if_pos hc, Bool.false_eq_true, ite_false]
+      rfl
     · change (frame.spaces.set sp mapped)[sp]? = some mapped
       exact set_self_mem frame.spaces sp space mapped hspace
     · rfl
