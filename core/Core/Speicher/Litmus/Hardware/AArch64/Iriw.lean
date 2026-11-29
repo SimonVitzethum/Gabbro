@@ -162,17 +162,25 @@ theorem ir_kein_bob (a b : IriwEv) : ¬ irGraph.bob irZ a b := by
     exact (ir_kein_freigabe x) hx
 
 theorem ir_obs_rfe {a b : IriwEv} (h : irGraph.rfe irZ a b) : irObs a b := by
-  rcases h with ⟨hrf, hne⟩
-  cases a <;> cases b <;> simp only [irGraph, irRf, irZ, irObs] at hrf hne ⊢ <;> tauto
+  rcases h with ⟨hrf, _⟩
+  rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact Or.inl ⟨rfl, rfl⟩
+  · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
 
 theorem ir_obs_fre {a b : IriwEv} (h : irGraph.fre irZ a b) : irObs a b := by
-  rcases h with ⟨hrb, hne⟩
+  rcases h with ⟨hrb, _⟩
   have hb := ir_rb hrb
-  cases a <;> cases b <;> simp only [irRbClosed, irZ, irObs] at hb hne ⊢ <;> tauto
+  rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
 
 theorem ir_obs_coe {a b : IriwEv} (h : irGraph.coe irZ a b) : irObs a b := by
-  rcases h with ⟨hmo, hne⟩
-  cases a <;> cases b <;> simp only [irGraph, irMo, irZ, irObs] at hmo hne ⊢ <;> tauto
+  rcases h with ⟨hmo, _⟩
+  rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))))
 
 theorem ir_obs_schritt {a b : IriwEv} (h : irGraph.obs irZ a b) : irObs a b := by
   rcases h with h | h | h
