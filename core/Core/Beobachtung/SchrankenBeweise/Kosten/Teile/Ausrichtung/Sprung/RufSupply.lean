@@ -223,4 +223,38 @@ theorem RufSupplyOrt.append {code tail : List Befehl}
     · rw [len]
       omega
 
+/-- A direct-call statement pays the callee at its final instruction; the
+    following row is exactly the statement's continuation. -/
+theorem stmtRestProfil_directCall_supply (oracle : Identifier → Nat → Option Nat)
+    (oracleBound : oracleGut oracle) (result : Option (Ty .value))
+    (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
+    {rows : KostenRestProfil}
+    (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
+    {cost : Nat}
+    (estimate : schaetzeStmt oracle (Stmt.directCall (result := result) call) = some cost) :
+    RufSupply (stmt (Stmt.directCall (result := result) call)).code rows [tail] := by
+  let site := fragmentKosten (callCode call none)
+  let len := (callCode call none).code.length
+  have hs : oracle call.name site = some cost := by
+    simpa only [schaetzeStmt, site] using estimate
+  have hsite : site ≤ cost := oracleBound call.name site cost hs
+  have lenEq : site = len := by
+    simp only [site, len, fragmentKosten_laenge]
+  have hlen : len ≤ cost := by omega
+  have rowLen : rows.length = len := by
+    simpa only [stmt] using
+      (stmtRestProfil_directCall_laenge result oracle pc tail call built)
+  have lastRow := stmtRestProfil_directCall_letzteZeile result oracle pc tail call built hs (by omega)
+  refine ⟨by simpa only [stmt] using rowLen, ?_⟩
+  intro i b lookup art
+  obtain ⟨name, args, bind, bEq, iEq⟩ :=
+    callCode_rufAmEnde call none (by simpa only [stmt] using lookup) art
+  subst b
+  subst i
+  refine ⟨tail, cost - site, ?_, ?_⟩
+  · rw [List.getElem?_append_right]
+    · simp only [List.getElem?_cons_zero]
+    · rw [rowLen]
+  · simpa only [site, len] using lastRow
+
 end Gabbro.Core.Beobachtung
