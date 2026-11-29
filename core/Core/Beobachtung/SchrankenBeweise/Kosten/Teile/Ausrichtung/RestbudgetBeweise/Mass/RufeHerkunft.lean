@@ -37,7 +37,7 @@ def RufeAusQuelle (code : List Befehl) (sites : List CallSite) : Prop :=
   ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
     ∃ site ∈ sites, site.call.name = name
 
-private theorem RufeAusQuelle.mono {code} {sites sites' : List CallSite}
+theorem RufeAusQuelle.mono {code} {sites sites' : List CallSite}
     (sub : ∀ site ∈ sites, site ∈ sites') (h : RufeAusQuelle code sites) :
     RufeAusQuelle code sites' := by
   change ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
@@ -46,13 +46,13 @@ private theorem RufeAusQuelle.mono {code} {sites sites' : List CallSite}
   obtain ⟨site, mem, eq⟩ := h name args bind i lookup
   exact ⟨site, sub site mem, eq⟩
 
-private theorem RufeAusQuelle.nil (sites : List CallSite) : RufeAusQuelle [] sites := by
+theorem RufeAusQuelle.nil (sites : List CallSite) : RufeAusQuelle [] sites := by
   change ∀ name args bind (i : Nat), ([] : List Befehl)[i]? = some (Befehl.rufe name args bind) →
     ∃ site ∈ sites, site.call.name = name
   intro name args bind i lookup
   cases lookup
 
-private theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallSite} :
+theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallSite} :
     RufeAusQuelle (a ++ b) sites ↔ RufeAusQuelle a sites ∧ RufeAusQuelle b sites := by
   constructor
   · intro h
@@ -82,7 +82,7 @@ private theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallS
     · apply hb name args bind (i - a.length)
       rwa [List.getElem?_append_right (Nat.le_of_not_gt within)] at lookup
 
-private theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSite}
+theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSite}
     (none : ∀ b ∈ code, ∀ name args bind, b ≠ Befehl.rufe name args bind) :
     RufeAusQuelle code sites := by
   change ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
@@ -91,7 +91,7 @@ private theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSi
   exact False.elim (none (Befehl.rufe name args bind)
     (List.mem_iff_getElem?.mpr ⟨i, lookup⟩) name args bind rfl)
 
-private theorem RufeAusQuelle.einfach {b : Befehl} {sites : List CallSite}
+theorem RufeAusQuelle.einfach {b : Befehl} {sites : List CallSite}
     (none : ∀ name args bind, b ≠ Befehl.rufe name args bind) : RufeAusQuelle [b] sites := by
   apply RufeAusQuelle.vonListe
   intro x mem name args bind hneq
@@ -99,19 +99,19 @@ private theorem RufeAusQuelle.einfach {b : Befehl} {sites : List CallSite}
   rw [hx] at hneq
   exact none name args bind hneq
 
-private theorem RufeAusQuelle.fragment_iff {a b : Fragment} {sites : List CallSite} :
+theorem RufeAusQuelle.fragment_iff {a b : Fragment} {sites : List CallSite} :
     RufeAusQuelle (a.anhaengen b).code sites ↔
       RufeAusQuelle a.code sites ∧ RufeAusQuelle b.code sites := by
   simpa only [Fragment.anhaengen] using (RufeAusQuelle.append_iff (sites := sites) (a := a.code) (b := b.code))
 
-private theorem ausdruck_keinRufe (slot : Nat) (e : Expr scope type) (sites : List CallSite) :
+theorem ausdruck_keinRufe (slot : Nat) (e : Expr scope type) (sites : List CallSite) :
     RufeAusQuelle (expr slot e).code sites := by
   exact RufeAusQuelle.vonListe (fun b mem name args bind neq => by
     obtain ⟨i, lookup⟩ := List.mem_iff_getElem?.mp mem
     exact (Ausdruckscode.keinRufe (expr_ausdruckscode slot e) i b lookup
       name args bind) neq)
 
-private theorem args_keinRufe (slot : Nat) (args : List (TypedExpr scope)) (sites : List CallSite) :
+theorem args_keinRufe (slot : Nat) (args : List (TypedExpr scope)) (sites : List CallSite) :
     RufeAusQuelle (argsCode slot args).code sites := by
   induction args generalizing slot with
   | nil => exact RufeAusQuelle.nil sites
@@ -119,7 +119,7 @@ private theorem args_keinRufe (slot : Nat) (args : List (TypedExpr scope)) (site
       rw [argsCode, RufeAusQuelle.fragment_iff]
       exact ⟨ausdruck_keinRufe slot arg.2 sites, ih (slot + 1)⟩
 
-private theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope count)
+theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope count)
     (sites : List CallSite) : RufeAusQuelle (optionCode slot value).code sites := by
   cases value with
   | absent =>
@@ -135,7 +135,7 @@ private theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope co
             (b := optionInstruction slot (OptionInitializer.present value fits))
             (by intro name args bind neq; cases neq) (sites := sites)))
 
-private theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
+theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
     (destination : CallDestination) :
     RufeAusQuelle [callInstruction call bind] [⟨scope, call, destination⟩] := by
   change ∀ name args bind' (i : Nat), [callInstruction call bind][i]? =
@@ -151,17 +151,17 @@ private theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
       exact ⟨⟨scope, call, destination⟩, by simp, rfl⟩
   | succ i => simp at lookup
 
-private theorem call_rufe_herkunft {before : Scope} (call : DirectCall before)
+theorem call_rufe_herkunft {before : Scope} (call : DirectCall before)
     (bind : Option (Ty .value)) (destination : CallDestination) :
     RufeAusQuelle (callCode call bind).code [⟨before, call, destination⟩] := by
   rw [callCode, RufeAusQuelle.fragment_iff]
   exact ⟨args_keinRufe 0 call.args _, callSingle call bind destination⟩
 
-private theorem signedLiteral_ne_rufe (slot : Nat) (value : Int) :
+theorem signedLiteral_ne_rufe (slot : Nat) (value : Int) :
     ∀ name args bind, signedLiteral slot value ≠ Befehl.rufe name args bind := by
   cases value <;> intro name args bind h <;> cases h
 
-private theorem access_keinRufe {before after} (form : Access before after) (sites : List CallSite) :
+theorem access_keinRufe {before after} (form : Access before after) (sites : List CallSite) :
     RufeAusQuelle (accessCode form).code sites := by
   cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
     RufeAusQuelle.append_iff]
@@ -173,7 +173,7 @@ private theorem access_keinRufe {before after} (form : Access before after) (sit
           | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
           | succ i => simp at lookup)
 
-private theorem narrowFailure_keinRufe {result scope}
+theorem narrowFailure_keinRufe {result scope}
     (failure : NarrowFailure result scope) (sites : List CallSite) :
     RufeAusQuelle (narrowFailureCode failure).code sites := by
   cases failure <;>
@@ -182,7 +182,7 @@ private theorem narrowFailure_keinRufe {result scope}
   · exact ⟨ausdruck_keinRufe _ _ sites,
       RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites)⟩
 
-private theorem narrow_keinRufe {result scope lo hi}
+theorem narrow_keinRufe {result scope lo hi}
     (source : Local scope (.int lo hi)) (lower upper : Int)
     (failure : NarrowFailure result scope) (sites : List CallSite) :
     RufeAusQuelle (narrowCode source lower upper failure).code sites := by
@@ -213,7 +213,7 @@ private theorem narrow_keinRufe {result scope lo hi}
 
 mutual
 
-private theorem stmt_rufe_herkunft {result before after}
+theorem stmt_rufe_herkunft {result before after}
     (tree : Stmt result before after) : RufeAusQuelle (stmt tree).code tree.callSites :=
   match tree with
   | .letValue name _ value => by
@@ -377,7 +377,7 @@ private theorem stmt_rufe_herkunft {result before after}
       simpa only [stmt, Fragment.mitScope_code, Stmt.callSites] using
         narrow_keinRufe source lower upper failure []
 
-private theorem block_rufe_herkunft {result before after}
+theorem block_rufe_herkunft {result before after}
     (tree : Block result before after) : RufeAusQuelle (block tree).code tree.callSites :=
   match tree with
   | .done => by simp only [block, Fragment.leer, Block.callSites]; exact RufeAusQuelle.nil []
@@ -388,7 +388,7 @@ private theorem block_rufe_herkunft {result before after}
         RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
           (block_rufe_herkunft rest)⟩
 
-private theorem braced_rufe_herkunft {result before}
+theorem braced_rufe_herkunft {result before}
     (tree : BracedBlock result before) : RufeAusQuelle (bracedBlock tree).code tree.callSites :=
   match tree with
   | @BracedBlock.braces _ _ after body => by
@@ -401,7 +401,7 @@ private theorem braced_rufe_herkunft {result before}
             | zero => simp only [List.getElem?_cons_zero] at lookup; cases lookup
             | succ i => simp at lookup)
 
-private theorem arms_rufe_herkunft {result scope allowed labels payloads}
+theorem arms_rufe_herkunft {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
     RufeAusQuelle (variantArms tree).body.code tree.callSites :=
   match tree with
