@@ -87,7 +87,7 @@ theorem schaetzeAufrufebene_erfolg {kerne : List (Identifier × FunktionsKern)} 
           | none => simp only [hb, Option.bind_eq_bind, Option.bind_none] at hfirst; cases hfirst
           | some cost => exact ⟨cost, rfl⟩
         | tail _ mem =>
-          exact ih (by change rows.mapM f = some (firstRow :: restRows); rw [hrest]) mem
+          exact ih (by change rows.mapM f = some restRows; exact hrest) entry mem
 
 
 theorem funktionsKerne_step_subset {before mid after} (first : Decl before mid)
