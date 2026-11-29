@@ -436,8 +436,8 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                   exact ruf_maskiert β ({ r with lokale := [] } : Rahmen) name
                     target.parameter target.result
                 · by_cases hready :
-                    target.parameter.all (fun t => t == .ownedRegion) &&
-                      target.parameter.length ≤ r.arrivalRegions.length
+                    (target.parameter.all (fun t => t == .ownedRegion) &&
+                      decide (target.parameter.length ≤ r.arrivalRegions.length)) = true
                   · let frisch : Nat → Option Dynamisch := fun slot =>
                       if slot < target.parameter.length then some ⟨.ownedRegion, slot⟩ else none
                     have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
