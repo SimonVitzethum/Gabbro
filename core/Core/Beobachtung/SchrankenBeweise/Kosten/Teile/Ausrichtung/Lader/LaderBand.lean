@@ -43,7 +43,8 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
         i < (LaderDeclCode d).length ∧ pc = band + i ∧ (decl d).code[i]? = some b ∧
         (∃ sp ∈ LaderSpans tree off, sp.1 = band ∧ sp.2 = band + (LaderDeclCode d).length) ∧
         (∃ sp ∈ LaderSpans tree off, sp.1 = band + (decl d).code.length ∧
-          band + (decl d).code.length < sp.2)) ∨
+          band + (decl d).code.length < sp.2) ∧
+        band + (decl d).code.length ≤ (unitBody tree).code.length + off) ∨
       pc = off + (unitBody tree).code.length ∨
       pc = off + (unitBody tree).code.length + 1 := by
   induction tree generalizing off pre with
@@ -80,8 +81,11 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
           (Nat.add_sub_of_le (by omega : off ≤ pc)).symm, declLookup, ?_, ?_⟩
         · exact ⟨(off, off + (LaderDeclCode first).length),
             by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl, rfl⟩
-        · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang_first rest (off + (decl first).code.length)
-          exact ⟨sp', by simp only [LaderSpans, List.mem_append]; exact Or.inr sp'mem, sp'eq, sp'pos⟩
+        · refine ⟨?_, ?_⟩
+          · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang_first rest (off + (decl first).code.length)
+            exact ⟨sp', by simp only [LaderSpans, List.mem_append]; exact Or.inr sp'mem, sp'eq, sp'pos⟩
+          · simp only [unitBody, Fragment.anhaengen, List.length_append]
+            omega
       · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
             sp.1 ≤ pc ∧ pc < sp.2 := ⟨sp, spRest, spLo, spHi⟩
         have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
@@ -94,8 +98,11 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
           refine Or.inl ⟨bs, as, d, band, i, hi, hpc, hlookup, ?_, ?_⟩
           · rcases spInfo with ⟨sp, spMem, sp1, sp2⟩
             exact ⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩
-          · rcases nextInfo with ⟨sp, spMem, sp1, sp2⟩
-            exact ⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩
+          · rcases nextInfo with ⟨restInfo, bandBound⟩
+            rcases restInfo with ⟨sp, spMem, sp1, sp2⟩
+            refine ⟨⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩, ?_⟩
+            simp only [unitBody, Fragment.anhaengen, List.length_append]
+            omega
         · right; left
           simp only [unitBody, Fragment.anhaengen, List.length_append] at starte ⊢
           omega

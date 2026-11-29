@@ -74,32 +74,61 @@ private theorem laderSpans_ende (tree : UnitBody before after) (off : Nat) :
           omega
 
 
-private theorem laderSpans_start_grenze (tree : UnitBody before after) (off : Nat) :
-    ∀ sp ∈ LaderSpans tree off, sp.1 ≤ off + (unitBody tree).code.length := by
-  induction tree generalizing off with
-  | done =>
-      intro sp mem
-      simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl <;>
-        simp only [unitBody, Fragment.leer, List.length_nil] <;> omega
-  | step first rest ih =>
-      intro sp mem
-      simp only [LaderSpans, List.mem_append, List.mem_singleton] at mem
-      simp only [unitBody, Fragment.anhaengen, List.length_append]
-      rcases mem with rfl | mem
-      · have le := LaderDeclCode.laenge_le first
-        omega
-      · have h := ih (off + (decl first).code.length) sp mem
-        omega
-
 private theorem starte_auswerten (name : Identifier) (r : Rahmen) :
     ((Befehl.starte name).auswerten r).pc = r.pc ∨
       ((Befehl.starte name).auswerten r).funktion = some name := by
-  simp only [Befehl.auswerten, Id.run]
+  simp only [Befehl.auswerten, Id.run, pure, Pure.pure, Monad.toApplicative]
   repeat' first
     | exact Or.inl rfl
     | split
     | exact Or.inr rfl
+
+
+private theorem laderEinfach_pc {before after : Scope} (d : Decl before after)
+    {i : Nat} {b : Befehl} (inside : i < (LaderDeclCode d).length)
+    (hlookup : (decl d).code[i]? = some b) (r : Rahmen) :
+    (b.auswerten r).pc = r.pc + 1 := by
+  cases d with
+  | record exported cn fields valid distinct =>
+      have li : i < 1 := by simpa only [LaderDeclCode] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at hlookup
+      subst b
+      simp only [Befehl.auswerten, Rahmen.installSchema]
+  | tagged exported cn first tail valid distinct =>
+      have li : i < 1 := by simpa only [LaderDeclCode] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at hlookup
+      subst b
+      simp only [Befehl.auswerten, Rahmen.installSchema]
+  | table item =>
+      have li : i < 1 := by simpa only [LaderDeclCode] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction,
+        List.getElem?_cons_zero, Option.some.injEq] at hlookup
+      subst b
+      simp only [Befehl.auswerten, Rahmen.installSchema]
+  | effectGroup item =>
+      have li : i < 1 := by simpa only [LaderDeclCode] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at hlookup
+      subst b
+      simp only [Befehl.auswerten, Rahmen.installSchema]
+  | environment cn abi row secret =>
+      have li : i < 1 := by simpa only [LaderDeclCode] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at hlookup
+      subst b
+      simp only [Befehl.auswerten]
 
 /-- An active loader frame that evaluates a command hands back a loader frame
     unless the command names the activation. -/
@@ -111,9 +140,10 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
     simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
       List.append_assoc, List.singleton_append]
   rw [codeEq] at lookup
+  have rp : r.pc = pc := rpc
   rcases LaderPcUnit.zerlegung u.2 0 [] [Befehl.starte mainName, Befehl.ende] rfl
       pc b lookup here with inside | startePos | endePos
-  · rcases inside with ⟨bs, as, d, band, i, hi, hpc, hlookup, spInfo, nextInfo⟩
+  · rcases inside with ⟨bs, cs, d, band, i, hi, hpc, hlookup, spInfo, nextInfo, bandBound⟩
     rcases spInfo with ⟨sp, spMem, sp1, sp2⟩
     by_cases hdef : ∃ name ps res g skip m calls eff, b = .definiere name ps res g skip m calls eff
     · rcases hdef with ⟨name, ps, res, g, skip, m, calls, eff, bEq⟩
@@ -124,9 +154,9 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
       have outEq : out.pc = band + (decl d).code.length := by
         rw [hout, bEq]
         simp only [Befehl.auswerten]
-        rw [rpc]
+        rw [rp]
         rw [hskip]
-      rcases nextInfo with ⟨sp', sp'mem, sp'eq, sp'pos⟩
+      rcases nextInfo.1 with ⟨sp', sp'mem, sp'eq, sp'pos⟩
       exact ⟨sp', sp'mem, by omega, by omega⟩
     · have codeLookup : (programm u).code[pc]? = some b := by
         simpa only [codeEq] using lookup
@@ -135,7 +165,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
         exact hdef ⟨name, ps, res, g, skip, m, calls, eff, eq⟩
       cases d with
       | constant cn ordinary written valid value static fits =>
-          have exprLen : (decl (Decl.constant cn ordinary written value static fits : Decl bs as)).code.length =
+          have exprLen : (decl (Decl.constant cn ordinary written valid value static fits : Decl bs cs)).code.length =
               (expr 0 value).code.length + 1 := by
             simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
               List.length_append, List.length_singleton]
@@ -152,11 +182,11 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
                 have pres := congrArg Rahmen.funktion preserves
                 simp only [Befehl.auswerten] at pres
                 omega
-              rw [rpc] at outEq
+              rw [rp] at outEq
               have upper' : out.pc ≤ pc + ((expr 0 value).code.length - i) := by
                 rw [outEq]
               have bandLe : band ≤ out.pc := by omega
-              have bandHi : out.pc < band + (LaderDeclCode (Decl.constant cn ordinary written value static fits : Decl bs as)).length := by
+              have bandHi : out.pc < band + (LaderDeclCode (Decl.constant cn ordinary written valid value static fits : Decl bs as)).length := by
                 rw [sp2] at upper'
                 simp only [LaderDeclCode] at upper'
                 omega
@@ -165,13 +195,13 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
                 rw [hout]
                 simp only [Befehl.auswerten] at halted
                 rw [Rahmen.halt] at halted
-                rw [rpc]
+                rw [rp]
                 omega
               exact ⟨sp, spMem, by omega, by omega⟩
-          · have declLen' : (decl (Decl.constant cn ordinary written value static fits : Decl bs as)).code.length =
+          · have declLen' : (decl (Decl.constant cn ordinary written valid value static fits : Decl bs cs)).code.length =
                 (expr 0 value).code.length + 1 := exprLen
             have iEq : i = (expr 0 value).code.length := by
-              have hiD : i < (decl (Decl.constant cn ordinary written value static fits : Decl bs as)).code.length := by
+              have hiD : i < (decl (Decl.constant cn ordinary written valid value static fits : Decl bs cs)).code.length := by
                 simpa only [LaderDeclCode] using hi
               omega
             have outEq : out.pc = pc + 1 := by
@@ -181,7 +211,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
                 Nat.sub_self, List.getElem?_cons_zero, Befehl.auswerten, Rahmen.schreibe] at hlookup ⊢
               omega
             have withinCode : pc + 1 < (programm u).code.length := by
-              have startLe := laderSpans_start_grenze u.2 0 sp spMem
+              have hiPc : pc < band + (decl (Decl.constant cn ordinary written valid value static fits : Decl cs as)).code.length := by omega
               have hiCode : (unitBody u.2).code.length + 2 = (programm u).code.length := by
                 simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
                   List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
@@ -193,7 +223,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
             have hlen : (LaderDeclCode (Decl.function fn ordinary parameters result valid measure
                 body distinct returns effects : Decl bs as)).length = 1 := by
               have hpos : 0 < (decl (Decl.function fn ordinary parameters result valid measure
-                  body distinct returns effects : Decl bs as)).code.length := by
+                  body distinct returns effects : Decl bs cs)).code.length := by
                 simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
                   List.length_cons, List.length_append, List.length_singleton, List.length_nil,
                   Nat.zero_add]
@@ -212,11 +242,12 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
           simp only [functionInstruction, Fragment.functionHeader] at headEq
           exfalso
           apply hdef
+          rw [← headEq]
           exact ⟨fn, parameters.map (fun p => (Parameter.written p).type), writtenResult result,
             bs.length, (functionCode result measure body).code.length + 1, measure.isSome,
             (functionCode result measure body).code.filterMap fun
               | .rufe target args bind => some ⟨target, args, bind, declaredEffects effects⟩
-              | _ => none, declaredEffects effects, headEq.symm⟩
+              | _ => none, declaredEffects effects, rfl⟩
       | asyncFunction args =>
           have headEq : b = asyncFunctionHeader args.1.name
               (args.1.parameters.map fun p => (Parameter.written p).type)
@@ -225,7 +256,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
                 (args.1.parameters.map fun p => (Parameter.written p).type)
                 (functionCode args.1.result none args.1.body)) := by
             have hlen : (LaderDeclCode (Decl.asyncFunction args : Decl bs as)).length = 1 := by
-              have hpos : 0 < (decl (Decl.asyncFunction args : Decl bs as)).code.length := by
+              have hpos : 0 < (decl (Decl.asyncFunction args : Decl bs cs)).code.length := by
                 simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
                   Fragment.einzel, List.length_cons, List.length_append, List.length_singleton,
                   List.length_nil, Nat.zero_add]
@@ -248,24 +279,33 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
           simp only [asyncFunctionHeader, Fragment.functionHeader] at headEq
           exfalso
           apply hdef
-          exact ⟨args.1.name, args.1.parameters.map fun p => (Parameter.written p).type,
+          rw [← headEq]
+          exact ⟨args.1.name, [(AsyncColdCall.ofParameters args.1.name
+              (args.1.parameters.map fun p => (Parameter.written p).type)).layout.type],
             writtenResult args.1.result, bs.length,
             (asyncPollBody args.1.name
               (args.1.parameters.map fun p => (Parameter.written p).type)
               (functionCode args.1.result none args.1.body)).code.length + 1,
-            false, [], declaredEffects args.1.effects, headEq.symm⟩
+            false,
+            (asyncPollBody args.1.name
+              (args.1.parameters.map fun p => (Parameter.written p).type)
+              (functionCode args.1.result none args.1.body)).code.filterMap fun
+              | .rufe target args bind => some ⟨target, args, bind, declaredEffects args.1.effects⟩
+              | _ => none,
+            declaredEffects args.1.effects, rfl⟩
       | _ =>
           have outEq : out.pc = pc + 1 := by
-            rw [hout]
-            simp only [Befehl.auswerten]
-            rw [rpc]
+            rw [hout, laderEinfach_pc d hi hlookup r, rp, hpc]
           have withinCode : pc + 1 < (programm u).code.length := by
-            have startLe := laderSpans_start_grenze u.2 0 sp spMem
+            have hiPc : pc < band + (decl d).code.length := by omega
             have hiCode : (unitBody u.2).code.length + 2 = (programm u).code.length := by
               simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
                 List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
             omega
-          exact laderPcUnit_succ u here codeLookup noDef withinCode
+          have targetHere : LaderPcUnit u (pc + 1) :=
+            laderPcUnit_succ u here codeLookup noDef withinCode
+          rw [outEq]
+          exact targetHere
   · have pcEq : pc = 0 + (unitBody u.2).code.length := startePos
     have bEq : b = .starte mainName := by
       have lk : [Befehl.starte mainName, Befehl.ende][0]? = some b := by
@@ -286,7 +326,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
       simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lk
       exact lk.symm
     subst b
-    have outPc : out.pc = pc := by simp only [Befehl.auswerten]; rw [rpc]
+    have outPc : out.pc = pc := by simp only [Befehl.auswerten]; rw [rp]
     rcases (laderSpans_ende u.2 0).2 with ⟨sp, spMem, sp1, sp2⟩
     exact ⟨sp, spMem, by omega, by omega⟩
 
