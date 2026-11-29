@@ -98,7 +98,7 @@ mutual
         simp only [expr, Fragment.anhaengen, Fragment.einzel]
         exact KeinRueckenbefehl.append (itemCode_keinRuecken slot items)
           (keinRuecken_konstrukt _ (by intro d h; rcases h with h | ⟨_, h⟩ <;> cases h))
-    | .arrayIndex base index _ _ _ _ => by
+    | .arrayIndex base index _ _ => by
         simp only [expr, Fragment.anhaengen, Fragment.einzel]
         exact KeinRueckenbefehl.append
           (KeinRueckenbefehl.append (expr_keinRuecken slot base) (expr_keinRuecken (slot + 1) index))
@@ -238,10 +238,11 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
           (asyncPollBody args.1.name (args.1.parameters.map fun p => (Parameter.written p).type)
             (functionCode args.1.result none args.1.body))] by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-          asyncFunctionFragment, List.take_cons, List.cons_append]]
+          asyncFunctionFragment, List.take_cons, List.cons_append, List.nil_append]]
       exact keinRuecken_konstrukt _ (by
+        intro d h
         simp only [asyncFunctionHeader, Fragment.functionHeader, Rueckkantenbefehl,
-          reduceCtorEq, false_or, exists_false])
+          reduceCtorEq, false_or, exists_false] at h)
   | function name ordinary parameters result valid measure body distinct returns effects =>
       simp only [LaderDeclCode]
       rw [show (decl (Decl.function name ordinary parameters result valid measure body
@@ -249,9 +250,10 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
         [functionInstruction before name parameters result measure.isSome
           (functionCode result measure body) (declaredEffects effects)] by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-          List.take_cons, List.cons_append]]
+          List.take_cons, List.cons_append, List.nil_append]]
       exact keinRuecken_konstrukt _ (by
+        intro d h
         simp only [functionInstruction, Fragment.functionHeader, Rueckkantenbefehl,
-          reduceCtorEq, false_or, exists_false])
+          reduceCtorEq, false_or, exists_false] at h)
 
 end Gabbro.Core.Beobachtung
