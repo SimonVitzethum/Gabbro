@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
+public import Core.Ast.Semantik.Runtime.Atom.Rein
 
 @[expose] public section
 
@@ -22,13 +23,10 @@ def KostenMassEintrittAussage {P : Plattform} {u : UnitMitSchranken}
     (entry.lokal c).traegt env ∧ (entry.lokal c).funktion = some name ∧
     (entry.lokal c).WaechterHalten (pre ++ (expr 0 m.expression).code) ∧
     (s.lokal c).Aktiv ∧
-    (∀ (t' : Nat), a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int}
-      {instruction : Befehl},
+    (∀ (t' : Nat), a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int},
       ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
-      (programm u.baum).code[(s'.lokal c).pc]? = some instruction →
-      (s'.lokal c).pc < (pre ++ (expr 0 m.expression).code).length ∧
-      ∀ value, instruction.uebertrag (s'.lokal c) s'.regionLive value =
-        instruction.auswerten (s'.lokal c))
+      pre.length ≤ (s'.lokal c).pc ∧
+        (s'.lokal c).pc < pre.length + (expr 0 m.expression).code.length)
 
 /-- A supplied entry cut with a crash-free prefix projects to the typed source
     prefix of the reached check. The local walk is obtained from the window. -/
@@ -44,11 +42,33 @@ theorem kostenMassQuellpraefix_vonEintritt {P : Plattform} {u : UnitMitSchranken
     KostenQuellpraefix ρ t c (s.lokal c) kern.koerper.1 pre (expr 0 m.expression).code
       (fun entry => entry.funktion = some name) := by
   rcases eintritt with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
-    typed, owner, checked, active, localStep⟩
+    typed, owner, checked, active, withinOperand⟩
   have layout : (programm u.baum).code =
       (pre ++ (expr 0 m.expression).code) ++ (.pruefeMass 0 :: post) := by
     simpa only [measurePrologue, Fragment.anhaengen, Fragment.einzel, List.append_assoc,
       List.cons_append, List.nil_append] using code
+  have localStep : ∀ (t' : Nat), a ≤ t' → t' < t →
+      ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int} {instruction : Befehl},
+      ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s'.lokal c).pc]? = some instruction →
+      (s'.lokal c).pc < (pre ++ (expr 0 m.expression).code).length ∧
+        ∀ value, instruction.uebertrag (s'.lokal c) s'.regionLive value =
+          instruction.auswerten (s'.lokal c) := by
+    intro t' lowerTick upperTick s' spurv instruction cut tick lookup
+    have bounds := withinOperand t' lowerTick upperTick cut tick
+    have insidePrefix : (s'.lokal c).pc < (pre ++ (expr 0 m.expression).code).length := by
+      simpa only [List.length_append] using bounds.2
+    refine ⟨insidePrefix, ?_⟩
+    have prefixLookup : (pre ++ (expr 0 m.expression).code)[(s'.lokal c).pc]? =
+        some instruction := by
+      rw [layout] at lookup
+      exact (List.getElem?_append_left insidePrefix).symm.trans lookup
+    have operandLookup : (expr 0 m.expression).code[(s'.lokal c).pc - pre.length]? =
+        some instruction := by
+      simpa only [List.getElem?_append_right bounds.1] using prefixLookup
+    have member : instruction ∈ (expr 0 m.expression).code := List.mem_of_getElem? operandLookup
+    exact Befehl.uebertrag_privat instruction ((expr_rein 0 m.expression) instruction member)
+      (s'.lokal c) s'.regionLive
   have equal : a + (t - a) = t := Nat.add_sub_of_le lower
   have walk : Rahmen.Lauf (pre ++ (expr 0 m.expression).code) (entry.lokal c) (s.lokal c) := by
     apply window.rahmenLauf loaded layout localStep (n := t - a)
