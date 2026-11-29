@@ -214,12 +214,11 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail
       (Stmt.forRange name ordinary lo hi staticBounds overflow body) = some rows)
-    (hbraced : ∀ (body' : BracedBlock result (rangeBinding name low high :: scope))
-        (pc' : Nat) (tail' : KostenRestZeile) (cost' : Nat)
-        (hcost' : schaetzeBracedBlock oracle body' = some cost')
+    (hbraced : ∀ (pc' : Nat) (tail' : KostenRestZeile) (cost' : Nat)
+        (hcost' : schaetzeBracedBlock oracle body = some cost')
         {rows' : KostenRestProfil},
-        bracedRestProfil oracle pc' tail' body' = some rows' →
-        SeqBand (bracedBlock body').code (rows'.map (fun r => some ⟨owner, r⟩))
+        bracedRestProfil oracle pc' tail' body = some rows' →
+        SeqBand (bracedBlock body).code (rows'.map (fun r => some ⟨owner, r⟩))
           (tail'.zahle cost') tail' owner) :
     SeqBand (stmt (Stmt.forRange name ordinary lo hi staticBounds overflow body)).code
       (rows.map (fun r => some ⟨owner, r⟩)) (tail.zahle cost) tail owner := by
