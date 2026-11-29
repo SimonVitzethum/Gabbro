@@ -48,18 +48,19 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
   have hzul : E_div.ZulStart h start := by
     refine ⟨image, hardware.kerne, ?_, ?_, ?_, ?_, ?_, rfl⟩
     · intro i hi
-      exact ⟨0, by simp only [assignment, hi, ↓reduceIte]⟩
+      exact ⟨0, by simp [assignment, hi]⟩
     · intro i c hi
       by_cases hsmall : i < E_div.bild.entries.length
-      · simp only [assignment, hsmall, ↓reduceIte] at hi
+      · simp [assignment, hsmall] at hi
         cases hi
         exact ⟨hsmall, hardware.kerne⟩
-      · simp only [assignment, hsmall, ↓reduceIte] at hi
+      · simp [assignment, hsmall] at hi
         cases hi
-    · simp only [start, List.pairwise_cons, List.pairwise_nil, and_true]
+    · simp [start]
     · intro r hrmem
-      obtain ⟨rfl⟩ := List.mem_singleton.mp hrmem
-      refine ⟨by omega, by change 4096 ≤ 2 ^ (52 : Nat); omega, ?_⟩
+      obtain hr := List.mem_singleton.mp hrmem
+      subst r
+      refine ⟨by change 0 < 4096; omega, by change 4096 ≤ 2 ^ (52 : Nat); omega, ?_⟩
       intro endpoint device selected mmio
       cases endpoint <;> cases selected
       · cases mmio
@@ -78,13 +79,9 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
     by_cases hi : i = 0
     · subst i
       dsimp only [hw]
-      simp only [↓reduceIte]
-      exact ⟨by intro core hc; cases hc, by intro core hi'; cases hi', by intro sig mem; cases mem,
-        by intro e he; cases he, fun hc => hpers hc.2⟩
+      simp [AngebotGueltig, ruhigeGelegenheit, hpers]
     · dsimp only [hw]
-      simp only [hi, ↓reduceIte]
-      exact ⟨by intro core hc; cases hc, by intro core hi'; cases hi', by intro sig mem; cases mem,
-        by intro e he; cases he, by intro hc; cases hc.2⟩
+      simp [AngebotGueltig, ruhigeGelegenheit, hi]
   let s0 := (I.startzustand E_div start).2
   let s1 := s0.wiederanlauf E_div.einrichtung.wiederanlauf 0 (nachAbsturz s0.persistenz)
   have offer : AbsturzAngeboten E_div.katalog hw 0 := by
