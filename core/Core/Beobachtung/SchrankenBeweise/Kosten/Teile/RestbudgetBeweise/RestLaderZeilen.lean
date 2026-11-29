@@ -181,6 +181,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
     {counts : Nat → Option Nat} {v : Nat}
     (value : kostenRestAmOrt u depth 0 none counts = some v) :
     v ≤ schaetzeEintritt table u := by
+  rcases u with ⟨scope, body⟩
   unfold kostenRestAmOrt at value
   cases hrows : unitRestProfil u depth with
   | none => simp only [hrows, Option.bind_eq_bind, Option.bind_none] at value; cases value
