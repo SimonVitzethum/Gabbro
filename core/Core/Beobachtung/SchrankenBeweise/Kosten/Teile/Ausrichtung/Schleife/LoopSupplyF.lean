@@ -89,8 +89,38 @@ private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlatt
       | exact argsCode_keinLoop _ _
       | exact keinLoop_narrowCode _ _ _
       | exact keinLoop_narrowFailure _
+      | exact keinLoop_callInstruction _ _
+      | exact keinLoop_optionOperand _ _
+      | exact keinLoop_optionInstruction _ _
+      | exact keinLoop_accessCode _
       | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
       | solve_by_elim
+
+private theorem keinLoop_callInstruction (call : DirectCall scope) (bind : Option (Ty .value)) :
+    KeinLoopbefehl [callInstruction call bind] := by
+  apply KeinLoopbefehl.einzel <;> simp only [callInstruction, kostenTaktart] <;> decide
+
+private theorem keinLoop_optionOperand (slot : Nat) (value : OptionInitializer scope count) :
+    KeinLoopbefehl (optionOperand slot value).code := by
+  cases value with
+  | absent => simpa only [optionOperand, Fragment.leer] using (KeinLoopbefehl.nil : KeinLoopbefehl [])
+  | present value _ => simpa only [optionOperand] using expr_keinLoop value slot
+
+private theorem keinLoop_optionInstruction (slot : Nat) (value : OptionInitializer scope count) :
+    KeinLoopbefehl (optionInstruction slot value).code := by
+  change KeinLoopbefehl [optionInstruction slot value]
+  apply KeinLoopbefehl.einzel <;> simp only [optionInstruction, kostenTaktart] <;> decide
+
+private theorem keinLoop_accessCode (form : Access before after) :
+    KeinLoopbefehl (accessCode form).code := by
+  cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel]
+  all_goals
+    repeat' first
+      | exact KeinLoopbefehl.nil
+      | apply KeinLoopbefehl.append
+      | exact expr_keinLoop _ _
+      | exact keinLoop_singleton _ _ rfl
+          (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
 
 private theorem keinLoop_of_taktart {code : List Befehl}
     (noLoop : ∀ b ∈ code, kostenTaktart b ≠ .schleifenStart ∧
@@ -111,7 +141,14 @@ private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower u
   have noTest : ∀ b ∈ narrowTest source.index lower upper (narrowFailureCode failure).code.length,
       kostenTaktart b ≠ .schleifenStart ∧ kostenTaktart b ≠ .schleifenTest := by
     apply narrowTest_all
-    all_goals simp only [signedLiteral, kostenTaktart]; decide
+    · simp only [kostenTaktart]; decide
+    · cases lower <;> simp only [signedLiteral, kostenTaktart] <;> decide
+    · cases upper <;> simp only [signedLiteral, kostenTaktart] <;> decide
+    · simp only [kostenTaktart]; decide
+    · simp only [kostenTaktart]; decide
+    · simp only [kostenTaktart]; decide
+    · simp only [kostenTaktart]; decide
+    · simp only [kostenTaktart]; decide
   simp only [narrowCode]
   exact KeinLoopbefehl.append (KeinLoopbefehl.append (keinLoop_of_taktart noTest)
     (keinLoop_narrowFailure failure))
