@@ -100,7 +100,7 @@ theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = LbEv.rY ∧ w = LbEv
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [LbGraph, LbRf, LbMo] <;> decide
 
-theorem LbPoLoc {a b : LbEv} (h : poLoc LbGraph LbWelt a b) : (a = LbEv.iX ∧ b = LbEv.wX) ∨ (a = LbEv.iY ∧ b = LbEv.wY) ∨ (a = LbEv.iX ∧ b = LbEv.rX) ∨ (a = LbEv.iY ∧ b = LbEv.rY) := by
+theorem LbPoLoc {a b : LbEv} (h : poLoc LbGraph LbWelt a b) : (a = LbEv.iX ∧ b = LbEv.rX) ∨ (a = LbEv.iY ∧ b = LbEv.rY) ∨ (a = LbEv.iY ∧ b = LbEv.wY) ∨ (a = LbEv.iX ∧ b = LbEv.wX) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [LbGraph, LbPo, LbLab, Graph.ort, LbWelt, Welt.einfach] <;> decide
 
@@ -134,7 +134,7 @@ theorem LbKonsistent : RvwmoKonsistent LbGraph LbWelt := by
     while its store is later in program order. -/
 def LbErlaubtAussage : Prop :=
   ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ r₁ w₁ r₂ w₂ : E, G.po r₁ w₁ ∧ G.po r₂ w₂ ∧ G.rb r₁ w₂ ∧ G.rb r₂ w₁
+    ∃ r₁V w₁V r₂V w₂V : E, G.po r₁V w₁V ∧ G.po r₂V w₂V ∧ G.rb r₁V w₂V ∧ G.rb r₂V w₁V
 
 theorem lb_erlaubt : LbErlaubtAussage := by
   refine ⟨LbEv, Bool, Nat, LbGraph, LbWelt, LbKonsistent, LbEv.rY, LbEv.wX, LbEv.rX, LbEv.wY, ?_, ?_, ?_, ?_⟩
@@ -226,7 +226,7 @@ theorem MpRb {r w : MpEv} (h : Graph.rb MpGraph r w) : (r = MpEv.rD ∧ w = MpEv
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [MpGraph, MpRf, MpMo] <;> decide
 
-theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.rD) := by
+theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iX ∧ b = MpEv.rD) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [MpGraph, MpPo, MpLab, Graph.ort, MpWelt, Welt.einfach] <;> decide
 
@@ -260,7 +260,7 @@ theorem MpKonsistent : RvwmoKonsistent MpGraph MpWelt := by
     the later data read still observes the initial data. -/
 def MpErlaubtAussage : Prop :=
   ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ MpEv.wd MpEv.wf rf' rd : E, G.po MpEv.wd MpEv.wf ∧ G.rf MpEv.wf rf' ∧ G.po rf' rd ∧ G.rb rd MpEv.wd
+    ∃ wdV wfV rfV rdV : E, G.po wdV wfV ∧ G.rf wfV rfV ∧ G.po rfV rdV ∧ G.rb rdV wdV
 
 theorem mp_erlaubt : MpErlaubtAussage := by
   refine ⟨MpEv, Bool, Nat, MpGraph, MpWelt, MpKonsistent, MpEv.wd, MpEv.wf, MpEv.rF, MpEv.rD, ?_, ?_, ?_, ?_⟩
@@ -355,7 +355,7 @@ theorem WrcRb {r w : WrcEv} (h : Graph.rb WrcGraph r w) : (r = WrcEv.r3 ∧ w = 
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [WrcGraph, WrcRf, WrcMo] <;> decide
 
-theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) := by
+theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [WrcGraph, WrcPo, WrcLab, Graph.ort, WrcWelt, Welt.einfach] <;> decide
 
@@ -388,8 +388,8 @@ theorem WrcKonsistent : RvwmoKonsistent WrcGraph WrcWelt := by
 /-- **Write-read causality is allowed** without acquire annotations or dependencies. -/
 def WrcErlaubtAussage : Prop :=
   ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
-    ∃ WrcEv.wx WrcEv.r1 WrcEv.wy WrcEv.r2 WrcEv.r3 : E,
-      G.rf WrcEv.wx WrcEv.r1 ∧ G.po WrcEv.r1 WrcEv.wy ∧ G.rf WrcEv.wy WrcEv.r2 ∧ G.po WrcEv.r2 WrcEv.r3 ∧ G.rb WrcEv.r3 WrcEv.wx
+    ∃ wxV r1V wyV r2V r3V : E,
+      G.rf wxV r1V ∧ G.po r1V wyV ∧ G.rf wyV r2V ∧ G.po r2V r3V ∧ G.rb r3V wxV
 
 theorem wrc_erlaubt : WrcErlaubtAussage := by
   refine ⟨WrcEv, Bool, Nat, WrcGraph, WrcWelt, WrcKonsistent, WrcEv.wx, WrcEv.r1, WrcEv.wy, WrcEv.r2, WrcEv.r3, ?_, ?_, ?_, ?_, ?_⟩
