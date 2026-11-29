@@ -24,8 +24,7 @@ theorem wertIn_vonWert (type : Ty .value) (value : Wert type) :
   refine ⟨value, ?_⟩
   simp only [wertIn, wertAls_selbst, Option.map_some]
 
-theorem getElem?_set_self : ∀ (l : List α) (i : Nat) (a : α),
-    i < l.length → (l.set i a)[i]? = some a
+theorem getElem?_set_self : ∀ (l : List α) (i : Nat) (a : α), i < l.length → (l.set i a)[i]? = some a
   | [], i, a, h => by
       simp only [List.length_nil] at h
       omega
@@ -34,8 +33,7 @@ theorem getElem?_set_self : ∀ (l : List α) (i : Nat) (a : α),
       simpa only [List.set_cons_succ, List.getElem?_cons_succ] using
         getElem?_set_self xs i a (Nat.lt_of_succ_lt_succ h)
 
-theorem getElem?_set_ne : ∀ (l : List α) (i j : Nat) (a : α),
-    j ≠ i → (l.set i a)[j]? = l[j]?
+theorem getElem?_set_ne : ∀ (l : List α) (i j : Nat) (a : α), j ≠ i → (l.set i a)[j]? = l[j]?
   | [], i, j, a, h => by cases j <;> rfl
   | x :: xs, i, j, a, h => by
       cases i with
@@ -52,8 +50,7 @@ theorem getElem?_set_ne : ∀ (l : List α) (i j : Nat) (a : α),
               simpa only [List.set_cons_succ, List.getElem?_cons_succ] using
                 getElem?_set_ne xs i j a (by omega)
 
-theorem index_lt_length_of_getElem?_some : ∀ (l : List α) (i : Nat),
-    l[i]? ≠ none → i < l.length := by
+theorem index_lt_length_of_getElem?_some : ∀ (l : List α) (i : Nat), l[i]? ≠ none → i < l.length := by
   intro l
   induction l with
   | nil =>
@@ -69,9 +66,8 @@ theorem index_lt_length_of_getElem?_some : ∀ (l : List α) (i : Nat),
             apply h
             simpa only [List.getElem?_cons_succ] using empty))
 
-/-- Two resolved locals at the same de Bruijn index have the same type. -/
-theorem Local.index_eq_type_eq : ∀ {scope : Scope} {t₁ t₂ : Ty .value}
-    (a : Local scope t₁) (b : Local scope t₂), a.index = b.index → t₁ = t₂ := by
+theorem Local.index_eq_type_eq : ∀ {scope : Scope} {t₁ t₂ : Ty .value} (a : Local scope t₁)
+    (b : Local scope t₂), a.index = b.index → t₁ = t₂ := by
   intro scope
   induction scope with
   | nil =>
@@ -89,9 +85,8 @@ theorem Local.index_eq_type_eq : ∀ {scope : Scope} {t₁ t₂ : Ty .value}
           | here => cases h
           | there b' => exact ih a' b' (Nat.succ.inj h)
 
-/-- Prepending a typed slot extends the invariant to the extended scope. -/
-theorem TypLageL.cons {scope : Scope} {lokale : List (Option Dynamisch)}
-    (located : TypLageL scope lokale) (binding : Binding) (slot : Option Dynamisch)
+theorem TypLageL.cons {scope : Scope} {lokale : List (Option Dynamisch)} (located : TypLageL scope lokale)
+    (binding : Binding) (slot : Option Dynamisch)
     (typed : ∃ v : Wert binding.type, slot = some ⟨binding.type, v⟩) :
     TypLageL (binding :: scope) (slot :: lokale) := by
   intro type ref
@@ -107,9 +102,8 @@ theorem TypLageL.cons {scope : Scope} {lokale : List (Option Dynamisch)}
 
 /-- Overwriting one slot keeps the invariant. The new slot is either typed with
     the local's type, or empty for a type with no initial value. -/
-theorem TypLageL.setAtOderLeer {scope : Scope} {lokale : List (Option Dynamisch)}
-    (located : TypLageL scope lokale) {T : Ty .value} (target : Local scope T)
-    (slot : Option Dynamisch)
+theorem TypLageL.setAtOderLeer {scope : Scope} {lokale : List (Option Dynamisch)} (located : TypLageL scope lokale)
+    {T : Ty .value} (target : Local scope T) (slot : Option Dynamisch)
     (typed : (∃ v : Wert T, slot = some ⟨T, v⟩) ∨ (slot = none ∧ anfangswert T = none)) :
     TypLageL scope (lokale.set target.index slot) := by
   intro type ref
@@ -132,16 +126,13 @@ theorem TypLageL.setAtOderLeer {scope : Scope} {lokale : List (Option Dynamisch)
   · rw [getElem?_set_ne lokale target.index ref.index slot same]
     exact located ref
 
-theorem TypLageL.setAt {scope : Scope} {lokale : List (Option Dynamisch)}
-    (located : TypLageL scope lokale) {T : Ty .value} (target : Local scope T)
-    (slot : Option Dynamisch) (typed : ∃ v : Wert T, slot = some ⟨T, v⟩) :
+theorem TypLageL.setAt {scope : Scope} {lokale : List (Option Dynamisch)} (located : TypLageL scope lokale)
+    {T : Ty .value} (target : Local scope T) (slot : Option Dynamisch) (typed : ∃ v : Wert T, slot = some ⟨T, v⟩) :
     TypLageL scope (lokale.set target.index slot) :=
   TypLageL.setAtOderLeer located target slot (Or.inl typed)
 
-/-- A type-located vector with a head scope has a typed head slot and a
-    type-located tail. -/
-theorem TypLageL.entkopf {scope : Scope} {binding : Binding}
-    {lokale : List (Option Dynamisch)} (located : TypLageL (binding :: scope) lokale) :
+theorem TypLageL.entkopf {scope : Scope} {binding : Binding} {lokale : List (Option Dynamisch)}
+    (located : TypLageL (binding :: scope) lokale) :
     ∃ slot rest, lokale = slot :: rest ∧ TypLageL scope rest := by
   have hsome : lokale[0]? ≠ none := by
     rcases located (Local.here : Local (binding :: scope) binding.type) with ⟨_, h⟩ | ⟨h, _⟩
@@ -197,7 +188,6 @@ theorem TypLage.zuweisen {scope : Scope} {frame : Rahmen} (located : TypLage sco
   rw [hslot]
   exact @TypLageL.setAt scope frame.lokale located T target (some ⟨T, v⟩) ⟨v, rfl⟩
 
-/-- An installed nominal schema is its own typed value. -/
 theorem TypLage.installSchema {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
     (binding : Binding) (schema : Dynamisch)
     (typed : ∃ v : Wert binding.type, schema = ⟨binding.type, v⟩) :
@@ -327,7 +317,6 @@ theorem TypLage.setzeRecordFeld {scope : Scope} {frame : Rahmen} (located : TypL
             exact ⟨tupleSet types index value old, by simp only [up, h1, h2, Option.bind_eq_bind, Option.bind_some, Option.pure_def]⟩
   exact @TypLageL.setAtOderLeer scope frame.lokale located (recordValueType name labels types) target up htyp
 
-/-- The slots produced by a tuple binding carry exactly the pattern's types. -/
 def namenBindings (names : List (Option Identifier)) (types : List (Ty .value)) : Scope :=
   ((names.zip types).filterMap fun (name, type) =>
     name.map fun id => ⟨id, type, false, false, false⟩).reverse
@@ -418,50 +407,41 @@ theorem TypLage.bindeRegion_erfolg {scope : Scope} {frame : Rahmen} (located : T
   rw [hbind]
   exact ⟨v, rfl⟩
 
-theorem stmt_letValue_ziel {result scope} (name : Identifier) (ord : name.val ≠ "mut".toList)
-    {type : Ty .value} (value : Expr scope type) :
+theorem stmt_letValue_ziel {result scope} (name : Identifier) (ord : name.val ≠ "mut".toList) {type : Ty .value} (value : Expr scope type) :
     stmt (.letValue name ord value : Stmt result scope (⟨name, type, false, false, false⟩ :: scope)) =
       ((expr 0 value).anhaengen (.einzel (.binden name 0))).mitScope scope := rfl
 
-theorem stmt_assignVar_ziel {result scope lo hi vLo vHi}
-    (ref : Local scope (.int lo hi)) (visible : ref.visible)
+theorem stmt_assignVar_ziel {result scope lo hi vLo vHi} (ref : Local scope (.int lo hi)) (visible : ref.visible)
     (writable : ref.binding.mutable = true) (value : Expr scope (.int vLo vHi)) (fits : Fits (.int vLo vHi) (.int lo hi)) :
     stmt (.assignVar ref visible writable value fits : Stmt result scope scope) =
       ((expr 0 value).anhaengen (.einzel (.zuweisen 0 ref.index ref.binding.type))).mitScope scope := rfl
 
-theorem stmt_letMutable_ziel {result scope} (name : Identifier) (ordinary : ordinaryLocal name)
-    (written : WrittenType) (valid : written.valid scope) {type : Ty .value}
-    (value : Expr scope type) (fits : Fits type written.type) :
+theorem stmt_letMutable_ziel {result scope} (name : Identifier) (ordinary : ordinaryLocal name) (written : WrittenType)
+    (valid : written.valid scope) {type : Ty .value} (value : Expr scope type) (fits : Fits type written.type) :
     stmt (.letMutable name ordinary written valid value fits :
       Stmt result scope (written.binding name true false :: scope)) =
       ((expr 0 value).anhaengen (.einzel (.bindeWert 0 written.type false))).mitScope scope := rfl
 
-theorem stmt_letMutableValue_ziel {result scope} (name : Identifier) (ordinary : ordinaryLocal name)
-    {type : Ty .value} (value : Expr scope type) :
+theorem stmt_letMutableValue_ziel {result scope} (name : Identifier) (ordinary : ordinaryLocal name) {type : Ty .value} (value : Expr scope type) :
     stmt (.letMutableValue name ordinary value : Stmt result scope (⟨name, type, true, false, false⟩ :: scope)) =
       ((expr 0 value).anhaengen (.einzel (.bindeWert 0 type false))).mitScope scope := rfl
 
-theorem stmt_letOption_ziel {result scope mutable} (name : Identifier)
-    (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name) (carrier : Identifier) {count : Nat}
-    (resolved : scope.carrierCount carrier = some count) (value : OptionInitializer scope count) :
+theorem stmt_letOption_ziel {result scope mutable} (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
+    (carrier : Identifier) {count : Nat} (resolved : scope.carrierCount carrier = some count) (value : OptionInitializer scope count) :
     stmt (.letOption mutable name ordinary carrier resolved value :
       Stmt result scope (⟨name, indexOptionType count, mutable, false, false⟩ :: scope)) =
       ((optionCode 0 value).anhaengen (.einzel (.bindeWert 0 (indexOptionType count) false))).mitScope scope := rfl
 
-theorem stmt_tupleBind_ziel {result scope first second tail}
-    (pattern : TuplePattern) (annotation : Option WrittenType)
-    (checked : pattern.valid scope annotation (first :: second :: tail))
-    (value : Expr scope (tupleType (first :: second :: tail))) :
+theorem stmt_tupleBind_ziel {result scope first second tail} (pattern : TuplePattern) (annotation : Option WrittenType)
+    (checked : pattern.valid scope annotation (first :: second :: tail)) (value : Expr scope (tupleType (first :: second :: tail))) :
     stmt (.tupleBind pattern annotation checked value :
       Stmt result scope (pattern.bindings (first :: second :: tail) ++ scope)) =
       ((expr 0 value).anhaengen (.einzel (.bindeTupel 0
         (first :: second :: tail) (pattern.names.map Option.isSome)))).mitScope scope := rfl
 
-theorem stmt_assignField_ziel {result scope name labels types}
-    (ref : Local scope (recordValueType name labels types)) (visible : ref.visible)
-    (writable : ref.binding.mutable = true) (field : Identifier) (index : Fin types.length)
-    (written : RecordFieldAt labels field index.val) {source : Ty .value}
-    (value : Expr scope source) (fits : Fits source (types.get index)) :
+theorem stmt_assignField_ziel {result scope name labels types} (ref : Local scope (recordValueType name labels types))
+    (visible : ref.visible) (writable : ref.binding.mutable = true) (field : Identifier) (index : Fin types.length)
+    (written : RecordFieldAt labels field index.val) {source : Ty .value} (value : Expr scope source) (fits : Fits source (types.get index)) :
     stmt (.assignField ref visible writable field index written value fits : Stmt result scope scope) =
       ((expr 0 value).anhaengen (.einzel (.setzeRecordFeld 0 ref.index name labels types index))).mitScope scope := rfl
 
@@ -486,29 +466,25 @@ theorem stmt_forRange_ziel {result scope} (name : Identifier) (ordinary : ordina
       whole.mitScope scope := by
   rfl
 
-theorem stmt_variantMatch_ziel {result scope name labels payloads}
-    (value : Expr scope (variantValueType name labels payloads))
+theorem stmt_variantMatch_ziel {result scope name labels payloads} (value : Expr scope (variantValueType name labels payloads))
     (arms : VariantArms result scope false labels payloads) :
     let m := variantArms arms
     stmt (.variantMatch value arms : Stmt result scope scope) =
       (((expr 0 value).anhaengen (.einzel (.waehleVariante 0 name labels payloads m.branches))).anhaengen m.body).mitScope scope := rfl
 
-theorem stmt_letRegion_ziel {result scope} (name : Identifier) (ord : name.val ≠ "mut".toList)
-    (region : Local scope .ownedRegion) (visible : region.nameVisible)
-    (receiverOrdinary : ordinaryLocal region.binding.name) (init : RegionInitializer) :
+theorem stmt_letRegion_ziel {result scope} (name : Identifier) (ord : name.val ≠ "mut".toList) (region : Local scope .ownedRegion)
+    (visible : region.nameVisible) (receiverOrdinary : ordinaryLocal region.binding.name) (init : RegionInitializer) :
     stmt (.letRegion name ord region visible receiverOrdinary init :
       Stmt result scope (⟨name, init.type, false, false, false⟩ :: scope)) =
       (Fragment.einzel (.bindeRegion region.index init)).mitScope scope := rfl
 
 theorem decl_record_ziel {before} (exported : Bool) (name : Identifier) (fields : List RecordMember)
-    (valid : ∀ member ∈ fields, member.written.valid before)
-    (distinct : ((recordLabels fields).map Subtype.val).Nodup) :
+    (valid : ∀ member ∈ fields, member.written.valid before) (distinct : ((recordLabels fields).map Subtype.val).Nodup) :
     decl (.record exported name fields valid distinct : Decl before (recordBinding name fields :: before)) =
       (Fragment.einzel (.definiereRecord name.val (recordLabels fields) (recordTypes fields))).mitScope before := rfl
 
-theorem decl_tagged_ziel {before} (exported : Bool) (name : Identifier) (first : VariantMember)
-    (tail : List VariantMember) (valid : ∀ member ∈ first :: tail, member.valid before)
-    (distinct : ((variantLabels (first :: tail)).map Subtype.val).Nodup) :
+theorem decl_tagged_ziel {before} (exported : Bool) (name : Identifier) (first : VariantMember) (tail : List VariantMember)
+    (valid : ∀ member ∈ first :: tail, member.valid before) (distinct : ((variantLabels (first :: tail)).map Subtype.val).Nodup) :
     decl (.tagged exported name first tail valid distinct : Decl before (variantBinding name (first :: tail) :: before)) =
       (Fragment.einzel (.definiereVariante name.val (variantLabels (first :: tail)) (variantPayloads (first :: tail)))).mitScope before := rfl
 
