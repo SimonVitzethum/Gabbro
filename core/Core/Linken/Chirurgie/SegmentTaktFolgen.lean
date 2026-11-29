@@ -93,15 +93,14 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
     | antwort _ antwort =>
       left
       obtain ⟨_, _, _, hnext⟩ := antwort
-      have hmem := stimmtAmKontext_nach_antwort c (ρ.zeit.zustand j) _
-      unfold StimmtAmKontext at hmem ⊢
+      unfold StimmtAmKontext
       constructor
       · change (ρ.zeit.zustand (j + 1)).status c = (ρ.zeit.zustand j).status c
         rw [hnext]
-        exact hmem.1
+        rfl
       · change (ρ.zeit.zustand (j + 1)).lokal c = (ρ.zeit.zustand j).lokal c
         rw [hnext]
-        exact hmem.2
+        rfl
     | interrupt _ interrupt =>
       left
       exact StimmtAmKontext_nach_interrupt c interrupt hclaeuft
