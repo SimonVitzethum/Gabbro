@@ -236,7 +236,7 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
   | binary op left right => simp only [Arith.result, SourceTy]
   | trueLit => simp only [SourceTy]
   | falseLit => simp only [SourceTy]
-  | Expr.variable ref visible ordinary => exact localSourceTy clean ref
+  | «variable» ref visible ordinary => exact localSourceTy clean ref
   | negativeLit magnitude => simp only [SourceTy]
   | neg operand => simp only [SourceTy]
   | not operand => simp only [SourceTy]
@@ -284,7 +284,6 @@ theorem exprItemsSourceTy {scope : Scope} {types : List (Ty .value)} (clean : Sc
       · subst ty; exact exprSourceTy clean head
       · exact exprItemsSourceTy clean tail ty member
 termination_by sizeOf tree
-decreasing_by simp_wf; omega
 end
 
 end Gabbro.Core.Beobachtung
