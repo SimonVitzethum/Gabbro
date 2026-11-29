@@ -22,7 +22,7 @@ open Semantik Maschine Katalog
 def TypLage (scope : Scope) (frame : Rahmen) : Prop :=
   ∀ {type} (ref : Local scope type),
     (∃ value : Wert type, frame.lokale[ref.index]? = some (some ⟨type, value⟩)) ∨
-    (frame.lokale[ref.index]? = none ∧ anfangswert type = none)
+    (frame.lokale[ref.index]? = some none ∧ anfangswert type = none)
 
 /-- The slot of a resolved local in the start frame carries the binding's initial value. -/
 theorem start_lokale_at (scope : Scope) {type : Ty .value} (ref : Local scope type) :
@@ -30,14 +30,15 @@ theorem start_lokale_at (scope : Scope) {type : Ty .value} (ref : Local scope ty
   induction ref with
   | here => rfl
   | there ref ih =>
-      change (scope.map anfangswert)[ref.index + 1]? = some (anfangswert type)
+      change ((scope.map (fun binding => anfangswert binding.type))[ref.index + 1]?) =
+        some (anfangswert type)
       rw [List.getElem?_cons_succ]
       exact ih
 
 /-- A local is resolved in the start frame exactly by its initial value. -/
 theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
     (Rahmen.start scope).traegt env ↔
-      ∀ {type} (ref : Local scope type), anfangswert type = some (some ⟨type, env ref⟩) := by
+      ∀ {type} (ref : Local scope type), anfangswert type = some ⟨type, env ref⟩ := by
   constructor
   · intro carried type ref
     rw [← start_lokale_at scope ref]
@@ -48,14 +49,14 @@ theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
 
 /-- Every scope membership resolves to a typed local. -/
 theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ scope) :
-    ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
+    ∃ (type : Ty .value) (ref : Local scope type), Binding.type ref.binding = binding := by
   induction scope with
   | nil => cases member
   | cons first rest ih =>
       simp only [List.mem_cons] at member
       rcases member with same | tail
       · subst same
-        exact ⟨first.type, .here, rfl⟩
+        exact ⟨Binding.type first, .here, rfl⟩
       · obtain ⟨type, ref, resolved⟩ := ih tail
         exact ⟨type, .there ref, resolved⟩
 
@@ -74,22 +75,17 @@ theorem start_traegt_unmoeglich (scope : Scope) {binding : Binding} (member : bi
 theorem TypLage.start (scope : Scope) : TypLage scope (Rahmen.start scope) := by
   intro type ref
   rw [start_lokale_at scope ref]
-  cases initial : anfangswert type with
-  | none => exact Or.inr ⟨rfl, initial⟩
-  | some value =>
-      left
-      cases value with
-      | mk ty val =>
-          have same : ty = type := by
-            unfold anfangswert at initial
-            split at initial
-            · rename_i ordered
-              injection initial with h
-              exact h
-            · rename_i h
-              cases h
-            · rfl
-          subst same
-          exact ⟨val, rfl⟩
+  cases type with
+  | bool => exact Or.inl ⟨false, rfl⟩
+  | int lo hi =>
+      by_cases ordered : lo ≤ hi
+      · exact Or.inl ⟨⟨lo, Int.le_refl _, ordered⟩, by simp only [anfangswert, dif_pos ordered]⟩
+      · exact Or.inr ⟨by simp only [anfangswert, dif_neg ordered], by
+          simp only [anfangswert, dif_neg ordered]⟩
+  | recordSchema _ _ _ => exact Or.inl ⟨PUnit.unit, rfl⟩
+  | variantSchema _ _ _ _ => exact Or.inl ⟨PUnit.unit, rfl⟩
+  | carrierSchema _ _ _ _ => exact Or.inl ⟨PUnit.unit, rfl⟩
+  | effectGroupSchema _ => exact Or.inl ⟨PUnit.unit, rfl⟩
+  | _ => exact Or.inr ⟨rfl, rfl⟩
 
 end Gabbro.Core.Ast.InternalState
