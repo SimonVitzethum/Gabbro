@@ -171,7 +171,7 @@ private theorem laderkopf_zaehle_mitPrefix :
             ((decl first).code ++ (unitBody rest).code) ++
             [Befehl.starte mainName, Befehl.ende]).take (unitBody vor).code.length =
             (unitBody vor).code := by
-          rw [List.take_left]
+          simp only [List.append_assoc, List.take_left]
         change g = zaehleVerlaengert (((unitBody vor).code ++
           ((decl first).code ++ (unitBody rest).code) ++
           [Befehl.starte mainName, Befehl.ende]).take (unitBody vor).code.length)
