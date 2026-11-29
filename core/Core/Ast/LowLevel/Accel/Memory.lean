@@ -149,8 +149,13 @@ theorem accelWriteDisjoint : AccelWriteDisjointAussage := by
         · have found := pairs first firstRest different
           cases hfirst : regions[first.write.region]? with
           | none =>
-              simp only [hfirst] at found
-              cases found
+              cases hsecond : regions[second.write.region]? with
+              | none =>
+                  simp only [hfirst, hsecond] at found
+                  cases found
+              | some _ =>
+                  simp only [hfirst, hsecond] at found
+                  cases found
           | some r₁ =>
               cases hsecond : regions[second.write.region]? with
               | none =>
@@ -245,20 +250,42 @@ def AccelWriteSatisfiableAussage : Prop :=
     Strecke.getrennt (accelWriteSpan accelWitnessGroupRegion.extent.von accelWitnessGroupWrite)
       (accelWriteSpan accelWitnessGroupRegion.extent.von accelWitnessOtherWrite)
 
+theorem accelWitnessWritesSafe :
+    accelWritesSafe [accelWitnessGroupRegion]
+      [accelWitnessGroupWrite, accelWitnessOtherWrite] := by
+  simp only [accelWritesSafe]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · omega
+  · exact Or.inr rfl
+  · omega
+  · rfl
+  · intro other member different
+    have otherEq : other = accelWitnessOtherWrite := by
+      simpa only [List.mem_singleton] using member
+    subst other
+    simp only [accelWitnessGroupRegion, accelWitnessOtherWrite, accelSharedWrite,
+      accelWriteSpan, accelIndexValue, accelIndexBase, Strecke.getrennt,
+      Nat.reduceAdd, Nat.reduceMul]
+    exact Or.inl (by omega)
+  · simp only [accelWritesSafe]
+    refine ⟨?_, ?_, ?_, ?_, ?_, True.intro⟩
+    · omega
+    · exact Or.inr rfl
+    · omega
+    · rfl
+    · intro other member different
+      cases member
+
 theorem accelWrite_satisfiable : AccelWriteSatisfiableAussage := by
   let regions : List AccelRegion := [accelWitnessGroupRegion]
   let sites : List AccelWriteInstance := [accelWitnessGroupWrite, accelWitnessOtherWrite]
   have safe : accelWritesSafe regions sites := by
-    simp only [accelWritesSafe, sites, regions, accelWitnessGroupWrite, accelWitnessOtherWrite,
-      accelWitnessGroupRegion, accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase,
-      Strecke.getrennt, Option.isSome_some, true_and, List.not_mem_nil, or_false,
-      Nat.reduceLT, Nat.reduceAdd, Nat.reduceMul]
-    all_goals decide
+    exact accelWitnessWritesSafe
   refine ⟨regions, sites, safe, safe, rfl, ?_⟩
   simp only [accelWriteSpan, accelWitnessGroupWrite, accelWitnessOtherWrite,
     accelWitnessGroupRegion, accelIndexValue, accelIndexBase, Strecke.getrennt,
     Nat.reduceAdd, Nat.reduceMul]
-  all_goals decide
+  exact Or.inl (by omega)
 
 /-- Satisfiability of the erasure step: a secret group region is cleared in one step. -/
 def AccelErasureSatisfiableAussage : Prop :=
@@ -285,11 +312,7 @@ theorem accelMemory_aussage : AccelMemoryAussage := by
   let regions : List AccelRegion := [accelWitnessGroupRegion]
   let sites : List AccelWriteInstance := [accelWitnessGroupWrite, accelWitnessOtherWrite]
   have safe : accelWritesSafe regions sites := by
-    simp only [accelWritesSafe, sites, regions, accelWitnessGroupWrite, accelWitnessOtherWrite,
-      accelWitnessGroupRegion, accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase,
-      Strecke.getrennt, Option.isSome_some, true_and, List.not_mem_nil, or_false,
-      Nat.reduceLT, Nat.reduceAdd, Nat.reduceMul]
-    all_goals decide
+    exact accelWitnessWritesSafe
   exact ⟨accelWriteIndexInjective, accelWriteDisjoint, accelWriteRefusal,
     ⟨regions, sites, safe, rfl⟩, accelRowSpace, accelErasure, accelErasureKeeps,
     accelWrite_satisfiable, accelErasure_satisfiable⟩
