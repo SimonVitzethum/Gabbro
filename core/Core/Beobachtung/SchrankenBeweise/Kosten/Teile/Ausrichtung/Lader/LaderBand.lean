@@ -10,6 +10,17 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+private theorem laderSpans_anfang_first (tree : UnitBody before after) (off : Nat) :
+    ∃ sp ∈ LaderSpans tree off, sp.1 = off ∧ off < sp.2 := by
+  cases tree with
+  | done =>
+      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false,
+        true_or, or_true], rfl, Nat.lt_succ_self off⟩
+  | step first rest =>
+      exact ⟨(off, off + (LaderDeclCode first).length),
+        by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl,
+        by have := LaderDeclCode.laenge_pos first; omega⟩
+
 private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {b : Befehl}
     (hlen : pre.length = off) (nonempty : 0 < code.length)
     (lookup : (pre ++ code ++ follow ++ tail)[off]? = some b) : code[0]? = some b := by
@@ -30,7 +41,9 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
       (∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc ∧ pc < sp.2) →
       (∃ (before' : Scope) (after' : Scope) (d : Decl before' after') (band i : Nat),
         i < (LaderDeclCode d).length ∧ pc = band + i ∧ (decl d).code[i]? = some b ∧
-        ∃ sp ∈ LaderSpans tree off, sp.1 = band ∧ sp.2 = band + (LaderDeclCode d).length) ∨
+        ∃ sp ∈ LaderSpans tree off, sp.1 = band ∧ sp.2 = band + (LaderDeclCode d).length) ∧
+        ∃ sp ∈ LaderSpans tree off, sp.1 = band + (decl d).code.length ∧
+          band + (decl d).code.length < sp.2) ∨
       pc = off + (unitBody tree).code.length ∨
       pc = off + (unitBody tree).code.length + 1 := by
   induction tree generalizing off pre with
@@ -64,9 +77,11 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
           rw [hlen] at lookup1
           exact lookup1
         refine ⟨before, middle, first, off, pc - off, iEq,
-          (Nat.add_sub_of_le (by omega : off ≤ pc)).symm, declLookup, ?_⟩
-        exact ⟨(off, off + (LaderDeclCode first).length),
-          by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl, rfl⟩
+          (Nat.add_sub_of_le (by omega : off ≤ pc)).symm, declLookup, ?_, ?_⟩
+        · exact ⟨(off, off + (LaderDeclCode first).length),
+            by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl, rfl⟩
+        · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang_first rest (off + (decl first).code.length)
+          exact ⟨sp', by simp only [LaderSpans, List.mem_append]; exact Or.inr sp'mem, sp'eq, sp'pos⟩
       · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
             sp.1 ≤ pc ∧ pc < sp.2 := ⟨sp, spRest, spLo, spHi⟩
         have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
@@ -75,10 +90,12 @@ theorem LaderPcUnit.zerlegung (tree : UnitBody before after) (off : Nat)
           simpa only [List.append_assoc] using lookup
         rcases ih (off + (decl first).code.length) (pre ++ (decl first).code) preLen pc b lookup' ihHere with
           inside | starte | ende
-        · rcases inside with ⟨bs, as, d, band, i, hi, hpc, hlookup, spInfo⟩
-          exact Or.inl ⟨bs, as, d, band, i, hi, hpc, hlookup,
-            by rcases spInfo with ⟨sp, spMem, sp1, sp2⟩
-               exact ⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩⟩
+        · rcases inside with ⟨bs, as, d, band, i, hi, hpc, hlookup, spInfo, nextInfo⟩
+          refine Or.inl ⟨bs, as, d, band, i, hi, hpc, hlookup, ?_, ?_⟩
+          · rcases spInfo with ⟨sp, spMem, sp1, sp2⟩
+            exact ⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩
+          · rcases nextInfo with ⟨sp, spMem, sp1, sp2⟩
+            exact ⟨sp, by simp only [LaderSpans, List.mem_append]; exact Or.inr spMem, sp1, sp2⟩
         · right; left
           simp only [unitBody, Fragment.anhaengen, List.length_append] at starte ⊢
           omega
