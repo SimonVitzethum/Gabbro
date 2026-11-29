@@ -69,10 +69,10 @@ theorem numericDirectExecution_of_sound
   | textLength base capacity =>
       cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
       | none =>
-          simp only [NumericOperands, numericOperandDecoder, htext, Option.bind_none] at decoded
+          simp only [NumericOperands, numericOperandDecoder, htext, Option.bind_none, s] at decoded
       | some text =>
           have decoded' : some [Span.length text.bytes.size capacity] = some operands := by
-            simpa only [NumericOperands, numericOperandDecoder, htext] using decoded
+            simpa only [NumericOperands, numericOperandDecoder, htext, s] using decoded
           have eq : [Span.length text.bytes.size capacity] = operands := Option.some.inj decoded'
           have mem : Span.length text.bytes.size capacity ∈ operands := by
             rw [← eq]
@@ -84,12 +84,12 @@ theorem numericDirectExecution_of_sound
       | none =>
           have hganz : (s.lokal c).ganz (base + 1) = none := by
             simp only [Rahmen.ganz, hzahl, Option.map_none]
-          simp only [NumericOperands, numericOperandDecoder, hganz, Option.bind_none] at decoded
+          simp only [NumericOperands, numericOperandDecoder, hganz, Option.bind_none, s] at decoded
       | some index =>
           have hganz : (s.lokal c).ganz (base + 1) = some index.zahl.wert := by
             simp only [Rahmen.ganz, hzahl, Option.map_some]
           have decoded' : some [Span.index index.zahl.wert count] = some operands := by
-            simpa only [NumericOperands, numericOperandDecoder, hganz] using decoded
+            simpa only [NumericOperands, numericOperandDecoder, hganz, s] using decoded
           have eq : [Span.index index.zahl.wert count] = operands := Option.some.inj decoded'
           have mem : Span.index index.zahl.wert count ∈ operands := by
             rw [← eq]
@@ -108,18 +108,18 @@ theorem numericDirectExecution_of_sound
   | textIndex base capacity =>
       cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
       | none =>
-          simp only [NumericOperands, numericOperandDecoder, htext, Option.bind_none] at decoded
+          simp only [NumericOperands, numericOperandDecoder, htext, Option.bind_none, s] at decoded
       | some text =>
           cases hzahl : (s.lokal c).zahl (base + 1) with
           | none =>
               have hganz : (s.lokal c).ganz (base + 1) = none := by
                 simp only [Rahmen.ganz, hzahl, Option.map_none]
-              simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_none] at decoded
+              simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_none, s] at decoded
           | some index =>
               have hganz : (s.lokal c).ganz (base + 1) = some index.zahl.wert := by
                 simp only [Rahmen.ganz, hzahl, Option.map_some]
               have decoded' : some [Span.index index.zahl.wert text.bytes.size] = some operands := by
-                simpa only [NumericOperands, numericOperandDecoder, htext, hganz] using decoded
+                simpa only [NumericOperands, numericOperandDecoder, htext, hganz, s] using decoded
               have eq : [Span.index index.zahl.wert text.bytes.size] = operands := Option.some.inj decoded'
               have mem : Span.index index.zahl.wert text.bytes.size ∈ operands := by
                 rw [← eq]
@@ -133,26 +133,26 @@ theorem numericDirectExecution_of_sound
   | substring base capacity =>
       cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
       | none =>
-          simp only [NumericOperands, numericOperandDecoder, htext, Option.bind_none] at decoded
+          simp only [NumericOperands, numericOperandDecoder, htext, Option.bind_none, s] at decoded
       | some text =>
           cases hfirst : (s.lokal c).zahl (base + 1) with
           | none =>
               have hganz : (s.lokal c).ganz (base + 1) = none := by
                 simp only [Rahmen.ganz, hfirst, Option.map_none]
-              simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_none] at decoded
+              simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_none, s] at decoded
           | some first =>
               cases hlast : (s.lokal c).zahl (base + 2) with
               | none =>
                   have hganz : (s.lokal c).ganz (base + 2) = none := by
                     simp only [Rahmen.ganz, hlast, Option.map_none]
-                  simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_none] at decoded
+                  simp only [NumericOperands, numericOperandDecoder, htext, hganz, Option.bind_none, s] at decoded
               | some last =>
                   have hganzFirst : (s.lokal c).ganz (base + 1) = some first.zahl.wert := by
                     simp only [Rahmen.ganz, hfirst, Option.map_some]
                   have hganzLast : (s.lokal c).ganz (base + 2) = some last.zahl.wert := by
                     simp only [Rahmen.ganz, hlast, Option.map_some]
                   have decoded' : some [⟨first.zahl.wert, last.zahl.wert, text.bytes.size⟩] = some operands := by
-                    simpa only [NumericOperands, numericOperandDecoder, htext, hganzFirst, hganzLast] using decoded
+                    simpa only [NumericOperands, numericOperandDecoder, htext, hganzFirst, hganzLast, s] using decoded
                   have eq : [⟨first.zahl.wert, last.zahl.wert, text.bytes.size⟩] = operands :=
                     Option.some.inj decoded'
                   have mem : (⟨first.zahl.wert, last.zahl.wert, text.bytes.size⟩ : Span Int) ∈ operands := by
