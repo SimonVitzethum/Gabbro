@@ -232,6 +232,7 @@ theorem spanStmt_code (tree : Stmt result before after) :
     Fragment.mitScope_code, spanCallCode_code, spanOptionCode_code, spanAccessCode_code,
     spanNarrowFailure_code, narrowCode, CutFragment.code_vonFragment, spanBracedBlock_code,
     spanVariantArms_body_code, spanVariantArms_branches]
+termination_by sizeOf tree
 
 theorem spanBlock_code (tree : Block result before after) :
     (spanBlock tree).code = (block tree).code := by
@@ -277,11 +278,13 @@ theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels
   | .nullary _ _ body rest =>
       have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutMatchCode, spanBracedBlock_code, ih]
+        CutMatchCode, CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
+        Fragment.einzel, Fragment.mitScope_code, spanBracedBlock_code, ih]
   | .payload (type := type) _ binder _ body rest =>
       have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutMatchCode, spanBracedBlock_code, ih]
+        CutMatchCode, CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
+        Fragment.einzel, Fragment.mitScope_code, spanBracedBlock_code, ih]
   | .wildcard (labels := labels) body _ _ => rfl
 termination_by sizeOf arms
 end
