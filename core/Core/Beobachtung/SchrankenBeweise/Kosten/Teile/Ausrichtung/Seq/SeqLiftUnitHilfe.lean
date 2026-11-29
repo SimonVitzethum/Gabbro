@@ -254,7 +254,9 @@ theorem declFunction_letzte_nichtSeq {before} (d : Decl before before)
     omega
   rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at atLast
   have bEq : b = Befehl.rueckVoid := by
-    simpa only [Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] using atLast
+    have h : c2[c2.length - 1]? = some b := by
+      simpa only [List.length_singleton, Nat.sub_self] using atLast
+    exact (Option.some.inj (c2Last.symm.trans h)).symm
   subst b
   exact nichtSeq_rueckVoid_local
 
@@ -312,7 +314,12 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               simp only [List.append_nil]
               rw [← hd]
               have hpos : 0 < (decl first).code.length := declCode_pos_seq first
-              rw [List.length_map, KostenRestZeile.vor_laenge]
+              have mapLen : (List.map (fun row => some ⟨none, row⟩)
+                  ((⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile).vor
+                    (decl first).code.length)).length = (decl first).code.length := by
+                simp only [List.length_map, KostenRestZeile.vor_laenge]
+              rw [← mapLen]
+              rw [List.getElem?_map]
               rw [KostenRestZeile.vor_an (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile)
                   (decl first).code.length ((decl first).code.length - 1) (by omega)]
               simp only [Nat.sub_sub_self (by omega), Option.map_some]
