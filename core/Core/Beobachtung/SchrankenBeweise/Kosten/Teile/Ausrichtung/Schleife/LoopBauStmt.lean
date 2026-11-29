@@ -21,6 +21,8 @@ private theorem supply_start_single {name : Option Identifier} {start src dist :
     {successor : KostenRestZeile} {suffix : List (Option KostenRestOrt)}
     (addr : test = start + dist)
     (fresh : ∀ p ∈ base.paesse, p.1 ≠ test)
+    (shape : successor =
+      ⟨1 + cleanup + base.fest + cond, (test, body + 1 + cond + 1) :: base.paesse⟩)
     (atSuccessor : ([some ⟨name, base.zahle (cond + schleifenTestRest cond body cleanup passes)⟩] ++ suffix)[1]? =
       some (some ⟨name, successor⟩)) :
     LoopSupplyOrtBasis start [.setzePasszahl src dist]
@@ -36,8 +38,9 @@ private theorem supply_start_single {name : Option Identifier} {start src dist :
       refine ⟨base, test, cond, body, cleanup, passes, rfl, fresh, ?_, ?_, ?_⟩
       · intro src' distance' eq
         cases eq
-        simpa only [Nat.zero_add] using addr
-      · exact atSuccessor
+        omega
+      · rw [shape]
+        simpa only [Nat.zero_add] using atSuccessor
       · intro lower upper index skip shadow missing eq
         cases eq
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
