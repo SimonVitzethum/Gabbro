@@ -87,7 +87,7 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
       | some pf =>
           have heq : pf = fact := by simpa [hpref] using hor
           have hforward : p.code.all vorwaertsBefehl = true := by
-            cases hfwd : p.code.all vorwaertsBefehl <;> simp [hfwd] at hcond ⊢
+            simpa [forward] using hcond.1
           refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr ⟨rfl, hforward⟩⟩
           simpa [pref, heq] using hpref
 
@@ -160,6 +160,16 @@ private theorem substringGuardedDescribes (code : List Befehl) (frame : Rahmen)
               exact substringFactDescribes code frame hf base capacity minLength maxLength
                 loFirst hiFirst loLast hiLast hT hF hL d hd first last hzFirst hzLast text htext
 
+private theorem tempOfTextBind {capacity : Nat} {frame : Rahmen} {base : Nat}
+    {text : TextValue capacity}
+    (h : (frame.temp base).bind (wertAls (.text capacity)) = some text) :
+    ∃ d, frame.temp base = some d ∧ wertAls (.text capacity) d = some text := by
+  cases hd : frame.temp base with
+  | none => simp [hd] at h
+  | some d =>
+      refine ⟨d, hd, ?_⟩
+      simpa [hd] using h
+
 private theorem prefixRahmen (p : Fragment) (platform : Plattform)
     (run : Maschine.I.Lauf (p.einheit platform)) (valid : Maschine.I.Laeufe (p.einheit platform) run)
     (t : Nat) (c : Kontext) {b : Befehl}
@@ -202,7 +212,7 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
         cases hzahl : (s.lokal c).zahl (base + 1) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, Rahmen.ganz, hzahl,
-              Option.map_none, Option.bind_none, reduceCtorEq] at decodedEq
+              Option.map_none, Option.bind_none, reduceCtorEq, s] at decodedEq
         | some g =>
             have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
               simp only [Rahmen.ganz, hzahl, Option.map_some]
@@ -226,12 +236,12 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, htext,
-              Option.bind_none, reduceCtorEq] at decodedEq
+              Option.bind_none, reduceCtorEq, s] at decodedEq
         | some text =>
             cases hzahl : (s.lokal c).zahl (base + 1) with
             | none =>
                 simp only [NumericOperands, numericOperandDecoder, htext, Rahmen.ganz, hzahl,
-                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq] at decodedEq
+                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq, s] at decodedEq
             | some g =>
                 have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
                   simp only [Rahmen.ganz, hzahl, Option.map_some]
@@ -247,21 +257,22 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
                     · obtain ⟨hcode, forward⟩ := hcode
                       rw [hcode]
                       exact prefixRahmen p platform run valid cut.val c head forward
+                  obtain ⟨d, hd, htext'⟩ := tempOfTextBind htext
                   rw [hrow]
                   exact List.Forall₂.cons
                     (textIndexGuardedDescribes code (s.lokal c) hf base capacity fact hfactInv
-                      _ htext g hzahl text rfl)
+                      d hd g hzahl text htext')
                     List.Forall₂.nil
     | substring base capacity =>
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, htext,
-              Option.bind_none, reduceCtorEq] at decodedEq
+              Option.bind_none, reduceCtorEq, s] at decodedEq
         | some text =>
             cases hfirst : (s.lokal c).zahl (base + 1) with
             | none =>
                 simp only [NumericOperands, numericOperandDecoder, htext, Rahmen.ganz, hfirst,
-                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq] at decodedEq
+                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq, s] at decodedEq
             | some first =>
                 cases hlast : (s.lokal c).zahl (base + 2) with
                 | none =>
@@ -269,7 +280,7 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
                       simp only [Rahmen.ganz, hfirst, Option.map_some]
                     simp only [NumericOperands, numericOperandDecoder, htext, hgFirst,
                       Rahmen.ganz, hlast, Option.map_none, Option.bind_some,
-                      Option.bind_none, reduceCtorEq] at decodedEq
+                      Option.bind_none, reduceCtorEq, s] at decodedEq
                 | some last =>
                     have hgFirst : (s.lokal c).ganz (base + 1) = some first.zahl.wert := by
                       simp only [Rahmen.ganz, hfirst, Option.map_some]
@@ -287,16 +298,17 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
                         · obtain ⟨hcode, forward⟩ := hcode
                           rw [hcode]
                           exact prefixRahmen p platform run valid cut.val c head forward
+                      obtain ⟨d, hd, htext'⟩ := tempOfTextBind htext
                       rw [hrow]
                       exact List.Forall₂.cons
                         (substringGuardedDescribes code (s.lokal c) hf base capacity fact hfactInv
-                          _ htext first last hfirst hlast text rfl)
+                          d hd first last hfirst hlast text htext')
                         List.Forall₂.nil
     | textLength base capacity =>
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, htext,
-              Option.bind_none, reduceCtorEq] at decodedEq
+              Option.bind_none, reduceCtorEq, s] at decodedEq
         | some text =>
             refine ⟨row, [Span.length text.bytes.size capacity], rowAt, ?_, ?_⟩
             · simp only [NumericOperands, numericOperandDecoder, htext,
