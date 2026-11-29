@@ -53,11 +53,9 @@ theorem update_atomic_swap : UpdateAtomicSwapAussage := by
     · simp only [ModuleState.updateModule, hmodule, hcond, Bool.false_eq_true, reduceIte]
     · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
       simp only [Bool.and_eq_true] at hcond
-      refine ⟨by trivial, hcond.2, ?_, ?_, ?_, by trivial, ?_⟩
+      refine ⟨hcond.1.1.1, hcond.2, ?_, ?_, ?_, by trivial, ?_⟩
       · exact ⟨_, List.mem_append.mpr (Or.inr (List.mem_singleton_self _)),
           rfl, rfl⟩
-      · simp only [ModuleImage.newHandles]
-        exact handlesFor_length _ _ _
       · intro entry member idsEqual
         simp only [List.mem_append] at member
         rcases member with member | member
@@ -67,6 +65,8 @@ theorem update_atomic_swap : UpdateAtomicSwapAussage := by
               image.newHandles id s.nextId⟩ := List.mem_singleton.mp member
           subst entry
           exact ⟨rfl, rfl, rfl⟩
+      · simp only [ModuleImage.newHandles]
+        exact handlesFor_length _ _ _
       · refine ⟨⟨old.authority.region, true⟩, ?_, rfl⟩
         simp only [List.mem_cons, eq_self]
         exact Or.inl trivial
