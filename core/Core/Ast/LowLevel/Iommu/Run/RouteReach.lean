@@ -374,7 +374,8 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
       change translateIoByte dmaBus.visible.route dmaBus.visible.table k.plattform.ziel
         (readRequest.access 0 .read) = .ok mappedTranslation
       rfl
-    have checked : afterWrite.visible.resolveByte s6 4096 .read = some (frames, mappedAddress) := resolveSample _
+    have checked : afterWrite.visible.resolveByte s6 4096 .read = some (frames, mappedAddress) :=
+      resolveSample .read
     simp only [IoVisible.admitByte, show readRequest.transfer.byte 0 = some .read from rfl,
       Option.bind_eq_bind, Option.bind_some, Option.pure_def, translated,
       show mappedTranslation.physical = 4096 from rfl, checked] <;> rfl
@@ -386,8 +387,10 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
     change (afterWrite.issue s6 6 readRequest).pending = [loaded]
     rw [pendingAtIssue readAdmitted, empty]
     rfl
-  have readResolves : reads.resolveCompletion s7 readId 0 = some (0, loaded, guestByte 1 0) :=
-    resolvesIssued (item := loaded) readQueued rfl (resolveSample .read) rfl bookedSample
+  have readResolves : reads.resolveCompletion s7 readId 0 = some (0, loaded, guestByte 1 0) := by
+    refine resolvesIssued (s := s7) (item := loaded) readQueued rfl (resolveSample .read) rfl ?_
+    rw [show s7.buchung.umfang = s4.buchung.umfang from rfl]
+    exact bookedSample
   have graphGood : writtenGraph.konsistent ∧ writtenGraph.vollstaendig :=
     writeAppend.viele.gut Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
   obtain ⟨readValue, readEvents, readGraph, readAppend⟩ :=
