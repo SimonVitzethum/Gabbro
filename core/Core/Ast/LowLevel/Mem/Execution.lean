@@ -254,8 +254,6 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
     (ioLoad : Option IommuLoad := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
-  /-- The arrival contract hands the device space as the first free window after the RAM grants;
-      it carries no RAM handle, so it never enters the memory ledger. -/
   let granule := (catalogue.map fun k => k.plattform.ziel.seitengranule).getD 4096
   let gapEnd := (regions.map (·.bis)).foldl max 0
   let gap : Strecke := ⟨gapEnd, gapEnd + granule⟩
