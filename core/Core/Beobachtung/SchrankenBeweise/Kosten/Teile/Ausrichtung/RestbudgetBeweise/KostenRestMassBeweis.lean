@@ -123,22 +123,21 @@ private theorem asyncDeclaration_ohneMass (args : Surface.AsyncFunctionArgs befo
   rcases member with h | h | h | h | h | h | h | h <;> cases h
 
 
-private theorem decl_nichtFunktion_ohneMass {before after : Scope} (d : Decl before after)
-    (notFn : ¬ ∃ name ordinary params result valid measure body distinct returns effects,
-      d = .function name ordinary params result valid measure body distinct returns effects) :
-    OhneMass (decl d).code := by
-  cases d <;> simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-    Fragment.leer, List.nil_append]
-  · apply OhneMass.append
-    · exact expr_ohneMass 0 _
-    · exact OhneMass.single (fun _ h => by cases h)
-  · exact OhneMass.single (fun _ h => by cases h)
-  · exact OhneMass.single (fun _ h => by cases h)
-  · exact OhneMass.single (fun _ h => by cases h)
-  · exact OhneMass.single (fun _ h => by cases h)
-  · exact OhneMass.single (fun _ h => by cases h)
-  · exact asyncDeclaration_ohneMass _
-  · exact False.elim (notFn ⟨_, _, _, _, _, _, _, _, _, rfl⟩)
+private theorem findeKern_mem (source : UnitBody before after) {name : Identifier}
+    {kern : FunktionsKern} (found : findeKern source name = some kern) :
+    name ∈ alleFunktionen source := by
+  induction source with
+  | done => cases found
+  | step first rest ih =>
+    cases first with
+    | function fn ordinary params result valid measure body distinct returns effects =>
+      rw [findeKern] at found
+      split at found
+      · rename_i eqn
+        have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
+        simpa only [alleFunktionen, fnEq] using List.mem_cons_self name (alleFunktionen rest)
+      · exact List.mem_cons_of_mem fn (ih found)
+    | _ => simpa only [alleFunktionen] using ih found
 
 /-- The profiled prefix before a measure prologue has the same length as the
     emitted code prefix, for the declaration that owns the reached check. -/
@@ -166,7 +165,7 @@ theorem massPC_profile
     · have localPC : (decl first).code[pc]? = some (.pruefeMass slot) := by
         rw [show (unitBody (.step first rest)).code = (decl first).code ++ (unitBody rest).code by rfl] at atPC
         rwa [List.getElem?_append_left inside] at atPC
-      cases first with
+      cases hfirst : first with
       | function name ordinary params result valid measure body distinct returns effects =>
         simp only [unitBodyRestProfil] at profile
         obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -175,18 +174,17 @@ theorem massPC_profile
         simp only [declRestProfil] at leftProfile
         obtain ⟨functionRows, functionProfile, same⟩ := Option.bind_eq_some_iff.mp leftProfile
         cases same
+        rw [hfirst] at localPC
         cases measure with
         | none =>
-          let header := functionInstruction before name params result none.isSome
-            (functionCode result none body) (declaredEffects effects)
+          simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+            functionCode, measurePrologue, Fragment.leer, List.nil_append, List.append_assoc] at localPC
+          let header := functionInstruction before name params result false
+            (functionCode result (none : Option (Measure (functionScope before params))) body)
+            (declaredEffects effects)
           have headFree : OhneMass [header] := OhneMass.single (fun sl h => by
             dsimp only [header, functionInstruction] at h
             cases h)
-          have layout : (decl (.function name ordinary params result valid none body distinct returns effects)).code =
-              [header] ++ (bracedBlock body).code ++ [.rueckVoid] := by
-            simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-              functionCode, measurePrologue, Fragment.leer, List.nil_append, List.append_assoc]
-          rw [layout] at localPC
           have free := OhneMass.append headFree (OhneMass.append (braced_ohneMass body)
             (OhneMass.single (fun sl h => by cases h)))
           exact False.elim (OhneMass.not_at free localPC)
@@ -194,13 +192,8 @@ theorem massPC_profile
           let header := functionInstruction before name params result (some m).isSome
             (functionCode result (some m) body) (declaredEffects effects)
           let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-          let prolog := (measurePrologue (some m)).code.length
-          have layout : (decl (.function name ordinary params result valid (some m) body distinct returns effects)).code =
-              [header] ++ (measurePrologue (some m)).code ++
-                ((bracedBlock body).code ++ [.rueckVoid]) := by
-            simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-              functionCode, List.append_assoc]
-          rw [layout] at localPC
+          simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+            functionCode, List.append_assoc] at localPC
           by_cases prologInside : pc < ([header] ++ (measurePrologue (some m)).code).length
           · rw [List.getElem?_append_left prologInside] at localPC
             have splitCode : [header] ++ (measurePrologue (some m)).code =
@@ -228,78 +221,103 @@ theorem massPC_profile
               subst slot
               have found : findeKern (.step first rest) name =
                   some ⟨⟨_, _, body⟩, some m⟩ := by
+                rw [hfirst]
                 simp only [findeKern, beq_self_eq_true, ite_true]
               refine ⟨name, ⟨⟨_, _, body⟩, some m⟩, m, [header], (unitBody rest).code,
                 [some ⟨none, continuation.zahle 1⟩], right, functionRows, found, rfl, ?_, rfl,
                 rfl, ?_, position, rfl⟩
-              · simp only [unitBody, layout, List.append_assoc]
-              · simpa only [prolog, List.length_singleton, Nat.zero_add] using functionProfile
+              · rw [hfirst]
+                simp only [unitBody, Fragment.anhaengen]
+                simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+                  functionCode, List.append_assoc]
+              · simpa only [List.length_singleton, Nat.zero_add] using functionProfile
           · rw [List.getElem?_append_right (Nat.le_of_not_gt prologInside)] at localPC
             have restFree : OhneMass ((bracedBlock body).code ++ [.rueckVoid]) :=
               OhneMass.append (braced_ohneMass body) (OhneMass.single (fun sl h => by cases h))
             exact False.elim (OhneMass.not_at restFree localPC)
-      | constant _ _ _ _ value _ _ =>
-        simp only [unitBodyRestProfil] at profile
-        obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
-        obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
-        cases same
-        have free := OhneMass.append (expr_ohneMass 0 value) (OhneMass.single (fun sl h => by cases h))
-        exact False.elim (OhneMass.not_at (by simpa only [decl] using free) localPC)
-      | record _ _ fields _ _ =>
-        have free : OhneMass (decl (Decl.record (before := before) (after := middle) _ _ fields _ _)).code := by
-          simp only [decl]; exact OhneMass.single (fun sl h => by cases h)
+      | constant name ordinary written valid value staticValue fits =>
+        rw [hfirst] at localPC
+        have free : OhneMass (decl (Decl.constant name ordinary written valid value staticValue fits)).code := by
+          simp only [decl]
+          exact OhneMass.append (expr_ohneMass 0 value) (OhneMass.single (fun _ h => by cases h))
         exact False.elim (OhneMass.not_at free localPC)
-      | tagged _ _ firstCase tailCases _ _ =>
-        have free : OhneMass (decl (Decl.tagged (before := before) (after := middle) _ _ firstCase tailCases _ _)).code := by
-          simp only [decl]; exact OhneMass.single (fun sl h => by cases h)
+      | record exported name fields valid distinct =>
+        rw [hfirst] at localPC
+        have free : OhneMass (decl (Decl.record exported name fields valid distinct)).code := by
+          simp only [decl]
+          exact OhneMass.single (fun _ h => by cases h)
+        exact False.elim (OhneMass.not_at free localPC)
+      | tagged exported name firstCase tailCases valid distinct =>
+        rw [hfirst] at localPC
+        have free : OhneMass (decl (Decl.tagged exported name firstCase tailCases valid distinct)).code := by
+          simp only [decl]
+          exact OhneMass.single (fun _ h => by cases h)
         exact False.elim (OhneMass.not_at free localPC)
       | table item =>
+        rw [hfirst] at localPC
         have free : OhneMass (decl (Decl.table item)).code := by
-          simp only [decl]; exact OhneMass.single (fun sl h => by cases h)
+          simp only [decl]
+          exact OhneMass.single (fun _ h => by cases h)
         exact False.elim (OhneMass.not_at free localPC)
       | effectGroup item =>
+        rw [hfirst] at localPC
         have free : OhneMass (decl (Decl.effectGroup item)).code := by
-          simp only [decl]; exact OhneMass.single (fun sl h => by cases h)
+          simp only [decl]
+          exact OhneMass.single (fun _ h => by cases h)
         exact False.elim (OhneMass.not_at free localPC)
       | environment name abi row secret =>
-        have free : OhneMass (decl (Decl.environment (before := before) (after := middle) name abi row secret)).code := by
-          simp only [decl]; exact OhneMass.single (fun sl h => by cases h)
+        rw [hfirst] at localPC
+        have free : OhneMass (decl (Decl.environment name abi row secret)).code := by
+          simp only [decl]
+          exact OhneMass.single (fun _ h => by cases h)
         exact False.elim (OhneMass.not_at free localPC)
       | asyncFunction args =>
+        rw [hfirst] at localPC
         have free := asyncDeclaration_ohneMass args
-        exact False.elim (OhneMass.not_at (by simpa only [decl] using free) localPC)
+        exact False.elim (OhneMass.not_at free localPC)
     · have outside := Nat.le_of_not_gt inside
       rw [show (unitBody (.step first rest)).code = (decl first).code ++ (unitBody rest).code by rfl] at atPC
       rw [List.getElem?_append_right outside] at atPC
-      have restSlot : slot = 0 := by
-        have nodupRest : ((alleFunktionen rest).map Subtype.val).Nodup := by
-          simpa only [alleFunktionen, List.map_cons] using (List.Nodup.tail nodup)
-        simp only [unitBodyRestProfil] at profile
-        obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
-        obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
-        cases same
-        have leftLength := declRestProfil_laenge inner (start + 0) _ first left leftProfile
-        obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, zero⟩ :=
-          ih (pc := pc - (decl first).code.length) (slot := slot)
-            (start := start + left.length) (rows := right)
-            (by simpa only [leftLength] using atPC) nodupRest rightProfile
-        exact zero
-      subst slot
       simp only [unitBodyRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       have leftLength := declRestProfil_laenge inner (start + 0) _ first left leftProfile
       have nodupRest : ((alleFunktionen rest).map Subtype.val).Nodup := by
-        simpa only [alleFunktionen, List.map_cons] using (List.Nodup.tail nodup)
+        cases first <;> simp only [alleFunktionen, List.map_cons] at nodup ⊢
+        · exact nodup.tail
+        all_goals exact nodup
       obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
-        declared, codeRest, rowsRest, lengthRest, funRest, positionRest, zeroRest⟩ :=
-        ih (pc := pc - (decl first).code.length) (slot := 0)
+        declared, codeRest, rowsRest, lengthRest, funRest, positionRest, zero⟩ :=
+        ih (pc := pc - (decl first).code.length) (slot := slot)
           (start := start + left.length) (rows := right)
           (by simpa only [leftLength] using atPC) nodupRest rightProfile
+      subst slot
+      have fkEq : findeKern (.step first rest) name = findeKern rest name := by
+        cases first with
+        | function fn ordinary params result valid measure body distinct returns effects =>
+          rw [findeKern]
+          split
+          · rename_i eqn
+            have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
+            have memRest : name ∈ alleFunktionen rest := findeKern_mem rest found
+            have memAll : fn ∈ alleFunktionen (.step first rest) := by
+              simp only [alleFunktionen]
+              exact List.mem_cons_self fn (alleFunktionen rest)
+            have bad : name.val ∈ ((alleFunktionen (.step first rest)).map Subtype.val) := by
+              exact List.mem_map_of_mem Subtype.val (by simpa only [fnEq] using memAll)
+            have bad' : name.val ∈ ((alleFunktionen (.step first rest)).map Subtype.val) := by
+              exact List.mem_map_of_mem Subtype.val (List.mem_cons_of_mem fn memRest)
+            exact False.elim (by
+              have dup := List.Nodup.dup nodup (by simpa only [fnEq] using memAll)
+                (List.mem_cons_of_mem fn memRest)
+              simpa only [Subtype.val_eq_coe] using dup)
+          · rfl
+        | _ => simp only [findeKern]
       refine ⟨name, kern, m, (decl first).code ++ pre, post, left ++ preRows, postRows,
         functionRows, ?_, declared, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩
-      · simpa only [findeKern] using (show findeKern rest name = some kern from found)
+      · rw [fkEq]
+        exact found
       · simp only [unitBody, Fragment.anhaengen, codeRest, List.append_assoc]
       · simp only [rowsRest, List.append_assoc]
       · simp only [List.length_append, leftLength, lengthRest]
