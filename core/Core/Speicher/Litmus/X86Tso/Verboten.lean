@@ -30,7 +30,7 @@ def XTsoMpVerbotenAussage : Prop :=
 theorem xtso_mp_verboten : XTsoMpVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, wd, wf, rf', rd,
     hwd, hwf, hrf', hrd, p₁, f, e₁, p₂, r, e₂⟩
-  exact hxt.ghb wd
+  exact G.ghb_zyklisch hxt wd
     (G.ghb_trans
       (G.ghb_trans
         (G.ghb_trans (G.ghb_von_ppo (G.ppo_schreiben_schreiben p₁ hwd hwf))
@@ -50,7 +50,7 @@ def XTsoLbVerbotenAussage : Prop :=
 theorem xtso_lb_verboten : XTsoLbVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, r₁, w₁, r₂, w₂,
     hr₁, hw₁, hr₂, hw₂, p₁, f₁, e₁, p₂, f₂, e₂⟩
-  exact hxt.ghb r₁
+  exact G.ghb_zyklisch hxt r₁
     (G.ghb_trans
       (G.ghb_trans
         (G.ghb_trans (G.ghb_von_ppo (G.ppo_lesen_schreiben p₁ hr₁ hw₁))
@@ -74,7 +74,7 @@ def XTsoIriwVerbotenAussage : Prop :=
 theorem xtso_iriw_verboten : XTsoIriwVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, wx, wy, r₁x, r₁y, r₂y, r₂x,
     hwx, hwy, hr₁x, hr₁y, hr₂y, hr₂x, f₁, e₁, p₁, r₁, e₂, f₂, e₃, p₂, r₂, e₄⟩
-  exact hxt.ghb wx
+  exact G.ghb_zyklisch hxt wx
     (G.ghb_trans
       (G.ghb_trans
         (G.ghb_trans
@@ -100,7 +100,7 @@ def XTsoWrcVerbotenAussage : Prop :=
 theorem xtso_wrc_verboten : XTsoWrcVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, wx, wy, r₁, r₂, r₃,
     hwx, hwy, hr₁, hr₂, hr₃, f₁, e₁, p₁, f₂, e₂, p₂, r, e₃⟩
-  exact hxt.ghb wx
+  exact G.ghb_zyklisch hxt wx
     (G.ghb_trans
       (G.ghb_trans
         (G.ghb_trans
@@ -126,7 +126,7 @@ theorem xtso_sb_fence_verboten : XTsoSbFenceVerbotenAussage := by
     hwx, hf₁, hr₁, hwy, hf₂, hr₂, p₁, p₁', rb₁, e₁, p₂, p₂', rb₂, e₂⟩
   have hb₁ : G.barriere f₁ := Or.inl hf₁
   have hb₂ : G.barriere f₂ := Or.inl hf₂
-  exact hxt.ghb wx₁
+  exact G.ghb_zyklisch hxt wx₁
     (G.ghb_trans
       (G.ghb_trans
         (G.ghb_trans

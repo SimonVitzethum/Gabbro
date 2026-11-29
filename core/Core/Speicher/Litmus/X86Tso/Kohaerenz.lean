@@ -30,7 +30,7 @@ def XTsoZweiPlusZweiWVerbotenAussage : Prop :=
 theorem xtso_zwei_plus_zwei_w_verboten : XTsoZweiPlusZweiWVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, wx₁, wy₂, wy₁, wx₂,
     hwx₁, hwy₂, hwy₁, hwx₂, p₁, m₁, e₁, p₂, m₂, e₂⟩
-  exact hxt.ghb wx₁
+  exact G.ghb_zyklisch hxt wx₁
     (G.ghb_trans
       (G.ghb_trans
         (G.ghb_trans (G.ghb_von_ppo (G.ppo_schreiben_schreiben p₁ hwx₁ hwy₂))
@@ -49,7 +49,7 @@ def XTsoCoRRVerbotenAussage : Prop :=
 
 theorem xtso_corr_verboten : XTsoCoRRVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, hxt, wx, r₁, r₂, hwx, hr₁, hr₂, f, e₁, p, r, e₂⟩
-  exact hxt.ghb wx
+  exact G.ghb_zyklisch hxt wx
     (G.ghb_trans
       (G.ghb_trans (G.ghb_von_rfe (G.rfe_von_rf f e₁))
         (G.ghb_von_ppo (G.ppo_lesen_lesen p hr₁ hr₂)))
