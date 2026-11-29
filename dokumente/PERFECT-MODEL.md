@@ -1,38 +1,52 @@
 # PERFECT-MODEL — the one definition of Gabbro's goal theorem, its model and the way there
 
-Status: **binding** (2026-11-23). This file is the ONLY place where the goal theorem, the model it speaks
-about and the construction of that model in the package `core/` are defined. `AGENTS.md` §3 and the rows B23, B24 and O27 of
-[PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) point here and hold no own version. It was settled after ten
-critical reviews (all on 2026-11-23). It changes only by an explicit decision, shown as a concrete diff of this file
-before merge; nothing else may restate, extend or soften it. A draft elsewhere is not a decision.
+Status: **binding**. This file is the ONLY place where the goal theorem, the model it speaks about and the
+construction of that model in the package `core/` are defined. `AGENTS.md` §3 and the rows B23, B24 and O27 of
+[PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) point here and hold no own version. It changes only by an explicit
+decision, shown as a concrete diff of this file before merge; nothing else may restate, extend or soften it. A
+draft elsewhere is not a decision.
 
 ## 1. The promise
 
-> For every text `a` that denotes a program `E` which a perfect checker accepts, and for every hardware and
-> environment described by the catalogue rows `E` selects: **every run of the implementation is a run of the
-> ideal meaning `I` of `E` with the same environment answers and the same effects in the same order, and
-> under the hardware fairness of the selected rows no thread hangs whose next `I` step is enabled.**
+> For every text `a` that denotes a program `E` which the checker accepts, with or without proofs of its logic,
+> and for every hardware and environment described by the catalogue rows `E` selects: **every run of the
+> implementation is a run of the ideal meaning `I` of `E` with the same environment answers and the same effects
+> in the same order, and under the hardware fairness of the selected rows no thread hangs whose next `I` step is
+> enabled.**
 
 Everything `I` allows is the program's logic. Everything else — known or unknown, from memory errors to TOCTOU —
 is an error and is excluded. "Effects" are all effects the pinned semantics records: outside questions and
 answers, device accesses, outputs, stops, internal state changes and authority effects — an unauthorised internal
 write that is undone before any output is an error too. The promise is over the modelled machine of `core/` (for the
-fragment retained from today's model also G∞, transported in M11; new low-level forms have no G counterpart; after
-B6/C9 the image). The user is not a premise. Hardware enters only as catalogue rows.
+fragment retained from the frozen model also G∞, transported in M11; new low-level forms have no G counterpart;
+after B6/C9 the image). The user is not a premise. Hardware enters only as catalogue rows.
 
-## 2. The theorem
+**Logic proofs are optional; safety is not.** Acceptance is decidable and needs no proof of the program's logic
+(§3.2). Every guarantee of the language — memory safety, authority, isolation, race freedom, lock discipline,
+TOCTOU freedom, bounds, information flow — holds for every accepted program, proved or not. A written clause the
+user has not proved is executed as a run-time check whose failure is the defined outcome `violated` of `I`; a
+proof of the clause removes the check and makes that outcome unreachable. Proofs therefore buy speed and the
+absence of `violated`, never safety.
+
+## 2. The theorems
 
 ```lean
 theorem gabbro_ziel :
     NichtLeer                                             -- §2.1: nothing below holds vacuously
-  ∧ (∀ a E, Bezeichnet a E → Akzeptiert E → ∀ H, Hardware (katalog E) H →
-      (∀ s, ZulStart E H s → ∃ ρ, Laeufe E H ρ ∧ start ρ = s)
-    ∧ ∀ ρ, Laeufe E H ρ → ∃ ι, I.Laeufe E ι ∧ Verfeinert E H ρ ι)
-  ∧ NI                                                    -- §3.8
+  ∧ ∀ a E, Bezeichnet a E → Akzeptiert E → ∀ P, Proved E P → ∀ H, Hardware (katalog E) H →
+      (∀ s, ZulStart E H s → ∃ ρ, Laeufe E P H ρ ∧ start ρ = s)
+    ∧ ∀ ρ, Laeufe E P H ρ → ∃ ι, I.Laeufe E P ι ∧ Verfeinert E H ρ ι
+
+theorem gabbro_ni :
+    NINonEmpty                                           -- §3.8: NI is refutable and non-degenerate
+  ∧ NI
 ```
 
-One promise, three parts: it is not vacuous; every run of every accepted program refines ONE run of `I`; no
-secret leaks. `a` ranges over RAW TEXT. The three names are pinned definitions (§2.1):
+`gabbro_ziel` has two parts: it is not vacuous, and every run of every accepted program refines ONE run of `I`.
+`gabbro_ni` stands beside it, says that no secret leaks, and shares its definitions. `a` ranges over RAW TEXT. `P`
+is the set of the program's clauses that carry a proof; `Proved E P` says that each of them is true over `I`
+(`Proved E ∅` always holds), and the implementation `Laeufe E P` checks exactly the clauses outside `P` at run time.
+The names are pinned definitions (§2.1):
 
 ```lean
 def NichtLeer : Prop :=
@@ -42,28 +56,37 @@ def NichtLeer : Prop :=
   ∧ (∀ E, Akzeptiert E → KatalogWohlgeformt (katalog E))
   ∧ (∀ K, KatalogWohlgeformt K → ∃ H h, Hardware K H ∧ FairLaeufe K H h)
   ∧ (∀ a E, Bezeichnet a E → Akzeptiert E → ∀ H, Hardware (katalog E) H → ∃ s, ZulStart E H s)
-  ∧ (∀ a E, Bezeichnet a E → Akzeptiert E → ∀ H s h, Hardware (katalog E) H → ZulStart E H s →
-        FairLaeufe (katalog E) H h → ∃ ρ, Laeufe E H ρ ∧ start ρ = s ∧ hw ρ = h)
+  ∧ (∀ a E, Bezeichnet a E → Akzeptiert E → ∀ P H s h, Proved E P → Hardware (katalog E) H → ZulStart E H s →
+        FairLaeufe (katalog E) H h → ∃ ρ, Laeufe E P H ρ ∧ start ρ = s ∧ hw ρ = h)
   ∧ (∀ E, Akzeptiert E → I.Bestimmt E ∧ I.Fortschritt E)
+  ∧ (∃ a E c, Bezeichnet a E ∧ Akzeptiert E ∧ ∃ ι, I.Laeufe E ∅ ι ∧ Reaches ι (violated c))
 
 def Verfeinert (E H ρ ι) : Prop :=
     Sim E ρ ι                                             -- §3.6: same effects, same order
-  ∧ (∀ t : Schnitt ρ, ZielFX E H ρ t)                     -- today's guarantee on every cut
+  ∧ (∀ t : Schnitt ρ, ZielFX E H ρ t)                     -- the legs of the frozen model, core-native
   ∧ (FairLaeufe (katalog E) H (hw ρ) →                    -- §3.7
        (∀ c, ¬ Haengt E ρ ι c) ∧ Fortschritt (klasse E) ρ ι)
   ∧ ImSchranken E ρ                                       -- stack, memory, cost, time
 
 def NI : Prop :=
-  ∀ E H₁ H₂ ρ₁ s₂, Akzeptiert E → Hardware (katalog E) H₁ → Hardware (katalog E) H₂ →
-    Laeufe E H₁ ρ₁ → GleicheNiedrigeUmgebung E H₁ H₂ → ZulStart E H₂ s₂ → NiedrigGleich E (start ρ₁) s₂ →
-      (∃ ρ₂, Laeufe E H₂ ρ₂ ∧ start ρ₂ = s₂ ∧ GleichePolitik E ρ₁ ρ₂)
-    ∧ ∀ ρ₂, Laeufe E H₂ ρ₂ → start ρ₂ = s₂ → GleichePolitik E ρ₁ ρ₂ →
+  ∀ E P H₁ H₂ ρ₁ s₂, Akzeptiert E → Proved E P → Hardware (katalog E) H₁ → Hardware (katalog E) H₂ →
+    Laeufe E P H₁ ρ₁ → GleicheNiedrigeUmgebung E H₁ H₂ → ZulStart E H₂ s₂ → NiedrigGleich E (start ρ₁) s₂ →
+      (∃ ρ₂, Laeufe E P H₂ ρ₂ ∧ start ρ₂ = s₂ ∧ GleichePolitik E ρ₁ ρ₂)
+    ∧ ∀ ρ₂, Laeufe E P H₂ ρ₂ → start ρ₂ = s₂ → GleichePolitik E ρ₁ ρ₂ →
         NiedrigAequiv E (NiedrigeBeob E ρ₁) (NiedrigeBeob E ρ₂)
+
+def NINonEmpty : Prop :=
+    (∃ E P H₁ H₂ ρ₁ s₂, Akzeptiert E ∧ Proved E P ∧ Hardware (katalog E) H₁ ∧ Hardware (katalog E) H₂ ∧
+        Laeufe E P H₁ ρ₁ ∧ GleicheNiedrigeUmgebung E H₁ H₂ ∧ ZulStart E H₂ s₂ ∧ NiedrigGleich E (start ρ₁) s₂ ∧
+        HighAnswersDiffer E H₁ H₂)                 -- the comparison premise holds with differing secrets
+  ∧ (∃ E P H₁ H₂ ρ₁ ρ₂, LocalWithoutFlow E ∧ ¬ Akzeptiert E ∧ Laeufe E P H₁ ρ₁ ∧ Laeufe E P H₂ ρ₂ ∧ GleicheNiedrigeUmgebung E H₁ H₂ ∧
+        NiedrigGleich E (start ρ₁) (start ρ₂) ∧ GleichePolitik E ρ₁ ρ₂ ∧
+        ¬ NiedrigAequiv E (NiedrigeBeob E ρ₁) (NiedrigeBeob E ρ₂))   -- a leaking program exists and is refused
 ```
 
-**2.1 What the names mean.** `#print axioms gabbro_ziel` is exactly `propext`, `Classical.choice`,
+**2.1 What the names mean.** `#print axioms` of `gabbro_ziel`, `gabbro_ni` and `gabbro_sicherheit` is exactly `propext`, `Classical.choice`,
 `Quot.sound`. Every name above is ONE pinned concrete definition, never a parameter: the statement of M12 is over
-these constants, and the guard of §6 checks the type of `gabbro_ziel` against this text and pins every definition
+these constants, and the guard of §6 checks the types of the three theorems against this text and pins every definition
 it depends on down to the approved foundations (a wrapper with an unchanged hash over a changed helper fails).
 Bindings that are part of the definitions:
 - Text: `a` is raw text. An independent, source-spanned parse relation accounts for EVERY semantic token of `a`
@@ -90,18 +113,26 @@ Bindings that are part of the definitions:
   initial outside state the rows allow), defined independently of loader success; every run starts at one. For
   EVERY admissible start a run exists and every admissible fair history lifts to a run from it, so a loader that
   drops a legal input is caught; a loader failure at an admissible start is in scope.
-- Runs: `Laeufe E H` are exactly the maximal runs of the composition from the real loader and `start` under
+- Runs: `Laeufe E P H` are exactly the maximal runs of the composition from the real loader and `start` under
   row-conformant outside behaviour, including finite stuck or failing runs; `Schnitt` covers every finite prefix, also one that issues an invalid request,
   violates authority, gets stuck or prevents a legal reply — an implementation failure stays in scope.
   `Schnitt ρ` contains every state of the run; `hw ρ` is its hardware projection.
-- `ZielFX` is defined and proved in `core/` as the core-native form of today's whole guarantee, not a list of leg
-  names; the transport package `uebergang/` (M11) proves that it preserves today's guarantee. That proof starts from the FULL premises
-  of today's `GabbroZiel`: every retained case (checker, oracle, budget, a `Laufzeit` with a partial start
+- `ZielFX` is defined and proved in `core/` as the core-native form of the frozen model's whole guarantee, not a list of leg
+  names; the transport package `uebergang/` (M11) proves that it preserves that guarantee. That proof starts from the FULL premises
+  of the frozen `GabbroZiel`: every retained case (checker, oracle, budget, a `Laufzeit` with a partial start
   assignment, every `lebt0`, every order assignment of `SchwachX`, the address layout) is embedded into an
-  accepted text and an actual loader run, its cut is named, and the exact old conclusion is transported with its
-  nested quantifiers (`spawnSicht`, `SchwachX`, `ZeitAbX`); an old budget stop transports as a finite prefix. A
-   case a new loader or memory rule cannot represent needs a preservation argument or an approved exclusion,
-  listed here (none so far).
+  accepted text and an actual loader run, its cut is named, and the exact conclusion of the frozen model is transported with its
+  nested quantifiers (`spawnSicht`, `SchwachX`, `ZeitAbX`); a budget stop of the frozen model transports as a finite prefix. A
+  case a new loader or memory rule cannot represent needs a preservation argument or an approved exclusion,
+  listed here (there is none).
+- Logic: `Proved E P` holds when every clause in `P` (a written `requires`, `ensures`, invariant, `decreases`,
+  lock or loop invariant, or the absence of an internal deadlock) is true over `I` under the rely of the whole
+  program — the user's optional proofs (GabbroProve), or the checker's own. `Laeufe E P H` are the runs of the
+  implementation that checks every written clause outside `P` at its place (`requires` at the call, `ensures` at
+  the return, an invariant at the end of each writer and at each release, `decreases` at each iteration) and stops
+  with `violated c` when clause `c` is false, before any effect that depends on it. A clause that is neither in
+  `P` nor executable is refused by `Lokal`. The checker never uses a clause outside `P` to discharge an obligation
+  of the language. The last conjunct of `NichtLeer` shows that `violated` is a real outcome.
 - `NI`: `GleichePolitik` means the same total policies for the LOW outside choices (outside choice-givers,
   hardware scheduling, answers to low questions), defined on public history before either run; scheduler
   decisions made by program code and high choices stay inside the compared runs and are never equated by a
@@ -120,14 +151,14 @@ Bindings that are part of the definitions:
   equal up to each declared release, differing only as that release authorises; the labelled-flow rule of `Lokal`
   that proves it is named in the registry.
 
-**2.2 The safety theorems beside it (2026-11-24).** The goal implies memory safety, invariant
+**2.2 The safety theorems beside it.** The goal implies memory safety, invariant
 preservation, race freedom and TOCTOU freedom through the refinement of `I`. As a safety net they are stated AGAIN,
 directly over the implementation runs, in a separate theorem (`core/Core/Ziel/Sicherheit.lean`):
 
 ```lean
 theorem gabbro_sicherheit :
     SicherheitNichtLeer                           -- each of the four is violated by some run of some unit
-  ∧ ∀ a E, Bezeichnet a E → Akzeptiert E → ∀ H, Hardware (katalog E) H → ∀ ρ, Laeufe E H ρ →
+  ∧ ∀ a E, Bezeichnet a E → Akzeptiert E → ∀ P, Proved E P → ∀ H, Hardware (katalog E) H → ∀ ρ, Laeufe E P H ρ →
       Speichersicher E H ρ ∧ InvariantenErhalten E H ρ ∧ Rennfrei E H ρ ∧ ToctouFrei E H ρ
 ```
 
@@ -138,7 +169,8 @@ error in the ideal meaning or in the refinement cannot hide a violation; they ho
   a handle the acting context holds with the needed right; no release of a released or foreign object; no
   integer becomes an address.
 - `InvariantenErhalten`: every declared invariant (type, lock-protected, module, loop) holds at every cut at
-  which no context is inside a writer of it, at every release and at every acquisition of its lock.
+  which no context is inside a writer of it, at every release and at every acquisition of its lock; for an
+  invariant outside `P` the run stops with `violated` at the end of the writer, before the state is published.
 - `Rennfrei`: in the run's RC11 graph every two conflicting accesses (same location, one a write, one
   non-atomic) are ordered by happens-before; device registers only under linear device authority.
 - `ToctouFrei`: every committed outside effect is `GueltigBeiCommit` under every outside history the selected
@@ -147,7 +179,7 @@ error in the ideal meaning or in the refinement cannot hide a violation; they ho
 ## 3. The definitions
 
 **3.1 Text and meaning.** The language is ONE reference AST: a Lean inductive family in `core/Core/Ast/`,
-the single definition of every surface form — today's forms, every low-level form of
+the single definition of every surface form — the existing forms, every low-level form of
 [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) §4 (execution states and transfers, address spaces, entries,
 interrupts and NMIs, cores, devices and DMA, guests, VMs, IOMMU, firmware interfaces, images, timed blocks,
 compile-time selection) and async — all on the same level, none in a separate layer. The parser produces it; the
@@ -159,28 +191,28 @@ it is functional and the parser is unambiguous. The elaborator is proved sound (
 printing/parsing round-trips in both directions. The core is the intrinsically typed syntax (`Stmt`, `Block`,
 `Endblock`, `Expr`), extended by the low-level constructors at the end of the same inductives; it stays the one
 definition of the language. A registry records for every constructor of the reference AST its `Bezeichnet` rule,
-its `I` rule, its compatibility lemma and its `_erfuellbar` lemma; a guard (§6) fails the build for a constructor
+its `Impl` rule with its error steps, unit decomposition and mover proofs, its compatibility lemma and its
+`_erfuellbar` lemma; a guard (§6) fails the build for a constructor
 missing any of them.
 
-**3.2 Acceptance — the perfect checker.** `Akzeptiert E := Lokal E ∧ KlauselnWahr E ∧ WaechterHalten E`.
-- `Lokal`: the decidable local rules (types, ownership, lock ranks, units, provenance of outside answers, every
-  partial operation covered by an `else` path or a guard, waits only on conditions, a stack bound, a length bound
-  per unit, catalogue rows selected by name; data shared with a handler is accessed by the interrupted context
-  only under the mask, and a lock shared between a handler and the context it interrupts is refused).
-- `KlauselnWahr`: every WRITTEN clause (requires, ensures, invariants, `decreases`, lock and loop invariants) is
-  true over `I` under the rely of the whole program. Clauses state user predicates over `I`, never definedness of
-  `I` or anything about the implementation.
-- `WaechterHalten`: generated from a pinned table of `I`'s partial operations — every guard of a partial
-  operation without an `else` holds in every reachable `I` state, AND no reachable ideal cut, a maximal cut
-  included, contains an internal deadlock or a closed waiting set as defined in §3.4. Nobody writes it; the
-  checker proves it. This is what makes "correct logic produces an error" impossible.
-- `Akzeptiert` may use only the syntax, `I` and the catalogue (whitelist); never G, GX, W, the image, runs or the
-  error notion. `I` never mentions `Akzeptiert`. The real checker is a separate algorithm with
-  `pruefer_korrekt : C.akzeptiert E = true → Akzeptiert E`. Soundness alone holds for a checker that refuses
-  everything, so the deployed checker also proves `pruefer_vollstaendig : Fragment E → Akzeptiert E →
-  C.akzeptiert E = true` for a named decidable fragment, and for every registry form an instance `E` with `Fragment E` and
-  `Akzeptiert E` jointly proved, so a checker that refuses everything cannot meet it (a phase B obligation beside
-  the goal, not inside it).
+**3.2 Acceptance — decidable, without logic proofs.** `Akzeptiert E := Lokal E`.
+- `Lokal`: the decidable rules of the language (types, ownership, lock ranks, units, provenance of outside
+  answers, waits only on conditions, a stack bound, a length bound per unit, catalogue rows selected by name, every
+  written clause either executable or carrying a proof; data shared with a handler is accessed by the interrupted
+  context only under the mask, and a lock shared between a handler and the context it interrupts is refused).
+  Every guarantee of §2.2 and every leg of `ZielFX` follows from `Lokal` alone; none rests on a clause.
+- **Clauses are logic, and logic is optional.** The written clauses (requires, ensures, invariants, `decreases`,
+  lock and loop invariants) and the GENERATED clauses — the guard of every partial operation without an `else`,
+  from a pinned table of `I`'s partial operations, and the absence of an internal deadlock or a closed waiting set
+  (§3.4) — state predicates over `I`, never definedness of `I` or anything about the implementation. Each clause
+  is either in `P` (proved: by the checker's decision procedure where it decides the clause, or by the user through
+  GabbroProve) or checked at run time with the outcome `violated` (§2.1); the internal-deadlock clause, which no
+  run-time check can decide, is in `P` or `I` keeps the deadlock as a reachable blocked state, which is the
+  program's logic. Nothing about the language's safety depends on which clauses are in `P`.
+- `Akzeptiert` and `Proved` may use only the syntax, `I` and the catalogue (whitelist); never G, GX, W, the image,
+  runs or the error notion. `I` never mentions `Akzeptiert`. The real checker is a separate algorithm that decides
+  `Lokal` exactly: `pruefer_korrekt : C.akzeptiert E = true ↔ Akzeptiert E` (a phase B obligation beside the goal).
+  Because acceptance needs no proof of logic, there is no fragment of the language that compiles only with proofs.
 
 **3.3 The catalogue (`Hardware`).** Pinned, reviewed Lean objects in the repository: target-table rows, CPU, MMU,
 interrupt delivery, devices, firmware, operating-system interfaces, float hardware, the loader. A program SELECTS
@@ -190,7 +222,13 @@ except through regions granted to it. Satisfiability is proved jointly for the r
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
 
-**3.4 The ideal meaning `I`.** Derived from G, defined for every `E`, independent of the implementation.
+**3.4 The ideal meaning `I`.** Derived generically from `Impl` (§3.5), defined for every `E`, independent of the
+compiler and the image.
+- **Derived, not written per form.** `I` is `Impl` with every unit executed indivisibly at its linearisation point
+  and without the error steps of `Impl`: an `I` step is one whole error-free unit of one context. No form has a
+  separate `I` rule; a form contributes its `Impl` rule, its error steps and its unit decomposition. `I` and `Impl`
+  therefore cannot disagree about what a form does; they differ exactly in atomicity and in the absence of errors,
+  and that difference is what the refinement (§3.6) and the safety theorems (§2.2) prove.
 - Each thread steps exactly as its source says; shared state changes only at declared synchronisation points;
   every unit is indivisible. A unit is a stretch of one context with at most one point visible to other contexts
   or to the outside (an atomic operation another context can read, a wait, an outside question, a device access);
@@ -200,7 +238,7 @@ bindings are ordinary Gabbro functions.
   the implementation steps before and after it commute with every interleaved step of other contexts. A stretch
   with several visible points, or without that commutation, is several units. Handlers are cut by the same rule;
   their exclusion from a context is proved from the concrete mask, ownership and NMI semantics, never assumed
-  from a local mask. Every source rule of `I` names its units and their commutation proof (registry, §3.1).
+  from a local mask. Every `Impl` rule names its units and their mover proofs (registry, §3.1).
 - Asynchronous operations are split at their actual visible events: an outside call inside a lock section is
   acquisition, request, arrival of the reply, continuation and release, each its own transition, with the lock
   held across them. The ARRIVAL of an outside reply is a visible event in global order, matched at the same global
@@ -217,33 +255,36 @@ bindings are ordinary Gabbro functions.
   is staged the same way: its first step narrows the table and records a pending narrowing token without
   touching any cache, the completion step (`flush` of the token) is enabled only when no cell of the range is
   wider than the table, and the invariant `TlbRechteGedeckt` says a cached cell grants more than the table
-  only inside a pending narrowing (THEOREM-MAP §219). `map` no longer clears its page range: it only maps
-  pages with no table entry and no pending release token, and `tlbGedeckt_erreichbar` proves no cell of
-  such a range exists, so the old clearing was the identity on every reachable state — a refinement, not a
-  lost guarantee.
+  only inside a pending narrowing (THEOREM-MAP §219). `map` maps only
+  pages with no table entry and no pending release token, and `tlbGedeckt_erreichbar` proves that no cached cell of
+  such a range exists, so `map` needs no clearing of the range.
 - `I` states carry lock owners, the ticket queue and hand-off, so a lock section with several units keeps
   ownership, hand-off and its protected invariant. A wait is enabled exactly when its condition holds. Lock
   acquisition is strong-fair (carried by the language's queue/ticket lock).
 - Atomics behave as written: `seq_cst` truly sequentially consistent; `acquire`/`release`/`relaxed` with exactly
-  their RC11 outcomes, with `po ∪ rf` acyclic (no load buffering; the compiler preserves it). An ideal run
+  their RC11 outcomes, with `po ∪ rf` acyclic (no load buffering). The compiler preserves it at no change of the
+  model: on AArch64 and RISC-V a relaxed load that a later store follows in program order without an ordering
+  instruction between them gets a control dependency to that store (a branch on the loaded value, which both
+  architectures order before a dependent store); on x86-64 TSO it is free. The lowering theorem carries it. An ideal run
   carries ONE execution witness (reads-from, coherence, SC order) consistent with RC11, chosen together with the
   prefix map of §3.6 — neither one current value per location nor a freely chosen plausible value per read.
 - Authority, lifetime, isolation and the reason of every blocking are part of `I`'s state and step rules: a stale
   handle or a revoked capability has no step; an intended wait names its false condition and where it comes from.
   `I` distinguishes an INTERNAL deadlock (a cycle of joins, locks or waits whose conditions only the other members
   can make true — e.g. two threads each awaiting a flag the other sets after its own wait) from a specified
-  outside non-answer of a catalogue row; an internal deadlock — including a lone `await` that no context can
-  enable and every closed set of waiters — is an error: `Akzeptiert` (`WaechterHalten` over `I`'s reachable
-  states) establishes that none is reachable, and it is refused (today's cycle and deadlock
-  legs stay), also at maximal cuts.
+  outside non-answer of a catalogue row; an internal deadlock includes a lone `await` that no context can enable
+  and every closed set of waiters. Lock cycles are excluded in every program by the lock ranks of `Lokal`. The
+  absence of every other internal deadlock is a generated clause (§3.2): with its proof none is reachable, maximal
+  cuts included; without it a reachable internal deadlock is a blocked state of `I` — the program's logic, never a
+  violation of a guarantee.
 - Scheduling: contexts the language runtime schedules are dispatched by the runtime with a generic dispatch
   proof. Contexts a program's own scheduler dispatches are scheduled inside `I` by that code: its choice is part
   of the program's logic, and `I` starves a context exactly when that code does. The boundary: starvation is
   logic only when it follows from the program's own scheduler executing in `I`; once that code dispatches a
   context, executing the dispatch is a language obligation. Dispatch and step obligations are defined at the
   current cut, before a scheduling choice can hide an eligible context.
-- Outcome type pinned to two kinds: a written value or reason exit, and a catalogue event. No logic, budget or
-  visibility stop exists in `I`.
+- Outcome type pinned to three kinds: a written value or reason exit, a catalogue event, and `violated c` — a
+  clause `c` outside `P` that is false at its check (§2.1). No budget or visibility stop exists in `I`.
 - `I.Bestimmt`: deterministic up to named choice points (scheduler order at sync points, environment answers,
   explicit choice forms); no garbage values (every value has provenance from inputs).
 - `I.Fortschritt`: every non-final state has a step or is blocked, and blocked only at a lock, an `await`, a join,
@@ -253,13 +294,23 @@ bindings are ordinary Gabbro functions.
 - Observations: environment questions and answers, device accesses, outputs, stops, and the declared dimensions —
   time inside `timed` blocks, memory where bounded, labelled information flow.
 
-**3.5 The implementation `Impl`.** `I` and the implementation machine are defined over `core/`'s OWN syntax and
-events (M3, M4): threads with every interleaving, the memory model of M3 with true SC for `seq_cst`, no loop
-budget, real `start`/`child` statements, waits instead of visibility stops. The correspondence to the budgeted
-machine G of the frozen `grammatik/` (every finite prefix of a run of the retained fragment is a G run for a large
-enough budget) is proved in M11 for the retained fragment only. After B6/C9, the emitted image.
+**3.5 The implementation `Impl`.** `Impl` is defined over `core/`'s OWN syntax and events (M3, M4): threads with
+every interleaving, the memory model of M3 with true SC for `seq_cst`, no loop budget, real `start`/`child`
+statements, waits instead of visibility stops, and the run-time checks of the clauses outside `P`. It is the one
+hand-written operational semantics: one rule per constructor, with its ERROR steps explicit — an access without a
+live handle holding the needed right, a racy non-atomic access, a release of a released or foreign object, an
+effect authorised by an earlier answer, a broken lock discipline, every violation the four properties of §2.2 and
+the legs of `ZielFX` name. From `Lokal` it is proved that no run takes an error step; `I` (§3.4) is `Impl` without them and
+with whole units. The correspondence to the budgeted machine G of the frozen `grammatik/` (every finite prefix of a
+run of the retained fragment is a G run for a large enough budget) is proved in M11 for the retained fragment only.
+After B6/C9, the emitted image refines `Impl` without error steps, and so `I`.
 
-**3.6 Refinement `Sim`.** For every run ONE ideal run, chosen per run (not per prefix): a state-and-step
+**3.6 Refinement `Sim`.** `Sim` is proved by reduction: the steps of a unit before its linearisation point are
+right movers and the steps after it left movers against every step of every other context (the mover proofs of
+the registry), so every `Impl` run without error steps is equivalent to a run that executes whole units — an `I`
+run. A new form adds its rule, its error steps, its unit decomposition and its mover proofs, and the generic
+reduction proof is adapted wherever the form brings a new kind of step. The resulting map is the following.
+For every run ONE ideal run, chosen per run (not per prefix): a state-and-step
 simulation for the whole run. A state relation holds at EVERY matched cut (not only at the start); every
 implementation transition is either matched by its ideal transition or is a checked stutter case; the map is
 monotone along prefixes, covers BOTH runs (no unmatched ideal suffix), and matches termination, blocking and
@@ -302,7 +353,8 @@ inside the runs.
 ## 4. Inside and outside — how TOCTOU is excluded without being named
 
 - **Inside Gabbro** every state and every interference is known. Every condition an effect relies on — written
-  clause or generated guard — is proved under the rely of the whole program. A stale decision that violates no
+  clause or generated guard — is proved under the rely of the whole program or checked at run time at its place
+  (§3.2). A stale decision that violates no
   written clause, no generated guard, no internal effect rule and no authority rule is logic.
 - **Outside Gabbro** (operating system, file system, devices, firmware, guests, VMs, guest memory,
   hardware-changed state): knowledge is valid only at the moment of the answer; the rely for the outside is
@@ -345,30 +397,31 @@ ratchet:
 1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else; it never imports
    `grammatik/`, `stage0/` or `programmlogik/`); every module is reached from `Core.lean`; every file has fewer
    than 500 lines.
-2. `Akzeptiert` whitelist (syntax, `I`, catalogue) and the reverse guard (`I` does not mention `Akzeptiert`).
-3. Hash pins: the shape (`Rahmen`, `NichtLeer`, `Verfeinert`, `NI`, `GabbroZielForm`, `Sicherheit`,
+2. `Akzeptiert` and `Proved` whitelist (syntax, `I`, catalogue) and the reverse guard (`I` does not mention `Akzeptiert`).
+3. Hash pins: the shape (`Rahmen`, `NichtLeer`, `Verfeinert`, `NI`, `NINonEmpty`, `GabbroZielForm`, `GabbroNIForm`, `Sicherheit`,
    `SicherheitNichtLeer`, `GabbroSicherheitForm`) and the four safety properties of §2.2 with their closure free
-   of `I`, `Sim`, `Verfeinert` and `Akzeptiert`, `I` and its outcome type,
+   of `I`, `Sim`, `Verfeinert` and `Akzeptiert`, `Impl` with its error steps and unit decompositions, the generic
+   derivation of `I` and its outcome type with `violated`, `Proved`, the run-time checks of clauses outside `P`,
    `Bezeichnet`, `Parse`, `Sim`, `Hängt`, `NiedrigAequiv`, every catalogue row.
 4. The closing guard (from M12): one argument-free `R₀ : Rahmen` with every field bound to its approved concrete
-   constant; the exported `theorem gabbro_ziel : GabbroZielForm R₀`; the guard checks that declaration's
-   elaborated type, each field binding of `R₀`, their transitive semantic dependencies down to explicit trusted
+   constant; the exported `theorem gabbro_ziel : GabbroZielForm R₀` and `theorem gabbro_ni : GabbroNIForm R₀`; the guard checks their
+   elaborated types, each field binding of `R₀`, their transitive semantic dependencies down to explicit trusted
    roots, and the axiom set (`propext`, `Classical.choice`, `Quot.sound`). It also checks that `Akzeptiert` of
-   `R₀` unfolds to `Lokal ∧ KlauselnWahr ∧ WaechterHalten` of §3.2 with the outside rule of §4 inside `Lokal`, and
+   `R₀` unfolds to `Lokal` of §3.2 with the outside rule of §4 inside it, `Proved` to the clause semantics of §2.1, and
    that the public projections of §2.1 and the releases of `NiedrigAequiv` are the pinned label constants; beside
-   the goal, M12 proves NI non-degenerate (`ni_erfuellbar`: an accepted program, an admitted run of it, a second environment and a start
+   the goal, `gabbro_ni` proves NI non-degenerate (`NINonEmpty`: an accepted program, an admitted run of it, a second environment and a start
    that jointly satisfy the whole comparison premise of `NI`, and in the two runs the same high question receives
-   different high answers).
+   different high answers; and a program refused only by the flow rule whose two runs differ in their low traces).
 5. The registry of §3.1, indexed by each actual constructor of the reference AST and of the core syntax, with
    typed proofs (not names): each SURFACE constructor carries its `Parse` and `Elaboriert` proofs and a source
    occurrence as `Realisiert` evidence; each CORE-ONLY constructor (e.g. a continuation node created when an
-   `.await` resumes) carries a checked elaboration-origin or runtime-origin proof instead; both carry their `I`
-   rule with units and commutation, their implementation rule, their preservation lemma and their joint
+   `.await` resumes) carries a checked elaboration-origin or runtime-origin proof instead; both carry their `Impl`
+   rule with error steps, units and mover proofs, their preservation lemma and their joint
    satisfiability (`_erfuellbar`). A constructor without its complete entry fails the build — so a constructor enters `core/`
    only together with all of it.
-6. No `_ =>` in `I`, the rules and the fundamental proofs; no hardware or stop kind outside the catalogue.
+6. No `_ =>` in `Impl`, the derivation of `I`, the rules and the fundamental proofs; no hardware or stop kind outside the catalogue and `violated`.
 7. No `sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `_zeuge`, `decide +kernel`, no witness modules.
-8. Fast builds (2026-11-23): `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default,
+8. Fast builds: `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default,
    set in its lakefile); a source scan fails the build on any `set_option maxHeartbeats`,
    `synthInstance.maxHeartbeats` or `maxRecDepth`, on `decide` over anything but small finite goals, on bare `simp`
    in a terminal position where `simp only` would do, and on unbounded `aesop`. Proofs go by structure (`induction`,
@@ -379,22 +432,24 @@ ratchet:
 
 The enforceable promise: **a new constructor keeps the build red until its complete rules, its jointly
 satisfiable premises, the generic preservation of the pinned guarantees and the approved semantic diff exist.**
-A wrong but consistent `I`-rule or `Bezeichnet`-rule is caught only by the pin and review — the
+A wrong but consistent `Impl`-rule or `Bezeichnet`-rule is caught only by the pin and review — the
 review of a new language design stays part of the trusted base.
 
 ## 7. Trusted base and honest limits
 
-Trusted: the definitions of `I` and `Bezeichnet` (the language's promise), the catalogue rows, the Lean kernel;
+Trusted: the rules of `Impl` with their error steps and unit decompositions, the generic derivation of `I`, and
+`Bezeichnet` (together the language's promise), the catalogue rows, the Lean kernel;
 until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
 changes and authority effects included); physical dimensions outside it stay invisible (undeclared side
-channels, speculation beyond its envelope). `Akzeptiert` is undecidable as a whole; the real checker decides a
-fragment and is connected by `pruefer_korrekt`.
+channels, speculation beyond its envelope). `Akzeptiert` is decidable and the real checker decides it exactly
+(`pruefer_korrekt`); `Proved` is undecidable, and the proofs of it are optional: a clause without proof is checked
+at run time, at a cost the proof removes.
 
 ## 8. Building `core/` — the plan
 
-Decision (2026-11-23): the model is built FRESH in the package `core/`, not by migrating `grammatik/`. Rules:
+The model is built FRESH in the package `core/`, not by migrating `grammatik/`. Rules:
 - `grammatik/` is frozen: no new features; only repairs that keep the `master` gate green. Its `gabbro_ziel` stays
-  green and is the interim promise until M12. Deliveries for `grammatik/` that were not merged by 2026-11-23 are
+  green and is the interim promise until M12. Deliveries for `grammatik/` are
   not merged; what they contain is ported.
 - Porting, never importing: a piece of `grammatik/` (or of an unmerged branch) enters `core/` as a copy rewritten
   onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7). The ONLY place that sees both packages is
@@ -407,23 +462,23 @@ Decision (2026-11-23): the model is built FRESH in the package `core/`, not by m
 
 | Step | Done when | Depends on | New lines |
 |---|---|---|---|
-| **M0 Package and guards** | the first commit (DONE 2026-11-23: the package and `Core/Ziel/Form.lean`) is scaffolding; guards 1–3 and 5–8 of §6 are Lean modules of the package root BEFORE the first semantic commit (until then nothing but the shape enters); guard 4 is activated at M12; the semantic commits of M3 and M4 that reached `dev` before the guards are precursor work: published history is kept, and the commit that activates the guards checks every one of their modules under all active guards in the root build, so nothing enters the accepted baseline unguarded | — | 2 000–5 000 |
+| **M0 Package and guards** | the first commit (DONE: the package and `Core/Ziel/Form.lean`) is scaffolding; guards 1–3 and 5–8 of §6 are Lean modules of the package root BEFORE the first semantic commit (until then nothing but the shape enters); guard 4 is activated at M12; the semantic commits of M3 and M4 that reached `dev` before the guards are precursor work: published history is kept, and the commit that activates the guards checks every one of their modules under all active guards in the root build, so nothing enters the accepted baseline unguarded | — | 2 000–5 000 |
 | **M1 Text** | constructor-independent foundations: raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WohlgeformterText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 5 000–12 000 |
 | **M2 Catalogue** | `Hardware` of §3.3 with rows for x86-64, AArch64 and RISC-V 64 (ported from the S2 branch `agent/s2-catalogue`); catalogue-conformant starts `ZulStart`; hardware histories `hw` with `FairLaeufe`, independent of programs; joint satisfiability per platform; folded in: A1 foreign software as rows, A2 register answers, A3 float hardware, A4 address ranges and core plan, A6 C interop (only outside the address space, as rows — never `extern fn` or a program-written assumption, §3.3 and §5), the persistence envelope of B22 | M0 | 16 000–42 000 |
 | **M3 Memory model** | RC11 with truly SC `seq_cst`, `po ∪ rf` acyclic, DRF-SC, the operational graph machine (sound and complete), the sink and append lemmas, ported from `grammatik/Grammatik/Speichermodell/RC11/` and the branch `agent/s5b-w`; an event type that the machines of M4 and `I` both produce | M0 | 15 000–40 000 |
-| **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): states, contexts, events over M3, units at proved linearisation points, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Bestimmt`, `I.Fortschritt`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 26 000–65 000 |
+| **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl` and the run-time clause checks with `violated`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Bestimmt`, `I.Fortschritt`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 26 000–65 000 |
 | **M10 Outside rule** | the foundation of §4: transitive outside provenance, validity at commit, the catalogue admission rule, device typestates | M2, M4 | 4 000–10 000 |
-| **M5 Acceptance** | `Akzeptiert := Lokal ∧ KlauselnWahr ∧ WaechterHalten` over `I` and the catalogue (with the deadlock part of §3.2), the pinned table of partial operations, the whitelist guard | M4, M10 | 3 000–8 000 |
-| **M6 Today's forms** | every form of today's language, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples) and P1 (aggregates by value, in-place construction), each constructor in ONE guarded commit with its complete registry entry of §6.5 (surface constructors: `Parse`, `Elaboriert` and `Realisiert`; core-only constructors: a checked origin proof; both: `Lokal`, `I` and implementation rule, preservation and `_erfuellbar`); `Bezeichnet`, `elab_korrekt`, `elab_vollstaendig`, both round trips | M1, M4, M5, M10 | 30 000–80 000 |
+| **M5 Acceptance** | `Akzeptiert := Lokal` (decidable, §3.2) and `Proved` over `I` with the generated clauses (the pinned table of partial operations, the internal-deadlock clause), the rule that every written clause is executable or proved, the whitelist guard | M4, M10 | 3 000–8 000 |
+| **M6 Existing forms** | every form of the existing language, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples) and P1 (aggregates by value, in-place construction), each constructor in ONE guarded commit with its complete registry entry of §6.5 (surface constructors: `Parse`, `Elaboriert` and `Realisiert`; core-only constructors: a checked origin proof; both: `Lokal`, the `Impl` rule with its error steps, unit decomposition and mover proofs, preservation and `_erfuellbar`); `Bezeichnet`, `elab_korrekt`, `elab_vollstaendig`, both round trips | M1, M4, M5, M10 | 30 000–80 000 |
 | **M6F Further forms** | the same for async (`async fn`, `.await`, `join`, executor; PLAN S8) with complete registry entries (M8 proves their progress after M7 closes), statically checked internal state (PLAN S9), scope regions (PLAN S10), plain payloads of `publish`/`awaits` (B12), invariants inside a running writer (B14), isolation in `I`'s authority (B18) | M6 | 44 000–118 000 |
 | **M6L Low-level forms** | the same for every low-level form of LOW-LEVEL-SYNTAX-PLAN §4 (rows L0–L18 of PLAN-COMPILER-READY) — outside-interface forms (firmware, OS and device services) select pinned catalogue rows by name, and the selected row supplies the service contract; a program never writes one; done also requires the cross-constructor theorems of the L rows — isolation, TLB shootdown, DMA through the IOMMU and through `dma` values with quarantine, the linking theorem for modules loaded at run time, the boot hand-off chain from 16 bit; for timed low-level forms (L18) M6L delivers the time semantics and its local preservation, and their numeric upper bounds close in M9 with B19 | M6 | 245 000–620 000 |
-| **M7 Refinement** | `Sim` of §3.6 for every run; STARTS on M4 from the S7 prototype (`grammatik/Grammatik/Zielsatz/Ideal/Prototyp/`, ported) and grows with every form; CLOSES only with the cases of M6F and M6L (the acceptance case `flush`; linearisability of lock-free structures, B20) and the missing legs (B10); `Sim` covers crash points and the recovery continuation generically from M4 on, and M9 re-closes `Sim` for the persistence forms of B22 | starts M4; closes M6, M6F, M6L | 48 000–125 000 |
+| **M7 Refinement** | `Sim` of §3.6 for every run, proved as the generic reduction theorem; STARTS on M4 from the S7 prototype (`grammatik/Grammatik/Zielsatz/Ideal/Prototyp/`, ported) and grows with every form; CLOSES only with the cases of M6F and M6L (the acceptance case `flush`; linearisability of lock-free structures, B20) and the missing legs (B10); `Sim` covers crash points and the recovery continuation generically from M4 on, and M9 re-closes `Sim` for the persistence forms of B22 | starts M4; closes M6, M6F, M6L | 48 000–125 000 |
 | **M7S Safety theorems** | the four properties of §2.2 defined over the implementation machine, M3 and M10 (defined on M4/M10, before the forms enter), their refutability `SicherheitNichtLeer`, and the generic proof of each from the per-form obligations; every M6/M6F/M6L constructor discharges them with its registry entry; `gabbro_sicherheit` is stated in M12 | M4, M5, M10; closes with M7 | 8 000–20 000 |
-| **M9 Observations and NI** | `ImSchranken`: hold bounds and cost and time first (B8), then stack (B9), memory (B21), real time (B19, including the numeric upper bounds of the L18 forms); `NI` of §2 with information flow (B15), constant time (B16), speculation safety (B17); crash consistency over the persistence envelope with the B22 forms and their registry entries | M7 | 69 000–178 000 |
+| **M9 Observations and NI** | `ImSchranken`: hold bounds and cost and time first (B8), then stack (B9), memory (B21), real time (B19, including the numeric upper bounds of the L18 forms); `gabbro_ni` of §2 with `NINonEmpty` and information flow (B15), constant time (B16), speculation safety (B17); crash consistency over the persistence envelope with the B22 forms and their registry entries | M7 | 69 000–178 000 |
 | **M8 Progress** | §3.7 per context and per class under hardware-only fairness; liveness with spawned threads (B7, model side); waiting bounds and starvation freedom (B13) on M9's hold bounds | M7, M9 (B8 part) | 24 000–63 000 |
 | **M9P Probability** | random sources as rows with their draw laws; the B11 clause forms with their registry entries; a CAUSAL, measure-preserving lifting under every admitted scheduler and non-random policy; from it the B11 guarantees (model side) | M9 | 30 000–80 000 |
 | **M11 Transport** | `ZielFX` is defined and proved in `core/`; the package `uebergang/` imports `grammatik/` and `core/` and proves that `ZielFX` preserves today's whole guarantee from the full premises of today's `GabbroZiel` (§2.1), including the budgeted-G prefix correspondence for the retained fragment (§3.5); an excluded case only with approval | M6, M6F, M6L, M7, M8, M9, M9P, M10 | 6 000–20 000 |
-| **M12 Closing** | the model is closed: `R₀` and `gabbro_ziel : GabbroZielForm R₀` over the concrete constants; non-degeneracy of every premise bundle (C11); `gabbro_sicherheit : GabbroSicherheitForm R₀ S₀` (§2.2); the closing guard of §6 active; zero open registry entries. `grammatik/` and `uebergang/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 4 000–11 000 |
+| **M12 Closing** | the model is closed: `R₀`, `gabbro_ziel : GabbroZielForm R₀` and `gabbro_ni : GabbroNIForm R₀` over the concrete constants; non-degeneracy of every premise bundle (C11); `gabbro_sicherheit : GabbroSicherheitForm R₀ S₀` (§2.2); the closing guard of §6 active; zero open registry entries. `grammatik/` and `uebergang/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 4 000–11 000 |
 | **Total** | | | **579 000–1 497 000** new (without the low-level forms 334 000–877 000; M6L 245 000–620 000) |
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
