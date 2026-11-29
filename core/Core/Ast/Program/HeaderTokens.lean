@@ -84,6 +84,16 @@ def printEmit : PrintedToken := printProgramWord 'e' ['m', 'i', 't'] (by decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl <;> decide)
 
+def printNarrow : PrintedToken := printProgramWord 'n' ['a', 'r', 'r', 'o', 'w'] (by decide) (by
+  intro c member
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with rfl | rfl | rfl | rfl | rfl <;> decide)
+
+def printTo : PrintedToken := printProgramWord 't' ['o'] (by decide) (by
+  intro c member
+  rcases List.mem_singleton.mp member with rfl
+  decide)
+
 def printDecreases : PrintedToken :=
   printProgramWord 'd' ['e', 'c', 'r', 'e', 'a', 's', 'e', 's'] (by decide) (by
     intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member

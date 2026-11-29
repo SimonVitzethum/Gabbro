@@ -11,30 +11,13 @@ namespace Gabbro.Core.Ast.InternalState
 open Semantik Maschine Katalog
 open Ziel.Korrektheit.WaechterAnalyse
 
-/-- Constant initializers run in the declaration's input scope before the new
-    constant is bound. The instruction addresses come from the same declarations
-    that form the unit body. -/
-def constantLocalExtent : {before after : Scope} →
-    UnitBody before after → Nat → Option Interval
-  | _, _, .done, _ => none
-  | before, _, .step first rest, pc =>
-    let width := (decl first).code.length
-    if pc < width then
-      match first with
-      | .constant .. => some (Interval.point before.length)
-      | _ => none
-    else constantLocalExtent rest (pc - width)
-
 /-- The rows emitted for the already classified numeric transfers. The
     forward-prefix hull is used only in code with checked forward control. -/
 def sourceNumericFacts (tree : Ast.Unit) : Nat → Option (List NumericFact) :=
   let p := fragment .unit tree
   let code := p.code.toArray
   let forward := p.code.all vorwaertsBefehl
-  let localExtent pc :=
-    match p.lokalePegel.find? (fun (first, past, _) => first ≤ pc && pc < past) with
-    | some (_, _, locals) => some (Interval.point locals.length)
-    | none => constantLocalExtent tree.2 pc
+  let localExtent pc := (p.quellScopeAt pc).map fun scope => Interval.point scope.length
   fun pc => do
     let instruction ← code[pc]?
     let row ← match instruction with

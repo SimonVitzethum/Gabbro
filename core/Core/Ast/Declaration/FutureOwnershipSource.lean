@@ -17,6 +17,7 @@ their creation or consuming event here when registered. -/
 def Stmt.futureFlow : Stmt result before after → Flow
   | .ret .. | .retVoid .. | .retOption .. => .exit
   | .ite _ yes no => .branch yes.futureFlow no.futureFlow
+  | .narrowElse .. => .branch .skip .exit
   | .variantMatch _ arms => arms.futureFlow
   | .whileBounded _ _ _ _ _ body | .forRange _ _ _ _ _ _ body => .loop true body.futureFlow
   | .forever _ body => .loop false body.futureFlow
@@ -58,6 +59,7 @@ theorem Stmt.futureFlow_closed (statement : Stmt result before after) :
     statement.futureFlow.Closed :=
   match statement with
   | .ite _ yes no => yes.futureFlow_closed.branch no.futureFlow_closed
+  | .narrowElse .. => Flow.closedSkip.branch Flow.closedExit
   | .variantMatch _ arms => arms.futureFlow_closed
   | .whileBounded _ _ _ _ _ body | .forRange _ _ _ _ _ _ body =>
     body.futureFlow_closed.loop true
