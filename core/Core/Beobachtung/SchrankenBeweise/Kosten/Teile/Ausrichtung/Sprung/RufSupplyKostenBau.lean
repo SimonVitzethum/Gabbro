@@ -80,7 +80,10 @@ theorem RufSupplyKosten.append {code tail : List Befehl}
   · obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
       tailStep (i - code.length) b
         ((List.getElem?_append_right (Nat.le_of_not_gt inside)).symm.trans lookup) art row
-        (by rw [List.getElem?_append_right]; · simpa only [len] using hrow; · rw [len]; omega)
+        (by
+          rw [List.getElem?_append_right] at hrow
+          · simpa only [len] using hrow
+          · rw [len]; omega)
     refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
     rw [List.append_assoc]
     rw [List.getElem?_append_right]
@@ -143,11 +146,14 @@ theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → 
   intro i b lookup art row hrow
   obtain ⟨name, args, written, bEq, iEq⟩ :=
     callCode_rufAmEnde call none (by simpa only [codeEq] using lookup) art
+  have named : rufName b = some call.name := by
+    rw [bEq]
+    simp only [rufName]
   subst b
   subst i
   have rowEq : row = tail.zahle (cost - len + 1) :=
     Option.some.inj (hrow.symm.trans lastRow)
-  refine ⟨tail, cost - len, call.name, cost, site, ?_, rowEq, ?_, hs, ?_⟩
+  refine ⟨tail, cost - len, call.name, cost, site, ?_, rowEq, named, hs, ?_⟩
   · rw [List.getElem?_append_right]
     · have positive := callCode_laenge_pos call none
       have idx : (callCode call none).code.length - 1 + 1 - rows.length = 0 := by omega
@@ -192,11 +198,14 @@ theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → 
   intro i b lookup art row hrow
   obtain ⟨callee, args, written', bEq, iEq⟩ :=
     callCode_rufAmEnde call bind (by simpa only [codeEq, bind] using lookup) art
+  have named : rufName b = some call.name := by
+    rw [bEq]
+    simp only [rufName]
   subst b
   subst i
   have rowEq : row = tail.zahle (cost - len + 1) :=
     Option.some.inj (hrow.symm.trans lastRow)
-  refine ⟨tail, cost - len, call.name, cost, site, ?_, rowEq, ?_, hs, ?_⟩
+  refine ⟨tail, cost - len, call.name, cost, site, ?_, rowEq, named, hs, ?_⟩
   · rw [List.getElem?_append_right]
     · have positive := callCode_laenge_pos call bind
       have idx : (callCode call bind).code.length - 1 + 1 - rows.length = 0 := by omega
