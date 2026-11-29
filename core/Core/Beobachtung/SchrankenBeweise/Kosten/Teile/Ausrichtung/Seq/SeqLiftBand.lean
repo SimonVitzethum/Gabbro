@@ -22,17 +22,28 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
   | .whileBounded condition bound staticBound nonnegative overflow body =>
       exact stmt_seqBand_while oracle gut owner condition bound staticBound nonnegative
         overflow body pc tail cost hcost profile
-        (bracedRestProfil_seqBand oracle gut owner)
+        (by
+          intro x pc' tail' cost' hcost' rows' hprofile
+          exact bracedRestProfil_seqBand oracle gut owner body pc' tail' cost' hcost' hprofile)
   | .forRange name ordinary lo hi staticBounds overflow body =>
       exact stmt_seqBand_for oracle gut owner ordinary lo hi staticBounds overflow body
         pc tail cost hcost profile
-        (bracedRestProfil_seqBand oracle gut owner)
+        (by
+          intro x pc' tail' cost' hcost' rows' hprofile
+          exact bracedRestProfil_seqBand oracle gut owner body pc' tail' cost' hcost' hprofile)
   | .ite condition yes no =>
       exact stmt_seqBand_ite oracle gut owner condition yes no pc tail cost hcost profile
-        (bracedRestProfil_seqBand oracle gut owner)
+        (by
+          intro pc' tail' cost' hcost' rows' hprofile
+          exact bracedRestProfil_seqBand oracle gut owner yes pc' tail' cost' hcost' hprofile)
+        (by
+          intro pc' tail' cost' hcost' rows' hprofile
+          exact bracedRestProfil_seqBand oracle gut owner no pc' tail' cost' hcost' hprofile)
   | .variantMatch value arms =>
       exact stmt_seqBand_variant oracle gut owner value arms pc tail cost hcost profile
-        (armsRestProfil_seqBand oracle gut owner)
+        (by
+          intro x pc' tail' cost' hcost' rows' hprofile
+          exact armsRestProfil_seqBand oracle gut owner arms pc' tail' cost' hcost' hprofile)
   | .forever _ _ => cases hcost
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable ..
   | .directCall .. | .bindDirect .. | .tupleBind .. | .assignField ..
@@ -54,8 +65,10 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       cases hcost
       refine ⟨rfl, ?_, ?_, ?_⟩
       · intro i b counts hi
+        simp only [block, List.length_nil] at hi
         omega
-      · intro b last
+      · intro b counts last seq
+        simp only [block, List.length_nil, Nat.zero_sub, List.getElem?_nil] at last
         cases last
       · intro nonempty
         exact (nonempty rfl).elim
@@ -64,7 +77,9 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       obtain ⟨restCost, hRest, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
-      have rowsEq : rows = left ++ right := Option.some.inj same.symm
+      have rowsEq : rows = left ++ right := by
+        have sEq : some (left ++ right) = some rows := by simpa only [Option.pure_def] using same
+        exact Option.some.inj sEq.symm
       subst rows
       obtain ⟨firstCost, hFirst, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
         simpa only [schaetzeBlock, hRest, Option.bind_eq_bind] using hcost)
@@ -102,13 +117,19 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
             (left.map (fun r : KostenRestZeile => some ⟨owner, r⟩))
             (tail.zahle (firstCost + restCost)) tail owner := by
           obtain ⟨len, folge, ende, start⟩ := leftBand
-          refine ⟨len, folge, ?_, start⟩
-          intro b counts last seq
-          obtain ⟨row, hrow, paesse, drop⟩ := ende b last seq
-          refine ⟨row, hrow, ?_, ?_⟩
-          · simpa only [KostenRestZeile.zahle] using paesse
-          · simp only [KostenRestZeile.wert, KostenRestZeile.zahle] at drop ⊢
-            omega
+          refine ⟨len, folge, ?_, ?_⟩
+          · intro b counts last seq
+            obtain ⟨row, hrow, paesse, drop⟩ := ende b counts last seq
+            refine ⟨row, hrow, ?_, ?_⟩
+            · simpa only [KostenRestZeile.zahle] using paesse
+            · simp only [KostenRestZeile.wert, KostenRestZeile.zahle] at drop ⊢
+              omega
+          · intro nonempty
+            obtain ⟨first, hfirst, bound, paesse⟩ := start nonempty
+            refine ⟨first, hfirst, ?_, ?_⟩
+            · simp only [KostenRestZeile.zahle] at bound ⊢
+              omega
+            · simpa only [KostenRestZeile.zahle] using paesse
         simpa only [block, Fragment.anhaengen, emptyRest, List.append_nil, rightRowsNil,
           List.map_append, List.nil_append] using leftBandTail
       · have combined := seqBand_append leftNonempty emptyRest leftBand rightBand ⟨le_rfl, rfl⟩
@@ -181,8 +202,10 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       cases hcost
       refine ⟨rfl, ?_, ?_, ?_⟩
       · intro i b counts hi
+        simp only [variantArms, List.length_nil] at hi
         omega
-      · intro b last
+      · intro b counts last seq
+        simp only [variantArms, List.length_nil, Nat.zero_sub, List.getElem?_nil] at last
         cases last
       · intro nonempty
         exact (nonempty rfl).elim
@@ -190,7 +213,9 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
-      have rowsEq : rows = left ++ right := Option.some.inj same.symm
+      have rowsEq : rows = left ++ right := by
+        have sEq : some (left ++ right) = some rows := by simpa only [Option.pure_def] using same
+        exact Option.some.inj sEq.symm
       subst rows
       obtain ⟨armCost, hArm, profileCost⟩ := Option.bind_eq_some_iff.mp (by
         simpa only [schaetzeArme, Option.bind_eq_bind] using hcost)
@@ -240,7 +265,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
               [some ⟨owner, tail.zahle 1⟩])
             (tail.zahle (armCost + befehlKosten (.springe 1) + restCost)) tail owner :=
           seqBand_top_erhoehe s12Tail (by
-            simp only [KostenRestZeile.zahle, befehlKosten]; omega) rfl
+            simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse, Wirkungsklasse.kostenZeile_kosten]; omega) rfl
         simpa only [emptyRest, rightRowsNil, List.append_nil, List.map_append, List.nil_append,
           List.map_cons, List.map_nil] using s12Top
       · have total := seqBand_append_nichtSeq
@@ -256,7 +281,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
             exact liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1))
         have topEq : (tail.zahle 1).zahle armCost =
             tail.zahle (armCost + befehlKosten (.springe 1) + restCost) := by
-          simp only [KostenRestZeile.zahle, befehlKosten]
+          simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse, Wirkungsklasse.kostenZeile_kosten]
           congr 1
           omega
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
@@ -265,7 +290,9 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
-      have rowsEq : rows = left ++ right := Option.some.inj same.symm
+      have rowsEq : rows = left ++ right := by
+        have sEq : some (left ++ right) = some rows := by simpa only [Option.pure_def] using same
+        exact Option.some.inj sEq.symm
       subst rows
       obtain ⟨armCost, hArm, profileCost⟩ := Option.bind_eq_some_iff.mp (by
         simpa only [schaetzeArme, Option.bind_eq_bind] using hcost)
@@ -341,7 +368,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
             (tail.zahle (armCost + befehlKosten (.blockEnde 1) +
               befehlKosten (.springe 1) + restCost)) tail owner :=
           seqBand_top_erhoehe s123Tail (by
-            simp only [KostenRestZeile.zahle, befehlKosten]; omega) rfl
+            simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse, Wirkungsklasse.kostenZeile_kosten]; omega) rfl
         simpa only [emptyRest, rightRowsNil, List.append_nil, List.map_append, List.nil_append,
           List.map_cons, List.map_nil] using s123Top
       · have total := seqBand_append_nichtSeq
@@ -365,7 +392,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
         have topEq : (tail.zahle 2).zahle armCost =
             tail.zahle (armCost + befehlKosten (.blockEnde 1) +
               befehlKosten (.springe 1) + restCost) := by
-          simp only [KostenRestZeile.zahle, befehlKosten]
+          simp only [KostenRestZeile.zahle, befehlKosten, Befehl.klasse, Wirkungsklasse.kostenZeile_kosten]
           congr 1
           omega
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
