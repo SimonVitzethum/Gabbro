@@ -282,7 +282,7 @@ private theorem eintrittArgumente_felder {r entry : Rahmen} {types : List (Ty .v
     · simp only [fits, if_false] at prepared
       cases prepared
 
-private theorem lokalMitFeldern {u : Ast.Unit} {r r' : Rahmen}
+theorem lokalMitFeldern {u : Ast.Unit} {r r' : Rahmen}
     (h : KernInvariante u r)
     (funEq : r'.funktion = r.funktion) (stackEq : r'.fortsetzungen = r.fortsetzungen) :
     KernInvariante u r' := by
@@ -292,12 +292,12 @@ private theorem lokalMitFeldern {u : Ast.Unit} {r r' : Rahmen}
   · intro k mem name named
     exact h.2 k (stackEq ▸ mem) name named
 
-private theorem lokalHalt {u : Ast.Unit} {r : Rahmen}
+theorem lokalHalt {u : Ast.Unit} {r : Rahmen}
     (h : KernInvariante u r) (reason : Abschluss) :
     KernInvariante u (r.halt reason) :=
   lokalMitFeldern h (by rfl) (by rfl)
 
-private theorem lokalRufFelder (r : Rahmen) (name : Identifier)
+theorem lokalRufFelder (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
     ((r.ruf name args bind).funktion = r.funktion ∧
         (r.ruf name args bind).fortsetzungen = r.fortsetzungen) ∨
@@ -310,7 +310,7 @@ private theorem lokalRufFelder (r : Rahmen) (name : Identifier)
     simp only [pureRahmen, InternalState.KontVonRuf]
     repeat' first | exact Or.inl ⟨rfl, rfl⟩ | exact Or.inr ⟨rfl, rfl⟩ | split
 
-private theorem lokalRuf {u : Ast.Unit} {r : Rahmen}
+theorem lokalRuf {u : Ast.Unit} {r : Rahmen}
     (h : KernInvariante u r) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value))
     (target : ∃ kern, findeKern u.2 name = some kern) :
