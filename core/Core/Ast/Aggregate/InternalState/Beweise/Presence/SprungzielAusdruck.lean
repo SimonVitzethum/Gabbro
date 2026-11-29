@@ -189,6 +189,8 @@ theorem schnittZieleBeschraenkt.ohneZiel (b : Befehl)
         rw [h] at ht
         cases ht
       · cases b <;> simp only [schnittSprungZiele, schnittRueckDistanz, Nat.zero_sub] at h ⊢
+        case forNaechster back index => cases h
+        case zurueckSprung back => cases h
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil,
       reduceCtorEq] at lookup
 
@@ -230,15 +232,21 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
     (left right : Expr scope .bool)
     (hl : schnittZieleBeschraenkt (expr slot left).code)
     (hr : schnittZieleBeschraenkt (expr slot right).code) :
-    schnittZieleBeschraenkt ((expr slot left).code ++
-      [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)] ++
-      (expr slot right).code) := by
+    schnittZieleBeschraenkt
+      (((expr slot left).code ++
+        [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)]) ++
+        (expr slot right).code) := by
   intro i b lookup
   constructor
   · intro t ht
     by_cases hL : i < (expr slot left).code.length
-    · have inL : (expr slot left).code[i]? = some b := by
-        simpa only [List.getElem?_append_left hL] using lookup
+    · have outer : i < (expr slot left).code.length + 1 := by omega
+      have h1 : ((expr slot left).code ++
+          [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)])[i]? =
+          some b := by
+        simpa only [List.getElem?_append_left outer] using lookup
+      have inL : (expr slot left).code[i]? = some b := by
+        simpa only [List.getElem?_append_left hL] using h1
       have le := (hl i b inL).1 t ht
       simp only [List.length_append, List.length_cons, List.length_nil,
         Nat.zero_add, Nat.add_zero]
@@ -249,13 +257,17 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
         have eqb : b = Befehl.springeWenn slot op.skips
             ((expr slot right).code.length + 1) := by
           have here : ((expr slot left).code ++
-              [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)] ++
-              (expr slot right).code)[(expr slot left).code.length]? =
+              [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)])[
+                (expr slot left).code.length]? =
               some (Befehl.springeWenn slot op.skips
                 ((expr slot right).code.length + 1)) := by
-            rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+            simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
               List.getElem?_cons_zero]
-          exact Option.some.inj (here.symm.trans lookup)
+          have h1 : ((expr slot left).code ++
+              [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)])[
+                (expr slot left).code.length]? = some b := by
+            simpa only [List.getElem?_append_left (Nat.lt_succ_self _)] using lookup
+          exact Option.some.inj (h1.symm.trans here)
         subst b
         simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
           List.not_mem_nil, or_false] at ht
@@ -264,12 +276,14 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
             Nat.zero_add, Nat.add_zero] <;> omega
       · have hiSw : (expr slot left).code.length + 1 ≤ i := by omega
         let j := i - ((expr slot left).code.length + 1)
-        have jEq : i = (expr slot left).code.length + 1 + j := by omega
+        have outerLe : (expr slot left).code.length + 1 ≤ i := by omega
         have inR : (expr slot right).code[j]? = some b := by
-          rw [jEq] at lookup
-          rw [List.getElem?_append_right (Nat.le_add_right _ _)] at lookup
-          simpa only [List.singleton_append, List.getElem?_cons_succ] using lookup
+          have h1 : (expr slot right).code[i - ((expr slot left).code.length + 1)]? =
+              some b := by
+            simpa only [List.getElem?_append_right outerLe] using lookup
+          simpa only [j] using h1
         have hback := (hr j b inR).2
+        have jEq : i = (expr slot left).code.length + 1 + j := by omega
         have hge : (expr slot left).code.length + 1 ≤ t := by
           apply schnittSprungZiele_ge hback
           exact jEq ▸ ht
@@ -282,8 +296,13 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
           Nat.zero_add, Nat.add_zero]
         omega
   · by_cases hL : i < (expr slot left).code.length
-    · have inL : (expr slot left).code[i]? = some b := by
-        simpa only [List.getElem?_append_left hL] using lookup
+    · have outer : i < (expr slot left).code.length + 1 := by omega
+      have h1 : ((expr slot left).code ++
+          [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)])[i]? =
+          some b := by
+        simpa only [List.getElem?_append_left outer] using lookup
+      have inL : (expr slot left).code[i]? = some b := by
+        simpa only [List.getElem?_append_left hL] using h1
       exact (hl i b inL).2
     · have hiL : (expr slot left).code.length ≤ i := by omega
       by_cases hSw : i = (expr slot left).code.length
@@ -291,22 +310,27 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
         have eqb : b = Befehl.springeWenn slot op.skips
             ((expr slot right).code.length + 1) := by
           have here : ((expr slot left).code ++
-              [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)] ++
-              (expr slot right).code)[(expr slot left).code.length]? =
+              [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)])[
+                (expr slot left).code.length]? =
               some (Befehl.springeWenn slot op.skips
                 ((expr slot right).code.length + 1)) := by
-            rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+            simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
               List.getElem?_cons_zero]
-          exact Option.some.inj (here.symm.trans lookup)
+          have h1 : ((expr slot left).code ++
+              [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)])[
+                (expr slot left).code.length]? = some b := by
+            simpa only [List.getElem?_append_left (Nat.lt_succ_self _)] using lookup
+          exact Option.some.inj (h1.symm.trans here)
         subst b
         simp only [schnittRueckDistanz]
       · have hiSw : (expr slot left).code.length + 1 ≤ i := by omega
         let j := i - ((expr slot left).code.length + 1)
-        have jEq : i = (expr slot left).code.length + 1 + j := by omega
+        have outerLe : (expr slot left).code.length + 1 ≤ i := by omega
         have inR : (expr slot right).code[j]? = some b := by
-          rw [jEq] at lookup
-          rw [List.getElem?_append_right (Nat.le_add_right _ _)] at lookup
-          simpa only [List.singleton_append, List.getElem?_cons_succ] using lookup
+          have h1 : (expr slot right).code[i - ((expr slot left).code.length + 1)]? =
+              some b := by
+            simpa only [List.getElem?_append_right outerLe] using lookup
+          simpa only [j] using h1
         exact (hr j b inR).2
 
 theorem expr_zieleBeschraenkt (slot : Nat) (tree : Expr scope type) :
