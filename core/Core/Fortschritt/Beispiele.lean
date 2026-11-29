@@ -217,7 +217,7 @@ theorem pos_waitfrei : WaitFrei (E := E_w dispatch1) ρ1 η1 := by
       have hkk : Kontextkosten ρ1 A a n =
           I.zaehle (fun t => match ρ1.zeit.spur t with
             | some (.kontext d _, _) => decide (A = d)
-            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) a n := rfl
+            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) a n := rfl
       rw [hkk]
       apply zaehle_all_true
       intro t

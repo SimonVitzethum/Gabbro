@@ -81,18 +81,18 @@ private theorem kontextkosten_fremd {ρ : Lauf E} {c : Kontext} {a k t : Nat}
     exact fremd d w spur h
   have still : (fun t => match ρ.zeit.spur t with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
       (a + k) = false := by
     change (match ρ.zeit.spur (a + k) with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
       = false
     cases hsp : ρ.zeit.spur (a + k) with
     | none => rfl
     | some label =>
       rcases label with ⟨w, spur⟩
       cases w with
-      | antwort _ | interrupt _ | absturz => rfl
+      | antwort _ | interrupt _ | absturz | iommu _ _ => rfl
       | kontext d _ =>
         show decide (c = d) = false
         exact decide_eq_false (Ne.symm (tick d _ _ hsp))
