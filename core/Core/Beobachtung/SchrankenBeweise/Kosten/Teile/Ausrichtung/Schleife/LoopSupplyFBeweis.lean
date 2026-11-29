@@ -417,14 +417,15 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have leftSupply := bracedRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 1)
         (rows := left) (suffix := midPlaces ++ (rightPlaces ++ suffix))
         leftProfile rfl
+      have leftLen : (bracedBlock body).code.length = left.length := by
+        exact (bracedRestProfil_laenge oracle pc (tail.zahle 1) body leftProfile).symm
       have midSupply : LoopTestSupplyOrt (pc + left.length + 1)
           [.springe ((variantArms rest).body.code.length + 1)] midPlaces
           (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      rw [← leftLen] at midSupply
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 1) tail (rows := right) (suffix := suffix) rightProfile suffixHead
-      have leftLen : (bracedBlock body).code.length = left.length := by
-        exact (bracedRestProfil_laenge oracle pc (tail.zahle 1) body leftProfile).symm
       rw [← leftLen] at rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) leftSupply midSupply
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m1 rightSupply
@@ -443,6 +444,8 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have leftSupply := bracedRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 2)
         (rows := left) (suffix := mid1Places ++ (mid2Places ++ (rightPlaces ++ suffix)))
         leftProfile rfl
+      have leftLen : (bracedBlock body).code.length = left.length := by
+        exact (bracedRestProfil_laenge oracle pc (tail.zahle 2) body leftProfile).symm
       have mid1 : LoopTestSupplyOrt (pc + left.length) [.blockEnde 1]
           mid1Places (mid2Places ++ (rightPlaces ++ suffix)) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopBlockEnde 1)
@@ -450,10 +453,10 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           [.springe ((variantArms rest).body.code.length + 1)] mid2Places
           (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      rw [← leftLen] at mid1
+      rw [← leftLen] at mid2
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 2) tail (rows := right) (suffix := suffix) rightProfile suffixHead
-      have leftLen : (bracedBlock body).code.length = left.length := by
-        exact (bracedRestProfil_laenge oracle pc (tail.zahle 2) body leftProfile).symm
       rw [← leftLen] at rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
       have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2
