@@ -66,7 +66,7 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
               have hmem : b ∈ p.code := kopf_mem head
               have ideal' : b.ideal c s w [plan] u := ideal
               have hstill : plan.aktion.Still :=
-                fragment_aktion_still_ideal p platform hρ t c s w plan u ⟨b, head, ideal⟩
+                fragment_aktion_still_ideal p platform hρ t c s w plan u hs_def.symm ⟨b, head, ideal⟩
               obtain ⟨_, _, _, v, hfa, _, heq⟩ := haus
               rcases Classical.em b.Privat with hpriv | hnpriv
               · obtain ⟨same, after⟩ := (b.ideal_privat hpriv c s w [plan] u).1 ideal'

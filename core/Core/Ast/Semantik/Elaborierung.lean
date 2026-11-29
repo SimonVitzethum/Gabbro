@@ -371,7 +371,7 @@ def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
     handle, so a question over it is refused and two low-equal starts give equal frames. -/
 def Fragment.oeffentlicheKanaele (p : Fragment) (start : AussenStart) :
     Endpunkt → Nat → Option Handle :=
-  (Beobachtung.niedereAussensicht ({ endpunkt := p.endpunktEtikett } : Etiketten Zelle)
+  (Beobachtung.niedereAussensicht ({ endpunkt := p.endpunktEtikett } : Beobachtung.Etiketten Zelle)
     start.outside).2.1
 
 /-- The current forms each take one concrete step at their linearisation point. State
@@ -401,7 +401,8 @@ theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
     {s : Zustand} (geladen : (p.einheit platform grenzen).laden a image = some s) :
     s = (I.startzustand (p.einheit platform grenzen) a).2 ∧
       ∀ n, grenzen.speicher = some n → handoffByteFootprint a.regions ≤ n := by
-  change (laden p.eingang p.eintritte p.speicher platform a image grenzen.speicher) = some s at geladen
+  change (laden p.eingang p.eintritte p.speicher platform a image grenzen.speicher
+    (p.oeffentlicheKanaele a)) = some s at geladen
   unfold laden ladeStartbuchung at geladen
   split at geladen
   · split at geladen
@@ -419,7 +420,8 @@ theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
 theorem Fragment.ladeStartbuchung_ideal (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {h : Katalog.Umgebung} {a : AussenStart}
     (hardware : Hardware platform.katalog h) (zul : (p.einheit platform grenzen).ZulStart h a) :
-    ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild) grenzen.speicher =
+    ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild) grenzen.speicher
+      (p.oeffentlicheKanaele a) =
       match (I.start (p.einheit platform grenzen) a).2 with
       | .ok s => .ok s
       | .error .regionVoll => .error .regionVoll := by
@@ -443,7 +445,7 @@ theorem Fragment.laden_ideal (p : Fragment) (platform : Plattform)
     (p.einheit platform grenzen).laden a (h.lade (p.einheit platform grenzen).bild) =
       (I.start (p.einheit platform grenzen) a).2.toOption := by
   change (ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild)
-    grenzen.speicher).toOption = _
+    grenzen.speicher (p.oeffentlicheKanaele a)).toOption = _
   rw [p.ladeStartbuchung_ideal platform grenzen hardware zul]
   cases (I.start (p.einheit platform grenzen) a).2 with
   | ok s => rfl

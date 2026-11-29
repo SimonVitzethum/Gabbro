@@ -1,8 +1,10 @@
 module
 
+
 public import Core.Ast.Semantik.Runtime.Klasse.Schritt
 public import Core.Ast.Semantik.Runtime.Atom.Fussabdruck
 public import Core.Ast.Semantik.Runtime.Praedikat
+
 
 @[expose] public section
 
@@ -273,9 +275,11 @@ theorem Befehl.impl_aktion_stillOderFrage (b : Befehl) {c : Kontext} {s : Zustan
           have e := (List.cons.inj same).1
           subst e
           exact ⟨q, by
-            change (((Befehl.aussen (.frage ziel umgebung slot operation)).form.operand
-              (s.lokal c)).fragePlan).aktion = .frage q
-            simp only [hqo]⟩
+            let o := (Befehl.aussen (.frage ziel umgebung slot operation)).operand (s.lokal c)
+            change o.fragePlan.aktion = .frage q
+            have hqo' : o.frage = some q := by
+              simpa [o] using hqo
+            simp only [Operand.fragePlan, hqo']⟩
       | verbrauche ziel =>
         left
         simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
