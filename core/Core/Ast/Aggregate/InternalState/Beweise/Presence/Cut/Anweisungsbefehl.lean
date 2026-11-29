@@ -30,14 +30,14 @@ def IstAusdrucksbefehl : Befehl → Bool
 /-- The complement: an instruction that no expression emits. -/
 def IstAnweisungsbefehl (b : Befehl) : Bool := !IstAusdrucksbefehl b
 
-private theorem bef_nil : ∀ i b, ([] : List Befehl)[i]? = some b → IstAnweisungsbefehl b = false := by
+private theorem bef_nil : ∀ (i : Nat) (b : Befehl), ([] : List Befehl)[i]? = some b → IstAnweisungsbefehl b = false := by
   intro i b lookup
   simp only [List.getElem?_nil, reduceCtorEq] at lookup
 
 private theorem bef_append {a b : List Befehl}
-    (ha : ∀ i cmd, a[i]? = some cmd → IstAnweisungsbefehl cmd = false)
-    (hb : ∀ i cmd, b[i]? = some cmd → IstAnweisungsbefehl cmd = false) :
-    ∀ i cmd, (a ++ b)[i]? = some cmd → IstAnweisungsbefehl cmd = false := by
+    (ha : ∀ (i : Nat) (cmd : Befehl), a[i]? = some cmd → IstAnweisungsbefehl cmd = false)
+    (hb : ∀ (i : Nat) (cmd : Befehl), b[i]? = some cmd → IstAnweisungsbefehl cmd = false) :
+    ∀ (i : Nat) (cmd : Befehl), (a ++ b)[i]? = some cmd → IstAnweisungsbefehl cmd = false := by
   intro i cmd lookup
   by_cases inside : i < a.length
   · exact ha i cmd ((List.getElem?_append_left inside).symm.trans lookup)
@@ -46,7 +46,7 @@ private theorem bef_append {a b : List Befehl}
       exact lookup)
 
 private theorem bef_einzeln (b : Befehl) (h : IstAusdrucksbefehl b = true) :
-    ∀ i cmd, [b][i]? = some cmd → IstAnweisungsbefehl cmd = false := by
+    ∀ (i : Nat) (cmd : Befehl), [b][i]? = some cmd → IstAnweisungsbefehl cmd = false := by
   intro i cmd lookup
   cases i with
   | zero =>
@@ -56,17 +56,18 @@ private theorem bef_einzeln (b : Befehl) (h : IstAusdrucksbefehl b = true) :
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil,
       reduceCtorEq] at lookup
 
-private theorem bef_leer : ∀ i cmd, Fragment.leer.code[i]? = some cmd →
+private theorem bef_leer : ∀ (i : Nat) (cmd : Befehl), Fragment.leer.code[i]? = some cmd →
     IstAnweisungsbefehl cmd = false := by
-  simpa only [Fragment.leer_code] using bef_nil
+  change ∀ (i : Nat) (cmd : Befehl), [][i]? = some cmd → IstAnweisungsbefehl cmd = false
+  exact bef_nil
 
 private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
-    ∀ i cmd, (expr slot tree).code[i]? = some cmd → IstAnweisungsbefehl cmd = false := by
+    ∀ (i : Nat) (cmd : Befehl), (expr slot tree).code[i]? = some cmd → IstAnweisungsbefehl cmd = false := by
   refine @Expr.rec scope
-    (fun _ t => ∀ slot i cmd, (expr slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
-    (fun _ t => ∀ slot i cmd, (itemCode slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
-    (fun _ _ t => ∀ slot i cmd, (labeledCode slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
-    (fun _ t => ∀ slot i cmd, (caseCode slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
+    (fun _ t => ∀ slot (i : Nat) (cmd : Befehl), (expr slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
+    (fun _ t => ∀ slot (i : Nat) (cmd : Befehl), (itemCode slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
+    (fun _ _ t => ∀ slot (i : Nat) (cmd : Befehl), (labeledCode slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
+    (fun _ t => ∀ slot (i : Nat) (cmd : Befehl), (caseCode slot t).code[i]? = some cmd → IstAnweisungsbefehl cmd = false)
     ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
@@ -75,7 +76,7 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
   all_goals
     intros
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel,
-      Fragment.leer_code]
+      Fragment.leer]
     repeat' first
       | apply bef_append
       | exact bef_nil
@@ -83,7 +84,7 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
       | solve_by_elim
 
 theorem ausdruck_keinAnweisungsbefehl (slot : Nat) (tree : Expr scope type) :
-    ∀ i cmd, (expr slot tree).code[i]? = some cmd → IstAnweisungsbefehl cmd = false :=
+    ∀ (i : Nat) (cmd : Befehl), (expr slot tree).code[i]? = some cmd → IstAnweisungsbefehl cmd = false :=
   bef_ausdruck slot tree
 
 /-- An instruction right before position `t` that no expression emits makes `t`
