@@ -52,8 +52,8 @@ theorem rufArgumente_laenge (frame : Rahmen) (slot : Nat)
                 | some args' =>
                     simp only [hvalue, hrec, Option.bind_eq_bind, Option.bind_some,
                       Option.pure_def, Option.some.injEq] at h
-                    subst args
                     have got := ih (slot := slot + 1) (targets := targets) hrec
+                    rw [← h]
                     simp only [List.length_cons, got]
 
 /-- The declared function scope is the written parameters above the declaration
