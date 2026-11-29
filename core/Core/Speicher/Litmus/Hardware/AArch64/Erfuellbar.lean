@@ -12,22 +12,22 @@ public import Core.Speicher.Litmus.Hardware.AArch64.Sb
 
 namespace Gabbro.Core.Speicher
 
-open SbEv
+open a64SbEv
 
 /-- **AArch64 consistency is satisfiable with several contexts.** There is a nonempty event
     type, a graph and extra relations that are consistent, and two events in distinct contexts. -/
-def AArch64ErfuellbarAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : Zusatz E),
-    Nonempty E ∧ G.AArch64Konsistent Z ∧
+def a64AArch64ErfuellbarAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : a64Zusatz E),
+    Nonempty E ∧ G.a64AArch64Konsistent Z ∧
       ∃ a b : E, Z.gleich a a ∧ Z.gleich b b ∧ ¬ Z.gleich a b
 
-theorem aarch64_erfuellbar : AArch64ErfuellbarAussage := by
-  refine ⟨SbEv, Bool, Nat, sbGraph, sbZ, ⟨wx⟩, sb_konsistent, wx, wy, ?_, ?_, ?_⟩
-  · simp only [sbZ]
+theorem a64aarch64_erfuellbar : a64AArch64ErfuellbarAussage := by
+  refine ⟨a64SbEv, Bool, Nat, a64sbGraph, a64sbZ, ⟨wx⟩, a64sb_konsistent, wx, wy, ?_, ?_, ?_⟩
+  · simp only [a64sbZ]
     decide
-  · simp only [sbZ]
+  · simp only [a64sbZ]
     decide
-  · simp only [sbZ]
+  · simp only [a64sbZ]
     decide
 
 end Gabbro.Core.Speicher

@@ -21,24 +21,24 @@ namespace Gabbro.Core.Speicher
 
 /-- **The AArch64 hardware-row statement.** Every allowed outcome is exhibited by a consistent
     execution and every forbidden one is ruled out for all consistent executions. -/
-def AArch64KatalogAussage : Prop :=
-  SbErlaubtAussage ∧ SbDmbVerbotenAussage ∧ SbArVerbotenAussage ∧
-    MpErlaubtAussage ∧ MpDmbVerbotenAussage ∧ MpArVerbotenAussage ∧
-    LbErlaubtAussage ∧ LbDatenVerbotenAussage ∧
-    IriwErlaubtAussage ∧ IriwDmbVerbotenAussage ∧
-    WrcErlaubtAussage ∧ WrcArVerbotenAussage ∧
-    Zp2wErlaubtAussage ∧ Zp2wDmbVerbotenAussage ∧
-    AArch64CoRrVerbotenAussage ∧ AArch64CoWwVerbotenAussage ∧
-    AArch64ErfuellbarAussage
+def a64AArch64KatalogAussage : Prop :=
+  a64SbErlaubtAussage ∧ a64SbDmbVerbotenAussage ∧ a64SbArVerbotenAussage ∧
+    a64MpErlaubtAussage ∧ a64MpDmbVerbotenAussage ∧ a64MpArVerbotenAussage ∧
+    a64LbErlaubtAussage ∧ a64LbDatenVerbotenAussage ∧
+    a64IriwErlaubtAussage ∧ a64IriwDmbVerbotenAussage ∧
+    a64WrcErlaubtAussage ∧ a64WrcArVerbotenAussage ∧
+    a64Zp2wErlaubtAussage ∧ a64Zp2wDmbVerbotenAussage ∧
+    a64AArch64CoRrVerbotenAussage ∧ a64AArch64CoWwVerbotenAussage ∧
+    a64AArch64ErfuellbarAussage
 
-theorem aarch64Katalog : AArch64KatalogAussage :=
-  ⟨sb_erlaubt, sb_dmb_verboten, sb_ar_verboten,
-    mp_erlaubt, mp_dmb_verboten, mp_ar_verboten,
-    lb_erlaubt, lb_daten_verboten,
-    iriw_erlaubt, iriw_dmb_verboten,
-    wrc_erlaubt, wrc_ar_verboten,
-    zp2w_erlaubt, zp2w_dmb_verboten,
-    aarch64_co_rr_verboten, aarch64_co_ww_verboten,
-    aarch64_erfuellbar⟩
+theorem a64aarch64Katalog : a64AArch64KatalogAussage :=
+  ⟨a64sb_erlaubt, a64sb_dmb_verboten, a64sb_ar_verboten,
+    a64mp_erlaubt, a64mp_dmb_verboten, a64mp_ar_verboten,
+    a64lb_erlaubt, a64lb_daten_verboten,
+    a64iriw_erlaubt, a64iriw_dmb_verboten,
+    a64wrc_erlaubt, a64wrc_ar_verboten,
+    a64zp2w_erlaubt, a64zp2w_dmb_verboten,
+    a64aarch64_co_rr_verboten, a64aarch64_co_ww_verboten,
+    a64aarch64_erfuellbar⟩
 
 end Gabbro.Core.Speicher
