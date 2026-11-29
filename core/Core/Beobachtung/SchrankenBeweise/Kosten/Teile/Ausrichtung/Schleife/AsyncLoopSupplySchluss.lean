@@ -36,9 +36,12 @@ theorem LoopTestSupplyOrt.leerSuffix {start : Nat} {code : List Befehl}
   intro i b lookup art place here
   obtain ⟨bodyRow, exitRow, cycle, outer, key, bs, bt, es, et, atBody, atExit⟩ :=
     step i b lookup art place here
-  have atBodyIdx : i + 1 < places.length := (List.getElem?_eq_some_iff.mp atBody).1
-  have atExitIdx : i + kostenTestWeite b < places.length :=
-    (List.getElem?_eq_some_iff.mp atExit).1
+  have atBodyIdx : i + 1 < places.length := by
+    simpa only [List.length_append, List.length_nil, Nat.add_zero] using
+      (List.getElem?_eq_some_iff.mp atBody).1
+  have atExitIdx : i + kostenTestWeite b < places.length := by
+    simpa only [List.length_append, List.length_nil, Nat.add_zero] using
+      (List.getElem?_eq_some_iff.mp atExit).1
   refine ⟨bodyRow, exitRow, cycle, outer, key, bs, bt, es, et, ?_, ?_⟩
   · simpa only [List.append_nil, List.getElem?_append_left atBodyIdx] using atBody
   · simpa only [List.append_nil, List.getElem?_append_left atExitIdx] using atExit
@@ -77,7 +80,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         (tailPlaces := functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
         (suffix := ([] : List (Option KostenRestOrt))) headerSupply bodySupply
       simpa [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        functionCode, Function.comp_def, List.map_append, Option.map_map, List.append_assoc] using total
+        header, functionCode, Function.comp_def, List.map_append, Option.map_map, List.append_assoc] using total
   | constant name _ written _ value _ _ =>
       simp only [htree, declRestProfil] at profile
       cases profile
@@ -158,8 +161,10 @@ theorem unitBodyRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       have both := unitHasAsyncLoop_step_false first rest clean
       have leftS : LoopTestSupplyOrt pc (decl first).code left [] :=
         declRestProfil_supplyOrt inner pc continuation first hleft both.1
-      have rightS : LoopTestSupplyOrt (pc + left.length) (unitBody rest).code right [] :=
+      have rightS0 : LoopTestSupplyOrt (pc + left.length) (unitBody rest).code right [] :=
         ih (pc + left.length) (rows := right) hright both.2
+      have rightS : LoopTestSupplyOrt (pc + (decl first).code.length) (unitBody rest).code right [] := by
+        simpa only [leftS.1] using rightS0
       simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
         (LoopTestSupplyOrt.append (start := pc) leftS rightS)
 
