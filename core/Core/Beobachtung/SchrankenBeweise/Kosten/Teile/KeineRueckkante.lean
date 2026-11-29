@@ -13,7 +13,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- No instruction of the code is a backward edge. -/
 def KeineRueckkante (code : List Befehl) : Prop :=
-  ∀ i b, code[i]? = some b → Befehl.rueckweite b = 0
+  ∀ (i : Nat) (b : Befehl), code[i]? = some b → Befehl.rueckweite b = 0
 
 theorem Ausdruckscode.keineRueckkante {code : List Befehl} (h : Ausdruckscode code) :
     KeineRueckkante code := by
