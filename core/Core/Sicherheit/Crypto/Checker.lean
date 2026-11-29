@@ -29,17 +29,17 @@ def checks : CryptoForm → CheckEnv → Prop
   | .algorithmFromAllowList, e => e.algorithmOrigin = .allowList ∧ e.algorithmAllowed = true
   | .algorithmFromOutside, _ => False
 
-private instance keyUsableDec (e : CheckEnv) (p : Purpose) : Decidable (keyUsable e p) := by
+local instance keyUsableDec (e : CheckEnv) (p : Purpose) : Decidable (keyUsable e p) := by
   cases hk : keyCell e with
   | none => simp only [keyUsable, hk]; infer_instance
   | some cell => simp only [keyUsable, hk]; infer_instance
 
-private instance keyUsableAnyDec (e : CheckEnv) : Decidable (keyUsableAny e) := by
+local instance keyUsableAnyDec (e : CheckEnv) : Decidable (keyUsableAny e) := by
   cases hk : keyCell e with
   | none => simp only [keyUsableAny, hk]; infer_instance
   | some cell => simp only [keyUsableAny, hk]; infer_instance
 
-private instance nonceFreshDec (e : CheckEnv) : Decidable (nonceFresh e) := by
+local instance nonceFreshDec (e : CheckEnv) : Decidable (nonceFresh e) := by
   cases hn : e.nonce with
   | none => simp only [nonceFresh, hn]; infer_instance
   | some n =>
@@ -47,17 +47,17 @@ private instance nonceFreshDec (e : CheckEnv) : Decidable (nonceFresh e) := by
       | none => simp only [nonceFresh, hn, hc]; infer_instance
       | some cell => simp only [nonceFresh, hn, hc]; infer_instance
 
-private instance wrapTargetDec (e : CheckEnv) : Decidable (wrapTarget e) := by
+local instance wrapTargetDec (e : CheckEnv) : Decidable (wrapTarget e) := by
   cases hc : e.state.cells e.dest with
   | none => simp only [wrapTarget, hc]; infer_instance
   | some cell => simp only [wrapTarget, hc]; infer_instance
 
-private instance comparedIsDataDec (e : CheckEnv) : Decidable (comparedIsData e) := by
+local instance comparedIsDataDec (e : CheckEnv) : Decidable (comparedIsData e) := by
   cases hc : e.state.cells e.compared with
   | none => simp only [comparedIsData, hc]; infer_instance
   | some cell => simp only [comparedIsData, hc]; infer_instance
 
-private instance algorithmAdmissibleDec (e : CheckEnv) : Decidable (algorithmAdmissible e) := by
+local instance algorithmAdmissibleDec (e : CheckEnv) : Decidable (algorithmAdmissible e) := by
   cases ho : e.algorithmOrigin <;> simp only [algorithmAdmissible, ho] <;> infer_instance
 
 instance (f : CryptoForm) (e : CheckEnv) : Decidable (checks f e) := by
@@ -115,7 +115,7 @@ theorem cryptoAlgorithm : CryptoAlgorithmAussage := by
   | compileTime => simp only [algorithmFrom, horigin]
   | allowList => simp only [algorithmFrom, horigin]
   | outside =>
-      simp only [horigin] at h
+      simp only [algorithmAdmissible, horigin] at h
       exact False.elim (h.1 rfl)
 
 /-- A key reaches low storage only through `wrap`, and the wrapped value is released at the low
@@ -131,7 +131,9 @@ theorem cryptoFlow : CryptoFlowAussage := by
       exact False.elim h.2
   | some cell =>
       simp only [checks, wrapTarget, hc] at h
-      exact ⟨h.1, h.2, h.2.2⟩
+      refine ⟨h.1, ?_, h.2.2⟩
+      simp only [wrapTarget, hc]
+      exact h.2
 
 /-- The complete decision packet of the checker: the Bool agrees with the decided rule, the three
     misspellings are refused, a crypto use keeps its key purpose, and the algorithm never comes
