@@ -239,8 +239,12 @@ theorem boundsLokale (platform : Plattform)
                     boundsFunktionen platform ρ hρ t c0, Funktion.finde, List.map_nil,
                     List.flatMap_nil, List.nodup_nil, not_true_eq_false, if_false, List.find?,
                     Id.run]
-                  rw [ih c0]
-                  simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
+                  try rw [ih c0]
+                  all_goals simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
+                  all_goals
+                    change ((ρ.zeit.zustand t).lokal c0).lokale.length =
+                      boundsBootCount + boundsBinds ((ρ.zeit.zustand t).lokal c0).pc
+                    exact ih c0
               · rw [lokalEq, uEq]
                 simp only [Befehl.nach, Function.update_of_ne hc]
                 exact ih c
@@ -262,6 +266,6 @@ theorem boundsLokale (platform : Plattform)
                     ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
                       (fragment Ast.Category.unit boundsUnit).eintritte (some 0)).lokal c) := rfl
               rw [hboot]
-              rw [boundsBootLokale, boundsBootPc, boundsBinds]
+              rw [boundsBootLokale, boundsBootPc, boundsBinds, Nat.add_zero]
 
 end Gabbro.Core.Ast.InternalState
