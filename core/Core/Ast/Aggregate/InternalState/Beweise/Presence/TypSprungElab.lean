@@ -141,27 +141,27 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
               by_cases less : current.zahl.wert < upper.zahl.wert
               · have hdec : decide (current.zahl.wert < upper.zahl.wert) = true :=
                   decide_eq_true less
-                simp only [hdec, Bool.not_true, if_false, typSprungZiele, List.mem_cons,
-                  List.mem_singleton, List.not_mem_nil, or_false, hpc]
+                have hule : ¬ upper.zahl.wert ≤ current.zahl.wert := by omega
+                simp only [typSprungZiele, List.mem_cons, List.mem_singleton,
+                  List.not_mem_nil, or_false, hpc]
+                simp [hdec]
                 cases hz : r.zaehler r.pc with
                 | none =>
                     rw [hc, hu, hz] at ok
-                    unfold Rahmen.halt at ok
-                    simp at ok
+                    simp [hule] at ok
                 | some n =>
                     cases n with
                     | zero =>
                         rw [hc, hu, hz] at ok
-                        unfold Rahmen.halt at ok
-                        simp at ok
+                        simp [hule] at ok
                     | succ n =>
                         simp
                         omega
               · have hdec : decide (current.zahl.wert < upper.zahl.wert) = false :=
                   decide_eq_false less
-                simp only [hdec, Bool.not_false, if_true, typSprungZiele, List.mem_cons,
-                  List.mem_singleton, List.not_mem_nil, or_false, hpc]
-                omega
+                simp only [typSprungZiele, List.mem_cons, List.mem_singleton,
+                  List.not_mem_nil, or_false, hpc]
+                simp [hdec]
   | forNaechster back index =>
       apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
