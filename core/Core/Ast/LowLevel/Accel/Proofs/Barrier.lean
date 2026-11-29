@@ -27,16 +27,23 @@ def BarrierNeverPartialAussage : Prop :=
 theorem barrierNeverPartial : BarrierNeverPartialAussage := by
   intro group path state outcome hinv hstep
   by_cases hu : uniformPathDecide path = true ∧ group.lanes ≠ []
-  · simp only [barrierStep, hu, if_true] at hstep
+  · have hs :
+        (if state.arrived + 1 < group.lanes.length then
+          .waiting { state with arrived := state.arrived + 1 }
+        else .released ⟨0, state.generation + 1, state.events + 1⟩) = outcome := by
+      simpa only [barrierStep, if_pos hu] using hstep
     by_cases hlt : state.arrived + 1 < group.lanes.length
-    · simp only [hlt, if_true] at hstep
+    · have hout : .waiting { state with arrived := state.arrived + 1 } = outcome := by
+        simpa only [if_pos hlt] using hs
       subst outcome
       exact ⟨hlt, rfl, rfl⟩
-    · simp only [hlt, if_false] at hstep
+    · have hout : .released ⟨0, state.generation + 1, state.events + 1⟩ = outcome := by
+        simpa only [if_neg hlt] using hs
       subst outcome
       refine ⟨rfl, rfl, rfl, ?_⟩
       omega
-  · simp only [barrierStep, hu, if_false] at hstep
+  · have hout : .refused = outcome := by
+      simpa only [barrierStep, if_neg hu] using hstep
     subst outcome
     intro hne
     exact hu hne
@@ -51,7 +58,12 @@ def BarrierRefusalAussage : Prop :=
 theorem barrierRefusal : BarrierRefusalAussage := by
   intro group path state h
   have hd : uniformPathDecide path = false := uniformPathDecide_false_of_member h
-  simp only [barrierStep, hd, Bool.false_eq_true, false_and, if_false]
+  rw [barrierStep, if_neg]
+  · rfl
+  · intro hc
+    rcases hc with ⟨hc1, _⟩
+    rw [hd] at hc1
+    simp only [Bool.false_eq_true] at hc1
 
 /-- A concrete admitted barrier: the last lane releases the group and the
     event counter advances. No compiler run is involved. -/
@@ -65,11 +77,20 @@ def BarrierSatisfiableAussage : Prop :=
 
 theorem barrierSatisfiable : BarrierSatisfiableAussage := by
   refine ⟨⟨[0, 1, 2], 1⟩, ⟨2, 5, 9⟩, ⟨0, 6, 10⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [GroupShape.wellFormed, List.nodup_cons, List.nodup_nil, List.mem_cons,
-      List.mem_singleton, List.not_mem_nil, Nat.reduceEqDiff, or_false, not_false_eq_true,
-      true_and, and_true, cons_ne_nil, Nat.zero_lt_one]
-  · simp only [barrierStep, uniformPathDecide, List.length_cons, List.length_nil,
-      true_and, cons_ne_nil, Nat.zero_add, Nat.reduceAdd, Nat.reduceLT, if_true, if_false]
+  · refine ⟨?_, ?_, ?_⟩
+    · simp only [List.nodup_cons, List.nodup_nil, List.mem_cons, List.mem_singleton,
+        List.not_mem_nil, Nat.reduceEqDiff, or_false, not_false_eq_true, true_and, and_true]
+    · intro h
+      cases h
+    · simp only [Nat.zero_lt_one]
+  · rw [barrierStep, if_pos]
+    · rw [if_neg]
+      · rfl
+      · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd, Nat.reduceLT]
+    · constructor
+      · rfl
+      · intro h
+        cases h
   · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd]
   · rfl
   · rfl
@@ -82,11 +103,20 @@ def BarrierLaneDependentAussage : Prop :=
 
 theorem barrierLaneDependent : BarrierLaneDependentAussage := by
   refine ⟨⟨[0, 1], 1⟩, ⟨0, 0, 0⟩, ?_, ?_⟩
-  · simp only [GroupShape.wellFormed, List.nodup_cons, List.nodup_nil, List.mem_singleton,
-      List.not_mem_nil, Nat.reduceEqDiff, not_false_eq_true, true_and, and_true,
-      cons_ne_nil, Nat.zero_lt_one]
-  · simp only [barrierStep, uniformPathDecide, BranchCondition.uniform, Bool.false_and,
-      Bool.false_eq_true, false_and, if_false]
+  · refine ⟨?_, ?_, ?_⟩
+    · simp only [List.nodup_cons, List.nodup_nil, List.mem_singleton, List.not_mem_nil,
+        Nat.reduceEqDiff, not_false_eq_true, true_and, and_true]
+    · intro h
+      cases h
+    · simp only [Nat.zero_lt_one]
+  · have hd : uniformPathDecide [.laneLess 4] = false := by
+      simp only [uniformPathDecide, BranchCondition.uniform, Bool.false_and]
+    rw [barrierStep, if_neg]
+    · rfl
+    · intro hc
+      rcases hc with ⟨hc1, _⟩
+      rw [hd] at hc1
+      simp only [Bool.false_eq_true] at hc1
 
 def BarrierAussage : Prop :=
   BarrierNeverPartialAussage ∧ BarrierRefusalAussage ∧ BarrierSatisfiableAussage ∧
@@ -98,11 +128,11 @@ theorem barrier_aussage : BarrierAussage := by
   have hne : group.lanes ≠ [] := hw.2.1
   by_cases hlt : state.arrived + 1 < group.lanes.length
   · refine ⟨.waiting { state with arrived := state.arrived + 1 }, ?_, ?_⟩
-    · simp only [barrierStep, uniformPathDecide, true_and, hne, hlt, if_true]
+    · rw [barrierStep, if_pos ⟨rfl, hne⟩, if_pos hlt]
     · intro hEq
       cases hEq
   · refine ⟨.released ⟨0, state.generation + 1, state.events + 1⟩, ?_, ?_⟩
-    · simp only [barrierStep, uniformPathDecide, true_and, hne, hlt, if_false]
+    · rw [barrierStep, if_pos ⟨rfl, hne⟩, if_neg hlt]
     · intro hEq
       cases hEq
 
