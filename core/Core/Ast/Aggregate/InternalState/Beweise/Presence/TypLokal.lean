@@ -356,7 +356,7 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
           | none =>
               have rest := @bindeTupel_typisiert scope lokale located names ts hlen' product.2
               simpa only [namenBindings, List.zip_cons_cons, List.filterMap_cons, Option.map_none,
-                List.map_cons, Option.isSome_none, tupleLocals, if_neg (by intro h; cases h)] using rest
+                List.map_cons, Option.isSome_none, tupleLocals, if_neg (show ¬ (false = true) by intro h; cases h)] using rest
           | some id =>
               have headTyped := TypLageL.cons located ⟨id, t, false, false, false⟩
                 (some ⟨t, product.1⟩) ⟨product.1, rfl⟩
