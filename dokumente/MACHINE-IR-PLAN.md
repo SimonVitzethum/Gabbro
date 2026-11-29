@@ -177,7 +177,12 @@ compiler reads directly (`RDSEED`/`RDRAND`, `RNDR`, the RISC-V entropy source, a
 is uniform as soon as one source is uniform and independent of the others; the seed is recorded OUTSIDE the image
 (the build record), so the image does not reveal its own layout and the build stays reproducible from source and
 seed; debug builds use the fixed seed 0. The image is a function of source and seed alone, and the probability of
-every placement not fixed by a declared layout is bounded by `2^-k` (PLAN C13, `gabbro_diverse`). Cost: the equal-cost restriction keeps the optimiser's decisions; what remains is lost
+every placement not fixed by a declared layout is bounded by `2^-k` (PLAN C13, `gabbro_diverse`).
+
+**Re-randomisation at run time.** An image can carry its cells, its relocation table and its stack maps, so that
+the program re-arranges its own code while it runs (`rerandomize code`, LOW-LEVEL-SYNTAX-PLAN §4.9, PLAN C14). A new
+arrangement is one of the arrangements of the diversity above, drawn with a fresh seed, so its behaviour is the
+same by the same proofs; only the switch of the running threads at their safe points needs its own theorem. Cost: the equal-cost restriction keeps the optimiser's decisions; what remains is lost
 alignment and locality, measured per workload class against the performance target (C8).
 
 ## 6. Cells, tiling and locations

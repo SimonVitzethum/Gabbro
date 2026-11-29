@@ -420,6 +420,16 @@ unload drv else busy;                                                         //
   module's invariants, decided by the checker) and the new code and handles in one step of `I`; callers see either
   the old or the new module, never a mix. When a handle is out, the format check fails or `migrate` takes its
   `else`, the update continues on `else kept` with the old module loaded.
+- **Re-randomisation at run time** (optional). `rerandomize code with seed from s else busy` builds a new
+  arrangement of the program's own code from the cells and relocation table the image carries (PLAN C14), with a
+  fresh seed drawn from the random sources `s`, publishes it with `make executable`, switches every thread at its
+  next safe point — return addresses, function values, interrupt vectors and entry tables, all found exactly from
+  the compiler's stack maps, since no integer is ever a code address — and revokes the old copy after a grace
+  period, like `update module` with an identical source and the identity migration. When it runs is the program's
+  logic; it never runs inside a `timed` block or a bounded handler, its cost counts against the domain's budget,
+  and a thread that does not reach a safe point in time leaves it on `else busy`. Where a row offers
+  execute-only memory (code executable but not readable: AArch64, RISC-V, x86 where available), the published
+  code is mapped execute-only, so a leak cannot read the current arrangement.
 - **Code generated at run time** (a JIT, a packet filter, a query compiler) is loaded the same way; that the
   generator produces genuine modules is the generator's program logic.
 - Bytes the program does not establish as genuine run in their own domain instead: an address space of their own
@@ -691,7 +701,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (110 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (111 constructs; each gets a G rule, an `Akzeptiert`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -705,14 +715,14 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
-| L13 | `image`, `place`, `make executable`, module interfaces, `load module`/`unload`, `update module` | 6 |
+| L13 | `image`, `place`, `make executable`, module interfaces, `load module`/`unload`, `update module`, `rerandomize code` | 7 |
 | L14 | `flag`, `configurations`, `if … then` at item/statement level, at expression level | 4 |
 | L15 | `space.new_guest`, `vm.new` with mandatory controls and intercepts, `vcpu`, `enter vm`, `vm_exit`, `inject interrupt`, `copy from/to vm`, `assign device`, nested vCPU | 9 |
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
 | L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma` matrix cells, kernel code values `accel_code<K>` and argument records `kernel_args<K>`, accelerator address space with `map` and `accel<r>`, ray tracing cells (`ray.intersect_*`, `ray.traverse`, `hits.reorder`), texture cells | 12 |
-| **sum** | | **110** |
+| **sum** | | **111** |
 
 ### 4.20 Accelerators: GPUs, NPUs, DSPs (L19)
 
