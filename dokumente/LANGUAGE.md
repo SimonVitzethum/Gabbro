@@ -1496,7 +1496,7 @@ assumption becomes a theorem) is **not built** (`N068`).
 
 **Not covered:** signals, `fork`/`vfork`, `mmap` of executable memory change control flow or the
 address space under the caller — they stay foreign bodies until a separate design exists; a
-JIT's generated code runs in the same domain with the same authority and is not analysed.
+JIT goes through the verified checker and compiler inside the program and `make executable` (LOW-LEVEL-SYNTAX-PLAN §4.9); raw machine bytes never become code.
 
 ---
 
