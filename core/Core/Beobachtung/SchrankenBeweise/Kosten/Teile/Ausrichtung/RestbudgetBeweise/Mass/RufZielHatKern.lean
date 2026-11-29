@@ -130,24 +130,13 @@ private theorem signaturHatKern {before after} (body : UnitBody before after)
           · simp only [findeKern, same, if_true]
             exact ⟨⟨⟨_, _, fnBody⟩, decreases⟩, rfl⟩
           · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
-              unfold CallSignature.resolve at resolved ⊢
-              simp only [UnitBody.callSignatures, List.filter_cons_of_neg same] at resolved
-              exact resolved
+              simpa [CallSignature.resolve, UnitBody.callSignatures, same] using resolved
             exact ih resolvedRest
       | asyncFunction args =>
           by_cases same : args.1.name.val == name.val
-          · unfold CallSignature.resolve at resolved
-            simp only [UnitBody.callSignatures, List.filter_cons_of_pos same] at resolved
-            cases resolved with
-            | none => cases resolved
-            | some found =>
-                have asyncTrue : found.asynchronous = true := by rfl
-                rw [asyncTrue] at sync
-                cases sync
+          · simp [CallSignature.resolve, UnitBody.callSignatures, same] at resolved
           · have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
-              unfold CallSignature.resolve at resolved ⊢
-              simp only [UnitBody.callSignatures, List.filter_cons_of_neg same] at resolved
-              exact resolved
+              simpa [CallSignature.resolve, UnitBody.callSignatures, same] using resolved
             exact ih resolvedRest
       | _ =>
           have resolvedRest : CallSignature.resolve rest.callSignatures name = some sig := by
@@ -160,9 +149,9 @@ private theorem accepts_gewöhnlich {sig : CallSignature} {dest : CallDestinatio
     (good : sig.accepts dest = true) : sig.asynchronous = false := by
   rcases g with rfl | ⟨ty, rfl⟩
   · simp only [CallSignature.accepts] at good
-    cases sig.asynchronous <;> simp at good ⊢
+    cases h : sig.asynchronous <;> simp [h] at good ⊢
   · simp only [CallSignature.accepts] at good
-    cases sig.asynchronous <;> simp at good ⊢
+    cases h : sig.asynchronous <;> simp [h] at good ⊢
 
 /-- The target of an emitted call in an admitted unit has a function kernel. -/
 theorem rufZielHatKern {u : Ast.Unit} (checked : u.2.checkCalls = true)
