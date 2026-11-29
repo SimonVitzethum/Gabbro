@@ -333,6 +333,8 @@ public import Core.Linken.Chirurgie.Eintritt
 public import Core.Linken.Chirurgie.Fremdruf
 public import Core.Linken.Chirurgie.Segment
 public import Core.Linken.Chirurgie.SegmentStimmt
+public import Core.Linken.Chirurgie.RegionInvarianz
+public import Core.Linken.Chirurgie.RegionKonstantWiderlegt
 public import Core.Linken.Chirurgie.SegmentLauf
 public import Core.Linken.Chirurgie.SegmentSchluss
 public import Core.Linken.Chirurgie.SegmentEintritt
