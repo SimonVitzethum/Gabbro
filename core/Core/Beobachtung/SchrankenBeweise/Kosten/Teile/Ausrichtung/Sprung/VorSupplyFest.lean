@@ -250,12 +250,16 @@ theorem stmtRestProfil_supplyFest_leaf (oracle : Identifier → Nat → Option N
     cases same
     exact vorSupplySuffixFest_zahleVor (stmt _).code
       (tail.zahle (cost - (stmt _).code.length)) tail pc suffix
-      (by simp only [KostenRestZeile.zahle])
+      (by simp only [KostenRestZeile.zahle]; omega)
       (by simp only [KostenRestZeile.zahle])
       unter
       (by
         intro i b target head art member advance
-        have innen := Vorziel.stmtVorZielInnen _ i b head art target member
+        have member' : target ∈ (Vorziel.vorZiele i b).map (fun z => pc + z) := by
+          rw [← Vorziel.vorZiele_shift]
+          exact member
+        obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp member'
+        have innen := Vorziel.stmtVorZielInnen _ i b head art z hz
         have upper : target - pc ≤ (stmt _).code.length := by omega
         omega)
 
