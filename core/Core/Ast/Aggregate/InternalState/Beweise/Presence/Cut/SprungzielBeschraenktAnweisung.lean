@@ -86,7 +86,10 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
       · have hiGe' : a.length + 1 ≤ i := by omega
         let j := i - (a.length + 1)
         have inC : c[j]? = some cmd := by
-          rw [List.getElem?_append_right hiGe'] at lookup
+          have hiGe'' : (a ++ [b]).length ≤ i := by
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega
+          rw [List.getElem?_append_right hiGe''] at lookup
           simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
         obtain ⟨boundC, backC⟩ := hc.1 j cmd inC
         have iEq : i = a.length + 1 + j := by omega
@@ -122,7 +125,10 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
       · have hiGe' : a.length + 1 ≤ i := by omega
         let j := i - (a.length + 1)
         have inC : c[j]? = some cmd := by
-          rw [List.getElem?_append_right hiGe'] at lookup
+          have hiGe'' : (a ++ [b]).length ≤ i := by
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega
+          rw [List.getElem?_append_right hiGe''] at lookup
           simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
         have hback := (hc.1 j cmd inC).2
         have iEq : i = a.length + 1 + j := by omega
@@ -228,20 +234,38 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
           simp only [test, narrowTest, List.cons_append, List.nil_append,
             List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup <;>
           subst b <;>
-          simp only [schnittSprungZiele, schnittRueckDistanz, List.not_mem_nil,
-            List.mem_singleton] <;>
-          dsimp only [test, narrowTest] <;>
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] <;>
-          omega
+          constructor
+          · intro t ht
+            simp only [schnittSprungZiele] at ht
+            cases lower <;> cases upper <;>
+              simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht <;>
+              dsimp only [test, narrowTest] at * <;>
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at * <;>
+              omega
+          · cases lower <;> cases upper <;>
+              simp only [schnittSprungZiele, schnittRueckDistanz, signedLiteral] <;>
+              trivial
       · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
           exact lookup
         obtain ⟨bound, back⟩ := hrest.1 (i - test.length) b inRest
-        refine ⟨?_, back⟩
-        intro t ht
-        have le := bound t ht
-        simp only [List.length_append]
-        omega
+        refine ⟨?_, ?_⟩
+        · intro t ht
+          have iEq : i = test.length + (i - test.length) := by omega
+          have ht' : t ∈ schnittSprungZiele b (test.length + (i - test.length)) := by
+            rw [← iEq]
+            exact ht
+          have hge : test.length ≤ t := schnittSprungZiele_ge back ht'
+          have ht0 : t - test.length ∈ schnittSprungZiele b (i - test.length) := by
+            apply schnittSprungZiele_verschoben_zurueck back
+            rw [Nat.add_sub_of_le hge]
+            exact ht'
+          have le0 := bound (t - test.length) ht0
+          simp only [List.length_append]
+          omega
+        · have iEq : i = test.length + (i - test.length) := by omega
+          rw [iEq]
+          exact schnittRueckDistanz_add back test.length
     · intro i b lookup t ht
       by_cases hlt : i < test.length
       · rw [hlenTest] at hlt
