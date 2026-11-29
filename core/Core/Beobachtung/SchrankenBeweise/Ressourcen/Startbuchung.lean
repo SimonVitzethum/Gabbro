@@ -14,7 +14,8 @@ theorem ladeStartbuchung_regionVoll (p : Fragment) (P : Plattform)
     (a : AussenStart) (image : Ladung) {n : Nat}
     (bild : image.starts 0 = some 0 ∧ image.bytes 0 = some 0)
     (voll : n < handoffByteFootprint a.regions) :
-    ladeStartbuchung p.eingang p.eintritte p.speicher P a image (some n) = .error .regionVoll := by
+    ladeStartbuchung p.eingang p.eintritte p.speicher P a image (some n)
+      (p.oeffentlicheKanaele a) = .error .regionVoll := by
   rw [ladeStartbuchung, if_pos bild]
   simp only [startRegionVoll, Option.any, decide_eq_true voll, ite_true]
 
