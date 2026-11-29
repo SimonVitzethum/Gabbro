@@ -406,6 +406,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruck
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckBeweis
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggregate
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckInduktion
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypElab
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypZusammenbau
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
