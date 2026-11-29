@@ -85,15 +85,8 @@ theorem barrierSatisfiable : BarrierSatisfiableAussage := by
     · intro h
       cases h
     · simp only [Nat.zero_lt_one]
-  · rw [barrierStep, if_pos]
-    · rw [if_neg]
-      · rfl
-      · change ¬ (2 + 1 < 3)
-        omega
-    · constructor
-      · rfl
-      · intro h
-        cases h
+  · rw [barrierStep, if_pos ⟨by rfl, by intro h; cases h⟩]
+    rw [if_neg (by change ¬ (2 + 1 < 3); omega)]
   · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd]
   · rfl
   · rfl
