@@ -28,8 +28,17 @@ def VorZielInnen (code : List Befehl) : Prop :=
 /-- Shifting the origin shifts every target by the same amount. -/
 theorem vorZiele_shift (shift i : Nat) (b : Befehl) :
     vorZiele (shift + i) b = (vorZiele i b).map (fun z => shift + z) := by
-  cases b <;> simp only [vorZiele, List.map_cons, List.map_nil, List.map_map,
-    Function.comp_apply, Nat.add_assoc]
+  cases b with
+  | waehleVariante source name labels cases branches =>
+      simp only [vorZiele]
+      induction branches with
+      | nil => rfl
+      | cons p rest ih =>
+          simp only [List.map_cons]
+          rw [ih]
+          congr 1
+          omega
+  | _ => simp only [vorZiele, List.map_cons, List.map_nil, Nat.add_assoc]
 
 /-- A command the cost discipline does not classify as a forward edge has no
     static forward target. -/
@@ -142,7 +151,7 @@ mutual
 theorem exprItemsVorZielInnen (slot : Nat) (tree : ExprItems scope types) :
     VorZielInnen (itemCode slot tree).code :=
   match tree with
-  | .empty => exact VorZielInnen.leer
+  | .empty => VorZielInnen.leer
   | .next head tail => by
       simpa only [itemCode, Fragment.anhaengen] using
         (VorZielInnen.append (exprVorZielInnen slot head)
@@ -151,7 +160,7 @@ theorem exprItemsVorZielInnen (slot : Nat) (tree : ExprItems scope types) :
 theorem labeledItemsVorZielInnen (slot : Nat) (tree : LabeledItems scope labels types) :
     VorZielInnen (labeledCode slot tree).code :=
   match tree with
-  | .empty => exact VorZielInnen.leer
+  | .empty => VorZielInnen.leer
   | .next _ head tail => by
       simpa only [labeledCode, Fragment.anhaengen] using
         (VorZielInnen.append (exprVorZielInnen slot head)
@@ -160,14 +169,14 @@ theorem labeledItemsVorZielInnen (slot : Nat) (tree : LabeledItems scope labels 
 theorem casePayloadVorZielInnen (slot : Nat) (tree : CasePayload scope payload) :
     VorZielInnen (caseCode slot tree).code :=
   match tree with
-  | .nullary _ => exact VorZielInnen.leer
+  | .nullary _ => VorZielInnen.leer
   | .value expression => by
       simpa only [caseCode] using (exprVorZielInnen slot expression)
 
 theorem argsCodeVorZielInnen (slot : Nat) (tree : List (TypedExpr scope)) :
     VorZielInnen (argsCode slot tree).code :=
   match tree with
-  | [] => exact VorZielInnen.leer
+  | [] => VorZielInnen.leer
   | value :: rest => by
       simpa only [argsCode, Fragment.anhaengen] using
         (VorZielInnen.append (exprVorZielInnen slot value.2)
@@ -275,15 +284,15 @@ theorem exprVorZielInnen (slot : Nat) (tree : Expr scope type) :
           (VorZielInnen.einzel_nichtVor (.lesen slot ref.index)
             (by simp only [kostenTaktart]; decide)) (by simp only [kostenTaktart]; decide))
   | .logic op left right => by
-      let leftLen := (expr slot left).code.length
-      let rightLen := (expr slot right).code.length
-      have hB : ∀ z ∈ vorZiele leftLen (.springeWenn slot op.skips (rightLen + 1)),
-          leftLen + 1 ≤ z ∧ z ≤ leftLen + 1 + rightLen := by
+      have hB : ∀ z ∈ vorZiele (expr slot left).code.length
+          (.springeWenn slot op.skips ((expr slot right).code.length + 1)),
+          (expr slot left).code.length + 1 ≤ z ∧
+            z ≤ (expr slot left).code.length + 1 + (expr slot right).code.length := by
         intro z hz
         simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
         rcases hz with rfl | rfl <;> omega
       have hMid := VorZielInnen.drei (expr slot left).code
-        (.springeWenn slot op.skips (rightLen + 1)) (expr slot right).code
+        (.springeWenn slot op.skips ((expr slot right).code.length + 1)) (expr slot right).code
         (exprVorZielInnen slot left) (exprVorZielInnen slot right) hB
       simpa only [expr, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using hMid
 
@@ -310,7 +319,7 @@ theorem accessCodeVorZielInnen (tree : Access before after) :
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append_nichtVor (exprVorZielInnen 0 index)
             (by simp only [kostenTaktart]; decide)) (by simp only [kostenTaktart]; decide))
-  | store _ _ _ _ _ index value _ =>
+  | store _ _ _ index value _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
@@ -336,7 +345,7 @@ theorem accessCodeVorZielInnen (tree : Access before after) :
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append_nichtVor (exprVorZielInnen 0 index)
             (by simp only [kostenTaktart]; decide)) (by simp only [kostenTaktart]; decide))
-  | veroeffentliche _ _ _ _ index value _ =>
+  | veroeffentliche _ _ _ index value _ =>
       simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
@@ -375,23 +384,24 @@ theorem narrowTestVorZielInnen (source : Nat) (lower upper : Int) (F : List Befe
       subst z
       omega)
   have hBmid : ∀ z ∈ vorZiele mid.length (.springeWenn 1 true 2),
-      mid.length + 1 ≤ z ∧ z ≤ mid.length + 1 + ([.springe (F.length + 1)] ++ F).length := by
+      mid.length + 1 ≤ z ∧ z ≤ mid.length + 1 + ([Befehl.springe (F.length + 1)] ++ F).length := by
     intro z hz
     simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
     rcases hz with rfl | rfl <;>
       simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
   have hTail := VorZielInnen.drei mid (.springeWenn 1 true 2)
-    ([.springe (F.length + 1)] ++ F) hmid hSpF hBmid
+    ([Befehl.springe (F.length + 1)] ++ F) hmid hSpF hBmid
   have hB1 : ∀ z ∈ vorZiele pre.length (.springeWenn 1 false 5),
       pre.length + 1 ≤ z ∧ z ≤ pre.length + 1 +
-        (mid ++ [.springeWenn 1 true 2] ++ [.springe (F.length + 1)] ++ F).length := by
+        (mid ++ [Befehl.springeWenn 1 true 2] ++ [Befehl.springe (F.length + 1)] ++ F).length := by
     intro z hz
     simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
     rcases hz with rfl | rfl <;>
       simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
   have hAll := VorZielInnen.drei pre (.springeWenn 1 false 5)
-    (mid ++ [.springeWenn 1 true 2] ++ [.springe (F.length + 1)] ++ F) hpre hTail hB1
-  simpa only [narrowTest, pre, mid, List.append_assoc] using hAll
+    (mid ++ [Befehl.springeWenn 1 true 2] ++ [Befehl.springe (F.length + 1)] ++ F) hpre hTail hB1
+  simpa only [narrowTest, pre, mid, List.append_assoc, List.cons_append, List.nil_append,
+    List.singleton_append] using hAll
 
 theorem narrowCodeVorZielInnen {lo hi : Int} (source : Local scope (Ty.int lo hi))
     (lower upper : Int) (tree : NarrowFailure result scope) :
