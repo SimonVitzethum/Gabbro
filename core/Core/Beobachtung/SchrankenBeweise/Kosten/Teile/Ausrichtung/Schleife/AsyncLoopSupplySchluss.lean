@@ -161,12 +161,13 @@ theorem unitBodyRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       have both := unitHasAsyncLoop_step_false first rest clean
       have leftS : LoopTestSupplyOrt pc (decl first).code left [] :=
         declRestProfil_supplyOrt inner pc continuation first hleft both.1
+      have leftS' : LoopTestSupplyOrt pc (decl first).code left right := leftS.leerSuffix
       have rightS0 : LoopTestSupplyOrt (pc + left.length) (unitBody rest).code right [] :=
         ih (pc + left.length) (rows := right) hright both.2
       have rightS : LoopTestSupplyOrt (pc + (decl first).code.length) (unitBody rest).code right [] := by
         simpa only [leftS.1] using rightS0
       simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
-        (LoopTestSupplyOrt.append (start := pc) leftS rightS)
+        (LoopTestSupplyOrt.append (start := pc) leftS' rightS)
 
 theorem unitRestProfil_supplyOrt {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)}
