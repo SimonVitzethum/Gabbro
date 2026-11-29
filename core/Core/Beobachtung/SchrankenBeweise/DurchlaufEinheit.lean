@@ -37,18 +37,18 @@ private theorem kontextkosten_fremd {ρ : Lauf E} {c : Kontext} {a k t : Nat}
     exact fremd d w spur h
   have still : (fun t => match ρ.zeit.spur t with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
       (a + k) = false := by
     change (match ρ.zeit.spur (a + k) with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
       = false
     cases hsp : ρ.zeit.spur (a + k) with
     | none => rfl
     | some label =>
       rcases label with ⟨w, spur⟩
       cases w with
-      | antwort _ | interrupt _ | absturz => rfl
+      | antwort _ | interrupt _ | absturz | iommu _ _ => rfl
       | kontext d _ =>
         show decide (c = d) = false
         exact decide_eq_false (Ne.symm (tick d _ _ hsp))
@@ -99,7 +99,7 @@ theorem durchlaufProtokollMarken : ProtokollMarkenErhaltend E := by
           | kontext _ _ _ _ =>
               cases w with
               | kontext _ _ => exact False.elim (by simpa only [ProtokollB8Wahl] using wahl)
-              | antwort _ | interrupt _ | absturz => cases label
+              | antwort _ | interrupt _ | absturz | iommu _ _ => cases label
           | antwort _ hA =>
               have hlocal : nach.lokal = vor.lokal := by
                 obtain ⟨_, _, _, stateEq⟩ := hA
@@ -121,6 +121,9 @@ theorem durchlaufProtokollMarken : ProtokollMarkenErhaltend E := by
                 exact E.schranken.durchlaufstand_nachVerwerfenLeer _ _
               rw [hleer] at hmem
               exact (List.not_mem_nil hmem).elim
+          | iommu dma =>
+              rw [dma.lokal] at hmem
+              exact Or.inl hmem
 
 /-- The protocol duty holds unconditionally: older cuts carry over by the mark-stand theorem; a new
     cut's inherited mark keeps its cost because the protocol tick is foreign to every context. A
@@ -149,7 +152,7 @@ theorem durchlaufProtokoll : DurchlaufProtokollPflicht E := by
         have wEq : w = .kontext d w' := congrArg Prod.fst pairEq
         cases w with
         | kontext _ _ => exact False.elim wahl
-        | antwort _ | interrupt _ | absturz => cases wEq
+        | antwort _ | interrupt _ | absturz | iommu _ _ => cases wEq
       have ewin : t + 1 - m.2 = (t - m.2) + 1 := by omega
       rw [ewin]
       have eadd : m.2 + (t - m.2) = t := by omega

@@ -198,6 +198,13 @@ private theorem MemProtocolOrigins.contextStep {k code virtHost} {run : MemRun k
   | ioGroupOf device handler =>
     rw [successor]
     exact prior.advance c frame frame.ioContinuation
+  | enterDmaFault core vector id body fault =>
+    rw [successor]
+    exact prior.advance c frame (some body)
+  | finishDmaFault core vector id =>
+    rw [successor]
+    have moved := prior.advance c frame
+    exact ⟨moved.queued, moved.delivered, moved.acknowledged, moved.entry⟩
   | _ =>
     rw [successor]
     exact prior.advance c frame
@@ -308,6 +315,10 @@ theorem memProtocolOrigins_amSchnitt {k code virtHost} {h : Katalog.Umgebung} {r
             have prior := history.later (Nat.le_succ cut)
             exact ⟨prior.queued, prior.delivered, prior.acknowledged, prior.entry⟩
           | interrupt _ delivered => exact history.interruptStep event delivered
+          | iommu dma =>
+            rw [dma.frame]
+            have prior := history.later (Nat.le_succ cut)
+            exact ⟨prior.queued, prior.delivered, prior.acknowledged, prior.entry⟩
           | absturz crash =>
             rw [crash.genau.2]
             refine MemProtocolOrigins.blank rfl rfl ?_ ?_

@@ -47,7 +47,7 @@ def e2Regel (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (w : Unit)
   (es = [stutterPlan] ∧ u = s)
 
 def e2System : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨e2Regel, e2Regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => ⟨e2Regel, e2Regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The release cut: the holder owns the lock, everything else is the `E_1` start. -/
 def s2_0 : Zustand Unit Unit Unit Unit Bool Unit :=

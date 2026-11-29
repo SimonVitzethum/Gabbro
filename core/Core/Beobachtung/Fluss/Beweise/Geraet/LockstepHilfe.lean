@@ -192,6 +192,7 @@ theorem geraete_lauf_invariante {h : Umgebung} {ρ : Lauf (d.unit locals)}
                   have hinv := ih hz
                   rw [nextEq]
                   simpa only [GeraeteInvariantAussage, Zustellzustand, Zustandseintritt] using hinv
+                | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
                 | absturz crash =>
                   obtain ⟨_, stateEq⟩ := AbsturzSchritt.genau crash
                   have hcut := geraete_schnitt_schranke lauf t s hz

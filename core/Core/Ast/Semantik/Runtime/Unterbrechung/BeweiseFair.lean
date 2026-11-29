@@ -23,7 +23,7 @@ private def softwareAngebot : Nat → Gelegenheit
   | 1 => { Fortschritt.angebotV 0 with interrupts := [.softwareZustellen 0 (0, 0) 0] }
   | t => { Fortschritt.angebotV (t + 1) with interrupts := [] }
 
-private def softwareLauf : HwLauf := ⟨softwareAngebot, Fortschritt.HV.politik⟩
+private def softwareLauf : HwLauf := ⟨softwareAngebot, Fortschritt.HV.politik, (fun _ => false)⟩
 
 private theorem softwareLauf_konform :
     softwareLauf.konform Plattform.x86_64.katalog Fortschritt.HV := by
@@ -113,7 +113,7 @@ private def fairAngebot : Nat → Gelegenheit
 /-- A fair witness run over the reference policy. -/
 private def fairLauf : HwLauf :=
   ⟨fairAngebot,
-    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik⟩
+    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik, (fun _ => false)⟩
 
 /-- A raise in the fair witness sits at index 0 and names line 0 at priority 0. -/
 private theorem fairAngebot_erhoben {t i kern : Nat} {irq : Unterbrechung}
@@ -160,7 +160,7 @@ private def zaehlerAngebot : Nat → Gelegenheit
 /-- A counter witness run over the reference policy. -/
 private def zaehlerLauf : HwLauf :=
   ⟨zaehlerAngebot,
-    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik⟩
+    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik, (fun _ => false)⟩
 
 /-- The counter witness raises the trap line of the x86-64 row at every cut. -/
 private theorem zaehlerLauf_lebendig :

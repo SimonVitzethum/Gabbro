@@ -77,7 +77,7 @@ private theorem guestByteBookedTrace {s c access physical location trace next}
     cases i with
     | zero =>
       cases recorded
-      refine ⟨rfl, c, access.label location, ?_, internal, place⟩
+      refine ⟨rfl, Or.inl ⟨c, access.label location, ?_, internal, place⟩⟩
       rw [events]
       exact List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl)
     | succ i =>

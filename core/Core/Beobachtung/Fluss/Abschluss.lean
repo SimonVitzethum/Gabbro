@@ -55,6 +55,7 @@ theorem akzeptiertes_fragment_ni (beweise : FragmentNIBeweise)
     | antwort a => exact (beweise.antwort p plattform h₁ ρ₁ v.links t a spur tick).elim
     | interrupt _ => exact beweise.interrupt p plattform v predictor t _ spur tick trivial kopplung
     | absturz => exact beweise.absturz p plattform v predictor t _ spur tick trivial kopplung
+    | iommu offer read => exact (Maschine.Lauf.ohneIommu (p.einheit plattform) ρ₁ rfl tick).elim
   · intro h₁ h₂ ρ₁ ρ₂ v predictor t idle kopplung
     exact beweise.pause p plattform rein v predictor t idle kopplung
 

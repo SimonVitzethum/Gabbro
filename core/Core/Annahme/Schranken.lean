@@ -117,6 +117,9 @@ theorem schranken_prefix_aus_lokal (pflicht : SchrankenLokal E) {η : I.Lauf E}
           (.interrupt normal step) ih.1 ih.2
       | absturz step =>
         exact pflicht.protokoll lauf t _ _ _ _ rfl label trivial rfl (.absturz step) ih.1 ih.2
+      | iommu dma =>
+        exact pflicht.protokoll lauf t _ _ _ _ rfl label trivial rfl
+          (.iommu (enabled := by assumption) dma) ih.1 ih.2
     | wartet _ gleich _ => unfold SchrankenPrefix; rw [gleich]; exact ih
 
 /-- An absent stack bound admits every local state. Units with open bounds are accepted
@@ -208,7 +211,7 @@ private def stillRegel
 
 /-- A system with no head anywhere: only protocol transitions can fire. -/
 private def stillSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
-  ⟨fun _ => stillRegel, fun _ _ => none, fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => stillRegel, fun _ _ => none, fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The finite-bound witness unit: depth one everywhere, ceiling one on both legs. -/
 private def grenzenEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
@@ -270,6 +273,9 @@ private theorem grenzen_schranken : SchrankenLokal grenzenEinheit := by
     | interrupt _ step =>
       obtain ⟨_, _, _, _, _, _, _, _, _, _, stateEq⟩ := step
       rw [stateEq]
+      exact ⟨stapelVor, speicherVor⟩
+    | iommu dma =>
+      rw [dma.frame, dma.buchung]
       exact ⟨stapelVor, speicherVor⟩
     | absturz step =>
       obtain ⟨_, _, p, _, stateEq⟩ := step

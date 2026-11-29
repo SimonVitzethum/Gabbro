@@ -70,7 +70,7 @@ theorem guestCopySetup_erfuellbar : GuestCopySetupAussage := by
   let buf : Strecke := ⟨8192, 12288⟩
   let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [root, ram, buf],
     (fun _ => none), AussenSicht.leer⟩
-  let hw : HwLauf := ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik, fun _ => false⟩
   let create := MemInstruction.newGuestSpace 0
   let rights : List Speicherdienst := [.read, .write]
   let map := MemInstruction.mapSpace 0 0 1 rights

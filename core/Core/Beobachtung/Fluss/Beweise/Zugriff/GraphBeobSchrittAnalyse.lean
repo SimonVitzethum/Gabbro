@@ -139,7 +139,7 @@ theorem schrittBeob_analyse {ρ : Lauf E} {predictor : Praediktor} {t : Nat}
       x hpub hkeinCrash rfl rfl
       (abschlussBeob_filter_nil (neuBeendet s n E.etiketten) x)
       (abschlussBeob_keinCrash (neuBeendet s n E.etiketten))
-  | absturz =>
+  | absturz | iommu _ _ =>
     dsimp only
     exact vierteil_analyse E E.etiketten spur.speicher spur.aussen []
       (if ∃ d, (neuBeendet s n E.etiketten d).isSome = true

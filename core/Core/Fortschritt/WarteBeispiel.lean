@@ -40,7 +40,7 @@ def e1Regel (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (w : Unit)
   (es = [stutterPlan] ∧ u = s)
 
 def e1System : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨e1Regel, e1Regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => ⟨e1Regel, e1Regel⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 def e1Schranken : Schrankendaten Unit Bool :=
   { kosten := none, speicher := none, stapel := none, halten := fun _ => some 5,
@@ -56,7 +56,7 @@ def E_1 : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
       (fun j => ⟨dispatch2 j, .nutzer, (), fun _ => false, 0, false, []⟩)
       ⟨fun _ => false, fun _ => 0⟩ (fun _ => ()) (.leer (fun _ => 0))),
     Eq, fun _ => 1, .leer, eineTabelle, e1Schranken, .leer,
-    { lokal := fun _ => .ganz e1Hoch, kontrolle := fun _ => e1Hoch }, fun _ => .leer, []⟩
+    { lokal := fun _ => .ganz e1Hoch, kontrolle := fun _ => e1Hoch }, fun _ => .leer, [], fun _ => none⟩
 
 def zE0 : Zustand Unit Unit Unit Unit Bool Unit := (I.startzustand E_1 s0).2
 

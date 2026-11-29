@@ -131,6 +131,7 @@ theorem zugriff_schritt_koppelt
           have evEq := Option.some.inj (label₂.symm.trans label₂')
           rw [evEq] at step₂
           cases wahl₂ with
+          | iommu _ _ => exact (Lauf.ohneIommu E ρ₂ rfl label₂').elim
           | antwort a => exact (antwortNI p plattform h₂ ρ₂ vergleich.rechts t a ⟨speicher2, aussen2⟩ label₂').elim
           | interrupt irqId =>
             cases step₂ with
