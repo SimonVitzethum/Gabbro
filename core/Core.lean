@@ -326,6 +326,7 @@ import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.Aggregate.InternalState.Beweise.NarrowRegistry
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectOperands
 public import Core.Ast.Aggregate.InternalState.SourceLayout
+public import Core.Ast.Aggregate.InternalState.Beweise.SourceLayoutTransfer
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
