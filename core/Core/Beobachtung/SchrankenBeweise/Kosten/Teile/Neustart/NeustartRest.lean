@@ -1,0 +1,82 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+private theorem funktionRestProfil_erfolg {inner : Option KostenTabelle} {pc : Nat}
+    {measure : Option (Measure scope)} {body : BracedBlock result scope}
+    (finite : ∀ table, inner = some table →
+      ∃ b, schaetzeBracedBlock (fun callee cost => (table.lookup callee).map (cost + ·)) body = some b) :
+    ∃ rows, funktionRestProfil inner pc measure body = some rows := by
+  cases inner with
+  | none =>
+    exact ⟨((⟨0, []⟩ : KostenRestZeile).vor (measurePrologue measure).code.length).map some ++
+      List.replicate ((bracedBlock body).code.length + 1) none, by rfl⟩
+  | some table =>
+    obtain ⟨b, hb⟩ := finite table rfl
+    obtain ⟨rows, hrows⟩ := bracedRestProfil_erfolg
+      (oracle := fun callee cost => (table.lookup callee).map (cost + ·))
+      (pc := pc + (measurePrologue measure).code.length) (tail := ⟨1, []⟩) (body := body) hb
+    refine ⟨(((⟨1, []⟩ : KostenRestZeile).zahle b).vor (measurePrologue measure).code.length ++
+      rows ++ [⟨1, []⟩]).map some, ?_⟩
+    unfold funktionRestProfil
+    dsimp only
+    rw [hb, hrows]
+
+private theorem declRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
+    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
+    (finite : ∀ (measure : Option (Measure _)) (body : BracedBlock _ _),
+      ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows) :
+    ∃ left, declRestProfil inner pc cont d = some left := by
+  match d with
+  | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
+      obtain ⟨rows, hrows⟩ := finite decreases body
+      refine ⟨some ⟨none, cont.zahle 1⟩ :: rows.map (Option.map (KostenRestOrt.mk (some name))), ?_⟩
+      change (funktionRestProfil inner (pc + 1) decreases body).bind
+        (fun rows => some (some ⟨none, cont.zahle 1⟩ ::
+          rows.map (Option.map (KostenRestOrt.mk (some name))))) = some _
+      rw [hrows]
+  | Decl.constant .. => by exact ⟨_, rfl⟩
+  | Decl.record .. => by exact ⟨_, rfl⟩
+  | Decl.tagged .. => by exact ⟨_, rfl⟩
+  | Decl.table .. => by exact ⟨_, rfl⟩
+  | Decl.effectGroup .. => by exact ⟨_, rfl⟩
+  | Decl.environment .. => by exact ⟨_, rfl⟩
+  | Decl.asyncFunction .. => by exact ⟨_, rfl⟩
+
+private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
+    (pc dispatch : Nat) (body : UnitBody before after)
+    (finite : ∀ name kern, ∃ b,
+      schaetzeBracedBlock (match inner with
+        | none => fun _ _ => none
+        | some table => fun callee site => (table.lookup callee).map (site + ·))
+        kern.koerper.2.2 = some b) :
+    ∃ rows, unitBodyRestProfil inner pc dispatch body = some rows := by
+  induction body generalizing pc with
+  | done => exact ⟨[], rfl⟩
+  | step first rest ih =>
+    let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
+    have funFinite : ∀ (measure : Option (Measure _)) (body : BracedBlock _ _),
+        ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows := by
+      intro measure body
+      apply funktionRestProfil_erfolg
+      intro table htable
+      subst inner
+      exact finite _ _
+    obtain ⟨left, hleft⟩ := declRestProfil_erfolg inner pc cont first funFinite
+    obtain ⟨right, hright⟩ := ih (pc + left.length) finite
+    refine ⟨left ++ right, ?_⟩
+    dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
+    rw [hleft, hright]
+
+end Gabbro.Core.Beobachtung

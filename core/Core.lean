@@ -268,6 +268,7 @@ public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartRest
 public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
