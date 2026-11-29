@@ -44,7 +44,7 @@ def asyncMainWitnessUnit : Ast.Unit :=
 
 /-- The async declaration contributes no synchronous kernel for `main`. -/
 theorem asyncMainWitness_noKernel : findeKern asyncMainWitnessUnit.2 mainName = none := by
-  dsimp only [asyncMainWitnessUnit]
+  dsimp only [asyncMainWitnessUnit, syncCallee]
   simp only [findeKern]
   split
   · rename_i same
