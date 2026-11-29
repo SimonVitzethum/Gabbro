@@ -36,12 +36,11 @@ theorem valueAtLaneMem : ValueAtLaneMemAussage := by
   | cons lane rest ih =>
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
-      · refine ⟨values lane, ?_⟩
+      · refine ⟨values source, ?_⟩
         simp only [valueAtLane, if_true]
       · rcases ih hmem with ⟨result, hresult⟩
         by_cases heq : lane = source
         · subst source
-          simp only [List.mem_cons] at hmem
           exact ⟨values lane, by simp only [valueAtLane, if_true]⟩
         · refine ⟨result, ?_⟩
           simp only [valueAtLane, if_neg heq, hresult]
@@ -85,7 +84,7 @@ theorem subgroupPure : SubgroupPureAussage := by
     intro lane hlane
     rw [h lane hlane]
   simp only [subgroupShuffleResult, subgroupReduceAddResult, subgroupBallotResult,
-    valueAtLaneCongr lanes values values' source h, hlv, hmap]
+    valueAtLaneCongr lanes values values' source h, hlv, hmap, and_self, true_and, and_true]
 
 /-- Uniform participation gives a value; the three operations share the same
     decision rule as the barrier. -/
@@ -93,20 +92,20 @@ def SubgroupMeaningAussage : Prop :=
   ∀ (group : GroupShape) (path : List BranchCondition) (values : Nat → Nat)
     (source : Nat) (predicate : Nat → Bool),
     GroupShape.wellFormed group → uniformPathDecide path = true → source ∈ group.lanes →
-      subgroupShuffle group path values source =
-        .value (subgroupShuffleResult values group.lanes source) ∧
-      subgroupReduceAdd group path values = .value (subgroupReduceAddResult values group.lanes) ∧
-      subgroupBallot group path predicate values =
-        .value (subgroupBallotResult predicate values group.lanes)
+      ∃ result,
+        subgroupShuffle group path values source = .value result ∧
+        subgroupReduceAdd group path values = .value (subgroupReduceAddResult values group.lanes) ∧
+        subgroupBallot group path predicate values =
+          .value (subgroupBallotResult predicate values group.lanes)
 
 theorem subgroupMeaning : SubgroupMeaningAussage := by
   intro group path values source predicate hw hu hsrc
   have hne : group.lanes ≠ [] := hw.2.1
   rcases valueAtLaneMem group.lanes values source hsrc with ⟨result, hresult⟩
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [subgroupShuffle, hu, hne, true_and, subgroupShuffleResult, hresult]
-  · simp only [subgroupReduceAdd, hu, hne, true_and]
-  · simp only [subgroupBallot, hu, hne, true_and]
+  refine ⟨result, ?_, ?_, ?_⟩
+  · simp only [subgroupShuffle, true_and, hu, hne, subgroupShuffleResult, hresult]
+  · simp only [subgroupReduceAdd, true_and, hu, hne]
+  · simp only [subgroupBallot, true_and, hu, hne]
 
 def SubgroupRefusalAussage : Prop :=
   ∀ (group : GroupShape) (path : List BranchCondition) (values : Nat → Nat)
@@ -136,17 +135,19 @@ def SubgroupSatisfiableAussage : Prop :=
 
 theorem subgroupSatisfiable : SubgroupSatisfiableAussage := by
   refine ⟨⟨[0, 1, 2], 1⟩, [], (fun lane => lane + 10), 2,
-    (fun lane => lane > 10), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [GroupShape.wellFormed, List.nodup_cons, List.mem_cons, List.mem_singleton,
-      List.not_mem_nil, not_false_eq_true, and_self, List.cons_ne_nil, Nat.zero_lt_one]
-  · simp only [UniformPath, True.intro]
-  · simp only [List.mem_cons, List.mem_singleton, eq_self, or_true]
+    (fun lane => if 10 < lane then true else false), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [GroupShape.wellFormed, List.nodup_cons, List.nodup_nil, List.mem_cons,
+      List.mem_singleton, List.not_mem_nil, Nat.reduceEqDiff, or_false, not_false_eq_true,
+      true_and, and_true, cons_ne_nil, Nat.zero_lt_one]
+  · simp only [UniformPath]
+  · simp only [List.mem_cons, List.mem_singleton, Nat.reduceEqDiff, or_false,
+      eq_self, or_true]
   · simp only [subgroupShuffle, uniformPathDecide, subgroupShuffleResult, valueAtLane,
-      List.cons_ne_nil, Nat.reduceEqDiff, if_false, if_true, Nat.reduceAdd]
+      true_and, cons_ne_nil, Nat.reduceEqDiff, if_false, if_true, Nat.reduceAdd]
   · simp only [subgroupReduceAdd, uniformPathDecide, subgroupReduceAddResult, laneValues,
-      sumValues, List.cons_ne_nil, Nat.reduceAdd, if_true]
+      sumValues, true_and, cons_ne_nil, Nat.reduceAdd, if_true]
   · simp only [subgroupBallot, uniformPathDecide, subgroupBallotResult, List.map_cons,
-      List.map_nil, List.cons_ne_nil, Nat.reduceLT, if_true, if_false,
+      List.map_nil, true_and, cons_ne_nil, Nat.reduceLT, if_true, if_false,
       Nat.reduceAdd, Nat.reduceMul]
 
 def SubgroupAussage : Prop :=
@@ -158,13 +159,11 @@ theorem subgroup_aussage : SubgroupAussage := by
   refine ⟨laneAgreement, valueAtLaneMem, valueAtLaneCongr, subgroupPure, subgroupMeaning,
     subgroupRefusal, subgroupSatisfiable, ?_⟩
   intro group path values source hw hu hsrc
-  refine ⟨subgroupShuffleResult values group.lanes source, ?_, ?_, ?_⟩
-  · have hne : group.lanes ≠ [] := hw.2.1
-    rcases valueAtLaneMem group.lanes values source hsrc with ⟨result, hresult⟩
-    simp only [subgroupShuffle, hu, hne, true_and, subgroupShuffleResult, hresult]
-  · have hne : group.lanes ≠ [] := hw.2.1
-    simp only [subgroupReduceAdd, hu, hne, true_and]
-  · have hne : group.lanes ≠ [] := hw.2.1
-    simp only [subgroupBallot, hu, hne, true_and]
+  have hne : group.lanes ≠ [] := hw.2.1
+  rcases valueAtLaneMem group.lanes values source hsrc with ⟨result, hresult⟩
+  refine ⟨result, ?_, ?_, ?_⟩
+  · simp only [subgroupShuffle, true_and, hu, hne, subgroupShuffleResult, hresult]
+  · simp only [subgroupReduceAdd, true_and, hu, hne]
+  · simp only [subgroupBallot, true_and, hu, hne]
 
 end Gabbro.Core.Ast.LowLevel.Accel

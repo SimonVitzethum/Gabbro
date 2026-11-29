@@ -26,6 +26,25 @@ theorem uniformPathDecide_spec : ∀ path, uniformPathDecide path = true ↔ Uni
         condition.uniform = true ∧ UniformPath rest
       simp only [Bool.and_eq_true, uniformPathDecide_spec rest]
 
+/-- A lane-dependent condition makes the whole path non-uniform. -/
+theorem uniformPathDecide_false_of_member : ∀ {path : List BranchCondition},
+    (∃ condition ∈ path, condition.uniform = false) → uniformPathDecide path = false
+  | [] => by
+      intro h
+      rcases h with ⟨condition, hmem, _⟩
+      simp only [List.not_mem_nil] at hmem
+  | condition :: rest => by
+      intro h
+      rcases h with ⟨c, hmem, hc⟩
+      simp only [List.mem_cons] at hmem
+      rcases hmem with rfl | hmem
+      · simp only [uniformPathDecide, hc, Bool.false_and]
+      · have hrest : uniformPathDecide rest = false :=
+          uniformPathDecide_false_of_member ⟨c, hmem, hc⟩
+        cases hcond : condition.uniform with
+        | false => simp only [uniformPathDecide, hcond, Bool.false_and]
+        | true => simp only [uniformPathDecide, hcond, Bool.true_and, hrest]
+
 /-- The lanes of a group are held as an explicit, distinct list; a subgroup is
     the same list under the group's wave count. -/
 structure GroupShape where
