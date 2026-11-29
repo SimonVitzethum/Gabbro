@@ -227,7 +227,8 @@ theorem vorSupplySuffixFest_zahleVor (code : List Befehl) (base tail : KostenRes
         rw [KostenRestZeile.laengeVor]
       rw [idxEq]
       exact hdst
-    · omega
+    · simp only [KostenRestZeile.zahle]
+      omega
     · rw [dstPaesse]
       exact basePaesse.symm
 
