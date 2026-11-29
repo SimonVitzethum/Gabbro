@@ -158,7 +158,7 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
       KostenRestZeile.zahle, Nat.zero_add] using suffixHead
   · have positive : 0 < cleanup := by omega
     rw [List.getElem?_append_left (by simp only [List.length_map, KostenRestZeile.vor_laenge]; omega)]
-    rw [List.getElem?_map, KostenRestZeile.vor_an _ _ _ positive, Option.map_some]
+    rw [List.getElem?_map, KostenRestZeile.vor_an _ _ _ positive, Option.map_some, Nat.sub_zero]
 
 /-- The generated test at the head of a loop slice is supplied by the static
     loop layout: its pass key, cycle cost, body entry and exit row all come from
