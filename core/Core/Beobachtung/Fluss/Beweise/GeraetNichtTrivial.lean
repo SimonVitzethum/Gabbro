@@ -58,7 +58,7 @@ def geraeteNI_nichtTrivialAussage : Prop :=
     ((d.unit locals).system.regel ()).impl c s w plans u
 
 theorem geraeteNI_nichtTrivial : geraeteNI_nichtTrivialAussage :=
-  ⟨Plattform.x86_64.katalog, [], leereUmgebung, .read ntDest ntDevice 0x70,
+  ⟨Plattform.x86_64.katalog, [], leereUmgebung, .read ntDest ntDevice 0x70 ntDest,
     ntOwner, ntState .ready, (), _, _,
     ⟨_, rfl, .issue ntBefugt rfl⟩⟩
 
