@@ -64,7 +64,7 @@ theorem scopeLattice : ScopeLatticeAussage := by
 def ScopedSwWideAussage : Prop :=
   ∀ {E Ort Wert : Type} (S : ScopedGraph E Ort Wert) (access : SyncScope) (a b : E),
     scopeLe (commonScope (S.scope a) (S.scope b)) access →
-      S.scopedSw access a b ↔ S.project.sw a b
+      (S.scopedSw access a b ↔ S.project.sw a b)
 
 theorem scopedSwWideDirect {E Ort Wert : Type} (S : ScopedGraph E Ort Wert)
     (access : SyncScope) (a b : E)
@@ -75,7 +75,7 @@ theorem scopedSwWideDirect {E Ort Wert : Type} (S : ScopedGraph E Ort Wert)
 theorem scopedSwWide : ScopedSwWideAussage := by
   change ∀ {E Ort Wert : Type} (S : ScopedGraph E Ort Wert) (access : SyncScope) (a b : E),
     scopeLe (commonScope (S.scope a) (S.scope b)) access →
-      S.scopedSw access a b ↔ S.project.sw a b
+      (S.scopedSw access a b ↔ S.project.sw a b)
   exact fun {E Ort Wert} S access a b h => scopedSwWideDirect S access a b h
 
 /-- A scope narrower than the meet of the actors creates no synchronisation

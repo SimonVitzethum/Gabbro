@@ -32,6 +32,6 @@ def SubgroupPflichtAussage : Prop :=
 def ScopedAtomicPflichtAussage : Prop :=
   ∀ {E Ort Wert : Type} (S : ScopedGraph E Ort Wert) (access : SyncScope) (a b : E),
     scopeLe (commonScope (S.scope a) (S.scope b)) access →
-      S.scopedSw access a b ↔ S.project.sw a b
+      (S.scopedSw access a b ↔ S.project.sw a b)
 
 end Gabbro.Core.Ast.LowLevel.Accel
