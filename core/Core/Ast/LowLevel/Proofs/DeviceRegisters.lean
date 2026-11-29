@@ -114,6 +114,33 @@ theorem register_safety : RegisterSafetyAussage := by
     exact ⟨fun _ mem => (List.not_mem_nil mem).elim,
       [], Or.inr ⟨List.not_mem_nil, (List.append_nil _).symm⟩, fun _ mem => (List.not_mem_nil mem).elim⟩
 
+/-- One executed consume statement issues exactly one `.registerConsume` question. The issue
+    step records that single question as pending; the reply step consumes the pending question
+    and issues none. Since `Denotation.consume` lowers to `registerRule binding (.consume offset)`,
+    no step of the device form can repeat, merge or speculate the read. -/
+def ConsumeGenauEinmalAussage : Prop :=
+  ∀ k (binding : Binding k) offset required target c s plan next,
+    Rule binding (.consume offset) required target c s plan next →
+      (((binding.question (.consume offset)).operation = .registerConsume offset ∧
+        plan.aktion = .frage (binding.question (.consume offset)) ∧
+        (next.lokal c).pending = some (binding.question (.consume offset))) ∨
+      (∃ answer, plan.aktion = .verbrauche answer ∧
+        answer.question = binding.question (.consume offset) ∧
+        (s.lokal c).pending = some (binding.question (.consume offset)) ∧
+        (next.lokal c).pending = none))
+
+theorem consume_genau_einmal : ConsumeGenauEinmalAussage := by
+  intro k binding offset required target c s plan next step
+  cases step with
+  | issue _ _ =>
+    left
+    refine ⟨rfl, rfl, ?_⟩
+    simp only [setFrame, Function.update_self]
+  | consume _ pending _ sameQuestion =>
+    right
+    refine ⟨_, rfl, sameQuestion, pending, ?_⟩
+    simp only [setFrame, Function.update_self]
+
 def RegisterCommitAussage : Prop :=
   ∀ k (binding : Binding k) access view answer,
     atomar k.plattform view (binding.question access) = .antwort answer →
