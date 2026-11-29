@@ -10,7 +10,7 @@ namespace Gabbro.Core.Katalog.Rows
     and the fault kind. -/
 structure FaultEvent where
   step : Nat
-  class : FaultClass
+  faultClass : FaultClass
   place : Nat
   kind : FaultKind
   deriving DecidableEq, Repr
@@ -52,7 +52,7 @@ def FaultKind.erlaubt (kinds : List FaultKind) (actual : FaultKind) : Prop :=
     row leaves open is never narrowed here. -/
 def FaultScheduleWithinEnvelopeAussage (e : FaultEnvelope) (s : FaultSchedule) : Prop :=
   FaultEnvelopeAussage e ∧
-  ∀ f ∈ s.events, f.class ∈ e.classes ∧ FaultKind.erlaubt e.kinds f.kind
+  ∀ f ∈ s.events, f.faultClass ∈ e.classes ∧ FaultKind.erlaubt e.kinds f.kind
 
 /-- The containment test named by the model. -/
 abbrev FaultSchedule.withinEnvelope (e : FaultEnvelope) (s : FaultSchedule) : Prop :=
