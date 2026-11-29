@@ -85,8 +85,31 @@ private theorem keinLoop_leaf (tree : Stmt result before after) :
       | apply KeinLoopbefehl.append
       | exact expr_keinLoop _ _
       | exact argsCode_keinLoop _ _
+      | exact keinLoop_narrowCode _ _ _
       | exact keinLoop_singleton _ _ rfl (by decide) (by decide)
       | solve_by_elim
+
+private theorem keinLoop_of_taktart {code : List Befehl}
+    (noLoop : ∀ b ∈ code, kostenTaktart b ≠ .schleifenStart ∧
+      kostenTaktart b ≠ .schleifenTest) : KeinLoopbefehl code := by
+  intro i b lookup
+  exact noLoop b (List.mem_of_getElem? lookup)
+
+private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) : KeinLoopbefehl (narrowCode source lower upper failure).code := by
+  have noTest : ∀ b ∈ narrowTest source.index lower upper (narrowFailureCode failure).code.length,
+      kostenTaktart b ≠ .schleifenStart ∧ kostenTaktart b ≠ .schleifenTest := by
+    apply narrowTest_all
+    all_goals decide
+  have fallback : KeinLoopbefehl (narrowFailureCode failure).code := by
+    cases failure with
+    | void _ => exact keinLoop_singleton _ _ rfl (by decide) (by decide)
+    | value _ payload _ =>
+        exact KeinLoopbefehl.append (expr_keinLoop 0 payload)
+          (keinLoop_singleton _ _ rfl (by decide) (by decide))
+  simp only [narrowCode]
+  exact KeinLoopbefehl.append (KeinLoopbefehl.append (keinLoop_of_taktart noTest) fallback)
+    (keinLoop_singleton _ _ rfl (by decide) (by decide))
 
 private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
@@ -101,13 +124,15 @@ private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
       simp only [List.nil_append, List.getElem?_cons_zero, KostenRestZeile.zahle, Nat.zero_add]
   | step first rest =>
       simp only [blockRestProfil] at profile
-      obtain ⟨restCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨restCost, restEstimate, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨_, _, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       simp only [schaetzeBlock] at estimate
       obtain ⟨firstCost, firstEstimate, estimate⟩ := Option.bind_eq_some_iff.mp estimate
-      cases estimate
+      obtain ⟨blockCost, blockEstimate, costEq⟩ := Option.map_eq_some_iff.mp estimate
+      have restEq : restCost = blockCost := Option.some.inj (restEstimate.trans blockEstimate.symm)
+      have costEq' : cost = firstCost + restCost := by omega
       simp only [List.append_assoc]
       apply List.getElem?_append_left
         (List.getElem?_eq_some_iff.mp (by
@@ -117,7 +142,6 @@ private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
       rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
         leftProfile firstEstimate]
       simp only [KostenRestZeile.zahle]
-      congr 1
       omega
 
 end Gabbro.Core.Beobachtung
