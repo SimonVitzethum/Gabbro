@@ -118,7 +118,7 @@ mutual
         simp only [expr, Fragment.anhaengen, Fragment.einzel]
         exact KeinRueckenbefehl.append (labeledCode_keinRuecken slot args)
           (keinRuecken_konstrukt _ (by intro d h; rcases h with h | ⟨_, h⟩ <;> cases h))
-    | .recordField base _ index _ _ => by
+    | .recordField base _ index _ => by
         simp only [expr, Fragment.anhaengen, Fragment.einzel]
         exact KeinRueckenbefehl.append (expr_keinRuecken slot base)
           (keinRuecken_konstrukt _ (by intro d h; rcases h with h | ⟨_, h⟩ <;> cases h))
@@ -238,7 +238,8 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
           (asyncPollBody args.1.name (args.1.parameters.map fun p => (Parameter.written p).type)
             (functionCode args.1.result none args.1.body))] by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-          asyncFunctionFragment, List.take_cons, List.cons_append, List.nil_append]]
+          asyncFunctionFragment]
+        rfl]
       exact keinRuecken_konstrukt _ (by
         intro d h
         simp only [asyncFunctionHeader, Fragment.functionHeader, Rueckkantenbefehl,
@@ -249,8 +250,8 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
           distinct returns effects : Decl before before)).code.take 1 =
         [functionInstruction before name parameters result measure.isSome
           (functionCode result measure body) (declaredEffects effects)] by
-        simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-          List.take_cons, List.cons_append, List.nil_append]]
+        simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
+        rfl]
       exact keinRuecken_konstrukt _ (by
         intro d h
         simp only [functionInstruction, Fragment.functionHeader, Rueckkantenbefehl,
