@@ -55,17 +55,30 @@ def serverEccEnvelope : FaultEnvelope :=
   ⟨"server_ecc", [.memory, .cache], [.bitFlip 1, .bitFlip 2, .stuckBit, .busError], .synchronousEcc⟩
 
 theorem faultEnvelope_satisfiable : FaultEnvelopeAussage serverEccEnvelope := by
-  simp only [FaultEnvelopeAussage, serverEccEnvelope, List.nodup_cons, List.nodup_nil,
-    List.mem_cons, List.mem_singleton, List.mem_nil_iff, List.forall_mem_cons, List.forall_mem_nil,
-    reduceCtorEq, eq_self_iff_true, not_false_eq_true, false_or, true_and, and_true, Nat.reduceLT]
+  simp only [FaultEnvelopeAussage]
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [serverEccEnvelope, List.nodup_cons, List.nodup_nil, List.mem_cons,
+      List.mem_singleton, List.mem_nil_iff, reduceCtorEq, not_false_eq_true, false_or, true_and]
+  · intro k hk
+    simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+      reduceCtorEq, eq_self_iff_true, false_or, true_or] at hk
+    rcases hk with rfl | rfl | rfl | rfl | impossible
+    · exact Nat.zero_lt_succ 0
+    · exact Nat.zero_lt_succ 1
+    · exact True.intro
+    · exact True.intro
+    · cases impossible
+  · simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+      reduceCtorEq, not_false_eq_true, false_or, true_and]
 
 /-- The report condition is not implied by the rest: a row otherwise wellformed becomes
     inadmissible as soon as a register class is added under a synchronous report. -/
 theorem faultEnvelope_nonTrivial : ∃ e : FaultEnvelope, ¬ FaultEnvelopeAussage e := by
   refine ⟨⟨"bad", [.memory, .register], [.bitFlip 1], .synchronousEcc⟩, ?_⟩
-  simp only [FaultEnvelopeAussage, List.nodup_cons, List.nodup_nil, List.mem_cons,
-    List.mem_singleton, List.mem_nil_iff, List.forall_mem_cons, List.forall_mem_nil,
-    reduceCtorEq, eq_self_iff_true, not_false_eq_true, false_or, true_or, true_and, and_true,
-    and_false, not_true_eq_false, false_and, Nat.reduceLT]
+  intro h
+  simp only [FaultEnvelopeAussage] at h
+  exact h.2.2.1 (by
+    simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, reduceCtorEq,
+      eq_self_iff_true, false_or, true_or])
 
 end Gabbro.Core.Katalog.Rows
