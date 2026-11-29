@@ -38,44 +38,69 @@ private theorem FunktionenHerkunft.mitFunktionen {u : Ast.Unit} {r r' : Rahmen}
   rw [eq] at mem
   exact herkunft f mem
 
+private theorem FunktionenHerkunft.definiere {u : Ast.Unit} {r : Rahmen}
+    (herkunft : FunktionenHerkunft u r) {pc : Nat} {b : Befehl}
+    (head : (programm u).code[pc]? = some b)
+    {name ps res globals skip m calls eff}
+    (bEq : b = Befehl.definiere name ps res globals skip m calls eff) :
+    FunktionenHerkunft u (b.auswerten r (fun _ => false)) := by
+  intro f mem
+  simp only [Befehl.auswerten, bEq, Id.run] at mem
+  rcases mem with rfl | mem
+  · exact ⟨pc, skip, by simpa only [bEq] using head, rfl⟩
+  · exact herkunft f mem
+
+private theorem Rahmen.ruf_funktionen (r : Rahmen) (name : Identifier)
+    (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    (r.ruf name args bind).funktionen = r.funktionen := by
+  unfold Rahmen.ruf
+  cases bind <;> simp only [Id.run]
+  all_goals
+    have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+    simp only [pureRahmen]
+    repeat' first | rfl | split
+
 private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (b : Befehl) (live : Nat → Bool) (v : Int)
     (head : (programm u).code[r.pc]? = some b) :
     FunktionenHerkunft u (b.uebertrag r live v) := by
   cases b with
   | definiere name ps res globals skip m calls eff =>
-      intro f mem
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run] at mem
-      rcases mem with headEq | tail
-      · subst f
-        exact ⟨r.pc, skip, by simpa only using head, rfl⟩
-      · exact herkunft f tail
+      exact herkunft.definiere head rfl
   | zugriff z =>
       exact herkunft.mitFunktionen (by
         simp only [Befehl.uebertrag, Zugriffsform.funktionen_uebertrag])
   | faden z =>
       exact herkunft.mitFunktionen (by
         simp only [Befehl.uebertrag, Fadenform.funktionen_uebertrag])
+  | rufe name args bind =>
+      exact herkunft.mitFunktionen (by
+        simp only [Befehl.uebertrag, Rahmen.ruf_funktionen])
+  | starte name =>
+      apply herkunft.mitFunktionen
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
+      have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
+      simp only [pureRahmen, Rahmen.ruf_funktionen]
+      repeat' first | rfl | split
   | _ =>
       apply herkunft.mitFunktionen
-      have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe,
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, Rahmen.schreibe,
         Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr,
-        Rahmen.ruf, Rahmen.setzeMass, Rahmen.eintrittArgumente, Rahmen.bindeRegion]
-      repeat' first | rfl | split | subst_vars | assumption
+        Rahmen.setzeMass, Rahmen.bindeRegion]
+      repeat' first | rfl | split
 
 private theorem FunktionenHerkunft.halt {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (reason : Abschluss) :
-    FunktionenHerkunft u (r.halt reason) := by
-  simpa only [Rahmen.halt] using herkunft
+    FunktionenHerkunft u (r.halt reason) :=
+  herkunft.mitFunktionen (by rfl)
 
 private theorem FunktionenHerkunft.weiter {u : Ast.Unit} {r : Rahmen}
-    (herkunft : FunktionenHerkunft u r) : FunktionenHerkunft u r.weiter := by
-  simpa only [Rahmen.weiter] using herkunft
+    (herkunft : FunktionenHerkunft u r) : FunktionenHerkunft u r.weiter :=
+  herkunft.mitFunktionen (by rfl)
 
 private theorem FunktionenHerkunft.kind {u : Ast.Unit} {r : Rahmen} (pc : Nat)
-    (herkunft : FunktionenHerkunft u r) : FunktionenHerkunft u (r.kindRahmen pc) := by
-  simpa only [Rahmen.kindRahmen] using herkunft
+    (herkunft : FunktionenHerkunft u r) : FunktionenHerkunft u (r.kindRahmen pc) :=
+  herkunft.mitFunktionen (by rfl)
 
 private theorem funktionenHerkunft_start (u : Ast.Unit) (scope : Scope) (pc : Nat)
     (platform : Plattform) (regions : List Strecke) :
