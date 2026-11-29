@@ -83,43 +83,21 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     (pcBound : pc + 1 < (programm u).code.length) :
     ∃ next, kostenRestAmOrt u depth (pc + 1) name counts = some next ∧ next + 1 ≤ current := by
   obtain ⟨row, next, hrow, hnext, drop⟩ := band.2.1 pc b counts pcBound head seq
-  have placeData : ∃ place, rows[pc]? = some (some place) ∧
-      place.name.map Subtype.val = name.map Subtype.val ∧
-      place.zeile.wert counts = current := by
-    unfold kostenRestAmOrt at here
-    rw [profile] at here
-    generalize hs : rows[pc]? = slot at here
-    cases slot with
-    | none => simp at here
-    | some placeOpt =>
-        cases placeOpt with
-        | none => simp at here
-        | some place =>
-            simp at here
-            by_cases hname : place.name.map Subtype.val = name.map Subtype.val
-            · simp [hname] at here
-              exact ⟨place, hs, hname, here⟩
-            · simp [hname] at here
-  obtain ⟨place, slot, hnamePlace, placeWert⟩ := placeData
-  have placeEq : place = ⟨owner, row⟩ := by
-    have eq : some (some place) = some (some ⟨owner, row⟩) := slot.symm.trans hrow
-    exact Option.some.inj (Option.some.inj eq)
-  have nameEq : place.name = owner := congrArg KostenRestOrt.name placeEq
-  have zeileEq : place.zeile = row := congrArg KostenRestOrt.zeile placeEq
-  have how : owner.map Subtype.val = name.map Subtype.val := by
-    rw [← nameEq]
-    exact hnamePlace
-  have rowWert : row.wert counts = current := by
-    rw [← zeileEq]
-    exact placeWert
-  refine ⟨next.wert counts, ?_, ?_⟩
-  · unfold kostenRestAmOrt
-    rw [profile]
-    simp only [Option.bind_eq_bind, Option.bind_some, Option.join_some]
-    rw [hnext]
-    simp only [Option.some.injEq]
-    rw [if_pos how]
-  · rw [← rowWert]
-    exact drop
+  unfold kostenRestAmOrt at here
+  rw [profile, hrow] at here
+  simp only [Option.join_some, Option.bind_some] at here
+  by_cases hname : owner.map Subtype.val = name.map Subtype.val
+  · simp only [if_pos hname, Option.some.injEq] at here
+    refine ⟨next.wert counts, ?_, ?_⟩
+    · unfold kostenRestAmOrt
+      rw [profile]
+      simp only [Option.bind_eq_bind, Option.bind_some, Option.join_some]
+      rw [hnext]
+      simp only [Option.some.injEq]
+      rw [if_pos hname]
+    · rw [← here]
+      exact drop
+  · simp only [if_neg hname] at here
+    cases here
 
 end Gabbro.Core.Beobachtung
