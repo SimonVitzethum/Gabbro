@@ -686,7 +686,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (99 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (109 constructs; each gets a G rule, an `Akzeptiert`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -706,7 +706,65 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
-| **sum** | | **99** |
+| L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma` matrix cells, `launch … on … else busy` with its completion, accelerator address space and `map` | 10 |
+| **sum** | | **109** |
+
+### 4.20 Accelerators: GPUs, NPUs, DSPs (L19)
+
+An accelerator is a device (§4.6) that runs Gabbro code. Its code is written in Gabbro, checked by the same checker
+and compiled through GIR to the accelerator's own ISA; every guarantee of the goal theorem holds for it.
+
+```gabbro
+let gpu = device at bar0 len 16 MiB as amd_rdna3 in io else not_owned;   // a device value with a catalogue row
+let gs  = gpu.space.new() else no_memory;                                 // the accelerator's address space
+map xs, ys into gs else no_space;                                         // lent regions, like §4.12
+
+kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global) over grid(n) group(256) {
+    let i = grid.index();                       // this lane's position in the grid
+    if i < n { y[i] = a * x[i] + y[i]; }        // disjoint writes: decided from the index (affine, injective)
+}
+
+kernel fn tile_sum(x: &[f32] in global, out: &mut [f32] in global) over grid(n) group(256) {
+    let t: [f32; 256] in group;                 // workgroup memory, one copy per group
+    t[group.lane()] = x[grid.index()];
+    group.barrier();                            // only in uniform control flow (decided)
+    let s = subgroup.reduce_add(t[group.lane()]);
+    if subgroup.first() { atomic.add(out[group.index()], s, relaxed, scope group); }
+}
+
+let done = launch saxpy(2.0, xs, ys) over grid(n) group(256) on gpu.queue(0) else busy;  // lends xs, ys
+done.await else hung { quarantine };            // completion: regions back; a hang takes `else hung`
+```
+
+- **Execution.** A kernel runs as one context per lane, grouped into workgroups and subgroups (waves, warps). In
+  GIR it is vector code: a subgroup is a length-parametric vector over its lanes, divergence is a mask, so the
+  accelerator needs no second IR and no second semantics (MACHINE-IR-PLAN §4.4).
+- **Memory spaces** are regions with a space class: `global` (lent regions mapped into the accelerator's space),
+  `group` (per workgroup, freed at the group's end), `private` (per lane), `constant`. An address is never an
+  integer here either.
+- **Race freedom** is decided: writes to `global` and `group` memory by different lanes go to disjoint places
+  (decided over the index expressions in the clause language: linear integer arithmetic and bit-vectors), or
+  through scoped atomics, or are separated by a barrier of the right scope. A barrier is allowed only where the
+  control flow is uniform across its group (decided by a divergence analysis), so no barrier can hang.
+- **Scoped atomics** (`scope lane | subgroup | group | device | system`) follow the accelerator's memory model, a
+  catalogue row stated as a scoped extension of RC11; race-free kernels are sequentially consistent per scope.
+- **Matrix units** (`mma m n k` over tiles) are idiom cells of GIR; a target without them tiles them into vector
+  cells.
+- **Launch and completion.** `launch` lends the argument regions to the accelerator (like `lend`, §4.6) and
+  returns a linear completion value; `.await` takes them back when the accelerator reports completion. A kernel
+  whose completion does not arrive within its declared bound takes `else hung`: the regions go to quarantine and
+  the accelerator is reset through its device value. Time bounds come from the kernel's cost bound and the row's
+  per-cell cycle bounds; a kernel without a cost bound is refused.
+- **Isolation.** The accelerator reaches only what is mapped into its space; its own MMU is part of its row, and
+  without a trusted MMU the IOMMU (§4.12) confines it. `take back` clears the mapping and flushes the
+  accelerator's translation caches before the regions are reused. NI and `Erasure` hold: secret storage in
+  `group` and `private` memory is overwritten at the end of its group.
+- **Targets.** A GPU family is a target table of GIR (wave width as vector length, register file as location
+  counts, scopes, matrix cells) with rows measured by M on the accelerator. Families with a documented ISA (AMD
+  RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is only reachable through a vendor
+  compiler in its driver (NVIDIA PTX, SPIR-V drivers) is a target whose last step is that compiler, named as an
+  environment row with its contract; the kernel's checked meaning and the host-side guarantees hold either way,
+  and the device-side bytes rest on that row.
 
 ## 5. Typing, acceptance and the trust boundary
 
