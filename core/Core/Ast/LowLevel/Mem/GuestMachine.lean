@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Mem.GuestVcpuRun
+public import Core.Ast.LowLevel.Mem.Enter.Nested.Control
 public import Core.Ast.LowLevel.Mem.Obligations
 
 @[expose] public section
@@ -17,6 +17,7 @@ inductive GuestDecision where
   | byte (address : Nat) (access : GuestByteAccess) (location : Nat)
   | proceed (request : VirtRequest)
   | exit (request : VirtRequest) (reason : VirtExit) (saved : VirtVcpu)
+  | nested (choice : NestedGuestDecision)
 
 /-- A composed rule resolves booking authority from the executing context at each cut. -/
 def guestMachineSetup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit :=
@@ -26,32 +27,34 @@ def guestMachineSetup : Einrichtung PUnit Nat UInt8 PUnit MemFrame PUnit PUnit :
 
 /-- The loader's selected hardware row and a current stage-two binding must both be
     available. No request carries its own table, continuation, or identity. -/
-def guestMachineLaunch (z : ZielDaten) (s : MemState) (c : Kontext) (vmId cpuId : Nat) :
-    Option GuestVcpuLaunch := do
+def guestMachineLaunchAtPrivilege (mode : Stufe) (z : ZielDaten) (s : MemState)
+    (c : Kontext) (vmId cpuId : Nat) : Option GuestVcpuLaunch := do
   let frame := s.lokal c
   let (core, _) ← frame.virtHost
   let vm ← frame.vms[vmId]?
   let index ← (vm.vcpus.map VirtVcpu.id).idxOf? cpuId
   let cpu ← vm.vcpus[index]?
   if MemFrame.virtCoreReady s c && frame.virtSupported z vm.config &&
-      decide (cpu.id = cpuId ∧ cpu.privilege = .system ∧ cpu.pc < 2 ^ cpu.width) then
+      decide (cpu.id = cpuId ∧ cpu.privilege = mode ∧ cpu.pc < 2 ^ cpu.width) then
     let entry ← bindVirtEntry z s c core vm.space vm.config
     some ⟨core, vm, index, cpu, entry⟩
   else none
 
-theorem guestMachineLaunch_exact {z s c vmId cpuId launch} :
-    guestMachineLaunch z s c vmId cpuId = some launch ↔
+def guestMachineLaunch := guestMachineLaunchAtPrivilege .system
+
+theorem guestMachineLaunchAtPrivilege_exact {mode z s c vmId cpuId launch} :
+    guestMachineLaunchAtPrivilege mode z s c vmId cpuId = some launch ↔
       ∃ host, (s.lokal c).virtHost = some (launch.core, host) ∧
         (s.lokal c).vms[vmId]? = some launch.vm ∧
         (launch.vm.vcpus.map VirtVcpu.id).idxOf? cpuId = some launch.index ∧
         launch.vm.vcpus[launch.index]? = some launch.cpu ∧
         MemFrame.virtCoreReady s c = true ∧ (s.lokal c).virtSupported z launch.vm.config = true ∧
-        launch.cpu.id = cpuId ∧ launch.cpu.privilege = .system ∧
+        launch.cpu.id = cpuId ∧ launch.cpu.privilege = mode ∧
         launch.cpu.pc < 2 ^ launch.cpu.width ∧
         bindVirtEntry z s c launch.core launch.vm.space launch.vm.config = some launch.entry := by
   constructor
   · intro run
-    unfold guestMachineLaunch at run
+    unfold guestMachineLaunchAtPrivilege at run
     obtain ⟨⟨core, host⟩, installed, run⟩ := Option.bind_eq_some_iff.mp run
     obtain ⟨vm, selected, run⟩ := Option.bind_eq_some_iff.mp run
     obtain ⟨index, indexed, run⟩ := Option.bind_eq_some_iff.mp run
@@ -66,11 +69,23 @@ theorem guestMachineLaunch_exact {z s c vmId cpuId launch} :
         (decide_eq_true_eq.mp valid).1, (decide_eq_true_eq.mp valid).2.1,
         (decide_eq_true_eq.mp valid).2.2, bound⟩
     · cases run
-  · rintro ⟨host, installed, selected, indexed, found, ready, supported, id, mode, pc, bound⟩
-    have checked : decide (launch.cpu.id = cpuId ∧ launch.cpu.privilege = .system ∧
-        launch.cpu.pc < 2 ^ launch.cpu.width) = true := decide_eq_true ⟨id, mode, pc⟩
-    simp only [guestMachineLaunch, installed, selected, indexed, found, Option.bind_eq_bind,
+  · rintro ⟨host, installed, selected, indexed, found, ready, supported, id, privilege, pc, bound⟩
+    have checked : decide (launch.cpu.id = cpuId ∧ launch.cpu.privilege = mode ∧
+        launch.cpu.pc < 2 ^ launch.cpu.width) = true := decide_eq_true ⟨id, privilege, pc⟩
+    simp only [guestMachineLaunchAtPrivilege, installed, selected, indexed, found, Option.bind_eq_bind,
       Option.bind_some, ready, supported, checked, Bool.and_self, if_true, bound]
+
+theorem guestMachineLaunch_exact {z s c vmId cpuId launch} :
+    guestMachineLaunch z s c vmId cpuId = some launch ↔
+      ∃ host, (s.lokal c).virtHost = some (launch.core, host) ∧
+        (s.lokal c).vms[vmId]? = some launch.vm ∧
+        (launch.vm.vcpus.map VirtVcpu.id).idxOf? cpuId = some launch.index ∧
+        launch.vm.vcpus[launch.index]? = some launch.cpu ∧
+        MemFrame.virtCoreReady s c = true ∧ (s.lokal c).virtSupported z launch.vm.config = true ∧
+        launch.cpu.id = cpuId ∧ launch.cpu.privilege = .system ∧
+        launch.cpu.pc < 2 ^ launch.cpu.width ∧
+        bindVirtEntry z s c launch.core launch.vm.space launch.vm.config = some launch.entry :=
+  guestMachineLaunchAtPrivilege_exact
 
 /-- Each guest byte must use its current loader grant. For the source rule the installed
     handle must also carry the booked right for this access. -/

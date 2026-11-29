@@ -90,6 +90,26 @@ private theorem guestSourceStep {k code host op c s w p u}
           (show copy.step k.plattform.ziel c s (.inr decision) [p] u from rule)
         cases List.singleton_inj.mp eq
         cases byte <;> exact ⟨guestSourceLow rfl rfl (fun _ => rfl), guestByteHidden _ _⟩
+    | createNestedVcpu vmId cpuId pc width =>
+      cases w with
+      | inr _ => exact False.elim rule
+      | inl _ =>
+        obtain ⟨_, _, eq, rfl⟩ :=
+          (show createNestedVcpuStep k.plattform.ziel vmId cpuId pc width c s [p] u from rule)
+        cases List.singleton_inj.mp eq
+        exact ⟨guestSourceLow rfl rfl (fun _ => rfl), rfl⟩
+    | enterNestedVm vmId cpuId =>
+      cases w with
+      | inl _ => exact False.elim rule
+      | inr decision =>
+        cases decision <;> try exact False.elim rule
+        case nested choice =>
+          obtain ⟨_, _, _, eq, action⟩ :=
+            (show nestedGuestStep k.plattform.ziel vmId cpuId c s choice [p] u from rule)
+          cases List.singleton_inj.mp eq
+          constructor
+          · cases action <;> exact guestSourceLow rfl rfl (fun _ => rfl)
+          · cases action <;> first | exact guestByteHidden _ _ | rfl
 
 theorem guestProgramFlussLokal (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) : FlussLokal (guestProgram k code host) := by
@@ -187,6 +207,42 @@ theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstructi
             cases byte <;>
               obtain ⟨_, outside, frame, _⟩ := GuestByteAccess.executeWith_iff.mp execute <;>
               rw [frame] <;> exact ⟨outside, rfl, id⟩
+        refine ⟨⟨?_, [], effects.2.1.trans (List.append_nil _).symm,
+          fun _ mem => (List.not_mem_nil mem).elim⟩, effects.2.2⟩
+        rw [effects.1]
+        exact fun _ mem => (List.not_mem_nil mem).elim
+      | createNestedVcpu vmId cpuId pc width =>
+        cases w with
+        | inr _ => exact False.elim impl
+        | inl _ =>
+          obtain ⟨frame, _, eq, rfl⟩ :=
+            (show createNestedVcpuStep k.plattform.ziel vmId cpuId pc width c s [_] _ from impl)
+          cases List.singleton_inj.mp eq
+          have graph : (frame.advance c s).graph = s.graph := rfl
+          obtain ⟨outside, _, rfl⟩ := guestInternalExact graph execute
+          refine ⟨⟨?_, [], (List.append_nil _).symm, fun _ mem => (List.not_mem_nil mem).elim⟩, id⟩
+          rw [outside]
+          exact fun _ mem => (List.not_mem_nil mem).elim
+      | enterNestedVm vmId cpuId =>
+        have effects : trace.aussen = [] ∧ next.buchung.wirkungen = s.buchung.wirkungen ∧
+            (OffeneGriffeEigen s → OffeneGriffeEigen next) := by
+          cases w with
+          | inl _ => exact False.elim impl
+          | inr decision =>
+            cases decision <;> try exact False.elim impl
+            case nested choice =>
+              obtain ⟨_, _, _, eq, action⟩ :=
+                (show nestedGuestStep k.plattform.ziel vmId cpuId c s choice [_] _ from impl)
+              cases List.singleton_inj.mp eq
+              have graph := action.graphEq
+              cases action with
+              | hypervisorByte _ _ _ _ | guestByte _ _ _ _ =>
+                obtain ⟨_, outside, frame, _⟩ := GuestByteAccess.executeWith_iff.mp execute
+                rw [frame]
+                exact ⟨outside, rfl, id⟩
+              | control _ _ | guestFault _ _ _ | guestExit _ _ _ _ | hostFault _ _ _ _ | hostExit _ _ _ _ | proceed _ =>
+                obtain ⟨outside, _, rfl⟩ := guestInternalExact graph execute
+                exact ⟨outside, rfl, id⟩
         refine ⟨⟨?_, [], effects.2.1.trans (List.append_nil _).symm,
           fun _ mem => (List.not_mem_nil mem).elim⟩, effects.2.2⟩
         rw [effects.1]

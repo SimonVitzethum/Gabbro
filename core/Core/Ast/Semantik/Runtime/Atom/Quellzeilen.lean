@@ -32,7 +32,8 @@ def Fragment.quellBeschriftung (p : Fragment) : Beschriftung where
 
 /-- Local observations use the declaration row at the frame's program counter. -/
 def Fragment.flussdaten (p : Fragment) : Beobachtung.Flussdaten Befehl Rahmen Zelle Int :=
-  { lokal := fun _ => ⟨1, fun _ => ∅, fun r _ =>
+  { ausgaben := Rahmen.ausgaben
+    lokal := fun _ => ⟨1, fun _ => ∅, fun r _ =>
       if p.hatGeheimeLokale then r.sicht p.quellBeschriftung else r⟩ }
 
 end Gabbro.Core.Ast.Semantik

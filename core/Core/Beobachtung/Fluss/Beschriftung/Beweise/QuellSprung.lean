@@ -38,6 +38,16 @@ theorem Fragment.pruefeQuellFluss_lokal (p : Fragment) (platform : Plattform)
     obtain ⟨pc, present⟩ := List.mem_iff_getElem?.mp member
     exact (flow pc f present).privat
 
+/-- The finite source check requires the integer read by each output to be public. -/
+theorem Fragment.emit_operand_oeffentlich (p : Fragment) {pc channel source : Nat}
+    (checked : p.pruefeFluss p.quellFlusszeilen = true)
+    (atPc : p.code[pc]? = some (.emit channel source)) :
+    oeffentlich (p.quellBeschriftung.lokal pc source) = true := by
+  have accepted := (endlicheFlussAussage_beweis p p.quellFlusszeilen).mp checked
+  have rule := accepted pc (.emit channel source) atPc
+  rw [p.quellFlusszeilen_deutung] at rule
+  exact rule.1
+
 def QuellSprungEtikettAussage : Prop :=
   (∀ (left right : Fragment) pc span,
     (∀ row ∈ left.lokalePegel, row.2.1 ≤ left.code.length) →

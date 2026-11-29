@@ -39,10 +39,35 @@ theorem geraete_laden_ledger_leer {k : Katalog} {scope : Gabbro.Core.Ast.Scope}
     exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · cases geladen
 
+private theorem geraete_startHandoff_gleich {k : Katalog} {scope : Gabbro.Core.Ast.Scope}
+    {locals : Gabbro.Core.Ast.Umgebung scope} {d : Denotation k scope} {s₁ s₂ : AussenStart}
+    (start : NiedrigGleich (d.unit locals) s₁ s₂) :
+    deviceHandoffValid d.binding s₁ = deviceHandoffValid d.binding s₂ := by
+  have visible {A : Type} (item : A) : sichtbar ((∅ : Etikett) ∪ ∅) item = some item := by
+    simp only [Finset.empty_union, sichtbar, oeffentlich, decide_eq_true_eq, ite_true]
+  have unmask (channel : Option Handle) :
+      channel.bind (fun h => sichtbar ((∅ : Etikett) ∪ ∅) h) = channel := by
+    cases channel <;> simp only [Option.bind_none, Option.bind_some, visible]
+  have outside : niedereAussensicht (.leer : Etiketten Nat) s₁.outside =
+      niedereAussensicht (.leer : Etiketten Nat) s₂.outside :=
+    congrArg (fun p => p.2.2.2.2) start
+  have objects : s₁.outside.objects = s₂.outside.objects := by
+    funext object
+    have seen := congrFun (congrArg Prod.fst outside) object
+    change sichtbar ((∅ : Etikett) ∪ ∅) (s₁.outside.objects object) =
+      sichtbar ((∅ : Etikett) ∪ ∅) (s₂.outside.objects object) at seen
+    simpa only [visible, Option.some.injEq] using seen
+  have channels : s₁.outside.channels = s₂.outside.channels := by
+    funext endpoint slot
+    have seen := congrFun (congrFun (congrArg (fun p => p.2.1) outside) endpoint) slot
+    change (s₁.outside.channels endpoint slot).bind (fun h => sichtbar ((∅ : Etikett) ∪ ∅) h) =
+      (s₂.outside.channels endpoint slot).bind (fun h => sichtbar ((∅ : Etikett) ∪ ∅) h) at seen
+    simpa only [unmask] using seen
+  simp only [deviceHandoffValid, AussenSicht.gueltig, AussenSicht.herkunft, objects, channels] <;> rfl
+
 /-- The two device loads coincide under a compared start: the load bytes and
     starts agree through the low environment projection, and the boot core
-    agrees through the low start projection. Hence both runs load the same
-    implementation state. -/
+    and admitted device handle agree through the low start projection. -/
 theorem geraete_laden_gleich {k : Katalog} {scope : Gabbro.Core.Ast.Scope}
     {locals : Gabbro.Core.Ast.Umgebung scope} {d : Denotation k scope}
     {h₁ h₂ : Umgebung} {s₁ s₂ : AussenStart}
@@ -69,6 +94,7 @@ theorem geraete_laden_gleich {k : Katalog} {scope : Gabbro.Core.Ast.Scope}
   have hcore : s₁.assignment 0 = s₂.assignment 0 := by
     simp only [hassign]
   have hmed : Gabbro.Core.Ast.LowLevel.medium s₁ = Gabbro.Core.Ast.LowLevel.medium s₂ := rfl
+  have hvalid := geraete_startHandoff_gleich (d := d) start
   have hbild_eq : (d.unit locals).bild = Gabbro.Core.Ast.LowLevel.image := rfl
   have hstarts_img : (h₁.lade Gabbro.Core.Ast.LowLevel.image).starts =
       (h₂.lade Gabbro.Core.Ast.LowLevel.image).starts := hbild_eq ▸ hstarts
@@ -80,21 +106,8 @@ theorem geraete_laden_gleich {k : Katalog} {scope : Gabbro.Core.Ast.Scope}
   have hbytes0_img : (h₁.lade Gabbro.Core.Ast.LowLevel.image).bytes 0 =
       (h₂.lade Gabbro.Core.Ast.LowLevel.image).bytes 0 := by
     simp only [hbytes_img]
-  simp only [Denotation.unit, Gabbro.Core.Ast.LowLevel.Device.unit] at ⊢
-  by_cases hcond : (h₁.lade Gabbro.Core.Ast.LowLevel.image).starts 0 = some 0 ∧
-      (h₁.lade Gabbro.Core.Ast.LowLevel.image).bytes 0 = some 0
-  · have hcond₂ : (h₂.lade Gabbro.Core.Ast.LowLevel.image).starts 0 = some 0 ∧
-        (h₂.lade Gabbro.Core.Ast.LowLevel.image).bytes 0 = some 0 := by
-      obtain ⟨hs, hb⟩ := hcond
-      exact ⟨hstarts0_img ▸ hs, hbytes0_img ▸ hb⟩
-    rw [if_pos hcond, if_pos hcond₂, hcore, hmed]
-  · have hcond₂ : ¬ ((h₂.lade Gabbro.Core.Ast.LowLevel.image).starts 0 = some 0 ∧
-        (h₂.lade Gabbro.Core.Ast.LowLevel.image).bytes 0 = some 0) := by
-      intro hcon
-      apply hcond
-      obtain ⟨hs, hb⟩ := hcon
-      exact ⟨hstarts0_img.trans hs, hbytes0_img.trans hb⟩
-    rw [if_neg hcond, if_neg hcond₂]
+  simp only [Denotation.unit, Gabbro.Core.Ast.LowLevel.Device.unit, hstarts0_img,
+    hbytes0_img, hcore, hmed, hvalid] <;> rfl
 
 /-- The strengthened coupling holds at cut zero for every compared device run:
     both runs load the same state, so the low prefixes, the public states, the

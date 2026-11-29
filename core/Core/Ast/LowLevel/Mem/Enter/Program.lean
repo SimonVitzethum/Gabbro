@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.GuestMachine
 public import Core.Ast.LowLevel.Mem.Enter.Interrupt
 public import Core.Ast.LowLevel.Mem.Enter.CopyProgress
+public import Core.Ast.LowLevel.Mem.Enter.Nested.Machine
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -16,6 +17,8 @@ inductive GuestInstruction where
   | enterVm (vmId cpuId : Nat)
   | injectInterrupt (vmId cpuId : Nat) (vector : UInt32)
   | copyVm (copy : GuestCopySpan)
+  | createNestedVcpu (vmId cpuId pc width : Nat)
+  | enterNestedVm (vmId cpuId : Nat)
 
 abbrev GuestProgramInstruction := Sum MemInstruction GuestInstruction
 abbrev GuestProgramChoice := Sum PUnit GuestDecision
@@ -48,11 +51,20 @@ def guestProgramRule (z : ZielDaten) :
       | .inr _ => False
     ⟨step, step⟩
   | .inr (.copyVm copy) => ⟨copy.step z, copy.step z⟩
+  | .inr (.createNestedVcpu vmId cpuId pc width) =>
+    let step := fun c s w plans next => match w with
+      | .inl _ => createNestedVcpuStep z vmId cpuId pc width c s plans next
+      | .inr _ => False
+    ⟨step, step⟩
+  | .inr (.enterNestedVm vmId cpuId) =>
+    ⟨nestedGuestProgramStep z vmId cpuId, nestedGuestProgramStep z vmId cpuId⟩
 
 def GuestInstruction.enabled (z : ZielDaten) (s : MemState) (c : Kontext) : GuestInstruction → Bool
   | .enterVm vmId cpuId => (guestMachineLaunch z s c vmId cpuId).isSome
   | .injectInterrupt vmId cpuId vector => (enqueueVirtualInterrupt z s c vmId cpuId vector).isSome
   | .copyVm _ => true
+  | .createNestedVcpu vmId cpuId pc width => (evaluateNestedVcpu z s c vmId cpuId pc width).isSome
+  | .enterNestedVm vmId cpuId => (nestedGuestLaunch z s c vmId cpuId).isSome
 
 def guestProgramHead (z : ZielDaten) (lookup : Nat → Option GuestProgramInstruction)
     (s : MemState) (c : Kontext) : Option GuestProgramInstruction :=
@@ -161,6 +173,23 @@ theorem guestProgramRule_bestimmt (z : ZielDaten) (op : GuestProgramInstruction)
         exact ⟨rfl, rfl⟩
       | inr _ => exact False.elim left
     | copyVm copy => exact copy.step_bestimmt z c s w plans plans' next next' left right
+    | createNestedVcpu vmId cpuId pc width =>
+      cases w with
+      | inl _ =>
+        obtain ⟨frame, eval, rfl, rfl⟩ :=
+          (show createNestedVcpuStep z vmId cpuId pc width c s plans next from left)
+        obtain ⟨other, eval', rfl, rfl⟩ :=
+          (show createNestedVcpuStep z vmId cpuId pc width c s plans' next' from right)
+        cases Option.some.inj (eval.symm.trans eval')
+        exact ⟨rfl, rfl⟩
+      | inr _ => exact False.elim left
+    | enterNestedVm vmId cpuId =>
+      cases w with
+      | inl _ => exact False.elim left
+      | inr decision =>
+        cases decision <;> try exact False.elim left
+        case nested choice =>
+          exact nestedGuestRule_bestimmt z vmId cpuId c s choice plans plans' next next' left right
 
 theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (op : GuestProgramInstruction) :
@@ -206,6 +235,24 @@ theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstructio
           (show copy.step k.plattform.ziel c s (.inr decision) [p] next from rule)
         cases (List.singleton_inj.mp list)
         exact byte.authorized _ rfl
+    | createNestedVcpu vmId cpuId pc width =>
+      cases w with
+      | inl _ =>
+        obtain ⟨_, _, eq, _⟩ :=
+          (show createNestedVcpuStep k.plattform.ziel vmId cpuId pc width c s [p] next from rule)
+        cases List.singleton_inj.mp eq
+        exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
+      | inr _ => exact False.elim rule
+    | enterNestedVm vmId cpuId =>
+      cases w with
+      | inl _ => exact False.elim rule
+      | inr decision =>
+        cases decision <;> try exact False.elim rule
+        case nested choice =>
+          obtain ⟨_, _, _, eq, action⟩ :=
+            (show nestedGuestStep k.plattform.ziel vmId cpuId c s choice [p] next from rule)
+          cases List.singleton_inj.mp eq
+          exact action.authorized _ rfl
 
 theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (vmId cpuId : Nat) :
@@ -232,6 +279,25 @@ theorem copyVm_progress (k : Katalog) (code : List GuestProgramInstruction)
     Ideal.RegelFortschritt (guestProgram k code host).system (.inr (.copyVm copy)) := by
   intro s c _
   exact Or.inl (guestCopyProgress copy k.plattform.ziel s c)
+
+theorem createNestedVcpu_progress (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) (vmId cpuId pc width : Nat) :
+    Ideal.RegelFortschritt (guestProgram k code host).system (.inr (.createNestedVcpu vmId cpuId pc width)) := by
+  intro s c head
+  have ready := guestProgramHead_checked head
+  change (evaluateNestedVcpu k.plattform.ziel s c vmId cpuId pc width).isSome = true at ready
+  obtain ⟨frame, evaluate⟩ := Option.isSome_iff_exists.mp ready
+  exact Or.inl ⟨.inl (), [plan], frame.advance c s, frame, evaluate, rfl, rfl⟩
+
+theorem nestedGuest_progress (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) (vmId cpuId : Nat) :
+    Ideal.RegelFortschritt (guestProgram k code host).system (.inr (.enterNestedVm vmId cpuId)) := by
+  intro s c head
+  have ready := guestProgramHead_checked head
+  change (nestedGuestLaunch k.plattform.ziel s c vmId cpuId).isSome = true at ready
+  obtain ⟨_, selected⟩ := Option.isSome_iff_exists.mp ready
+  obtain ⟨choice, plans, next, step⟩ := nestedGuestStep_progress selected
+  exact Or.inl ⟨.inr (.nested choice), plans, next, step⟩
 
 /-- In a prefix of ordinary instructions, the guest-capable machine selects exactly the same
     host instruction as the host-only machine, including shootdown handlers. -/

@@ -10,6 +10,7 @@ public import Core.Ast.ProgramRegistry.Forever
 public import Core.Ast.ProgramRegistry.Constant
 public import Core.Ast.ProgramRegistry.Function
 public import Core.Ast.ProgramRegistry.Unit
+public import Core.Ast.ProgramRegistry.Emit
 
 @[expose] public section
 

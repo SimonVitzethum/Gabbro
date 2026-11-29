@@ -76,6 +76,9 @@ def befehlZuCode : Befehl → Code
   | .prioritaet f0 => Code.pair (natZuCode 53) (Code.pair (natZuCode (Encodable.encode f0)) (Code.zero))
   | .sendeUnterbrechung f0 f1 => Code.pair (natZuCode 54) (Code.pair (natZuCode (Encodable.encode f0)) (Code.pair (natZuCode (Encodable.encode f1)) (Code.zero)))
   | .leiteLeitung f0 f1 f2 => Code.pair (natZuCode 55) (Code.pair (natZuCode (Encodable.encode f0)) (Code.pair (natZuCode (Encodable.encode f1)) (Code.pair (natZuCode (Encodable.encode f2)) (Code.zero))))
+  | .emit channel source => Code.pair (natZuCode 57)
+      (Code.pair (natZuCode (Encodable.encode channel))
+        (Code.pair (natZuCode (Encodable.encode source)) Code.zero))
 
 def befehlVonCodeA : Code → Option Befehl
   | Code.pair tag kids =>
