@@ -107,7 +107,7 @@ theorem sbRvRb {r w : SbRvEv} (h : Gabbro.Core.Speicher.Graph.rb sbRvGraph r w) 
 
 /-- The program-order-at-one-location edges of this graph. -/
 theorem sbRvPoLoc {a b : SbRvEv} (h : poLoc sbRvGraph sbRvWelt a b) :
-    (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2) := by
+    (a = ix ∧ b = a1) ∨ (a = ix ∧ b = b2) ∨ (a = iy ∧ b = a2) ∨ (a = iy ∧ b = b1) := by
   rcases h with ⟨p, o⟩
   revert p o
   cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab, Graph.ort, sbRvWelt, Welt.einfach] <;> decide
@@ -115,7 +115,7 @@ theorem sbRvPoLoc {a b : SbRvEv} (h : poLoc sbRvGraph sbRvWelt a b) :
 /-- With relaxed modes, no fences and no dependencies every preserved-order edge is program order
     at one location. -/
 theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) : poLoc sbRvGraph sbRvWelt a b :=
-  ppoNurPoLoc (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
+  ppoNurPoLoc sbRvGraph sbRvWelt (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
     (by intro e f; cases e <;> decide) (by intro e f; cases e <;> decide)
     (by intro e f; cases e <;> decide) (by intro e f; cases e <;> decide)
     (by intro e; cases e <;> simp only [sbRvGraph, sbRvLab]) h
@@ -127,7 +127,7 @@ theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
     · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases sbRvRb hrb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
-    · rcases sbRvPoLoc hpo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases sbRvPoLoc hpo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro a b h
     rcases h with hmo | hrfe | hrb | hppo
     · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
@@ -135,7 +135,7 @@ theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
       rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases sbRvRb hrb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases sbRvPpo hppo with hpol
-      rcases sbRvPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+      rcases sbRvPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
 
