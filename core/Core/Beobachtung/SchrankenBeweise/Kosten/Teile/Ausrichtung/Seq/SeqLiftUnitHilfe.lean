@@ -122,6 +122,25 @@ theorem schaetzeDekl_pos_local (d : Decl before after) : 1 ≤ schaetzeDekl d :=
       have h := declCode_pos_local (Decl.asyncFunction args)
       omega
 
+/-- The profile of a braced block ends with exactly one reserved tick for the
+    enclosing continuation. -/
+theorem bracedRestProfil_letzteZeile
+    {result : Option (Ty .value)} {before : Scope}
+    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
+    (body : BracedBlock result before) {rows : KostenRestProfil}
+    (profile : bracedRestProfil oracle pc tail body = some rows) :
+    rows[rows.length - 1]? = some (tail.zahle 1) := by
+  cases body with
+  | braces blk =>
+      simp only [bracedRestProfil] at profile
+      obtain ⟨innerRows, hinner, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have idx : (innerRows ++ [tail.zahle 1]).length - 1 = innerRows.length := by
+        simp only [List.length_append, List.length_singleton]
+        omega
+      rw [idx, List.getElem?_append_right (Nat.le_refl _)]
+      simp only [Nat.sub_self, List.getElem?_cons_zero]
+
 /-- Mapping a named-owner row list through a per-position owner does not
     change a list that already carries one owner everywhere. -/
 theorem mapSome_seq (owner : Option Identifier) (rows : List KostenRestZeile) :
