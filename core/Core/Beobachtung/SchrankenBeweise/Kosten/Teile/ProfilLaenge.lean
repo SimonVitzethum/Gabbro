@@ -42,7 +42,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
         (boundSchranke bound)).2
       cases hrs : bracedRestProfil oracle (pc + head.length) back body with
       | none =>
-        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind,
+        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind, Option.bind_some,
           Option.bind_none, Option.map_none]
       | some rs =>
         have hlen := bracedRestProfil_laenge_map oracle (pc + head.length) back body
@@ -72,7 +72,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
         (forSchranke lo hi)).2
       cases hrs : bracedRestProfil oracle (pc + head.length) back body with
       | none =>
-        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind,
+        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind, Option.bind_some,
           Option.bind_none, Option.map_none]
       | some rs =>
         have hlen := bracedRestProfil_laenge_map oracle (pc + head.length) back body
@@ -97,12 +97,12 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       cases hn : bracedRestProfil oracle
           (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no with
       | none =>
-        simp only [stmtRestProfil, hy, hn, Option.bind_eq_bind,
+        simp only [stmtRestProfil, hy, hn, Option.bind_eq_bind, Option.bind_some,
           Option.bind_none, Option.map_none]
       | some noRows =>
         cases hyes : schaetzeBracedBlock oracle yes with
         | none =>
-          simp only [stmtRestProfil, hy, hn, hyes, Option.bind_eq_bind,
+          simp only [stmtRestProfil, hy, hn, hyes, Option.bind_eq_bind, Option.bind_some,
             Option.bind_none, Option.map_none]
         | some yesCost =>
           cases hno : schaetzeBracedBlock oracle no with
@@ -139,7 +139,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       have har := Option.some.inj halen
       cases hac : schaetzeArme oracle arms with
       | none =>
-        simp only [stmtRestProfil, ha, hac, Option.bind_eq_bind,
+        simp only [stmtRestProfil, ha, hac, Option.bind_eq_bind, Option.bind_some,
           Option.bind_none, Option.map_none]
       | some armsCost =>
         simp only [stmtRestProfil, ha, hac, Option.bind_eq_bind,
@@ -254,7 +254,7 @@ theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) 
       | some left =>
         cases hrst : blockRestProfil oracle (pc + left.length) tail rest with
         | none =>
-          simp only [blockRestProfil, hc, hl, hrst, Option.bind_eq_bind,
+          simp only [blockRestProfil, hc, hl, hrst, Option.bind_eq_bind, Option.bind_some,
             Option.bind_none, Option.map_none]
         | some right =>
           have hllen := stmtRestProfil_laenge_map oracle pc (tail.zahle c) first
