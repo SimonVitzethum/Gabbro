@@ -295,6 +295,7 @@ private theorem trivialUnit_fair_verdraengt :
               simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne hk]
             rw [old, bootDispatch, if_neg (fun h => hk (Option.some.inj h))] at h
             cases h
+        | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
         | absturz crash =>
           have impossible := (crashFree 0).symm.trans crash.1.2
           cases impossible
@@ -347,6 +348,7 @@ private theorem trivialUnit_fair_verdraengt :
           have selected := pending.2.2.2.2
           rw [hwEq] at selected
           cases selected
+        | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
         | absturz crash =>
           have impossible := (crashFree (m + 1)).symm.trans crash.1.2
           cases impossible

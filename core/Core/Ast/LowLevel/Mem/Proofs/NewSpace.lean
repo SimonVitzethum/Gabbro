@@ -76,10 +76,11 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
           simp only [MemInstruction.interior, MemFrame.advance, MemFrame.installShootdown, localEq]
       · intro d
         cases f <;> try exact ends d
-        by_cases sameActor : d = c
-        · subst d
-          simp only [MemInstruction.interior, Function.update_self]
-        · simpa only [MemInstruction.interior, Function.update_of_ne sameActor] using ends d
+        all_goals
+          by_cases sameActor : d = c
+          · subst d
+            simp only [MemInstruction.interior, Function.update_self]
+          · simpa only [MemInstruction.interior, Function.update_of_ne sameActor] using ends d
       · cases f <;> exact initial
       · cases f <;> exact rights
       · cases f <;> exact loans
@@ -415,9 +416,14 @@ theorem guestSpaceHostIsolation_erfuellbar : GuestSpaceHostIsolationErfuellbarAu
         simp only [MemFrame.advance, Function.update_self, nextFrame]
         change ((s.lokal entryContext).spaces ++ [space])[slot]? = some space
         rw [List.getElem?_append_right (Nat.le_refl slot), Nat.sub_self] <;> rfl
-      exact ⟨k, pre ++ [.newGuestSpace tablesSlot], start, next.advance entryContext s, slot, space,
-        System.IErreichbar.schritt entryContext () _ reachable ideal, found, rfl,
-        guestSpaceHostIsolation _ _ _ _ _ found rfl⟩
+      let op := MemInstruction.newGuestSpace tablesSlot
+      let E := memProgram k (pre ++ [op])
+      let origin := (I.startzustand E start).2
+      have reached : E.system.IErreichbar origin (next.advance entryContext s) :=
+        System.IErreichbar.schritt (Sy := E.system) (s := s)
+          entryContext () [op.schrittPlan s entryContext] reachable ideal
+      exact ⟨k, pre ++ [op], start, next.advance entryContext s, slot, space, reached, found, rfl,
+        guestSpaceHostIsolation k.plattform.ziel _ entryContext slot space found rfl⟩
 
 theorem newGuestSpace_aussage : NewGuestSpaceAussage :=
   ⟨memObligationsKern_alle .newGuestSpace, newGuestSpaceMeaning,

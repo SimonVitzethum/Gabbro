@@ -155,6 +155,7 @@ theorem absturzNI : AbsturzNIAussage := by
   | kontext _ _ => cases formw
   | antwort _ => cases formw
   | interrupt _ => cases formw
+  | iommu _ _ => cases formw
   | absturz =>
     let E := p.einheit plattform
     let crashEvent : NiedrigesEreignis Ast.Semantik.Zelle Int PUnit Befehl := .katalog (.persistenz .crash)

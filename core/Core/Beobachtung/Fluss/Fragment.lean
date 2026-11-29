@@ -405,6 +405,8 @@ theorem rahmenschritt_koppelt
                         (List.cons.inj hplan₂).1, sameAction, softwareEq]
             | antwort a =>
               exact (keineAntwort₂ a sp₂ label₂).elim
+            | iommu _ _ =>
+              exact (Lauf.ohneIommu (p.einheit plattform) ρ₂ rfl label₂).elim
             | interrupt id =>
               cases step₂' with
               | schritt impl₂' =>

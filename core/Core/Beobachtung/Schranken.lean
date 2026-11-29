@@ -47,7 +47,8 @@ def Kontextkosten (ρ : Lauf E) (c : Kontext) (anfang laenge : Nat) : Nat :=
   I.zaehle (fun t =>
     match ρ.zeit.spur t with
     | some (.kontext d _, _) => decide (c = d)
-    | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+    | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _)
+    | some (.iommu .., _) | none => false)
     anfang laenge
 
 /-- A declared hold bound counts the owning context's steps while it continuously holds the lock.

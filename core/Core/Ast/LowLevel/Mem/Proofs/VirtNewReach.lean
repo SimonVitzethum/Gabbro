@@ -18,7 +18,7 @@ private def guestName : Identifier :=
       intro a h
       cases h⟩⟩
 
-private theorem virtSelected : Plattform.x86_64.katalog.enthaelt .virtUnit := by
+theorem virtSelected : Plattform.x86_64.katalog.enthaelt .virtUnit := by
   change Zeile.virtUnit ∈ Plattform.x86_64.zeilen
   apply List.mem_append_right
   apply List.mem_cons_of_mem
@@ -26,7 +26,30 @@ private theorem virtSelected : Plattform.x86_64.katalog.enthaelt .virtUnit := by
   apply List.mem_append_right
   exact List.Mem.head _
 
-theorem vmNew_erfuellbar : VmNewJointAussage := by
+def VmNewExitSetupAussage : Prop :=
+  ∀ available : Bool,
+    ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (start : AussenStart) (hw : HwLauf)
+      (scope : MemScope) (tree : MemTree .vmNew) (text : RawText)
+      (tables : Nat) (op : MemInstruction) (s : MemState) (frame : MemFrame),
+      let c := entryContext
+      let E := memProgram k [.newGuestSpace tables, op] (some (MemVirtHost.ofUnit h u))
+      let initial := (I.startzustand E start).2
+      let createSpur := (MemInstruction.newGuestSpace tables).schrittSpur initial c
+      let next := frame.advance c s
+      Hardware k h ∧ VirtUnitAussage k h u ∧ E.ZulStart h start ∧ hw.konform k h ∧
+      Annahme.Akzeptiert E ∧ BezeichnetMem k scope text (memUnit k op) .vmNew ∧
+      MemParse text tree ∧ elaborateMemIn k scope tree = some op ∧
+      (I.start E start).2 = .ok initial ∧ E.laden start (h.lade E.bild) = some initial ∧
+      I.Schritt memSetup E.system k hw 0 initial (.kontext c (), createSpur) s ∧
+      ImplSchritt memSetup E.system k hw 0 initial (.kontext c (), createSpur) s ∧
+      E.system.IErreichbar initial s ∧ E.system.ImplErreichbar initial s ∧
+      E.system.kopf s c = some op ∧ op.evaluate k.plattform.ziel s c = some frame ∧
+      I.Schritt memSetup E.system k hw 1 s (.kontext c (), op.schrittSpur s c) next ∧
+      ImplSchritt memSetup E.system k hw 1 s (.kontext c (), op.schrittSpur s c) next ∧
+      (next.lokal c).result = some (if available then .vm 0 else .virtUnsupported) ∧
+      op = .vmNew 0 [.hypercall, .halt] ∧ k.plattform.ziel.physicalBits = 52
+
+theorem vmNewExitSetup_erfuellbar : VmNewExitSetupAussage := by
   intro available
   let k := Plattform.x86_64.katalog
   let z := k.plattform.ziel
@@ -35,13 +58,13 @@ theorem vmNew_erfuellbar : VmNewJointAussage := by
     core == 0 && decide (VirtIntercept.hypercall ∈ config.intercepts) && available
   let unit : VirtUnit := ⟨supports, fun entry request result =>
     k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ supports entry.core entry.config = true ∧
-      result = entry.perform h.ziel request⟩
+      entry.permits h.ziel request result⟩
   let root : Strecke := ⟨0, 4096⟩
   let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [root],
     (fun _ => none), AussenSicht.leer⟩
-  let hw : HwLauf := ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik, (fun _ => false)⟩
   let scope : MemScope := { regionen := [], raeume := [guestName], marken := [] }
-  let clauses : List VirtInterceptClause := [.hypercall]
+  let clauses : List VirtInterceptClause := [.hypercall, .halt]
   let tree := MemTree.vmNew guestName clauses
   let create := MemInstruction.newGuestSpace 0
   let op := MemInstruction.vmNew 0 clauses
@@ -129,8 +152,18 @@ theorem vmNew_erfuellbar : VmNewJointAussage := by
     .schritt c () [create.schrittPlan s0 c] .start ⟨create, initialHead, rule0⟩,
     .schritt c () [create.schrittPlan s0 c] .start ⟨create, initialHead, rule0⟩, head, eval,
     .kontext rfl ready ⟨op, head, rule⟩ (op.vollzug frame 1 c s),
-    .kontext rfl ready ⟨op, head, rule⟩ (op.vollzug frame 1 c s), ?_⟩
+    .kontext rfl ready ⟨op, head, rule⟩ (op.vollzug frame 1 c s), ?_, rfl, rfl⟩
   simp only [MemFrame.advance, Function.update_self, frame, MemFrame.vmCreation, supported]
   cases available <;> rfl
+
+theorem vmNew_erfuellbar : VmNewJointAussage := by
+  intro available
+  obtain ⟨k, h, unit, start, hw, scope, tree, text, tables, op, s, frame,
+    hardware, row, admitted, conforms, accepted, denotes, parsed, elaborated, started, loaded,
+    idealFirst, implFirst, idealReach, implReach, head, eval, idealNew, implNew, result, _, _⟩ :=
+    vmNewExitSetup_erfuellbar available
+  exact ⟨k, h, unit, start, hw, scope, tree, text, tables, op, s, frame,
+    hardware, row, admitted, conforms, accepted, denotes, parsed, elaborated, started, loaded,
+    idealFirst, implFirst, idealReach, implReach, head, eval, idealNew, implNew, result⟩
 
 end Gabbro.Core.Ast.LowLevel

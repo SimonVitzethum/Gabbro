@@ -42,7 +42,7 @@ def AsyncPollPublicationBinding.atJoin {u : AsyncExecutorUnit capacity}
 
 /-- A joined child's real frame is available once its return has been committed.
     Pending data is visible during the waiting and notified phases. -/
-def AsyncPollReturnSite.published (site : AsyncPollReturnSite) (u : AsyncExecutorUnit capacity)
+noncomputable def AsyncPollReturnSite.published (site : AsyncPollReturnSite) (u : AsyncExecutorUnit capacity)
     (s : Zustand) : Option AsyncPublishedPoll :=
   match s.erzeuger (.faden site.child), site.output.result,
       (u.localState s).scheduler.phase site.task with

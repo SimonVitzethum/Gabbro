@@ -48,9 +48,9 @@ theorem MemKontrollgleich.head {s u : MemState} (same : MemKontrollgleich s u)
     (target : ZielDaten) (code : List MemInstruction) (c : Kontext) :
     memHead target code s c = memHead target code u c := by
   have handler : memHandlerHead code s c = memHandlerHead code u c := by
-    unfold memHandlerHead
+    unfold memHandlerHead memHandlerHeadFor
     cases c <;>
-      simp only [same.lokal, same.kerne, same.epoche, memDeliveredSend, same.zustellungen]
+      simp only [Bool.not_false, if_true, same.lokal, same.kerne, same.epoche, memDeliveredSend, same.zustellungen]
   unfold memHead
   rw [same.status]
   cases u.status c <;> try rfl
@@ -108,6 +108,7 @@ private theorem mem_questions_empty {k code hw t} {s next : MemState} {label : M
   | absturz crash =>
     rw [crash.genau.2]
     exact empty
+  | iommu dma => rw [dma.frame]; exact empty
 
 private theorem scheduledChoice {k code hw h t} {s next : MemState} {label : MemLabel}
     (valid : AngebotGueltig k h (hw.angebot t) (hw.interruptUrsprung t))
@@ -131,6 +132,7 @@ private theorem scheduledChoice {k code hw h t} {s next : MemState} {label : Mem
     simp only [quiet, Bool.false_eq_true, if_false, reserved, selected, Option.map_some, Option.getD_some]
   | absturz crash =>
     simp only [crash.1.2, if_true]
+  | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
 
 private theorem sameChoiceSuccessor {k code hw h t} {s next other : MemState} {left right : MemLabel}
     (valid : AngebotGueltig k h (hw.angebot t) (hw.interruptUrsprung t))
@@ -177,6 +179,9 @@ private theorem sameChoiceSuccessor {k code hw h t} {s next other : MemState} {l
       | absturz crashed' =>
         rw [crashed.genau.2, crashed'.genau.2]
         exact .refl _
+  | iommu _ _ =>
+    cases first with
+    | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
 
 private theorem public_core {k code h₁ h₂} {ρ₁ ρ₂ : Lauf (memProgram k code)}
     (pair : Vergleich (memProgram k code) h₁ h₂ ρ₁ ρ₂) (t : Nat) :
@@ -255,6 +260,7 @@ private theorem mirrorStep {k code h₁ h₂} {ρ₁ ρ₂ : Lauf (memProgram k 
         simp only [Gelegenheit.softwareAuswahl, Gelegenheit.zustellSignal, public_signals pair t]
       rw [installed]
       exact same.delivery equalMode core id irq actor nmi _ _
+  | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
   | absturz suffered =>
     have offered : AbsturzAngeboten k ρ₂.hw t :=
       ⟨suffered.1.1, (public_crash pair t).symm.trans suffered.1.2⟩

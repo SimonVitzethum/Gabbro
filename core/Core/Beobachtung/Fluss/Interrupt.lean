@@ -64,6 +64,7 @@ theorem interrupt_am_schnitt {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wa
         obtain ⟨rfl, spurGleich⟩ := interruptspur_gleich rfl h bereit
         exact ⟨_, label, spurGleich⟩
       | absturz h => exact (Bool.false_ne_true (normal.symm.trans h.1.2)).elim
+      | iommu dma => cases dma.1.2.2.2.2.1.symm.trans pending.2.2.2.2
 
 /-- A legal history can raise an IRQ and select that same pending IRQ at a later cut. -/
 theorem interrupt_angebot_erfuellbar (k : Katalog) (h : Umgebung) (irq : Unterbrechung)
@@ -76,7 +77,7 @@ theorem interrupt_angebot_erfuellbar (k : Katalog) (h : Umgebung) (irq : Unterbr
     | 1 => [.zustellen 0 (0, 0) irq]
     | _ + 2 => []
   let hw : HwLauf :=
-    ⟨fun t => ⟨none, fun c => decide (c = 0), signale t, fun _ => false, false, false, t⟩, h.politik⟩
+    ⟨fun t => ⟨none, fun c => decide (c = 0), signale t, fun _ => false, false, false, t⟩, h.politik, (fun _ => false)⟩
   refine ⟨hw, ⟨rfl, fun t => ⟨?_, ?_, ?_, ?_, ?_⟩⟩, rfl, rfl⟩
   · intro _ impossible
     cases impossible
