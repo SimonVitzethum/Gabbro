@@ -263,13 +263,13 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
       (r.setzeMass slot).maskiereFortsetzungen β := by
   unfold Rahmen.maskiereFortsetzungen
   unfold Rahmen.setzeMass
-  have hzahlL : ({ r with fortsetzungen := r.fortsetzungen.map (quellFortsetzungSicht β) } : Rahmen).zahl slot =
-      r.zahl slot := rfl
   cases hfun : r.funktion with
   | none =>
       simp only [hzahlL, zahl_maskiert, hfun, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some name =>
+      have hzahlL : ({ r with fortsetzungen := r.fortsetzungen.map (quellFortsetzungSicht β),
+        funktion := some name } : Rahmen).zahl slot = r.zahl slot := rfl
       cases hzahl : r.zahl slot with
       | none =>
           simp only [hzahlL, zahl_maskiert, hfun, hzahl, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
