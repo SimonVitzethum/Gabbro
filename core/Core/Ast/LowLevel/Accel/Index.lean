@@ -83,7 +83,7 @@ def AccelIndexTypeAussage : Prop :=
     (expr.offset : Int) ≤ (value : Int) ∧
       (value : Int) ≤ ((expr.scale * (size - 1) + expr.offset : Nat) : Int)
 
-theorem accelIndexType : AccelIndexTypeAussage := by
+theorem accelIndexType_bound : AccelIndexTypeAussage := by
   intro size expr context sizePositive inRange
   dsimp only
   have lowerNat : expr.offset ≤ accelIndexValue expr context := by
@@ -119,10 +119,12 @@ theorem accelIndex_satisfiable : AccelIndexSatisfiableAussage := by
   let expr : AccelIndexExpr := ⟨.lane, 2, 1⟩
   let context : LaneContext := ⟨3, 0, 0, 2⟩
   refine ⟨4, expr, context, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
+  · omega
   · simp only [expr, context, accelIndexBase]
+    omega
   · exact (accelIndexGuard 4 .lane context).mpr (by
-      simp only [expr, context, accelIndexBase])
+      simp only [expr, context, accelIndexBase]
+      omega)
   · simp only [expr, context, accelIndexValue, accelIndexBase]
     omega
   · simp only [expr, context, accelIndexValue, accelIndexBase]
@@ -133,7 +135,7 @@ def AccelIndexAussage : Prop :=
     AccelIndexPureAussage ∧ AccelIndexSatisfiableAussage
 
 theorem accelIndex_aussage : AccelIndexAussage :=
-  ⟨accelIndexGuard, accelIndexContext, accelIndexType, accelIndexPure,
+  ⟨accelIndexGuard, accelIndexContext, accelIndexType_bound, accelIndexPure,
     accelIndex_satisfiable⟩
 
 end Gabbro.Core.Ast.LowLevel
