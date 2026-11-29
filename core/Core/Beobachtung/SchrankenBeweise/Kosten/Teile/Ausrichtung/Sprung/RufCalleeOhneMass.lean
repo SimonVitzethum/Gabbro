@@ -50,7 +50,7 @@ private theorem tabelle_oracleGut_ohneMass (table : KostenTabelle) :
       subst v
       omega
 
-private theorem profilDaten_ohneMass {u : Ast.Unit} {d : Nat} {unitRows : List (Option KostenRestOrt)}
+theorem profilDaten_ohneMass {u : Ast.Unit} {d : Nat} {unitRows : List (Option KostenRestOrt)}
     (profile : unitRestProfil u d = some unitRows) :
     ∃ table main inner declRows,
       kostenEbene u d = some table ∧

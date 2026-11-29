@@ -418,7 +418,7 @@ public import Core.Ast.Aggregate.InternalState.Exits
 public import Core.Ast.Aggregate.InternalState.SourceFactsRegistry
 public import Core.Ast.Aggregate.InternalState.DirectExecution
 public import Core.Ast.Aggregate.InternalState.IndexRegistry
-public import Core.Ast.LowLevel.Proofs.DeviceBoundaryRegistry
+public import Core.Ast.LowLevel.Proofs.DeviceElse.BoundaryRegistry
 public import Core.Ast.Aggregate.InternalState.Beweise.BoundsUnit
 public import Core.Ast.Aggregate.InternalState.Beweise.BoundsErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement

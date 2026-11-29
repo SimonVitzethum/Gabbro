@@ -83,7 +83,7 @@ private theorem funktionsname_nodup_position (code : List Befehl)
 
 /-- A header emitted for the kernel found by the estimator carries that
     kernel's name and is followed immediately by its measure prologue. -/
-private theorem findeKern_prologMitKopf_body {before after : Scope}
+theorem findeKern_prologMitKopf_body {before after : Scope}
     {source : UnitBody before after} {name : Identifier} {kern : FunktionsKern}
     (found : findeKern source name = some kern) :
     ∃ (pre post : List Befehl) (header : Befehl),
@@ -137,7 +137,7 @@ theorem findeKern_prologMitKopf {u : Ast.Unit} {name : Identifier}
 theorem funktion_adresse_istKopfPosition (u : Ast.Unit) (r : Rahmen)
     (nodup : (programm u).funktionsnamen.Nodup) (herkunft : FunktionenHerkunft u r)
     {f : Funktion} (mem : f ∈ r.funktionen)
-    {pre post : List Befehl} {header : Befehl} {tail : List Befehl}
+    {pre : List Befehl} {header : Befehl} {tail : List Befehl}
     (layout : (programm u).code = (pre ++ [header]) ++ tail)
     (headName : Befehl.funktionsname header = some f.name.val) :
     f.adresse = pre.length + 1 := by

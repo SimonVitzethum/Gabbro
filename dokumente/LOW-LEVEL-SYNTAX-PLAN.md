@@ -191,7 +191,7 @@ send interrupt timer to core k;                    // inter-processor interrupt
 - An entry reachable from foreign code (`entry syscall`, `vm_exit`, `monitor_call`, a module or service entry
   called from outside the image) gets boundary code from the compiler: it switches to its own stack, reads only
   its declared arguments, copies shared input once, and clears every register that its declared result does not
-  contain before it returns or yields to foreign code. This carries `gabbro_robust` (PERFECT-MODEL §2.4): the
+  contain before it returns or yields to foreign code. This carries the hardware-only premise of PERFECT-MODEL §2.4: the
   foreign side may enter with any register and stack contents, in any order and reentrantly. Entries reached only
   from Gabbro code get no boundary code.
 
