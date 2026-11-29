@@ -158,7 +158,7 @@ theorem substring_operandPresence_ohne {capacity : Nat} {lo₁ hi₁ lo₂ hi₂
       (base.LeseAnforderungen env ++ first.LeseAnforderungen env ++ last.LeseAnforderungen env) :=
     traceMiddle.laedt allMid1
   have loadedRight : mid2.laedt (last.LeseAnforderungen env) := fun i v mem =>
-    allMid2 i v (by simp only [List.mem_append]; exact Or.inr (Or.inr mem))
+    allMid2 i v (by simp only [List.mem_append]; exact Or.inr mem)
   have mid2Active : mid2.Aktiv := traceMiddle.aktiv mid1Active
   have mid2PC : mid2.pc = (pre ++ left ++ middle).length := by
     simpa only [List.length_append] using traceMiddle.position
