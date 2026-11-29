@@ -36,6 +36,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.DepthSchluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.StrictDepth
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.FlagKern
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.ImRumpfWeiter
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.ProfilUpperFest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.IteSupplyFest
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
