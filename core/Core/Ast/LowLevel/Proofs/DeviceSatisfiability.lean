@@ -81,7 +81,7 @@ theorem registerTransition_erfuellbar : TransitionErfuellbarAussage := by
 private def mapped : LoanState :=
   ⟨readyState .ready, fun o =>
     if o = selectedDevice.object then some ⟨ownedRegion.handle, ownedRegion.extent, true, true⟩ else none,
-    fun _ => none⟩
+    fun _ => none, []⟩
 
 private def lentState : LoanState :=
   setLoan mapped owner selectedDevice.object 0 (.lending ownedRegion.loan)
@@ -180,8 +180,8 @@ theorem releaseQuarantine_erfuellbar : ReleaseQuarantineErfuellbarAussage := by
   · refine ⟨[ownedRegion], ?_, ?_, rfl⟩
     · exact ⟨ownedRegion.loan, GeraeteUebergang.quiesce rfl⟩
     · simp only [quarantinedState, List.filter_cons, List.filter_nil, Prod.fst, eq_self,
-        ite_true, List.map_cons, List.map_nil]
-  · simp only [target, returnRegion, List.not_mem_nil]
+        decide_true, ite_true, List.map_cons, List.map_nil]
+  · simp only [target, returnRegion, setLoan, quarantinedState, List.not_mem_nil]
   · dsimp only [target, returnRegion]
     exact Rechte.ausgeben_gueltig _ _
 
