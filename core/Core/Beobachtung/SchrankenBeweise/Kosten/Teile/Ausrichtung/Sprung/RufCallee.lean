@@ -92,6 +92,7 @@ theorem funktionEintritt_zeile_ist_tabelle
         unfold kostenEbene
         dsimp only
         simp only [clean, Bool.false_eq_true, if_false]
+        rfl
       have tableEq : table = (funktionsKerne u.2).map (fun (id, k) => (id, k.prologKosten)) :=
         Option.some.inj (by rw [← computed, basis])
       have lookupBasis : table.lookup name = some (fragmentKosten (measurePrologue (some m))) := by
