@@ -27,11 +27,13 @@ def schnittZielGut (code : List Befehl) : Prop :=
     (t = 0 ∨ ∃ prev, code[t - 1]? = some prev ∧ IstAnweisungsbefehl prev = true))
 
 theorem schnittZielGut.nil : schnittZielGut [] := by
+  unfold schnittZielGut
   constructor <;> intro i b lookup <;>
     simp only [List.getElem?_nil, reduceCtorEq] at lookup
 
 theorem schnittZielGut.ohneZiel (b : Befehl) (h : schnittSprungZiele b 0 = []) :
     schnittZielGut [b] := by
+  unfold schnittZielGut
   constructor
   · intro i cmd lookup t ht
     cases i with
@@ -56,6 +58,7 @@ theorem schnittZielGut.append {a b : List Befehl}
     (haB : schnittZieleBeschraenkt a) (ha : schnittZielGut a)
     (hbB : schnittZieleBeschraenkt b) (hb : schnittZielGut b) :
     schnittZielGut (a ++ b) := by
+  unfold schnittZielGut
   constructor
   · intro i cmd lookup t ht
     by_cases inside : i < a.length
@@ -122,6 +125,7 @@ theorem schnittZielGut.append {a b : List Befehl}
 theorem schnittZielGut.vonEndetAnGrenze {code : List Befehl}
     (pos : ∀ i b, code[i]? = some b → ∀ t ∈ schnittSprungZiele b i, 0 < t)
     (grenze : schnittEndetAnGrenze code) : schnittZielGut code := by
+  unfold schnittZielGut
   constructor
   · exact pos
   · intro i b lookup t ht
