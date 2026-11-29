@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
 public import Core.Ast.Semantik.Runtime.Atom.Rein
+import Core.Ast.Semantik.Runtime.Befehl
 
 @[expose] public section
 
@@ -27,6 +28,10 @@ def KostenMassEintrittAussage {P : Plattform} {u : UnitMitSchranken}
       ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
       pre.length ≤ (s'.lokal c).pc ∧
         (s'.lokal c).pc < pre.length + (expr 0 m.expression).code.length)
+
+private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
+    b.auswerten r live = b.auswerten r := by
+  cases b <;> rfl
 
 /-- A supplied entry cut with a crash-free prefix projects to the typed source
     prefix of the reached check. The local walk is obtained from the window. -/
@@ -67,8 +72,10 @@ theorem kostenMassQuellpraefix_vonEintritt {P : Plattform} {u : UnitMitSchranken
         some instruction := by
       simpa only [List.getElem?_append_right bounds.1] using prefixLookup
     have member : instruction ∈ (expr 0 m.expression).code := List.mem_of_getElem? operandLookup
-    exact Befehl.uebertrag_privat instruction ((expr_rein 0 m.expression) instruction member)
-      (s'.lokal c) s'.regionLive
+    intro value
+    simpa only [auswerten_live_unabhaengig] using
+      Befehl.uebertrag_privat instruction ((expr_rein 0 m.expression) instruction member)
+        (s'.lokal c) s'.regionLive value
   have equal : a + (t - a) = t := Nat.add_sub_of_le lower
   have walk : Rahmen.Lauf (pre ++ (expr 0 m.expression).code) (entry.lokal c) (s.lokal c) := by
     apply window.rahmenLauf loaded layout localStep (n := t - a)
