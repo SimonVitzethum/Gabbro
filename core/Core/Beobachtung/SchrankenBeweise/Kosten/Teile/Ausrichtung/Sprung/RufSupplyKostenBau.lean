@@ -127,6 +127,9 @@ private theorem rufName_callCode_letzte (call : DirectCall scope) (bind : Option
   have lastEq : (callCode call bind).code[(callCode call bind).code.length - 1]? =
       some (callInstruction call bind) := by
     simp only [callCode, Fragment.anhaengen, Fragment.einzel]
+    have lenEq : ((argsCode 0 call.args).code ++ [callInstruction call bind]).length = argLen + 1 := by
+      simp only [List.length_append, List.length_singleton, argLen]
+    rw [lenEq]
     have idx : argLen + 1 - 1 = argLen := by omega
     rw [idx, List.getElem?_append_right (Nat.le_refl _)]
     rfl
