@@ -141,7 +141,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
       have declLookup : ([head] ++ poll.code)[i]? =
           some (Befehl.definiere name ps res g skip m calls eff) := by
         simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-          List.singleton_append] using lookup
+          asyncFunctionFragment, List.singleton_append] using lookup
       rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at declLookup
       exact hb (i - 1) name ps res g skip m calls eff declLookup
   | constant cn ordinary written valid value static fits =>
@@ -163,7 +163,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         simp only [List.getElem?_cons_zero, Option.some.injEq] at declLookup
         cases declLookup
   | record exported cn fields valid distinct =>
-      have hkd : KeinDefiniereCode (decl (Decl.record exported cn fields valid distinct : Decl before after)).code := by
+      have hkd : KeinDefiniereCode (decl (Decl.record exported cn fields valid distinct)).code := by
         simp only [decl, Fragment.einzel, Fragment.mitScope_code]
         apply kdcVonListe
         intro b mem
@@ -172,7 +172,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         rfl
       exact hkd i name ps res g skip m calls eff lookup
   | tagged exported cn first tail valid distinct =>
-      have hkd : KeinDefiniereCode (decl (Decl.tagged exported cn first tail valid distinct : Decl before after)).code := by
+      have hkd : KeinDefiniereCode (decl (Decl.tagged exported cn first tail valid distinct)).code := by
         simp only [decl, Fragment.einzel, Fragment.mitScope_code]
         apply kdcVonListe
         intro b mem
@@ -181,7 +181,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         rfl
       exact hkd i name ps res g skip m calls eff lookup
   | table item =>
-      have hkd : KeinDefiniereCode (decl (Decl.table item : Decl before after)).code := by
+      have hkd : KeinDefiniereCode (decl (Decl.table item)).code := by
         simp only [decl, Fragment.einzel, Fragment.mitScope_code]
         apply kdcVonListe
         intro b mem
@@ -190,7 +190,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         rfl
       exact hkd i name ps res g skip m calls eff lookup
   | effectGroup item =>
-      have hkd : KeinDefiniereCode (decl (Decl.effectGroup item : Decl before after)).code := by
+      have hkd : KeinDefiniereCode (decl (Decl.effectGroup item)).code := by
         simp only [decl, Fragment.einzel, Fragment.mitScope_code]
         apply kdcVonListe
         intro b mem
@@ -199,7 +199,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         rfl
       exact hkd i name ps res g skip m calls eff lookup
   | environment cn abi row secret =>
-      have hkd : KeinDefiniereCode (decl (Decl.environment cn abi row secret : Decl before after)).code := by
+      have hkd : KeinDefiniereCode (decl (Decl.environment cn abi row secret)).code := by
         simp only [decl, Fragment.einzel, Fragment.mitScope_code]
         apply kdcVonListe
         intro b mem
