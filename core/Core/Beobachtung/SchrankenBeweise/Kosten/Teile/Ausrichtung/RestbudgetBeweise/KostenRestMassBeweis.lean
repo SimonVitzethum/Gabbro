@@ -370,6 +370,32 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
       nextValue + 1 ≤ currentValue := by
   obtain ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq⟩ :=
     unitRestProfil_zerlegung profile
+  have innerSome : ∃ t, inner = some t := by
+    cases inner with
+    | none =>
+      have depthZero : depth = 0 := blank rfl
+      omega
+    | some t => exact ⟨t, rfl⟩
+  obtain ⟨t, rfl⟩ := innerSome
+  have headBody : (unitBody u.2).code[pc]? = some (.pruefeMass slot) := by
+    have progEq : (programm u).code = (unitBody u.2).code ++ [.starte mainName, .ende] := by
+      rfl
+    rw [progEq] at head
+    by_cases within : pc < (unitBody u.2).code.length
+    · rwa [List.getElem?_append_left within] at head
+    · have pcBound : pc < (unitBody u.2).code.length + 2 := by
+        have b := (List.getElem?_eq_some_iff.mp head).1
+        simpa only [List.length_append, List.length_cons, List.length_nil] using b
+      have pcEq : pc = (unitBody u.2).code.length ∨ pc = (unitBody u.2).code.length + 1 := by omega
+      rcases pcEq with rfl | rfl
+      · rw [List.getElem?_append_right (Nat.le_refl _)] at head
+        simp at head
+      · rw [List.getElem?_append_right (by omega)] at head
+        simp at head
+  obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
+    declared, code, rowsEqDecl, preRowsLen, funProfile, position, zero⟩ :=
+    massPC_profile (some t) (1 + main + 1) u.2 headBody nodup hdecls
+  subst slot
   obtain ⟨row, nextRow, lastRow, firstRow, drop⟩ :=
     funktionRestProfil_abfallWert funProfile declared counts
   let prolog := (measurePrologue (some m)).code.length
