@@ -147,7 +147,9 @@ private theorem regWitnessElab : elaborateMem regWitnessScope regWitnessTree = s
   have hn : regWitnessScope.slotWert regLengthName = some regWitnessN := by
     change ([(regAddressName, regWitnessA), (regLengthName, regWitnessN)].find?
       (fun binding => binding.1.val == regLengthName.val)).map Prod.snd = some regWitnessN
-    have hne : regAddressName.val ≠ regLengthName.val := by decide
+    have hne : regAddressName.val ≠ regLengthName.val := by
+      intro equality
+      cases equality
     simp only [List.find?_cons, beq_self_eq_true, beq_eq_false_iff_ne.mpr hne, if_false, if_true,
       Option.map_some]
   have hh : regWitnessScope.ioHandler regOutsideName = some regWitnessHandler := by
