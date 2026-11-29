@@ -254,7 +254,7 @@ theorem eintrittArgumente_coldframe_none (r : Rahmen) (name : Identifier)
     r.eintrittArgumente [(AsyncColdCall.ofParameters name params).layout.type] = none := by
   unfold Rahmen.eintrittArgumente
   have notEmpty : [(AsyncColdCall.ofParameters name params).layout.type] ≠ ([] : List (Ty .value)) := by
-    simp
+    exact List.cons_ne_nil _ _
   simp only [notEmpty, if_false]
   have notOwned :
       ((AsyncColdCall.ofParameters name params).layout.type == (Ty.ownedRegion : Ty .value)) = false := by

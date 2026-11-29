@@ -16,11 +16,11 @@ public import Core.Ast.Inventory.All
   * `substrat`  - table/pointer access (`&T`, `p->f`, `p[i]`, table slots): waits for
                  the table substrate of the other agent, do not create here;
   * `pegel`    - `secret`/`public`/`release` levels: waits for the level design;
-  * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9),
+  * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32),
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 552 inventory entries: 87 covered, 205 productions, 260 open
-  (121 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
+  Counts over the 561 inventory entries: 87 covered, 205 productions, 269 open
+  (122 sofort, 9 substrat, 1 pegel, 137 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -141,6 +141,7 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L13.4", "4", "Decl / ExecTree", .sofort, "Module interface and module.check"⟩,
     ⟨"low.L13.5", "5", "Decl / ExecTree", .sofort, "compile inside the image"⟩,
     ⟨"low.L13.6", "6", "Decl / ExecTree", .sofort, "load module and unload"⟩,
+    ⟨"low.L13.7", "7", "Decl / ExecTree", .sofort, "update module with state migration"⟩,
     ⟨"low.L14.1", "1", "Decl / ExecTree", .sofort, "Flag declaration"⟩,
     ⟨"low.L14.2", "2", "Decl / ExecTree", .sofort, "Configuration declaration"⟩,
     ⟨"low.L14.3", "3", "Decl / ExecTree", .sofort, "Compile-time selection of items or statements"⟩,
@@ -303,6 +304,14 @@ def offenEntwurf : List OffeneForm :=
     ⟨"further.writer.mask", "Mask", "Stmt / Decl", .entwurf, "Exclude handler observation of a writer's broken state by a checked mask"⟩,
     ⟨"further.domain.declaration", "Declaration", "Stmt / Decl", .entwurf, "Declare a guest, process or compartment isolation domain"⟩,
     ⟨"further.domain.channel", "Channel", "Stmt / Decl", .entwurf, "Declare an authority-tracked channel between domains"⟩,
+    ⟨"further.fault.envelope", "Envelope", "Decl", .entwurf, "Select a fault envelope row of the platform"⟩,
+    ⟨"further.fault.type", "Type", "WrittenType", .entwurf, "Protected type: values carry a detecting, correcting or authenticating code"⟩,
+    ⟨"further.fault.variable", "Variable", "Stmt / Decl", .entwurf, "Protected variable: its storage in memory and spilled is coded"⟩,
+    ⟨"further.fault.region", "Region", "Decl", .entwurf, "Protected buffer region: every word coded"⟩,
+    ⟨"further.fault.heap", "Heap", "Decl", .entwurf, "Protected heap: every allocation and the allocator state coded"⟩,
+    ⟨"further.fault.function", "Function", "Decl", .entwurf, "Protected function: redundant execution with its frame and code protected"⟩,
+    ⟨"further.fault.block", "Block", "Stmt", .entwurf, "Protected block: redundant execution of a statement block"⟩,
+    ⟨"further.fault.channel", "Channel", "Stmt", .entwurf, "The else fault channel of a protected read or comparison"⟩,
     ⟨"planned.persistence.table", "Table", "Decl / Klausel (new)", .entwurf, "Declare a persistent table"⟩,
     ⟨"planned.persistence.static", "Static", "Decl / Klausel (new)", .entwurf, "Declare a persistent static place"⟩,
     ⟨"planned.persistence.flush", "Flush", "Decl / Klausel (new)", .entwurf, "Flush a persistent place under the selected persistence envelope"⟩,

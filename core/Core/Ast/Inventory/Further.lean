@@ -29,6 +29,14 @@ def further : List SurfaceForm :=
   ⟨"further.writer.invariant", "Declare an intermediate invariant inside a running writer", ⟨"dokumente/PLAN-COMPILER-READY.md", "B14"⟩, .m6f⟩,
   ⟨"further.writer.mask", "Exclude handler observation of a writer's broken state by a checked mask", ⟨"dokumente/PLAN-COMPILER-READY.md", "B14"⟩, .m6f⟩,
   ⟨"further.domain.declaration", "Declare a guest, process or compartment isolation domain", ⟨"dokumente/PLAN-COMPILER-READY.md", "B18"⟩, .m6f⟩,
-  ⟨"further.domain.channel", "Declare an authority-tracked channel between domains", ⟨"dokumente/PLAN-COMPILER-READY.md", "B18"⟩, .m6f⟩]
+  ⟨"further.domain.channel", "Declare an authority-tracked channel between domains", ⟨"dokumente/PLAN-COMPILER-READY.md", "B18"⟩, .m6f⟩,
+  ⟨"further.fault.envelope", "Select a fault envelope row of the platform", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.type", "Protected type: values carry a detecting, correcting or authenticating code", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.variable", "Protected variable: its storage in memory and spilled is coded", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.region", "Protected buffer region: every word coded", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.heap", "Protected heap: every allocation and the allocator state coded", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.function", "Protected function: redundant execution with its frame and code protected", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.block", "Protected block: redundant execution of a statement block", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.channel", "The else fault channel of a protected read or comparison", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩]
 
 end Gabbro.Core.Inventory
