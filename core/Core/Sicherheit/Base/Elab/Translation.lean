@@ -1,7 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Syntax
-import Core.Sicherheit.Base.Entries
+public import Core.Sicherheit.Base.Entries
 import Mathlib.Order.Defs.LinearOrder
 import Init.Omega
 
