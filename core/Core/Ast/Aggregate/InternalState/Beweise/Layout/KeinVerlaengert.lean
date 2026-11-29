@@ -64,6 +64,7 @@ private theorem ausdruck_keinVerlaengert (slot : Nat) (e : Expr scope type) :
         rcases step.2 (Rahmen.start []) with advances | stopped
         · rw [advances.2.2]
         · rw [stopped]
+          rfl
       have hlen := verlaengertGlobale_auswerten_laenge b (Rahmen.start [])
         (fun _ => false) hv
       rw [hglob] at hlen
@@ -98,10 +99,64 @@ private theorem call_keinVerlaengert (call : DirectCall scope) (bind : Option (T
 
 private theorem access_keinVerlaengert {before after} (form : Access before after) :
     KeinVerlaengertCode (accessCode form).code := by
-  cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel]
-  all_goals
-    apply_rules [KeinVerlaengertCode.append, ausdruck_keinVerlaengert, KeinVerlaengertCode.single]
-  all_goals rfl
+  cases form with
+  | load _ _ written _ region _ _ index mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+            (KeinVerlaengertCode.single
+              (b := .zugriff (.lade 0 region.index 0 written.type mode.modus)) rfl))
+          (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
+  | store region _ _ index value mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+            (ausdruck_keinVerlaengert 1 value))
+          (KeinVerlaengertCode.single
+            (b := .zugriff (.speichere region.index 0 1 mode.modus)) rfl)
+  | swap _ _ written _ region _ _ index value mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append
+            (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+              (ausdruck_keinVerlaengert 1 value))
+            (KeinVerlaengertCode.single
+              (b := .zugriff (.tausche 0 region.index 0 1 written.type mode.modus)) rfl))
+          (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
+  | vergleicheTausche _ _ written _ region _ _ index expected neu mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append
+            (KeinVerlaengertCode.append
+              (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+                (ausdruck_keinVerlaengert 1 expected))
+              (ausdruck_keinVerlaengert 2 neu))
+            (KeinVerlaengertCode.single
+              (b := .zugriff (.vergleicheTausche 0 region.index 0 1 2 mode.modus)) rfl))
+          (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
+  | holeUndAddiere _ _ written _ region _ _ index betrag mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append
+            (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+              (ausdruck_keinVerlaengert 1 betrag))
+            (KeinVerlaengertCode.single
+              (b := .zugriff (.holeUndAddiere 0 region.index 0 1 mode.modus)) rfl))
+          (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
+  | erwarte _ _ written _ region _ _ index marker mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+            (KeinVerlaengertCode.single
+              (b := .zugriff (.erwarte 0 region.index 0 marker written.type mode.modus)) rfl))
+          (KeinVerlaengertCode.single (b := .bindeWert 0 written.type false) rfl)
+  | veroeffentliche region _ _ index value mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append (ausdruck_keinVerlaengert 0 index)
+            (ausdruck_keinVerlaengert 1 value))
+          (KeinVerlaengertCode.single
+            (b := .zugriff (.veroeffentliche region.index 0 1 mode.modus)) rfl)
 
 private theorem keinVerlaengert_vonListe {code : List Befehl}
     (h : ∀ b ∈ code, verlaengertGlobale b = false) : KeinVerlaengertCode code := by
