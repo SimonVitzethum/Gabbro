@@ -77,8 +77,14 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
     · have within := (List.getElem?_eq_some_iff.mp lookup).1
       have idxBound : i - (measurePrologue measure).code.length <
           (bracedBlock body).code.length + 1 := by omega
-      simp only [List.map_append, List.length_map, KostenRestZeile.vor_laenge,
-        List.length_replicate] at here
+      simp only [List.map_append] at here
+      have prologPlacesLen :
+          (List.map (fun row => Option.map (KostenRestOrt.mk (some name)) row)
+            (List.map some ((⟨0, []⟩ : KostenRestZeile).vor
+              (measurePrologue measure).code.length))).length =
+            (measurePrologue measure).code.length := by
+        simp only [List.length_map, KostenRestZeile.vor_laenge]
+      rw [prologPlacesLen] at here
       rw [List.getElem?_append_right (by omega)] at here
       rw [List.getElem?_map, List.getElem?_replicate, if_pos idxBound] at here
       simp only [Option.map_none] at here
@@ -92,8 +98,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
       simp only [List.getElem?_cons_zero] at lookup
       have bEq : b = .rueckVoid := Option.some.inj lookup.symm
       subst b
-      simp only [kostenTaktart] at art
-      cases art
+      simp at art
 
 /-- The profile of one function supplies the static rows at every emitted loop
     test. At depth zero the body owns no row and the obligation is vacuous. -/
@@ -163,6 +168,6 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       have total := LoopTestSupplyOrt.append
         (tailPlaces := [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret' 
       simpa [List.map_append, Option.map_map, Function.comp_apply, List.append_assoc,
-        prologRows, prologPlaces, returnRow] using total
+        prologRows, prologPlaces, returnRow, Nat.add_assoc] using total
 
 end Gabbro.Core.Beobachtung
