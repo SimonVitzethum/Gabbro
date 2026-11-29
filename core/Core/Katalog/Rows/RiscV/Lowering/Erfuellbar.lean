@@ -131,7 +131,7 @@ theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
     poLoc RvScGraph RvScWelt a b := by
   rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
   · exact h1.2.1
-  · cases a <;> simp only [lese, RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq, false_and] at h2
+  · cases a <;> simp only [ppo2, lese, RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq, false_and] at h2
   · rcases h3.1 with hu | hs
     · cases a <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at hu
     · rcases hs with ⟨r, hpaar⟩
