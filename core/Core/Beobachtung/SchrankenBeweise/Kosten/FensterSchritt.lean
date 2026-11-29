@@ -60,7 +60,7 @@ theorem kontextkosten_fremderTakt {P : Plattform} {u : UnitMitSchranken}
       cases w
       have different : c ≠ d := fun same => foreign spurv (same ▸ event)
       simp only [decide_eq_false different, Bool.false_eq_true, ite_false, Nat.add_zero]
-    | antwort _ | interrupt _ | absturz =>
+    | antwort _ | interrupt _ | absturz | iommu _ _ =>
       simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
 
 /-- The tick cost of a crash-free interval follows from a potential consumed

@@ -168,30 +168,30 @@ theorem sperr_freigabe_aus_scheduler : SperrFreigabeAussage := by
         refine ⟨t + 1 - b, ?_⟩
         have hKT : ∀ m, Kontextkosten ρ h b m = I.zaehle (fun t => match ρ.zeit.spur t with
             | some (.kontext d _, _) => decide (h = d)
-            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) b m :=
+            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) b m :=
           fun m => rfl
         rw [hKT] at hn ⊢
         have hmt : (fun t => match ρ.zeit.spur t with
             | some (.kontext d _, _) => decide (h = d)
-            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false) t = true := by
+            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false) t = true := by
           simp only [hst, decide_eq_true_eq]
         have heq : n + ((t + 1 - b) - n) = t + 1 - b := by omega
         have hadd : I.zaehle (fun t => match ρ.zeit.spur t with
             | some (.kontext d _, _) => decide (h = d)
-            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
             b (n + ((t + 1 - b) - n)) =
             I.zaehle (fun t => match ρ.zeit.spur t with
               | some (.kontext d _, _) => decide (h = d)
-              | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+              | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
             b n + I.zaehle (fun t => match ρ.zeit.spur t with
               | some (.kontext d _, _) => decide (h = d)
-              | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+              | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
             (b + n) ((t + 1 - b) - n) :=
           zaehle_add _ _ _ _
         rw [heq] at hadd
         have h1 : 1 ≤ I.zaehle (fun t => match ρ.zeit.spur t with
             | some (.kontext d _, _) => decide (h = d)
-            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+            | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu _ _, _) | none => false)
             (b + n) ((t + 1 - b) - n) := by
           refine zaehle_ge_one_of_mem _ _ _ (t - (b + n)) ?_ ?_
           · omega
