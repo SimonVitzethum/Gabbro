@@ -13,7 +13,7 @@ open Gabbro.Core.Katalog
 
 /-- The admitted transfers and guards ignore the boot platform and the arrival regions. -/
 def linearRahmen (r : Semantik.Rahmen) : Semantik.Rahmen :=
-  { r with platform := .x86_64, arrivalRegions := [] }
+  { r with platform := .x86_64, arrivalRegions := [], kanaele := fun _ _ => none }
 
 theorem waechterLinear_klasse {b : Befehl} (allowed : waechterLinearBefehl b = true) :
     b.klasse = .lokal ∨ b.klasse = .ruf := by
