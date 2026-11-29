@@ -280,7 +280,7 @@ theorem Befehl.impl_aktion_stillOderFrage (b : Befehl) {c : Kontext} {s : Zustan
             have hqo' : o.frage = some q := by
               simpa [o] using hqo
             simp only [Operand.fragePlan, hqo']⟩
-      | verbrauche ziel =>
+      | verbrauche ziel elsePc =>
         left
         simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
           AussenfrageformKlasse] at h

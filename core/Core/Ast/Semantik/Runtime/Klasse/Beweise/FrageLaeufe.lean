@@ -112,7 +112,7 @@ theorem Befehl.impl_aussen_gleich (b : Befehl) {c : Kontext} {s : Zustand} {w : 
               exact (schrittform_aussen_gleich _ c s 0).2.1
             · subst u
               exact (schrittform_aussen_gleich _ c s v).2.2.1
-        | verbrauche ziel =>
+        | verbrauche ziel elsePc =>
             simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
               AussenfrageformKlasse] at impl
             obtain ⟨_, uEq⟩ := impl
@@ -308,7 +308,7 @@ theorem fragment_aktion_still_ohne_aussengriff (p : Fragment) (platform : Plattf
                 change Wirkungsklasse.befugt .frage
                   (Befehl.operand (Befehl.aussen (.frage ziel umgebung slot operation)) (s.lokal c)) s c
                 exact bef)
-        | verbrauche ziel =>
+        | verbrauche ziel elsePc =>
             simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
               AussenfrageformKlasse] at transfer
             obtain ⟨same, _⟩ := transfer

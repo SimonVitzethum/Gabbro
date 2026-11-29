@@ -13,9 +13,11 @@
               * `VerbraucheKlasseAussage`, `VerbrauchePrivatAussage`, `VerbraucheFehlerGrundAussage`;
               * `VerbraucheEinmalLesenAussage` (mittel): a valid answer moves the counter once, an
                 invalid answer not at all;
-              * `VerbraucheFehlerBeendetUebertragAussage` (mittel): a fitting ok answer writes exactly
-                its translated value and keeps the status; an untranslatable answer ends with
-                `beendet (.grund _)`;
+               * `VerbraucheFehlerBeendetUebertragAussage` (mittel, refuted): the old claim that an
+                 untranslatable answer ends with `beendet (.grund _)`;
+               * `VerbraucheFehlerElseAussage` (mittel): a fitting ok answer writes exactly its
+                 translated value and keeps the status; an untranslatable answer keeps the status
+                 and continues at the `elsePc` of the form;
               * `VerbraucheGueltigBeiCommitPflichtAussage` (mittel): an atomic ok answer is valid at
                 its commit and carries that evidence, an arbitrary change outside the stable objects
                 destroys it, and the step refuses an answer without it.
@@ -45,7 +47,7 @@ open Gabbro.Core.Ast.Semantik
 /-- **The class assignment of the outside forms.** Issuing is the question class, taking an answer is the
     consume class. Difficulty: leicht. Sketch: evaluate the classifier on both constructors. -/
 def VerbraucheKlasseAussage : Prop :=
-  AussenfrageformKlasse (.verbrauche 0) = .verbrauche ∧
+  AussenfrageformKlasse (.verbrauche 0 0) = .verbrauche ∧
     AussenfrageformKlasse (.frage 0 [] 0 .read) = .frage
 
 /-- **The consume step plans only the private action.** A form of the consume class has a total step
@@ -87,11 +89,9 @@ def VerbraucheEinmalLesenNichtTrivialAussage : Prop :=
   ∃ (ev : AntwortEreignis) (p : Plattform),
     ¬ AntwortEreignis.gueltigBeiCommit p ev ∧ ev.reply.result.isOk = true
 
-/-- **A fitting ok answer binds exactly the translated value; an untranslatable answer ends the
-    acting context with a reason exit.** With a valid answer the status is kept and the target slot
-    holds the value the declared return kind assigns to the answer; an answer that cannot be
-    translated ends with `beendet (.grund _)` and writes nothing. Difficulty: mittel. Sketch: unfold
-    `verbraucheNach`/`verbraucheSchreibe`, case on the guard and on `Antwort.uebersetzt`. -/
+/-- **The old termination claim, kept to record the semantic change.** It says an untranslatable
+    answer ends the acting context with a reason exit. The model now routes such an answer to its
+    `elsePc` continuation, so this statement is false; `verbraucheFehlerBeendet_refuted` proves it. -/
 def VerbraucheFehlerBeendetUebertragAussage : Prop :=
   ∀ (F : Schrittform) (c : Kontext) (s : Zustand) (a : AntwortEreignis),
     s.naechsteAntwort c = some a → AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a →
@@ -106,6 +106,26 @@ def VerbraucheFehlerBeendetUebertragAussage : Prop :=
       (F.verbraucheNach c s).status c = .beendet (.grund PUnit.unit) ∧
       (F.verbraucheNach c s).lokal = Function.update s.lokal c ((s.lokal c).weiter)
 
+/-- **A fitting ok answer binds exactly the translated value; an untranslatable answer continues at
+    the else position.** With a valid answer the status is kept and the target slot holds the value
+    the declared return kind assigns to the answer. An answer that cannot be translated is a failed
+    check of outside data: the status is kept, no slot is written and the program counter is set to
+    the form's `elsePc`; there is no reason exit. Difficulty: mittel. Sketch: unfold
+    `verbraucheNach`/`verbraucheSchreibe`, case on the guard and on `Antwort.uebersetzt`. -/
+def VerbraucheFehlerElseAussage : Prop :=
+  ∀ (F : Schrittform) (c : Kontext) (s : Zustand) (a : AntwortEreignis),
+    s.naechsteAntwort c = some a → AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a →
+    match Antwort.uebersetzt a.question a.reply with
+    | some v =>
+      (F.verbraucheNach c s).status c = s.status c ∧
+      (F.verbraucheNach c s).lokal =
+        Function.update s.lokal c
+          (verbraucheSchreibe (F.operand (s.lokal c)).ziel a.question (s.lokal c) a.reply) ∧
+      ((F.verbraucheNach c s).lokal c).temp (F.operand (s.lokal c)).ziel = some v
+    | none =>
+      (F.verbraucheNach c s).status c = s.status c ∧
+      (F.verbraucheNach c s).lokal c = { (s.lokal c) with pc := (F.operand (s.lokal c)).elsePc }
+
 /-- The matching binding case is jointly satisfiable with the guard. -/
 def VerbraucheFehlerBeendetUebertragErfuellbarAussage : Prop :=
   ∃ (ev : AntwortEreignis) (p : Plattform) (v : Dynamisch),
@@ -114,6 +134,12 @@ def VerbraucheFehlerBeendetUebertragErfuellbarAussage : Prop :=
 /-- The termination case is jointly satisfiable with the guard: a valid error answer translates
     to nothing, so the write case is not vacuous. -/
 def VerbraucheFehlerBeendetUebertragNichtTrivialAussage : Prop :=
+  ∃ (ev : AntwortEreignis) (p : Plattform),
+    AntwortEreignis.gueltigBeiCommit p ev ∧ Antwort.uebersetzt ev.question ev.reply = none
+
+/-- The else case is jointly satisfiable with the guard: a valid answer that translates to nothing
+    reaches the else continuation, so the else branch of the statement is not vacuous. -/
+def VerbraucheFehlerElseErfuellbarAussage : Prop :=
   ∃ (ev : AntwortEreignis) (p : Plattform),
     AntwortEreignis.gueltigBeiCommit p ev ∧ Antwort.uebersetzt ev.question ev.reply = none
 
@@ -151,7 +177,7 @@ def VerbraucheGueltigBeiCommitPflichtNichtTrivialAussage : Prop :=
 /-- **The pinned handover root of the consume-class step statements.** -/
 def VerbraucheSchrittAussagen : Prop :=
   VerbraucheKlasseAussage ∧ VerbrauchePrivatAussage ∧ VerbraucheFehlerGrundAussage ∧
-    VerbraucheEinmalLesenAussage ∧ VerbraucheFehlerBeendetUebertragAussage ∧
+    VerbraucheEinmalLesenAussage ∧ VerbraucheFehlerElseAussage ∧
     VerbraucheGueltigBeiCommitPflichtAussage ∧ VerbraucheWertErfuellbarAussage ∧
     VerbraucheWertNichtTrivialAussage
 
@@ -221,9 +247,9 @@ theorem verbraucheEinmalLesen_nichtTrivial : VerbraucheEinmalLesenNichtTrivialAu
       (hosted_nicht_stabil .x86_64 ⟨.hosted, 0⟩ rfl)
   · rfl
 
-/-- A fitting ok answer ends nothing, writes its translated value and keeps the status; an
-    untranslatable answer ends with a reason exit. -/
-theorem verbraucheFehlerBeendetUebertrag : VerbraucheFehlerBeendetUebertragAussage := by
+/-- A fitting ok answer writes its translated value and keeps the status; an untranslatable answer
+    keeps the status and continues at the `elsePc` of the form. -/
+theorem verbraucheFehlerElse : VerbraucheFehlerElseAussage := by
   intro F c s a ready hg
   simp only [Schrittform.verbraucheNach, ready, hg, if_true, if_false]
   cases h : Antwort.uebersetzt a.question a.reply with
@@ -235,8 +261,42 @@ theorem verbraucheFehlerBeendetUebertrag : VerbraucheFehlerBeendetUebertragAussa
         Function.update_self]
   | none =>
     refine ⟨?_, ?_⟩
-    · simp only [Zustand.verbrauche, Function.update_self]
     · simp only [Zustand.verbrauche]
+    · simp only [Zustand.verbrauche, Function.update_self]
+
+/-- The old termination claim is false: a valid error answer is taken but the acting context keeps
+    its running status instead of ending with a reason exit. The witness is the empty start with one
+    arrived error answer, so its premises hold jointly. -/
+theorem verbraucheFehlerBeendet_refuted : ¬ VerbraucheFehlerBeendetUebertragAussage := by
+  intro claimed
+  let handle : Handle := ⟨0, ⟨⟨.hosted, 0⟩, 0⟩, [.read]⟩
+  let q : Frage := ⟨.hosted, handle, [], .read⟩
+  let a : Antwort := ⟨handle.origin, [handle.origin], .error .staleOrDenied⟩
+  let c : Kontext := Kontext.faden 0
+  let ev : AntwortEreignis := ⟨0, c.nummer, 0, q, a⟩
+  let s : Zustand := Leerzustand.antwort ev
+  have ready : s.naechsteAntwort c = some ev := by
+    simp only [s, Zustand.naechsteAntwort, Zustand.angekommen, Zustand.antwort,
+      Leerzustand, Maschine.Zustand.start, c, ev, beq_self_eq_true, List.filter_cons_of_pos,
+      List.filter_nil, List.nil_append, List.append_nil, Nat.zero_add, List.getElem?_cons_zero]
+  have hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform ev := by
+    left
+    intro t mem
+    have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
+    subst singleton
+    exact List.mem_cons_self
+  have htr : Antwort.uebersetzt ev.question ev.reply = none := by
+    exact Antwort.uebersetzt_fehler q a .staleOrDenied rfl
+  let F : Schrittform := ⟨.verbrauche, fun _ => Operand.keiner, fun r _ _ => r⟩
+  have claim := claimed F c s ev ready hg
+  rw [htr] at claim
+  have hkeep : (F.verbraucheNach c s).status c = s.status c := by
+    simp only [F, Schrittform.verbraucheNach, ready, hg, htr, if_true, Zustand.verbrauche]
+  have hstatus : s.status c = .laeuft := by
+    simp only [s, Zustand.antwort, Leerzustand, Maschine.Zustand.start, startdaten, eintritt,
+      c, if_true]
+  rw [hkeep, hstatus] at claim
+  cases claim.1
 
 /-- The matching binding case is jointly satisfiable. -/
 theorem verbraucheFehlerBeendetUebertrag_erfuellbar :
@@ -268,6 +328,11 @@ theorem verbraucheFehlerBeendetUebertrag_nichtTrivial :
     exact List.mem_cons_self
   · exact Antwort.uebersetzt_fehler q a .staleOrDenied rfl
 
+/-- The else case is jointly satisfiable: the same valid error answer reaches the else branch of
+    the statement. -/
+theorem verbraucheFehlerElse_erfuellbar : VerbraucheFehlerElseErfuellbarAussage :=
+  verbraucheFehlerBeendetUebertrag_nichtTrivial
+
 /-- A hosted read is valid at commit. -/
 theorem verbraucheGueltigBeiCommitPflicht_erfuellbar :
     VerbraucheGueltigBeiCommitPflichtErfuellbarAussage :=
@@ -291,7 +356,7 @@ theorem verbraucheGueltigBeiCommitPflicht : VerbraucheGueltigBeiCommitPflichtAus
 /-- **The pinned root holds.** Every unit above is proved; none is a pinned handover now. -/
 theorem verbraucheSchrittAussagen : VerbraucheSchrittAussagen :=
   ⟨verbraucheKlasse, verbrauchePrivat, verbraucheFehlerGrund, verbraucheEinmalLesen,
-    verbraucheFehlerBeendetUebertrag, verbraucheGueltigBeiCommitPflicht,
+    verbraucheFehlerElse, verbraucheGueltigBeiCommitPflicht,
     verbraucheWert_erfuellbar, verbraucheWert_nichtTrivial⟩
 
 end Gabbro.Core.Aussenfrage
