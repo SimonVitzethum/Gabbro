@@ -3,7 +3,7 @@ module
 /-
   The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is
   stated. It is a TRACE semantics. A step records what happened and updates the state; it checks nothing.
-  The guarantees are predicates over runs (`Core.Ref.Properties`), so a run can violate them.
+  The guarantees are predicates over runs (`Core.Sicherheit.Ref.Properties`), so a run can violate them.
 -/
 
 @[expose] public section
@@ -14,6 +14,7 @@ namespace Gabbro.Core.Ref
 def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α → β :=
   fun x => if x = a then b else f x
 
+/-- An address. -/
 abbrev Loc := Nat
 abbrev Ctx := Nat
 abbrev Domain := Nat
@@ -26,16 +27,23 @@ inductive Kind where
   | nonce
   deriving DecidableEq
 
-/-- A memory cell: value, owner, generation, label, kind; `live` is false after a free. -/
+inductive CellState where
+  | live
+  | freed
+  | quarantined
+  deriving DecidableEq
+
+/-- An allocation `[base, base + size)` with owner, generation, label, kind and (for keys) purpose. -/
 structure Cell where
-  value : Nat
+  size : Nat
   owner : Domain
   gen : Nat
   label : Label
   kind : Kind
-  live : Bool
+  purpose : Nat
+  state : CellState
 
-/-- The authority to one location in one generation. -/
+/-- A handle: the authority to the allocation at `loc` in one generation. -/
 structure Cap where
   loc : Loc
   gen : Nat
@@ -74,7 +82,7 @@ def AccessKind.writes : AccessKind → Bool
   | .read => false
   | _ => true
 
-/-- An RC11 access event; a read names the write event it reads from. -/
+/-- An RC11 access event at an address; a read names the write event it reads from. -/
 structure Event where
   ctx : Ctx
   kind : AccessKind
@@ -90,88 +98,96 @@ structure Msg where
   payload : Nat
   deriving DecidableEq
 
-/-- One step: it records an event and a duration; nothing is checked. -/
+/-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
 inductive Step where
-  | alloc (c : Ctx) (loc : Loc) (label : Label) (kind : Kind) (dur : Nat)
-  | free (c : Ctx) (loc : Loc) (dur : Nat)
-  /-- An access; `valueLabel` is the label of a written value, `answerUsed` the answer an effect depends on. -/
-  | access (c : Ctx) (ev : Event) (valueLabel : Label) (answerUsed : Option Msg) (dur : Nat)
+  | alloc (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
+  | free (c : Ctx) (via : Cap) (dur : Nat)
+  /-- An access through the handle `via`. -/
+  | access (c : Ctx) (via : Cap) (ev : Event) (authBy : Option Msg) (dur : Nat)
   /-- A send to a party that may read data up to `channel`; `released` marks a declared release. -/
-  | send (c : Ctx) (m : Msg) (channel : Label) (released : Bool)
+  | send (c : Ctx) (m : Msg) (channel : Label) (released : Bool) (authBy : Option Msg)
   | recv (c : Ctx) (m : Msg)
-  | grant (c d : Ctx) (cap : Cap)
+  /-- A grant moves the handle from `c` to `d`. -/
+  | grant (c d : Ctx) (cap : Cap) (authBy : Option Msg)
+  | quarantine (c : Ctx) (via : Cap)
+  | endCtx (c : Ctx)
+  | spawn (c c' : Ctx) (d : Domain)
+  | join (c c' : Ctx)
+  | switchDomain (c : Ctx) (d : Domain)
   | clockRead (c : Ctx) (observed : Nat)
-  /-- A cryptographic operation using a key cell and, if given, a nonce cell. -/
-  | crypto (c : Ctx) (key : Loc) (nonce : Option Loc) (dur : Nat)
+  /-- A cryptographic operation with a key handle, an optional nonce cell, the purpose it is used for and
+      the outside answer that chose its algorithm, if any. -/
+  | crypto (c : Ctx) (key : Cap) (nonce : Option Loc) (purpose : Nat) (algoFrom : Option Msg) (dur : Nat)
+  /-- The sanctioned way for a key to leave: wrapped into the cell at `dest`. -/
+  | wrap (c : Ctx) (key : Cap) (dest : Loc)
 
-/-- The state. `dom` gives the domain of a context; `elapsed` is the summed duration per domain. -/
+/-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
+    per domain, `noncesSeen` the (key, nonce value) pairs used. -/
 structure State where
-  mem : Loc → Option Cell
+  cells : Loc → Option Cell
+  word : Loc → Nat
   held : Ctx → List Cap
   dom : Ctx → Domain
+  ended : Ctx → Bool
   events : List Event
   answered : List Msg
   elapsed : Domain → Nat
-  nonceUses : Loc → Nat
+  noncesSeen : List (Loc × Nat)
 
 def State.empty (dom : Ctx → Domain) : State where
-  mem := fun _ => none
+  cells := fun _ => none
+  word := fun _ => 0
   held := fun _ => []
   dom := dom
+  ended := fun _ => false
   events := []
   answered := []
   elapsed := fun _ => 0
-  nonceUses := fun _ => 0
-
-def Step.actor : Step → Option Ctx
-  | .alloc c .. => some c
-  | .free c .. => some c
-  | .access c .. => some c
-  | .send c .. => some c
-  | .recv c .. => some c
-  | .grant c .. => some c
-  | .clockRead c .. => some c
-  | .crypto c .. => some c
+  noncesSeen := []
 
 def Step.dur : Step → Nat
-  | .alloc _ _ _ _ d => d
+  | .alloc _ _ _ _ _ _ d => d
   | .free _ _ d => d
   | .access _ _ _ _ d => d
-  | .crypto _ _ _ d => d
+  | .crypto _ _ _ _ _ d => d
   | _ => 0
+
+/-- Charge the duration of a step to the domain of its context. -/
+def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
+  { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
 /-- The state after one step. -/
 def Step.apply (s : State) : Step → State
-  | .alloc c loc label kind dur =>
-      let gen := match s.mem loc with
-        | none => 0
-        | some cell => cell.gen + 1
-      { s with
-        mem := upd s.mem loc
-          (some { value := 0, owner := s.dom c, gen := gen, label := label, kind := kind, live := true })
-        held := upd s.held c ({ loc := loc, gen := gen, write := true } :: s.held c)
-        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
-  | .free c loc dur =>
-      { s with
-        mem := upd s.mem loc ((s.mem loc).map fun cell => { cell with live := false })
-        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
-  | .access c ev _ _ dur =>
-      { s with
+  | .alloc c base size label kind purpose dur =>
+      let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
+      ({ s with
+        cells := upd s.cells base (some
+          { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
+            state := .live })
+        held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
+  | .free c via dur =>
+      ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed }) }).charge c dur
+  | .access c _ ev _ dur =>
+      ({ s with
         events := s.events ++ [ev]
-        mem := if ev.kind.writes then
-            upd s.mem ev.loc ((s.mem ev.loc).map fun cell => { cell with value := ev.value })
-          else s.mem
-        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word }).charge c dur
   | .send .. => s
   | .recv _ m => { s with answered := s.answered ++ [m] }
-  | .grant _ d cap => { s with held := upd s.held d (cap :: s.held d) }
+  | .grant c d cap _ =>
+      { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
+  | .quarantine _ via =>
+      { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
+  | .endCtx c => { s with ended := upd s.ended c true }
+  | .spawn _ c' d => { s with dom := upd s.dom c' d }
+  | .join .. => s
+  | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s
-  | .crypto c _ nonce dur =>
-      { s with
-        nonceUses := match nonce with
-          | none => s.nonceUses
-          | some n => upd s.nonceUses n (s.nonceUses n + 1)
-        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+  | .crypto c key nonce _ _ dur =>
+      ({ s with
+        noncesSeen := match nonce with
+          | none => s.noncesSeen
+          | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
+  | .wrap .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
@@ -197,7 +213,7 @@ inductive HB (es : List Event) : Nat → Nat → Prop
   | sw {i j} : Sw es i j → HB es i j
   | trans {i j k} : HB es i j → HB es j k → HB es i k
 
-/-- Two events of different contexts conflict on a location when one writes it. -/
+/-- Two events of different contexts conflict on an address when one writes it. -/
 def Conflict (a b : Event) : Prop :=
   a.loc = b.loc ∧ a.ctx ≠ b.ctx ∧ (a.kind.writes = true ∨ b.kind.writes = true)
 
