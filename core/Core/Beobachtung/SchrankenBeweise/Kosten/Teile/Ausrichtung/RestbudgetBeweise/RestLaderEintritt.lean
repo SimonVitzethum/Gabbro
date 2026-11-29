@@ -49,7 +49,7 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
   simp only [Option.bind_some]
   refine ⟨v, rfl, ?_⟩
   have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
-    (table := derived) (main := main) computed found (counts := fun _ => none)
+    (table := derived) (main := main) computed found (counts := fun _ => none) (v := v)
   rw [entryEq] at bound
   exact (rowBound definedV).trans bound
 
