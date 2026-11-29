@@ -37,8 +37,8 @@ def KeinColonOpt : Option Dynamisch → Prop
 private theorem keinColonTy_cold (layout : AsyncFrameLayout) :
     ¬ KeinColonTy layout.type := by
   intro clean
-  dsimp only [KeinColonTy, AsyncFrameLayout.type, variantValueType] at clean
-  dsimp only [AsyncFrameLayout.tag] at clean
+  simp only [KeinColonTy, AsyncFrameLayout.type, variantValueType,
+    AsyncFrameLayout.tag] at clean
   exact clean layout.name.val rfl
 
 private theorem keinColonTy_ungleich (ty : Ty .value) (layout : AsyncFrameLayout)
@@ -47,10 +47,18 @@ private theorem keinColonTy_ungleich (ty : Ty .value) (layout : AsyncFrameLayout
   rw [same] at clean
   exact keinColonTy_cold layout clean
 
+private theorem tyFits_variant_eq {ty : Ty .value} {layout : AsyncFrameLayout}
+    (h : tyFits ty layout.type = true) : ty = layout.type := by
+  dsimp only [AsyncFrameLayout.type, variantValueType] at h
+  cases ty <;> simp only [tyFits] at h
+  all_goals
+    first | cases h | exact of_decide_eq_true h
+
 private theorem tyFits_cold_false (ty : Ty .value) (layout : AsyncFrameLayout)
     (clean : KeinColonTy ty) : tyFits ty layout.type = false := by
-  cases ty <;> apply Bool.eq_false_iff.mpr <;> intro trueFit <;>
-    apply (keinColonTy_ungleich _ layout clean) <;> exact of_decide_eq_true trueFit
+  apply Bool.eq_false_iff.mpr
+  intro trueFit
+  exact keinColonTy_ungleich ty layout clean (tyFits_variant_eq trueFit)
 
 /-- Direct call arguments whose types are source-shaped cannot match the
     generated cold-frame parameter of an asynchronous head. -/
@@ -88,10 +96,10 @@ theorem rufe_coldframe_halt (frame : Rahmen) (name : Identifier)
     (frame.ruf name args bind).stopp.isSome = true := by
   cases found : Funktion.finde frame.funktionen name with
   | none =>
-      simp only [Option.map_none] at registered
+      simp only [found, Option.map_none] at registered
       cases registered
   | some callee =>
-      simp only [Option.map_some] at registered
+      simp only [found, Option.map_some] at registered
       have parameter : callee.parameter = [layout.type] := Option.some.inj registered
       apply ruf_halt_beiKeinenArgumenten frame name args bind callee found
       rw [parameter]
