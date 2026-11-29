@@ -94,7 +94,8 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       apply reach
       simp only [Befehl.auswerten] at ok ⊢
       cases ht : (r.temp src).bind alsBoolean with
-      | none => simp_all at ok
+      | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
       | some test =>
           simp only [ht, Id.run, typSprungZiele, List.mem_cons, List.mem_singleton,
             List.not_mem_nil, or_false, hpc]
@@ -104,10 +105,12 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
             omega
           · simp only [Bool.not_true, if_false]
             cases hc : r.zaehler r.pc with
-            | none => simp_all at ok
+            | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
             | some n =>
                 cases n with
-                | zero => simp_all at ok
+                | zero => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
                 | succ n =>
                     simp only [hc]
                     omega
@@ -115,11 +118,13 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
-      | none => simp_all at ok
+      | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
       | some current =>
           simp only [hc]
           cases hu : r.obergrenzen r.pc with
-          | none => simp_all at ok
+          | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
           | some upper =>
               simp only [hu]
               unfold Rahmen.pass at ⊢ ok
@@ -129,10 +134,12 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 simp only [hdec, Bool.not_true, if_false, typSprungZiele, List.mem_cons,
                   List.mem_singleton, List.not_mem_nil, or_false, hpc]
                 cases hz : r.zaehler r.pc with
-                | none => simp_all at ok
+                | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
                 | some n =>
                     cases n with
-                    | zero => simp_all at ok
+                    | zero => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
                     | succ n =>
                         simp
                         omega
@@ -145,12 +152,14 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
-      | none => simp_all at ok
+      | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
       | some current =>
           simp only [hc]
           cases hv : wertIn index (Ganzzahl.pack ⟨current.zahl.wert + 1, current.zahl.wert + 1,
               Zahl.literal (current.zahl.wert + 1)⟩) with
-          | none => simp_all at ok
+          | none => simp only [Rahmen.halt, reduceCtorEq, Bool.false_eq_true, Bool.true_eq_false,
+              if_false, if_true] at ok
           | some v =>
               simp only [hv, typSprungZiele, List.mem_singleton, hpc]
               omega
