@@ -73,14 +73,15 @@ theorem VorSupplySuffix.append {codeL codeR : List Befehl}
       rw [pcEq]
       exact member
     have lowerPlaces : placesL.length ≤ i := by simpa only [lenL] using lower
+    have headR' : codeR[i - placesL.length]? = some b := by simpa only [lenL] using headR
     have placeR : placesR[i - placesL.length]? = some (some p) := by
       rw [List.getElem?_append_right lowerPlaces] at place
       exact place
     have advance' : pcStart + placesL.length < target := by
       rw [lenL]
-      exact advance
+      omega
     obtain ⟨p', found, sprung⟩ :=
-      stepR (i - placesL.length) b target p headR art member' advance' placeR
+      stepR (i - placesL.length) b target p headR' art member' advance' placeR
     refine ⟨p', ?_, sprung⟩
     rw [List.append_assoc, List.getElem?_append_right (by omega : placesL.length ≤ target - pcStart)]
     have idx : target - pcStart - placesL.length = target - (pcStart + placesL.length) := by omega
@@ -95,6 +96,7 @@ theorem VorSupplySuffix.keinNamed {code : List Befehl} {places suffix : List (Op
     VorSupplySuffix code places suffix pcStart counts := by
   refine ⟨len, ?_⟩
   intro i b target p head art member advance place
+  have iLt : i < code.length := (List.getElem?_eq_some_iff.mp head).1
   have inside : i < places.length := by omega
   rw [allNone i inside] at place
   cases place
@@ -165,12 +167,13 @@ theorem VorSupplySuffixPlain.append {codeL codeR : List Befehl}
       rw [pcEq]
       exact member
     have lowerRows : rowsL.length ≤ i := by simpa only [lenL] using lower
+    have headR' : codeR[i - rowsL.length]? = some b := by simpa only [lenL] using headR
     have hereR : rowsR[i - rowsL.length]? = some row := by
       rw [List.getElem?_append_right lowerRows] at here
       exact here
     obtain ⟨row', found, drop⟩ :=
-      stepR (i - rowsL.length) b target row headR art member'
-        (by rw [lenL]; exact advance) hereR
+      stepR (i - rowsL.length) b target row headR' art member'
+        (by rw [lenL]; omega) hereR
     refine ⟨row', ?_, drop⟩
     rw [List.append_assoc, List.getElem?_append_right (by omega : rowsL.length ≤ target - pcStart)]
     have idx : target - pcStart - rowsL.length = target - (pcStart + rowsL.length) := by omega
