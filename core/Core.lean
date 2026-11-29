@@ -11,6 +11,7 @@ public import Core.Katalog.Rows.Semantik
 public import Core.Katalog.Rows.Beweise
 public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Katalog.Rows.Attestation
+public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufZielBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufEintrittAdresse
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCalleeTiefe
@@ -38,6 +39,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEn
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
+public import Core.Ast.LowLevel.Dma.Value
+public import Core.Ast.LowLevel.Dma.Proofs
 public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
 public import Core.Katalog.Rows.Aussage
