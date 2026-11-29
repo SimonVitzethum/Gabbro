@@ -217,6 +217,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     subst place
                     simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen, befehlKosten,
                       Wirkungsklasse.kostenZeile_kosten, List.map_nil, List.sum_nil, Nat.add_zero]
+                    trace_state
                     omega
                 | step first rest =>
                     simp only at hdecls
@@ -225,7 +226,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     obtain ⟨right, rightProfile, sameRows'⟩ := Option.bind_eq_some_iff.mp tailProfile
                     cases sameRows'
                     have firstLen : 0 < (decl first).code.length := decl_code_pos first
-                    have inFront : 0 < declRows.length := by omega
+                    have inFront : 0 < (left ++ right).length := by omega
                     rw [List.getElem?_append_left inFront] at hslot
                     have leftLength : left.length = (decl first).code.length :=
                       declRestProfil_laenge inner 0
