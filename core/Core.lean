@@ -44,6 +44,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Funktio
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Rueckschritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzelschritte
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.LinearOhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenTestWiderlegung
