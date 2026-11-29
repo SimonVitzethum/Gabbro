@@ -43,16 +43,18 @@ def ProtocolRunSatisfiableAussage : Prop :=
 
 theorem protocolRun_satisfiable : ProtocolRunSatisfiableAussage := by
   refine ⟨sampleProtocol, sampleProtocol_wellFormed, ?_⟩
-  simp only [sampleProtocol, samplePeer, Protocol.dual]
+  simp only [sampleProtocol, Protocol.dual]
   exact ChanRun.cons
     (ChanStep.sendL (.int 0 100) (Protocol.offer sampleArms)
-      (Protocol.recv (.int 0 100) samplePeer) [] 0)
+      (Protocol.recv (.int 0 100) (Protocol.choose (sampleArms.map (fun e => (e.1, e.2.dual))))) [] 0)
     (ChanRun.cons
-      (ChanStep.recvR (.int 0 100) samplePeer (Protocol.offer sampleArms) [] 0)
+      (ChanStep.recvR (.int 0 100) (Protocol.choose (sampleArms.map (fun e => (e.1, e.2.dual))))
+        (Protocol.offer sampleArms) [] 0)
       (ChanRun.cons
         (ChanStep.chooseR (sampleArms.map (fun e => (e.1, e.2.dual))) 1 "err" Protocol.done
           (Protocol.offer sampleArms) []
-          (by simp only [sampleArms, Protocol.dual, List.getElem?_cons_succ, List.getElem?_cons_zero]))
+          (by simp only [sampleArms, Protocol.dual, List.map_cons, List.map_nil,
+            List.getElem?_cons_succ, List.getElem?_cons_zero]))
         (ChanRun.cons
           (ChanStep.offerL sampleArms 1 "err" Protocol.done Protocol.done []
             (by simp only [sampleArms, List.getElem?_cons_succ, List.getElem?_cons_zero]))
