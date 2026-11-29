@@ -49,8 +49,8 @@ theorem LbWf : LbGraph.Wohlgeformt where
   po_trans := by
     intro a b c
     show LbPo a b → LbPo b c → LbPo a c
-    cases a <;> cases b <;> cases c <;> simp only [LbPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at *
-  po_irrefl := by intro a; show ¬ LbPo a a; cases a <;> simp only [LbPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at *
+    cases a <;> cases b <;> cases c <;> simp only [LbPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at * <;> decide
+  po_irrefl := by intro a; show ¬ LbPo a a; cases a <;> simp only [LbPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at * <;> decide
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
