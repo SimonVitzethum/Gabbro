@@ -302,7 +302,7 @@ theorem massPC_profile
         cases first with
         | function fn ordinary params result valid measure body distinct returns effects =>
           have nd : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
-            simpa only [alleFunktionen, List.map_cons] using nodup
+            simpa [alleFunktionen] using nodup
           exact List.Nodup.tail nd
         | constant name ordinary written valid value staticValue fits =>
           simpa only [alleFunktionen] using nodup
@@ -333,7 +333,7 @@ theorem massPC_profile
             exact False.elim ((List.nodup_cons.mp nd).1 (by
               rw [fnEq]
               simpa only [List.mem_map] using
-                (show ∃ a, a ∈ alleFunktionen rest ∧ a.val = name.val from ⟨name, memRest, rfl⟩))))
+                (show ∃ a, a ∈ alleFunktionen rest ∧ a.val = name.val from ⟨name, memRest, rfl⟩)))
           · rfl
         | constant name ordinary written valid value staticValue fits => rfl
         | record exported name fields valid distinct => rfl
