@@ -100,7 +100,7 @@ structure Rahmen where
   ausgaben : List (Beobachtung.Ausgabe Int) := []
   /-- The loader's public channel view of the outside world. A question names a handle only
       through this view, so two low-equal starts give equal frames. -/
-  kanaele : Katalog.Endpunkt → Nat → Option Katalog.Handle := fun _ _ => none
+  kanaele : Katalog.Endpunkt → Nat → Option Katalog.Handle := fun _endpunkt _slot => none
 
 /-- Fragment entry chooses the lower endpoint of each nonempty incoming interval.
     A source unit starts with the empty scope. -/
