@@ -6,7 +6,7 @@ public import Core.Ast.Inventory.Entry
 
 namespace Gabbro.Core.Inventory
 
-/-- The 110 low-level inventory groups, with explicit supporting spellings. -/
+/-- The 111 low-level inventory groups, with explicit supporting spellings. -/
 def lowLevel : List SurfaceForm :=
 [
   ⟨"low.L1.1", "split_at", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
@@ -82,6 +82,7 @@ def lowLevel : List SurfaceForm :=
   ⟨"low.L13.5", "load module with linear handles", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
   ⟨"low.L13.6", "unload after handles and a grace period", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
   ⟨"low.L13.7", "update module with state migration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
+  ⟨"low.L13.8", "rerandomize code at run time", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
   ⟨"low.L14.1", "Flag declaration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.10 and §4.19 L14"⟩, .m6l⟩,
   ⟨"low.L14.2", "Configuration declaration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.10 and §4.19 L14"⟩, .m6l⟩,
   ⟨"low.L14.3", "Compile-time selection of items or statements", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.10 and §4.19 L14"⟩, .m6l⟩,
