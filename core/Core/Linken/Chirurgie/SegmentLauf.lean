@@ -168,7 +168,8 @@ theorem offeneLaufChirurgie_segment_mitRegion
             change I.Schritt E.einrichtung E.system E.katalog hwM k (sm k)
               (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) (sm (k + 1))
             rw [hsm_succ]
-            refine .kontext ?_ ?_ ?_ ?_
+            refine .kontext (u := b.nach c (sm k))
+              (plan := b.plan ((sm k).lokal c) 0) ?_ ?_ ?_ ?_
             · change (if SchrittBeiM k then geo else ruhigeGelegenheit).crash = false
               simp only [hM, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
               rfl
