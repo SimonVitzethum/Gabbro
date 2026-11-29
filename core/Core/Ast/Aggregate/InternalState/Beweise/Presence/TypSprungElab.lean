@@ -100,8 +100,8 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
             List.not_mem_nil, or_false, hpc]
           unfold Rahmen.pass at ⊢ ok
           cases test
-          · simp only [Bool.not_false, if_false]
-          · simp only [Bool.not_true, if_true]
+          · simp only [Bool.not_false, if_true]
+          · simp only [Bool.not_true, if_false]
             cases hc : r.zaehler r.pc with
             | none => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
             | some n =>
@@ -123,7 +123,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
               by_cases less : current.zahl.wert < upper.zahl.wert
               · have hdec : decide (current.zahl.wert < upper.zahl.wert) = true :=
                   decide_eq_true less
-                simp only [hdec, Bool.not_true, if_true, typSprungZiele, List.mem_cons,
+                simp only [hdec, Bool.not_true, if_false, typSprungZiele, List.mem_cons,
                   List.mem_singleton, List.not_mem_nil, or_false, hpc]
                 cases hz : r.zaehler r.pc with
                 | none => simp only [hz, Rahmen.halt, reduceCtorEq] at ok
@@ -133,7 +133,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                     | succ n => simp
               · have hdec : decide (current.zahl.wert < upper.zahl.wert) = false :=
                   decide_eq_false less
-                simp only [hdec, Bool.not_false, if_false, typSprungZiele, List.mem_cons,
+                simp only [hdec, Bool.not_false, if_true, typSprungZiele, List.mem_cons,
                   List.mem_singleton, List.not_mem_nil, or_false, hpc]
   | forNaechster back index =>
       apply reach
