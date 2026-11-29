@@ -327,10 +327,11 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
     { (s0.lokal entryContext) with regions := [], deviceRegions := [space], deviceSlots := [1] }
   let frame : MemFrame := { frame0 with spaces := [], ioSpaces := [] }
   let s : MemState := { s0 with lokal := Function.update s0.lokal entryContext frame }
+  have hsdef : s = { s0 with lokal := Function.update s0.lokal entryContext frame } := rfl
   have hslots : frame.deviceSlots = [1] := rfl
   have hregs : frame.deviceRegions = [space] := rfl
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
-  · rw [heldDeviceSpace, heldDeviceSpaceIndex, s, Function.update_self, hslots, hregs]
+  · rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef, Function.update_self, hslots, hregs]
     simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
       Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
       Bool.and_eq_true, true_and]
@@ -338,7 +339,7 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
     by_cases hs : slot = 1
     · subst slot
       have hsame : region = space := by
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, s, Function.update_self, hslots, hregs] at held
+        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef, Function.update_self, hslots, hregs] at held
         simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
           Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
           Bool.and_eq_true, true_and] at held
@@ -361,8 +362,12 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
     · have hnone : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
         have hne : 1 ≠ slot := by intro equal; exact hs equal.symm
         have hidx : ([1] : List Nat).idxOf? slot = none := by
-          simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hne, if_false, List.idxOf?_nil]
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, s, Function.update_self, hslots, hregs, hidx]
+          have hnot : ¬ ((1 == slot) = true) := by
+            intro eqTrue
+            have eq : 1 = slot := by simpa using eqTrue
+            exact hne eq
+          simp only [List.idxOf?_cons, hnot, if_false, Option.map_none, List.idxOf?_nil]
+        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef, Function.update_self, hslots, hregs, hidx]
         rfl
       rw [hnone] at held
       cases held
