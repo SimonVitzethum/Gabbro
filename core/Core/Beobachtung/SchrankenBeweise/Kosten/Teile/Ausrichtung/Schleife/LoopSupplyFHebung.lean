@@ -78,17 +78,18 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
     · rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
       by_cases inBody : i - (measurePrologue measure).code.length <
           (bracedBlock body).code.length
-      · have slot : (List.replicate ((bracedBlock body).code.length + 1) none)[
+      · have slot : (List.replicate ((bracedBlock body).code.length + 1) (none : Option Befehl))[
             i - (measurePrologue measure).code.length]? = some b := by
           simpa only [List.replicate, List.getElem?_const] using lookup
         cases slot
-      · have atRet : i - (measurePrologue measure).code.length =
+      · have within := (List.getElem?_eq_some_iff.mp lookup).1
+        have atRet : i - (measurePrologue measure).code.length =
             (bracedBlock body).code.length := by omega
         rw [atRet] at lookup
         simp only [List.getElem?_cons_zero] at lookup
         have bEq : b = .rueckVoid := Option.some.inj lookup.symm
         subst b
-        simp only [kostenTaktart]
+        decide
 
 /-- The profile of one function supplies the static rows at every emitted loop
     test. At depth zero the body owns no row and the obligation is vacuous. -/
@@ -135,6 +136,10 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
           (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile' (by simp)
         simpa only [returnRow] using inner
       rw [prologLen] at bodySupply
+      have bodyLen : bodyRows.length = (bracedBlock body).code.length := by
+        exact bracedRestProfil_laenge oracle (pc + prologRows.length) returnRow body bodyProfile'
+      have seamLen : prologRows.length + bodyRows.length =
+          (measurePrologue measure).code.length + (bracedBlock body).code.length := by omega
       have ret : LoopTestSupplyOrt (pc + prologRows.length + bodyRows.length) [.rueckVoid]
           [some (KostenRestOrt.mk (some name) returnRow)] [] := by
         apply LoopTestSupplyOrt.of_keinLoop
@@ -145,6 +150,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               cases Option.some.inj lookup
               simp only [kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
+      rw [seamLen] at ret
       have m1 := LoopTestSupplyOrt.append (tailPlaces :=
         bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
       have total := LoopTestSupplyOrt.append
