@@ -102,8 +102,13 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
           rw [bEqDef]
           simp only [Befehl.auswerten]
           rw [rpc, pcEq]
+        have lookupProg : (programm u).code[band]? =
+            some (Befehl.definiere name ps res g skip m calls eff) := by
+          have l0 : (programm u).code[pc]? = some b := by
+            simpa only [codeEq] using lookup
+          simpa only [pcEq, bEqDef] using l0
         have gCount := zaehleVerlaengert_nach_definiere u
-          (by simpa only [pcEq] using here) (by simpa only [pcEq, bEqDef] using lookup)
+          (by simpa only [pcEq] using here) lookupProg
         have globEq : out.globale.length = r.globale.length := by
           dsimp only [out]
           rw [bEqDef]
