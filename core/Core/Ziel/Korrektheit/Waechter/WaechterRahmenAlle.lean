@@ -231,8 +231,11 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                                   rw [aussenUebertrag_weiter, Function.update_of_ne heq2]
                                 rw [hother]
                                 exact ih c'
+                          have hplan : plan.aktion.Still := by
+                            rw [hpe]
+                            trivial
                           exact kontextEpilogRahmen p platform s u c t plan _ _ v _
-                            huF hstill hfa heq
+                            huF hplan hfa heq
                         | some a =>
                             by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
                             · cases htr : Antwort.uebersetzt a.question a.reply with
