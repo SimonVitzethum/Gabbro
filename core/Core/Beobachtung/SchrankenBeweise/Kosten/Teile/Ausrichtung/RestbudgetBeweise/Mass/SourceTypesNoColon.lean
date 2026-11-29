@@ -30,27 +30,22 @@ def SourceTy : Ty .value → Prop
   | .carrierSchema _ _ layout _ => SourceTy layout
   | _ => True
 
-theorem SourceTy.keinColon : ∀ {ty : Ty .value}, SourceTy ty → KeinColonTy ty
-  | .variant _ _ _ _, ⟨nameClean, _⟩ => nameClean
-  | .variantSchema _ _ _ _, ⟨nameClean, _⟩ => nameClean
-  | .array element _, source => SourceTy.keinColon source
-  | .product head tail, ⟨headSource, tailSource⟩ =>
-      ⟨SourceTy.keinColon headSource, SourceTy.keinColon tailSource⟩
-  | .record _ _ _, source => SourceTy.keinColon source
-  | .recordSchema _ _ _, source => SourceTy.keinColon source
-  | .sum _ _, ⟨leftSource, rightSource⟩ =>
-      ⟨SourceTy.keinColon leftSource, SourceTy.keinColon rightSource⟩
-  | .regionView _, source => SourceTy.keinColon source
-  | .ptr _ _ _, source => SourceTy.keinColon source
-  | .carrierSchema _ _ _ _, source => SourceTy.keinColon source
-  | .int _ _, _ => trivial
-  | .bool, _ => trivial
-  | .productEnd, _ => trivial
-  | .sumEnd, _ => trivial
-  | .text _, _ => trivial
-  | .effectGroupSchema _, _ => trivial
-  | .address _, _ => trivial
-  | .ownedRegion, _ => trivial
+theorem SourceTy.keinColon : ∀ {ty : Ty .value}, SourceTy ty → KeinColonTy ty := by
+  intro ty source
+  cases ty with
+  | variant name labels hasPayload layout => exact source.1
+  | variantSchema name labels hasPayload layout => exact source.1
+  | array element count => exact SourceTy.keinColon source
+  | product head tail =>
+      exact ⟨SourceTy.keinColon source.1, SourceTy.keinColon source.2⟩
+  | record name labels layout => exact SourceTy.keinColon source
+  | recordSchema name labels layout => exact SourceTy.keinColon source
+  | sum head tail =>
+      exact ⟨SourceTy.keinColon source.1, SourceTy.keinColon source.2⟩
+  | regionView element => exact SourceTy.keinColon source
+  | ptr space recht referent => exact SourceTy.keinColon source
+  | carrierSchema count labels layout exported => exact SourceTy.keinColon source
+  | _ => trivial
 
 /-- All bindings of a source scope are source-shaped. -/
 def ScopeSourceTy (scope : Scope) : Prop :=
@@ -182,6 +177,7 @@ theorem writtenTypeSourceTy (tree : WrittenType) : SourceTy tree.type := by
       · intro suffix same
         cases same
       · simp only [variantLayout, indexType, SourceTy, Option.getD_some, Option.getD_none]
+        exact ⟨trivial, trivial, trivial⟩
   | address space => simp only [WrittenType.type, SourceTy]
   | ownedRegion => simp only [WrittenType.type, SourceTy]
   | ptr space recht referent =>
@@ -217,7 +213,7 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
   | binary op left right => simp only [Arith.result, SourceTy]
   | trueLit => simp only [SourceTy]
   | falseLit => simp only [SourceTy]
-  | variable ref visible ordinary => exact localSourceTy clean ref
+  | «variable» ref visible ordinary => exact localSourceTy clean ref
   | negativeLit magnitude => simp only [SourceTy]
   | neg operand => simp only [SourceTy]
   | not operand => simp only [SourceTy]
