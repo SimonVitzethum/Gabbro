@@ -373,43 +373,30 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                     maskiere_leer_pc 6 pegel6 right.lokale] at hm
                   exact hm
                 have hRight : right = { left with ausgaben := right.ausgaben } := by
-                  apply Rahmen.ext <;> simp only
-                  · exact hpcEq.symm
-                  · exact htemp.symm
-                  · exact hlokLR.symm
-                  · exact hrueck.symm
-                  · exact hstopp.symm
-                  · exact hzahl.symm
-                  · exact hober.symm
-                  · exact hglob.symm
-                  · exact hfun.symm
-                  · exact hfort.symm
-                  · exact hfunk.symm
-                  · exact hmass.symm
-                  · exact harr.symm
-                  · exact hplat.symm
-                  · exact henv.symm
-                  · rfl
+                  apply Rahmen.mk.injEq.mpr
+                  exact ⟨hpcEq.symm, htemp.symm, hlokLR.symm, hrueck.symm, hstopp.symm, hzahl.symm,
+                    hober.symm, hglob.symm, hfun.symm, hfort.symm, hfunk.symm, hmass.symm, harr.symm,
+                    hplat.symm, henv.symm, rfl⟩
                 have hsR : (Befehl.starte mainName).auswerten right live =
                     { (Befehl.starte mainName).auswerten left live with ausgaben := right.ausgaben } := by
                   rw [hRight]
                   exact starte_ausgaben mainName left right.ausgaben live
                 apply view_eq
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
-                · rw [hsR]; rfl
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
+                · rw [hsR]
                 · rw [freigabeSicht_form, freigabeSicht_form, hsR]
                   apply congrArg₂ List.cons
                   · apply congrArg (fun o : Option (Ausgabe Int) => o.getD (.wert 0 0))
