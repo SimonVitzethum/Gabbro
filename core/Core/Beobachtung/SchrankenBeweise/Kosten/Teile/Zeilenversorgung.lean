@@ -143,6 +143,87 @@ theorem zeilenversorgung_vor (tail : KostenRestZeile) (code : List Befehl)
     · intro b last
       cases last
 
+theorem zeilenversorgung_vor_bei (base tail : KostenRestZeile) (code : List Befehl)
+    (length : code.length = n) (hbase : tail.fest ≤ base.fest)
+    (hpaesse : base.paesse = tail.paesse)
+    (hbudget : base.fest + n ≤ tail.fest + budget) :
+    Zeilenversorgung code (base.vor n) tail budget := by
+  by_cases positive : 0 < n
+  · obtain ⟨f, e, s⟩ := RestZeilenBandGut.vor base code length positive
+    refine ⟨⟨f, ?_, ?_⟩, vor_positiv base n, ?_, ?_⟩
+    · intro form last
+      obtain ⟨row, hr, fest, paesse⟩ := e form last
+      have idx : n - (n - 1) = 1 := by omega
+      have hr' : (base.vor n)[n - 1]? = some row := by
+        rw [show (base.vor n).length = n by
+          simp only [KostenRestZeile.vor, List.length_map, List.length_range]]
+        exact hr
+      rw [vor_row base n (n - 1) (Nat.sub_lt positive (by decide : 0 < 1))] at hr'
+      have rowEq : base.zahle (n - (n - 1)) = row := Option.some.inj hr'
+      rw [idx] at rowEq
+      subst row
+      refine ⟨base.zahle 1, ?_, ?_, ?_⟩
+      · rw [show (base.vor n).length - 1 = n - 1 by
+          simp only [KostenRestZeile.vor, List.length_map, List.length_range]]
+        rw [vor_row base n (n - 1) (Nat.sub_lt positive (by decide : 0 < 1))]
+        rw [idx]
+      · simp only [KostenRestZeile.zahle]
+        omega
+      · simpa only [KostenRestZeile.zahle] using hpaesse
+    · obtain ⟨first, hfirst, firstBound, firstPaesse⟩ := s (by
+        rw [← length]
+        exact List.length_pos_iff.mpr positive)
+      refine ⟨first, hfirst, ?_, ?_⟩
+      · exact firstBound.trans hbudget
+      · rw [firstPaesse, hpaesse]
+    · constructor
+      · simpa only [KostenRestZeile.vor, List.length_map, List.length_range] using length.symm
+      · intro i hi b head seq
+        have hiN : i < n := by omega
+        have hnext : i + 1 < n := by omega
+        refine ⟨base.zahle (n - i), base.zahle (n - (i + 1)), ?_, ?_, ?_, rfl⟩
+        · rw [vor_row base n i hiN]
+        · rw [vor_row base n (i + 1) hnext]
+        · simp only [KostenRestZeile.zahle]
+          omega
+    · intro b last seq
+      refine ⟨base.zahle 1, ?_, ?_, ?_⟩
+      · rw [show (base.vor n).length - 1 = n - 1 by
+          simp only [KostenRestZeile.vor, List.length_map, List.length_range]]
+        rw [vor_row base n (n - 1) (Nat.sub_lt positive (by decide : 0 < 1))]
+        rw [show n - (n - 1) = 1 by omega]
+      · simp only [KostenRestZeile.zahle]
+        omega
+      · rfl
+  · have zero : n = 0 := by omega
+    subst n
+    have codeEmpty : code = [] := by
+      cases code with
+      | nil => rfl
+      | cons c rest =>
+          simp only [List.length_cons] at length
+          omega
+    subst code
+    simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.length_nil,
+      Nat.zero_sub, List.getElem?_nil]
+    refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+    · constructor
+      · rfl
+      · intro i hi
+        omega
+    · intro form last
+      cases last
+    · intro nonempty
+      exact (nonempty rfl).elim
+    · intro row member
+      cases member
+    · constructor
+      · rfl
+      · intro i hi
+        omega
+    · intro b last
+      cases last
+
 theorem zeilenversorgung_ein (tail row : KostenRestZeile) (b : Befehl)
     (fest : tail.fest + 1 ≤ row.fest) (paesse : row.paesse = tail.paesse) :
     Zeilenversorgung [b] [row] tail (row.fest - tail.fest) := by
