@@ -169,6 +169,7 @@ theorem regionNI : RegionNIAussage := by
                       cases ev with
                       | mk wahl₂ spur₂ =>
                           cases wahl₂ with
+                          | iommu _ _ => exact (Lauf.ohneIommu (unit op) ρ₂ rfl hspurWahl).elim
                           | antwort a =>
                               exact (unit_keine_antwort op vergleich.rechts t a spur₂ hspurWahl).elim
                           | interrupt id =>
@@ -189,7 +190,7 @@ theorem regionNI : RegionNIAussage := by
                                           rw [auswahl₂none] at haws
                                           cases haws
                                       | antwort _ _ => cases label
-                                      | absturz _ => cases label
+                                      | absturz _ | iommu _ => cases label
                           | absturz =>
                               have tak₂ := ρ₂.zeit.takt t
                               rw [hz₂, hspurWahl] at tak₂
@@ -270,9 +271,9 @@ theorem regionNI : RegionNIAussage := by
                                             exact len
                                       | antwort _ _ => cases label
                                       | interrupt _ _ => cases label
-                                      | absturz _ => cases label
+                                      | absturz _ | iommu _ => cases label
               | antwort _ _ => cases label
               | interrupt _ _ => cases label
-              | absturz _ => cases label
+              | absturz _ | iommu _ => cases label
 
 end Gabbro.Core.Beobachtung

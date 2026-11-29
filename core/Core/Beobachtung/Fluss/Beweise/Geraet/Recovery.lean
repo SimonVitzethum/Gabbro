@@ -139,6 +139,7 @@ theorem geraete_schnitt_schranke {h : Umgebung} {ρ : Lauf (d.unit locals)}
                   exact Nat.lt_succ_of_lt (ihfragen q hq)
                 · rw [hep]
                   exact Nat.le_trans ihepo (Nat.le_succ _)
+              | iommu dma => rw [dma.frame]; exact ih s hz
               | absturz crash =>
                 have hfragen : s'.fragen = s.fragen := by rw [crash.genau.2]; rfl
                 have hep : s'.epoche = t + 1 := by rw [crash.genau.2]; rfl
