@@ -76,7 +76,7 @@ private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option
       exact funktionRestProfil_erfolg (inner := inner) (pc := pc + 1)
         (fun table htable => by
           subst inner
-          simpa only [Option.bind_eq_bind, Option.bind_some] using finite _ _)
+          simpa only [Option.bind_eq_bind, Option.bind_some] using finite mainName ⟨⟨_, _, body⟩, measure⟩)
     obtain ⟨left, hleft⟩ := declRestProfil_erfolg inner pc cont first funFinite
     obtain ⟨right, hright⟩ := ih (pc + left.length)
     refine ⟨left ++ right, ?_⟩
@@ -84,5 +84,6 @@ private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option
     rw [hleft]
     simp only [Option.bind_eq_bind, Option.bind_some]
     rw [hright]
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 end Gabbro.Core.Beobachtung
