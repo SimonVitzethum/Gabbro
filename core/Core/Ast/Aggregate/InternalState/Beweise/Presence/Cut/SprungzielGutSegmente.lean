@@ -1,9 +1,8 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Presence/Cut/SprungzielGutSegmente.lean
-  Subject:   Safe jump targets inside the jump-bearing statement segments: if,
-             bounded while, bounded for, variant match, narrow else and direct
-             call. Their control targets land right after a command that no
-             expression emits, or at the end of an expression span.
+  Subject:   A forward control jump whose target is preceded by a command that
+             no expression emits preserves safe jump targets. This covers the
+             conditional, loop-exit, variant-dispatch, narrow and call edges.
              No definition, model or pinned statement changes.
 -/
 module
@@ -20,22 +19,17 @@ open Semantik Maschine Katalog
 private theorem append_last {α : Type} (a : List α) (b : α) : (a ++ [b])[a.length]? = some b := by
   rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
 
-private theorem braced_letzte (tree : BracedBlock result before) :
+theorem bracedBlock_letzte (tree : BracedBlock result before) :
     ∃ prev, (bracedBlock tree).code[(bracedBlock tree).code.length - 1]? = some prev ∧
       IstAnweisungsbefehl prev = true := by
   cases tree with
   | braces body =>
       simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_singleton, Nat.add_sub_cancel_right]
-      refine ⟨Befehl.blockEnde _, ?_, ?_⟩
-      · exact append_last (block body).code _
-      · simp only [IstAnweisungsbefehl, IstAusdrucksbefehl, Bool.not_true]
+      refine ⟨Befehl.blockEnde _, append_last (block body).code _, ?_⟩
+      simp only [IstAnweisungsbefehl, IstAusdrucksbefehl, Bool.not_true]
 
-private theorem gut_nachAnweisung {code : List Befehl} {t : Nat}
-    (prev : Befehl) (atPrev : code[t - 1]? = some prev) :
-    schnittZielGut code → schnittZielGut code := id
-
-theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
+private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
     schnittZielGut (expr slot tree).code := by
   apply schnittZielGut.vonEndetAnGrenze
   · intro i b lookup t ht
@@ -54,23 +48,103 @@ theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
       all_goals
         intros
         simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
-          Fragment.einzel, Fragment.leer_code, List.length_append, List.length_cons,
+          Fragment.einzel, Fragment.leer, List.length_append, List.length_cons,
           List.length_nil]
         omega
     omega
   · exact expr_endetAnGrenze slot tree
 
-private theorem gut_einzelnAnweisung (b : Befehl) : schnittZielGut [b] := by
-  cases b <;>
-    simp only [schnittSprungZiele, List.not_mem_nil, List.mem_singleton] <;>
-      try constructor
-  all_goals
-    intros i cmd lookup t ht
-    simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
-    subst cmd
-    simp only [List.mem_singleton] at ht
-    subst t
-    simp only [IstAnweisungsbefehl, IstAusdrucksbefehl, Bool.not_true]
-    omega
+theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
+    (hpreB : schnittZieleBeschraenkt pre) (hpre : schnittZielGut pre)
+    (hpostB : schnittZieleBeschraenkt post) (hpost : schnittZielGut post)
+    (hz : ∀ i, schnittSprungZiele b i = [i + d]) (hd : 2 ≤ d)
+    (hprev : ∃ prev, post[d - 2]? = some prev ∧ IstAnweisungsbefehl prev = true) :
+    schnittZielGut (pre ++ [b] ++ post) := by
+  constructor
+  · intro i cmd lookup t ht
+    by_cases hL : i < pre.length
+    · exact hpre.1 i cmd ((List.getElem?_append_left hL).symm.trans lookup) t ht
+    · have hLi : pre.length ≤ i := Nat.le_of_not_gt hL
+      by_cases hB : i = pre.length
+      · subst i
+        have eq : b = cmd := Option.some.inj (by simpa using lookup)
+        subst cmd
+        rw [hz] at ht
+        have : t = pre.length + d := by simpa using ht
+        subst t
+        omega
+      · have hRi : pre.length + 1 ≤ i := by omega
+        let j := i - (pre.length + 1)
+        have inPost : post[j]? = some cmd := by
+          rw [List.getElem?_append_right hRi] at lookup
+          simpa only [j] using lookup
+        have hback := (hpostB j cmd inPost).2
+        have iEq : i = pre.length + 1 + j := by omega
+        have hge : pre.length + 1 ≤ t := by
+          have := schnittSprungZiele_ge hback (iEq ▸ ht)
+          omega
+        have ht0 : t - (pre.length + 1) ∈ schnittSprungZiele cmd j := by
+          apply schnittSprungZiele_verschoben_zurueck hback
+          rw [Nat.add_sub_of_le hge]
+          exact iEq ▸ ht
+        have hpos0 := hpost.1 j cmd inPost (t - (pre.length + 1)) ht0
+        omega
+  · intro i cmd lookup t ht
+    by_cases hL : i < pre.length
+    · have inA : pre[i]? = some cmd := (List.getElem?_append_left hL).symm.trans lookup
+      have hle : t ≤ pre.length := (hpreB i cmd inA).1 t ht
+      rcases hpre.2 i cmd inA t ht with hspan | hstmt
+      · rcases hspan with ⟨before, after, S, τ, e, slot, layout, eq⟩
+        exact Or.inl ⟨before, after ++ [b] ++ post, S, τ, e, slot, by
+          rw [layout]
+          simp only [List.append_assoc], eq⟩
+      · rcases hstmt with rfl | ⟨prev, atPrev, istAn⟩
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr ⟨prev, by
+            rw [List.getElem?_append_left (by omega : t - 1 < pre.length)]
+            exact atPrev, istAn⟩)
+    · have hLi : pre.length ≤ i := Nat.le_of_not_gt hL
+      by_cases hB : i = pre.length
+      · subst i
+        have eq : b = cmd := Option.some.inj (by simpa using lookup)
+        subst cmd
+        rw [hz] at ht
+        have teq : t = pre.length + d := by simpa using ht
+        subst t
+        obtain ⟨prev, atPost, istAn⟩ := hprev
+        exact Or.inr (Or.inr ⟨prev, by
+          rw [List.getElem?_append_right (by omega : pre.length + 1 ≤ pre.length + d - 1)]
+          have heq : pre.length + d - 1 - (pre.length + 1) = d - 2 := by omega
+          rw [heq]
+          exact atPost, istAn⟩)
+      · have hRi : pre.length + 1 ≤ i := by omega
+        let j := i - (pre.length + 1)
+        have inPost : post[j]? = some cmd := by
+          rw [List.getElem?_append_right hRi] at lookup
+          simpa only [j] using lookup
+        have hback := (hpostB j cmd inPost).2
+        have iEq : i = pre.length + 1 + j := by omega
+        have hge : pre.length + 1 ≤ t := by
+          have := schnittSprungZiele_ge hback (iEq ▸ ht)
+          omega
+        have ht0 : t - (pre.length + 1) ∈ schnittSprungZiele cmd j := by
+          apply schnittSprungZiele_verschoben_zurueck hback
+          rw [Nat.add_sub_of_le hge]
+          exact iEq ▸ ht
+        rcases hpost.2 j cmd inPost (t - (pre.length + 1)) ht0 with hspan | hstmt
+        · rcases hspan with ⟨before, after, S, τ, e, slot, layout, eq⟩
+          exact Or.inl ⟨pre ++ [b] ++ before, after, S, τ, e, slot, by
+            rw [layout]
+            simp only [List.append_assoc], by
+              simp only [List.length_append, List.length_cons, List.length_nil]
+              omega⟩
+        · rcases hstmt with hzero | ⟨prev, atPrev, istAn⟩
+          · have hpos0 := hpost.1 j cmd inPost (t - (pre.length + 1)) ht0
+            omega
+          · exact Or.inr (Or.inr ⟨prev, by
+              rw [List.getElem?_append_right (by omega : pre.length + 1 ≤ t - 1)]
+              have heq : t - 1 - (pre.length + 1) = (t - (pre.length + 1)) - 1 := by omega
+              rw [heq]
+              exact atPrev, istAn⟩)
 
 end Gabbro.Core.Ast.InternalState
