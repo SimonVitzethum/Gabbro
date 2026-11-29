@@ -43,7 +43,8 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
               simp only [hbind, Id.run] at ok ⊢
               split at ok
               · simp only [Rahmen.halt, reduceCtorEq] at ok
-              · simp only [h✝] at ok ⊢
+              · rename_i hcond
+                simp only [hcond] at ok ⊢
                 rfl
           | some target =>
               simp only [hbind, Id.run] at ok ⊢
@@ -56,7 +57,8 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
                   · simp only [Rahmen.halt, reduceCtorEq] at ok
                   · split at ok
                     · simp only [Rahmen.halt, reduceCtorEq] at ok
-                    · simp only [h✝¹, h✝] at ok ⊢
+                    · rename_i hcond1 hcond2
+                      simp only [hcond1, hcond2] at ok ⊢
                       rfl
 
 /-- Expression and operand fragments carry no typed source scopes; only
