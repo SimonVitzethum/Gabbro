@@ -84,7 +84,7 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
         simpa only [schaetzeBlock, hRest, Option.bind_eq_bind] using hcost)
       have costEqNat : cost = firstCost + restCost := by
         have h := congrArg (fun o : Option Nat => o.getD 0) hcostEq.symm
-        simpa only [Option.getD_some] using h
+        simpa only [Option.getD_some, Option.bind_some] using h
       rw [costEqNat]
       have leftBand : SeqBand (stmt first).code
           (left.map (fun r : KostenRestZeile => some ⟨owner, r⟩))
@@ -96,19 +96,7 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
           (tail.zahle restCost) tail owner :=
         blockRestProfil_seqBand oracle gut owner rest (pc + left.length) tail restCost
           hRest rightProfile
-      have leftNonempty : (stmt first).code ≠ [] := by
-        apply (liftSeq_nichtLeer_iff_laeng _).2
-        cases first <;> simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen,
-          Fragment.einzel, List.length_append, List.length_singleton, callCode,
-          releaseFragment]
-        all_goals try omega
-        case access form =>
-          cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
-            List.length_append, List.length_singleton] <;> omega
-        case narrowElse source _ _ lower upper _ failure =>
-          simp only [narrowCode, Fragment.anhaengen, Fragment.einzel, List.length_append,
-            List.length_singleton]
-          omega
+      have leftNonempty : (stmt first).code ≠ [] := liftSeq_stmt_code_nichtLeer first
       by_cases emptyRest : (block rest).code = []
       · have rightRowsNil : right = [] := by
           have lenEq := rightBand.1
