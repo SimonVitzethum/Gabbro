@@ -263,11 +263,11 @@ theorem gabbro_safety :
       ∧ CryptoHygienic E H ρ
 ```
 
-The six are defined over the state and events of the implementation machine (§3.5), the memory model (M3) and the
-outside rule (§4, M10) ONLY — never over `I`, `Sim`, `Refines`, `Accepted` or the error-step marks of `Impl` (a
-guard of §6 checks their dependency closure, and a pinned lemma proves that every step violating them is an error
-step of `Impl`), so an error in the ideal meaning, in the refinement or in the error marks cannot hide a violation.
-They hold on EVERY run, fair or not, and follow from `Local` alone:
+The six are defined over the reference machine `Ref` (§2.7) ONLY and applied to a run through `toRef` — never over
+`I`, `Sim`, `Refines`, `Accepted`, `Impl` or its error-step marks (a guard of §6 checks their dependency closure,
+and a pinned lemma proves that every step violating them is an error step of `Impl`), so an error in the ideal
+meaning, in the refinement, in the implementation rules or in the error marks cannot hide a violation. They hold
+on EVERY run, fair or not, and follow from `Local` alone:
 - `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
   a handle the acting context holds with the needed right; no release of a released or foreign object; no
   integer becomes an address.
@@ -450,15 +450,26 @@ theorem gabbro_confined :                       -- dependencies act only with gr
   cells are forms of the language, and the driver is ordinary program code, so `gabbro_goal`,
   `gabbro_ni` and `gabbro_safety` cover them (M6A).
 
-**2.7 Checking the statements themselves.** The definitions the theorems unfold to are trusted text. Three
-proved checks keep them from saying less than their names:
+**2.7 The trusted vocabulary and the checks of the statements.** Every guarantee is stated in ONE small
+vocabulary, the reference machine `Ref`, and three proved checks keep the statements from saying less than their
+names:
 
-- **A reference machine.** `Ref` is a minimal machine written independently of `Impl`, `Den` and M3's event
-  types: memory as a map from locations to values with an owner and a generation, threads as sequences of
-  accesses, outside interaction as a list of questions and answers. Every safety property of §2.2, `LowObservation`
-  and `Erasure` is defined a second time over `Ref`, and `properties_agree` proves both definitions equivalent
-  along the projection of every run onto `Ref`. A definition that misses a case must miss it twice, in two
-  vocabularies.
+- **`Ref` is the trusted vocabulary.** `Ref` is a minimal machine written independently of `Impl`, `Base`,
+  `Den` and the full memory model: memory as a map from locations to values with an owner, a generation and a
+  label, a core of RC11 events (accesses with reads-from, coherence and happens-before), contexts as sequences of
+  such events, outside interaction as questions and answers, and the authority each context holds. Every safety
+  property of §2.2, `LowObservation`, `Erasure`, `TimeIsolation`, `LeakFree`, `CryptoHygienic`, the confinement of
+  §2.6 and `BudgetsMet` are defined over `Ref` ONLY. `impl_refines_ref` proves that every run of `Impl` (of every
+  base program, so of every surface form) corresponds at EVERY cut to a run of `Ref`: the abstraction function
+  `toRef` maps the implementation state to the `Ref` state, every implementation step is a `Ref` step or invisible
+  to `Ref`, and no memory, authority or outside change happens outside a `Ref` step — so an implementation step
+  that hid an access would break the proof. `toRef` is part of the trusted text; `Impl`, `Base`, `Den`, the
+  translation rules, the full grammar and the full memory model are not trusted for any guarantee, since each is
+  proved against `Ref`. They stay trusted only for the functional meaning of the language (§7, tier 2).
+- **The policy grammar.** The inputs of the statements that come from the source text — labels and releases,
+  declared invariants and clauses (in the grammar of the clause language), isolation domains and budgets, `protected`
+  parts, interfaces and `Genuine`'s interface descriptors — are read by a small `PolicyParse` that is part of the
+  trusted text; the full grammar `Parse` is proved to agree with it on these parts.
 - **Textbook implications.** `MemorySafe` implies spatial and temporal memory safety in their standard
   formulations (every access in bounds of a live allocation, no use after free or double free); `RaceFree` implies
   data-race freedom in the C11 sense; `NI` implies termination-insensitive noninterference in the standard
@@ -468,7 +479,6 @@ proved checks keep them from saying less than their names:
   `NI`, `Erasure` and `TimeIsolation`, and every clause kind, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses. Replacing any conjunct by `True` makes one of these
   theorems false, so no part of a definition is decoration.
-
 
 ## 3. The definitions
 
@@ -783,20 +793,29 @@ ratchet:
    large terms. Budget, measured from the build log by the lead's acceptance: every declaration under 2 s, every
    module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
    fixed before more is built on it.
+9. Trusted size: the closure of the definitions the statements unfold to, without proofs, is measured per tier
+   (§7) in lines and listed in the build log; tier 1 above 2 000 lines fails the build, and every growth of a tier
+   shows in the diff of its count.
 
 The enforceable promise: **a new constructor keeps the build red until its complete rules, its jointly
 satisfiable premises, the generic preservation of the pinned guarantees and the approved semantic diff exist.**
-A wrong rule of the base calculus must be wrong in `Impl` and in `Den` in the same way to survive `impl_den`; a
-wrong translation rule of a surface form is caught by the pin and review of one short rule. The review of the
-base calculus, the translation rules and the grammar stays part of the trusted base, and it is small.
+No guarantee rests on a rule of the base calculus or on a translation rule: each is proved against `Ref`
+(`impl_refines_ref`). For the functional meaning of the language, a wrong rule of the base calculus must be wrong
+in `Impl` and in `Den` in the same way to survive `impl_den`, and a wrong translation rule is caught by the pin and
+review of one short rule.
 
 ## 7. Trusted base and honest limits
 
-Trusted: the Lean kernel; the HARDWARE rows of the catalogue (§2.4; environment rows are premises of progress
-only); and the goal statements with the definitions they unfold to — among them the language definition, which
-is the base calculus (cross-checked by its two semantics, §3.5), the translation rules of the surface forms and
-the grammar. Not trusted: the parser, the elaborator, the checker, the decision procedures and every proof,
-since each is proved against those definitions. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
+Trusted, in three tiers that a guard counts (§6.9):
+
+| Tier | What one trusts it for | Text | Size |
+|---|---|---|---|
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; `Ref`, `toRef`, the property and theorem texts over `Ref`, `PolicyParse` | at most 2 000 lines of Lean |
+| 2 | additionally, that the language means what its documentation says (the functional meaning `I` that program logic is proved over) | the base calculus with its `Impl` rules (cross-checked by `Den`), the translation rules of the surface forms, the grammar | about 15 000–40 000 lines |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; environment rows are premises of progress only), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
+
+Not trusted in any tier: the parser, the elaborator, the checker, the decision procedures, the instruction
+machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
 changes and authority effects included); physical dimensions outside it stay invisible (undeclared side
 channels, speculation beyond its envelope; `Erasure` covers the architectural state, and microarchitectural copies
 of a secret only as far as the constant-time and speculation observations do). The rows describe hardware without
@@ -823,7 +842,7 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | Step | Done when | Depends on | New lines |
 |---|---|---|---|
 | **M0 Package and guards** | the package and `Core/Goal/Form.lean` as scaffolding (done); guards 1–3 and 5–8 of §6 are Lean modules of the package root before any semantic commit enters (until then nothing but the shape enters), and the commit that activates them checks every module of `core/` under all of them, so nothing enters the accepted baseline unguarded; guard 4 is activated at M12 | — | 2 000–5 000 |
-| **M1 Text** | constructor-independent foundations: raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WellFormedText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 5 000–12 000 |
+| **M1 Text** | constructor-independent foundations: the policy grammar `PolicyParse` of §2.7, raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WellFormedText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 7 000–17 000 |
 | **M2 Catalogue** | `Hardware` of §3.3 with rows for x86-64, AArch64 and RISC-V 64 (ported from the S2 branch `agent/s2-catalogue`); catalogue-conformant starts `AdmissibleStart`; hardware histories `hw` with `FairRuns`, independent of programs; joint satisfiability per platform; folded in: A1 foreign software as rows, A2 register answers, A3 float hardware, A4 address ranges and core plan, A6 C interop (only outside the address space, as rows — never `extern fn` or a program-written assumption, §3.3 and §5), the persistence envelope of B22, the fault envelopes of §2.5 (B32), the timing rows of shared microarchitectural state with their partitioning and flushes (B41), the hammering defences of memory rows (B44) | M0 | 24 000–64 000 |
 | **M3 Memory model** | RC11 with truly SC `seq_cst`, `po ∪ rf` acyclic, DRF-SC, the operational graph machine (sound and complete), the axiomatic hardware models x86-TSO, AArch64 and RVWMO taken from their published definitions as hardware rows with the lowering of RC11 to each proved sound (the same mappings the compiler uses, so an error in RC11 or in a hardware model shows as a failed lowering proof), the allowed and forbidden outcomes of the published litmus suites as theorems, the sink and append lemmas, ported from `grammatik/Grammatik/Speichermodell/RC11/` and the branch `agent/s5b-w`; an event type that the machines of M4 and `I` both produce | M0 | 25 000–65 000 |
 | **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): the base calculus `Base` (§3.1) with its `Impl` rules, its second semantics `Den` and `impl_den`; the instruction machine as implementation layer with `exec_refines_base`; states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Determined`, `I.Progress`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 41 000–105 000 |
@@ -834,14 +853,14 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | **M6L Low-level forms** | the same for every low-level form of LOW-LEVEL-SYNTAX-PLAN §4 (rows L0–L18 of PLAN-COMPILER-READY) — outside-interface forms (firmware, OS and device services) select pinned catalogue rows by name, and the selected row supplies the service contract; a program never writes one; done also requires the cross-constructor theorems of the L rows — isolation, TLB shootdown, DMA through the IOMMU and through `dma` values with quarantine, the linking theorem for genuine modules loaded, updated (B30) and unloaded at run time, the re-arrangement of the program's own code at run time (C14), the boot hand-off chain from 16 bit, `measure` and `attest` with `gabbro_attested` (B37); for timed low-level forms (L18) M6L delivers the time semantics and its local preservation, and their numeric upper bounds close in M9 with B19 | M6 | 265 000–670 000 |
 | **M6A Accelerator forms** | the same for every accelerator form of LOW-LEVEL-SYNTAX-PLAN §4.20 (row L19): accelerators as device values with their rows (execution of lanes, groups and subgroups, memory spaces, a scoped extension of RC11 with DRF-SC per scope, the accelerator's MMU and its page-table format), kernel functions, `group` memory, barriers in uniform control flow, scoped atomics, the matrix, ray tracing and texture cells, `accel_code<K>`, `kernel_args<K>` and `accel<r>` with the typed dispatch layouts the driver writes, completion as a checked device answer with `else hung`, quarantine and reset; done also requires the cross-constructor theorems — isolation through the accelerator's space or the IOMMU, race freedom of kernels from decided disjointness, cost and time bounds of kernels (B33) | M6L, M3 | 60 000–160 000 |
 | **M7 Refinement** | `Sim` of §3.6 for every run, proved as the generic reduction theorem; STARTS on M4 from the S7 prototype (`grammatik/Grammatik/Zielsatz/Ideal/Prototyp/`, ported) and grows with every form; CLOSES only with the cases of M6F, M6L and M6A (the acceptance case `flush`; linearisability of lock-free structures, B20) and the missing legs (B10); `Sim` covers crash points and the recovery continuation generically from M4 on, and M9 re-closes `Sim` for the persistence forms of B22 | starts M4; closes M6, M6F, M6L, M6A | 48 000–125 000 |
-| **M7S Safety theorems** | the six properties of §2.2 defined over the implementation machine, M3 and M10 (defined on M4/M10, before the forms enter), their refutability `SafetyNonEmpty`, and the generic proof of each, leak freedom (B27) and cryptographic hygiene (B36) included, and the confinement of components (`gabbro_confined`, B42), the reference machine `Ref` with `properties_agree`, the textbook implications and `ConjunctNonEmpty` (§2.7, B45), from the per-form obligations; every M6/M6F/M6L constructor discharges them with its registry entry; `gabbro_safety` is stated in M12 | M4, M5, M10; closes with M7 | 24 000–61 000 |
+| **M7S Safety theorems** | the six properties of §2.2 defined over the implementation machine, M3 and M10 (defined on M4/M10, before the forms enter), their refutability `SafetyNonEmpty`, and the generic proof of each, leak freedom (B27) and cryptographic hygiene (B36) included, and the confinement of components (`gabbro_confined`, B42), the trusted vocabulary `Ref` with `toRef` and `impl_refines_ref`, the textbook implications and `ConjunctNonEmpty` (§2.7, B45), from the per-form obligations; every M6/M6F/M6L constructor discharges them with its registry entry; `gabbro_safety` is stated in M12 | M4, M5, M10; closes with M7 | 30 000–76 000 |
 | **M9 Observations and NI** | `WithinBounds`: hold bounds and cost and time first (B8), then stack (B9), memory (B21), real time (B19, including the numeric upper bounds of the L18 forms); `gabbro_ni` of §2 with `NINonEmpty` and information flow (B15), constant time (B16), speculation safety (B17) and `Erasure` (B26); crash consistency over the persistence envelope with the B22 forms and their registry entries and the crash-atomic migration of persistent data (B38); `gabbro_faults` of §2.5 over fault schedules within the envelope (B32); the timing semantics and `TimeIsolation` with the `isolated in time` admission rule (B41) | M7 | 101 000–264 000 |
 | **M8 Progress** | §3.7 per context and per class under hardware-only fairness; liveness with spawned threads (B7, model side); waiting bounds and starvation freedom (B13) on M9's hold bounds; `BudgetsMet` for the budgets of isolation domains (B25) | M7, M9 (B8 part) | 30 000–78 000 |
 | **M9P Probability** | random sources as rows with their draw laws; the B11 clause forms with their registry entries; a CAUSAL, measure-preserving lifting under every admitted scheduler and non-random policy; from it the B11 guarantees (model side) and `gabbro_dp` with the privacy budgets of B40 | M9 | 40 000–105 000 |
 | **M11 Transport** | `GoalLegs` is defined and proved in `core/`; the package `transport/` imports `grammatik/` and `core/` and proves that `GoalLegs` preserves the frozen model's whole guarantee from the full premises of the frozen `GabbroZiel` (§2.1, the user duty (b) discharged by acceptance), including the budgeted-G prefix correspondence for the retained fragment (§3.5); an excluded case only with approval | M6, M6F, M6L, M6A, M7, M8, M9, M9P, M10 | 6 000–20 000 |
 | **M12 Closing** | the model is closed: `R₀`, `gabbro_goal : GabbroGoalForm R₀` and `gabbro_ni : GabbroNIForm R₀` over the concrete constants; non-degeneracy of every premise bundle (C11); `gabbro_safety : GabbroSafetyForm R₀ S₀` (§2.2); `gabbro_faults` of §2.5 (B32); the corollaries `gabbro_portable` (B28) and `gabbro_sc` (B29) of §2.3; `gabbro_compose`, `gabbro_deterministic`,
 `gabbro_attested`, `gabbro_dp` and `gabbro_confined` (B42) of §2.6; the closing guard of §6 active; zero open registry entries. `grammatik/` and `transport/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 10 000–27 000 |
-| **Total** | | | **841 000–2 181 000** new (without the low-level and accelerator forms 516 000–1 351 000; M6L 265 000–670 000; M6A 60 000–160 000) |
+| **Total** | | | **849 000–2 201 000** new (without the low-level and accelerator forms 524 000–1 371 000; M6L 265 000–670 000; M6A 60 000–160 000) |
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
 to images — an image run for every catalogue-conformant start, the lift of every admissible fair hardware history,
@@ -854,6 +873,6 @@ alone does not pass it.
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M11 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B45, C11); Stage 0, GabbroV and the compiler and kernel are not — they are rebuilt on `core/` and get easier
+B7–B22, B25–B46, C11); Stage 0, GabbroV and the compiler and kernel are not — they are rebuilt on `core/` and get easier
 through it: Stage 0 parses into the reference AST and its input's meaning is `Denotes` with `elab_sound`;
 GabbroV generates its duties from the one AST and the registry; the image theorem proves `Refines` for the image.
