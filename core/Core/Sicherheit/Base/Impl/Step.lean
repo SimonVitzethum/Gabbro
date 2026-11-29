@@ -158,9 +158,11 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
   | .forever label body =>
       match body with
       | .braces block =>
-          let mark : BFrame before before := BFrame.breakMark label [] rfl
-          let below := BCont.cons (BFrame.foreverLoop body)
-            (BCont.cons mark (restCont rest outerRest))
+          let below :=
+            match label with
+            | some l => BCont.cons (BFrame.foreverLoop body)
+                (BCont.cons (BFrame.breakMark l [] rfl) (restCont rest outerRest))
+            | none => BCont.cons (BFrame.foreverLoop body) (restCont rest outerRest)
           enterBraced block below env .running functions
   | .callDirect callee =>
       match findFunction functions callee.name with
@@ -193,8 +195,9 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
         | .present expression fits =>
             optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env))
       advance (Umgebung.erweitere env binding value) rest outerRest .running functions
-  | .bindCall .. | .returnOption .. | .narrowElse .. =>
-      some (mk env (restCont rest outerRest) (.held .ungueltigerWert) functions)
+  | .bindCall .. => some (mk env .nil (.held .ungueltigerWert) functions)
+  | .returnOption .. => some (mk env .nil (.held .ungueltigerWert) functions)
+  | .narrowElse .. => some (mk env .nil (.held .ungueltigerWert) functions)
 
 /-- One step of a statement. -/
 def stepStmt {result : Option (Ty .value)} {before middle after : Scope}
