@@ -13,7 +13,7 @@ open Gabbro.Core.Katalog
 
 /-- The admitted transfers and guards ignore the boot platform and the arrival regions. -/
 def linearRahmen (r : Semantik.Rahmen) : Semantik.Rahmen :=
-  { r with platform := .x86_64, arrivalRegions := [] }
+  { r with platform := .x86_64, arrivalRegions := [], kanaele := fun _ _ => none }
 
 theorem waechterLinear_klasse {b : Befehl} (allowed : waechterLinearBefehl b = true) :
     b.klasse = .lokal ∨ b.klasse = .ruf := by
@@ -126,9 +126,14 @@ theorem waechterLinear_korrekt (p : Fragment) (platform : Plattform)
       have concrete := (linearPruefe_head frame.2 head').1
       rw [← linearRahmen_guard] at guard
       exact (linearBedarf_iff guard).mp concrete
-    · intro k machine regions context
+    · intro k machine regions kanaele context
       refine ⟨rfl, ?_⟩
-      exact boot (if context = eintritt then 0 else (p.eintritte context).getD 0)
+      let pc := if context = eintritt then 0 else (p.eintritte context).getD 0
+      have pcEq : ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal context).pc = pc := rfl
+      have normalized : linearRahmen ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal context) =
+          linearStart p pc := congrArg (fun pos => { linearStart p pc with pc := pos }) pcEq
+      rw [normalized]
+      exact boot pc
     · intro b r live lookup active before
       have allowed := List.all_eq_true.mp instructions b (List.mem_of_getElem? lookup)
       have forward : vorwaertsBefehl b = true := (Bool.and_eq_true_iff.mp allowed).1

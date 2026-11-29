@@ -49,7 +49,7 @@ theorem const_step_counted {m : Runner.Mem} {pc fp : Runner.W} {K j : Nat} {k : 
     (hK : K < 2 ^ 31) (hk : lit32 k = true) :
     Counted 1 ⟨pc, fp⟩ m ⟨pc + 16, fp⟩
       (Runner.Mem.write m (slot fp (BitVec.ofNat 64 j)) 8 (BitVec.ofInt 64 k).toNat) :=
-  .next (const_instruction hc hF hj hK hk) (.refl _ _)
+  .next (const_instruction hc hF hj hK hk).run (.refl _ _)
 
 /-- Quantitative base case derived from the actual accepted `lowE` result,
     rather than an assumed child bound or evaluation of a particular program.

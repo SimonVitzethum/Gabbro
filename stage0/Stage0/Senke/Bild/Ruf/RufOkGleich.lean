@@ -72,6 +72,28 @@ theorem rufOk_gleich_tief {P : Programm D} {O : Orakel D} {passes : Nat} (f : Fa
     (A : D.Lock → Prop) (n : Nat) : RufOkGleich P O passes f A (rufAt P O passes n) (Tief P A n) :=
   ⟨rufRumpf P O passes n, rufAt_rufRumpf_lg_alle (P := P) (passes := passes) n, rufOk_tief P O passes f A n⟩
 
+/-- A closed set of callees can be recursive. The executable depth
+    bounds the induction on successful calls, while a zero-depth
+    handler cannot produce either return channel. -/
+theorem rufOk_gleich_closed {P : Programm D} {O : Orakel D} {passes : Nat} (f : Faden)
+    (A : D.Lock → Prop) {C : D.Fn → Prop} (closed : ∀ g, C g → EndR A C (P.rumpf g)) (depth : Nat) :
+    RufOkGleich P O passes f A (rufAt P O passes depth) C := by
+  refine ⟨rufRumpf P O passes depth, rufAt_rufRumpf_lg_alle (P := P) (passes := passes) depth, ?_⟩
+  induction depth with
+  | zero =>
+    constructor <;> (intro g admitted before after args value returned; cases returned)
+  | succ depth ih =>
+    constructor
+    · intro g admitted before after args value returned machine caller callers log atEntry target pop holds free
+      exact endRetR P O passes f g caller callers args before A (rufRumpf P O passes depth) C
+        target (fun _ => caller) ih (P.rumpf g) (closed g admitted) log before args (.zurueck after value) pop
+        (by rw [rufRumpf_ok returned]; rfl) machine atEntry holds free
+    · intro g admitted before after args reason returned machine caller callers log atEntry target pop holds free
+      exact endRetR P O passes f g caller callers args before A (rufRumpf P O passes depth) C
+        (fun _ => caller) target ih (P.rumpf g) (closed g admitted) log before args (.why after reason) pop
+        (by rw [rufRumpf_grund returned]; rfl) machine atEntry holds free
+
+
 /-- Without callees: `rufAt` keeps `RufOkGleich` for the empty callee set (the call-free image theorem). -/
 theorem rufOkGleich_leer {P : Programm D} {O : Orakel D} {passes : Nat} (f : Faden)
     (A : D.Lock → Prop) (n : Nat) : RufOkGleich P O passes f A (rufAt P O passes n) (fun _ => False) :=

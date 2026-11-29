@@ -20,14 +20,14 @@ variable {D : Deklaration}
 structure ImageGateTransportOK {D : Deklaration} (tor : D.Ax → Option Senke.TorB) : Prop where
   noClone : ∀ a gate, tor a = some gate → gate.nr ≠ Runner.NR_CLONE
   termination : ∀ a gate, tor a = some gate →
-    (gate.nr = Runner.NR_EXIT ∨ gate.nr = Runner.NR_EXIT_GROUP) → D.aerg a = some .never
+    ((gate.nr = Runner.NR_EXIT ∨ gate.nr = Runner.NR_EXIT_GROUP) ↔ D.aerg a = some .never)
 
 def imageGateTransportB (number : Nat) (result : Option Ty) : Bool :=
   decide (number ≠ Runner.NR_CLONE) &&
-    decide ((number = Runner.NR_EXIT ∨ number = Runner.NR_EXIT_GROUP) → result = some .never)
+    (decide (number = Runner.NR_EXIT ∨ number = Runner.NR_EXIT_GROUP) == decide (result = some .never))
 
-/-- The executable decision keeps process control private to startup and
-    allows Linux exit gates only under the model's non-returning type. -/
+/-- The Linux runner reserves clone for startup and supports non-returning
+    host gates through its two modeled exit requests. -/
 def checkImageGateTransports (u : UProg) (tor : (declOf u).Ax → Option Senke.TorB) :
     Except String (PLift (ImageGateTransportOK tor)) :=
   let gates := List.finRange u.axs.length
@@ -36,15 +36,18 @@ def checkImageGateTransports (u : UProg) (tor : (declOf u).Ax → Option Senke.T
   if checked : gates.all valid = true then .ok ⟨by
     have exactGate (a : (declOf u).Ax) (gate : Senke.TorB) (selected : tor a = some gate) :
         gate.nr ≠ Runner.NR_CLONE ∧
-        ((gate.nr = Runner.NR_EXIT ∨ gate.nr = Runner.NR_EXIT_GROUP) → (declOf u).aerg a = some .never) := by
+        ((gate.nr = Runner.NR_EXIT ∨ gate.nr = Runner.NR_EXIT_GROUP) ↔ (declOf u).aerg a = some .never) := by
       have accepted := List.all_eq_true.mp checked a (List.mem_finRange a)
-      simpa only [valid, selected, Option.all_some, imageGateTransportB, Bool.and_eq_true,
-        decide_eq_true_eq] using accepted
+      simp only [valid, selected, Option.all_some, imageGateTransportB, Bool.and_eq_true,
+        beq_iff_eq, decide_eq_true_eq] at accepted
+      refine ⟨accepted.1, ?_⟩
+      exact ⟨fun exits => of_decide_eq_true (accepted.2.symm.trans (decide_eq_true exits)),
+        fun never => of_decide_eq_true (accepted.2.trans (decide_eq_true never))⟩
     exact ⟨fun a gate selected => (exactGate a gate selected).1,
       fun a gate selected => (exactGate a gate selected).2⟩⟩
   else .error (match gates.find? (fun a => !valid a) with
     | some a => "ir: gate " ++ (uaxAt u a).name ++
-        " binds clone or uses an exit number without returning never"
+        " binds clone or mismatches the never result and the modeled Linux exit requests"
     | none => "ir: illegal Linux process-control gate")
 
 /-- A declared non-returning process exit passes the real transport rule. -/

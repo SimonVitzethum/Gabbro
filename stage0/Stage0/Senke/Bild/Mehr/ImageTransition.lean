@@ -104,8 +104,8 @@ theorem ImageStopMatches.depth_cause {src : String} {reserve : Nat} {options : P
       ∃ i fn, ImageDepthCause output state i fn := by
   rintro ⟨i, req, _, _, ended, explained⟩
   have status := Ende.exit.inj ended
-  rcases explained with returned | never | hardware | refused | exhausted
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, zero⟩ := returned
+  rcases explained with returned | never | hardware | refused | exhausted | budget
+  · obtain ⟨_, _, _, _, _, _, _, zero⟩ := returned
     exact ((by decide : (BitVec.ofNat 64 105) ≠ 0) (status.trans (zero noResult))).elim
   · obtain ⟨_, _, routine, _, _, _, _⟩ := never
     exact (Nat.not_lt_zero routine.val (noForeign ▸ routine.isLt)).elim
@@ -116,6 +116,55 @@ theorem ImageStopMatches.depth_cause {src : String} {reserve : Nat} {options : P
   · exact ((by decide : BitVec.ofNat 64 105 ≠ BitVec.ofNat 64 cloneCode) (status.trans refused.2.1)).elim
   · obtain ⟨fn, cause, _⟩ := exhausted
     exact ⟨i, fn, cause⟩
+  · exact ((by decide : BitVec.ofNat 64 105 ≠ 111) (status.trans budget.2.2)).elim
+
+/-- A segment with no slot allocation or retirement carries each
+    retirement record forward with its issuing thread's history. -/
+theorem ImageSlotsMatch.follow_retained [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history events : List Ev}
+    {before after : Cfg imageTSO (Res T)} {state next : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (slots : ImageSlotsMatch output E O history before state)
+    (advanced : ImageReach output E O state next) (live : next.lebt = state.lebt)
+    (length : after.ths.length = before.ths.length)
+    (retained : ∀ thread, after.ths[thread]? = some none →
+      before.ths[thread]? = some none ∧ next.m.faeden thread = state.m.faeden thread ∧
+        events.filter (fun event => event.1 == thread) = []) :
+    ImageSlotsMatch output E O (history ++ events) after next := by
+  refine ⟨fun thread => by rw [length, live]; exact slots.1 thread, ?_⟩
+  intro thread retired
+  obtain ⟨beforeSlot, fixed, silent⟩ := retained thread retired
+  rcases slots.2 thread beforeSlot with finished | ⟨atExit, req, earlier, reached, since, head, binding, number, last⟩
+  · left
+    unfold FertigG at finished ⊢
+    rw [fixed]
+    exact finished
+  · exact .inr ⟨atExit, req, earlier, reached, imageReach_trans since advanced, fixed.trans head, binding, number,
+      by rw [List.filter_append, silent, List.append_nil, last]⟩
+
+/-- An ordinary host reply advances only the issuing slot and preserves
+    the source head and last event of every previously retired thread. -/
+theorem ImageSlotsMatch.follow_host_reply [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
+    {before after : Cfg imageTSO (Res T)} {state next : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {issuer : Nat} {request : Req} {answer : Ans} {control residual : Res T}
+    (slots : ImageSlotsMatch output E O history before state)
+    (running : before.ths[issuer]? = some (some control))
+    (controls : after.ths = before.ths.set issuer (some residual))
+    (advanced : ImageReach output E O state next) (live : next.lebt = state.lebt)
+    (heads : ∀ i, i ≠ issuer → next.m.faeden i = state.m.faeden i) :
+    ImageSlotsMatch output E O (history ++ [(issuer, request, answer)]) after next := by
+  apply slots.follow_retained advanced live (by rw [controls, List.length_set])
+  intro thread retired
+  have different : thread ≠ issuer := by
+    rintro rfl
+    rw [controls, List.getElem?_set_self (List.getElem?_eq_some_iff.mp running).1] at retired
+    cases retired
+  refine ⟨?_, heads thread different, ?_⟩
+  · rwa [controls, List.getElem?_set_ne (Ne.symm different)] at retired
+  · simp only [List.filter_cons, beq_eq_false_iff_ne.mpr (Ne.symm different), Bool.false_eq_true, ite_false,
+      List.filter_nil]
 
 /-- A byte of an actual startup stack belongs to exactly one reservation. -/
 theorem imageStackFootprint_disjoint {src : String} {reserve : Nat} {options : Profil.Options}
@@ -370,6 +419,7 @@ theorem ImageSlotsMatch.activate_clone {src : String} {reserve : Nat} {options :
       FadenSchrittX E.P.mitRuhe O.mitRuhe output.image.passes
         (GeteiltV (D := declOf output.compiled.unit) E.P E.ws) state next ∧
       ImageSlotsMatch output E O (history ++ [(0, cloneReq, some (id, extra))]) ⟨before.ms, threads⟩ next ∧ next.m = state.m ∧
+      next.wartet = state.wartet ∧
       ∀ {body : PCfg} {snapshots positions committed},
         MTRel E.P.mitRuhe O.mitRuhe output.image.passes output.image.Y.withIdle
           body state snapshots positions committed →
@@ -394,7 +444,7 @@ theorem ImageSlotsMatch.activate_clone {src : String} {reserve : Nat} {options :
     change (before.ths.set 0 _ ++ [some (.next child)])[before.ths.length]? = _
     rw [List.getElem?_append_right (by rw [List.length_set]), List.length_set, Nat.sub_self]
     rfl
-  refine ⟨next, E.starts[i]'declared, List.getElem?_eq_getElem declared, activate, ⟨?_, ?_⟩, rfl, ?_⟩
+  refine ⟨next, E.starts[i]'declared, List.getElem?_eq_getElem declared, activate, ⟨?_, ?_⟩, rfl, rfl, ?_⟩
   · intro j
     change (if j = i then true else state.lebt j) = true ↔ j < threads.length
     rw [size]
@@ -477,7 +527,7 @@ theorem Emitted.image_declared_clone_goal {src : String} {reserve : Nat} {option
     rw [unit.starts]
     exact declared
   have bound : before.ths.length < E.starts.length := position ▸ (List.getElem?_eq_some_iff.mp head).1
-  obtain ⟨next, _, _, stepped, matched, unchanged, _⟩ :=
+  obtain ⟨next, _, _, stepped, matched, unchanged, _, _⟩ :=
     slots.activate_clone (parent := parent) (child := child) (id := id) (extra := extra) running waiting bound
   have dormant : state.lebt (j + 1) = false :=
     Bool.eq_false_iff.mpr (fun live => Nat.lt_irrefl _ (position ▸ (slots.1 _).mp live))

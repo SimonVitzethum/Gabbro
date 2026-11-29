@@ -190,6 +190,7 @@ public import Core.Ast.Semantik.Runtime.Klasse.ZugriffSicher.RennenBein
 public import Core.Ast.Semantik.Runtime.Klasse.ZugriffSicher.Grenzen
 public import Core.Ast.Semantik.Runtime.Klasse.ZugriffSicher.RennenLauf
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Fragen
+public import Core.Ast.Semantik.Runtime.Klasse.Beweise.FrageLaeufe
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Schranken
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Kosten
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.RegisterCommit
@@ -421,7 +422,6 @@ public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.LoweringAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
-public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound

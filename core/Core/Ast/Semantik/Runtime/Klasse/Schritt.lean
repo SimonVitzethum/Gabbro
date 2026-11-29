@@ -313,15 +313,25 @@ def Zugriffsform.operand (z : Zugriffsform) (r : Rahmen) : Operand :=
     | none => r.zugriffOperand region index none .tausche
   | .zaun .. => Operand.keiner
 
+/-- The question a source `frage` command poses: the selected environment row by name,
+    the handle the loader's public channel view gives at that row's endpoint and slot, and
+    the static operation. Without the row or the handle there is no question, and the
+    command takes its refusal branch. -/
+def Rahmen.anfrage (r : Rahmen) (umgebung : List Char) (slot : Nat) (operation : AussenOperation) :
+    Option Frage := do
+  let entry ← r.environment.find? (fun e => e.1.val == umgebung)
+  let griff ← r.kanaele entry.2.2.endpunkt slot
+  pure ⟨entry.2.2.endpunkt, griff, [], operation⟩
+
 /-- The operand of an instruction at a frame. The instructions of the frame-only classes name nothing.
-    A `verbrauche` names its answer slot `ziel`; a `frage` names nothing yet (its question wiring is
-    follow-up work once the catalogue handle slots are bound). -/
+    A `verbrauche` names its answer slot `ziel`; a `frage` names the question `Rahmen.anfrage`. -/
 def Befehl.operand (b : Befehl) (r : Rahmen) : Operand :=
   match b with
   | .zugriff form => form.operand r
   | .faden form => { Operand.keiner with faden := form.operand r }
   | .aussen (.verbrauche ziel) => { Operand.keiner with ziel := ziel }
-  | .aussen (.frage ..) => Operand.keiner
+  | .aussen (.frage _ umgebung slot operation) =>
+    { Operand.keiner with frage := r.anfrage umgebung slot operation }
   | .rufe .. | .starte .. => Operand.keiner
   | .literal .. | .binaer .. | .wahrheitswert .. | .lesen .. | .negativ ..
   | .negieren .. | .verneinen .. | .teilen .. | .vergleichen ..

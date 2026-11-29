@@ -81,6 +81,44 @@ inductive SCMemoryPrefix (layout : Runner.Beweis.Lay) :
       SCSchritt layout 0 before middle → SCMemoryPrefix layout middle count after →
       SCMemoryPrefix layout before (count + 1) after
 
+/-- A counted reference for slot zero gives its request-level path.
+    Read blindness normalizes the auxiliary word of each SC reply. -/
+theorem SCMemoryPrefix.solo [Kern] {layout : Runner.Beweis.Lay} {before after : Cfg (SC layout) (Res T)}
+    {count : Nat} (path : SCMemoryPrefix layout before count after) {start : T}
+    (running : before.ths = [some (.next start)]) :
+    ∃ residual, after.ths = [some residual] ∧ SoloLauf start before.ms.1 residual after.ms.1 := by
+  have reachable {entry final : Cfg (SC layout) (Res T)} {steps : Nat}
+      (suffix : SCMemoryPrefix layout entry steps final) (prior : SCErreichbar layout before entry) :
+      SCErreichbar layout before final := by
+    induction suffix with
+    | nil => exact prior
+    | cons step _ ih => exact ih (.schritt prior step)
+  have blind : AlleBlind before.ths := running.symm ▸ alleBlind_start start
+  have actual := (sc_mErreichbar blind (reachable path .start)).1
+  rw [running] at actual
+  have follow {cfg : PCfg} (trace : MErreichbar ⟨before.ms.1, [some (.next start)]⟩ cfg) :
+      ∃ residual, cfg.ths = [some residual] ∧ SoloLauf start before.ms.1 residual cfg.m := by
+    induction trace with
+    | start => exact ⟨_, rfl, soloLauf_start _ _⟩
+    | @schritt initialCfg finalCfg owner _ step ih =>
+      obtain ⟨residual, slots, prior⟩ := ih
+      cases step with
+      | @priv pointer ready =>
+        rw [slots] at ready
+        have zero := onlySlot (by simp) ready
+        subst owner
+        have same : residual = .next pointer := Option.some.inj (Option.some.inj ready)
+        rw [same] at prior
+        exact ⟨_, by rw [slots]; rfl, prior.priv⟩
+      | @ask operation resume answer memory ready responded =>
+        rw [slots] at ready
+        have zero := onlySlot (by simp) ready
+        subst owner
+        have same : residual = .ask operation resume := Option.some.inj (Option.some.inj ready)
+        rw [same] at prior
+        exact ⟨_, by rw [slots]; rfl, prior.ask responded⟩
+  exact follow actual
+
 private theorem SCSchritt.slots {layout : Runner.Beweis.Lay} {i : Nat}
     {before after : Cfg (SC layout) (Res T)} (step : SCSchritt layout i before after) :
     after.ths.length = before.ths.length := by
@@ -342,6 +380,69 @@ theorem image_silent_trace_sc [Kern] {before : Cfg imageTSO (Res T)}
   obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.mp labels.symm
   obtain ⟨_, count, bound, projected⟩ := tso_silent_single_thread (image_prefix_tso taken) rfl one buffers
   exact ⟨1 + count, by omega, projected.prepend (image_silent_terminal_sc terminal rfl stop)⟩
+
+theorem frame_slot_byte {memory : Mem} {fp : W} {K index offset : Nat}
+    (frame : FrameOK memory fp K) (slotFits : index < K) (inWord : offset < 8) :
+    inSlots fp 0 K (slot fp (BitVec.ofNat 64 index) + BitVec.ofNat 64 offset) := by
+  have address := slot_toNat frame.room slotFits
+  simp only [inSlots, Nat.mul_zero, Nat.add_zero, BitVec.toNat_add, BitVec.toNat_ofNat, address]
+  rw [Nat.mod_eq_of_lt (a := offset) (by omega), Nat.mod_eq_of_lt (by have := frame.lt; omega)]
+  omega
+
+/-- Agreement on the installed code and frame bytes transports decoding
+    and every frame-word permission. -/
+theorem code_frame_of_agreement {memory restricted : Mem} {pc fp : W} {slots : Nat}
+    {code : List II} {reads writes : W → Prop} (decoded : CodeAt memory pc code)
+    (frame : FrameOK memory fp slots) (nowrap : pc.toNat + 16 * code.length < 2 ^ 64)
+    (frameWrites : ∀ byte, inSlots fp 0 slots byte → writes byte)
+    (writableRead : ∀ byte, writes byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte)
+    (agree : MaskedAgreement reads writes restricted memory) :
+    FrameOK restricted fp slots ∧ CodeAt restricted pc code := by
+  have frameReads := fun byte inside => writableRead byte (frameWrites byte inside)
+  refine ⟨⟨frame.lt, fun index present => ?_, fun index present => ?_⟩, ?_⟩
+  · rw [Mem.all_congr (fun offset valid => (agree.1 _ (frameReads _ (frame_slot_byte frame present valid))).2)]
+    exact frame.rd index present
+  · rw [Mem.all_congr (fun offset valid => agree.2 _ (frameWrites _ (frame_slot_byte frame present valid)))]
+    exact frame.wr index present
+  · intro index present
+    let atInstruction := pc + BitVec.ofNat 64 (16 * index)
+    have address (offset : Nat) (inside : offset < 16) :
+        reads (atInstruction + BitVec.ofNat 64 offset) := by
+      have natural : (atInstruction + BitVec.ofNat 64 offset).toNat = pc.toNat + 16 * index + offset := by
+        simp only [atInstruction, BitVec.add_assoc, ← BitVec.ofNat_add, BitVec.toNat_add, BitVec.toNat_ofNat]
+        rw [Nat.mod_eq_of_lt (a := 16 * index + offset) (by omega), Nat.mod_eq_of_lt (by omega)]
+        omega
+      apply codeReads <;> rw [natural] <;> omega
+    have opcode : restricted.rd8 atInstruction = memory.rd8 atInstruction := by
+      have pair := agree.1 atInstruction (by simpa using address 0 (by decide))
+      simp only [Mem.rd8, pair.1, pair.2]
+    have operand (offset : Nat) (fits : offset + 4 ≤ 16) :
+        restricted.rd32 (atInstruction + BitVec.ofNat 64 offset) =
+          memory.rd32 (atInstruction + BitVec.ofNat 64 offset) := by
+      have input (j : Nat) (inside : j < 4) :
+          reads (atInstruction + BitVec.ofNat 64 offset + BitVec.ofNat 64 j) := by
+        rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+        exact address (offset + j) (by omega)
+      simp only [Mem.rd32,
+        Mem.all_congr (fun j inside => (agree.1 _ (input j inside)).2),
+        Mem.le_congr (fun j inside => (agree.1 _ (input j inside)).1)]
+    have original := decoded index present
+    exact ⟨opcode.trans original.op, (operand 4 (by decide)).trans original.f1,
+      (operand 8 (by decide)).trans original.f2, (operand 12 (by decide)).trans original.f3⟩
+
+/-- Restricting permissions leaves the verified code and frame intact. -/
+theorem maskMemory_code_frame [Kern] {memory : Mem} {pc fp : W} {slots : Nat}
+    {code : List II} {reads writes : W → Prop} (decoded : CodeAt memory pc code)
+    (frame : FrameOK memory fp slots) (nowrap : pc.toNat + 16 * code.length < 2 ^ 64)
+    (frameWrites : ∀ byte, inSlots fp 0 slots byte → writes byte)
+    (writableRead : ∀ byte, writes byte → reads byte)
+    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte) :
+    let restricted := maskMemory reads writes memory
+    FrameOK restricted fp slots ∧ CodeAt restricted pc code :=
+  code_frame_of_agreement decoded frame nowrap frameWrites writableRead codeReads
+    (maskMemory_agreement reads writes memory writableRead).1
+
 
 end Gabbro.Stage0.Senke.BildMehr
 

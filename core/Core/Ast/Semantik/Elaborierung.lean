@@ -1,5 +1,4 @@
 module
-
 public import Core.Ast.Grammar
 public import Core.Ast.Semantik.Runtime.ExpressionCode
 public import Core.Ast.Aggregate.InternalState.NarrowCode
@@ -8,6 +7,7 @@ public import Core.Ast.Semantik.Runtime.Praedikat
 public import Core.Ast.Semantik.Runtime.Atom.Quellzeilen
 public import Core.Ast.Semantik.Runtime.Speicherplan.Loader
 public import Core.Ast.Declaration.AsyncFrame
+public import Core.Beobachtung.Projektion
 
 @[expose] public section
 
@@ -16,7 +16,6 @@ namespace Gabbro.Core.Ast.Semantik
 open Maschine Katalog
 def callInstruction (call : DirectCall scope) (bind : Option (Ty .value)) : Befehl :=
   .rufe call.name (call.args.map Sigma.fst) bind
-
 def optionInstruction (slot : Nat) (value : OptionInitializer scope count) : Befehl :=
   let tag : Fin (indexOptionPayloads count).length :=
     match value with
@@ -33,7 +32,6 @@ def optionCode (slot : Nat) (value : OptionInitializer scope count) : Fragment :
 
 def callCode (call : DirectCall scope) (bind : Option (Ty .value)) : Fragment :=
   (argsCode 0 call.args).anhaengen (.einzel (callInstruction call bind))
-
 def whileInstruction (condition : Expr scope .bool) (body : Fragment) (handler : Identifier) :
     Befehl := .whileTest 0 (body.code.length + 2) handler
 
@@ -49,7 +47,6 @@ def _root_.Gabbro.Core.Ast.AccessMode.modus : AccessMode → Gabbro.Core.Speiche
   | .rlx => .rlx
   | .ra => .ra
   | .sc => .sc
-
 /-- **The code of an access form**: the index (and the value) are evaluated into the temporaries `0` (and `1`), then ONE
     access instruction names the region by the position of its owner local, and a load binds the value it read. -/
 def accessCode : Access before after → Fragment
@@ -115,7 +112,6 @@ def Block.rangeUses (index : Identifier) : Block result before after → Bool ×
     let (fs, fw) := Stmt.rangeUses index first
     let (rs, rw) := Block.rangeUses index rest
     (fs || rs, fw || rw)
-
 def BracedBlock.rangeUses (index : Identifier) : BracedBlock result before → Bool × Bool
   | .braces body => Block.rangeUses index body
 def VariantArms.rangeUses (index : Identifier) : VariantArms result scope allowed labels payloads → Bool × Bool
@@ -145,7 +141,6 @@ def MatchCode.prepend (rest : MatchCode) (arm : Fragment) (payloadScope : Option
     (1, payloadScope.isSome) :: rest.branches.map (fun (offset, payload) => (length + offset, payload))⟩
 
 mutual
-
 def stmt (tree : Stmt result before after) : Fragment := (match tree with
   | .letValue name _ value => (expr 0 value).anhaengen (.einzel (.binden name 0))
   | .assignVar ref _ _ value _ =>
@@ -221,7 +216,6 @@ def variantArms : VariantArms result scope allowed labels payloads → MatchCode
   | .payload (type := type) _ binder _ body rest =>
     (variantArms rest).prepend (bracedBlock body) (some (payloadBinding binder type :: scope))
   | .wildcard (labels := labels) body _ _ => ⟨bracedBlock body, List.replicate labels.length (1, false)⟩
-
 end
 
 /-- Code executed at function entry to evaluate and check its declared measure. -/
@@ -238,7 +232,6 @@ def functionInstruction (before : Scope) (name : Identifier) (parameters : List 
     (effects : Option (List CarrierEffect)) : Befehl :=
   body.functionHeader name (parameters.map (fun p => p.written.type)) (writtenResult result)
     before.length hasMeasure effects
-
 def tableInstruction (item : TableDeclaration before) : Befehl :=
   .definiereTraeger item.count ((recordLabels item.fields).map Subtype.val)
     (tupleType (recordTypes item.fields)) item.exported
@@ -275,7 +268,6 @@ def mainName : Identifier := keywordName 'm' ['a', 'i', 'n'] (by decide) (by
   · exact ⟨by decide, by decide⟩
   · exact ⟨by decide, by decide⟩
   · exact ⟨by decide, by decide⟩)
-
 theorem mainName_direct : directName mainName := by
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   all_goals first | (intro same; cases same; done) | skip
@@ -300,7 +292,6 @@ structure UnitMitInvarianten where
     denotations, so facts about it are `rfl` and need no induction over the unit body. -/
 def programmMitInvarianten (u : UnitMitInvarianten) : Fragment :=
   { programm u.baum with klauseln := ⟨[], [], u.invarianten.map Praedikat.gilt⟩ }
-
 theorem programmMitInvarianten_klauseln (u : UnitMitInvarianten) :
     (programmMitInvarianten u).klauseln.invariant = u.invarianten.map Praedikat.gilt :=
   rfl
@@ -324,7 +315,6 @@ theorem pruefeEinheit_start (p : Fragment) (ps : List Praedikat)
   simp only [pruefeEinheit, Bool.and_eq_true] at ok
   obtain ⟨⟨hstart, _⟩, _⟩ := ok
   exact (pruefeStart_richtig _ _).mp hstart
-
 /-- A passing unit satisfies every declared predicate after crash recovery. -/
 theorem pruefeEinheit_neustart (p : Fragment) (ps : List Praedikat)
     (ok : pruefeEinheit p ps = true) : ∀ q ∈ ps, q.haelt (fun _ => 0) := by
@@ -349,7 +339,6 @@ theorem tabLeer (p : Fragment) (h : p.klauseln.invariant = []) :
 /-- Plain units elaborate with the empty predicate list: the clause table is empty. -/
 theorem fragment_unit_invarianten (tree : Ast.Unit) :
     (fragment .unit tree).klauseln.invariant = [].map Praedikat.gilt := rfl
-
 /-- The checker accepts the empty predicate list on every fragment. -/
 theorem pruefeEinheit_leer (p : Fragment) : pruefeEinheit p [] = true := by
   have h1 : pruefeStart p.speicher.initial [] = true := rfl
@@ -365,6 +354,14 @@ def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
   ⟨p.klauseln, fun s op args => ∃ c b, kopf p.code s c = some b ∧
     b.guard (s.lokal c) = some ⟨op, args⟩⟩
 
+/-- The channels the loader hands to the entry frame: exactly the public channels of the
+    unit's endpoint labels (`Beobachtung.niedereAussensicht`). A secret channel yields no
+    handle, so a question over it is refused and two low-equal starts give equal frames. -/
+def Fragment.oeffentlicheKanaele (p : Fragment) (start : AussenStart) :
+    Endpunkt → Nat → Option Handle :=
+  (Beobachtung.niedereAussensicht ({ endpunkt := p.endpunktEtikett } : Beobachtung.Etiketten Zelle)
+    start.outside).2.1
+
 /-- The current forms each take one concrete step at their linearisation point. State
     matching is equality at those points and the number of private steps is zero. -/
 def Fragment.einheit (p : Fragment) (platform : Plattform)
@@ -374,8 +371,10 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   einrichtung := einrichtung p.eingang p.eintritte p.speicher
   system := system p.code grenzen.stapel
   startdaten := fun start => startdaten p.eingang p.eintritte (start.assignment 0) platform start.regions
+    (p.oeffentlicheKanaele start)
   startmedium := startmedium
   laden := fun start image => laden p.eingang p.eintritte p.speicher platform start image grenzen.speicher
+    (p.oeffentlicheKanaele start)
   lokalerBezug := Eq
   stotterLaenge := fun _ => 0
   quelltabellen := p.tabellen
@@ -384,13 +383,13 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   fluss := p.flussdaten
   startbuchung := startbuchung
   funktionsnamen := p.funktionsnamen
-
 theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {a : AussenStart} {image : Ladung}
     {s : Zustand} (geladen : (p.einheit platform grenzen).laden a image = some s) :
     s = (I.startzustand (p.einheit platform grenzen) a).2 ∧
       ∀ n, grenzen.speicher = some n → handoffByteFootprint a.regions ≤ n := by
-  change (laden p.eingang p.eintritte p.speicher platform a image grenzen.speicher) = some s at geladen
+  change (laden p.eingang p.eintritte p.speicher platform a image grenzen.speicher
+    (p.oeffentlicheKanaele a)) = some s at geladen
   unfold laden ladeStartbuchung at geladen
   split at geladen
   · split at geladen
@@ -408,7 +407,8 @@ theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
 theorem Fragment.ladeStartbuchung_ideal (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {h : Katalog.Umgebung} {a : AussenStart}
     (hardware : Hardware platform.katalog h) (zul : (p.einheit platform grenzen).ZulStart h a) :
-    ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild) grenzen.speicher =
+    ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild) grenzen.speicher
+      (p.oeffentlicheKanaele a) =
       match (I.start (p.einheit platform grenzen) a).2 with
       | .ok s => .ok s
       | .error .regionVoll => .error .regionVoll := by
@@ -432,7 +432,7 @@ theorem Fragment.laden_ideal (p : Fragment) (platform : Plattform)
     (p.einheit platform grenzen).laden a (h.lade (p.einheit platform grenzen).bild) =
       (I.start (p.einheit platform grenzen) a).2.toOption := by
   change (ladeStartbuchung p.eingang p.eintritte p.speicher platform a (h.lade bild)
-    grenzen.speicher).toOption = _
+    grenzen.speicher (p.oeffentlicheKanaele a)).toOption = _
   rw [p.ladeStartbuchung_ideal platform grenzen hardware zul]
   cases (I.start (p.einheit platform grenzen) a).2 with
   | ok s => rfl
@@ -441,7 +441,6 @@ theorem Fragment.laden_ideal (p : Fragment) (platform : Plattform)
 def elaborieren (platform : Plattform) {category : Category} (tree : category.Tree)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) : Einheit :=
   (fragment category tree).einheit platform grenzen
-
 /-- A source unit with the invariants it declares denotes the elaborated unit of the fragment
     carrying the invariant denotations (`programmMitInvarianten`). -/
 def elaborierenMitInvarianten (platform : Plattform) (u : UnitMitInvarianten) : Einheit :=
@@ -462,7 +461,6 @@ def Fragment.environment (p : Fragment) : List (Identifier × DienstAbi × Firmw
 def Fragment.environmentAllowed (p : Fragment) (k : Katalog) : Prop :=
   (p.environment.map (fun e => e.1.val)).Nodup ∧
     ∀ e ∈ p.environment, e.2.2.zugelassen k e.2.1
-
 /-- Whole-unit elaboration checks catalogue availability and name uniqueness.
     An isolated declaration gets the same admission check as its occurrence in a unit. -/
 def zugelassen (platform : Plattform) : (category : Category) → category.Tree → Prop
@@ -479,7 +477,6 @@ theorem elab_korrekt (platform : Plattform) {category : Category} (tree : catego
 
 theorem elab_vollstaendig {category : Category} {tree : category.Tree}
     (meaning : Elaboriert platform tree E) : E = elaborieren platform tree := meaning
-
 theorem Elaboriert.deterministisch {category : Category} {tree : category.Tree}
     (a : Elaboriert platform tree E) (b : Elaboriert platform tree F) : E = F :=
   a.trans b.symm

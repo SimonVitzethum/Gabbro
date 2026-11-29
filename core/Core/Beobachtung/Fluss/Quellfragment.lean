@@ -79,10 +79,16 @@ theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
   constructor
   · intro s₁ s₂ gleich
     have regionen : s₁.regions = s₂.regions := congrArg (fun proj => proj.2.2.1) gleich
+    have kanaele : p.oeffentlicheKanaele s₁ = p.oeffentlicheKanaele s₂ := by
+      have h := congrArg (fun proj => proj.2.2.2.2) gleich
+      unfold Ast.Semantik.Fragment.oeffentlicheKanaele
+      exact congrArg (fun v => v.2.1) h
     refine ⟨?_, fun _ => rfl, fun _ => rfl, ?_, rfl, fun _ => rfl⟩
     · intro c _ _
-      simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
-    · simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start, regionen]
+      simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start,
+        regionen, kanaele]
+    · simp only [I.startzustand, Ast.Semantik.Fragment.einheit, Ast.Semantik.startdaten, Zustand.start,
+        regionen, kanaele]
   · intro f
     constructor
     · intro c v w plan u step

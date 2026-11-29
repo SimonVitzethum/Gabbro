@@ -46,32 +46,38 @@ theorem receive_run {m : Runner.Mem} {pc fp : Runner.W} {K F : Nat}
   · simpa only [receiveC, copyWords_length] using run
   · exact agree_rd_above changed frame.room (by omega) (by omega)
 
-theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f}
-    {dv : Runner.W} {c : Nat} (hS : FunSpec L A C R dv c)
-    {m : Runner.Mem} {pc fp : Runner.W} {K Ks F : Nat} {f : D.Fn} {σ : World D} {ρa : Env D (D.params f)}
-    (hc : CodeAt m pc (callTail A f F indirect)) (hcf : CodeFar pc 4 fp K) (hF : FrameOK m fp K) (hK : K < 2 ^ 31)
-    (hFB : FB ≤ F) (hT : F + FB + (contextWords (D.params f)) + 1 ≤ Ks) (hcap : F + c ≤ Ks) (hA : A f < 2 ^ 31)
-    (hP : PCode m A C fp K) (hdv : m.rd64 (slot fp (BitVec.ofNat 64 2)) = some (dv + 1))
-    (hE : EnvAt L m (slot fp (BitVec.ofNat 64 F)) ρa) (hW : WIn L fp Ks K) (hWa : WeltAt m L σ)
-    {H : List D.Lock} (hy : TicketSync m L fp Ks H)
-    (hH : HeldIn H (Signatur.anfang D (D.signatur f)) (D.signatur f).boden)
-    (htarget : indirect = true → m.rd64 (slot fp (BitVec.ofNat 64 F)) = some (BitVec.ofNat 64 (A f)) := by simp) :
-    match R f σ ρa with
-    | .ok σ' v => ∃ m', Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 4), fp⟩ m' ∧ AgreeW L fp F K m m' ∧
-        (ResultAt L m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) (D.erg f) v ∧
-          ReturnMirror m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) ∧
-          ReturnFlag m' (slot fp (BitVec.ofNat 64 F)) (contextWords (D.params f)) true (returnWords (D.erg f) (D.gruende f))) ∧ WeltAt m' L σ'
-    | .logik e => Stops ⟨pc, fp⟩ m (logikCode e)
-    | .hardware h => Stops ⟨pc, fp⟩ m (hwCode h)
-    | .why σ' r => ∃ m', Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 4), fp⟩ m' ∧
-        AgreeW L fp F K m m' ∧
-        ValueAt L m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) (.why (D.gruende f)) r ∧
-        ReturnMirror m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) ∧
-        ReturnFlag m' (slot fp (BitVec.ofNat 64 F)) (contextWords (D.params f)) false (returnWords (D.erg f) (D.gruende f)) ∧ WeltAt m' L σ' := by
+/-- The private stores made by the four call instructions. -/
+def callTailMemory {D : Deklaration} (A : D.Fn → Nat) (f : D.Fn)
+    (offset : Nat) (pc fp depth : Runner.W) (memory : Runner.Mem) : Runner.Mem :=
+  let scratch := slot fp (BitVec.ofNat 64 (offset + FB + contextWords (D.params f)))
+  let initialized := write memory scratch 8 (BitVec.ofInt 64 1).toNat
+  let decremented := write initialized (slot fp (BitVec.ofNat 64 (offset + 2))) 8 depth.toNat
+  let targeted := write decremented scratch 8 (BitVec.ofInt 64 (A f)).toNat
+  let returned := write targeted (slot fp (BitVec.ofNat 64 offset)) 8
+    (pc + BitVec.ofNat 64 (16 * 3) + 16).toNat
+  write returned (slot fp (BitVec.ofNat 64 (offset + 1))) 8 fp.toNat
+
+/-- The emitted call tail creates the callee frame before any callee
+    code runs. The arguments and the exact three header words survive
+    both direct and indirect forms of the call. -/
+theorem callTail_enter {indirect : Bool} {A : D.Fn → Nat} {dv : Runner.W} {f : D.Fn}
+    {m : Runner.Mem} {pc fp : Runner.W} {K Ks F : Nat} {rho : Env D (D.params f)}
+    (hc : CodeAt m pc (callTail A f F indirect)) (hcf : CodeFar pc 4 fp K)
+    (hF : FrameOK m fp K) (hK : K < 2 ^ 31) (hks : Ks ≤ K)
+    (hFB : FB ≤ F) (hT : F + FB + contextWords (D.params f) + 1 ≤ Ks) (hA : A f < 2 ^ 31)
+    (hdv : m.rd64 (slot fp (BitVec.ofNat 64 2)) = some (dv + 1))
+    (hE : EnvAt L m (slot fp (BitVec.ofNat 64 F)) rho)
+    (htarget : indirect = true → m.rd64 (slot fp (BitVec.ofNat 64 F)) = some (BitVec.ofNat 64 (A f))) :
+    let callee := slot fp (BitVec.ofNat 64 F)
+    ∃ memory, Star ⟨pc, fp⟩ m ⟨BitVec.ofNat 64 (A f), callee⟩ memory ∧
+      Agree fp F Ks m memory ∧
+      memory.rd64 (slot callee (BitVec.ofNat 64 0)) = some (pc + BitVec.ofNat 64 (16 * 4)) ∧
+      memory.rd64 (slot callee (BitVec.ofNat 64 1)) = some fp ∧
+      memory.rd64 (slot callee (BitVec.ofNat 64 2)) = some dv ∧
+      EnvAt L memory callee rho ∧ memory = callTailMemory A f F pc fp dv m := by
+  intro callee
   have hroom := hF.room
-  have hlt := hF.lt
   have hFB3 : FB = 4 := rfl
-  have hks := hW.ks
   have hroomS : fp.toNat + 8 * Ks ≤ 2 ^ 64 := by omega
   -- the four instructions, read where they lie
   have far : ∀ k, k < 4 → (pc + BitVec.ofNat 64 (16 * k)).toNat + 16 ≤ 2 ^ 64 ∧
@@ -107,13 +113,10 @@ theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R :
   have a4 : Agree fp F K m3 m4 := Agree.widen a4s hks
   let m5 := write m4 (slot fp (BitVec.ofNat 64 (F + 1))) 8 fp.toNat
   have a5s : Agree fp F Ks m4 m5 := agree_write hroomS (by omega) (by omega) _
-  have a5 : Agree fp F K m4 m5 := Agree.widen a5s hks
   have hF1 := hF.agree a1
   have hF2 := hF1.agree a2
   have hF3 := hF2.agree a3
   have hF4 := hF3.agree a4
-  have a15 : Agree fp F K m m5 := a1.trans (a2.trans (a3.trans (a4.trans a5)))
-  have hF5 := hF4.agree a5
   -- the instructions in the memories they run in
   have j1 := i1.agree a1 (far 1 (by decide))
   have j2 := i2.agree (a1.trans a2) (far 2 (by decide))
@@ -176,7 +179,6 @@ theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R :
     rw [hsF, show BitVec.ofInt 64 (A f : Int) = BitVec.ofNat 64 (A f) by simp] at this
     exact run_step (t := ⟨_, fp⟩) j3 ((20 : Opcode).isLt) this
   -- the callee's frame
-  have hFF : F ≤ K := by omega
   have g0 : m5.rd64 (slot (slot fp (BitVec.ofNat 64 F)) (BitVec.ofNat 64 0)) =
       some (pc + BitVec.ofNat 64 (16 * 3) + 16) := by
     rw [slot_slot, Nat.add_zero]
@@ -190,13 +192,13 @@ theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R :
     rw [rd_other hroom (by omega) (by omega) (by omega), rd_other hroom (by omega) (by omega) (by omega),
       rd_other hroom (by omega) (by omega) (by omega)]
     exact rd_same hF1 (by omega) _
-  have gE : EnvAt L m5 (slot fp (BitVec.ofNat 64 F)) ρa := by
+  have gE : EnvAt L m5 (slot fp (BitVec.ofNat 64 F)) rho := by
     intro τ x
     have value := hE τ x
     refine ⟨value.1, ?_⟩
     intro i hi
     have hw := value.2 i hi
-    have width := encodeWords_length L τ (ρa.get x)
+    have width := encodeWords_length L τ (rho.get x)
     have h1 := variableOffset_bound x
     have h2 : FB ≤ vslot x := by unfold vslot; omega
     have bound : vslot x + i < FB + contextWords (D.params f) := by unfold vslot; omega
@@ -206,31 +208,58 @@ theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R :
       rd_other hroom (by omega) (by omega) (by omega), rd_other hroom (by omega) (by omega) (by omega),
       rd_other hroom (by omega) (by omega) (by omega)]
     exact hw
-  have hW5 : WeltAt m5 L σ := weltAt_stab hW.lay (by have := hW.lo; omega) m m5 hWa
-    ((a1s.trans (a2s.trans (a3s.trans (a4s.trans a5s)))).mono (Nat.zero_le _))
-  have hspec := hS.run f m5 (slot fp (BitVec.ofNat 64 F)) (K - F) (Ks - F) _ fp σ ρa H (by omega)
+  rw [e16] at g0
+  exact ⟨m5, s1.trans (s2.trans (s3.trans s4)), a1s.trans (a2s.trans (a3s.trans (a4s.trans a5s))),
+    g0, g1, g2, gE, rfl⟩
+
+theorem call_ok {indirect : Bool} {A : D.Fn → Nat} {C : D.Fn → List II} {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f}
+    {dv : Runner.W} {c : Nat} {f : D.Fn} (hS : FunSpecAt L A C R dv c f)
+    {m : Runner.Mem} {pc fp : Runner.W} {K Ks F : Nat} {σ : World D} {ρa : Env D (D.params f)}
+    (hc : CodeAt m pc (callTail A f F indirect)) (hcf : CodeFar pc 4 fp K) (hF : FrameOK m fp K) (hK : K < 2 ^ 31)
+    (hFB : FB ≤ F) (hT : F + FB + (contextWords (D.params f)) + 1 ≤ Ks) (hcap : F + c ≤ Ks) (hA : A f < 2 ^ 31)
+    (hP : PCode m A C fp K) (hdv : m.rd64 (slot fp (BitVec.ofNat 64 2)) = some (dv + 1))
+    (hE : EnvAt L m (slot fp (BitVec.ofNat 64 F)) ρa) (hW : WIn L fp Ks K) (hWa : WeltAt m L σ)
+    {H : List D.Lock} (hy : TicketSync m L fp Ks H)
+    (hH : HeldIn H (Signatur.anfang D (D.signatur f)) (D.signatur f).boden)
+    (htarget : indirect = true → m.rd64 (slot fp (BitVec.ofNat 64 F)) = some (BitVec.ofNat 64 (A f)) := by simp) :
+    match R f σ ρa with
+    | .ok σ' v => ∃ m', Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 4), fp⟩ m' ∧ AgreeW L fp F K m m' ∧
+        (ResultAt L m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) (D.erg f) v ∧
+          ReturnMirror m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) ∧
+          ReturnFlag m' (slot fp (BitVec.ofNat 64 F)) (contextWords (D.params f)) true (returnWords (D.erg f) (D.gruende f))) ∧ WeltAt m' L σ'
+    | .logik e => Stops ⟨pc, fp⟩ m (logikCode e)
+    | .hardware h => Stops ⟨pc, fp⟩ m (hwCode h)
+    | .why σ' r => ∃ m', Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * 4), fp⟩ m' ∧
+        AgreeW L fp F K m m' ∧
+        ValueAt L m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) (.why (D.gruende f)) r ∧
+        ReturnMirror m' (slot fp (BitVec.ofNat 64 F)) (FB + contextWords (D.params f)) ∧
+        ReturnFlag m' (slot fp (BitVec.ofNat 64 F)) (contextWords (D.params f)) false (returnWords (D.erg f) (D.gruende f)) ∧ WeltAt m' L σ' := by
+  have hlt := hF.lt
+  have hFB3 : FB = 4 := rfl
+  have hFF : F ≤ K := by have := hW.ks; omega
+  obtain ⟨m5, s14, changed, g0, g1, g2, gE, _⟩ :=
+    callTail_enter hc hcf hF hK hW.ks hFB hT hA hdv hE htarget
+  have a15 := Agree.widen changed hW.ks
+  have hF5 := hF.agree a15
+  have hW5 := weltAt_stab hW.lay (by have := hW.lo; omega) m m5 hWa (changed.mono (Nat.zero_le _))
+  have hspec := hS m5 (slot fp (BitVec.ofNat 64 F)) (K - F) (Ks - F) _ fp σ ρa H (by omega)
     (hW.sub (by omega) hlt) (by omega)
     (frame_sub hF5 hFF) (pcode_sub (pcode_agree hP a15) hF5.lt hFF) g0 g1 g2 gE hW5
     ((hy.agree a15 (by have := hW.top; have := hW.ord; omega)).call (by omega)) hH
-  have s14 := s1.trans (s2.trans (s3.trans s4))
   cases hR : R f σ ρa with
   | ok σ' v =>
     rw [hR] at hspec
     obtain ⟨m6, s6, a6, value, hw6⟩ := hspec
-    refine ⟨m6, s14.trans ?_, (agreeW_of a15).trans ((agreeW_sub hF5.lt hFF a6).mono (by omega)),
+    refine ⟨m6, s14.trans s6, (agreeW_of a15).trans ((agreeW_sub hF5.lt hFF a6).mono (by omega)),
       value, hw6⟩
-    rw [e16] at s6
-    exact s6
   | logik e =>
     rw [hR] at hspec
     exact Stops.prefix s14 hspec
   | why σ' r =>
     rw [hR] at hspec
     obtain ⟨m6, s6, a6, value, mirror, flag, hw6⟩ := hspec
-    refine ⟨m6, s14.trans ?_, (agreeW_of a15).trans ((agreeW_sub hF5.lt hFF a6).mono (by omega)),
+    refine ⟨m6, s14.trans s6, (agreeW_of a15).trans ((agreeW_sub hF5.lt hFF a6).mono (by omega)),
       value, mirror, flag, hw6⟩
-    rw [e16] at s6
-    exact s6
   | hardware e =>
     rw [hR] at hspec
     exact Stops.prefix s14 hspec

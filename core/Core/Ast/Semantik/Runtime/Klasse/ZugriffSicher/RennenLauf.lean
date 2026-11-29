@@ -165,7 +165,8 @@ theorem quellSchrittGraphGleich (p : Fragment) (platform : Plattform) (f : Befeh
     (aus : FuehrtSchrittAus (p.einheit platform).einrichtung t c s u plan spur s') :
     s'.graph.ev = s.graph.ev := by
   obtain ⟨reads, footprint⟩ := quellSchrittOhneSpeicher p f hgut leer impl
-  have still : plan.aktion.Still := Befehl.impl_aktion_still f (w := w) (c := c) (s := s) (p := plan) (u := u) impl
+  have still : plan.aktion.Still := Befehl.klassenGut_aktion_still hgut (w := w) (c := c) (s := s)
+    (plan := plan) (u := u) impl
   obtain ⟨_, _, sperren, v, aktion, folge, _⟩ := aus
   have hstill := FuehrtAus.still_erhaelt aktion still
   simp only [hstill.1, hstill.2.1, reads, footprint, schreibEreignisse] at folge
@@ -296,7 +297,8 @@ theorem einAktAnkunft (p : Fragment) (platform : Plattform) (f : Befehl) (hgut :
     (vorAnk : ∀ d, d ≠ eintritt → (s.lokal d).arrivalRegions = []) :
     ∀ d, d ≠ eintritt → (s'.lokal d).arrivalRegions = [] := by
   obtain ⟨_, _, _, _, aktion, _, zustand⟩ := aus
-  have still : plan.aktion.Still := Befehl.impl_aktion_still f (w := w) (c := c) (s := s) (p := plan) (u := u) impl
+  have still : plan.aktion.Still := Befehl.klassenGut_aktion_still hgut (w := w) (c := c) (s := s)
+    (plan := plan) (u := u) impl
   have hstill := FuehrtAus.still_erhaelt aktion still
   intro d hd
   rw [zustand, hstill.2.2.1]

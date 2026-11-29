@@ -28,6 +28,59 @@ theorem Emitted.code_byte_before_stacks [Kern] (output : Emitted src K options) 
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (below.trans frameFits)]
   exact below
 
+/-- The complete generated startup sequence is serialized before
+    the frame reservations. -/
+theorem Emitted.startup_code_extent [Kern] (output : Emitted src K options) :
+    codeBase + 16 * headLen output.starts.length ≤ output.image.fp0 := by
+  obtain ⟨_, lowered, spawnSites, layout, serialized, _, _, _⟩ :=
+    bild_lage output.emission output.funktionen_voll
+      (fun base bound => layU_in output.compiled.unit output.tor base bound)
+      (fun base => layU_dis output.compiled.unit output.tor base)
+      (fun base => by simp only [layU]; omega)
+      (fun base => layU_sync output.compiled.unit output.tor base)
+  have size : headLen output.starts.length ≤ output.image.code.length := by
+    rw [serialized]
+    simp only [List.length_append, spawnC_len, layout.hsp, startC_len, rootsC_len,
+      List.length_map, List.length_range, headLen, Emitted.starts]
+    omega
+  rw [← output.code_end, flatMap_enc_len]
+  omega
+
+/-- A certified root instruction occupies a full instruction cell in
+    the serialized code, below all private stack allocations. -/
+theorem ImageRootInstruction.code_extent [Kern] {output : Emitted src K options}
+    {thread : Nat} {pointer : T} (site : ImageRootInstruction output thread pointer)
+    (declared : thread ≤ output.starts.length) : pointer.pc.toNat + 16 ≤ output.image.fp0 := by
+  obtain ⟨_, index, _, inside, address⟩ := site
+  have bound : index < headLen output.starts.length := by
+    unfold headLen
+    by_cases main : thread = 0
+    · simp only [main, ite_true] at inside
+      omega
+    · simp only [main, ite_false] at inside
+      have workers := Nat.mul_le_mul_left startLen declared
+      omega
+  have placement : codeBase + 16 * (index + 1) ≤ output.image.fp0 := by
+    exact (Nat.add_le_add_left (Nat.mul_le_mul_left 16 bound) codeBase).trans output.startup_code_extent
+  obtain ⟨stackBound, limit⟩ := output.stackReservation_bounds
+  rw [address, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  omega
+
+/-- Opcode and operand fetches within that cell are inside the root's
+    immutable code footprint, including the last byte of the last stub. -/
+theorem ImageRootInstruction.code_read_scope [Kern] {output : Emitted src K options}
+    {thread offset width : Nat} {pointer : T} (site : ImageRootInstruction output thread pointer)
+    (declared : thread ≤ output.starts.length) (inside : offset + width ≤ 16)
+    {byte : W} (read : byteWindow width (pointer.pc + BitVec.ofNat 64 offset) byte) :
+    imageRootReads output thread byte := by
+  have extent := site.code_extent declared
+  obtain ⟨stackBound, limit⟩ := output.stackReservation_bounds
+  have byteFits := byte.isLt
+  have addressFits := pointer.pc.isLt
+  apply Or.inr
+  simp only [byteWindow, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at read
+  omega
+
 /-- Writes confined to the emitted stacks and the area following them
     leave every instruction byte and its permissions unchanged. -/
 theorem Emitted.code_survives_writes [Kern] (output : Emitted src K options) {saved current : Runner.Mem}
@@ -110,12 +163,10 @@ theorem Emitted.code_in_private_view [Kern] (output : Emitted src K options)
   have agrees (index : Nat) (inCode : index < (output.image.code.flatMap encII).length) :
       GleichAt (state.view thread) state.m (BitVec.ofNat 64 (codeBase + index)) := by
     let address := BitVec.ofNat 64 (codeBase + index)
-    have unchanged := Runner.Beweis.foldl_far (state.buf thread) state.m (y := address) (by
-      intro store queued offset inside overlap
-      have touched : fenster store.1 address := overlap.symm ▸ fenster_add _ inside
-      have privateByte := (stores thread store queued address touched).1
-      exact (Nat.not_le_of_lt (output.code_byte_before_stacks inCode)) (afterCode thread address privateByte))
-    exact ⟨unchanged.1, unchanged.2, congrFun (Runner.Beweis.foldl_wr _ _) address⟩
+    apply Runner.Beweis.TSt.view_agrees_at
+    intro store queued touched
+    have privateByte := (stores thread store queued address touched).1
+    exact (Nat.not_le_of_lt (output.code_byte_before_stacks inCode)) (afterCode thread address privateByte)
   constructor
   · intro code index inCode
     obtain ⟨byte, read, write⟩ := agrees index inCode
@@ -329,6 +380,18 @@ theorem ImageRootPhase.payload [Kern] {output : Emitted src K options}
   rw [address]
   exact args i present
 
+/-- A pending startup control belongs to a declared image root. -/
+theorem ImageRootPhase.thread_bound [Kern] {output : Emitted src K options}
+    {E : Einheit (declOf output.compiled.unit)} {memory : Mem} {thread : Nat}
+    {history : List Runner.Mach.Ev} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    {control : Res T} (phase : ImageRootPhase output E history memory thread control state)
+    (unit : ImageModelUnit output E) : thread ≤ output.starts.length := by
+  rcases phase with ⟨rfl, _⟩ | ⟨start, declared, _⟩
+  · exact Nat.zero_le _
+  · have inside := (List.getElem?_eq_some_iff.mp declared).1
+    rw [unit.starts, List.length_cons] at inside
+    exact Nat.le_of_lt_succ inside
+
 /-- A startup phase past the loader depends only on immutable code
     and its own stack. The same pending instruction survives writes
     by other threads outside these regions. -/
@@ -336,12 +399,13 @@ theorem ImageRootPhase.transport [Kern] {output : Emitted src K options}
     {E : Einheit (declOf output.compiled.unit)} {memory next : Mem} {thread : Nat}
     {history : List Runner.Mach.Ev} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {control : Res T} (phase : ImageRootPhase output E history memory thread control state)
-    (pastLoader : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4)
     (declared : thread ≤ output.starts.length)
-    (same : GleichAuf (imageRootReads output thread) memory next) :
+    (same : GleichAuf (imageRootReads output thread) memory next)
+    (loaderBytes : thread = 0 → control = Runner.Beweis.t4 → state = imageSourceStart E →
+      BytesAt memory Runner.Prog.IMG output.bytes → BytesAt next Runner.Prog.IMG output.bytes) :
     ImageRootPhase output E history next thread control state := by
-  obtain ⟨firstThread, loader, _⟩ | ⟨start, chosen, head, code, frame, fits, args, pointer, site, phase⟩ := phase
-  · exact (pastLoader.elim (· firstThread) (· loader)).elim
+  obtain ⟨firstThread, loader, initial, payload⟩ | ⟨start, chosen, head, code, frame, fits, args, pointer, site, phase⟩ := phase
+  · exact .inl ⟨firstThread, loader, initial, loaderBytes firstThread loader initial payload⟩
   let fp := BitVec.ofNat 64 (output.image.fp0 + 8 * (output.image.Ks * thread))
   have stack (i : Nat) (inside : i < output.image.Ks) :
       GleichAuf (fenster (slot fp (BitVec.ofNat 64 i))) memory next :=

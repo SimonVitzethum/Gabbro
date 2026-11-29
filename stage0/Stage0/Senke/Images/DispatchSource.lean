@@ -1,6 +1,7 @@
 module
 
 public import Stage0.Senke.Bild.Mehr.Ort.IRStartup
+public import Stage0.Senke.Bild.Ruf.Entry.Main
 import Stage0.Senke.Bild.Mehr.ImageTransition
 import Stage0.Senke.Bild.RunnerFile
 import Lean.Elab.Tactic.Omega
@@ -203,38 +204,15 @@ theorem LoadedIRImage.source_start [Kern] {output : Emitted src reserve options}
     (O : Orakel (declOf output.compiled.unit))
     (footprint : Nat → W → Prop := imageStackFootprint output) :
     ImageSlotsMatch output E O [] (output.irEntry memory) (imageSourceStart E) ∧
-      ImageForeignTrace output [] (imageSourceStart E) ∧
+      ImageForeignTrace output O [] (imageSourceStart E) ∧
       ImageRuntimeMatchesAt footprint output E O [] (output.irEntry memory)
         (imageSourceStart E) := by
-  obtain ⟨_, _, _, bytes, packed, _, _, _, stackMemory⟩ :=
-    bild_initialized_loaded_u output.initialValid output.emission output.funktionen_voll loaded.payload
-  obtain ⟨_, _, _, _, _, _, entryWords, _⟩ :=
-    bild_lage output.emission output.funktionen_voll
-      (fun base bound => layU_in output.compiled.unit output.tor base bound)
-      (fun base => layU_dis output.compiled.unit output.tor base)
-      (fun base => by simp only [layU]; omega)
-      (fun base => layU_sync output.compiled.unit output.tor base)
-  obtain ⟨_, entryFrame, entryLoaded⟩ :=
-    startStackBytes_frame packed output.image.fp0 stackMemory 0 (Nat.zero_lt_succ _)
-  simp only [List.getElem_cons_zero, Nat.mul_zero, Nat.add_zero, entryWords] at entryFrame entryLoaded
-  have initialFrame := bild_initialized_frames_u output.initialValid output.emission
-    output.funktionen_voll loaded.payload 0 (Nat.zero_le _)
   have view : memory.1.view 0 = memory.1.m := by
     simp only [TSt.view, loaded.emptyBuffers 0, List.foldl_nil]
   have entered : ImageRootPhase output E [] (memory.1.view 0) 0
       (.next ⟨BitVec.ofNat 64 codeBase, BitVec.ofNat 64 output.image.fp0⟩) (imageSourceStart E) := by
     rw [view]
-    refine Or.inr ⟨⟨output.compiled.main, output.args⟩, by rw [unit.starts]; rfl,
-      Or.inl rfl, output.loaded_code loaded.payload, initialFrame, ?_, ?_, ?_⟩
-    · unfold startFrameBytes at entryFrame
-      split at entryFrame
-      · assumption
-      · cases entryFrame
-    · simpa only [Nat.mul_zero, Nat.add_zero] using startFrameBytes_read entryFrame entryLoaded
-    · refine ⟨⟨BitVec.ofNat 64 codeBase, BitVec.ofNat 64 output.image.fp0⟩, ?_, Or.inl rfl⟩
-      refine ⟨rfl, 0, Nat.zero_le _, ?_, rfl⟩
-      simp only [ite_true, Nat.zero_add, startLen]
-      omega
+    exact output.main_root_phase unit loaded.payload
   refine ⟨⟨?_, ?_⟩, .nil, ?_⟩
   · intro i
     cases i <;> simp [Emitted.irEntry, imageSourceStart, FadenStart]

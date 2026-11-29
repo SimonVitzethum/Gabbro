@@ -71,10 +71,11 @@ theorem RetWhy.prefix {f : D.Fn} {fp : Runner.W} {K : Nat} {rp cfp : Runner.W}
   obtain ⟨m', s, a, value, mirror, flag, world⟩ := hs
   exact ⟨m', h.trans s, ha.trans a, value, mirror, flag, world⟩
 
-structure FunSpec (L : Lay D) (A : D.Fn → Nat) (C : D.Fn → List II)
-    (S : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f) (dv : Runner.W) (c : Nat) : Prop where
-  addr : L.fa = A
-  run : ∀ (f : D.Fn) (m : Runner.Mem) (fp : Runner.W) (K Ks : Nat) (rp cfp : Runner.W) (σ : World D)
+/-- The execution protocol of one installed callee in a shared code table. -/
+abbrev FunSpecAt (L : Lay D) (A : D.Fn → Nat) (C : D.Fn → List II)
+    (S : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f) (dv : Runner.W) (c : Nat)
+    (f : D.Fn) : Prop :=
+  ∀ (m : Runner.Mem) (fp : Runner.W) (K Ks : Nat) (rp cfp : Runner.W) (σ : World D)
     (ρ : Env D (D.params f)) (H : List D.Lock),
     c ≤ Ks → WIn L fp Ks K → K < 2 ^ 31 → FrameOK m fp K → PCode m A C fp K →
     m.rd64 (slot fp (BitVec.ofNat 64 0)) = some rp → m.rd64 (slot fp (BitVec.ofNat 64 1)) = some cfp →
@@ -88,6 +89,11 @@ structure FunSpec (L : Lay D) (A : D.Fn → Nat) (C : D.Fn → List II)
     | .logik e => Stops ⟨BitVec.ofNat 64 (A f), fp⟩ m (logikCode e)
     | .hardware h => Stops ⟨BitVec.ofNat 64 (A f), fp⟩ m (hwCode h)
     | .why σ' r => RetWhy L f fp K rp cfp ⟨BitVec.ofNat 64 (A f), fp⟩ m σ' r
+
+structure FunSpec (L : Lay D) (A : D.Fn → Nat) (C : D.Fn → List II)
+    (S : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f) (dv : Runner.W) (c : Nat) : Prop where
+  addr : L.fa = A
+  run : ∀ f, FunSpecAt L A C S dv c f
 
 /-! ## Frames inside frames -/
 

@@ -18,7 +18,7 @@ theorem ressourcenschutz_regionVoll (p : Fragment) (P : Plattform)
     (grenze : grenzen.speicher = some n) (voll : n < handoffByteFootprint a.regions) :
     (p.einheit P grenzen).laden a image = none := by
   change (Ast.Semantik.ladeStartbuchung p.eingang p.eintritte p.speicher P a image
-    grenzen.speicher).toOption = none
+    grenzen.speicher (p.oeffentlicheKanaele a)).toOption = none
   rw [grenze, ladeStartbuchung_regionVoll p P a image bild voll]
   rfl
 
@@ -141,7 +141,7 @@ theorem ressourcenschutz_erfuellbar (baum : Ast.Unit) (stapel : Option Nat := so
   have charge : handoffByteFootprint a.regions = 1 := rfl
   have geladen : E.laden a (h.lade E.bild) = some s := by
     change (Ast.Semantik.ladeStartbuchung p.eingang p.eintritte p.speicher .x86_64 a
-      (h.lade E.bild) (some 1)).toOption = some s
+      (h.lade E.bild) (some 1) (p.oeffentlicheKanaele a)).toOption = some s
     rw [Ast.Semantik.ladeStartbuchung, if_pos bild]
     simp only [startRegionVoll, Option.any, charge,
       decide_eq_false (Nat.lt_irrefl 1), Bool.false_eq_true, ite_false]
