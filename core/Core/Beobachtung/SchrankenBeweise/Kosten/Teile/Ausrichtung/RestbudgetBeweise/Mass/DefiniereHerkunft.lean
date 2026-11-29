@@ -38,7 +38,7 @@ private theorem KeinGemessenKopf.single
 private theorem KeinGemessenKopf.vonBefehl (b : Befehl) (skip : Nat)
     (h : ∀ name ps res g m calls eff, b ≠ Befehl.definiere name ps res g skip m calls eff) :
     KeinGemessenKopf [b] :=
-  KeinGemessenKopf.single (fun name ps res g m calls eff eq => h name ps res g true calls eff eq)
+  KeinGemessenKopf.single (fun name ps res g m calls eff eq => h name ps res g true calls eff eq.symm)
 
 private theorem expr_keinGemessenKopf (slot : Nat) (e : Expr scope type) :
     KeinGemessenKopf (expr slot e).code := by
@@ -79,7 +79,11 @@ private theorem narrow_keinGemessenKopf (source : Local scope (.int lo hi)) (low
   · intro name ps res g skip calls eff member
     simp only [narrowTest, List.mem_cons, List.not_mem_nil, or_false] at member
     rcases member with hEq | hEq | hEq | hEq | hEq | hEq | hEq | hEq
-    all_goals cases hEq
+    all_goals
+      try cases lower
+      try cases upper
+      simp only [signedLiteral] at hEq
+      cases hEq
   · cases failure with
     | void => exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
     | value _ payload _ =>
@@ -204,11 +208,8 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
                 have lookupTail : ((measurePrologue (some m)).code ++
                     ((bracedBlock body).code ++ [.rueckVoid]))[d - 1]? =
                     some (.definiere name ps res globals skip true calls eff) := by
-                  rw [← List.getElem?_cons_zero (α := Befehl) (a := header)
-                    (l := (measurePrologue (some m)).code ++
-                      ((bracedBlock body).code ++ [.rueckVoid]))]
-                  have hidx : d - 1 + 1 = d := by omega
-                  rw [hidx]
+                  have hidx : d = (d - 1) + 1 := by omega
+                  rw [hidx, List.getElem?_cons_succ] at localPC
                   simpa only [List.cons_append] using localPC
                 exact tailFree name ps res globals skip calls eff
                   (List.mem_iff_getElem?.mpr ⟨d - 1, lookupTail⟩)
@@ -284,7 +285,7 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
               exact nd.of_cons
           | _ => simpa only [alleFunktionen] using nodupList
         obtain ⟨kern, m, pre, post, found, declared, layout, position⟩ :=
-          ih (pc := d - (decl first).code.length) atPC nodupRest
+          ih (d := d - (decl first).code.length) atPC nodupRest
         have foundEq : findeKern (UnitBody.step first rest) name = findeKern rest name := by
           cases first with
           | function fn ordinary params result valid measure body distinct returns effects =>
