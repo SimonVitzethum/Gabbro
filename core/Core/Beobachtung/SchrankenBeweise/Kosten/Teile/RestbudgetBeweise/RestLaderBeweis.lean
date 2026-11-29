@@ -34,7 +34,10 @@ private theorem laderStartRahmen {P : Plattform} {u : UnitMitSchranken}
 
 private theorem decl_eintritte_none (d : Decl before after) (c : Kontext) :
     (decl d).eintritte c = none := by
-  cases d <;> rfl
+  cases d <;> simp only [decl, functionCode, measurePrologue, asyncFunctionFragment,
+    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope,
+    bracedBlock, block, stmt, variantArms, callCode, argsCode, expr,
+    Option.none_or, Option.map_none]
 
 private theorem unitBody_eintritte_none (body : UnitBody before after) (c : Kontext) :
     (unitBody body).eintritte c = none := by
@@ -51,7 +54,7 @@ private theorem kostenEintrittsPc_null (u : Ast.Unit) (c : Kontext) :
   · subst c
     simp only [kostenEintrittsPc, if_pos rfl]
   · simp only [kostenEintrittsPc, if_neg same, programm, Fragment.anhaengen,
-      Fragment.einzel, unitBody_eintritte_none, Option.none_or, Option.map_none,
-      Option.getD_none]
+      Fragment.einzel, Fragment.mitScope, unitBody_eintritte_none,
+      Option.none_or, Option.map_none, Option.getD_none]
 
 end Gabbro.Core.Beobachtung
