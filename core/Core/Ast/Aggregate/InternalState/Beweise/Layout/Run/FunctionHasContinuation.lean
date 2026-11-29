@@ -83,8 +83,9 @@ private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool)
     (h4 : b ≠ Befehl.rueckVoid) :
     (b.auswerten r live).funktion = r.funktion ∧
       (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
+  have hpure (frame : Rahmen) : (pure frame : Id Rahmen).run = frame := rfl
   cases b <;>
-    simp [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter, Rahmen.bindeGelesen,
+    simp [Befehl.auswerten, hpure, Rahmen.schreibe, Rahmen.weiter, Rahmen.bindeGelesen,
       Rahmen.halt, Rahmen.pass, Rahmen.setzeMass, Rahmen.bindeRegion,
       Rahmen.installSchema] <;>
     try (exact (h1 _ _ _ rfl).elim) <;>
