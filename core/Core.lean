@@ -298,6 +298,7 @@ public import Core.Ast.ProgramRegistry.Emit
 public import Core.Ast.ProgramRegistry.Release
 public import Core.Ast.Semantik.Runtime.Atom.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
+public import Core.Beobachtung.Fluss.Beschriftung.FortsetzungTransferAlle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
