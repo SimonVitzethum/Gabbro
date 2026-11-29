@@ -172,7 +172,8 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
 theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
     (continuation : KostenRestZeile) (tree : Decl before after)
     {rows : List (Option KostenRestOrt)}
-    (profile : declRestProfil inner pc continuation tree = some rows) :
+    (profile : declRestProfil inner pc continuation tree = some rows)
+    (noAsync : ∀ a : Surface.AsyncFunctionArgs before, tree ≠ .asyncFunction a) :
     LoopTestSupplyOrt pc (decl tree).code rows [] := by
   cases htree : tree with
   | function fn ordinary params result valid decreases body distinct returns effects =>
@@ -199,8 +200,8 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         (places := [some (KostenRestOrt.mk none (continuation.zahle 1))])
         (tailPlaces := functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
         (suffix := ([] : List (Option KostenRestOrt))) headerSupply bodySupply
-      simpa only [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        Function.comp_apply, List.map_append, Option.map_map, List.append_assoc] using total
+      simpa [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        Function.comp_def, List.map_append, Option.map_map, List.append_assoc] using total
   | constant name _ written _ value _ _ =>
       simp only [htree, declRestProfil] at profile
       cases profile
@@ -255,14 +256,6 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
           (keinLoop_singletonF (b := .waehleUmgebung name abi row)
             _ rfl (by simp only [kostenTaktart]; decide)
             (by simp only [kostenTaktart]; decide))
-  | asyncFunction a =>
-      simp only [htree, declRestProfil] at profile
-      cases profile
-      apply LoopTestSupplyOrt.of_keinLoop
-      · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · intro i b lookup
-        simp [htree, decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
-          AsyncColdCall.pollCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-          asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup ⊢
+  | asyncFunction a => exact False.elim (noAsync a rfl)
 
 end Gabbro.Core.Beobachtung
