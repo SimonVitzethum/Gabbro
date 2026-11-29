@@ -25,7 +25,7 @@ private theorem zahle_zahle (tail : KostenRestZeile) (a b : Nat) :
 
 private theorem stmt_code_pos (tree : Stmt result before after) : 0 < (stmt tree).code.length := by
   cases tree <;> simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-    List.length_append, List.length_singleton, callCode]
+    List.length_append, List.length_singleton, callCode, releaseFragment]
   all_goals try omega
   case access form =>
     cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
