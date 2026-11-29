@@ -6,7 +6,7 @@ public import Core.Ast.Inventory.Entry
 
 namespace Gabbro.Core.Inventory
 
-/-- The 92 low-level inventory groups, with explicit supporting spellings. -/
+/-- The 98 low-level inventory groups, with explicit supporting spellings. -/
 def lowLevel : List SurfaceForm :=
 [
   ⟨"low.L1.1", "split_at", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
@@ -14,13 +14,15 @@ def lowLevel : List SurfaceForm :=
   ⟨"low.L1.3", "merge adjacent regions", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
   ⟨"low.L1.4", "view as", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
   ⟨"low.L1.5", "address()", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
+  ⟨"low.L1.6", "at: select inside a held region by a computed address", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,
   ⟨"low.L2.1", "Fixed device declarations and reusable register layouts", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
-  ⟨"low.L2.2", "device at a discovery window as a layout", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
-  ⟨"low.L2.3", "Wide register access shapes store64, enqueue64 and atomic128", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
-  ⟨"low.L2.4", "lend a region to a device", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
-  ⟨"low.L2.5", "take back a region", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
+  ⟨"low.L2.2", "device at a computed address in the held device space as a layout", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
+  ⟨"low.L2.3", "Register access shapes store64, enqueue64, atomic128 and consume", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
+  ⟨"low.L2.4", "lend a region to a device, dma values and dma_addr fields", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
+  ⟨"low.L2.5", "take back a region, or quarantine it", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
   ⟨"low.L2.6", "copy from or to a shared device slot", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
   ⟨"low.L2.7", "Device coherence and suspend retention", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
+  ⟨"low.L2.8", "enable dma", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.6 and §4.19 L2"⟩, .m6l⟩,
   ⟨"low.L4.1", "Execution state declaration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.1 and 4.13 and §4.19 L4"⟩, .m6l⟩,
   ⟨"low.L4.2", "code in a state", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.1 and 4.13 and §4.19 L4"⟩, .m6l⟩,
   ⟨"low.L4.3", "jump", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.1 and 4.13 and §4.19 L4"⟩, .m6l⟩,
@@ -32,6 +34,7 @@ def lowLevel : List SurfaceForm :=
   ⟨"low.L4.9", "suspend system", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.1 and 4.13 and §4.19 L4"⟩, .m6l⟩,
   ⟨"low.L4.10", "suspend core", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.1 and 4.13 and §4.19 L4"⟩, .m6l⟩,
   ⟨"low.L4.11", "Resume arrival", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.1 and 4.13 and §4.19 L4"⟩, .m6l⟩,
+  ⟨"low.L4.12", "cpu.update microcode", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L4"⟩, .m6l⟩,
   ⟨"low.L5.1", "Interrupt frame", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.4, 4.5 and 4.15 and §4.19 L5"⟩, .m6l⟩,
   ⟨"low.L5.2", "Exception frame", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.4, 4.5 and 4.15 and §4.19 L5"⟩, .m6l⟩,
   ⟨"low.L5.3", "Thread-switch frame", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.4, 4.5 and 4.15 and §4.19 L5"⟩, .m6l⟩,
@@ -75,6 +78,9 @@ def lowLevel : List SurfaceForm :=
   ⟨"low.L13.1", "Image declaration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
   ⟨"low.L13.2", "place a code item", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
   ⟨"low.L13.3", "make executable", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
+  ⟨"low.L13.4", "Module interface and module.check", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
+  ⟨"low.L13.5", "compile inside the image", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
+  ⟨"low.L13.6", "load module and unload", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.9 and §4.19 L13"⟩, .m6l⟩,
   ⟨"low.L14.1", "Flag declaration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.10 and §4.19 L14"⟩, .m6l⟩,
   ⟨"low.L14.2", "Configuration declaration", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.10 and §4.19 L14"⟩, .m6l⟩,
   ⟨"low.L14.3", "Compile-time selection of items or statements", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.10 and §4.19 L14"⟩, .m6l⟩,
