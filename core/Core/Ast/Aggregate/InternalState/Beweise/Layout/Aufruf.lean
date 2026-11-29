@@ -43,7 +43,8 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
               simp only [hbind, Id.run] at ok ⊢
               split at ok
               · simp only [Rahmen.halt, reduceCtorEq] at ok
-              · rfl
+              · simp only [h✝] at ok ⊢
+                rfl
           | some target =>
               simp only [hbind, Id.run] at ok ⊢
               cases hres : callee.result with
@@ -55,7 +56,8 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
                   · simp only [Rahmen.halt, reduceCtorEq] at ok
                   · split at ok
                     · simp only [Rahmen.halt, reduceCtorEq] at ok
-                    · rfl
+                    · simp only [h✝¹, h✝] at ok ⊢
+                      rfl
 
 /-- Expression and operand fragments carry no typed source scopes; only
     enclosing `mitScope` rows describe their positions. -/
@@ -66,47 +68,47 @@ theorem expr_quellScopes_leer (slot : Nat) (e : Expr scope type) :
   cases e with
   | lit value => rfl
   | binary op left right =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | trueLit => rfl
   | falseLit => rfl
   | variable ref _ _ => rfl
   | negativeLit value => rfl
   | neg operand =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | not operand =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | div left right _ =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | compare op left right =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | logic op left right =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | arrayValue items _ _ =>
-      simp only [expr, Fragment.anhaengen, itemCode_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, itemCode_quellScopes_leer, List.nil_append, List.map_nil]
   | arrayIndex base index _ _ =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | tupleValue first second rest =>
       simp only [expr, Fragment.anhaengen, expr_quellScopes_leer,
-        itemCode_quellScopes_leer, List.nil_append]
+        itemCode_quellScopes_leer, List.nil_append, List.map_nil]
   | tupleField base _ _ =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | recordValue ref args fields _ =>
-      simp only [expr, Fragment.anhaengen, labeledCode_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, labeledCode_quellScopes_leer, List.nil_append, List.map_nil]
   | recordField base _ _ _ =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | variantValue ref _ _ _ _ _ payload =>
       simp only [expr, Fragment.anhaengen, caseCode_quellScopes_leer, List.nil_append]
   | textLiteral decoded => rfl
   | textConcat left right =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | textIndex base offset =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | substring base first last =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | textLength base =>
-      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append]
+      simp only [expr, Fragment.anhaengen, expr_quellScopes_leer, List.nil_append, List.map_nil]
   | optionIsSome ref _ _ =>
-      simp only [expr, Fragment.anhaengen, Fragment.einzel, List.nil_append]
+      simp only [expr, Fragment.anhaengen, Fragment.einzel, List.nil_append, List.map_nil]
 
 theorem itemCode_quellScopes_leer (slot : Nat) (items : ExprItems scope types) :
     (itemCode slot items).quellScopes = [] := by
@@ -114,7 +116,7 @@ theorem itemCode_quellScopes_leer (slot : Nat) (items : ExprItems scope types) :
   | empty => rfl
   | next head tail =>
       simp only [itemCode, Fragment.anhaengen, expr_quellScopes_leer,
-        itemCode_quellScopes_leer, List.nil_append]
+        itemCode_quellScopes_leer, List.nil_append, List.map_nil]
 
 theorem labeledCode_quellScopes_leer (slot : Nat) (args : LabeledItems scope labels types) :
     (labeledCode slot args).quellScopes = [] := by
@@ -122,7 +124,7 @@ theorem labeledCode_quellScopes_leer (slot : Nat) (args : LabeledItems scope lab
   | empty => rfl
   | next _ head tail =>
       simp only [labeledCode, Fragment.anhaengen, expr_quellScopes_leer,
-        labeledCode_quellScopes_leer, List.nil_append]
+        labeledCode_quellScopes_leer, List.nil_append, List.map_nil]
 
 theorem caseCode_quellScopes_leer (slot : Nat) (payload : CasePayload scope type) :
     (caseCode slot payload).quellScopes = [] := by
@@ -138,12 +140,12 @@ theorem argsCode_quellScopes_leer (slot : Nat) (args : List (TypedExpr scope)) :
   induction args with
   | nil => rfl
   | cons value rest ih =>
-      simp only [argsCode, Fragment.anhaengen, expr_quellScopes_leer, ih, List.nil_append]
+      simp only [argsCode, Fragment.anhaengen, expr_quellScopes_leer, ih, List.nil_append, List.map_nil]
 
 theorem callCode_quellScopes_leer (call : DirectCall scope) (bind : Option (Ty .value)) :
     (callCode call bind).quellScopes = [] := by
   simp only [callCode, Fragment.anhaengen, argsCode_quellScopes_leer,
-    Fragment.einzel, List.nil_append]
+    Fragment.einzel, List.nil_append, List.map_nil]
 
 /-- The single scope row of a call fragment is its enclosing scope. -/
 theorem stmt_directCall_quellScopeAt {result : Option (Ty .value)} {before : Scope}
@@ -154,8 +156,8 @@ theorem stmt_directCall_quellScopeAt {result : Option (Ty .value)} {before : Sco
   unfold Fragment.quellScopeAt
   change (((callCode call none).quellScopes ++
       [(0, (callCode call none).code.length, before)]).find?
-      (fun row => decide (row.1 ≤ j) && decide (j < row.2.1))).map
-      (fun row => row.2.2) = some before
+      (fun row : Nat × Nat × Scope => decide (row.1 ≤ j) && decide (j < row.2.1))).map
+      (fun row : Nat × Nat × Scope => row.2.2) = some before
   rw [callCode_quellScopes_leer]
   simp only [List.nil_append, List.find?_cons]
   have hj' : j < (callCode call none).code.length := by
