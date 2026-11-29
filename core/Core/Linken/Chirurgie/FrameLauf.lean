@@ -143,5 +143,6 @@ theorem frameTargetsAreEntries_nach_absturz (plan : Bauplan) (frag : Fragment)
   intro c
   simp only [Fragment.einheit, einrichtung, Zustand.wiederanlauf, Zustand.start, startdaten,
     Rahmen.start, frameTargetsAreEntries, List.not_mem_nil]
+  constructor <;> intro x hx <;> cases hx
 
 end Gabbro.Core.Linken
