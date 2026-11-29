@@ -141,7 +141,7 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
     {bodyRows : KostenRestProfil} {back : KostenRestZeile} {bodyLength cleanup : Nat}
     {suffix : List (Option KostenRestOrt)}
     (bodyLen : bodyRows.length = bodyLength)
-    (suffixHead : suffix[0]? = some ⟨name, tail⟩) :
+    (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
     (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, back⟩] ++
       (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[bodyLength + 1]? =
         some ⟨name, tail.zahle cleanup⟩ := by
@@ -149,17 +149,17 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
   · subst cleanup
     simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
       KostenRestZeile.zahle, Nat.zero_add]
-    rw [List.getElem?_append_right (by rw [List.length_map, bodyLen]; omega)]
+    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen]; omega)]
     rw [show bodyLength + 1 - bodyLength = 1 by omega]
     rw [List.getElem?_append_right (by simp)]
     rw [show 1 - 1 = 0 by omega]
     exact suffixHead
   · have positive : 0 < cleanup := by omega
-    rw [List.getElem?_append_right (by rw [List.length_map, bodyLen]; omega)]
+    rw [List.getElem?_append_right (by simp only [List.length_append, List.length_map, List.length_singleton, List.length_nil, bodyLen]; omega)]
     rw [show bodyLength + 1 - bodyLength = 1 by omega]
     rw [List.getElem?_append_right (by simp)]
     rw [show 1 - 1 = 0 by omega]
-    rw [List.getElem?_append_left (by rw [List.length_map, KostenRestZeile.vor_laenge]; omega)]
+    rw [List.getElem?_append_left (by simp only [List.length_map, KostenRestZeile.vor_laenge]; omega)]
     rw [List.getElem?_map, KostenRestZeile.vor_an _ _ _ positive, Option.map_some]
 
 /-- The generated test at the head of a loop slice is supplied by the static
@@ -168,19 +168,19 @@ theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
 theorem loopTestSupplyOrtKopf
     {pc init cond bodyCost cleanup passes bodyLength : Nat}
     {tail : KostenRestZeile} {name : Option Identifier}
-    {prefix : List Befehl} {testInst : Befehl}
+    {vorCode : List Befehl} {testInst : Befehl}
     {bodyRows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
     (initPos : 0 < init)
-    (prefixLen : prefix.length = init + cond)
-    (cleanPrefix : KeinLoopbefehl prefix)
+    (prefixLen : vorCode.length = init + cond)
+    (cleanPrefix : KeinLoopbefehl vorCode)
     (testArt : kostenTaktart testInst = .schleifenTest)
     (weite : kostenTestWeite testInst = bodyLength + 2)
     (bodyFirst : bodyRows[0]? = some
       ((schleifenRestZeilen tail (pc + init + cond) init cond bodyCost cleanup passes).2.zahle bodyCost))
     (bodyLen : bodyRows.length = bodyLength)
-    (suffixHead : suffix[0]? = some ⟨name, tail⟩) :
+    (suffixHead : suffix[0]? = some (some ⟨name, tail⟩)) :
     let layout := schleifenRestZeilen tail (pc + init + cond) init cond bodyCost cleanup passes
-    LoopTestSupplyOrt pc (prefix ++ [testInst])
+    LoopTestSupplyOrt pc (vorCode ++ [testInst])
       (layout.1.map (fun r => some ⟨name, r⟩))
       (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++
         (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix) := by
@@ -198,8 +198,8 @@ theorem loopTestSupplyOrtKopf
   refine ⟨by simp only [List.length_map, List.length_append, List.length_singleton, prefixLen, headLen], ?_⟩
   intro i b lookup art place here
   have iEq : i = init + cond := by
-    by_cases inside : i < prefix.length
-    · have lookup' : prefix[i]? = some b := (List.getElem?_append_left inside).symm.trans lookup
+    by_cases inside : i < vorCode.length
+    · have lookup' : vorCode[i]? = some b := (List.getElem?_append_left inside).symm.trans lookup
       exact False.elim ((cleanPrefix i b lookup').2 art)
     · have lower := Nat.le_of_not_gt inside
       have within := (List.getElem?_eq_some_iff.mp lookup).1
