@@ -1,8 +1,7 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Presence/TypLokal.lean
-  Subject:   Preservation of the type-location invariant across locally writing
-             commands (brief step 2), under the explicit QuelleTypisiert premise.
-             No definition, model or pinned statement changes.
+  Subject:   Preservation of TypLage across locally writing commands (brief step 2),
+             under the explicit QuelleTypisiert premise. No definitions change.
 -/
 module
 
@@ -20,7 +19,6 @@ open Semantik Maschine Katalog
 def QuelleTypisiert (frame : Rahmen) (slot : Nat) (type : Ty .value) : Prop :=
   ∃ value : Wert type, frame.temp slot = some ⟨type, value⟩
 
-/-- Re-wrapping a typed value with `wertIn` keeps its static type. -/
 theorem wertIn_vonWert (type : Ty .value) (value : Wert type) :
     ∃ v : Wert type, wertIn type ⟨type, value⟩ = some ⟨type, v⟩ := by
   refine ⟨value, ?_⟩
@@ -134,7 +132,6 @@ theorem TypLageL.setAtOderLeer {scope : Scope} {lokale : List (Option Dynamisch)
   · rw [getElem?_set_ne lokale target.index ref.index slot same]
     exact located ref
 
-/-- Overwriting one slot with a typed value keeps the invariant. -/
 theorem TypLageL.setAt {scope : Scope} {lokale : List (Option Dynamisch)}
     (located : TypLageL scope lokale) {T : Ty .value} (target : Local scope T)
     (slot : Option Dynamisch) (typed : ∃ v : Wert T, slot = some ⟨T, v⟩) :
@@ -160,17 +157,12 @@ theorem TypLageL.entkopf {scope : Scope} {binding : Binding}
       intro type ref
       simpa only [Local.index, List.getElem?_cons_succ] using located (.there ref)
 
-/-- An unchanged local vector preserves the invariant at the same scope. -/
 theorem TypLage.unveraendert {scope : Scope} {frame frame' : Rahmen}
     (located : TypLage scope frame) (h : frame'.lokale = frame.lokale) :
     TypLage scope frame' := by
   intro type ref
   rw [h]
   exact located ref
-
-/-- The frame form of the invariant is the list form at the frame's locals. -/
-theorem TypLage.alsL {scope : Scope} {frame : Rahmen} (located : TypLage scope frame) :
-    TypLageL scope frame.lokale := located
 
 theorem TypLage.binden {scope : Scope} {frame : Rahmen} (located : TypLage scope frame)
     (name : Identifier) {src : Nat} {binding : Binding} {value : Wert binding.type}
@@ -364,7 +356,7 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
           | none =>
               have rest := @bindeTupel_typisiert scope lokale located names ts hlen' product.2
               simpa only [namenBindings, List.zip_cons_cons, List.filterMap_cons, Option.map_none,
-                List.map_cons, Option.isSome_none, tupleLocals, if_false] using rest
+                List.map_cons, Option.isSome_none, tupleLocals, if_neg (by decide)] using rest
           | some id =>
               have headTyped := TypLageL.cons located ⟨id, t, false, false, false⟩
                 (some ⟨t, product.1⟩) ⟨product.1, rfl⟩
