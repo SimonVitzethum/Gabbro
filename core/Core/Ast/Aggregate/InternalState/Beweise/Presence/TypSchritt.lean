@@ -16,6 +16,8 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
+#check List.drop_drop
+
 /-- Commands whose direct transfer leaves the local vector untouched without a
     case split on runtime data. -/
 def LaesstLokale : Befehl → Bool
