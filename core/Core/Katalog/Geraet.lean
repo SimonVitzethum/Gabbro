@@ -16,6 +16,8 @@ structure Register where
   read : Bool
   write : Bool
   consume : Bool := false
+  /-- A device-side address field: the offset of the register that bounds its length. -/
+  dmaAddr : Option Nat := none
   deriving DecidableEq, Repr
 
 structure GeraeteDaten where
