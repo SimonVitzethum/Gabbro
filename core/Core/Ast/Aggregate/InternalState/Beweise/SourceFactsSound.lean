@@ -52,7 +52,7 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
     unfold sourceNumericFacts
     cases b <;>
       simp only [List.getElem?_toArray, hget, Option.bind_eq_bind, Option.bind_some,
-        pure, Option.pure_def]
+        bind_pure_comp, pure, Option.pure_def]
     all_goals cases relevant
   have rowAt' :
       (if forward && !whole.any NumericFact.check then pref.or whole else whole).map
