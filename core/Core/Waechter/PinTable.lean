@@ -307,7 +307,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.RegionAtElseAussage, 13673623813623276211),
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 12568130993238954896),
   (`Gabbro.Core.Katalog.TimingStateHandledAussage, 7635206971274914530),
-  (`Gabbro.Core.Katalog.TimingSemantics, 0),
-  (`Gabbro.Core.Katalog.TimingRow.gut, 0)]
+  (`Gabbro.Core.Katalog.TimingSemantics, 17935972685692981320),
+  (`Gabbro.Core.Katalog.TimingRow.gut, 14345693285489497829)]
 
 end Gabbro.Core.Waechter
