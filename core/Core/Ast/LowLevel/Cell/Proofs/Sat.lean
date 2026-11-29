@@ -96,7 +96,7 @@ theorem mmaSparse_satisfiable : ∃ tree : CellTree .mmaSparse, ∃ s : CellStat
       (idB, .sparseTile 1 1 [(0, 0, 1)]) ::
       (idC, .tile [[0]]) :: [] }
   refine ⟨.mmaSparse 1 1 1 .i8 idA idB idC idE idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
@@ -129,7 +129,7 @@ theorem intersectTriangle_satisfiable : ∃ tree : CellTree .intersectTriangle, 
     values := (idB, .triangle [0, 0] [1, 0] [0, 1]) ::
       (idE, .vec [0, 0, 0, 0, 0, 0]) :: [] }
   refine ⟨.intersectTriangle idB idE idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
@@ -148,7 +148,7 @@ theorem traverse_satisfiable : ∃ tree : CellTree .traverse, ∃ s : CellState,
       (idE, .vec [0, 0, 0, 0, 0, 0]) ::
       (idB, .sampler 0) :: [] }
   refine ⟨.traverse idA idE idB idC idE, { s with bytes := (idA, [0, 0, 0, 1, 1, 1]) :: s.bytes }, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
@@ -165,7 +165,7 @@ theorem reorder_satisfiable : ∃ tree : CellTree .reorder, ∃ s : CellState,
   let s : CellState := { cellWitnessState with
     values := (idA, .vec [1]) :: (idB, .hitList [.hit 0 7]) :: [] }
   refine ⟨.reorder idA idB idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
@@ -183,7 +183,7 @@ theorem sample_satisfiable : ∃ tree : CellTree .sample, ∃ s : CellState,
     values := (idF, .texture 1 1 [1]) ::
       (idA, .coords [0, 0]) :: (idB, .sampler 0) :: [] }
   refine ⟨.sample idF idA idB idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
@@ -200,7 +200,7 @@ theorem gather_satisfiable : ∃ tree : CellTree .gather, ∃ s : CellState,
   let s : CellState := { cellWitnessState with
     values := (idF, .texture 1 1 [1]) :: (idA, .coords [0, 0]) :: [] }
   refine ⟨.gather idF idA idC idE, s, ?_⟩
-  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
