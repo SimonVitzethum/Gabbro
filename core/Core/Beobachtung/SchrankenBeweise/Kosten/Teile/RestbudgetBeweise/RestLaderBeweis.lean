@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestbudgetBeweise.RestLaderZeilen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einstiege
 
 @[expose] public section
 
@@ -31,6 +32,18 @@ private theorem laderStartRahmen {P : Plattform} {u : UnitMitSchranken}
   exact ⟨kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions c,
     rfl, rfl, rfl, rfl, rfl⟩
 
+private theorem decl_eintritte_none (d : Decl before after) (c : Kontext) :
+    (decl d).eintritte c = none := by
+  cases d <;> rfl
+
+private theorem unitBody_eintritte_none (body : UnitBody before after) (c : Kontext) :
+    (unitBody body).eintritte c = none := by
+  induction body with
+  | done => rfl
+  | step first rest ih =>
+      simp only [unitBody, decl_eintritte_none, ih, Fragment.anhaengen,
+        Option.none_or, Option.map_none]
+
 /-- A unit's context entries are unset, so every boot frame starts at address zero. -/
 private theorem kostenEintrittsPc_null (u : Ast.Unit) (c : Kontext) :
     kostenEintrittsPc u c = 0 := by
@@ -38,6 +51,7 @@ private theorem kostenEintrittsPc_null (u : Ast.Unit) (c : Kontext) :
   · subst c
     simp only [kostenEintrittsPc, if_pos rfl]
   · simp only [kostenEintrittsPc, if_neg same, programm, Fragment.anhaengen,
-      Fragment.einzel]
+      Fragment.einzel, unitBody_eintritte_none, Option.none_or, Option.map_none,
+      Option.getD_none]
 
 end Gabbro.Core.Beobachtung
