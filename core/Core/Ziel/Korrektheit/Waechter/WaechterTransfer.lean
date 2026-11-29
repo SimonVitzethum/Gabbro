@@ -122,8 +122,8 @@ theorem aussenFrage_poisonInt (code : List Befehl) (ziel : Nat)
   simp only [beitragInt, schreibtTemp, List.mem_cons_self, if_true]
 
 /-- A consumed outside answer poisons its target slot for integers. -/
-theorem aussenVerbrauche_poisonInt (code : List Befehl) (ziel : Nat)
-    (hmem : Befehl.aussen (.verbrauche ziel) ∈ code) :
+theorem aussenVerbrauche_poisonInt (code : List Befehl) (ziel elsePc : Nat)
+    (hmem : Befehl.aussen (.verbrauche ziel elsePc) ∈ code) :
     slotUnbekanntInt code ziel = true := by
   apply unbekanntInt_mem code ziel _ _ hmem
   simp only [beitragInt, schreibtTemp, List.mem_cons_self, if_true]
@@ -215,8 +215,8 @@ theorem aussenFrage_poisonText (code : List Befehl) (ziel : Nat)
   simp only [beitragText, schreibtTemp, List.mem_cons_self, if_true]
 
 /-- A consumed outside answer poisons its target slot for text lengths. -/
-theorem aussenVerbrauche_poisonText (code : List Befehl) (ziel : Nat)
-    (hmem : Befehl.aussen (.verbrauche ziel) ∈ code) :
+theorem aussenVerbrauche_poisonText (code : List Befehl) (ziel elsePc : Nat)
+    (hmem : Befehl.aussen (.verbrauche ziel elsePc) ∈ code) :
     slotUnbekanntText code ziel = true := by
   apply unbekanntText_mem code ziel _ _ hmem
   simp only [beitragText, schreibtTemp, List.mem_cons_self, if_true]

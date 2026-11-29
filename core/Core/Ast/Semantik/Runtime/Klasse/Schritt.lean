@@ -120,9 +120,9 @@ def Schrittform.faedenNach (F : Schrittform) (c : Kontext) (s : Zustand) : Zusta
 
 /-- **The frame writes the translated value of an outside answer into its named slot.**
     The catalogue row of the question declares the return kind; an ok answer of that kind binds
-    its translated value at `ziel`. An answer without a translated value (an error, or a value of
-    another kind) halts the frame with a named reason; the context ends at the state level, see
-    `verbraucheNach`. -/
+    its translated value at `ziel`. This writer is only used for answers that do translate; an
+    answer without a translated value takes the `elsePc` continuation of `verbraucheNach`, never a
+    reason exit. -/
 def verbraucheSchreibe (ziel : Nat) (q : Frage) (r : Rahmen) (a : Antwort) : Rahmen :=
   match Antwort.uebersetzt q a with
   | some v => r.schreibe ziel (some v)
@@ -139,9 +139,10 @@ theorem verbraucheSchreibe_fortsetzungen (ziel : Nat) (q : Frage) (r : Rahmen) (
     answer of the acting context is taken only when it still carries the revalidation evidence of
     its commit (`gueltigBeiCommit`): its translated value is bound at the operand slot and the
     consumption counter moves. An answer without that evidence is refused with a named halt and
-    is not consumed. An answer that cannot be translated ends the context with a reason exit.
-    Without an arrived answer the step is the private transfer (totality for progress). Only the
-    acting context changes. -/
+    is not consumed. An answer that cannot be translated is a failed check of outside data: the
+    acting context continues at the operand's `elsePc` with its status and slots unchanged — it
+    never ends with a reason exit. Without an arrived answer the step is the private transfer
+    (totality for progress). Only the acting context changes. -/
 def Schrittform.verbraucheNach (F : Schrittform) (c : Kontext) (s : Zustand) : Zustand :=
   match s.naechsteAntwort c with
   | none => F.nach c s 0
@@ -149,13 +150,12 @@ def Schrittform.verbraucheNach (F : Schrittform) (c : Kontext) (s : Zustand) : Z
     if AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a then
       let s1 := s.verbrauche c
       let ziel := (F.operand (s.lokal c)).ziel
+      let elsePc := (F.operand (s.lokal c)).elsePc
       match Antwort.uebersetzt a.question a.reply with
       | some _v =>
         { s1 with lokal := Function.update s1.lokal c (verbraucheSchreibe ziel a.question (s1.lokal c) a.reply) }
       | none =>
-        { s1 with
-          lokal := Function.update s1.lokal c (s1.lokal c).weiter,
-          status := Function.update s1.status c (.beendet (.grund PUnit.unit)) }
+        { s1 with lokal := Function.update s1.lokal c { (s1.lokal c) with pc := elsePc } }
     else
       { s with lokal := Function.update s.lokal c ((s.lokal c).halt .ungueltigerWert) }
 
@@ -290,8 +290,8 @@ def Schrittform.regel (F : Schrittform) : Regel := ⟨F.impl, F.ideal⟩
     context holds a handle: the access is refused, nothing is read or written. -/
 def Rahmen.zugriffOperand (r : Rahmen) (region index : Nat) (wert : Option Int) (a : Aenderung) : Operand :=
   match wert with
-  | some w => ⟨r.zelle region index, w, 0, none, a, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner⟩
-  | none => ⟨.aussen, 0, 0, none, a, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner⟩
+  | some w => ⟨r.zelle region index, w, 0, none, a, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner, 0⟩
+  | none => ⟨.aussen, 0, 0, none, a, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner, 0⟩
 
 /-- **The operand of an access instruction at a frame**, read from the frame it steps. A fence names
     nothing. -/
@@ -324,12 +324,13 @@ def Rahmen.anfrage (r : Rahmen) (umgebung : List Char) (slot : Nat) (operation :
   pure ⟨entry.2.2.endpunkt, griff, [], operation⟩
 
 /-- The operand of an instruction at a frame. The instructions of the frame-only classes name nothing.
-    A `verbrauche` names its answer slot `ziel`; a `frage` names the question `Rahmen.anfrage`. -/
+    A `verbrauche` names its answer slot `ziel` and the `elsePc` continuation for an answer that cannot
+    be translated; a `frage` names the question `Rahmen.anfrage`. -/
 def Befehl.operand (b : Befehl) (r : Rahmen) : Operand :=
   match b with
   | .zugriff form => form.operand r
   | .faden form => { Operand.keiner with faden := form.operand r }
-  | .aussen (.verbrauche ziel) => { Operand.keiner with ziel := ziel }
+  | .aussen (.verbrauche ziel elsePc) => { Operand.keiner with ziel := ziel, elsePc := elsePc }
   | .aussen (.frage _ umgebung slot operation) =>
     { Operand.keiner with frage := r.anfrage umgebung slot operation }
   | .rufe .. | .starte .. => Operand.keiner
