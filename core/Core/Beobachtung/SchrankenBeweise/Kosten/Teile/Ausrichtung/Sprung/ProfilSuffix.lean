@@ -134,8 +134,14 @@ theorem VorSupplySuffixPlain.mapOrt (code : List Befehl) (rows suffix : KostenRe
         rfl
       · exact ⟨rfl, drop⟩
 
-/-- A plain supply with no suffix composes under append, mirroring the named
-    version. -/
+/-- An empty band imposes no forward obligation. -/
+theorem VorSupplySuffixPlain.nil (suffix : KostenRestProfil) (pc : Nat)
+    (counts : Nat → Option Nat) : VorSupplySuffixPlain [] [] suffix pc counts := by
+  unfold VorSupplySuffixPlain
+  refine ⟨rfl, ?_⟩
+  intro i b target row head
+  simp only [List.getElem?_nil, reduceCtorEq] at head
+
 theorem VorSupplySuffixPlain.append {codeL codeR : List Befehl}
     {rowsL rowsR suffix : KostenRestProfil} {pcStart : Nat} {counts : Nat → Option Nat}
     (front : VorSupplySuffixPlain codeL rowsL (rowsR ++ suffix) pcStart counts)
