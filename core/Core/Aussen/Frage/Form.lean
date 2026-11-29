@@ -2,7 +2,7 @@
   File:      core/Core/Aussen/Frage/Form.lean
   Subject:   THE PROGRAM FORMS OF OUTSIDE QUESTIONS (MK-06, design). A program issues an
              outside question and consumes its answer as two command forms: `frage` names the
-             operation and its argument slots and binds the answer, `verbrauche` takes the next
+             selected environment row, the loader channel slot and the operation, `verbrauche` takes the next
              arrived answer of the acting context. Catalogue services (`Decl.environment` calls)
              are a call-site shape `Dienstruf`: the selected firmware row with its ABI, service
              and payload, mapped to one `firmware` question. Float operations are a hardware-row
@@ -29,15 +29,17 @@ namespace Gabbro.Core.Aussenfrage
 open Gabbro.Core.Katalog
 open Gabbro.Core.Maschine
 
-/-- **The program forms of an outside question.** `frage` names the catalogue operation
-    and its argument slots; the answer is bound at `ziel`. `verbrauche` takes the next
+/-- **The program forms of an outside question.** `frage` names the selected environment
+    row (`umgebung`, by name), the loader channel `slot` and the catalogue operation; the
+    handle is the frame's public channel view at the row's endpoint, the answer is bound at
+    `ziel`. `verbrauche` takes the next
     arrived answer of the acting context (`Aktion.verbrauche`) and binds it at `ziel`.
     `frage` maps to `Wirkungsklasse.frage` and `Aktion.frage`; `verbrauche` maps to the
     new class `Wirkungsklasse.verbrauche` (END of the inductive) and `Aktion.verbrauche`.
     An outside object is read or copied with ONE atomic outside question: the form never
     names the same object twice, so there is no double fetch at the source level. -/
 inductive Aussenfrageform where
-  | frage (ziel : Nat) (operation : AussenOperation) (args : List Nat)
+  | frage (ziel : Nat) (umgebung : List Char) (slot : Nat) (operation : AussenOperation)
   | verbrauche (ziel : Nat)
   deriving DecidableEq, Repr
 

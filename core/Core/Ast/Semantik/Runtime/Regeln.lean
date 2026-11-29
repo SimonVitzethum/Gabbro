@@ -256,7 +256,7 @@ theorem Befehl.impl_aktion_still (b : Befehl) {c : Kontext} {s : Zustand} {w : P
          trivial)
     | aussen form =>
       cases form with
-      | frage ziel operation args =>
+      | frage ziel umgebung slot operation =>
         simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
           AussenfrageformKlasse, Schrittform.zugriffsschritt, Schrittform.plan,
           Wirkungsklasse.plan, Befehl.operand, Operand.fragePlan] at h

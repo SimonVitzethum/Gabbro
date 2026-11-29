@@ -446,10 +446,12 @@ theorem fragment_start_ni (p : Fragment) (plattform : Plattform) :
     congrArg (fun proj => proj.2.1) vergleich.start
   have regionsEq : ρ₁.start.regions = ρ₂.start.regions :=
     congrArg (fun proj => proj.2.2.1) vergleich.start
+  have kanaeleEq : p.oeffentlicheKanaele ρ₁.start = p.oeffentlicheKanaele ρ₂.start :=
+    congrArg (fun view => view.2.1) (congrArg (fun proj => proj.2.2.2.2) vergleich.start)
   have startdatenEq : (p.einheit plattform).startdaten ρ₁.start =
       (p.einheit plattform).startdaten ρ₂.start := by
     simp only [Fragment.einheit]
-    rw [congrFun assignEq 0, regionsEq]
+    rw [congrFun assignEq 0, regionsEq, kanaeleEq]
   have laderEq : LaderSicht (p.einheit plattform) h₁ ρ₁.start =
       LaderSicht (p.einheit plattform) h₂ ρ₂.start := by
     rw [LaderSicht, LaderSicht, lad₁, lad₂]
