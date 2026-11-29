@@ -80,9 +80,7 @@ theorem ImRumpfVon_eintritt (u : Ast.Unit) {r : Rahmen} {name : Identifier} {f :
 theorem ActivationInBody.start (u : Ast.Unit) (scope : Scope) (pc : Nat)
     (platform : Plattform) (regions : List Strecke)
     (kanaele : Endpunkt → Nat → Option Handle) :
-    ActivationInBody u
-      ({ Rahmen.start scope with pc := pc, platform := platform,
-          arrivalRegions := regions, kanaele := kanaele } : Rahmen) := by
+    ActivationInBody u ({ Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions, kanaele := kanaele } : Rahmen) := by
   constructor
   · intro name h
     simp only [Rahmen.start] at h
