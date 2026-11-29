@@ -21,9 +21,11 @@ theorem foldl_anhaengen_laenge (fs : List Fragment) (acc : Fragment) :
     (fs.foldl Fragment.anhaengen acc).code.length =
       acc.code.length + (fs.foldl Fragment.anhaengen Fragment.leer).code.length := by
   induction fs generalizing acc with
-  | nil => simp only [List.foldl_nil, Nat.add_zero]
+  | nil =>
+    simp only [List.foldl_nil, Fragment.leer, List.length_nil, Nat.add_zero]
   | cons f fs ih =>
-    rw [List.foldl_cons, ih, ih]
+    simp only [List.foldl_cons]
+    rw [ih (acc.anhaengen f), ih (Fragment.leer.anhaengen f)]
     simp only [fragment_anhaengen_code, List.length_append, Fragment.leer, List.length_nil, Nat.zero_add]
     omega
 
@@ -174,8 +176,11 @@ theorem kopf_im_fragment_foldl (pre : List Fragment) (f : Fragment) (post : List
       rw [hacc']
       omega
     have ihres := ih acc' hle' hlt' head
-    rw [hpre]
-    rw [hacc'] at ihres
-    convert ihres using 2 <;> omega
+    have hoff2 : acc'.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length =
+        acc.code.length + ((g :: pre).foldl Fragment.anhaengen Fragment.leer).code.length := by
+      rw [hacc', hpre]
+      omega
+    rw [hoff2] at ihres
+    exact ihres
 
 end Gabbro.Core.Linken
