@@ -178,7 +178,7 @@ private theorem keinLoopDeclRest (d : Decl before after)
       (b : BracedBlock (writtenResult r) (functionScope before p))
       (dd : (p.map (fun x => x.name.val)).Nodup)
       (re : r.isSome = true → b.returns = true)
-      (e : Option (EffectClause before p)), d ≠ Decl.function n p r v m b dd re e) :
+      (e : Option (EffectClause before p)), d ≠ Decl.function n o p r v m b dd re e) :
     KeinLoopbefehl (decl d).code := by
   cases d with
   | function n o p r v m b dd re e =>
@@ -189,23 +189,29 @@ private theorem keinLoopDeclRest (d : Decl before after)
         (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
           (by simp only [kostenTaktart]; decide))
   | record _ name members _ _ =>
-      simpa only [decl] using (keinLoop_singletonF
+      simpa only [decl, Fragment.mitScope_code] using (keinLoop_singletonF
         (b := .definiereRecord name.val (recordLabels members) (recordTypes members))
         _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | tagged _ _ first tail _ _ =>
-      simpa only [decl] using (keinLoop_singletonF
+      simpa only [decl, Fragment.mitScope_code] using (keinLoop_singletonF
         (b := .definiereVariante _ (variantLabels (first :: tail))
           (variantPayloads (first :: tail)))
         _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
   | table item =>
-      simpa only [decl] using (keinLoop_singletonF (b := tableInstruction item)
-        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+      intro i b lookup
+      cases i with
+      | zero => cases Option.some.inj lookup; simp only [decl, tableInstruction, kostenTaktart]; decide
+      | succ i => simp at lookup; cases lookup
   | effectGroup item =>
-      simpa only [decl] using (keinLoop_singletonF (b := .definiereEffektgruppe item.resolved)
-        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+      intro i b lookup
+      cases i with
+      | zero => cases Option.some.inj lookup; simp only [decl, kostenTaktart]; decide
+      | succ i => simp at lookup; cases lookup
   | environment name abi row _ =>
-      simpa only [decl] using (keinLoop_singletonF (b := .waehleUmgebung name abi row)
-        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
+      intro i b lookup
+      cases i with
+      | zero => cases Option.some.inj lookup; simp only [decl, kostenTaktart]; decide
+      | succ i => simp at lookup; cases lookup
   | asyncFunction a =>
       intro i b lookup
       simp only [decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
