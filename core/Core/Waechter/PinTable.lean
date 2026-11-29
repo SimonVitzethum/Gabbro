@@ -72,7 +72,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Semantik.AsyncPollJoinErfuellbarAussage, 6339165659921199584),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimAussage, 9048445515855628313),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimMachineAussage, 11838470958476870494),
-#[(`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 399076737160858468),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimErfuellbarAussage, 13690305109787501990),
   (`Gabbro.Core.Ast.Semantik.AsyncScheduledPollReturnAussage, 10924409701818734792),
   (`Gabbro.Core.Ast.Semantik.AsyncScheduledPollReturnErfuellbarAussage, 17728125793654041632),
