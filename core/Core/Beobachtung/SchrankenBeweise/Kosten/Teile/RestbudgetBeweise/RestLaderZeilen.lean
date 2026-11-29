@@ -192,6 +192,7 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
           cases slot with
           | none => cases value
           | some place =>
+              simp only [Option.bind_some, id_eq] at value
               split at value
               · rename_i agrees
                 have owner : place.name = none := name_none_of_map place.name agrees
