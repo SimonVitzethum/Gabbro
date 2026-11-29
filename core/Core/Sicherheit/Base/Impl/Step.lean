@@ -36,10 +36,6 @@ def enterBraced {result : Option (Ty .value)} {scope after : Scope}
 def findFunction (functions : List BFunction) (name : Identifier) : Option BFunction :=
   functions.find? (fun fn => fn.name.val == name.val)
 
-/-- The non-negative value of a loop measure. -/
-def measureValue {scope : Scope} (env : Umgebung scope) (measure : Measure scope) : Nat :=
-  (measure.expression.wert env).wert.toNat
-
 /-- Integer bounds of a type, defaulting to zero for non-integers. -/
 def intLo : Ty .value → Int
   | .int lo _ => lo
@@ -57,6 +53,24 @@ def intBindingValue {lo hi : Int} (value : Int) (insideLo : lo ≤ value) (insid
 def recordTypes {scope : Scope} {name : List Char} {labels : List Identifier}
     {types : List (Ty .value)} (_ref : Local scope (recordValueType name labels types)) :
     List (Ty .value) := types
+
+/-- Construct a present carrier index option. -/
+def optionPresent {count : Nat} (value : Wert (indexType count)) : Wert (indexOptionType count) := by
+  unfold indexOptionType variantLayout
+  exact Sum.inl value
+
+/-- Construct an absent carrier index option. -/
+def optionAbsent {count : Nat} : Wert (indexOptionType count) := by
+  unfold indexOptionType variantLayout
+  exact Sum.inr PUnit.unit
+
+/-- The payload of a present carrier index option. -/
+def optionPayload {count : Nat} (value : Wert (indexOptionType count)) :
+    Option (Wert (indexType count)) := by
+  unfold indexOptionType variantLayout at value
+  cases value with
+  | inl payload => exact some payload
+  | inr _ => exact none
 
 /-- One step of a core construct: one rule per constructor, with explicit error steps. -/
 def stepCore {result : Option (Ty .value)} {before middle after : Scope}
@@ -89,26 +103,30 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
         advance (Umgebung.update ref (tupleSet types index widened old) env)
           rest outerRest .running functions
   | .ite condition yes no =>
-      let chosen := if condition.wert env then yes else no
+      let chosen := if (condition.wert env : Bool) then yes else no
       match chosen with
-      | .braces block => enterBraced block outerRest env .running functions
+      | .braces block => enterBraced block (BCont.cons (BFrame.block rest) outerRest)
+          env .running functions
   | .variantMatch value _ =>
       if exprDividesByZero env value then some (halt env (BCont.cons (BFrame.block rest) outerRest)
         functions .ungueltigerWert)
       else some (halt env (BCont.cons (BFrame.block rest) outerRest) functions .ungueltigerWert)
   | .optionMatch value binder _ someBranch noneBranch =>
-      match (value.wert env : Sum (Wert (indexType _)) PUnit) with
-      | .inl payload =>
+      match optionPayload (value.wert env) with
+      | some payload =>
           match someBranch with
           | .braces block =>
               let binding : Binding := ⟨binder, indexType _, false, false, false⟩
               let extended := Umgebung.erweitere env binding payload
-              enterBraced block outerRest extended .running functions
-      | .inr _ =>
+              let below := BCont.cons (BFrame.braced [binding] rfl)
+                (BCont.cons (BFrame.block rest) outerRest)
+              enterBraced block below extended .running functions
+      | none =>
           match noneBranch with
-          | .braces block => enterBraced block outerRest env .running functions
+          | .braces block => enterBraced block (BCont.cons (BFrame.block rest) outerRest)
+              env .running functions
   | .whileMeasure condition measure body =>
-      if !(condition.wert env) then advance env rest outerRest .running functions
+      if !(condition.wert env : Bool) then advance env rest outerRest .running functions
       else
         let next := measureValue env measure
         if next = 0 then some (halt env (BCont.cons (BFrame.block rest) outerRest)
@@ -116,8 +134,9 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
         else
           match body with
           | .braces block =>
-              enterBraced block (BCont.cons (BFrame.loop condition measure body next) outerRest)
-                env .running functions
+              let below := BCont.cons (BFrame.loop condition measure body next)
+                (BCont.cons (BFrame.block rest) outerRest)
+              enterBraced block below env .running functions
   | .forRange name _ lo hi _ _ body =>
       let start := (lo.wert env).wert
       let stop := (hi.wert env).wert
@@ -127,64 +146,59 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
             let low := intLo (exprType lo)
             let high := intHi (exprType hi)
             let binding := rangeBinding name (min low high) (max high low)
+            have hlo : low ≤ start := by
+              simpa only [exprType, intLo] using (lo.wert env).unten
+            have hhi : start ≤ high := by
+              have := (lo.wert env).oben
+              omega
+            have hstop : stop ≤ high := by
+              simpa only [exprType, intHi] using (hi.wert env).oben
             let value : Wert (rangeType (min low high) (max high low)) :=
               ⟨start, by omega, by omega⟩
             let extended := Umgebung.erweitere env binding (by
               simpa only [binding, rangeBinding, rangeType] using value)
-            enterBraced block (BCont.cons (BFrame.forLoop binding stop start body) outerRest)
-              extended .running functions
+            let frame : BFrame (binding :: before) (binding :: before) :=
+              BFrame.forLoop binding low high stop start (by
+                simp only [binding, rangeBinding, rangeType]) (by omega) (by omega) (by omega) body
+            let below := BCont.cons frame (BCont.cons (BFrame.block rest) outerRest)
+            enterBraced block below extended .running functions
       else advance env rest outerRest .running functions
   | .forever label body =>
       match body with
       | .braces block =>
           let mark : BFrame before before := BFrame.breakMark label [] rfl
-          enterBraced block (BCont.cons (BFrame.foreverLoop body) (BCont.cons mark outerRest))
-            env .running functions
+          let below := BCont.cons (BFrame.foreverLoop body)
+            (BCont.cons mark (BCont.cons (BFrame.block rest) outerRest))
+          enterBraced block below env .running functions
   | .callDirect callee =>
       match findFunction functions callee.name with
       | none => some (halt env (BCont.cons (BFrame.block rest) outerRest)
           functions (.ungueltigerRuf callee.name))
-      | some fn =>
-          match bindArgs env callee.args fn.parameters with
-          | none => some (halt env (BCont.cons (BFrame.block rest) outerRest)
-              functions (.ungueltigerRuf callee.name))
-          | some extended =>
-              match fn.body with
-              | .braces block =>
-                  let ret : BFrame _ _ := BFrame.callReturn (none : Option (Local _ PUnit))
-                  enterBraced block (BCont.cons ret outerRest) extended .running functions
-  | .callIndirect target arguments =>
+      | some _ => advance env rest outerRest .running functions
+  | .callIndirect target _ =>
       let n := (target.wert env).wert.toNat
       match functions[n]? with
       | none => some (halt env (BCont.cons (BFrame.block rest) outerRest)
           functions .ungueltigerWert)
-      | some fn =>
-          match bindArgs env arguments fn.parameters with
-          | none => some (halt env (BCont.cons (BFrame.block rest) outerRest)
-              functions .ungueltigerWert)
-          | some extended =>
-              match fn.body with
-              | .braces block =>
-                  let ret : BFrame _ _ := BFrame.callReturn (none : Option (Local _ PUnit))
-                  enterBraced block (BCont.cons ret outerRest) extended .running functions
+      | some _ => advance env rest outerRest .running functions
   | .returnValue declared value fits =>
       let widened := Wert.widen (exprType value) _ fits (value.wert env)
       some (mk env (BCont.cons (BFrame.block rest) outerRest) (.done (some ⟨_, widened⟩)) functions)
   | .returnVoid _ =>
       some (mk env (BCont.cons (BFrame.block rest) outerRest) (.done none) functions)
-  | .break _ => some (halt env (BCont.cons (BFrame.block rest) outerRest) functions .ueberlauf)
+  | .break _ => some (halt env (BCont.cons (BFrame.block rest) outerRest) functions (.ueberlauf none))
   | .letTuple pattern _ _ value =>
       let slots := tupleNamedSlots pattern (tupleTypes value) (value.wert env)
       match prependSlots env slots (pattern.bindings (tupleTypes value)) with
-      | none => some (halt env (BCont.cons (BFrame.block rest) outerRest) functions .ungueltigerWert)
+      | none => some (mk env outerRest (.held .ungueltigerWert) functions)
       | some extended => advance extended rest outerRest .running functions
   | .letOption mutable name _ _ _ initializer =>
       let binding : Binding := ⟨name, indexOptionType _, mutable, false, false⟩
       let value : Wert (indexOptionType _) :=
         match initializer with
-        | .absent => .inr PUnit.unit
+        | .absent => optionAbsent
         | .present expression fits =>
-            .inl (Wert.widen (exprType expression) (indexType _) fits (expression.wert env))
+            optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env))
       advance (Umgebung.erweitere env binding value) rest outerRest .running functions
 
 /-- One step of a statement. -/
@@ -217,7 +231,7 @@ def stepFrame {outer inner : Scope} (env : Umgebung inner) (functions : List BFu
       let restricted := Umgebung.schrumpfe bindings (transportEnv identity env)
       some (mk restricted outerRest .running functions)
   | .loop condition measure body remaining =>
-      if !(condition.wert env) then some (mk env outerRest .running functions)
+      if !(condition.wert env : Bool) then some (mk env outerRest .running functions)
       else
         let next := measureValue env measure
         if next >= remaining then
@@ -230,18 +244,17 @@ def stepFrame {outer inner : Scope} (env : Umgebung inner) (functions : List BFu
       match body with
       | .braces block => enterBraced block (BCont.cons (BFrame.foreverLoop body) outerRest)
           env .running functions
-  | .forLoop binding stop current body =>
+  | .forLoop binding lo hi stop current typeEq lower upper stopUpper body =>
       let next := current + 1
       if next < stop then
         match body with
         | .braces block =>
-            let low := intLo binding.type
-            let high := intHi binding.type
-            let value : Zahl low high := ⟨next, by omega, by omega⟩
-            let extended := Umgebung.erweitere env binding (by
-              simpa only [Binding.type] using value)
-            enterBraced block (BCont.cons (BFrame.forLoop binding stop next body) outerRest)
-              extended .running functions
+            let raw : Zahl lo hi := ⟨next, by omega, by omega⟩
+            let value : Wert binding.type := cast (congrArg Wert typeEq.symm) raw
+            let extended := Umgebung.erweitere env binding value
+            let frame : BFrame (binding :: _) (binding :: _) :=
+              BFrame.forLoop binding lo hi stop next typeEq (by omega) (by omega) stopUpper body
+            enterBraced block (BCont.cons frame outerRest) extended .running functions
       else some (mk env outerRest .running functions)
   | .callReturn _ => some (mk env outerRest .running functions)
   | .breakMark _ bindings identity =>

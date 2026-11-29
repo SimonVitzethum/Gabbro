@@ -21,8 +21,10 @@ inductive BFrame : Scope → Scope → Type where
   | loop {result : Option (Ty .value)} {scope : Scope}
       (condition : Expr scope .bool) (measure : Measure scope)
       (body : BBraced result scope) (remaining : Nat) : BFrame scope scope
-  | forLoop {result : Option (Ty .value)} {scope : Scope} (binding : Binding) (stop : Int)
-      (current : Int) (body : BBraced result (binding :: scope)) : BFrame scope scope
+  | forLoop {result : Option (Ty .value)} {scope : Scope} (binding : Binding)
+      (lo hi stop current : Int) (typeEq : binding.type = .int lo hi)
+      (lower : lo ≤ current) (upper : current ≤ hi) (stopUpper : stop ≤ hi)
+      (body : BBraced result (binding :: scope)) : BFrame (binding :: scope) (binding :: scope)
   | foreverLoop {result : Option (Ty .value)} {scope : Scope}
       (body : BBraced result scope) : BFrame scope scope
   | callReturn {scope : Scope} {ty : Ty .value}
