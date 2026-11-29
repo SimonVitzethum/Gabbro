@@ -34,7 +34,7 @@ abbrev irPo (a b : IriwEv) : Prop :=
   (a = ix ∧ b ≠ ix) ∨ (a = iy ∧ b ≠ ix ∧ b ≠ iy) ∨
     (a = r1x ∧ b = r1y) ∨ (a = r2y ∧ b = r2x)
 
-def irRf (a b : IriwEv) : Prop :=
+abbrev irRf (a b : IriwEv) : Prop :=
   match b with
   | r1x => a = wx
   | r1y => a = iy
@@ -42,7 +42,7 @@ def irRf (a b : IriwEv) : Prop :=
   | r2x => a = ix
   | _ => False
 
-def irMo (a b : IriwEv) : Prop :=
+abbrev irMo (a b : IriwEv) : Prop :=
   match a with
   | ix => b = wx
   | iy => b = wy
@@ -184,16 +184,19 @@ theorem ir_kein_bob (a b : IriwEv) : ¬ irGraph.bob irZ a b := by
   · obtain ⟨x, _, hx, _⟩ := h
     exact (ir_kein_freigabe x) hx
 
+theorem ir_obs_schritt {a b : IriwEv} (h : irGraph.obs irZ a b) : irObs a b := by
+  rcases h with h | h | h
+  · rcases h with ⟨hrf, hne⟩
+    cases a <;> cases b <;> simp only [irGraph, irRf, irZ, irObs] at hrf hne ⊢ <;> tauto
+  · rcases h with ⟨hrb, hne⟩
+    have hb := ir_rb hrb
+    cases a <;> cases b <;> simp only [irRbClosed, irZ, irObs] at hb hne ⊢ <;> tauto
+  · rcases h with ⟨hmo, hne⟩
+    cases a <;> cases b <;> simp only [irGraph, irMo, irZ, irObs] at hmo hne ⊢ <;> tauto
+
 theorem ir_ob_schritt {a b : IriwEv} (h : irGraph.obSchritt irZ a b) : irObs a b := by
   rcases h with h | h | h | h
-  · rcases h with h | h | h
-    · rcases h with ⟨hrf, hne⟩
-      cases a <;> cases b <;> simp only [irGraph, irRf, irZ, irObs] at hrf hne ⊢ <;> tauto
-    · rcases h with ⟨hrb, hne⟩
-      have hb := ir_rb hrb
-      cases a <;> cases b <;> simp only [irRbClosed, irZ, irObs] at hb hne ⊢ <;> tauto
-    · rcases h with ⟨hmo, hne⟩
-      cases a <;> cases b <;> simp only [irGraph, irMo, irZ, irObs] at hmo hne ⊢ <;> tauto
+  · exact ir_obs_schritt h
   · exact False.elim ((ir_kein_dob a b) h)
   · exact False.elim ((ir_kein_rmw a) h.1)
   · exact False.elim ((ir_kein_bob a b) h)
