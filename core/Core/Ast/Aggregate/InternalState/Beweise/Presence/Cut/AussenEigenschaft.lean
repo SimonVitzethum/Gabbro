@@ -34,12 +34,25 @@ def CutFragment.aussen (f : CutFragment) : Prop :=
 def CutFragment.ganzInSpannen (f : CutFragment) : Prop :=
   ∀ i cmd, f.code[i]? = some cmd → ∃ s ∈ f.spans, s.start ≤ i ∧ i < s.stop
 
-/-- No jump of the fragment targets a position before the fragment's own start.
-    This is the back-edge validity of the generated code, lifted to an offset. -/
+/-- Every back edge of the fragment is valid at its own position. By
+    `schnittSprungZiele_ge` this means no jump targets before the fragment's
+    start, whatever offset the fragment is placed at. -/
 def CutFragment.keinRueckAus (f : CutFragment) : Prop :=
+  ∀ i cmd, f.code[i]? = some cmd → schnittRueckDistanz cmd i
+
+/-- Jumps of the left fragment avoid the spans of the right fragment. -/
+def CutFragment.hkL (a b : CutFragment) : Prop :=
   ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
-    f.code[i]? = some cmd →
-    t ∈ schnittSprungZiele cmd (n + i) → n ≤ t
+    a.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + i) →
+    (∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
+    ∀ s ∈ b.spans, t ≤ n + a.code.length + s.start ∨ n + a.code.length + s.stop ≤ t
+
+/-- Jumps of the right fragment avoid the spans of the left fragment. -/
+def CutFragment.hkR (a b : CutFragment) : Prop :=
+  ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
+    b.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + a.code.length + i) →
+    (∀ s ∈ b.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
+    ∀ s ∈ a.spans, t ≤ n + s.start ∨ n + s.stop ≤ t
 
 theorem CutFragment.aussen.keineSpannen {f : CutFragment} (h : f.spans = []) : f.aussen := by
   intro n i cmd t lookup ht hfrei s hs
@@ -77,42 +90,33 @@ theorem CutFragment.ganzInSpannen.ausdruck (slot : Nat) {scope : Scope} {ty : Ty
 
 /-- When the left fragment is fully covered by its spans, no jump of it can be
     emitted outside all spans, so it cannot target a span of the right part. -/
-theorem CutFragment.hkL_vonGanzInSpannen {a b : CutFragment} (h : a.ganzInSpannen) :
-    ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
-      a.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + i) →
-      (∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
-      ∀ s ∈ b.spans, t ≤ n + a.code.length + s.start ∨ n + a.code.length + s.stop ≤ t := by
+theorem CutFragment.hkL.vonGanzInSpannen {a b : CutFragment} (h : a.ganzInSpannen) :
+    a.hkL b := by
   intro n i cmd t lookup ht hfrei s hs
   rcases h i cmd lookup with ⟨s', hs'a, hin⟩
   exact False.elim (hfrei s' hs'a hin)
 
+theorem CutFragment.hkL.vonLeerCode {a b : CutFragment} (h : a.code = []) : a.hkL b := by
+  intro n i cmd t lookup ht hfrei s hs
+  rw [h] at lookup
+  simp only [List.getElem?_nil, reduceCtorEq] at lookup
+
 /-- When no jump of the right fragment leaves it backwards, every target lies
     at or after the right fragment's start, hence past every span of the left
     fragment. -/
-theorem CutFragment.hkR_vonKeinRueckAus {a b : CutFragment} (h : b.keinRueckAus) :
-    ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
-      b.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + a.code.length + i) →
-      (∀ s ∈ b.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
-      ∀ s ∈ a.spans, t ≤ n + s.start ∨ n + s.stop ≤ t := by
+theorem CutFragment.hkR.vonKeinRueckAus {a b : CutFragment} (h : b.keinRueckAus) :
+    a.hkR b := by
   intro n i cmd t lookup ht hfrei s hs
   have ht0 : t ∈ schnittSprungZiele cmd ((n + a.code.length) + i) := by
     simpa only [Nat.add_assoc] using ht
-  have hn : n + a.code.length ≤ t := h (n + a.code.length) i cmd t lookup ht0
+  have hn : n + a.code.length ≤ t := schnittSprungZiele_ge (h i cmd lookup) ht0
   have hsStop : s.stop ≤ a.code.length := (a.innen s hs).2
   exact Or.inr (by omega)
 
 /-- Append preserves the outer property once the two cross-part obligations are
     supplied. The offset form means no target ever has to be shifted backwards. -/
 theorem CutFragment.aussen.anhaengen {a b : CutFragment}
-    (ha : a.aussen) (hb : b.aussen)
-    (hkL : ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
-      a.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + i) →
-      (∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
-      ∀ s ∈ b.spans, t ≤ n + a.code.length + s.start ∨ n + a.code.length + s.stop ≤ t)
-    (hkR : ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
-      b.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + a.code.length + i) →
-      (∀ s ∈ b.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
-      ∀ s ∈ a.spans, t ≤ n + s.start ∨ n + s.stop ≤ t) :
+    (ha : a.aussen) (hb : b.aussen) (hkL : a.hkL b) (hkR : a.hkR b) :
     (a.anhaengen b).aussen := by
   intro n i cmd t lookup ht hfrei s hs
   simp only [CutFragment.code_anhaengen] at lookup
@@ -148,5 +152,46 @@ theorem CutFragment.aussen.anhaengen {a b : CutFragment}
     · have hbout := hb (n + a.code.length) j cmd t inB ht' hfreiB s' hsB
       simp only [SpanEntry.verschiebe]
       rcases hbout with hle | hge' <;> omega
+
+theorem CutFragment.keinRueckAus.leer : CutFragment.leer.keinRueckAus := by
+  intro i cmd lookup
+  simp only [CutFragment.leer, List.getElem?_nil, reduceCtorEq] at lookup
+
+theorem CutFragment.keinRueckAus.einzel (b : Befehl) (h : schnittRueckDistanz b 0) :
+    (CutFragment.einzel b).keinRueckAus := by
+  intro i cmd lookup
+  cases i with
+  | zero =>
+      have : b = cmd := Option.some.inj (by simpa only [CutFragment.einzel] using lookup)
+      subst cmd
+      exact h
+  | succ i => simp only [CutFragment.einzel, List.getElem?_cons_succ,
+      List.getElem?_nil, reduceCtorEq] at lookup
+
+theorem CutFragment.keinRueckAus.vonFragment (f : Fragment)
+    (h : ∀ i cmd, f.code[i]? = some cmd → schnittRueckDistanz cmd i) :
+    (CutFragment.vonFragment f).keinRueckAus := by
+  intro i cmd lookup
+  exact h i cmd (by simpa only [CutFragment.vonFragment] using lookup)
+
+theorem CutFragment.keinRueckAus.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
+    (tree : Expr scope ty) : (CutFragment.ausdruck slot tree).keinRueckAus := by
+  intro i cmd lookup
+  exact (expr_zieleBeschraenkt slot tree i cmd lookup).2
+
+theorem CutFragment.keinRueckAus.anhaengen {a b : CutFragment}
+    (ha : a.keinRueckAus) (hb : b.keinRueckAus) : (a.anhaengen b).keinRueckAus := by
+  intro i cmd lookup
+  simp only [CutFragment.code_anhaengen] at lookup
+  by_cases hleft : i < a.code.length
+  · exact ha i cmd ((List.getElem?_append_left hleft).symm.trans lookup)
+  · have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
+    let j := i - a.code.length
+    have iEq : i = a.code.length + j := by omega
+    have inB : b.code[j]? = some cmd := by
+      rw [List.getElem?_append_right ile] at lookup
+      exact lookup
+    rw [iEq]
+    exact schnittRueckDistanz_add (hb j cmd inB) a.code.length
 
 end Gabbro.Core.Ast.InternalState
