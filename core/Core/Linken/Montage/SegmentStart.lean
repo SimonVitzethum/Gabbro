@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.Montage.Band
+public import Core.Linken.Montage.Band
 
 @[expose] public section
 
