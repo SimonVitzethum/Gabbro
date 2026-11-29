@@ -41,7 +41,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestWiderlegung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenTestWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestprofilePositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
@@ -49,7 +49,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilenversorgung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversorgung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restlinear
