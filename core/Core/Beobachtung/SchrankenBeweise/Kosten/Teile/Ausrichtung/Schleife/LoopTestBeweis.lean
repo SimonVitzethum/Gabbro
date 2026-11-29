@@ -28,55 +28,55 @@ theorem kostenRestSchleifenTest_ausSupply (supply : SchleifenTestSupplyAussage) 
     · exact tick
     · exact Or.inl ⟨src, handler, rfl⟩
     · intro depth current here
-    obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
-    obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
-      exitTicks, atBody, atExit⟩ :=
-      (supply u.baum depth profile) (s.lokal c).pc b tick.kopf rfl place (by
-        simpa only [slot] using (Option.some.inj slot))
-    refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
-      exitShape, exitTicks, value, ?_, ?_⟩
-    · intro counts
-      unfold kostenRestAmOrt
-      simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
-      rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
-        simpa only using atBody]
-      simp only [Option.bind_some, if_pos (by rfl : place.name.map Subtype.val =
-        ((s.lokal c).funktion).map Subtype.val)]
-      simp only [KostenRestOrt.zeile]
-      -- the owner agreement comes from `here`
-      have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
-      simp only [agree, if_true]
-    · intro counts
-      unfold kostenRestAmOrt
-      simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
-      rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
-        simpa only [kostenTestWeite] using atExit]
-      have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
-      simp only [agree, if_true, KostenRestOrt.zeile]
+      obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
+      obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
+        exitTicks, atBody, atExit⟩ :=
+        (supply u.baum depth profile) (s.lokal c).pc b tick.kopf rfl place (by
+          simpa only [slot] using (Option.some.inj slot))
+      refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
+        exitShape, exitTicks, value, ?_, ?_⟩
+      · intro counts
+        unfold kostenRestAmOrt
+        simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
+        rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
+          simpa only using atBody]
+        simp only [Option.bind_some, if_pos (by rfl : place.name.map Subtype.val =
+          ((s.lokal c).funktion).map Subtype.val)]
+        simp only [KostenRestOrt.zeile]
+        -- the owner agreement comes from `here`
+        have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
+        simp only [agree, if_true]
+      · intro counts
+        unfold kostenRestAmOrt
+        simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
+        rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
+          simpa only [kostenTestWeite] using atExit]
+        have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
+        simp only [agree, if_true, KostenRestOrt.zeile]
   · apply kostenRestSchleifenTest_imTakt
     · exact tick
     · exact Or.inr ⟨handler, rfl⟩
     · intro depth current here
-    obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
-    obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
-      exitTicks, atBody, atExit⟩ :=
-      (supply u.baum depth profile) (s.lokal c).pc b tick.kopf rfl place (by
-        simpa only [slot] using (Option.some.inj slot))
-    refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
-      exitShape, exitTicks, value, ?_, ?_⟩
-    · intro counts
-      unfold kostenRestAmOrt
-      simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
-      rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
-        simpa only using atBody]
-      have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
-      simp only [agree, if_true, KostenRestOrt.zeile]
-    · intro counts
-      unfold kostenRestAmOrt
-      simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
-      rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
-        simpa only [kostenTestWeite] using atExit]
-      have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
-      simp only [agree, if_true, KostenRestOrt.zeile]
+      obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
+      obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
+        exitTicks, atBody, atExit⟩ :=
+        (supply u.baum depth profile) (s.lokal c).pc b tick.kopf rfl place (by
+          simpa only [slot] using (Option.some.inj slot))
+      refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
+        exitShape, exitTicks, value, ?_, ?_⟩
+      · intro counts
+        unfold kostenRestAmOrt
+        simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
+        rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
+          simpa only using atBody]
+        have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
+        simp only [agree, if_true, KostenRestOrt.zeile]
+      · intro counts
+        unfold kostenRestAmOrt
+        simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
+        rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
+          simpa only [kostenTestWeite] using atExit]
+        have agree : place.name.map Subtype.val = ((s.lokal c).funktion).map Subtype.val := owner
+        simp only [agree, if_true, KostenRestOrt.zeile]
 
-end Gabbro.Core.Beobachtung
+  end Gabbro.Core.Beobachtung
