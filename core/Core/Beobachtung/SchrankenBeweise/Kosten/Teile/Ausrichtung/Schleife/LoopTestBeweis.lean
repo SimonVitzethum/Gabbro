@@ -21,7 +21,8 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     {ρ : Lauf (einheitMitSchranken P u)} {t skip : Nat} {c : Kontext}
     {s after : Zustand} {b : Befehl}
     (supply : SchleifenTestSupplyAussage)
-    (tick : KostenEigentakt ρ t c s after b) :
+    (tick : KostenEigentakt ρ t c s after b)
+    (art : kostenTaktart b = .schleifenTest) :
     let r := s.lokal c
     ∀ depth current,
       kostenRestAmOrt u.baum depth r.pc r.funktion r.zaehler = some current →
@@ -38,9 +39,8 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
   obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
   obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ :=
-    (supply u.baum depth profile) (s.lokal c).pc b tick.kopf rfl place (by
-      rw [show rows[(s.lokal c).pc]?.join = some place by simp only [slot]]
-      rfl)
+    (supply u.baum depth profile) (s.lokal c).pc b tick.kopf art place (by
+      simpa only [slot])
   refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
     exitShape, exitTicks, value, ?_, ?_⟩
   · intro counts
@@ -69,9 +69,11 @@ theorem kostenRestSchleifenTest_ausSupply (supply : SchleifenTestSupplyAussage) 
     · exact Or.inl ⟨src, handler, rfl⟩
     · exact aligned_test (P := P) (u := u) (ρ := ρ) (t := t) (skip := skip)
         (c := c) (s := s) (b := .whileTest src skip handler) supply rfl
+      (by simp only [kostenTaktart])
   · apply kostenRestSchleifenTest_imTakt tick
     · exact Or.inr ⟨handler, rfl⟩
     · exact aligned_test (P := P) (u := u) (ρ := ρ) (t := t) (skip := skip)
         (c := c) (s := s) (b := .forTest skip handler) supply rfl
+      (by simp only [kostenTaktart])
 
 end Gabbro.Core.Beobachtung
