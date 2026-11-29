@@ -686,7 +686,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (99 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (111 constructs; each gets a G rule, an `Akzeptiert`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -706,7 +706,102 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
-| **sum** | | **99** |
+| L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma` matrix cells, kernel code values `accel_code<K>` and argument records `kernel_args<K>`, accelerator address space with `map` and `accel<r>`, ray tracing cells (`ray.intersect_*`, `ray.traverse`, `hits.reorder`), texture cells | 12 |
+| **sum** | | **111** |
+
+### 4.20 Accelerators: GPUs, NPUs, DSPs (L19)
+
+An accelerator is a device (§4.6) that runs Gabbro code. The compiler does two things only: it compiles a
+`kernel fn` into a code value for the accelerator's ISA, and it lays out the kernel's argument record. Everything
+else — the accelerator's address space, its queues and rings, dispatch packets, doorbells, completion fences,
+interrupts, power and clock state, reset — is driver code the program writes, with the same held authority as
+every other driver; the compiler generates no runtime and no launch path. Every guarantee of the goal theorem holds
+for the kernels and for the driver.
+
+```gabbro
+// the kernel: checked like every function, compiled for the accelerator's table
+kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global, n: u32) over grid(n) group(256) {
+    let i = grid.index();
+    if i < n { y[i] = a * x[i] + y[i]; }            // disjoint writes: decided from the index
+}
+
+// the driver: written by the program
+let gpu  = device at bar0 len 16 MiB as amd_rdna3 in io else not_owned;
+let gs   = gpu.space.new(tables) else no_memory;                  // the accelerator's page tables, format from the row
+let code = image.kernel(saxpy for amd_rdna3);                     // accel_code<saxpy>, compiled into the image
+let xa   = gs.map(lend xs for gpu, read) else no_space;           // accel<xs>: an address only the accelerator sees
+let ya   = gs.map(lend ys for gpu, read_write) else no_space;
+let args = saxpy.args(2.0, xa, ya, n) into arg_region;            // kernel_args<saxpy>: a typed record
+ring.write(dispatch { code: code, args: args, grid: n, group: 256, fence: f + 1 });   // a layout (§4.6)
+gpu.doorbell.store64(ring.tail);
+await fence.read() >= f + 1 within budget else hung { … };  // completion: a device answer, checked
+gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent region
+```
+
+- **What the types carry.** `accel_code<K>` is the compiled code of kernel `K` for one accelerator ISA;
+  it comes from the image record (compiled ahead of time) or from `compile` inside the image at run time (§4.9);
+  `kernel_args<K>` is a record whose fields have exactly `K`'s parameter types, with accelerator addresses as
+  `accel<r>` values of regions mapped into the accelerator's space with the rights `K` needs. A dispatch packet is a
+  layout (§4.6) whose code field accepts only an `accel_code<K>` and whose argument field only a `kernel_args<K>`
+  of the same `K`, so a packet cannot pair a kernel with arguments of another type, an unmapped region or a wider
+  right. Grid and group sizes are plain integers; the kernel's own bounds checks decide what each lane touches,
+  and its cost bound is a function of them.
+- **Kernels.** A kernel runs as one context per lane, grouped into workgroups and subgroups (waves, warps). Memory
+  spaces are regions with a space class: `global` (mapped lent regions), `group` (per workgroup), `private` (per
+  lane), `constant`. Writes by different lanes go to disjoint places (decided over the index expressions), or
+  through scoped atomics (`scope subgroup | group | device | system`, under the accelerator's scoped memory model,
+  a catalogue row extending RC11), or are separated by a barrier of the right scope; `group.barrier()` is allowed
+  only where control flow is uniform across its group (decided), so no barrier can hang. A kernel without a cost
+  bound is refused.
+- **Special units are cells of GIR, reachable from Gabbro** (MACHINE-IR-PLAN §4.4):
+  - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k, A, B, C>(a, b, c)` over tiles, with the element
+    types the row offers (`f16`, `bf16`, `f8`, `i8`, `tf32`, …), structured-sparse variants as their own family;
+  - ray tracing units (RT cores, ray accelerators): `ray.intersect_box(node, ray)`, `ray.intersect_triangle(tri,
+    ray)` and `ray.traverse(bvh, ray, query) -> hit` over a BVH in a declared layout, the any-hit and closest-hit
+    logic as Gabbro closures the traversal calls; `hits.reorder(key)` reorders lanes by a key (shader execution
+    reordering); opacity and displacement micro-maps as layouts the traversal reads;
+  - texture units: `texture.sample(t, coords, sampler)` and `texture.gather` over textures in a declared layout.
+  On a target without such a unit the cell is ordinary GIR and tiles into vector cells, so the same source runs
+  everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
+  only by the vendor's driver code, which is then a named environment row; a documented layout (AMD's BVH nodes,
+  linear and tiled texture formats) is built by the program.
+- **Isolation.** The accelerator reaches only what its page tables map; the tables are written by `gs.map` under
+  the row's format, with rights no wider than the lent region's. Without a trusted accelerator MMU the IOMMU
+  (§4.12) confines it. `take back` requires the unmap and the flush of the accelerator's translation caches; a
+  completion that does not arrive takes `else hung`, and the regions go to quarantine. NI and `Erasure` hold for
+  kernels: secret storage in `group` and `private` memory is overwritten at the end of its group.
+- **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
+  location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
+  a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
+  through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
+  an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
+  device-side bytes rest on that row.
+
+### 4.21 Time protection between domains (B41)
+
+Two isolation domains (B18) may be declared isolated in time; then no timing channel remains between them
+(`TimeIsolation`, PERFECT-MODEL §2.1). The kernel that schedules them is program code; the language checks it.
+
+```gabbro
+domain guest_a isolated in time from guest_b {
+    colors 0..7;                                     // cache colours of its frames (row: cache geometry)
+    slice 2 ms;                                      // fixed time slices
+}
+let f = frames.take(colour in guest_a.colors) else none;    // the frame allocator is program code
+switch to domain guest_b with time protection;              // flush per row, fixed switch time, deferred interrupts
+```
+
+- Every piece of shared microarchitectural state the platform's rows name is handled one of two ways: PARTITIONED
+  (cache colours from physical frame bits, way partitioning, bandwidth regulation where the row offers them) or
+  FLUSHED at every switch between the two domains (L1 caches, TLBs, branch predictors, by the instructions the
+  row names). The checker decides that every frame mapped into `guest_a` has one of its colours, that every switch
+  between the two goes through `with time protection`, and that two domains sharing unpartitioned interconnect
+  are never scheduled at the same time on different cores.
+- `switch to … with time protection` performs the flushes of the rows, pads the switch to the fixed time the row
+  states, and defers the interrupts of the other domain until its own slice. Its cost, and the cache share lost to
+  colouring, are paid only by domains declared isolated in time.
+- Hardware without a flush or partitioning for a shared piece of state cannot host such a pair, and the checker
+  refuses it there; the rows name what exists.
 
 ## 5. Typing, acceptance and the trust boundary
 
