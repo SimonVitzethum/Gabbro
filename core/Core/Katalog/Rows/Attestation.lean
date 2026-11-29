@@ -41,9 +41,8 @@ def MeasurementLog.indices (log : MeasurementLog) : List Nat :=
 theorem extend_monotone (log : MeasurementLog) (entry : MeasurementEntry) (index : Nat) :
     (log.extend entry).value index =
       if entry.index = index then some entry.value else log.value index := by
-  simp only [MeasurementLog.value, MeasurementLog.extend, List.foldl_append,
+  simpa only [MeasurementLog.value, MeasurementLog.extend, List.foldl_append,
     List.foldl_cons, List.foldl_nil]
-  by_cases h : entry.index = index <;> simp only [h, if_true, if_false]
 
 /-- Extension appends one index to the index sequence and keeps all earlier indices. -/
 theorem extend_indices (log : MeasurementLog) (entry : MeasurementEntry) :
@@ -129,6 +128,7 @@ theorem attestationQuoteAuthenticStatement_nontrivial (row : AttestationRow) :
     ∃ log quote, ¬ attestationQuoteAuthenticStatement row log quote := by
   refine ⟨⟨[]⟩, ⟨row.keyClass, [⟨0, 1⟩], 0⟩, ?_⟩
   intro authentic
-  exact List.not_mem_nil _ (authentic.2 ⟨0, 1⟩ (by simp only [List.mem_singleton]))
+  have measured := authentic.2 ⟨0, 1⟩ (by simp only [List.mem_singleton])
+  cases measured
 
 end Gabbro.Core.Katalog
