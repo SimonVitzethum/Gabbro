@@ -126,7 +126,7 @@ theorem aussen_gueltig_aus_kontext (E : Einheit L Ort Wert Raum Lok Grund Beding
     | kontext normal bereit regel aus =>
       exact (kontext run t s _ _ spur s' (.kontext normal bereit regel aus)).1
     | antwort _ arrives => exact fun _ hw konform ok => antwort_gueltig (E := E) arrives hw konform ok
-    | interrupt _ _ | absturz _ => trivial
+    | interrupt _ _ | absturz _ | iommu _ => trivial
   · intro η lauf t a spur marke _
     have step := antwort_aus_spur η marke
     obtain ⟨q, mem, epoche, _, actor, instanz, frage⟩ := step.1.2.2.2.1
