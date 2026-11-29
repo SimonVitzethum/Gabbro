@@ -28,7 +28,7 @@ theorem eintrittszustand_bei_startzustand (plan : Bauplan) (a : AussenStart)
     by_cases h : c = eintritt
     · exact h
     · exfalso
-      simpa only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, h] using hstatus
+      simpa only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, h, if_false] using hstatus
   subst c
   have hpc0 : (((I.startzustand ((verknuepfteFragmente plan).einheit plan.plattform) a).2).lokal
       eintritt).pc = 0 := by
@@ -60,12 +60,12 @@ theorem eintrittszustand_nach_absturz_band (plan : Bauplan) (frag : Fragment)
     · exact h
     · exfalso
       simpa only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
-        h] using hstatus
+        h, if_false] using hstatus
   subst c
   have hpc0 : (s'.lokal eintritt).pc = 0 := by
     rw [step.genau.2]
     simp only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
-      Rahmen.start]
+      Rahmen.start, if_true]
   have hoff : off = 0 := by omega
   subst off
   apply eintrittszustand_bei_null m 0 eintritt
@@ -73,9 +73,9 @@ theorem eintrittszustand_nach_absturz_band (plan : Bauplan) (frag : Fragment)
   · exact hstatus
   · rw [zustandImModul_lokal_rueckgabe]
     simp only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
-      Rahmen.start]
+      Rahmen.start, if_true]
   · rw [zustandImModul_lokal_stopp]
     simp only [Zustand.wiederanlauf, Fragment.einheit, einrichtung, Zustand.start, startdaten,
-      Rahmen.start]
+      Rahmen.start, if_true]
 
 end Gabbro.Core.Linken
