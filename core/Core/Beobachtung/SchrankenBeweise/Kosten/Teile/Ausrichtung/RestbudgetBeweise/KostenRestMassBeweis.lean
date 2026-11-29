@@ -280,7 +280,6 @@ theorem massPC_profile
           exact OhneMass.single (fun _ h => by cases h)
         exact False.elim (OhneMass.not_at free localPC)
       | environment name abi row secret =>
-        rw [hfirst] at localPC
         have free : OhneMass (decl first).code := by
           rw [hfirst]; simp only [decl]
           exact OhneMass.single (fun _ h => by cases h)
@@ -311,10 +310,10 @@ theorem massPC_profile
           simpa only [alleFunktionen] using nodupList
         | tagged exported name firstCase tailCases valid distinct =>
           simpa only [alleFunktionen] using nodupList
-        | table item => simpa only [alleFunktionen] using nodup
-        | effectGroup item => simpa only [alleFunktionen] using nodup
-        | environment name abi row secret => simpa only [alleFunktionen] using nodup
-        | asyncFunction args => simpa only [alleFunktionen] using nodup
+        | table item => simpa only [alleFunktionen] using nodupList
+        | effectGroup item => simpa only [alleFunktionen] using nodupList
+        | environment name abi row secret => simpa only [alleFunktionen] using nodupList
+        | asyncFunction args => simpa only [alleFunktionen] using nodupList
       obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
         declared, codeRest, rowsRest, lengthRest, funRest, positionRest, zero⟩ :=
         ih (pc := pc - (decl first).code.length) (slot := slot)
