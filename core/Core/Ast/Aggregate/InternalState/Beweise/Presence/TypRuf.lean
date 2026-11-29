@@ -125,7 +125,8 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                   change none = some args at h
                   cases h
               | some v =>
-                  cases hrest : frame.rufArgumente (slot + 1) sourcesTail (paramTypes ps) with
+                  cases hrest : frame.rufArgumente (slot + 1) sourcesTail
+                      (List.map (fun p => p.written.type) ps) with
                   | none =>
                       rw [htemp, hrest] at h
                       change none = some args at h
