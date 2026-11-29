@@ -94,7 +94,7 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
         (RestProfilBand.vor (pc + 1) (measurePrologue measure).code ⟨0, []⟩)
       rw [List.append_assoc]
       apply RestEinheitBand.folge prolog
-      simpa only [List.length_append, List.length_singleton] using
+      simpa only [List.length_append, List.length_singleton, Option.map_none] using
         RestEinheitBand.gesperrt (pc + 1 + (measurePrologue measure).code.length)
           ((bracedBlock body).code ++ [.rueckVoid]) (blank rfl)
     | some table =>
@@ -134,15 +134,27 @@ theorem unitBodyRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
     exact .folge leftBand rightBand
 termination_by structural tree
 
-theorem unitRestProfil_band {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}
+/-- Split the generated unit rows at the boundary between its declarations and
+    its two loader instructions. -/
+theorem unitRestProfil_zerlegung {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}
     (profile : unitRestProfil u depth = some rows) :
-    RestEinheitBand depth 0 (programm u).code rows := by
-  unfold unitRestProfil at profile
-  obtain ⟨table, _, profile⟩ := Option.bind_eq_some_iff.mp profile
-  obtain ⟨main, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+    ∃ table main inner declRows, kostenEbene u depth = some table ∧
+      table.lookup mainName = some main ∧ (inner = none → depth = 0) ∧
+      unitBodyRestProfil inner 0 (1 + main + 1) u.2 = some declRows ∧
+      rows = declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := by
+  let innerAtDepth : Option (Option KostenTabelle) := match depth with
+    | 0 => some none
+    | n + 1 => (kostenEbene u n).map some
+  have unfoldProfile : unitRestProfil u depth =
+      (kostenEbene u depth).bind (fun table => (table.lookup mainName).bind (fun main =>
+        innerAtDepth.bind (fun inner => (unitBodyRestProfil inner 0 (1 + main + 1) u.2).bind
+          (fun ds => some (ds ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩]))))) := by
+    cases depth <;> rfl
+  rw [unfoldProfile] at profile
+  obtain ⟨table, htable, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨main, hmain, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨inner, innerProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
-  cases same
   have blank : inner = none → depth = 0 := by
     intro empty
     subst inner
@@ -150,13 +162,20 @@ theorem unitRestProfil_band {u : Ast.Unit} {depth : Nat} {rows : List (Option Ko
     | zero => rfl
     | succ n =>
       cases computed : kostenEbene u n <;>
-        simp only [computed, Option.map_none, Option.map_some, Option.some.injEq, reduceCtorEq] at innerProfile
+        simp only [innerAtDepth, computed, Option.map_none, Option.map_some,
+          Option.some.injEq, reduceCtorEq] at innerProfile
+  exact ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, Option.some.inj same.symm⟩
+
+theorem unitRestProfil_band {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}
+    (profile : unitRestProfil u depth = some rows) :
+    RestEinheitBand depth 0 (programm u).code rows := by
+  obtain ⟨_, main, inner, declRows, _, _, blank, hdecls, rfl⟩ := unitRestProfil_zerlegung profile
   have declBand := unitBodyRestProfil_band inner blank 0 _ u.2 _ hdecls
-  simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
-    ← List.append_assoc declRows [_] [_]]
-  apply RestEinheitBand.folge
-  · exact .folge declBand (.belegt none (.einzel _ _ ⟨1 + main + 1, []⟩))
-  · exact .belegt none (.einzel _ _ ⟨1, []⟩)
+  simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
+  rw [List.append_assoc]
+  exact .folge declBand
+    (.folge (.belegt none (.einzel _ _ ⟨1 + main + 1, []⟩))
+      (.belegt none (.einzel _ _ ⟨1, []⟩)))
 
 /-- Each emitted instruction occupies exactly one slot in the unit profile. -/
 theorem unitRestProfil_laenge {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}
@@ -191,7 +210,7 @@ theorem kostenRestAmOrt_ausZeile {u : Ast.Unit} {depth pc : Nat}
     kostenRestAmOrt u depth pc name counts = some (place.zeile.wert counts) := by
   subst name
   simp only [kostenRestAmOrt, profile, row, Option.bind_eq_bind, Option.bind_some,
-    Option.join, if_pos rfl]
+    Option.join, id_eq, if_pos rfl]
 
 /-- The ordinary entry begins at zero. Other contexts select their actual
     fragment entry, with the same fallback as the machine's boot frame. -/
