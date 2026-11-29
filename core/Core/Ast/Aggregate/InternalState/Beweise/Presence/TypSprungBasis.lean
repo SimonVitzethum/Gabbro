@@ -46,23 +46,24 @@ theorem typSprungZiele_verschoben {b : Befehl} {i n ziel : Nat}
       simp only [typSprungZiele, List.mem_singleton] at hz ⊢
       omega
   | springeWenn src when distance =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz ⊢
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz ⊢
       rcases hz with rfl | rfl <;> omega
   | zurueckSprung distance =>
-      simp only [typSprungZiele, List.mem_singleton] at hz
-      simp only [typSprungZiele, List.mem_singleton]
+      simp only [typSprungZiele, List.mem_singleton] at hz ⊢
       subst ziel
       simp only [typRueckDistanz] at hback
       omega
   | whileTest src exit handler =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz ⊢
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz ⊢
       rcases hz with rfl | rfl <;> omega
   | forTest exit handler =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz ⊢
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz ⊢
       rcases hz with rfl | rfl <;> omega
   | forNaechster back index =>
-      simp only [typSprungZiele, List.mem_singleton] at hz
-      simp only [typSprungZiele, List.mem_singleton]
+      simp only [typSprungZiele, List.mem_singleton] at hz ⊢
       subst ziel
       simp only [typRueckDistanz] at hback
       omega
@@ -77,22 +78,27 @@ theorem typSprungZiele_verschoben_zurueck {b : Befehl} {i n ziel : Nat}
       simp only [typSprungZiele, List.mem_singleton] at hz ⊢
       omega
   | springeWenn src when distance =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz ⊢
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz ⊢
       rcases hz with h | h <;> omega
   | zurueckSprung distance =>
       simp only [typSprungZiele, List.mem_singleton] at hz ⊢
       simp only [typRueckDistanz] at hback
-      omega
+      rw [Nat.add_sub_assoc hback n] at hz
+      exact Nat.add_left_cancel hz
   | whileTest src exit handler =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz ⊢
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz ⊢
       rcases hz with h | h <;> omega
   | forTest exit handler =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz ⊢
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz ⊢
       rcases hz with h | h <;> omega
   | forNaechster back index =>
       simp only [typSprungZiele, List.mem_singleton] at hz ⊢
       simp only [typRueckDistanz] at hback
-      omega
+      rw [Nat.add_sub_assoc hback n] at hz
+      exact Nat.add_left_cancel hz
   | _ => simp only [typSprungZiele, List.not_mem_nil] at hz
 
 /-- A shifted target never lies before the shift. -/
@@ -104,21 +110,26 @@ theorem typSprungZiele_ge {b : Befehl} {i n ziel : Nat}
       simp only [typSprungZiele, List.mem_singleton] at hz
       omega
   | springeWenn src when distance =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz
       rcases hz with h | h <;> omega
   | zurueckSprung distance =>
       simp only [typSprungZiele, List.mem_singleton] at hz
       simp only [typRueckDistanz] at hback
+      rw [Nat.add_sub_assoc hback n] at hz
       omega
   | whileTest src exit handler =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz
       rcases hz with h | h <;> omega
   | forTest exit handler =>
-      simp only [typSprungZiele, List.mem_cons, List.mem_singleton] at hz
+      simp only [typSprungZiele, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false] at hz
       rcases hz with h | h <;> omega
   | forNaechster back index =>
       simp only [typSprungZiele, List.mem_singleton] at hz
       simp only [typRueckDistanz] at hback
+      rw [Nat.add_sub_assoc hback n] at hz
       omega
   | _ => simp only [typSprungZiele, List.not_mem_nil] at hz
 
@@ -151,7 +162,9 @@ theorem quellScopeAt_laenge (p : Fragment) (hp : ScopesBounded p) :
       have member : row ∈ p.quellScopes := List.mem_of_find?_eq_some hfind
       have bound := hp row member
       have pred := List.find?_some hfind
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at pred
+      have hlt : p.code.length < row.2.1 := by
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at pred
+        exact pred.2
       omega
 
 /-- Wrapping fills every uncovered position with the outer scope. -/
@@ -164,8 +177,9 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {j : Nat}
   unfold Fragment.quellScopeAt
   simp only [Fragment.mitScope]
   change (((p.quellScopes ++ [(0, p.code.length, scope)]).find? pred).map
-      (fun (_, _, s) => s)) =
-    (((p.quellScopes.find? pred).map (fun (_, _, s) => s)).or (some scope))
+      (fun row : Nat × Nat × Scope => row.2.2)) =
+    (((p.quellScopes.find? pred).map (fun row : Nat × Nat × Scope => row.2.2)).or
+      (some scope))
   rw [List.find?_append]
   cases hfind : p.quellScopes.find? pred with
   | none =>
@@ -184,10 +198,11 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
     (hbne : b.code.length ≠ 0) :
     typSprungOKBei (a.anhaengen b) exit := by
   intro i cmd hmem ziel hz
-  simp only [Fragment.anhaengen, List.length_append]
+  have hlen : (a.anhaengen b).code.length = a.code.length + b.code.length := by
+    simp only [Fragment.anhaengen, List.length_append]
   by_cases left : i < a.code.length
   · have hmemA : a.code[i]? = some cmd := by
-      simpa only [List.getElem?_append_left left] using hmem
+      simpa only [Fragment.anhaengen, List.getElem?_append_left left] using hmem
     obtain ⟨S, hS, hzScope, hzEq⟩ := ha i cmd hmemA ziel hz
     have hzBound := (haint i cmd hmemA).1 ziel hz
     have hqI : (a.anhaengen b).quellScopeAt i = some S := by
@@ -199,6 +214,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         rcases hzScope with hzEnd | ⟨T, hT⟩
         · omega
         · rw [hT] at hzEq
+          simp only [Option.some_or] at hzEq
           exact Option.some.inj hzEq
       refine ⟨S, hqI, ?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
@@ -224,11 +240,13 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
     let i' := i - a.code.length
     have hiEq : i = a.code.length + i' := by omega
     have hi'lt : i' < b.code.length := by
-      have hlen := (List.getElem?_eq_some_iff.mp hmem).1
+      have hlenmem := (List.getElem?_eq_some_iff.mp hmem).1
+      rw [hlen] at hlenmem
       omega
     have hmemB : b.code[i']? = some cmd := by
       rw [hiEq] at hmem
-      simpa only [i', Nat.add_sub_cancel_left, List.getElem?_append_right hge] using hmem
+      simpa only [i', Fragment.anhaengen, Nat.add_sub_cancel_left,
+        List.getElem?_append_right hge] using hmem
     have hback := (hbint i' cmd hmemB).2
     have hzShifted : ziel ∈ typSprungZiele cmd (a.code.length + i') := by
       simpa only [hiEq] using hz
@@ -252,6 +270,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         rcases hzScope with hzEnd | ⟨T, hT⟩
         · omega
         · rw [hT] at hzEq
+          simp only [Option.some_or] at hzEq
           exact Option.some.inj hzEq
       refine ⟨?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
@@ -262,17 +281,12 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         omega
       have hbLenNone : b.quellScopeAt b.code.length = none := quellScopeAt_laenge b hbBounded
       rw [hzEnd, hbLenNone, Option.none_or] at hzEq
-      subst S
       refine ⟨?_, ?_⟩
       · left
-        rw [hzielEq, hzEnd]
-        simp only [Fragment.anhaengen, List.length_append]
-      · rw [hzielEq, hzEnd]
-        have hlen : (a.anhaengen b).code.length = a.code.length + b.code.length := by
-          simp only [Fragment.anhaengen, List.length_append]
-        rw [← hlen]
+        rw [hzielEq, hzEnd, hlen]
+      · rw [hzielEq, hzEnd, hlen]
         rw [quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)]
-        rfl
+        exact hzEq
 
 /-- Backward-distance and target bounds survive appending. -/
 theorem typSprungIntern_anhaengen {a b : Fragment}
@@ -292,7 +306,8 @@ theorem typSprungIntern_anhaengen {a b : Fragment}
     have hiEq : i = a.code.length + i' := by omega
     have hmemB : b.code[i']? = some cmd := by
       rw [hiEq] at hmem
-      simpa only [i', Nat.add_sub_cancel_left, List.getElem?_append_right hge] using hmem
+      simpa only [i', Fragment.anhaengen, Nat.add_sub_cancel_left,
+        List.getElem?_append_right hge] using hmem
     obtain ⟨hzBound, hback⟩ := hb i' cmd hmemB
     refine ⟨?_, ?_⟩
     · intro ziel hz
@@ -338,6 +353,7 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
       rcases hzScope with hzEnd | ⟨T, hT⟩
       · omega
       · rw [hT] at hzEq
+        simp only [Option.some_or] at hzEq
         exact Option.some.inj hzEq
     refine ⟨?_, ?_⟩
     · right; exact ⟨S, hqZ⟩
@@ -346,14 +362,13 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
   · have hzEnd : ziel = p.code.length := by omega
     have hlenNone : p.quellScopeAt p.code.length = none := quellScopeAt_laenge p hpBounded
     rw [hzEnd, hlenNone, Option.none_or] at hzEq
-    subst S
     refine ⟨?_, ?_⟩
     · left; rfl
     · rw [hzEnd]
       rw [← show (p.mitScope scope).code.length = p.code.length by
         simp only [Fragment.mitScope_code]]
       rw [quellScopeAt_laenge (p.mitScope scope) (scopesBounded_mitScope p scope hpBounded)]
-      rfl
+      exact hzEq
 
 /-- `mitGrenzen` only adds an outer scope and changes bookkeeping fields. -/
 theorem typSprungOKBei_mitGrenzen {p : Fragment} {before after : Scope}
