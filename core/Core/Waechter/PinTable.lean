@@ -207,6 +207,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Beobachtung.QuellAntwortAuswahlAussage, 4253790510196338386),
   (`Gabbro.Core.Ast.Semantik.QuellDienstrufAnfrageAussage, 8456431655082708548),
   (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692),
-  (`Gabbro.Core.Ast.Semantik.EmitJointAussage, 8536390687169231057)]
+  (`Gabbro.Core.Ast.Semantik.EmitJointAussage, 8536390687169231057),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsSoundAussage, 1425136409650586056),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsErfuellbarAussage, 2691303425964210749),
+  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionAussage, 9181882353228746521),
+  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionErfuellbarAussage, 8562215955103015831),
+  (`Gabbro.Core.Ast.InternalState.IndexedSourceErfuellbarAussage, 1166224811857806268),
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceBoundaryReportAussage, 5067915500286535116),
+  (`Gabbro.Core.Ast.LowLevel.Device.DeviceBoundaryReportErfuellbarAussage, 986028195507688794)]
 
 end Gabbro.Core.Waechter

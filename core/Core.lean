@@ -274,6 +274,10 @@ public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
 public import Core.Ast.Aggregate.InternalState.Exits
+public import Core.Ast.Aggregate.InternalState.SourceFactsRegistry
+public import Core.Ast.Aggregate.InternalState.DirectExecution
+public import Core.Ast.Aggregate.InternalState.IndexRegistry
+public import Core.Ast.LowLevel.Proofs.DeviceBoundaryRegistry
 public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.LoweringAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
