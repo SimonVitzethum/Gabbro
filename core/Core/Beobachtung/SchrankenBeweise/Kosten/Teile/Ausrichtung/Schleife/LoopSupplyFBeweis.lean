@@ -115,7 +115,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           ([some ⟨name, layout.2⟩] ++ suffix) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
           (pc + layout.1.length) layout.2 (rows := bodyRows)
-          (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed (by simp only [List.getElem?_cons_zero])
+          (suffix := [some ⟨name, layout.2⟩] ++ suffix) computed rfl
         have hlen0 : layout.1.length = init + cond + 1 := by
           dsimp only [layout]
           exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
@@ -382,7 +382,7 @@ theorem bracedRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       obtain ⟨inner, innerProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       have innerSupply := blockRestProfil_supplyF oracle oracleBound name body pc (tail.zahle 1)
-        (rows := inner) (suffix := [some ⟨name, tail.zahle 1⟩] ++ suffix) innerProfile (by simp only [List.getElem?_cons_zero])
+        (rows := inner) (suffix := [some ⟨name, tail.zahle 1⟩] ++ suffix) innerProfile rfl
       have innerLen : (block body).code.length = inner.length := by
         exact (blockRestProfil_laenge oracle pc (tail.zahle 1) body innerProfile).symm
       have endSupply : LoopTestSupplyOrt (pc + inner.length)
