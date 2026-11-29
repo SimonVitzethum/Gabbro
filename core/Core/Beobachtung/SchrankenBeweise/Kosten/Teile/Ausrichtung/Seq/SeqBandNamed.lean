@@ -34,8 +34,7 @@ theorem SeqBand.named {code : List Befehl} {places : List (Option KostenRestOrt)
   intro i b counts hi head seq p here
   obtain ⟨row, next, hrow, hnext, drop⟩ := folge i b counts hi head seq
   rw [hrow] at here
-  injection here with howner hrowEq
-  subst hrowEq
+  cases here
   refine ⟨⟨owner, next⟩, ?_, ?_, ?_⟩
   · rw [hnext]
     rfl
@@ -76,7 +75,9 @@ theorem SeqBandNamed.append {c1 c2 : List Befehl}
   · have head1 : c1[i]? = some b := by
       rwa [List.getElem?_append_left left] at head
     by_cases strict : i + 1 < c1.length
-    · obtain ⟨p', next, sprung⟩ := folge1 i b counts strict head1 seq p place
+    · have place1 : p1[i]? = some (some p) := by
+        rwa [List.getElem?_append_left left] at place
+      obtain ⟨p', next, sprung⟩ := folge1 i b counts strict head1 seq p place1
       refine ⟨p', ?_, sprung⟩
       rw [List.getElem?_append_left (by rw [len1]; omega)]
       simpa only [len1] using next
@@ -84,7 +85,9 @@ theorem SeqBandNamed.append {c1 c2 : List Befehl}
       have atLast : c1[c1.length - 1]? = some b := by simpa only [isLast] using head1
       have placeLast : p1[p1.length - 1]? = some (some p) := by
         have idx : i = p1.length - 1 := by omega
-        simpa only [idx] using place
+        have atIdx : (p1 ++ p2)[p1.length - 1]? = some (some p) := by
+          simpa only [idx] using place
+        rwa [List.getElem?_append_left (by rw [len1]; omega)] at atIdx
       obtain ⟨p', atFirst, sprung⟩ := seam b counts atLast seq p placeLast
       refine ⟨p', ?_, sprung⟩
       rw [show i + 1 = p1.length by omega, List.getElem?_append_right (Nat.le_refl _),
@@ -95,7 +98,7 @@ theorem SeqBandNamed.append {c1 c2 : List Befehl}
     have head2 : c2[i - c1.length]? = some b := by
       rw [List.getElem?_append_right lower] at head
       simpa only [len1] using head
-    have place2 : p2[i - p1.length]? = some (some p) := by
+    have place2 : p2[i - c1.length]? = some (some p) := by
       rw [List.getElem?_append_right lowerRows] at place
       simpa only [len1] using place
     obtain ⟨p', next, sprung⟩ :=
