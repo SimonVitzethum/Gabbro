@@ -25,6 +25,23 @@ private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
       asyncFunctionFragment, List.length_append, List.length_cons, List.length_nil,
       Nat.zero_add, Nat.add_zero] <;> omega
 
+private theorem vorProfile_ersterName {cont : KostenRestZeile} {len : Nat} (hpos : 0 < len)
+    {rows : List (Option KostenRestOrt)} {place : KostenRestOrt}
+    (profile : some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt)) (cont.vor len)) = some rows)
+    (slot : rows[0]? = some (some place)) : place.name = none := by
+  cases profile
+  simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ (by omega), Option.map_some] at slot
+  have eq := Option.some.inj (Option.some.inj slot)
+  subst place
+  rfl
+
+private theorem vorProfile_nichtleer {cont : KostenRestZeile} {len : Nat} (hpos : 0 < len)
+    {rows : List (Option KostenRestOrt)}
+    (profile : some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt)) (cont.vor len)) = some rows) :
+    rows ≠ [] := by
+  cases profile
+  simp only [List.map_eq_nil, KostenRestZeile.vor, List.range_eq_nil, not_false_eq_true]
+
 private theorem declRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
     (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
     (rows : List (Option KostenRestOrt)) (place : KostenRestOrt)
@@ -44,15 +61,34 @@ private theorem declRestProfil_ersterName {before after : Scope} (inner : Option
       have eq := Option.some.inj (Option.some.inj slot)
       subst place
       rfl
-  | d => by
-    change some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt))
-      (cont.vor (decl d).code.length)) = some rows at profile
-    cases profile
-    have hdpos : 0 < (decl d).code.length := decl_code_pos d
-    simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ (by omega), Option.map_some] at slot
-    have eq := Option.some.inj (Option.some.inj slot)
-    subst place
-    rfl
+  | constant name ordinary written valid value static fits => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.constant name ordinary written valid value static fits))
+    · simpa only [declRestProfil] using profile
+    · exact slot
+  | record exported name fields valid distinct => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.record exported name fields valid distinct))
+    · simpa only [declRestProfil] using profile
+    · exact slot
+  | tagged exported name first tail valid distinct => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.tagged exported name first tail valid distinct))
+    · simpa only [declRestProfil] using profile
+    · exact slot
+  | table item => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.table item))
+    · simpa only [declRestProfil] using profile
+    · exact slot
+  | effectGroup item => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.effectGroup item))
+    · simpa only [declRestProfil] using profile
+    · exact slot
+  | environment name abi row secret => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.environment name abi row secret))
+    · simpa only [declRestProfil] using profile
+    · exact slot
+  | asyncFunction args => by
+    apply vorProfile_ersterName (decl_code_pos (Decl.asyncFunction args))
+    · simpa only [declRestProfil] using profile
+    · exact slot
 
 private theorem declRestProfil_nichtleer {before after : Scope} (inner : Option KostenTabelle)
     (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
@@ -69,20 +105,36 @@ private theorem declRestProfil_nichtleer {before after : Scope} (inner : Option 
       simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at profile
       cases profile
       simp only [List.cons_ne_nil]
-  | d =>
-    change some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt))
-      (cont.vor (decl d).code.length)) = some rows at profile
-    cases profile
-    have hdpos : 0 < (decl d).code.length := decl_code_pos d
-    simp only [List.map_eq_nil, KostenRestZeile.vor, List.range_eq_nil, not_false_eq_true]
+  | constant name ordinary written valid value static fits => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.constant name ordinary written valid value static fits))
+    simpa only [declRestProfil] using profile
+  | record exported name fields valid distinct => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.record exported name fields valid distinct))
+    simpa only [declRestProfil] using profile
+  | tagged exported name first tail valid distinct => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.tagged exported name first tail valid distinct))
+    simpa only [declRestProfil] using profile
+  | table item => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.table item))
+    simpa only [declRestProfil] using profile
+  | effectGroup item => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.effectGroup item))
+    simpa only [declRestProfil] using profile
+  | environment name abi row secret => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.environment name abi row secret))
+    simpa only [declRestProfil] using profile
+  | asyncFunction args => by
+    apply vorProfile_nichtleer (decl_code_pos (Decl.asyncFunction args))
+    simpa only [declRestProfil] using profile
 
 theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)} (profile : unitRestProfil u depth = some rows) :
     ∃ place, rows[0]? = some (some place) ∧ place.name = none := by
+  rcases u with ⟨scope, body⟩
   obtain ⟨table, main, inner, declRows, computed, callee, blank, hdeclProfile, rowseq⟩ :=
     unitRestProfil_zerlegung profile
   subst rows
-  cases hunit : u.2 with
+  cases body with
   | done =>
     simp only [unitBodyRestProfil] at hdeclProfile
     cases hdeclProfile
@@ -143,7 +195,7 @@ theorem startRahmenFelder_alle {P : Plattform} {u : UnitMitSchranken} {h : Umgeb
   rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
   have pcEq := kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions c
   rw [pcEq, pc0]
-  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl⟩
 
 private theorem laderTabelleLokal {u : Ast.Unit} {derived : KostenTabelle} {entry : Nat}
     (computed : kostenEbene u (kostenTiefe u) = some derived)
