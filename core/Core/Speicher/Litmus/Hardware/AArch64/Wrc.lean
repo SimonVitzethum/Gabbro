@@ -123,21 +123,67 @@ abbrev wrcObs (a b : WrcEv) : Prop :=
 theorem wrc_obs_rfe {a b : WrcEv} (h : wrcGraph.rfe wrcZ a b) : wrcObs a b := by
   rcases h with ⟨hrf, _⟩
   rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact Or.inl ⟨rfl, rfl⟩
-  · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+  · simp only [wrcObs]
+    tauto
+  · simp only [wrcObs]
+    tauto
+  · simp only [wrcObs]
+    tauto
 
 theorem wrc_obs_fre {a b : WrcEv} (h : wrcGraph.fre wrcZ a b) : wrcObs a b := by
   rcases h with ⟨hrb, _⟩
   have hb := wrc_rb hrb
   rcases hb with ⟨rfl, rfl⟩
-  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+  simp only [wrcObs]
+  tauto
 
 theorem wrc_obs_coe {a b : WrcEv} (h : wrcGraph.coe wrcZ a b) : wrcObs a b := by
   rcases h with ⟨hmo, _⟩
   rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
+  · simp only [wrcObs]
+    tauto
+  · simp only [wrcObs]
+    tauto
+
+theorem wrc_kein_freigabe (a : WrcEv) : ¬ wrcGraph.istFreigabe a := by
+  cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, wrcGraph, wrcLab,
+    Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
+
+theorem wrc_kein_akquire (a : WrcEv) : ¬ wrcGraph.istAkquire a := by
+  cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, wrcGraph, wrcLab,
+    Art.liest, Modus.stark, reduceCtorEq] <;> decide
+
+theorem wrc_kein_dob (a b : WrcEv) : ¬ wrcGraph.dob wrcZ a b := by
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · exact h
+  · exact h
+  · exact h.1
+  · obtain ⟨x, hx, _, _, _⟩ := h
+    rcases hx with hx | ⟨y, hy, _⟩
+    · exact hx
+    · exact hy
+  · obtain ⟨x, hx, _, _⟩ := h
+    exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+
+theorem wrc_kein_bob (a b : WrcEv) : ¬ wrcGraph.bob wrcZ a b := by
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · obtain ⟨f, _, hf, _⟩ := h
+    exact hf
+  · exact (wrc_kein_freigabe a) h.1
+  · obtain ⟨f, _, hf, _⟩ := h.2
+    exact hf
+  · exact (wrc_kein_akquire a) h.1
+  · obtain ⟨f, _, hf, _, _⟩ := h.2
+    exact hf
+  · exact (wrc_kein_freigabe b) h.2
+  · obtain ⟨x, _, hx, _⟩ := h
+    exact (wrc_kein_freigabe x) hx
 
 theorem wrc_ob_schritt {a b : WrcEv} (h : wrcGraph.obSchritt wrcZ a b) : wrcObs a b := by
   rcases h with h | h | h | h
@@ -145,41 +191,9 @@ theorem wrc_ob_schritt {a b : WrcEv} (h : wrcGraph.obSchritt wrcZ a b) : wrcObs 
     · exact wrc_obs_rfe h
     · exact wrc_obs_fre h
     · exact wrc_obs_coe h
-  · rcases h with h | h | h | h | h | h | h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h.1
-    · obtain ⟨x, hx, _, _, _⟩ := h
-      rcases hx with hx | ⟨y, hy, _⟩
-      · exact False.elim hx
-      · exact False.elim hy
-    · obtain ⟨x, hx, _, _⟩ := h
-      exact False.elim hx
-    · obtain ⟨x, hx, _⟩ := h
-      rcases hx with hx | hx <;> exact False.elim hx
-    · obtain ⟨x, hx, _⟩ := h
-      rcases hx with hx | hx <;> exact False.elim hx
+  · exact False.elim ((wrc_kein_dob a b) h)
   · exact False.elim ((wrc_kein_rmw a) h.1)
-  · rcases h with h | h | h | h | h | h | h
-    · obtain ⟨f, _, hf, _⟩ := h
-      exact False.elim hf
-    · exact False.elim (by
-        cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, wrcGraph, wrcLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at h ⊢ <;> decide)
-    · obtain ⟨f, _, hf, _⟩ := h.2
-      exact False.elim hf
-    · exact False.elim (by
-        cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, wrcGraph, wrcLab,
-          Art.liest, Modus.stark, reduceCtorEq] at h ⊢ <;> decide)
-    · obtain ⟨f, _, hf, _, _⟩ := h.2
-      exact False.elim hf
-    · exact False.elim (by
-        cases b <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, wrcGraph, wrcLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at h ⊢ <;> decide)
-    · obtain ⟨x, _, hx, _⟩ := h
-      exact False.elim (by
-        cases x <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, wrcGraph, wrcLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at hx ⊢ <;> decide)
+  · exact False.elim ((wrc_kein_bob a b) h)
 
 def wrcRang (a : WrcEv) : Nat :=
   match a with | ix | iy => 0 | wy | r3 => 1 | wx | r2 => 2 | r1 => 3

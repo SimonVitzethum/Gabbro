@@ -67,13 +67,17 @@ theorem zp2w_wf : zp2wGraph.Wohlgeformt where
   rf_wert := by intro w r h; exact False.elim h
   rf_eindeutig := by intro w w' r h; exact False.elim h
   mo_schreibt := by
-    rintro a b (⟨rfl, h⟩ | ⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, rfl⟩)
-    · rcases h with rfl | rfl <;> exact ⟨trivial, trivial⟩
-    all_goals exact ⟨trivial, trivial⟩
+    intro a b h
+    revert h
+    show zp2wMo a b → zp2wGraph.schreibt a ∧ zp2wGraph.schreibt b
+    cases a <;> cases b <;>
+      simp only [zp2wMo, zp2wGraph, Graph.schreibt, zp2wLab, Art.schreibt] <;> decide
   mo_ort := by
-    rintro a b (⟨rfl, h⟩ | ⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, rfl⟩)
-    · rcases h with rfl | rfl <;> rfl
-    all_goals rfl
+    intro a b h
+    revert h
+    show zp2wMo a b → zp2wGraph.ort a = zp2wGraph.ort b
+    cases a <;> cases b <;>
+      simp only [zp2wMo, zp2wGraph, Graph.ort, zp2wLab] <;> decide
   mo_trans := by
     intro a b c
     show zp2wMo a b → zp2wMo b c → zp2wMo a c
@@ -113,14 +117,52 @@ abbrev zp2wObs (a b : Zp2wEv) : Prop :=
 theorem zp2w_obs_coe {a b : Zp2wEv} (h : zp2wGraph.coe zp2wZ a b) : zp2wObs a b := by
   rcases h with ⟨hmo, _⟩
   rcases hmo with ⟨rfl, h⟩ | ⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, rfl⟩
-  · rcases h with rfl | rfl
-    · exact Or.inl ⟨rfl, rfl⟩
-    · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-  · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-  · rcases h with rfl | rfl
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+  · rcases h with rfl | rfl <;> simp only [zp2wObs] <;> tauto
+  · simp only [zp2wObs]
+    tauto
+  · rcases h with rfl | rfl <;> simp only [zp2wObs] <;> tauto
+  · simp only [zp2wObs]
+    tauto
+
+theorem zp2w_kein_freigabe (a : Zp2wEv) : ¬ zp2wGraph.istFreigabe a := by
+  cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, zp2wGraph, zp2wLab,
+    Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
+
+theorem zp2w_kein_akquire (a : Zp2wEv) : ¬ zp2wGraph.istAkquire a := by
+  cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, zp2wGraph, zp2wLab,
+    Art.liest, Modus.stark, reduceCtorEq] <;> decide
+
+theorem zp2w_kein_dob (a b : Zp2wEv) : ¬ zp2wGraph.dob zp2wZ a b := by
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · exact h
+  · exact h
+  · exact h.1
+  · obtain ⟨x, hx, _, _, _⟩ := h
+    rcases hx with hx | ⟨y, hy, _⟩
+    · exact hx
+    · exact hy
+  · obtain ⟨x, hx, _, _⟩ := h
+    exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+
+theorem zp2w_kein_bob (a b : Zp2wEv) : ¬ zp2wGraph.bob zp2wZ a b := by
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · obtain ⟨f, _, hf, _⟩ := h
+    exact hf
+  · exact (zp2w_kein_freigabe a) h.1
+  · obtain ⟨f, _, hf, _⟩ := h.2
+    exact hf
+  · exact (zp2w_kein_akquire a) h.1
+  · obtain ⟨f, _, hf, _, _⟩ := h.2
+    exact hf
+  · exact (zp2w_kein_freigabe b) h.2
+  · obtain ⟨x, _, hx, _⟩ := h
+    exact (zp2w_kein_freigabe x) hx
 
 theorem zp2w_ob_schritt {a b : Zp2wEv} (h : zp2wGraph.obSchritt zp2wZ a b) : zp2wObs a b := by
   rcases h with h | h | h | h
@@ -131,41 +173,9 @@ theorem zp2w_ob_schritt {a b : Zp2wEv} (h : zp2wGraph.obSchritt zp2wZ a b) : zp2
       obtain ⟨w', hr, hm, _⟩ := hrb
       exact False.elim hr
     · exact zp2w_obs_coe h
-  · rcases h with h | h | h | h | h | h | h
-    · exact False.elim h
-    · exact False.elim h
-    · exact False.elim h.1
-    · obtain ⟨x, hx, _, _, _⟩ := h
-      rcases hx with hx | ⟨y, hy, _⟩
-      · exact False.elim hx
-      · exact False.elim hy
-    · obtain ⟨x, hx, _, _⟩ := h
-      exact False.elim hx
-    · obtain ⟨x, hx, _⟩ := h
-      rcases hx with hx | hx <;> exact False.elim hx
-    · obtain ⟨x, hx, _⟩ := h
-      rcases hx with hx | hx <;> exact False.elim hx
+  · exact False.elim ((zp2w_kein_dob a b) h)
   · exact False.elim ((zp2w_kein_rmw a) h.1)
-  · rcases h with h | h | h | h | h | h | h
-    · obtain ⟨f, _, hf, _⟩ := h
-      exact False.elim hf
-    · exact False.elim (by
-        cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, zp2wGraph, zp2wLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at h ⊢ <;> decide)
-    · obtain ⟨f, _, hf, _⟩ := h.2
-      exact False.elim hf
-    · exact False.elim (by
-        cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, zp2wGraph, zp2wLab,
-          Art.liest, Modus.stark, reduceCtorEq] at h ⊢ <;> decide)
-    · obtain ⟨f, _, hf, _, _⟩ := h.2
-      exact False.elim hf
-    · exact False.elim (by
-        cases b <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, zp2wGraph, zp2wLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at h ⊢ <;> decide)
-    · obtain ⟨x, _, hx, _⟩ := h
-      exact False.elim (by
-        cases x <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, zp2wGraph, zp2wLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at hx ⊢ <;> decide)
+  · exact False.elim ((zp2w_kein_bob a b) h)
 
 def zp2wRang (a : Zp2wEv) : Nat :=
   match a with | ix | iy => 0 | wx2 | wy2 => 1 | wx1 | wy1 => 2
