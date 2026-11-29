@@ -27,10 +27,10 @@ def LoadMalformedElseUnchangedAussage : Prop :=
 
 theorem load_malformed_else_unchanged : LoadMalformedElseUnchangedAussage := by
   intro region declared image executeOnly s evaluated
-  simp only [ModuleState.loadModule] at evaluated
-  split at evaluated
-  · cases evaluated
-  · exact ⟨(by assumption), rfl⟩
+  cases hcond : image.formatOk region && image.descriptor.val == declared.val
+  · exact ⟨rfl, rfl⟩
+  · simp only [ModuleState.loadModule, hcond, reduceIte] at evaluated
+    cases evaluated
 
 theorem handlesFor_length (entries : List Identifier) (id first : Nat) :
     (handlesFor entries id first).length = entries.length := by
@@ -53,7 +53,7 @@ theorem handlesFor_ids_ge (entries : List Identifier) (id first : Nat) :
 theorem handlesFor_ids_nodup (entries : List Identifier) (id first : Nat) :
     ((handlesFor entries id first).map (fun handle => handle.id)).Nodup := by
   induction entries generalizing first with
-  | nil => rfl
+  | nil => simp only [handlesFor, List.map_nil, List.nodup_nil]
   | cons entry rest ih =>
     simp only [handlesFor, List.map_cons, List.nodup_cons]
     constructor
@@ -70,27 +70,28 @@ def ModuleState.freshIds (s : ModuleState) : Bool :=
     identities, never addresses; they are all registered in the successor's outstanding set. -/
 def LoadHandlesLinearAussage : Prop :=
   ∀ (region : CodeRegion) (declared : Identifier) (image : ModuleImage) (executeOnly : Bool)
-    (s successor : ModuleState) (handles : List ModuleHandle),
-    s.loadModule region declared image executeOnly = .loaded successor handles →
+    (s : ModuleState),
     s.freshIds = true →
+    match s.loadModule region declared image executeOnly with
+    | .malformed => True
+    | .loaded successor handles =>
       handles.length = image.entries.length ∧
       (handles.map (fun handle => handle.id)).Nodup ∧
       (∀ handle ∈ handles, handle.id ∉ s.outstanding.map (fun old => old.id)) ∧
       successor.outstanding = s.outstanding ++ handles
 
 theorem load_handles_linear : LoadHandlesLinearAussage := by
-  intro region declared image executeOnly s successor handles evaluated fresh
-  simp only [ModuleState.loadModule] at evaluated
-  split at evaluated
-  · cases evaluated
-    simp only [ModuleState.publish, ModuleImage.newHandles] at *
+  intro region declared image executeOnly s fresh
+  cases hformat : image.formatOk region && image.descriptor.val == declared.val
+  · trivial
+  · simp only [ModuleState.loadModule, hformat, reduceIte, ModuleState.publish,
+      ModuleImage.newHandles]
     refine ⟨handlesFor_length _ _ _, handlesFor_ids_nodup _ _ _, ?_, rfl⟩
     intro handle present oldId old
     have allFresh := List.all_eq_true.mp fresh
     have oldBound := allFresh oldId old
     have newBound := handlesFor_ids_ge image.entries s.nextId (s.nextId + 1) handle present
     omega
-  · cases evaluated
 
 /-- A module cannot be retired while a handle is out or a core has not passed its quiescent point. -/
 def UnloadRequiresHandlesBackAussage : Prop :=
@@ -101,10 +102,23 @@ def UnloadRequiresHandlesBackAussage : Prop :=
 theorem unload_requires_handles_back : UnloadRequiresHandlesBackAussage := by
   intro s id present
   cases hmodule : s.module id with
-  | none => simp only [hmodule, Option.isSome_false] at present
+  | none => cases present
   | some loaded =>
     simp only [ModuleState.unloadModule, hmodule]
-    split <;> rename_i retire <;> simp only [UnloadOutcome.state, retire]
+    split
+    · rename_i retire
+      constructor
+      · intro absent
+        cases absent
+      · intro impossible
+        rw [retire] at impossible
+        cases impossible
+    · rename_i cannot
+      constructor
+      · intro _
+        exact cannot
+      · intro _
+        rfl
 
 /-- A successful unload revokes the code region, flushed, before the module disappears. -/
 def UnloadRevokesBeforeReuseAussage : Prop :=
@@ -129,11 +143,16 @@ theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
         exact retire.1.2
       refine ⟨retire, handlesBack, ?_, rfl, ?_⟩
       · simp only [ModuleState.module]
-        apply List.find?_eq_none.mpr
-        intro entry member
-        exact (List.mem_filter.mp member).2
-      · refine ⟨loaded, ?_, rfl, rfl⟩
-        exact beq_iff_eq.mp (List.find?_some hmodule)
+        have hnone : List.find? (fun entry : LoadedModule => entry.id == id)
+            (s.modules.filter (fun entry => entry.id != id)) = none := by
+          apply List.find?_eq_none.mpr
+          intro entry member
+          intro equal
+          exact (List.mem_filter.mp member).2 (beq_iff_eq.mp equal)
+        rw [hnone]
+        rfl
+      · exact ⟨loaded, List.mem_of_find?_eq_some hmodule,
+          beq_iff_eq.mp (List.find?_some hmodule), List.mem_cons_self _ _⟩
     · rename_i cannot
       cases evaluated
 
@@ -177,10 +196,14 @@ def UnloadSatisfiableAussage : Prop :=
 theorem unload_satisfiable : UnloadSatisfiableAussage := by
   refine ⟨_, rfl, ?_, rfl⟩
   simp only [ModuleState.module]
-  apply List.find?_eq_none.mpr
-  intro entry member
-  simp only [List.mem_filter] at member
-  exact member.2
+  have hnone : List.find? (fun entry : LoadedModule => entry.id == 7)
+      (moduleLoadSampleLoadedState.modules.filter (fun entry => entry.id != 7)) = none := by
+    apply List.find?_eq_none.mpr
+    intro entry member
+    intro equal
+    exact (List.mem_filter.mp member).2 (beq_iff_eq.mp equal)
+  rw [hnone]
+  rfl
 
 def UnloadBusySatisfiableAussage : Prop :=
   ∃ (busyState : ModuleState),
