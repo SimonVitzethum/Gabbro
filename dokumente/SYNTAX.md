@@ -1433,6 +1433,9 @@ narrowstmt = "narrow" place "to" ( range | "finite" ) "else" endblock ;   (* CHA
 (* «F»: `finite` establishes not-NaN-ness. CHANGED «SG-17»: in the core every float is finite
    by type, so `narrow x to finite` is `narrow x to <its whole range>` -- a range narrowing;
    the form stays for the corpus. *)
+(* The Core integer-local form accepts a public local, signed literal bounds and an
+   else block containing an explicit return. Success shadows the local with an immutable
+   snapshot typed at the intersection of the two ranges. The return sees the original local. *)
 allocstmt  = "let" [ "mut" ] ident [ ":" typeexpr ] "=" "alloc" ident "(" expr ")"
              [ "else" block ] ";" ;                             (* «E4», §9.1 *)
 (* Monotone allocation: `i` is the next free slot of the named arena, holding the value.

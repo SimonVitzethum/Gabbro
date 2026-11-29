@@ -248,7 +248,7 @@ theorem stmtRestProfil_positiv
       change some (_ : KostenRestProfil) = some out at eq
       cases eq
       exact vor_positiv _ _
-  | .access .. | .emit .. | .release .. => by
+  | .access .. | .emit .. | .release .. | .narrowElse .. => by
       simp only [stmtRestProfil]
       apply bind_some_positiv
       intro cost _ out eq

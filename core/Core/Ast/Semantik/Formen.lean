@@ -153,6 +153,8 @@ def stmtSchema (constructor : Name) : RegistrySchema constructor :=
   else if constructor = ``Stmt.release then
     ⟨.surface, Quellform.statements (fun (ctx : StatementContext) => releaseForm ctx.1 ctx.2)
       ReleaseJointAussage constructor⟩
+  else if constructor = ``Stmt.narrowElse then
+    ⟨.surface, Quellform.statements (fun (ctx : StatementContext) => narrowForm ctx.1 ctx.2) NarrowJointAussage constructor⟩
   else nichtSpezifiziert constructor
 
 def declSchema (constructor : Name) : RegistrySchema constructor :=
