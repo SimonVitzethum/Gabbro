@@ -175,6 +175,8 @@ private theorem keinDefiniereImRumpf_mitPrefix :
       intro off pre hlen d skip pc hge name ps res g m calls eff head rumpf
       simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at head
       have hs := (List.getElem?_eq_some_iff.mp head).1
+      have len : (pre ++ [Befehl.starte mainName, Befehl.ende]).length = off + 2 := by
+        simp only [List.length_append, hlen, List.length_cons, List.length_nil, Nat.add_zero]
       have hdOff : d = off ∨ d = off + 1 := by omega
       rcases hdOff with h0 | h1
       · subst d
@@ -183,8 +185,8 @@ private theorem keinDefiniereImRumpf_mitPrefix :
         cases head
       · subst d
         rw [← hlen] at head
-        rw [show pre.length + 1 - pre.length = 1 by omega] at head
-        rw [List.getElem?_append_right (Nat.le_succ _)] at head
+        rw [List.getElem?_append_right (Nat.le_succ (n := pre.length))] at head
+        simp only [Nat.add_sub_cancel_left] at head
         simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
           Option.some.injEq] at head
         cases head
