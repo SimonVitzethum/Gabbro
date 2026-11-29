@@ -55,7 +55,8 @@ theorem seqBand_of_versorgung {code : List Befehl} {rows : KostenRestProfil}
     obtain ⟨first, hfirst, bound, paesse⟩ := start nonempty
     refine ⟨first, ?_, ?_, ?_⟩
     · rw [List.getElem?_map, hfirst]
-    · simpa only [KostenRestZeile.zahle] using bound
+    · simp only [KostenRestZeile.zahle]
+      omega
     · simpa only [KostenRestZeile.zahle] using paesse
 
 /-- Consecutive sequential bands with the same owner compose. The top of the
@@ -78,14 +79,14 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
     rw [List.length_append] at hi
     by_cases left : i < c1.length
     · by_cases strict : i + 1 < c1.length
-      · obtain ⟨row, next, hrow, hnext, drop⟩ := folge1 i strict b head seq
+      ·         obtain ⟨row, next, hrow, hnext, drop⟩ := folge1 i b counts strict head seq
         refine ⟨row, next, ?_, ?_, drop⟩
         · rw [List.getElem?_append_left (by rw [len1]; exact left)]
           exact hrow
         · rw [List.getElem?_append_left (by rw [len1]; omega)]
           exact hnext
       · have isLast : i = c1.length - 1 := by omega
-        obtain ⟨row, hrow, paesse, drop⟩ := ende1 b (by simpa only [isLast] using head) seq
+        obtain ⟨row, hrow, paesse, drop⟩ := ende1 b counts (by simpa only [isLast] using head) seq
         obtain ⟨first, hfirst, bound, paesseFirst⟩ := start2 nonempty2
         refine ⟨row, first, ?_, ?_, ?_⟩
         · rw [List.getElem?_append_left (by rw [len1]; exact left)]
@@ -109,7 +110,7 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
         rw [List.getElem?_append_right lower] at head
         simpa only [len1] using head
       obtain ⟨row, next, hrow, hnext, drop⟩ :=
-        folge2 (i - c1.length) (by omega) b head2 seq
+        folge2 (i - c1.length) b counts (by omega) head2 seq
       refine ⟨row, next, ?_, ?_, drop⟩
       · rw [List.getElem?_append_right lowerRows]
         exact hrow
@@ -125,7 +126,7 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
         omega
       rw [idx] at last
       exact last
-    obtain ⟨row, hrow, paesse, drop⟩ := ende2 b lastCode seq
+    obtain ⟨row, hrow, paesse, drop⟩ := ende2 b counts lastCode seq
     refine ⟨row, ?_, paesse, drop⟩
     rw [show (p1 ++ p2).length - 1 = p1.length + (p2.length - 1) by
       simp only [List.length_append]; omega,
