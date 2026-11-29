@@ -96,7 +96,7 @@ def LbRang : LbEv → Nat
   | LbEv.rX => 1
   | LbEv.wY => 2
 
-theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = LbEv.rY ∧ w = LbEv.wY) ∨ (r = LbEv.rX ∧ w = LbEv.wX) := by
+theorem LbRb {r w : LbEv} (h : Graph.rb LbGraph r w) : (r = LbEv.rX ∧ w = LbEv.wX) ∨ (r = LbEv.rY ∧ w = LbEv.wY) := by
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [LbGraph, LbRf, LbMo] <;> decide
 
@@ -226,7 +226,7 @@ theorem MpRb {r w : MpEv} (h : Graph.rb MpGraph r w) : (r = MpEv.rD ∧ w = MpEv
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [MpGraph, MpRf, MpMo] <;> decide
 
-theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.wd) ∨ (a = MpEv.iX ∧ b = MpEv.rD) := by
+theorem MpPoLoc {a b : MpEv} (h : poLoc MpGraph MpWelt a b) : (a = MpEv.iX ∧ b = MpEv.rD) ∨ (a = MpEv.iY ∧ b = MpEv.rF) ∨ (a = MpEv.iY ∧ b = MpEv.wf) ∨ (a = MpEv.iX ∧ b = MpEv.wd) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [MpGraph, MpPo, MpLab, Graph.ort, MpWelt, Welt.einfach] <;> decide
 
@@ -355,7 +355,7 @@ theorem WrcRb {r w : WrcEv} (h : Graph.rb WrcGraph r w) : (r = WrcEv.r3 ∧ w = 
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [WrcGraph, WrcRf, WrcMo] <;> decide
 
-theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) ∨ (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) := by
+theorem WrcPoLoc {a b : WrcEv} (h : poLoc WrcGraph WrcWelt a b) : (a = WrcEv.iy ∧ b = WrcEv.wy) ∨ (a = WrcEv.ix ∧ b = WrcEv.r1) ∨ (a = WrcEv.ix ∧ b = WrcEv.wx) ∨ (a = WrcEv.iy ∧ b = WrcEv.r2) ∨ (a = WrcEv.ix ∧ b = WrcEv.r3) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [WrcGraph, WrcPo, WrcLab, Graph.ort, WrcWelt, Welt.einfach] <;> decide
 
