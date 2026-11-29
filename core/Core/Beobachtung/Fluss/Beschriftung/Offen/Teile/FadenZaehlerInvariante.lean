@@ -246,23 +246,28 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
         generalize hsp : spur.aussen = aus at aktion aktionSave
         cases aktion with
         | starte ruht =>
-            obtain ⟨_, _, zaehler, _, _, _⟩ := FuehrtAus.starte_genau (FuehrtAus.starte ruht)
+            obtain ⟨_, _, zaehler, _, _, _⟩ := FuehrtAus.starte_genau aktionSave
             refine ⟨?_, ?_, ?_⟩
-            · omega
+            · rw [zaehler]
+              omega
             · intro n hn hlt
-              rcases fuehrtAus_status_nichtRuht (FuehrtAus.starte ruht) n hlt with hu | ⟨_, hnd⟩
+              dsimp only at hlt
+              rcases fuehrtAus_status_nichtRuht aktionSave n hlt with hu | ⟨_, hnd⟩
               · exact gutU.2.1 n hn hu
               · subst hnd
+                dsimp only
                 rw [Function.update_self]
                 intro hruht
                 cases hruht
             · intro n hn hlt
               by_cases hnd : n = s.naechsterFaden
               · subst hnd
+                dsimp only
                 rw [Function.update_self]
                 intro hruht
                 cases hruht
               · have hnv : v.status (.faden n) = u.status (.faden n) := by
+                  dsimp only
                   rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
                 have hnu : u.status (.faden n) ≠ .ruht := by
                   rw [← hnv]
