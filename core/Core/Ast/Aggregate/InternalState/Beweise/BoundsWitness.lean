@@ -242,9 +242,11 @@ theorem boundsLokale (platform : Plattform)
                   try rw [ih c0]
                   all_goals simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
                   all_goals
-                    change ((ρ.zeit.zustand t).lokal c0).lokale.length =
-                      boundsBootCount + boundsBinds ((ρ.zeit.zustand t).lokal c0).pc
-                    exact ih c0
+                    first
+                    | rfl
+                    | change ((ρ.zeit.zustand t).lokal c0).lokale.length =
+                        boundsBootCount + boundsBinds ((ρ.zeit.zustand t).lokal c0).pc
+                      exact ih c0
               · rw [lokalEq, uEq]
                 simp only [Befehl.nach, Function.update_of_ne hc]
                 exact ih c
