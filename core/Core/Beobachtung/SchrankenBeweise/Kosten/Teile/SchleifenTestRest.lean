@@ -9,6 +9,7 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast
 open Ast.Semantik
+open Katalog Maschine
 
 private theorem pass_update_le {counts : Nat → Option Nat} {pc : Nat} {value : Option Nat}
     (atTest : value.getD 0 ≤ (counts pc).getD 0) :
@@ -79,5 +80,59 @@ theorem kostenRestTest_pass {u : Ast.Unit} {r : Rahmen} {rest depth saved : Nat}
           exact Nat.le_succ n
         exact ⟨_, atBody counts, kostenRestZeile_testSchritt testRow bodyRow r.zaehler counts
           r.pc cycle n outer shape entryShape entryTicks count (Function.update_self ..) mono⟩
+
+/-- Debit a real test tick from the rows at the depth of its active frame.
+    A false condition clears its counter, a true condition spends one pass,
+    and a failed operand or machine refusal ends the frame. -/
+theorem kostenRestSchleifenTest_imTakt
+    {P : Plattform} {u : UnitMitSchranken} {ρ : Lauf (einheitMitSchranken P u)}
+    {t skip : Nat} {c : Kontext} {s after : Zustand} {b : Befehl}
+    (tick : KostenEigentakt ρ t c s after b)
+    (test : (∃ src handler, b = .whileTest src skip handler) ∨
+      ∃ handler, b = .forTest skip handler)
+    (aligned : let r := s.lokal c
+      ∀ depth current,
+        kostenRestAmOrt u.baum depth r.pc r.funktion r.zaehler = some current →
+        ∃ (testRow bodyRow exitRow : KostenRestZeile) (cycle : Nat) (outer : List (Nat × Nat)),
+          testRow.paesse = (r.pc, cycle) :: outer ∧
+          bodyRow.paesse = testRow.paesse ∧ bodyRow.fest + 1 ≤ testRow.fest + cycle ∧
+          exitRow.paesse = outer ∧ exitRow.fest + 1 ≤ testRow.fest ∧
+          testRow.wert r.zaehler = current ∧
+          (∀ counts, kostenRestAmOrt u.baum depth (r.pc + 1) r.funktion counts =
+            some (bodyRow.wert counts)) ∧
+          (∀ counts, kostenRestAmOrt u.baum depth (r.pc + skip) r.funktion counts =
+            some (exitRow.wert counts))) :
+    KostenRestAbnahme u.baum c s after := by
+  let r := s.lokal c
+  apply tick.restAbnahme_ausUebertrag (next := b.auswerten r)
+  · rcases test with ⟨src, handler, rfl⟩ | ⟨handler, rfl⟩ <;> intro _ <;> rfl
+  intro active rest budget
+  obtain ⟨depth, saved, current, stack, here, _⟩ := (rahmenRestbudget_aktiv_iff active).mp budget
+  obtain ⟨testRow, bodyRow, exitRow, cycle, outer, shape, enterShape, enterTicks,
+    exitShape, exitTicks, evaluated, atBody, atExit⟩ := aligned depth current here
+  have before : kostenRestAmOrt u.baum depth r.pc r.funktion r.zaehler =
+      some (testRow.wert r.zaehler) := here.trans (congrArg some evaluated.symm)
+  have pays := fun takePass handler =>
+    kostenRestTest_pass active stack testRow bodyRow exitRow cycle skip outer shape enterShape
+      enterTicks exitShape exitTicks before atBody atExit takePass handler budget
+  have stops (reason : Abschluss) :
+      ∃ next, rahmenRestbudget u.baum (r.halt reason) = some next ∧ next + 1 ≤ rest :=
+    rahmenRestbudget_lokalerSchritt active budget (fun live => by cases live.1)
+  rcases test with ⟨src, handler, rfl⟩ | ⟨handler, rfl⟩
+  · cases checked : (r.temp src).bind alsBoolean with
+    | none =>
+      simpa only [Befehl.auswerten, checked] using stops .ungueltigerWert
+    | some cond =>
+      simpa only [Befehl.auswerten, checked] using pays cond (some handler)
+  · cases readIndex : r.lokale.head?.join.bind alsGanzzahl with
+    | none =>
+      simpa only [Befehl.auswerten, Id.run, readIndex] using stops .ungueltigerWert
+    | some index =>
+      cases readUpper : r.obergrenzen r.pc with
+      | none =>
+        simpa only [Befehl.auswerten, Id.run, readIndex, readUpper] using stops .ungueltigerWert
+      | some upper =>
+        simpa only [Befehl.auswerten, Id.run, readIndex, readUpper] using
+          pays (decide (index.zahl.wert < upper.zahl.wert)) handler
 
 end Gabbro.Core.Beobachtung

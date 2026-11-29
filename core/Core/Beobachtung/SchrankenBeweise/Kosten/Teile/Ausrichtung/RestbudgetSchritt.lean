@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
+public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
 
 public section
 
@@ -8,6 +9,7 @@ namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
+open Katalog Maschine
 
 /-- A defined budget for an active frame exposes its actual stack reservation
     and current row. This equivalence also assembles the successor budget. -/
@@ -62,5 +64,27 @@ theorem rahmenRestbudget_lokalerSchritt {u : Ast.Unit} {r next : Rahmen} {rest :
       ⟨depth, saved, after, same.symm ▸ stack, row, rfl⟩, by omega⟩
   · have pays := kostenRestAmOrt_ge_eins here
     exact ⟨0, rahmenRestbudget_beendet running, by omega⟩
+
+/-- Lift a frame debit to a loaded tick. A refusal by the machine spends
+    the current row and leaves no executable continuation. -/
+theorem KostenEigentakt.restAbnahme_ausUebertrag
+    {P : Plattform} {u : UnitMitSchranken} {ρ : Lauf (einheitMitSchranken P u)}
+    {t : Nat} {c : Kontext} {s after : Zustand} {b : Befehl} {next : Rahmen}
+    (tick : KostenEigentakt ρ t c s after b)
+    (transfer : ∀ value, b.uebertrag (s.lokal c) s.regionLive value = next)
+    (debit : (s.lokal c).Aktiv → ∀ rest,
+      rahmenRestbudget u.baum (s.lokal c) = some rest →
+      ∃ remaining, rahmenRestbudget u.baum next = some remaining ∧ remaining + 1 ≤ rest) :
+    KostenRestAbnahme u.baum c s after := by
+  intro rest budget
+  change rahmenRestbudget u.baum (s.lokal c) = some rest at budget
+  obtain ⟨_, seen⟩ := tick.spur
+  obtain ⟨_, _, active, _⟩ := kostenRahmen_imTakt tick.erster tick.letzter seen
+  change ∃ remaining, rahmenRestbudget u.baum (after.lokal c) = some remaining ∧
+    remaining + 1 ≤ rest
+  rcases kostenUebertrag_imTakt tick.erster tick.letzter seen tick.kopf transfer with closed | moved
+  · exact rahmenRestbudget_lokalerSchritt active budget (fun live => (closed live).elim)
+  · rw [moved]
+    exact debit active rest budget
 
 end Gabbro.Core.Beobachtung
