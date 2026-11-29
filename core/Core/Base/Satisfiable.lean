@@ -23,15 +23,14 @@ private def satName : Identifier :=
       cases h⟩⟩
 
 private theorem satOrdinary : ordinaryLocal satName := by
-  unfold ordinaryLocal ordinaryAtomWord
-  repeat' constructor <;> intro h <;> cases h
+  change satName.val ≠ "true".toList ∧ satName.val ≠ "false".toList ∧
+    satName.val ≠ "lenof".toList ∧ satName.val ≠ "Some".toList ∧ satName.val ≠ "None".toList
+  decide
 
 private theorem satDirect : directName satName := by
-  unfold directName
-  constructor
-  · exact satOrdinary
-  · simp only [satName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
-    rintro (h | h | h | h | h | h | h | h | h | h) <;> cases h
+  change ordinaryLocal satName ∧ satName.val ∉
+    ["let", "if", "return", "while", "for", "leave", "next", "match", "forever", "mem"].map String.toList
+  exact ⟨satOrdinary, by decide⟩
 
 private def satRegionBinding : Binding := ⟨satName, .ownedRegion, false, false, false⟩
 
