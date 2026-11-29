@@ -38,7 +38,8 @@ private theorem fhdKons (k : Fortsetzung) (stack : List Fortsetzung)
 
 private theorem fhdHalt (r : Rahmen) (reason) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation (r.halt reason) := by
-  simpa only [FunctionHasContinuation, Rahmen.halt, FortsetzungenDiszipliniert] using ok
+  change FunctionHasContinuation r
+  exact ok
 
 private theorem fhdWeiter (r : Rahmen) (ok : FunctionHasContinuation r) :
     FunctionHasContinuation r.weiter := by
@@ -80,6 +81,7 @@ private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.setzeMass, Rahmen.bindeRegion,
       Rahmen.installSchema] <;>
     repeat' first | rfl | split <;>
+    (first | rfl | constructor <;> rfl) <;>
     try (exact (h1 _ _ _ rfl).elim) <;>
     try (exact (h2 _ rfl).elim) <;>
     try (exact (h3 _ _ rfl).elim) <;>
