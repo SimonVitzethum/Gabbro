@@ -92,7 +92,7 @@ theorem boundsFactsAtHeads : NumericFactsAtHeads (fragment Ast.Category.unit bou
   have hpc : ((run.zeit.zustand cut.val).lokal c).pc = 2 := boundsLesenPc hget
   have hlen := boundsLokale platform run hrun cut.val c
   rw [hpc, boundsBinds] at hlen
-  refine ⟨[.index (Interval.point 0) (Interval.point (boundsUnit.1.length + 1))],
+  refine ⟨[.index (Interval.point 0) (Interval.point (boundsBootCount + 1))],
     [Span.index 0 ((run.zeit.zustand cut.val).lokal c).lokale.length], ?_, ?_, ?_⟩
   · rw [boundsFacts, if_pos rfl]
   · rfl
