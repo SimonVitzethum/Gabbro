@@ -284,8 +284,11 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
                     (fun k => (k.funktion.map Subtype.val) == some name.val) = none := by
                 rw [hfind, found]
                 rfl
-              simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, Id.run, pure, if_true, if_false,
-                Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+              by_cases hneg : value.zahl.wert < 0
+              · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, Id.run, pure, if_true,
+                  Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+              · simp only [hzahlL, zahl_maskiert, hfun, hzahl, found, foundL, hneg, Id.run, pure, if_false,
+                  Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           | some k =>
               have foundL : (r.fortsetzungen.map (quellFortsetzungSicht β)).find?
                     (fun k => (k.funktion.map Subtype.val) == some name.val) =
