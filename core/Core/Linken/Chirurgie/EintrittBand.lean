@@ -35,6 +35,7 @@ theorem code_foldl_anhaengen_imSegment (fs : List Fragment) (acc : Fragment) (p 
       f.code[p - o]? = (fs.foldl Fragment.anhaengen acc).code[p]? := by
   induction fs generalizing acc with
   | nil =>
+    simp only [List.foldl_nil] at hp
     omega
   | cons f fs ih =>
     change p < (fs.foldl Fragment.anhaengen (acc.anhaengen f)).code.length at hp
@@ -68,7 +69,7 @@ theorem code_imBand (plan : Bauplan) (p : Nat)
   have lookup : (m.bindefragment (hatFortsetzung rest)).code[p - o]? = some b := by
     rw [hlocal, hslot]
   rcases bindefragment_befehl m rest (p - o) b lookup with input | bridge
-  · exact ⟨m, hm, o, hle', hlt', input⟩
+  · exact ⟨m, hm, o, hle', by simpa only [bindefragment_laenge] using hlt', input⟩
   · rcases bridge with ⟨rfl, _, _⟩
     exact (hnotbridge rfl).elim
 
