@@ -21,22 +21,32 @@ def AcceleratorRow.beispiel : AcceleratorRow :=
     condition. The row uses a positive layout identity, sizes and time limit. -/
 theorem acceleratorRow_satisfiable : ∃ row : AcceleratorRow, row.gut := by
   refine ⟨AcceleratorRow.beispiel, ?_⟩
-  simp only [AcceleratorRow.gut, AcceleratorRow.beispiel,
-    AccelRing.doorbellOffset, AccelRing.entryBytes,
-    List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil,
-    List.mem_cons, List.not_mem_nil, List.forall_mem_cons,
-    reduceCtorEq, not_false_eq_true, false_or, true_or, or_false, false_imp_iff,
-    imp_true_iff, Nat.reduceLT, Nat.reduceAdd, Nat.reduceSub,
-    true_and, and_true]
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [List.cons_ne_nil]
+  unfold AcceleratorRow.gut
+  repeat' apply And.intro
+  · rfl
+  · simp only [AcceleratorRow.beispiel, AccelAddressSpace.mapRights,
+      List.nodup_cons, List.nodup_nil, List.mem_cons, List.not_mem_nil,
+      reduceCtorEq, not_false_eq_true, true_and]
+  · exact List.cons_ne_nil _ _
   · intro r hr
+    simp only [AcceleratorRow.beispiel, List.mem_singleton] at hr
     subst r
     omega
+  · simp only [AcceleratorRow.beispiel, AccelRing.doorbellOffset,
+      List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil, and_true]
+  · omega
+  · rfl
+  · simp only [AcceleratorRow.beispiel, List.nodup_cons, List.mem_cons,
+      List.not_mem_nil, List.nodup_nil, reduceCtorEq, not_false_eq_true, true_and]
+  · simp only [AcceleratorRow.beispiel, List.nodup_cons, List.mem_cons,
+      List.not_mem_nil, List.nodup_nil, reduceCtorEq, not_false_eq_true,
+      false_or, true_and, and_true]
   · intro u hu
+    simp only [AcceleratorRow.beispiel, List.mem_cons, List.not_mem_nil,
+      or_false] at hu
     rcases hu with rfl | rfl | rfl | rfl
     · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
-        reduceCtorEq, not_false_eq_true, List.cons_ne_nil, true_and, and_true]
+        reduceCtorEq, not_false_eq_true, false_or, List.cons_ne_nil, true_and, and_true]
     · trivial
     · trivial
     · trivial
