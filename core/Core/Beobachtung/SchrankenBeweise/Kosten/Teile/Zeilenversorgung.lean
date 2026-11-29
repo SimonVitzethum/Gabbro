@@ -155,9 +155,7 @@ theorem zeilenversorgung_vor_bei (base tail : KostenRestZeile) (code : List Befe
       obtain ⟨row, hr, fest, paesse⟩ := e form last
       have idx : n - (n - 1) = 1 := by omega
       have hr' : (base.vor n)[n - 1]? = some row := by
-        rw [show (base.vor n).length = n by
-          simp only [KostenRestZeile.vor, List.length_map, List.length_range]]
-        exact hr
+        simpa only [KostenRestZeile.vor, List.length_map, List.length_range] using hr
       rw [vor_row base n (n - 1) (Nat.sub_lt positive (by decide : 0 < 1))] at hr'
       have rowEq : base.zahle (n - (n - 1)) = row := Option.some.inj hr'
       rw [idx] at rowEq
@@ -170,9 +168,12 @@ theorem zeilenversorgung_vor_bei (base tail : KostenRestZeile) (code : List Befe
       · simp only [KostenRestZeile.zahle]
         omega
       · simpa only [KostenRestZeile.zahle] using hpaesse
-    · obtain ⟨first, hfirst, firstBound, firstPaesse⟩ := s (by
-        rw [← length]
-        exact List.length_pos_iff.mpr positive)
+    · have nonempty : code ≠ [] := by
+        intro empty
+        subst empty
+        simp only [List.length_nil] at length
+        omega
+      obtain ⟨first, hfirst, firstBound, firstPaesse⟩ := s nonempty
       refine ⟨first, hfirst, ?_, ?_⟩
       · exact firstBound.trans hbudget
       · rw [firstPaesse, hpaesse]
@@ -194,14 +195,14 @@ theorem zeilenversorgung_vor_bei (base tail : KostenRestZeile) (code : List Befe
         rw [show n - (n - 1) = 1 by omega]
       · simp only [KostenRestZeile.zahle]
         omega
-      · rfl
+      · simpa only [KostenRestZeile.zahle] using hpaesse
   · have zero : n = 0 := by omega
     subst n
     have codeEmpty : code = [] := by
       cases code with
       | nil => rfl
       | cons c rest =>
-          simp only [List.length_cons] at length
+          simp only [List.length_cons] at zero
           omega
     subst code
     simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.length_nil,
