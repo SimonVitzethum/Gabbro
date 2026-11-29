@@ -5,7 +5,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenLiftung
 
-public section
+@[expose] public section
 
 namespace Gabbro.Core.Beobachtung
 
@@ -24,7 +24,8 @@ theorem UnterProfil.append {rowsL rowsR : KostenRestProfil} {tail : KostenRestZe
     UnterProfil (rowsL ++ rowsR) tail counts := by
   intro i row found
   by_cases inside : i < rowsL.length
-  · exact left i row (by rwa [List.getElem?_append_left inside])
+  · rw [List.getElem?_append_left inside] at found
+    exact left i row found
   · exact right (i - rowsL.length) row (by
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at found
       exact found)
