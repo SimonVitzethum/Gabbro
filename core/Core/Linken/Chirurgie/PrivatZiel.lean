@@ -176,7 +176,7 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
           (Befehl.definiere defName ps res glob skip ms calls eff) hi_off ihp hidef
           (by intro h; cases h)
         apply eintrittszustand_nach_definiere m off (i - off) c u defName ps res glob skip ms calls eff
-          (by simpa only [Prod.fst, Prod.snd] using hmcode (by intro h; cases h))
+          (by simpa only [Prod.fst, Prod.snd] using hmcode)
         · rw [hpcf]
           omega
         · exact hustatus
@@ -198,14 +198,14 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
     rcases hz with ⟨f, hf, hfpc⟩ | hhalt
     · have hfz := hframe.1 f hf
       rcases hfz with ⟨i, hilen, defName, ps, res, glob, skip, ms, calls, eff, hidef, hfadresse⟩
-      have hpcf : (u.lokal c).pc = i + 1 := by rw [hpc, Befehl.auswerten, hfpc, hfadresse]
+      have hpcf : (u.lokal c).pc = i + 1 := by rw [hpc, hfpc, hfadresse]
       by_cases hi_off : off ≤ i
       · have ihp : i < off + m.fragment.code.length := by omega
         have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i
           (Befehl.definiere defName ps res glob skip ms calls eff) hi_off ihp hidef
           (by intro h; cases h)
         apply eintrittszustand_nach_definiere m off (i - off) c u defName ps res glob skip ms calls eff
-          (by simpa only [Prod.fst, Prod.snd] using hmcode (by intro h; cases h))
+          (by simpa only [Prod.fst, Prod.snd] using hmcode)
         · rw [hpcf]; omega
         · exact hustatus
         · exact hurueck
@@ -240,7 +240,7 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
     by_cases hi_off : off ≤ i
     · have ihp : i < off + m.fragment.code.length := by omega
       have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i b' hi_off ihp hb'
-        (by intro heq; subst b'; simpa only [springe1_legtNichtFortsetzung] using hleg)
+        (by intro heq; subst b'; cases hleg)
       apply eintrittszustand_nach_fortsetzung m off (i - off) c u b'
         (by simpa only [Prod.fst, Prod.snd] using hmcode) hleg
       · rw [hpcf]; omega
@@ -265,7 +265,7 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
     by_cases hi_off : off ≤ i
     · have ihp : i < off + m.fragment.code.length := by omega
       have hmcode := code_im_band plan.module Fragment.leer (off, m) hband i b' hi_off ihp hb'
-        (by intro heq; subst b'; simpa only [springe1_legtNichtFortsetzung] using hleg)
+        (by intro heq; subst b'; cases hleg)
       apply eintrittszustand_nach_fortsetzung m off (i - off) c u b'
         (by simpa only [Prod.fst, Prod.snd] using hmcode) hleg
       · rw [hpcf]; omega
