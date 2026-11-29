@@ -159,4 +159,32 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
   rw [idxEq, List.getElem?_map, functionAt]
   rfl
 
+
+/-- At positive call depth a successful measure check hands its successor the
+    residual row of the first body slot, which is funded by the check's row. -/
+theorem kostenRestMass_beiPositiverTiefe {u : Ast.Unit} {r next : Rahmen}
+    {depth current : Nat} {slot : Nat}
+    (head : (programm u).code[r.pc]? = some (.pruefeMass slot))
+    (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
+    (depthPos : 0 < depth)
+    (here : kostenRestAmOrt u depth r.pc r.funktion r.zaehler = some current)
+    (fields : next.fortsetzungen = r.fortsetzungen ∧ next.pc = r.pc + 1 ∧
+      next.funktion = r.funktion ∧ next.zaehler = r.zaehler) :
+    ∃ nextValue, kostenRestAmOrt u depth next.pc next.funktion next.zaehler =
+      some nextValue ∧ nextValue + 1 ≤ current := by
+  obtain ⟨rows, place, profile, rowSlot, owner, value⟩ := kostenRestAmOrt_zerlegung here
+  obtain ⟨name, currentValue, nextValue, hereEq, nextEq, drop⟩ :=
+    kostenRestAmOrt_massAbfall profile depthPos nodup head r.zaehler
+  have named : r.funktion = some name := by
+    obtain ⟨rows', place', profile', rowSlot', owner', value'⟩ :=
+      kostenRestAmOrt_zerlegung hereEq
+    have places : place = place' := Option.some.inj (rowSlot.symm.trans rowSlot')
+    exact owner.symm.trans (by rw [← places]; exact owner')
+  have currentEq : current = currentValue := Option.some.inj (here.symm.trans hereEq)
+  refine ⟨nextValue, ?_, ?_⟩
+  · rcases fields with ⟨stackEq, pcEq, funEq, countEq⟩
+    rw [pcEq, funEq, countEq]
+    exact nextEq
+  · omega
+
 end Gabbro.Core.Beobachtung
