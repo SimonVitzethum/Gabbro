@@ -120,8 +120,8 @@ theorem zeilenversorgung_vor (tail : KostenRestZeile) (code : List Befehl)
       cases code with
       | nil => rfl
       | cons c rest =>
-          have h : (c :: rest).length = 0 := length
-          simp only [List.length_cons] at h
+          simp only [List.length_cons] at zero
+          omega
     subst code
     simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.length_nil,
       Nat.zero_sub, List.getElem?_nil]
@@ -183,10 +183,11 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
   · exact RestZeilenEnde.append f1 f2 e2 nonempty2
   · intro nonempty
     obtain ⟨first, hfirst, bound, paesseFirst⟩ := s1 nonempty1
-    refine ⟨first, ?_, ?_, paesseFirst⟩
+    refine ⟨first, ?_, ?_, ?_⟩
     · rw [List.getElem?_append_left (by omega)]
       exact hfirst
     · omega
+    · rw [paesseFirst, link.2]
   · constructor
     · simp only [List.length_append, len1, len2]
     · intro i hi b head seq
