@@ -17,17 +17,17 @@ private theorem volleAufrufEbenen_letzte {kerne : List (Identifier × FunktionsK
       schaetzeAufrufebene kerne mid = some out := by
   induction n generalizing inner with
   | zero =>
-    exact ⟨inner, rfl, by simpa only [volleAufrufEbenen] using h⟩
+    exact ⟨inner, rfl, by simpa only [volleAufrufEbenen, Option.bind_eq_bind, Option.bind_some] using h⟩
   | succ n ih =>
     simp only [volleAufrufEbenen] at h
     cases layer : schaetzeAufrufebene kerne inner with
     | none => simp only [layer, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
     | some mid =>
       simp only [layer, Option.bind_eq_bind, Option.bind_some] at h
-      obtain ⟨mid2, prefix, last⟩ := ih h
+      obtain ⟨mid2, vorlauf, last⟩ := ih h
       refine ⟨mid2, ?_, last⟩
       simp only [volleAufrufEbenen, layer, Option.bind_eq_bind, Option.bind_some]
-      exact prefix
+      exact vorlauf
 
 private theorem schaetzeAufrufebene_finite {kerne mid derived : KostenTabelle}
     (layer : schaetzeAufrufebene kerne mid = some derived)
@@ -76,7 +76,7 @@ private theorem kostenTiefe_pos {u : Ast.Unit} {z tab} {E : Nat}
     unfold berechneKostenTabelle at computed
     dsimp only at computed
     rw [hnil] at computed
-    simp only [List.map_nil, List.nodup_nil, Bool.true_eq_true, if_true, List.foldl_nil,
+    simp only [List.map_nil, List.nodup_nil, if_true, List.foldl_nil,
       schaetzeEbenen, Option.pure_def, Option.some.injEq] at computed
     subst derived
     simp only [schaetzeEintritt, KostenTabelle.lookup, List.find?_nil, Option.map_none,
