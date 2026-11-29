@@ -44,8 +44,9 @@ def CellElseAussage : Prop :=
 def CellRefinementAussage : Prop :=
   (∀ (A B C : List (List Rat)) (i j k : Nat),
     mmaAt A B C i j k = mmaSum A B (cellAt 0 C i j) i j k) ∧
-  (∀ (m n : Nat) (entries : List (Nat × Nat × Rat)) (i j : Nat),
-    cellAt 0 (sparseToTile m n entries) i j = sparseValue m n entries i j) ∧
+  (∀ (m n : Nat) (entries : List (Nat × Nat × Rat)),
+    sparseToTile m n entries =
+      (List.range m).map (fun i => (List.range n).map fun j => sparseValue m n entries i j)) ∧
   (∀ (Bits Modell : Type) (m : GleitModell Bits Modell)
       (A B C : List (List Modell)) (i j k : Nat),
     mmaIeee m A B C i j k = mmaIeeeSum m A B (cellAt (m.vonInt 0) C i j) i j k) ∧
