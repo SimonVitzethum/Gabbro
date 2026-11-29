@@ -26,6 +26,29 @@ public import Core.Ast.TextValue.Bytes
 
 @[expose] public section
 
+namespace Gabbro.Core.Ast.Semantik
+
+/-- The temporary slot an access instruction binds the value read into, if any. -/
+def Zugriffsform.zielSlots : Zugriffsform → List Nat
+  | .lade ziel _ _ _ _ => [ziel]
+  | .speichere .. => []
+  | .tausche ziel _ _ _ _ _ => [ziel]
+  | .vergleicheTausche ziel _ _ _ _ _ _ => [ziel]
+  | .holeUndAddiere ziel _ _ _ _ _ => [ziel]
+  | .erwarte ziel _ _ _ _ _ => [ziel]
+  | .veroeffentliche .. => []
+  | .zaun _ => []
+
+/-- The temporary slot a lifecycle instruction binds a number or outcome into, if any. -/
+def Fadenform.zielSlots : Fadenform → List Nat
+  | .starte ziel _ _ _ => [ziel]
+  | .beende _ => []
+  | .verbinde ziel _ _ => [ziel]
+  | .wechsle _ _ => []
+  | .kernStart _ _ => []
+
+end Gabbro.Core.Ast.Semantik
+
 namespace Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
 
 open Gabbro.Core.Ast.Semantik
@@ -45,12 +68,11 @@ inductive TextBeitrag where
   deriving DecidableEq, Repr
 
 /-- Every temporary slot an instruction may write. Calls reset temporaries (sound to ignore
-    in the join) and returns restore saved ones (covered by the saved-temporary invariant);
-    access instructions are excluded globally. An outside answer poisons its target slot:
-    `frage` binds its answer and `verbrauche` takes the next arrived answer into its slot,
-    so both write unknown values there. The frame transfer is currently the identity for
-    these forms; poisoning is the conservative reading that stays sound when the answer
-    binding lands. -/
+    in the join) and returns restore saved ones (covered by the saved-temporary invariant).
+    Access and lifecycle instructions bind their read value into the slot their transfer
+    writes, which is poisoned here. An outside answer poisons its target slot: `frage` binds
+    its answer and `verbrauche` takes the next arrived answer into its slot, so both write
+    unknown values there. -/
 def schreibtTemp : Befehl → List Nat
   | .literal dst _ | .negativ dst _ | .binaer _ dst | .wahrheitswert dst _ | .lesen dst _
   | .negieren dst | .verneinen dst | .teilen dst | .vergleichen _ dst => [dst]
@@ -60,6 +82,8 @@ def schreibtTemp : Befehl → List Nat
   | .textLength dst _ | .optionIstBesetzt dst _ => [dst]
   | .aussen (.frage ziel _ _) => [ziel]
   | .aussen (.verbrauche ziel) => [ziel]
+  | .zugriff z => z.zielSlots
+  | .faden f => f.zielSlots
   | _ => []
 
 /-- The static integer information one instruction writes to one slot: `none` means the
