@@ -221,18 +221,12 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
         rw [← hslokal]
         exact hustopp
       exact (hhalt hs).elim
-  · have hresult : (Befehl.auswerten (.zurueck src typ) ((ρ.zeit.zustand j).lokal c)
-      (Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j))).rueckgabe =
-      (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) := by
-      rfl
-    have hresnone : (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) = none := by
-      rw [← hresult, ← hslokal]
-      exact hurueck
-    have hresultEq : (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) = none := hresnone
     let result : Option Dynamisch := (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ)
+    have hslokal' : u.lokal c = ((ρ.zeit.zustand j).lokal c).rueckkehr result := by
+      rw [hslokal]
+      simp only [Befehl.auswerten, result]
     obtain ⟨k, stack, hstack⟩ := rueckkehr_stack ((ρ.zeit.zustand j).lokal c) result
-      (by rw [← hslokal]; simpa only [result, Befehl.auswerten] using hustopp)
-      (by rw [← hslokal]; simpa only [result, Befehl.auswerten] using hurueck)
+      (by rw [← hslokal']; exact hustopp) (by rw [← hslokal']; exact hurueck)
     have hkz := hframe.2 k (by rw [hstack]; exact List.mem_cons_self)
     rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
     have hpcf : (u.lokal c).pc = i + 1 := by
