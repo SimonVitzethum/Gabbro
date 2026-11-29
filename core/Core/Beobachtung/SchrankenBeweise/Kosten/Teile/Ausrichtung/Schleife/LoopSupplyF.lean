@@ -87,7 +87,7 @@ private theorem keinLoop_leaf (tree : Stmt result before after) :
       | exact argsCode_keinLoop _ _
       | exact keinLoop_narrowCode _ _ _
       | exact keinLoop_narrowFailure _
-      | exact keinLoop_singleton _ _ rfl (by decide) (by decide)
+      | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart]) (by simp only [kostenTaktart])
       | solve_by_elim
 
 private theorem keinLoop_of_taktart {code : List Befehl}
@@ -99,10 +99,10 @@ private theorem keinLoop_of_taktart {code : List Befehl}
 private theorem keinLoop_narrowFailure (failure : NarrowFailure result scope) :
     KeinLoopbefehl (narrowFailureCode failure).code := by
   cases failure with
-  | void _ => exact keinLoop_singleton _ _ rfl (by decide) (by decide)
+  | void _ => exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart]) (by simp only [kostenTaktart])
   | value _ payload _ =>
       exact KeinLoopbefehl.append (expr_keinLoop payload 0)
-        (keinLoop_singleton _ _ rfl (by decide) (by decide))
+        (keinLoop_singleton _ _ rfl (by simp only [kostenTaktart]) (by simp only [kostenTaktart]))
 
 private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower upper : Int)
     (failure : NarrowFailure result scope) : KeinLoopbefehl (narrowCode source lower upper failure).code := by
@@ -113,7 +113,7 @@ private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower u
   simp only [narrowCode]
   exact KeinLoopbefehl.append (KeinLoopbefehl.append (keinLoop_of_taktart noTest)
     (keinLoop_narrowFailure failure))
-    (keinLoop_singleton _ _ rfl (by decide) (by decide))
+    (keinLoop_singleton _ _ rfl (by simp only [kostenTaktart]) (by simp only [kostenTaktart]))
 
 private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
