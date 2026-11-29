@@ -25,12 +25,12 @@ private theorem blatt_laenge_le (oracle : Identifier → Nat → Option Nat)
   case directCall call =>
     have hs : oracle call.name (fragmentKosten (callCode call none)) = some cost := by
       simpa only [schaetzeStmt] using estimate
-    simpa only [stmt, fragmentKosten_laenge] using
+    simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
       (oracleBound call.name (fragmentKosten (callCode call none)) cost hs)
   case bindDirect name ordinary written valid call =>
     have hs : oracle call.name (fragmentKosten (callCode call (some written.type))) = some cost := by
       simpa only [schaetzeStmt] using estimate
-    simpa only [stmt, fragmentKosten_laenge] using
+    simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
       (oracleBound call.name (fragmentKosten (callCode call (some written.type))) cost hs)
   all_goals
     simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj estimate)
@@ -41,14 +41,17 @@ theorem stmtRestProfil_upperFest_leaf (oracle : Identifier → Nat → Option Na
     (profile : stmtRestProfil oracle pc tail tree = some rows)
     (estimate : schaetzeStmt oracle tree = some cost) (leaf : IstBlattStmt tree) :
     UnterProfilFest rows (tail.zahle cost) := by
-  simp only [stmtRestProfil] at profile
-  obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
-  cases same
-  have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
-  subst cost
-  have hlen := blatt_laenge_le oracle oracleBound tree hs leaf
-  rw [← Nat.sub_add_cancel hlen]
-  exact UnterProfilFest.vor tail (c - (stmt tree).code.length) (stmt tree).code.length
+  cases tree <;> simp only [IstBlattStmt] at leaf
+  all_goals try exact False.elim leaf
+  all_goals
+    simp only [stmtRestProfil] at profile
+    obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
+    cases same
+    have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
+    subst cost
+    have hlen := blatt_laenge_le oracle oracleBound _ hs leaf
+    rw [← Nat.sub_add_cancel hlen]
+    exact UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length
 
 mutual
 
@@ -136,7 +139,6 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
         ⟨condition, _, _, bound, staticBound, nonnegative, overflow, body⟩ estimatedBody
       rw [estimate] at estimated
       have hc := Option.some.inj estimated
-      subst cost
       -- The loop head carries pass-list rows distinct from the tail's, so a
       -- single fixed-reservation bound cannot cover the whole profile.
       rw [hc]
@@ -151,7 +153,6 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
         ⟨name, ordinary, _, _, _, _, low, high, staticBounds, overflow, body⟩ estimatedBody
       rw [estimate] at estimated
       have hc := Option.some.inj estimated
-      subst cost
       rw [hc]
       simp only [List.append_assoc]
       sorry
