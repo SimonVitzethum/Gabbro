@@ -49,7 +49,8 @@ theorem variantArmsZielInnen (tree : VariantArms result scope allowed labels pay
   | .wildcard body _ _ => by
       intro offset payload h
       simp only [variantArms, List.mem_replicate] at h ⊢
-      cases h
+      rcases h with ⟨_, hEq⟩
+      cases hEq
       omega
 
 theorem stmtVorZielInnen (tree : Stmt result before after) :
@@ -143,8 +144,11 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         simp only [vorZiele, List.mem_cons, List.mem_nil_iff, or_false] at hz
         subst z
         omega
-      have hYN := VorZielInnen.drei (bracedBlock yes).code (.springe (noLen + 1))
+      have hYN0 := VorZielInnen.drei (bracedBlock yes).code (.springe (noLen + 1))
         (bracedBlock no).code hY hN hSp
+      have hYN : VorZielInnen
+          ((bracedBlock yes).code ++ [Befehl.springe (noLen + 1)] ++ (bracedBlock no).code) := by
+        simpa only [List.singleton_append] using hYN0
       have hSw : ∀ z ∈ vorZiele (expr 0 condition).code.length
           (.springeWenn 0 false (yesLen + 2)),
           (expr 0 condition).code.length + 1 ≤ z ∧
@@ -159,12 +163,13 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         (.springeWenn 0 false (yesLen + 2))
         ((bracedBlock yes).code ++ [Befehl.springe (noLen + 1)] ++ (bracedBlock no).code) hC hYN hSw
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc, List.singleton_append] using hAll
-  | .variantMatch value arms => by
+        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append,
+        yesLen, noLen] using hAll
+  | .variantMatch (name := name) (labels := labels) (payloads := payloads) value arms => by
       have hE := exprVorZielInnen 0 value
       have hBody := variantArmsVorZielInnen arms
       have hBr : ∀ z ∈ vorZiele (expr 0 value).code.length
-          (.waehleVariante 0 _ _ _ (variantArms arms).branches),
+          (.waehleVariante 0 name labels payloads (variantArms arms).branches),
           (expr 0 value).code.length + 1 ≤ z ∧
             z ≤ (expr 0 value).code.length + 1 + (variantArms arms).body.code.length := by
         intro z hz
@@ -174,38 +179,49 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         subst z
         omega
       have hAll := VorZielInnen.drei (expr 0 value).code
-        (.waehleVariante 0 _ _ _ (variantArms arms).branches) (variantArms arms).body.code
+        (.waehleVariante 0 name labels payloads (variantArms arms).branches) (variantArms arms).body.code
         hE hBody hBr
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc, List.singleton_append] using hAll
+        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using hAll
   | .whileBounded condition bound _ _ handler body => by
       have hBound := exprVorZielInnen 0 bound
-      have hSetze := VorZielInnen.append hBound (setzePasszahlVorZielInnen 0 _)
+      have hSetze := VorZielInnen.append hBound
+        (setzePasszahlVorZielInnen 0 ((expr 0 condition).code.length + 1))
       have hTest := exprVorZielInnen 0 condition
       have hHead := VorZielInnen.append hSetze hTest
-      have hWhile := VorZielInnen.append hHead (whileTestVorZielInnen 0 _ handler)
+      have hWhile := VorZielInnen.append hHead
+        (whileTestVorZielInnen 0 ((bracedBlock body).code.length + 2) handler)
       have hBody := bracedBlockVorZielInnen body
       have hSeq := VorZielInnen.append hWhile hBody
-      have hBack := VorZielInnen.append hSeq (zurueckSprungVorZielInnen _)
+      have hBack := VorZielInnen.append hSeq
+        (zurueckSprungVorZielInnen
+          ((expr 0 condition).code.length + (bracedBlock body).code.length + 1))
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc] using hBack
-  | .forRange _ _ low high _ _ body => by
-      have hLow := exprVorZielInnen 0 low
-      have hHigh := exprVorZielInnen 1 high
+        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using hBack
+  | @Stmt.forRange _ _ low lowHi highLo high name _ loExpr hiExpr _ overflow body => by
+      have hLow := exprVorZielInnen 0 loExpr
+      have hHigh := exprVorZielInnen 1 hiExpr
       have hEnd := VorZielInnen.append hLow hHigh
-      have hStart := VorZielInnen.append hEnd (forAnfangVorZielInnen 0 1 _ _ _ _)
-      have hTest := VorZielInnen.append hStart (forTestVorZielInnen _ _)
+      have hStart := VorZielInnen.append hEnd
+        (forAnfangVorZielInnen 0 1 (rangeBinding name low high).type
+          ((bracedBlock body).code.length + 4) (BracedBlock.rangeUses name body).1
+          ((BracedBlock.rangeUses name body).2 && overflow.isNone))
+      have hTest := VorZielInnen.append hStart
+        (forTestVorZielInnen ((bracedBlock body).code.length + 2) overflow)
       have hBody := bracedBlockVorZielInnen body
       have hSeq := VorZielInnen.append hTest hBody
-      have hNext := VorZielInnen.append hSeq (forNaechsterVorZielInnen _ _)
+      have hNext := VorZielInnen.append hSeq
+        (forNaechsterVorZielInnen ((bracedBlock body).code.length + 1)
+          (rangeBinding name low high).type)
       have hEnde := VorZielInnen.append hNext (blockEndeVorZielInnen 1)
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc] using hEnde
+        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using hEnde
   | .forever _ body => by
       have hBody := bracedBlockVorZielInnen body
-      have hBack := VorZielInnen.append hBody (zurueckSprungVorZielInnen _)
+      have hBack := VorZielInnen.append hBody
+        (zurueckSprungVorZielInnen (bracedBlock body).code.length)
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc] using hBack
+        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using hBack
 
 theorem blockVorZielInnen (tree : Block result before after) :
     VorZielInnen (block tree).code :=
@@ -245,7 +261,8 @@ theorem variantArmsVorZielInnen (tree : VariantArms result scope allowed labels 
       have hAll := VorZielInnen.drei (bracedBlock body).code
         (.springe ((variantArms rest).body.code.length + 1)) (variantArms rest).body.code hA hR hB
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, List.append_assoc, List.singleton_append] using hAll
+        Fragment.mitScope_code, List.append_assoc, List.singleton_append,
+        List.cons_append, List.nil_append] using hAll
   | .payload _ _ _ body rest => by
       have hA := VorZielInnen.append (bracedBlockVorZielInnen body)
         (blockEndeVorZielInnen 1)
@@ -263,7 +280,8 @@ theorem variantArmsVorZielInnen (tree : VariantArms result scope allowed labels 
       have hAll := VorZielInnen.drei ((bracedBlock body).code ++ [Befehl.blockEnde 1])
         (.springe ((variantArms rest).body.code.length + 1)) (variantArms rest).body.code hA hR hB
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, List.append_assoc, List.singleton_append] using hAll
+        Fragment.mitScope_code, List.append_assoc, List.singleton_append,
+        List.cons_append, List.nil_append] using hAll
   | .wildcard body _ _ => by
       simpa only [variantArms] using (bracedBlockVorZielInnen body)
 termination_by structural tree
