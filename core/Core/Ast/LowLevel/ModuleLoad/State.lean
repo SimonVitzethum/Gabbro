@@ -104,8 +104,14 @@ def ModuleState.beginGrace (s : ModuleState) (id cores : Nat) : ModuleState :=
     { s with grace := s.grace ++ [⟨id, cores, []⟩] }
   else s
 
+def handlesFor (entries : List Identifier) (id first : Nat) : List ModuleHandle :=
+  match entries with
+  | [] => []
+  | entry :: rest => ⟨first, entry, id⟩ :: handlesFor rest (first + 1)
+termination_by entries.length
+
 def ModuleImage.newHandles (image : ModuleImage) (id first : Nat) : List ModuleHandle :=
-  (image.entries.zipIdx).map fun binding => ⟨first + binding.2, binding.1, id⟩
+  handlesFor image.entries id first
 
 def ModuleState.publish (s : ModuleState) (region : CodeRegion) (image : ModuleImage)
     (executeOnly : Bool) : ModuleState × List ModuleHandle :=
