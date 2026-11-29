@@ -75,9 +75,9 @@ def BBlock.bindings {result : Option (Ty .value)} {before after : Scope}
 def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BCore result before after) : List Binding :=
   match form with
-  | .letImmutable name ty => [⟨name, ty, false, false, false⟩]
+  | .letImmutable name _ (value : Expr _ ty) => [⟨name, ty, false, false, false⟩]
   | .letMutable name _ written _ _ _ => [written.binding name true false]
-  | .letMutableValue name ty => [⟨name, ty, true, false, false⟩]
+  | .letMutableValue name _ (value : Expr _ ty) => [⟨name, ty, true, false, false⟩]
   | .assign .. | .assignField .. | .ite .. | .variantMatch ..
   | .optionMatch .. | .whileMeasure .. | .forRange .. | .forever ..
   | .callDirect .. | .callIndirect .. | .returnValue ..
@@ -90,34 +90,34 @@ def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
 def BMemory.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BMemory result before after) : List Binding :=
   match form with
-  | .letRegion name _ _ _ _ _ init => [⟨name, init.type, false, false, false⟩]
-  | .allocRegion name => [⟨name, .ownedRegion, false, false, false⟩]
+  | .letRegion name _ _ _ _ init => [⟨name, init.type, false, false, false⟩]
+  | .allocRegion name .. => [⟨name, .ownedRegion, false, false, false⟩]
   | .freeRegion .. | .store .. | .fence .. | .publish ..
   | .grant .. | .lend .. | .takeBack .. => []
-  | .load name _ written => [written.binding name false false]
-  | .swap name _ written => [written.binding name false false]
-  | .cas name _ written => [written.binding name false false]
-  | .fetchAdd name _ written => [written.binding name false false]
-  | .confirm name _ written => [written.binding name false false]
+  | .load name _ written .. => [written.binding name false false]
+  | .swap name _ written .. => [written.binding name false false]
+  | .cas name _ written .. => [written.binding name false false]
+  | .fetchAdd name _ written .. => [written.binding name false false]
+  | .confirm name _ written .. => [written.binding name false false]
 
 /-- Every concurrency form's net binder prefix. -/
 def BConcurrency.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BConcurrency result before after) : List Binding :=
   match form with
   | .lockAcquire .. | .lockRelease .. | .waitCondition .. => []
-  | .spawn name ty => [⟨name, ty, false, false, false⟩]
-  | .join _ _ name _ written => [written.binding name false false]
+  | .spawn name _ (argument : Expr _ ty) _ => [⟨name, ty, false, false, false⟩]
+  | .join _ _ name _ written .. => [written.binding name false false]
 
 /-- Every outside form's net binder prefix. -/
 def BExternal.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BExternal result before after) : List Binding :=
   match form with
-  | .ask _ _ name _ written => [written.binding name false false]
-  | .deviceRead _ _ _ name _ written => [written.binding name false false]
-  | .deviceFallibleRead _ _ _ name _ written => [written.binding name false false]
-  | .map space _ _ name => [⟨name, .address space, false, false, false⟩]
-  | .protectedRead _ _ name _ written => [written.binding name false false]
-  | .clockRead name _ written => [written.binding name false false]
+  | .ask _ _ name _ written .. => [written.binding name false false]
+  | .deviceRead _ _ _ name _ written .. => [written.binding name false false]
+  | .deviceFallibleRead _ _ _ name _ written .. => [written.binding name false false]
+  | .map space _ _ name .. => [⟨name, .address space, false, false, false⟩]
+  | .protectedRead _ _ name _ written .. => [written.binding name false false]
+  | .clockRead name _ written .. => [written.binding name false false]
   | .consumeAnswer .. | .emit .. | .release .. | .deviceWrite ..
   | .deviceTransition .. | .deviceConsume .. | .deviceLend ..
   | .deviceTakeBack .. | .unmap .. | .protect .. | .flush ..
@@ -131,10 +131,10 @@ def BExternal.bindings {result : Option (Ty .value)} {before after : Scope}
 def BSecurity.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BSecurity result before after) : List Binding :=
   match form with
-  | .keyCreate name _ written => [written.binding name false false]
-  | .nonceCreate name _ written => [written.binding name false false]
-  | .wrap name _ _ _ _ _ written => [written.binding name false false]
-  | .attest name _ written => [written.binding name false false]
+  | .keyCreate name _ written .. => [written.binding name false false]
+  | .nonceCreate name _ written .. => [written.binding name false false]
+  | .wrap name _ _ _ _ _ written .. => [written.binding name false false]
+  | .attest name _ written .. => [written.binding name false false]
   | .measure .. | .eraseHigh .. => []
 
 end
@@ -154,7 +154,7 @@ theorem BBlock.bindings_append {result : Option (Ty .value)} {before after : Sco
       let h1 := BStmt.bindings_append first
       let h2 := BBlock.bindings_append rest
       calc
-        after = BBlock.bindings rest ++ middle := h2
+        after = BBlock.bindings rest ++ _ := h2
         _ = BBlock.bindings rest ++ (BStmt.bindings first ++ before) := by rw [h1]
         _ = (BBlock.bindings rest ++ BStmt.bindings first) ++ before := by
           rw [List.append_assoc]
@@ -168,7 +168,7 @@ theorem BStmt.bindings_append {result : Option (Ty .value)} {before after : Scop
       let h1 := BStmt.bindings_append first
       let h2 := BStmt.bindings_append second
       calc
-        after = BStmt.bindings second ++ middle := h2
+        after = BStmt.bindings second ++ _ := h2
         _ = BStmt.bindings second ++ (BStmt.bindings first ++ before) := by rw [h1]
         _ = (BStmt.bindings second ++ BStmt.bindings first) ++ before := by
           rw [List.append_assoc]
@@ -181,23 +181,23 @@ theorem BStmt.bindings_append {result : Option (Ty .value)} {before after : Scop
 
 theorem BCore.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BCore result before after) : after = BCore.bindings form ++ before := by
-  cases form <;> simp only [BCore.bindings]
+  cases form <;> simp only [BCore.bindings, optionCount] <;> rfl
 
 theorem BMemory.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BMemory result before after) : after = BMemory.bindings form ++ before := by
-  cases form <;> simp only [BMemory.bindings]
+  cases form <;> simp only [BMemory.bindings, optionCount] <;> rfl
 
 theorem BConcurrency.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BConcurrency result before after) : after = BConcurrency.bindings form ++ before := by
-  cases form <;> simp only [BConcurrency.bindings]
+  cases form <;> simp only [BConcurrency.bindings, optionCount] <;> rfl
 
 theorem BExternal.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BExternal result before after) : after = BExternal.bindings form ++ before := by
-  cases form <;> simp only [BExternal.bindings]
+  cases form <;> simp only [BExternal.bindings, optionCount] <;> rfl
 
 theorem BSecurity.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BSecurity result before after) : after = BSecurity.bindings form ++ before := by
-  cases form <;> simp only [BSecurity.bindings]
+  cases form <;> simp only [BSecurity.bindings, optionCount] <;> rfl
 
 end
 
