@@ -32,7 +32,7 @@ def rufOracle (table : KostenTabelle) : Identifier → Nat → Option Nat :=
 /-- Call-row supply with the estimator cost. The site is carried explicitly so
     that concatenating fragments does not change a call's own charge. A call
     with no priced row imposes nothing, as at the innermost activation level. -/
-def RufSupplyKosten (code : List Befehl) (rows suffix : KostenRestProfil)
+def RufSupplyKostenPlain (code : List Befehl) (rows suffix : KostenRestProfil)
     (oracle : Identifier → Nat → Option Nat) : Prop :=
   rows.length = code.length ∧
   ∀ i b, code[i]? = some b → kostenTaktart b = .ruf → ∀ row, rows[i]? = some row →
@@ -45,25 +45,25 @@ def RufSupplyKosten (code : List Befehl) (rows suffix : KostenRestProfil)
 private theorem keinRuf_schritt (b : Befehl) (no : kostenTaktart b ≠ .ruf) :
     KeinRufbefehl [b] := keinRuf_einzel b no
 
-theorem RufSupplyKosten.nil (suffix : KostenRestProfil)
-    (oracle : Identifier → Nat → Option Nat) : RufSupplyKosten [] [] suffix oracle := by
+theorem RufSupplyKostenPlain.nil (suffix : KostenRestProfil)
+    (oracle : Identifier → Nat → Option Nat) : RufSupplyKostenPlain [] [] suffix oracle := by
   refine ⟨rfl, ?_⟩
   intro i b lookup
   simp only [List.getElem?_nil, reduceCtorEq] at lookup
 
-theorem RufSupplyKosten.of_keinRuf {code : List Befehl} {rows suffix : KostenRestProfil}
+theorem RufSupplyKostenPlain.of_keinRuf {code : List Befehl} {rows suffix : KostenRestProfil}
     {oracle : Identifier → Nat → Option Nat}
     (len : rows.length = code.length) (clean : KeinRufbefehl code) :
-    RufSupplyKosten code rows suffix oracle := by
+    RufSupplyKostenPlain code rows suffix oracle := by
   refine ⟨len, ?_⟩
   intro i b lookup art row hrow
   exact (clean i b lookup art).elim
 
-theorem RufSupplyKosten.append {code tail : List Befehl}
+theorem RufSupplyKostenPlain.append {code tail : List Befehl}
     {rows tailRows suffix : KostenRestProfil} {oracle : Identifier → Nat → Option Nat}
-    (front : RufSupplyKosten code rows (tailRows ++ suffix) oracle)
-    (back : RufSupplyKosten tail tailRows suffix oracle) :
-    RufSupplyKosten (code ++ tail) (rows ++ tailRows) suffix oracle := by
+    (front : RufSupplyKostenPlain code rows (tailRows ++ suffix) oracle)
+    (back : RufSupplyKostenPlain tail tailRows suffix oracle) :
+    RufSupplyKostenPlain (code ++ tail) (rows ++ tailRows) suffix oracle := by
   obtain ⟨len, step⟩ := front
   obtain ⟨tailLen, tailStep⟩ := back
   refine ⟨by simp only [List.length_append, len, tailLen], ?_⟩
@@ -96,9 +96,9 @@ theorem RufSupplyKosten.append {code tail : List Befehl}
       omega
 
 /-- The reserve at a table-oracle call is exactly the callee's table entry. -/
-theorem RufSupplyKosten.reserve {table : KostenTabelle} {code : List Befehl}
+theorem RufSupplyKostenPlain.reserve {table : KostenTabelle} {code : List Befehl}
     {rows suffix : KostenRestProfil}
-    (supply : RufSupplyKosten code rows suffix (rufOracle table)) :
+    (supply : RufSupplyKostenPlain code rows suffix (rufOracle table)) :
     ∀ i b, code[i]? = some b → kostenTaktart b = .ruf → ∀ row, rows[i]? = some row →
       ∃ next extra name,
         (rows ++ suffix)[i + 1]? = some next ∧
@@ -148,14 +148,14 @@ theorem stmtRufSupplyKosten_leaf (oracle : Identifier → Nat → Option Nat)
     {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail tree = some rows)
     (leaf : IstRufBlattStmt tree) (rest : KostenRestProfil) :
-    RufSupplyKosten (stmt tree).code rows (tail :: rest) oracle := by
+    RufSupplyKostenPlain (stmt tree).code rows (tail :: rest) oracle := by
   cases tree <;> simp only [IstRufBlattStmt] at leaf
   all_goals try exact False.elim leaf
   all_goals
     simp only [stmtRestProfil] at profile
     obtain ⟨cost', _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
-    apply RufSupplyKosten.of_keinRuf (by simp only [KostenRestZeile.vor_laenge])
+    apply RufSupplyKostenPlain.of_keinRuf (by simp only [KostenRestZeile.vor_laenge])
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
     repeat' first
       | apply KeinRufbefehl.append
@@ -179,7 +179,7 @@ theorem stmtRestProfil_directCall_supplyKosten (oracle : Identifier → Nat → 
     {cost : Nat}
     (estimate : schaetzeStmt oracle (Stmt.directCall (result := result) call) = some cost)
     {rest : KostenRestProfil} :
-    RufSupplyKosten (stmt (Stmt.directCall (result := result) call)).code rows (tail :: rest) oracle := by
+    RufSupplyKostenPlain (stmt (Stmt.directCall (result := result) call)).code rows (tail :: rest) oracle := by
   let site := fragmentKosten (callCode call none)
   let len := (callCode call none).code.length
   have hs : oracle call.name site = some cost := by
@@ -226,7 +226,7 @@ theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → 
     (estimate : schaetzeStmt oracle
       (Stmt.bindDirect (result := result) name ordinary written valid call) = some cost)
     {rest : KostenRestProfil} :
-    RufSupplyKosten (stmt (Stmt.bindDirect (result := result) name ordinary written valid call)).code
+    RufSupplyKostenPlain (stmt (Stmt.bindDirect (result := result) name ordinary written valid call)).code
       rows (tail :: rest) oracle := by
   let bind := some written.type
   let site := fragmentKosten (callCode call bind)
@@ -264,5 +264,114 @@ theorem stmtRestProfil_bindDirect_supplyKosten (oracle : Identifier → Nat → 
     · have positive := callCode_laenge_pos call bind
       omega
   · omega
+
+/-- The owner-carrying form at function, declaration and unit level. -/
+def RufSupplyKosten (code : List Befehl) (places suffix : List (Option KostenRestOrt))
+    (oracle : Identifier → Nat → Option Nat) : Prop :=
+  places.length = code.length ∧
+  ∀ i b, code[i]? = some b → kostenTaktart b = .ruf →
+    ∀ owner row, places[i]? = some (some (⟨owner, row⟩ : KostenRestOrt)) →
+      ∃ next extra name cost site,
+        (places ++ suffix)[i + 1]? = some (some (⟨owner, next⟩ : KostenRestOrt)) ∧
+        row = next.zahle (extra + 1) ∧ rufName b = some name ∧
+        oracle name site = some cost ∧ extra + site = cost
+
+theorem RufSupplyKosten.mapOwner (owner : Option Identifier) {code : List Befehl}
+    {rows suffix : KostenRestProfil} {oracle : Identifier → Nat → Option Nat}
+    (supply : RufSupplyKostenPlain code rows suffix oracle) :
+    RufSupplyKosten code
+      (rows.map (fun row => some (⟨owner, row⟩ : KostenRestOrt)))
+      (suffix.map (fun row => some (⟨owner, row⟩ : KostenRestOrt))) oracle := by
+  obtain ⟨len, step⟩ := supply
+  refine ⟨by simp only [List.length_map, len], ?_⟩
+  intro i b lookup art o row here
+  rw [List.getElem?_map] at here
+  cases hrow : rows[i]? with
+  | none => simp only [hrow, Option.map_none, reduceCtorEq] at here
+  | some plain =>
+      simp only [hrow, Option.map_some, Option.some.injEq] at here
+      have hpair : (⟨owner, plain⟩ : KostenRestOrt) = ⟨o, row⟩ := here
+      have hoEq : owner = o := congrArg KostenRestOrt.name hpair
+      have hrEq : plain = row := congrArg KostenRestOrt.zeile hpair
+      subst o
+      subst row
+      obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+        step i b lookup art plain hrow
+      refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
+      let attach : KostenRestZeile → Option KostenRestOrt :=
+        fun r => some (KostenRestOrt.mk owner r)
+      have mapped : (rows ++ suffix).map attach =
+          rows.map attach ++ suffix.map attach := by
+        simp only [List.map_append]
+      rw [← mapped, List.getElem?_map, successor]
+      rfl
+
+theorem RufSupplyKosten.reserve {table : KostenTabelle} {code : List Befehl}
+    {places suffix : List (Option KostenRestOrt)}
+    (supply : RufSupplyKosten code places suffix (rufOracle table)) :
+    ∀ i b, code[i]? = some b → kostenTaktart b = .ruf →
+      ∀ owner row, places[i]? = some (some (⟨owner, row⟩ : KostenRestOrt)) →
+        ∃ next extra name,
+          (places ++ suffix)[i + 1]? = some (some (⟨owner, next⟩ : KostenRestOrt)) ∧
+          row = next.zahle (extra + 1) ∧ rufName b = some name ∧
+          extra = (table.lookup name).getD 0 := by
+  obtain ⟨len, step⟩ := supply
+  intro i b lookup art owner row here
+  obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+    step i b lookup art owner row here
+  unfold rufOracle at hit
+  cases found : table.lookup name with
+  | none => simp only [found, Option.map_none, reduceCtorEq] at hit
+  | some value =>
+      simp only [found, Option.map_some, Option.some.injEq] at hit
+      subst cost
+      refine ⟨next, extra, name, successor, shape, named, ?_⟩
+      simp only [found, Option.getD_some]
+      omega
+
+theorem RufSupplyKosten.append {code tail : List Befehl}
+    {places tailPlaces suffix : List (Option KostenRestOrt)}
+    {oracle : Identifier → Nat → Option Nat}
+    (front : RufSupplyKosten code places (tailPlaces ++ suffix) oracle)
+    (back : RufSupplyKosten tail tailPlaces suffix oracle) :
+    RufSupplyKosten (code ++ tail) (places ++ tailPlaces) suffix oracle := by
+  obtain ⟨len, step⟩ := front
+  obtain ⟨tailLen, tailStep⟩ := back
+  refine ⟨by simp only [List.length_append, len, tailLen], ?_⟩
+  intro i b lookup art owner row here
+  by_cases inside : i < code.length
+  · have inside' : i < places.length := by rwa [len]
+    have here' : places[i]? = some (some (⟨owner, row⟩ : KostenRestOrt)) := by
+      rw [List.getElem?_append_left inside'] at here
+      exact here
+    obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+      step i b ((List.getElem?_append_left inside).symm.trans lookup) art owner row here'
+    refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
+    simpa only [List.append_assoc] using successor
+  · obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+      tailStep (i - code.length) b
+        ((List.getElem?_append_right (Nat.le_of_not_gt inside)).symm.trans lookup) art owner row
+        (by
+          rw [List.getElem?_append_right] at here
+          · simpa only [len] using here
+          · rw [len]; omega)
+    refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
+    rw [List.append_assoc]
+    rw [List.getElem?_append_right]
+    · have idx : i + 1 - places.length = (i - code.length) + 1 := by
+        rw [len]
+        omega
+      rw [idx]
+      exact successor
+    · rw [len]
+      omega
+
+theorem RufSupplyKosten.of_keinRuf {code : List Befehl}
+    {places suffix : List (Option KostenRestOrt)} {oracle : Identifier → Nat → Option Nat}
+    (len : places.length = code.length) (clean : KeinRufbefehl code) :
+    RufSupplyKosten code places suffix oracle := by
+  refine ⟨len, ?_⟩
+  intro i b lookup art owner row here
+  exact (clean i b lookup art).elim
 
 end Gabbro.Core.Beobachtung

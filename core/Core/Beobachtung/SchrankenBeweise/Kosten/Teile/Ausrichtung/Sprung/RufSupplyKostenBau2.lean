@@ -24,7 +24,7 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
     (tree : Stmt result before after) {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail tree = some rows)
     (rest : KostenRestProfil) :
-    RufSupplyKosten (stmt tree).code rows (tail :: rest) oracle :=
+    RufSupplyKostenPlain (stmt tree).code rows (tail :: rest) oracle :=
   match tree with
   | .whileBounded condition boundExpr staticBound nonnegative overflow body => by
       simp only [stmtRestProfil] at profile
@@ -50,16 +50,16 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
       have headCodeLen : headCode.length = layout.1.length := by
         rw [headLen]
         simp only [headCode, List.length_append, List.length_singleton, init, cond]
-      have headSupply : RufSupplyKosten headCode layout.1 (bodyRows ++ suffix1) oracle :=
-        RufSupplyKosten.of_keinRuf headCodeLen.symm headClean
-      have bodySupply : RufSupplyKosten (bracedBlock body).code bodyRows suffix1 oracle :=
+      have headSupply : RufSupplyKostenPlain headCode layout.1 (bodyRows ++ suffix1) oracle :=
+        RufSupplyKostenPlain.of_keinRuf headCodeLen.symm headClean
+      have bodySupply : RufSupplyKostenPlain (bracedBlock body).code bodyRows suffix1 oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound (pc + layout.1.length) layout.2 body bodyProfile
           (tail :: rest)
-      have backSupply : RufSupplyKosten [.zurueckSprung jump] [layout.2] (tail :: rest) oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+      have backSupply : RufSupplyKostenPlain [.zurueckSprung jump] [layout.2] (tail :: rest) oracle :=
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
-      have total := RufSupplyKosten.append
-        (RufSupplyKosten.append headSupply bodySupply) backSupply
+      have total := RufSupplyKostenPlain.append
+        (RufSupplyKostenPlain.append headSupply bodySupply) backSupply
       have codeEq : (stmt (Stmt.whileBounded condition boundExpr staticBound nonnegative overflow body)).code =
           headCode ++ (bracedBlock body).code ++ [.zurueckSprung jump] := by
         rfl
@@ -96,20 +96,20 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
       have headCodeLen : headCode.length = layout.1.length := by
         rw [headLen]
         simp only [headCode, setupCode, branchCode, List.length_append, List.length_singleton, init]
-      have headSupply : RufSupplyKosten headCode layout.1 (bodyRows ++ suffix1) oracle :=
-        RufSupplyKosten.of_keinRuf headCodeLen.symm headClean
-      have bodySupply : RufSupplyKosten (bracedBlock body).code bodyRows suffix1 oracle :=
+      have headSupply : RufSupplyKostenPlain headCode layout.1 (bodyRows ++ suffix1) oracle :=
+        RufSupplyKostenPlain.of_keinRuf headCodeLen.symm headClean
+      have bodySupply : RufSupplyKostenPlain (bracedBlock body).code bodyRows suffix1 oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound (pc + layout.1.length) layout.2 body bodyProfile
           (tail.zahle 1 :: tail :: rest)
-      have backSupply : RufSupplyKosten [.forNaechster jump index] [layout.2]
+      have backSupply : RufSupplyKostenPlain [.forNaechster jump index] [layout.2]
           (tail.zahle 1 :: tail :: rest) oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
-      have endSupply : RufSupplyKosten [.blockEnde 1] [tail.zahle 1] (tail :: rest) oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+      have endSupply : RufSupplyKostenPlain [.blockEnde 1] [tail.zahle 1] (tail :: rest) oracle :=
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
-      have total := RufSupplyKosten.append
-        (RufSupplyKosten.append (RufSupplyKosten.append headSupply bodySupply) backSupply) endSupply
+      have total := RufSupplyKostenPlain.append
+        (RufSupplyKostenPlain.append (RufSupplyKostenPlain.append headSupply bodySupply) backSupply) endSupply
       have codeEq : (stmt (Stmt.forRange name ordinary lower upper staticBounds overflow body)).code =
           headCode ++ (bracedBlock body).code ++ [.forNaechster jump index] ++ [.blockEnde 1] := by
         simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
@@ -136,21 +136,21 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
           | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
       let suffix2 := noRows ++ tail :: rest
       let suffix1 := tail.zahle 1 :: suffix2
-      have headSupply : RufSupplyKosten headCode headRows (yesRows ++ suffix1) oracle :=
-        RufSupplyKosten.of_keinRuf (by simp only [headRows, headCode, KostenRestZeile.vor_laenge,
+      have headSupply : RufSupplyKostenPlain headCode headRows (yesRows ++ suffix1) oracle :=
+        RufSupplyKostenPlain.of_keinRuf (by simp only [headRows, headCode, KostenRestZeile.vor_laenge,
           List.length_append, List.length_singleton, head]) headClean
-      have yesSupply : RufSupplyKosten (bracedBlock yes).code yesRows suffix1 oracle :=
+      have yesSupply : RufSupplyKostenPlain (bracedBlock yes).code yesRows suffix1 oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound (pc + head) (tail.zahle 1) yes yesProfile
           (noRows ++ tail :: rest)
-      have midSupply : RufSupplyKosten [.springe ((bracedBlock no).code.length + 1)] [tail.zahle 1]
+      have midSupply : RufSupplyKostenPlain [.springe ((bracedBlock no).code.length + 1)] [tail.zahle 1]
           suffix2 oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
-      have noSupply : RufSupplyKosten (bracedBlock no).code noRows (tail :: rest) oracle :=
+      have noSupply : RufSupplyKostenPlain (bracedBlock no).code noRows (tail :: rest) oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound
           (pc + head + yesRows.length + 1) tail no noProfile rest
-      have total := RufSupplyKosten.append
-        (RufSupplyKosten.append (RufSupplyKosten.append headSupply yesSupply) midSupply) noSupply
+      have total := RufSupplyKostenPlain.append
+        (RufSupplyKostenPlain.append (RufSupplyKostenPlain.append headSupply yesSupply) midSupply) noSupply
       have codeEq : (stmt (Stmt.ite condition yes no)).code =
           headCode ++ (bracedBlock yes).code ++
             [.springe ((bracedBlock no).code.length + 1)] ++ (bracedBlock no).code := by
@@ -174,12 +174,12 @@ theorem stmtRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
           | apply KeinRufbefehl.append
           | exact expr_keinRuf _ _
           | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
-      have headSupply : RufSupplyKosten headCode headRows (armRows ++ tail :: rest) oracle :=
-        RufSupplyKosten.of_keinRuf (by simp only [headRows, headCode, KostenRestZeile.vor_laenge,
+      have headSupply : RufSupplyKostenPlain headCode headRows (armRows ++ tail :: rest) oracle :=
+        RufSupplyKostenPlain.of_keinRuf (by simp only [headRows, headCode, KostenRestZeile.vor_laenge,
           List.length_append, List.length_singleton, head]) headClean
-      have armsSupply : RufSupplyKosten (variantArms arms).body.code armRows (tail :: rest) oracle :=
+      have armsSupply : RufSupplyKostenPlain (variantArms arms).body.code armRows (tail :: rest) oracle :=
         armsRestProfil_rufSupplyKosten oracle bound (pc + head) tail arms armProfile rest
-      have total := RufSupplyKosten.append headSupply armsSupply
+      have total := RufSupplyKostenPlain.append headSupply armsSupply
       have codeEq : (stmt (Stmt.variantMatch value arms)).code =
           headCode ++ (variantArms arms).body.code := by
         rfl
@@ -215,11 +215,11 @@ theorem blockRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option 
     (tree : Block result before after) {rows : KostenRestProfil}
     (profile : blockRestProfil oracle pc tail tree = some rows)
     (rest : KostenRestProfil) :
-    RufSupplyKosten (block tree).code rows (tail :: rest) oracle :=
+    RufSupplyKostenPlain (block tree).code rows (tail :: rest) oracle :=
   match tree with
   | .done => by
       cases profile
-      exact RufSupplyKosten.nil (tail :: rest) oracle
+      exact RufSupplyKostenPlain.nil (tail :: rest) oracle
   | .step first .done => by
       simp only [blockRestProfil] at profile
       obtain ⟨cost, estimatedRest, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -232,10 +232,10 @@ theorem blockRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option 
       have left' : stmtRestProfil oracle pc tail first = some left := by
         simpa only [KostenRestZeile.zahle, Nat.zero_add] using leftProfile
       have leftS := stmtRestProfil_rufSupplyKosten oracle bound pc tail first left' rest
-      have rightS : RufSupplyKosten [] [] (tail :: rest) oracle :=
-        RufSupplyKosten.nil (tail :: rest) oracle
+      have rightS : RufSupplyKostenPlain [] [] (tail :: rest) oracle :=
+        RufSupplyKostenPlain.nil (tail :: rest) oracle
       simpa only [block, Fragment.anhaengen, Fragment.leer, List.append_nil] using
-        (RufSupplyKosten.append leftS rightS)
+        (RufSupplyKostenPlain.append leftS rightS)
   | .step first (Block.step next more) => by
       simp only [blockRestProfil] at profile
       obtain ⟨cost, estimatedRest, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -261,7 +261,7 @@ theorem blockRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option 
             (tailRows ++ tail :: rest)
           have rightS := blockRestProfil_rufSupplyKosten oracle bound (pc + left.length) tail
             (Block.step next more) rightProfile rest
-          have total := RufSupplyKosten.append leftS rightS
+          have total := RufSupplyKostenPlain.append leftS rightS
           simpa only [block, Fragment.anhaengen, List.append_assoc] using total
 
 theorem bracedRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option Nat)
@@ -269,7 +269,7 @@ theorem bracedRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option
     (tree : BracedBlock result before) {rows : KostenRestProfil}
     (profile : bracedRestProfil oracle pc tail tree = some rows)
     (rest : KostenRestProfil) :
-    RufSupplyKosten (bracedBlock tree).code rows (tail :: rest) oracle :=
+    RufSupplyKostenPlain (bracedBlock tree).code rows (tail :: rest) oracle :=
   match tree with
   | .braces body => by
       rename_i after
@@ -278,11 +278,11 @@ theorem bracedRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option
       cases same
       have innerS := blockRestProfil_rufSupplyKosten oracle bound pc (tail.zahle 1) body innerProfile
         (tail :: rest)
-      have endSupply : RufSupplyKosten [.blockEnde (after.length - before.length)] [tail.zahle 1]
+      have endSupply : RufSupplyKostenPlain [.blockEnde (after.length - before.length)] [tail.zahle 1]
           (tail :: rest) oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
-      have total := RufSupplyKosten.append innerS endSupply
+      have total := RufSupplyKostenPlain.append innerS endSupply
       simpa only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
         List.append_assoc] using total
 
@@ -291,11 +291,11 @@ theorem armsRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
     (tree : VariantArms result scope allowed labels payloads) {rows : KostenRestProfil}
     (profile : armsRestProfil oracle pc tail tree = some rows)
     (rest : KostenRestProfil) :
-    RufSupplyKosten (variantArms tree).body.code rows (tail :: rest) oracle :=
+    RufSupplyKostenPlain (variantArms tree).body.code rows (tail :: rest) oracle :=
   match tree with
   | .done => by
       cases profile
-      exact RufSupplyKosten.nil (tail :: rest) oracle
+      exact RufSupplyKostenPlain.nil (tail :: rest) oracle
   | .nullary label caseName body more => by
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -303,13 +303,13 @@ theorem armsRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
       cases same
       let suffix1 := right ++ tail :: rest
       have leftS := bracedRestProfil_rufSupplyKosten oracle bound pc (tail.zahle 1) body leftProfile suffix1
-      have midSupply : RufSupplyKosten [.springe ((variantArms more).body.code.length + 1)]
+      have midSupply : RufSupplyKostenPlain [.springe ((variantArms more).body.code.length + 1)]
           [tail.zahle 1] suffix1 oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
       have rightS := armsRestProfil_rufSupplyKosten oracle bound (pc + left.length + 1) tail more
         rightProfile rest
-      have total := RufSupplyKosten.append (RufSupplyKosten.append leftS midSupply) rightS
+      have total := RufSupplyKostenPlain.append (RufSupplyKostenPlain.append leftS midSupply) rightS
       have leftLen : left.length = (bracedBlock body).code.length :=
         bracedRestProfil_laenge oracle pc (tail.zahle 1) body leftProfile
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel, leftLen,
@@ -323,17 +323,17 @@ theorem armsRestProfil_rufSupplyKosten (oracle : Identifier → Nat → Option N
       let suffix2 := tail.zahle 1 :: suffix3
       let suffix1 := tail.zahle 2 :: suffix2
       have leftS := bracedRestProfil_rufSupplyKosten oracle bound pc (tail.zahle 2) body leftProfile suffix2
-      have mid1 : RufSupplyKosten [.blockEnde 1] [tail.zahle 2] suffix2 oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+      have mid1 : RufSupplyKostenPlain [.blockEnde 1] [tail.zahle 2] suffix2 oracle :=
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
-      have mid2 : RufSupplyKosten [.springe ((variantArms more).body.code.length + 1)]
+      have mid2 : RufSupplyKostenPlain [.springe ((variantArms more).body.code.length + 1)]
           [tail.zahle 1] suffix3 oracle :=
-        RufSupplyKosten.of_keinRuf rfl (keinRuf_schritt _ (by
+        RufSupplyKostenPlain.of_keinRuf rfl (keinRuf_schritt _ (by
           intro art; simp only [kostenTaktart] at art; cases art))
       have rightS := armsRestProfil_rufSupplyKosten oracle bound (pc + left.length + 2) tail more
         rightProfile rest
-      have total := RufSupplyKosten.append
-        (RufSupplyKosten.append (RufSupplyKosten.append leftS mid1) mid2) rightS
+      have total := RufSupplyKostenPlain.append
+        (RufSupplyKostenPlain.append (RufSupplyKostenPlain.append leftS mid1) mid2) rightS
       have leftLen : left.length = (bracedBlock body).code.length :=
         bracedRestProfil_laenge oracle pc (tail.zahle 2) body leftProfile
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
