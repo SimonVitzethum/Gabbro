@@ -380,7 +380,7 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
   have headBody : (unitBody u.2).code[pc]? = some (.pruefeMass slot) := by
     have progEq : (programm u).code = (unitBody u.2).code ++ [.starte mainName, .ende] := by
       simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
-        List.cons_append, List.nil_append]
+        List.cons_append, List.nil_append, List.singleton_append]
     rw [progEq] at head
     by_cases within : pc < (unitBody u.2).code.length
     · rwa [List.getElem?_append_left within] at head
