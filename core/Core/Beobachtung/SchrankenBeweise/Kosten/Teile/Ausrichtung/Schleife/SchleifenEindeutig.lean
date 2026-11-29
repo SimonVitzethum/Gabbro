@@ -181,7 +181,7 @@ private theorem schleifenOk_narrowCode (source : Local scope (.int lo hi)) (lowe
 
 private theorem schleifenOk_accessCode (form : Access before after) : schleifenOk (accessCode form) := by
   cases form with
-  | load _ _ _ _ _ _ _ _ index _ =>
+  | load _ _ _ _ _ _ _ index _ =>
       exact schleifenOk_anhaengen
         (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_einzel _))
         (schleifenOk_einzel _)
@@ -218,8 +218,8 @@ private theorem schleifenOk_accessCode (form : Access before after) : schleifenO
         (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 value))
         (schleifenOk_einzel _)
 
-private theorem schleifenOk_prepend {rest : MatchCode} {arm : Fragment} {payloadScope : Option Scope}
-    (hrest : schleifenOk rest.body) (harm : schleifenOk arm) :
+private theorem schleifenOk_prepend {rest : MatchCode} {arm : Fragment}
+    (hrest : schleifenOk rest.body) (harm : schleifenOk arm) (payloadScope : Option Scope) :
     schleifenOk (rest.prepend arm payloadScope).body := by
   cases payloadScope with
   | none =>
@@ -254,7 +254,7 @@ theorem schleifenOk_stmt (tree : Stmt result before after) : schleifenOk (stmt t
       schleifenOk_mitScope (schleifenOk_anhaengen
         (schleifenOk_anhaengen
           (schleifenOk_anhaengen
-            (schleifenOk_anhaengen (schleifenOk_expr 0 bound) (schleifenOk_einzel _))
+            (schleifenOk_expr_then bound (.setzePasszahl 0 ((expr 0 condition).code.length + 1)))
             (schleifenOk_expr 0 condition))
           (schleifenOk_branch (whileInstruction condition (bracedBlock body) handler)
             (SchleifenGrenze.whileBounded bound)))
@@ -279,7 +279,7 @@ theorem schleifenOk_stmt (tree : Stmt result before after) : schleifenOk (stmt t
   | .variantMatch value arms =>
       schleifenOk_mitScope (schleifenOk_anhaengen (schleifenOk_expr_then value _)
         (schleifenOk_variantArms arms))
-  | .letOption _ _ _ _ _ _ value => schleifenOk_mitScope
+  | .letOption _ _ _ _ _ value => schleifenOk_mitScope
       (schleifenOk_anhaengen (schleifenOk_optionCode 0 value) (schleifenOk_einzel _))
   | .retOption _ value => schleifenOk_mitScope
       (schleifenOk_anhaengen (schleifenOk_optionCode 0 value) (schleifenOk_einzel _))
@@ -391,7 +391,7 @@ private theorem grenzenMax_eq_zero_of_not_mem {table : List (Nat × SchleifenGre
       have hq : q ≠ pc := by
         intro eq
         subst q
-        exact absent row (List.mem_cons_self _ _)
+        exact absent row (show (pc, row) ∈ (pc, row) :: tail from List.mem_cons_self)
       rw [if_neg hq]
       rw [ih (by
         intro bound here
@@ -415,7 +415,7 @@ theorem grenzenMax_eq_of_nodup {table : List (Nat × SchleifenGrenze)} {pc : Nat
       · subst q
         have rowEq : first = row := by
           rcases mem with same | inTail
-          · exact congrArg Prod.snd same
+          · exact (congrArg Prod.snd same).symm
           · have : pc ∈ tail.map (fun entry : Nat × SchleifenGrenze => entry.1) :=
               List.mem_map.mpr ⟨(pc, row), inTail, rfl⟩
             exact (notIn this).elim
@@ -431,7 +431,7 @@ theorem grenzenMax_eq_of_nodup {table : List (Nat × SchleifenGrenze)} {pc : Nat
       · rw [if_neg eq]
         have inTail : (pc, row) ∈ tail := by
           rcases mem with same | inTail
-          · exact (eq (congrArg Prod.fst same)).elim
+          · exact (eq (congrArg Prod.fst same).symm).elim
           · exact inTail
         rw [ih tailNodup inTail]
         omega
