@@ -277,9 +277,12 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.KanonischerAufruf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAntwortAuswahl
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellDienstruf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabePunkt
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabeLauf
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabeTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeLauf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeTransfer
 public import Core.Ast.ProgramRegistry.Emit
+public import Core.Ast.ProgramRegistry.Release
 public import Core.Ast.Semantik.Runtime.Atom.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal

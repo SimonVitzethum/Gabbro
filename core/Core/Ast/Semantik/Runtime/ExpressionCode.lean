@@ -40,11 +40,19 @@ structure Fragment where
   lokalePegel : List (Nat × Nat × List Bool) := []
   ausgangPegel : Option (List Bool) := none
   geheimeEndpunkte : List Endpunkt := []
+  /-- Pure source projections indexed by their instruction positions. -/
+  freigaben : List (Nat × (Nat × Beobachtung.ReleaseDekl)) := []
 
-def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none, []⟩
+def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none, [], []⟩
 
 def Fragment.einzel (b : Befehl) : Fragment :=
-  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none, []⟩
+  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none, [], []⟩
+
+/-- The executable domain test and the source projection originate at one site. -/
+def releaseFragment (channel source : Nat) (secret : Bool) (projection : ReleaseProjektion) : Fragment :=
+  let label := (if secret then Beobachtung.Pegel.geheim else Beobachtung.Pegel.offen).zuEtikett
+  { Fragment.einzel (.release channel source secret projection.eingang.1 projection.eingang.2) with
+    freigaben := [(0, channel, ⟨0, label, ∅, projection⟩)] }
 
 def Befehl.funktionsname : Befehl → Option (List Char)
   | .definiere name .. => some name.val
@@ -69,7 +77,8 @@ def Fragment.anhaengen (a b : Fragment) : Fragment :=
     a.schleifen ++ b.schleifen.map (fun (pc, grenze) => (pc + a.code.length, grenze)),
     a.lokalePegel ++ b.lokalePegel.map (fun (start, stop, row) =>
       (start + a.code.length, stop + a.code.length, row)), b.ausgangPegel,
-    a.geheimeEndpunkte ++ b.geheimeEndpunkte⟩
+    a.geheimeEndpunkte ++ b.geheimeEndpunkte,
+    a.freigaben ++ b.freigaben.map (fun (pc, row) => (pc + a.code.length, row))⟩
 
 theorem Fragment.funktionsnamen_anhaengen (a b : Fragment) :
     (a.anhaengen b).funktionsnamen = a.funktionsnamen ++ b.funktionsnamen :=

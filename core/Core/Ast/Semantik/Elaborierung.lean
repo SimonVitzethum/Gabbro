@@ -203,7 +203,9 @@ def stmt (tree : Stmt result before after) : Fragment := (match tree with
     let pass := bracedBlock body
     pass.anhaengen (.einzel (.zurueckSprung pass.code.length))
   | .access form => accessCode form
-  | .emit channel value _ => .einzel (.emit channel value.index)).mitScope before
+  | .emit channel value _ => .einzel (.emit channel value.index)
+  | .release channel value _ projection _ =>
+    releaseFragment channel value.index value.binding.secret projection).mitScope before
 
 def block : Block result before after → Fragment
   | .done => .leer
@@ -358,8 +360,7 @@ theorem pruefeEinheit_leer (p : Fragment) : pruefeEinheit p [] = true := by
   exact ⟨⟨h1, h2⟩, h3⟩
 
 abbrev Einheit := Maschine.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl
-
-/-- Guards are collected at the source head, including at a cut with no hardware opportunity. -/
+/-- Guards are collected at source heads, even without a hardware opportunity. -/
 def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
   ⟨p.klauseln, fun s op args => ∃ c b, kopf p.code s c = some b ∧
     b.guard (s.lokal c) = some ⟨op, args⟩⟩
@@ -483,8 +484,7 @@ theorem Elaboriert.deterministisch {category : Category} {tree : category.Tree}
     (a : Elaboriert platform tree E) (b : Elaboriert platform tree F) : E = F :=
   a.trans b.symm
 
-/-- The source denotes its elaborated unit only under the platform admission rules.
-    Compositional elaboration can also describe intermediate fragments. -/
+/-- The source denotes its elaborated unit only under the platform admission rules. Compositional elaboration also describes intermediate fragments. -/
 def ZugelassenElaboriert (platform : Plattform) {category : Category}
     (tree : category.Tree) (E : Einheit) : Prop :=
   Elaboriert platform tree E ∧ zugelassen platform category tree
