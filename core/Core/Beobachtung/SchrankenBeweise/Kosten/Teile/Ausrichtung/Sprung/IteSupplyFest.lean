@@ -92,7 +92,10 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
       · simp only [KostenRestZeile.zahle]
         omega
       · simp only [KostenRestZeile.zahle]
-    · have targetEq : target = pc + condLen + ((bracedBlock yes).code.length + 2) := by omega
+    · have targetEq : target = pc + condLen + ((bracedBlock yes).code.length + 2) := by
+        rcases skip with hskip | hskip
+        · omega
+        · cases hskip
       subst target
       refine ⟨tail.zahle noCost, ?_, ?_, ?_⟩
       · have hidx : (pc + condLen + ((bracedBlock yes).code.length + 2) - pc) -
@@ -106,7 +109,7 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
                 pc + condLen + ((bracedBlock yes).code.length + 2) - pc),
           hidx, List.append_assoc, List.append_assoc,
           List.getElem?_append_right (by omega : yesRows.length ≤ yesRows.length + 1),
-          List.getElem?_append_right (by omega : (1 : Nat) ≤ 1),
+          List.getElem?_append_right (by simp only [List.length_singleton] : [tail.zahle 1].length ≤ yesRows.length + 1 - yesRows.length),
           List.getElem?_append_left noPos]
         exact noFirst
       · simp only [KostenRestZeile.zahle]
@@ -137,9 +140,13 @@ theorem iteSprung_supplyFest (pc : Nat) (tail : KostenRestZeile)
         exact ⟨nonempty, rfl⟩
       refine ⟨suffix[0], ?_, ?_, ?_⟩
       · rw [show pc + 0 + (noRows.length + 1) - pc = noRows.length + 1 by omega]
-        rw [List.getElem?_append_right (by omega : 1 ≤ noRows.length + 1),
-          Nat.sub_self, List.getElem?_append_right (Nat.le_refl noRows.length),
-          Nat.sub_self]
+        rw [List.getElem?_append_right (by
+          simp only [List.length_singleton]
+          omega : [tail.zahle 1].length ≤ noRows.length + 1)]
+        rw [show noRows.length + 1 - [tail.zahle 1].length = noRows.length by
+          simp only [List.length_singleton]
+          omega]
+        rw [List.getElem?_append_right (Nat.le_refl noRows.length), Nat.sub_self]
         exact suffixFound
       · simp only [UnterProfilFest] at unter
         obtain ⟨fest, _⟩ := unter 0 (suffix[0]) suffixFound
