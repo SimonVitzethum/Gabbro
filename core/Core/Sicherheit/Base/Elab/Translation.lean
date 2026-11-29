@@ -51,42 +51,6 @@ def accessOrder : AccessMode → Gabbro.Core.Ref.Order
   | .ra => Gabbro.Core.Ref.Order.acqRel
   | .sc => Gabbro.Core.Ref.Order.sc
 
-mutual
-
-def Stmt.Translatable : Stmt result before after → Prop
-  | .letValue name _ _ => ordinaryLocal name
-  | .assignVar .. => True
-  | .ret .. => True
-  | .ite _ yes no => yes.Translatable ∧ no.Translatable
-  | .retVoid .. => True
-  | .letMutable .. => True
-  | .directCall .. => True
-  | .bindDirect .. => True
-  | .whileBounded _ _ _ _ _ body => body.Translatable
-  | .forRange _ _ _ _ _ _ body => body.Translatable
-  | .tupleBind .. => True
-  | .assignField .. => True
-  | .letMutableValue .. => True
-  | .variantMatch .. => True
-  | .letOption .. => True
-  | .retOption .. => True
-  | .letRegion name .. => ordinaryLocal name
-  | .forever _ body => body.Translatable
-  | .access .. => True
-  | .emit _ value _ => ordinaryLocal value.binding.name
-  | .release (lo := lo) (hi := hi) _ value _ _ _ =>
-      ordinaryLocal value.binding.name ∧ lo ≤ hi
-  | .narrowElse .. => True
-
-def Block.Translatable : Block result before after → Prop
-  | .done => True
-  | .step first rest => first.Translatable ∧ rest.Translatable
-
-def BracedBlock.Translatable : BracedBlock result before → Prop
-  | .braces body => body.Translatable
-
-end
-
 def Access.toBase (result : Option (Ty .value)) : Access before after → BStmt result before after
   | .load name ordinary written valid region visible receiverOrdinary index mode =>
       .memory (.load name ordinary.2 written valid region visible receiverOrdinary index
@@ -122,57 +86,47 @@ def Access.baseName : Access before after → BName
 
 mutual
 
-def Stmt.toBase : (s : Stmt result before after) → s.Translatable → BStmt result before after
-  | .letValue name _ value, h =>
-      .core (.letImmutable name (by simpa only [Stmt.Translatable] using h) value)
-  | .assignVar ref visible writable value fits, _ => .core (.assign ref visible writable value fits)
-  | .ret declared value fits, _ => .core (.returnValue declared value fits)
-  | .ite condition yes no, h =>
-      .core (.ite condition (yes.toBase (by simpa only [Stmt.Translatable] using h.1))
-        (no.toBase (by simpa only [Stmt.Translatable] using h.2)))
-  | .retVoid declared, _ => .core (.returnVoid declared)
-  | .letMutable name ordinary written valid value fits, _ =>
+def Stmt.toBase : Stmt result before after → BStmt result before after
+  | .letValue name ordinary value => .core (.letImmutable name ordinary value)
+  | .assignVar ref visible writable value fits => .core (.assign ref visible writable value fits)
+  | .ret declared value fits => .core (.returnValue declared value fits)
+  | .ite condition yes no => .core (.ite condition yes.toBase no.toBase)
+  | .retVoid declared => .core (.returnVoid declared)
+  | .letMutable name ordinary written valid value fits =>
       .core (.letMutable name ordinary written valid value fits)
-  | .directCall call, _ => .core (.callDirect call)
-  | .bindDirect name ordinary written valid call, _ =>
-      .core (.bindCall name ordinary written valid call)
-  | .whileBounded (lo := lo) (hi := hi) condition bound _ nonnegative _ body, h =>
-      .core (.whileMeasure condition (measureOf bound nonnegative)
-        (body.toBase (by simpa only [Stmt.Translatable] using h)))
-  | .forRange (low := low) (high := high) name ordinary lo hi staticBounds _ body, h =>
+  | .directCall call => .core (.callDirect call)
+  | .bindDirect name ordinary written valid call => .core (.bindCall name ordinary written valid call)
+  | .whileBounded (lo := lo) (hi := hi) condition bound _ nonnegative _ body =>
+      .core (.whileMeasure condition (measureOf bound nonnegative) body.toBase)
+  | .forRange (low := low) (high := high) name ordinary lo hi staticBounds _ body =>
       .core (.forRange name ordinary lo hi staticBounds.1 staticBounds.2
         (Eq.mp (congrArg (fun s : Scope => BBraced result s) (by
           rw [rangeBinding_canonical name low high]))
-          (body.toBase (by simpa only [Stmt.Translatable] using h))))
-  | .tupleBind pattern annotation checked value, _ => .core (.letTuple pattern annotation checked value)
-  | .assignField ref visible writable field index written value fits, _ =>
+          body.toBase))
+  | .tupleBind pattern annotation checked value => .core (.letTuple pattern annotation checked value)
+  | .assignField ref visible writable field index written value fits =>
       .core (.assignField ref visible writable field index written value fits)
-  | .letMutableValue name ordinary value, _ => .core (.letMutableValue name ordinary value)
-  | .variantMatch value arms, _ => .core (.variantMatch value arms)
-  | .letOption mutable name ordinary carrier resolved value, _ =>
+  | .letMutableValue name ordinary value => .core (.letMutableValue name ordinary value)
+  | .variantMatch value arms => .core (.variantMatch value arms)
+  | .letOption mutable name ordinary carrier resolved value =>
       .core (.letOption mutable name ordinary.2 carrier resolved value)
-  | .retOption declared value, _ => .core (.returnOption declared value)
-  | .letRegion name _ region visible receiverOrdinary initializer, h =>
-      .memory (.letRegion name (by simpa only [Stmt.Translatable] using h)
-        region visible receiverOrdinary initializer)
-  | .forever label body, h =>
-      .core (.forever label (body.toBase (by simpa only [Stmt.Translatable] using h)))
-  | .access form, _ => form.toBase result
-  | .emit channel value visible, h =>
-      .external (.emit channel (Expr.variable value visible
-        (by simpa only [Stmt.Translatable] using h)))
-  | .release (lo := lo) (hi := hi) channel value visible _ _, h =>
-      .external (.release channel (Expr.variable value visible h.1)
-        value.binding.secret lo hi h.2)
-  | .narrowElse source visible publicSource lower upper ordered failure, _ =>
+  | .retOption declared value => .core (.returnOption declared value)
+  | .letRegion name ordinary region visible receiverOrdinary initializer =>
+      .memory (.letRegion name ordinary region visible receiverOrdinary initializer)
+  | .forever label body => .core (.forever label body.toBase)
+  | .access form => form.toBase result
+  | .emit channel value visible => .external (.emit channel value visible)
+  | .release channel value visible projection domain =>
+      .external (.release channel value visible projection domain)
+  | .narrowElse source visible publicSource lower upper ordered failure =>
       .core (.narrowElse source visible publicSource lower upper ordered failure)
 
-def Block.toBase : (b : Block result before after) → b.Translatable → BBlock result before after
-  | .done, _ => .done
-  | .step first rest, h => .step (first.toBase h.1) (rest.toBase h.2)
+def Block.toBase : Block result before after → BBlock result before after
+  | .done => .done
+  | .step first rest => .step first.toBase rest.toBase
 
-def BracedBlock.toBase : (b : BracedBlock result before) → b.Translatable → BBraced result before
-  | .braces body, h => .braces (body.toBase h)
+def BracedBlock.toBase : BracedBlock result before → BBraced result before
+  | .braces body => .braces body.toBase
 
 end
 
@@ -204,8 +158,8 @@ def Stmt.baseName : Stmt result before after → BName
   | .release .. => .release
   | .narrowElse .. => .narrowElse
 
-theorem toBase_entry (s : Stmt result before after) (h : s.Translatable) :
-    (s.toBase h).entry.name = s.baseName := by
+theorem toBase_entry (s : Stmt result before after) :
+    s.toBase.entry.name = s.baseName := by
   rw [BStmt.entry_name]
   cases s
   case access form =>
@@ -214,7 +168,6 @@ theorem toBase_entry (s : Stmt result before after) (h : s.Translatable) :
         BStmt.entryName, BMemory.entryName]
   all_goals
     simp only [Stmt.toBase, Stmt.baseName, Access.toBase, Access.baseName,
-      BStmt.entryName, BCore.entryName, BMemory.entryName, BExternal.entryName] <;>
-      try cases h
+      BStmt.entryName, BCore.entryName, BMemory.entryName, BExternal.entryName]
 
 end Gabbro.Core.Ast
