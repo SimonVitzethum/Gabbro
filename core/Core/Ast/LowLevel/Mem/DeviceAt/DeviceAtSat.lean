@@ -143,13 +143,19 @@ private theorem devHeldIndexStart (k : Katalog) (code : List MemInstruction) :
     heldDeviceSpaceIndex k.plattform.ziel
       (I.startzustand (memProgram k code) (devWitnessStart k)).2 entryContext 1 =
       some (0, ⟨⟨4096, 8192⟩, []⟩) := by
-  rfl
+  simp only [heldDeviceSpaceIndex, I.startzustand, memProgram, memUnit, Zustand.start, memBoot,
+    devWitnessStart, devWitnessExtent, List.idxOf?_cons, beq_self_eq_true, if_true,
+    List.getElem?_cons_zero, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
+    Bool.and_eq_true]
 
 private theorem devHeldSpace (k : Katalog) :
     heldDeviceSpace k.plattform.ziel
       (I.startzustand (memUnit k devWitnessOp) (devWitnessStart k)).2 entryContext 1 =
       some ⟨⟨4096, 8192⟩, []⟩ := by
-  rw [heldDeviceSpace, devHeldIndexStart k [devWitnessOp]]
+  change Option.map Prod.snd (heldDeviceSpaceIndex k.plattform.ziel
+    (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1) =
+    some ⟨⟨4096, 8192⟩, []⟩
+  rw [devHeldIndexStart k [devWitnessOp]]
   rfl
 
 def DeviceAtErfuellbarAussage : Prop := MemErfuellbarAussage .deviceAt
@@ -273,13 +279,16 @@ theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
     change heldDeviceSpace k.plattform.ziel
       (I.startzustand (memProgram k [.deviceAt 1 200 100 devLayoutName devWitnessHandler])
         (devWitnessStart k)).2 entryContext 1 = some space
-    rw [heldDeviceSpace, devHeldIndexStart k [.deviceAt 1 200 100 devLayoutName devWitnessHandler]]
+    change Option.map Prod.snd (heldDeviceSpaceIndex k.plattform.ziel
+      (I.startzustand (memProgram k [.deviceAt 1 200 100 devLayoutName devWitnessHandler])
+        (devWitnessStart k)).2 entryContext 1) = some space
+    rw [devHeldIndexStart k [.deviceAt 1 200 100 devLayoutName devWitnessHandler]]
     rfl
   have hout : ¬ (space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis) := by
     change ¬ (4096 ≤ 200 ∧ 300 ≤ 8192)
     omega
-  refine ⟨k.plattform.ziel, s, entryContext, 1, 200, 100, devLayoutName,
-    devWitnessHandler, space, hspace, hout, ?_⟩
+  refine ⟨k.plattform.ziel, s, entryContext, 1, 200, 100, devWitnessHandler,
+    devLayoutName, space, hspace, hout, ?_⟩
   refine ⟨{ (s.lokal entryContext) with result := some (.outside devWitnessHandler) }, ?_,
     rfl, rfl, rfl⟩
   change evaluateDeviceAt k.plattform.ziel s entryContext 1 200 100 devLayoutName
@@ -310,13 +319,19 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   · intro slot region held
     by_cases hslot : slot = 1
     · subst slot
-      have hspace : region = space := by
-        simpa only [heldDeviceSpace, heldDeviceSpaceIndex, List.idxOf?_cons, beq_self_eq_true,
-          if_true, List.getElem?_cons_zero, Option.map_some] using held
+      have hfound := devHeldIndexStart k [devWitnessOp]
+      change heldDeviceSpace k.plattform.ziel
+        (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 =
+        some region at held
+      rw [heldDeviceSpace, hfound] at held
+      have hspace : region = space := (Option.some.inj held).symm
       subst region
     · have noheld : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
-        simp only [heldDeviceSpace, heldDeviceSpaceIndex, List.idxOf?_cons,
-          beq_eq_false_iff_ne.mpr hslot, if_false, List.idxOf?_nil]
+        change heldDeviceSpace k.plattform.ziel
+          (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext slot = none
+        rw [heldDeviceSpace]
+        simp only [heldDeviceSpaceIndex, List.idxOf?_cons, beq_eq_false_iff_ne.mpr hslot,
+          if_false, List.idxOf?_nil]
       rw [nohold] at held
       cases held
     constructor
