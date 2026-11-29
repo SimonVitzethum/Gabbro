@@ -187,5 +187,6 @@ theorem numericDirectExecution_of_sound
         (.setzeRecordFeld source slot name labels types field) head required (by simp)
   | _ =>
       simp only [requiresNumericFacts, numericOperandDecoder, Option.isSome_none] at required
+      cases required
 
 end Gabbro.Core.Ast.InternalState
