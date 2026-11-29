@@ -2,8 +2,8 @@
   File:      core/Core/Speicher/Litmus/Lowering/X86Tso/Pfad.lean
   Subject:   Mapping source happens-before paths to target order: a source `hb` path becomes a
              path whose steps are either target program order or the image of a source
-             synchronises-with edge. The first step of each such segment is preserved by x86-TSO
-             program order, so a source `hb` cycle is a target `ghb` cycle and coherence lifts.
+             synchronises-with edge. Its first preserved-order segment is `ppo`; this lifts
+             coherence and rules out happens-before cycles.
 -/
 module
 
@@ -15,8 +15,7 @@ namespace Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
 
 variable {F E Ort Wert : Type} {H : Graph F Ort Wert} {G : Graph E Ort Wert} {g : F → E}
 
-/-- A target event is safe as the first node of a preserved-order step: it either does not write,
-    or it is a barrier (a LOCK'd update). -/
+/-- A target event is safe as the first node of a preserved-order step. -/
 def Gut (G : Graph E Ort Wert) (a : E) : Prop := ¬ G.schreibt a ∨ G.barriere a
 
 /-- The image of a source synchronises-with edge. -/
@@ -43,8 +42,8 @@ theorem vonHb (A : Abbildung H G g) {a b : F} (hh : H.hb a b) : PfadBild A (g a)
   induction hh with
   | single h =>
       rcases h with hp | hs
-      · exact .single (Or.inl ((A.po a b).1 hp))
-      · exact .single (Or.inr ⟨a, b, rfl, rfl, hs⟩)
+      · exact .single (Or.inl ((A.po _ _).1 hp))
+      · exact .single (Or.inr ⟨_, _, rfl, rfl, hs⟩)
   | tail hpre hstep ih =>
       apply ih.append
       rcases hstep with hp | hs
@@ -59,27 +58,33 @@ theorem zerlege (hw : G.Wohlgeformt) {a b : E} (p : PfadBild A a b) :
       rcases h with hp | hs
       · exact Or.inl hp
       · exact Or.inr ⟨_, _, Or.inl rfl, hs, Or.inl rfl⟩
-  | tail hpre hstep ih =>
-      rcases ih with hp | ⟨x, y, hax, hxy, hyb⟩
-      · rcases hstep with hp2 | hs
-        · exact Or.inl (hw.po_trans _ _ _ hp hp2)
-        · exact Or.inr ⟨_, _, Or.inr hp, hs, Or.inl rfl⟩
-      · rcases hstep with hp2 | hs
-        · refine Or.inr ⟨x, y, hax, hxy, ?_⟩
-          rcases hyb with rfl | hyb
-          · exact Or.inr (.single (Or.inl hp2))
-          · exact Or.inr (hyb.append (Or.inl hp2))
-        · refine Or.inr ⟨_, _, ?_, hs, Or.inl rfl⟩
-          have hay : G.po a y := by
-            rcases hax with rfl | hax
-            · exact hax
-            · exact hw.po_trans _ _ _ hax hp2
-          exact Or.inr hay
+  | tail h p' ih =>
+      rcases h with hp | hs
+      · rcases ih with hp' | ⟨x, y, hcx, hxy, hyb⟩
+        · exact Or.inl (hw.po_trans _ _ _ hp hp')
+        · refine Or.inr ⟨x, y, ?_, hxy, hyb⟩
+          rcases hcx with rfl | hcx
+          · exact Or.inr hp
+          · exact Or.inr (hw.po_trans _ _ _ hp hcx)
+      · rcases ih with hp' | ⟨x, y, hcx, hxy, hyb⟩
+        · refine Or.inr ⟨_, _, Or.inl rfl, hs, Or.inr ?_⟩
+          exact .single (Or.inl hp')
+        · refine Or.inr ⟨_, _, Or.inl rfl, hs, Or.inr ?_⟩
+          have hcb : PfadBild A _ b := by
+            rcases hcx with rfl | hcx
+            · have hcy : PfadBild A _ y := .single (Or.inr hxy)
+              rcases hyb with rfl | hyb
+              · exact hcy
+              · exact hcy.append hyb
+            · have hcy : PfadBild A _ y := .tail (Or.inl hcx) (.single (Or.inr hxy))
+              rcases hyb with rfl | hyb
+              · exact hcy
+              · exact hcy.append hyb
+          exact hcb
 
 end PfadBild
 
-/-- The target of a mapped synchronisation is safe as a first node: a strong read is not a write,
-    a synchronising fence becomes an invisible no-op, and an update is a barrier. -/
+/-- The target of a mapped synchronisation is safe as a first node. -/
 theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : Gut G b := by
   obtain ⟨x, y, rfl, rfl, hs⟩ := h
   obtain ⟨_, _, _, _, _, _, _, _, hschwanz⟩ := hs
@@ -91,8 +96,7 @@ theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : G
         rw [hzaun] at hlb
         contradiction)
     · by_cases hschr : H.schreibt y
-      · have hrmw : H.istRmw y := H.xtso_istRmw_von_schreibt_liest hschr hlb
-        exact Or.inr (A.rmw_barriere hrmw)
+      · exact Or.inr (A.rmw_barriere (H.xtso_istRmw_von_schreibt_liest hschr hlb))
       · exact Or.inl (fun hsw => hschr ((A.schreibt hzaun).2 hsw))
   · exact Or.inl (fun hsw => (A.zaun y hz.1).2.1 hsw)
 
@@ -111,8 +115,6 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
   | rmw _ hrfx _ ih =>
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
-
-end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
 
 /-- Program order from a safe node is preserved. -/
 theorem ppo_von_gut {a b : E} (hg : Gut G a) (hp : G.po a b) : G.ppo a b := by
@@ -169,32 +171,35 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
       exact G.ghb_trans (G.ghb_trans hxw hwr) (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
         (Or.inr (Or.inr (Or.inl hn')))))
 
-/-- A mapped path starting at a safe node is target global happens-before. -/
-mutual
-theorem lauf_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b c : E} (hpab : G.po a b)
-    (ha : Gut G a) (p : PfadBild A b c) : G.ghb a c := by
+/-- A mapped path lifts to global happens-before when a program-order prefix from a safe node
+    reaches its start. The recursion is on the path. -/
+theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b c : E}
+    (hp : a = b ∨ G.po a b) (ha : Gut G a) (p : PfadBild A b c) : G.ghb a c := by
   cases p with
   | single h =>
       rcases h with hpo | hsw
-      · exact G.ghb_von_ppo (ppo_von_gut ha (hk.wf.po_trans _ _ _ hpab hpo))
-      · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hpab)) (swBild_ghb A hk hsw)
+      · have hpoac : G.po a _ := by
+          rcases hp with rfl | hp
+          · exact hpo
+          · exact hk.wf.po_trans _ _ _ hp hpo
+        exact G.ghb_von_ppo (ppo_von_gut ha hpoac)
+      · rcases hp with rfl | hp
+        · exact swBild_ghb A hk hsw
+        · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (swBild_ghb A hk hsw)
   | tail h p' =>
       rcases h with hpo | hsw
-      · exact lauf_ghb A hk (hk.wf.po_trans _ _ _ hpab hpo) ha p'
-      · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hpab))
-          (G.ghb_trans (swBild_ghb A hk hsw) (pfbild_ghb A hk (swBild_gut_rechts A hsw) p'))
-theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (ha : Gut G a)
-    (p : PfadBild A a b) : G.ghb a b := by
-  cases p with
-  | single h =>
-      rcases h with hpo | hsw
-      · exact G.ghb_von_ppo (ppo_von_gut ha hpo)
-      · exact swBild_ghb A hk hsw
-  | tail h p' =>
-      rcases h with hpo | hsw
-      · exact lauf_ghb A hk hpo ha p'
-      · exact G.ghb_trans (swBild_ghb A hk hsw) (pfbild_ghb A hk (swBild_gut_rechts A hsw) p')
-end
+      · have hp' : a = _ ∨ G.po a _ := by
+          rcases hp with rfl | hp
+          · exact Or.inr hpo
+          · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
+        exact pfbild_ghb A hk hp' ha p'
+      · rcases hp with rfl | hp
+        · exact G.ghb_trans (swBild_ghb A hk hsw)
+            (pfbild_ghb A hk (Or.inl rfl) (swBild_gut_rechts A hsw) p')
+        · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
+            (G.ghb_trans (swBild_ghb A hk hsw)
+              (pfbild_ghb A hk (Or.inl rfl) (swBild_gut_rechts A hsw) p'))
+termination_by p
 
 /-- A source happens-before path lifts to target global happens-before when its start is safe or
     its endpoints have one location. -/
@@ -209,7 +214,7 @@ theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : F}
     have htail : d = g b ∨ G.ghb d (g b) := by
       rcases hdb with rfl | hdb
       · exact Or.inl rfl
-      · exact Or.inr (pfbild_ghb A hk (swBild_gut_rechts A hsw) hdb)
+      · exact Or.inr (pfbild_ghb A hk (Or.inl rfl) (swBild_gut_rechts A hsw) hdb)
     rcases hac with rfl | hpac
     · rcases htail with rfl | hdtail
       · exact hcd
@@ -228,3 +233,5 @@ theorem eco_ort (hk : G.XtsoKonsistent) {a b : E} (he : G.eco a b) : G.ort a = G
       · exact hk.wf.mo_ort _ _ hm
       · exact G.rb_ort hk.wf hr
   | tail h1 h2 ih1 ih2 => exact ih1.trans ih2
+
+end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
