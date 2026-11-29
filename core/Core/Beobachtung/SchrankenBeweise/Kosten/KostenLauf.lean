@@ -180,7 +180,7 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
           | absturz crash =>
             obtain ⟨_, _, _, _, rfl⟩ := crash
             exact fun _ => start p.eingang _ _ _
-          | iommu dma => rw [dma.lokal]; exact ih
+          | iommu dma => rw [dma.lokal]; exact ok
 
 /-- At every observed cut, all active and saved frames obey the cost limits if the
     three installing instructions have valid operands and site metadata. -/
