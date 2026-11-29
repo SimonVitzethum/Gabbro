@@ -135,9 +135,18 @@ private theorem findeKern_mem (source : UnitBody before after) {name : Identifie
       split at found
       · rename_i eqn
         have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
-        by simp [fnEq]
+        simpa only [alleFunktionen, fnEq] using (List.mem_cons_self : fn ∈ fn :: alleFunktionen rest)
       · exact List.mem_cons_of_mem fn (ih found)
-    | _ => simpa only [alleFunktionen] using ih found
+    | constant name ordinary written valid value staticValue fits =>
+      simpa only [alleFunktionen] using ih found
+    | record exported name fields valid distinct =>
+      simpa only [alleFunktionen] using ih found
+    | tagged exported name firstCase tailCases valid distinct =>
+      simpa only [alleFunktionen] using ih found
+    | table item => simpa only [alleFunktionen] using ih found
+    | effectGroup item => simpa only [alleFunktionen] using ih found
+    | environment name abi row secret => simpa only [alleFunktionen] using ih found
+    | asyncFunction args => simpa only [alleFunktionen] using ih found
 
 /-- The profiled prefix before a measure prologue has the same length as the
     emitted code prefix, for the declaration that owns the reached check. -/
@@ -180,6 +189,7 @@ theorem massPC_profile
         | none =>
           simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
             functionCode, measurePrologue, Fragment.leer, List.nil_append] at localPC
+          rw [← List.append_assoc] at localPC
           let header := functionInstruction before name params result false
             (functionCode result (none : Option (Measure (functionScope before params))) body)
             (declaredEffects effects)
@@ -187,7 +197,7 @@ theorem massPC_profile
             dsimp only [header, functionInstruction] at h
             cases h)
           have free := OhneMass.append headFree (OhneMass.append (braced_ohneMass body)
-            (OhneMass.single (fun (sl : Nat) h => by cases h)))
+            (OhneMass.single (b := .rueckVoid) (fun (sl : Nat) h => by cases h)))
           exact False.elim (OhneMass.not_at free localPC)
         | some m =>
           let header := functionInstruction before name params result (some m).isSome
@@ -195,6 +205,7 @@ theorem massPC_profile
           let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
           simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
             functionCode] at localPC
+          rw [← List.append_assoc] at localPC
           by_cases prologInside : pc < ([header] ++ (measurePrologue (some m)).code).length
           · rw [List.getElem?_append_left prologInside] at localPC
             have splitCode : [header] ++ (measurePrologue (some m)).code =
