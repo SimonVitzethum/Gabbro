@@ -353,6 +353,9 @@ theorem schedulerFair_bei_endlichen_antworten {H : Umgebung} {ρ : Lauf E}
           have reserved := (lauf.2.1.2 t).interrupt_reserviert pending.2.2.2.2
           have impossible : none = some k := reserved.1.symm.trans geleg
           cases impossible
+      | iommu _ _ =>
+        cases hstep' with
+        | iommu dma => cases dma.1.2.2.2.1.symm.trans geleg
       | absturz =>
         cases hstep' with
         | absturz crash =>
