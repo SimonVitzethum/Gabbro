@@ -92,9 +92,12 @@ private theorem dmaExampleValid : DmaValue.valid dmaExampleSessions dmaExampleVa
   unfold DmaValue.valid dmaExampleSessions dmaExampleValue dmaExampleSession dmaExampleDevice
   simp only [eq_self, if_true]
   refine ⟨⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩
-  · decide
-  · decide
-  · decide
+  · change 0 < (4096 : Nat)
+    omega
+  · change (0 : Nat) ≤ 0
+    omega
+  · change (0 : Nat) + 4096 ≤ 4096
+    omega
 
 def DmaAtErfuellbarAussage : Prop :=
   ∃ (value part : DmaValue) (offset length : Nat) (handler : Identifier),
