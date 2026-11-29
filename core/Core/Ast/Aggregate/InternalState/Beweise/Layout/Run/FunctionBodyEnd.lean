@@ -30,7 +30,7 @@ private theorem fbFunctionCodeLetzte {result} (measure : Option (Measure scope))
   have hidx : (((measurePrologue measure).code ++ (bracedBlock body).code) ++
       [Befehl.rueckVoid]).length - 1 =
       ((measurePrologue measure).code ++ (bracedBlock body).code).length := by
-    simp [List.length_append]
+    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_sub_cancel_right]
   rw [hidx]
   exact fbAppendLast
 
@@ -85,12 +85,15 @@ private theorem fbDeclLetzte (d : Decl before after) :
         (functionCode result measure body) (declaredEffects effects)
       let fc := (functionCode result measure body).code
       change ([head] ++ fc)[([head] ++ fc).length - 1]? = some Befehl.rueckVoid
-      have hl : ([head] ++ fc).length = fc.length + 1 := by simp
-      have hlHead : [head].length = 1 := by simp
+      have hl : ([head] ++ fc).length = fc.length + 1 := by
+        simp only [List.nil_append, List.length_cons]
+      have hlHead : [head].length = 1 := by
+        simp only [List.length_cons, List.length_nil, Nat.zero_add]
       have hpos : 0 < fc.length := by
         change 0 < ((measurePrologue measure).code ++ (bracedBlock body).code ++
           [Befehl.rueckVoid]).length
-        simp
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        omega
       rw [List.getElem?_append_right (by omega)]
       have hidx : ([head] ++ fc).length - 1 - [head].length = fc.length - 1 := by omega
       rw [hidx]
@@ -104,12 +107,16 @@ private theorem fbDeclLetzte (d : Decl before after) :
         (args.1.parameters.map fun p => (Parameter.written p).type)
         (writtenResult args.1.result) before.length (declaredEffects args.1.effects) poll
       change ([head] ++ poll.code)[([head] ++ poll.code).length - 1]? = some Befehl.rueckVoid
-      have hl : ([head] ++ poll.code).length = poll.code.length + 1 := by simp
-      have hlHead : [head].length = 1 := by simp
+      have hl : ([head] ++ poll.code).length = poll.code.length + 1 := by
+        simp only [List.nil_append, List.length_cons]
+      have hlHead : [head].length = 1 := by
+        simp only [List.length_cons, List.length_nil, Nat.zero_add]
       have hposPoll : 0 < poll.code.length := by
         change 0 < (asyncPollBody args.1.name
           (args.1.parameters.map fun p => (Parameter.written p).type) body).code.length
-        simp [asyncPollBody, asyncPollPrologue, AsyncColdCall.pollCode, Fragment.anhaengen]
+        simp only [asyncPollBody, asyncPollPrologue, AsyncColdCall.pollCode, Fragment.anhaengen,
+          List.length_append, List.length_cons, List.length_nil]
+        omega
       rw [List.getElem?_append_right (by omega)]
       have hidx : ([head] ++ poll.code).length - 1 - [head].length = poll.code.length - 1 := by omega
       rw [hidx]
