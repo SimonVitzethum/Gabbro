@@ -17,7 +17,11 @@ private theorem volleAufrufEbenen_letzte {kerne : List (Identifier × FunktionsK
       schaetzeAufrufebene kerne mid = some out := by
   induction n generalizing inner with
   | zero =>
-    exact ⟨inner, rfl, by simpa only [volleAufrufEbenen, Option.bind_eq_bind, Option.bind_some] using h⟩
+    cases hl : schaetzeAufrufebene kerne inner with
+    | none => simp only [volleAufrufEbenen, hl, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
+    | some m =>
+      refine ⟨inner, rfl, ?_⟩
+      simpa only [hl] using h
   | succ n ih =>
     simp only [volleAufrufEbenen] at h
     cases layer : schaetzeAufrufebene kerne inner with
@@ -29,7 +33,7 @@ private theorem volleAufrufEbenen_letzte {kerne : List (Identifier × FunktionsK
       simp only [volleAufrufEbenen, layer, Option.bind_eq_bind, Option.bind_some]
       exact vorlauf
 
-private theorem schaetzeAufrufebene_finite {kerne mid derived : KostenTabelle}
+private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × FunktionsKern)} {mid derived : KostenTabelle}
     (layer : schaetzeAufrufebene kerne mid = some derived)
     {name : Identifier} {kern : FunktionsKern} (member : (name, kern) ∈ kerne) :
     ∃ b, schaetzeBracedBlock (fun callee site => (mid.lookup callee).map (site + ·))
@@ -63,7 +67,7 @@ private theorem schaetzeAufrufebene_finite {kerne mid derived : KostenTabelle}
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
   induction l generalizing start with
-  | nil => simp only [List.foldl_nil]
+  | nil => exact Nat.le_refl start
   | cons e rest ih =>
     simp only [List.foldl_cons]
     exact (Nat.le_add_right start e.2.aktivierungen).trans (ih (start + e.2.aktivierungen))
