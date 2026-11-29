@@ -51,7 +51,7 @@ theorem seqBand_of_versorgung {code : List Befehl} {rows : KostenRestProfil}
   · intro b counts last seq
     obtain ⟨row, hrow, fest, paesse⟩ := ende b last seq
     refine ⟨row, ?_, paesse, seqWert_abfall fest paesse counts⟩
-    rw [List.getElem?_map, hrow]
+    rw [List.length_map, List.getElem?_map, hrow]
     rfl
   · intro nonempty
     obtain ⟨first, hfirst, bound, paesse⟩ := start nonempty
@@ -91,7 +91,7 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
         · rw [List.getElem?_append_left (by rw [len1]; omega)]
           exact hnext
       · have isLast : i = c1.length - 1 := by omega
-        obtain ⟨row, hrow, paesse, drop⟩ := ende1 b counts (by simpa only [isLast] using head) seq
+        obtain ⟨row, hrow, paesse, drop⟩ := ende1 b counts (by simpa only [isLast] using head1) seq
         obtain ⟨first, hfirst, bound, paesseFirst⟩ := start2 nonempty2
         refine ⟨row, first, ?_, ?_, ?_⟩
         · rw [List.getElem?_append_left (by rw [len1]; exact left)]
@@ -103,12 +103,12 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
           exact hfirst
         · have firstWert : first.wert counts ≤ footer1.wert counts := by
             simp only [KostenRestZeile.wert]
-            rw [paesseFirst, link.2]
-            have : (first.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum =
-                (footer1.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum := by rw [paesseFirst, link.2]
-            rw [this]
+            have hsum : (first.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum =
+                (footer1.paesse.map fun slot => (counts slot.1).getD 0 * slot.2).sum := by
+              rw [paesseFirst, link.2]
+            rw [hsum]
             omega
-          exact firstWert.trans drop
+          exact (Nat.add_le_add_right firstWert 1).trans drop
     · have lower : c1.length ≤ i := Nat.le_of_not_gt left
       have lowerRows : p1.length ≤ i := by omega
       have head2 : c2[i - c1.length]? = some b := by
@@ -118,7 +118,7 @@ theorem seqBand_append {c1 c2 : List Befehl} {p1 p2 : List (Option KostenRestOrt
         folge2 (i - c1.length) b counts (by omega) head2 seq
       refine ⟨row, next, ?_, ?_, drop⟩
       · rw [List.getElem?_append_right lowerRows]
-        exact hrow
+        simpa only [len1] using hrow
       · rw [List.getElem?_append_right (by omega)]
         have idx : i + 1 - p1.length = (i - c1.length) + 1 := by omega
         rw [idx]
