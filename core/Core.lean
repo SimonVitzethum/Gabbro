@@ -31,6 +31,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestprofilePositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
