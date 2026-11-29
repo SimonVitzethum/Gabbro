@@ -14,6 +14,7 @@ namespace Gabbro.Core.Ziel.Korrektheit.WaechterAnalyse
 
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Ast
+open Gabbro.Core.Maschine
 open Gabbro.Core.Aussenfrage
 
 /-- Binding a value read from memory poisons its target slot: either the value is written
@@ -56,27 +57,28 @@ theorem zugriffUebertrag_erfuellt (code : List Befehl) (z : Zugriffsform) (frame
   cases z with
   | lade ziel region index typ modus =>
       have hp := zugriffZiel_poison code (.lade ziel region index typ modus) ziel
-        (by simp only [Zugriffsform.zielSlots, List.mem_cons]) hmem
+        (by simp only [Zugriffsform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
       exact bindeGelesen_erfuellt code frame ziel typ gelesen h hp.1 hp.2
   | speichere region index quelle modus =>
       exact weiter_erfuellt code frame h
   | tausche ziel region index quelle typ modus =>
       have hp := zugriffZiel_poison code (.tausche ziel region index quelle typ modus) ziel
-        (by simp only [Zugriffsform.zielSlots, List.mem_cons]) hmem
+        (by simp only [Zugriffsform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
       exact bindeGelesen_erfuellt code frame ziel typ gelesen h hp.1 hp.2
   | vergleicheTausche ziel region index erwartet neu typ modus =>
       have hp := zugriffZiel_poison code (.vergleicheTausche ziel region index erwartet neu typ modus)
-        ziel (by simp only [Zugriffsform.zielSlots, List.mem_cons]) hmem
+        ziel (by simp only [Zugriffsform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
       exact bindeGelesen_erfuellt code frame ziel typ gelesen h hp.1 hp.2
   | holeUndAddiere ziel region index betrag typ modus =>
       have hp := zugriffZiel_poison code (.holeUndAddiere ziel region index betrag typ modus) ziel
-        (by simp only [Zugriffsform.zielSlots, List.mem_cons]) hmem
+        (by simp only [Zugriffsform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
       exact bindeGelesen_erfuellt code frame ziel typ gelesen h hp.1 hp.2
   | erwarte ziel region index erwartet typ modus =>
       by_cases hgl : gelesen = erwartet
-      · simp only [Zugriffsform.uebertrag, hgl, if_true]
+      · simp only [Zugriffsform.uebertrag]
+        rw [if_pos hgl]
         have hp := zugriffZiel_poison code (.erwarte ziel region index erwartet typ modus) ziel
-          (by simp only [Zugriffsform.zielSlots, List.mem_cons]) hmem
+          (by simp only [Zugriffsform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
         exact bindeGelesen_erfuellt code frame ziel typ gelesen h hp.1 hp.2
       · simp only [Zugriffsform.uebertrag, hgl, if_false]
         exact h
@@ -92,13 +94,13 @@ theorem fadenUebertrag_erfuellt (code : List Befehl) (f : Fadenform) (frame : Ra
   cases f with
   | starte ziel eintritt typ uebergabe =>
       have hp := fadenZiel_poison code (.starte ziel eintritt typ uebergabe) ziel
-        (by simp only [Fadenform.zielSlots, List.mem_cons]) hmem
+        (by simp only [Fadenform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
       exact bindeGelesen_erfuellt code frame ziel typ v h hp.1 hp.2
   | beende quelle =>
       exact halt_erfuellt code frame .fertig h
   | verbinde ziel kind typ =>
       have hp := fadenZiel_poison code (.verbinde ziel kind typ) ziel
-        (by simp only [Fadenform.zielSlots, List.mem_cons]) hmem
+        (by simp only [Fadenform.zielSlots, List.mem_cons, eq_self_iff_true, true_or]) hmem
       exact bindeGelesen_erfuellt code frame ziel typ v h hp.1 hp.2
   | wechsle kern kind =>
       exact weiter_erfuellt code frame h
