@@ -54,6 +54,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Dma.Value
 public import Core.Ast.LowLevel.Dma.Proofs
+public import Core.Ast.LowLevel.Cell.Proofs.Entries
 public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
 public import Core.Katalog.Rows.Aussage
