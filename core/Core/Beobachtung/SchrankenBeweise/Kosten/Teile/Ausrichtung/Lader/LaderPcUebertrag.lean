@@ -77,7 +77,8 @@ private theorem laderSpans_ende (tree : UnitBody before after) (off : Nat) :
 private theorem starte_auswerten (name : Identifier) (r : Rahmen) :
     ((Befehl.starte name).auswerten r).pc = r.pc ∨
       ((Befehl.starte name).auswerten r).funktion = some name := by
-  simp only [Befehl.auswerten, Rahmen.ruf, Id.run, pure, Pure.pure, Monad.toApplicative]
+  simp only [Befehl.auswerten, Rahmen.ruf, Rahmen.eintrittArgumente, Id.run, pure,
+    Pure.pure, Monad.toApplicative]
   repeat' first
     | exact Or.inl rfl
     | split
@@ -139,6 +140,12 @@ private theorem laderEinfach_pc {before after : Scope} (d : Decl before after)
       omega
   | asyncFunction args =>
       exfalso
+      have hpos : 0 < (asyncPollBody args.1.name
+          (args.1.parameters.map fun p => (Parameter.written p).type)
+          (functionCode args.1.result none args.1.body)).code.length := by
+        simp only [asyncFunctionFragment, Fragment.anhaengen, Fragment.einzel,
+          List.length_cons, List.length_append, List.length_nil]
+        omega
       simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
         Fragment.einzel, List.length_cons, List.length_append, List.length_singleton] at len1
       omega
@@ -191,26 +198,19 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
             have noRueck := step.1
             rcases step.2 r with adv | halted
             · rcases adv with ⟨lt, upper, preserves⟩
-              have outEq : out.pc = r.pc + ((expr 0 value).code.length - i) := by
-                rw [hout]
-                have pres := congrArg Rahmen.funktion preserves
-                simp only [Befehl.auswerten] at pres
-                omega
-              rw [rp] at outEq
               have upper' : out.pc ≤ pc + ((expr 0 value).code.length - i) := by
-                rw [outEq]
+                rw [← hout] at upper
+                rw [rp] at upper
+                exact upper
               have bandLe : band ≤ out.pc := by omega
               have bandHi : out.pc < band + (LaderDeclCode (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).length := by
-                rw [sp2] at upper'
-                simp only [LaderDeclCode] at upper'
+                simp only [LaderDeclCode]
+                rw [exprLen]
                 omega
-              exact ⟨sp, spMem, by omega, by omega⟩
+              exact ⟨sp, spMem, bandLe, bandHi⟩
             · have pcEq : out.pc = pc := by
-                rw [hout]
-                simp only [Befehl.auswerten] at halted
-                rw [Rahmen.halt] at halted
-                rw [rp]
-                omega
+                rw [hout, halted]
+                exact rp
               exact ⟨sp, spMem, by omega, by omega⟩
           · have declLen' : (decl (Decl.constant cn ordinary written valid value static fits : Decl sc0 sc1)).code.length =
                 (expr 0 value).code.length + 1 := exprLen
