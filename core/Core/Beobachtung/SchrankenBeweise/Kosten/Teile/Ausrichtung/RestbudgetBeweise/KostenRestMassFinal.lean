@@ -109,17 +109,20 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
       ((⟨0, []⟩ : KostenRestZeile).vor prolog).map some ++
         List.replicate ((bracedBlock kern.koerper.2.2).code.length + 1) none := by
     have prof := funProfile
-    dsimp only [prolog]
-    simpa only [funktionRestProfil] using prof
+    have prof2 : some (((⟨0, []⟩ : KostenRestZeile).vor prolog).map some ++
+        List.replicate ((bracedBlock kern.koerper.2.2).code.length + 1) none) = some functionRows := by
+      dsimp only [prolog]
+      simpa only [funktionRestProfil] using prof
+    exact (Option.some.inj prof2).symm
   have functionAt : functionRows[prolog]? = some none := by
     rw [functionRowsShape]
     rw [List.getElem?_append_right (by
       simp only [List.length_map, KostenRestZeile.vor_laenge])]
-    rw [List.getElem?_replicate (by
+    simp only [List.getElem?_replicate, if_pos (by
       simp only [List.length_map, KostenRestZeile.vor_laenge]
       omega)]
   have declLen : declRows.length = (unitBody u.2).code.length :=
-    (unitBodyRestProfil_band none (depth := 0) rfl 0 (1 + main + 1) u.2 declRows hdecls).laenge
+    (unitBodyRestProfil_band none (depth := 0) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have codeLen : (unitBody u.2).code.length = pre.length + prolog +
       (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
     rw [code]
