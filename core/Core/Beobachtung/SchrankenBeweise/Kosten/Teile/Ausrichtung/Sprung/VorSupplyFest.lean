@@ -12,7 +12,8 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
     same pass list. Unlike a value bound this is independent of the counter
     map, so it also covers generated loop rows. -/
 def UnterProfilFest (rows : KostenRestProfil) (tail : KostenRestZeile) : Prop :=
-  ∀ i row, rows[i]? = some row → row.fest ≤ tail.fest ∧ row.paesse = tail.paesse
+  ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row →
+    row.fest ≤ tail.fest ∧ row.paesse = tail.paesse
 
 theorem UnterProfilFest.nil (tail : KostenRestZeile) : UnterProfilFest [] tail := by
   intro i row found
