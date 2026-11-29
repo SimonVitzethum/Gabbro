@@ -6,6 +6,8 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
+public import Core.Sicherheit.Ref.Machine
+public import Core.Sicherheit.Ref.Properties
 public import Core.Katalog.Rows.Typen
 public import Core.Katalog.Rows.Semantik
 public import Core.Katalog.Rows.Beweise
@@ -21,7 +23,10 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KeinColonWert
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.SourceTypesNoColon
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.CallArgumentsNoColon
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.ProgramCallsScope
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.ProgramCallsClean
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KernInvariantRufe
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KernInvariantLaufOhneCheck
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.ProfilUpperFest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.IteSupplyFest
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
@@ -31,6 +36,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanElaborie
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanCode
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanEigenschaften
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ZielAusserhalbSpannen
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.AussenEigenschaft
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.AussenElaborierung
 public import Core.Ast.LowLevel.Auswahl.Flag
 public import Core.Ast.LowLevel.Auswahl.Baum
 public import Core.Ast.LowLevel.Auswahl.Beweise
