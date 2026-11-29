@@ -444,18 +444,17 @@ def TypLageWaehleVarianteAussage : Prop :=
     (hbranch : branches[tag]? = some (offset, binds))
     (sourceScope targetScope : Scope)
     (hlage : TypLage sourceScope r)
-    (hform : match binds with
-      | false => targetScope = sourceScope
-      | true =>
-          ∃ binding before, targetScope = binding :: before ∧ sourceScope = before ∧
-            ((∃ w : Wert binding.type, payload = some ⟨binding.type, w⟩) ∨
-              (payload = none ∧ anfangswert binding.type = none))),
+    (unbound : binds = false → targetScope = sourceScope)
+    (bound : binds = true →
+      ∃ binding before, targetScope = binding :: before ∧ sourceScope = before ∧
+        ((∃ w : Wert binding.type, payload = some ⟨binding.type, w⟩) ∨
+          (payload = none ∧ anfangswert binding.type = none))),
     TypLage targetScope
       ((Befehl.waehleVariante source name labels cases branches).auswerten r)
 
 theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
   intro r source name labels cases branches value tag payload offset binds
-    hdecoded hcase hbranch sourceScope targetScope hlage hform
+    hdecoded hcase hbranch sourceScope targetScope hlage unbound bound
   unfold Befehl.auswerten
   cases ht : (r.temp source).bind (wertAls (variantValueType name labels cases)) with
   | none => simp only [ht, reduceCtorEq] at hdecoded
@@ -468,12 +467,12 @@ theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
       simp only [Option.bind_some, Id.run]
       cases hbinds : binds with
       | false =>
-          simp only [hbinds, Bool.false_eq_true, if_false, Id.run] at hform ⊢
-          rw [hform]
+          simp only [hbinds, Bool.false_eq_true, if_false, Id.run] at ⊢
+          rw [unbound hbinds]
           exact hlage
       | true =>
-          simp only [hbinds, if_true, Id.run] at hform ⊢
-          rcases hform with ⟨binding, before, rfl, rfl, hhead⟩
+          simp only [hbinds, if_true, Id.run] at ⊢
+          rcases bound hbinds with ⟨binding, before, rfl, rfl, hhead⟩
           change TypLageL (binding :: before) (payload :: r.lokale)
           intro t ref
           cases ref with
