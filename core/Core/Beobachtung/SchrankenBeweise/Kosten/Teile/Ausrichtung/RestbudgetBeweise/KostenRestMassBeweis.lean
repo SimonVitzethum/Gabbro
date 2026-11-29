@@ -328,12 +328,12 @@ theorem massPC_profile
           · rename_i eqn
             have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
             have memRest : name ∈ alleFunktionen rest := findeKern_mem rest found
-            have nd : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+            have nd : fn.val ∉ (alleFunktionen rest).map Subtype.val ∧
+                ((alleFunktionen rest).map Subtype.val).Nodup := by
               simpa [alleFunktionen] using nodup
-            exact False.elim ((List.nodup_cons.mp nd).1 (by
+            exact False.elim (nd.1 (by
               rw [fnEq]
-              simpa only [List.mem_map] using
-                (show ∃ a, a ∈ alleFunktionen rest ∧ a.val = name.val from ⟨name, memRest, rfl⟩)))
+              exact List.mem_map_of_mem memRest))
           · rfl
         | constant name ordinary written valid value staticValue fits => rfl
         | record exported name fields valid distinct => rfl
