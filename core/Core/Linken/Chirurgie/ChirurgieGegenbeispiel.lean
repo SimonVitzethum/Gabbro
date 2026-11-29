@@ -17,10 +17,17 @@ open Gabbro.Core.Katalog
 
 /-- The guarded statement: `let q = 5 / 2;`. Its elaboration is the four instructions below; the
     division at position two reports the guard use `(5, 2)`. -/
+def divStmtNameBeweis : mainName.val ≠ "mut".toList := by
+  intro h
+  change (['m', 'a', 'i', 'n'] : List Char) = ['m', 'u', 't'] at h
+  cases h
+
+def divStmtDivisor : Divisor (2 : Int) 2 := Or.inl (by omega)
+
 def divStmt : Statement none [] :=
   ⟨[⟨mainName, quotientType (5 : Int) 5 2, false, false, false⟩],
-    Stmt.letValue mainName (by decide)
-      (Expr.div (Expr.lit 5) (Expr.lit 2) (Or.inl (by decide : (1 : Int) ≤ 2)))⟩
+    Stmt.letValue mainName divStmtNameBeweis
+      (Expr.div (Expr.lit 5) (Expr.lit 2) divStmtDivisor)⟩
 
 /-- The module carrying the guarded statement. It is a source module, so the plan links; it has
     neither a recorded entry nor a function definition, so it has no entry states. -/
@@ -34,17 +41,15 @@ def divPlan : Bauplan :=
 /-- The linked fragment's code. -/
 theorem divPlan_code : (verknuepfteFragmente divPlan).code =
     [.literal 0 5, .literal 1 2, .teilen 0, .binden mainName 0] := by
-  simp [divPlan, verknuepfteFragmente, bindefragmente, divModul, Modul.bindefragment,
-    Modul.fragment, Semantik.fragment, divStmt, stmt, expr, Fragment.anhaengen,
-    Fragment.mitScope, Fragment.mitGrenzen, Fragment.leer, Fragment.einzel]
+  rfl
 
 /-- The plan passes the declarative link check. -/
 theorem divPlan_ok : bauplanOk divPlan = true := by
-  decide
+  rfl
 
 /-- The plan is sealed: it has a single (last) module and no static jump. -/
 theorem divPlan_abgeschottet : kontrollflussAbgeschottet divPlan = true := by
-  decide
+  rfl
 
 /-- The plan links. -/
 theorem divPlan_linke : linke divPlan = some (verknuepfteFragmente divPlan) := by
@@ -54,35 +59,21 @@ theorem divPlan_linke : linke divPlan = some (verknuepfteFragmente divPlan) := b
 /-- The module's code is the elaborated statement. -/
 theorem divModul_code : divModul.fragment.code =
     [.literal 0 5, .literal 1 2, .teilen 0, .binden mainName 0] := by
-  simp [divModul, Modul.fragment, Modul.bindefragment, Semantik.fragment, divStmt, stmt,
-    expr, Fragment.anhaengen, Fragment.mitScope, Fragment.mitGrenzen, Fragment.einzel]
+  rfl
 
 /-- The module has no recorded entry. -/
 theorem divModul_eintritte (c : Kontext) : divModul.fragment.eintritte c = none := by
-  simp [divModul, Modul.fragment, Modul.bindefragment, Semantik.fragment, divStmt, stmt,
-    expr, Fragment.anhaengen, Fragment.mitScope, Fragment.mitGrenzen, Fragment.einzel]
+  rfl
 
 /-- The linked unit. -/
 def E_div : Ast.Semantik.Einheit := (verknuepfteFragmente divPlan).einheit .x86_64
 
-/-- No position of the linked code holds a function definition. -/
-theorem divPlan_keinDefiniere (i : Nat) :
-    ¬ ∃ ps res glob skip ms calls eff,
-      (verknuepfteFragmente divPlan).code[i]? =
-        some (.definiere mainName ps res glob skip ms calls eff) := by
-  rw [divPlan_code]
-  cases i with
-  | zero => simp
-  | succ i =>
-    cases i with
-    | zero => simp
-    | succ i =>
-      cases i with
-      | zero => simp
-      | succ i =>
-        cases i with
-        | zero => simp
-        | succ i => simp [List.getElem?_eq_none]
+/-- No instruction of the module is a function definition. -/
+theorem divModul_kein_definiere_befehl (b : Befehl) (hb : b ∈ divModul.fragment.code) :
+    b ≠ .definiere _ _ _ _ _ _ _ _ := by
+  rw [divModul_code] at hb
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+  rcases hb with rfl | rfl | rfl | rfl <;> intro h <;> cases h
 
 /-- The module has no entry program counter: neither a recorded entry nor a position behind a
     function definition. -/
@@ -91,31 +82,9 @@ theorem divModul_keinEintrittsPc (p : Nat) : ¬ EintrittsPc divModul p := by
   rcases h with ⟨c, hc⟩ | ⟨i, name, ps, res, glob, skip, ms, calls, eff, hcode, hp⟩
   · rw [divModul_eintritte c] at hc
     cases hc
-  · have hmem : divModul.fragment.code[i]? =
-        some (.definiere name ps res glob skip ms calls eff) := hcode
-    rw [divModul_code] at hmem
-    revert hmem
-    generalize name = n
-    generalize ps = params
-    generalize res = result
-    generalize glob = globals
-    generalize skip = over
-    generalize ms = measure
-    generalize calls = sites
-    generalize eff = effects
-    intro hmem
-    cases i with
-    | zero => simp at hmem
-    | succ i =>
-      cases i with
-      | zero => simp at hmem
-      | succ i =>
-        cases i with
-        | zero => simp at hmem
-        | succ i =>
-          cases i with
-          | zero => simp at hmem
-          | succ i => simp [List.getElem?_eq_none] at hmem
+  · have hmem : (.definiere name ps res glob skip ms calls eff) ∈ divModul.fragment.code :=
+      List.mem_of_getElem? hcode
+    exact (divModul_kein_definiere_befehl _ hmem) rfl
 
 /-- No state is an entry state of the module. -/
 theorem divModul_keinEintrittszustand (s : Zustand) : ¬ Eintrittszustand divModul s := by
