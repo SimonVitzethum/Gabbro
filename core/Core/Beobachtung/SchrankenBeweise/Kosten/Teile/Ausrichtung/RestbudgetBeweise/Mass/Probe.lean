@@ -43,7 +43,7 @@ private def probeUnit : Ast.Unit := by
     (fun _ h => (List.not_mem_nil h).elim), none,
     (.braces (.step (.directCall call) .done)), List.nodup_nil,
     (fun h => Bool.noConfusion h), none⟩, rfl⟩
-  let target : Decl [] [] := .function gName (directName_of_singleton (c := 'g') rfl) [⟨mainName, .bool, trivial, mainName_direct⟩]
+  let target : Decl [] [] := .function gName (directName_of_singleton (c := 'g') rfl) [⟨mainName, .bool, trivial, mainName_direct.1⟩]
     (some .bool) (by intro t h; cases List.mem_singleton.mp h; trivial) none
     (.braces (.step (.ret rfl .trueLit trivial) .done))
     (List.nodup_singleton _) (fun _ => rfl) none
@@ -51,7 +51,7 @@ private def probeUnit : Ast.Unit := by
 
 #eval! (programm probeUnit).code.length
 #eval! (programm probeUnit).code.map tag
-#eval! (programm probeUnit).code.filterMap (fun b => match b with | .definiere n _ _ _ skip _ _ _ => some (n.val, skip) | _ => none)
-#eval! (programm probeUnit).code.filterMap (fun b => match b with | .rufe n _ bind => some (n.val, bind) | _ => none)
+#eval! (programm probeUnit).code.filterMap (fun b => match b with | .definiere n _ _ _ skip _ _ _ => some (n.val.length, skip) | _ => none)
+#eval! (programm probeUnit).code.filterMap (fun b => match b with | .rufe n _ bind => some (n.val.length, bind.isSome) | _ => none)
 
 end Gabbro.Core.Beobachtung
