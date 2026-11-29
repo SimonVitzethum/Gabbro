@@ -14,22 +14,22 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-private def calleeName : Identifier :=
+def calleeName : Identifier :=
   keywordName 'g' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
-private def calleeOrdinary : directName calleeName :=
+def calleeOrdinary : directName calleeName :=
   directName_of_singleton (c := 'g') rfl
 
-private def callToCallee : DirectCall [] :=
+def callToCallee : DirectCall [] :=
   ⟨calleeName, calleeOrdinary, [⟨.bool, .trueLit⟩]⟩
 
-private def asyncMainArgs : Surface.AsyncFunctionArgs [] :=
+def asyncMainArgs : Surface.AsyncFunctionArgs [] :=
   ⟨⟨mainName, mainName_direct, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none,
     (.braces (.step (.directCall callToCallee) .done)),
     List.nodup_nil, (fun h => Bool.noConfusion h), none⟩, rfl⟩
 
-private def syncCallee : Decl [] [] :=
+def syncCallee : Decl [] [] :=
   .function calleeName calleeOrdinary
     [⟨mainName, .bool, trivial, mainName_direct.1⟩]
     (some .bool) (by intro t h; cases List.mem_singleton.mp h; trivial) none
@@ -44,11 +44,19 @@ def asyncMainWitnessUnit : Ast.Unit :=
 
 /-- The async declaration contributes no synchronous kernel for `main`. -/
 theorem asyncMainWitness_noKernel : findeKern asyncMainWitnessUnit.2 mainName = none := by
-  rfl
+  dsimp only [asyncMainWitnessUnit]
+  simp only [findeKern]
+  split
+  · rename_i same
+    have eqn := beq_iff_eq.mp same
+    have lengths := congrArg List.length eqn
+    simp only [calleeName, mainName, keywordName, List.length_cons, List.length_nil] at lengths
+    omega
+  · rfl
 
 /-- The frame after the two declaration headers of the witness have installed
      the function table, with the program counter at the `starte` instruction. -/
-private def asyncMainInstalled : Rahmen :=
+def asyncMainInstalled : Rahmen :=
   let code := (programm asyncMainWitnessUnit).code
   let installedMain := (code[0]?.getD Befehl.ende).auswerten (Rahmen.start [])
   (code[13]?.getD Befehl.ende).auswerten installedMain
