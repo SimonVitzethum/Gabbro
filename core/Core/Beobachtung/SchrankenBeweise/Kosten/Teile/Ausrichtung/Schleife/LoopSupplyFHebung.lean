@@ -168,8 +168,6 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         prologRows, prologPlaces, returnRow, Nat.add_assoc] using total
 
 
-/-- Every declaration other than an ordinary function emits only straight-line
-    instructions at the profile depth. -/
 /-- The profile of each declaration supplies the loop tests in its code. -/
 theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
     (continuation : KostenRestZeile) (tree : Decl before after)
