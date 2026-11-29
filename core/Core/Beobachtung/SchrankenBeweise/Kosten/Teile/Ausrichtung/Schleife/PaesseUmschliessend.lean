@@ -27,16 +27,17 @@ private theorem freiVor_le {pc pc' : Nat} {tail : KostenRestZeile}
   intro p mem
   exact Nat.lt_of_lt_of_le (h p mem) le
 
-private theorem get_append_split {α : Type} {a b : List α} {i : Nat} {x : α}
-    (h : (a ++ b)[i]? = some x) :
-    (i < a.length ∧ a[i]? = some x) ∨ (a.length ≤ i ∧ b[i - a.length]? = some x) := by
-  by_cases hi : i < a.length
-  · left
-    refine ⟨hi, ?_⟩
-    rwa [List.getElem?_append_left hi] at h
-  · right
-    refine ⟨Nat.le_of_not_gt hi, ?_⟩
-    rwa [List.getElem?_append_right (Nat.le_of_not_gt hi)] at h
+private theorem mem_index {α : Type} {l : List α} {x : α} (h : x ∈ l) :
+    ∃ i : Nat, l[i]? = some x := by
+  induction l with
+  | nil => cases h
+  | cons a l ih =>
+      simp only [List.mem_cons] at h
+      rcases h with h | h
+      · subst x
+        exact ⟨0, rfl⟩
+      · obtain ⟨i, hi⟩ := ih h
+        exact ⟨i + 1, by simpa only [List.getElem?_cons_succ] using hi⟩
 
 private theorem vor_paesse (tail : KostenRestZeile) (ticks : Nat) {row : KostenRestZeile}
     (h : row ∈ tail.vor ticks) : row.paesse = tail.paesse := by
@@ -52,13 +53,13 @@ private theorem kopf_paesse (tail : KostenRestZeile)
   let head := (schleifenRestZeilen tail test init cond body cleanup passes).1
   have hmem : row ∈ head := List.mem_of_getElem? h
   simp only [head, schleifenRestZeilen] at hmem
-  rw [List.mem_append] at hmem
+  rw [List.append_assoc] at hmem
+  simp only [List.mem_append, List.mem_singleton] at hmem
   rcases hmem with hmem | hmem
   · left
     rw [vor_paesse _ init hmem]
     rfl
-  · rw [List.mem_append, List.mem_singleton] at hmem
-    rcases hmem with hmem | rfl
+  · rcases hmem with hmem | rfl
     · right
       rw [vor_paesse _ cond hmem]
       rfl
@@ -96,8 +97,8 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       have headLen : head.length = init + cond + 1 := by
         simp only [head, schleifenRestZeilen, KostenRestZeile.vor, List.length_append,
           List.length_map, List.length_range, List.length_singleton]
-      have rowsLen : (head ++ bodyRows ++ [back]).length = head.length + bodyRows.length + 1 := by
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+      have rowsLen : ((head ++ bodyRows) ++ [back]).length = head.length + bodyRows.length + 1 := by
+        simp only [List.length_append, List.length_singleton]
       have backKeys : back.paesse = (test, bodyCost + 1 + cond + 1) :: tail.paesse := by
         simp only [back, back_paesse]
       have freiBody : FreiVor (pc + head.length) back := by
@@ -110,8 +111,11 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       have bodyBound := paesse_umschliessend_bracedBlock oracle body
         (pc + head.length) back freiBody bodyProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inHead, getHead⟩ | ⟨geHead, getTail⟩
-      · have hp := kopf_paesse tail test init cond bodyCost 0 (boundSchranke bound) getHead
+      have hmem : row ∈ ((head ++ bodyRows) ++ [back]) := List.mem_of_getElem? get
+      rw [List.append_assoc] at hmem
+      simp only [List.mem_append, List.mem_singleton] at hmem
+      rcases hmem with hmem | hrest
+      · have hp := kopf_paesse tail test init cond bodyCost 0 (boundSchranke bound) (mem_index hmem)
         rcases hp with hp | hp
         · rw [hp] at mem
           have lt := frei p mem
@@ -122,18 +126,11 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
           · omega
           · have lt := frei p mem
             omega
-      · rcases get_append_split getTail with ⟨inBody, getBody⟩ | ⟨geBody, getBack⟩
-        · have lt := bodyBound (i - head.length) row getBody p mem
+      · rcases hrest with hmem | rfl
+        · obtain ⟨j, getj⟩ := mem_index hmem
+          have lt := bodyBound j row getj p mem
           omega
-        · have backIdx : i - head.length - bodyRows.length = 0 := by
-            have within := (List.getElem?_eq_some_iff.mp getBack).1
-            simp only [List.length_singleton] at within
-            omega
-          have rowEq : row = back := by
-            rw [backIdx] at getBack
-            simpa only [List.getElem?_cons_zero] using getBack
-          subst row
-          rw [backKeys] at mem
+        · rw [backKeys] at mem
           simp only [List.mem_cons] at mem
           rcases mem with rfl | mem
           · omega
@@ -152,9 +149,9 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       have headLen : head.length = init + 1 := by
         simp only [head, schleifenRestZeilen, KostenRestZeile.vor, List.length_append,
           List.length_map, List.length_range, List.length_singleton, Nat.add_zero]
-      have rowsLen : (head ++ bodyRows ++ [back, tail.zahle 1]).length =
+      have rowsLen : ((head ++ bodyRows) ++ [back, tail.zahle 1]).length =
           head.length + bodyRows.length + 2 := by
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        simp only [List.length_append, List.length_cons, List.length_nil]
       have backKeys : back.paesse = (test, bodyCost + 1 + 0 + 1) :: tail.paesse := by
         simp only [back, back_paesse]
       have freiBody : FreiVor (pc + head.length) back := by
@@ -167,8 +164,11 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       have bodyBound := paesse_umschliessend_bracedBlock oracle body
         (pc + head.length) back freiBody bodyProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inHead, getHead⟩ | ⟨geHead, getTail⟩
-      · have hp := kopf_paesse tail test init 0 bodyCost 1 (forSchranke lower upper) getHead
+      have hmem : row ∈ ((head ++ bodyRows) ++ [back, tail.zahle 1]) := List.mem_of_getElem? get
+      rw [List.append_assoc] at hmem
+      simp only [List.mem_append, List.mem_singleton] at hmem
+      rcases hmem with hmem | hrest
+      · have hp := kopf_paesse tail test init 0 bodyCost 1 (forSchranke lower upper) (mem_index hmem)
         rcases hp with hp | hp
         · rw [hp] at mem
           have lt := frei p mem
@@ -179,33 +179,18 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
           · omega
           · have lt := frei p mem
             omega
-      · rcases get_append_split getTail with ⟨inBody, getBody⟩ | ⟨geBody, getEnd⟩
-        · have lt := bodyBound (i - head.length) row getBody p mem
+      · rcases hrest with hmem | hrest
+        · obtain ⟨j, getj⟩ := mem_index hmem
+          have lt := bodyBound j row getj p mem
           omega
-        · rcases get_append_split getEnd with ⟨inBack, getBack⟩ | ⟨geBack, getLast⟩
-          · have backIdx : i - head.length - bodyRows.length = 0 := by
-              have within := (List.getElem?_eq_some_iff.mp getBack).1
-              simp only [List.length_singleton] at within
-              omega
-            have rowEq : row = back := by
-              rw [backIdx] at getBack
-              simpa only [List.getElem?_cons_zero] using getBack
-            subst row
-            rw [backKeys] at mem
+        · rcases hrest with rfl | rfl
+          · rw [backKeys] at mem
             simp only [List.mem_cons] at mem
             rcases mem with rfl | mem
             · omega
             · have lt := frei p mem
               omega
-          · have lastIdx : i - head.length - bodyRows.length - 1 = 0 := by
-              have within := (List.getElem?_eq_some_iff.mp getLast).1
-              simp only [List.length_singleton] at within
-              omega
-            have rowEq : row = tail.zahle 1 := by
-              rw [lastIdx] at getLast
-              simpa only [List.getElem?_cons_zero] using getLast
-            subst row
-            have lt := frei p mem
+          · have lt := frei p mem
             omega
 
   | .ite condition yes no => by
@@ -216,12 +201,12 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       obtain ⟨yesCost, _, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       let headLen := (expr 0 condition).code.length + 1
+      let headRows := (tail.zahle (yesCost + 1 + noCost)).vor headLen
       let yesPc := pc + headLen
       let noPc := yesPc + yesRows.length + 1
-      have rowsLen : (((tail.zahle (yesCost + 1 + noCost)).vor headLen ++ yesRows) ++
-          [tail.zahle 1] ++ noRows).length =
+      have rowsLen : (((headRows ++ yesRows) ++ [tail.zahle 1]) ++ noRows).length =
           headLen + yesRows.length + 1 + noRows.length := by
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        simp only [List.length_append, List.length_singleton]
       have freiYes : FreiVor yesPc (tail.zahle 1) :=
         freiVor_le (freiVor_zahle (n := 1) frei) (by omega)
       have yesBound := paesse_umschliessend_bracedBlock oracle yes yesPc
@@ -229,26 +214,23 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       have freiNo : FreiVor noPc tail := freiVor_le frei (by omega)
       have noBound := paesse_umschliessend_bracedBlock oracle no noPc tail freiNo noProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inHead, getHead⟩ | ⟨geHead, getRest⟩
-      · have rowsEq := List.mem_of_getElem? getHead
-        rw [vor_paesse _ _ rowsEq] at mem
+      have hmem : row ∈ (((headRows ++ yesRows) ++ [tail.zahle 1]) ++ noRows) :=
+        List.mem_of_getElem? get
+      rw [List.append_assoc, List.append_assoc] at hmem
+      simp only [List.mem_append, List.mem_singleton] at hmem
+      rcases hmem with hmem | hrest
+      · rw [vor_paesse _ headLen hmem] at mem
         have lt := frei p mem
         omega
-      · rcases get_append_split getRest with ⟨inYes, getYes⟩ | ⟨geYes, getRest2⟩
-        · have lt := yesBound (i - headLen) row getYes p mem
+      · rcases hrest with hmem | hrest
+        · obtain ⟨j, getj⟩ := mem_index hmem
+          have lt := yesBound j row getj p mem
           omega
-        · rcases get_append_split getRest2 with ⟨inMid, getMid⟩ | ⟨geMid, getNo⟩
-          · have midIdx : i - headLen - yesRows.length = 0 := by
-              have within := (List.getElem?_eq_some_iff.mp getMid).1
-              simp only [List.length_singleton] at within
-              omega
-            have rowEq : row = tail.zahle 1 := by
-              rw [midIdx] at getMid
-              simpa only [List.getElem?_cons_zero] using getMid
-            subst row
-            have lt := frei p mem
+        · rcases hrest with rfl | hmem
+          · have lt := frei p mem
             omega
-          · have lt := noBound (i - headLen - yesRows.length - 1) row getNo p mem
+          · obtain ⟨j, getj⟩ := mem_index hmem
+            have lt := noBound j row getj p mem
             omega
 
   | .variantMatch value arms => by
@@ -257,19 +239,21 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       obtain ⟨armRows, armProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       let headLen := (expr 0 value).code.length + 1
+      let headRows := (tail.zahle armsCost).vor headLen
       let armPc := pc + headLen
-      have rowsLen : ((tail.zahle armsCost).vor headLen ++ armRows).length =
-          headLen + armRows.length := by
+      have rowsLen : (headRows ++ armRows).length = headLen + armRows.length := by
         simp only [List.length_append]
       have freiArms : FreiVor armPc tail := freiVor_le frei (by omega)
       have armsBound := paesse_umschliessend_arms oracle arms armPc tail freiArms armProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inHead, getHead⟩ | ⟨geHead, getArms⟩
-      · have rowsEq := List.mem_of_getElem? getHead
-        rw [vor_paesse _ _ rowsEq] at mem
+      have hmem : row ∈ (headRows ++ armRows) := List.mem_of_getElem? get
+      simp only [List.mem_append] at hmem
+      rcases hmem with hmem | hmem
+      · rw [vor_paesse _ headLen hmem] at mem
         have lt := frei p mem
         omega
-      · have lt := armsBound (i - headLen) row getArms p mem
+      · obtain ⟨j, getj⟩ := mem_index hmem
+        have lt := armsBound j row getj p mem
         omega
 
   | .forever label body => by
@@ -284,8 +268,8 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
       obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       intro i row get p mem
-      have rowsEq := List.mem_of_getElem? get
-      rw [vor_paesse _ _ rowsEq] at mem
+      have hmem := List.mem_of_getElem? get
+      rw [vor_paesse _ _ hmem] at mem
       have lt := frei p mem
       omega
 
@@ -317,10 +301,14 @@ theorem paesse_umschliessend_block (oracle : Identifier → Nat → Option Nat)
       have rightBound := paesse_umschliessend_block oracle rest (pc + left.length) tail
         freiRight rightProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inLeft, getLeft⟩ | ⟨geLeft, getRight⟩
-      · have lt := leftBound i row getLeft p mem
+      have hmem : row ∈ (left ++ right) := List.mem_of_getElem? get
+      simp only [List.mem_append] at hmem
+      rcases hmem with hmem | hmem
+      · obtain ⟨j, getj⟩ := mem_index hmem
+        have lt := leftBound j row getj p mem
         omega
-      · have lt := rightBound (i - left.length) row getRight p mem
+      · obtain ⟨j, getj⟩ := mem_index hmem
+        have lt := rightBound j row getj p mem
         omega
 
 theorem paesse_umschliessend_bracedBlock (oracle : Identifier → Nat → Option Nat)
@@ -340,18 +328,13 @@ theorem paesse_umschliessend_bracedBlock (oracle : Identifier → Nat → Option
       have innerBound := paesse_umschliessend_block oracle body pc (tail.zahle 1)
         freiInner innerProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inInner, getInner⟩ | ⟨geInner, getEnd⟩
-      · have lt := innerBound i row getInner p mem
+      have hmem : row ∈ (inner ++ [tail.zahle 1]) := List.mem_of_getElem? get
+      simp only [List.mem_append, List.mem_singleton] at hmem
+      rcases hmem with hmem | rfl
+      · obtain ⟨j, getj⟩ := mem_index hmem
+        have lt := innerBound j row getj p mem
         omega
-      · have endIdx : i - inner.length = 0 := by
-          have within := (List.getElem?_eq_some_iff.mp getEnd).1
-          simp only [List.length_singleton] at within
-          omega
-        have rowEq : row = tail.zahle 1 := by
-          rw [endIdx] at getEnd
-          simpa only [List.getElem?_cons_zero] using getEnd
-        subst row
-        have lt := frei p mem
+      · have lt := frei p mem
         omega
 
 theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
@@ -374,7 +357,7 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       cases same
       have rowsLen : ((left ++ [tail.zahle 1]) ++ right).length =
           left.length + 1 + right.length := by
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        simp only [List.length_append, List.length_singleton]
       have freiLeft : FreiVor pc (tail.zahle 1) := freiVor_zahle (n := 1) frei
       have leftBound := paesse_umschliessend_bracedBlock oracle body pc (tail.zahle 1)
         freiLeft leftProfile
@@ -382,21 +365,18 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       have rightBound := paesse_umschliessend_arms oracle rest (pc + left.length + 1)
         tail freiRight rightProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inLeft, getLeft⟩ | ⟨geLeft, getRest⟩
-      · have lt := leftBound i row getLeft p mem
+      have hmem : row ∈ ((left ++ [tail.zahle 1]) ++ right) := List.mem_of_getElem? get
+      rw [List.append_assoc] at hmem
+      simp only [List.mem_append, List.mem_singleton] at hmem
+      rcases hmem with hmem | hrest
+      · obtain ⟨j, getj⟩ := mem_index hmem
+        have lt := leftBound j row getj p mem
         omega
-      · rcases get_append_split getRest with ⟨inMid, getMid⟩ | ⟨geMid, getRight⟩
-        · have midIdx : i - left.length = 0 := by
-            have within := (List.getElem?_eq_some_iff.mp getMid).1
-            simp only [List.length_singleton] at within
-            omega
-          have rowEq : row = tail.zahle 1 := by
-            rw [midIdx] at getMid
-            simpa only [List.getElem?_cons_zero] using getMid
-          subst row
-          have lt := frei p mem
+      · rcases hrest with rfl | hmem
+        · have lt := frei p mem
           omega
-        · have lt := rightBound (i - left.length - 1) row getRight p mem
+        · obtain ⟨j, getj⟩ := mem_index hmem
+          have lt := rightBound j row getj p mem
           omega
   | .payload label binder ordinary body rest => by
       simp only [armsRestProfil] at profile
@@ -405,7 +385,7 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       cases same
       have rowsLen : ((left ++ [tail.zahle 2, tail.zahle 1]) ++ right).length =
           left.length + 2 + right.length := by
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        simp only [List.length_append, List.length_cons, List.length_nil]
       have freiLeft : FreiVor pc (tail.zahle 2) := freiVor_zahle (n := 2) frei
       have leftBound := paesse_umschliessend_bracedBlock oracle body pc (tail.zahle 2)
         freiLeft leftProfile
@@ -413,32 +393,22 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       have rightBound := paesse_umschliessend_arms oracle rest (pc + left.length + 2)
         tail freiRight rightProfile
       intro i row get p mem
-      rcases get_append_split get with ⟨inLeft, getLeft⟩ | ⟨geLeft, getRest⟩
-      · have lt := leftBound i row getLeft p mem
+      have hmem : row ∈ ((left ++ [tail.zahle 2, tail.zahle 1]) ++ right) :=
+        List.mem_of_getElem? get
+      rw [List.append_assoc] at hmem
+      simp only [List.mem_append, List.mem_singleton] at hmem
+      rcases hmem with hmem | hrest
+      · obtain ⟨j, getj⟩ := mem_index hmem
+        have lt := leftBound j row getj p mem
         omega
-      · rcases get_append_split getRest with ⟨inMid1, getMid1⟩ | ⟨geMid1, getRest2⟩
-        · have midIdx : i - left.length = 0 := by
-            have within := (List.getElem?_eq_some_iff.mp getMid1).1
-            simp only [List.length_singleton] at within
-            omega
-          have rowEq : row = tail.zahle 2 := by
-            rw [midIdx] at getMid1
-            simpa only [List.getElem?_cons_zero] using getMid1
-          subst row
-          have lt := frei p mem
+      · rcases hrest with rfl | hrest
+        · have lt := frei p mem
           omega
-        · rcases get_append_split getRest2 with ⟨inMid2, getMid2⟩ | ⟨geMid2, getRight⟩
-          · have midIdx : i - left.length - 1 = 0 := by
-              have within := (List.getElem?_eq_some_iff.mp getMid2).1
-              simp only [List.length_singleton] at within
-              omega
-            have rowEq : row = tail.zahle 1 := by
-              rw [midIdx] at getMid2
-              simpa only [List.getElem?_cons_zero] using getMid2
-            subst row
-            have lt := frei p mem
+        · rcases hrest with rfl | hmem
+          · have lt := frei p mem
             omega
-          · have lt := rightBound (i - left.length - 2) row getRight p mem
+          · obtain ⟨j, getj⟩ := mem_index hmem
+            have lt := rightBound j row getj p mem
             omega
   | .wildcard body nonempty shape => by
       simp only [armsRestProfil] at profile
