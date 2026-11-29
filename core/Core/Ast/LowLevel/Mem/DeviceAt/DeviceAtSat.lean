@@ -324,10 +324,10 @@ private theorem heldDeviceSpace_of_frame (k : Katalog) (space : MemRegion) (fram
     (hsp : frame.spaces = []) (hio : frame.ioSpaces = []) (c : Kontext) (s : MemState)
     (hlocal : s.lokal c = frame) :
     heldDeviceSpace k.plattform.ziel s c 1 = some space := by
-  rw [heldDeviceSpace, heldDeviceSpaceIndex, hlocal, hslots, hregs, hsp, hio]
-  simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
-    Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
-    Bool.and_eq_true, true_and]
+  rw [heldDeviceSpace, heldDeviceSpaceIndex, hlocal, hslots, hregs]
+  simp only [MemFrame.unreserved, hsp, hio, Adressraum.unreserved, List.all_nil,
+    Bool.and_eq_true, true_and, List.idxOf?_cons, beq_self_eq_true, if_true,
+    List.getElem?_cons_zero, Option.map_some]
 
 private theorem heldDeviceSpace_none_of_frame (k : Katalog) (frame : MemFrame)
     (hslots : frame.deviceSlots = [1]) (slot : Nat) (hidx : ([1] : List Nat).idxOf? slot = none)
