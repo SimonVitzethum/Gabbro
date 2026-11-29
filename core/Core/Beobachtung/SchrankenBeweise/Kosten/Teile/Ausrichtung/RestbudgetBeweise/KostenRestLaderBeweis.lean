@@ -25,35 +25,22 @@ private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
       asyncFunctionFragment, List.length_append, List.length_cons, List.length_nil,
       Nat.zero_add, Nat.add_zero] <;> omega
 
-private theorem vorProfile_ersterName {cont : KostenRestZeile} {len : Nat} (hpos : 0 < len)
-    {rows : List (Option KostenRestOrt)} {place : KostenRestOrt}
-    (profile : some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt)) (cont.vor len)) = some rows)
-    (slot : rows[0]? = some (some place)) : place.name = none := by
-  cases profile
-  simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ (by omega), Option.map_some] at slot
-  have eq := Option.some.inj (Option.some.inj slot)
-  subst place
-  rfl
-
-private theorem vorProfile_nichtleer {cont : KostenRestZeile} {len : Nat} (hpos : 0 < len)
+private theorem vorProfile_ersterSlot {cont : KostenRestZeile} {len : Nat} (hpos : 0 < len)
     {rows : List (Option KostenRestOrt)}
     (profile : some (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt)) (cont.vor len)) = some rows) :
-    rows ≠ [] := by
+    ∃ place, rows[0]? = some (some place) ∧ place.name = none := by
   cases profile
-  intro hempty
-  have hlen : (List.map (fun row => some (⟨none, row⟩ : KostenRestOrt)) (cont.vor len)).length = 0 := by
-    rw [hempty]
-    rfl
-  simp only [List.length_map, KostenRestZeile.vor, List.length_map, List.length_range] at hlen
-  omega
+  refine ⟨⟨none, cont.zahle len⟩, ?_, rfl⟩
+  simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ (by omega), Option.map_some]
 
-private theorem declRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
-    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
-    (rows : List (Option KostenRestOrt)) (place : KostenRestOrt)
-    (profile : declRestProfil inner pc cont d = some rows)
-    (slot : rows[0]? = some (some place)) : place.name = none :=
+private theorem declRestProfil_ersterSlot {before after : Scope} (inner : Option KostenTabelle)
+    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after) :
+    ∀ {rows : List (Option KostenRestOrt)},
+      declRestProfil inner pc cont d = some rows →
+      ∃ place, rows[0]? = some (some place) ∧ place.name = none :=
   match d with
   | Decl.function name ordinary params result valid decreases body distinct returns effects => by
+    intro rows profile
     change (funktionRestProfil inner (pc + 1) decreases body).bind
       (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
         frows.map (Option.map (KostenRestOrt.mk (some name))))) = some rows at profile
@@ -62,75 +49,34 @@ private theorem declRestProfil_ersterName {before after : Scope} (inner : Option
     | some frows =>
       simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at profile
       cases profile
-      simp only [List.getElem?_cons_zero] at slot
-      have eq := Option.some.inj (Option.some.inj slot)
-      subst place
-      rfl
-  | Decl.constant name ordinary written valid value static fits => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.constant name ordinary written valid value static fits))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-  | Decl.record exported name fields valid distinct => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.record exported name fields valid distinct))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-  | Decl.tagged exported name first tail valid distinct => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.tagged exported name first tail valid distinct))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-  | Decl.table item => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.table item))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-  | Decl.effectGroup item => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.effectGroup item))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-  | Decl.environment name abi row secret => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.environment name abi row secret))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-  | Decl.asyncFunction args => by
-    apply vorProfile_ersterName (decl_code_pos (Decl.asyncFunction args))
-    · simpa only [declRestProfil] using profile
-    · exact slot
-
-private theorem declRestProfil_nichtleer {before after : Scope} (inner : Option KostenTabelle)
-    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
-    {rows : List (Option KostenRestOrt)} (profile : declRestProfil inner pc cont d = some rows) :
-    rows ≠ [] := by
-  cases d with
-  | function name ordinary params result valid decreases body distinct returns effects =>
-    change (funktionRestProfil inner (pc + 1) decreases body).bind
-      (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
-        frows.map (Option.map (KostenRestOrt.mk (some name))))) = some rows at profile
-    cases hf : funktionRestProfil inner (pc + 1) decreases body with
-    | none => simp only [hf, Option.bind_eq_bind, Option.bind_none] at profile; cases profile
-    | some frows =>
-      simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at profile
-      cases profile
-      intro hnil
-      cases hnil
-  | Decl.constant name ordinary written valid value static fits =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.constant name ordinary written valid value static fits))
+      exact ⟨⟨none, cont.zahle 1⟩, by simp only [List.getElem?_cons_zero], rfl⟩
+  | constant name ordinary written valid value static fits => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.constant name ordinary written valid value static fits))
     simpa only [declRestProfil] using profile
-  | Decl.record exported name fields valid distinct =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.record exported name fields valid distinct))
+  | record exported name fields valid distinct => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.record exported name fields valid distinct))
     simpa only [declRestProfil] using profile
-  | Decl.tagged exported name first tail valid distinct =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.tagged exported name first tail valid distinct))
+  | tagged exported name first tail valid distinct => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.tagged exported name first tail valid distinct))
     simpa only [declRestProfil] using profile
-  | Decl.table item =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.table item))
+  | table item => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.table item))
     simpa only [declRestProfil] using profile
-  | Decl.effectGroup item =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.effectGroup item))
+  | effectGroup item => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.effectGroup item))
     simpa only [declRestProfil] using profile
-  | Decl.environment name abi row secret =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.environment name abi row secret))
+  | environment name abi row secret => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.environment name abi row secret))
     simpa only [declRestProfil] using profile
-  | Decl.asyncFunction args =>
-    apply vorProfile_nichtleer (decl_code_pos (Decl.asyncFunction args))
+  | asyncFunction args => by
+    intro rows profile
+    apply vorProfile_ersterSlot (decl_code_pos (Decl.asyncFunction args))
     simpa only [declRestProfil] using profile
 
 theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
@@ -158,26 +104,22 @@ theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
       cases left with
       | nil => exact (hnonempty rfl).elim
       | cons firstRow leftRest =>
-        have hrightProfile : (unitBodyRestProfil inner (0 + (firstRow :: leftRest).length)
-            (1 + main + 1) rest).bind (fun right => some ((firstRow :: leftRest) ++ right)) =
-            some declRows := by
+        obtain ⟨place, hslot, hname⟩ := declRestProfil_ersterSlot inner 0 cont first hleft
+        have hrightProfile : (unitBodyRestProfil inner (0 + left.length) (1 + main + 1) rest).bind
+            (fun right => some (left ++ right)) = some declRows := by
           simpa only [hleft, Option.bind_eq_bind, Option.bind_some] using hdeclProfile
-        cases hright : unitBodyRestProfil inner (0 + (firstRow :: leftRest).length)
-            (1 + main + 1) rest with
+        cases hright : unitBodyRestProfil inner (0 + left.length) (1 + main + 1) rest with
         | none => simp only [hright, Option.bind_eq_bind, Option.bind_none] at hrightProfile; cases hrightProfile
         | some rightRows =>
           simp only [hright, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at hrightProfile
           cases hrightProfile
-          cases firstRow with
-          | none =>
-            simp only [List.cons_append, List.getElem?_cons_zero]
-            rintro ⟨place, h, _⟩
-            cases h
-          | some place =>
-            have hname := declRestProfil_ersterName inner 0 cont first
-              (some place :: leftRest) place hleft (rfl : (some place :: leftRest)[0]? = some (some place))
-            refine ⟨place, ?_, hname⟩
-            simp only [List.cons_append, List.getElem?_cons_zero]
+          have hleftPos : 0 < left.length := by
+            cases left with
+            | nil => simp only [List.getElem?_nil] at hslot; cases hslot
+            | cons _ _ => simp only [List.length_cons, Nat.succ_pos]
+          refine ⟨place, ?_, hname⟩
+          rw [← List.append_assoc, List.getElem?_append_left hleftPos]
+          exact hslot
 
 theorem kostenRestAmOrt_null_definiert {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)}
