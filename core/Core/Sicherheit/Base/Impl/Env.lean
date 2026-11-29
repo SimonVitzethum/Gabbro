@@ -193,19 +193,19 @@ theorem BCore.bindings_append {result : Option (Ty .value)} {before after : Scop
 
 theorem BMemory.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BMemory result before after) : after = BMemory.bindings form ++ before := by
-  cases form <;> rfl
+  cases form <;> simp only [BMemory.bindings] <;> rfl
 
 theorem BConcurrency.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BConcurrency result before after) : after = BConcurrency.bindings form ++ before := by
-  cases form <;> rfl
+  cases form <;> simp only [BConcurrency.bindings] <;> rfl
 
 theorem BExternal.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BExternal result before after) : after = BExternal.bindings form ++ before := by
-  cases form <;> rfl
+  cases form <;> simp only [BExternal.bindings] <;> rfl
 
 theorem BSecurity.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BSecurity result before after) : after = BSecurity.bindings form ++ before := by
-  cases form <;> rfl
+  cases form <;> simp only [BSecurity.bindings] <;> rfl
 
 end
 
