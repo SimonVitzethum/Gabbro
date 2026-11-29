@@ -1,12 +1,12 @@
 /-
-  File:      core/Core/Beobachtung/SchrankenBeweise/Kosten/Teile/Ausrichtung/Sprung/RufSupplyKostenUnit.lean
+  File:      core/Core/Beobachtung/SchrankenBeweise/Kosten/Teile/Ausrichtung/Sprung/RufSupplyKosten/Unit.lean
   Subject:   The estimator-cost supply relation at function, declaration, unit
              body and unit level. Declaration rows use the inner activation
              layer; the two loader rows use the unit's own layer.
 -/
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupplyKostenBau2
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupplyKosten.Bau2
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Orte
 
 @[expose] public section
