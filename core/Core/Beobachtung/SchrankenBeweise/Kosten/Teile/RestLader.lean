@@ -45,7 +45,7 @@ theorem startRahmenFelder {P : Plattform} {u : UnitMitSchranken} {h : Umgebung}
       (s.lokal eintritt).funktion = none ∧ (s.lokal eintritt).zaehler = (fun _ => none) ∧
       (s.lokal eintritt).stopp = none ∧ (s.lokal eintritt).rueckgabe = none := by
   subst a
-  obtain ⟨platform, regions, frame⟩ := segment.startRahmen run cut
+  obtain ⟨platform, regions, kanaele, frame⟩ := segment.startRahmen run cut
   rw [frame]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 

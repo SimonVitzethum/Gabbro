@@ -451,15 +451,15 @@ theorem EintrittSegmentAussage.startRahmen {P : Plattform} {u : UnitMitSchranken
     (segment : EintrittSegmentAussage P u ρ a b)
     (run : Laeufe (einheitMitSchranken P u) h ρ)
     (cut : ρ.zeit.zustand a = some s) :
-    ∃ platform regions, s.lokal eintritt =
+    ∃ platform regions kanaele, s.lokal eintritt =
       { Rahmen.start (fragment .unit u.baum).eingang with
-        platform := platform, arrivalRegions := regions } := by
+        platform := platform, arrivalRegions := regions, kanaele := kanaele } := by
   let p := fragment .unit u.baum
   let limits := schrankenAusDeklaration u.deklaration
   rcases segment.2.2 with initial | ⟨spurv, positive, crash⟩
   · subst a
     have started := (p.laden_start P limits (run.anfang.symm.trans cut)).1
-    refine ⟨P, ρ.start.regions, ?_⟩
+    refine ⟨P, ρ.start.regions, p.oeffentlicheKanaele ρ.start, ?_⟩
     rw [started]
     rfl
   · have nextTime : a - 1 + 1 = a := by omega
@@ -476,7 +476,7 @@ theorem EintrittSegmentAussage.startRahmen {P : Plattform} {u : UnitMitSchranken
         | absturz reset =>
           cases label
           obtain ⟨_, _, _, _, rfl⟩ := reset
-          exact ⟨_, _, rfl⟩
+          exact ⟨_, _, _, rfl⟩
         | kontext _ _ _ _ | antwort _ _ | interrupt _ _ | iommu _ => cases label
 
 end Gabbro.Core.Beobachtung
