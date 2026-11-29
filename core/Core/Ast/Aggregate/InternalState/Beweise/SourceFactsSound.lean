@@ -89,7 +89,10 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
           have hforward : p.code.all vorwaertsBefehl = true := by
             change forward = true
             have hb : forward && !whole.any NumericFact.check = true := hcond
-            cases hfwd : forward <;> simp [hfwd] at hb ⊢
+            cases hfwd : forward with
+            | false =>
+                simp only [hfwd, Bool.false_and, Bool.false_eq_true] at hb
+            | true => rfl
           refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr ⟨rfl, hforward⟩⟩
           simpa [pref, heq] using hpref
 
@@ -102,7 +105,8 @@ private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
     fact.Describes (Span.index g.zahl.wert count) := by
   unfold guardedNumericFact at hfact
   cases hlook : umgebungInt code (base + 1) with
-  | none => simp [hlook] at hfact
+  | none => simp only [guardedNumericFact, hlook, Option.bind_eq_bind,
+      Option.bind_none, reduceCtorEq] at hfact
   | some pair =>
       obtain ⟨lo, hi⟩ := pair
       simp only [hlook, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
@@ -120,11 +124,13 @@ private theorem textIndexGuardedDescribes (code : List Befehl) (frame : Rahmen)
     fact.Describes (Span.index g.zahl.wert text.bytes.size) := by
   unfold guardedNumericFact at hfact
   cases hT : umgebungText code base with
-  | none => simp [hT] at hfact
+  | none => simp only [guardedNumericFact, hT, Option.bind_eq_bind,
+      Option.bind_none, reduceCtorEq] at hfact
   | some pairT =>
       obtain ⟨minLength, maxLength⟩ := pairT
       cases hI : umgebungInt code (base + 1) with
-      | none => simp [hT, hI] at hfact
+      | none => simp only [guardedNumericFact, hT, hI, Option.bind_eq_bind,
+        Option.bind_none, reduceCtorEq] at hfact
       | some pairI =>
           obtain ⟨lo, hi⟩ := pairI
           simp only [hT, hI, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
@@ -145,15 +151,18 @@ private theorem substringGuardedDescribes (code : List Befehl) (frame : Rahmen)
     fact.Describes ⟨first.zahl.wert, last.zahl.wert, text.bytes.size⟩ := by
   unfold guardedNumericFact at hfact
   cases hT : umgebungText code base with
-  | none => simp [hT] at hfact
+  | none => simp only [guardedNumericFact, hT, Option.bind_eq_bind,
+      Option.bind_none, reduceCtorEq] at hfact
   | some pairT =>
       obtain ⟨minLength, maxLength⟩ := pairT
       cases hF : umgebungInt code (base + 1) with
-      | none => simp [hT, hF] at hfact
+      | none => simp only [guardedNumericFact, hT, hF, Option.bind_eq_bind,
+        Option.bind_none, reduceCtorEq] at hfact
       | some pairF =>
           obtain ⟨loFirst, hiFirst⟩ := pairF
           cases hL : umgebungInt code (base + 2) with
-          | none => simp [hT, hF, hL] at hfact
+          | none => simp only [guardedNumericFact, hT, hF, hL, Option.bind_eq_bind,
+          Option.bind_none, reduceCtorEq] at hfact
           | some pairL =>
               obtain ⟨loLast, hiLast⟩ := pairL
               simp only [hT, hF, hL, Option.bind_eq_bind, Option.bind_some, pure, Option.pure_def,
@@ -167,7 +176,7 @@ private theorem tempOfTextBind {capacity : Nat} {frame : Rahmen} {base : Nat}
     (h : (frame.temp base).bind (wertAls (.text capacity)) = some text) :
     ∃ d, frame.temp base = some d ∧ wertAls (.text capacity) d = some text := by
   cases htemp : frame.temp base with
-  | none => simp [htemp] at h
+  | none => simp only [htemp, Option.bind_none, reduceCtorEq] at h
   | some d =>
       have h' : wertAls (.text capacity) d = some text := by
         rw [htemp] at h
