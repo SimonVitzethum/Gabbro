@@ -98,8 +98,7 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
         rw [hb, hrows]
         simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     | d =>
-        cases d <;> exact ⟨(cont.vor (decl d).code.length).map (fun row => some ⟨none, row⟩), by
-          simp only [declRestProfil]⟩
+        cases d <;> simp only [declRestProfil]
     obtain ⟨left, hleft⟩ := hfirst
     have restFinite : ∀ name kern, (name, kern) ∈ funktionsKerne rest →
         ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
