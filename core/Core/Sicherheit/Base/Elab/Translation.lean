@@ -61,7 +61,7 @@ def Stmt.Translatable : Stmt result before after → Prop
   | .retVoid .. => True
   | .letMutable .. => True
   | .directCall .. => True
-  | .bindDirect .. => False
+  | .bindDirect .. => True
   | .whileBounded _ _ _ _ _ body => body.Translatable
   | .forRange _ _ _ _ _ _ body => body.Translatable
   | .tupleBind .. => True
@@ -69,14 +69,14 @@ def Stmt.Translatable : Stmt result before after → Prop
   | .letMutableValue .. => True
   | .variantMatch .. => True
   | .letOption .. => True
-  | .retOption .. => False
+  | .retOption .. => True
   | .letRegion name .. => ordinaryLocal name
-  | .forever label body => (∃ name, label = some name) ∧ body.Translatable
+  | .forever _ body => body.Translatable
   | .access .. => True
   | .emit _ value _ => ordinaryLocal value.binding.name
   | .release (lo := lo) (hi := hi) _ value _ _ _ =>
       ordinaryLocal value.binding.name ∧ lo ≤ hi
-  | .narrowElse .. => False
+  | .narrowElse .. => True
 
 def Block.Translatable : Block result before after → Prop
   | .done => True
@@ -134,7 +134,8 @@ def Stmt.toBase : (s : Stmt result before after) → s.Translatable → BStmt re
   | .letMutable name ordinary written valid value fits, _ =>
       .core (.letMutable name ordinary written valid value fits)
   | .directCall call, _ => .core (.callDirect call)
-  | .bindDirect .., h => False.elim (by simpa only [Stmt.Translatable] using h)
+  | .bindDirect name ordinary written valid call, _ =>
+      .core (.bindCall name ordinary written valid call)
   | .whileBounded (lo := lo) (hi := hi) condition bound _ nonnegative _ body, h =>
       .core (.whileMeasure condition (measureOf bound nonnegative)
         (body.toBase (by simpa only [Stmt.Translatable] using h)))
@@ -150,12 +151,12 @@ def Stmt.toBase : (s : Stmt result before after) → s.Translatable → BStmt re
   | .variantMatch value arms, _ => .core (.variantMatch value arms)
   | .letOption mutable name ordinary carrier resolved value, _ =>
       .core (.letOption mutable name ordinary.2 carrier resolved value)
-  | .retOption .., h => False.elim (by simpa only [Stmt.Translatable] using h)
+  | .retOption declared value, _ => .core (.returnOption declared value)
   | .letRegion name _ region visible receiverOrdinary initializer, h =>
       .memory (.letRegion name (by simpa only [Stmt.Translatable] using h)
         region visible receiverOrdinary initializer)
-  | .forever _ body, h =>
-      .core (.forever h.1.choose (body.toBase (by simpa only [Stmt.Translatable] using h.2)))
+  | .forever label body, h =>
+      .core (.forever label (body.toBase (by simpa only [Stmt.Translatable] using h)))
   | .access form, _ => form.toBase result
   | .emit channel value visible, h =>
       .external (.emit channel (Expr.variable value visible
@@ -163,7 +164,8 @@ def Stmt.toBase : (s : Stmt result before after) → s.Translatable → BStmt re
   | .release (lo := lo) (hi := hi) channel value visible _ _, h =>
       .external (.release channel (Expr.variable value visible h.1)
         value.binding.secret lo hi h.2)
-  | .narrowElse .., h => False.elim (by simpa only [Stmt.Translatable] using h)
+  | .narrowElse source visible publicSource lower upper ordered failure, _ =>
+      .core (.narrowElse source visible publicSource lower upper ordered failure)
 
 def Block.toBase : (b : Block result before after) → b.Translatable → BBlock result before after
   | .done, _ => .done
@@ -186,7 +188,7 @@ def Stmt.baseName : Stmt result before after → BName
   | .retVoid .. => .returnVoid
   | .letMutable .. => .letMutable
   | .directCall .. => .callDirect
-  | .bindDirect .. => .callDirect
+  | .bindDirect .. => .bindCall
   | .whileBounded .. => .whileMeasure
   | .forRange .. => .forRange
   | .tupleBind .. => .letTuple
@@ -194,13 +196,13 @@ def Stmt.baseName : Stmt result before after → BName
   | .letMutableValue .. => .letMutableValue
   | .variantMatch .. => .variantMatch
   | .letOption .. => .letOption
-  | .retOption .. => .returnVoid
+  | .retOption .. => .returnOption
   | .letRegion .. => .letRegion
   | .forever .. => .forever
   | .access form => form.baseName
   | .emit .. => .emit
   | .release .. => .release
-  | .narrowElse .. => .letImmutable
+  | .narrowElse .. => .narrowElse
 
 theorem toBase_entry (s : Stmt result before after) (h : s.Translatable) :
     (s.toBase h).entry.name = s.baseName := by

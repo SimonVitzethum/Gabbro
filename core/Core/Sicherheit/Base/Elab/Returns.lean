@@ -20,6 +20,7 @@ def BCore.returns : BCore result before after → Bool
   | .forever .. => true
   | .returnValue .. => true
   | .returnVoid .. => true
+  | .returnOption .. => true
   | _ => false
 
 def BBlock.returns : BBlock result before after → Bool
@@ -50,7 +51,7 @@ mutual
     | .retVoid .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .letMutable .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .directCall .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
-    | .bindDirect .., h => False.elim (by simpa only [Stmt.Translatable] using h)
+    | .bindDirect .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .whileBounded .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .forRange .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .tupleBind .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
@@ -59,13 +60,13 @@ mutual
     | .variantMatch .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .letOption .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .forever .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
-    | .retOption .., h => False.elim (by simpa only [Stmt.Translatable] using h)
+    | .retOption .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .letRegion .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns]
     | .access form, _ => by
       cases form <;> simp only [Stmt.toBase, Stmt.returns, BStmt.returns, Access.toBase]
     | .emit .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns]
     | .release .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns]
-    | .narrowElse .., h => False.elim (by simpa only [Stmt.Translatable] using h)
+    | .narrowElse .., _ => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
 
   def Block.toBaseReturns : (b : Block result before after) → (h : b.Translatable) →
       (b.toBase h).returns = b.returns

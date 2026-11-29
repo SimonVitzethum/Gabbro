@@ -94,8 +94,8 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
       (staticLo : lo.static) (staticHi : hi.static)
       (body : BBraced result (rangeBinding name (min low high) (max high low) :: scope)) :
       BCore result scope scope
-  /-- An unbounded structured service loop with an explicit exit label (`Stmt.forever`). -/
-  | forever (label : Identifier) (body : BBraced result scope) : BCore result scope scope
+  /-- An unbounded structured service loop with an optional exit label (`Stmt.forever`). -/
+  | forever (label : Option Identifier) (body : BBraced result scope) : BCore result scope scope
   /-- Call a named function with typed arguments (`Stmt.directCall`). -/
   | callDirect (callee : DirectCall scope) : BCore result scope scope
   /-- Call through a checked function value; the handle is selected by the checker, never an
@@ -119,6 +119,19 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
       (carrier : Identifier) (resolved : scope.carrierCount carrier = some count)
       (value : OptionInitializer scope count) :
       BCore result scope (⟨name, indexOptionType count, mutable, false, false⟩ :: scope)
+  /-- Bind the result of a direct call at a written type (`Stmt.bindDirect`). -/
+  | bindCall (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
+      (written : WrittenType) (valid : written.valid scope) (call : DirectCall scope) :
+      BCore result scope (written.binding name false false :: scope)
+  /-- Return an index option fitting the declared function result (`Stmt.retOption`). -/
+  | returnOption (declared : result = some (indexOptionType count))
+      (value : OptionInitializer scope count) : BCore result scope scope
+  /-- Snapshot a public intersection of an integer local with a structured failure
+      (`Stmt.narrowElse`). -/
+  | narrowElse (source : Local scope (.int lo hi)) (visible : source.visible)
+      (publicSource : source.binding.secret = false) (lower upper : Int) (ordered : lower ≤ upper)
+      (failure : NarrowFailure result scope) :
+      BCore result scope (narrowBinding source lower upper :: scope)
 
 /-- Structured memory constructs. Every access carries one of the six RC11 orders of `Ref.Order`
     and an access scope; RMW forms require an atomic order. -/
@@ -354,6 +367,9 @@ def entryName : BCore result before after → BName
   | .break .. => .break
   | .letTuple .. => .letTuple
   | .letOption .. => .letOption
+  | .bindCall .. => .bindCall
+  | .returnOption .. => .returnOption
+  | .narrowElse .. => .narrowElse
 
 end BCore
 
