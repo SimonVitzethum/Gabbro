@@ -149,7 +149,7 @@ theorem deviceBoundaryReport_erfuellbar : DeviceBoundaryReportErfuellbarAussage 
   intro platform
   let binding := reportBinding platform
   let range : ReadRange := ⟨1, 1, Nat.le_refl _⟩
-  let row : Register := ⟨0x70, 4, true, true, false⟩
+  let row : Register := ⟨0x70, 4, true, true, false, none⟩
   let declaration : RegisterDeclaration platform.katalog :=
     ⟨binding, row, by cases platform <;> rfl, some range⟩
   let device := keywordName 'd' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
