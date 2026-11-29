@@ -64,4 +64,46 @@ theorem releaseProjektion_identitaet (name : Identifier) (ordinary : ordinaryLoc
   simp only [ReleaseProjektion.auswerten, dif_pos passt, Expr.wert, releaseProjektionsUmgebung]
   rfl
 
+/-- The written input interval makes release total on a fitting source type.
+    A singleton result interval certifies equal public views for any two inputs. -/
+def QuellFreigabeEinwertigAussage : Prop :=
+  ∀ (d : ReleaseDekl) lo hi,
+    d.pruefe = true → d.projektion.eingang.1 ≤ lo → hi ≤ d.projektion.eingang.2 →
+    d.projektion.ausgang.1 = d.projektion.ausgang.2 →
+    ∀ (wert : Zahl lo hi) (vor : List (Ausgabe Int)) kanal,
+      d.anhaengen vor wert.wert = some (vor ++ [.freigabe d.stelle d.quelle wert.wert]) ∧
+      (d.freigabe kanal).projektion wert.wert = d.projektion.ausgang.1
+
+theorem quellFreigabeEinwertig : QuellFreigabeEinwertigAussage := by
+  intro d lo hi checked lower upper singleton wert vor kanal
+  have fits : d.projektion.eingang.1 ≤ wert.wert ∧ wert.wert ≤ d.projektion.eingang.2 :=
+    ⟨lower.trans wert.unten, wert.oben.trans upper⟩
+  let result : Zahl d.projektion.ausgang.1 d.projektion.ausgang.2 :=
+    d.projektion.rumpf.wert (releaseProjektionsUmgebung
+    ⟨wert.wert, fits.1, fits.2⟩)
+  have eq : result.wert = d.projektion.ausgang.1 := by
+    apply le_antisymm _ result.unten
+    calc
+      result.wert ≤ d.projektion.ausgang.2 := result.oben
+      _ = d.projektion.ausgang.1 := singleton.symm
+  have projected : d.projektion.auswerten wert.wert = some d.projektion.ausgang.1 := by
+    rw [ReleaseProjektion.auswerten, dif_pos fits]
+    exact congrArg some eq
+  constructor
+  · simp only [ReleaseDekl.anhaengen, checked, if_true, projected, Option.map_some]
+  · simp only [ReleaseDekl.freigabe, projected, Option.getD_some]
+
+/-- Distinct secret values can reach the release with the same projected result. -/
+theorem quellFreigabeEinwertig_erfuellbar :
+    ∃ (d : ReleaseDekl) (left right : Zahl 0 1),
+      d.pruefe = true ∧ oeffentlich d.quelle = false ∧ left.wert ≠ right.wert ∧
+      d.projektion.eingang.1 ≤ 0 ∧ 1 ≤ d.projektion.eingang.2 ∧
+      d.projektion.ausgang.1 = d.projektion.ausgang.2 := by
+  let d : ReleaseDekl := ⟨0, Pegel.geheim.zuEtikett, Pegel.offen.zuEtikett,
+    ⟨mainName, mainName_direct.1, (0, 1), (0, 0), .lit 0⟩⟩
+  refine ⟨d, ⟨0, by omega, by omega⟩, ⟨1, by omega, by omega⟩, rfl,
+    pegel_secret_verborgen, ?_, le_rfl, le_rfl, rfl⟩
+  change (0 : Int) ≠ 1
+  omega
+
 end Gabbro.Core.Beobachtung
