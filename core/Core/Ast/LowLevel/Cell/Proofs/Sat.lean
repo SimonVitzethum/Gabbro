@@ -96,12 +96,32 @@ theorem mmaSparse_satisfiable : ∃ tree : CellTree .mmaSparse, ∃ s : CellStat
       (idB, .sparseTile 1 1 [(0, 0, 1)]) ::
       (idC, .tile [[0]]) :: [] }
   refine ⟨.mmaSparse 1 1 1 .i8 idA idB idC idE idE, s, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem intersectBox_satisfiable : ∃ tree : CellTree .intersectBox, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   refine ⟨.intersectBox idD idE idC idE, cellWitnessState, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem intersectTriangle_satisfiable : ∃ tree : CellTree .intersectTriangle, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -109,7 +129,17 @@ theorem intersectTriangle_satisfiable : ∃ tree : CellTree .intersectTriangle, 
     values := (idB, .triangle [0, 0] [1, 0] [0, 1]) ::
       (idE, .vec [0, 0, 0, 0, 0, 0]) :: [] }
   refine ⟨.intersectTriangle idB idE idC idE, s, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem traverse_satisfiable : ∃ tree : CellTree .traverse, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -118,14 +148,34 @@ theorem traverse_satisfiable : ∃ tree : CellTree .traverse, ∃ s : CellState,
       (idE, .vec [0, 0, 0, 0, 0, 0]) ::
       (idB, .sampler 0) :: [] }
   refine ⟨.traverse idA idE idB idC idE, { s with bytes := (idA, [0, 0, 0, 1, 1, 1]) :: s.bytes }, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem reorder_satisfiable : ∃ tree : CellTree .reorder, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   let s : CellState := { cellWitnessState with
     values := (idA, .vec [1]) :: (idB, .hitList [.hit 0 7]) :: [] }
   refine ⟨.reorder idA idB idC idE, s, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem sample_satisfiable : ∃ tree : CellTree .sample, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
@@ -133,14 +183,34 @@ theorem sample_satisfiable : ∃ tree : CellTree .sample, ∃ s : CellState,
     values := (idF, .texture 1 1 [1]) ::
       (idA, .coords [0, 0]) :: (idB, .sampler 0) :: [] }
   refine ⟨.sample idF idA idB idC idE, s, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem gather_satisfiable : ∃ tree : CellTree .gather, ∃ s : CellState,
     (cellEvaluate tree s).isSome = true := by
   let s : CellState := { cellWitnessState with
     values := (idF, .texture 1 1 [1]) :: (idA, .coords [0, 0]) :: [] }
   refine ⟨.gather idF idA idC idE, s, ?_⟩
-  decide
+  simp only [cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    idA_beq_A, idB_beq_B, idC_beq_C, idD_beq_D, idE_beq_E, idF_beq_F,
+    idA_beq_B, idA_beq_C, idA_beq_D, idA_beq_E, idA_beq_F,
+    idB_beq_A, idB_beq_C, idB_beq_D, idB_beq_E, idB_beq_F,
+    idC_beq_A, idC_beq_B, idC_beq_D, idC_beq_E, idC_beq_F,
+    idD_beq_A, idD_beq_B, idD_beq_C, idD_beq_E, idD_beq_F,
+    idE_beq_A, idE_beq_B, idE_beq_C, idE_beq_D, idE_beq_F,
+    idF_beq_A, idF_beq_B, idF_beq_C, idF_beq_D, idF_beq_E]
 
 theorem cellSatisfiable : CellSatisfiableAussage := by
   intro form
