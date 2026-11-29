@@ -65,6 +65,7 @@ theorem TypLageL.appendSingleton {A : Scope} {la : List (Option Dynamisch)}
     rw [List.getElem?_append_left bound]
     exact located ra
   · cases rb
+    simp only [Local.index, Nat.add_zero] at eqlb
     rw [eqlb]
     have bound : la.length ≤ A.length := by omega
     rw [List.getElem?_append_right bound]
@@ -113,9 +114,9 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
           simp only [Rahmen.rufArgumente] at h
           cases compatible : tyFits source p.written.type with
           | false =>
-              simp only [Bool.not_false, if_true, reduceCtorEq] at h
+              simp only [compatible, Bool.not_false, if_true, reduceCtorEq] at h
           | true =>
-              simp only [Bool.not_true, if_false] at h
+              simp only [compatible, Bool.not_true, if_false] at h
               cases htemp : (frame.temp slot).bind (wertIn p.written.type) with
               | none =>
                   rw [htemp] at h
@@ -256,10 +257,10 @@ theorem typLageRufEintritt : TypLageRufEintrittAussage := by
       rw [List.getElem?_append_left bound]
       exact argLocated ra
     · rw [eqlb]
-      have bound : args.reverse.length ≤ (paramScope parameters).reverse.length := by
-        rw [List.length_reverse, argsLen, List.length_reverse]
+      have bound : args.reverse.length ≤ (paramScope parameters).reverse.length + rb.index := by omega
       rw [List.getElem?_append_right bound]
-      have sub : (paramScope parameters).reverse.length - args.reverse.length = 0 := by omega
+      have sub : (paramScope parameters).reverse.length + rb.index - args.reverse.length =
+          rb.index := by omega
       rw [sub]
       exact constLocated rb
   change TypLageL (functionScope before parameters) (r.ruf name sources bind).lokale
@@ -347,10 +348,14 @@ theorem sprung_lokale (b : Befehl) (r : Rahmen) (live : Nat → Bool)
   | forTest exit handler =>
       unfold Befehl.auswerten
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
-      | none => simp only [hc, Id.run, Rahmen.halt]
+      | none =>
+          simp only [hc, Id.run, Rahmen.halt]
+          rfl
       | some current =>
           cases hu : r.obergrenzen r.pc with
-          | none => simp only [hc, hu, Id.run, Rahmen.halt]
+          | none =>
+              simp only [hc, hu, Id.run, Rahmen.halt]
+              rfl
           | some upper =>
               simp only [hc, hu, Id.run]
               exact pass_lokale r (decide (current.zahl.wert < upper.zahl.wert)) exit handler
