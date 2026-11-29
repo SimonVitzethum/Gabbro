@@ -136,11 +136,14 @@ theorem kostenRestAmOrt_calleeAdresse_ist_tabelle
   obtain ⟨row, atRow, valueEq⟩ :=
     funktionEintritt_zeile_ist_tabelle_ohneMass u positive name foundK computed innerEq
       (by simpa only [Nat.zero_add] using funProfile) lookup counts
+  have funPos : 0 < functionRows.length := (List.getElem?_eq_some_iff.mp atRow).1
   have functionStart : declRows[pre.length + 1]? = some (some ⟨some name, row⟩) := by
     rw [rowsU]
-    rw [List.getElem?_append_left (by rw [prefixLen]; omega)]
-    have idx : pre.length + 1 - preRows.length = 0 := by omega
-    rw [idx]
+    rw [List.getElem?_append_left (by
+      simp only [List.length_append, List.length_map, prefixLen]
+      omega)]
+    rw [List.getElem?_append_right (by rw [prefixLen]; omega)]
+    rw [show pre.length + 1 - preRows.length = 0 by omega]
     rw [List.getElem?_map, atRow]
     rfl
   have unitSlot : unitRows[pre.length + 1]? = some (some ⟨some name, row⟩) := by
@@ -149,7 +152,7 @@ theorem kostenRestAmOrt_calleeAdresse_ist_tabelle
       rw [rowsU, List.length_append, List.length_append, List.length_map, prefixLen]
       omega)]
     exact functionStart
-  rw [← adresseEq]
+  rw [adresseEq]
   rw [kostenRestAmOrt_ausZeile profile unitSlot rfl counts, valueEq]
 
 end Gabbro.Core.Beobachtung
