@@ -1,7 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Iommu.Run.ByteAuthorization
-public import Core.Ast.LowLevel.Mem.Proofs.Flush.Origins
+public import Core.Ast.LowLevel.Iommu.Run.IssueOrigin
 
 @[expose] public section
 
@@ -30,6 +30,7 @@ def DmaByteCommitAussage : Prop :=
         before.iommu = some bus ∧ bus.visible.row = k ∧ offer.unit = bus.visible.unit ∧
         bus.pending[position]? = some pending ∧ pending.request = id ∧ pending.index = index ∧
         id.epoch = before.epoche ∧ pending.issued.transfer.byte index = some pending.operation ∧
+        IoByteIssuedBefore run cut pending ∧
         pending.label bus.visible key read = some label ∧
         pending.extent.enthaelt ⟨pending.translation.physical, pending.translation.physical + 1⟩ ∧
         bus.visible.arrival[pending.address.griff.objekt]? = some grant ∧
@@ -79,7 +80,7 @@ theorem dmaSuffix_commit {before after : MemState} {unit group : Nat} {owner : K
     exact ⟨source, atByte, length.symm, rf, value⟩
 
 theorem dmaByteCommit : DmaByteCommitAussage := by
-  intro k code virtHost unit env run cut before after offer read spur _ occurrence
+  intro k code virtHost unit env run cut before after offer read spur real occurrence
   have transition := occurrence.2.2.2
   cases transition with
   | iommu dma =>
@@ -106,8 +107,12 @@ theorem dmaByteCommit : DmaByteCommitAussage := by
         obtain ⟨grant, _, extent, original, covered, offset, _, valid, held⟩ :=
           IoVisible.resolveByte_booked resolved
         obtain ⟨suffix, reads⟩ := dmaSuffix_commit append
+        have inPending : pending ∈ pendingIoBytes before := by
+          simp only [pendingIoBytes, loaded, Option.map_some, Option.getD_some]
+          exact List.mem_of_getElem? queued
+        have issued := ioPendingIssued real occurrence.1 pending inPending
         refine Or.inr ⟨bus, position, pending, key, label, grant, loaded, row, selected,
-          queued, idEq, indexEq, epoch, supplied, emitted, extent, original, covered, offset,
+          queued, idEq, indexEq, epoch, supplied, issued, emitted, extent, original, covered, offset,
           booked, valid, held, suffix, ?_, reads⟩
         rw [post]
         exact Function.update_self _ _ _
