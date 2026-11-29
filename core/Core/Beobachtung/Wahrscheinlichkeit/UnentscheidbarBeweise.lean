@@ -1,7 +1,7 @@
 /-
   File:      Core/Beobachtung/Wahrscheinlichkeit/UnentscheidbarBeweise.lean
   Subject:   Proofs of the six pinned probability-remainder undecidability
-    statements (owner rule 2026-11-24, B11(c)(d), M9P).
+    statements (B11(c)(d), M9P).
 
   Each pinned `…UnentscheidbarAussage` in `Unentscheidbar.lean` states a
   `¬ ComputablePred` over `Nat.Partrec.Code`. Four of them are exactly the

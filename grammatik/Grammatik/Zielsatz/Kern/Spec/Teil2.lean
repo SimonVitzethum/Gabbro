@@ -305,7 +305,7 @@ structure PrueferX where
       AkzeptiertSpecX E.P E.S fs.1 E.ws E.arenen E.akku ∧ BesitzStart E ∧ Kernzelle.AkkuStart E E.akku
 
 /-- **The logic of the bodies with the atomic rely over `T`.** As in `LogikPflicht`, the interface
-    refinement `PtrVerfeinert` is no user duty (owner, 2026-11-20): the checker decides it. -/
+    refinement `PtrVerfeinert` is no user duty: the checker decides it. -/
 def LogikPflichtA (P : Programm D) (S : SperrInv D) (Q : AxEns D) (T : D.Tab ⊕ D.Glob → Prop) :
     Prop :=
   (∀ (passes : Nat) (f : D.Fn),
