@@ -308,6 +308,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 6588652781109702435),
   (`Gabbro.Core.Katalog.Rows.FaultEnvelopeAussage, 10573586572111909873),
   (`Gabbro.Core.Katalog.Rows.FaultScheduleWithinEnvelopeAussage, 16800609547122130731),
-  (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351)]
+  (`Gabbro.Core.Katalog.Rows.EccMemoryEnvelopeAussage, 8213011291557800351),
+  (`Gabbro.Core.Katalog.attestationRowWellFormedStatement, 7261275664198566124),
+  (`Gabbro.Core.Katalog.attestationQuoteAuthenticStatement, 11612772563637626341)]
 
 end Gabbro.Core.Waechter
