@@ -186,7 +186,9 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
     refine ⟨first, ?_, ?_, ?_⟩
     · rw [List.getElem?_append_left (by omega)]
       exact hfirst
-    · have hnew : tail.fest +
+    · have hcancel : (tailL.fest - (tail.fest + budget2)) + (tail.fest + budget2) =
+          tailL.fest := Nat.sub_add_cancel link.1
+      have hnew : tail.fest +
           (budget1 + (tailL.fest - (tail.fest + budget2)) + budget2) =
           tailL.fest + budget1 := by omega
       rw [hnew]
