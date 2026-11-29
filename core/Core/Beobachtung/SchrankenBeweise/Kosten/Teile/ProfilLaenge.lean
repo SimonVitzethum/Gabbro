@@ -153,86 +153,86 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
           Nat.add_zero, Nat.zero_add]
   case letValue =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case assignVar =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case ret =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case retVoid =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letMutable =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case directCall =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case bindDirect =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case tupleBind =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case assignField =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letMutableValue =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letOption =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case retOption =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letRegion =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case forever =>
     simp only [stmtRestProfil]
-    rw [option_map_bind_map, option_map_bind_map]
-    apply option_map_eq_of_forall
+    rw [option_bind_map, option_bind_map]
+    apply option_bind_eq_of_forall
     intro cost
     simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case access =>
