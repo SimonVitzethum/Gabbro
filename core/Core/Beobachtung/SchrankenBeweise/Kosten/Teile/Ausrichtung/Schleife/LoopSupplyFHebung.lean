@@ -85,19 +85,17 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
             (measurePrologue measure).code.length := by
         simp only [List.length_map, KostenRestZeile.vor_laenge]
       rw [List.getElem?_append_right (by rw [prologPlacesLen]; omega)] at here
-      rw [List.getElem?_map, List.getElem?_replicate, if_pos idxBound] at here
-      simp only [Option.map_none] at here
-      cases here
+      rw [List.getElem?_map] at here
+      simp [List.getElem?_replicate, idxBound] at here
     · have within := (List.getElem?_eq_some_iff.mp lookup).1
       simp only [List.length_append, List.length_singleton] at within
       have atRet : i - (measurePrologue measure).code.length =
           (bracedBlock body).code.length := by omega
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
-      rw [atRet] at lookup
-      simp at lookup
+      simp [atRet] at lookup
       have bEq : b = .rueckVoid := Option.some.inj lookup.symm
       subst b
-      simp at art
+      exact False.elim ((by decide : kostenTaktart (.rueckVoid : Befehl) ≠ .schleifenTest) art)
 
 /-- The profile of one function supplies the static rows at every emitted loop
     test. At depth zero the body owns no row and the obligation is vacuous. -/
