@@ -30,7 +30,7 @@ private theorem hinterHalt_gueltig : WaechterHalten ((hinterHalt (fun _ => none)
       have bEq : b = .setzePasszahl 2 0 := (Option.some.inj lookup).symm
       subst b
       cases guard
-    · intro k machine regions c
+    · intro k machine regions kanaele c
       refine ⟨?_, rfl⟩
       change (if c = eintritt then 0 else (none : Option Nat).getD 0) = 0
       split <;> rfl
