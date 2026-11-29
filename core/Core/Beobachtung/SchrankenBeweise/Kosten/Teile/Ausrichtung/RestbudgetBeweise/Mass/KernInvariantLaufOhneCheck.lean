@@ -88,9 +88,9 @@ private theorem transferLokal {u : Ast.Unit} {r : Rahmen}
   | definiere name ps res globals skip m calls eff =>
       intro f mem
       simp only [Befehl.uebertrag, Befehl.auswerten, Id.run] at mem
-      rcases mem with rfl | mem
-      · exact ⟨r.pc, skip, headAt, rfl⟩
-      · exact herkunft f mem
+      cases mem with
+      | head => exact ⟨r.pc, skip, headAt, rfl⟩
+      | tail _ mem => exact herkunft f mem
   | zugriff z => exact mitFunktionen herkunft (by simp only [Befehl.uebertrag, zugriffFunktionen])
   | faden z => exact mitFunktionen herkunft (by simp only [Befehl.uebertrag, fadenFunktionen])
   | rufe name args bind =>
