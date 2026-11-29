@@ -148,9 +148,7 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         (bracedBlock no).code hY hN hSp
       have hYN : VorZielInnen
           ((bracedBlock yes).code ++ [Befehl.springe (noLen + 1)] ++ (bracedBlock no).code) := by
-        change VorZielInnen ((bracedBlock yes).code ++
-          Befehl.springe (noLen + 1) :: (bracedBlock no).code)
-        exact hYN0
+        simpa only [List.append_assoc, List.cons_append, List.nil_append] using hYN0
       have hSw : ∀ z ∈ vorZiele (expr 0 condition).code.length
           (.springeWenn 0 false (yesLen + 2)),
           (expr 0 condition).code.length + 1 ≤ z ∧
