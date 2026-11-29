@@ -172,7 +172,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (bodyRows := bodyRows) (suffix := suffix) (by omega) (by simp only [List.length_append, List.length_singleton, init])
           cleanPrefix (by simp only [forInstruction, kostenTaktart])
           (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
-          (by simpa only [bodyCode] using bodyLen) suffixHead)
+          (by simpa only [bodyCode] using bodyLen) suffixHead
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
           (bodyRows.map (fun r => some ⟨name, r⟩))
           ([some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix) := by
