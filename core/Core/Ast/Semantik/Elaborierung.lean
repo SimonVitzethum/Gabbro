@@ -382,6 +382,7 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   etiketten := { endpunkt := p.endpunktEtikett }
   fluss := p.flussdaten
   startbuchung := startbuchung
+  funktionsnamen := p.funktionsnamen
 
 theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {a : AussenStart} {image : Ladung}
@@ -495,5 +496,4 @@ theorem bezeichnet_deterministisch
     (a : Bezeichnet platform category text E) (b : Bezeichnet platform category text F) : E = F :=
   Ast.bezeichnet_deterministic (elaborates := @ZugelassenElaboriert platform category)
     (fun left right => left.1.deterministisch right.1) a b
-
 end Gabbro.Core.Ast.Semantik
