@@ -38,9 +38,10 @@ private theorem tabelle_oracleGut (table : KostenTabelle) : oracleGut (rufOracle
 theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
     (measure : Option (Measure scope)) (body : BracedBlock result scope) (name : Identifier)
     {rows : List (Option KostenRestZeile)}
+    (suffix : List (Option KostenRestOrt))
     (profile : funktionRestProfil inner pc measure body = some rows) :
     RufSupplyKosten ((measurePrologue measure).code ++ (bracedBlock body).code ++ [.rueckVoid])
-      (rows.map (Option.map (KostenRestOrt.mk (some name)))) [] (rufOracle (inner.getD [])) := by
+      (rows.map (Option.map (KostenRestOrt.mk (some name)))) suffix (rufOracle (inner.getD [])) := by
   unfold funktionRestProfil at profile
   cases inner with
   | none =>
@@ -70,6 +71,7 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
           simp only [List.length_map, KostenRestZeile.vor_laenge, prolog]
           exact lower)] at here
         simp only [List.length_map, KostenRestZeile.vor_laenge] at here
+        rw [List.getElem?_map] at here
         rw [bodySlot] at here
         simp only [Option.map_none, reduceCtorEq] at here
   | some table =>
@@ -86,28 +88,34 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
         fun row => some (⟨some name, row⟩ : KostenRestOrt)
       have prologS : RufSupplyKosten (measurePrologue measure).code
           (((returnRow.zahle bodyCost).vor prolog).map attach)
-          (bodyRows.map attach ++ [attach returnRow]) oracle :=
-        RufSupplyKosten.of_keinRuf (by simp only [List.length_map, KostenRestZeile.vor_laenge])
+          (bodyRows.map attach ++ [attach returnRow] ++ suffix) oracle :=
+        RufSupplyKosten.of_keinRuf (by simp only [List.length_map, KostenRestZeile.vor_laenge, prolog])
           (measurePrologue_keinRuf measure)
       have plainBody : RufSupplyKostenPlain (bracedBlock body).code bodyRows [returnRow] oracle :=
         bracedRestProfil_rufSupplyKosten oracle bound (pc + prolog) returnRow body bodyProfile []
-      have bodyS : RufSupplyKosten (bracedBlock body).code (bodyRows.map attach) [attach returnRow] oracle :=
-        RufSupplyKosten.mapOwner (some name) plainBody
-      have retS : RufSupplyKosten [.rueckVoid] [attach returnRow] [] oracle :=
+      have bodyS : RufSupplyKosten (bracedBlock body).code (bodyRows.map attach)
+          ([attach returnRow] ++ suffix) oracle :=
+        by
+          have lifted := RufSupplyKosten.mapOwner (some name) plainBody
+          simpa only [List.append_nil] using lifted
+      have retS : RufSupplyKosten [.rueckVoid] [attach returnRow] suffix oracle :=
         RufSupplyKosten.of_keinRuf rfl
           (keinRuf_einzel .rueckVoid (by intro art; simp only [kostenTaktart] at art; cases art))
       have total := RufSupplyKosten.append (RufSupplyKosten.append prologS bodyS) retS
-      have allEq : allRows.map attach =
+      have allEq :
+          (List.map (Option.map (KostenRestOrt.mk (some name)))
+            (List.map some ((returnRow.zahle bodyCost).vor prolog ++ bodyRows ++ [returnRow]))) =
           ((returnRow.zahle bodyCost).vor prolog).map attach ++
             bodyRows.map attach ++ [attach returnRow] := by
-        simp only [allRows, List.map_append, List.map_cons, List.map_nil]
-      simpa only [allEq, List.append_assoc, Option.getD_some] using total
+        simp only [List.map_append, List.map_cons, List.map_nil, List.map_map, Function.comp_def,
+          attach, Option.map_some]
+      simpa only [allEq, prolog, returnRow, List.append_assoc] using total
 
 theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
     (continuation : KostenRestZeile) (tree : Decl before after)
-    {rows : List (Option KostenRestOrt)}
+    (suffix : List (Option KostenRestOrt)) {rows : List (Option KostenRestOrt)}
     (profile : declRestProfil inner pc continuation tree = some rows) :
-    RufSupplyKosten (decl tree).code rows [] (rufOracle (inner.getD [])) := by
+    RufSupplyKosten (decl tree).code rows suffix (rufOracle (inner.getD [])) := by
   cases tree with
   | function fn ordinary params result valid decreases body distinct returns effects =>
       simp only [declRestProfil] at profile
@@ -121,10 +129,10 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
         simp only [header, kostenTaktart] at art
         cases art
       have headerS : RufSupplyKosten [header] [some (⟨none, continuation.zahle 1⟩ : KostenRestOrt)]
-          (functionRows.map (Option.map (KostenRestOrt.mk (some fn))) ++
-            ([] : List (Option KostenRestOrt))) (rufOracle (inner.getD [])) :=
+          (functionRows.map (Option.map (KostenRestOrt.mk (some fn))) ++ suffix)
+          (rufOracle (inner.getD [])) :=
         RufSupplyKosten.of_keinRuf rfl headerClean
-      have bodyS := funktionRestProfil_rufSupplyKosten inner (pc + 1) decreases body fn hfun
+      have bodyS := funktionRestProfil_rufSupplyKosten inner (pc + 1) decreases body fn suffix hfun
       have codeEq : (decl (Decl.function fn ordinary params result valid decreases body
           distinct returns effects)).code = [header] ++
             ((measurePrologue decreases).code ++ (bracedBlock body).code ++ [.rueckVoid]) := by
@@ -132,24 +140,13 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
           header, functionCode, List.append_assoc]
       rw [codeEq]
       simpa only [List.cons_append, List.nil_append] using (RufSupplyKosten.append headerS bodyS)
-  | constant .. | record .. | tagged .. | table .. | effectGroup .. | environment .. =>
+  all_goals
       apply RufSupplyKosten.of_keinRuf
       · simp only [declRestProfil] at profile
         cases profile
         simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-        repeat' first
-          | apply KeinRufbefehl.append
-          | exact expr_keinRuf _ _
-          | exact KeinRufbefehl.nil
-          | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
-  | asyncFunction a =>
-      apply RufSupplyKosten.of_keinRuf
-      · simp only [declRestProfil] at profile
-        cases profile
-        simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, asyncPollBody,
-          functionCode, measurePrologue, Fragment.leer, Fragment.anhaengen, Fragment.einzel,
+      · simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+          asyncFunctionFragment, asyncPollBody, functionCode, measurePrologue, Fragment.leer,
           List.nil_append, List.append_assoc, List.cons_append]
         repeat' first
           | apply KeinRufbefehl.append
@@ -158,9 +155,10 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
           | exact keinRuf_einzel _ (by intro art; simp only [kostenTaktart] at art; cases art)
 
 theorem unitBodyRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
-    (dispatch : Nat) (tree : UnitBody before after) {rows : List (Option KostenRestOrt)}
+    (dispatch : Nat) (tree : UnitBody before after)
+    (suffix : List (Option KostenRestOrt)) {rows : List (Option KostenRestOrt)}
     (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
-    RufSupplyKosten (unitBody tree).code rows [] (rufOracle (inner.getD [])) := by
+    RufSupplyKosten (unitBody tree).code rows suffix (rufOracle (inner.getD [])) := by
   induction tree generalizing pc rows with
   | done =>
       cases profile
@@ -171,8 +169,8 @@ theorem unitBodyRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
       obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-      have leftS := declRestProfil_rufSupplyKosten inner pc continuation first hleft
-      have rightS := ih (pc + left.length) hright
+      have leftS := declRestProfil_rufSupplyKosten inner pc continuation first (right ++ suffix) hleft
+      have rightS := ih (pc + left.length) suffix hright
       simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
         (RufSupplyKosten.append leftS rightS)
 
@@ -194,7 +192,9 @@ theorem unitRestProfil_rufSupplyKosten {u : Ast.Unit} {depth : Nat}
   obtain ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq⟩ :=
     unitRestProfil_zerlegung profile
   refine ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq, ?_, ?_⟩
-  · exact unitBodyRestProfil_rufSupplyKosten inner 0 (1 + main + 1) u.2 hdecls
+  · exact unitBodyRestProfil_rufSupplyKosten inner 0 (1 + main + 1) u.2
+      [some (⟨none, ⟨1 + main + 1, []⟩⟩ : KostenRestOrt),
+        some (⟨none, ⟨1, []⟩⟩ : KostenRestOrt)] hdecls
   · refine ⟨rfl, ?_⟩
     intro i b lookup art owner row here
     cases i with
@@ -207,8 +207,11 @@ theorem unitRestProfil_rufSupplyKosten {u : Ast.Unit} {depth : Nat}
           congrArg KostenRestOrt.zeile here.symm
         subst owner
         subst row
-        refine ⟨(⟨1, []⟩ : KostenRestZeile), main, mainName, main + 1, 1, ?_, rfl, ?_, ?_, ?_⟩
+        refine ⟨(⟨1, []⟩ : KostenRestZeile), main, mainName, main + 1, 1, ?_, ?_, ?_, ?_, ?_⟩
         · simp only [List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero]
+        · simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
         · simp only [rufName]
         · unfold rufOracle
           simp only [hmain, Option.map_some]
