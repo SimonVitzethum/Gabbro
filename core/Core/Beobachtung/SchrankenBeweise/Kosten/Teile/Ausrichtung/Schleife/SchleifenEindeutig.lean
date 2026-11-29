@@ -34,23 +34,20 @@ private theorem nodup_append_shift {front back : List Nat} (shift : Nat)
     (front ++ back.map (fun x => x + shift)).Nodup := by
   induction front with
   | nil =>
-      have inj : Function.Injective (fun x : Nat => x + shift) := fun x y h => by omega
+      have inj : Function.Injective (fun x : Nat => x + shift) :=
+        fun x y h => Nat.add_right_cancel h
       simpa only [List.nil_append] using (List.Nodup.map inj hback)
   | cons x xs ih =>
       obtain ⟨notIn, tailNodup⟩ := List.nodup_cons.mp hfront
-      have belowTail : ∀ y ∈ xs, y < shift := fun y hy => below y (by
-        simp only [List.mem_cons]
-        exact Or.inr hy)
+      have belowTail : ∀ y ∈ xs, y < shift := fun y hy => below y (List.mem_cons_of_mem x hy)
       have tail := ih tailNodup belowTail
       apply List.nodup_cons.mpr
       refine ⟨?_, tail⟩
       intro mem
-      simp only [List.mem_append, List.mem_map] at mem
-      rcases mem with mem | ⟨y, hy, eq⟩
+      rcases List.mem_append.mp mem with mem | memMap
       · exact notIn mem
-      · have hx : x < shift := below x (by
-          simp only [List.mem_cons]
-          exact Or.inl rfl)
+      · obtain ⟨y, hy, eq⟩ := List.mem_map.mp memMap
+        have hx : x < shift := below x (List.mem_cons_self x xs)
         omega
 
 private theorem schleifenOk_anhaengen {a b : Fragment} (ha : schleifenOk a) (hb : schleifenOk b) :
@@ -59,7 +56,11 @@ private theorem schleifenOk_anhaengen {a b : Fragment} (ha : schleifenOk a) (hb 
   rcases hb with ⟨hbN, hbB⟩
   have pcs : schleifenPcs (a.anhaengen b) =
       schleifenPcs a ++ (schleifenPcs b).map (fun pc => pc + a.code.length) := by
-    simp only [schleifenPcs, Fragment.anhaengen, List.map_append, List.map_map]
+    simp only [schleifenPcs, Fragment.anhaengen, List.map_append]
+    congr 1
+    apply List.map_congr_left
+    intro entry mem
+    rfl
   constructor
   · rw [pcs]
     exact nodup_append_shift a.code.length haN hbN haB
@@ -112,12 +113,12 @@ private theorem schleifenOk_branch (b : Befehl) (g : SchleifenGrenze) :
     simp only [List.length_singleton]
     omega
 
-private theorem schleifenOk_mitScope {p : Fragment} (hp : schleifenOk p) (scope : Scope) :
+private theorem schleifenOk_mitScope {p : Fragment} {scope : Scope} (hp : schleifenOk p) :
     schleifenOk (p.mitScope scope) := by
   exact schleifenOk_of_schleifen_code rfl rfl hp
 
-private theorem schleifenOk_mitGrenzen {p : Fragment} (hp : schleifenOk p)
-    (before after : Scope) : schleifenOk (p.mitGrenzen before after) := by
+private theorem schleifenOk_mitGrenzen {p : Fragment} {before after : Scope} (hp : schleifenOk p) :
+    schleifenOk (p.mitGrenzen before after) := by
   exact schleifenOk_of_schleifen_code rfl rfl hp
 
 private theorem schleifenOk_expr (slot : Nat) (e : Expr scope type) : schleifenOk (expr slot e) := by
@@ -126,7 +127,7 @@ private theorem schleifenOk_expr (slot : Nat) (e : Expr scope type) : schleifenO
     (fun _ t => ∀ slot, schleifenOk (itemCode slot t))
     (fun _ _ t => ∀ slot, schleifenOk (labeledCode slot t))
     (fun _ t => ∀ slot, schleifenOk (caseCode slot t))
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     type e) slot
   all_goals
     intros
@@ -192,7 +193,7 @@ private theorem schleifenOk_prepend {rest : MatchCode} {arm : Fragment} {payload
       simp only [MatchCode.prepend]
       exact schleifenOk_anhaengen
         (schleifenOk_anhaengen
-          (schleifenOk_anhaengen harm (schleifenOk_mitScope (schleifenOk_einzel _) scope))
+          (schleifenOk_anhaengen harm (schleifenOk_mitScope (schleifenOk_einzel _)))
           (schleifenOk_einzel _)) hrest
 
 mutual
@@ -248,7 +249,7 @@ theorem schleifenOk_stmt (tree : Stmt result before after) : schleifenOk (stmt t
       simp only [stmt]
       apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
       all_goals apply schleifenOk_expr
-  | .assignField _ _ _ _ _ _ _ value _ => by
+  | .assignField (name := _) (labels := _) (types := _) _ _ _ _ _ _ value _ => by
       simp only [stmt]
       apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
       all_goals apply schleifenOk_expr
@@ -278,14 +279,14 @@ theorem schleifenOk_stmt (tree : Stmt result before after) : schleifenOk (stmt t
       apply_rules [schleifenOk_mitScope, schleifenOk_anhaengen, schleifenOk_einzel]
   | .access form => by
       simp only [stmt]
-      exact schleifenOk_mitScope (schleifenOk_accessCode form) _
+      exact schleifenOk_mitScope (schleifenOk_accessCode form)
   | .emit channel value _ => by
       simp only [stmt]
       apply_rules [schleifenOk_mitScope, schleifenOk_einzel]
   | .release channel value _ projection _ => by
       simp only [stmt]
       apply_rules [schleifenOk_mitScope, schleifenOk_releaseFragment]
-  | .narrowElse source _ _ _ _ failure => by
+  | .narrowElse source _ _ _ _ _ failure => by
       simp only [stmt]
       apply_rules [schleifenOk_mitScope, schleifenOk_narrowCode]
 
@@ -299,7 +300,7 @@ theorem schleifenOk_bracedBlock (tree : BracedBlock result before) :
   match tree with
   | @BracedBlock.braces _ _ after body =>
       schleifenOk_mitScope
-        (schleifenOk_anhaengen (schleifenOk_block body) (schleifenOk_einzel _)) after
+        (schleifenOk_anhaengen (schleifenOk_block body) (schleifenOk_einzel _))
 
 theorem schleifenOk_variantArms (tree : VariantArms result scope allowed labels payloads) :
     schleifenOk (variantArms tree).body :=
@@ -326,7 +327,7 @@ private theorem schleifenOk_functionCode (result : Option WrittenType) (measure 
   exact schleifenOk_mitScope
     (schleifenOk_anhaengen
       (schleifenOk_anhaengen (schleifenOk_measurePrologue measure) (schleifenOk_bracedBlock body))
-      (schleifenOk_einzel _)) _
+      (schleifenOk_einzel _))
 
 private theorem schleifenOk_asyncFunctionFragment (name : Identifier) (params : List (Ty .value))
     (result : Option (Ty .value)) (globals : Nat) (effects : Option (List CarrierEffect))
@@ -358,7 +359,7 @@ theorem schleifenOk_decl (tree : Decl before after) : schleifenOk (decl tree) :=
           (a.1.parameters.map fun p => (Parameter.written p).type)
           (writtenResult a.1.result) before.length (declaredEffects a.1.effects)
           (functionCode a.1.result none a.1.body)
-          (schleifenOk_functionCode a.1.result none a.1.body)) _
+          (schleifenOk_functionCode a.1.result none a.1.body))
 
 theorem schleifenOk_unitBody (tree : UnitBody before after) : schleifenOk (unitBody tree) := by
   match tree with
@@ -370,8 +371,8 @@ theorem schleifenOk_programm (tree : Ast.Unit) : schleifenOk (programm tree) := 
   exact schleifenOk_anhaengen
     (schleifenOk_anhaengen
       (schleifenOk_unitBody tree.2)
-      (schleifenOk_mitScope (schleifenOk_einzel _) tree.1))
-    (schleifenOk_mitScope (schleifenOk_einzel _) tree.1)
+      (schleifenOk_mitScope (schleifenOk_einzel _)))
+    (schleifenOk_mitScope (schleifenOk_einzel _))
 
 /-- Statement (1): a unit's loop table records at most one row per test address. -/
 theorem programm_schleifen_eindeutig (u : Ast.Unit) : (schleifenPcs (programm u)).Nodup :=
