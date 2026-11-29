@@ -58,7 +58,9 @@ theorem schleifenRestZeilen_rueckkante (tail : KostenRestZeile)
     (layout.1 ++ bodyRows ++ [layout.2] ++ suffix)[layout.1.length + bodyRows.length]? =
       some (next.zahle 1) ∧ ∀ counts, next.wert counts + 1 = (next.zahle 1).wert counts
   rw [target]
-  refine ⟨_, ?_, ?_, ?_⟩
+  let atTest : KostenRestZeile :=
+    ⟨1 + cleanup + tail.fest, (test, body + 1 + condition + 1) :: tail.paesse⟩
+  refine ⟨atTest.zahle condition, ?_, ?_, ?_⟩
   · rw [List.append_assoc layout.1 bodyRows, List.append_assoc layout.1,
       List.getElem?_append_left inside]
     exact atCondition
