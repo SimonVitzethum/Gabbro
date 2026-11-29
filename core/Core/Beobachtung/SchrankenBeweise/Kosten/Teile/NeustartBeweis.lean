@@ -96,16 +96,16 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
         unfold declRestProfil funktionRestProfil
         dsimp only
         rw [hb, hrows]
-        simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.map_some]
+        simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     | d =>
         exact ⟨(cont.vor (decl d).code.length).map (fun row => some ⟨none, row⟩), by
-          rfl⟩
+          simp only [declRestProfil]⟩
     obtain ⟨left, hleft⟩ := hfirst
     have restFinite : ∀ name kern, (name, kern) ∈ funktionsKerne rest →
         ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
           kern.koerper.2.2 = some b := by
       intro name kern mem
-      exact allFinite name kern (by simp only [funktionsKerne, List.mem_cons, mem, or_true])
+      exact allFinite name kern (by simp only [funktionsKerne, List.mem_cons]; exact Or.inr mem)
     obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch restFinite
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
@@ -125,7 +125,7 @@ private theorem vor_head (tail : KostenRestZeile) {ticks : Nat} (h : 0 < ticks) 
 private theorem unitBodyRestProfil_first {before after} (body : UnitBody before after)
     {table : KostenTabelle} {pc dispatch : Nat} {rows : List (Option KostenRestOrt)}
     (computed : unitBodyRestProfil (some table) pc dispatch body = some rows) :
-    body ≠ .done →
+    body ≠ (UnitBody.done : UnitBody before after) →
     ∃ place, rows[0]? = some (some place) ∧ place.name = none ∧
       place.zeile.wert (fun _ => none) = summeDeklarationen body + dispatch := by
   intro hdone
