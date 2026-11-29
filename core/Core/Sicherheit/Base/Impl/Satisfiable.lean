@@ -21,7 +21,7 @@ def witnessName : Identifier :=
       intro a h
       cases h⟩⟩
 
-private theorem witnessOrdinary : ordinaryLocal witnessName := by
+theorem witnessOrdinary : ordinaryLocal witnessName := by
   change witnessName.val ≠ "true".toList ∧ witnessName.val ≠ "false".toList ∧
     witnessName.val ≠ "lenof".toList ∧ witnessName.val ≠ "Some".toList ∧
     witnessName.val ≠ "None".toList
@@ -77,19 +77,19 @@ def c5 : BaseConfig := stepNext c4
 
 def witnessRun : List BaseConfig := [c0, c1, c2, c3, c4, c5]
 
-private theorem step_c0 : BaseStep c0 c1 := by
+theorem step_c0 : BaseStep c0 c1 := by
   rfl
 
-private theorem step_c1 : BaseStep c1 c2 := by
+theorem step_c1 : BaseStep c1 c2 := by
   rfl
 
-private theorem step_c2 : BaseStep c2 c3 := by
+theorem step_c2 : BaseStep c2 c3 := by
   rfl
 
-private theorem step_c3 : BaseStep c3 c4 := by
+theorem step_c3 : BaseStep c3 c4 := by
   rfl
 
-private theorem step_c4 : BaseStep c4 c5 := by
+theorem step_c4 : BaseStep c4 c5 := by
   rfl
 
 /-- There is a checked core run of five steps, on a unit whose function also carries a call and a
