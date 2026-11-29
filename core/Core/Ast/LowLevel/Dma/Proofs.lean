@@ -95,7 +95,7 @@ private def dmaExampleLoans : LoanState :=
     fun _ => none, dmaExampleSessions, []⟩
 
 private theorem dmaExampleValid : DmaValue.valid dmaExampleLoans dmaExampleValue := by
-  unfold DmaValue.valid dmaExampleLoans dmaExampleValue dmaExampleSession dmaExampleDevice
+  unfold DmaValue.valid dmaExampleLoans dmaExampleSessions dmaExampleValue dmaExampleDevice
   simp only [eq_self, if_true]
   refine ⟨⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · change 0 < (4096 : Nat)
