@@ -31,6 +31,7 @@ inductive MemForm where
   | attachIoGroup
   | dmaFaultEntry
   | regionAt
+  | deviceAt
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -73,6 +74,9 @@ inductive MemTree : MemForm → Type where
   /-- `r.at(a, n) else outside`: select the sub-span `[a, a+n)` of the held region `r`.
       `address` and `length` name integer locals whose runtime values are read. -/
   | regionAt (region : Identifier) (address length outside : Identifier) : MemTree .regionAt
+  /-- `device at a len n as L in io else not_owned`: split the computed span from the device
+      space `io` and hand it out as a device value with register layout `L`. -/
+  | deviceAt (space address length layout handler : Identifier) : MemTree .deviceAt
 
 def ioAtsPrint : Option Bool → List PrintedToken
   | none => []
@@ -165,6 +169,9 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .regionAt region address length outside =>
       [region.print, printDot, lowWord 'a' "t", printOpen, address.print, printComma,
         length.print, printClose, lowWord 'e' "lse", outside.print]
+  | .deviceAt space address length layout handler =>
+      [lowWord 'd' "evice", lowWord 'a' "t", address.print, lowWord 'l' "en", length.print,
+        lowWord 'a' "s", layout.print, lowWord 'i' "n", space.print, lowWord 'e' "lse", handler.print]
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -212,6 +219,10 @@ def MemTree.production : MemTree form → List Token → Prop
   | .regionAt region address length outside => fun tokens =>
       tokens = [.word region.val, dot, keyword "at", openParen, .word address.val, comma,
         .word length.val, closeParen, keyword "else", .word outside.val]
+  | .deviceAt space address length layout handler => fun tokens =>
+      tokens = [keyword "device", keyword "at", .word address.val, keyword "len",
+        .word length.val, keyword "as", .word layout.val, keyword "in", .word space.val,
+        keyword "else", .word handler.val]
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree
