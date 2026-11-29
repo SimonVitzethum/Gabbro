@@ -62,7 +62,7 @@ theorem findeKern_profilVorlauf
             Befehl.funktionsname header = some name.val ∧
             funktionRestProfil inner (pc + pre.length + 1) kern.mass kern.koerper.2.2 = some functionRows := by
         obtain ⟨pre, post, header, preRows, postRows, functionRows,
-          code, rowsEq, lenEq, headName, funProfile⟩ := ih lookup hright
+          code, rowsEq, lenEq, headName, funProfile⟩ := ih (pc + left.length) lookup hright
         refine ⟨firstCode ++ pre, post, header, left ++ preRows, postRows, functionRows, ?_, ?_, ?_, headName, ?_⟩
         · rw [appendCode, code]
           simp only [List.append_assoc]
@@ -88,9 +88,9 @@ theorem findeKern_profilVorlauf
             refine ⟨[], (unitBody rest).code, header,
               [some ⟨none, continuation.zahle 1⟩], right, functionRows, ?_, rfl, rfl, ?_, ?_⟩
             · simp only [unitBody, decl, functionCode, Fragment.anhaengen, Fragment.einzel,
-                Fragment.mitScope_code, header, List.append_assoc]
-            · simp only [Befehl.funktionsname, functionInstruction, Fragment.functionHeader]
-            · simpa only [Nat.zero_add] using functionProfile
+                Fragment.mitScope_code, header, List.nil_append, List.append_assoc]
+            · simp only [header, Befehl.funktionsname, functionInstruction, Fragment.functionHeader]
+            · simpa only [List.length_nil, Nat.zero_add] using functionProfile
           · exact descend found
       | _ => exact descend found
 
