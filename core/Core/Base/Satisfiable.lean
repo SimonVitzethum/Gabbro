@@ -1,0 +1,70 @@
+module
+
+public import Core.Base.Unit
+
+@[expose] public section
+
+namespace Gabbro.Core.Base
+
+/-- Joint satisfiability of the premises of the base-calculus theorems: a unit with one function
+    whose body contains a direct call, a bounded loop with a descent measure and a structured
+    memory access. Every typed index is discharged constructively; no compiler run is used. -/
+
+private def satName : Identifier :=
+  ⟨['r'], ⟨'r', [], rfl, by
+    unfold isNameStart isLetter
+    left
+    left
+    constructor <;> decide, by
+      intro a h
+      cases h⟩⟩
+
+private theorem satOrdinary : ordinaryLocal satName := by
+  simp [ordinaryLocal, ordinaryAtomWord, satName]
+
+private theorem satDirect : directName satName := by
+  simp [directName, satOrdinary, satName]
+
+private def satRegionBinding : Binding := ⟨satName, .ownedRegion, false, false, false⟩
+
+private def satScope : Scope := [satRegionBinding]
+
+private theorem satHereVisible : (Local.here : Local satScope .ownedRegion).nameVisible := by
+  simp [satScope]
+
+private def satStore : BMemory (some .bool) satScope satScope :=
+  .store (Local.here : Local satScope .ownedRegion) satHereVisible satOrdinary
+    (Expr.lit 0) (Expr.lit 0) Gabbro.Core.Ref.Order.na BAccessScope.ownedRegion
+
+private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by simp⟩
+
+private def satLoop : BCore BBraced (some .bool) satScope satScope :=
+  .whileMeasure Expr.trueLit satMeasure (BBraced.braces BBlock.done)
+
+private def satCall : BCore BBraced (some .bool) satScope satScope :=
+  .callDirect ⟨satName, satDirect, []⟩
+
+private def satBody : BBlock (some .bool) satScope satScope :=
+  BBlock.step (BStmt.core satLoop)
+    (BBlock.step (BStmt.core satCall)
+      (BBlock.step (BStmt.memory satStore) BBlock.done))
+
+private def satFunction : BFunction :=
+  ⟨satName, [satRegionBinding], some .bool,
+    (BBraced.braces satBody : BBraced (some .bool) [satRegionBinding].reverse)⟩
+
+theorem BaseUnit_nonempty :
+    ∃ unit : BaseUnit, ∃ fn : BFunction,
+      fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧
+      BFunction.hasMeasure fn = true ∧ BFunction.hasMemory fn = true := by
+  refine ⟨{ functions := [satFunction], types := [], regionTables := [], entries := [],
+    channels := [], rowChoices := [] }, satFunction, ?_, ?_, ?_, ?_⟩
+  · simp
+  · simp [BFunction.hasCall, satFunction, satBody, satLoop, satCall, BBlock.has,
+      BStmt.hasCall, BCore.hasCall]
+  · simp [BFunction.hasMeasure, satFunction, satBody, satLoop, satCall, BBlock.has,
+      BStmt.hasMeasure, BCore.hasMeasure]
+  · simp [BFunction.hasMemory, satFunction, satBody, satLoop, satCall, satStore, BBlock.has,
+      BStmt.hasMemory]
+
+end Gabbro.Core.Base
