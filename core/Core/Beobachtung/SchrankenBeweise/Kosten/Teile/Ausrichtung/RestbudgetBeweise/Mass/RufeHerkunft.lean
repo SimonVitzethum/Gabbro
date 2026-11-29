@@ -157,7 +157,7 @@ theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
       have eq : callInstruction call bind = Befehl.rufe name args bind' := Option.some.inj lookup
       simp only [callInstruction] at eq
       cases eq
-      exact ⟨⟨scope, call, destination⟩, by simp, rfl, g⟩
+      exact ⟨⟨scope, call, destination⟩, List.mem_singleton_self _, rfl, g⟩
   | succ i => simp at lookup
 
 theorem call_rufe_herkunft {before : Scope} (call : DirectCall before)
