@@ -40,7 +40,8 @@ private theorem Befehl.funktionen_auswerten (b : Befehl) (r : Rahmen) (live : Na
       | .zugriff z => (z.uebertrag r 0).funktionen
       | .faden z => (z.uebertrag r 0).funktionen
       | _ => r.funktionen := by
-  cases b <;> rfl
+  cases b <;> simp only [Befehl.auswerten, Befehl.uebertrag, Zugriffsform.uebertrag,
+    Fadenform.uebertrag, Rahmen.schreibe, Rahmen.weiter]
 
 private theorem FunktionenHerkunft.auswerten {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (b : Befehl) (live : Nat → Bool)
