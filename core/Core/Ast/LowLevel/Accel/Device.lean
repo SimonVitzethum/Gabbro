@@ -69,13 +69,13 @@ theorem accelDevice_notOwned : AccelDeviceNotOwnedAussage := by
 
 /-- A successful answer carries exactly the held window, the selected row and its source slot. -/
 def AccelDeviceFrameAussage : Prop :=
-  ∀ scope device handler row next,
+  ∀ scope device handler next,
     elaborateAccelDevice scope device handler = .accel next →
-    ∃ wellFormed : row.gut, scope.accelRow device.layout = .named row wellFormed ∧
+    ∃ row (wellFormed : row.gut), scope.accelRow device.layout = .named row wellFormed ∧
     next.window = device.window ∧ next.row = row ∧ next.source = device.source
 
 theorem accelDevice_frame : AccelDeviceFrameAussage := by
-  intro scope device handler row next answer
+  intro scope device handler next answer
   cases choice : scope.accelRow device.layout with
   | missing =>
       simp only [elaborateAccelDevice, choice] at answer
@@ -83,9 +83,9 @@ theorem accelDevice_frame : AccelDeviceFrameAussage := by
   | named selected wellFormed =>
       simp only [elaborateAccelDevice, choice] at answer
       have nextEq : next = ⟨device.window, selected, device.source⟩ :=
-        AccelDeviceOutcome.accel.inj answer
+        AccelDeviceOutcome.accel.inj answer.symm
       subst next
-      refine ⟨wellFormed, rfl, rfl, rfl, rfl⟩
+      exact ⟨selected, wellFormed, rfl, rfl, rfl, rfl⟩
 
 private def gpuLayoutName : Identifier :=
   keywordName 'g' ['p', 'u'] (by decide) (by
@@ -106,7 +106,7 @@ theorem accelDevice_satisfiable : AccelDeviceSatisfiableAussage := by
   let scope : AccelScope := ⟨fun _ => .named AcceleratorRow.m2Gpu m2Gpu_wellFormed⟩
   refine ⟨scope, device, gpuLayoutName, ⟨device.window, AcceleratorRow.m2Gpu, device.source⟩,
     rfl, ?_, rfl, rfl⟩
-  simp only [elaborateAccelDevice]
+  simp only [elaborateAccelDevice, scope, device]
 
 /-- The else branch is jointly satisfiable too: an unnamed row never yields a device. -/
 def AccelDeviceNotOwnedErfuellbarAussage : Prop :=
