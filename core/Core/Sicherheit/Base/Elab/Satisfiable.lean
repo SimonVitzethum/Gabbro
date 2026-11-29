@@ -72,6 +72,9 @@ private def elabSatBase : BBraced (some .bool) [] := elabSatBraced.toBase elabSa
 
 private def elabSatFunction : BFunction := ⟨elabSatName, [], some .bool, elabSatBase⟩
 
+theorem elabTranslatableErfuellbar :
+    ∃ b : BracedBlock (some .bool) [], b.Translatable := ⟨elabSatBraced, elabSatTranslatable⟩
+
 theorem toBase_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true := by
