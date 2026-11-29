@@ -1,0 +1,92 @@
+/-
+  File:      core/Core/Katalog/Rows/RiscV/Erlaubt.lean
+  Subject:   The allowed outcomes of RVWMO as exhibited consistent candidate executions. Each is a
+             small finite graph over the shared event structure, with every per-event fact decided
+             by `decide` on the finite case; no per-program witness runs a checker or the compiler.
+-/
+module
+
+public import Core.Katalog.Rows.RiscV.Beweise
+
+@[expose] public section
+
+namespace Gabbro.Core.Katalog.Rows.RiscV
+
+open Gabbro.Core.Speicher
+open Gabbro.Core.Speicher.Graph
+
+/-! ## Store buffering: both reads take the initial value -/
+
+/-- The six events: initial writes, then `a₁; b₁` and `a₂; b₂`. -/
+inductive SbRvEv where
+  | ix | iy | a1 | b1 | a2 | b2
+  deriving DecidableEq, Repr, Fintype
+
+open SbRvEv
+
+abbrev sbRvLab : SbRvEv → Etikett Bool Nat
+  | ix => ⟨.schreiben, false, .rlx, 0, 0⟩
+  | iy => ⟨.schreiben, true, .rlx, 0, 0⟩
+  | a1 => ⟨.schreiben, false, .rlx, 0, 1⟩
+  | b1 => ⟨.lesen, true, .rlx, 0, 0⟩
+  | a2 => ⟨.schreiben, true, .rlx, 0, 1⟩
+  | b2 => ⟨.lesen, false, .rlx, 0, 0⟩
+
+abbrev sbRvPo (a b : SbRvEv) : Prop :=
+  (a = ix ∧ b ≠ ix) ∨ (a = iy ∧ b ≠ ix ∧ b ≠ iy) ∨
+  (a = a1 ∧ b = b1) ∨ (a = a2 ∧ b = b2)
+
+abbrev sbRvRf (a b : SbRvEv) : Prop := (a = iy ∧ b = b1) ∨ (a = ix ∧ b = b2)
+
+abbrev sbRvMo (a b : SbRvEv) : Prop := (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2)
+
+def sbRvGraph : Graph SbRvEv Bool Nat := ⟨sbRvLab, sbRvPo, sbRvRf, sbRvMo⟩
+
+theorem sbRvWf : sbRvGraph.Wohlgeformt := by
+  constructor <;> decide
+
+/-- Initial writes on hart 0, the two threads on harts 1 and 2. -/
+def sbRvHart : SbRvEv → Nat
+  | ix => 0
+  | iy => 0
+  | a1 => 1
+  | b1 => 1
+  | a2 => 2
+  | b2 => 2
+
+def sbRvWelt : Welt SbRvEv := Welt.einfach sbRvHart
+
+/-- Initial writes before the reads, reads before the writes they miss. -/
+def sbRvRang : SbRvEv → Nat
+  | ix => 0
+  | iy => 0
+  | b1 => 1
+  | b2 => 1
+  | a1 => 2
+  | a2 => 2
+
+theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
+  apply konsistentVonRang sbRvGraph sbRvWelt sbRvRang sbRvWf
+  · intro a b
+    cases a <;> cases b <;> decide
+  · intro a b
+    cases a <;> cases b <;> decide
+  · intro r w x hp
+    exact False.elim hp
+
+/-- **Store buffering is allowed** below `RCsc` and without a fence: the two reads take the
+    initial values. -/
+def SbErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E), RvwmoKonsistent G W ∧
+    ∃ a₁ b₁ a₂ b₂ : E, G.po a₁ b₁ ∧ G.po a₂ b₂ ∧ G.rb b₁ a₂ ∧ G.rb b₂ a₁
+
+theorem sb_erlaubt : SbErlaubtAussage := by
+  refine ⟨SbRvEv, Bool, Nat, sbRvGraph, sbRvWelt, sbRvKonsistent, a1, b1, a2, b2, ?_, ?_, ?_, ?_⟩
+  · show sbRvPo a1 b1
+    decide
+  · show sbRvPo a2 b2
+    decide
+  · exact ⟨iy, Or.inr rfl, Or.inr rfl, by decide⟩
+  · exact ⟨ix, Or.inr rfl, Or.inr rfl, by decide⟩
+
+end Gabbro.Core.Katalog.Rows.RiscV
