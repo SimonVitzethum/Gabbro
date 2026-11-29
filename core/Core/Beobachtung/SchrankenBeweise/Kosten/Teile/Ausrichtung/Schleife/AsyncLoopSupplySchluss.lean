@@ -218,4 +218,16 @@ theorem SchleifenTestSupplyAussage_beweis : SchleifenTestSupplyAussage := by
 theorem kostenRestSchleifenTest_beweis : KostenRestSchleifenTestAussage :=
   kostenRestSchleifenTest_ausSupply SchleifenTestSupplyAussage_beweis
 
+/-- The exclusion is not vacuous: a unit without an async loop keeps its profile. -/
+theorem AsyncSchleifeAusschluss_erfuellbar :
+    ∃ u : Ast.Unit, unitHasAsyncLoop u.2 = false ∧
+      ∃ rows, unitRestProfil u 1 = some rows := by
+  let u : Ast.Unit := ⟨[], .step
+    (.function mainName mainName_direct [] none
+      (fun _ mem => (List.not_mem_nil mem).elim) none (.braces .done)
+      List.nodup_nil (fun h => nomatch h) none)
+    .done⟩
+  refine ⟨u, rfl, ?_⟩
+  exact ⟨_, rfl⟩
+
 end Gabbro.Core.Beobachtung
