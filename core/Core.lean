@@ -308,7 +308,6 @@ public import Core.Linken.Chirurgie.ZeitlaufSurgery
 public import Core.Linken.Chirurgie.PrivatSchluss
 public import Core.Linken.Chirurgie.Eintritt
 public import Core.Linken.Chirurgie.Fremdruf
-public import Core.Linken.Chirurgie.ChirurgieGegenbeispiel
 public import Core.Linken.Chirurgie.Segment
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
