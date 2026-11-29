@@ -119,7 +119,7 @@ theorem eco (A : Abbildung H G g) {a b : F} (he : H.eco a b) : G.eco (g a) (g b)
     · exact Or.inl ((A.rf x y).1 h)
     · exact Or.inr (Or.inl ((A.mo x y).1 h))
     · exact Or.inr (Or.inr (A.rb h))
-  exact transGen_mono hstep he
+  exact transGen_abbild g hstep he
 
 theorem wf (A : Abbildung H G g) (hw : G.Wohlgeformt) : H.Wohlgeformt where
   po_trans := fun a b c h1 h2 => (A.po a c).2 (hw.po_trans _ _ _ ((A.po a b).1 h1) ((A.po b c).1 h2))
