@@ -179,7 +179,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (by simpa only [bodyCode] using bodyLen) suffixHead)
       let tailPlaces := bodyRows.map (fun r => some (KostenRestOrt.mk name r))
       let postPlaces : List (Option KostenRestOrt) :=
-        [some (KostenRestOrt.mk name layout.2), some (KostenRestOrt.mk name (tail.zahle 1))]
+        [some (KostenRestOrt.mk name layout.2)] ++ [some (KostenRestOrt.mk name (tail.zahle 1))]
       have headSupply' : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some (KostenRestOrt.mk name r)))
           (tailPlaces ++ (postPlaces ++ suffix)) := by
