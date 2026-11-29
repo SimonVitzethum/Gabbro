@@ -46,6 +46,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSch
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.Restzeile
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.KeineRueckkante
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestprofilePositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis

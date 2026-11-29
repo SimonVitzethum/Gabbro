@@ -36,7 +36,7 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
       (pc + init + cond, cost + 1 + cond + 1) :: tail.paesse⟩
     let back := atTest.zahle (1 + cond)
     have aligned := bracedRestProfil_band oracle body _ _ bodyRows hbody
-    rw [schleifenRestZeilen_laenge] at aligned
+    rw [schleifenRestZeilen_kopf_laenge] at aligned
     have aligned' : RestProfilBand (pc + (init + cond + 1)) (bracedBlock body).code bodyRows :=
       aligned
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
@@ -63,7 +63,7 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
       (pc + init, cost + 1 + 0 + 1) :: tail.paesse⟩
     let back := atTest.zahle (1 + 0)
     have aligned := bracedRestProfil_band oracle body _ _ bodyRows hbody
-    rw [schleifenRestZeilen_laenge] at aligned
+    rw [schleifenRestZeilen_kopf_laenge] at aligned
     have aligned' : RestProfilBand (pc + (init + 0 + 1)) (bracedBlock body).code bodyRows :=
       aligned
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
