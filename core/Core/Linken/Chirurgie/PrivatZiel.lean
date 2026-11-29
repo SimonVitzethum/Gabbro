@@ -18,6 +18,22 @@ theorem finde_mem (funktionen : List Funktion) (name : Identifier) (f : Funktion
   unfold Funktion.finde at h
   exact List.mem_of_find?_eq_some h
 
+/-- Entry setup keeps the stop reason of the frame. -/
+theorem eintrittArgumente_stopp (r : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
+    (h : r.eintrittArgumente types = some entry) : entry.stopp = r.stopp := by
+  unfold Rahmen.eintrittArgumente at h
+  by_cases hnil : types = []
+  · simp only [hnil, if_true] at h
+    cases h
+    rfl
+  · simp only [hnil, if_false] at h
+    by_cases hok : types.all (fun x => x == Ty.ownedRegion) && types.length ≤ r.arrivalRegions.length
+    · simp only [hok, if_true] at h
+      cases h
+      rfl
+    · simp only [hok, if_false] at h
+      cases h
+
 /-- A call either halts or transfers to the address of a function in the acting frame's table. -/
 theorem ruf_pc_oder_halt (r : Rahmen) (name : Identifier) (args : List (Ty .value))
     (bind : Option (Ty .value)) (hr : r.stopp = none) :
@@ -46,24 +62,28 @@ theorem starte_pc_oder_halt (r : Rahmen) (name : Identifier) (live : Nat → Boo
     | some _ =>
       right
       intro h
+      simp only [Befehl.auswerten, hn, h2, Rahmen.halt, Id.run, pure] at h
       cases h
     | none =>
       cases h3 : (r.funktionen.flatMap Funktion.ruft).find? (fun call => !(call.passt r.funktionen)) with
       | some _ =>
         right
         intro h
+        simp only [Befehl.auswerten, hn, h2, h3, Rahmen.halt, Id.run, pure] at h
         cases h
       | none =>
         cases h4 : Funktion.finde r.funktionen name with
         | none =>
           right
           intro h
+          simp only [Befehl.auswerten, hn, h2, h3, h4, Rahmen.halt, Id.run, pure] at h
           cases h
         | some target =>
           cases h5 : r.eintrittArgumente target.parameter with
           | none =>
             right
             intro h
+            simp only [Befehl.auswerten, hn, h2, h3, h4, h5, Rahmen.halt, Id.run, pure] at h
             cases h
           | some entry =>
             have hausw : Befehl.auswerten (.starte name) r live =
@@ -72,8 +92,7 @@ theorem starte_pc_oder_halt (r : Rahmen) (name : Identifier) (live : Nat → Boo
               rfl
             rw [hausw]
             have hentryStopp : entry.stopp = none := by
-              rw [← eintrittArgumente_felder r target.parameter entry h5] at hr ⊢
-              exact hr
+              rw [eintrittArgumente_stopp r target.parameter entry h5, hr]
             have hres := ruf_pc_oder_halt entry name target.parameter target.result hentryStopp
             have hfenk := eintrittArgumente_funktionen r target.parameter entry h5
             rcases hres with ⟨f, hf, hpc⟩ | hhalt
@@ -85,6 +104,7 @@ theorem starte_pc_oder_halt (r : Rahmen) (name : Identifier) (live : Nat → Boo
               exact hhalt
   · right
     intro h
+    simp only [Befehl.auswerten, hn, Rahmen.halt, Id.run, pure, if_true] at h
     cases h
 
 /-- A return with a continuation resumes at that continuation's position. -/
