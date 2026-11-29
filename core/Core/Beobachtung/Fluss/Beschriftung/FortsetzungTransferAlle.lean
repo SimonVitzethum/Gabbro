@@ -111,7 +111,12 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
     ((r.maskiereFortsetzungen β).ruf name args bind).maskiereFortsetzungen β =
       (r.ruf name args bind).maskiereFortsetzungen β := by
   unfold Rahmen.ruf
-  simp only [rufArgumente_gleich _ _ (fun _ => rfl), finde_maskiert]
+  have hArgs : ∀ slot sources targets,
+      (r.maskiereFortsetzungen β).rufArgumente slot sources targets =
+        r.rufArgumente slot sources targets :=
+    rufArgumente_gleich _ _ (fun _ => rfl)
+  rw [hArgs]
+  rw [finde_maskiert β r name]
   cases hfind : Funktion.finde r.funktionen name with
   | none =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
