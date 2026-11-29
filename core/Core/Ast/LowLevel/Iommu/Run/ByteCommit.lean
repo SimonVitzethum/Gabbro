@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Iommu.Run.ByteAuthorization
+public import Core.Ast.LowLevel.Iommu.Run.ByteAppend
 public import Core.Ast.LowLevel.Iommu.Run.IssueOrigin
 
 @[expose] public section

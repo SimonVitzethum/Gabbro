@@ -1,7 +1,6 @@
 module
 
 public import Core.Ast.LowLevel.Iommu.DiscoveryReach
-public import Core.Ast.LowLevel.Iommu.Run.ByteAuthorization
 public import Core.Ast.LowLevel.Iommu.Run.ByteCommit
 
 public section
@@ -212,42 +211,19 @@ private def mappedExtent : MemRegion := ⟨frames, [⟨1, 0⟩]⟩
 private def mappedAddress : Sicherheit.Adresse := ⟨⟨1, 0⟩, 0⟩
 private def mappedTranslation : IoTranslation := ⟨binding, ⟨1, rights, 0, .normal⟩, 4096⟩
 
+private theorem bookedSample : (s4.buchung.umfang 1)[0]? = some (guestByte 1 0) := by
+  rw [show s4.buchung.umfang = Beobachtung.handoffCellsWith guestByte 1 [tables, frames] from rfl]
+  exact Beobachtung.handoffCellsWith_lookup guestByte (extent := frames) rfl (by
+    change 0 < (8192 - 4096) / 1
+    omega)
+
 private theorem mappedBooking (op : IommuByteOperation) :
     IoByteBooking s4 entryContext mappedExtent 4096 op mappedAddress := by
   have covers : frames.enthaelt ⟨4096, 4097⟩ := by
     change 4096 ≤ 4096 ∧ 4096 < 4097 ∧ 4097 ≤ 8192
     omega
   refine ⟨List.Mem.tail _ (List.Mem.head _), rfl, covers, List.mem_singleton_self _,
-    ⟨frames, rfl, covers, rfl⟩, ?_, ⟨rfl, rfl⟩, ⟨rfl, rfl, Nat.lt_succ_self _⟩⟩
-  change (Beobachtung.handoffCellsWith guestByte 1 [tables, frames] 1)[0]? = some (guestByte 1 0)
-  exact Beobachtung.handoffCellsWith_lookup guestByte rfl (by
-    change 0 < (8192 - 4096) / 1
-    omega)
-
-/-- A loaded, attached and mapped PASID has both byte permissions. An offer
-    from that physical path with a different PASID reaches routing refusal. -/
-theorem ioByteAuthorization_erfuellbar :
-    ∃ (k : Katalog) (code : List MemInstruction) (unit : IommuDiscovery k)
-      (env : Katalog.Umgebung) (run : MemRun k code (iommu := some unit))
-      (cut : Nat) (before after : MemState) (domain virt slot : Nat) (rights : List Speicherdienst)
-      (read write denied : IommuRequest) (value : UInt8) (translation : IoTranslation)
-      (extent : MemRegion) (address : Sicherheit.Adresse),
-      IoMapCut env run cut before after ⟨[], []⟩ domain virt slot rights ∧
-      IoByteAuthorization k unit after read 0 .read translation extent address ∧
-      IoByteAuthorization k unit after write 0 (.write value) translation extent address ∧
-      denied.ingress = read.ingress ∧ unit.paths.admitsIngress denied.ingress ∧
-      (after.lokal entryContext).translateIoAccess k.plattform.ziel (denied.access 0 .read) =
-        .error .blockedRequester := by
-  let input : IommuIngress := ⟨exampleDevice, 0⟩
-  let read : IommuRequest := ⟨input, some 1, 0, .read 1⟩
-  let write : IommuRequest := ⟨input, some 1, 0, .write [173]⟩
-  let denied : IommuRequest := ⟨input, some 2, 0, .read 1⟩
-  have ingress : unit.paths.admitsIngress input :=
-    ⟨examplePasid, ⟨rfl, List.Mem.tail _ (List.Mem.head _)⟩, rfl⟩
-  refine ⟨k, code, unit, env, run, 3, s3, s4, 0, 0, 1, rights, read, write, denied, 173,
-    mappedTranslation, mappedExtent, mappedAddress, ⟨real, ⟨rfl, rfl, rfl, step3⟩, head3⟩,
-    ⟨rfl, ingress, rfl, ?_, mappedBooking .read⟩,
-    ⟨rfl, ingress, rfl, ?_, mappedBooking (.write 173)⟩, rfl, ingress, ?_⟩ <;> rfl
+    ⟨frames, rfl, covers, rfl⟩, bookedSample, ⟨rfl, rfl⟩, ⟨rfl, rfl, Nat.lt_succ_self _⟩⟩
 
 private def dmaBus : IoTransport UInt8 := s4.iommu.get (by rfl)
 private def input : IommuIngress := ⟨exampleDevice, 0⟩
@@ -286,8 +262,12 @@ private theorem resolveSample (op : IommuByteOperation) :
     cases op <;> exact booking.held
   have value : (s4.buchung.umfang 1)[0]? = some (guestByte 1 0) := booking.booked
   have active : (s4.leihen 1).Zugriff := trivial
-  simp only [IoVisible.resolveByte, regions, List.findSome?_cons, if_neg first, if_pos booking.covers,
-    origin, Option.bind_eq_bind, Option.bind_some, offset, value, if_pos ⟨booking.covers, booking.valid, active, held⟩]
+  have covers : frames.enthaelt ⟨4096, 4096 + 1⟩ := booking.covers
+  have allowed : frames.enthaelt ⟨4096, 4096 + 1⟩ ∧ s4.rechte.Gueltig ⟨1, 0⟩ ∧
+      (s4.leihen 1).Zugriff ∧ s4.buchung.haelt dmaBus.visible.owner ⟨1, 0⟩ (ioSpeicherrecht op) :=
+    ⟨covers, booking.valid, active, held⟩
+  simp only [IoVisible.resolveByte, regions, List.findSome?_cons, if_neg first, if_pos covers,
+    origin, Option.bind_eq_bind, Option.bind_some, offset, value, if_pos allowed] <;> rfl
 
 private def written : IoPendingByte :=
   ⟨writeId, writeRequest, 0, .write 173, mappedTranslation, frames, mappedAddress⟩
@@ -319,7 +299,8 @@ private theorem resolvesIssued {s : MemState} {bus : IoTransport UInt8} {item : 
     exact List.findIdx?_eq_some_iff_getElem.mpr
       ⟨Nat.zero_lt_succ _, decide_eq_true ⟨rfl, rfl⟩, fun j h => (Nat.not_lt_zero _ h).elim⟩
   have itemAt : bus.pending[0]? = some item := by rw [listed]; rfl
-  simp only [IoTransport.resolveCompletion, if_neg (fun h => h epoch), position, itemAt,
+  have fresh : ¬ (item.request.epoch ≠ s.epoche) := fun stale => stale epoch
+  simp only [IoTransport.resolveCompletion, if_neg fresh, position, itemAt,
     Option.bind_eq_bind, Option.bind_some, active, offered, ne_eq, reduceCtorEq,
     not_true_eq_false, or_false, if_false, key]
 
@@ -372,7 +353,7 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
   let s5 : MemState := { s4 with iommu := some writes }
   have writeAdmitted : permits dmaBus s4 writeRequest 4 (.ok written) := by
     refine ⟨rfl, ?_⟩
-    have translated : translateIoByte dmaBus.visible.route dmaBus.visible.table k.plattform.ziel
+    have translated : translateIoByte dmaBus.visible.route dmaBus.visible.table dmaBus.visible.row.plattform.ziel
         (writeRequest.access 0 (.write 173)) = .ok mappedTranslation := rfl
     simp only [IoVisible.admitByte, show writeRequest.transfer.byte 0 = some (.write 173) from rfl,
       Option.bind_eq_bind, Option.bind_some, Option.pure_def, translated,
@@ -388,7 +369,7 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
   let s7 : MemState := { s6 with iommu := some reads }
   have readAdmitted : permits afterWrite s6 readRequest 6 (.ok loaded) := by
     refine ⟨rfl, ?_⟩
-    have translated : translateIoByte afterWrite.visible.route afterWrite.visible.table k.plattform.ziel
+    have translated : translateIoByte afterWrite.visible.route afterWrite.visible.table afterWrite.visible.row.plattform.ziel
         (readRequest.access 0 .read) = .ok mappedTranslation := rfl
     have checked : afterWrite.visible.resolveByte s6 4096 .read = some (frames, mappedAddress) := resolveSample _
     simp only [IoVisible.admitByte, show readRequest.transfer.byte 0 = some .read from rfl,
@@ -404,7 +385,8 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
     rfl
   have readResolves : reads.resolveCompletion s7 readId 0 = some (0, loaded, guestByte 1 0) :=
     resolvesIssued readQueued rfl (resolveSample _) rfl (mappedBooking .read).booked
-  have graphGood := writeAppend.viele.gut Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
+  have graphGood : writtenGraph.konsistent ∧ writtenGraph.vollstaendig :=
+    writeAppend.viele.gut Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
   obtain ⟨readValue, readEvents, readGraph, readAppend⟩ :=
     ioByteAppend_read_exists s7.initial actor graphGood.1 graphGood.2 mappedAddress
   let s8 := reads.commitState s7 0 loaded readGraph
