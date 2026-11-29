@@ -18,7 +18,7 @@ open Gabbro.Core.Katalog
 theorem modulBaender_grenze (ms : List Modul) (start : Nat) :
     ∀ o m, (o, m) ∈ modulBaender ms start →
     ∀ p o' m', (o', m') ∈ modulBaender ms start →
-      o + m.fragment.code.length ≤ p →
+      p = o + m.fragment.code.length →
       o' ≤ p ∧ p < o' + m'.fragment.code.length →
       o' = p := by
   induction ms generalizing start with
@@ -83,6 +83,7 @@ theorem eintrittszustand_nach_bruecken_schritt (plan : Bauplan) (frag : Fragment
   obtain ⟨hok, hfrag⟩ := linke_eq_some hlink
   subst frag
   obtain ⟨b, headregel, idealStep⟩ := regel
+  change kopf (verknuepfteFragmente plan).code s c = some b at headregel
   rw [head] at headregel
   cases headregel
   have hbpriv : (Befehl.springe 1).Privat := hpriv (Befehl.springe 1) (kopf_mem head)
