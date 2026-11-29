@@ -141,11 +141,11 @@ theorem TypBewachter.eingang {reqs : LadeAnforderungen}
 
 theorem TypBewachter.anhaengen
     (left : TypBewachter leftSlot leftCode reqsLeft ready between)
-    (right : TypBewachter rightSlot rightCode reqsRight between result)
+    (right : TypBewachter rightSlot rightCode reqsRight between rightResult)
     (takeLeft : ∀ (frame : Rahmen), frame.laedt reqs → frame.laedt reqsLeft)
     (takeRight : ∀ (frame : Rahmen), frame.laedt reqs → frame.laedt reqsRight)
     (slotted : leftSlot ≤ rightSlot)
-    (combine : ∀ middle after, between middle → result after →
+    (combine : ∀ middle after, between middle → rightResult after →
       (∀ i, i < rightSlot → after.temp i = middle.temp i) → result after) :
     TypBewachter leftSlot (leftCode ++ rightCode) reqs ready result := by
   intro pre post before position running loaded entry
