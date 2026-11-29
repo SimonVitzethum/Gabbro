@@ -54,7 +54,7 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
       simp only [List.getElem?_toArray, hget, Option.bind_eq_bind, Option.bind_some,
         Option.map_eq_bind, Function.comp_apply, pure, Option.pure_def,
         p, forward, whole, pref]
-    all_goals cases relevant
+    all_goals first | rfl | (split <;> rfl) | cases relevant
   have rowAt' :
       (if forward && !whole.any NumericFact.check then pref.or whole else whole).map
           (fun f => [f]) = some row := by
