@@ -39,6 +39,7 @@ public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
 public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatEintritt
+public import Core.Linken.Chirurgie.PrivatZiel
 meta import Core.Waechter.CheckConfig
 public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
