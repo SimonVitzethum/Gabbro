@@ -74,11 +74,15 @@ private theorem witnessOpKey (p : Nat) : keyUsable (witnessEnv (.cryptoOperation
 
 private theorem witnessNonce (p : Nat) : nonceFresh (witnessEnv (.cryptoOperation p)) := by
   simp only [nonceFresh, witnessEnv, formPurpose, witnessState, witnessCells, witnessNonceCell,
-    List.not_mem_nil, and_true, true_and]
+    List.not_mem_nil, not_false_eq_true, and_true, true_and]
+
+private theorem dataNotKey : Ref.Kind.data ≠ Ref.Kind.key := by decide
+
+private theorem compileTimeNotOutside : Origin.compileTime ≠ Origin.outside := by decide
 
 private theorem witnessComparable : comparedIsData (witnessEnv .ctEq) := by
   simp only [comparedIsData, witnessEnv, formPurpose, witnessState, witnessCells, witnessMacCell,
-    reduceCtorEq, not_false_eq_true]
+    dataNotKey]
 
 private theorem witnessWrapTarget : wrapTarget (witnessEnv .wrap) := by
   simp only [wrapTarget, witnessEnv, formPurpose, witnessState, witnessCells, witnessDestCell,
@@ -108,8 +112,8 @@ theorem cryptoOperation_satisfiable (p : Nat) : ∃ e : CheckEnv, checks (.crypt
   simp only [checks]
   refine ⟨witnessOpKey p, ?_, ?_⟩
   · exact witnessNonce p
-  · simp only [algorithmAdmissible, witnessEnv, formPurpose, reduceCtorEq, implies_true,
-      not_false_eq_true, and_true]
+  · simp only [algorithmAdmissible, witnessEnv, formPurpose, compileTimeNotOutside,
+      implies_true, and_true]
 
 /-- A purpose mix has a concrete refusal witness. -/
 theorem purposeMismatch_satisfiable : ∃ e : CheckEnv, ¬ checks (.purposeMismatch 7 9) e := by
