@@ -5,7 +5,7 @@
 -/
 module
 
-public import Core.Ast.Protocol.Duality
+public import Core.Ast.Aggregate.Protocol.Duality
 
 @[expose] public section
 
