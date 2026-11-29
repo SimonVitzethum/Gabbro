@@ -57,6 +57,7 @@ private theorem get_append_at {α : Type} {pre post : List α} {i : Nat} {a : α
 theorem LoopSupplyOrtBasis.of_keinLoop {start : Nat} {code : List Befehl}
     {places suffix : List (Option KostenRestOrt)} (len : places.length = code.length)
     (clean : KeinLoopbefehl code) : LoopSupplyOrtBasis start code places suffix := by
+  unfold LoopSupplyOrtBasis
   refine ⟨LoopTestSupplyOrt.of_keinLoop len clean, ?_⟩
   refine ⟨len, ?_⟩
   intro i b lookup art place here
@@ -67,7 +68,8 @@ theorem LoopSupplyOrtBasis.append {start : Nat} {code tail : List Befehl}
     (front : LoopSupplyOrtBasis start code places (tailPlaces ++ suffix))
     (back : LoopSupplyOrtBasis (start + code.length) tail tailPlaces suffix) :
     LoopSupplyOrtBasis start (code ++ tail) (places ++ tailPlaces) suffix := by
-  exact ⟨LoopTestSupplyOrt.append front.1 back.1, ?_⟩
+  unfold LoopSupplyOrtBasis
+  refine ⟨LoopTestSupplyOrt.append front.1 back.1, ?_⟩
   obtain ⟨len, step⟩ := front.2
   obtain ⟨tailLen, tailStep⟩ := back.2
   refine ⟨by simp only [List.length_append, len, tailLen], ?_⟩
