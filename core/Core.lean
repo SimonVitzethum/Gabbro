@@ -23,6 +23,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.MassOrdnung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.PrologKosten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.AsyncSchleife
 public import Core.Beobachtung.SchrankenBeweise.Kosten.AufrufEbenen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
@@ -157,6 +158,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleif
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyFHilfen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyFBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyFHebung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.AsyncLoopSupplySchluss
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
