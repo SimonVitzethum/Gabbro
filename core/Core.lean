@@ -46,6 +46,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzels
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenTestWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.Restzeile
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
@@ -56,9 +57,11 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearProfil
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restlinear
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversorgung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.Restlinear
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZuweisung
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
