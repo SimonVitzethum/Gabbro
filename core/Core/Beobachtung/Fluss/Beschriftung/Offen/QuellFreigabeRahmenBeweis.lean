@@ -387,7 +387,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                   rw [Rahmen.mk.injEq]
                   exact ⟨hpcEq.symm, htemp.symm, hlokLR.symm, hrueck.symm, hstopp.symm, hzahl.symm,
                     hober.symm, hglob.symm, hfun.symm, hfort.symm, hfunk.symm, hmass.symm, harr.symm,
-                    hplat.symm, henv.symm, hkan.symm⟩
+                    hplat.symm, henv.symm, ⟨rfl, hkan.symm⟩⟩
                 have hsR : (Befehl.starte mainName).auswerten right live =
                     { (Befehl.starte mainName).auswerten left live with ausgaben := right.ausgaben } := by
                   rw [hRight]
