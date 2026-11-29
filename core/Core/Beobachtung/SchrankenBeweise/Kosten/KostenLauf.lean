@@ -129,7 +129,7 @@ theorem rahmenInvariant_lauf (p : Fragment) (P : Plattform) (bounds : Beobachtun
     (start : ∀ (scope : Scope) (pc : Nat) (platform : Plattform) (regions : List Strecke)
       (kanaele : Endpunkt → Nat → Option Handle),
       Gut { Rahmen.start scope with pc := pc, platform := platform, arrivalRegions := regions,
-        kanaele := kanaele })
+            kanaele := kanaele })
     (transfer : ∀ t (s : Zustand) c b, ρ.zeit.zustand t = some s → (∀ d, Gut (s.lokal d)) →
       kopf p.code s c = some b → (∃ spurv, ρ.zeit.spur t = some (.kontext c (), spurv)) →
       ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
