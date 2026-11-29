@@ -37,8 +37,7 @@ theorem numericDirectExecution_of_sound
              | _ => False) →
             ∃ after, DirectNumericTransfer (s.lokal c) b after) :
     NumericDirectExecutionAussage := by
-  intro tree checked platform run valid cut c b s head required
-  let p := fragment .unit tree
+  intro tree checked p platform run valid cut c b s head required
   have rows : checkNumericFragment p (sourceNumericFacts tree) = true :=
     (Bool.and_eq_true_iff.mp checked).2
   obtain ⟨row, operands, rowAt, decoded, describes⟩ :=
