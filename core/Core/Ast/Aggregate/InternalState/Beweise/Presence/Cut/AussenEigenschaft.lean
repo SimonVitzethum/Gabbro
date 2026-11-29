@@ -237,6 +237,7 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
     have hout := hac n i cmd t inA ht hfreiA
       (SpanEntry.verschiebe b.code.length s) hsShift
     simp only [SpanEntry.verschiebe] at hout
+    simp only [CutFragment.code_anhaengen, List.length_append]
     omega
   · let j := i - a.code.length
     have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
@@ -253,7 +254,8 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
     have ht' : t ∈ schnittSprungZiele cmd ((n + a.code.length) + j) := by
       have eqpos : n + i = (n + a.code.length) + j := by omega
       simpa only [eqpos] using ht
-    exact hbc (n + a.code.length) j cmd t inB ht' hfreiB s hs
+    simpa only [CutFragment.code_anhaengen, List.length_append] using
+      hbc (n + a.code.length) j cmd t inB ht' hfreiB s hs
 
 /-- The invariant carried through elaboration. Back-edge validity is handled
     where it is needed, at the concrete append site, so the invariant itself is
