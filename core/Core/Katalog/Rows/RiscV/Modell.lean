@@ -61,7 +61,7 @@ structure Welt (E : Type) where
 namespace Welt
 
 /-- The trivial facts: a given hart map, no fences, no dependencies, no LR/SC pairing. -/
-def einfach (hart : E → Nat) : Welt E where
+abbrev einfach (hart : E → Nat) : Welt E where
   hart := hart
   fence := fun _ => .kein
   addrDep := fun _ _ => False
