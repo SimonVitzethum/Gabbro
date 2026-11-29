@@ -47,7 +47,8 @@ theorem iommu_regionLive {k run cut offer read s spur next}
     · obtain ⟨label, _, _, hnext⟩ := rest
       rw [hnext]
       rfl
-  · rcases rest with ⟨atIndex, hrest⟩
+  · rcases rest with ⟨_, _, _, _, hex⟩
+    rcases hex with ⟨atIndex, hrest⟩
     rcases hrest with ⟨fault, hrest⟩
     rcases hrest with ⟨hfind, hrest⟩
     rcases hrest with ⟨hget, hnext⟩
@@ -58,7 +59,8 @@ theorem iommu_regionLive {k run cut offer read s spur next}
     liveness map. Kept separate so the step proof only has to hand over the rule and the execution. -/
 theorem kontext_regionLive_regel (pl : Bauplan)
     (hpriv : ∀ b ∈ (verknuepfteFragmente pl).code, b.Privat)
-    {e : Einrichtung} {t : Nat} {c : Kontext} {s u s' : Zustand} {w : PUnit}
+    {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit} {t : Nat} {c : Kontext}
+    {s u s' : Zustand} {w : PUnit}
     {p : Plan} {spur : SchrittSpur Zelle Int}
     (regel : (((verknuepfteFragmente pl).einheit pl.plattform).system).ISchritt c s w [p] u)
     (aus : FuehrtSchrittAus e t c s u p spur s') :
