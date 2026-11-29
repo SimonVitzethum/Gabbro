@@ -226,7 +226,7 @@ theorem RufSupplyOrt.append {code tail : List Befehl}
 /-- A direct-call statement pays the callee at its final instruction; the
     following row is exactly the statement's continuation. -/
 theorem stmtRestProfil_directCall_supply (oracle : Identifier → Nat → Option Nat)
-    (oracleBound : oracleGut oracle) (result : Option (Ty .value))
+    (bound : oracleGut oracle) (result : Option (Ty .value))
     (pc : Nat) (tail : KostenRestZeile) (call : DirectCall scope)
     {rows : KostenRestProfil}
     (built : stmtRestProfil oracle pc tail (Stmt.directCall (result := result) call) = some rows)
@@ -237,24 +237,27 @@ theorem stmtRestProfil_directCall_supply (oracle : Identifier → Nat → Option
   let len := (callCode call none).code.length
   have hs : oracle call.name site = some cost := by
     simpa only [schaetzeStmt, site] using estimate
-  have hsite : site ≤ cost := oracleBound call.name site cost hs
+  have hsite : site ≤ cost := bound call.name site cost hs
   have lenEq : site = len := by
     simp only [site, len, fragmentKosten_laenge]
   have hlen : len ≤ cost := by omega
+  have codeEq : (stmt (Stmt.directCall (result := result) call)).code =
+      (callCode call none).code := by
+    simp only [stmt, Fragment.mitScope]
   have rowLen : rows.length = len := by
-    simpa only [stmt] using
+    simpa only [len] using
       (stmtRestProfil_directCall_laenge result oracle pc tail call built)
-  have lastRow := stmtRestProfil_directCall_letzteZeile result oracle pc tail call built hs (by omega)
-  refine ⟨by simpa only [stmt] using rowLen, ?_⟩
+  have lastRow := stmtRestProfil_directCall_letzteZeile result oracle pc tail call built hs hlen
+  refine ⟨by simpa only [codeEq] using rowLen, ?_⟩
   intro i b lookup art
-  obtain ⟨name, args, bind, bEq, iEq⟩ :=
-    callCode_rufAmEnde call none (by simpa only [stmt] using lookup) art
+  obtain ⟨name, args, written, bEq, iEq⟩ :=
+    callCode_rufAmEnde call none (by simpa only [codeEq] using lookup) art
   subst b
   subst i
-  refine ⟨tail, cost - site, ?_, ?_⟩
+  refine ⟨tail, cost - len, ?_, ?_⟩
   · rw [List.getElem?_append_right]
     · simp only [List.getElem?_cons_zero]
-    · rw [rowLen]
-  · simpa only [site, len] using lastRow
+    · rwa [rowLen]
+  · exact lastRow
 
 end Gabbro.Core.Beobachtung
