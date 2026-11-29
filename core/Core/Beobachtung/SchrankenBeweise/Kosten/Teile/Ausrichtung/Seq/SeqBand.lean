@@ -73,7 +73,9 @@ theorem seqBand_ein (b : Befehl) (row footer : KostenRestZeile)
     simp only [List.length_singleton] at hi
     omega
   · intro c counts last seq
-    have d := drop counts (by simpa using seq)
+    simp only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero] at last
+    cases last
+    have d := drop counts seq
     exact ⟨row, rfl, d.1, d.2⟩
   · intro nonempty
     exact ⟨row, rfl, le_rfl, rfl⟩
