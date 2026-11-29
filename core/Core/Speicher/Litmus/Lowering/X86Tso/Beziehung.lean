@@ -116,13 +116,15 @@ theorem xtso_rb_ghb (hk : G.XtsoKonsistent) {r w : E} (hr : G.rb r w) : G.ghb r 
     · exact False.elim (hk.kohaerent w r hp hort.symm (G.eco_von_rb hr_all))
 
 /-- Extended coherence order lies in global happens-before. -/
-theorem xtso_eco_ghb (hk : G.XtsoKonsistent) {a b : E} (he : G.eco a b) : G.ghb a b :=
-  transGen_von_trans (fun _ _ _ h1 h2 => G.ghb_trans h1 h2)
-    (transGen_mono (fun x y hxy => by
-      rcases hxy with hrf | hm | hr
-      · exact G.xtso_rf_ghb hk hrf
-      · exact G.xtso_mo_ghb hk hm
-      · exact G.xtso_rb_ghb hk hr) he)
+theorem xtso_eco_ghb (hk : G.XtsoKonsistent) {a b : E} (he : G.eco a b) : G.ghb a b := by
+  have hstep : ∀ x y : E, G.ecoSchritt x y → G.ghb x y := by
+    intro x y hxy
+    rcases hxy with hrf | hm | hr
+    · exact G.xtso_rf_ghb hk hrf
+    · exact G.xtso_mo_ghb hk hm
+    · exact G.xtso_rb_ghb hk hr
+  have hpfad : Relation.TransGen G.ghb a b := transGen_mono hstep he
+  exact transGen_von_trans (fun _ _ _ h1 h2 => G.ghb_trans h1 h2) hpfad
 
 /-- A release sequence carries global happens-before from its head to the reading acquire. -/
 theorem xtso_rs_rf_ghb (hk : G.XtsoKonsistent) {w x : E} (hrs : G.Rs w x) {r : E}
@@ -171,7 +173,7 @@ theorem xtso_hb_zerlege (hk : G.XtsoKonsistent) {a b : E} (hh : G.hb a b) :
           · exact Or.inr (G.hb_von_po hp2)
           · exact Or.inr (G.hb_trans hyc (G.hb_von_po hp2))
         · refine Or.inr ⟨_, _, ?_, hs, Or.inl rfl⟩
-          have hay : G.hb _ y := by
+          have hay : G.hb a y := by
             rcases hax with rfl | hax
             · exact G.hb_von_sw hxy
             · exact G.hb_trans hax (G.hb_von_sw hxy)
