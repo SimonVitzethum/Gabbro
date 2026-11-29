@@ -119,36 +119,50 @@ abbrev sbObs (a b : SbEv) : Prop :=
   (a = iy ∧ b = ry) ∨ (a = ix ∧ b = rx) ∨ (a = ry ∧ b = wy) ∨
     (a = rx ∧ b = wx) ∨ (a = ix ∧ b = wx) ∨ (a = iy ∧ b = wy)
 
+theorem sb_kein_dob (a b : SbEv) : ¬ sbGraph.dob sbZ a b := by
+  cases a <;> cases b <;>
+    simp only [Graph.dob, sbZ, Graph.coi, Graph.rfi, sbGraph, sbMo, sbRf, sbPo, sbLab,
+      Art.liest, Art.schreibt, reduceCtorEq] <;> decide
+
+theorem sb_kein_bob (a b : SbEv) : ¬ sbGraph.bob sbZ a b := by
+  cases a <;> cases b <;>
+    simp only [Graph.bob, sbZ, Graph.istFreigabe, Graph.istAkquire, Graph.coi, sbGraph,
+      sbMo, sbPo, sbLab, Art.liest, Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
+
 theorem sb_ob_schritt {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbObs a b := by
   rcases h with h | h | h | h
   · rcases h with h | h | h
     · rcases h with ⟨hrf, hne⟩
-      revert hne
-      show sbRf a b → (¬ sbZ.gleich a b) → _
+      revert hne hrf
       cases a <;> cases b <;> decide
     · rcases h with ⟨hrb, hne⟩
       have hb := sb_rb hrb
-      revert hne
-      show sbRb a b → (¬ sbZ.gleich a b) → _
+      revert hne hb
       cases a <;> cases b <;> decide
     · rcases h with ⟨hmo, hne⟩
-      revert hne
-      show sbMo a b → (¬ sbZ.gleich a b) → _
+      revert hne hmo
       cases a <;> cases b <;> decide
-  · exfalso
-    simp only [Graph.dob, sbZ] at h
+  · exact False.elim ((sb_kein_dob a b) h)
   · exact False.elim ((sb_kein_rmw a) h.1)
-  · exfalso
-    simp only [Graph.bob, sbZ, Graph.istFreigabe, sbGraph, sbLab, Modus.stark] at h
+  · exact False.elim ((sb_kein_bob a b) h)
 
 def sbRang (a : SbEv) : Nat :=
   match a with | ix => 0 | iy => 0 | rx => 1 | ry => 1 | wx => 2 | wy => 2 | d1 => 0 | d2 => 0
 
+theorem sb_rang_intern_closed {a b : SbEv} (h : sbIntern a b) : sbRang a < sbRang b := by
+  cases a <;> cases b <;> decide
+
+theorem sb_rang_intern {a b : SbEv} (h : sbGraph.internSchritt a b) : sbRang a < sbRang b :=
+  sb_rang_intern_closed (sb_intern h)
+
+theorem sb_rang_ob_closed {a b : SbEv} (h : sbObs a b) : sbRang a < sbRang b := by
+  cases a <;> cases b <;> decide
+
+theorem sb_rang_ob {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbRang a < sbRang b :=
+  sb_rang_ob_closed (sb_ob_schritt h)
+
 theorem sb_konsistent : sbGraph.AArch64Konsistent sbZ :=
-  aarch64_konsistent_von_rang sb_wf sbRang
-    (by intro a b h; exact (by revert h; show sbIntern a b → _; cases a <;> cases b <;> decide) (sb_intern h))
-    sbRang
-    (by intro a b h; exact (by revert h; show sbObs a b → _; cases a <;> cases b <;> decide) (sb_ob_schritt h))
+  aarch64_konsistent_von_rang sb_wf sbRang sb_rang_intern sbRang sb_rang_ob
     (by intro w u w' hrf hu; exact False.elim ((sb_kein_rmw u) hu))
     (by intro w u hrf hu; exact False.elim ((sb_kein_rmw u) hu))
 
