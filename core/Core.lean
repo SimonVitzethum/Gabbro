@@ -461,7 +461,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungBasis
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungStatik
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderInstalls
-public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Lauf.RumpfStatik
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Lauf.LaderZaehlungTransfer
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
