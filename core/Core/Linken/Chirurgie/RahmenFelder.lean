@@ -137,6 +137,23 @@ theorem definiere_funktionen (name : Identifier) (ps : List (Ty .value)) (res : 
     (Befehl.auswerten (.definiere name ps res globals skip measure calls effects) r live).funktionen =
       ⟨name, r.pc + 1, ps, res, globals, measure, calls, effects⟩ :: r.funktionen := rfl
 
+/-- Every instruction but a call, a start and a return leaves the continuation stack untouched. -/
+theorem auswerten_fortsetzungen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → Bool)
+    (h : (∀ name args bind, b ≠ .rufe name args bind) ∧
+      (∀ name, b ≠ .starte name) ∧ (∀ src typ, b ≠ .zurueck src typ) ∧ b ≠ .rueckVoid) :
+    (b.auswerten r live).fortsetzungen = r.fortsetzungen := by
+  cases b <;> simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+    Rahmen.weiter, Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.pass,
+    Zugriffsform.uebertrag, Fadenform.uebertrag, Befehl.uebertrag, Rahmen.bindeRegion,
+    Rahmen.bindeGelesen, Id.run] at h ⊢
+  all_goals
+    first
+    | exact (h.1 _ _ _ rfl).elim
+    | exact (h.2.1 _ rfl).elim
+    | exact (h.2.2.1 _ _ rfl).elim
+    | exact h.2.2.2 rfl
+    | repeat' first | rfl | split | simp_all
+
 /-- Only calls and starts add a continuation and returns pop one; every other instruction keeps the
     stack. The added continuation resumes at the successor of its instruction. -/
 theorem auswerten_fortsetzungen_erhaelt_oder_neu (b : Befehl) (r : Rahmen) (live : Nat → Bool)
