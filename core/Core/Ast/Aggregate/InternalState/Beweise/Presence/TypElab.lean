@@ -186,7 +186,7 @@ theorem typGlobaleEintrag : typGlobaleEintragAussage := by
     none for every other command (constant declarations are covered by
     `typ_bindeWert_globale` because their value comes from a temporary). -/
 def typBefehlGlobaleTyp : Befehl → Option (Ty .value)
-  | .definiereRecord name labels types => some (recordSchemaType name.val labels types)
+  | .definiereRecord name labels types => some (recordSchemaType name labels types)
   | .definiereVariante name labels cases => some (variantSchemaType name labels cases)
   | .definiereTraeger count labels layout exported => some (.carrierSchema count labels layout exported)
   | .definiereEffektgruppe effects => some (.effectGroupSchema effects)
@@ -195,13 +195,40 @@ def typBefehlGlobaleTyp : Befehl → Option (Ty .value)
 /-- A value that already has the requested type survives `wertIn` unchanged. -/
 theorem typ_wertIn_self (ty : Ty .value) (w : Wert ty) :
     wertIn ty (⟨ty, w⟩ : Dynamisch) = some ⟨ty, w⟩ := by
-  simp only [wertIn, wertAls, dif_pos rfl]
+  cases ty with
+  | int lo hi =>
+      cases w
+      simp only [wertIn, wertAls, dif_pos]
+  | text cap =>
+      cases w
+      simp only [wertIn, wertAls, dif_pos]
+  | array el count =>
+      cases count with
+      | zero =>
+          cases w
+          simp only [wertIn, wertAls]
+      | succ n => simp only [wertIn, wertAls, dif_pos rfl]
+  | bool => simp only [wertIn, wertAls, dif_pos rfl]
+  | productEnd => simp only [wertIn, wertAls, dif_pos rfl]
+  | product head tail => simp only [wertIn, wertAls, dif_pos rfl]
+  | record name labels layout => simp only [wertIn, wertAls, dif_pos rfl]
+  | recordSchema name labels layout => simp only [wertIn, wertAls, dif_pos rfl]
+  | sumEnd => simp only [wertIn, wertAls, dif_pos rfl]
+  | sum head tail => simp only [wertIn, wertAls, dif_pos rfl]
+  | variant name labels hasPayload layout => simp only [wertIn, wertAls, dif_pos rfl]
+  | variantSchema name labels hasPayload layout => simp only [wertIn, wertAls, dif_pos rfl]
+  | carrierSchema count labels layout exported => simp only [wertIn, wertAls, dif_pos rfl]
+  | effectGroupSchema effects => simp only [wertIn, wertAls, dif_pos rfl]
+  | address space => simp only [wertIn, wertAls, dif_pos rfl]
+  | ownedRegion => simp only [wertIn, wertAls, dif_pos rfl]
+  | regionView element => simp only [wertIn, wertAls, dif_pos rfl]
+  | ptr space recht referent => simp only [wertIn, wertAls, dif_pos rfl]
 
 /-- A constant declaration's global command installs a value of the declared type
     when its source temporary carries such a value. -/
 theorem typ_bindeWert_globale (frame : Rahmen) (src : Nat) (ty : Ty .value) (w : Wert ty)
     (live : Nat → Bool) (htemp : frame.temp src = some ⟨ty, w⟩) :
-    (Befehl.bindeWert src ty true).auswerten frame live .globale =
+    ((Befehl.bindeWert src ty true).auswerten frame live).globale =
       some ⟨ty, w⟩ :: frame.globale := by
   simp only [Befehl.auswerten, htemp, Option.bind_some, typ_wertIn_self, if_true]
 
