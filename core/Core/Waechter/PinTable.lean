@@ -336,6 +336,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Protocol.ChanPairProgressAussage, 559075234907673682),
   (`Gabbro.Core.Ast.Protocol.ProtocolWellFormedErfuellbarAussage, 15059463173543706176),
   (`Gabbro.Core.Ast.Protocol.ProtocolRunSatisfiableAussage, 505463173943940718)
-)]
+]
 
 end Gabbro.Core.Waechter
