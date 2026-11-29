@@ -132,10 +132,11 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
           match someBranch with
           | .braces block =>
               let count := optionCountOf value
-              let binding : Binding := ⟨binder, indexType count, false, false, false⟩
-              let extended := Umgebung.erweitere env binding payload
-              let below := BCont.cons (BFrame.braced [binding] (by rfl))
+              let below := BCont.cons
+                (BFrame.braced [⟨binder, indexType count, false, false, false⟩] (by rfl))
                 (restCont rest outerRest)
+              let extended := Umgebung.erweitere env
+                (⟨binder, indexType count, false, false, false⟩ : Binding) payload
               enterBraced block below extended .running functions
       | none =>
           match noneBranch with
@@ -182,7 +183,7 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
   | .letTuple pattern _ _ value =>
       let slots := tupleNamedSlots pattern (tupleTypes value) (value.wert env)
       match prependSlots env slots (pattern.bindings (tupleTypes value)) with
-      | none => some (mk env (restCont rest outerRest) (.held .ungueltigerWert) functions)
+      | none => some (mk env .nil (.held .ungueltigerWert) functions)
       | some extended => advance extended rest outerRest .running functions
   | .letOption mutable name _ _ _ initializer =>
       let count := initializerCount initializer
@@ -205,7 +206,7 @@ def stepStmt {result : Option (Ty .value)} {before middle after : Scope}
       .running functions
   | .core form => stepCore env functions form rest outerRest
   | .memory _ | .concurrency _ | .external _ | .security _ =>
-      some (mk env (restCont rest outerRest) (.held .ungueltigerWert) functions)
+      some (mk env .nil (.held .ungueltigerWert) functions)
 
 /-- One step of the current block. -/
 def stepBlock {result : Option (Ty .value)} {before after : Scope}
