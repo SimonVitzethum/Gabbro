@@ -349,6 +349,8 @@ public import Core.Linken.Chirurgie.SegmentSchluss
 public import Core.Linken.Chirurgie.SegmentEintritt
 public import Core.Linken.Chirurgie.Kopf
 public import Core.Linken.Chirurgie.Takt
+public import Core.Linken.Chirurgie.SegmentTaktFolgen
+public import Core.Linken.Chirurgie.SegmentDaten
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
