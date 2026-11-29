@@ -122,7 +122,7 @@ mutual
         simp only [expr, Fragment.anhaengen, Fragment.einzel]
         exact KeinRueckenbefehl.append (expr_keinRuecken slot base)
           (keinRuecken_konstrukt _ (by intro d h; rcases h with h | ⟨_, h⟩ <;> cases h))
-    | .variantValue payload => by
+    | .variantValue _ _ _ _ _ _ payload => by
         simp only [expr, Fragment.anhaengen, Fragment.einzel]
         exact KeinRueckenbefehl.append (caseCode_keinRuecken slot payload)
           (keinRuecken_konstrukt _ (by intro d h; rcases h with h | ⟨_, h⟩ <;> cases h))
