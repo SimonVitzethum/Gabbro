@@ -355,5 +355,93 @@ theorem massPC_profile
         rw [pcEq, positionRest]
         simp only [List.length_append, leftLength, Nat.add_assoc]
 
+
+/-- At a reached measure check of a positive-depth frame, the current row
+    pays for the successor row at the same depth. -/
+theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
+    {rows : List (Option KostenRestOrt)}
+    (profile : unitRestProfil u depth = some rows) (positive : 0 < depth)
+    (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
+    (head : (programm u).code[pc]? = some (.pruefeMass slot))
+    (counts : Nat → Option Nat) :
+    ∃ (name : Identifier) current next,
+      kostenRestAmOrt u depth pc (some name) counts = some current ∧
+      kostenRestAmOrt u depth (pc + 1) (some name) counts = some next ∧
+      next + 1 ≤ current := by
+  obtain ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq⟩ :=
+    unitRestProfil_zerlegung profile
+  subst rows
+  have innerSome : ∃ t, inner = some t := by
+    cases inner with
+    | none => exact False.elim (blank rfl (by omega))
+    | some t => exact ⟨t, rfl⟩
+  obtain ⟨t, rfl⟩ := innerSome
+  obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
+    declared, code, rowsEqDecl, preRowsLen, funProfile, position, zero⟩ :=
+    massPC_profile (some t) (1 + main + 1) u.2 head nodup hdecls
+  subst slot
+  have prologPos : 0 < (measurePrologue (some m)).code.length := by
+    simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+      Nat.zero_add, Nat.add_zero]
+    omega
+  obtain ⟨row, nextRow, lastRow, firstRow, drop⟩ :=
+    funktionRestProfil_abfallWert funProfile rfl counts
+  let prolog := (measurePrologue (some m)).code.length
+  have positionPC : pc = pre.length + prolog - 1 := by
+    dsimp only [prolog]
+    simpa only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton, List.length_cons, List.length_nil,
+      Nat.zero_add, Nat.add_zero] using position
+  have nextPC : pc + 1 = pre.length + prolog := by omega
+  have rowsAt : (declRows ++
+      [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩])[pc]? =
+      some (some ⟨some name, row⟩) := by
+    rw [rowsEqDecl]
+    rw [List.getElem?_append_left (by
+      have rowsLen : declRows.length = (programm u).code.length := unitRestProfil_laenge profile
+      have codeLen : (programm u).code.length = pre.length + 1 + prolog +
+          (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
+        rw [code]
+        simp only [List.length_append, List.length_cons, List.length_nil, List.length_singleton]
+        omega
+      rw [rowsLen, codeLen]
+      omega)]
+    have base : preRows.length + 1 + (prolog - 1) = pc := by omega
+    rw [← base]
+    rw [List.append_assoc]
+    rw [List.getElem?_append_left (by omega)]
+    rw [List.getElem?_append_left (by omega)]
+    simp only [List.getElem?_map, List.getElem?_cons_zero, Option.map_some]
+    have idx : pre.length + 1 + (prolog - 1) - (preRows.length + 1) = prolog - 1 := by omega
+    rw [idx, lastRow]
+    rfl
+  have rowsAtNext : (declRows ++
+      [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩])[pc + 1]? =
+      some (some ⟨some name, nextRow⟩) := by
+    rw [rowsEqDecl]
+    rw [List.getElem?_append_left (by
+      have rowsLen : declRows.length = (programm u).code.length := unitRestProfil_laenge profile
+      have codeLen : (programm u).code.length = pre.length + 1 + prolog +
+          (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
+        rw [code]
+        simp only [List.length_append, List.length_cons, List.length_nil, List.length_singleton]
+        omega
+      rw [rowsLen, codeLen]
+      omega)]
+    rw [nextPC]
+    have base : preRows.length + 1 + prolog = pre.length + 1 + prolog := by omega
+    rw [← base]
+    rw [List.append_assoc]
+    rw [List.getElem?_append_left (by omega)]
+    rw [List.getElem?_append_left (by omega)]
+    simp only [List.getElem?_map, List.getElem?_cons_zero, Option.map_some]
+    have idx : pre.length + 1 + prolog - (preRows.length + 1) = prolog := by omega
+    rw [idx, firstRow]
+    rfl
+  refine ⟨name, row.wert counts, nextRow.wert counts, ?_, ?_, drop⟩
+  · exact kostenRestAmOrt_ausZeile profile rowsAt rfl counts
+  · exact kostenRestAmOrt_ausZeile profile rowsAtNext rfl counts
+
 end Gabbro.Core.Beobachtung
 
