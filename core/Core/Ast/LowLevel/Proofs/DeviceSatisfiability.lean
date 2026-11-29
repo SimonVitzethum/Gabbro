@@ -10,7 +10,7 @@ namespace Gabbro.Core.Ast.LowLevel.Device
 
 open Katalog Maschine Annahme
 
-private def selectedDevice : Binding Plattform.x86_64.katalog where
+def selectedDevice : Binding Plattform.x86_64.katalog where
   handle := ⟨0, ⟨⟨.virtio, 0⟩, 0⟩, [.read, .write]⟩
   row := Plattform.x86_64.virtio
   selected := by
@@ -18,7 +18,7 @@ private def selectedDevice : Binding Plattform.x86_64.katalog where
       List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
   described := rfl
 
-private def owner : Kontext := .faden 0
+def owner : Kontext := .faden 0
 
 private def ownedRegion : LoanRegion := ⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩
 
@@ -42,7 +42,7 @@ private theorem selectedAuthority (phase : GeraetePhase) (mode : RegisterAccess)
   cases List.mem_singleton.mp inAccess
   refine ⟨rfl, rfl, ?_⟩
   cases mode with
-  | read _ | fallibleRead _ _ => exact List.mem_cons_self
+  | read _ | fallibleRead _ _ | consume _ => exact List.mem_cons_self
   | write _ _ => exact List.mem_cons_of_mem _ List.mem_cons_self
 
 def RegisterIssueErfuellbarAussage (mode : RegisterAccess) : Prop :=
@@ -65,6 +65,52 @@ theorem registerWrite_erfuellbar : RegisterIssueErfuellbarAussage (.write 0x70 1
 theorem registerReadElse_erfuellbar :
     ∃ range, RegisterIssueErfuellbarAussage (.fallibleRead 0x70 range) :=
   ⟨⟨1, 1, Nat.le_refl _⟩, selectedIssue _ rfl⟩
+
+/-- A declared consume register has one issued question and one answered reply at the same
+    device step: neither the issue nor the answer adds a second access. -/
+def ConsumeErfuellbarAussage : Prop :=
+  Plattform.x86_64.virtio.register 0x60 = some (⟨0x60, 4, true, false, true⟩ : Register) ∧
+  ∃ (before middle : State) (plan : Plan) (answer : AntwortEreignis) (replyPlan : Plan)
+    (after : State),
+    Rule selectedDevice (.consume 0x60) .ready none owner before plan middle ∧
+    plan.aktion = .frage (selectedDevice.question (.consume 0x60)) ∧
+    (middle.lokal owner).pending = some (selectedDevice.question (.consume 0x60)) ∧
+    answer.question = selectedDevice.question (.consume 0x60) ∧
+    Rule selectedDevice (.consume 0x60) .ready none owner
+      { middle with antworten := [answer] } replyPlan after ∧
+    replyPlan.aktion = .verbrauche answer ∧
+    (after.lokal owner).pending = none ∧
+    (after.lokal owner).last = some (.value 7)
+
+theorem consume_erfuellbar : ConsumeErfuellbarAussage := by
+  let access : RegisterAccess := .consume 0x60
+  let q : Frage := selectedDevice.question access
+  let before : State := readyState .ready
+  let plan : Plan := { internal with aktion := .frage q }
+  let middle : State := setFrame before owner { before.lokal owner with pending := some q }
+  let answer : AntwortEreignis :=
+    ⟨0, owner.nummer, 0, q, ⟨selectedDevice.handle.origin, [], .ok (.register 7)⟩⟩
+  let answered : State := { middle with antworten := [answer] }
+  let replyPlan : Plan := { internal with aktion := .verbrauche answer }
+  let after : State := setFrame answered owner
+    { answered.lokal owner with pending := none, last := some (access.result answer.reply) }
+  have admitted : registerZugriff selectedDevice.row access.operation = true := by
+    rfl
+  have owned : Befugt selectedDevice .ready access before owner :=
+    selectedAuthority .ready access admitted
+  have issue : Rule selectedDevice access .ready none owner before plan middle := .issue owned rfl
+  have readyAnswer : answered.naechsteAntwort owner = some answer := by
+    rfl
+  have ownedAnswered : Befugt selectedDevice .ready access answered owner := by
+    refine ⟨?_, ?_, ?_, admitted⟩
+    · simpa only [answered, middle, setFrame, Function.update_self] using owned.1
+    · simpa only [answered, middle, setFrame, Function.update_self] using owned.2.1
+    · simpa only [answered, AussengriffeEigen, middle, setFrame, Function.update_self] using owned.2.2.1
+  have reply : Rule selectedDevice access .ready none owner answered replyPlan after := by
+    exact .consume (answer := answer) ownedAnswered rfl readyAnswer rfl
+  refine ⟨rfl, before, middle, plan, answer, replyPlan, after, issue, rfl, rfl, rfl, reply, rfl, ?_, ?_⟩
+  · rfl
+  · rfl
 
 def TransitionErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (binding : Binding k) (offset value : Nat) (change : RegisterTransition k binding)
