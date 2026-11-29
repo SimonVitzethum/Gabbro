@@ -114,6 +114,7 @@ theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
     repeat' first
     | split
     | simp only [List.length_cons]
+    | simp only [ruf_globale, eintrittArgumente_globale]
     | omega
     | exact Nat.le_refl _
 
@@ -133,10 +134,9 @@ theorem globaleLage_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       Rahmen.pass, Rahmen.setzeMass, Rahmen.ruf, Rahmen.eintrittArgumente,
       Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run, pure, List.mem_cons] at hf ⊢
   case definiere name ps res globals skip measure calls effects =>
-      cases hf with
-      | head =>
-          exact le_trans (hdef name ps res globals skip measure calls effects rfl) (Nat.le_refl _)
-      | tail _ hf => exact hold f hf
+      rcases hf with rfl | hf
+      · exact le_trans (hdef name ps res globals skip measure calls effects rfl) (Nat.le_refl _)
+      · exact hold f hf
   all_goals
       exact le_trans (hold f hf) (globale_auswerten_ge _ r live)
 
