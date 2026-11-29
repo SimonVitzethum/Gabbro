@@ -120,7 +120,8 @@ theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
           have hleftPos : 0 < (firstRow :: leftRest).length := by
             simp only [List.length_cons, Nat.succ_pos]
           refine ⟨place, ?_, hname⟩
-          simpa only [List.getElem?_cons_zero] using hslot
+          change some firstRow = some (some place)
+          exact hslot
 
 theorem kostenRestAmOrt_null_definiert {u : Ast.Unit} {depth : Nat}
     {rows : List (Option KostenRestOrt)}
