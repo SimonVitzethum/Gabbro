@@ -460,6 +460,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.Anweisungsbe
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielGutBasis
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielGutSegmente
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ProgrammSchnittZielGutWiderlegung
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanDaten
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
