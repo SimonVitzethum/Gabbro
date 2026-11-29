@@ -20,6 +20,18 @@ def VorSupplyUnit (u : Ast.Unit) (depth : Nat) (counts : Nat → Option Nat) : P
     ∃ after, kostenRestAmOrt u depth (b.auswerten r live).pc name counts = some after ∧
       after + 1 ≤ current
 
+theorem idPure_fortsetzungen (frame : Rahmen) :
+    (pure frame : Id Rahmen).fortsetzungen = frame.fortsetzungen := by
+  rfl
+
+theorem idPure_funktion (frame : Rahmen) :
+    (pure frame : Id Rahmen).funktion = frame.funktion := by
+  rfl
+
+theorem idPure_zaehler (frame : Rahmen) :
+    (pure frame : Id Rahmen).zaehler = frame.zaehler := by
+  rfl
+
 /-- A forward command keeps the activation bookkeeping of its frame. -/
 theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaertskante)
     (r : Rahmen) (live : Nat → Bool) :
@@ -28,10 +40,20 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
     (b.auswerten r live).zaehler = r.zaehler := by
   cases b <;> simp only [kostenTaktart] at art
   all_goals cases art
-  all_goals simp [Befehl.auswerten]
-  all_goals dsimp [Id.run]
-  all_goals repeat' split
-  all_goals simp
+  case waehleVariante.intro source name labels cases branches =>
+      simp only [Befehl.auswerten]
+      cases h : (r.temp source).bind (wertAls (variantValueType name labels cases)) with
+      | none =>
+          simp only [h, Id.run, idPure_fortsetzungen, idPure_funktion, idPure_zaehler]
+          exact ⟨rfl, rfl, rfl⟩
+      | some value =>
+          cases g : branches[(variantCase cases value).1]? with
+          | none =>
+              simp only [h, g, Id.run, idPure_fortsetzungen, idPure_funktion, idPure_zaehler]
+              exact ⟨rfl, rfl, rfl⟩
+          | some pair =>
+              simp only [h, g, Id.run, idPure_fortsetzungen, idPure_funktion, idPure_zaehler]
+  all_goals rfl
 
 private theorem inactiveBudget {u : Ast.Unit} {r : Rahmen}
     (inactive : ¬ r.Aktiv) : rahmenRestbudget u r = some 0 := by
