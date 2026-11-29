@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Iommu.Space
 public import Core.Ast.LowLevel.Iommu.Discovery
 public import Core.Ast.LowLevel.Iommu.Attachment
 public import Core.Ast.LowLevel.Iommu.Fault
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceSpace
+public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
 
 @[expose] public section
 

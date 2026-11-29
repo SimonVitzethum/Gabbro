@@ -1,7 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Registry
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtSat
+public import Core.Ast.LowLevel.DeviceAt.DeviceAtSat
 
 @[expose] public section
 

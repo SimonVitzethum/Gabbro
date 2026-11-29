@@ -470,10 +470,10 @@ public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
 public import Core.Ast.LowLevel.Mem.Enter.Nested.Registry
 public import Core.Ast.LowLevel.Mem.Proofs.RegionAt
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceSpace
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtMeaning
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtSat
-public import Core.Ast.LowLevel.Mem.DeviceAt.Entry
+public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
+public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
+public import Core.Ast.LowLevel.DeviceAt.DeviceAtSat
+public import Core.Ast.LowLevel.DeviceAt.Entry
 meta import Core.Waechter.Check
 
 #check_core

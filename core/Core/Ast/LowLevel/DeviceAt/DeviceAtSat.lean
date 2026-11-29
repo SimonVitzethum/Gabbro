@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtMeaning
+public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
