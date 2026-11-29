@@ -117,11 +117,11 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                     simp only [Bool.not_true, Bool.false_eq_true, if_false, Rahmen.halt,
                       reduceCtorEq] at ok
                 | succ n =>
-                    simp only [hc]
+                    simp only [hc, Bool.not_true, Bool.false_eq_true, if_false]
                     omega
   | forTest exit handler =>
       apply reach
-      simp only [Befehl.auswerten, Id.run] at ok ⊢
+      simp only [Befehl.auswerten, Id.run, Id.pure_eq] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
@@ -147,9 +147,9 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 | some n =>
                     cases n with
                     | zero =>
-                    rw [ht, hc] at ok
-                    simp only [Bool.not_true, Bool.false_eq_true, if_false, Rahmen.halt,
-                      reduceCtorEq] at ok
+                        rw [hc, hu, hz] at ok
+                        simp only [hdec, Bool.not_true, if_false, Rahmen.halt,
+                          reduceCtorEq] at ok
                     | succ n =>
                         simp
                         omega
@@ -160,7 +160,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 omega
   | forNaechster back index =>
       apply reach
-      simp only [Befehl.auswerten, Id.run] at ok ⊢
+      simp only [Befehl.auswerten, Id.run, Id.pure_eq] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
