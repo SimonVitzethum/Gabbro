@@ -92,7 +92,8 @@ theorem load_handles_linear : LoadHandlesLinearAussage := by
     intro handle present member
     obtain ⟨old, oldMember, oldId⟩ := List.mem_map.mp member
     have oldBound := List.all_eq_true.mp fresh old oldMember
-    rw [oldId] at oldBound
+    have oldBoundProp : old.id < s.nextId := of_decide_eq_true oldBound
+    rw [oldId] at oldBoundProp
     have newBound := handlesFor_ids_ge image.entries s.nextId (s.nextId + 1) handle present
     omega
 
@@ -153,7 +154,7 @@ theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
             some loaded := by
           simpa only [ModuleState.module] using hmodule
         have predicate : (fun entry : LoadedModule => entry.id == id) loaded = true :=
-          List.find?_some hfound
+          List.find?_some (p := fun entry : LoadedModule => entry.id == id) hfound
         refine ⟨loaded, List.mem_of_find?_eq_some hfound,
           beq_iff_eq.mp predicate, ?_⟩
         simp only [List.mem_cons, eq_self, or_true]
