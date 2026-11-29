@@ -343,6 +343,7 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
         have inR : (expr slot right).code[j]? = some b := by
           simpa only [j, List.length_append, List.length_cons, List.length_nil,
             Nat.zero_add] using h1
+        have jEq : i = (expr slot left).code.length + 1 + j := by omega
         have backCombined : schnittRueckDistanz b i := by
           rw [jEq]
           exact schnittRueckDistanz_add (hr j b inR).2
