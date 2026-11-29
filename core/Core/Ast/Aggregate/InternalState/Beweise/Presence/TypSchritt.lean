@@ -16,8 +16,6 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
-#check List.drop_drop
-
 /-- Commands whose direct transfer leaves the local vector untouched without a
     case split on runtime data. -/
 def LaesstLokale : Befehl → Bool
@@ -74,10 +72,13 @@ theorem TypLageL.dropAux (scope : Scope) (lokale : List (Option Dynamisch))
       rw [show lokale.drop 0 = lokale by cases lokale <;> rfl]
       exact located
   | count + 1 => by
+      have scopeEq : scope.drop (count + 1) = (scope.drop 1).drop count := by
+        cases scope <;> rfl
+      have lokaleEq : lokale.drop (count + 1) = (lokale.drop 1).drop count := by
+        cases lokale <;> rfl
+      rw [scopeEq, lokaleEq]
       have first : TypLageL (scope.drop 1) (lokale.drop 1) := TypLageL.dropKopf located
-      have rest : TypLageL ((scope.drop 1).drop count) ((lokale.drop 1).drop count) :=
-        TypLageL.dropAux (scope.drop 1) (lokale.drop 1) first count
-      simpa only [List.drop_drop, Nat.add_comm] using rest
+      exact TypLageL.dropAux (scope.drop 1) (lokale.drop 1) first count
 
 theorem TypLage.blockEnde {scope scope' : Scope} {frame : Rahmen} (located : TypLage scope frame)
     (count : Nat) (_fit : count ≤ scope.length) (scopeAfter : scope.drop count = scope') :
