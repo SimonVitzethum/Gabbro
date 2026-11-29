@@ -179,65 +179,48 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       let boundCode := (expr 0 bound).code
       let test := (expr 0 condition).code
       let bodyCode := (bracedBlock body).code
-      let exit := bodyCode.length + 2
-      let back := test.length + bodyCode.length + 1
       let set := Befehl.setzePasszahl 0 (test.length + 1)
-      let wt := Befehl.whileTest 0 exit handler
+      let wt := Befehl.whileTest 0 (bodyCode.length + 2) handler
+      let back := test.length + bodyCode.length + 1
       let p := boundCode ++ [set] ++ test
       let full := p ++ [wt] ++ bodyCode ++ [Befehl.zurueckSprung back]
       have hb := szgExpr 0 bound
       have hset : schnittZieleBeschraenkt [set] := by
-        dsimp only [set]
-        apply szgOhneZiel
+        dsimp only [set]; apply szgOhneZiel
         simp only [schnittSprungZiele, List.not_mem_nil]
       have ht := szgExpr 0 condition
       have hp0 : schnittZieleBeschraenkt p := by
         dsimp only [p]
         exact szgAppend (szgAppend hb hset) ht
       have hp : ∀ i cmd, p[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i := by
-        apply szgRelativ
-        · dsimp only [full]
+          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
+        szgRelativ (a := p) (full := full) (off := 0) (by
+          dsimp only [full]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
-        · exact hp0
+          omega) hp0
       have hwt : (∀ t ∈ schnittSprungZiele wt p.length, t ≤ full.length) ∧
           schnittRueckDistanz wt p.length := by
         constructor
         · intro t htm
           simp only [schnittSprungZiele, List.mem_singleton] at htm
           subst t
-          dsimp only [wt, p, full, boundCode, test, bodyCode, exit, set]
+          dsimp only [wt, p, full, boundCode, test, bodyCode, set]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
           omega
         · simp only [schnittRueckDistanz]
       have hbody0 : schnittZieleBeschraenkt bodyCode := by dsimp only [bodyCode]; exact szgBraced body
-      have hbody : ∀ j cmd, bodyCode[j]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd (p.length + 1 + j), t ≤ full.length) ∧
-            schnittRueckDistanz cmd (p.length + 1 + j) :=
-        szgRelativ (a := bodyCode) (full := full) (off := p.length + 1) (by
-          dsimp only [full, p, boundCode, test, set]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hbody0
-      have hmidSz : schnittZieleBeschraenkt (p ++ [wt] ++ bodyCode) := szgDrei hp hwt hbody
-      have hmid : ∀ i cmd, (p ++ [wt] ++ bodyCode)[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        szgRelativ (a := p ++ [wt] ++ bodyCode) (full := full) (off := 0) (by
-          dsimp only [full]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hmidSz
-      have hlast : (∀ t ∈ schnittSprungZiele (Befehl.zurueckSprung back)
+      have hle : back ≤ p.length + 1 + bodyCode.length := by
+        dsimp only [back, p, set]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+      have hteq : p.length + 1 + bodyCode.length - back = boundCode.length + 1 := by
+        apply (Nat.sub_eq_iff_eq_add hle).mpr
+        dsimp only [back, p, set]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+      have hback : (∀ t ∈ schnittSprungZiele (Befehl.zurueckSprung back)
           (p.length + 1 + bodyCode.length), t ≤ full.length) ∧
           schnittRueckDistanz (Befehl.zurueckSprung back) (p.length + 1 + bodyCode.length) := by
-        have hle : back ≤ p.length + 1 + bodyCode.length := by
-          dsimp only [back, p, set]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
-        have hteq : p.length + 1 + bodyCode.length - back = boundCode.length + 1 := by
-          apply (Nat.sub_eq_iff_eq_add hle).mpr
-          dsimp only [back, p, set]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
         constructor
         · intro t htm
           simp only [schnittSprungZiele, List.mem_singleton] at htm
@@ -247,36 +230,53 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
           omega
         · exact hle
-      have hres := szgDrei hmid hlast (by
+      have hc : ∀ j cmd, (bodyCode ++ [Befehl.zurueckSprung back])[j]? = some cmd →
+          (∀ t ∈ schnittSprungZiele cmd (p.length + 1 + j), t ≤ full.length) ∧
+            schnittRueckDistanz cmd (p.length + 1 + j) := by
         intro j cmd lk
-        simp at lk)
-      simpa only [full, p, wt, boundCode, test, bodyCode, exit, back, set] using hres
+        by_cases hj : j < bodyCode.length
+        · have inB : bodyCode[j]? = some cmd := (List.getElem?_append_left hj).symm.trans lk
+          exact szgRelativ (a := bodyCode) (full := full) (off := p.length + 1) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hbody0 j cmd inB
+        · have hlen := (List.getElem?_eq_some_iff.mp lk).1
+          have hjEq : j = bodyCode.length := by
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at hlen
+            omega
+          subst j
+          have eqcmd : Befehl.zurueckSprung back = cmd := Option.some.inj (by
+            have lk1 : (bodyCode ++ [Befehl.zurueckSprung back])[bodyCode.length]? = some cmd := lk
+            rw [List.getElem?_append_right (Nat.le_refl bodyCode.length)] at lk1
+            simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
+          subst cmd
+          exact hback
+      simpa only [full, p, wt, back, boundCode, test, bodyCode, set] using
+        (szgDrei (a := p) (b := wt) (c := bodyCode ++ [Befehl.zurueckSprung back]) hp hwt hc)
   | @Stmt.forRange _ _ low _ _ hi name _ lo hiE _ overflow body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, forInstruction]
       let bodyCode := (bracedBlock body).code
-      let endpoints := (expr 0 lo).code ++ (expr 1 hi).code
-      let fa := Befehl.forAnfang 0 1 (rangeBinding name low high).type (bodyCode.length + 4)
+      let endpoints := (expr 0 lo).code ++ (expr 1 hiE).code
+      let fa := Befehl.forAnfang 0 1 (rangeBinding name low hi).type (bodyCode.length + 4)
         (BracedBlock.rangeUses name body).1 ((BracedBlock.rangeUses name body).2 && overflow.isNone)
       let ft := Befehl.forTest (bodyCode.length + 2) overflow
       let back := bodyCode.length + 1
       let p := endpoints ++ [fa]
-      let full := p ++ [ft] ++ bodyCode ++ [Befehl.forNaechster back (rangeBinding name low high).type] ++
-        [Befehl.blockEnde 1]
+      let full := p ++ [ft] ++ bodyCode ++
+        [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1]
       have hend : schnittZieleBeschraenkt endpoints := by
         dsimp only [endpoints]
-        exact szgAppend (szgExpr 0 lo) (szgExpr 1 hi)
+        exact szgAppend (szgExpr 0 lo) (szgExpr 1 hiE)
       have hfa : schnittZieleBeschraenkt [fa] := by
-        dsimp only [fa]
-        apply szgOhneZiel
+        dsimp only [fa]; apply szgOhneZiel
         simp only [schnittSprungZiele, List.not_mem_nil]
       have hp0 : schnittZieleBeschraenkt p := by dsimp only [p]; exact szgAppend hend hfa
       have hp : ∀ i cmd, p[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i := by
-        apply szgRelativ
-        · dsimp only [full]
+          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
+        szgRelativ (a := p) (full := full) (off := 0) (by
+          dsimp only [full]
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
-        · exact hp0
+          omega) hp0
       have hft : (∀ t ∈ schnittSprungZiele ft p.length, t ≤ full.length) ∧
           schnittRueckDistanz ft p.length := by
         constructor
@@ -288,34 +288,17 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           omega
         · simp only [schnittRueckDistanz]
       have hbody0 : schnittZieleBeschraenkt bodyCode := by dsimp only [bodyCode]; exact szgBraced body
-      have hbody : ∀ j cmd, bodyCode[j]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd (p.length + 1 + j), t ≤ full.length) ∧
-            schnittRueckDistanz cmd (p.length + 1 + j) :=
-        szgRelativ (a := bodyCode) (full := full) (off := p.length + 1) (by
-          dsimp only [full, p, boundCode, test, set]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hbody0
-      have hmidSz : schnittZieleBeschraenkt (p ++ [ft] ++ bodyCode) := szgDrei hp hft hbody
-      have hmid : ∀ i cmd, (p ++ [ft] ++ bodyCode)[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        by simpa only [Nat.zero_add] using
-          (szgRelativ (a := p ++ [ft] ++ bodyCode) (full := full) (off := 0) (by
-            dsimp only [full]
-            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-            omega) hmidSz)
-      have hlast : (∀ t ∈ schnittSprungZiele
-          (Befehl.forNaechster back (rangeBinding name low high).type)
+      have hle : back ≤ p.length + 1 + bodyCode.length := by dsimp only [back]; omega
+      have hteq : p.length + 1 + bodyCode.length - back = endpoints.length + 1 := by
+        apply (Nat.sub_eq_iff_eq_add hle).mpr
+        dsimp only [back, p, endpoints, fa]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+      have hback : (∀ t ∈ schnittSprungZiele
+          (Befehl.forNaechster back (rangeBinding name low hi).type)
           (p.length + 1 + bodyCode.length), t ≤ full.length) ∧
-          schnittRueckDistanz (Befehl.forNaechster back (rangeBinding name low high).type)
+          schnittRueckDistanz (Befehl.forNaechster back (rangeBinding name low hi).type)
             (p.length + 1 + bodyCode.length) := by
-        have hle : back ≤ p.length + 1 + bodyCode.length := by
-          dsimp only [back]
-          omega
-        have hteq : p.length + 1 + bodyCode.length - back = endpoints.length + 2 := by
-          apply (Nat.sub_eq_iff_eq_add hle).mpr
-          dsimp only [back, p, endpoints, fa]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega
         constructor
         · intro t htm
           simp only [schnittSprungZiele, List.mem_singleton] at htm
@@ -325,18 +308,41 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
           omega
         · exact hle
-      have hblock : ∀ j cmd, [Befehl.blockEnde 1][j]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd (p.length + 1 + bodyCode.length + 1 + j), t ≤ full.length) ∧
-            schnittRueckDistanz cmd (p.length + 1 + bodyCode.length + 1 + j) := by
+      have hc : ∀ j cmd, (bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type,
+          Befehl.blockEnde 1])[j]? = some cmd →
+          (∀ t ∈ schnittSprungZiele cmd (p.length + 1 + j), t ≤ full.length) ∧
+            schnittRueckDistanz cmd (p.length + 1 + j) := by
         intro j cmd lk
-        cases j with
-        | zero =>
-            simp only [List.getElem?_cons_zero, Option.some.injEq] at lk
+        by_cases hj : j < bodyCode.length
+        · have inB : bodyCode[j]? = some cmd := (List.getElem?_append_left hj).symm.trans lk
+          exact szgRelativ (a := bodyCode) (full := full) (off := p.length + 1) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hbody0 j cmd inB
+        · have hlen := (List.getElem?_eq_some_iff.mp lk).1
+          have hjEq : j = bodyCode.length ∨ j = bodyCode.length + 1 := by
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at hlen
+            omega
+          rcases hjEq with rfl | rfl
+          · have eqcmd : Befehl.forNaechster back (rangeBinding name low hi).type = cmd := Option.some.inj (by
+              have lk1 := lk
+              rw [List.getElem?_append_right (Nat.le_refl bodyCode.length)] at lk1
+              simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
+            subst cmd
+            exact hback
+          · have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
+              have lk1 := lk
+              rw [List.getElem?_append_right (by simp only [List.length_append,
+                List.length_cons, List.length_nil, Nat.add_zero]; omega :
+                (bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]).length ≤
+                  bodyCode.length + 1)] at lk1
+              simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero,
+                Nat.add_sub_cancel_left, List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
             simp only [schnittSprungZiele, List.not_mem_nil, schnittRueckDistanz]
-        | succ j => simp at lk
-      have hres := szgDrei hmid hlast hblock
-      simpa only [full, p, ft, fa, endpoints, bodyCode, back] using hres
+      simpa only [full, p, ft, fa, endpoints, bodyCode, back] using
+        (szgDrei (a := p) (b := ft) (c := bodyCode ++
+          [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1]) hp hft hc)
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 value)
