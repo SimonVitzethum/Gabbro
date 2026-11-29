@@ -254,7 +254,7 @@ theorem stmt_ohneEintritte {result : Option (Ty .value)} {before after : Scope}
           (bracedBlock_ohneEintritte yes))
         (ohneEintritte_einzel _))
       (bracedBlock_ohneEintritte no)
-  | .retVoid declared => ohneEintritte_einzel _
+  | .retVoid declared => ohneEintritte_einzel (.rueckVoid : Befehl)
   | .letMutable name ordinary written valid value fits => by
     exact ohneEintritte_anhaengen (expr_ohneEintritte 0 value) (ohneEintritte_einzel _)
   | .directCall call => callCode_ohneEintritte call none
@@ -295,11 +295,12 @@ theorem stmt_ohneEintritte {result : Option (Ty .value)} {before after : Scope}
     exact ohneEintritte_anhaengen (optionCode_ohneEintritte 0 value) (ohneEintritte_einzel _)
   | .retOption declared value => by
     exact ohneEintritte_anhaengen (optionCode_ohneEintritte 0 value) (ohneEintritte_einzel _)
-  | .letRegion name ordinary region visible receiverOrdinary initializer => ohneEintritte_einzel _
+  | .letRegion name ordinary region visible receiverOrdinary initializer =>
+    ohneEintritte_einzel (.bindeRegion region.index initializer)
   | .forever label body => by
     exact ohneEintritte_anhaengen (bracedBlock_ohneEintritte body) (ohneEintritte_einzel _)
   | .access form => accessCode_ohneEintritte form
-  | .emit channel value visible => ohneEintritte_einzel _
+  | .emit channel value visible => ohneEintritte_einzel (.emit channel value.index)
   | .release channel value visible projection domain => by
     exact ohneEintritte_mitScope _ _ (ohneEintritte_releaseFragment channel value.index value.binding.secret projection)
 
