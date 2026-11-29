@@ -36,6 +36,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
       obtain ⟨b', hb'⟩ := option_ist_some_zeuge
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hb']
+      rfl
   | @Stmt.forRange _ _ _ _ _ _ _ _ lo hi _ _ body => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
@@ -45,6 +46,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
       obtain ⟨b', hb'⟩ := option_ist_some_zeuge
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hb']
+      rfl
   | .ite condition yes no => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
@@ -62,6 +64,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
         obtain ⟨n', hn'⟩ := option_ist_some_zeuge
           (schaetzeBracedBlock_isSome_erhaelt h no (by rw [hn]; rfl))
         rw [hy', hn']
+        rfl
         simp only [Option.bind_some, Option.isSome_some]
   | .variantMatch value arms => by
     intro success
@@ -72,6 +75,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
       obtain ⟨a', ha'⟩ := option_ist_some_zeuge
         (schaetzeArme_isSome_erhaelt h arms (by rw [ha]; rfl))
       rw [ha']
+      rfl
   | .directCall call => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
@@ -84,7 +88,9 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     intro success
     dsimp only [schaetzeStmt] at success
     cases success
-  | _ => by
+  | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
+    .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
+    .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
     exact success
@@ -113,6 +119,7 @@ theorem schaetzeBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option 
         obtain ⟨r', hr'⟩ := option_ist_some_zeuge
           (schaetzeBlock_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hf', hr']
+        rfl
 termination_by structural b
 
 theorem schaetzeBracedBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option Nat}
@@ -129,6 +136,7 @@ theorem schaetzeBracedBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → O
       obtain ⟨s', hs'⟩ := option_ist_some_zeuge
         (schaetzeBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hs']
+      rfl
 termination_by structural b
 
 theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option Nat}
@@ -155,6 +163,7 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
         obtain ⟨r', hr'⟩ := option_ist_some_zeuge
           (schaetzeArme_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hb', hr']
+        rfl
   | .payload (type := type) label binder ordinary body rest => by
     intro success
     dsimp only [schaetzeArme] at success ⊢
@@ -172,6 +181,7 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
         obtain ⟨r', hr'⟩ := option_ist_some_zeuge
           (schaetzeArme_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hb', hr']
+        rfl
   | .wildcard body nonempty shape => by
     intro success
     dsimp only [schaetzeArme] at success ⊢
