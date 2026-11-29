@@ -183,3 +183,5 @@ theorem typGlobaleEintrag : typGlobaleEintragAussage := by
   rw [takeLen]
 
 end Gabbro.Core.Ast.InternalState
+
+#check_core
