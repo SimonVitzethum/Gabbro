@@ -67,10 +67,10 @@ theorem fragment_akzeptiert_speicher (p : Fragment) (P : Plattform) (n : Nat)
   let offenLauf (η : I.Lauf E) : I.Lauf O := ⟨η.start, η.umgebung, η.hw, η.zeit, η.belegt⟩
   have offenLaeufe (η : I.Lauf E) (lauf : I.Laeufe E η) : I.Laeufe O (offenLauf η) :=
     ⟨lauf.1, lauf.2.1, lauf.2.2.1, lauf.2.2.2.1, lauf.2.2.2.2.1, lauf.2.2.2.2.2.1, rfl⟩
-  obtain ⟨⟨katalog, regeln, ⟨zulassung, schritt, antwort⟩, fluss, _, abschnitt, domaenen⟩,
+  obtain ⟨⟨katalog, regeln, ⟨zulassung, schritt, antwort⟩, fluss, _, abschnitt, domaenen, namen⟩,
     klauseln, waechter, warten, halter⟩ := offen
   refine ⟨⟨katalog, regeln, ⟨zulassung, schritt, ?_⟩, fluss, ressourcenschutz_schrankenLokal P p grenzen,
-    abschnitt, domaenen⟩, ?_, ⟨?_, ?_, ?_⟩⟩
+    abschnitt, domaenen, namen⟩, ?_, ⟨?_, ?_, ?_⟩⟩
   · intro η lauf
     exact antwort (offenLauf η) (offenLaeufe η lauf)
   · intro η lauf

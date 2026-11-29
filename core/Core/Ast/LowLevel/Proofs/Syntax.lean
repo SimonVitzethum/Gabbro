@@ -60,7 +60,8 @@ lemma productionUnique {form : Form} {tokens : List Token} {a b : Tree form}
           have hname := congrArg (fun l : List Token => l[1]?) hb
           have habi := congrArg (fun l : List Token => l[3]?) hb
           have hrow := congrArg (fun l : List Token => l[6]?) hb
-          simp only [environmentTokens, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at hname habi hrow
+          simp only [environmentTokens, List.cons_append, List.nil_append,
+            List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at hname habi hrow
           have hna : na.val = nb.val := by simpa using hname
           have habiName : abi.name.toList = abi'.name.toList := by
             simpa only [keyword, Token.word.injEq] using habi

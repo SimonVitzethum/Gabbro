@@ -9,15 +9,17 @@ namespace Gabbro.Core.Ast.LowLevel
 open Katalog Maschine
 
 abbrev MemRun (k : Katalog) (code : List MemInstruction)
-    (virtHost : Option MemVirtHost := none) := Lauf (memProgram k code virtHost)
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) :=
+  Lauf (memProgram k code virtHost iommu)
 abbrev MemLabel := SchrittWahl PUnit × SchrittSpur Nat UInt8
 
 def MemStepAt {k : Katalog} {code : List MemInstruction}
-    {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
+    {virtHost : Option MemVirtHost} {iommu : Option (IommuDiscovery k)}
+    (run : MemRun k code virtHost iommu)
     (cut : Nat) (before : MemState) (event : MemLabel) (after : MemState) : Prop :=
   run.zeit.zustand cut = some before ∧ run.zeit.spur cut = some event ∧
     run.zeit.zustand (cut + 1) = some after ∧
-    ImplSchritt memSetup (memProgram k code virtHost).system k run.hw cut before event after
+    ImplSchritt memSetup (memProgram k code virtHost iommu).system k run.hw cut before event after
 
 def MemSendAt {k : Katalog} {code : List MemInstruction}
     {virtHost : Option MemVirtHost} (run : MemRun k code virtHost)
@@ -80,8 +82,9 @@ private theorem MemProtocolOrigins.later {k code virtHost} {run : MemRun k code 
     fun c ack mem => (history.acknowledged c ack mem).later le, history.entry⟩
 
 private theorem MemProtocolOrigins.advance {k code virtHost} {run : MemRun k code virtHost} {cut s}
-    (history : MemProtocolOrigins run cut s) (c : Kontext) (frame : MemFrame) :
-    MemProtocolOrigins run cut (frame.advance c s) := by
+    (history : MemProtocolOrigins run cut s) (c : Kontext) (frame : MemFrame)
+    (resume : Option Nat := none) :
+    MemProtocolOrigins run cut (frame.advance c s resume) := by
   refine ⟨history.queued, history.delivered, ?_, ?_⟩
   · intro d ack member
     by_cases same : d = c
@@ -91,7 +94,14 @@ private theorem MemProtocolOrigins.advance {k code virtHost} {run : MemRun k cod
       simpa only [MemFrame.advance, Function.update_of_ne same] using member
   · intro atEntry
     by_cases same : entryContext = c
-    · simp only [MemFrame.advance, same, Function.update_self, Nat.add_one_ne_zero] at atEntry
+    · subst c
+      simp only [MemFrame.advance, Function.update_self] at atEntry
+      cases resume with
+      | none => exact (Nat.add_one_ne_zero _ atEntry).elim
+      | some handler =>
+        have positive : 0 < max ((s.lokal entryContext).pc + 1) handler :=
+          Nat.lt_of_lt_of_le (Nat.succ_pos _) (Nat.le_max_left _ _)
+        exact (Nat.ne_of_gt positive atEntry).elim
     · simp only [MemFrame.advance, Function.update_of_ne same] at atEntry ⊢
       exact history.entry atEntry
 
@@ -185,6 +195,9 @@ private theorem MemProtocolOrigins.contextStep {k code virtHost} {run : MemRun k
       rw [successor, installed]
       simpa only [MemInstruction.successor, MemInstruction.interior, Abschlussrueckkehr,
         MemFrame.installShootdown, Function.update_self] using prior.entry
+  | ioGroupOf device handler =>
+    rw [successor]
+    exact prior.advance c frame frame.ioContinuation
   | _ =>
     rw [successor]
     exact prior.advance c frame
