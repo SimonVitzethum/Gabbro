@@ -89,8 +89,12 @@ theorem globale_auswerten_laenge (b : Befehl) (r : Rahmen) (live : Nat → Bool)
 theorem globale_uebertrag_nicht_kleiner (b : Befehl) (r : Rahmen) (live : Nat → Bool) (v : Int) :
     r.globale.length ≤ (b.uebertrag r live v).globale.length := by
   cases b with
-  | zugriff z => simp only [Befehl.uebertrag, zugriff_uebertrag_globale]
-  | faden z => simp only [Befehl.uebertrag, faden_uebertrag_globale]
+  | zugriff z =>
+      simp only [Befehl.uebertrag, zugriff_uebertrag_globale]
+      exact le_rfl
+  | faden z =>
+      simp only [Befehl.uebertrag, faden_uebertrag_globale]
+      exact le_rfl
   | _ =>
       all_goals
         simp only [Befehl.uebertrag, globale_auswerten_laenge]
@@ -157,7 +161,7 @@ theorem funktionenPassen_uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Boo
       exact funktionenPassen_mitFunktionen gut (layoutRuf_funktionen r name args bind) (by
         rw [ruf_globale])
   | starte name =>
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
+      simp only [Befehl.uebertrag]
       exact funktionenPassen_mitFunktionen gut (layoutStarte_funktionen r name) (by
         rw [starte_globale])
   | _ =>
@@ -165,8 +169,8 @@ theorem funktionenPassen_uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Boo
         simp only [Befehl.uebertrag]
         apply funktionenPassen_mitFunktionen gut
         · apply funktionen_auswerten_identisch
-          intro name ps res g skip m calls eff
-          simp only [reduceCtorEq]
+          intro name ps res g skip m calls eff same
+          cases same
         · rw [globale_auswerten_laenge]
           split <;> omega
 
