@@ -327,12 +327,14 @@ private theorem bindeRegion_maskiert (β : Beschriftung) (r : Rahmen) (receiver 
   unfold Rahmen.bindeRegion
   cases hslot : (r.lokale[receiver]?.join.bind (wertAls .ownedRegion) : Option Nat) with
   | none =>
-      simp only [hslot, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+      have hslot' : r.lokale[receiver]?.join.bind (wertAls .ownedRegion) = none := hslot
+      simp only [hslot', hslot, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
         maskiereStack_idempotent, Rahmen.halt, List.map_cons]
   | some slot =>
+      have hslot' : r.lokale[receiver]?.join.bind (wertAls .ownedRegion) = some slot := hslot
       cases hextent : r.arrivalRegions[slot]? with
       | none =>
-          simp only [hslot, hextent, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+          simp only [hslot', hslot, hextent, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some extent =>
           by_cases hbad : !live slot || r.borrowsRegion slot = true
@@ -340,10 +342,10 @@ private theorem bindeRegion_maskiert (β : Beschriftung) (r : Rahmen) (receiver 
               Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
           · cases hvalue : LowLevel.RegionInitializer.value r.platform.ziel slot extent init with
             | none =>
-                simp only [hslot, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
+                simp only [hslot', hslot, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
                   if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
             | some value =>
-                simp only [hslot, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
+                simp only [hslot', hslot, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
                   if_false, Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
 private theorem transfer_bindeRegion (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
