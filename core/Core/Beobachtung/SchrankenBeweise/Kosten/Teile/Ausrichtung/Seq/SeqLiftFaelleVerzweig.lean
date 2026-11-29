@@ -17,11 +17,17 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
     (hcost : schaetzeStmt oracle (Stmt.ite condition yes no) = some cost)
     {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail (Stmt.ite condition yes no) = some rows)
-    (hbraced : ∀ (body : BracedBlock result scope) (pc' : Nat) (tail' : KostenRestZeile)
-        (cost' : Nat) (hcost' : schaetzeBracedBlock oracle body = some cost')
+    (hyes : ∀ (pc' : Nat) (tail' : KostenRestZeile) (cost' : Nat)
+        (hcost' : schaetzeBracedBlock oracle yes = some cost')
         {rows' : KostenRestProfil},
-        bracedRestProfil oracle pc' tail' body = some rows' →
-        SeqBand (bracedBlock body).code (rows'.map (fun r => some ⟨owner, r⟩))
+        bracedRestProfil oracle pc' tail' yes = some rows' →
+        SeqBand (bracedBlock yes).code (rows'.map (fun r => some ⟨owner, r⟩))
+          (tail'.zahle cost') tail' owner)
+    (hno : ∀ (pc' : Nat) (tail' : KostenRestZeile) (cost' : Nat)
+        (hcost' : schaetzeBracedBlock oracle no = some cost')
+        {rows' : KostenRestProfil},
+        bracedRestProfil oracle pc' tail' no = some rows' →
+        SeqBand (bracedBlock no).code (rows'.map (fun r => some ⟨owner, r⟩))
           (tail'.zahle cost') tail' owner) :
     SeqBand (stmt (Stmt.ite condition yes no)).code
       (rows.map (fun r => some ⟨owner, r⟩)) (tail.zahle cost) tail owner := by
@@ -51,7 +57,7 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
   have s2Band : SeqBand (bracedBlock yes).code
       (yesRows.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ((tail.zahle 1).zahle yesCost)
       (tail.zahle 1) owner :=
-    hbraced yes (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yesCost
+    hyes (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yesCost
       hyesCost yesProfile
   have s3Band : SeqBand [.springe ((bracedBlock no).code.length + 1)]
       [some ⟨owner, tail.zahle 1⟩] (tail.zahle 1) (tail.zahle 1) owner := by
@@ -60,7 +66,7 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
     exact (liftSeq_nichtSeq_springe ((bracedBlock no).code.length + 1) seq).elim
   have s4Band : SeqBand (bracedBlock no).code
       (noRows.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle noCost) tail owner :=
-    hbraced no (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1)
+    hno (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1)
       tail noCost hnoCost noProfile
   have s12 : SeqBand
       (((expr 0 condition).code ++ [.springeWenn 0 false ((bracedBlock yes).code.length + 2)]) ++
