@@ -104,7 +104,7 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                       exact zugriffNach_erfuellt p.code z c s wert hmem ih
                     have hplan : plan.aktion.Still :=
                       Befehl.impl_aktion_still (Befehl.zugriff z)
-                        (by simpa only [Befehl.impl, Schrittform.impl] using ideal')
+                        (by simpa only [Befehl.impl, Schrittform.impl, Befehl.ideal] using ideal')
                     exact kontextEpilogRahmen p platform s u c t _ _ _ v _ huF hplan hfa heq
                 · by_cases hfad : ∃ f, b = .faden f
                   · obtain ⟨f, rfl⟩ := hfad
@@ -126,7 +126,7 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                         exact faedenNach_erfuellt p.code f c s hmem ih
                       have hplan : plan.aktion.Still :=
                         Befehl.impl_aktion_still (Befehl.faden f)
-                          (by simpa only [Befehl.impl, Schrittform.impl] using ideal')
+                          (by simpa only [Befehl.impl, Schrittform.impl, Befehl.ideal] using ideal')
                       exact kontextEpilogRahmen p platform s u c t _ _ _ v _ huF hplan hfa heq
                   · have h1 : ∀ form, b ≠ .zugriff form := fun form eq => hzug ⟨form, eq⟩
                     have h2 : ∀ form, b ≠ .faden form := fun form eq => hfad ⟨form, eq⟩
