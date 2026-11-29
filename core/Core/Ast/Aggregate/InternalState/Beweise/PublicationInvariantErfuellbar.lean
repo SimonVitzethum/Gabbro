@@ -53,11 +53,12 @@ theorem pubInvariant_kontext_erhaelt (platform : Plattform) {q : Praedikat}
     (haus : FuehrtSchrittAus (pubInvariantFragment.einheit platform).einrichtung
       t c s si plan spur s')
     (hq : q.gilt s) : q.gilt s' := by
-  obtain ⟨rahmen, _, _, _, action, _, heq⟩ := haus
-  have keep : s'.initial = s.initial := by
+  rcases haus with ⟨rahmen, _, sperren, v, action, memory, heq⟩
+  have hv : v.initial = s.initial := FuehrtAus_initial rahmen action
+  have hs : s'.initial = v.initial := by
     rw [heq]
-    exact FuehrtAus_initial rahmen action
-  exact q.gilt_of_initial q s s' keep.symm hq
+    rfl
+  exact q.gilt_of_initial s s' (hs.trans hv).symm hq
 
 /-- The declared predicate holds at every time of every ideal run of the fragment.
     The start installs the plan, pauses and non-command steps keep the content, command
@@ -105,6 +106,8 @@ theorem pubInvariantFragment_klauselnWahr (platform : Plattform) :
         [pubInvariantPredicate].map Praedikat.gilt := rfl
     rw [hlist] at hp
     obtain ⟨q, hqmem, rfl⟩ := List.mem_map.mp hp
+    have qeq : q = pubInvariantPredicate := List.mem_singleton.mp hqmem
+    subst q
     exact pubInvariant_gilt_immer platform ρ hρ t.val
   · intro t _ p hp
     rw [show (pubInvariantFragment.einheit platform).quelltabellen.klauseln.sicher = [] from rfl] at hp
@@ -142,7 +145,7 @@ theorem publicationInvariantErfuellbar : PublicationInvariantErfuellbarAussage :
   let s0 : Zustand := (I.startzustand E start).2
   have assignment0 : start.assignment 0 = some 0 := by
     obtain ⟨c, hc⟩ := zul.2.2.1 0 (by change 0 < (1 : Nat); exact Nat.zero_lt_succ 0)
-    have bound : c < h.kernzahl := (zul.2.2.2 0 c hc).2
+    have bound : c < h.kernzahl := (zul.2.2.2.1 0 c hc).2
     have cZero : c = 0 := by
       change c < 1 at bound
       omega
@@ -153,7 +156,8 @@ theorem publicationInvariantErfuellbar : PublicationInvariantErfuellbarAussage :
   have s0_lokal_neu : (s0.lokal eintritt).pc = 0 ∧
       (s0.lokal eintritt).rueckgabe = none ∧ (s0.lokal eintritt).stopp = none := by
     simp only [s0, I.startzustand, E, p, pubInvariantFragment, Fragment.einheit,
-      startdaten, Zustand.start, eintritt, startLeer, assignment0, Rahmen.start, ↓reduceIte]
+      startdaten, Zustand.start, eintritt, startLeer, assignment0, Rahmen.start,
+      ↓reduceIte, true_and, and_self]
   have s0_dispatch : (s0.kerne 0).laeuft = some eintritt := by
     simp only [s0, I.startzustand, E, p, pubInvariantFragment, Fragment.einheit,
       startdaten, Zustand.start, eintritt, startLeer, assignment0, ↓reduceIte]
@@ -162,7 +166,7 @@ theorem publicationInvariantErfuellbar : PublicationInvariantErfuellbarAussage :
     rw [kopf_laufend s0_status s0_lokal_neu.2.1 s0_lokal_neu.2.2]
     rw [s0_lokal_neu.1]
     rfl
-  let s1 : Zustand := .ende.nach eintritt s0
+  let s1 : Zustand := Befehl.ende.nach eintritt s0
   let plan : Plan := Semantik.plan
   have ready : KannSchreiten hw 0 eintritt s0 := by
     refine ⟨0, ?_, s0_dispatch, s0_status⟩
@@ -170,7 +174,7 @@ theorem publicationInvariantErfuellbar : PublicationInvariantErfuellbarAussage :
     rfl
   have systemStep : E.system.ISchritt eintritt s0 () [plan] s1 := by
     refine ⟨.ende, head, ?_⟩
-    change (.ende.form.ideal eintritt s0 () [plan] (.ende.form.nach eintritt s0 0))
+    change (Befehl.ende.form.ideal eintritt s0 () [plan] (Befehl.ende.form.nach eintritt s0 0))
     exact ⟨rfl, rfl⟩
   have execute : FuehrtSchrittAus E.einrichtung 0 eintritt s0 s1 plan ⟨[], []⟩ s1 := by
     have step := Befehl.vollzug E.einrichtung .ende 0 eintritt s0 (Or.inl rfl)
@@ -189,21 +193,25 @@ theorem publicationInvariantErfuellbar : PublicationInvariantErfuellbarAussage :
   let run : I.Lauf E := ⟨start, h, hw, zeit.erlaubePausen pause, fun _ => none⟩
   have laeuft : I.Laeufe E run := by
     refine ⟨fair.hardware, fair.konform, zul, ?_, ?_, ?_, passt⟩
-    · simpa only [run, s0] using z0.symm
+    · change zeit.zustand 0 = s0
+      exact z0
     · exact zeit.erlaubePausen_maximal pause _ (fun _ => rfl)
     · intro t c marked
       cases marked
   let before : I.Schnitt E run := ⟨0, Or.inl rfl⟩
   let after : I.Schnitt E run := ⟨1, Or.inr ⟨0, event, by rfl, by
-    change run.zeit.spur 0 = some event
-    simpa only [run] using zspur⟩⟩
+    change zeit.spur 0 = some event
+    exact zspur⟩⟩
   refine ⟨p, platform, run, before, after, eintritt, .ende, [plan], ?_⟩
   refine ⟨laeuft, pubInvariantFragment_klauselnWahr platform, ?_, ?_, ?_, ?_, ?_⟩
-  · simpa only [p] using (List.cons_ne_nil pubInvariantPredicate [])
+  · simpa only [p, pubInvariantFragment] using
+      (List.cons_ne_nil pubInvariantPredicate.gilt [])
   · rfl
-  · simpa only [before, run, z0] using head
-  · change E.system.ISchritt eintritt s0 () [plan] (run.zeit.zustand 1)
-    simpa only [run, z1] using systemStep
+  · change E.system.kopf (zeit.zustand 0) eintritt = some .ende
+    simpa only [z0] using head
+  · dsimp only [before, after]
+    change E.system.ISchritt eintritt (zeit.zustand 0) () [plan] (zeit.zustand 1)
+    simpa only [z0, z1] using systemStep
   · simp only [PublishesState]
     exact Or.inl trivial
 
