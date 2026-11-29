@@ -306,14 +306,14 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 2828268800271736303),
   (`Gabbro.Core.Ast.LowLevel.RegionAtElseAussage, 11701284855842035912),
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 4833617694364681987),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaAtResultAussage, 16945633462956251542),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaAtMeaningAussage, 13089480669169196501),
-  (`Gabbro.Core.Ast.LowLevel.Device.LendYieldAussage, 962725284171091906),
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaAtResultAussage, 12060270921613092494),
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaAtMeaningAussage, 12066019047066623853),
+  (`Gabbro.Core.Ast.LowLevel.Device.LendYieldAussage, 7039061576122155785),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtErfuellbarAussage, 11717588852735630028),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtElseErfuellbarAussage, 13151241501557187877),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaAtAussage, 9021981708395586843),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrWriteAussage, 8303477032145921709),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrErfuellbarAussage, 6854027090218083669),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 4986959339748350772)]
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaAtAussage, 567806143339874116),
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrWriteAussage, 17154595442195463594),
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrErfuellbarAussage, 16160767427716459730),
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 8306275555818913084)]
 
 end Gabbro.Core.Waechter
