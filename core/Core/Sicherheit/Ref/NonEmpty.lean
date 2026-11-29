@@ -137,8 +137,8 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
     have hp := congrArg Msg.payload heq
     change 11 = 10 at hp
     cases hp
-  cases h
-  exact hne rfl
+  injection h with heq
+  exact hne heq
 
 theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
   let step : Step := .send 0 { qid := 0, label := 1, payload := 5 } 0 false
@@ -220,8 +220,12 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
   intro hNI
   have h := hNI r₁ r₂ (Or.inl rfl) (Or.inr rfl) ?_
   · rcases h with h | h
-    · cases h
-    · cases h
+    · rcases h with ⟨w, hw⟩
+      change [1] ++ w = [2] at hw
+      cases hw
+    · rcases h with ⟨w, hw⟩
+      change [2] ++ w = [1] at hw
+      cases hw
   · rfl
 
 theorem refSatisfyingRunNonTrivial :
