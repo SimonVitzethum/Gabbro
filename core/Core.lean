@@ -337,6 +337,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.FortsetzungTransferAlle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenHilfen
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeStarte
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenBeweis
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
