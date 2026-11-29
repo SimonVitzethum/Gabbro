@@ -24,8 +24,8 @@ def LoanSession.dmaValue (device : Objekt) (session : LoanSession) : DmaValue :=
     session.region.extent.bis - session.region.extent.von⟩
 
 /-- The value names a span inside a region that is currently lent to its device. -/
-def DmaValue.valid (sessions : Objekt → Option LoanSession) (value : DmaValue) : Prop :=
-  ∃ session, sessions value.device = some session ∧ session.revocation = .live ∧
+def DmaValue.valid (loans : LoanState) (value : DmaValue) : Prop :=
+  ∃ session, loans.sessions value.device = some session ∧ session.revocation = .live ∧
     session.region.handle.objekt = value.region ∧ 0 < value.length ∧
     session.region.extent.von ≤ value.address ∧
     value.address + value.length ≤ session.region.extent.bis
@@ -80,6 +80,6 @@ def DmaAddrWrite.values (value : DmaValue) : Nat × Nat := (value.address, value
 
 /-- A write to a dma_addr field carries a live DMA value of that same device. -/
 def DmaAddrWrite (decl : DmaAddrField) (loans : LoanState) (value : DmaValue) : Prop :=
-  DmaValue.valid loans.sessions value ∧ value.device = decl.device
+  DmaValue.valid loans value ∧ value.device = decl.device
 
 end Gabbro.Core.Ast.LowLevel.Device

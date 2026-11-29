@@ -15,7 +15,7 @@ def DmaAtResultAussage (loans : LoanState) (value : DmaValue) (offset length : N
   | .selected part =>
     part.region = value.region ∧ part.device = value.device ∧
       value.address ≤ part.address ∧ part.address + part.length ≤ value.address + value.length ∧
-      (DmaValue.valid loans.sessions value → DmaValue.valid loans.sessions part)
+      (DmaValue.valid loans value → DmaValue.valid loans part)
 
 def DmaAtMeaningAussage : Prop :=
   ∀ loans value offset length handler,
@@ -49,7 +49,7 @@ def LendYieldAussage : Prop :=
       (after.sessions binding.object).map (fun session => session.dmaValue binding.object) =
           some ⟨region.handle.objekt, binding.object, region.extent.von,
             region.extent.bis - region.extent.von⟩ ∧
-      DmaValue.valid after.sessions ⟨region.handle.objekt, binding.object, region.extent.von,
+      DmaValue.valid after ⟨region.handle.objekt, binding.object, region.extent.von,
         region.extent.bis - region.extent.von⟩
 
 theorem lend_yields_dmaValue : LendYieldAussage := by
@@ -88,8 +88,14 @@ private def dmaExampleValue : DmaValue := ⟨0, dmaExampleDevice, 0, 4096⟩
 private def dmaExampleSessions : Objekt → Option LoanSession :=
   fun object => if object = dmaExampleDevice then some dmaExampleSession else none
 
-private theorem dmaExampleValid : DmaValue.valid dmaExampleSessions dmaExampleValue := by
-  unfold DmaValue.valid dmaExampleSessions dmaExampleValue dmaExampleSession dmaExampleDevice
+private def dmaExampleLoans : LoanState :=
+  ⟨Zustand.start (fun _ => {}) (fun _ => .ruht)
+      (fun _ => ⟨none, .nutzer, (), fun _ => false, 0, false, []⟩)
+      ⟨fun _ => false, fun _ => 0⟩ (fun _ => 0) (.leer (fun _ => 0)),
+    fun _ => none, dmaExampleSessions, []⟩
+
+private theorem dmaExampleValid : DmaValue.valid dmaExampleLoans dmaExampleValue := by
+  unfold DmaValue.valid dmaExampleLoans dmaExampleValue dmaExampleSession dmaExampleDevice
   simp only [eq_self, if_true]
   refine ⟨⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · change 0 < (4096 : Nat)
@@ -186,12 +192,6 @@ private def dmaExampleLengthRow : Register :=
 private def dmaExampleField : DmaAddrField :=
   ⟨dmaExampleDevice, dmaExampleAddressRow, dmaExampleLengthRow, rfl, rfl, rfl⟩
 
-private def dmaExampleLoans : LoanState :=
-  ⟨Zustand.start (fun _ => {}) (fun _ => .ruht)
-      (fun _ => ⟨none, .nutzer, (), fun _ => false, 0, false, []⟩)
-      ⟨fun _ => false, fun _ => 0⟩ (fun _ => 0) (.leer (fun _ => 0)),
-    fun _ => none, dmaExampleSessions, []⟩
-
 def DmaAddrErfuellbarAussage : Prop :=
   ∃ (decl : DmaAddrField) (scope : DmaAddrScope) (field : RegisterName) (name : Identifier)
       (loans : LoanState) (value : DmaValue),
@@ -205,8 +205,7 @@ theorem dmaAddr_erfuellbar : DmaAddrErfuellbarAussage := by
   refine ⟨dmaExampleField, scope, ⟨dmaExampleName, dmaExampleFieldName⟩, dmaExampleName,
     dmaExampleLoans, dmaExampleValue, rfl, rfl, ?_, ?_⟩
   · rfl
-  · refine ⟨?_, rfl⟩
-    simpa only [dmaExampleLoans] using dmaExampleValid
+  · exact ⟨dmaExampleValid, rfl⟩
 
 def DmaValueAussage : Prop := DmaAtAussage ∧ DmaAddrWriteAussage ∧ DmaAddrErfuellbarAussage
 
