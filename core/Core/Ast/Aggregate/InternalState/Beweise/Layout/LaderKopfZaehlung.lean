@@ -167,10 +167,16 @@ private theorem laderkopf_zaehle_mitPrefix :
         have hl := zaehleGlobaleDekl_eq vor
         simp only [List.length_nil, Nat.zero_add] at hl
         have hgScope : g = zaehleVerlaengert (unitBody vor).code := by omega
+        have takeEq : ((unitBody vor).code ++
+            ((decl first).code ++ (unitBody rest).code) ++
+            [Befehl.starte mainName, Befehl.ende]).take (unitBody vor).code.length =
+            (unitBody vor).code := by
+          rw [List.take_left]
         change g = zaehleVerlaengert (((unitBody vor).code ++
           ((decl first).code ++ (unitBody rest).code) ++
           [Befehl.starte mainName, Befehl.ende]).take (unitBody vor).code.length)
-        simpa only [List.take_left] using hgScope
+        rw [takeEq]
+        exact hgScope
       · have ihHere : ∃ sp ∈ LaderSpans rest
             ((unitBody vor).code.length + (decl first).code.length), sp.1 ≤ pc ∧ pc < sp.2 :=
           ⟨sp, spRest, lo, hi⟩
@@ -207,7 +213,7 @@ theorem definiere_globale_zaehle_unit (u : Ast.Unit) {pc : Nat} {name : Identifi
       [Befehl.starte mainName, Befehl.ende] := by
     simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
       List.append_assoc, List.singleton_append]
-  rw [codeEq] at lookup
+  rw [codeEq] at lookup ⊢
   have hnil : (unitBody (UnitBody.done : UnitBody [] [])).code = [] := rfl
   rw [← hnil] at lookup
   have here' : ∃ sp ∈ LaderSpans u.2 0, sp.1 ≤ pc ∧ pc < sp.2 := by
