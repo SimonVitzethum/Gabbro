@@ -375,7 +375,9 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
     have hlenNone : p.quellScopeAt p.code.length = none := quellScopeAt_laenge p hpBounded
     rw [hzEnd, hlenNone, Option.none_or] at hzEq
     refine ⟨S, hqI, ?_, ?_⟩
-    · left; rfl
+    · left
+      rw [hzEnd]
+      simp only [Fragment.mitScope_code]
     · rw [hzEnd]
       rw [← show (p.mitScope scope).code.length = p.code.length by
         simp only [Fragment.mitScope_code]]
