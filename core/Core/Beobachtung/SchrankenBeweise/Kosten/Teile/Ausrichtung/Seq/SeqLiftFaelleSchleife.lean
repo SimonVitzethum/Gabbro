@@ -103,9 +103,9 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
     by_cases condZero : cond = 0
     · have hlen : (expr 0 condition).code.length = 0 := by simpa only [cond] using condZero
       have codeEmpty : (expr 0 condition).code = [] := by
-        cases hcode : (expr 0 condition).code with
-        | nil => rfl
-        | cons c cs => simp only [List.length_cons] at hlen; omega
+        by_contra ne
+        have pos := (liftSeq_nichtLeer_iff_laeng _).1 ne
+        omega
       simpa only [codeEmpty, List.append_nil, List.map_append, List.nil_append,
         List.map_nil] using s1Band
     · have nonempty2 : (expr 0 condition).code ≠ [] := by
@@ -181,7 +181,11 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
       schleifenTestRest, costEq]
     congr 1
     omega
+  have placesEq :
+      ((setup.vor init ++ atTest.vor cond ++ [atTest]).map (fun r => some ⟨owner, r⟩)) =
+        (layout.1.map (fun r => some ⟨owner, r⟩)) := by rw [layoutEq]
   rw [codeEq]
+  rw [← placesEq]
   simpa only [topEq, List.map_append, List.append_assoc, List.map_cons, List.map_nil] using total
 
 end Gabbro.Core.Beobachtung
