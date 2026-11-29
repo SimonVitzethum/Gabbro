@@ -218,8 +218,8 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
                 cont', continuation, KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil]
               simp only [summeDeklarationen]
               omega
-      have appended := SeqBandNamed.append leftS rightS seam
-      simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using appended
+          have appended := SeqBandNamed.append leftS rightS seam
+          simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using appended
 
 /-- The generated program is a named sequential band at every depth for which
     its cost table exists. -/
@@ -262,8 +262,8 @@ theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {dept
     cases atLast
     refine ⟨⟨none, ⟨1 + main + 1, []⟩⟩, rfl, ?_⟩
     simp only [SeqSprung, KostenRestOrt.name, Option.map_none, KostenRestOrt.zeile,
-      KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil, Nat.add_zero, Nat.zero_add]
-    trace_state
+      KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
+      Nat.add_zero, Nat.zero_add]
     omega
   have joined := SeqBandNamed.append declS tailS seam
   simpa only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
