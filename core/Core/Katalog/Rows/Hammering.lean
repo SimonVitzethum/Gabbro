@@ -219,7 +219,15 @@ theorem noCrossDomainHammer_satisfiable :
       NoCrossDomainHammerAussage row alloc domains := by
   refine ⟨exampleHammerRow, exampleAlloc, exampleDomains, 2, rfl, exampleRadius, exampleGuard,
     ?_, ?_⟩
-  · refine ⟨0, by decide, 1, by decide, by decide, 0, by decide, 5, by decide, True.intro⟩
+  · refine ⟨0, ?_, 1, ?_, ?_, 0, ?_, 5, ?_, True.intro⟩
+    · simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+        reduceCtorEq, false_or, true_or, or_false]
+    · simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+        reduceCtorEq, false_or, true_or, or_false]
+    · intro h
+      cases h
+    · simp only [exampleAlloc, List.mem_singleton, reduceCtorEq]
+    · simp only [exampleAlloc, List.mem_singleton, reduceCtorEq]
   · exact noCrossDomainHammer exampleHammerRow exampleAlloc exampleDomains 2 rfl exampleRadius
       exampleGuard
 
@@ -231,16 +239,34 @@ theorem noCrossDomainHammer_nonTrivial :
         ∃ a ∈ alloc d, ∃ b ∈ alloc e, HammerReachAussage row a b := by
   refine ⟨exampleHammerRow, closeAlloc, exampleDomains, 2, rfl, exampleRadius, ?_, ?_⟩
   · intro h
-    have hpair := h 0 (by decide) 1 (by decide)
+    have hd0 : 0 ∈ exampleDomains := by
+      simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+        reduceCtorEq, false_or, true_or, or_false]
+    have hd1 : 1 ∈ exampleDomains := by
+      simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+        reduceCtorEq, false_or, true_or, or_false]
+    have hpair := h 0 hd0 1 hd1
     rcases hpair with h01 | hsep
     · cases h01
-    · have hs := hsep 0 (by decide) 2 (by decide)
+    · have ha0 : 0 ∈ closeAlloc 0 := by
+        simp only [closeAlloc, List.mem_singleton, reduceCtorEq]
+      have hb2 : 2 ∈ closeAlloc 1 := by
+        simp only [closeAlloc, List.mem_singleton, reduceCtorEq]
+      have hs := hsep 0 ha0 2 hb2
       have hs' : False := by
         simpa only [RowsSeparatedAussage, exampleHammerRow, linearMapping, reduceCtorEq,
           Nat.reduceAdd, Nat.reduceLT, true_implies, false_or] using hs
       exact hs'
-  · refine ⟨0, by decide, 1, by decide, by decide, 0, by decide, 2, by decide, ?_⟩
-    simp only [HammerReachAussage, exampleHammerRow, linearMapping, Nat.dist,
-      Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and, le_refl]
+  · refine ⟨0, ?_, 1, ?_, ?_, 0, ?_, 2, ?_, ?_⟩
+    · simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+        reduceCtorEq, false_or, true_or, or_false]
+    · simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+        reduceCtorEq, false_or, true_or, or_false]
+    · intro h
+      cases h
+    · simp only [closeAlloc, List.mem_singleton, reduceCtorEq]
+    · simp only [closeAlloc, List.mem_singleton, reduceCtorEq]
+    · simp only [HammerReachAussage, exampleHammerRow, linearMapping, Nat.dist,
+        Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and, le_refl]
 
 end Gabbro.Core.Katalog.Rows
