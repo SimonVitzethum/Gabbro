@@ -154,4 +154,14 @@ theorem sb_erlaubt : SbErlaubtAussage := by
   · exact ⟨iy, Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, by decide⟩
   · exact ⟨ix, Or.inr ⟨rfl, rfl⟩, Or.inl ⟨rfl, rfl⟩, by decide⟩
 
+/-- **RVWMO consistency is satisfiable and non-degenerate:** a consistent execution exists whose
+    events live on more than one hart. The store-buffering graph has three harts. -/
+def RvwmoErfuellbarAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (W : Welt E),
+    Nonempty E ∧ (∃ a b : E, W.hart a ≠ W.hart b) ∧ RvwmoKonsistent G W
+
+theorem rvwmo_erfuellbar : RvwmoErfuellbarAussage :=
+  ⟨SbRvEv, Bool, Nat, sbRvGraph, sbRvWelt, ⟨ix⟩, ⟨ix, a2, by decide⟩, sbRvKonsistent⟩
+
+
 end Gabbro.Core.Katalog.Rows.RiscV
