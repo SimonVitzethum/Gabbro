@@ -147,8 +147,11 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                       rcases v with ⟨vt, vv⟩
                       dsimp only at hvty
                       subst vt
+                      have hrest' : frame.rufArgumente (slot + 1) sourcesTail
+                          (paramTypes ps) = some argsTail := by
+                        simpa only [paramTypes] using hrest
                       have tailLocated := ih (slot := slot + 1) (sources := sourcesTail)
-                        (args := argsTail) hrest
+                        (args := argsTail) hrest'
                       have tailLen : argsTail.length = (paramScope ps).length := by
                         rw [rufArgumente_laenge frame (slot + 1) sourcesTail (paramTypes ps)
                           argsTail hrest]
