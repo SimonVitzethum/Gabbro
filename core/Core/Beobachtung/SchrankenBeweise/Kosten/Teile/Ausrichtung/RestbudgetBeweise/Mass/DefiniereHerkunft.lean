@@ -38,7 +38,7 @@ private theorem KeinGemessenKopf.single
 private theorem KeinGemessenKopf.vonBefehl (b : Befehl) (skip : Nat)
     (h : ∀ name ps res g m calls eff, b ≠ Befehl.definiere name ps res g skip m calls eff) :
     KeinGemessenKopf [b] :=
-  KeinGemessenKopf.single (fun name ps res g _ calls eff eq => h name ps res g true calls eff eq)
+  KeinGemessenKopf.single (fun name ps res g m calls eff eq => h name ps res g true calls eff eq)
 
 private theorem expr_keinGemessenKopf (slot : Nat) (e : Expr scope type) :
     KeinGemessenKopf (expr slot e).code := by
@@ -77,15 +77,9 @@ private theorem narrow_keinGemessenKopf (source : Local scope (.int lo hi)) (low
   apply KeinGemessenKopf.append
     (KeinGemessenKopf.append ?_ ?_) (KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h))
   · intro name ps res g skip calls eff member
-    exact narrowTest_all (fun b => ∀ name ps res g skip calls eff,
-      b ≠ Befehl.definiere name ps res g skip true calls eff)
-      (fun _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ h => by cases h)
-      (fun _ _ _ _ _ _ _ h => by cases h) name ps res g skip calls eff member
+    simp only [narrowTest, List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with hEq | hEq | hEq | hEq | hEq | hEq | hEq | hEq
+    all_goals cases hEq
   · cases failure with
     | void => exact KeinGemessenKopf.single (fun _ _ _ _ _ _ _ h => by cases h)
     | value _ payload _ =>
@@ -99,7 +93,7 @@ private theorem braced_keinGemessenKopf (tree : BracedBlock result before) :
     (fun _ _ t => KeinGemessenKopf (block t).code)
     (fun _ t => KeinGemessenKopf (bracedBlock t).code)
     (fun _ _ _ _ t => KeinGemessenKopf (variantArms t).body.code)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?narrow ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?narrow ?_ ?_ ?_ ?_ ?_ ?_ ?_ before tree
   case narrow => intros; exact narrow_keinGemessenKopf _ _ _ _
   all_goals
     intros
@@ -155,7 +149,7 @@ private theorem findeKern_mem_imUnitBody {before after} (source : UnitBody befor
 private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody before after)
     {d : Nat} {name : Identifier} {ps : List (Ty .value)} {res : Option (Ty .value)}
     {globals skip : Nat} {calls eff}
-    (at : (unitBody source).code[d]? =
+    (atPC : (unitBody source).code[d]? =
       some (.definiere name ps res globals skip true calls eff))
     (nodup : ((alleFunktionen source).map Subtype.val).Nodup) :
     ∃ (kern : FunktionsKern) (m : Measure kern.koerper.1) (pre post : List Befehl),
@@ -164,14 +158,14 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
         (pre ++ [.definiere name ps res globals skip true calls eff]) ++
           (measurePrologue (some m)).code ++ post ∧ d = pre.length := by
   induction source with
-  | done => cases at
+  | done => cases atPC
   | @step before middle after first rest ih =>
       by_cases inside : d < (decl first).code.length
       · have localPC : (decl first).code[d]? =
             some (.definiere name ps res globals skip true calls eff) := by
           rw [show (unitBody (UnitBody.step first rest)).code =
-            (decl first).code ++ (unitBody rest).code by rfl] at at
-          rwa [List.getElem?_append_left inside] at at
+            (decl first).code ++ (unitBody rest).code by rfl] at atPC
+          rwa [List.getElem?_append_left inside] at atPC
         cases first with
         | function fn ordinary params result valid measure body distinct returns effects =>
           cases measure with
@@ -278,8 +272,8 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
               (List.mem_iff_getElem?.mpr ⟨d, localPC⟩))
       · have outside := Nat.le_of_not_gt inside
         rw [show (unitBody (UnitBody.step first rest)).code =
-          (decl first).code ++ (unitBody rest).code by rfl] at at
-        rw [List.getElem?_append_right outside] at at
+          (decl first).code ++ (unitBody rest).code by rfl] at atPC
+        rw [List.getElem?_append_right outside] at atPC
         have nodupList : (alleFunktionen (UnitBody.step first rest)).Nodup :=
           (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
         have nodupRest : (alleFunktionen rest).Nodup := by
@@ -290,7 +284,7 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
               exact nd.of_cons
           | _ => simpa only [alleFunktionen] using nodupList
         obtain ⟨kern, m, pre, post, found, declared, layout, position⟩ :=
-          ih (pc := d - (decl first).code.length) at nodupRest
+          ih (pc := d - (decl first).code.length) atPC nodupRest
         have foundEq : findeKern (UnitBody.step first rest) name = findeKern rest name := by
           cases first with
           | function fn ordinary params result valid measure body distinct returns effects =>
@@ -318,7 +312,7 @@ private theorem unitBody_gemessenDefiniere {before after} (source : UnitBody bef
     declared function; the next address starts its measure prologue. -/
 theorem programm_definiere_gemessen_herkunft {u : Ast.Unit} {d : Nat}
     {name ps res globals skip calls eff}
-    (at : (programm u).code[d]? =
+    (atPC : (programm u).code[d]? =
       some (.definiere name ps res globals skip true calls eff))
     (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup) :
     ∃ (kern : FunktionsKern) (m : Measure kern.koerper.1) (pre post : List Befehl),
@@ -330,22 +324,22 @@ theorem programm_definiere_gemessen_herkunft {u : Ast.Unit} {d : Nat}
     simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
     rw [List.append_assoc]
     rfl
-  rw [progEq] at at
+  rw [progEq] at atPC
   have within : d < (unitBody u.2).code.length := by
     by_contra notWithin
-    have bound := (List.getElem?_eq_some_iff.mp at).1
+    have bound := (List.getElem?_eq_some_iff.mp atPC).1
     simp only [List.length_append, List.length_cons, List.length_nil] at bound
     by_cases hEq : d = (unitBody u.2).code.length
     · subst d
-      rw [List.getElem?_append_right (Nat.le_refl _)] at at
-      cases at
+      rw [List.getElem?_append_right (Nat.le_refl _)] at atPC
+      cases atPC
     · have : d = (unitBody u.2).code.length + 1 := by omega
       subst d
-      rw [List.getElem?_append_right (by omega)] at at
-      cases at
-  rw [List.getElem?_append_left within] at at
+      rw [List.getElem?_append_right (by omega)] at atPC
+      cases atPC
+  rw [List.getElem?_append_left within] at atPC
   obtain ⟨kern, m, pre, post, found, declared, layout, position⟩ :=
-    unitBody_gemessenDefiniere u.2 at nodup
+    unitBody_gemessenDefiniere u.2 atPC nodup
   refine ⟨kern, m, pre, post ++ [.starte mainName, .ende], found, declared, ?_, position⟩
   rw [progEq, layout]
   simp only [List.append_assoc]
