@@ -216,8 +216,8 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
                     simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen, befehlKosten,
-                      Wirkungsklasse.kostenZeile_kosten, List.map_nil, List.sum_nil, Nat.add_zero]
-                    trace_state
+                      Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
+                      Option.bind_some, List.map_nil, List.sum_nil, Nat.add_zero]
                     omega
                 | step first rest =>
                     simp only at hdecls
@@ -226,7 +226,9 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     obtain ⟨right, rightProfile, sameRows'⟩ := Option.bind_eq_some_iff.mp tailProfile
                     cases sameRows'
                     have firstLen : 0 < (decl first).code.length := decl_code_pos first
-                    have inFront : 0 < (left ++ right).length := by omega
+                    have inFront : 0 < (left ++ right).length := by
+                      rw [List.length_append]
+                      omega
                     rw [List.getElem?_append_left inFront] at hslot
                     have leftLength : left.length = (decl first).code.length :=
                       declRestProfil_laenge inner 0
@@ -237,10 +239,11 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                       exact hslot
                     have contFest := declRestProfil_firstFest inner 0
                       (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile)
-                      first left leftProfile leftHead owner
+                      first (rows := left) (i := 0) (place := place) leftProfile leftHead owner
                     simp only [KostenRestZeile.wert] at value ⊢
                     simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
-                      Wirkungsklasse.kostenZeile_kosten]
+                      Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
+                      Option.bind_some]
                     have paesseZero : place.zeile.paesse = [] := by
                       cases first with
                       | function name ordinary params result valid measure body distinct returns effects =>
