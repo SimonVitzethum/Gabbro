@@ -87,14 +87,12 @@ theorem eintrittszustand_nach_bruecken_schritt (plan : Bauplan) (frag : Fragment
   rw [head] at headregel
   cases headregel
   have hbpriv : (Befehl.springe 1).Privat := hpriv (Befehl.springe 1) (kopf_mem head)
-  have hu : u = (Befehl.springe 1).nach c s :=
-    ((Befehl.springe 1).ideal_privat hbpriv c s w [p] u).1 (by
-      simpa only [Befehl.ideal, system, Schrittform.regel, Schrittform.mitStapelgrenze,
-        Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep) |>.2
+  have hideal : (Befehl.springe 1).ideal c s w [p] u := by
+    simpa only [Befehl.ideal, system, Schrittform.regel, Schrittform.mitStapelgrenze,
+      Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep
+  obtain ⟨hpl, hu⟩ := ((Befehl.springe 1).ideal_privat hbpriv c s w [p] u).1 hideal
   have himpl : (Befehl.springe 1).impl c s w [p] u :=
-    (Befehl.springe 1).impl_privat hbpriv c s w [p] u |>.2 ⟨by
-      simpa only [Befehl.ideal, system, Schrittform.regel, Schrittform.mitStapelgrenze,
-        Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep, hu⟩
+    (Befehl.springe 1).impl_privat hbpriv c s w [p] u |>.2 ⟨hpl, hu⟩
   obtain ⟨_, hlokal, hstatus, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
     (Befehl.springe 1).vollzug_genau_privat hbpriv (w := w) himpl aus
   apply eintrittszustand_gleich m off' c (s' := s')
