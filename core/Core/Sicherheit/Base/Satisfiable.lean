@@ -60,7 +60,7 @@ private def satStore : BMemory (some .bool) satScope satScope :=
   .store (Local.here : Local satScope .ownedRegion) satHereVisible satOrdinary
     (Expr.lit 0) (Expr.lit 0) Gabbro.Core.Ref.Order.na BAccessScope.ownedRegion
 
-private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by exact le_refl (0 : Int)⟩
+private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by omega⟩
 
 private def satLoop : BCore (some .bool) satScope satScope :=
   .whileMeasure Expr.trueLit satMeasure (BBraced.braces BBlock.done)
