@@ -115,11 +115,15 @@ private theorem kostenRestAbnahme_rueckkehr {u : Ast.Unit} {r out : Rahmen}
                     rcases stackBudget with ⟨depthEq, savedEq⟩
                     have stopped : rahmenRestbudget u (r.rueckkehr value) = some 0 := by
                       rw [rahmenRestbudget, Rahmen.rueckkehr, savedStack]
-                      cases value <;>
-                        simp only [Option.isSome_none, Option.isSome_some] <;>
-                        rw [if_neg Bool.false_eq_true_eq_False] <;>
-                        simp only [Option.isSome_some, Option.isSome_none, Bool.true_or,
-                          Bool.false_or, Bool.false_eq_true_eq_False, if_true]
+                      cases value with
+                      | none =>
+                          simp only [Option.isSome_none]
+                          rw [if_neg Bool.false_eq_true_eq_False]
+                          simp only [Option.isSome_some, Bool.true_or, if_true]
+                      | some _ =>
+                          simp only [Option.isSome_some]
+                          rw [if_pos trivial]
+                          simp only [Option.isSome_none, Bool.false_or, if_true]
                     exact ⟨0, stopped, by omega⟩
                 | cons k stack =>
                     cases base : gespeichertesRestbudget u stack with
