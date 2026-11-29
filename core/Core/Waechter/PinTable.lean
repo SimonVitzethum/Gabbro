@@ -356,6 +356,19 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerElseErfuellbarAussage, 16298995922279485320),
   (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseAussage, 13856026785615232845),
   (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseErfuellbarAussage, 16276815876802667491),
+  (`Gabbro.Core.Ast.LowLevel.CellSyntaxAussage, 11639867033586201698),
+  (`Gabbro.Core.Ast.LowLevel.CellOriginAussage, 15720578540637537056),
+  (`Gabbro.Core.Ast.LowLevel.CellMeaningAussage, 2707157218318413086),
+  (`Gabbro.Core.Ast.LowLevel.CellTotalAussage, 11572623434539703732),
+  (`Gabbro.Core.Ast.LowLevel.CellPurityAussage, 12351611005420631868),
+  (`Gabbro.Core.Ast.LowLevel.CellElseAussage, 15408619138498041362),
+  (`Gabbro.Core.Ast.LowLevel.CellRefinementAussage, 10025897917363992451),
+  (`Gabbro.Core.Ast.LowLevel.CellSatisfiableAussage, 2418501832232045681),
+  (`Gabbro.Core.Ast.LowLevel.cellSchema, 5575107983078318827),
+  (`Gabbro.Core.Ast.LowLevel.AccelDeviceAussage, 16747002446884267748),
+  (`Gabbro.Core.Ast.LowLevel.KernelAussage, 17961292798621330100),
+  (`Gabbro.Core.Ast.LowLevel.AccelIndexAussage, 2642071947047232542),
+  (`Gabbro.Core.Ast.LowLevel.AccelMemoryAussage, 11781351903674328045),
   (`Gabbro.Core.Ast.LowLevel.Accel.BarrierAussage, 10041416714916515065),
   (`Gabbro.Core.Ast.LowLevel.Accel.SubgroupAussage, 17780007877812731128),
   (`Gabbro.Core.Ast.LowLevel.Accel.ScopedAtomicAussage, 16244089912575612250),
@@ -369,7 +382,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Speicher.XTsoCoWWVerbotenAussage, 15866820965906905671),
   (`Gabbro.Core.Speicher.XTsoSbErlaubtAussage, 2234565913123304863),
   (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 4640078261856367202),
-  (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002)
+  (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002),
+  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617)
 ]
 
 end Gabbro.Core.Waechter

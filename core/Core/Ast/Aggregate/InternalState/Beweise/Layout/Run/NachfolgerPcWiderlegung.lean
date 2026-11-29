@@ -17,6 +17,14 @@ namespace Gabbro.Core.Ast.InternalState
 open Semantik Maschine Katalog
 open Gabbro.Core.Beobachtung
 
+private theorem forAnfang_leer_pc (r : Rahmen) (live : Nat → Bool) (skip : Nat)
+    (hz0 : r.zahl 0 = some (⟨0, 0, Zahl.literal 0⟩ : Ganzzahl))
+    (hz1 : r.zahl 1 = some (⟨0, 0, Zahl.literal 0⟩ : Ganzzahl)) :
+    ((Befehl.forAnfang 0 1 (.int 0 0) skip false false).auswerten r live).pc = r.pc + skip := by
+  simp only [Befehl.auswerten, hz0, hz1, Option.bind_some, Id.run, Zahl.literal, pure,
+    Bool.false_eq_true, Bool.false_and, Bool.false_or, if_false,
+    if_pos (by omega : (0 : Int) ≤ 0)]
+
 /-- A non-call command whose successor is neither its fall-through position nor
     any of its listed static targets: a for-range setup over an empty range. -/
 theorem nachfolgerPcSchnitt_widerlegt :
@@ -29,12 +37,20 @@ theorem nachfolgerPcSchnitt_widerlegt :
   let b : Befehl := .forAnfang 0 1 (.int 0 0) 5 false false
   let temp : Nat → Option Dynamisch := fun slot => if slot ≤ 1 then some z else none
   let r : Rahmen := { pc := 7, temp := temp, lokale := [], rueckgabe := none }
+  have hz0 : r.zahl 0 = some (⟨0, 0, Zahl.literal 0⟩ : Ganzzahl) := by
+    simp only [Rahmen.zahl, r, temp, z, alsGanzzahl, Option.bind_some,
+      if_pos (by omega : 0 ≤ 1)]
+  have hz1 : r.zahl 1 = some (⟨0, 0, Zahl.literal 0⟩ : Ganzzahl) := by
+    simp only [Rahmen.zahl, r, temp, z, alsGanzzahl, Option.bind_some,
+      if_pos (by omega : 1 ≤ 1)]
   refine ⟨b, r, (fun _ => false), ?_, ?_, ?_, ?_⟩
   · simp only [b, IstRufOderRueckkehr]
-  · simp only [b, Befehl.auswerten, Rahmen.zahl, temp, z, alsGanzzahl, Option.bind_some,
-      Rahmen.halt, Id.run, Bool.false_eq_true, or_false, if_false]
+  · simp only [b, Befehl.auswerten, hz0, hz1, Option.bind_some, Id.run,
+      Bool.false_eq_true, Bool.false_and, Bool.false_or, if_false,
+      if_pos (by omega : (0 : Int) ≤ 0)]
     rfl
-  · decide
-  · decide
+  · simp only [b, forAnfang_leer_pc r (fun _ => false) 5 hz0 hz1, r]
+    omega
+  · simp only [b, schnittSprungZiele, List.not_mem_nil, not_false_eq_true]
 
 end Gabbro.Core.Ast.InternalState
