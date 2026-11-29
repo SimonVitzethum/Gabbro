@@ -28,10 +28,12 @@ theorem liftSeq_last_append_singleton (c : List Befehl) (b : Befehl) :
 
 theorem liftSeq_braced_code_nichtLeer (b : BracedBlock result scope) :
     (bracedBlock b).code ≠ [] := by
-  apply (liftSeq_nichtLeer_iff_laeng _).2
-  simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
-    List.length_append, List.length_singleton]
-  omega
+  cases b with
+  | braces body =>
+      apply (liftSeq_nichtLeer_iff_laeng _).2
+      simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
+        List.length_append, List.length_singleton]
+      omega
 
 theorem liftSeq_nichtSeq_setzePasszahl (dst hops : Nat) :
     ¬ sequentialArt (.setzePasszahl dst hops) := by
