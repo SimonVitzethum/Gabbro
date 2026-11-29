@@ -413,6 +413,24 @@ theorem MemInstruction.mapDeviceExtent {target : ZielDaten} {s : MemState} {c : 
           simpa only [evaluate, space, catalogue, grant, Option.bind_eq_bind,
             Option.bind_some] using evaluated⟩
 
+theorem MemInstruction.selectRegion_frame {target : ZielDaten} {s : MemState} {c : Kontext}
+    {slot a n handler : Nat} {next : MemFrame}
+    (evaluated : (MemInstruction.selectRegion slot a n handler).evaluate target s c = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  cases region : heldMemRegion target s c slot with
+  | none =>
+      simp only [MemInstruction.evaluate, region, Option.some.injEq] at evaluated
+      subst next
+      exact ⟨rfl, rfl, rfl⟩
+  | some grant =>
+      simp only [MemInstruction.evaluate, region] at evaluated
+      split at evaluated
+      · cases Option.some.inj evaluated
+        exact ⟨rfl, rfl, rfl⟩
+      · cases Option.some.inj evaluated
+        exact ⟨rfl, rfl, rfl⟩
+
 theorem MemFrame.installMapping_keeps {target : ZielDaten} {frame next : MemFrame}
     {sp virt : Nat} {space : Adressraum} {extent : Strecke}
     {rights : List Speicherdienst} {kind : MemoryKind} {allowed : Bool}
