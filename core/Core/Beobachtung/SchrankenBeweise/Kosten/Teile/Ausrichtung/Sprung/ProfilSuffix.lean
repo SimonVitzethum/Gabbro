@@ -77,9 +77,9 @@ theorem VorSupplySuffix.append {codeL codeR : List Befehl}
     have placeR : placesR[i - placesL.length]? = some (some p) := by
       rw [List.getElem?_append_right lowerPlaces] at place
       exact place
-    have advance' : pcStart + placesL.length < target := by
-      rw [lenL]
-      omega
+    have advance' : pcStart + placesL.length + (i - placesL.length) < target := by
+      rw [pcEq]
+      exact advance
     obtain ⟨p', found, sprung⟩ :=
       stepR (i - placesL.length) b target p headR' art member' advance' placeR
     refine ⟨p', ?_, sprung⟩
@@ -173,7 +173,7 @@ theorem VorSupplySuffixPlain.append {codeL codeR : List Befehl}
       exact here
     obtain ⟨row', found, drop⟩ :=
       stepR (i - rowsL.length) b target row headR' art member'
-        (by rw [lenL]; omega) hereR
+        (by rw [pcEq]; exact advance) hereR
     refine ⟨row', ?_, drop⟩
     rw [List.append_assoc, List.getElem?_append_right (by omega : rowsL.length ≤ target - pcStart)]
     have idx : target - pcStart - rowsL.length = target - (pcStart + rowsL.length) := by omega
