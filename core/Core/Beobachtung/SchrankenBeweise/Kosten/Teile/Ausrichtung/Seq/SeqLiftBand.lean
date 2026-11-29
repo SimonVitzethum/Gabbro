@@ -1,0 +1,323 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqLiftFaelleVerzweig
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+mutual
+
+theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
+    (gut : oracleGut oracle) (owner : Option Identifier) (tree : Stmt result before after)
+    (pc : Nat) (tail : KostenRestZeile) (cost : Nat)
+    (hcost : schaetzeStmt oracle tree = some cost) {rows : KostenRestProfil}
+    (profile : stmtRestProfil oracle pc tail tree = some rows) :
+    SeqBand (stmt tree).code (rows.map (fun r => some ⟨owner, r⟩))
+      (tail.zahle cost) tail owner := by
+  match tree with
+  | .whileBounded condition bound staticBound nonnegative overflow body =>
+      exact stmt_seqBand_while oracle gut owner condition bound staticBound nonnegative
+        overflow body pc tail cost hcost profile
+        (fun body' pc' tail' cost' hcost' rows' => bracedRestProfil_seqBand oracle gut owner
+          body' pc' tail' cost' hcost' rows')
+  | .forRange name ordinary lo hi staticBounds overflow body =>
+      exact stmt_seqBand_for oracle gut owner ordinary lo hi staticBounds overflow body
+        pc tail cost hcost profile
+        (fun body' pc' tail' cost' hcost' rows' => bracedRestProfil_seqBand oracle gut owner
+          body' pc' tail' cost' hcost' rows')
+  | .ite condition yes no =>
+      exact stmt_seqBand_ite oracle gut owner condition yes no pc tail cost hcost profile
+        (fun body' pc' tail' cost' hcost' rows' => bracedRestProfil_seqBand oracle gut owner
+          body' pc' tail' cost' hcost' rows')
+  | .variantMatch value arms =>
+      exact stmt_seqBand_variant oracle gut owner value arms pc tail cost hcost profile
+        (fun arms' pc' tail' cost' hcost' rows' => armsRestProfil_seqBand oracle gut owner
+          arms' pc' tail' cost' hcost' rows')
+  | .forever => cases hcost
+  | _ => exact stmt_seqBand_leaf oracle gut owner tree pc tail cost hcost
+          (by cases tree <;> simp only [IstBlattStmt]) profile
+
+theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
+    (gut : oracleGut oracle) (owner : Option Identifier) (tree : Block result before after)
+    (pc : Nat) (tail : KostenRestZeile) (cost : Nat)
+    (hcost : schaetzeBlock oracle tree = some cost) {rows : KostenRestProfil}
+    (profile : blockRestProfil oracle pc tail tree = some rows) :
+    SeqBand (block tree).code (rows.map (fun r => some ⟨owner, r⟩))
+      (tail.zahle cost) tail owner := by
+  match tree with
+  | .done =>
+      cases profile
+      cases hcost
+      refine ⟨rfl, ?_, ?_, ?_⟩
+      · intro i b counts hi
+        simp only [List.length_nil] at hi
+        omega
+      · intro b last
+        simp only [List.length_nil, Nat.zero_sub, List.getElem?_nil] at last
+        cases last
+      · intro nonempty
+        exact (nonempty rfl).elim
+  | .step first rest => by
+      simp only [blockRestProfil] at profile
+      obtain ⟨restCost, hRest, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      obtain ⟨firstCost, hFirst, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
+        simpa only [schaetzeBlock, hRest] using hcost)
+      cases hcostEq
+      have leftBand : SeqBand (stmt first).code
+          (left.map (fun r : KostenRestZeile => some ⟨owner, r⟩))
+          ((tail.zahle restCost).zahle firstCost) (tail.zahle restCost) owner :=
+        stmtRestProfil_seqBand oracle gut owner first pc (tail.zahle restCost) firstCost
+          hFirst leftProfile
+      have rightBand : SeqBand (block rest).code
+          (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩))
+          (tail.zahle restCost) tail owner :=
+        blockRestProfil_seqBand oracle gut owner rest (pc + left.length) tail restCost
+          hRest rightProfile
+      have leftNonempty : (stmt first).code ≠ [] := by
+        apply (liftSeq_nichtLeer_iff_laeng _).2
+        cases first <;> simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen,
+          Fragment.einzel, List.length_append, List.length_singleton, callCode,
+          releaseFragment]
+        all_goals try omega
+        case access form =>
+          cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
+            List.length_append, List.length_singleton] <;> omega
+        case narrowElse source _ _ lower upper _ failure =>
+          simp only [narrowCode, Fragment.anhaengen, Fragment.einzel, List.length_append,
+            List.length_singleton]
+          omega
+      by_cases emptyRest : (block rest).code = []
+      · have rightRowsNil : right = [] := by
+          have lenEq := rightBand.1
+          simp only [List.length_map] at lenEq
+          rw [emptyRest, List.length_nil] at lenEq
+          exact List.eq_nil_iff_length_eq_zero.mpr lenEq
+        have topEq : (tail.zahle restCost).zahle firstCost = tail.zahle (firstCost + restCost) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [block, emptyRest, List.append_nil, rightRowsNil, List.map_append,
+          List.nil_append, topEq] using leftBand
+      · have combined := seqBand_append leftNonempty emptyRest leftBand rightBand
+          (by simp only [KostenRestZeile.zahle])
+        have topEq : (tail.zahle restCost).zahle firstCost = tail.zahle (firstCost + restCost) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [block, Fragment.anhaengen, List.map_append, List.append_assoc, topEq] using combined
+
+theorem bracedRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
+    (gut : oracleGut oracle) (owner : Option Identifier) (tree : BracedBlock result before)
+    (pc : Nat) (tail : KostenRestZeile) (cost : Nat)
+    (hcost : schaetzeBracedBlock oracle tree = some cost) {rows : KostenRestProfil}
+    (profile : bracedRestProfil oracle pc tail tree = some rows) :
+    SeqBand (bracedBlock tree).code (rows.map (fun r => some ⟨owner, r⟩))
+      (tail.zahle cost) tail owner := by
+  match tree with
+  | .braces body =>
+      simp only [bracedRestProfil] at profile
+      obtain ⟨inner, innerProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      obtain ⟨bodyCost, hBody, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
+        simpa only [schaetzeBracedBlock, Wirkungsklasse.kostenZeile_kosten] using hcost)
+      cases hcostEq
+      have innerBand : SeqBand (block body).code
+          (inner.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ((tail.zahle 1).zahle bodyCost)
+          (tail.zahle 1) owner :=
+        blockRestProfil_seqBand oracle gut owner body pc (tail.zahle 1) bodyCost hBody innerProfile
+      have endBand : SeqBand [.blockEnde (before.length - before.length)]
+          [some ⟨owner, tail.zahle 1⟩] (tail.zahle 1) tail owner := by
+        apply seqBand_ein
+        intro counts seq
+        refine ⟨rfl, ?_⟩
+        simp only [KostenRestZeile.zahle_wert]
+        omega
+      by_cases emptyBody : (block body).code = []
+      · have innerRowsNil : inner = [] := by
+          have lenEq := innerBand.1
+          simp only [List.length_map] at lenEq
+          rw [emptyBody, List.length_nil] at lenEq
+          exact List.eq_nil_iff_length_eq_zero.mpr lenEq
+        have topEq : tail.zahle (bodyCost + 1) = (tail.zahle 1).zahle bodyCost := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [bracedBlock, emptyBody, List.append_nil, Fragment.anhaengen,
+          Fragment.mitScope_code, Fragment.einzel, List.map_append, List.nil_append,
+          innerRowsNil, topEq] using endBand
+      · have combined := seqBand_append_gleich emptyBody
+          ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_singleton]; omega))
+          innerBand endBand
+        have topEq : (tail.zahle 1).zahle bodyCost = tail.zahle (bodyCost + 1) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
+          List.map_append, List.append_assoc, topEq] using combined
+
+theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
+    (gut : oracleGut oracle) (owner : Option Identifier)
+    (tree : VariantArms result scope allowed labels payloads) (pc : Nat)
+    (tail : KostenRestZeile) (cost : Nat)
+    (hcost : schaetzeArme oracle tree = some cost) {rows : KostenRestProfil}
+    (profile : armsRestProfil oracle pc tail tree = some rows) :
+    SeqBand (variantArms tree).body.code (rows.map (fun r => some ⟨owner, r⟩))
+      (tail.zahle cost) tail owner := by
+  match tree with
+  | .done =>
+      cases profile
+      cases hcost
+      refine ⟨rfl, ?_, ?_, ?_⟩
+      · intro i b counts hi
+        simp only [List.length_nil] at hi
+        omega
+      · intro b last
+        simp only [List.length_nil, Nat.zero_sub, List.getElem?_nil] at last
+        cases last
+      · intro nonempty
+        exact (nonempty rfl).elim
+  | .nullary label caseName body rest => by
+      simp only [armsRestProfil] at profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      obtain ⟨armCost, hArm, restCost, hRest, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
+        simpa only [schaetzeArme, hRest] using hcost)
+      cases hcostEq
+      have leftBand : SeqBand (bracedBlock body).code
+          (left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ((tail.zahle 1).zahle armCost)
+          (tail.zahle 1) owner :=
+        bracedRestProfil_seqBand oracle gut owner body pc (tail.zahle 1) armCost hArm leftProfile
+      have midBand : SeqBand [.springe ((variantArms rest).body.code.length + 1)]
+          [some ⟨owner, tail.zahle 1⟩] (tail.zahle 1) (tail.zahle 1) owner := by
+        apply seqBand_ein
+        intro counts seq
+        exact (liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1) seq).elim
+      have rightBand : SeqBand (variantArms rest).body.code
+          (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle restCost) tail owner :=
+        armsRestProfil_seqBand oracle gut owner rest (pc + left.length + 1) tail restCost
+          hRest rightProfile
+      have s12 := seqBand_append_gleich (liftSeq_braced_code_nichtLeer body)
+        ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_singleton]; omega))
+        leftBand midBand
+      by_cases emptyRest : (variantArms rest).body.code = []
+      · have rightRowsNil : right = [] := by
+          have lenEq := rightBand.1
+          simp only [List.length_map] at lenEq
+          rw [emptyRest, List.length_nil] at lenEq
+          exact List.eq_nil_iff_length_eq_zero.mpr lenEq
+        have topEq : (tail.zahle 1).zahle armCost = tail.zahle (armCost + 1 + restCost) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [emptyRest, rightRowsNil, List.append_nil, List.map_append, List.nil_append,
+          topEq] using s12
+      · have total := seqBand_append_nichtSeq
+          ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_append, List.length_singleton]; omega))
+          emptyRest s12 rightBand (by
+            intro b last
+            have hlast := liftSeq_last_append_singleton (bracedBlock body).code
+              (.springe ((variantArms rest).body.code.length + 1))
+            rw [hlast] at last
+            have bEq : b = .springe ((variantArms rest).body.code.length + 1) :=
+              Option.some.inj last.symm
+            subst b
+            exact liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1))
+        have topEq : (tail.zahle 1).zahle armCost = tail.zahle (armCost + 1 + restCost) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+          List.map_append, List.append_assoc, topEq] using total
+  | .payload label binder ordinary body rest => by
+      simp only [armsRestProfil] at profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      obtain ⟨armCost, hArm, restCost, hRest, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
+        simpa only [schaetzeArme, hRest] using hcost)
+      cases hcostEq
+      have leftBand : SeqBand (bracedBlock body).code
+          (left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ((tail.zahle 2).zahle armCost)
+          (tail.zahle 2) owner :=
+        bracedRestProfil_seqBand oracle gut owner body pc (tail.zahle 2) armCost hArm leftProfile
+      have mid1 : SeqBand [.blockEnde 1] [some ⟨owner, tail.zahle 2⟩]
+          (tail.zahle 2) (tail.zahle 2) owner := by
+        apply seqBand_ein
+        intro counts seq
+        refine ⟨rfl, ?_⟩
+        simp only [KostenRestZeile.zahle_wert]
+        omega
+      have mid2 : SeqBand [.springe ((variantArms rest).body.code.length + 1)]
+          [some ⟨owner, tail.zahle 1⟩] (tail.zahle 1) (tail.zahle 1) owner := by
+        apply seqBand_ein
+        intro counts seq
+        exact (liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1) seq).elim
+      have rightBand : SeqBand (variantArms rest).body.code
+          (right.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle restCost) tail owner :=
+        armsRestProfil_seqBand oracle gut owner rest (pc + left.length + 2) tail restCost
+          hRest rightProfile
+      have s12 := seqBand_append_gleich (liftSeq_braced_code_nichtLeer body)
+        ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_singleton]; omega))
+        leftBand mid1
+      have s123 : SeqBand ((bracedBlock body).code ++ [.blockEnde 1,
+          .springe ((variantArms rest).body.code.length + 1)])
+          ((left.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ++
+            [some ⟨owner, tail.zahle 2⟩, some ⟨owner, tail.zahle 1⟩])
+          ((tail.zahle 2).zahle armCost) (tail.zahle 1) owner := by
+        have combined := seqBand_append_nichtSeq
+          ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_append, List.length_singleton]; omega))
+          ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_singleton]; omega))
+          s12 mid2 (by
+            intro b last
+            have hlast := liftSeq_last_append_singleton (bracedBlock body).code (.blockEnde 1)
+            rw [hlast] at last
+            have bEq : b = .blockEnde 1 := Option.some.inj last.symm
+            subst b
+            intro seq
+            simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false,
+              not_false_eq_true] at seq)
+        simpa only [List.append_assoc, List.map_append, List.map_cons, List.map_nil] using combined
+      by_cases emptyRest : (variantArms rest).body.code = []
+      · have rightRowsNil : right = [] := by
+          have lenEq := rightBand.1
+          simp only [List.length_map] at lenEq
+          rw [emptyRest, List.length_nil] at lenEq
+          exact List.eq_nil_iff_length_eq_zero.mpr lenEq
+        have topEq : (tail.zahle 2).zahle armCost = tail.zahle (armCost + 1 + 1 + restCost) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [emptyRest, rightRowsNil, List.append_nil, List.map_append, List.nil_append,
+          topEq] using s123
+      · have total := seqBand_append_nichtSeq
+          ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_append, List.length_singleton]; omega))
+          emptyRest s123 rightBand (by
+            intro b last
+            have hlast := liftSeq_last_append_singleton
+              ((bracedBlock body).code ++ [.blockEnde 1])
+              (.springe ((variantArms rest).body.code.length + 1))
+            rw [hlast] at last
+            have bEq : b = .springe ((variantArms rest).body.code.length + 1) :=
+              Option.some.inj last.symm
+            subst b
+            exact liftSeq_nichtSeq_springe ((variantArms rest).body.code.length + 1))
+        have topEq : (tail.zahle 2).zahle armCost = tail.zahle (armCost + 1 + 1 + restCost) := by
+          simp only [KostenRestZeile.zahle]
+          congr 1
+          omega
+        simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+          Fragment.mitScope_code, List.map_append, List.append_assoc, topEq] using total
+  | .wildcard body _ _ =>
+      exact bracedRestProfil_seqBand oracle gut owner body pc tail cost hcost profile
+termination_by structural tree
+end
+
+end Gabbro.Core.Beobachtung
