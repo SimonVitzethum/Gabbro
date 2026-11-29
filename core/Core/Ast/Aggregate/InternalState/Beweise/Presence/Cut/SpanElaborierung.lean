@@ -241,14 +241,14 @@ theorem spanBlock_code (tree : Block result before after) :
       have h1 := spanStmt_code first
       have h2 := spanBlock_code rest
       simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen, h1, h2]
-termination_by tree
+termination_by sizeOf tree
 
 theorem spanBracedBlock_code (tree : BracedBlock result before) :
     (spanBracedBlock tree).code = (bracedBlock tree).code := by
   cases tree with
   | braces body =>
       simp only [spanBracedBlock, bracedBlock, CutFragment.code_anhaengen,
-        Fragment.anhaengen, spanBlock_code]
+        Fragment.anhaengen, Fragment.mitScope_code, spanBlock_code]
 
 theorem spanVariantArms_body_code (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).body.code = (variantArms arms).body.code := by
@@ -259,7 +259,7 @@ theorem spanVariantArms_body_code (arms : VariantArms result scope allowed label
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
         spanBracedBlock_code, ih]
-  | .payload _ _ binder _ body rest =>
+  | .payload (type := type) _ binder _ body rest =>
       have ih := spanVariantArms_body_code rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
@@ -276,7 +276,7 @@ theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels
       have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutMatchCode, spanBracedBlock_code, ih]
-  | .payload _ _ binder _ body rest =>
+  | .payload (type := type) _ binder _ body rest =>
       have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutMatchCode, spanBracedBlock_code, ih]
@@ -326,7 +326,8 @@ theorem spanDecl_code (tree : Decl before after) :
     (spanDecl tree).code = (decl tree).code := by
   cases tree <;> simp only [spanDecl, decl, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
     Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
-    spanFunctionCode_code, CutFragment.code_vonFragment]
+    spanFunctionCode_code, CutFragment.code_vonFragment, asyncFunctionFragment,
+    asyncPollBody, List.append_assoc]
 
 def spanUnitBody : UnitBody before after → CutFragment
   | .done => CutFragment.leer
