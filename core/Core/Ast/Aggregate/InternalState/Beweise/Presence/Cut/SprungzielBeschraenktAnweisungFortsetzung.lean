@@ -14,6 +14,7 @@ import Init.Omega
 namespace Gabbro.Core.Ast.InternalState
 
 set_option maxHeartbeats 400000
+set_option maxRecDepth 10000
 
 open Semantik Maschine Katalog
 
@@ -203,14 +204,16 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
                 omega
               rw [← List.append_assoc] at lk
               rw [List.getElem?_append_right hle] at lk
-              simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lk
+              simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lk
             have hnoRel := szgRelativ (a := noCode) (full := full) (off := cond.length + 2) (by
               dsimp only [full]
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               omega) hno (j - (yesCode.length + 1)) cmd inN
             simpa only [hj2, Nat.add_assoc] using hnoRel
       have htail := szgDrei (a := cond) (b := sw) (c := yesCode ++ [sp] ++ noCode)
-        hcondRel hsw hc1
+        (by simpa only [full, List.append_assoc] using hcondRel)
+        (by simpa only [full, List.append_assoc] using hsw)
+        (by simpa only [full, List.append_assoc] using hc1)
       simpa only [full, cond, yesCode, noCode, sw, sp, List.append_assoc] using htail
   | .retVoid _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
