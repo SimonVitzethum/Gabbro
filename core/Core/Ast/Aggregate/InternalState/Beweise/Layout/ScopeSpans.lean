@@ -71,21 +71,21 @@ theorem quellScopeAt_anhaengen_rechts {a b : Fragment} (ha : ScopesBounded a)
       decide (row.1 ≤ i) && decide (i < row.2.1) := by
     funext row
     simp only [Function.comp_apply, atRight, shifted]
-    have opens : a.code.length + row.1 ≤ a.code.length + i ↔ row.1 ≤ i :=
-      Nat.add_le_add_iff_left _ _ _
-    have closes : a.code.length + i < a.code.length + row.2.1 ↔ i < row.2.1 :=
-      Nat.add_lt_add_iff_left _ _ _
-    have h1 : decide (a.code.length + row.1 ≤ a.code.length + i) = decide (row.1 ≤ i) :=
-      congrArg decide opens
-    have h2 : decide (a.code.length + i < a.code.length + row.2.1) = decide (i < row.2.1) :=
-      congrArg decide closes
-    rw [h1, h2]
+    by_cases opens : row.1 ≤ i
+    · have shiftedOpens : a.code.length + row.1 ≤ a.code.length + i := by omega
+      by_cases closes : i < row.2.1
+      · have shiftedCloses : a.code.length + i < a.code.length + row.2.1 := by omega
+        simp [opens, closes, shiftedOpens, shiftedCloses]
+      · have shiftedCloses : ¬ a.code.length + i < a.code.length + row.2.1 := by omega
+        simp [opens, closes, shiftedOpens, shiftedCloses]
+    · have shiftedOpens : ¬ a.code.length + row.1 ≤ a.code.length + i := by omega
+      simp [opens, shiftedOpens]
   unfold Fragment.quellScopeAt
   simp only [Fragment.anhaengen, List.length_append, List.find?_append]
   change ((a.quellScopes.find? atRight).or
     ((b.quellScopes.map shifted).find? atRight)).map (fun row => row.2.2) = _
   rw [leftNone, Option.none_or, List.find?_map, matchShift]
-  rw [← Option.map_map]
+  rw [Option.map_map]
   have compose : (fun row : Nat × Nat × Scope => row.2.2) ∘ shifted =
       fun row : Nat × Nat × Scope => row.2.2 := by
     funext row
