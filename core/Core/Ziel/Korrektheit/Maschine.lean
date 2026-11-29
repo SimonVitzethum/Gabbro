@@ -228,7 +228,7 @@ def lueckenEinheit : Ast.Semantik.Einheit :=
 /-- The unit passes the generic rule checks with empty form steps, guard uses, clauses and bounds. -/
 theorem lueckenEinheit_akzeptiert : Annahme.Akzeptiert lueckenEinheit := by
   refine ⟨⟨Katalog.Plattform.katalog_wohlgeformt .x86_64, ?_,
-    ⟨Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    ⟨Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_, List.nodup_nil⟩, ?_, ?_⟩
   · intro i c s u w plan h
     exact False.elim h
   · apply Annahme.aussen_gueltig_aus_kontext
