@@ -1496,7 +1496,7 @@ assumption becomes a theorem) is **not built** (`N068`).
 
 **Not covered:** signals, `fork`/`vfork`, `mmap` of executable memory change control flow or the
 address space under the caller — they stay foreign bodies until a separate design exists; a
-JIT goes through the verified checker and compiler inside the program and `make executable` (LOW-LEVEL-SYNTAX-PLAN §4.9); raw machine bytes never become code.
+generated code is loaded with `load module` like any module (LOW-LEVEL-SYNTAX-PLAN §4.9); that it is a genuine accepted module is the generator's program logic.
 
 ---
 

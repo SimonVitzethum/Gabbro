@@ -47,7 +47,9 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     shootdownAcks := []
     virtHost := (s.lokal c).virtHost
     arrivalRegions := (s.lokal c).arrivalRegions
-    ioLoad := (s.lokal c).ioLoad }
+    ioLoad := (s.lokal c).ioLoad
+    deviceRegions := (s.lokal c).deviceRegions
+    deviceSlots := (s.lokal c).deviceSlots }
   { s with
     lokal := Function.update s.lokal c updated
     iommu := if c = entryContext then
@@ -105,7 +107,9 @@ def MemFrame.installShootdown (frame : MemFrame) (owner : Kontext) (s : MemState
       virtHost := prior.virtHost
       ioLoad := prior.ioLoad
       arrivalRegions := prior.arrivalRegions
-      physicalCores := prior.physicalCores } }
+      physicalCores := prior.physicalCores
+      deviceRegions := prior.deviceRegions
+      deviceSlots := prior.deviceSlots } }
 
 /-- Internal protocol steps leave the source position at the same flush. The handler updates
     the shared address-space cache and ends only its own handler activation. -/
@@ -119,7 +123,7 @@ def MemInstruction.interior (op : MemInstruction) (frame : MemFrame) (c : Kontex
   | .enterDmaFault _ _ _ body _ => frame.advance c s (some body)
   | .finishDmaFault .. =>
     { frame.advance c s with status := Function.update s.status c (.beendet (.wert 0)) }
-  | .selectRegion .. => frame.advance c s frame.regionContinuation
+  | .selectRegion .. | .deviceAt .. => frame.advance c s frame.regionContinuation
   | _ => frame.advance c s
 
 def MemInstruction.successor (op : MemInstruction) (frame : MemFrame) (t : Nat) (c : Kontext)
@@ -165,6 +169,9 @@ theorem MemInstruction.interior_loader (op : MemInstruction) (frame : MemFrame)
     exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
       frame.advance_virtHost c d s _⟩
   case selectRegion =>
+    exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
+      frame.advance_virtHost c d s _⟩
+  case deviceAt =>
     exact ⟨frame.advance_deviceCatalogue c d s _, frame.advance_physicalCores c d s _,
       frame.advance_virtHost c d s _⟩
   case enterDmaFault core vector id body fault =>
@@ -247,13 +254,18 @@ def memBoot (regions : List Strecke) (core : Option Nat) (catalogue : Option Kat
     (ioLoad : Option IommuLoad := none) :
     Startdaten UInt8 PUnit MemFrame PUnit :=
   let slots := regions.zipIdx |>.map fun (extent, i) => some (⟨extent, [⟨i, 0⟩]⟩ : MemRegion)
+  let granule := (catalogue.map fun k => k.plattform.ziel.seitengranule).getD 4096
+  let gapEnd := (regions.map (·.bis)).foldl max 0
+  let gap : Strecke := ⟨gapEnd, gapEnd + granule⟩
   ⟨fun c => if c = entryContext then
       { regions := slots
         arrivalRegions := regions
         deviceCatalogue := catalogue
         physicalCores := physicalCores
         ioLoad := ioLoad
-        virtHost := virtHost.bind fun host => core.map fun n => (n, host) }
+        virtHost := virtHost.bind fun host => core.map fun n => (n, host)
+        deviceRegions := [⟨gap, []⟩]
+        deviceSlots := [regions.length] }
     else {},
     fun c => if c = entryContext then .laeuft else .ruht,
     fun n => ⟨if some n = core then some entryContext else none,
