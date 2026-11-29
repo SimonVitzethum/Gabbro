@@ -476,10 +476,9 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
       have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2' 
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply' 
-      simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+      simpa [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, leftPlaces, mid1Places, mid2Places, rightPlaces,
-        List.append_assoc, List.map_append, List.map_cons, List.map_nil,
-        Function.comp_apply] using total
+        List.append_assoc] using total
   | .wildcard body _ _ => bracedRestProfil_supplyF oracle oracleBound name body pc tail profile suffixHead
 termination_by structural tree
 end
