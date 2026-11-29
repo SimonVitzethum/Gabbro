@@ -28,7 +28,17 @@ def innerBei (u : Ast.Unit) : Nat → Option (Option KostenTabelle)
 private theorem kostenEbene_succ (u : Ast.Unit) (n : Nat)
     {inner : KostenTabelle} (defined : kostenEbene u n = some inner) :
     kostenEbene u (n + 1) = schaetzeAufrufebene (funktionsKerne u.2) inner := by
+  have clean : unitHasAsyncLoop u.2 = false := by
+    have probed := defined
+    unfold kostenEbene at probed
+    dsimp only at probed
+    split at probed
+    · rename_i hasLoop
+      cases probed
+    · rename_i h
+      exact Bool.eq_false_iff.mpr h
   unfold kostenEbene at defined ⊢
+  simp only [clean, Bool.false_eq_true, if_false] at defined ⊢
   rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1]
   rw [defined]
   change volleAufrufEbenen (funktionsKerne u.2) 1 inner =
@@ -64,12 +74,24 @@ theorem funktionEintritt_zeile_ist_tabelle
     {cost : Nat} (lookup : table.lookup name = some cost)
     (counts : Nat → Option Nat) :
     ∃ row, rows[0]? = some (some row) ∧ row.wert counts = cost := by
+  have clean : unitHasAsyncLoop u.2 = false := by
+    have probed := computed
+    unfold kostenEbene at probed
+    dsimp only at probed
+    split at probed
+    · rename_i hasLoop
+      cases probed
+    · rename_i h
+      exact Bool.eq_false_iff.mpr h
   cases d with
   | zero =>
       simp only [innerBei, Option.some.injEq] at innerEq
       subst inner
       have basis : kostenEbene u 0 =
           (funktionsKerne u.2).map (fun (id, k) => (id, k.prologKosten)) := by
+        unfold kostenEbene
+        dsimp only
+        simp only [clean, Bool.false_eq_true, if_false]
         rfl
       have tableEq : table = (funktionsKerne u.2).map (fun (id, k) => (id, k.prologKosten)) :=
         Option.some.inj (by rw [← computed, basis])
