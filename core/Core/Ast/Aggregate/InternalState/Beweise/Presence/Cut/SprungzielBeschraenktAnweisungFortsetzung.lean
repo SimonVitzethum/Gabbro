@@ -177,7 +177,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       exact szgAppend (szgExpr 0 value)
         (szgOhneZiel (Befehl.bindeWert 0 _ false) (by simp only [schnittSprungZiele, List.not_mem_nil]))
   | .variantMatch (name := name) (labels := labels) (payloads := payloads) value arms => by
-      dsimp only [stmt, Fragment.mitScope_code]
+      simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       let valueCode := (expr 0 value).code
       let mc := variantArms arms
       have hv := szgExpr 0 value
@@ -204,7 +204,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact szgOhneZiel (Befehl.bindeRegion _ _) (by simp only [schnittSprungZiele, List.not_mem_nil])
   | .forever _ body => by
-      dsimp only [stmt, Fragment.mitScope_code]
+      simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       let pass := (bracedBlock body).code
       have hp : schnittZieleBeschraenkt pass := by dsimp only [pass]; exact szgBraced body
       have hpPos : 0 < pass.length := by
@@ -258,7 +258,8 @@ private theorem szgArms {result scope allowed labels payloads}
   match tree with
   | .done => by simp only [variantArms, Fragment.leer]; exact szgNil
   | .nullary _ _ body rest => by
-      dsimp only [variantArms, MatchCode.prepend]
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code]
       have hb : schnittZieleBeschraenkt (bracedBlock body).code := szgBraced body
       have hbPos : 0 < (bracedBlock body).code.length := by
         cases body with
@@ -275,7 +276,8 @@ private theorem szgArms {result scope allowed labels payloads}
         omega
       · simp only [schnittRueckDistanz]
   | .payload _ _ _ body rest => by
-      dsimp only [variantArms, MatchCode.prepend]
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code]
       let eff := (bracedBlock body).anhaengen ((Fragment.einzel (Befehl.blockEnde 1)).mitScope _)
       have heff : schnittZieleBeschraenkt eff.code := by
         dsimp only [eff]
@@ -302,41 +304,38 @@ end
 
 private theorem szgArmsBranches {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
-    ∀ o ∈ (variantArms tree).branches.map Prod.fst, o ≤ (variantArms tree).body.code.length := by
-  induction tree with
-  | done =>
+    ∀ o ∈ (variantArms tree).branches.map Prod.fst, o ≤ (variantArms tree).body.code.length :=
+  match tree with
+  | .done => by
       simp only [variantArms, List.map_nil]
       intro o mem
       cases mem
-  | nullary _ _ body rest ih =>
-      dsimp only [variantArms, MatchCode.prepend]
+  | .nullary _ _ body rest => by
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons]
       intro o mem
-      simp only [List.map_cons, List.mem_cons] at mem
       rcases mem with rfl | mem
       · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
       · rcases List.mem_map.mp mem with ⟨⟨o', p'⟩, o'mem, rfl⟩
-        have hle := ih o' (by exact List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
+        have hle := szgArmsBranches rest o' (List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-  | payload _ _ _ body rest ih =>
-      dsimp only [variantArms, MatchCode.prepend]
+  | .payload _ _ _ body rest => by
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons]
       intro o mem
-      simp only [List.map_cons, List.mem_cons] at mem
       rcases mem with rfl | mem
       · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
       · rcases List.mem_map.mp mem with ⟨⟨o', p'⟩, o'mem, rfl⟩
-        have hle := ih o' (by exact List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
+        have hle := szgArmsBranches rest o' (List.mem_map.mpr ⟨⟨o', p'⟩, o'mem, rfl⟩)
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-  | wildcard body _ _ =>
-      dsimp only [variantArms]
+  | .wildcard body _ _ => by
+      simp only [variantArms]
       intro o mem
       simp only [List.mem_map] at mem
       rcases mem with ⟨⟨o', p'⟩, o'mem, ho'⟩
-      have ho : o' = 1 := by
-        simpa only [Prod.fst] using (List.eq_of_mem_replicate o'mem)
+      have ho : o' = 1 := by simpa only [Prod.fst] using (List.eq_of_mem_replicate o'mem)
       subst o
       subst o'
       cases body with
@@ -344,6 +343,7 @@ private theorem szgArmsBranches {result scope allowed labels payloads}
           simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
             List.length_append, List.length_singleton, Nat.add_zero]
           omega
+termination_by structural tree
 
 /-- Every static jump target of statement, block, braced-block or arm code stays
     inside that code and every back edge is valid. -/
