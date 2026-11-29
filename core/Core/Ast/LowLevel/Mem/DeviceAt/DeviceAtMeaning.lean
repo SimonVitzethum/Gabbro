@@ -42,7 +42,10 @@ private theorem deviceAt_post (frame : MemFrame) (index slot : Nat) (region : Me
     (a n : Nat) (layout : Identifier) (atIndex : frame.deviceRegions[index]? = some region) :
     DeviceAtPost frame (frame.deviceSpan index slot region a n layout) index slot region a n
       layout := by
-  refine ⟨_, _, atIndex, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  let pre : MemRegion := { region with extent := ⟨region.extent.von, a⟩ }
+  let post : MemRegion := { region with extent := ⟨a + n, region.extent.bis⟩ }
+  refine ⟨pre, post, atIndex, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · rfl
   intro addr
   change (region.extent.von ≤ addr ∧ addr < region.extent.bis) ↔
     (region.extent.von ≤ addr ∧ addr < a) ∨ (a ≤ addr ∧ addr < a + n) ∨
@@ -79,6 +82,7 @@ theorem deviceAt_meaning : DeviceAtMeaningAussage := by
       let device : MemDevice := ⟨⟨a, a + n⟩, layout, none, slot⟩
       refine ⟨next, device, ?_, ?_, rfl, rfl, rfl, rfl, ?_, ?_⟩
       · simp only [evaluateDeviceAt, held, if_pos inside]
+        rfl
       · rfl
       · change region.extent.von ≤ a ∧ a < a + n ∧ a + n ≤ region.extent.bis
         exact ⟨inside.2.1, by omega, inside.2.2⟩
@@ -103,6 +107,7 @@ def DeviceAtNoRamOverlapAussage : Prop :=
 private theorem getrennt_of_enthaelt_left {outer inner other : Strecke}
     (contained : outer.enthaelt inner) (separate : outer.getrennt other) :
     inner.getrennt other := by
+  rcases contained with ⟨leftBound, nonempty, rightBound⟩
   rcases separate with after | before
   · exact Or.inl (by omega)
   · exact Or.inr (by omega)
@@ -133,7 +138,7 @@ private theorem deviceAt_success {target : ZielDaten} {s : MemState} {c : Kontex
         · change region.extent.von ≤ a ∧ a < a + n ∧ a + n ≤ region.extent.bis
           exact ⟨inside.2.1, by omega, inside.2.2⟩
       · cases Option.some.inj evaluated
-        change some (.outside handler) = some (.device device) at result
+        change some (MemResult.outside handler) = some (MemResult.device device) at result
         cases result
 
 theorem deviceAt_no_ram_overlap : DeviceAtNoRamOverlapAussage := by
@@ -146,6 +151,6 @@ theorem deviceAt_no_ram_overlap : DeviceAtNoRamOverlapAussage := by
   · intro addr byte imageByte
     intro inWindow
     apply imageClear addr byte imageByte
-    exact ⟨contained.1.trans inWindow.1, inWindow.2.trans contained.2.2⟩
+    exact ⟨le_trans contained.1 inWindow.1, lt_of_lt_of_le inWindow.2 contained.2.2⟩
 
 end Gabbro.Core.Ast.LowLevel
