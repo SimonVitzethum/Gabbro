@@ -32,10 +32,8 @@ theorem beispielFremdruf :
     modulDef.fragment.code.length = 4 ∧
     modulCall.fragment.code.length = 1 := by
   refine ⟨beispielAbgeschottet, beispielLinke, ?_, ?_, modulDef_laenge, modulCall_laenge⟩
-  · rw [beispielFragment, beispielCode]
-    rfl
-  · rw [beispielFragment, beispielCode]
-    rfl
+  · rfl
+  · rfl
 
 /-- The seal does not keep calls inside their own module. For the sealed example plan, a call and
     its definition lie in different module segments; the control-flow seal only constrains static
