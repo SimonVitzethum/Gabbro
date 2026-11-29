@@ -251,7 +251,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         intro j cmd lk
         simp at lk)
       simpa only [full, p, wt, boundCode, test, bodyCode, exit, back, set] using hres
-  | .forRange _ _ lo hi _ overflow body => by
+  | @Stmt.forRange _ _ low _ _ hi name _ lo hiE _ overflow body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, forInstruction]
       let bodyCode := (bracedBlock body).code
       let endpoints := (expr 0 lo).code ++ (expr 1 hi).code
@@ -298,10 +298,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       have hmidSz : schnittZieleBeschraenkt (p ++ [ft] ++ bodyCode) := szgDrei hp hft hbody
       have hmid : ∀ i cmd, (p ++ [ft] ++ bodyCode)[i]? = some cmd →
           (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        szgRelativ (a := p ++ [ft] ++ bodyCode) (full := full) (off := 0) (by
-          dsimp only [full]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hmidSz
+        by simpa only [Nat.zero_add] using
+          (szgRelativ (a := p ++ [ft] ++ bodyCode) (full := full) (off := 0) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hmidSz)
       have hlast : (∀ t ∈ schnittSprungZiele
           (Befehl.forNaechster back (rangeBinding name low high).type)
           (p.length + 1 + bodyCode.length), t ≤ full.length) ∧
