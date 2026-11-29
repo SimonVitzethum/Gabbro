@@ -418,15 +418,15 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       · obtain ⟨j, getj⟩ := mem_index hmem
         have lt := leftBound j row getj p mem
         omega
-      · rcases hrest with rfl | hrest
-        · have lt := frei p mem
-          omega
-        · rcases hrest with rfl | hmem
+      · rcases hrest with hrest | hmem
+        · rcases hrest with rfl | rfl
           · have lt := frei p mem
             omega
-          · obtain ⟨j, getj⟩ := mem_index hmem
-            have lt := rightBound j row getj p mem
+          · have lt := frei p mem
             omega
+        · obtain ⟨j, getj⟩ := mem_index hmem
+          have lt := rightBound j row getj p mem
+          omega
   | .wildcard body nonempty shape => by
       simp only [armsRestProfil] at profile
       exact paesse_umschliessend_bracedBlock oracle body pc tail frei profile
