@@ -143,9 +143,7 @@ private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
       have hleft : left[0]? = some (tail.zahle (firstCost + restCost)) := by
         rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
           leftProfile firstEstimate]
-        simp only [KostenRestZeile.zahle]
-        congr 1
-        omega
+        simp only [KostenRestZeile.zahle, Nat.add_assoc]
       simp only [List.append_assoc]
       rw [List.getElem?_append_left (by
         have bound := (List.getElem?_eq_some_iff.mp hleft).1
