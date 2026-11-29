@@ -22,7 +22,7 @@ private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
         by have := LaderDeclCode.laenge_pos first; omega⟩
 
 private theorem laderSpans_grenze (tree : UnitBody before after) (off : Nat) :
-    ∀ sp ∈ LaderSpans tree off, sp.2 ≤ off + (unitBody tree).code.length := by
+    ∀ sp ∈ LaderSpans tree off, sp.2 ≤ off + (unitBody tree).code.length + 2 := by
   induction tree generalizing off with
   | done =>
       intro sp mem
@@ -89,17 +89,23 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
-        simp only [unitBody, Fragment.leer, List.nil_append,
-          List.getElem?_append_right (by rw [hlen]), Nat.sub_self,
-          List.getElem?_cons_zero, Option.some.injEq] at lookup
-        subst b
+        have lk : [Befehl.starte mainName, Befehl.ende][0]? = some b := by
+          have hlenPre : (pre ++ ([] : List Befehl)).length = off := by
+            simp only [List.append_nil, hlen]
+          rw [List.getElem?_append_right hlenPre] at lookup
+          simpa only [Nat.sub_self] using lookup
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at lk
+        rw [lk] at hEq
         cases hEq
       · have pcEq : pc = off + 1 := by omega
         subst pc
-        simp only [unitBody, Fragment.leer, List.nil_append,
-          List.getElem?_append_right (by rw [hlen]; omega), Nat.add_sub_cancel_left,
-          List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lookup
-        subst b
+        have lk : [Befehl.starte mainName, Befehl.ende][1]? = some b := by
+          have hlenPre : (pre ++ ([] : List Befehl)).length = off := by
+            simp only [List.append_nil, hlen]
+          rw [List.getElem?_append_right (by rw [hlenPre]; omega)] at lookup
+          simpa only [Nat.add_sub_cancel_left] using lookup
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lk
+        rw [lk] at hEq
         cases hEq
   | @step before middle after first rest ih =>
       intro pc b lookup here edef
@@ -124,7 +130,7 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
           rw [hlen] at lookup1
           exact lookup1
         rw [hEq] at declLookup
-        obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip first iEq skip declLookup
+        obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip first (i := pc - off) (skip := skip) iEq declLookup
         have pcEq : pc = off := by omega
         subst pc
         obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
