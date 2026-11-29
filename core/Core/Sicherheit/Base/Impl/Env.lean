@@ -39,108 +39,110 @@ def Umgebung.schrumpfe (bs : List Binding) {scope : Scope}
     (env : Umgebung (bs ++ scope)) : Umgebung scope :=
   fun {ty : Ty .value} (ref : Local scope ty) => env (Local.liftThrough bs ref)
 
-/-- Overwrite one local at its de Bruijn index; every other value is unchanged. -/
+/-- Overwrite one local at its de Bruijn index; every other value is unchanged. A type witness
+    equal to the reference type and an equal index identify the exact slot. -/
 def Umgebung.update {scope : Scope} {ty : Ty .value} (ref : Local scope ty)
     (value : Wert ty) (env : Umgebung scope) : Umgebung scope :=
-  match ref with
-  | .here => fun {other : Ty .value} (target : Local (_ :: _) other) =>
-      match target with
-      | .here => value
-      | .there older => env (.there older)
-  | .there ref' =>
-      let tailEnv : Umgebung _ := fun {t : Ty .value} (r : Local _ t) => env (.there r)
-      fun {other : Ty .value} (target : Local (_ :: _) other) =>
-        match target with
-        | .here => env .here
-        | .there older => Umgebung.update ref' value tailEnv older
-termination_by ref.index
+  fun {other : Ty .value} (target : Local scope other) =>
+    if h : other = ty then
+      if hi : target.index = ref.index then
+        cast (congrArg Wert h.symm) value
+      else env target
+    else env target
 
 mutual
 
 /-- Every statement's net binder prefix, newest binder first (scope order). -/
-def BStmt.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BStmt result before after → List Binding
-  | _, _, .empty => []
-  | _, _, .seq first second => BStmt.bindings second ++ BStmt.bindings first
-  | _, _, .core form => BCore.bindings form
-  | _, _, .memory form => BMemory.bindings form
-  | _, _, .concurrency form => BConcurrency.bindings form
-  | _, _, .external form => BExternal.bindings form
-  | _, _, .security form => BSecurity.bindings form
+def BStmt.bindings {result : Option (Ty .value)} {before after : Scope}
+    (stmt : BStmt result before after) : List Binding :=
+  match stmt with
+  | .empty => []
+  | .seq first second => BStmt.bindings second ++ BStmt.bindings first
+  | .core form => BCore.bindings form
+  | .memory form => BMemory.bindings form
+  | .concurrency form => BConcurrency.bindings form
+  | .external form => BExternal.bindings form
+  | .security form => BSecurity.bindings form
 
 /-- Every block's net binder prefix, newest binder first. -/
-def BBlock.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BBlock result before after → List Binding
-  | _, _, .done => []
-  | _, _, .step first rest => BBlock.bindings rest ++ BStmt.bindings first
+def BBlock.bindings {result : Option (Ty .value)} {before after : Scope}
+    (block : BBlock result before after) : List Binding :=
+  match block with
+  | .done => []
+  | .step first rest => BBlock.bindings rest ++ BStmt.bindings first
 
 /-- Every core form's net binder prefix. -/
-def BCore.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BCore result before after → List Binding
-  | _, _, .letImmutable name ty => [⟨name, ty, false, false, false⟩]
-  | _, _, .letMutable name _ written _ _ _ => [written.binding name true false]
-  | _, _, .letMutableValue name ty => [⟨name, ty, true, false, false⟩]
-  | _, _, .assign .. | _, _, .assignField .. | _, _, .ite .. | _, _, .variantMatch ..
-  | _, _, .optionMatch .. | _, _, .whileMeasure .. | _, _, .forRange .. | _, _, .forever ..
-  | _, _, .callDirect .. | _, _, .callIndirect .. | _, _, .returnValue ..
-  | _, _, .returnVoid .. | _, _, .break .. => []
-  | _, _, .letTuple pattern _ _ _ => pattern.bindings _
-  | _, _, .letOption _ name _ _ _ value =>
+def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
+    (form : BCore result before after) : List Binding :=
+  match form with
+  | .letImmutable name ty => [⟨name, ty, false, false, false⟩]
+  | .letMutable name _ written _ _ _ => [written.binding name true false]
+  | .letMutableValue name ty => [⟨name, ty, true, false, false⟩]
+  | .assign .. | .assignField .. | .ite .. | .variantMatch ..
+  | .optionMatch .. | .whileMeasure .. | .forRange .. | .forever ..
+  | .callDirect .. | .callIndirect .. | .returnValue ..
+  | .returnVoid .. | .break .. => []
+  | .letTuple pattern _ _ (value : Expr _ (tupleType types)) => pattern.bindings types
+  | .letOption _ name _ _ _ value =>
       [⟨name, indexOptionType (optionCount value), false, false, false⟩]
 
 /-- Every memory form's net binder prefix. -/
-def BMemory.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BMemory result before after → List Binding
-  | _, _, .letRegion name _ _ _ _ _ init => [⟨name, init.type, false, false, false⟩]
-  | _, _, .allocRegion name => [⟨name, .ownedRegion, false, false, false⟩]
-  | _, _, .freeRegion .. | _, _, .store .. | _, _, .fence .. | _, _, .publish ..
-  | _, _, .grant .. | _, _, .lend .. | _, _, .takeBack .. => []
-  | _, _, .load name _ written => [written.binding name false false]
-  | _, _, .swap name _ written => [written.binding name false false]
-  | _, _, .cas name _ written => [written.binding name false false]
-  | _, _, .fetchAdd name _ written => [written.binding name false false]
-  | _, _, .confirm name _ written => [written.binding name false false]
+def BMemory.bindings {result : Option (Ty .value)} {before after : Scope}
+    (form : BMemory result before after) : List Binding :=
+  match form with
+  | .letRegion name _ _ _ _ _ init => [⟨name, init.type, false, false, false⟩]
+  | .allocRegion name => [⟨name, .ownedRegion, false, false, false⟩]
+  | .freeRegion .. | .store .. | .fence .. | .publish ..
+  | .grant .. | .lend .. | .takeBack .. => []
+  | .load name _ written => [written.binding name false false]
+  | .swap name _ written => [written.binding name false false]
+  | .cas name _ written => [written.binding name false false]
+  | .fetchAdd name _ written => [written.binding name false false]
+  | .confirm name _ written => [written.binding name false false]
 
 /-- Every concurrency form's net binder prefix. -/
-def BConcurrency.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BConcurrency result before after → List Binding
-  | _, _, .lockAcquire .. | _, _, .lockRelease .. | _, _, .waitCondition .. => []
-  | _, _, .spawn name ty => [⟨name, ty, false, false, false⟩]
-  | _, _, .join _ _ name _ written => [written.binding name false false]
+def BConcurrency.bindings {result : Option (Ty .value)} {before after : Scope}
+    (form : BConcurrency result before after) : List Binding :=
+  match form with
+  | .lockAcquire .. | .lockRelease .. | .waitCondition .. => []
+  | .spawn name ty => [⟨name, ty, false, false, false⟩]
+  | .join _ _ name _ written => [written.binding name false false]
 
 /-- Every outside form's net binder prefix. -/
-def BExternal.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BExternal result before after → List Binding
-  | _, _, .ask _ _ name _ written => [written.binding name false false]
-  | _, _, .deviceRead _ _ _ name _ written => [written.binding name false false]
-  | _, _, .deviceFallibleRead _ _ _ name _ written => [written.binding name false false]
-  | _, _, .map space _ _ name => [⟨name, .address space, false, false, false⟩]
-  | _, _, .protectedRead _ _ name _ written => [written.binding name false false]
-  | _, _, .clockRead name _ written => [written.binding name false false]
-  | _, _, .consumeAnswer .. | _, _, .emit .. | _, _, .release .. | _, _, .deviceWrite ..
-  | _, _, .deviceTransition .. | _, _, .deviceConsume .. | _, _, .deviceLend ..
-  | _, _, .deviceTakeBack .. | _, _, .unmap .. | _, _, .protect .. | _, _, .flush ..
-  | _, _, .stateDecl .. | _, _, .jump .. | _, _, .jumpLong .. | _, _, .entryDecl ..
-  | _, _, .waitInterrupt .. | _, _, .stopCore .. | _, _, .suspendSystem
-  | _, _, .suspendCore .. | _, _, .resumeArrival .. | _, _, .persist ..
-  | _, _, .redundantCompare .. | _, _, .lane .. | _, _, .barrier ..
-  | _, _, .specialCell .. => []
+def BExternal.bindings {result : Option (Ty .value)} {before after : Scope}
+    (form : BExternal result before after) : List Binding :=
+  match form with
+  | .ask _ _ name _ written => [written.binding name false false]
+  | .deviceRead _ _ _ name _ written => [written.binding name false false]
+  | .deviceFallibleRead _ _ _ name _ written => [written.binding name false false]
+  | .map space _ _ name => [⟨name, .address space, false, false, false⟩]
+  | .protectedRead _ _ name _ written => [written.binding name false false]
+  | .clockRead name _ written => [written.binding name false false]
+  | .consumeAnswer .. | .emit .. | .release .. | .deviceWrite ..
+  | .deviceTransition .. | .deviceConsume .. | .deviceLend ..
+  | .deviceTakeBack .. | .unmap .. | .protect .. | .flush ..
+  | .stateDecl .. | .jump .. | .jumpLong .. | .entryDecl ..
+  | .waitInterrupt .. | .stopCore .. | .suspendSystem
+  | .suspendCore .. | .resumeArrival .. | .persist ..
+  | .redundantCompare .. | .lane .. | .barrier ..
+  | .specialCell .. => []
 
 /-- Every safety form's net binder prefix. -/
-def BSecurity.bindings : {result : Option (Ty .value)} → {before after : Scope} →
-    BSecurity result before after → List Binding
-  | _, _, .keyCreate name _ written => [written.binding name false false]
-  | _, _, .nonceCreate name _ written => [written.binding name false false]
-  | _, _, .wrap name _ _ _ _ _ written => [written.binding name false false]
-  | _, _, .attest name _ written => [written.binding name false false]
-  | _, _, .measure .. | _, _, .eraseHigh .. => []
+def BSecurity.bindings {result : Option (Ty .value)} {before after : Scope}
+    (form : BSecurity result before after) : List Binding :=
+  match form with
+  | .keyCreate name _ written => [written.binding name false false]
+  | .nonceCreate name _ written => [written.binding name false false]
+  | .wrap name _ _ _ _ _ written => [written.binding name false false]
+  | .attest name _ written => [written.binding name false false]
+  | .measure .. | .eraseHigh .. => []
 
 end
 
 /-- The binder prefix of a braced body. -/
 def BBraced.bindings : {result : Option (Ty .value)} → {before : Scope} →
     BBraced result before → List Binding
-  | _, _, .braces body => BBlock.bindings body
+  | .braces body => BBlock.bindings body
 
 mutual
 
@@ -148,7 +150,7 @@ theorem BBlock.bindings_append {result : Option (Ty .value)} {before after : Sco
     (block : BBlock result before after) : after = BBlock.bindings block ++ before :=
   match block with
   | .done => rfl
-  | @.step _ _ middle _ first rest =>
+  | .step first rest =>
       let h1 := BStmt.bindings_append first
       let h2 := BBlock.bindings_append rest
       calc
@@ -162,7 +164,7 @@ theorem BStmt.bindings_append {result : Option (Ty .value)} {before after : Scop
     (stmt : BStmt result before after) : after = BStmt.bindings stmt ++ before :=
   match stmt with
   | .empty => rfl
-  | @.seq _ _ middle _ first second =>
+  | .seq first second =>
       let h1 := BStmt.bindings_append first
       let h2 := BStmt.bindings_append second
       calc
