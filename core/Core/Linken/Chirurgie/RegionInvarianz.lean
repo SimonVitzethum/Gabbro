@@ -44,11 +44,13 @@ theorem iommu_regionLive {k run cut offer read s spur next}
       rfl
   | complete id index =>
       simp only [hact] at rest
-      cases hres : bus.resolveCompletion s id index at rest
-      · obtain ⟨_, _, nextEq⟩ := rest
+      cases hres : bus.resolveCompletion s id index
+      · rw [hres] at rest
+        obtain ⟨_, _, nextEq⟩ := rest
         rw [nextEq]
         rfl
-      · obtain ⟨label, _, _, nextEq⟩ := rest
+      · rw [hres] at rest
+        obtain ⟨label, _, _, nextEq⟩ := rest
         rw [nextEq]
         rfl
   | notify id index core position priority =>
@@ -72,13 +74,15 @@ theorem kontext_regionLive (plan : Bauplan)
   cases step with
   | kontext keinAbsturz bereit regel aus =>
       obtain ⟨b, head, idealStep⟩ := regel
+      have idealPrivat : b.ideal c s w [p] u := by
+        simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal] using idealStep
       have hbmem : b ∈ (verknuepfteFragmente plan).code := kopf_mem head
       have hbpriv : b.Privat := hpriv b hbmem
+      obtain ⟨_, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealPrivat
       have hregel : b.impl c s w [p] u :=
-        (b.impl_privat hbpriv c s w [p] u).2 ((b.ideal_privat hbpriv c s w [p] u).1 idealStep)
-      obtain ⟨_, hnach⟩ := (b.ideal_privat hbpriv c s w [p] u).1 idealStep
+        (b.impl_privat hbpriv c s w [p] u).2 ⟨rfl, hnach⟩
       have hfull := b.vollzug_genau_privat hbpriv
-        (e := (verknuepfteFragmente plan).einheit plan.plattform.einrichtung) hregel aus
+        (e := ((verknuepfteFragmente plan).einheit plan.plattform).einrichtung) hregel aus
       obtain ⟨_, _, _, _, _, _, _, _, _, _, hrechte, _, hleihen, _, _, _⟩ := hfull
       rw [hrechte, hleihen, hnach]
       rfl
