@@ -42,6 +42,11 @@ structure IoAttachment where
   domain : Nat
   ats : Bool
 
+def IoAttachment.disjoint (next prior : IoAttachment) : Bool :=
+  next.group.id != prior.group.id && next.domain != prior.domain &&
+    next.group.requesters.all (fun requester =>
+      prior.group.requesters.all (fun other => requester.id != other.id))
+
 /-- A table walk retains the route and exact entry that authorized the byte. -/
 structure IoTranslation where
   binding : IoAttachment
