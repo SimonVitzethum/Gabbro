@@ -117,13 +117,13 @@ end BBraced
 namespace BFunction
 
 /-- Whether the function body contains a call. -/
-def hasCall (fn : BFunction) : Bool := BBraced.has fn.result (fun stmt => stmt.hasCall)
+def hasCall (fn : BFunction) : Bool := BBraced.has fn.result (fun stmt => stmt.hasCall) fn.body
 
 /-- Whether the function body contains a loop with a measure. -/
-def hasMeasure (fn : BFunction) : Bool := BBraced.has fn.result (fun stmt => stmt.hasMeasure)
+def hasMeasure (fn : BFunction) : Bool := BBraced.has fn.result (fun stmt => stmt.hasMeasure) fn.body
 
 /-- Whether the function body contains a memory access. -/
-def hasMemory (fn : BFunction) : Bool := BBraced.has fn.result (fun stmt => stmt.hasMemory)
+def hasMemory (fn : BFunction) : Bool := BBraced.has fn.result (fun stmt => stmt.hasMemory) fn.body
 
 end BFunction
 
