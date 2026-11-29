@@ -76,4 +76,6 @@ public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameKeeps
 meta import Core.Waechter.Check
 public import Core.Katalog.Rows.CoreScheduling
 
+public import Core.Katalog.Rows.RiscV.Katalog
+
 #check_core
