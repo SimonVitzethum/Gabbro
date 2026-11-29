@@ -94,8 +94,8 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
       rw [atRet] at lookup
       rw [List.getElem?_append_right (Nat.le_refl _)] at lookup
-      simp only [List.getElem?_cons_zero] at lookup
-      have bEq : b = .rueckVoid := (Option.some.inj lookup).symm
+      have bEq : b = .rueckVoid :=
+        (Option.some.inj (by simpa only [List.getElem?_cons_zero] using lookup)).symm
       subst b
       exact False.elim ((by decide : kostenTaktart (.rueckVoid : Befehl) ≠ .schleifenTest) art)
 
