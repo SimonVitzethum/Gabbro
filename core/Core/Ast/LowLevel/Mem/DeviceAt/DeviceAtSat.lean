@@ -331,7 +331,8 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   have hslots : frame.deviceSlots = [1] := rfl
   have hregs : frame.deviceRegions = [space] := rfl
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
-  · rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef, Function.update_self, hslots, hregs]
+  · rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
+    simp only [Function.update_self, hslots, hregs]
     simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
       Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
       Bool.and_eq_true, true_and]
@@ -339,7 +340,8 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
     by_cases hs : slot = 1
     · subst slot
       have hsame : region = space := by
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef, Function.update_self, hslots, hregs] at held
+        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
+    simp only [Function.update_self, hslots, hregs] at held
         simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
           Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
           Bool.and_eq_true, true_and] at held
@@ -347,7 +349,7 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
       subst region
       constructor
       · intro other r hr otherSlot
-        simp only [heldMemRegion, s, frame, Function.update_self, List.getElem?_nil,
+        simp only [heldMemRegion, hsdef, frame, Function.update_self, List.getElem?_nil,
           Option.bind_none] at hr
         cases hr
       · intro a byte imageByte
@@ -366,8 +368,10 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
             intro eqTrue
             have eq : 1 = slot := by simpa using eqTrue
             exact hne eq
-          simp only [List.idxOf?_cons, hnot, if_false, Option.map_none, List.idxOf?_nil]
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef, Function.update_self, hslots, hregs, hidx]
+          simp only [List.idxOf?_cons, hnot, Bool.false_eq_true, if_false, Option.map_none,
+            List.idxOf?_nil]
+        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
+        simp only [Function.update_self, hslots, hregs, hidx]
         rfl
       rw [hnone] at held
       cases held
