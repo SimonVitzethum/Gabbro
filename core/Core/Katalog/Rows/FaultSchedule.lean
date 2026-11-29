@@ -21,7 +21,7 @@ structure FaultSchedule where
   deriving DecidableEq, Repr
 
 /-- The schedule with no injected fault. -/
-def FaultSchedule.leer : FaultSchedule := ⟨[]⟩
+def FaultSchedule.empty : FaultSchedule := ⟨[]⟩
 
 /-- A declared kind admits an actual kind. A declared bit-flip bound admits only flips up to it;
     stuck bits and bus errors admit themselves. Everything else is refused. -/
@@ -44,7 +44,7 @@ def FaultKindWithin (declared actual : FaultKind) : Prop :=
       | .busError => True
 
 /-- The row admits the actual fault kind if one of its declared kinds admits it. -/
-def FaultKind.erlaubt (kinds : List FaultKind) (actual : FaultKind) : Prop :=
+def FaultKind.admitted (kinds : List FaultKind) (actual : FaultKind) : Prop :=
   ∃ declared ∈ kinds, FaultKindWithin declared actual
 
 /-- A schedule stays within an envelope when the row is wellformed and every injected fault hits
@@ -52,30 +52,30 @@ def FaultKind.erlaubt (kinds : List FaultKind) (actual : FaultKind) : Prop :=
     row leaves open is never narrowed here. -/
 def FaultScheduleWithinEnvelopeAussage (e : FaultEnvelope) (s : FaultSchedule) : Prop :=
   FaultEnvelopeAussage e ∧
-  ∀ f ∈ s.events, f.faultClass ∈ e.classes ∧ FaultKind.erlaubt e.kinds f.kind
+  ∀ f ∈ s.events, f.faultClass ∈ e.classes ∧ FaultKind.admitted e.kinds f.kind
 
 /-- The containment test named by the model. -/
 abbrev FaultSchedule.withinEnvelope (e : FaultEnvelope) (s : FaultSchedule) : Prop :=
   FaultScheduleWithinEnvelopeAussage e s
 
 /-- A concrete non-empty schedule: a one-bit flip in memory at step seven. -/
-def beispielSchedule : FaultSchedule :=
+def exampleSchedule : FaultSchedule :=
   ⟨[⟨7, .memory, 4096, .bitFlip 1⟩]⟩
 
 /-- Containment is satisfiable with no fault and with a fault. -/
 theorem withinEnvelope_satisfiable :
-    FaultSchedule.withinEnvelope serverEccEnvelope FaultSchedule.leer ∧
+    FaultSchedule.withinEnvelope serverEccEnvelope FaultSchedule.empty ∧
     ∃ s : FaultSchedule, s.events ≠ [] ∧ FaultSchedule.withinEnvelope serverEccEnvelope s := by
   constructor
   · refine ⟨faultEnvelope_satisfiable, ?_⟩
     intro f hf
     cases hf
-  · refine ⟨beispielSchedule, ?_, ?_⟩
-    · simpa only [beispielSchedule] using
+  · refine ⟨exampleSchedule, ?_, ?_⟩
+    · simpa only [exampleSchedule] using
         (List.cons_ne_nil ⟨7, .memory, 4096, .bitFlip 1⟩ ([] : List FaultEvent))
     · refine ⟨faultEnvelope_satisfiable, ?_⟩
       intro f hf
-      simp only [beispielSchedule, List.mem_singleton] at hf
+      simp only [exampleSchedule, List.mem_singleton] at hf
       subst f
       constructor
       · simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,

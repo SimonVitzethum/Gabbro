@@ -47,7 +47,7 @@ def EccMemoryEnvelope.envelope (e : EccMemoryEnvelope) : FaultEnvelope :=
   ⟨e.name, e.classes, [.bitFlip e.correctingBits], .synchronousEcc⟩
 
 /-- A wellformed ECC row yields a wellformed general envelope, so the two row kinds agree. -/
-theorem eccEnvelope_erfuellbar (e : EccMemoryEnvelope) (h : EccMemoryEnvelopeAussage e) :
+theorem eccEnvelope_satisfiable (e : EccMemoryEnvelope) (h : EccMemoryEnvelopeAussage e) :
     FaultEnvelopeAussage e.envelope := by
   rcases h with ⟨nodup, memory, noRegister, noExecution, positive⟩
   refine ⟨nodup, ?_, ?_⟩
