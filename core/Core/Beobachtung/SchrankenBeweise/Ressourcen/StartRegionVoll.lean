@@ -29,9 +29,13 @@ theorem startAblehnung (p : Fragment) (P : Plattform) (grenzen : Schrankendaten 
   let E := p.einheit P grenzen
   have ideal := I.start_regionVoll E voll
   refine ⟨?_, ideal, ?_, kein_lauf_bei_regionVoll E voll, ?_⟩
-  · change Ast.Semantik.ladeStartbuchung p.eingang p.eintritte p.speicher P s
-      (h.lade Ast.Semantik.bild) grenzen.speicher = .error .regionVoll
-    rw [p.ladeStartbuchung_ideal P grenzen hardware zul, ideal]
+  · have gueltig : Ast.Semantik.bild.gueltig h.ziel := hardware.ziel.symm ▸ zul.1
+    have zeile := hardware.lader Ast.Semantik.bild gueltig
+    have start : (h.lade Ast.Semantik.bild).starts 0 = some 0 := lader_start zeile 0
+    have byte : (h.lade Ast.Semantik.bild).bytes 0 = some 0 := (zeile.2.1 0 0 rfl).2
+    unfold Ast.Semantik.ladeStartbuchung
+    rw [if_pos ⟨start, byte⟩]
+    simp only [startRegionVoll, Option.any, decide_eq_true voll, ite_true]
   · rw [p.laden_ideal P grenzen hardware zul, ideal]
     rfl
   · rintro ⟨η, lauf, startEq⟩
