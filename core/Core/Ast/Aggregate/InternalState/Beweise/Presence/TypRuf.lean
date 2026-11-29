@@ -442,16 +442,20 @@ def TypLageWaehleVarianteAussage : Prop :=
     (hdecoded : (r.temp source).bind (wertAls (variantValueType name labels cases)) = some value)
     (hcase : variantCase cases value = (tag, payload))
     (hbranch : branches[tag]? = some (offset, binds))
-    (binding : Binding) (before : Scope)
-    (hhead : (∃ w : Wert binding.type, payload = some ⟨binding.type, w⟩) ∨
-      (payload = none ∧ anfangswert binding.type = none))
-    (hlage : TypLage (binding :: before) r),
-    TypLage (binding :: before)
+    (sourceScope targetScope : Scope)
+    (hlage : TypLage sourceScope r)
+    (hform : match binds with
+      | false => targetScope = sourceScope
+      | true =>
+          ∃ binding before, targetScope = binding :: before ∧ sourceScope = before ∧
+            ((∃ w : Wert binding.type, payload = some ⟨binding.type, w⟩) ∨
+              (payload = none ∧ anfangswert binding.type = none))),
+    TypLage targetScope
       ((Befehl.waehleVariante source name labels cases branches).auswerten r)
 
 theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
   intro r source name labels cases branches value tag payload offset binds
-    hdecoded hcase hbranch binding before hhead hlage
+    hdecoded hcase hbranch sourceScope targetScope hlage hform
   unfold Befehl.auswerten
   cases ht : (r.temp source).bind (wertAls (variantValueType name labels cases)) with
   | none => simp only [ht, reduceCtorEq] at hdecoded
@@ -464,8 +468,12 @@ theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
       simp only [Option.bind_some, Id.run]
       cases hbinds : binds with
       | false =>
+          simp only [hbinds, Bool.false_eq_true, if_false, Id.run] at hform ⊢
+          rw [hform]
           exact hlage
       | true =>
+          simp only [hbinds, if_true, Id.run] at hform ⊢
+          rcases hform with ⟨binding, before, rfl, rfl, hhead⟩
           change TypLageL (binding :: before) (payload :: r.lokale)
           intro t ref
           cases ref with
@@ -476,6 +484,6 @@ theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
           | there refTail =>
               simp only [Local.index]
               rw [List.getElem?_cons_succ]
-              exact hlage (.there refTail)
+              exact hlage refTail
 
 end Gabbro.Core.Ast.InternalState
