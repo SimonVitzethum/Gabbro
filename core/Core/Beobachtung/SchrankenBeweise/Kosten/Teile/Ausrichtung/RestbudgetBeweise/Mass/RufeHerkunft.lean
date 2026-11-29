@@ -76,7 +76,9 @@ private theorem RufeAusQuelle.single_iff {b : Befehl} {sites : List CallSite} :
   · intro h name args bind eq
     obtain ⟨site, mem, _⟩ := h name args bind 0 (by simp only [List.getElem?_cons_zero, eq])
     cases mem
-  · intro none name args bind i lookup
+  · intro none
+    dsimp only [RufeAusQuelle]
+    intro name args bind i lookup
     cases i with
     | zero =>
         simp only [List.getElem?_cons_zero] at lookup
@@ -86,6 +88,7 @@ private theorem RufeAusQuelle.single_iff {b : Befehl} {sites : List CallSite} :
 private theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSite}
     (none : ∀ b ∈ code, ∀ name args bind, b ≠ Befehl.rufe name args bind) :
     RufeAusQuelle code sites := by
+  dsimp only [RufeAusQuelle]
   intro name args bind i lookup
   exact False.elim (none (Befehl.rufe name args bind)
     (List.mem_iff_getElem?.mpr ⟨i, lookup⟩) name args bind rfl)
@@ -129,6 +132,7 @@ private theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope co
 private theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
     (destination : CallDestination) :
     RufeAusQuelle [callInstruction call bind] [⟨scope, call, destination⟩] := by
+  dsimp only [RufeAusQuelle]
   intro name args bind' i lookup
   cases i with
   | zero =>
@@ -150,10 +154,14 @@ private theorem access_keinRufe {before after} (form : Access before after) (sit
   cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
     RufeAusQuelle.append_iff, RufeAusQuelle.single_iff]
   all_goals
-    constructor
-    · first | exact ausdruck_keinRufe _ _ sites | exact RufeAusQuelle.nil sites
-    · intro name args bind neq
-      cases neq
+    repeat' constructor
+    all_goals first
+      | exact ausdruck_keinRufe _ _ sites
+      | intro name args bind neq; cases neq
+
+private theorem signedLiteral_ne_rufe (slot : Nat) (value : Int) :
+    ∀ name args bind, signedLiteral slot value ≠ Befehl.rufe name args bind := by
+  cases value <;> intro name args bind h <;> cases h
 
 private theorem narrow_keinRufe {result scope lo hi}
     (source : Local scope (.int lo hi)) (lower upper : Int)
@@ -173,19 +181,21 @@ private theorem narrow_keinRufe {result scope lo hi}
           ∀ name args bind, b ≠ Befehl.rufe name args bind := by
         apply narrowTest_all
         · intro n a bi h; cases h
-        · cases lower <;> intro n a bi h <;> cases h
+        · exact signedLiteral_ne_rufe 1 lower
         · intro n a bi h; cases h
         · intro n a bi h; cases h
-        · cases upper <;> intro n a bi h <;> cases h
+        · exact signedLiteral_ne_rufe 1 upper
         · intro n a bi h; cases h
         · intro n a bi h; cases h
         · intro n a bi h; cases h
       exact allNo b mem
     · cases failure with
       | void =>
-          simpa only [narrowFailureCode, Fragment.einzel, RufeAusQuelle.single_iff] using
-            (by intro name args bind neq; cases neq : ∀ name args bind,
-              Befehl.rueckVoid ≠ Befehl.rufe name args bind)
+          have hne : ∀ name args bind, (Befehl.rueckVoid : Befehl) ≠
+              Befehl.rufe name args bind := by
+            intro name args bind h
+            cases h
+          simpa only [narrowFailureCode, Fragment.einzel, RufeAusQuelle.single_iff] using hne
       | value expected payload _ =>
           simpa only [narrowFailureCode, Fragment.anhaengen, Fragment.einzel,
             RufeAusQuelle.append_iff, RufeAusQuelle.single_iff] using
