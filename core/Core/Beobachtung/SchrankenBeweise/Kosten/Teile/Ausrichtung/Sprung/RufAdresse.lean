@@ -137,7 +137,7 @@ theorem findeKern_prologMitKopf {u : Ast.Unit} {name : Identifier}
 theorem funktion_adresse_istKopfPosition (u : Ast.Unit) (r : Rahmen)
     (nodup : (programm u).funktionsnamen.Nodup) (herkunft : FunktionenHerkunft u r)
     {f : Funktion} (mem : f ∈ r.funktionen)
-    {pre post : List Befehl} {header : Befehl} {tail : List Befehl}
+    {pre : List Befehl} {header : Befehl} {tail : List Befehl}
     (layout : (programm u).code = (pre ++ [header]) ++ tail)
     (headName : Befehl.funktionsname header = some f.name.val) :
     f.adresse = pre.length + 1 := by
