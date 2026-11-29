@@ -280,6 +280,8 @@ public import Core.Linken.Relativ
 public import Core.Linken.RelativSchritt
 public import Core.Linken.RelativBindeRegion
 public import Core.Linken.RelativBefehl
+public import Core.Linken.SchrittProjektion
+public import Core.Linken.Replay
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
