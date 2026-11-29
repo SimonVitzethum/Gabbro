@@ -447,14 +447,14 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                         frisch, Rahmen.eintrittArgumente, Rahmen.maskiereFortsetzungen, Id.run,
                         pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
                         Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
-                      rw [hready]
+                      simp only [hready]
                     have e₂ : (Befehl.starte name).auswerten r live =
                         (({ r with lokale := [], temp := frisch } : Rahmen).ruf
                           name target.parameter target.result) := by
                       simp only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         frisch, Rahmen.eintrittArgumente, Id.run, pure, if_true, if_false,
                         not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
-                      rw [hready]
+                      simp only [hready]
                     rw [e₁, e₂]
                     have hentry :
                         ({ r.maskiereFortsetzungen β with lokale := [], temp := frisch } : Rahmen) =
@@ -468,13 +468,13 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                       simp only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         Rahmen.maskiereFortsetzungen, Id.run, pure, if_true, if_false,
                         not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
-                      rw [Bool.eq_false_iff.mpr hready]
+                      simp only [Bool.eq_false_iff.mpr hready]
                     have e₂ : (Befehl.starte name).auswerten r live =
                         r.halt (.ungueltigerRuf name) := by
                       simp only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         Id.run, pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
                         Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
-                      rw [Bool.eq_false_iff.mpr hready]
+                      simp only [Bool.eq_false_iff.mpr hready]
                     rw [e₁, e₂]
                     simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
 
