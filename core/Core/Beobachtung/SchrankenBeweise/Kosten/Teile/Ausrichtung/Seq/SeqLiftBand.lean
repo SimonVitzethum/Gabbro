@@ -42,8 +42,10 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
           intro arms' pc' tail' cost' hcost' rows' hprofile
           exact armsRestProfil_seqBand oracle gut owner arms' pc' tail' cost' hcost' hprofile)
   | .forever _ _ => cases hcost
-  | _ => exact stmt_seqBand_leaf oracle gut owner _ pc tail cost hcost
-          (by cases tree <;> simp only [IstBlattStmt]) profile
+  | _ =>
+      rename_i leafTree
+      exact stmt_seqBand_leaf oracle gut owner leafTree pc tail cost hcost
+        (by cases leafTree <;> simp only [IstBlattStmt]) profile
 
 theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
     (gut : oracleGut oracle) (owner : Option Identifier) (tree : Block result before after)
