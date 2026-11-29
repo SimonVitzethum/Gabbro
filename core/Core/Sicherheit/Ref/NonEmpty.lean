@@ -180,7 +180,7 @@ theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
     change cap ∈ [cap]
     simp only [List.mem_cons]
     left
-    rfl
+    trivial
   have hne := h1 cap hcap cell (by rfl) (by rfl)
   exact hne rfl
 
@@ -304,7 +304,7 @@ theorem refSatisfyingRunNonTrivial :
         · change cap ∈ [cap]
           simp only [List.mem_cons]
           left
-          rfl
+          trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
       · refine ⟨dataCell, rfl, by decide, by decide, ?_⟩
         intro hwrite
