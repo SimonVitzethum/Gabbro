@@ -319,6 +319,23 @@ def DeviceSpaceDisjointErfuellbarAussage : Prop :=
   ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat) (region : MemRegion),
     heldDeviceSpace target s c slot = some region ∧ DeviceSpaceClean image.bytes target s c
 
+private theorem heldDeviceSpace_of_frame (k : Katalog) (space : MemRegion) (frame : MemFrame)
+    (hslots : frame.deviceSlots = [1]) (hregs : frame.deviceRegions = [space])
+    (hsp : frame.spaces = []) (hio : frame.ioSpaces = []) (c : Kontext) (s : MemState)
+    (hlocal : s.lokal c = frame) :
+    heldDeviceSpace k.plattform.ziel s c 1 = some space := by
+  rw [heldDeviceSpace, heldDeviceSpaceIndex, hlocal, hslots, hregs, hsp, hio]
+  simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
+    Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
+    Bool.and_eq_true, true_and]
+
+private theorem heldDeviceSpace_none_of_frame (k : Katalog) (frame : MemFrame)
+    (hslots : frame.deviceSlots = [1]) (slot : Nat) (hidx : ([1] : List Nat).idxOf? slot = none)
+    (c : Kontext) (s : MemState) (hlocal : s.lokal c = frame) :
+    heldDeviceSpace k.plattform.ziel s c slot = none := by
+  rw [heldDeviceSpace, heldDeviceSpaceIndex, hlocal, hslots, hidx]
+  rfl
+
 theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := by
   let k : Katalog := Plattform.x86_64.katalog
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
@@ -328,26 +345,19 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   let frame : MemFrame := { frame0 with spaces := [], ioSpaces := [] }
   let s : MemState := { s0 with lokal := Function.update s0.lokal entryContext frame }
   have hsdef : s = { s0 with lokal := Function.update s0.lokal entryContext frame } := rfl
+  have hlocal : s.lokal entryContext = frame := by rw [hsdef]; rfl
   have hslots : frame.deviceSlots = [1] := rfl
   have hregs : frame.deviceRegions = [space] := rfl
   have hsp : frame.spaces = [] := rfl
   have hio : frame.ioSpaces = [] := rfl
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
-  · rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
-    simp only [Function.update_self, hslots, hregs, hsp, hio]
-    simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
-      Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
-      Bool.and_eq_true, true_and]
+  · exact heldDeviceSpace_of_frame k space frame hslots hregs hsp hio entryContext s hlocal
   · intro slot region held
     by_cases hs : slot = 1
     · subst slot
-      have hsame : region = space := by
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef] at held
-        simp only [Function.update_self, hslots, hregs, hsp, hio] at held
-        simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
-          Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
-          Bool.and_eq_true, true_and] at held
-        exact (Option.some.inj held).symm
+      have hspace : region = space := by
+        have hspaceHeld := heldDeviceSpace_of_frame k space frame hslots hregs hsp hio entryContext s hlocal
+        exact (Option.some.inj (hspaceHeld.symm.trans held)).symm
       subst region
       constructor
       · intro other r hr otherSlot
@@ -363,18 +373,15 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
           change 4096 ≤ 0 ∧ 0 < 8192 at inWindow
           omega
         · cases imageByte
-    · have hnone : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
-        have hne : 1 ≠ slot := by intro equal; exact hs equal.symm
-        have hidx : ([1] : List Nat).idxOf? slot = none := by
-          have hnot : ¬ ((1 == slot) = true) := by
-            intro eqTrue
-            have eq : 1 = slot := by simpa using eqTrue
-            exact hne eq
-          simp only [List.idxOf?_cons, hnot, Bool.false_eq_true, if_false, Option.map_none,
-            List.idxOf?_nil]
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
-        simp only [Function.update_self, hslots, hregs, hsp, hio, hidx]
-        rfl
+    · have hne : 1 ≠ slot := by intro equal; exact hs equal.symm
+      have hnot : ¬ ((1 == slot) = true) := by
+        intro eqTrue
+        have eq : 1 = slot := by simpa using eqTrue
+        exact hne eq
+      have hidx : ([1] : List Nat).idxOf? slot = none := by
+        simp only [List.idxOf?_cons, hnot, Bool.false_eq_true, if_false, Option.map_none,
+          List.idxOf?_nil]
+      have hnone := heldDeviceSpace_none_of_frame k frame hslots slot hidx entryContext s hlocal
       rw [hnone] at held
       cases held
 
