@@ -56,6 +56,18 @@ structure IommuRequestId where
   position : Nat
   deriving DecidableEq
 
+/-- A completion selects an outstanding occurrence from the transport ledger.
+    The completion carries no claimed table generation. -/
+inductive IommuActivity where
+  | attempt (request : IommuRequest)
+  | complete (request : IommuRequestId) (byte : Nat)
+  deriving DecidableEq
+
+structure IommuOffer where
+  unit : Nat
+  activity : IommuActivity
+  deriving DecidableEq
+
 /-- Valid ingress constrains only the physical path. An arbitrary offered
     PASID, address and transfer remain visible to the IOMMU. -/
 theorem IommuPaths.admitsIngress_requests (paths : IommuPaths) (ingress : IommuIngress)
