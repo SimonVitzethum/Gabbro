@@ -25,12 +25,6 @@ set_option linter.unusedSectionVars false
 
 variable [Kern]
 
-/-- A request tree answered by the memory alone, part of the way: from `r` at `m` to the rest `r'` at `m'`. -/
-inductive RunP : Res T → Mem → Res T → Mem → Prop
-  | refl (r : Res T) (m : Mem) : RunP r m r m
-  | ask {o : Op} {k : Ans → Res T} {m m' m'' : Mem} {a : Ans} {r : Res T} :
-      memAns m o = some (a, m') → RunP (k a) m' r m'' → RunP (.ask o k) m r m''
-
 /-- One more answered request at the end of a partial run. -/
 theorem runP_snoc' {r r' : Res T} {m m1 : Mem} (h : RunP r m r' m1) :
     ∀ {o : Op} {k : Ans → Res T}, r' = .ask o k → ∀ {a : Ans} {m2 : Mem}, memAns m1 o = some (a, m2) →
@@ -267,7 +261,7 @@ theorem runP_runM {r r' : Res T} {m m1 : Mem} (h : RunP r m r' m1) : ∀ {t : T}
     intro t e
     exact .ask hm (ih e)
 
-private theorem RunM.toPrefix {r : Res T} {before after : Mem} {target : T}
+theorem RunM.toPrefix {r : Res T} {before after : Mem} {target : T}
     (run : RunM r before target after) : RunP r before (.next target) after := by
   induction run with
   | next => exact .refl _ _
@@ -398,6 +392,13 @@ theorem SoloLauf.permissions {tb : T} {mb m : Mem} {r : Res T}
   rcases rest with ⟨_, rfl⟩ | current
   · exact ⟨rd, wr⟩
   · exact ⟨current.permissions.1.trans rd, current.permissions.2.trans wr⟩
+
+theorem SoloLauf.blind {tb : T} {mb m : Mem} {r : Res T}
+    (run : SoloLauf tb mb r m) : Blind r := by
+  obtain ⟨_, instruction, _, _, boundary | current⟩ := run
+  · rw [boundary.1]
+    exact .next _
+  · exact current.blind (blind_step instruction)
 
 theorem soloLauf_start (tb : T) (mb : Mem) : SoloLauf tb mb (.next tb) mb :=
   ⟨0, tb, mb, .refl _ _, Or.inl ⟨rfl, rfl⟩⟩

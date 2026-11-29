@@ -35,6 +35,28 @@ def floatLiteralL (d : Nat) (q low high : Int × Int)
     let cw := konstWL 4 (bruch q).hwToBits.toNat d
     pure (cw.1 ++ cr.1, max cw.2 cr.2)
 
+def integerLiteral? {Γ : Ctx} {Λ : List (Res D)} {ty : Ty} (value : Expr D Γ Λ ty) : Option Int :=
+  match value with
+  | .lit n => some n
+  | _ => none
+
+theorem integerLiteral_some {Γ : Ctx} {Λ : List (Res D)} {ty : Ty} {value : Expr D Γ Λ ty}
+    {n : Int} (selected : integerLiteral? value = some n) :
+    ty = .int n n ∧ HEq value (Expr.lit n : Expr D Γ Λ (.int n n)) := by
+  cases value with
+  | lit m =>
+    have same : m = n := Option.some.inj selected
+    subst n
+    exact ⟨rfl, HEq.rfl⟩
+  | _ => cases selected
+
+/-- Select the integer literal path before evaluating the computed fallback. -/
+def integerLiteralBranch {Γ : Ctx} {Λ : List (Res D)} {ty : Ty}
+    (value : Expr D Γ Λ ty) {α : Type} (literal : Int → α) (other : Unit → α) : α :=
+  match integerLiteral? value with
+  | some n => literal n
+  | none => other ()
+
 /-- The arguments of a call into the callee's parameter slots from `p` (the callee frame's first variable slot);
     the head goes highest. The last argument is computed first, so a later one's scratch slots lie above every
     argument already in place. -/

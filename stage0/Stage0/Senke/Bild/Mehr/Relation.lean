@@ -39,7 +39,7 @@ structure MTRel (P : Programm D) (O : Orakel D) (passes : Nat) (L : Lay D) (c : 
   mem : Verschmolzen c.m S
   lage : ∀ i s, S i = some s → (X i).Ok
   prog : ∀ i s, S i = some s → (X i).B.P = P ∧ (X i).B.O = O ∧ (X i).B.passes = passes ∧ (X i).B.L = L
-  solo : ∀ i s, S i = some s → SoloLauf (X i).start (X i).mb s.r s.m
+  solo : ∀ i s, S i = some s → SlotLauf (X i).start (X i).mb s
   lebtG : ∀ i s, S i = some s → K.lebt (X i).thr = true ∧ K.wartet (X i).thr = []
   inj : ∀ i j s u, S i = some s → S j = some u → (X i).thr = (X j).thr → i = j
   amRand : ∀ i s, S i = some s → K.m.faeden (X i).thr = (X i).M.faeden (X i).thr
@@ -68,6 +68,106 @@ theorem MTRel.no_registered_threads {P : Programm D} {O : Orakel D} {passes : Na
   welt := world
   aussen := fun address _ => GleichAt.refl _ address
 
+/-- Retiring a body discards just its local execution snapshot. Any
+    bytes it could write are published in the committed memory before
+    the other threads continue. -/
+theorem MTRel.retire {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
+    {c : PCfg} {state : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D}
+    {committed published : Runner.Mem} {i : Nat}
+    (related : MTRel P O passes L c state S X committed)
+    (inside : i < c.ths.length)
+    (world : WeltAt published L (state.m.speicher.welt []))
+    (written : ∀ {s byte}, S i = some s → s.Wr byte → GleichAt c.m published byte)
+    (kept : ∀ byte, (∀ s, S i = some s → ¬ s.Wr byte) → GleichAt committed published byte) :
+    MTRel P O passes L ⟨c.m, c.ths.set i none⟩ state
+      (fun j => if j = i then none else S j) X published := by
+  have old {j : Nat} {s : Solo} (present : (if j = i then none else S j) = some s) :
+      j ≠ i ∧ S j = some s := by
+    by_cases same : j = i
+    · simp only [if_pos same, reduceCtorEq] at present
+    · exact ⟨same, by simpa only [if_neg same] using present⟩
+  refine {
+    zustand := ?_
+    lebend := ?_
+    mem := ⟨fun _ _ h => related.mem.gleich _ _ (old h).2,
+      fun _ _ h => related.mem.wrF _ _ (old h).2,
+      fun _ _ _ _ different h k => related.mem.getrennt _ _ _ _ different (old h).2 (old k).2⟩
+    lage := fun _ _ h => related.lage _ _ (old h).2
+    prog := fun _ _ h => related.prog _ _ (old h).2
+    solo := fun _ _ h => related.solo _ _ (old h).2
+    lebtG := fun _ _ h => related.lebtG _ _ (old h).2
+    inj := fun _ _ _ _ h k => related.inj _ _ _ _ (old h).2 (old k).2
+    amRand := fun _ _ h => related.amRand _ _ (old h).2
+    welt := world
+    aussen := ?_ }
+  · intro j s present
+    obtain ⟨different, previous⟩ := old present
+    rw [List.getElem?_set_ne (Ne.symm different)]
+    exact related.zustand j s previous
+  · intro j r active
+    by_cases same : j = i
+    · subst j
+      rw [List.getElem?_set_self inside] at active
+      cases active
+    · rw [List.getElem?_set_ne (Ne.symm same)] at active
+      obtain ⟨s, present⟩ := related.lebend j r active
+      exact ⟨s, by simpa only [if_neg same] using present⟩
+  · intro byte outside
+    by_cases retired : ∃ s, S i = some s ∧ s.Wr byte
+    · obtain ⟨s, present, writes⟩ := retired
+      exact written present writes
+    · have atSlot (s : Solo) (present : S i = some s) : ¬ s.Wr byte :=
+        fun writes => retired ⟨s, present, writes⟩
+      refine (related.aussen byte ?_).trans (kept byte atSlot)
+      intro j s present
+      by_cases same : j = i
+      · subst j
+        exact atSlot s present
+      · exact outside j s (by simpa only [if_neg same] using present)
+
+/-- A retiring thread whose outstanding writes are below the world
+    can publish its private bytes without moving the source machine. -/
+theorem MTRel.retire_stack {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
+    {c : PCfg} {state : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D}
+    {committed : Runner.Mem} {i : Nat}
+    (related : MTRel P O passes L c state S X committed) (inside : i < c.ths.length)
+    (layout : LayIn L)
+    (privateWrites : ∀ s, S i = some s → ∀ byte, s.Wr byte → byte.toNat < L.lo) :
+    ∃ published, MTRel P O passes L ⟨c.m, c.ths.set i none⟩ state
+      (fun j => if j = i then none else S j) X published := by
+  classical
+  let written (byte : Runner.W) := ∃ s, S i = some s ∧ s.Wr byte
+  let published : Runner.Mem :=
+    ⟨fun byte => if written byte then c.m.b byte else committed.b byte,
+      fun byte => if written byte then c.m.rd byte else committed.rd byte,
+      fun byte => if written byte then c.m.wr byte else committed.wr byte⟩
+  have kept {byte : Runner.W} (above : L.lo ≤ byte.toNat) : ¬ written byte := by
+    rintro ⟨s, present, writes⟩
+    exact (Nat.not_lt_of_ge above) (privateWrites s present byte writes)
+  refine ⟨published, related.retire inside ?_ ?_ ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro t f k present
+      obtain ⟨first, last⟩ := layout.1 t f k present
+      exact ValueAt.congr_read_bytes (last.trans_lt (layout.2.2.trans (by decide)))
+        (fun byte atStart _ => by simp only [published, if_neg (kept (first.trans atStart)), and_self])
+        (related.welt.1 t f k present)
+    · intro g
+      obtain ⟨first, last⟩ := layout.2.1 g
+      exact ValueAt.congr_read_bytes (last.trans_lt (layout.2.2.trans (by decide)))
+        (fun byte atStart _ => by simp only [published, if_neg (kept (first.trans atStart)), and_self])
+        (related.welt.2.1 g)
+    · intro address first last
+      have exactAddress : (BitVec.ofNat 64 address).toNat = address := by
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (last.trans (layout.2.2.trans (by decide)))]
+      have above : L.lo ≤ (BitVec.ofNat 64 address).toNat := exactAddress.symm ▸ first
+      simpa only [published, if_neg (kept above)] using related.welt.2.2 address first last
+  · intro s byte present writes
+    have changed : written byte := ⟨s, present, writes⟩
+    simp only [GleichAt, published, if_pos changed, and_self]
+  · intro byte outside
+    have unchanged : ¬ written byte := fun ⟨s, present, writes⟩ => outside s present writes
+    simp only [GleichAt, published, if_neg unchanged, and_self]
+
 /-- Whatever a field asks of every thread with a `Solo`, it asks after a replacement too. -/
 theorem setzeS_alt {S : Nat → Option Solo} {i j : Nat} {s s' u : Solo} (hi : S i = some s)
     (h : setzeS S i s' j = some u) : ∃ u0, S j = some u0 := by
@@ -84,7 +184,7 @@ theorem MTRel.nach {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D} {c
     (hR : MTRel P O passes L c K S X mk) {i : Nat} {s s' : Solo} (hi : S i = some s)
     (hW : s'.Wr = s.Wr) (hthi : c'.ths[i]? = some (some s'.r))
     (hthj : ∀ j, j ≠ i → c'.ths[j]? = c.ths[j]?) (hmem : Verschmolzen c'.m (setzeS S i s'))
-    (hsolo : SoloLauf (X i).start (X i).mb s'.r s'.m) (hau : ∀ y, ¬ s.Wr y → GleichAt c'.m c.m y) :
+    (hsolo : SlotLauf (X i).start (X i).mb s') (hau : ∀ y, ¬ s.Wr y → GleichAt c'.m c.m y) :
     MTRel P O passes L c' K (setzeS S i s') X mk where
   zustand := by
     intro j u hu
@@ -173,6 +273,30 @@ theorem MTRel.append_pending_root {P : Programm D} {O : Orakel D} {passes : Nat}
   · rw [machine]
     exact related.welt
 
+/-- Updating bytes outside every admitted read set preserves the solo
+    snapshots. Publish those bytes in the committed memory as well. -/
+theorem MTRel.commit_disjoint_update {P : Programm D} {O : Orakel D} {passes : Nat} {L : Lay D}
+    {c : PCfg} {state : FadenMaschine D} {S : Nat → Option Solo} {X : Nat → MLage D}
+    {committed projected published : Runner.Mem} {region : Runner.W → Prop}
+    (related : MTRel P O passes L c state S X committed)
+    (outside : ∀ i s, S i = some s → ∀ byte, region byte → ¬ s.F byte)
+    (unmodified : GleichAuf (fun byte => ¬ region byte) projected c.m)
+    (unpublished : GleichAuf (fun byte => ¬ region byte) published committed)
+    (updated : GleichAuf region projected published)
+    (world : WeltAt published L (state.m.speicher.welt [])) :
+    MTRel P O passes L ⟨projected, c.ths⟩ state S X published := by
+  refine { related with
+    mem := { related.mem with gleich := ?_ }
+    welt := world
+    aussen := ?_ }
+  · intro i s present byte readable
+    exact (unmodified byte (fun touched => outside i s present byte touched readable)).trans
+      (related.mem.gleich i s present byte readable)
+  · intro byte untouched
+    by_cases inside : region byte
+    · exact updated byte inside
+    · exact (unmodified byte inside).trans ((related.aussen byte untouched).trans (unpublished byte inside).symm)
+
 /-- A store outside every admitted body's read set leaves its snapshot
     valid. Publishing the same bytes in the committed memory preserves
     the relation when the typed world stays unchanged. -/
@@ -184,20 +308,11 @@ theorem MTRel.commit_disjoint_store {P : Programm D} {O : Orakel D} {passes : Na
     (world : WeltAt (Runner.Mem.write committed address 8 value) L (state.m.speicher.welt [])) :
     MTRel P O passes L ⟨Runner.Mem.write c.m address 8 value, c.ths⟩ state S X
       (Runner.Mem.write committed address 8 value) := by
-  refine { related with
-    mem := { related.mem with gleich := ?_ }
-    welt := world
-    aussen := ?_ }
-  · intro i s present byte readable
-    exact ((write_nurIn c.m address value).gleichAt
-      (fun touched => outside i s present byte touched readable)).trans
-      (related.mem.gleich i s present byte readable)
-  · intro byte untouched
-    by_cases inside : fenster address byte
-    · exact gleich_write (fun current touched => related.aussen current (fun i s present writable =>
-        outside i s present current touched (related.mem.wrF i s present current writable))) value byte inside
-    · exact ((write_nurIn c.m address value).gleichAt inside).trans
-        ((related.aussen byte untouched).trans ((write_nurIn committed address value).gleichAt inside).symm)
+  refine related.commit_disjoint_update outside
+    (fun byte hit => (write_nurIn c.m address value).gleichAt hit)
+    (fun byte hit => (write_nurIn committed address value).gleichAt hit) ?_ world
+  exact gleich_write (fun byte touched => related.aussen byte (fun i s present writable =>
+    outside i s present byte touched (related.mem.wrF i s present byte writable))) value
 
 /-- Once startup enters a lowered body, replace its empty slot by the
     exact source position. Existing threads and the committed GX world
@@ -274,7 +389,8 @@ theorem MTRel.enter_pending_root {P : Programm D} {O : Orakel D} {passes : Nat} 
     · simpa only [ite_eq_right other] using related.prog j s previous
   · intro j s known
     rcases ready j s known with ⟨rfl, rfl⟩ | ⟨other, previous⟩
-    · simpa only [ite_true] using soloLauf_start entry.start entry.mb
+    · simp only [ite_true]
+      exact .inl (ScopedSoloLauf.start rfl rfl)
     · simpa only [ite_eq_right other] using related.solo j s previous
   · intro j s known
     rcases ready j s known with ⟨rfl, rfl⟩ | ⟨other, previous⟩

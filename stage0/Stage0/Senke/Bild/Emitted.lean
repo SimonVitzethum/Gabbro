@@ -26,6 +26,25 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 
 set_option linter.unusedSectionVars false
 
+/-- Relocation preserves the validated foreign binding table. -/
+theorem Emitted.image_tor {src : String} {reserve : Nat} {options : Profil.Options}
+    (output : Emitted src reserve options) : output.image.Y.tor = output.tor := by
+  have emitted := output.emission
+  generalize output.image = image at emitted ⊢
+  simp only [Senke.bild] at emitted
+  split at emitted
+  · cases emitted
+  · split at emitted
+    · split at emitted
+      · cases emitted
+      · split at emitted
+        · cases emitted
+          rfl
+        · revert emitted
+          repeat' split
+          all_goals intro failure; cases failure
+    · split at emitted <;> cases emitted
+
 /-! ## The call protocol of a laid-out image -/
 
 /-- **`FunSpec` of a laid-out image**: every function keeps its call protocol at every depth `k`, as `rufAt k`. -/

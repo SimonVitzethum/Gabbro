@@ -22,25 +22,13 @@ theorem areaCheck_ok {s reserved : Nat} {m : Runner.Mem} {pc fp : Runner.W}
   have pre0 : PreS L m pc fp (s + 10) (s + 1)
       (([ci 1 (s + 1) 0 0] ++ [ci 14 (s + 1) s (s + 1)]) ++
         guardC (s + 1) 110 (s + 2)) ρ reserved := pre
-  obtain ⟨m1, run1, change1, w1, read1, encoded1⟩ := const_ok pre0.left.left (by decide) (by omega)
-  have zeroWord : BitVec.ofInt 64 0 = (0 : Runner.W) := rfl
-  have next := pre0.left.next change1 (Nat.le_refl _) (by omega)
-  have tagRead : m1.rd64 (slot fp (BitVec.ofNat 64 s)) = some tag := by
-    rw [agree_rd_low change1 pre.frame.room (by omega) (by omega)]
-    exact input
-  obtain ⟨m2, run2, change2, w2, read2, encoded2⟩ := eng_bin_ok
-    (d := s + 1) (a := s) (b := s + 1) next (by omega) (by omega) (by omega) tagRead read1
-    (g := fun x y => some (Runner.IR.bool (x == y))) rfl (by decide) rfl
-  have tested : Ok m pc fp (s + 10) (s + 1)
-      ([ci 1 (s + 1) 0 0] ++ [ci 14 (s + 1) s (s + 1)])
-      (· = Runner.IR.bool (tag == 0)) := by
-    refine ⟨m2, ?_, change1.trans change2, w2, read2, ?_⟩
-    · simpa only [List.length_append, List.length_singleton, pc_add] using run1.trans run2
-    · simpa only [encoded1, zeroWord] using encoded2
-  have checked := test_ok pre0 tested (by omega) (by omega)
-  refine ⟨fun success => checked.1 ?_, fun failure => checked.2 ?_⟩
-  · subst tag
-    decide
+  have tested := eq_zero_memory (dest := s + 1) (source := s) (temporary := s + 1)
+    pre0.left (Nat.le_refl _) (by omega) (by omega) input
+  have checked := test_memory pre0 tested (by omega) (by omega)
+  refine ⟨fun success => ?_, fun failure => (checked.2 ?_).stops⟩
+  · have valid : Runner.IR.bool (tag == 0) ≠ 0 := by subst tag; decide
+    obtain ⟨_, finish, ran, kept⟩ := checked.1 valid
+    exact ⟨finish, ran.star, kept⟩
   · have different : (tag == 0) = false := beq_eq_false_iff_ne.mpr failure
     rw [different]
     rfl

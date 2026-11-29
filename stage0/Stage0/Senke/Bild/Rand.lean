@@ -174,9 +174,47 @@ theorem BodyFrame.randIR_schritt {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O]
     hu.agreeW hB.win a1 (by omega), hk.agreeW hB.win a1 (by omega), hw1, hpr, HeldIn.stmt s hH⟩
 
 
+/-- A checked lexical result establishes the lowered tail, preserving
+    the existing frame header and the live lexical environment. -/
+theorem BodyFrame.finishBindingTail {B : BodyFrame D} (geometry : WIn B.L B.fp B.Ks B.K)
+    (resultOffset : B.lo = (functionFrame B.P B.f).internalResult)
+    {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty}
+    {old : Endblock D (vertragVon D B.f) l Γ Λ} {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) Λ}
+    {pc : Runner.W} {before after : Runner.Mem} {σ σ' : World D} {env : Env D Γ}
+    {bodyCode tail : List II} {top tailTop : Nat} {result : Wert D τ}
+    (start : B.RandIR old pc before σ env)
+    (whole : lowEnd (reserved := B.reserved) (sc := B.sc) B.passes B.A B.L (functionFrame B.P B.f)
+      (B.cens, B.tens) B.pr B.ex old = some (bodyCode ++ tail, top))
+    (lowered : lowEnd (reserved := B.reserved) (sc := B.sc) B.passes B.A B.L (functionFrame B.P B.f)
+      (B.cens, B.tens) B.pr B.ex rest = some (tail, tailTop))
+    (tailBound : tailTop ≤ top) (room : frei Γ B.reserved ≤ B.Ks)
+    (changed : AgreeW B.L B.fp (frei Γ B.reserved) B.K before after)
+    (value : ValueAt B.L after B.fp (frei Γ B.reserved) τ result) (world : WeltAt after B.L σ') :
+    B.RandIR rest (pc + BitVec.ofNat 64 (16 * bodyCode.length)) after σ' (.cons result env) := by
+  obtain ⟨all, largest, built, stack, codeFits, pre, low, frame, header, _, preservedWords, held⟩ := start
+  rw [whole] at built
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj built)
+  simp only [List.length_append] at codeFits
+  have fits : frei Γ B.reserved ≤ B.K := room.trans geometry.ks
+  have prepared := Pre.nextW (d' := frei (τ :: Γ) B.reserved) geometry pre changed (Nat.le_refl _)
+    (by rw [frei_cons]; omega) (by omega)
+  have extended : PreS B.L after (pc + BitVec.ofNat 64 (16 * bodyCode.length)) B.fp B.K
+      (frei (τ :: Γ) B.reserved) tail (.cons result env) B.reserved :=
+    ⟨Nat.le_refl _, prepared.small, prepared.frame, prepared.code, prepared.far,
+      envAt_cons prepared.env value, trivial, wstab_true _ _⟩
+  refine ⟨tail, tailTop, lowered, by omega, by omega, extended, ?_, ?_, ?_, world, ?_, held⟩
+  · rw [frei_cons]; omega
+  · exact frame.agreeW geometry changed (by simp only [frei]; omega)
+  · exact header.agreeW geometry changed (resultOffset.symm ▸ low)
+  · intro j used
+    have bound := preservedWords j used
+    rw [frei_cons]
+    omega
+
 /-- The typed expression result and its preserved frame establish the
     exact remaining body at the new instruction pointer. -/
-theorem BodyFrame.finishBind {B : BodyFrame D} (frame : B.Ok)
+theorem BodyFrame.finishBind {B : BodyFrame D} (geometry : WIn B.L B.fp B.Ks B.K)
+    (resultOffset : B.lo = (functionFrame B.P B.f).internalResult)
     {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {e : Expr D Γ Λ τ}
     {rest : Endblock D (vertragVon D B.f) l (τ :: Γ) Λ} {pc : Runner.W}
     {before after : Runner.Mem} {σ : World D} {ρ : Env D Γ} {code : List II} {top : Nat}
@@ -187,36 +225,21 @@ theorem BodyFrame.finishBind {B : BodyFrame D} (frame : B.Ok)
     AgreeW B.L B.fp B.lo B.K before after ∧
       B.RandIR rest (pc + BitVec.ofNat 64 (16 * code.length)) after (σ.lese Λ e.orte)
         (Env.cons (eval (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ) ρ) := by
-  obtain ⟨all, largest, built, stack, codeFits, pre, low, view, locks, world, preservedWords, held⟩ := start
+  have original := start
+  obtain ⟨all, largest, built, stack, _, _, low, _, _, world, _, _⟩ := start
+  have whole := built
   simp only [lowEnd, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at built
   obtain ⟨⟨ce, te⟩, expression, ⟨tail, tailTop⟩, body, combined⟩ := built
   rw [lowered] at expression
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj expression)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj combined
-  simp only [List.length_append] at codeFits
-  have fit := lowE_top e _ _ _ lowered
-  have inner := frame.win.ks
-  have agree := Agree.widen changed inner
-  have worldAfter : WeltAt after B.L σ := weltAt_stab frame.win.lay (by have := frame.win.lo; omega)
+  have span := lowE_top e _ _ _ lowered
+  have room : frei Γ B.reserved ≤ B.Ks := by omega
+  have agree := agreeW_of (L := B.L) (Agree.widen changed geometry.ks)
+  have worldAfter : WeltAt after B.L σ := weltAt_stab geometry.lay (by have := geometry.lo; omega)
     before after world (changed.mono (Nat.zero_le _))
-  have separated := codeFar_right (n := code.length) (k := tail.length) (by simpa using pre.far)
-  have prepared : PreS B.L after (pc + BitVec.ofNat 64 (16 * code.length)) B.fp B.K (frei (τ :: Γ) B.reserved)
-      tail (Env.cons (eval (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ) ρ) B.reserved :=
-    ⟨by simp only [frei, contextWords_cons]; omega, pre.small, pre.frame.agree agree,
-      (codeAt_right pre.code).agree agree separated, separated,
-      envAt_cons (envAt_agree pre.env agree pre.frame (Nat.le_refl _) (by omega)) value, trivial, wstab_true _ _⟩
-  have lowNext : B.lo ≤ frei (τ :: Γ) B.reserved := by
-    simp only [frei, contextWords_cons] at low ⊢; omega
-  have protectedNext : ∀ j ∈ B.pr, j < frei (τ :: Γ) B.reserved := fun j used => by
-    have original := preservedWords j used
-    simp only [frei, contextWords_cons] at original ⊢
-    omega
-  have framePrefix : FB ≤ frei Γ B.reserved := by simp only [frei]; omega
-  have protectedFrame : (functionFrame B.P B.f).internalResult ≤ frei Γ B.reserved := by
-    rw [← frame.lo0]
-    exact low
-  exact ⟨agreeW_of (agree.mono low), tail, tailTop, body, by omega, by omega, prepared, lowNext,
-    view.agree agree pre.frame framePrefix, locks.agree agree pre.frame protectedFrame, worldAfter, protectedNext, held⟩
+  exact ⟨agree.mono low, B.finishBindingTail geometry resultOffset original whole body (by omega)
+    room agree value worldAfter⟩
 
 /-- **One binding, the image side**: from the boundary in front of `let x = e; rest`, the image runs the code of `e`
     (its lowering `ce`, which leaves the value in the next free slot of the frame) and stands at the boundary of
@@ -243,6 +266,6 @@ theorem BodyFrame.randIR_bind {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O] (h
   obtain ⟨m1, s1, a1s, value⟩ :=
     lowE_ok (same := by intro _; rfl) (σ.lese Λ e.orte) (σ.lese Λ e.orte) (fun _ h => h) hW.lay e _ ce te he
       (by omega) m pc ρ hpw
-  exact ⟨ce, m1, s1, BodyFrame.finishBind hB original he a1s value⟩
+  exact ⟨ce, m1, s1, BodyFrame.finishBind hB.win hB.lo0 original he a1s value⟩
 
 end Gabbro.Stage0.Senke.BildLauf
