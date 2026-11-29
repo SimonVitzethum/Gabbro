@@ -15,58 +15,52 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
-private theorem schnittRueckDistanz.vonKeinZiel0 {b : Befehl}
-    (h : schnittSprungZiele b 0 = []) : schnittRueckDistanz b 0 := by
-  cases b <;> simp only [schnittSprungZiele, schnittRueckDistanz, List.cons_ne_nil] at h ⊢
+private theorem spanGut.einzelOhneZiel (b : Befehl) :
+    (CutFragment.einzel b).spanGut := CutFragment.spanGut.einzel b
 
-private theorem spanGut.einzelOhneZiel (b : Befehl) (hz : schnittSprungZiele b 0 = []) :
-    (CutFragment.einzel b).spanGut :=
-  ⟨CutFragment.aussen.einzel b,
-    CutFragment.keinRueckAus.einzel b (schnittRueckDistanz.vonKeinZiel0 hz)⟩
+private theorem hkR.einzel (b : Befehl) (hr : schnittRueckDistanz b 0) {a : CutFragment} :
+    a.hkR (CutFragment.einzel b) :=
+  CutFragment.hkR.vonKeinRueckAus (CutFragment.keinRueckAus.einzel b hr)
 
-private theorem hkL.einzelOhneZiel (b : Befehl) (hz : schnittSprungZiele b 0 = [])
-    {c : CutFragment} : (CutFragment.einzel b).hkL c := by
-  apply CutFragment.hkL.vonKeinZiel
-  intro i cmd lookup
-  cases i with
-  | zero =>
-      have : b = cmd := Option.some.inj
-        (by simpa only [CutFragment.einzel, List.getElem?_cons_zero] using lookup)
-      subst cmd
-      exact hz
-  | succ i => simp only [CutFragment.einzel, List.getElem?_cons_succ,
-      List.getElem?_nil, reduceCtorEq] at lookup
-
-private theorem spanArgsCode_spanGut (slot : Nat) (args : List (TypedExpr scope)) :
-    (spanArgsCode slot args).spanGut := by
+private theorem spanArgsCode_ganzInSpannen (slot : Nat) (args : List (TypedExpr scope)) :
+    (spanArgsCode slot args).ganzInSpannen := by
   induction args generalizing slot with
-  | nil => exact CutFragment.spanGut.leer
+  | nil => intro i cmd lookup; simp only [spanArgsCode, CutFragment.leer,
+      List.getElem?_nil, reduceCtorEq] at lookup
   | cons arg args ih =>
-      exact CutFragment.spanGut.anhaengen
-        (CutFragment.spanGut.ausdruck slot arg.2) (ih (slot + 1))
-        (CutFragment.hkL.vonGanzInSpannen (CutFragment.ganzInSpannen.ausdruck slot arg.2))
+      intro i cmd lookup
+      simp only [spanArgsCode, CutFragment.code_anhaengen] at lookup
+      by_cases hleft : i < (CutFragment.ausdruck slot arg.2).code.length
+      · have inA : (CutFragment.ausdruck slot arg.2).code[i]? = some cmd :=
+          (List.getElem?_append_left hleft).symm.trans lookup
+        exact CutFragment.ganzInSpannen.ausdruck slot arg.2 i cmd inA
+      · let j := i - (CutFragment.ausdruck slot arg.2).code.length
+        have ile : (CutFragment.ausdruck slot arg.2).code.length ≤ i := Nat.le_of_not_gt hleft
+        have inB : (spanArgsCode (slot + 1) args).code[j]? = some cmd := by
+          rw [List.getElem?_append_right ile] at lookup
+          exact lookup
+        obtain ⟨s', hs', hs, ht⟩ := ih (slot + 1) j cmd inB
+        refine ⟨SpanEntry.verschiebe (CutFragment.ausdruck slot arg.2).code.length s', ?_, ?_, ?_⟩
+        · simp only [spanArgsCode, CutFragment.spans_anhaengen, List.mem_append]
+          exact Or.inr (List.mem_map.mpr ⟨s', hs', rfl⟩)
+        · simp only [SpanEntry.verschiebe]; omega
+        · simp only [SpanEntry.verschiebe]; omega
 
-
-private theorem optionInstruction_keinZiel (slot : Nat) (value : OptionInitializer scope count) :
-    schnittSprungZiele (optionInstruction slot value) 0 = [] := by
-  cases value <;> rfl
-
-private theorem callInstruction_rueck (call : DirectCall scope) (bind : Option (Ty .value)) :
-    schnittRueckDistanz (callInstruction call bind) 0 := by
-  simp only [callInstruction, schnittRueckDistanz]
 
 private theorem spanOptionCode_spanGut (slot : Nat) (value : OptionInitializer scope count) :
     (spanOptionCode slot value).spanGut := by
   cases value with
   | absent =>
       exact CutFragment.spanGut.anhaengen CutFragment.spanGut.leer
-        (spanGut.einzelOhneZiel _ (optionInstruction_keinZiel slot .absent))
+        (spanGut.einzelOhneZiel _)
         (CutFragment.hkL.vonLeerCode rfl)
+        (hkR.einzel _ (by unfold optionInstruction; simp only [schnittRueckDistanz]))
   | present value fits =>
       exact CutFragment.spanGut.anhaengen
         (CutFragment.spanGut.ausdruck slot value)
-        (spanGut.einzelOhneZiel _ (optionInstruction_keinZiel slot (.present value fits)))
+        (spanGut.einzelOhneZiel _)
         (CutFragment.hkL.vonLeerSpannen rfl)
+        (hkR.einzel _ (by unfold optionInstruction; simp only [schnittRueckDistanz]))
 
 
 private theorem spanCallCode_spanGut (call : DirectCall scope) (bind : Option (Ty .value)) :
@@ -74,20 +68,22 @@ private theorem spanCallCode_spanGut (call : DirectCall scope) (bind : Option (T
   unfold spanCallCode
   exact CutFragment.spanGut.anhaengen
     (spanArgsCode_spanGut 0 call.args)
-    (CutFragment.spanGut.einzel _ (callInstruction_rueck call bind))
+    (CutFragment.spanGut.einzel _)
     (CutFragment.hkL.vonLeerSpannen rfl)
+    (hkR.einzel _ (by simp only [callInstruction, schnittRueckDistanz]))
 
 
 private theorem spanNarrowFailure_spanGut (failure : NarrowFailure result scope) :
     (spanNarrowFailure failure).spanGut := by
   cases failure with
   | void _ =>
-      exact spanGut.einzelOhneZiel _ (by rfl)
+      exact spanGut.einzelOhneZiel _
   | value declared value fits =>
       exact CutFragment.spanGut.anhaengen
         (CutFragment.spanGut.ausdruck 0 value)
-        (spanGut.einzelOhneZiel _ (by rfl))
+        (spanGut.einzelOhneZiel _)
         (CutFragment.hkL.vonLeerSpannen rfl)
+        (hkR.einzel _ (by simp only [schnittRueckDistanz]))
 
 
 private theorem spanMeasurePrologue_spanGut (m : Option (Measure scope)) :
@@ -97,8 +93,9 @@ private theorem spanMeasurePrologue_spanGut (m : Option (Measure scope)) :
   | some m =>
       exact CutFragment.spanGut.anhaengen
         (CutFragment.spanGut.ausdruck 0 m.expression)
-        (spanGut.einzelOhneZiel _ (by rfl))
+        (spanGut.einzelOhneZiel _)
         (CutFragment.hkL.vonLeerSpannen rfl)
+        (hkR.einzel _ (by simp only [schnittRueckDistanz]))
 
 
 end Gabbro.Core.Ast.InternalState
