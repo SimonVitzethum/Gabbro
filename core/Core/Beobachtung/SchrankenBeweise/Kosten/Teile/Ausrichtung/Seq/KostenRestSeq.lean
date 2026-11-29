@@ -88,22 +88,21 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
       place.zeile.wert counts = current := by
     unfold kostenRestAmOrt at here
     rw [profile] at here
-    cases slot : rows[pc]? with
-    | none => simp [slot] at here
+    generalize hs : rows[pc]? = slot at here
+    cases slot with
+    | none => simp at here
     | some placeOpt =>
         cases placeOpt with
-        | none => simp [slot] at here
+        | none => simp at here
         | some place =>
-            simp [slot] at here
+            simp at here
             by_cases hname : place.name.map Subtype.val = name.map Subtype.val
             · simp [hname] at here
-              exact ⟨place, slot, hname, here⟩
+              exact ⟨place, hs, hname, here⟩
             · simp [hname] at here
   obtain ⟨place, slot, hnamePlace, placeWert⟩ := placeData
   have placeEq : place = ⟨owner, row⟩ := by
-    have eq : some (some place) = some (some ⟨owner, row⟩) := by
-      rw [hrow]
-      exact slot.symm
+    have eq : some (some place) = some (some ⟨owner, row⟩) := slot.symm.trans hrow
     exact Option.some.inj (Option.some.inj eq)
   have nameEq : place.name = owner := congrArg KostenRestOrt.name placeEq
   have zeileEq : place.zeile = row := congrArg KostenRestOrt.zeile placeEq
@@ -115,8 +114,10 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     exact placeWert
   refine ⟨next.wert counts, ?_, ?_⟩
   · unfold kostenRestAmOrt
-    rw [profile, hnext]
-    simp only [Option.bind_some, Option.join_some]
+    rw [profile]
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.join_some]
+    rw [hnext]
+    simp only [Option.some.injEq]
     rw [if_pos how]
   · rw [← rowWert]
     exact drop
