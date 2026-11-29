@@ -42,7 +42,7 @@ def meaning : CryptoForm → CheckEnv → List Ref.Step
     enters it. -/
 def CtEqCostAussage : Prop := ∀ e : CheckEnv, (meaning .ctEq e).map Step.dur = [ctEqCost]
 
-theorem ctEqCost : CtEqCostAussage := by
+theorem ctEqCostFixed : CtEqCostAussage := by
   intro e
   rfl
 
@@ -53,12 +53,12 @@ def CtEqDataAussage : Prop :=
 
 theorem ctEqData : CtEqDataAussage := by
   intro e h cell hcell
-  simp only [checks, comparedIsData] at h
   cases hc : e.state.cells e.compared with
   | none => simp only [hc] at hcell
   | some c =>
       simp only [hc] at hcell
       cases hcell
+      simp only [checks, comparedIsData, hc] at h
       exact h
 
 /-- A crypto step of an admitted use records no outside answer as the algorithm. -/
@@ -105,7 +105,7 @@ theorem hygienicSingle (init : Ref.State) (st : Ref.Step)
   | zero =>
       simp only [List.getElem?_cons_zero] at hk
       cases hk
-      simpa using h
+      simpa only [State.after] using h
   | succ k =>
       simp only [List.getElem?_cons_succ, List.getElem?_nil] at hk
       cases hk
