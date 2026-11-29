@@ -36,7 +36,7 @@ theorem divPlan_code : (verknuepfteFragmente divPlan).code =
     [.literal 0 5, .literal 1 2, .teilen 0, .binden mainName 0] := by
   simp [divPlan, verknuepfteFragmente, bindefragmente, divModul, Modul.bindefragment,
     Modul.fragment, Semantik.fragment, divStmt, stmt, expr, Fragment.anhaengen,
-    Fragment.mitScope, Fragment.leer, Fragment.einzel]
+    Fragment.mitScope, Fragment.mitGrenzen, Fragment.leer, Fragment.einzel]
 
 /-- The plan passes the declarative link check. -/
 theorem divPlan_ok : bauplanOk divPlan = true := by
@@ -55,12 +55,12 @@ theorem divPlan_linke : linke divPlan = some (verknuepfteFragmente divPlan) := b
 theorem divModul_code : divModul.fragment.code =
     [.literal 0 5, .literal 1 2, .teilen 0, .binden mainName 0] := by
   simp [divModul, Modul.fragment, Modul.bindefragment, Semantik.fragment, divStmt, stmt,
-    expr, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel]
+    expr, Fragment.anhaengen, Fragment.mitScope, Fragment.mitGrenzen, Fragment.einzel]
 
 /-- The module has no recorded entry. -/
 theorem divModul_eintritte (c : Kontext) : divModul.fragment.eintritte c = none := by
   simp [divModul, Modul.fragment, Modul.bindefragment, Semantik.fragment, divStmt, stmt,
-    expr, Fragment.anhaengen, Fragment.mitScope, Fragment.einzel]
+    expr, Fragment.anhaengen, Fragment.mitScope, Fragment.mitGrenzen, Fragment.einzel]
 
 /-- The linked unit. -/
 def E_div : Ast.Semantik.Einheit := (verknuepfteFragmente divPlan).einheit .x86_64
