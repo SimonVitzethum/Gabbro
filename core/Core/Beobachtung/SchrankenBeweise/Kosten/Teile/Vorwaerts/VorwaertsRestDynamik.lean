@@ -29,6 +29,7 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
   cases b <;> simp only [kostenTaktart] at art
   all_goals cases art
   all_goals simp [Befehl.auswerten]
+  all_goals dsimp [Id.run]
   all_goals
     repeat' first
       | split <;> rfl
