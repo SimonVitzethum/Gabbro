@@ -190,7 +190,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
         cases head
   | @step before middle after first rest ih =>
       intro off pre hlen d skip pc hge name ps res g m calls eff head rumpf
-      simp only [unitBody, Fragment.anhaengen] at head ⊢
+      simp only [unitBody, Fragment.anhaengen] at head
       by_cases inFirst : d < off + (decl first).code.length
       · have iEq : d - off < (decl first).code.length := by omega
         have declLookup : (decl first).code[d - off]? =
@@ -222,7 +222,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
           have lookup1 : ((pre ++ (decl first).code) ++
               ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende]))[pc]? =
               some (Befehl.definiere name' ps' res' g' skip' m' calls' eff') := by
-            simpa only [List.append_assoc] using look
+            simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using look
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
           have hOffPc : off ≤ pc := by omega
           rw [List.getElem?_append_right (by simpa only [hlen] using hOffPc)] at lookup1
@@ -243,7 +243,7 @@ private theorem keinDefiniereImRumpf_mitPrefix :
         have look' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++
             [Befehl.starte mainName, Befehl.ende])[pc]? =
             some (Befehl.definiere name' ps' res' g' skip' m' calls' eff') := by
-          simpa only [List.append_assoc] using look
+          simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using look
         exact result name' ps' res' g' skip' m' calls' eff' look'
 
 /-- Inside an elaborated unit, the body skipped by a definition header contains
