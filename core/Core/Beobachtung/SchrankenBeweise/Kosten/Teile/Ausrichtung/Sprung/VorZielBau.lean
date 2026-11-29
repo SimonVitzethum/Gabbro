@@ -1,0 +1,266 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielInnen
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung.Vorziel
+
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+mutual
+
+theorem variantArmsZielInnen (tree : VariantArms result scope allowed labels payloads) :
+    ∀ offset payload, (offset, payload) ∈ (variantArms tree).branches →
+      1 ≤ offset ∧ offset ≤ (variantArms tree).body.code.length + 1 := by
+  match tree with
+  | .done => by
+      intro offset payload h
+      simp only [variantArms] at h
+      cases h
+  | .nullary _ _ body rest => by
+      intro offset payload h
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code] at h ⊢
+      simp only [List.mem_cons] at h
+      rcases h with hnew | hshift
+      · rcases hnew with ⟨rfl, rfl⟩
+        omega
+      · simp only [List.mem_map] at hshift
+        obtain ⟨⟨o, p⟩, hp, heq⟩ := hshift
+        have ih := variantArmsZielInnen rest o p hp
+        rcases heq with ⟨rfl, rfl⟩
+        omega
+  | .payload _ _ _ body rest => by
+      intro offset payload h
+      simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code] at h ⊢
+      simp only [List.mem_cons] at h
+      rcases h with hnew | hshift
+      · rcases hnew with ⟨rfl, rfl⟩
+        omega
+      · simp only [List.mem_map] at hshift
+        obtain ⟨⟨o, p⟩, hp, heq⟩ := hshift
+        have ih := variantArmsZielInnen rest o p hp
+        rcases heq with ⟨rfl, rfl⟩
+        omega
+  | .wildcard body _ _ => by
+      intro offset payload h
+      simp only [variantArms, List.mem_replicate] at h
+      rcases h with ⟨_, rfl⟩
+      omega
+
+theorem stmtVorZielInnen (tree : Stmt result before after) :
+    VorZielInnen (stmt tree).code := by
+  match tree with
+  | .letValue _ _ value => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .assignVar ref _ _ value _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .ret _ expected _ _ value _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .retVoid _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.einzel] using
+        (VorZielInnen.einzel_nichtVor .rueckVoid (by simp only [kostenTaktart]))
+  | .letMutable _ _ _ _ value _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .letMutableValue _ _ value => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .tupleBind pattern _ _ value => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .assignField ref _ _ _ index _ value _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (exprVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .directCall call => by
+      simpa only [stmt, Fragment.mitScope_code, callCode, callInstruction,
+        Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
+        (VorZielInnen.append_nichtVor (argsCodeVorZielInnen 0 call.args)
+          (by simp only [kostenTaktart]))
+  | .bindDirect _ _ _ _ call => by
+      simpa only [stmt, Fragment.mitScope_code, callCode, callInstruction,
+        Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
+        (VorZielInnen.append_nichtVor (argsCodeVorZielInnen 0 call.args)
+          (by simp only [kostenTaktart]))
+  | .letOption _ _ _ _ _ value => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (optionCodeVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .retOption _ value => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using
+        (VorZielInnen.append_nichtVor (optionCodeVorZielInnen 0 value)
+          (by simp only [kostenTaktart]))
+  | .letRegion _ _ region _ _ _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.einzel] using
+        (VorZielInnen.einzel_nichtVor (.bindeRegion region.index) (by simp only [kostenTaktart]))
+  | .emit channel value _ => by
+      simpa only [stmt, Fragment.mitScope_code, Fragment.einzel] using
+        (VorZielInnen.einzel_nichtVor (.emit channel value.index) (by simp only [kostenTaktart]))
+  | .release channel value _ projection _ => by
+      simpa only [stmt, Fragment.mitScope_code, releaseFragment, Fragment.einzel] using
+        (VorZielInnen.einzel_nichtVor
+          (.release channel value.index value.binding.secret
+            projection.eingang.1 projection.eingang.2) (by simp only [kostenTaktart]))
+  | .access form => by
+      simpa only [stmt, Fragment.mitScope_code] using (accessCodeVorZielInnen form)
+  | .narrowElse source _ _ lower upper _ failure => by
+      simpa only [stmt, Fragment.mitScope_code] using
+        (narrowCodeVorZielInnen source.index lower upper failure)
+  | .ite condition yes no => by
+      have hC := exprVorZielInnen 0 condition
+      have hY := bracedBlockVorZielInnen yes
+      have hN := bracedBlockVorZielInnen no
+      let yesLen := (bracedBlock yes).code.length
+      let noLen := (bracedBlock no).code.length
+      have hSp : ∀ z ∈ vorZiele ((expr 0 condition).code.length + 1 + yesLen)
+          (.springe (noLen + 1)),
+          ((expr 0 condition).code.length + 1 + yesLen) + 1 ≤ z ∧
+            z ≤ ((expr 0 condition).code.length + 1 + yesLen) + 1 + noLen := by
+        intro z hz
+        simp only [vorZiele, List.mem_singleton] at hz
+        subst z
+        omega
+      have hYN := VorZielInnen.drei (bracedBlock yes).code (.springe (noLen + 1))
+        (bracedBlock no).code hY hN hSp
+      have hSw : ∀ z ∈ vorZiele (expr 0 condition).code.length
+          (.springeWenn 0 false (yesLen + 2)),
+          (expr 0 condition).code.length + 1 ≤ z ∧
+            z ≤ (expr 0 condition).code.length + 1 +
+              ((bracedBlock yes).code ++ [.springe (noLen + 1)] ++ (bracedBlock no).code).length := by
+        intro z hz
+        simp only [vorZiele, List.mem_cons, List.mem_singleton] at hz
+        rcases hz with rfl | rfl <;>
+          simp only [List.length_append, List.length_cons, List.length_nil] <;> omega
+      have hAll := VorZielInnen.drei (expr 0 condition).code
+        (.springeWenn 0 false (yesLen + 2))
+        ((bracedBlock yes).code ++ [.springe (noLen + 1)] ++ (bracedBlock no).code) hC hYN hSw
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using hAll
+  | .variantMatch value arms => by
+      have hE := exprVorZielInnen 0 value
+      have hBody := variantArmsVorZielInnen arms
+      have hBr : ∀ z ∈ vorZiele (expr 0 value).code.length
+          (.waehleVariante 0 _ _ _ (variantArms arms).branches),
+          (expr 0 value).code.length + 1 ≤ z ∧
+            z ≤ (expr 0 value).code.length + 1 + (variantArms arms).body.code.length := by
+        intro z hz
+        simp only [vorZiele, List.mem_map] at hz
+        obtain ⟨⟨o, p⟩, hp, heq⟩ := hz
+        have bo := variantArmsZielInnen arms o p hp
+        subst z
+        omega
+      have hAll := VorZielInnen.drei (expr 0 value).code
+        (.waehleVariante 0 _ _ _ (variantArms arms).branches) (variantArms arms).body.code
+        hE hBody hBr
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using hAll
+  | .whileBounded condition bound _ _ handler body => by
+      have hBound := exprVorZielInnen 0 bound
+      have hSetze := VorZielInnen.append_nichtVor hBound (by simp only [kostenTaktart])
+      have hTest := exprVorZielInnen 0 condition
+      have hHead := VorZielInnen.append hSetze hTest
+      have hWhile := VorZielInnen.append_nichtVor hHead (by simp only [kostenTaktart])
+      have hBody := bracedBlockVorZielInnen body
+      have hSeq := VorZielInnen.append hWhile hBody
+      have hBack := VorZielInnen.append_nichtVor hSeq (by simp only [kostenTaktart])
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using hBack
+  | .forRange _ low _ high name _ _ body => by
+      have hLow := exprVorZielInnen 0 low
+      have hHigh := exprVorZielInnen 1 high
+      have hEnd := VorZielInnen.append hLow hHigh
+      have hStart := VorZielInnen.append_nichtVor hEnd (by simp only [kostenTaktart])
+      have hTest := VorZielInnen.append_nichtVor hStart (by simp only [kostenTaktart])
+      have hBody := bracedBlockVorZielInnen body
+      have hSeq := VorZielInnen.append hTest hBody
+      have hNext := VorZielInnen.append_nichtVor hSeq (by simp only [kostenTaktart])
+      have hEnde := VorZielInnen.append_nichtVor hNext (by simp only [kostenTaktart])
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using hEnde
+  | .forever _ body => by
+      have hBody := bracedBlockVorZielInnen body
+      have hBack := VorZielInnen.append_nichtVor hBody (by simp only [kostenTaktart])
+      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        List.append_assoc] using hBack
+
+theorem blockVorZielInnen (tree : Block result before after) :
+    VorZielInnen (block tree).code := by
+  match tree with
+  | .done => by
+      simpa only [block] using VorZielInnen.leer
+  | .step first rest => by
+      simpa only [block, Fragment.anhaengen, List.append_assoc] using
+        (VorZielInnen.append (stmtVorZielInnen first) (blockVorZielInnen rest))
+
+theorem bracedBlockVorZielInnen (tree : BracedBlock result before) :
+    VorZielInnen (bracedBlock tree).code := by
+  match tree with
+  | @.braces _ _ after body => by
+      have hBody := blockVorZielInnen body
+      have hEnde := VorZielInnen.append_nichtVor hBody (by simp only [kostenTaktart])
+      simpa only [bracedBlock, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code, List.append_assoc] using hEnde
+
+theorem variantArmsVorZielInnen (tree : VariantArms result scope allowed labels payloads) :
+    VorZielInnen (variantArms tree).body.code := by
+  match tree with
+  | .done => by
+      simpa only [variantArms] using VorZielInnen.leer
+  | .nullary _ _ body rest => by
+      have hA := bracedBlockVorZielInnen body
+      have hR := variantArmsVorZielInnen rest
+      have hB : ∀ z ∈ vorZiele ((bracedBlock body).code.length + 1)
+          (.springe ((variantArms rest).body.code.length + 1)),
+          (bracedBlock body).code.length + 1 + 1 ≤ z ∧
+            z ≤ (bracedBlock body).code.length + 1 + 1 + (variantArms rest).body.code.length := by
+        intro z hz
+        simp only [vorZiele, List.mem_singleton] at hz
+        subst z
+        omega
+      have hAll := VorZielInnen.drei (bracedBlock body).code
+        (.springe ((variantArms rest).body.code.length + 1)) (variantArms rest).body.code hA hR hB
+      simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code, List.append_assoc] using hAll
+  | .payload _ _ _ body rest => by
+      have hA := VorZielInnen.append_nichtVor (bracedBlockVorZielInnen body)
+        (by simp only [kostenTaktart])
+      have hR := variantArmsVorZielInnen rest
+      have hB : ∀ z ∈ vorZiele ((bracedBlock body).code.length + 1 + 1)
+          (.springe ((variantArms rest).body.code.length + 1)),
+          (bracedBlock body).code.length + 1 + 1 + 1 ≤ z ∧
+            z ≤ (bracedBlock body).code.length + 1 + 1 + 1 + (variantArms rest).body.code.length := by
+        intro z hz
+        simp only [vorZiele, List.mem_singleton] at hz
+        subst z
+        omega
+      have hAll := VorZielInnen.drei ((bracedBlock body).code ++ [.blockEnde 1])
+        (.springe ((variantArms rest).body.code.length + 1)) (variantArms rest).body.code hA hR hB
+      simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code, List.append_assoc] using hAll
+  | .wildcard body _ _ => by
+      simpa only [variantArms] using (bracedBlockVorZielInnen body)
+termination_by structural tree
+end
+
+end Gabbro.Core.Beobachtung.Vorziel
