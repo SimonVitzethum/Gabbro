@@ -146,10 +146,11 @@ theorem callCode_quellScopes_leer (call : DirectCall scope) (bind : Option (Ty .
     Fragment.einzel, List.nil_append]
 
 /-- The single scope row of a call fragment is its enclosing scope. -/
-theorem stmt_directCall_quellScopeAt {before : Scope} (call : DirectCall before) {j : Nat}
-    (hj : j < (stmt (.directCall call)).code.length) :
-    (stmt (.directCall call)).quellScopeAt j = some before := by
-  change ((callCode call none).mitScope before).quellScopeAt j = some before
+theorem stmt_directCall_quellScopeAt {result : Option (Ty .value)} {before : Scope}
+    (call : DirectCall before) {j : Nat}
+    (hj : j < (stmt (result := result) (.directCall call)).code.length) :
+    (stmt (result := result) (.directCall call)).quellScopeAt j = some before := by
+  simp only [stmt] at hj ⊢
   unfold Fragment.quellScopeAt
   change (((callCode call none).quellScopes ++
       [(0, (callCode call none).code.length, before)]).find?
