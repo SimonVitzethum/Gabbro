@@ -27,7 +27,7 @@ private def narrowUnit (accepted : Bool) : Ast.Unit :=
       snapshotType (by change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ 0 ≤ 255 ∧ 255 ≤ 255; omega)
       source (by
         change (0 : Int) ≤ (narrowInput accepted : Int) ∧ (narrowInput accepted : Int) ≤ 255
-        cases accepted <;> decide))
+        cases accepted <;> omega))
     (.step snapshotArgs.tree.2 .done)
   ⟨[], .step (.function mainName mainName_direct [] none (fun _ member => nomatch member)
     none (.braces body) List.nodup_nil (fun impossible => nomatch impossible) none) .done⟩
@@ -139,7 +139,7 @@ theorem narrowSource_erfuellbar : NarrowJointAussage := by
   intro platform start
   let form := narrowForm snapshotScope none
   let s := (I.startzustand (form.einheit platform snapshotArgs) start).2
-  refine ⟨snapshotScope, snapshotArgs, 1, 2, by decide, ?_,
+  refine ⟨snapshotScope, snapshotArgs, 1, 2, by omega, ?_,
     narrowUnit_accepted platform start, narrowUnit_rejected platform start⟩
   refine ⟨Ast.print (form.produktion.tree snapshotArgs), s, Ast.parse_print _, rfl, .start, ?_, ?_⟩
   · exact form.realisiert (narrow_am_ort _ _) platform snapshotArgs s rfl rfl rfl rfl
