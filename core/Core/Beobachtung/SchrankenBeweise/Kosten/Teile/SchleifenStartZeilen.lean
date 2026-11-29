@@ -90,7 +90,9 @@ theorem schleifenRestZeilen_startTest (tail : KostenRestZeile)
         List.getElem?_cons_zero, KostenRestZeile.zahle, Nat.zero_add]
   · unfold schleifenRestZeilen
     dsimp only
-    rw [List.getElem?_append_right (by simp only [List.length_append, KostenRestZeile.vor_laenge]),
+    rw [List.getElem?_append_right (by
+        simp only [List.length_append, KostenRestZeile.vor_laenge]
+        exact le_rfl),
       List.length_append, KostenRestZeile.vor_laenge, KostenRestZeile.vor_laenge,
       Nat.sub_self, List.getElem?_cons_zero]
 

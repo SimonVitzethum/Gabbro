@@ -293,7 +293,7 @@ theorem kostenRangeQuellpraefix_vonEintritt
             (s'.lokal c).pc < pre.length + ((expr 0 lower).code ++ (expr 1 upper).code).length)) :
     KostenQuellpraefix ρ t c (s.lokal c) scope pre ((expr 0 lower).code ++ (expr 1 upper).code)
       (fun _ => True) := by
-  apply kostenQuellpraefix_vonEintritt accepted run atCut layout _ position
+  refine kostenQuellpraefix_vonEintritt accepted run atCut layout ?_ position ?_
   · intro instruction member r live value
     rcases List.mem_append.mp member with left | right
     · exact kostenOperand_uebertrag 0 lower instruction left r live value

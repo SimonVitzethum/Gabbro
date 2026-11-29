@@ -36,9 +36,8 @@ theorem kostenRestAmOrt_zerlegung {u : Ast.Unit} {depth pc : Nat}
   · rename_i same
     refine ⟨rows, place, profile, row, ?_, Option.some.inj lookup⟩
     cases h : place.name <;> cases h' : name <;>
-      simp only [h, h', Option.map_none, Option.map_some, Option.some.injEq, reduceCtorEq] at same
-    · rfl
-    · rw [Subtype.ext same]
+      simp only [h, h', Option.map, Option.some.injEq, reduceCtorEq] at same ⊢
+    exact Subtype.ext same
   · cases lookup
 
 /-- A defined budget for an active frame exposes its actual stack reservation
