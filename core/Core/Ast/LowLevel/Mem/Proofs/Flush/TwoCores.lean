@@ -147,7 +147,7 @@ private theorem step7 :
   refine contextStep (t := 7) (s := s7) (c := handler 0 4) rfl ⟨0, rfl, rfl, rfl⟩ ?_ rfl
   change memHead k.plattform.ziel flushCode s7 (handler 0 4) = _
   simp only [memHead, show s7.status (handler 0 4) = .laeuft from rfl, handler, entryContext,
-    reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
+    reduceCtorEq, if_false, memHandlerHead, memHandlerHeadFor, Nat.unpair_pair]
   rfl
 private theorem step8 :
     ImplSchritt memSetup E.system k hw 8 s8 (.interrupt (5, 0), deliverySpur 1) s9 := by
@@ -164,7 +164,7 @@ private theorem step9 :
   refine contextStep (t := 9) (s := s9) (c := handler 1 5) rfl ⟨1, rfl, rfl, rfl⟩ ?_ rfl
   change memHead k.plattform.ziel flushCode s9 (handler 1 5) = _
   simp only [memHead, show s9.status (handler 1 5) = .laeuft from rfl, handler, entryContext,
-    reduceCtorEq, if_false, memHandlerHead, Nat.unpair_pair]
+    reduceCtorEq, if_false, memHandlerHead, memHandlerHeadFor, Nat.unpair_pair]
   rfl
 private theorem step10 : ContextOccurs (.flushSpace flushName) 10 entryContext s10 :=
   contextStep rfl ⟨0, rfl, rfl, rfl⟩ rfl rfl
