@@ -199,7 +199,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
     by_cases hdef : ∃ name ps res g skip m calls eff, b = .definiere name ps res g skip m calls eff
     · rcases hdef with ⟨name, ps, res, g, skip, m, calls, eff, bEq⟩
       rw [bEq] at hlookup
-      obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip d (i := i) (skip := skip) hi hlookup
+      obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip d (i := i) (skip := skip) (m := 0) hi hlookup
       have pcBand : pc = band := by omega
       subst pc
       have outEq : out.pc = band + (decl d).code.length := by
