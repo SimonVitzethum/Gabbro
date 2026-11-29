@@ -95,18 +95,18 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
   case forRange =>
     intro clean
     rename_i name ordinary lo hi static overflow body ih
-    have bodyClean : ScopeSourceTy (rangeBinding name low high :: before) := by
-      intro b mem
-      simp only [List.mem_cons] at mem
-      rcases mem with equal | mem
-      · subst b
-        simp only [rangeBinding, rangeType, SourceTy]
-      · exact clean b mem
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
     repeat' rw [RufeSauber.append_iff]
     exact ⟨⟨⟨⟨⟨⟨ausdruckRufeSauber 0 lo, ausdruckRufeSauber 1 hi⟩,
       rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, ih bodyClean⟩,
+      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
+      ih (by
+        intro b mem
+        simp only [List.mem_cons] at mem
+        rcases mem with equal | mem
+        · subst b
+          simp only [rangeBinding, rangeType, SourceTy]
+        · exact clean b mem)⟩,
       rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
       rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
   case tupleBind =>
@@ -126,7 +126,7 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
   case variantMatch =>
     intro clean
-    rename_i value arms ih
+    rename_i name labels payloads value arms ih
     have sourceValue : SourceTy (variantValueType name labels payloads) := exprSourceTy clean value
     have layoutClean : SourceTy (variantLayout payloads) := by
       simpa only [variantValueType, SourceTy] using sourceValue.2
@@ -179,7 +179,7 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
       rufeSauber_of_ausQuelleLeer (narrow_keinRufe source lower upper failure [])
   case done =>
     intro clean
-    rfl
+    exact RufeSauber.nil
   case step =>
     intro clean
     rename_i first rest ihFirst ihRest
@@ -207,13 +207,11 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
   case armsPayload =>
     intro clean payloadsClean
     rename_i label binder ordinary body tail bodyIH tailIH
-    have bodyClean : ScopeSourceTy (payloadBinding binder type :: scope) :=
-      consSourceScope payloadsClean.1 clean
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
       Fragment.mitScope_code]
     repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨bodyIH bodyClean, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      tailIH clean payloadsClean.2⟩
+    exact ⟨⟨bodyIH (consSourceScope payloadsClean.1 clean),
+      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, tailIH clean payloadsClean.2⟩
   case armsWildcard =>
     intro clean payloadsClean
     rename_i body nonempty shape bodyIH
