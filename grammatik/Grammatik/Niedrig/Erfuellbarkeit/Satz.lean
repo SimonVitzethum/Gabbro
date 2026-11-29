@@ -1,5 +1,5 @@
 /-
-  Subject: Satisfiability of the authority, layout and boot premises (stream E7, owner rule of 2026-11-19).
+  Subject: Satisfiability of the authority, layout and boot premises (stream E7).
 -/
 module
 

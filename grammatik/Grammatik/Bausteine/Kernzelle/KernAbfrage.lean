@@ -103,7 +103,7 @@ theorem kernAbfrageHerkunftB_iff {D : Deklaration} {q : D.Ax} :
     `kern` (the same assignment the userspace scheduler and binding use), the
     decoded answer is `kern u`. Migration after the query does not reselect
     the destination: the sampled value is bound once per source update. What
-    a pinned scope guarantees when the owner requires the core at the store
+    a pinned scope guarantees when the program requires the core at the store
     rather than at query time is user logic, proved with the scheduler. -/
 
 /-- **The core identity**: the query answer is the running core under the
