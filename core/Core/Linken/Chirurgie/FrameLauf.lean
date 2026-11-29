@@ -35,7 +35,7 @@ theorem rueckkehr_fortsetzungen_teilmenge (r : Rahmen) (result : Option Dynamisc
     ∀ k, k ∈ (r.rueckkehr result).fortsetzungen → k ∈ r.fortsetzungen := by
   cases hstack : r.fortsetzungen with
   | nil => intro k hk; simpa only [Rahmen.rueckkehr, hstack] using hk
-  | cons k' stack => intro k hk; simp only [Rahmen.rueckkehr, hstack, List.mem_cons]; exact Or.inr hk
+  | cons k' stack => intro k hk; simp only [Rahmen.rueckkehr, hstack]; exact List.mem_cons_of_mem k' hk
 
 /-- A frame-only evaluation preserves the entry-target property provided the head of the acting
     context at that instruction comes from the same code. -/
@@ -68,6 +68,7 @@ theorem frameTargetsAreEntries_nach_auswerten (code : List Befehl) (s : Zustand)
       · rcases hcall with ⟨name, args, bind, rfl⟩
         rcases ruf_fortsetzungen (s.lokal c) name args bind with hkeep | ⟨k', hk', hkpc⟩
         · intro k hk
+          simp only [Befehl.auswerten] at hk
           rw [hkeep] at hk
           exact hinv.2 k hk
         · intro k hk
