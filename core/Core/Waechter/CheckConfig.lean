@@ -70,7 +70,8 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.newIoSpace, `Gabbro.Core.Ast.LowLevel.newIoSpaceEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.ioGroupOf, `Gabbro.Core.Ast.LowLevel.ioGroupOfEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.attachIoGroup, `Gabbro.Core.Ast.LowLevel.attachIoGroupEntry),
-    (`Gabbro.Core.Ast.LowLevel.MemTree.dmaFaultEntry, `Gabbro.Core.Ast.LowLevel.dmaFaultEntryEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.MemTree.dmaFaultEntry, `Gabbro.Core.Ast.LowLevel.dmaFaultEntryEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.deviceAt, `Gabbro.Core.Ast.LowLevel.deviceAtEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.ExecTree, `Gabbro.Core.Ast.LowLevel.schemaExec, #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stateDecl, `Gabbro.Core.Ast.LowLevel.stateDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.jump, `Gabbro.Core.Ast.LowLevel.jumpEntry),
@@ -79,7 +80,9 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stopCore, `Gabbro.Core.Ast.LowLevel.stopCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.entryDecl, `Gabbro.Core.Ast.LowLevel.entryDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.cpuCaps, `Gabbro.Core.Ast.LowLevel.cpuCapsEntry),
-    (`Gabbro.Core.Ast.LowLevel.ExecTree.cpuCycles, `Gabbro.Core.Ast.LowLevel.cpuCyclesEntry)], #[
+    (`Gabbro.Core.Ast.LowLevel.ExecTree.cpuCycles, `Gabbro.Core.Ast.LowLevel.cpuCyclesEntry),
+    (`Gabbro.Core.Ast.LowLevel.ExecTree.measure, `Gabbro.Core.Ast.LowLevel.measureEntry),
+    (`Gabbro.Core.Ast.LowLevel.ExecTree.attest, `Gabbro.Core.Ast.LowLevel.attestEntry)], #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.suspendSystem, `Gabbro.Core.Ast.LowLevel.SuspendSystemAbgelehntAussage),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.suspendCore, `Gabbro.Core.Ast.LowLevel.SuspendCoreAbgelehntAussage),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.resumeArrival, `Gabbro.Core.Ast.LowLevel.ResumeArrivalAbgelehntAussage)]⟩,

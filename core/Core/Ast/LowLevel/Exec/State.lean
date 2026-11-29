@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Syntax
 public import Core.Maschine.Start
+public import Core.Katalog.Rows.Attestation
 
 @[expose] public section
 
@@ -136,6 +137,9 @@ inductive ExecResult where
   | entryDeclared (name : Identifier)
   | capsRead (destination : Nat) (feature : Option Nat)
   | cyclesRead (destination : Nat)
+  | measured (entry : MeasurementEntry)
+  | attested (quote : Quote)
+  | attestFailed (handler : Nat)
 
 /-- The neutral per-core execution frame: declared states, the current
     state (the first declared state is the arrival state), the active
@@ -154,6 +158,9 @@ structure ExecFrame where
   /-- Data slots filled by capability and cycle reads. A slot is bound by the
       arrival contract, never by a numeric address; `none` means not reported. -/
   werte : Nat → Option Nat := fun _ => none
+  /-- The measurement log, the selected catalogue row and the last quote. The log is part of the
+      machine state: only `measure` extends it, and every `attest` quote is formed from it. -/
+  attestation : AttestationState := {}
 
 abbrev ExecState := Maschine.Zustand PUnit Nat UInt8 PUnit ExecFrame PUnit
 
