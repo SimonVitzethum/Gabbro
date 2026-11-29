@@ -4,21 +4,52 @@ public import Core.Sicherheit.Ref.Machine
 
 /-
   The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a
-  single step may do in the state before it. `NI` compares runs. Nothing here mentions `Impl`.
+  single step may do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions
+  `Impl`, `Base` or `Den`.
+
+  Not yet modelled (listed so that nobody reads more into the names): constant-time comparison of MAC
+  values (needs a compare step), interrupt events, and the value labels of writes (the label of data in
+  memory is the label of its cell; `NI` carries the end-to-end claim).
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- Memory safety: every access and every free hits a live allocation through authority of its generation. -/
+/-- The context that performs a step. -/
+def Step.ctx : Step → Ctx
+  | .alloc c .. => c
+  | .free c .. => c
+  | .access c .. => c
+  | .send c .. => c
+  | .recv c .. => c
+  | .grant c .. => c
+  | .quarantine c .. => c
+  | .endCtx c => c
+  | .spawn c .. => c
+  | .join c .. => c
+  | .switchDomain c .. => c
+  | .clockRead c .. => c
+  | .crypto c .. => c
+  | .wrap c .. => c
+
+/-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
+def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
+  cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
+
+/-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
+    generation (with a write right for a write); a new allocation overlaps no live one. Handles come only
+    from `alloc` and `grant`, so no address is made from a number. -/
 def memorySafeAt (s : State) : Step → Prop
-  | .access c ev .. =>
-      ∃ cell, s.mem ev.loc = some cell ∧ cell.live = true ∧
-        ∃ cap ∈ s.held c, cap.loc = ev.loc ∧ cap.gen = cell.gen
-  | .free c loc _ =>
-      ∃ cell, s.mem loc = some cell ∧ cell.live = true ∧
-        ∃ cap ∈ s.held c, cap.loc = loc ∧ cap.gen = cell.gen
+  | .alloc _ base size .. =>
+      ∀ b cell, s.cells b = some cell → cell.state = .live → b + cell.size ≤ base ∨ base + size ≤ b
+  | .access c via ev .. =>
+      Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
+        (ev.kind.writes = true → via.write = true)
+  | .free c via .. => Usable s c via ∧ via.write = true
+  | .quarantine c via => Usable s c via
+  | .crypto c key .. => Usable s c key
+  | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live
   | _ => True
 
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt
@@ -27,57 +58,87 @@ def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memory
 def RaceFree (init : State) (steps : Run) : Prop :=
   ∀ i j, ¬ Race (init.after steps).events i j
 
-/-- An effect depends only on the newest answer to its question. -/
+/-- `a` is the newest answer to its question. -/
+def NewestAnswer (s : State) (a : Msg) : Prop :=
+  (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
+
+/-- No effect (an access, a send, a grant) rests on an answer that a newer answer has replaced. -/
 def toctouFreeAt (s : State) : Step → Prop
-  | .access _ _ _ (some a) _ => (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
+  | .access _ _ _ (some a) _ => NewestAnswer s a
+  | .send _ _ _ _ (some a) => NewestAnswer s a
+  | .grant _ _ _ (some a) => NewestAnswer s a
   | _ => True
 
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
-/-- No data flows down: a send respects its channel unless released; a write respects the cell label. -/
+/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation, so
+    every allocation was freed, quarantined or granted away. -/
 def leakFreeAt (s : State) : Step → Prop
-  | .send _ m channel released => released = true ∨ m.label ≤ channel
-  | .access _ ev valueLabel .. =>
-      ev.kind.writes = true → ∀ cell, s.mem ev.loc = some cell → valueLabel ≤ cell.label
+  | .endCtx c =>
+      ∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen → cell.state ≠ .live
   | _ => True
 
 def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
 
-/-- A key is only used by a cryptographic operation; a nonce is used at most once. -/
+/-- No data flows down a channel: a send respects its channel label unless it is a declared release. -/
+def noDownFlowAt (_ : State) : Step → Prop
+  | .send _ m channel released .. => released = true ∨ m.label ≤ channel
+  | _ => True
+
+def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
+
+/-- Cryptographic hygiene: a key cell is not read or written as data; a key serves only its purpose; the
+    algorithm is not chosen by an outside answer; a nonce value is never used twice with the same key; a
+    key leaves only by `wrap`. -/
 def cryptoHygienicAt (s : State) : Step → Prop
-  | .access _ ev .. => ∀ cell, s.mem ev.loc = some cell → cell.kind ≠ Kind.key
-  | .crypto _ key nonce _ =>
-      (∃ cell, s.mem key = some cell ∧ cell.kind = Kind.key) ∧
-      ∀ n, nonce = some n → (∃ cell, s.mem n = some cell ∧ cell.kind = Kind.nonce) ∧ s.nonceUses n = 0
+  | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
+  | .crypto _ key nonce purpose algoFrom _ =>
+      (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose) ∧ algoFrom = none ∧
+      ∀ n, nonce = some n →
+        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce) ∧ (key.loc, s.word n) ∉ s.noncesSeen
+  | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key
   | _ => True
 
 def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cryptoHygienicAt
 
-/-- Erasure: a secret cell is overwritten before its lifetime ends. -/
+/-- The secret allocations of a domain hold zero. -/
+def SecretsErased (s : State) (d : Domain) : Prop :=
+  ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label → s.word b = 0
+
+/-- Erasure: when a context leaves its domain, the domain's secret allocations are erased. -/
 def erasureAt (s : State) : Step → Prop
-  | .free _ loc _ => ∀ cell, s.mem loc = some cell → cell.label = 0 ∨ cell.value = 0
+  | .switchDomain c _ => SecretsErased s (s.dom c)
   | _ => True
 
 def Erasure (init : State) (steps : Run) : Prop := AllSteps init steps erasureAt
 
-/-- Confinement: a write uses a write right, a grant passes only a held right. -/
+/-- Confinement: a grant passes only a handle that the granting context can use. -/
 def confinementAt (s : State) : Step → Prop
-  | .access c ev .. =>
-      ev.kind.writes = true → ∃ cap ∈ s.held c, cap.loc = ev.loc ∧ cap.write = true
-  | .grant c _ cap => cap ∈ s.held c
+  | .grant c _ cap _ => Usable s c cap
   | _ => True
 
 def Confinement (init : State) (steps : Run) : Prop := AllSteps init steps confinementAt
 
-/-- Time isolation: the clock a context in an isolated domain reads is its own domain's elapsed time. -/
-def timeIsolationAt (iso : Domain → Domain → Prop) (s : State) : Step → Prop
-  | .clockRead c observed => (∃ a, iso a (s.dom c)) → observed = s.elapsed (s.dom c)
-  | _ => True
+/-- The clock readings of the contexts of domain `d` along a run from `s`. -/
+def obsOf (d : Domain) : State → Run → List Nat
+  | _, [] => []
+  | s, st :: rest =>
+      (match st with
+        | .clockRead c o => if s.dom c = d then [o] else []
+        | _ => []) ++ obsOf d (st.apply s) rest
 
-def TimeIsolation (iso : Domain → Domain → Prop) (init : State) (steps : Run) : Prop :=
-  AllSteps init steps (timeIsolationAt iso)
+/-- The durations of the steps performed by contexts of domain `d` along a run from `s`. -/
+def durOf (d : Domain) : State → Run → List Nat
+  | _, [] => []
+  | s, st :: rest => (if s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
 
-/-- Budgets: no domain ever exceeds its budget. -/
+/-- Time isolation, two-run form: in an isolated domain, the clock readings are a function of the
+    domain's own step durations; no other domain's timing is visible. -/
+def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
+  ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
+    obsOf d a.1 a.2 = obsOf d b.1 b.2
+
+/-- Budgets: no domain ever exceeds its budget (the elapsed time only grows, so the end state decides). -/
 def BudgetsMet (budget : Domain → Option Nat) (init : State) (steps : Run) : Prop :=
   ∀ k d b, budget d = some b → (init.after (steps.take k)).elapsed d ≤ b
 
@@ -90,27 +151,31 @@ def lowInputs (steps : Run) : List Nat :=
 /-- The public outputs of a run; a declared release is not an output. -/
 def lowOutputs (steps : Run) : List Nat :=
   steps.filterMap fun
-    | .send _ m channel released => if channel = 0 ∧ released = false then some m.payload else none
+    | .send _ m channel released _ => if channel = 0 ∧ released = false then some m.payload else none
     | _ => none
 
-/-- Termination-insensitive noninterference over a set of runs of one program. -/
+/-- Progress-insensitive noninterference over a set of runs of one program: runs with the same public
+    inputs have prefix-comparable public outputs. -/
 def NI (runs : Run → Prop) : Prop :=
   ∀ r₁ r₂, runs r₁ → runs r₂ → lowInputs r₁ = lowInputs r₂ →
     lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁
 
-/-- Every property is violated by some run and satisfied by some run: none is `True`. -/
+/-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies
+    all trace guarantees together. -/
 def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ MemorySafe init steps) ∧
   (∃ init steps, ¬ RaceFree init steps) ∧
   (∃ init steps, ¬ ToctouFree init steps) ∧
   (∃ init steps, ¬ LeakFree init steps) ∧
+  (∃ init steps, ¬ NoDownFlow init steps) ∧
   (∃ init steps, ¬ CryptoHygienic init steps) ∧
   (∃ init steps, ¬ Erasure init steps) ∧
   (∃ init steps, ¬ Confinement init steps) ∧
-  (∃ iso init steps, ¬ TimeIsolation iso init steps) ∧
+  (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
   (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
   (∃ runs, ¬ NI runs) ∧
-  (∃ init steps, MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧ LeakFree init steps ∧
-    CryptoHygienic init steps ∧ Erasure init steps ∧ Confinement init steps)
+  (∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
+    LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
+    Confinement init steps)
 
 end Gabbro.Core.Ref
