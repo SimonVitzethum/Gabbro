@@ -42,7 +42,7 @@ theorem zaehleVerlaengert_take_succ (code : List Befehl) {pc : Nat} {b : Befehl}
           rw [ih lookup]
           omega
 
-private theorem kdcAppend {a b : List Befehl}
+theorem kdcAppend {a b : List Befehl}
     (ha : KeinDefiniereCode a) (hb : KeinDefiniereCode b) :
     KeinDefiniereCode (a ++ b) := by
   intro i name ps res g skip m calls eff lookup
@@ -52,7 +52,7 @@ private theorem kdcAppend {a b : List Befehl}
   · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at lookup
     exact hb (i - a.length) name ps res g skip m calls eff lookup
 
-private theorem kdcVonListe {code : List Befehl}
+theorem kdcVonListe {code : List Befehl}
     (h : ∀ b ∈ code, b.funktionsname = none) : KeinDefiniereCode code := by
   intro i name ps res g skip m calls eff lookup
   have hb := h (Befehl.definiere name ps res g skip m calls eff)
@@ -81,7 +81,7 @@ private theorem kdcMeasurePrologue (measure : Option (Measure scope)) :
         subst b
         rfl))
 
-private theorem kdcFunctionCode {result} (measure : Option (Measure scope))
+theorem kdcFunctionCode {result} (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) :
     KeinDefiniereCode (functionCode result measure body).code := by
   change KeinDefiniereCode
