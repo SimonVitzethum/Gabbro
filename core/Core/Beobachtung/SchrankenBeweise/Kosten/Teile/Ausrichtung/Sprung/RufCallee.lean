@@ -163,16 +163,24 @@ private theorem profilDaten {u : Ast.Unit} {d : Nat} {unitRows : List (Option Ko
       unitRows = declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := by
   unfold unitRestProfil at profile
   cases d with
-  | zero => simp only [innerBei] at profile
-  | succ n => simp only [innerBei] at profile
-  all_goals
-    obtain ⟨table, htable, p1⟩ := Option.bind_eq_some_iff.mp profile
-    obtain ⟨main, hmain, p2⟩ := Option.bind_eq_some_iff.mp p1
-    obtain ⟨inner, innerBind, p3⟩ := Option.bind_eq_some_iff.mp p2
-    obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp p3
-    refine ⟨table, main, inner, declRows, htable, hmain, ?_, hdecls, ?_⟩
-    · simpa only [innerBei] using innerBind
-    · exact Option.some.inj same.symm
+  | zero =>
+      simp only [innerBei] at profile
+      obtain ⟨table, htable, p1⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨main, hmain, p2⟩ := Option.bind_eq_some_iff.mp p1
+      obtain ⟨inner, innerBind, p3⟩ := Option.bind_eq_some_iff.mp p2
+      obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp p3
+      refine ⟨table, main, inner, declRows, htable, hmain, ?_, hdecls, ?_⟩
+      · simpa only [innerBei] using innerBind
+      · exact Option.some.inj same.symm
+  | succ n =>
+      simp only [innerBei] at profile
+      obtain ⟨table, htable, p1⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨main, hmain, p2⟩ := Option.bind_eq_some_iff.mp p1
+      obtain ⟨inner, innerBind, p3⟩ := Option.bind_eq_some_iff.mp p2
+      obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp p3
+      refine ⟨table, main, inner, declRows, htable, hmain, ?_, hdecls, ?_⟩
+      · simpa only [innerBei] using innerBind
+      · exact Option.some.inj same.symm
 
 /-- The residual slot at a function's source entry carries exactly that
     function's table cost. The address is the start of the emitted prologue,
@@ -200,12 +208,14 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
     (List.getElem?_eq_some_iff.mp atRow).1
   have declSlot : declRows[pre.length]? = some (some ⟨some name, row⟩) := by
     rw [declRowsEq]
-    change (preRows ++ (List.map (Option.map (KostenRestOrt.mk (some name))) functionRows ++
-      postRows))[pre.length]? = some (some ⟨some name, row⟩)
+    change ((preRows ++ List.map (Option.map (KostenRestOrt.mk (some name))) functionRows) ++
+      postRows)[pre.length]? = some (some ⟨some name, row⟩)
+    rw [List.getElem?_append_left (by
+      simp only [List.length_append, List.length_map, lenEq]
+      omega)]
     rw [List.getElem?_append_right (by rw [lenEq])]
     have idx : pre.length - preRows.length = 0 := by omega
     rw [idx]
-    rw [List.getElem?_append_left (by simpa only [List.length_map] using functionNonempty)]
     rw [List.getElem?_map, atRow]
     rfl
   have hslot : unitRows[pre.length]? = some (some ⟨some name, row⟩) := by
