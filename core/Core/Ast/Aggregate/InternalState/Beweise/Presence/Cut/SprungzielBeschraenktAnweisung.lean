@@ -238,15 +238,13 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
           constructor
           · intro t ht
             simp only [schnittSprungZiele] at ht
-            cases lower <;> cases upper
-            all_goals
-              simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht
-              dsimp only [test, narrowTest] at *
-              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at *
+            cases lower <;> cases upper <;>
+              simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht <;>
+              dsimp only [test, narrowTest] at * <;>
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at * <;>
               omega
-          · cases lower <;> cases upper
-            all_goals
-              simp only [schnittSprungZiele, schnittRueckDistanz, signedLiteral]
+          · cases lower <;> cases upper <;>
+              simp only [schnittSprungZiele, schnittRueckDistanz, signedLiteral] <;>
               trivial
       · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
@@ -264,7 +262,7 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
             rw [Nat.add_sub_of_le hge]
             exact ht'
           have le0 := bound (t - test.length) ht0
-          simp only [List.length_append]
+          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at *
           omega
         · have iEq : i = test.length + (i - test.length) := by omega
           rw [iEq]
@@ -279,9 +277,8 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
             List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at lookup
           subst b
           simp only [schnittSprungZiele] at ht
-          cases lower <;> cases upper
-          all_goals
-            simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht
+          cases lower <;> cases upper <;>
+            simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht <;>
             omega
       · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
