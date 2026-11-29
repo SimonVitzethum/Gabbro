@@ -216,13 +216,12 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
   unfold Schrittform.ideal at step
   cases hk : b.klasse <;>
     simp only [Befehl.form, Schrittform.mitStapelgrenze, hk] at step
-  · obtain ⟨_, hEq⟩ := step
+  case lokal | ruf | maskiere | prioritaet | sendeUnterbrechung | leiteLeitung =>
+    obtain ⟨_, hEq⟩ := step
     rw [hEq]
     exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
+  case verbrauche =>
+    obtain ⟨_, hEq⟩ := step
     rw [hEq]
     have hk' : b.klasse = .verbrauche := hk
     have notDef : ∀ n ps res g skip m calls eff, b ≠ .definiere n ps res g skip m calls eff := by
@@ -237,90 +236,27 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
       cases hk'
     exact laderLage_verbraucheNach u.baum ok lookup
       (schrankenAusDeklaration u.deklaration).stapel notDef notEnd
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · cases step with
+  case lesen | schreiben | rmw | zaun | sperre | frage =>
+    cases step with
     | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
+        have hEq := refused.2.2
+        rw [hEq]
         exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
     | inr allowed =>
-        rcases allowed with ⟨_, w, ⟨_, ⟨_, rfl⟩⟩⟩
+        obtain ⟨_, w, hw⟩ := allowed
+        have hEq := hw.2.2
+        rw [hEq]
         exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel w
-  · cases step with
+  case starte | beende | verbinde | wechsle =>
+    cases step with
     | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
+        have hEq := refused.2.2
+        rw [hEq]
         exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
     | inr allowed =>
-        rcases allowed with ⟨_, w, ⟨_, ⟨_, rfl⟩⟩⟩
-        exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel w
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, w, ⟨_, ⟨_, rfl⟩⟩⟩
-        exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel w
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, w, ⟨_, ⟨_, rfl⟩⟩⟩
-        exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel w
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, w, ⟨_, ⟨_, rfl⟩⟩⟩
-        exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel w
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, ⟨_, rfl⟩⟩
+        have hEq := allowed.2
+        rw [hEq]
         exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
-  · cases step with
-    | inl refused =>
-        rcases refused with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-    | inr allowed =>
-        rcases allowed with ⟨_, ⟨_, rfl⟩⟩
-        exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
-  · obtain ⟨_, hEq⟩ := step
-    rw [hEq]
-    exact laderLage_nach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
     {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
