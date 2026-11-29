@@ -197,7 +197,7 @@ theorem kostenRestRuf_of_supply
       omega
   · have afterEq : after.lokal c = b.auswerten (s.lokal c) s.regionLive := moved
     by_cases activeOut : (after.lokal c).Aktiv
-    ·       obtain ⟨tailVal, calleeCost, calleeEntry, hnext, currentEq, hafter, hle⟩ :=
+    · obtain ⟨tailVal, calleeCost, calleeEntry, hnext, currentEq, hafter, hle⟩ :=
         supply u.baum depth (s.lokal c).zaehler (s.lokal c) s.regionLive
           (after.lokal c) b (s.lokal c).funktion row tick.kopf art here afterEq
           (by rw [← afterEq]; exact activeOut)
