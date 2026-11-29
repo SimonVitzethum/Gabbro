@@ -26,27 +26,32 @@ theorem acceleratorRow_satisfiable : ∃ row : AcceleratorRow, row.gut := by
   · rfl
   · simp only [AcceleratorRow.beispiel, AccelAddressSpace.mapRights,
       List.nodup_cons, List.nodup_nil, List.mem_cons, List.not_mem_nil,
-      reduceCtorEq, not_false_eq_true, true_and]
+      reduceCtorEq, false_or, not_false_eq_true, true_and, and_true]
   · exact List.cons_ne_nil _ _
   · intro r hr
     simp only [AcceleratorRow.beispiel, List.mem_singleton] at hr
     subst r
-    omega
+    simp only [AccelRing.entryBytes, Nat.reduceLT]
   · simp only [AcceleratorRow.beispiel, AccelRing.doorbellOffset,
-      List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil, and_true]
-  · omega
+      List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil,
+      List.not_mem_nil, and_true]
+  · simp only [AcceleratorRow.beispiel, AccelCompletion.timeoutCycles, Nat.reduceLT]
   · rfl
   · simp only [AcceleratorRow.beispiel, List.nodup_cons, List.mem_cons,
-      List.not_mem_nil, List.nodup_nil, reduceCtorEq, not_false_eq_true, true_and]
+      List.not_mem_nil, List.nodup_nil, reduceCtorEq, false_or,
+      not_false_eq_true, true_and, and_true]
   · simp only [AcceleratorRow.beispiel, List.nodup_cons, List.mem_cons,
-      List.not_mem_nil, List.nodup_nil, reduceCtorEq, not_false_eq_true,
-      false_or, true_and, and_true]
+      List.not_mem_nil, List.nodup_nil, reduceCtorEq, false_or,
+      not_false_eq_true, true_and, and_true]
   · intro u hu
     simp only [AcceleratorRow.beispiel, List.mem_cons, List.not_mem_nil,
       or_false] at hu
     rcases hu with rfl | rfl | rfl | rfl
-    · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
-        reduceCtorEq, not_false_eq_true, false_or, List.cons_ne_nil, true_and, and_true]
+    · refine ⟨?_, ?_⟩
+      · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
+          reduceCtorEq, false_or, not_false_eq_true, true_and]
+      · intro h
+        cases h
     · trivial
     · trivial
     · trivial
