@@ -114,7 +114,9 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     repeat' constructor
     all_goals first
       | solve_by_elim [optionPayloadsTail, optionPayloadsTailSome]
-      | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
+      | apply RufeSauber.vonListe
+        intro b mem n a bi h
+        aesop
   case armsPayload =>
     intros
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
@@ -123,7 +125,9 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     repeat' constructor
     all_goals first
       | solve_by_elim [consSourceScope, optionPayloadsTail, optionPayloadsTailSome]
-      | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
+      | apply RufeSauber.vonListe
+        intro b mem n a bi h
+        aesop
   all_goals
     intros
     try simp only [stmt, block, bracedBlock, releaseFragment, Fragment.mitScope_code,
