@@ -24,15 +24,14 @@ theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
   intro i b lookup art place here
   have here' : places[i]? = some (some place) := by
     cases hslot : places[i]? with
-    | none => simp only [hslot, Option.none_join] at here; cases here
+    | none => simp only [hslot, Option.join] at here; cases here
     | some slot =>
         cases slot with
         | none => simp only [hslot, Option.join] at here; cases here
         | some p =>
-            have hp : p = place := Option.some.inj
-              (by simpa only [hslot, Option.join] using here)
-            subst p
-            rfl
+            have hp : some p = some place := by simpa only [hslot, Option.join] using here
+            cases hp
+            exact hslot
   obtain ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ := step i b lookup art place here'
   refine ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
@@ -63,7 +62,7 @@ private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
     LoopTestSupplyOrt 0
       ((measurePrologue measure).code ++ (bracedBlock body).code ++ [.rueckVoid])
       ((((⟨0, []⟩ : KostenRestZeile).vor (measurePrologue measure).code.length).map some ++
-        List.replicate ((bracedBlock body).code.length + 1) (none : Option KostenRestOrt)).map
+        List.replicate ((bracedBlock body).code.length + 1) (none : Option KostenRestZeile)).map
           (fun row => row.map (KostenRestOrt.mk (some name)))) [] := by
   apply LoopTestSupplyOrt.of_keinLoop
   · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
@@ -75,7 +74,7 @@ private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
     · have inProlog : (measurePrologue measure).code[i]? = some b := by
         rw [List.getElem?_append_left inside] at lookup
         exact lookup
-      exact (keinLoopPrologue measure i b inProlog).2
+      exact keinLoopPrologue measure i b inProlog
     · by_cases inBody : i < (measurePrologue measure).code.length + (bracedBlock body).code.length
       · have slot : (List.replicate ((bracedBlock body).code.length + 1) none)[
             i - (measurePrologue measure).code.length]? = some b := by
@@ -119,13 +118,18 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         · simp only [prologPlaces, prologRows, List.length_map, KostenRestZeile.vor_laenge]
         · intro i b lookup
           have inProlog : (measurePrologue measure).code[i]? = some b := lookup
-          exact (keinLoopPrologue measure i b inProlog).2
+          exact keinLoopPrologue measure i b inProlog
+      have prologLen : prologRows.length = (measurePrologue measure).code.length := by
+        simp only [prologRows, KostenRestZeile.vor_laenge]
+      have bodyProfile' : bracedRestProfil oracle (pc + prologRows.length) returnRow body =
+          some bodyRows := by
+        simpa only [oracle, returnRow, prologLen] using bodyProfile
       have bodySupply : LoopTestSupplyOrt (pc + prologRows.length) (bracedBlock body).code
           (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)))
           ([some (KostenRestOrt.mk (some name) returnRow)]) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound (some name) body
           (pc + prologRows.length) returnRow (rows := bodyRows)
-          (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile (by simp)
+          (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile' (by simp)
         simpa only [returnRow] using inner
       have ret : LoopTestSupplyOrt (pc + prologRows.length + bodyRows.length) [.rueckVoid]
           [some (KostenRestOrt.mk (some name) returnRow)] [] := by
@@ -138,7 +142,8 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               simp only [kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
       have m1 := LoopTestSupplyOrt.append (tailPlaces :=
-        bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
+        (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) ++
+          [some (KostenRestOrt.mk (some name) returnRow)]) prolog bodySupply
       have total := LoopTestSupplyOrt.append
         (tailPlaces := bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)) ++
           [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret
