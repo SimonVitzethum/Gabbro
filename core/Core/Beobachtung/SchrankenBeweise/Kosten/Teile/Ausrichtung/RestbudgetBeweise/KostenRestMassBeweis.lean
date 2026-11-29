@@ -135,7 +135,7 @@ private theorem findeKern_mem (source : UnitBody before after) {name : Identifie
       split at found
       · rename_i eqn
         have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
-        simpa only [alleFunktionen, fnEq] using List.mem_cons_self name (alleFunktionen rest)
+        by simp [fnEq]
       · exact List.mem_cons_of_mem fn (ih found)
     | _ => simpa only [alleFunktionen] using ih found
 
@@ -167,6 +167,7 @@ theorem massPC_profile
         rwa [List.getElem?_append_left inside] at atPC
       cases hfirst : first with
       | function name ordinary params result valid measure body distinct returns effects =>
+        rw [hfirst] at profile
         simp only [unitBodyRestProfil] at profile
         obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
         obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -178,7 +179,7 @@ theorem massPC_profile
         cases measure with
         | none =>
           simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-            functionCode, measurePrologue, Fragment.leer, List.nil_append, List.append_assoc] at localPC
+            functionCode, measurePrologue, Fragment.leer, List.nil_append] at localPC
           let header := functionInstruction before name params result false
             (functionCode result (none : Option (Measure (functionScope before params))) body)
             (declaredEffects effects)
@@ -186,14 +187,14 @@ theorem massPC_profile
             dsimp only [header, functionInstruction] at h
             cases h)
           have free := OhneMass.append headFree (OhneMass.append (braced_ohneMass body)
-            (OhneMass.single (fun sl h => by cases h)))
+            (OhneMass.single (fun (sl : Nat) h => by cases h)))
           exact False.elim (OhneMass.not_at free localPC)
         | some m =>
           let header := functionInstruction before name params result (some m).isSome
             (functionCode result (some m) body) (declaredEffects effects)
           let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
           simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-            functionCode, List.append_assoc] at localPC
+            functionCode] at localPC
           by_cases prologInside : pc < ([header] ++ (measurePrologue (some m)).code).length
           · rw [List.getElem?_append_left prologInside] at localPC
             have splitCode : [header] ++ (measurePrologue (some m)).code =
@@ -233,7 +234,7 @@ theorem massPC_profile
               · simpa only [List.length_singleton, Nat.zero_add] using functionProfile
           · rw [List.getElem?_append_right (Nat.le_of_not_gt prologInside)] at localPC
             have restFree : OhneMass ((bracedBlock body).code ++ [.rueckVoid]) :=
-              OhneMass.append (braced_ohneMass body) (OhneMass.single (fun sl h => by cases h))
+              OhneMass.append (braced_ohneMass body) (OhneMass.single (fun (sl : Nat) h => by cases h))
             exact False.elim (OhneMass.not_at restFree localPC)
       | constant name ordinary written valid value staticValue fits =>
         rw [hfirst] at localPC
@@ -301,17 +302,11 @@ theorem massPC_profile
           · rename_i eqn
             have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
             have memRest : name ∈ alleFunktionen rest := findeKern_mem rest found
-            have memAll : fn ∈ alleFunktionen (.step first rest) := by
-              simp only [alleFunktionen]
-              exact List.mem_cons_self fn (alleFunktionen rest)
-            have bad : name.val ∈ ((alleFunktionen (.step first rest)).map Subtype.val) := by
-              exact List.mem_map_of_mem Subtype.val (by simpa only [fnEq] using memAll)
-            have bad' : name.val ∈ ((alleFunktionen (.step first rest)).map Subtype.val) := by
-              exact List.mem_map_of_mem Subtype.val (List.mem_cons_of_mem fn memRest)
-            exact False.elim (by
-              have dup := List.Nodup.dup nodup (by simpa only [fnEq] using memAll)
-                (List.mem_cons_of_mem fn memRest)
-              simpa only [Subtype.val_eq_coe] using dup)
+            have nd := List.nodup_cons.mp (by
+              simpa only [hfirst, alleFunktionen, List.map_cons] using nodup)
+            exact False.elim (nd.1 (by
+              rw [fnEq]
+              exact List.mem_map_of_mem Subtype.val memRest))
           · rfl
         | _ => simp only [findeKern]
       refine ⟨name, kern, m, (decl first).code ++ pre, post, left ++ preRows, postRows,
