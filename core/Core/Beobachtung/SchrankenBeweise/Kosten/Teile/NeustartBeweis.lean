@@ -52,20 +52,20 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
     · rw [List.mapM_cons] at layer
       cases hb : schaetzeBracedBlock oracle kern.koerper.2.2 with
       | none =>
-        simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
+        simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
       | some _ => exact ⟨_, by simpa only [hb]⟩
     · rw [List.mapM_cons] at layer
       rcases entry with ⟨name', kern'⟩
       cases hb : schaetzeBracedBlock oracle kern'.koerper.2.2 with
       | none =>
-        simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
+        simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
       | some b =>
         simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
         cases hrest : rest.mapM f with
         | none => simp only [hrest, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at layer
         | some _ =>
           simp only [hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
-          exact ih layer memRest
+          exact ih memRest layer
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
