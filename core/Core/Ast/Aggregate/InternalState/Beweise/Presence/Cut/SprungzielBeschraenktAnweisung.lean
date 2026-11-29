@@ -61,6 +61,7 @@ private theorem szgAppend {a b : List Befehl} (ha : szGut a) (hb : szGut b) : sz
 private theorem szgKontext {a c : List Befehl} {b : Befehl}
     (ha : szGut a) (haPos : 0 < a.length) (hc : szGut c)
     (hziele : ∀ t ∈ schnittSprungZiele b a.length, t ≤ (a ++ [b] ++ c).length)
+    (hbPos : ∀ t ∈ schnittSprungZiele b a.length, 0 < t)
     (hback : schnittRueckDistanz b a.length) : szGut (a ++ [b] ++ c) := by
   constructor
   · intro i cmd lookup
@@ -78,9 +79,11 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
     · have hiGe : a.length ≤ i := Nat.le_of_not_gt hL
       by_cases hEq : i = a.length
       · subst i
-        have eqcmd : cmd = b := Option.some.inj (by
-          simpa only [List.append_assoc, List.length_append, List.length_cons,
-            List.length_nil, Nat.add_zero] using lookup)
+        have eqcmd : b = cmd := Option.some.inj (by
+          have lookup1 : (a ++ ([b] ++ c))[a.length]? = some cmd := by
+            simpa only [List.append_assoc] using lookup
+          rw [List.getElem?_append_right (Nat.le_refl a.length)] at lookup1
+          simpa only [Nat.sub_self, List.getElem?_cons_zero] using lookup1)
         subst cmd
         exact ⟨hziele, hback⟩
       · have hiGe' : a.length + 1 ≤ i := by omega
@@ -116,12 +119,13 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
     · have hiGe : a.length ≤ i := Nat.le_of_not_gt hL
       by_cases hEq : i = a.length
       · subst i
-        have eqcmd : cmd = b := Option.some.inj (by
-          simpa only [List.append_assoc, List.length_append, List.length_cons,
-            List.length_nil, Nat.add_zero] using lookup)
+        have eqcmd : b = cmd := Option.some.inj (by
+          have lookup1 : (a ++ ([b] ++ c))[a.length]? = some cmd := by
+            simpa only [List.append_assoc] using lookup
+          rw [List.getElem?_append_right (Nat.le_refl a.length)] at lookup1
+          simpa only [Nat.sub_self, List.getElem?_cons_zero] using lookup1)
         subst cmd
-        have hge : a.length ≤ t := schnittSprungZiele_ge hback ht
-        omega
+        exact hbPos t ht
       · have hiGe' : a.length + 1 ≤ i := by omega
         let j := i - (a.length + 1)
         have inC : c[j]? = some cmd := by
