@@ -98,12 +98,92 @@ def sbRvRang : SbRvEv → Nat
   | a1 => 2
   | a2 => 2
 
+/-- The from-read edges of this graph, in closed form. -/
+theorem sbRvRb {r w : SbRvEv} (h : Gabbro.Core.Speicher.Graph.rb sbRvGraph r w) :
+    (r = b1 ∧ w = a2) ∨ (r = b2 ∧ w = a1) := by
+  rcases h with ⟨w', f, m, _⟩
+  revert f m
+  cases w' <;> cases r <;> cases w <;> simp only [sbRvGraph, sbRvRf, sbRvMo] <;> decide
+
+/-- The program-order-at-one-location edges of this graph. -/
+theorem sbRvPoLoc {a b : SbRvEv} (h : poLoc sbRvGraph sbRvWelt a b) :
+    (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2) := by
+  rcases h with ⟨p, o⟩
+  revert p o
+  cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab, sbRvWelt, Welt.einfach] <;> decide
+
+/-- With relaxed modes, no fences and no dependencies only rule 1 remains. -/
+theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) :
+    (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2) := by
+  rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
+  · exact sbRvPoLoc h1.2.1
+  · rcases h2 with ⟨_, _, hp, _⟩
+    exact False.elim (by
+      rcases hp with ⟨p, _⟩
+      have := sbRvPoLoc ⟨p, (by
+        revert p
+        cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab] <;> decide)⟩
+      cases this with
+      | inl h => exact (by cases h with | intro hi ha => simp only [sbRvWelt, Welt.einfach] at hi ha <;> contradiction)
+      | inr h => exact (by cases h with | intro hi ha => simp only [sbRvWelt, Welt.einfach] at hi ha <;> contradiction))
+  · exact False.elim (by
+      rcases h3 with ⟨h3a, _, _⟩
+      cases h3a with
+      | inl ha => simp only [sbRvGraph, sbRvLab] at ha
+      | inr hb => cases hb with | intro r _ => simp only [sbRvWelt, Welt.einfach] at r)
+  · exact False.elim (by
+      rcases h4 with (h | h | h | h | h | h | h | h | h | h)
+      all_goals rcases h with ⟨z, _, hz, _⟩ <;> simp only [sbRvWelt, Welt.einfach] at hz)
+  · exact False.elim (by
+      rcases h5 with ⟨he, _, _⟩
+      simp only [sbRvGraph, sbRvLab] at he
+      cases he with
+      | inl h => contradiction
+      | inr h => contradiction)
+  · exact False.elim (by
+      rcases h6 with ⟨_, _, hf⟩
+      simp only [sbRvGraph, sbRvLab, sbRvWelt, Welt.einfach] at hf
+      cases hf with
+      | inl h => contradiction
+      | inr h => contradiction)
+  · exact False.elim (by
+      rcases h7 with ⟨hc, _, _⟩
+      simp only [sbRvGraph, sbRvLab] at hc)
+  · exact False.elim (by
+      simp only [sbRvWelt, Welt.einfach] at h8)
+  · exact False.elim (by
+      rcases h9 with ⟨_, hd, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hd)
+  · exact False.elim (by
+      rcases h10 with ⟨_, hd, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hd)
+  · exact False.elim (by
+      rcases h11 with ⟨_, hd, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hd)
+  · exact False.elim (by
+      rcases h12 with ⟨_, hd, _⟩
+      cases hd with
+      | inl hd => simp only [sbRvWelt, Welt.einfach] at hd
+      | inr hd => simp only [sbRvWelt, Welt.einfach] at hd)
+  · exact False.elim (by
+      rcases h13 with ⟨_, hd, _, _, _⟩
+      simp only [sbRvWelt, Welt.einfach] at hd)
+
 theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
   apply konsistentVonRang sbRvGraph sbRvWelt sbRvRang sbRvWf
-  · intro a b
-    cases a <;> cases b <;> decide
-  · intro a b
-    cases a <;> cases b <;> decide
+  · intro a b h
+    rcases h with hmo | hrf | hrb | hpo
+    · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases sbRvRb hrb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases sbRvPoLoc hpo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+  · intro a b h
+    rcases h with hmo | hrfe | hrb | hppo
+    · rcases hmo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases hrfe with ⟨hrf, _⟩
+      rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases sbRvRb hrb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+    · rcases sbRvPpo hppo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
 
@@ -124,4 +204,4 @@ theorem sb_erlaubt : SbErlaubtAussage := by
 
 end Gabbro.Core.Katalog.Rows.RiscV
 
-example (a b : SbRvEv) : Decidable (rb sbRvGraph a b) := by infer_instance
+example (a b : SbRvEv) : Decidable (Gabbro.Core.Speicher.Graph.rb sbRvGraph a b) := by infer_instance
