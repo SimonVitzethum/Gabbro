@@ -21,8 +21,8 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
     (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
     (named : r.funktion = some name)
     (active : (r.setzeMass slot).Aktiv) (nextEq : next = r.setzeMass slot) :
-    ∃ kern m, findeKern u.2 name = some kern ∧ kern.mass = some m ∧
-      next.mass.isSome ∧ next.funktion = some name ∧ MassImRumpf u m next.pc := by
+    ∃ kern m, kern.mass = some m ∧ next.mass.isSome ∧
+      next.funktion = some name ∧ MassImRumpf u m next.pc := by
   obtain ⟨codeName, codeKern, m, found, declared, body⟩ :=
     pruefeMass_nachfolger_imRumpf (u := u) head nodup
   obtain ⟨stackEq, pcEq, funEq, countEq⟩ :=
@@ -56,9 +56,7 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
                 exact False.elim active
               · simp only [named', read, if_neg negative, previous, measure, if_neg excessive,
                   pureRahmen, Option.isSome_some]
-  refine ⟨codeKern, m, ?_, declared, installed, ?_, ?_⟩
-  · rw [named]
-    exact found
+  refine ⟨codeKern, m, declared, installed, ?_, ?_⟩
   · rw [funEq, named]
   · rw [pcEq]
     exact body
