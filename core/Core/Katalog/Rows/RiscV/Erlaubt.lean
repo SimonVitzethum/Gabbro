@@ -45,7 +45,7 @@ abbrev sbRvRf (a b : SbRvEv) : Prop := (a = iy ∧ b = b1) ∨ (a = ix ∧ b = b
 
 abbrev sbRvMo (a b : SbRvEv) : Prop := (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2)
 
-def sbRvGraph : Graph SbRvEv Bool Nat := ⟨sbRvLab, sbRvPo, sbRvRf, sbRvMo⟩
+abbrev sbRvGraph : Graph SbRvEv Bool Nat := ⟨sbRvLab, sbRvPo, sbRvRf, sbRvMo⟩
 
 theorem sbRvWf : sbRvGraph.Wohlgeformt where
   po_trans := by
@@ -87,7 +87,7 @@ def sbRvHart : SbRvEv → Nat
   | a2 => 2
   | b2 => 2
 
-def sbRvWelt : Welt SbRvEv := Welt.einfach sbRvHart
+abbrev sbRvWelt : Welt SbRvEv := Welt.einfach sbRvHart
 
 /-- Initial writes before the reads, reads before the writes they miss. -/
 def sbRvRang : SbRvEv → Nat
