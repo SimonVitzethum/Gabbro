@@ -107,29 +107,6 @@ private theorem keinLoop_accessCode (form : Access before after) :
       | exact keinLoop_singleton _ _ rfl
           (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
 
-private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlattStmt tree) :
-    KeinLoopbefehl (stmt tree).code := by
-  cases tree <;> simp only [IstBlattStmt] at leaf
-  all_goals try exact False.elim leaf
-  all_goals simp only [stmt, Fragment.mitScope, Fragment.mitScope_code, Fragment.anhaengen,
-    Fragment.einzel, callCode, releaseFragment, narrowCode, narrowFailureCode,
-    List.append_assoc]
-  all_goals
-    repeat' first
-      | exact KeinLoopbefehl.nil
-      | exact keinLoop_narrowTestList _ _ _ _
-      | exact keinLoop_narrowFailure _
-      | exact keinLoop_narrowCode _ _ _
-      | exact keinLoop_callInstruction _ _
-      | exact keinLoop_optionOperand _ _
-      | exact keinLoop_optionInstruction _ _
-      | exact keinLoop_accessCode _
-      | exact expr_keinLoop _ _
-      | exact argsCode_keinLoop _ _
-      | apply KeinLoopbefehl.append
-      | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
-      | solve_by_elim
-
 private theorem keinLoop_of_taktart {code : List Befehl}
     (noLoop : ∀ b ∈ code, kostenTaktart b ≠ .schleifenStart ∧
       kostenTaktart b ≠ .schleifenTest) : KeinLoopbefehl code := by
@@ -176,6 +153,29 @@ private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower u
   exact KeinLoopbefehl.append (KeinLoopbefehl.append (keinLoop_of_taktart noTest)
     (keinLoop_narrowFailure failure))
     (keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide))
+
+private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlattStmt tree) :
+    KeinLoopbefehl (stmt tree).code := by
+  cases tree <;> simp only [IstBlattStmt] at leaf
+  all_goals try exact False.elim leaf
+  all_goals simp only [stmt, Fragment.mitScope, Fragment.mitScope_code, Fragment.anhaengen,
+    Fragment.einzel, callCode, releaseFragment, narrowCode, narrowFailureCode,
+    List.append_assoc]
+  all_goals
+    repeat' first
+      | exact KeinLoopbefehl.nil
+      | exact keinLoop_narrowTestList _ _ _ _
+      | exact keinLoop_narrowFailure _
+      | exact keinLoop_narrowCode _ _ _
+      | exact keinLoop_callInstruction _ _
+      | exact keinLoop_optionOperand _ _
+      | exact keinLoop_optionInstruction _ _
+      | exact keinLoop_accessCode _
+      | exact expr_keinLoop _ _
+      | exact argsCode_keinLoop _ _
+      | apply KeinLoopbefehl.append
+      | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
+      | solve_by_elim
 
 private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
