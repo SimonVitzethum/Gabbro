@@ -6,6 +6,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenLauf
+public import Core.Beobachtung.SchrankenBeweise.Bindung
 
 @[expose] public section
 
