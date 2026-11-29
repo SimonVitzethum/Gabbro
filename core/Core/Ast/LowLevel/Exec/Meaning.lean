@@ -76,6 +76,13 @@ def spaceOk : ExecTranslation → List Nat → Option Nat → Bool
   | .off, _, none => true
   | _, _, _ => false
 
+/-- The boolean reported by a capability read. The default slot value decides
+    an open feature, so both results are reachable by choosing the slot. -/
+def capsWert (frame : ExecFrame) (dest : Nat) (feature : Option Nat) : Nat :=
+  match feature with
+  | none => 1
+  | some _ => ((frame.werte dest).getD (dest % 2)) % 2
+
 def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext) :
     Option ExecFrame :=
   let frame := s.lokal c
@@ -115,11 +122,8 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
       else none
   | .readCaps dest feature =>
       if frame.current.isSome ∧ ¬ frame.halted then
-        let wert := match feature with
-          | none => 1
-          | some _ => ((frame.werte dest).getD (dest % 2)) % 2
         pure { frame with
-          werte := Function.update frame.werte dest (some wert)
+          werte := Function.update frame.werte dest (some (capsWert frame dest feature))
           result := some (.capsRead dest feature) }
       else none
   | .readCycles dest =>
