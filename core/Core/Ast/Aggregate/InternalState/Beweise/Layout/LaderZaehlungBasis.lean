@@ -62,8 +62,7 @@ theorem zaehleVerlaengert_take_gleich (code : List Befehl) {pc ziel : Nat}
               change (if verlaengertGlobale c then 1 else 0) +
                   zaehleVerlaengert (rest.take ziel') =
                 zaehleVerlaengert ([] : List Befehl)
-              rw [hc, Bool.false_eq_true, if_false, Nat.zero_add]
-              simp only [zaehleVerlaengert]
+              simp only [hc, Bool.false_eq_true, if_false, Nat.zero_add, zaehleVerlaengert]
               apply ih (pc := 0) (ziel := ziel') (Nat.zero_le _)
               intro i hi lo b lookup
               apply hfree (i + 1) (by omega) (by omega) b
