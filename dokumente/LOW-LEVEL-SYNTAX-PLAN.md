@@ -1,27 +1,13 @@
 # Low-level syntax: one neutral language from the reset vector to the kernel
 
-> Since 2026-11-23 the forms of this plan are built as steps S1b (reference AST) and S6L of
-> [PERFECT-MODEL.md](PERFECT-MODEL.md) §8, on the same level as every other form; the goal theorem they serve is
-> PERFECT-MODEL §2. Where this plan speaks of the goal or of `Spec.lean`, PERFECT-MODEL decides.
+The forms of this plan are built as steps S1b (reference AST) and S6L of [PERFECT-MODEL.md](PERFECT-MODEL.md) §8,
+on the same level as every other form; the goal theorem they serve is PERFECT-MODEL §2. Where this plan speaks of
+the goal or of `Spec.lean`, PERFECT-MODEL decides.
 
-Status: design. Ordered for complete implementation on 2026-11-03; **redesigned by decision
-O23 of 2026-11-23** (PLAN-COMPILER-READY §8): `context<P>` is itself only inline assembly; GIR is a compiler and
-model matter, not a user matter, so syntax is required for everything from 16-bit boot onward, including long
-jumps; the kernel compiles nearly identically on all architectures apart from registers and addresses.
-The compile-time selection `if (…) then { … } else { … }` (§4.10) is addition O24 of the same day.
-O26 (same day) adds devices found at run time, wide and enqueued device stores (§4.6) and hard timing (§4.18);
-CPU code that the compiler did not emit stays refused.
-O25 (same day) adds hardware virtualisation, IOMMU spaces, suspend/resume, debug and performance units,
-backtraces, guest grants and secure worlds (§4.11–§4.17); JIT and kernel modules get no syntax.
-
-O23 replaces the earlier design of this plan, in which privileged operations were calls of target-binding
-functions over a linear `context<P>` (one contracted function per machine operation). Such an interface is inline
-assembly with types: the user still picks machine operations one by one and in architecture order, and every
-kernel source names its architecture's operation set. It is removed before it is built. The syntax below is not
-accepted until its canonical Lean rules exist (AGENTS.md §2: the model comes first). Its implementation targets are
-the Lean model, the parser/exporter and the checker (rows L0–L17 of PLAN-COMPILER-READY §3), then the compiler on
-GIR (C, K); Stage 0, the runner and today's GabbroV keep refusing these forms (their duty rules come with C1).
-A review of 2026-11-23 (GPT Sol 6.1, 25 findings, each checked by the lead) is folded into this text.
+Status: design. The syntax below is not accepted until its canonical Lean rules exist (AGENTS.md §2: the model comes
+first). Its implementation targets are the Lean model, the parser/exporter and the checker (rows L0–L18 of
+PLAN-COMPILER-READY §3), then the compiler on GIR (C, K); Stage 0, the runner and today's GabbroV refuse these forms
+(their duty rules come with C1).
 
 ## 1. The rule
 
@@ -47,18 +33,14 @@ A review of 2026-11-23 (GPT Sol 6.1, 25 findings, each checked by the lead) is f
 5. **Boot starts wherever the chosen boundary is, down to the reset vector.** Code can be written for any execution
    state the hardware has, 16-bit real mode included; a transfer between states is one statement.
 
-## 2. Why the earlier design is replaced
 
-| Earlier design (2026-11-03/12) | Problem | O23 |
-|---|---|---|
-| `cpu::install_root(c, root)`, `cpu::set_mask(c, m)` … over linear `context<P>` | one function per instruction: inline assembly with types; the kernel source is architecture-shaped | `activate space s`, `interrupts off { … }` … with model rules; the compiler chooses instructions |
-| binding library per target with descriptor tables, paging format, vector layout | user-visible per-target code that a kernel calls | the compiler generates descriptor tables, page-table entries and vector tables from neutral declarations (§4); only registers, addresses and environment interfaces stay in the platform unit |
-| first boundary only at 64-bit firmware entry; 16/32-bit only as an opaque generated start item for further cores | boot from 16 bit impossible in source; the start item was a hidden blob | execution states of every width are declared states; `jump long` transfers between them; the start code of further cores is Gabbro source |
-| `ram_view(c, a, n)` looked up authority by address in a context ledger | address → authority lookup; the context had to be threaded everywhere | raw memory is owned as regions from the start (§4.2); addresses are inert data used for tables and devices only |
+## 2. Authority is held, never looked up
 
-The authority ledger (live spans, spaces, permissions, memory class, ownership, epoch, per-core execution state) stays
-— as part of machine state in the model, tracked statically by the checker as a typestate of each code point. It is
-no longer a value the user passes around.
+The authority ledger (live spans, spaces, permissions, memory class, ownership, epoch, per-core execution state) is
+part of machine state in the model and is tracked statically by the checker as a typestate of each code point. The
+user never passes it around. Authority over memory, devices and code is a value the code holds (a region, a device
+value, a code value); a number only selects inside such a value, with a check (§4.2, §4.6). Privileged operations are
+constructs of the language (§4), never functions standing for one machine instruction over a threaded context.
 
 ## 3. The neutral architectural state (model)
 
@@ -126,15 +108,23 @@ code kernel_main(ram: region<normal, rw>) in kernel -> never { … }
 - `address<S>` is inert data with a space (`physical`, `virtual`, `port`, `guest_physical`, `io_virtual`) and the
   width of that SPACE, never the operand width of the state: physical addresses have the target's physical width
   even in 16-bit code (the x86-64 reset fetch at `0xFFFFFFF0` uses a hidden segment base; segmented and reset
-  address formation stay inside the target model and the lowering, proved against region extents); arithmetic
-  needs non-wrapping bounds or a failure channel; equal numbers do not imply authority; a physical and a virtual
-  address are different types; no address becomes a reference or a code destination (`M140` stays).
+  address formation stay inside the target model and the lowering, proved against region extents). Arithmetic on
+  addresses is free (sums, products, masks, values read from tables, devices or the network); only overflow of the
+  space's width takes a failure channel. Equal numbers do not imply authority; a physical and a virtual address are
+  different types; no address becomes a code destination.
 - **Raw memory is owned as regions from the first instruction.** An arrival state's contract hands the code its
   initial regions: `platform.reset_ram()` (the reset contract: hardware), the UEFI memory map (`FirmwareHandoff`),
-  the loader's memory description (`BiosHandoff`). A region `region<normal, rw>` knows its physical extent.
+  the loader's memory description (`BiosHandoff`). A region `region<normal, rw>` knows its physical extent. The
+  same contract hands over the **device space**: every physical range (and on x86-64 every port) that the contract
+  does not assign to memory of any kind, as one region of class `device` (§4.6).
 - `r.split_at(a)`, `r.split_pages(n)`, `merge(r1, r2)` move authority by proved partition; `r.view as T` gives a
   typed view (representation, endianness and layout proofs; uninitialised bytes are written before read, L3);
-  `r.address()` reads the inert start address for tables and devices. There is no way from a number to a region.
+  `r.address()` reads the inert start address for tables and devices.
+- **A computed address selects inside held authority.** `r.at(a, n) else outside` takes any address `a`, however
+  it was computed, and yields the sub-region `[a, a+n)` of `r` as a scoped borrow, or the `else` channel when the
+  span is not entirely inside `r`. The check is compiled as a comparison against `r`'s extent and is removed where
+  the compiler proves it. A number alone never yields a region: the authority is `r`, the number only chooses the
+  place.
 - Reuse and revocation follow the epochs of L1 and the quiescence rules of §4.3.
 
 ### 4.3 Address spaces and translation
@@ -234,41 +224,80 @@ console.put(byte) else timeout;
 - Registers and addresses do not normalise device protocols: the 16550 signals "room" with a set bit, the PL011
   with a clear `TXFF`. The kernel proper calls a common driver interface; the drivers live beside the platform unit.
 - MMIO and I/O ports are one syntax; the compiler emits `in`/`out` or ordered device loads/stores with the barriers
-  the device class requires. Device authority is a linear value handed out once by the platform unit at start.
-- Buffers lent to a device (`lend r to d` / `take back r`) get the generated cache maintenance of the device's
-  declared coherence (none on coherent x86 DMA; clean/invalidate by range on non-coherent AArch64/RISC-V devices).
-- **Memory shared with a running device** (descriptor rings, completion queues) is not lent: the device may write
-  it at any time. It is read only through `copy from shared (ring, slot) into r` with the same rule as guest memory
-  (B23 T2): each slot at most once per handling, validation and use on the private copy. Writing the kernel's own
-  entries uses `copy to shared`. On a platform with an IOMMU a device's DMA (bus mastering) can be enabled only
-  after its isolation group is attached (§4.12).
+  the device class requires. A device value is linear authority over its window; the windows the platform unit
+  declares are handed out once at start, taken from the device space (§4.2).
 - That a driver follows its device's protocol is program logic (GabbroProve); the device's answers are those of its
   pinned catalogue row (PERFECT-MODEL §3.3).
 
-**Devices found at run time (O26).** Most devices are not at a fixed address: PCIe BARs, devicetree and ACPI nodes,
-hot-plugged functions. Their window comes from a discovery answer, and that answer being true is a hardware or
-environment assumption either way — the compiler does not care where the number came from.
+**Device values at any address.** Most devices are not at a fixed address: PCIe BARs, devicetree and ACPI nodes,
+hot-plugged functions, windows a driver computes itself.
 
 ```gabbro
-layout nvme_regs { cap: u64 @0x00 r, cc: u32 @0x14 rw, csts: u32 @0x1C r { rdy: bit 0 }, … }
-let bar = pci.config(fn).bar(0) else absent;                 // a discovery answer: an address and a size
-let nvme = device at bar as nvme_regs else overlaps;          // a device value from that answer
+layout nvme_regs { cap: u64 @0x00 r, cc: u32 @0x14 rw, csts: u32 @0x1C r { rdy: bit 0 }, aqa: u32 @0x24 rw, asq: dma_addr @0x28 len aqa, … }
+let bar  = pci.config(fn).bar(0) else absent;                    // an address and a size, plain numbers
+let base = bar.base + queue * 0x1000;                            // free arithmetic
+let nvme = device at base len 0x4000 as nvme_regs in io else not_owned;
 ```
 
-- `device at w as L` builds a device value from a window `w` that is a **discovery answer** (a PCI configuration
-  read, an ACPI or devicetree node from the handoff regions, a bus enumeration) with the register layout `L`.
-  The provenance is checked: the window must come from such an answer, not from arithmetic on arbitrary numbers.
-  That the answer is true (the device decodes exactly that window, with that layout) is part of the device
-  contracts (named in (c)); for windows from firmware tables it is part of the firmware handoff.
-- The checker and the generated code keep memory safety independent of that assumption: the window is checked at
-  run time against the ledger, and one that overlaps RAM, the image or another live device value takes the `else`
-  channel (`overlaps`). A wrong answer can therefore make a driver talk to the wrong device, never corrupt
-  memory the program owns.
-- Assigning BARs (writing the window into the configuration space inside a bridge window the kernel owns) is
-  driver logic over the same construct; the bridge window itself is a device region of the platform unit or of
-  the firmware handoff. AML `OperationRegion`s use the same construct.
+- `device at a len n as L in io` takes any address `a` and splits the span `[a, a+n)` off the device-space region
+  `io` the code holds, as a device value with register layout `L`; a span that is not entirely inside `io` takes the
+  `else` channel. Because `io` never contains memory and splitting is linear, a device value can never overlap RAM,
+  the image or another live device value, whatever number was computed. Ending the device value returns the span.
+- A wrong address or a wrong layout makes a driver talk to the wrong device or to nothing. That is program logic and
+  can never touch memory the program owns: CPU accesses stay inside the window, and a device can write memory only
+  through DMA, which the rules below gate.
+- **Every answer of a device is an outside value.** Register reads and bytes a device wrote are validated once before
+  they are used as an index, a length, a slot, an address or a typed value (S9, A6); a wrong or hostile answer takes
+  an `else` channel and never breaks a guarantee. Registers whose read changes the device (read-to-clear, FIFO pop)
+  are declared with the access shape `consume`; the compiler never repeats, merges or speculates such a read.
+- A platform on which a device access can fault synchronously (a PCIe error reported as an abort) gives every access
+  to that device an `else fault` channel; asynchronous error reports arrive as `machine_check` or error entries (§4.4).
+- A device that disappears (surprise removal) answers arbitrary values, which the rule above already covers; its
+  lent regions return only through the protocols of the DMA rules below.
 
-**Wide and enqueued device stores (O26).**
+**DMA: device-side addresses have their own type.**
+
+```gabbro
+layout nic_desc { buf: dma_addr @0 len size, size: u32 @8, flags: u32 @12 { hw_owned: bit 31 } }
+let t = lend rx to nic;                                  // t : dma<rx, nic>
+d.buf.write(t.at(off, 2048)) else outside;               // address and length, inside rx only
+enable dma nic else unchecked;                           // bus mastering on, after the checks below
+…
+let rx = take back t from nic else quarantined;          // returns rx, or keeps it out of use forever
+```
+
+- A layout declares every field the device reads as a memory address (`dma_addr … len f`, naming the field `f` that bounds its
+  length). Such a field can only be written with a `dma<r, d>` value: `lend r to d` produces it for a region `r` the
+  code moves to device `d`, and `t.at(off, n)` selects inside `r` with the same check as §4.2. Writing a plain number
+  into a `dma_addr` field is refused; arithmetic on the offset is free.
+- `enable dma d` sets the device's bus-master control, which is a construct-managed register and cannot be written
+  otherwise. It requires: on a platform with an IOMMU, `d`'s isolation group attached to a DMA space (§4.12); without
+  an IOMMU, the device's identity read from its configuration space (or fixed by the platform unit for a
+  non-enumerable device) equals the identity of `L`'s catalogue row, and `L` declares that row's DMA fields
+  completely. A device whose DMA is not enabled issues no DMA (catalogue row of the bus), so the arbitrary values a
+  driver may write before `enable dma` cannot reach memory.
+- `take back t from d` returns `r` only after a quiescence the model accepts: the completion signal `L`'s catalogue
+  row declares for that buffer (an ownership bit, a completion entry), or bus mastering off followed by the flushing
+  read the row names, or, behind an IOMMU, the revoke-invalidate-drain protocol of §4.12. Without such a quiescence
+  (timeout, error, surprise removal) the region goes to **quarantine**: it stays out of use forever, or until a later
+  full quiescence of `d` (device reset with DMA off, or detaching its group) releases it. Quarantine needs no
+  assumption; a failure costs capacity, never safety.
+- A region taken back from a device carries no typed content: a typed view of it needs a checked decoding (L3, S9).
+  Payload buffers therefore travel without a copy (lend, take back, decode in place); only the control structures
+  below are copied.
+- Buffers lent to a device get the generated cache maintenance of the device's declared coherence (none on coherent
+  x86 DMA; clean/invalidate by range on non-coherent AArch64/RISC-V devices).
+- **Memory shared with a running device** (descriptor rings, completion queues) is not lent: the device may write it
+  at any time. It is read only through `copy from shared (ring, slot) into r` with the same rule as guest memory
+  (B23 T2): each slot at most once per handling, validation and use on the private copy. Writing the kernel's own
+  entries uses `copy to shared`. The ring region is lent once as a whole, so its `dma_addr` is a `dma` value too.
+- Peer-to-peer DMA is a `lend` of a region of another device's window (a device region is a region): the same type,
+  the same quiescence, the same quarantine.
+- Devices left with DMA running at the handoff are covered by the environment contract of the arrival state
+  (`FirmwareHandoff`: no DMA into regions handed over as free memory); on a platform with an IOMMU, the generated
+  arrival code puts every group into a blocking domain before any region is used, which removes that clause.
+
+**Wide and enqueued device stores.**
 
 ```gabbro
 layout dsa_portal { submit: [u8; 64] @0x0 w store64 }        // one 64-byte store, never torn
@@ -278,8 +307,8 @@ let v = gpu.ring.head.read128() else unsupported;            // 16-byte single-c
 ```
 
 - A register field may declare an access shape: `store64` (one 64-byte store), `enqueue64` (a 64-byte store whose
-  device answers accepted or retry), `atomic128` (a 16-byte single-copy read or write), and exact widths 8–64 as
-  today. The compiler lowers them to `MOVDIR64B`, `ENQCMD`/`ENQCMDS`, AArch64 `ST64B`/`ST64BV`/`ST64BV0`, and to
+  device answers accepted or retry), `atomic128` (a 16-byte single-copy read or write), `consume`, and exact widths
+  8–64. The compiler lowers them to `MOVDIR64B`, `ENQCMD`/`ENQCMDS`, AArch64 `ST64B`/`ST64BV`/`ST64BV0`, and to
   16-byte accesses only where the manual gives single-copy atomicity for that width and memory kind.
 - Whether a core has the instruction is decided by `cpu.caps` at run time; without it the operation takes its
   `else` channel (`unsupported`), never a torn fallback. A target that never has it refuses the shape unless the
@@ -340,17 +369,50 @@ place platform.core_arrival below 0x10_0000 aligned 4096;
   reset vector, ELF later); `LayoutOk` and the loader statement are proved from the declaration (K1). A format
   with a size limit refuses an item that does not fit (a boot sector beyond 510 bytes plus signature); a 16-bit
   boot is therefore two items: the sector loads the second stage through `bios.read_sectors` and jumps to it.
-- `make executable r as code_item on cores K` turns a written region into code authority. Preconditions: the bytes
-  equal the item the compiler emitted for this image, with its relocations applied as declared (byte and provenance
-  correspondence, checked against the image's own record); every writable alias of `r`, by a CPU mapping or a DMA
-  space, is revoked first. The generated publication: the region becomes read-only and executable in every space
-  that maps it, with the permission change flushed like §4.3; AArch64 cleans the data cache to the point of
-  unification (`dc cvau`), invalidates the instruction cache (`ic ivau`), `dsb ish`, and every core of `K` executes
-  `isb` before it runs the item; RISC-V executes `fence.i` on every hart of `K` (remote harts through IPI or the SBI
-  remote fence); x86-64 executes a serialising instruction on every core of `K` that may hold stale instructions
-  of the reused memory. There is no other way to code (O25: JIT and modules get no syntax).
+- `make executable c on cores K` turns a code value `c` into code authority. A code value pairs a written region
+  with the accepted unit it implements, and only two producers exist: the image's own record (an item the compiler
+  emitted for this image, with its relocations applied as declared) and the verified compiler inside the image
+  (below). Every writable alias of the region, by a CPU mapping or a DMA space, is revoked first. The generated
+  publication: the region becomes read-only and executable in every space that maps it, with the permission change
+  flushed like §4.3; AArch64 cleans the data cache to the point of unification (`dc cvau`), invalidates the
+  instruction cache (`ic ivau`), `dsb ish`, and every core of `K` executes `isb` before it runs the item; RISC-V
+  executes `fence.i` on every hart of `K` (remote harts through IPI or the SBI remote fence); x86-64 executes a
+  serialising instruction on every core of `K` that may hold stale instructions of the reused memory.
 
-### 4.10 Compile-time selection: `if (…) then { … } else { … }` (O24)
+**Modules loaded at run time and code generated at run time.**
+
+```gabbro
+interface block_driver { fn submit(q: queue, r: request) -> status else busy effects { … }; … }
+let m   = module.check(bytes against block_driver) else rejected;   // the in-image checker, generic
+let c   = compile(m, into code_region) else no_space;               // the in-image compiler
+let drv = load module c as block_driver on cores all;              // make executable + linear handles
+…
+unload drv else busy;                                               // handles back, grace period, code revoked
+```
+
+- A module is a unit compiled separately against an **interface**: exported and imported functions with their
+  contracts, effects, lock ranks, invariants and the regions and device values that cross it. It is shipped in the
+  checked intermediate form (the elaborated unit with its interface). `module.check` runs the generic checker of the
+  language on it inside the image, so a damaged or hostile file is refused like a wrong source; `compile` is the
+  verified compiler, a Gabbro library linked into the image; neither is a per-program certificate.
+- **Linking theorem:** a kernel accepted against interface `I` together with any set of modules each accepted
+  against `I`, loaded and unloaded in any order on any cores, is an accepted program, so the goal theorem holds for
+  every such composition. Calls across the interface go through function values with contracts at their type.
+- `load module` publishes the code (`make executable`) and returns one linear handle per exported entry; the kernel
+  stores handles, never addresses. `unload` requires every handle back, then a grace period in which every core
+  passes a quiescent point, then revokes the code region (unmap and flush, §4.3) before the region is reused; while a
+  handle is out it takes the `else busy` channel.
+- **Code generated at run time** (a JIT, a packet filter, a query compiler) follows the same path: it generates a
+  unit in the intermediate form and passes it through `module.check` and `compile`. Raw machine bytes from any other
+  source never become a code value.
+- **Foreign CPU code** (option ROMs, a firmware's video BIOS, binary drivers) runs as a guest (§4.7, §4.11) or in an
+  emulator written in Gabbro, for which the bytes are data; every device access of the emulated code goes through
+  the device values the emulator holds. Neither path gives the foreign code authority beyond what was granted.
+- **Microcode updates** are `cpu.update microcode blob else unknown_revision`: the platform names one catalogue row
+  per supported revision, and the revision field of the blob is checked against them before the update; `Hardware T`
+  then holds with the row of the active revision on each core. A blob without a row is refused.
+
+### 4.10 Compile-time selection: `if (…) then { … } else { … }`
 
 ```gabbro
 // main unit: flags with types and defaults; configurations the checker must accept
@@ -389,7 +451,7 @@ let n = if (trace) then { 4096 } else { 0 };
   carries feature flags (`smp`, `trace`) only, and architecture conditions live in the platform unit and the driver
   selection.
 
-### 4.11 Hardware virtualisation (L15, O25)
+### 4.11 Hardware virtualisation (L15)
 
 ```gabbro
 state hyp { width 64, privilege hypervisor, translation on }           // VMX root / SVM host, EL2, HS-mode
@@ -433,7 +495,7 @@ copy from vm v (guest_addr, n) into buf else fault;                    // throug
   optional exits the hypervisor wants to see. A configuration on which the unit cannot enforce the mandatory set
   is refused by `vm.new`. `v.vcpu(i, …)` gives a vCPU whose
   register file is a value: the neutral part (pc, sp, flags, width, privilege) plus the target's registers by name
-  (the register exception of O23).
+  (the register kind a platform may name, §1).
 - `enter vm v vcpu c` runs the guest until an exit and returns a neutral `vm_exit` value; the compiler generates
   entry and exit (VMLAUNCH/VMRESUME, VMRUN, `eret` to EL1 under HCR, `sret` with `hstatus.SPV`) with the saved host
   state, extended state and per-core base. On x86-64 both VMX (Intel) and SVM (AMD) are lowered; which one runs is
@@ -452,7 +514,7 @@ copy from vm v (guest_addr, n) into buf else fault;                    // throug
   termination is claimed. The unit itself is the named hardware assumption `VirtUnit` (entry, exit, mandatory
   controls, requested intercepts and stage-2 translation as the architecture manual says).
 
-### 4.12 IOMMU: device address spaces (L16, O25)
+### 4.12 IOMMU: device address spaces (L16)
 
 ```gabbro
 let io  = platform.iommu(0);                                          // VT-d, AMD-Vi, SMMUv3 or RISC-V IOMMU
@@ -462,7 +524,7 @@ attach group grp to ds ats off;                                        // every 
 map(ds, 0x1000_0000, rx_ring, rights { read, write }, kind normal) else full;
 lend rx_ring to nic;
 …
-take back rx_ring from nic else stuck;                                 // revoke, invalidate, drain; then the region
+take back rx_ring from nic else quarantined;                               // revoke, invalidate, drain; then the region
 entry dma_fault (f: dma_fault_info) { … }
 ```
 
@@ -480,16 +542,16 @@ entry dma_fault (f: dma_fault_info) { … }
 - A DMA space is a `space` whose users are a group: `map`/`unmap`/`protect`/`flush(token)`. The invalidation waits
   for completion (VT-d invalidation queue with a wait descriptor, AMD-Vi completion wait, SMMU `CMD_TLBI_*` +
   `CMD_SYNC`, RISC-V IOMMU `IOTINVAL` + `IOFENCE.C` with `PR`/`PW` set), device-side caches included where ATS is on.
-- `take back r from d else stuck` is the full protocol: the device's driver stops it from issuing new requests for
+- `take back r from d else quarantined` behind an IOMMU is the full protocol: the device's driver stops it from issuing new requests for
   `r` (program logic, proved), the mapping is revoked and made visible, the IOMMU and device-side caches are
   invalidated with completion, in-flight requests are drained (the completion ordering of the IOMMU plus the
   interconnect fence the platform declares), and only then is `r` returned. On a timeout or an error `r` stays
-  revoked and is NOT returned (`stuck`): no memory is reused while a DMA may still reach it.
+  revoked and goes to quarantine (§4.6): no memory is reused while a DMA may still reach it.
 - The table and queue formats are compiler knowledge; the platform unit names the IOMMU kind, its registers and
   addresses; discovery chooses at run time between the lowerings of one target (VT-d or AMD-Vi on x86-64).
 - Theorem: a request of an attached group reads or writes memory only inside the regions mapped in its space with
   their rights, for every DMA path covered by the `Iommu` envelope (IOMMU, interconnect and endpoints of the group).
-  For those requests the DMA part of the device contract (today `ImBereichO`) is PROVED; devices not covered keep it
+  For those requests the DMA clause of the device contract is PROVED; devices not covered keep it
   as a declared assumption. A DMA-capable device reaches an untrusted guest or VM only behind an attached group;
   otherwise the assignment is refused.
 
@@ -543,7 +605,7 @@ entry perf_overflow (o: overflow_info) { … }
 - For VMs the optional intercept set of §4.11 decides which granted registers and ports are passed through; the
   mandatory isolation controls of §4.11 can never be passed through.
 
-### 4.17 Secure worlds and the monitor (L17, O25)
+### 4.17 Secure worlds and the monitor (L17)
 
 ```gabbro
 state monitor { width 64, privilege machine, translation off }          // EL3, RISC-V M-mode
@@ -576,7 +638,7 @@ protect physical secure_ram for world secure;                           // PMP/e
   masters) that enforces the configured world partition and enters the monitor only through its declared entry;
   the configuration of the platform controllers is the image driver's proved work, not part of the assumption.
 
-### 4.18 Hard timing: bit-banging and timed device protocols (L18, O26)
+### 4.18 Hard timing: bit-banging and timed device protocols (L18)
 
 ```gabbro
 timed core within 5 us else late {                  // this core: interrupts and preemption off for the block
@@ -603,58 +665,81 @@ timed core within 5 us else late {                  // this core: interrupts and
 - A timed block that the compiler cannot bound (an unbounded loop, a call without a cost bound, a device without
   a declared latency) is refused. Bounds are per configuration; a different target or core type needs its own
   rows and is checked by compile-time selection like everything else.
-- This lifts the earlier exclusion of hardware time bounds for exactly these blocks (O26): `ClockRate` and
-  `RowTiming` are named per platform and per row, and everything outside a timed block keeps counting G steps
-  only (`ZeitAb`), with no time claim.
+- `ClockRate` and `RowTiming` are named per platform and per row, and everything outside a timed block counts G
+  steps only (`ZeitAb`), with no time claim.
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (92 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (98 constructs; each gets a G rule, an `Akzeptiert`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
 |---|---|---|
-| L1 | `split_at`, `split_pages`, `merge`, `view as`, `address()` | 5 |
-| L2 | device declaration, `device at w as L` from a discovery answer, wide and enqueued stores (`store64`, `enqueue64`, `atomic128`), `lend`, `take back`, `copy from/to shared`, device coherence and suspend-state declaration | 7 |
-| L4 | `state`, `code … in`, `jump`, `jump long`, `wait for interrupt`, `stop core`, `cpu.caps`/`cpu.has`, `cpu.cycles`, `suspend system`, `suspend core`, resume arrival | 11 |
+| L1 | `split_at`, `split_pages`, `merge`, `view as`, `address()`, `at` (selection by a computed address) | 6 |
+| L2 | device declaration, `device at a len n as L in io`, access shapes (`store64`, `enqueue64`, `atomic128`, `consume`), `lend` with `dma` values and `dma_addr` fields, `take back` with quarantine, `enable dma`, `copy from/to shared`, device coherence and suspend-state declaration | 8 |
+| L4 | `state`, `code … in`, `jump`, `jump long`, `wait for interrupt`, `stop core`, `cpu.caps`/`cpu.has`, `cpu.cycles`, `suspend system`, `suspend core`, resume arrival, `cpu.update microcode` | 12 |
 | L5 | interrupt, exception, thread-switch and first-entry frames, `per core`, `core.id`, `switch to`, `backtrace` | 8 |
 | L6 | `space.new`, `map` with kinds, `unmap` (token), `protect`, `flush(token)`, `activate` | 6 |
 | L7 | `nonmaskable`, `machine_check`, `fatal` entries, `interrupts off`, `priority at least`, `send interrupt`, `route line`, `timer.at`/`after`, `watch`, watch/break entries, `step`, `counter.start`, `perf_overflow` entry | 13 |
 | L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
-| L13 | `image`, `place`, `make executable` | 3 |
+| L13 | `image`, `place`, `make executable`, `module.check` with interfaces, `compile` in the image, `load module`/`unload` | 6 |
 | L14 | `flag`, `configurations`, `if … then` at item/statement level, at expression level | 4 |
 | L15 | `space.new_guest`, `vm.new` with mandatory controls and intercepts, `vcpu`, `enter vm`, `vm_exit`, `inject interrupt`, `copy from/to vm`, `assign device`, nested vCPU | 9 |
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
-| **sum** | | **92** |
+| **sum** | | **98** |
 
 ## 5. Typing, acceptance and the trust boundary
 
-- The checker tracks the execution state, held regions, device values, environment services and mask/priority
-  facts at every code point (a typestate). It refuses: a construct in a state that lacks it, a jump into another
-  state without `jump long`, a `jump long` whose target code or stack is not mapped in the target space, a region
-  used after it was moved, a lock or wait in a nonmaskable entry, a guest access outside §4.7, a service used after
-  it was consumed, a device through a RAM view, an unmapped or unflushed reuse, a device lent or assigned without
-  its IOMMU mapping where the platform has an IOMMU, a DMA-capable device granted to an untrusted guest or VM
-  without an attached isolation group, a device value used after resume before reinitialisation, a world switch
-  with memory not partitioned, a declared register that a construct manages, a memory kind the region or target
-  cannot realise, an entry kind the platform lacks, a device window that is not a discovery answer, a store shape the target never has (outside compile-time selection), CPU code that the compiler did not emit (option ROMs, binary drivers) at any privilege of the image, a timed block whose bound is not proved, a second copy of guest or shared-device bytes within one invocation, a fact about shared state used after a release point without re-establishing it (B23), DMA enabling before the group is attached, unsupported targets by name.
+- The checker tracks the execution state, held regions, device values, lent regions and their quarantine,
+  environment services, loaded-module handles and mask/priority facts at every code point (a typestate). It refuses:
+  a construct in a state that lacks it, a jump into another state without `jump long`, a `jump long` whose target
+  code or stack is not mapped in the target space, a region used after it was moved, a lock or wait in a nonmaskable
+  entry, a guest access outside §4.7, a service used after it was consumed, a device through a RAM view, an unmapped
+  or unflushed reuse, a device lent or assigned without its IOMMU mapping where the platform has an IOMMU, a
+  DMA-capable device granted to an untrusted guest or VM without an attached isolation group, a device value used
+  after resume before reinitialisation, a world switch with memory not partitioned, a declared register that a
+  construct manages, a memory kind the region or target cannot realise, an entry kind the platform lacks, a
+  `dma_addr` field written with anything but a `dma` value of a region lent to that device, `enable dma` without
+  the attached group (IOMMU) or without the checked identity and complete DMA fields (no IOMMU), reuse of a
+  quarantined region, a typed use of a taken-back region without decoding, a store shape the target never has
+  (outside compile-time selection), a code value from any producer but the image record and the in-image compiler,
+  `unload` with a handle still out, a timed block whose bound is not proved, a second copy of guest or
+  shared-device bytes within one invocation, a fact about shared state used after a release point without
+  re-establishing it (B23), unsupported targets by name. A computed address is never refused for its origin: it
+  is checked against the authority it selects in.
 - Every construct and generated frame accounts for all architectural effects: register and flag state, hidden stack
   traffic, privilege, translation, masks, faults and their exits, interleavings and the atomic rely. A generated
   construct is not implicitly atomic; masking is not a multicore lock.
 - Trusted base: Lean's kernel and `propext`, `Classical.choice`, `Quot.sound`. Below the model: `Hardware T` (every
-  row computes its cell — now including the 16- and 32-bit rows and the privileged rows), the hardware frame,
-  `Mmu`, `IrqDelivery` (non-maskable, debug and performance events as the manual specifies, blocking rules and
-  terminal outcomes included), `VirtUnit`, `Iommu` (an envelope of IOMMU, interconnect and endpoints), `SecureUnit`
-  (a platform envelope), `ResetState` (per processor: the state at the reset vector and at the arrival of a further
-  core), device contracts (including the truth of discovery answers; their DMA part only for requests outside the `Iommu` envelope), the memory-model reading.
+  row computes its cell, the 16- and 32-bit rows and the privileged rows included, per active microcode revision),
+  the hardware frame, `Mmu`, `IrqDelivery` (non-maskable, debug and performance events as the manual specifies,
+  blocking rules and terminal outcomes included), `VirtUnit`, `Iommu` (an envelope of IOMMU, interconnect and
+  endpoints), `SecureUnit` (a platform envelope), `ResetState` (per processor: the state at the reset vector and at
+  the arrival of a further core), device contracts, the memory-model reading. A device contract states the answers
+  of the device's registers and, only for a device outside the `Iommu` envelope, its DMA: no DMA while DMA is not
+  enabled, with DMA enabled only at addresses from its declared `dma_addr` fields within their lengths, and no DMA
+  for a buffer after the declared completion signal. Where an address came from (a configuration read, a firmware
+  table, arithmetic) is never an assumption.
   Environment: `FirmwareHandoff` (UEFI), `BiosHandoff` (16-bit loader), the firmware services of §4.8 including
-  the resume arrivals they establish, resident firmware as a selected catalogue row. For timed blocks only: `ClockRate` and `RowTiming` (§4.18). Everything else — boot, allocators,
-  page-table code, schedulers, drivers, hypervisors, monitors and provided firmware services — is software inside
-  the image and the user's logic (b).
+  the resume arrivals they establish, resident firmware as a selected catalogue row. For timed blocks only:
+  `ClockRate` and `RowTiming` (§4.18). Everything else — boot, allocators, page-table code, schedulers, drivers,
+  loaded modules, run-time generated code, emulators, hypervisors, monitors and provided firmware services — is
+  software inside the image and the user's logic (b).
+
+| What can go wrong in a driver | What carries safety | Assumption left |
+|---|---|---|
+| a computed address is wrong | `r.at`, `device at … in io` check against held authority | none |
+| a device answers garbage or vanishes | every answer validated once before use (S9, A6) | none |
+| a device writes memory by DMA | IOMMU space of its group | `Iommu` |
+| the same, without an IOMMU | `dma_addr` typing, `enable dma` identity check | the DMA clause of the device contract |
+| a device never signals completion | quarantine | none |
+| loaded or generated code | in-image checker and compiler, linking theorem | none |
+| foreign CPU code | guest or Gabbro emulator | none |
+| a microcode update | per-revision catalogue rows | `Hardware T` for the new revision |
 
 ## 6. The platform unit
 
@@ -683,51 +768,57 @@ they are not part of that measure, and neither is the choice of the discovery pa
 
 ## 7. Implementation and validation order
 
-1. Model first (PLAN-COMPILER-READY L0–L17): the neutral state of §3 and one G rule per construct, typestate
-   acceptance in `Akzeptiert`, generic preservation and an `_erfuellbar` lemma per construct (AGENTS.md §3).
-   `gabbro_ziel` stays on the standard axioms; the new assumptions (`ResetState`, `BiosHandoff`, `VirtUnit`,
-   `Iommu`, `SecureUnit`, the firmware services, resident firmware, non-maskable delivery) are the closed LOW-LEVEL
-   ASSUMPTION LIST of the `Spec.lean` header (2026-11-23); each enters premise (c) with its construct.
+1. Model first (PLAN-COMPILER-READY L0–L18): the neutral state of §3 and one G rule per construct, typestate
+   acceptance in `Akzeptiert`, generic preservation and an `_erfuellbar` lemma per construct (AGENTS.md §3), the
+   linking theorem of §4.9. `gabbro_ziel` stays on the standard axioms; the low-level assumptions (`ResetState`,
+   `BiosHandoff`, `VirtUnit`, `Iommu`, `SecureUnit`, device contracts with their DMA clause, the firmware services,
+   resident firmware, non-maskable delivery) are the closed LOW-LEVEL ASSUMPTION LIST of the `Spec.lean` header;
+   each enters premise (c) with its construct.
 2. Connection to G/GX and the no-bypass theorem: no path reaches privileged state except through these constructs.
-3. Parser/exporter/checker (L10): the constructs above; refusals by name for everything unmodelled. Assembly bodies, `prim fn`, `raw fn` and
-   `entrust` are deleted (2026-11-23), with the reserved-word refusals `N594`–`N597`. The `context<P>` surface
-   and target-binding operation functions remain excluded (no legacy). The duty rules of every construct and their
+3. Parser/exporter/checker (L10): the constructs above; refusals by name for everything unmodelled. Assembly
+   bodies, instruction strings and functions standing for one machine instruction do not exist; the reserved words
+   `asm`, `prim`, `raw` and `entrust` are refused (`N594`–`N597`). The duty rules of every construct and their
    generic bridge come with GabbroV in Gabbro (C1), complete before the duty proofs of K5 and K8.
 4. Compiler (C6, K2, K3): GIR cells and rows per construct, width-16/32 rows on x86-64, generic lowering theorems.
 5. Validation (L11): positive — reset to kernel through `jump long`, BIOS and UEFI boundaries, RAM write/read,
-   activate/flush, interrupt entry/return, NMI, second core, guest copy, environment exit; negative — forged region,
-   wraparound, stale epoch, alias, wrong state, `jump long` to unmapped code, bad stack, lock in NMI, double guest
-   fetch, service after exit, missing flush, device through RAM view, undeclared register. Virtualisation: a VM
-   booting from its own 16-bit reset with stage 2, every exit kind, interrupt injection, a passed-through device
-   behind the IOMMU; negative: guest-physical alias into host memory, device DMA outside its space, unflushed IOTLB
-   on take back, untrusted guest with a DMA device and no IOMMU, nested guest before it is modelled. Further:
-   suspend/resume with device reinitialisation, a watchpoint, a counter overflow, a backtrace from a fatal entry,
-   a port grant, a world switch to a normal-world kernel by a Gabbro PSCI/SBI monitor. Negative from the review:
-   NMI or fault in an intermediate state of `jump long` without a handler, reuse of frames before `flush(token)`, a
-   core outside the flushed set activating a revoked space, a group with a peer-to-peer path attached as isolated,
-   `take back` on timeout returning the region, `make executable` with a remaining writable alias, an intercept
-   set that drops a mandatory control, a stale device value after resume, a managed register declared in a
-   platform unit, `resume world` to an arbitrary code item, a `--flag` build outside the checked configurations.
+   activate/flush, interrupt entry/return, NMI, second core, guest copy, environment exit; a device value at a
+   computed address, a DMA round trip with and without an IOMMU, a quarantine after a timeout, a module loaded,
+   called and unloaded, run-time generated code. Negative — forged region, wraparound, stale epoch, alias, wrong
+   state, `jump long` to unmapped code, bad stack, lock in NMI, double guest fetch, service after exit, missing
+   flush, device through RAM view, undeclared register, a computed address outside the held region, a plain number
+   in a `dma_addr` field, `enable dma` with a wrong identity, reuse of a quarantined region, a typed read of a
+   taken-back buffer, raw bytes made executable, `unload` with a live handle. Virtualisation: a VM booting from its
+   own 16-bit reset with stage 2, every exit kind, interrupt injection, a passed-through device behind the IOMMU;
+   negative: guest-physical alias into host memory, device DMA outside its space, unflushed IOTLB on take back,
+   untrusted guest with a DMA device and no IOMMU, nested guest before it is modelled. Further: suspend/resume with
+   device reinitialisation, a watchpoint, a counter overflow, a backtrace from a fatal entry, a port grant, a world
+   switch to a normal-world kernel by a Gabbro PSCI/SBI monitor; negative: NMI or fault in an intermediate state of
+   `jump long` without a handler, reuse of frames before `flush(token)`, a core outside the flushed set activating
+   a revoked space, a group with a peer-to-peer path attached as isolated, `take back` on timeout returning the
+   region, `make executable` with a remaining writable alias, an intercept set that drops a mandatory control, a
+   stale device value after resume, a managed register declared in a platform unit, `resume world` to an arbitrary
+   code item, a `--flag` build outside the checked configurations.
 
 Totality claims name their domain: parsing/refusal is total over source input; certified lowering covers the
 modelled states, constructs and targets. Unsupported forms refuse; they are never silently erased.
 
-## 8. Coverage and what has no construct (2026-11-23)
+## 8. Coverage
 
 Checked against what a general-purpose kernel, a hypervisor and a firmware do. Writable with §4: boot from reset,
 BIOS loader or UEFI; memory management, demand paging, copy-on-write; translation with shootdown; interrupts, NMI,
 timers, IPIs; SMP start and stop; threads, extended state, async; user processes, system calls, signals; drivers
-for MMIO, ports and DMA; PCIe through ECAM or ports; ACPI tables and devicetree as data (an AML interpreter is
-program logic); reboot and power-off; hardware virtualisation with stage-2 translation, virtual interrupts and
-nested guests (§4.11); IOMMU spaces with PASID and interrupt remapping (§4.12); suspend and resume (§4.13); debug
-and performance units (§4.14); backtraces (§4.15); rights granted to guests (§4.16); secure worlds, the monitor
-and firmware services provided in Gabbro (§4.17); devices found at run time and wide or enqueued device stores (§4.6); bit-banging and other hard timing with proved lower and upper bounds (§4.18).
+for MMIO, ports and DMA at any address, with or without an IOMMU, zero-copy included; PCIe through ECAM or ports;
+ACPI tables and devicetree as data (an AML interpreter is program logic); reboot and power-off; modules loaded and
+unloaded at run time, JIT and other run-time generated code; option ROMs and binary drivers as guests or emulated;
+microcode updates; hardware virtualisation with stage-2 translation, virtual interrupts and nested guests (§4.11);
+IOMMU spaces with PASID and interrupt remapping (§4.12); suspend and resume (§4.13); debug and performance units
+(§4.14); backtraces (§4.15); rights granted to guests (§4.16); secure worlds, the monitor and firmware services
+provided in Gabbro (§4.17); wide or enqueued device stores (§4.6); bit-banging and other hard timing with proved
+lower and upper bounds (§4.18).
 
-Deliberately without a construct:
+Not a construct of the language:
 
-| Item | Status |
+| Item | Where it lives |
 |---|---|
-| JIT compilers, loadable kernel modules written in Gabbro | no new syntax (2026-11-23); CPU code the compiler did not emit is refused (O26). `make executable` stays the only way to code: modules are compiled with the kernel and chosen by compile-time selection, or loaded as items the same compiler emitted for this image. Code generated at run time does not become executable |
-| CPU code the compiler did not emit (option ROMs, binary-only drivers) | refused at every privilege of the image (O26). A guest or VM runs whatever code it contains anyway (that is what a guest is), so an option ROM can run inside a VM like any guest code, without support or trust from the language |
-| DRAM initialisation on real boards | not a language gap (driver logic under the reset boundary); vendor details are not public on most platforms, so the reset gate runs on emulator platforms |
-| speculation mitigations, retpolines, fences | compiler work under B17, never a user construct |
+| DRAM initialisation on real boards | driver logic under the reset boundary; vendor details are not public on most platforms, so the reset gate runs on emulator platforms |
+| speculation mitigations, retpolines, fences | compiler work under B17 |

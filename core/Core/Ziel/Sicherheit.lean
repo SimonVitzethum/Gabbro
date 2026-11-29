@@ -4,7 +4,7 @@
 
   The goal theorem of §2 already implies memory safety, invariant preservation, race freedom and TOCTOU freedom
   through the refinement of `I`. These four are stated AGAIN, directly over the implementation runs, as a safety
-  net (owner, 2026-11-24): their definitions never mention `I`, `Sim`, `Verfeinert` or `Akzeptiert`, so a mistake
+  net: their definitions never mention `I`, `Sim`, `Verfeinert` or `Akzeptiert`, so a mistake
   in the ideal meaning or in the refinement cannot hide a violation of them. Like `GabbroZielForm`, this file
   fixes the shape only; M12 states `gabbro_sicherheit : GabbroSicherheitForm R₀ S₀` over the pinned concrete
   constants, and `SicherheitNichtLeer` makes each property refutable by some run, so none is trivially true.
