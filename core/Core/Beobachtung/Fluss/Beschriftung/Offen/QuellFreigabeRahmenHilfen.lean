@@ -190,6 +190,41 @@ theorem view_freigabeSicht {l r} (h : P.rahmenSicht B l = P.rahmenSicht B r) :
     P.freigabeSicht l = P.freigabeSicht r := by
   simpa only [Fragment.rahmenSicht, codeAnyRelease, if_true] using congrArg (fun v : Rahmen => v.ausgaben) h
 
+private theorem pure_kanaele (frame : Rahmen) : (pure frame : Id Rahmen).kanaele = frame.kanaele := rfl
+
+private theorem zugriff_kanaele (z : Zugriffsform) (r : Rahmen) (gelesen : Int) :
+    (z.uebertrag r gelesen).kanaele = r.kanaele := by
+  have gebunden (ziel : Nat) (typ : Ty .value) :
+      (r.bindeGelesen ziel typ gelesen).kanaele = r.kanaele := by
+    unfold Rahmen.bindeGelesen
+    split <;> rfl
+  cases z with
+  | erwarte ziel region index erwartet typ modus =>
+    simp only [Zugriffsform.uebertrag]
+    split
+    · exact gebunden ziel typ
+    · rfl
+  | speichere _ _ _ _ => rfl
+  | veroeffentliche _ _ _ _ => rfl
+  | zaun _ => rfl
+  | lade ziel _ _ typ _ => exact gebunden ziel typ
+  | tausche ziel _ _ _ typ _ => exact gebunden ziel typ
+  | vergleicheTausche ziel _ _ _ _ typ _ => exact gebunden ziel typ
+  | holeUndAddiere ziel _ _ _ typ _ => exact gebunden ziel typ
+
+private theorem faden_kanaele (z : Fadenform) (r : Rahmen) (v : Int) :
+    (z.uebertrag r v).kanaele = r.kanaele := by
+  have gebunden (ziel : Nat) (typ : Ty .value) :
+      (r.bindeGelesen ziel typ v).kanaele = r.kanaele := by
+    unfold Rahmen.bindeGelesen
+    split <;> rfl
+  cases z with
+  | starte ziel eintritt typ uebergabe => exact gebunden ziel typ
+  | beende quelle => rfl
+  | verbinde ziel kind typ => exact gebunden ziel typ
+  | wechsle kern kind => rfl
+  | kernStart kern kind => rfl
+
 private theorem ruf_kanaele (frame : Rahmen) (name : Identifier) (sources : List (Ty .value))
     (bind : Option (Ty .value)) :
     (frame.ruf name sources bind).kanaele = frame.kanaele := by
@@ -223,6 +258,9 @@ theorem auswerten_kanaele (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
       | rfl
       | split
       | rw [ruf_kanaele]
+      | rw [pure_kanaele]
+      | exact zugriff_kanaele _ _ _
+      | exact faden_kanaele _ _ _
       | apply eintrittArgumente_kanaele
         assumption
 
