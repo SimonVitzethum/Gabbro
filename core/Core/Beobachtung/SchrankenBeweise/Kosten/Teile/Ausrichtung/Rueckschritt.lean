@@ -70,7 +70,8 @@ theorem schleifenRestZeilen_rueckkante (tail : KostenRestZeile)
       Nat.sub_self, List.singleton_append, List.getElem?_cons_zero]
     exact congrArg some atEdge
   · intro counts
-    rw [KostenRestZeile.zahle_wert, Nat.add_comm 1]
+    simp only [KostenRestZeile.zahle_wert]
+    omega
 
 /-- A known loop edge keeps both rows when relocated under a frame owner.
     The subtraction takes place inside the same part of the code. -/
