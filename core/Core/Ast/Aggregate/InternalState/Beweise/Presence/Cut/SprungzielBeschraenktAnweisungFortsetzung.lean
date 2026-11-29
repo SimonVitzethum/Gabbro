@@ -347,11 +347,15 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               : (bodyCode ++ [fn]).length ≤ bodyCode.length + 1)] at lk1
             have hidx : bodyCode.length + 1 - (bodyCode ++ [fn]).length = 0 := by
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              omega
             rw [hidx] at lk1
             have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
               simpa only [List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
-            exact ⟨by intro t ht; cases ht, by trivial⟩
+            constructor
+            · intro t ht
+              cases ht
+            · trivial
       have hres := szgDrei (a := p) (b := ft) (c := bodyCode ++ [fn] ++ [Befehl.blockEnde 1])
         (by simpa only [full, List.append_assoc] using hp)
         (by simpa only [full, List.append_assoc] using hft)
