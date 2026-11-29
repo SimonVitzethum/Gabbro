@@ -34,9 +34,8 @@ open Katalog
     (`starte`, `ende`) carry no guard, so the guard-free-fragment rule applies. -/
 private theorem trivial_akzeptiert :
     Annahme.Akzeptiert (einheitVon Plattform.x86_64 trivialUnit) := by
-  unfold einheitVon Ast.Semantik.elaborieren
-  apply Ast.Semantik.Fragment.akzeptiert_ohne_bedarf (offen := by rfl)
-  · rfl
+  refine (Ast.Semantik.fragment .unit trivialUnit).akzeptiert_ohne_bedarf .x86_64 rfl ?_ ?_
+    (offen := rfl) (namen := List.nodup_nil)
   · intro b present
     change b ∈ ([Ast.Semantik.Befehl.starte Ast.Semantik.mainName,
       Ast.Semantik.Befehl.ende] : List Ast.Semantik.Befehl) at present

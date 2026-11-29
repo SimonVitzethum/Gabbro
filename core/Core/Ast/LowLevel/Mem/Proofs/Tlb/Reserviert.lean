@@ -23,9 +23,9 @@ theorem MemFrame.TlbGedeckt.nicht_unreserviert {frame : MemFrame} (inv : frame.T
   have spaceMem : space ∈ frame.spaces := List.mem_of_getElem? found
   by_contra hne
   have htrue : frame.unreserved granule extent = true := by simpa only [Bool.not_eq_false] using hne
-  unfold MemFrame.unreserved at htrue
-  have all := List.all_eq_true.mp htrue space spaceMem
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at all
+  simp only [MemFrame.unreserved, Bool.and_eq_true] at htrue
+  have all := List.all_eq_true.mp htrue.1 space spaceMem
+  simp only [Adressraum.unreserved, Bool.and_eq_true, decide_eq_true_eq] at all
   obtain ⟨⟨_, hentries⟩, htokens⟩ := all
   rcases covered with ⟨entry, hmap, hframe⟩ | ⟨token, tmem, hcontains, hf⟩
   · unfold Adressraum.abbildung at hmap
