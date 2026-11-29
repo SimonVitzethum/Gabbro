@@ -194,10 +194,10 @@ theorem funktionenPassen_lauf (p : Fragment) (P : Plattform)
     (fun r gut dst q a => funktionenPassen_verbrauche r gut dst q a)
     (fun r gut reason => funktionenPassen_halt r gut reason)
     (fun r gut => funktionenPassen_weiter r gut)
-    (fun r gut pc => funktionenPassen_kind r gut pc) t cut
+    (fun r pc gut => funktionenPassen_kind r gut pc) t cut
   intro t s c b atCut ok head tick v
   exact funktionenPassen_uebertrag b (s.lokal c) s.regionLive v
-    (fun name ps res g skip m calls eff hb => installs t s c b atCut head tick _ _ _ _ _ _ _ hb)
+    (fun name ps res g skip m calls eff hb => installs t s c b atCut head tick name ps res g skip m calls eff hb)
     (ok c)
 
 end Gabbro.Core.Ast.InternalState
