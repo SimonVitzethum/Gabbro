@@ -217,4 +217,3 @@ public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 meta import Core.Waechter.Check
 
 #check_core
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.TermTest
