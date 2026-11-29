@@ -339,10 +339,9 @@ private theorem bindeRegion_maskiert (β : Beschriftung) (r : Rahmen) (receiver 
           simp only [hslot', hslot, hextent, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             maskiereStack_idempotent, Rahmen.halt, List.map_cons]
       | some extent =>
-          by_cases hbad : !live slot || r.borrowsRegion slot = true
+          by_cases hbad : (!live slot || r.borrowsRegion slot) = true
           · simp only [hslot', hslot, hborrowL, hextent, hbad, hborrow slot, Id.run, pure, if_true, if_false,
               Bool.false_eq_true, eq_self_iff_true, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
-            rw [hbad]
           · cases hvalue : LowLevel.RegionInitializer.value r.platform.ziel slot extent init with
             | none =>
                 simp only [hslot', hslot, hborrowL, hextent, hbad, hborrow slot, hvalue, Id.run, pure, if_true,
