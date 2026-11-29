@@ -93,7 +93,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
           (bracedBlock body).code.length := by omega
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
       simp [atRet] at lookup
-      have bEq : b = .rueckVoid := Option.some.inj lookup.symm
+      have bEq : b = .rueckVoid := lookup
       subst b
       exact False.elim ((by decide : kostenTaktart (.rueckVoid : Befehl) ≠ .schleifenTest) art)
 
@@ -157,9 +157,9 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               simp only [kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
       have ret' : LoopTestSupplyOrt
-          (pc + (measurePrologue measure).code.length + (bracedBlock body).code.length)
+          (pc + ((measurePrologue measure).code ++ (bracedBlock body).code).length)
           [.rueckVoid] [some (KostenRestOrt.mk (some name) returnRow)] [] := by
-        simpa only [Nat.add_assoc, seamLen] using ret
+        simpa only [List.length_append, Nat.add_assoc, seamLen] using ret
       have m1 := LoopTestSupplyOrt.append (tailPlaces :=
         bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
       have total := LoopTestSupplyOrt.append
