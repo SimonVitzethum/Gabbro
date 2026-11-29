@@ -44,9 +44,13 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
     gespeichertesRestbudget, Option.bind_eq_bind, Option.bind_some, Option.bind_none,
     Option.join, Option.pure_def, id_eq, Nat.zero_add]
   cases hbudget : kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) with
-  | none => contradiction
+  | none =>
+      rw [hbudget]
+      simp only [Option.bind_none]
   | some v =>
-      refine ⟨v, hbudget, ?_⟩
+      rw [hbudget]
+      simp only [Option.bind_some, Option.some.injEq]
+      refine ⟨v, rfl, ?_⟩
       have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
         (table := derived) (main := main) computed found (counts := fun _ => none)
       rw [entryEq] at bound
