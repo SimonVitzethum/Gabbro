@@ -130,12 +130,13 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       rw [← hc]
       have hs' : oracle call.name (fragmentKosten (callCode call none)) = some c := by
         simpa only [schaetzeStmt] using hs
-      have hlen : (stmt (Stmt.directCall call)).code.length ≤ c := by
+      have hlen : (stmt _).code.length ≤ c := by
         simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
           (oracleBound call.name (fragmentKosten (callCode call none)) c hs')
-      rw [← Nat.sub_add_cancel hlen]
-      exact UnterProfilFest.vor tail (c - (stmt (Stmt.directCall call)).code.length)
-        (stmt (Stmt.directCall call)).code.length
+      refine UnterProfilFest.mono
+        (UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length) ?_ rfl
+      simp only [KostenRestZeile.zahle]
+      omega
   | .bindDirect name ordinary written valid call => by
       simp only [stmtRestProfil] at profile
       obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -144,13 +145,13 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       rw [← hc]
       have hs' : oracle call.name (fragmentKosten (callCode call (some written.type))) = some c := by
         simpa only [schaetzeStmt] using hs
-      have hlen : (stmt (Stmt.bindDirect name ordinary written valid call)).code.length ≤ c := by
+      have hlen : (stmt _).code.length ≤ c := by
         simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
           (oracleBound call.name (fragmentKosten (callCode call (some written.type))) c hs')
-      rw [← Nat.sub_add_cancel hlen]
-      exact UnterProfilFest.vor tail
-        (c - (stmt (Stmt.bindDirect name ordinary written valid call)).code.length)
-        (stmt (Stmt.bindDirect name ordinary written valid call)).code.length
+      refine UnterProfilFest.mono
+        (UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length) ?_ rfl
+      simp only [KostenRestZeile.zahle]
+      omega
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
     .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
     .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. |
@@ -162,8 +163,10 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       rw [← hc]
       have hlen : (stmt _).code.length ≤ c := by
         simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj hs)
-      rw [← Nat.sub_add_cancel hlen]
-      exact UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length
+      refine UnterProfilFest.mono
+        (UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length) ?_ rfl
+      simp only [KostenRestZeile.zahle]
+      omega
 
 theorem blockRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
