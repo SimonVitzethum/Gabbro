@@ -22,7 +22,8 @@ theorem Ausdruckscode.keinDefiniere {code : List Befehl} (h : Ausdruckscode code
     cases funEq
   · have stopEq := congrArg Rahmen.stopp stopped
     rw [hb] at stopEq
-    simp only [Befehl.auswerten, Rahmen.halt, Option.some.injEq, reduceCtorEq, false_and] at stopEq
+    simp only [Befehl.auswerten, Rahmen.start, Rahmen.halt, Option.some.injEq,
+      reduceCtorEq, false_and] at stopEq
 
 
 end Gabbro.Core.Beobachtung
