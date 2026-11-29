@@ -39,6 +39,7 @@ theorem nach_stimmt (b : Befehl) (c : Kontext) {s s' : Zustand}
   · change s.status c = s'.status c
     exact h.1
   · rw [h.2, hregion]
+    simp only [Function.update_self]
 
 /-- The machine effect of a step changes machine fields only. Status and local state of every
     context, in particular of `c`, come from the frame state `u`. -/
