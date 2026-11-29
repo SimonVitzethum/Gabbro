@@ -129,26 +129,29 @@ private theorem tupleBindingsSourceTyAux : ∀ (names : List (Option Identifier)
     (types : List (Ty .value)), (∀ ty ∈ types, SourceTy ty) →
     ∀ b : Binding, b ∈ ((names.zip types).filterMap fun (name, ty) =>
         name.map fun id => (⟨id, ty, false, false, false⟩ : Binding)) → SourceTy b.type := by
-  intro names
-  induction names with
-  | nil =>
-      intro types clean b mem
-      cases types <;> simp only [List.zip, List.filterMap_nil] at mem <;> cases mem
-  | cons name names ih =>
-      intro types clean b mem
-      cases types with
-      | nil => simp only [List.zip, List.filterMap_nil] at mem; cases mem
-      | cons ty types =>
-          cases name with
-          | none =>
-              simp only [List.zip_cons_cons, List.filterMap_cons, Option.map_none] at mem
-              exact ih types (by intro t m; exact clean t (List.mem_cons_of_mem ty m)) b mem
-          | some id =>
-              simp only [List.zip_cons_cons, List.filterMap_cons, Option.map_some] at mem
-              rcases mem with equal | mem
-              · subst b
-                exact clean ty (List.mem_cons_self : ty ∈ ty :: types)
-              · exact ih types (by intro t m; exact clean t (List.mem_cons_of_mem ty m)) b mem
+  intro names types clean b member
+  rw [List.mem_filterMap] at member
+  obtain ⟨pair, pairMem, mapped⟩ := member
+  rcases pair with ⟨name, ty⟩
+  have tyMem : ty ∈ types := by
+    induction names generalizing types with
+    | nil => simp only [List.zip] at pairMem; cases pairMem
+    | cons n ns ih =>
+        cases types with
+        | nil => simp only [List.zip] at pairMem; cases pairMem
+        | cons t ts =>
+            simp only [List.zip_cons_cons, List.mem_cons] at pairMem
+            rcases pairMem with equal | mem
+            · have eqTy : ty = t := (Prod.mk.inj equal).2
+              subst ty
+              exact List.mem_cons_self
+            · exact ih ts mem
+  cases name with
+  | none => simp only [Option.map_none] at mapped; cases mapped
+  | some id =>
+      simp only [Option.map_some, Option.some.injEq] at mapped
+      subst b
+      exact clean ty tyMem
 
 private theorem stmtSauber_keinRufe {result before after} (tree : Stmt result before after)
     (afterClean : ScopeSourceTy before → ScopeSourceTy after)
@@ -159,6 +162,14 @@ private theorem stmtSauber_keinRufe {result before after} (tree : Stmt result be
     rw [← emptySites]
     exact stmt_rufe_herkunft tree
   exact rufeSauber_of_ausQuelleLeer provenance
+
+private theorem indexOptionTypeSourceTy (count : Nat) : SourceTy (indexOptionType count) := by
+  simp only [indexOptionType, SourceTy]
+  constructor
+  · intro suffix same
+    cases same
+  · simp only [variantLayout, indexType, SourceTy, Option.getD_some, Option.getD_none]
+    exact ⟨trivial, trivial, trivial⟩
 
 private theorem regionInitializerSourceTy (initializer : RegionInitializer) :
     SourceTy initializer.type := by
@@ -262,7 +273,6 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
       exact stmtSauber_keinRufe (Stmt.tupleBind pattern annotation checked value)
         (by
           intro tailClean b member
-          change ∀ binding ∈ (pattern.bindings _ ++ before), SourceTy binding.type at member
           rw [List.mem_append] at member
           rcases member with member | member
           · rw [TuplePattern.bindings, List.mem_reverse] at member
@@ -293,7 +303,7 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
       · exact armsSource
   | letOption mutable name ordinary carrier resolved value =>
       exact stmtSauber_keinRufe (Stmt.letOption mutable name ordinary carrier resolved value)
-        (fun tailClean => consScopeSourceTy (by simp only [indexOptionType, SourceTy]) tailClean)
+        (fun tailClean => consScopeSourceTy (indexOptionTypeSourceTy _) tailClean)
         rfl clean
   | retOption declared value =>
       exact stmtSauber_keinRufe (Stmt.retOption declared value)
@@ -322,7 +332,8 @@ theorem stmtSauber {result before after} (tree : Stmt result before after)
         (fun tailClean => consScopeSourceTy (by simp only [narrowBinding, SourceTy]) tailClean)
         rfl clean
 
-termination_by structural tree
+termination_by sizeOf tree
+decreasing_by simp_wf
 
 theorem blockSauber {result before after} (tree : Block result before after)
     (clean : ScopeSourceTy before) : ScopeSourceTy after ∧ RufeSauber (block tree).code := by
@@ -335,7 +346,8 @@ theorem blockSauber {result before after} (tree : Block result before after)
       rw [block, RufeSauber.fragment_iff]
       exact ⟨firstResult.2, restResult.2⟩
 
-termination_by structural tree
+termination_by sizeOf tree
+decreasing_by simp_wf
 
 theorem bracedSauber {result before} (tree : BracedBlock result before)
     (clean : ScopeSourceTy before) : RufeSauber (bracedBlock tree).code := by
@@ -345,7 +357,8 @@ theorem bracedSauber {result before} (tree : BracedBlock result before)
       rw [bracedBlock, RufeSauber.fragment_iff]
       exact ⟨bodyResult.2, singleRufeSauber _ (by intro n a b h; cases h)⟩
 
-termination_by structural tree
+termination_by sizeOf tree
+decreasing_by simp_wf
 
 theorem armsSauber {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads)
@@ -382,7 +395,8 @@ theorem armsSauber {result scope allowed labels payloads}
   | wildcard body nonempty shape =>
       rw [variantArms]
       exact bracedSauber body clean
-termination_by structural tree
+termination_by sizeOf tree
+decreasing_by simp_wf
 end
 
 end Gabbro.Core.Beobachtung
