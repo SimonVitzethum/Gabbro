@@ -91,6 +91,9 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
         have lk : [Befehl.starte mainName, Befehl.ende][0]? = some b := by
           rw [List.getElem?_append_right
             (by simp only [unitBody, Fragment.leer, List.append_nil, hlen]; omega)] at lookup
+          have hlenPre : (pre ++ (unitBody UnitBody.done).code).length = off := by
+            simp only [unitBody, Fragment.leer, List.append_nil, hlen]
+          rw [hlenPre] at lookup
           simpa only [Nat.sub_self] using lookup
         simp only [List.getElem?_cons_zero, Option.some.injEq] at lk
         intro name ps res g skip m calls eff hEq
@@ -101,6 +104,9 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
         have lk : [Befehl.starte mainName, Befehl.ende][1]? = some b := by
           rw [List.getElem?_append_right
             (by simp only [unitBody, Fragment.leer, List.append_nil, hlen]; omega)] at lookup
+          have hlenPre : (pre ++ (unitBody UnitBody.done).code).length = off := by
+            simp only [unitBody, Fragment.leer, List.append_nil, hlen]
+          rw [hlenPre] at lookup
           simpa only [Nat.add_sub_cancel_left] using lookup
         simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lk
         intro name ps res g skip m calls eff hEq
