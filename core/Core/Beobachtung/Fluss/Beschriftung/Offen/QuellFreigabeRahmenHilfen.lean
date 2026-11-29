@@ -190,7 +190,12 @@ theorem view_freigabeSicht {l r} (h : P.rahmenSicht B l = P.rahmenSicht B r) :
     P.freigabeSicht l = P.freigabeSicht r := by
   simpa only [Fragment.rahmenSicht, codeAnyRelease, if_true] using congrArg (fun v : Rahmen => v.ausgaben) h
 
+theorem auswerten_kanaele (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
+    (b.auswerten r live).kanaele = r.kanaele := by
+  cases b <;> rfl
+
 theorem view_eq {a b : Rahmen}
+    (hkan : a.kanaele = b.kanaele)
     (hpc : a.pc = b.pc) (htemp : a.temp = b.temp)
     (hlok : maskiereLokal (B.lokal a.pc) 0 a.lokale = maskiereLokal (B.lokal b.pc) 0 b.lokale)
     (hrueck : a.rueckgabe = b.rueckgabe) (hstopp : a.stopp = b.stopp)
@@ -205,7 +210,7 @@ theorem view_eq {a b : Rahmen}
     simpa only [hpc] using hlok
   unfold Fragment.rahmenSicht
   congr 1 <;> simp only [Rahmen.sicht, tempPub, ergebnisPub, if_true, codeAnyRelease, hpc, htemp,
-    hlok', hrueck, hstopp, hzaehler, hob, hglob, hfun, hfort, hfunk, hmass, harr, hplat, henv, hF]
+    hlok', hrueck, hstopp, hzaehler, hob, hglob, hfun, hfort, hfunk, hmass, harr, hplat, henv, hF, hkan]
 
 def journal (r : Rahmen) : List (Ausgabe Int) :=
   (r.ausgaben.filter P.journalEntry).map P.journalSicht
