@@ -15,7 +15,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 def OracleTraegt (o₁ o₂ : Identifier → Nat → Option Nat) : Prop :=
   ∀ name cost, (o₁ name cost).isSome = true → (o₂ name cost).isSome = true
 
-theorem option_ist_some_zeuge {α} {x : Option α} (h : x.isSome = true) : ∃ v, x = some v := by
+theorem option_isSome_exists {α} {x : Option α} (h : x.isSome = true) : ∃ v, x = some v := by
   cases x with
   | none => cases h
   | some v => exact ⟨v, rfl⟩
@@ -33,7 +33,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     cases hb : schaetzeBracedBlock o₁ body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, Bool.false_eq_true] at success; cases success
     | some b =>
-      obtain ⟨b', hb'⟩ := option_ist_some_zeuge
+      obtain ⟨b', hb'⟩ := option_isSome_exists
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hb']
       rfl
@@ -43,7 +43,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     cases hb : schaetzeBracedBlock o₁ body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, Bool.false_eq_true] at success; cases success
     | some b =>
-      obtain ⟨b', hb'⟩ := option_ist_some_zeuge
+      obtain ⟨b', hb'⟩ := option_isSome_exists
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hb']
       rfl
@@ -59,9 +59,9 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
           Bool.false_eq_true] at success
         cases success
       | some n =>
-        obtain ⟨y', hy'⟩ := option_ist_some_zeuge
+        obtain ⟨y', hy'⟩ := option_isSome_exists
           (schaetzeBracedBlock_isSome_erhaelt h yes (by rw [hy]; rfl))
-        obtain ⟨n', hn'⟩ := option_ist_some_zeuge
+        obtain ⟨n', hn'⟩ := option_isSome_exists
           (schaetzeBracedBlock_isSome_erhaelt h no (by rw [hn]; rfl))
         rw [hy', hn']
         rfl
@@ -71,7 +71,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     cases ha : schaetzeArme o₁ arms with
     | none => simp only [ha, Option.bind_eq_bind, Option.bind_none, Bool.false_eq_true] at success; cases success
     | some a =>
-      obtain ⟨a', ha'⟩ := option_ist_some_zeuge
+      obtain ⟨a', ha'⟩ := option_isSome_exists
         (schaetzeArme_isSome_erhaelt h arms (by rw [ha]; rfl))
       rw [ha']
       rfl
@@ -113,9 +113,9 @@ theorem schaetzeBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option 
           Bool.false_eq_true] at success
         cases success
       | some r =>
-        obtain ⟨f', hf'⟩ := option_ist_some_zeuge
+        obtain ⟨f', hf'⟩ := option_isSome_exists
           (schaetzeStmt_isSome_erhaelt h first (by rw [hf]; rfl))
-        obtain ⟨r', hr'⟩ := option_ist_some_zeuge
+        obtain ⟨r', hr'⟩ := option_isSome_exists
           (schaetzeBlock_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hf', hr']
         rfl
@@ -132,7 +132,7 @@ theorem schaetzeBracedBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → O
     cases hb : schaetzeBlock o₁ body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, Bool.false_eq_true] at success; cases success
     | some s =>
-      obtain ⟨s', hs'⟩ := option_ist_some_zeuge
+      obtain ⟨s', hs'⟩ := option_isSome_exists
         (schaetzeBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hs']
       rfl
@@ -151,7 +151,7 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     cases hb : schaetzeBracedBlock o₁ body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, Bool.false_eq_true] at success; cases success
     | some b =>
-      obtain ⟨b', hb'⟩ := option_ist_some_zeuge
+      obtain ⟨b', hb'⟩ := option_isSome_exists
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       cases hr : schaetzeArme o₁ rest with
       | none =>
@@ -159,7 +159,7 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
           Bool.false_eq_true] at success
         cases success
       | some r =>
-        obtain ⟨r', hr'⟩ := option_ist_some_zeuge
+        obtain ⟨r', hr'⟩ := option_isSome_exists
           (schaetzeArme_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hb', hr']
         rfl
@@ -169,7 +169,7 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     cases hb : schaetzeBracedBlock o₁ body with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, Bool.false_eq_true] at success; cases success
     | some b =>
-      obtain ⟨b', hb'⟩ := option_ist_some_zeuge
+      obtain ⟨b', hb'⟩ := option_isSome_exists
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       cases hr : schaetzeArme o₁ rest with
       | none =>
@@ -177,7 +177,7 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
           Bool.false_eq_true] at success
         cases success
       | some r =>
-        obtain ⟨r', hr'⟩ := option_ist_some_zeuge
+        obtain ⟨r', hr'⟩ := option_isSome_exists
           (schaetzeArme_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hb', hr']
         rfl
