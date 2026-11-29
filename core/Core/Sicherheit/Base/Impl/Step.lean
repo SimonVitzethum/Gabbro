@@ -58,6 +58,12 @@ def recordTypes {scope : Scope} {name : List Char} {labels : List Identifier}
 def exprBool {scope : Scope} (env : Umgebung scope) (expression : Expr scope .bool) : Bool :=
   expression.wert env
 
+/-- The carrier count of an option initializer. -/
+def initializerCount {scope : Scope} {count : Nat} (_value : OptionInitializer scope count) : Nat := count
+
+/-- The carrier count of an option-valued expression. -/
+def optionCountOf {scope : Scope} {count : Nat} (_value : Expr scope (indexOptionType count)) : Nat := count
+
 /-- Build the continuation that runs a block and then its outer continuation. -/
 def restCont {result : Option (Ty .value)} {before after : Scope}
     (block : BBlock result before after) (outerRest : BCont after) : BCont before :=
@@ -125,10 +131,10 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
       | some payload =>
           match someBranch with
           | .braces block =>
-              let extended := Umgebung.erweitere env
-                (⟨binder, indexType _, false, false, false⟩ : Binding) payload
-              let below := BCont.cons
-                (BFrame.braced [⟨binder, indexType _, false, false, false⟩] rfl)
+              let count := optionCountOf value
+              let binding : Binding := ⟨binder, indexType count, false, false, false⟩
+              let extended := Umgebung.erweitere env binding payload
+              let below := BCont.cons (BFrame.braced [binding] (by rfl))
                 (restCont rest outerRest)
               enterBraced block below extended .running functions
       | none =>
@@ -172,15 +178,16 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
       some (mk env (restCont rest outerRest) (.done (some ⟨_, widened⟩)) functions)
   | .returnVoid _ =>
       some (mk env (restCont rest outerRest) (.done none) functions)
-  | .break _ => some (mk env outerRest (.held (.ueberlauf none)) functions)
+  | .break _ => some (mk env (restCont rest outerRest) (.held (.ueberlauf none)) functions)
   | .letTuple pattern _ _ value =>
       let slots := tupleNamedSlots pattern (tupleTypes value) (value.wert env)
       match prependSlots env slots (pattern.bindings (tupleTypes value)) with
-      | none => some (mk env outerRest (.held .ungueltigerWert) functions)
+      | none => some (mk env (restCont rest outerRest) (.held .ungueltigerWert) functions)
       | some extended => advance extended rest outerRest .running functions
   | .letOption mutable name _ _ _ initializer =>
-      let binding : Binding := ⟨name, indexOptionType _, mutable, false, false⟩
-      let value : Wert (indexOptionType _) :=
+      let count := initializerCount initializer
+      let binding : Binding := ⟨name, indexOptionType count, mutable, false, false⟩
+      let value : Wert (indexOptionType count) :=
         match initializer with
         | .absent => optionAbsent
         | .present expression fits =>
@@ -198,7 +205,7 @@ def stepStmt {result : Option (Ty .value)} {before middle after : Scope}
       .running functions
   | .core form => stepCore env functions form rest outerRest
   | .memory _ | .concurrency _ | .external _ | .security _ =>
-      some (halt env (restCont rest outerRest) functions .ungueltigerWert)
+      some (mk env (restCont rest outerRest) (.held .ungueltigerWert) functions)
 
 /-- One step of the current block. -/
 def stepBlock {result : Option (Ty .value)} {before after : Scope}
