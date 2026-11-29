@@ -157,8 +157,19 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         have hp := szgExprPositiv 0 condition
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
-      apply szgKontext hhead hcondPos hno
-      · intro t ht
+      have hz : ∀ t ∈ schnittSprungZiele (Befehl.springe (noCode.length + 1))
+          (cond ++ [Befehl.springeWenn 0 false (yesCode.length + 2)]).length,
+          t ≤ ((cond ++ [Befehl.springeWenn 0 false (yesCode.length + 2)]) ++
+            [Befehl.springe (noCode.length + 1)] ++ noCode).length := by
+        intro t ht
+        simp only [schnittSprungZiele, List.mem_singleton] at ht
+        subst t
+        dsimp only [cond, yesCode, noCode]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+      have hres := szgKontext hhead hcondPos hno hz (by simp only [schnittRueckDistanz])
+      simpa only [List.append_assoc, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code] using hres
         simp only [schnittSprungZiele, List.mem_singleton] at ht
         subst t
         dsimp only [cond, yesCode, noCode]
@@ -279,10 +290,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       have hp0 : schnittZieleBeschraenkt p := by dsimp only [p]; exact szgAppend hend hfa
       have hp : ∀ i cmd, p[i]? = some cmd →
           (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        szgRelativ (a := p) (full := full) (off := 0) (by
-          dsimp only [full]
-          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          omega) hp0
+        by simpa only [Nat.zero_add] using
+          (szgRelativ (a := p) (full := full) (off := 0) (by
+            dsimp only [full]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega) hp0)
       have hft : (∀ t ∈ schnittSprungZiele ft p.length, t ≤ full.length) ∧
           schnittRueckDistanz ft p.length := by
         constructor
