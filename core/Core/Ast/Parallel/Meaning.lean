@@ -103,8 +103,9 @@ theorem parallelRunEnd (s : ParallelState) (ws : List ParallelStep)
         rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
         simp [parallelEndValue, applyParallelStep, hloc, hfindTail, hfindCons]
       · have hbool : (w.loc == loc) = false := by simpa [hloc]
+        have hloc' : loc ≠ w.loc := by intro eq; exact hloc eq.symm
         rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
-        simp [parallelEndValue, applyParallelStep, hloc, hbool]
+        simp [parallelEndValue, applyParallelStep, hloc, hbool, hloc']
 
 /-- The diamond lemma: two steps writing distinct cells commute, so a step of one branch can be
     swapped past a step of another without changing the state. -/
