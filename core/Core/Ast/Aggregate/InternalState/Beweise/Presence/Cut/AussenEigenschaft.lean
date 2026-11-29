@@ -254,8 +254,9 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
     have ht' : t ∈ schnittSprungZiele cmd ((n + a.code.length) + j) := by
       have eqpos : n + i = (n + a.code.length) + j := by omega
       simpa only [eqpos] using ht
-    simpa only [CutFragment.code_anhaengen, List.length_append] using
-      hbc (n + a.code.length) j cmd t inB ht' hfreiB s hs
+    have hout := hbc (n + a.code.length) j cmd t inB ht' hfreiB s hs
+    simp only [CutFragment.code_anhaengen, List.length_append]
+    omega
 
 /-- The invariant carried through elaboration. Back-edge validity is handled
     where it is needed, at the concrete append site, so the invariant itself is
