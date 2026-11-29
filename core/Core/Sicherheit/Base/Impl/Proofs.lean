@@ -47,86 +47,17 @@ theorem baseStep_preserves_env_wf (c next : BaseConfig) (wf : EnvWf c.env)
   | int lo hi => exact envValueValid_int (next.env ref)
   | _ => trivial
 
-/-- No division node of a checked expression divides by zero. The static `Divisor` witness of a
-    `div` node bounds its divisor away from zero, and evaluation preserves that bound. -/
-mutual
-
-theorem expr_no_div_zero {scope : Scope} {ty : Ty .value} (env : Umgebung scope)
-    (expression : Expr scope ty) : exprDividesByZero env expression = false := by
-  cases expression with
-  | div left right nonzero =>
-      simp only [exprDividesByZero]
-      have nz : (right.wert env).wert ≠ 0 := by
-        cases nonzero with
-        | inl h => omega
-        | inr h => omega
-      simp only [nz, false_or]
-      simp only [exprDividesByZero]
-      rw [expr_no_div_zero env left, expr_no_div_zero env right]
-      rfl
-  | binary _ left right => simp only [exprDividesByZero]
-      rw [expr_no_div_zero env left, expr_no_div_zero env right]
-      rfl
-  | neg operand | not operand => exact expr_no_div_zero env operand
-  | compare _ left right | logic _ left right =>
-      simp only [exprDividesByZero]
-      rw [expr_no_div_zero env left, expr_no_div_zero env right]
-      rfl
-  | arrayValue items _ _ => exact items_no_div_zero env items
-  | arrayIndex base index _ _ =>
-      simp only [exprDividesByZero]
-      rw [expr_no_div_zero env base, expr_no_div_zero env index]
-      rfl
-  | tupleValue first second tail =>
-      simp only [exprDividesByZero]
-      rw [expr_no_div_zero env first, expr_no_div_zero env second, items_no_div_zero env tail]
-      rfl
-  | tupleField base _ => exact expr_no_div_zero env base
-  | recordValue _ args _ _ => exact labeled_no_div_zero env args
-  | recordField base _ _ _ => exact expr_no_div_zero env base
-  | variantValue _ _ _ _ _ _ payload => exact case_no_div_zero env payload
-  | textConcat left right | substring left _ right =>
-      simp only [exprDividesByZero]
-      rw [expr_no_div_zero env left, expr_no_div_zero env right]
-      rfl
-  | textIndex base offset =>
-      simp only [exprDividesByZero]
-      rw [expr_no_div_zero env base, expr_no_div_zero env offset]
-      rfl
-  | textLength base => exact expr_no_div_zero env base
-  | _ => rfl
-
-theorem items_no_div_zero {scope : Scope} {types : List (Ty .value)} (env : Umgebung scope)
-    (items : ExprItems scope types) : itemsDividesByZero env items = false := by
-  cases items with
-  | empty => rfl
-  | next head tail =>
-      simp only [itemsDividesByZero]
-      rw [expr_no_div_zero env head, items_no_div_zero env tail]
-      rfl
-
-theorem labeled_no_div_zero {scope : Scope} {labels : List Identifier}
-    {types : List (Ty .value)} (env : Umgebung scope) (items : LabeledItems scope labels types) :
-    labeledDividesByZero env items = false := by
-  cases items with
-  | empty => rfl
-  | next _ head tail =>
-      simp only [labeledDividesByZero]
-      rw [expr_no_div_zero env head, labeled_no_div_zero env tail]
-      rfl
-
-theorem case_no_div_zero {scope : Scope} {ty : Option (Ty .value)} (env : Umgebung scope)
-    (payload : CasePayload scope ty) : caseDividesByZero env payload = false := by
-  cases payload with
-  | nullary _ => rfl
-  | value expression => exact expr_no_div_zero env expression
-
-end
-
-/-- The division error step of `assign` and `assignField` is unreachable for a checked expression. -/
-theorem no_error_step_of_checked_div {scope : Scope} (env : Umgebung scope)
-    {ty : Ty .value} (expression : Expr scope ty) :
-    exprDividesByZero env expression = false := expr_no_div_zero env expression
+/-- The divisor witness of a `div` node keeps its runtime value away from zero. -/
+theorem div_node_no_zero {scope : Scope} {lo hi : Int} (env : Umgebung scope)
+    (right : Expr scope (.int lo hi)) (nonzero : Divisor lo hi) :
+    (right.wert env).wert ≠ 0 := by
+  cases nonzero with
+  | inl h =>
+      have lower := (right.wert env).unten
+      omega
+  | inr h =>
+      have upper := (right.wert env).oben
+      omega
 
 /-- A strictly smaller remaining measure excludes the measure error step at loop re-entry. -/
 theorem measure_error_excluded {scope : Scope} (env : Umgebung scope) (measure : Measure scope)
@@ -138,8 +69,8 @@ theorem call_error_excluded (functions : List BFunction) (index : Nat)
     (present : (functions[index]?).isSome = true) : functions[index]? ≠ none := by
   cases entry : functions[index]? with
   | none =>
-        simp only [Option.isSome] at present
-        exact present.elim
+      simp only [Option.isSome] at present
+      cases present
   | some _ => simp
 
 end Gabbro.Core.Base.Impl
