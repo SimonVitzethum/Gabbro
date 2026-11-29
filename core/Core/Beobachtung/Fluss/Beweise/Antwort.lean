@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.Fluss.Fragment
+public import Core.Ast.Semantik.Runtime.Klasse.Beweise.FrageLaeufe
 
 @[expose] public section
 
@@ -20,14 +21,17 @@ abbrev AntwortZustand := Ast.Semantik.Zustand
 abbrev AntwortPlan := Ast.Semantik.Plan
 abbrev AntwortSpur := SchrittWahl PUnit × SchrittSpur Ast.Semantik.Zelle Int
 
-/-- The action of every context step of a canonical fragment is still (internal or a lifecycle action):
-    a `Befehl` never issues a question. -/
+/-- The action of every context step of a run of a canonical fragment is still (internal or a
+    lifecycle action): no run state grants any outside authority, so every source question takes
+    the refusal branch and no step ever issues a question. -/
 theorem antwort_kontext_still {p : Fragment} (plattform : Plattform)
-    {c : Kontext} {s u : AntwortZustand} {w : PUnit} {plan : AntwortPlan}
+    {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
+    (lauf : Laeufe (p.einheit plattform) h ρ)
+    {t : Nat} {c : Kontext} {s u : AntwortZustand} {w : PUnit} {plan : AntwortPlan}
+    (atS : ρ.zeit.zustand t = some s)
     (regel : (p.einheit plattform).system.ImplSchritt c s w [plan] u) :
     plan.aktion.Still := by
-  obtain ⟨i, _, impl⟩ := regel
-  exact i.regel_aktion_still rfl impl
+  exact fragment_aktion_still_lauf p plattform lauf t c s w plan u atS regel
 
 /-- A form action other than a question leaves the pending-question ledger unchanged. -/
 theorem antwort_fuehrt_aus_fragen_leer {p : Fragment} (plattform : Plattform)
@@ -43,16 +47,18 @@ theorem antwort_fuehrt_aus_fragen_leer {p : Fragment} (plattform : Plattform)
       change u.fragen = []
       exact uLeer
 
-/-- A machine step from a canonical fragment never creates a pending question. -/
+/-- A machine step from a run of a canonical fragment never creates a pending question. -/
 theorem antwort_schritt_fragen {p : Fragment} (plattform : Plattform)
-    {hw : HwLauf} {t : Nat} {s s' : AntwortZustand} {spur : AntwortSpur}
+    {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
+    (lauf : Laeufe (p.einheit plattform) h ρ)
+    {t : Nat} {s s' : AntwortZustand} {spur : AntwortSpur}
+    (atS : ρ.zeit.zustand t = some s)
     (step : ImplSchritt (p.einheit plattform).einrichtung (p.einheit plattform).system
-                        (p.einheit plattform).katalog hw t s spur s')
+                        (p.einheit plattform).katalog ρ.hw t s spur s')
     (leer : s.fragen = []) : s'.fragen = [] := by
   cases step with
   | kontext _ _ regel aus =>
-      obtain ⟨i, _, impl⟩ := regel
-      have still := i.regel_aktion_still rfl impl
+      have still := antwort_kontext_still plattform lauf atS regel
       obtain ⟨frame, _, _, _, aktion, _, s'Eq⟩ := aus
       have vLeer := antwort_fuehrt_aus_fragen_leer plattform aktion
         (frame.fragen.trans leer) (fun q h => by rw [h] at still; exact False.elim still)
@@ -75,7 +81,7 @@ theorem antwort_schritt_fragen {p : Fragment} (plattform : Plattform)
       change s.fragen = []
       exact leer
 
-/-- By induction over the cuts, a canonical-fragment run has no pending question at any cut
+/-- By induction over the cuts, a run of a canonical fragment has no pending question at any cut
     whose implementation state is loaded. -/
 theorem antwort_fragen_leer (p : Fragment) (plattform : Plattform)
     {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
@@ -112,7 +118,7 @@ theorem antwort_fragen_leer (p : Fragment) (plattform : Plattform)
                   rw [after] at step
                   cases step with
                   | schritt impl =>
-                      exact antwort_schritt_fragen plattform impl fragenLeer
+                      exact antwort_schritt_fragen plattform lauf atZ impl fragenLeer
           | wartet _ eq _ =>
               right
               exact ⟨z, eq, fragenLeer⟩

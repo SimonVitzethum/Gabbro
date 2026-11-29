@@ -65,6 +65,8 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
               obtain ⟨b, head, ideal⟩ := hreg
               have hmem : b ∈ p.code := kopf_mem head
               have ideal' : b.ideal c s w [plan] u := ideal
+              have hstill : plan.aktion.Still :=
+                fragment_aktion_still_ideal p platform hρ t c s w plan u ⟨b, head, ideal⟩
               obtain ⟨_, _, _, v, hfa, _, heq⟩ := haus
               rcases Classical.em b.Privat with hpriv | hnpriv
               · obtain ⟨same, after⟩ := (b.ideal_privat hpriv c s w [plan] u).1 ideal'
@@ -102,10 +104,7 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                     have huF : ∀ c', RahmenErfuellt p.code (u.lokal c') := by
                       rw [hU]
                       exact zugriffNach_erfuellt p.code z c s wert hmem ih
-                    have hplan : plan.aktion.Still :=
-                      Befehl.impl_aktion_still (Befehl.zugriff z)
-                        (by simpa only [Befehl.impl, Schrittform.impl, Befehl.ideal] using ideal')
-                    exact kontextEpilogRahmen p platform s u c t _ _ _ v _ huF hplan hfa heq
+                    exact kontextEpilogRahmen p platform s u c t _ _ _ v _ huF hstill hfa heq
                 · by_cases hfad : ∃ f, b = .faden f
                   · obtain ⟨f, rfl⟩ := hfad
                     have idealF : (Befehl.faden f).form.faedenschritt c s [plan] u :=
@@ -124,10 +123,7 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                       have huF : ∀ c', RahmenErfuellt p.code (u.lokal c') := by
                         rw [hU]
                         exact faedenNach_erfuellt p.code f c s hmem ih
-                      have hplan : plan.aktion.Still :=
-                        Befehl.impl_aktion_still (Befehl.faden f)
-                          (by simpa only [Befehl.impl, Schrittform.impl, Befehl.ideal] using ideal')
-                      exact kontextEpilogRahmen p platform s u c t _ _ _ v _ huF hplan hfa heq
+                      exact kontextEpilogRahmen p platform s u c t _ _ _ v _ huF hstill hfa heq
                   · have h1 : ∀ form, b ≠ .zugriff form := fun form eq => hzug ⟨form, eq⟩
                     have h2 : ∀ form, b ≠ .faden form := fun form eq => hfad ⟨form, eq⟩
                     have h3 : ∃ form, b = .aussen form := by
@@ -236,11 +232,8 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                                   rw [aussenUebertrag_weiter, Function.update_of_ne heq2]
                                 rw [hother]
                                 exact ih c'
-                            have hplan : plan.aktion.Still := by
-                              rw [hpe]
-                              trivial
-                            exact kontextEpilogRahmen p platform s u c t plan _ _ v _
-                              huF hplan hfa heq
+                          exact kontextEpilogRahmen p platform s u c t plan _ _ v _
+                            huF hstill hfa heq
                         | some a =>
                             by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
                             · cases htr : Antwort.uebersetzt a.question a.reply with

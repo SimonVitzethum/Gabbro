@@ -15,6 +15,8 @@ module
 
 public import Core.Ast.Semantik.Runtime.Atom.Rein
 public import Core.Ast.Semantik.Runtime.Atom.Form
+public import Core.Ast.Semantik.Runtime.Atom.Quelle
+public import Core.Ast.Semantik.Runtime.Regeln
 public import Core.Ast.Semantik.Elaborierung
 
 @[expose] public section
@@ -260,5 +262,18 @@ theorem programm_klassenrein (tree : Ast.Unit) : (programm tree).KlassenRein :=
 
 theorem fragment_klassenrein (category : Category) (tree : category.Tree) : (fragment category tree).KlassenRein :=
   (fragment_quellklassenrein category tree).klassenrein
+
+/-- A step of a class-good instruction plans a still action: a frame-only instruction plans a
+    still protocol action, an access instruction the internal action. -/
+theorem Befehl.klassenGut_aktion_still {b : Befehl} (hgut : b.Klassengut)
+    {c : Kontext} {s : Zustand} {w : PUnit} {plan : Plan} {u : Zustand}
+    (impl : b.impl c s w [plan] u) : plan.aktion.Still := by
+  rcases hgut with hpriv | ⟨z, rfl⟩
+  · have same := (b.impl_privat hpriv c s w [plan] u).1 impl
+    rw [(List.cons.inj same.1).1]
+    exact (b.privat_still_leer hpriv (s.lokal c)).1
+  · have hintern := Zugriffsform.ideal_aktion_intern z impl
+    rw [hintern]
+    trivial
 
 end Gabbro.Core.Ast.Semantik

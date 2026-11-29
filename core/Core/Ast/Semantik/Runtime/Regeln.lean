@@ -220,15 +220,17 @@ theorem Befehl.impl_privat (b : Befehl) (h : b.Privat) (c : Kontext) (s : Zustan
     b.impl c s w plans u ↔ plans = [b.plan (s.lokal c) 0] ∧ u = b.nach c s :=
   b.ideal_privat h c s w plans u
 
-/-- **No instruction issues a question or takes a lock: every step of every instruction is a still action** (the
-    internal action, a lifecycle action (MK-07) or an interrupt-control action (MK-20)). A frame-only step
-    has the plan of its class; the step of an access instruction has the plan of its class or the private
-    plan of its refusal, and the classes `lesen`, `schreiben` and `rmw` plan the internal action; the step
-    of a lifecycle instruction plans the action of its class. -/
-theorem Befehl.impl_aktion_still (b : Befehl) {c : Kontext} {s : Zustand} {w : PUnit.{1}} {p : Plan}
-    {u : Zustand} (h : b.impl c s w [p] u) : p.aktion.Still := by
+/-- **Every step of every instruction is a still action or a question** (the internal action, a lifecycle
+    action (MK-07) or an interrupt-control action (MK-20); a source question is the only non-still plan).
+    A frame-only step has the plan of its class; the step of an access instruction has the plan of its class
+    or the private plan of its refusal, and the classes `lesen`, `schreiben` and `rmw` plan the internal
+    action; the step of a lifecycle instruction plans the action of its class; the step of a question
+    instruction plans the question it is granted. -/
+theorem Befehl.impl_aktion_stillOderFrage (b : Befehl) {c : Kontext} {s : Zustand} {w : PUnit.{1}} {p : Plan}
+    {u : Zustand} (h : b.impl c s w [p] u) : p.aktion.Still ∨ ∃ q, p.aktion = .frage q := by
   by_cases hp : b.Privat
-  · have hplan : p = b.plan (s.lokal c) 0 :=
+  · left
+    have hplan : p = b.plan (s.lokal c) 0 :=
       (List.cons.inj ((b.impl_privat hp c s w [p] u).1 h).1).1
     subst hplan
     rcases b.plan_privat_aktion hp (s.lokal c) with h0 | ⟨_, _, h0⟩ | ⟨_, h0⟩ | ⟨_, _, h0⟩ |
@@ -246,28 +248,36 @@ theorem Befehl.impl_aktion_still (b : Befehl) {c : Kontext} {s : Zustand} {w : P
   · cases b with
     | zugriff z =>
       cases z <;> rcases h with ⟨_, same, _⟩ | ⟨_, v, _, same, _⟩ <;>
-        (have e := (List.cons.inj same).1
+        (left
+         have e := (List.cons.inj same).1
          subst e
          trivial)
     | faden z =>
       cases z <;> rcases h with ⟨_, same, _⟩ | ⟨_, same, _⟩ <;>
-        (have e := (List.cons.inj same).1
+        (left
+         have e := (List.cons.inj same).1
          subst e
          trivial)
     | aussen form =>
       cases form with
       | frage ziel umgebung slot operation =>
         simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
-          AussenfrageformKlasse, Schrittform.zugriffsschritt, Schrittform.plan,
-          Wirkungsklasse.plan, Befehl.operand, Operand.fragePlan] at h
-        rcases h with ⟨_, same, _⟩ | ⟨_, _, _, same, _⟩
-        · have e := (List.cons.inj same).1
+          AussenfrageformKlasse, Schrittform.zugriffsschritt] at h
+        rcases h with ⟨_, same, _⟩ | ⟨bef, v, _, same, _⟩
+        · left
+          have e := (List.cons.inj same).1
           subst e
           trivial
-        · have e := (List.cons.inj same).1
+        · right
+          obtain ⟨q, hqo, _⟩ := by simpa [Wirkungsklasse.befugt] using bef
+          have e := (List.cons.inj same).1
           subst e
-          trivial
+          exact ⟨q, by
+            change (((Befehl.aussen (.frage ziel umgebung slot operation)).form.operand
+              (s.lokal c)).fragePlan).aktion = .frage q
+            simp only [hqo]⟩
       | verbrauche ziel =>
+        left
         simp only [Befehl.impl, Befehl.form, Schrittform.impl, Schrittform.ideal,
           AussenfrageformKlasse] at h
         have e := (List.cons.inj h.1).1
@@ -279,10 +289,11 @@ theorem Befehl.impl_aktion_still (b : Befehl) {c : Kontext} {s : Zustand} {w : P
     | _ => exact absurd (by first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)) hp
 
 /-- The same, for a rule that is the rule of the instruction. -/
-theorem Befehl.regel_aktion_still (b : Befehl) {R : Regel} (hR : R = b.regel) {c : Kontext} {s : Zustand}
-    {w : PUnit.{1}} {p : Plan} {u : Zustand} (h : R.impl c s w [p] u) : p.aktion.Still := by
+theorem Befehl.regel_aktion_stillOderFrage (b : Befehl) {R : Regel} (hR : R = b.regel)
+    {c : Kontext} {s : Zustand} {w : PUnit.{1}} {p : Plan} {u : Zustand}
+    (h : R.impl c s w [p] u) : p.aktion.Still ∨ ∃ q, p.aktion = .frage q := by
   subst hR
-  exact b.impl_aktion_still (w := w) h
+  exact b.impl_aktion_stillOderFrage (w := w) h
 
 /-- A frame-only instruction is in no access family. -/
 theorem Befehl.privat_ne_zugriff_klasse (b : Befehl) (h : b.Privat) (z : Zugriffsform) : b ≠ .zugriff z := by

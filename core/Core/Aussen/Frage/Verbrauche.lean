@@ -46,7 +46,7 @@ open Gabbro.Core.Ast.Semantik
     consume class. Difficulty: leicht. Sketch: evaluate the classifier on both constructors. -/
 def VerbraucheKlasseAussage : Prop :=
   AussenfrageformKlasse (.verbrauche 0) = .verbrauche ∧
-    AussenfrageformKlasse (.frage 0 .read []) = .frage
+    AussenfrageformKlasse (.frage 0 [] 0 .read) = .frage
 
 /-- **The consume step plans only the private action.** A form of the consume class has a total step
     whose plan records no question, no memory event and no lock action. Difficulty: leicht. Sketch:
