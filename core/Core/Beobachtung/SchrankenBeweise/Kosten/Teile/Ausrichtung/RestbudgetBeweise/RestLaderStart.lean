@@ -182,9 +182,20 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
     ∃ rows, unitRestProfil u depth = some rows := by
   let kerne := funktionsKerne u.2
   let basis := kerne.map (fun row => (row.1, row.2.prologKosten))
+  have clean : unitHasAsyncLoop u.2 = false := by
+    have probed := computed
+    unfold kostenEbene at probed
+    dsimp only at probed
+    split at probed
+    · rename_i hasLoop
+      cases probed
+    · rename_i h
+      exact h
   have computedFull : volleAufrufEbenen kerne depth basis = some table := by
-    unfold kostenEbene at computed
-    exact computed
+    have probed := computed
+    unfold kostenEbene at probed
+    dsimp only at probed
+    simpa only [clean, if_false] using probed
   cases depth with
   | zero =>
     have body : ∃ rows, unitBodyRestProfil none 0 (1 + main + 1) u.2 = some rows := by
@@ -203,6 +214,8 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
       (table := table) n computedFull
     have hlow : kostenEbene u n = some mid := by
       unfold kostenEbene
+      dsimp only
+      simp only [clean, if_false]
       exact hmid
     have lowerNames : mid.map Prod.fst = kerne.map Prod.fst :=
       volleAufrufEbenen_namen basisNames hmid

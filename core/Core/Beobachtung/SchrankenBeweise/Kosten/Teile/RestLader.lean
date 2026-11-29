@@ -16,16 +16,19 @@ private theorem berechneKostenTabelle_gleich_kostenEbene {u : Ast.Unit} {derived
   unfold berechneKostenTabelle at computed
   dsimp only at computed
   split at computed
-  · rename_i nodup
+  · rename_i hasLoop
+    cases computed
+  · rename_i clean
     have layers := schaetzeEbenen_eq_volleAufrufEbenen (funktionsKerne u.2) (kostenTiefe u)
       ((funktionsKerne u.2).map fun (name, kern) => (name, kern.prologKosten)) (by
       induction funktionsKerne u.2 with
       | nil => rfl
       | cons row rest ih => simp only [List.map_cons, ih, Prod.fst])
     unfold kostenEbene
+    dsimp only
+    simp only [clean, if_false]
     rw [← layers]
     exact computed
-  · cases computed
 
 /-- A defined estimate supplies the deepest table and bounds its loader entry. -/
 theorem kostenEbene_ausEstimate {z : Wirkungsklasse → KlassenKostenzeile} {tab : KostenTabelle}
