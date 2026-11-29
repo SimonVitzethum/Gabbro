@@ -172,6 +172,132 @@ private theorem fbDeclCode_noDefine_hinterNull {before after : Scope} (d : Decl 
         rfl
       exact hkd i name ps res g skip m calls eff lookup
 
+private theorem fbDefiniereSkipGtEinsMitPrefix :
+    ∀ {before after : Scope} (tree : UnitBody before after) (off : Nat)
+      (pre : List Befehl), pre.length = off →
+      ∀ (pc : Nat) (name : Identifier) (ps : List (Ty .value)) (res : Option (Ty .value))
+        (g skip : Nat) (m : Bool) (calls : List Rufstelle) (eff : Option (List CarrierEffect)),
+        off ≤ pc →
+        (pre ++ (unitBody tree).code ++ [Befehl.starte mainName, Befehl.ende])[pc]? =
+          some (Befehl.definiere name ps res g skip m calls eff) →
+        1 < skip := by
+  intro before after tree
+  induction tree with
+  | done =>
+      intro off pre hlen pc name ps res g skip m calls eff hge lookup
+      simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup
+      rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup
+      have hlt : pc - pre.length < 2 := by
+        have hs := (List.getElem?_eq_some_iff.mp lookup).1
+        omega
+      have hzero : pc - pre.length = 0 ∨ pc - pre.length = 1 := by omega
+      rcases hzero with h0 | h1
+      · rw [h0] at lookup
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
+        cases lookup
+      · rw [h1] at lookup
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
+          Option.some.injEq] at lookup
+        cases lookup
+  | @step before middle after first rest ih =>
+      intro off pre hlen pc name ps res g skip m calls eff hge lookup
+      simp only [unitBody, Fragment.anhaengen] at lookup
+      by_cases inFirst : pc < off + (decl first).code.length
+      · have iEq : pc - off < (decl first).code.length := by omega
+        have declLookup : (decl first).code[pc - off]? =
+            some (Befehl.definiere name ps res g skip m calls eff) := by
+          have lookup1 : ((pre ++ (decl first).code) ++
+              ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende]))[pc]? =
+              some (Befehl.definiere name ps res g skip m calls eff) := by
+            simpa only [List.append_assoc] using lookup
+          rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
+          rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup1
+          simpa only [hlen, Nat.add_sub_cancel_left] using lookup1
+        have zeroIdx : pc - off = 0 := by
+          by_contra hne
+          have hpos : 0 < pc - off := Nat.pos_of_ne_zero hne
+          exact fbDeclCode_noDefine_hinterNull first hpos iEq declLookup
+        rw [zeroIdx] at declLookup
+        obtain ⟨_, hskip⟩ := LaderDeclCode.definiere_skip first (m := 0) (by
+          rw [zeroIdx]
+          exact LaderDeclCode.laenge_pos first) declLookup
+        rw [hskip]
+        cases first with
+        | function fn ordinary parameters result valid measure body distinct returns effects =>
+            simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+              List.length_cons, List.length_append, List.length_singleton, List.length_nil,
+              Nat.zero_add]
+            simp only [functionCode, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+              List.length_append, List.length_cons, List.length_nil]
+            omega
+        | asyncFunction args =>
+            simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
+              Fragment.einzel, List.length_cons, List.length_append, List.length_singleton,
+              List.length_nil, Nat.zero_add]
+            simp only [asyncPollBody, asyncPollPrologue, functionCode, Fragment.anhaengen,
+              Fragment.einzel, Fragment.mitScope_code, List.length_append, List.length_cons,
+              List.length_nil]
+            omega
+        | constant cn ordinary written valid value static fits =>
+            exfalso
+            have within : 0 < (expr 0 value).code.length := by
+              cases value <;> simp only [expr, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+                List.length_append, List.length_cons, List.length_nil] <;> omega
+            have dl : (expr 0 value).code[0]? =
+                some (Befehl.definiere name ps res g skip m calls eff) := by
+              simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_append_left within] using declLookup
+            exact fbKdcAusdruck 0 value 0 name ps res g skip m calls eff dl
+        | record exported cn fields valid distinct =>
+            exfalso
+            simp only [decl, Fragment.einzel, Fragment.mitScope_code,
+              List.getElem?_cons_zero, Option.some.injEq] at declLookup
+            cases declLookup
+        | tagged exported cn first tail valid distinct =>
+            exfalso
+            simp only [decl, Fragment.einzel, Fragment.mitScope_code,
+              List.getElem?_cons_zero, Option.some.injEq] at declLookup
+            cases declLookup
+        | table item =>
+            exfalso
+            simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction,
+              List.getElem?_cons_zero, Option.some.injEq] at declLookup
+            cases declLookup
+        | effectGroup item =>
+            exfalso
+            simp only [decl, Fragment.einzel, Fragment.mitScope_code,
+              List.getElem?_cons_zero, Option.some.injEq] at declLookup
+            cases declLookup
+        | environment cn abi row secret =>
+            exfalso
+            simp only [decl, Fragment.einzel, Fragment.mitScope_code,
+              List.getElem?_cons_zero, Option.some.injEq] at declLookup
+            cases declLookup
+      · have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
+          rw [List.length_append, hlen]
+        have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++
+            [Befehl.starte mainName, Befehl.ende])[pc]? =
+              some (Befehl.definiere name ps res g skip m calls eff) := by
+          simpa only [List.append_assoc] using lookup
+        exact ih (off + (decl first).code.length) (pre ++ (decl first).code) preLen
+          pc name ps res g skip m calls eff (by omega) lookup'
+
+/-- A definition header always skips at least its body's final instruction. -/
+theorem definiere_skip_gt_eins (u : Ast.Unit) {pc : Nat} {name : Identifier}
+    {ps : List (Ty .value)} {res : Option (Ty .value)} {g skip : Nat} {m : Bool}
+    {calls : List Rufstelle} {eff : Option (List CarrierEffect)}
+    (head : (programm u).code[pc]? =
+      some (Befehl.definiere name ps res g skip m calls eff)) : 1 < skip := by
+  have codeEq : (programm u).code = (unitBody u.2).code ++
+      [Befehl.starte mainName, Befehl.ende] := by
+    simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
+      List.append_assoc, List.singleton_append]
+  rw [codeEq] at head
+  have hnil : (unitBody (UnitBody.done : UnitBody [] [])).code = [] := rfl
+  rw [← hnil] at head
+  exact fbDefiniereSkipGtEinsMitPrefix u.2 0 [] rfl pc name ps res g skip m calls eff
+    (Nat.zero_le _) (by simpa only [hnil, List.nil_append] using head)
+
 private theorem fbFunctionBody_noDefine_punkt_mitPrefix :
     ∀ {before after : Scope} (tree : UnitBody before after) (off : Nat)
       (pre : List Befehl), pre.length = off →
