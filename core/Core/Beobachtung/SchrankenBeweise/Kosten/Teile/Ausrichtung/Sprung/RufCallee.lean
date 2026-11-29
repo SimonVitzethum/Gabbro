@@ -200,6 +200,8 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
     (List.getElem?_eq_some_iff.mp atRow).1
   have declSlot : declRows[pre.length]? = some (some ⟨some name, row⟩) := by
     rw [declRowsEq]
+    change (preRows ++ (List.map (Option.map (KostenRestOrt.mk (some name))) functionRows ++
+      postRows))[pre.length]? = some (some ⟨some name, row⟩)
     rw [List.getElem?_append_right (by rw [lenEq])]
     have idx : pre.length - preRows.length = 0 := by omega
     rw [idx]
