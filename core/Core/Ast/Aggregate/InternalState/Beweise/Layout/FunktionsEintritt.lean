@@ -101,43 +101,5 @@ theorem eintrittArgumente_globale (frame : Rahmen) (types : List (Ty .value)) (e
     · cases h
 
 
-/-- A step never removes globals, and only a function definition adds a function. -/
-theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
-    r.globale.length ≤ (b.auswerten r live).globale.length := by
-  cases b <;>
-    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
-      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Rahmen.rueckkehr,
-      Rahmen.pass, Rahmen.setzeMass, ruf_globale, eintrittArgumente_globale,
-      Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run, pure,
-      List.length_cons]
-  all_goals
-    repeat' first
-    | split
-    | simp only [List.length_cons]
-    | simp only [ruf_globale, eintrittArgumente_globale]
-    | omega
-    | exact Nat.le_refl _
-
-/-- The continuation invariant for globals survives a step: only a function
-    definition adds an obligation, and its constants must already be present. -/
-theorem globaleLage_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool)
-    (hold : ∀ f ∈ r.funktionen, f.konstanten ≤ r.globale.length)
-    (hdef : ∀ name ps res globals skip measure calls effects,
-      b = .definiere name ps res globals skip measure calls effects →
-      globals ≤ r.globale.length) :
-    ∀ f ∈ (b.auswerten r live).funktionen,
-      f.konstanten ≤ (b.auswerten r live).globale.length := by
-  intro f hf
-  cases b <;>
-    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
-      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Rahmen.rueckkehr,
-      Rahmen.pass, Rahmen.setzeMass, Rahmen.ruf, Rahmen.eintrittArgumente,
-      Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run, pure, List.mem_cons] at hf ⊢
-  case definiere name ps res globals skip measure calls effects =>
-      rcases hf with rfl | hf
-      · exact le_trans (hdef name ps res globals skip measure calls effects rfl) (Nat.le_refl _)
-      · exact hold f hf
-  all_goals
-      exact le_trans (hold f hf) (globale_auswerten_ge _ r live)
 
 end Gabbro.Core.Ast.InternalState
