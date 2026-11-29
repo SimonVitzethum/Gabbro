@@ -28,7 +28,7 @@ theorem ruf_pc_oder_halt (r : Rahmen) (name : Identifier) (args : List (Ty .valu
   repeat' split
   all_goals
     first
-    | right; simp only [Rahmen.halt, Id.run]
+    | right; simp only [Rahmen.halt, Id.run, pure]
     | left; refine ⟨_, ?_, rfl⟩
       exact finde_mem _ _ _ (by simpa only [Funktion.finde] using ‹Funktion.finde _ _ = some _›)
 
@@ -39,16 +39,16 @@ theorem starte_pc_oder_halt (r : Rahmen) (name : Identifier) (live : Nat → Boo
       (Befehl.auswerten (.starte name) r live).stopp ≠ none := by
   by_cases hn : (r.funktionen.map fun f => f.name.val).Nodup
   · cases h2 : r.funktionen.find? (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
-    | some _ => right; simp only [Befehl.auswerten, hn, h2, Rahmen.halt, Id.run, if_false, not_true_eq_false]
+    | some _ => right; simp only [Befehl.auswerten, hn, h2, Rahmen.halt, Id.run, pure, if_false, not_true_eq_false]
     | none =>
       cases h3 : (r.funktionen.flatMap Funktion.ruft).find? (fun call => !(call.passt r.funktionen)) with
-      | some _ => right; simp only [Befehl.auswerten, hn, h2, h3, Rahmen.halt, Id.run, if_false, not_true_eq_false]
+      | some _ => right; simp only [Befehl.auswerten, hn, h2, h3, Rahmen.halt, Id.run, pure, if_false, not_true_eq_false]
       | none =>
         cases h4 : Funktion.finde r.funktionen name with
-        | none => right; simp only [Befehl.auswerten, hn, h2, h3, h4, Rahmen.halt, Id.run, if_false, not_true_eq_false]
+        | none => right; simp only [Befehl.auswerten, hn, h2, h3, h4, Rahmen.halt, Id.run, pure, if_false, not_true_eq_false]
         | some target =>
           cases h5 : r.eintrittArgumente target.parameter with
-          | none => right; simp only [Befehl.auswerten, hn, h2, h3, h4, h5, Rahmen.halt, Id.run, if_false, not_true_eq_false]
+          | none => right; simp only [Befehl.auswerten, hn, h2, h3, h4, h5, Rahmen.halt, Id.run, pure, if_false, not_true_eq_false]
           | some entry =>
             have hausw : Befehl.auswerten (.starte name) r live =
                 entry.ruf name target.parameter target.result := by
@@ -65,7 +65,7 @@ theorem starte_pc_oder_halt (r : Rahmen) (name : Identifier) (live : Nat → Boo
             · right
               intro hs
               exact hhalt (by simpa only [Rahmen.halt] using hs)
-  · right; simp only [Befehl.auswerten, hn, Rahmen.halt, Id.run, if_false, not_false_eq_true]
+  · right; simp only [Befehl.auswerten, hn, Rahmen.halt, Id.run, pure, if_false, not_false_eq_true]
 
 /-- A return with a continuation resumes at that continuation's position. -/
 theorem rueckkehr_pc (r : Rahmen) (result : Option Dynamisch) (k : Fortsetzung)
