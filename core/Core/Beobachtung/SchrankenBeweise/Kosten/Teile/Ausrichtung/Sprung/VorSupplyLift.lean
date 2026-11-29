@@ -43,6 +43,7 @@ theorem vorSupplySuffixPlain_vor (code : List Befehl) (tail : KostenRestZeile)
   intro i b target row head art member advance here
   have iBelow : i < code.length := (List.getElem?_eq_some_iff.mp head).1
   rw [KostenRestZeile.vor_get?, if_pos iBelow] at here
+  have hrow : (tail.zahle extra).zahle (code.length - i) = row := Option.some.inj here
   subst row
   rw [Vorziel.vorZiele_shift] at member
   obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp member
