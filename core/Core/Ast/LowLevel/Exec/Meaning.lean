@@ -17,6 +17,8 @@ inductive ExecInstruction where
   | stopCore
   | declareEntry (name : Identifier) (kind : EntryKind) (stack : EntryStack)
       (priority : Option Nat)
+  | readCaps (destination : Nat) (feature : Option Nat)
+  | readCycles (destination : Nat)
 
 /-- Name resolution uses the arrival-contract scope. A `jump` pins the
     state its target code item runs in; a `jump long` pins the destination
@@ -43,8 +45,14 @@ def elaborateExec (scope : ExecScope) : ExecTree form → Option ExecInstruction
   | .entryDecl name kind stack priority =>
       (List.idxOf? name.val (scope.entries.map Subtype.val)).map
         (fun _ => .declareEntry name kind stack priority)
-  | .cpuCaps _ => none
-  | .cpuCycles => none
+  | .cpuCaps dest feature => do
+      let destination ← scope.slotWert dest
+      let f ← match feature with
+        | none => pure none
+        | some name => (scope.slotFeature name).map some
+      pure (.readCaps destination f)
+  | .cpuCycles dest =>
+      (scope.slotWert dest).map .readCycles
   | .suspendSystem _ _ _ => none
   | .suspendCore _ => none
   | .resumeArrival _ => none
@@ -67,6 +75,18 @@ def spaceOk : ExecTranslation → List Nat → Option Nat → Bool
   | .on, spaces, some sp => decide (sp < spaces.length)
   | .off, _, none => true
   | _, _, _ => false
+
+/-- The boolean reported by a capability read. The default slot value decides
+    an open feature, so both results are reachable by choosing the slot. -/
+def capsWert (frame : ExecFrame) (dest : Nat) (feature : Option Nat) : Nat :=
+  match feature with
+  | none => 1
+  | some _ => ((frame.werte dest).getD (dest % 2)) % 2
+
+/-- The cycle value reported from a frame slot. No per-core counter exists in
+    the machine state, so this is only a report, not a monotonicity claim. -/
+def cyclesWert (frame : ExecFrame) (dest : Nat) : Nat :=
+  (frame.werte dest).getD dest
 
 def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext) :
     Option ExecFrame :=
@@ -104,6 +124,19 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
         pure { frame with
           result := some (.entryDeclared name)
           entries := frame.entries ++ [(name, kind)] }
+      else none
+  | .readCaps dest feature =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        pure { frame with
+          werte := Function.update frame.werte dest (some (capsWert frame dest feature))
+          result := some (.capsRead dest feature) }
+      else none
+  | .readCycles dest =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        let wert := (frame.werte dest).getD dest
+        pure { frame with
+          werte := Function.update frame.werte dest (some (cyclesWert frame dest))
+          result := some (.cyclesRead dest) }
       else none
 
 /-- Evaluation reads only the acting frame. -/

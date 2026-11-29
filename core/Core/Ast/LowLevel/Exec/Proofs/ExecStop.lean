@@ -181,7 +181,7 @@ private theorem stopJoint : StopJointAussage := by
   let env : Katalog.Umgebung := Katalog.Umgebung.referenz k 1 sicht
   let start : AussenStart :=
     ⟨0, (fun i => if i = 0 then some 0 else none), [], (fun _ => none), env.politik.sicht 0 []⟩
-  let scope : ExecScope := ⟨[], [], [], [], []⟩
+  let scope : ExecScope := ⟨[], [], [], [], [], [], []⟩
   let tree : ExecTree .stopCore := .stopCore
   let text : RawText := tree.print
   let E : ExecUnit := execProgram k (pre ++ [op])
