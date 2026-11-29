@@ -97,6 +97,7 @@ structure Rahmen where
   arrivalRegions : List Katalog.Strecke := []
   platform : Katalog.Plattform := .x86_64
   environment : List (Identifier × Katalog.DienstAbi × Katalog.FirmwareZeile) := []
+  ausgaben : List (Beobachtung.Ausgabe Int) := []
 
 /-- Fragment entry chooses the lower endpoint of each nonempty incoming interval.
     A source unit starts with the empty scope. -/

@@ -42,6 +42,31 @@ private def entryArgs : RegionEntryArgs := by
   · intro equality
     exact nomatch (List.cons.inj equality).1
 
+private def entryDefinition : Befehl :=
+  .definiere mainName [.ownedRegion] none 0 4 false [] none
+
+private theorem regionUnit_instructions (init : RegionInitializer) :
+    (regionUnitForm.fragment (entryArgs, init)).code =
+      [entryDefinition, .bindeRegion 0 init, .blockEnde 1, .rueckVoid, .starte mainName, .ende] := rfl
+
+private theorem regionUnit_accepted (init : RegionInitializer) :
+    Annahme.Akzeptiert (regionUnitForm.einheit .x86_64 (entryArgs, init)) := by
+  let p := regionUnitForm.fragment (entryArgs, init)
+  have instructions : p.code = _ := regionUnit_instructions init
+  have names : p.funktionsnamen.Nodup := by
+    rw [Fragment.funktionsnamen, instructions]
+    exact List.nodup_singleton _
+  refine Fragment.akzeptiert_ohne_bedarf p .x86_64 rfl ?_ ?_ (namen := names)
+  · intro b occurs
+    rw [instructions] at occurs
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at occurs
+    rcases occurs with same | same | same | same | same | same <;> cases same <;>
+      first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
+  · intro b occurs frame
+    rw [instructions] at occurs
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at occurs
+    rcases occurs with same | same | same | same | same | same <;> cases same <;> rfl
+
 private theorem regionUnit_joint (init : RegionInitializer) (value : Wert init.type)
     (allowed : Befehl.platformAllowed .x86_64 (.bindeRegion 0 init) = true)
     (yields : LowLevel.RegionInitializer.value Plattform.x86_64.ziel 0 entryExtent init =
@@ -56,34 +81,21 @@ private theorem regionUnit_joint (init : RegionInitializer) (value : Wert init.t
   have admitted : E.ZulStart env start :=
     ⟨image, core, assigned, fits, List.pairwise_singleton _ _,
       entryExtent_valid, (fun _ _ impossible => nomatch impossible), outside⟩
-  let definition := Befehl.definiere mainName [.ownedRegion] none 0 4 false [] none
-  have instructions :
-      p.code = [definition, .bindeRegion 0 init, .blockEnde 1, .rueckVoid, .starte mainName, .ende] := rfl
+  have instructions : p.code = _ := regionUnit_instructions init
   have sourceAllowed : zugelassen .x86_64 .unit (entryArgs.unit init) := by
     change p.environmentAllowed _ ∧ p.code.all (Befehl.platformAllowed .x86_64) = true
     rw [instructions]
     refine ⟨⟨List.nodup_nil, fun _ mem => (List.not_mem_nil mem).elim⟩, ?_⟩
     simp only [Befehl.platformAllowed] at allowed
-    simp only [List.all_cons, List.all_nil, definition, Befehl.platformAllowed,
+    simp only [List.all_cons, List.all_nil, entryDefinition, Befehl.platformAllowed,
       Option.toList, List.append_nil, platformType, Bool.true_and, Bool.and_true]
     exact allowed
-  have accepted : Annahme.Akzeptiert E := by
-    refine Fragment.akzeptiert_ohne_bedarf p .x86_64 rfl ?_ ?_
-    · intro b occurs
-      rw [instructions] at occurs
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at occurs
-      rcases occurs with same | same | same | same | same | same <;> cases same <;>
-        first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
-    · intro b occurs frame
-      rw [instructions] at occurs
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at occurs
-      rcases occurs with same | same | same | same | same | same <;> cases same <;> rfl
   let initial := (I.startzustand E start).2
-  let defined := definition.nach eintritt initial
+  let defined := entryDefinition.nach eintritt initial
   let s := (Befehl.starte mainName).nach eintritt defined
   have state : E.system.IErreichbar initial s := by
     apply System.IErreichbar.schritt eintritt () [plan]
-    · exact .schritt eintritt () [plan] .start ⟨definition, rfl, rfl, rfl⟩
+    · exact .schritt eintritt () [plan] .start ⟨entryDefinition, rfl, rfl, rfl⟩
     · exact ⟨.starte mainName, rfl, rfl, rfl⟩
   have executed := regionUnit_realized.2.2.2 .x86_64 a s rfl rfl rfl rfl
   let next := (regionUnitForm.befehl a).nach eintritt s
@@ -99,7 +111,7 @@ private theorem regionUnit_joint (init : RegionInitializer) (value : Wert init.t
   let text := Ast.print (category := .unit) (entryArgs.unit init)
   have reads : Ast.Parse (category := .unit) text (entryArgs.unit init) := Ast.parse_print _
   exact ⟨.x86_64, entryArgs, start, env, text, s, next, reads,
-    ⟨entryArgs.unit init, reads, ⟨rfl, sourceAllowed⟩⟩, accepted, hardware, admitted, state, executed,
+    ⟨entryArgs.unit init, reads, ⟨rfl, sourceAllowed⟩⟩, regionUnit_accepted init, hardware, admitted, state, executed,
     rfl, congrArg Rahmen.pc frame, value, congrArg (fun out => out.lokale.head?) frame⟩
 
 theorem regionAddressUnit_erfuellbar : RegionUnitErfuellbarAussage .address := by

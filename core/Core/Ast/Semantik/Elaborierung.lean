@@ -202,7 +202,8 @@ def stmt (tree : Stmt result before after) : Fragment := (match tree with
   | .forever _ body =>
     let pass := bracedBlock body
     pass.anhaengen (.einzel (.zurueckSprung pass.code.length))
-  | .access form => accessCode form).mitScope before
+  | .access form => accessCode form
+  | .emit channel value _ => .einzel (.emit channel value.index)).mitScope before
 
 def block : Block result before after → Fragment
   | .done => .leer
@@ -358,7 +359,6 @@ theorem pruefeEinheit_leer (p : Fragment) : pruefeEinheit p [] = true := by
 
 abbrev Einheit := Maschine.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl
 
-
 /-- Guards are collected at the source head, including at a cut with no hardware opportunity. -/
 def Fragment.tabellen (p : Fragment) : Quelltabellen Zustand :=
   ⟨p.klauseln, fun s op args => ∃ c b, kopf p.code s c = some b ∧
@@ -382,6 +382,7 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   etiketten := { endpunkt := p.endpunktEtikett }
   fluss := p.flussdaten
   startbuchung := startbuchung
+  funktionsnamen := p.funktionsnamen
 
 theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {a : AussenStart} {image : Ladung}
@@ -495,5 +496,4 @@ theorem bezeichnet_deterministisch
     (a : Bezeichnet platform category text E) (b : Bezeichnet platform category text F) : E = F :=
   Ast.bezeichnet_deterministic (elaborates := @ZugelassenElaboriert platform category)
     (fun left right => left.1.deterministisch right.1) a b
-
 end Gabbro.Core.Ast.Semantik
