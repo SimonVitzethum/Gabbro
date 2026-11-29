@@ -25,8 +25,8 @@ private theorem paesseGleich_links {rows sub : KostenRestProfil} {paesse : List 
   exact found
 
 private theorem paesseGleich_rechts {rows sub : KostenRestProfil} {paesse : List (Nat × Nat)}
-    (h : ∀ i row, (rows ++ sub)[i]? = some row → row.paesse = paesse) :
-    ∀ i row, sub[i]? = some row → row.paesse = paesse := by
+    (h : ∀ (i : Nat) (row : KostenRestZeile), (rows ++ sub)[i]? = some row → row.paesse = paesse) :
+    ∀ (i : Nat) (row : KostenRestZeile), sub[i]? = some row → row.paesse = paesse := by
   intro i row found
   apply h (rows.length + i) row
   rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel_left]
