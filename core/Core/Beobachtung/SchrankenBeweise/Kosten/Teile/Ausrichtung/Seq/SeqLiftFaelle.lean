@@ -9,6 +9,30 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
+theorem liftSeq_nichtLeer_iff_laeng (c : List Befehl) : c ≠ [] ↔ 0 < c.length := by
+  constructor
+  · intro ne
+    cases c with
+    | nil => exact (ne rfl).elim
+    | cons => simp only [List.length_cons]; omega
+  · intro pos empty
+    subst empty
+    simp only [List.length_nil] at pos
+    omega
+
+theorem liftSeq_last_append_singleton (c : List Befehl) (b : Befehl) :
+    (c ++ [b])[(c ++ [b]).length - 1]? = some b := by
+  rw [List.length_append, List.length_singleton]
+  rw [show c.length + 1 - 1 = c.length by omega]
+  rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
+
+theorem liftSeq_braced_code_nichtLeer (b : BracedBlock result scope) :
+    (bracedBlock b).code ≠ [] := by
+  apply (liftSeq_nichtLeer_iff_laeng _).2
+  simp only [bracedBlock, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
+    List.length_append, List.length_singleton]
+  omega
+
 theorem liftSeq_nichtSeq_setzePasszahl (dst hops : Nat) :
     ¬ sequentialArt (.setzePasszahl dst hops) := by
   simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
