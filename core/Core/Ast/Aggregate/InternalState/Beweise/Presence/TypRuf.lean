@@ -473,7 +473,8 @@ theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
       | true =>
           simp only [hbinds, if_true, Id.run] at ⊢
           rcases bound hbinds with ⟨binding, before, hts, hss, hhead⟩
-          rw [hts, hss]
+          rw [hts]
+          rw [hss] at hlage
           change TypLageL (binding :: before) (payload :: r.lokale)
           intro t ref
           cases ref with
