@@ -60,6 +60,10 @@ local instance comparedIsDataDec (e : CheckEnv) : Decidable (comparedIsData e) :
 local instance algorithmAdmissibleDec (e : CheckEnv) : Decidable (algorithmAdmissible e) := by
   cases ho : e.algorithmOrigin <;> simp only [algorithmAdmissible, ho] <;> infer_instance
 
+local instance cryptoNonceDec (e : CheckEnv) :
+    Decidable (match e.nonce with | none => True | some _ => nonceFresh e) := by
+  cases hn : e.nonce <;> simp only [hn] <;> infer_instance
+
 instance (f : CryptoForm) (e : CheckEnv) : Decidable (checks f e) := by
   cases f <;> simp only [checks] <;> infer_instance
 
