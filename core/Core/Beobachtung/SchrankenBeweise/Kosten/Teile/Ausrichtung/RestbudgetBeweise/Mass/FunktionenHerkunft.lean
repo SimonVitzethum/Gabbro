@@ -24,12 +24,12 @@ def FunktionenHerkunft (u : Ast.Unit) (r : Rahmen) : Prop :=
 private theorem Zugriffsform.funktionen_uebertrag (z : Zugriffsform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktionen = r.funktionen := by
   cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] <;>
-    split <;> rfl
+    repeat' first | rfl | split
 
 private theorem Fadenform.funktionen_uebertrag (z : Fadenform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktionen = r.funktionen := by
   cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] <;>
-    split <;> rfl
+    repeat' first | rfl | split
 
 private theorem FunktionenHerkunft.mitFunktionen {u : Ast.Unit} {r r' : Rahmen}
     (herkunft : FunktionenHerkunft u r) (eq : r'.funktionen = r.funktionen) :
@@ -44,13 +44,11 @@ private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
     FunktionenHerkunft u (b.uebertrag r live v) := by
   cases b with
   | definiere name ps res globals skip m calls eff =>
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
       intro f mem
-      simp only at mem
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, FunktionenHerkunft] at mem ⊢
       rcases mem with headEq | tail
       · subst f
-        refine ⟨r.pc, skip, ?_, rfl⟩
-        simpa only using head
+        exact ⟨r.pc, skip, by simpa only using head, rfl⟩
       · exact herkunft f tail
   | zugriff z =>
       exact herkunft.mitFunktionen (by
@@ -60,9 +58,9 @@ private theorem FunktionenHerkunft.transfer {u : Ast.Unit} {r : Rahmen}
         simp only [Befehl.uebertrag, Fadenform.funktionen_uebertrag])
   | _ =>
       apply herkunft.mitFunktionen
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, Rahmen.schreibe, Rahmen.weiter,
-        Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr, Rahmen.ruf,
-        Rahmen.setzeMass, Rahmen.eintrittArgumente, Rahmen.bindeRegion]
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run, Id.pure_def, Rahmen.schreibe,
+        Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr,
+        Rahmen.ruf, Rahmen.setzeMass, Rahmen.eintrittArgumente, Rahmen.bindeRegion]
       repeat' first | rfl | split
 
 private theorem FunktionenHerkunft.halt {u : Ast.Unit} {r : Rahmen}
