@@ -32,13 +32,14 @@ private theorem funktionRestProfil_erfolg {inner : Option KostenTabelle} {pc : N
     unfold funktionRestProfil
     dsimp only
     rw [hb, hrows]
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 private theorem declRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
     (pc : Nat) (cont : KostenRestZeile) (d : Decl before after)
     (finite : ∀ {scope : Scope} {result : Option (Ty .value)}
       (measure : Option (Measure scope)) (body : BracedBlock result scope),
       ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows) :
-    ∃ left, declRestProfil inner pc cont d = some left := by
+    ∃ left, declRestProfil inner pc cont d = some left :=
   match d with
   | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
       obtain ⟨rows, hrows⟩ := finite decreases body
@@ -70,10 +71,10 @@ private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option
         (measure : Option (Measure scope)) (body : BracedBlock result scope),
         ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows := by
       intro measure body
-      apply funktionRestProfil_erfolg
-      intro table htable
-      subst inner
-      exact finite _ _
+      exact funktionRestProfil_erfolg (inner := inner) (pc := pc + 1) (measure := measure)
+        (body := body) (fun table htable => by
+          subst inner
+          exact finite _ _)
     obtain ⟨left, hleft⟩ := declRestProfil_erfolg inner pc cont first funFinite
     obtain ⟨right, hright⟩ := ih (pc + left.length) finite
     refine ⟨left ++ right, ?_⟩
