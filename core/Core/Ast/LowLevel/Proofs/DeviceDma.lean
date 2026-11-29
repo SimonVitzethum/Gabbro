@@ -93,7 +93,7 @@ def QuarantaeneKeineWiederverwendungAussage : Prop :=
 theorem quarantaene_keineWiederverwendung : QuarantaeneKeineWiederverwendungAussage := by
   intro k binding c session before event after step owned
   obtain ⟨lent, _, _, _, rfl⟩ := step
-  have leased : after.machine.leihen session.region.handle.objekt =
+  have leased : before.machine.leihen session.region.handle.objekt =
       .verliehen binding.object := lent.2.2.2.1
   have expected : (.verliehen binding.object : Maschine.Leihe Objekt) = .eigen := by
     simpa only [leased] using owned.2.1
