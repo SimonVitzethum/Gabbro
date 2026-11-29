@@ -56,9 +56,12 @@ theorem measureJoint : MeasureJointAussage := by
   · exact ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
   · exact ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
 
-private theorem attJointWitness (row : AttestationRow) (wf : attestationRowWellFormedStatement row) :
+theorem attJointWitness :
     ExecErfuellbarNach .attest fun «prefix» op =>
-      ∃ decl, «prefix» = attMeasurePrefix decl row ∧ op = .attest 2 3 4 := by
+      ∃ decl row, «prefix» = attMeasurePrefix decl row ∧
+        attestationRowWellFormedStatement row ∧ op = .attest 2 3 4 := by
+  let row := attRow
+  have wf := attRowWellFormed
   let k : Katalog := Plattform.x86_64.katalog
   let decl : ExecStateDecl := ⟨64, .kernel, .off, []⟩
   let op : ExecInstruction := .attest 2 3 4
@@ -81,7 +84,9 @@ private theorem attJointWitness (row : AttestationRow) (wf : attestationRowWellF
     change (if (s.lokal entryContext).current.isSome ∧ ¬ (s.lokal entryContext).halted then
       (s.lokal entryContext).attestFrame 2 3 4 else none) = some next
     rw [if_pos hcond]
-    simp only [ExecFrame.attestFrame, hnonce, hrow, next, hnot]
+    simp only [ExecFrame.attestFrame, hnonce, hrow]
+    rw [if_neg hnot]
+    simp only [next, hlog]
   have hhead : E.system.kopf s entryContext = some op := by
     change execHead (pre ++ [op]) s entryContext = some (.attest 2 3 4 : ExecInstruction)
     apply attHeadLast
@@ -96,7 +101,7 @@ private theorem attJointWitness (row : AttestationRow) (wf : attestationRowWellF
   refine ⟨k, attScope, attTestTree, op, env, start, attTestTree.print, pre, s, next, ?_⟩
   dsimp only
   refine ⟨?_, hw, hzul, haccepted, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hreach, hhead, heval, ?_, ?_⟩
-  · exact ⟨decl, row, rfl, rfl⟩
+  · exact ⟨decl, row, rfl, wf, rfl⟩
   · exact List.nodup_nil
   · exact List.nodup_nil
   · exact List.nodup_nil
@@ -107,10 +112,12 @@ private theorem attJointWitness (row : AttestationRow) (wf : attestationRowWellF
   · exact ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
   · exact ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
 
-private theorem attElseWitness (row : AttestationRow)
-    (bad : ¬ attestationRowWellFormedStatement row) :
+theorem attElseWitness :
     ExecErfuellbarNach .attest fun «prefix» op =>
-      ∃ decl, «prefix» = attMeasurePrefix decl row ∧ op = .attest 2 3 4 := by
+      ∃ decl row, «prefix» = attMeasurePrefix decl row ∧
+        ¬ attestationRowWellFormedStatement row ∧ op = .attest 2 3 4 := by
+  let row := attBadRow
+  have bad := attBadRowNotWellFormed
   let k : Katalog := Plattform.x86_64.katalog
   let decl : ExecStateDecl := ⟨64, .kernel, .off, []⟩
   let op : ExecInstruction := .attest 2 3 4
@@ -126,7 +133,9 @@ private theorem attElseWitness (row : AttestationRow)
     change (if (s.lokal entryContext).current.isSome ∧ ¬ (s.lokal entryContext).halted then
       (s.lokal entryContext).attestFrame 2 3 4 else none) = some next
     rw [if_pos hcond]
-    simp only [ExecFrame.attestFrame, hnonce, hrow, next, bad]
+    simp only [ExecFrame.attestFrame, hnonce, hrow]
+    rw [if_pos bad]
+    simp only [next]
   have hhead : E.system.kopf s entryContext = some op := by
     change execHead (pre ++ [op]) s entryContext = some (.attest 2 3 4 : ExecInstruction)
     apply attHeadLast
@@ -141,7 +150,7 @@ private theorem attElseWitness (row : AttestationRow)
   refine ⟨k, attScope, attTestTree, op, env, start, attTestTree.print, pre, s, next, ?_⟩
   dsimp only
   refine ⟨?_, hw, hzul, haccepted, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hreach, hhead, heval, ?_, ?_⟩
-  · exact ⟨decl, row, rfl, rfl⟩
+  · exact ⟨decl, row, rfl, bad, rfl⟩
   · exact List.nodup_nil
   · exact List.nodup_nil
   · exact List.nodup_nil
@@ -152,15 +161,9 @@ private theorem attElseWitness (row : AttestationRow)
   · exact ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
   · exact ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
 
-theorem attestJoint : AttestJointAussage := by
-  intro prefix op hprefix
-  rcases hprefix with ⟨decl, row, hpre, wf, hop⟩
-  exact (attJointWitness row wf) prefix op ⟨decl, hpre, hop⟩
+theorem attestJoint : AttestJointAussage := attJointWitness
 
-theorem attestElseJoint : AttestElseJointAussage := by
-  intro prefix op hprefix
-  rcases hprefix with ⟨decl, row, hpre, bad, hop⟩
-  exact (attElseWitness row bad) prefix op ⟨decl, hpre, hop⟩
+theorem attestElseJoint : AttestElseJointAussage := attElseWitness
 
 theorem measureAttestJoint : MeasureAttestJointAussage :=
   ⟨attestJoint, attestElseJoint⟩
