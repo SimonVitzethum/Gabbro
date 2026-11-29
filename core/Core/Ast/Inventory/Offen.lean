@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 591 inventory entries: 90 covered, 205 productions, 296 open
-  (121 sofort, 9 substrat, 1 pegel, 165 entwurf). The three L4 forms marked
+  Counts over the 591 inventory entries: 95 covered, 205 productions, 291 open
+  (116 sofort, 9 substrat, 1 pegel, 165 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,8 +42,8 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 121 entries. -/
- : List OffeneForm :=
+/-- 116 entries. -/
+def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
     ⟨"surface.SExpr.call", "Call", "Expr", .sofort, "A call to a named function, constructor or builtin with ordered arguments."⟩,
@@ -104,7 +104,6 @@ structure OffeneForm where
     ⟨"surface.SGerTeil.bank", "Bank", "Decl (device/register)", .sofort, "A register bank with its written range."⟩,
     ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
     ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
-    ⟨"low.L2.2", "2", "Device / DeviceSyntax", .sofort, "device at a computed address in the held device space as a layout"⟩,
     ⟨"low.L2.4", "4", "Device / DeviceSyntax", .sofort, "lend a region to a device, dma values and dma_addr fields (the lend constructor exists without dma values)"⟩,
     ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
     ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,
@@ -136,14 +135,11 @@ structure OffeneForm where
     ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
     ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
     ⟨"low.L13.3", "3", "Decl / ExecTree", .sofort, "make executable"⟩,
-    ⟨"low.L13.4", "4", "Decl / ExecTree", .sofort, "Module interface and module.check"⟩,
-    ⟨"low.L13.5", "5", "Decl / ExecTree", .sofort, "compile inside the image"⟩,
-    ⟨"low.L13.6", "6", "Decl / ExecTree", .sofort, "load module and unload"⟩,
+    ⟨"low.L13.4", "4", "Decl / ExecTree", .sofort, "Module interface"⟩,
+    ⟨"low.L13.5", "5", "Decl / ExecTree", .sofort, "load module with linear handles"⟩,
+    ⟨"low.L13.6", "6", "Decl / ExecTree", .sofort, "unload after handles and a grace period"⟩,
     ⟨"low.L13.7", "7", "Decl / ExecTree", .sofort, "update module with state migration"⟩,
-    ⟨"low.L14.1", "1", "Decl / ExecTree", .sofort, "Flag declaration"⟩,
-    ⟨"low.L14.2", "2", "Decl / ExecTree", .sofort, "Configuration declaration"⟩,
-    ⟨"low.L14.3", "3", "Decl / ExecTree", .sofort, "Compile-time selection of items or statements"⟩,
-    ⟨"low.L14.4", "4", "Decl / ExecTree", .sofort, "Compile-time selection of an expression"⟩,
+    ⟨"low.L13.8", "8", "Decl / ExecTree", .sofort, "rerandomize code at run time"⟩,
     ⟨"low.L15.2", "2", "ExecTree / Device", .sofort, "vm.new with mandatory isolation controls and optional intercepts"⟩,
     ⟨"low.L15.3", "3", "ExecTree / Device", .sofort, "Create a virtual CPU with named registers"⟩,
     ⟨"low.L15.4", "4", "ExecTree / Device", .sofort, "enter vm"⟩,
@@ -165,10 +161,9 @@ structure OffeneForm where
     ⟨"low.L18.1", "1", "ExecTree / ExecForm", .sofort, "wait at least"⟩,
     ⟨"low.L18.2", "2", "ExecTree / ExecForm", .sofort, "wait until"⟩,
     ⟨"low.L18.3", "3", "ExecTree / ExecForm", .sofort, "timed core within a deadline with a late exit"⟩
-    ⟨"low.L13.8", "8", "Decl / ExecTree", .sofort, "rerandomize code at run time"⟩,
   ]
 /-- 9 entries. -/
- : List OffeneForm :=
+def offenSubstrat : List OffeneForm :=
   [
     ⟨"surface.SExpr.arrow", "Arrow", "Expr", .substrat, "Reach a field through a pointer place."⟩,
     ⟨"surface.SExpr.fnref", "Fnref", "Expr", .substrat, "Take a named function or carrier reference with the ampersand form."⟩,
@@ -181,12 +176,12 @@ structure OffeneForm where
     ⟨"surface.STabTeil.tBusy", "TBusy", "Ast", .substrat, "The field marking a slot busy."⟩
   ]
 /-- 1 entries. -/
- : List OffeneForm :=
+def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
 /-- 165 entries. -/
- : List OffeneForm :=
+def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
     ⟨"surface.XKind.any", "Any", "Predicate (new)", .entwurf, "Existential quantification over the named domain."⟩,
