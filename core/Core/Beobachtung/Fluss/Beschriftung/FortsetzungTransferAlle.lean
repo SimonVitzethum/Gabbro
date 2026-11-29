@@ -149,7 +149,8 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
       ({ r₁ with fortsetzungen := r₂.fortsetzungen } : Rahmen).rufArgumente slot sources targets =
         r₁.rufArgumente slot sources targets := by
     intro slot sources targets
-    exact rufArgumente_gleich _ _ (fun _ => rfl) slot sources targets
+    exact rufArgumente_gleich ({ r₁ with fortsetzungen := r₂.fortsetzungen } : Rahmen) r₁
+      (fun _ => rfl) slot sources targets
   unfold Rahmen.ruf
   simp only [hArgsEq, ← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns,
     ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
