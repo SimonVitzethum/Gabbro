@@ -34,9 +34,9 @@ private theorem kernConj {form : MemForm} (kern : memObligationsKern form) :
 public def regionAtEntry : RegistryEntry ``MemTree.regionAt (schemaMem ``MemTree.regionAt) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
     ite_true, ite_false, statementsMem, MeaningAussageMem, JointAussageMem]
-  rcases (show memObligationsKern .regionAt ∧ RegionAtMeaningAussage ∧
-    RegionAtErfuellbarAussage ∧ RegionAtElseAussage from regionAt_aussage) with
-    ⟨hkern, hMeaning, hJoint, _⟩
+  have hAll : memObligationsKern .regionAt ∧ RegionAtMeaningAussage ∧ SetValueMeaningAussage ∧
+      RegionAtErfuellbarAussage ∧ RegionAtElseAussage ∧ RegionAtMissingValueElseAussage := regionAt_aussage
+  obtain ⟨hkern, hMeaning, _, hJoint, _, _⟩ := hAll
   rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
     hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
     hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
