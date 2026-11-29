@@ -61,9 +61,15 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
         simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
       | some b =>
         simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
+        change (rest.mapM f).bind
+          (fun rows => some ((name', kern'.prologKosten + b + befehlKosten .rueckVoid) :: rows)) =
+            some derived at layer
         cases hrest : rest.mapM f with
-        | none => exact False.elim (Option.some_ne_none derived layer)
-        | some _ => exact ih memRest hrest
+        | none =>
+          simp only [Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at layer
+        | some _ =>
+          simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
+          exact ih memRest hrest
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
