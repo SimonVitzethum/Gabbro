@@ -204,8 +204,11 @@ theorem kostenRestRuf_of_supply
         exact here
       obtain ⟨k, hkstack, hkpc, hkfun, hkz⟩ :=
         rufFortsetzung_ausWert art (s.lokal c) s.regionLive (by
-          rw [afterEq]
+          rw [← afterEq]
           exact activeOut)
+      have hkstack' : (after.lokal c).fortsetzungen = k :: (s.lokal c).fortsetzungen := by
+        rw [afterEq]
+        exact hkstack
       have notStopped : (after.lokal c).stopp = none ∧ (after.lokal c).rueckgabe = none := by
         simpa only [Rahmen.Aktiv] using activeOut
       have hstopp : (after.lokal c).stopp.isSome = false := by
@@ -215,8 +218,8 @@ theorem kostenRestRuf_of_supply
       obtain ⟨next, budgetAfter, bound⟩ :=
         rahmenRestbudget_ruf_abnahme u.baum (s.lokal c) (after.lokal c)
           depth saved tailVal calleeCost calleeEntry hstack hstopp hrueckgabe
-          ⟨k, hkstack, hkpc, hkfun, hkz⟩ hbefore hnext hafter hle
-      refine ⟨tailVal + 1 + calleeCost, ?_, ?_⟩
+          ⟨k, hkstack', hkpc, hkfun, hkz⟩ hbefore hnext hafter hle
+      refine ⟨next, ?_, ?_⟩
       · simpa only [zustandRestbudget] using budgetAfter
       · rw [restEq, currentEq]
         omega
