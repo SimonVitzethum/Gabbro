@@ -29,9 +29,92 @@ def ZugriffGebucht (vor nach : Maschine.Zustand L Ort Wert Raum Lok Grund)
     | .kontext c =>
       ∃ a, nach.buchung.adresse (vor.graph.ev.length + i) = some a ∧ Speicherzugriff vor c l a
     | .initial x =>
-      x = l.ort ∧ ∃ c access, (.kontext c, access) ∈ spur.speicher ∧
-        access.art ≠ .aussen ∧ access.ort = x
+      x = l.ort ∧
+        ((∃ c access, (.kontext c, access) ∈ spur.speicher ∧ access.art ≠ .aussen ∧ access.ort = x) ∨
+         (∃ unit requester owner access, (.iommu unit requester owner, access) ∈ spur.speicher ∧
+           access.art ≠ .aussen ∧ access.ort = x))
     | .aussen => False
+    | .iommu _unit _requester owner =>
+      ∃ a, nach.buchung.adresse (vor.graph.ev.length + i) = some a ∧ Speicherzugriff vor owner l a
+
+omit [DecidableEq L] in
+theorem iommu_zugriffGebucht {k hw cut offer read}
+    {vor nach : Maschine.Zustand L Ort Wert Raum Lok Grund} {spur}
+    (step : IommuSchritt k hw cut offer read vor spur nach) : ZugriffGebucht vor nach spur := by
+  obtain ⟨_, bus, _, _, _, _, action⟩ := step
+  have emptyTrace : spur.speicher = [] → ZugriffGebucht vor nach spur := by
+    intro empty i actor label atIndex _
+    simp only [empty, List.getElem?_nil] at atIndex
+    cases atIndex
+  cases kind : offer.activity with
+  | attempt request =>
+    simp only [kind] at action
+    exact emptyTrace action.2.2.1
+  | notify id byte core position priority =>
+    simp only [kind] at action
+    exact emptyTrace action.2.2.2.1
+  | complete id byte =>
+    simp only [kind] at action
+    cases resolves : bus.resolveCompletion vor id byte with
+    | none =>
+      simp only [resolves] at action
+      exact emptyTrace action.2.1
+    | some result =>
+      rcases result with ⟨position, pending, location⟩
+      simp only [resolves] at action
+      obtain ⟨label, chosen, append, installed⟩ := action
+      obtain ⟨_, _, _, _, _, ⟨_, exactByte⟩, atGrant⟩ := IoTransport.resolveCompletion_exact resolves
+      obtain ⟨_, _, _, _, _, _, _, valid, held⟩ := IoVisible.resolveByte_booked exactByte
+      have access : Speicherzugriff vor bus.visible.owner label pending.address ∧ label.art ≠ .aussen := by
+        cases op : pending.operation <;> cases read <;> simp only [IoPendingByte.label, op] at chosen
+        · cases chosen
+        · cases Option.some.inj chosen
+          exact ⟨⟨valid, atGrant, fun _ => by simpa only [op, ioSpeicherrecht] using held,
+            False.elim⟩, fun diff => nomatch diff⟩
+        · cases Option.some.inj chosen
+          exact ⟨⟨valid, atGrant, False.elim,
+            fun _ => by simpa only [op, ioSpeicherrecht] using held⟩, fun diff => nomatch diff⟩
+        · cases chosen
+      obtain ⟨between, init, prepare, commit, events⟩ := append.einzeln
+      have beforeCommit : between.ev.length = vor.graph.ev.length + init.length := by
+        rw [prepare.viele.ev, List.length_append, List.length_map]
+      have atCommit : nach.buchung.adresse (vor.graph.ev.length + init.length) =
+          some pending.address := by
+        rw [← beforeCommit]
+        have lastIndex : nach.graph.ev.length - 1 = between.ev.length := by
+          rw [Speicher.Zustand.laenge_angehaengt commit.ev, Nat.add_sub_cancel]
+        rw [← lastIndex, installed]
+        exact Function.update_self _ _ _
+      intro i actor observed atIndex data
+      rw [events] at atIndex
+      cases prepare with
+      | ohne source =>
+        cases i with
+        | zero =>
+          simp only [List.nil_append, List.getElem?_cons_zero] at atIndex
+          cases atIndex
+          exact ⟨pending.address, atCommit, access.1⟩
+        | succ i =>
+          simp only [List.nil_append, List.getElem?_cons_succ, List.getElem?_nil] at atIndex
+          cases atIndex
+      | erste internal absent initial =>
+        cases i with
+        | zero =>
+          simp only [List.singleton_append, List.getElem?_cons_zero] at atIndex
+          cases atIndex
+          refine ⟨rfl, Or.inr ⟨offer.unit, pending.issued.ingress, bus.visible.owner,
+            label, ?_, access.2, rfl⟩⟩
+          rw [events]
+          exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
+        | succ i =>
+          cases i with
+          | zero =>
+            simp only [List.singleton_append, List.getElem?_cons_succ, List.getElem?_cons_zero] at atIndex
+            cases atIndex
+            exact ⟨pending.address, atCommit, access.1⟩
+          | succ i =>
+            simp only [List.singleton_append, List.getElem?_cons_succ, List.getElem?_nil] at atIndex
+            cases atIndex
 
 def Wirkung.freigabeObjekt : Wirkung → Option Nat
   | .freigabe _ g => some g.objekt

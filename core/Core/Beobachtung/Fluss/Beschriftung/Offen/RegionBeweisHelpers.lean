@@ -164,6 +164,7 @@ theorem unit_fragen_leer_an {k : Katalog} (op : Instruction k) {h : Umgebung}
                       obtain ⟨_, _, _, _, _, _, _, _, _, _, nextEq⟩ := hinterrupt
                       rw [nextEq]
                       exact ihs
+                  | iommu dma => rw [dma.frame]; exact ihs
                   | absturz habsturz =>
                       obtain ⟨_, nextEq⟩ := AbsturzSchritt.genau habsturz
                       rw [nextEq]
@@ -199,7 +200,7 @@ theorem unit_keine_antwort {k : Katalog} (op : Instruction k) {h : Umgebung}
                   rw [leer] at hqmem
                   cases hqmem
               | interrupt _ _ => cases label
-              | absturz _ => cases label
+              | absturz _ | iommu _ => cases label
 
 /-- A context step of a low-level unit records no public event: its plan is the internal plan,
     its trace is empty and the transfer leaves status and bookkeeping unchanged. -/
@@ -263,7 +264,7 @@ theorem unit_kontext_still {k : Katalog} (op : Instruction k) {ρ : Lauf (unit o
                     List.nil_append]
               | antwort _ _ => cases label
               | interrupt _ _ => cases label
-              | absturz _ => cases label
+              | absturz _ | iommu _ => cases label
 
 
 end Gabbro.Core.Beobachtung

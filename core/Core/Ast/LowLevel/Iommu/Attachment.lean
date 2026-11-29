@@ -8,11 +8,6 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog Maschine
 
-def IoAttachment.disjoint (next prior : IoAttachment) : Bool :=
-  next.group.id != prior.group.id && next.domain != prior.domain &&
-    next.group.requesters.all (fun requester =>
-      prior.group.requesters.all (fun other => requester.id != other.id))
-
 def MemFrame.attachReady (frame : MemFrame) (k : Katalog) (load : IommuLoad)
     (binding : IoAttachment) : Prop :=
   k.enthaelt .iommu ∧ binding.group.id ∈ frame.ioGroups ∧

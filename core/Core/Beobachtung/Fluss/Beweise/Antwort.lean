@@ -63,6 +63,7 @@ theorem antwort_schritt_fragen {p : Fragment} (plattform : Plattform)
       rw [stateEq]
       change s.fragen = []
       exact leer
+  | iommu dma => rw [dma.frame]; exact leer
   | interrupt _ enters =>
       obtain ⟨_, _, _, _, _, _, _, _, _, _, stateEq⟩ := enters
       rw [stateEq]

@@ -324,6 +324,7 @@ theorem simRefutierbar : SimRefutierbarAussage := by
         | interrupt id h =>
             have fstEq := congrArg Prod.fst evEq
             cases fstEq
+        | iommu _ => cases congrArg Prod.fst evEq
         | absturz h =>
             have fstEq := congrArg Prod.fst evEq
             cases fstEq

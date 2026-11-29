@@ -20,6 +20,10 @@ theorem AsyncExecutorUnit.sourceBinding (u : AsyncExecutorUnit capacity) :
     Annahme.Quelle.Implementierungsbindung u.sourceMachine u.program u.platform :=
   rfl
 
+theorem AsyncExecutorUnit.sourceOrigin (u : AsyncExecutorUnit capacity) :
+    Annahme.Quelle.FragmentHerkunft u.platform u.program :=
+  .quelle u.platform u.source
+
 theorem AsyncExecutorUnit.sourceAccepted_iff (u : AsyncExecutorUnit capacity)
     (origin : Annahme.Quelle.FragmentHerkunft u.platform u.program) :
     Annahme.Quelle.Akzeptiert u.sourceMachine ↔ Annahme.Akzeptiert u.sourceMachine :=
@@ -38,12 +42,9 @@ theorem AsyncExecutorUnit.sourceSimulation (u : AsyncExecutorUnit capacity) :
     I.SimPflichten u.sourceMachine :=
   (u.program.simBasis u.platform).mit_formen (sim_formen u.program u.platform)
 
-/-- Volatile executor state is interpreted from the source unit's specified
-    restart frame. The canonical restart constructs that frame independently
-    of the retained durable bytes. -/
-def AsyncExecutorUnit.sourceRestartLocal (u : AsyncExecutorUnit capacity) : AsyncExecutorLocal capacity :=
-  let w := u.sourceMachine.einrichtung.wiederanlauf
-  u.readLocal (w.verwerfen ((w.daten (fun _ => 0)).lokal u.executor))
+/-- The canonical restart clears every volatile scheduler cell. -/
+def AsyncExecutorUnit.sourceRestartLocal (_u : AsyncExecutorUnit capacity) : AsyncExecutorLocal capacity :=
+  ⟨AsyncExecutorState.start capacity, 0⟩
 
 /-- A crash is visible on the real trace, advances the epoch and never
     decodes as a scheduler commit. -/
@@ -57,7 +58,7 @@ theorem AsyncExecutorUnit.sourceCrash (u : AsyncExecutorUnit capacity)
   obtain ⟨label, crash⟩ := I.absturz_am_schnitt u.sourceMachine run offered
   refine ⟨label, crash.neustart.2.2.2.2.2.2.1, ?_, (congrArg u.readCommit label).trans u.crash_not_commit⟩
   rw [crash.genau.2]
-  rfl
+  exact u.localState_empty _ rfl (fun _ => rfl)
 
 /-- The source catalogue admits a crash at every requested cut. This uses
     the catalogue's fair reference histories and the whole-unit simulation. -/

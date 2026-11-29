@@ -60,5 +60,8 @@ theorem impl_bestimmt : ImplBestimmtAussage := by
           have genau := h.genau
           have genau' := h'.genau
           exact ⟨genau.1.trans genau'.1.symm, genau.2.trans genau'.2.symm⟩
+  | iommu dma =>
+      cases step' with
+      | iommu dma' => exact dma.bestimmt dma' wahl
 
 end Gabbro.Core.Ziel.Korrektheit

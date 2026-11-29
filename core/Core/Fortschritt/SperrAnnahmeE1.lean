@@ -179,6 +179,9 @@ theorem e1_I_schritt_erhaelt_frei {hw : HwLauf} {t : Nat}
     exact hpre
   | absturz h =>
     exact (absturz_leert_schlange h).2
+  | iommu dma =>
+    rw [dma.frame]
+    exact hpre
 
 /-- No ideal run ever owns the lock. -/
 theorem e1_kein_besitzer_I (ρ : I.Lauf E_1) (lauf : I.Laeufe E_1 ρ) (t : Nat)

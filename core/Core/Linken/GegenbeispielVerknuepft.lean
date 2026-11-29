@@ -25,7 +25,7 @@ def hwAngebot (k : Nat) : Gelegenheit :=
 
 /-- The hardware history for the witness run. -/
 def hwLinked (h : Umgebung) (k : Nat) : HwLauf :=
-  ⟨fun _ => hwAngebot k, h.politik⟩
+  ⟨fun _ => hwAngebot k, h.politik, (fun _ => false)⟩
 
 /-- A status away from the entry context stays at rest. -/
 theorem nach_status (b : Befehl) (c : Kontext) (s : Zustand) :
@@ -263,6 +263,7 @@ theorem forceStep (ρ : I.Lauf E_linked) (hρ : I.Laeufe E_linked ρ)
       have hcon := crash.1.2
       rw [hNoCrash] at hcon
       exact Bool.false_ne_true hcon
+    | iommu dma => exact (Bool.false_ne_true (by assumption)).elim
   | wartet label _ _ =>
     cases label
 

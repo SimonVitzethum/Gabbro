@@ -65,6 +65,42 @@ inductive VirtHostAccess where
   | ungrantedPort (address : Nat)
   | ungrantedRegister (register : Nat)
 
+/-- A neutral observation reports a value only when the hardware specifies one. -/
+inductive VirtReported (α : Type) where
+  | fixed (value : α)
+  | unspecified
+
+def VirtReported.allows : VirtReported α → α → Prop
+  | .fixed expected, value => value = expected
+  | .unspecified, _ => True
+
+def VirtReported.representative (fallback : α) : VirtReported α → α
+  | .fixed value => value
+  | .unspecified => fallback
+
+theorem VirtReported.allows_representative (field : VirtReported α) (fallback : α) :
+    field.allows (field.representative fallback) := by
+  cases field
+  · rfl
+  · trivial
+
+inductive VirtDirection where
+  | read
+  | write
+
+/-- The argument block is the architectural register payload. The bound covers
+    the neutral register files of all supported target profiles. More data is
+    passed through guest memory, through the stage-two access contract. -/
+structure VirtHypercallArguments where
+  count : Fin 33
+  word : Fin count.val → UInt64
+
+def VirtHypercallArguments.empty : VirtHypercallArguments := ⟨0, Fin.elim0⟩
+
+theorem virtHypercallRegisterFile_fits (platform : Plattform) :
+    platform.ziel.registerCount ≤ 32 := by
+  cases platform <;> decide
+
 /-- An outside action presented to the virtualization unit. Memory actions use guest-physical
     addresses, including those produced by a guest's own first-stage page walk. -/
 inductive VirtRequest where
@@ -73,6 +109,10 @@ inductive VirtRequest where
   | operation (operation : VirtIntercept)
   | externalInterrupt
   | shutdown
+  | portIo (port : UInt64) (width : VirtReported UInt8) (direction : VirtReported VirtDirection)
+  | systemRegister (register : UInt64) (direction : VirtReported VirtDirection)
+  | hypercall (arguments : VirtReported VirtHypercallArguments)
+  | interruptWindow
 
 inductive VirtExit where
   | memoryFault (address : Nat) (access : Speicherdienst) (reason : MmuFehler)
@@ -80,6 +120,23 @@ inductive VirtExit where
   | requested (operation : VirtIntercept)
   | externalInterrupt
   | shutdown
+  | portIo (port : UInt64) (width : UInt8) (direction : VirtDirection)
+  | systemRegister (register : UInt64) (direction : VirtDirection)
+  | hypercall (arguments : VirtHypercallArguments)
+  | interruptWindow
+
+/-- Some logical requests in the table carry natural numbers. An exit exposed
+    to a running source program must have a lossless machine-word representation. -/
+def VirtExit.logicalWord : VirtExit → Nat
+  | .memoryFault address _ _ | .mandatory (.ungrantedPort address)
+  | .mandatory (.ungrantedRegister address) | .requested (.port address)
+  | .requested (.systemRegister address) => address
+  | .mandatory .translationControl | .mandatory .virtualizationControl
+  | .mandatory .interruptController | .requested .halt | .requested .hypercall
+  | .externalInterrupt | .shutdown | .portIo .. | .systemRegister ..
+  | .hypercall _ | .interruptWindow => 0
+
+def VirtExit.WordSized (exit : VirtExit) : Prop := exit.logicalWord < 2 ^ 64
 
 /-- The translated host address is internal to the unit. The guest cannot read it. -/
 inductive VirtOutcome where
@@ -107,6 +164,8 @@ def VirtEntry.translated (entry : VirtEntry) (z : ZielDaten) (addr : Nat) (right
         else if right ∈ cell.rights then .ok (physical, cell.generation)
         else .error .rights
 
+/-- One permitted result. The representative of an unspecified field is used only
+    to exhibit a possible result; the hardware contract is `permits`. -/
 def VirtEntry.perform (entry : VirtEntry) (z : ZielDaten) : VirtRequest → VirtOutcome
   | .memory addr right =>
       match entry.translated z addr right with
@@ -119,6 +178,47 @@ def VirtEntry.perform (entry : VirtEntry) (z : ZielDaten) : VirtRequest → Virt
       if op ∈ entry.config.intercepts then .exit entry.resumePc (.requested op) else .proceed
   | .externalInterrupt => .exit entry.resumePc .externalInterrupt
   | .shutdown => .exit entry.resumePc .shutdown
+  | .portIo port width direction => .exit entry.resumePc
+      (.portIo port (width.representative 0) (direction.representative .read))
+  | .systemRegister register direction => .exit entry.resumePc
+      (.systemRegister register (direction.representative .read))
+  | .hypercall arguments =>
+      if .hypercall ∈ entry.config.intercepts then
+        .exit entry.resumePc (.hypercall (arguments.representative .empty))
+      else .proceed
+  | .interruptWindow => .exit entry.resumePc .interruptWindow
+
+/-- The unit determines the continuation and the documented fields. Every value of the
+    field type is possible for an unspecified observation. Port and register requests
+    still exit before accessing host resources. -/
+def VirtEntry.permits (entry : VirtEntry) (z : ZielDaten) (request : VirtRequest)
+    (result : VirtOutcome) : Prop :=
+  match request with
+  | .portIo port width direction =>
+      ∃ bits kind, width.allows bits ∧ direction.allows kind ∧
+        result = .exit entry.resumePc (.portIo port bits kind)
+  | .systemRegister register direction =>
+      ∃ kind, direction.allows kind ∧ result = .exit entry.resumePc (.systemRegister register kind)
+  | .hypercall arguments =>
+      if .hypercall ∈ entry.config.intercepts then
+        ∃ args, arguments.allows args ∧ result = .exit entry.resumePc (.hypercall args)
+      else result = .proceed
+  | .memory .. | .host _ | .operation _ | .externalInterrupt | .shutdown | .interruptWindow =>
+      result = entry.perform z request
+
+theorem VirtEntry.perform_permitted (entry : VirtEntry) (z : ZielDaten) (request : VirtRequest) :
+    entry.permits z request (entry.perform z request) := by
+  cases request with
+  | memory _ _ | host _ | operation _ | externalInterrupt | shutdown | interruptWindow => rfl
+  | portIo _ width dir =>
+    exact ⟨_, _, width.allows_representative 0, dir.allows_representative .read, rfl⟩
+  | systemRegister _ dir =>
+    exact ⟨_, dir.allows_representative .read, rfl⟩
+  | hypercall args =>
+    by_cases taken : VirtIntercept.hypercall ∈ entry.config.intercepts
+    · simp only [permits, perform, if_pos taken]
+      exact ⟨_, args.allows_representative .empty, rfl⟩
+    · simp only [permits, perform, if_neg taken]
 
 structure VirtUnit where
   supports : Nat → VirtConfig → Bool
@@ -178,5 +278,34 @@ theorem VirtEntry.exit_resume {entry : VirtEntry} {z : ZielDaten} {request : Vir
     all_goals first | (cases step; rfl) | (split at step <;> cases step <;> rfl)
   | externalInterrupt => cases step; rfl
   | shutdown => cases step; rfl
+  | portIo _ _ _ | systemRegister _ _ | interruptWindow => cases step; rfl
+  | hypercall _ =>
+    by_cases taken : VirtIntercept.hypercall ∈ entry.config.intercepts
+    · simp only [VirtEntry.perform, if_pos taken] at step
+      exact (VirtOutcome.exit.inj step).1.symm
+    · simp only [VirtEntry.perform, if_neg taken] at step
+      cases step
+
+theorem VirtEntry.permits_exit_resume {entry : VirtEntry} {z : ZielDaten} {request : VirtRequest}
+    {resume : Nat} {reason : VirtExit} (step : entry.permits z request (.exit resume reason)) :
+    resume = entry.resumePc := by
+  cases request with
+  | memory _ _ | host _ | operation _ | externalInterrupt | shutdown | interruptWindow =>
+    exact VirtEntry.exit_resume (Eq.symm step)
+  | portIo _ _ _ =>
+    simp only [permits] at step
+    obtain ⟨_, _, _, _, eq⟩ := step
+    exact (VirtOutcome.exit.inj eq).1
+  | systemRegister _ _ =>
+    simp only [permits] at step
+    obtain ⟨_, _, eq⟩ := step
+    exact (VirtOutcome.exit.inj eq).1
+  | hypercall _ =>
+    by_cases taken : VirtIntercept.hypercall ∈ entry.config.intercepts
+    · simp only [permits, if_pos taken] at step
+      obtain ⟨_, _, eq⟩ := step
+      exact (VirtOutcome.exit.inj eq).1
+    · simp only [permits, if_neg taken] at step
+      cases step
 
 end Gabbro.Core.Katalog

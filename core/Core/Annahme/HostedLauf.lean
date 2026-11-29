@@ -144,6 +144,7 @@ private theorem ideal_still {s : AussenStart} {bytes : List UInt8} {g g'} (t : N
   | antwort _ reply => exact antwortfertig reply.1
   | interrupt _ enters => exact kein_interrupt enters
   | absturz crash => exact kein_absturz crash
+  | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 private theorem konkret_still {s : AussenStart} {bytes : List UInt8} {g g'} (t : Nat) :
     KeinSchritt (Lauffolge einheit (hardware bytes)) t (some (fertig s bytes g g')) := by
@@ -155,6 +156,7 @@ private theorem konkret_still {s : AussenStart} {bytes : List UInt8} {g g'} (t :
     | antwort _ reply => exact antwortfertig reply.1
     | interrupt _ enters => exact kein_interrupt enters
     | absturz crash => exact kein_absturz crash
+    | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 def dreiTakte {S Ev : Type} {schritt : Nat → S → Ev → S → Prop}
     {s₀ s₁ s₂ s₃ : S} {e₀ e₁ e₂ : Ev}

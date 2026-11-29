@@ -52,7 +52,7 @@ theorem AsyncExecutorUnit.decoded_commit_context (u : AsyncExecutorUnit capacity
     | interrupt id =>
       simp only [AsyncExecutorUnit.readCommit, event] at seen
       cases seen
-    | absturz =>
+    | absturz | iommu _ _ =>
       simp only [AsyncExecutorUnit.readCommit, event] at seen
       cases seen
 

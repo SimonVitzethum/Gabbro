@@ -121,6 +121,12 @@ theorem AbgleichPflichten.schritt (pflicht : AbgleichPflichten E)
   | absturz crash =>
     exact ⟨(s', some (.absturz, _)), ⟨ProtokollBezug.refl s', pflicht.lokal_refl _⟩,
       .schritt rfl (.absturz (bezug.1.absturz crash)), .schritt _, fun h => nomatch h⟩
+  | iommu dma =>
+    obtain ⟨i', step, publicEq, sameLocal⟩ := bezug.1.iommu dma
+    refine ⟨(i', some (.iommu _ _, _)), ⟨publicEq, ?_⟩,
+      .schritt rfl (.iommu (enabled := by assumption) step), .schritt _, fun h => nomatch h⟩
+    rw [dma.lokal, sameLocal]
+    exact bezug.2
 
 theorem SpurAbgleich.gedeckt {konkret : Option (SchrittWahl Wahl × SchrittSpur Ort Wert)}
     {ideal : Option (SchrittWahl Wahl × SchrittSpur Ort Wert)}
