@@ -16,6 +16,7 @@ public import Core.Ziel.Korrektheit.PrueferKlauseln
 public import Core.Sicherheit.Praefix
 public import Core.Katalog.Erfuellbar
 public import Core.Ast.Semantik.Pflichten
+import Init.Omega
 
 @[expose] public section
 
@@ -26,6 +27,15 @@ open Semantik Maschine Katalog Sicherheit Ziel.Korrektheit
 /-- The declared representation predicate: cell `(0,0)` of the memory plan starts at zero. -/
 def pubInvariantPredicate : Praedikat :=
   .vgl .eq (.zelle (.region 0 0)) (.konst 0)
+
+/-- The declared invariant is not tautological: a state whose cell holds another value
+    violates it. -/
+theorem pubInvariantPredicate_nichtTrivial :
+    ∃ s : Zustand, ¬ pubInvariantPredicate.gilt s := by
+  refine ⟨{ Leerzustand with initial := fun _ => 5 }, ?_⟩
+  simp only [Praedikat.gilt, pubInvariantPredicate, Praedikat.haelt,
+    Vergleich.haelt, Ausdruck.wert]
+  omega
 
 /-- A unit fragment whose single command publishes to its caller and whose clause table
     declares one non-trivial invariant. -/
