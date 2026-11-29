@@ -1,6 +1,8 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
+public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
 
 @[expose] public section
 
@@ -59,5 +61,41 @@ theorem zustandRestbudget_aktiv {u : Ast.Unit} {c : Kontext} {s : Zustand} {rest
   obtain ⟨current, hhere, budget⟩ := budget
   simp only [Option.some.injEq] at budget
   exact ⟨depth, saved, current, hstack, hhere, budget.symm⟩
+
+end Gabbro.Core.Beobachtung
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+/-- A loaded forward tick exposes the acting frame's depth, saved part and
+    current row. The profile slot at the source is aligned with the frame's
+    own function and carries at least one tick. -/
+theorem sprungTakt_budgetzerlegung {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s after : Zustand}
+    {b : Befehl} {spurv : SchrittSpur Zelle Int} {rest : Nat}
+    (tick : KostenEigentakt ρ t c s after b)
+    (seen : ρ.zeit.spur t = some (.kontext c (), spurv))
+    (budget : zustandRestbudget u.baum c s = some rest) :
+    (s.lokal c).Aktiv ∧
+    ∃ depth saved row rows place,
+      gespeichertesRestbudget u.baum (s.lokal c).fortsetzungen = some (depth, saved) ∧
+      kostenRestAmOrt u.baum depth (s.lokal c).pc (s.lokal c).funktion
+        (s.lokal c).zaehler = some row ∧
+      unitRestProfil u.baum depth = some rows ∧
+      rows[(s.lokal c).pc]? = some (some place) ∧
+      place.name.map Subtype.val = (s.lokal c).funktion.map Subtype.val ∧
+      place.zeile.wert (s.lokal c).zaehler = row ∧
+      rest = saved + row ∧ 1 ≤ row := by
+  obtain ⟨_, namedB, _, _, _, head, active, _, _⟩ := kostenKopf_imTakt tick.erster seen
+  have sameB : namedB = b := Option.some.inj (head.symm.trans tick.kopf)
+  subst b
+  obtain ⟨depth, saved, row, hstack, here, restEq⟩ :=
+    zustandRestbudget_aktiv active budget
+  obtain ⟨rows, place, profile, slot, owner, value⟩ := kostenRestAmOrt_zeilenform here
+  have positive := kostenRestAmOrt_ge_eins here
+  exact ⟨active, depth, saved, row, rows, place, hstack, here, profile, slot, owner, value,
+    restEq, positive⟩
 
 end Gabbro.Core.Beobachtung
