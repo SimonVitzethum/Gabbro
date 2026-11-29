@@ -22,7 +22,8 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     {s after : Zustand} {b : Befehl}
     (supply : SchleifenTestSupplyAussage)
     (tick : KostenEigentakt ρ t c s after b)
-    (art : kostenTaktart b = .schleifenTest) :
+    (art : kostenTaktart b = .schleifenTest)
+    (skipEq : kostenTestWeite b = skip) :
     let r := s.lokal c
     ∀ depth current,
       kostenRestAmOrt u.baum depth r.pc r.funktion r.zaehler = some current →
@@ -53,16 +54,14 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     rw [atBody']
     simp only [Option.bind_some]
     rw [if_pos owner]
-    rfl
   · intro counts
     unfold kostenRestAmOrt
     simp only [profile, Option.bind_eq_bind, Option.bind_some]
     have atExit' : rows[r.pc + skip]?.join = some ⟨place.name, exitRow⟩ := by
-      simpa only [r, kostenTestWeite] using atExit
+      simpa only [r, skipEq] using atExit
     rw [atExit']
     simp only [Option.bind_some]
     rw [if_pos owner]
-    rfl
 
 /-- With the static supply in hand, the test tick discharges its pinned
     residual-budget obligation. -/
@@ -75,11 +74,11 @@ theorem kostenRestSchleifenTest_ausSupply (supply : SchleifenTestSupplyAussage) 
     · exact Or.inl ⟨src, handler, rfl⟩
     · exact aligned_test (P := P) (u := u) (ρ := ρ) (t := t) (skip := skip)
         (c := c) (s := s) (b := .whileTest src skip handler) supply tick
-        (by simp only [kostenTaktart])
+        (by simp only [kostenTaktart]) (by simp only [kostenTestWeite])
   · apply kostenRestSchleifenTest_imTakt tick
     · exact Or.inr ⟨handler, rfl⟩
     · exact aligned_test (P := P) (u := u) (ρ := ρ) (t := t) (skip := skip)
         (c := c) (s := s) (b := .forTest skip handler) supply tick
-        (by simp only [kostenTaktart])
+        (by simp only [kostenTaktart]) (by simp only [kostenTestWeite])
 
 end Gabbro.Core.Beobachtung
