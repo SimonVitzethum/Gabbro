@@ -114,6 +114,17 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
     cases profile
     exact .belegt none (.vor _ _ continuation)
 
+/-- The current async declaration estimator charges the emitted poll code
+    as a loader band, so those rows carry only the loader's pass terms. -/
+theorem declRestProfil_async_amOrt (a : Surface.AsyncFunctionArgs scope)
+    (inner : Option KostenTabelle) (pc offset : Nat) (tail : KostenRestZeile)
+    (inside : offset < (decl (.asyncFunction a)).code.length) :
+    ∃ rows, declRestProfil inner pc tail (.asyncFunction a) = some rows ∧
+      rows[offset]? = some (some ⟨none,
+        tail.zahle ((decl (.asyncFunction a)).code.length - offset)⟩) := by
+  refine ⟨_, rfl, ?_⟩
+  simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ inside, Option.map_some]
+
 theorem unitBodyRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
     (blank : inner = none → depth = 0) (pc dispatch : Nat)
     (tree : UnitBody before after) (rows : List (Option KostenRestOrt))
