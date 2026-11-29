@@ -123,7 +123,7 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
       | solve_by_elim [optionPayloadsTail, optionPayloadsTailSome]
       | apply RufeSauber.vonListe
         intro b mem n a bi h
-        aesop
+        aesop (config := { maxRuleApplications := 200, maxNormIterations := 100 })
   case armsPayload =>
     intros
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
@@ -135,7 +135,7 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
           optionPayloadsTail, optionPayloadsTailSome]
       | apply RufeSauber.vonListe
         intro b mem n a bi h
-        aesop
+        aesop (config := { maxRuleApplications := 200, maxNormIterations := 100 })
   all_goals
     intros
     try simp only [stmt, block, bracedBlock, releaseFragment, Fragment.mitScope_code,
@@ -155,7 +155,7 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
           stmtSourceScope, optionPayloadsTail, optionPayloadsTailSome]
       | apply RufeSauber.vonListe
         intro b mem n a bi h
-        aesop
+        aesop (config := { maxRuleApplications := 200, maxNormIterations := 100 })
 
 theorem blockRufeSauber {result before after} (tree : Block result before after)
     (clean : ScopeSourceTy before) : RufeSauber (block tree).code := by
