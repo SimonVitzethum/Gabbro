@@ -92,7 +92,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       simp only [Befehl.auswerten, typSprungZiele, List.mem_singleton, hpc]
   | whileTest src exit handler =>
       apply reach
-      simp at ok ⊢
+      simp only [Befehl.auswerten] at ok ⊢
       cases ht : (r.temp src).bind alsBoolean with
       | none =>
           rw [ht] at ok
@@ -119,7 +119,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                     omega
   | forTest exit handler =>
       apply reach
-      simp at ok ⊢
+      simp only [Befehl.auswerten, Id.run] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
@@ -157,7 +157,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 omega
   | forNaechster back index =>
       apply reach
-      simp at ok ⊢
+      simp only [Befehl.auswerten, Id.run] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
