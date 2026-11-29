@@ -73,17 +73,21 @@ theorem attHeadLast (pre : List ExecInstruction) (op : ExecInstruction) (s : Exe
   rw [if_pos rfl, hstatus, hpc]
   dsimp
   rw [List.getElem?_append_right]
-  · simp only [Nat.sub_self, if_true, Option.bind_some]
+  · simp only [List.getElem?_cons_zero, List.getElem?_nil, Nat.sub_self, if_true, Option.bind_some]
     rw [if_pos heval]
   · omega
 
-theorem attStepAfter (E : ExecUnit) {s0 s : ExecState} {op : ExecInstruction}
-    {next : ExecFrame} (hreach : E.system.IErreichbar s0 s)
-    (hhead : E.system.kopf s entryContext = some op)
+theorem attStepAfter (k : Katalog) (code : List ExecInstruction) {s0 s : ExecState}
+    {op : ExecInstruction} {next : ExecFrame}
+    (hreach : (execProgram k code).system.IErreichbar s0 s)
+    (hhead : (execProgram k code).system.kopf s entryContext = some op)
     (heval : op.evaluate s entryContext = some next) :
-    E.system.IErreichbar s0 (next.advance entryContext s) := by
-  exact System.IErreichbar.schritt entryContext () [plan] hreach
-    ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
+    (execProgram k code).system.IErreichbar s0 (next.advance entryContext s) := by
+  apply System.IErreichbar.schritt entryContext () [plan] hreach
+  refine ⟨op, hhead, ?_⟩
+  change ∃ frame : ExecFrame, op.evaluate s entryContext = some frame ∧
+    [plan] = [plan] ∧ next.advance entryContext s = frame.advance entryContext s
+  exact ⟨next, heval, rfl, rfl⟩
 
 def attSicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
 
@@ -156,7 +160,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval0]
       rfl
   let s1 := frame0.advance entryContext s0
-  have hreach1 : E.system.IErreichbar s0 s1 := attStepAfter E System.IErreichbar.start hhead0 heval0
+  have hreach1 : E.system.IErreichbar s0 s1 := attStepAfter k _ System.IErreichbar.start hhead0 heval0
   have hs1status : s1.status entryContext = .laeuft := by
     simpa only [s1, ExecFrame.advance] using hs0status
   have hs1pc : (s1.lokal entryContext).pc = 1 := by
@@ -164,8 +168,9 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
   have hc1 : (s1.lokal entryContext).current.isSome ∧ ¬ (s1.lokal entryContext).halted := by
     refine ⟨?_, ?_⟩
     · simp only [s1, ExecFrame.advance, Function.update_self, frame0, ExecFrame.declare, hs0states]
-      exact ⟨0, rfl⟩
+      rfl
     · simp only [s1, ExecFrame.advance, Function.update_self, frame0, ExecFrame.declare]
+      rfl
   let frame1 : ExecFrame := { (s1.lokal entryContext) with
     werte := Function.update (s1.lokal entryContext).werte 0 (some 1)
     result := some (.capsRead 0 none) }
@@ -187,7 +192,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval1]
       rfl
   let s2 := frame1.advance entryContext s1
-  have hreach2 : E.system.IErreichbar s0 s2 := attStepAfter E hreach1 hhead1 heval1
+  have hreach2 : E.system.IErreichbar s0 s2 := attStepAfter k _ hreach1 hhead1 heval1
   have hs2status : s2.status entryContext = .laeuft := by
     simpa only [s2, ExecFrame.advance] using hs1status
   have hs2pc : (s2.lokal entryContext).pc = 2 := by
@@ -215,7 +220,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval2]
       rfl
   let s3 := frame2.advance entryContext s2
-  have hreach3 : E.system.IErreichbar s0 s3 := attStepAfter E hreach2 hhead2 heval2
+  have hreach3 : E.system.IErreichbar s0 s3 := attStepAfter k _ hreach2 hhead2 heval2
   have hs3status : s3.status entryContext = .laeuft := by
     simpa only [s3, ExecFrame.advance] using hs2status
   have hs3pc : (s3.lokal entryContext).pc = 3 := by
@@ -244,7 +249,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval3]
       rfl
   let s4 := frame3.advance entryContext s3
-  have hreach4 : E.system.IErreichbar s0 s4 := attStepAfter E hreach3 hhead3 heval3
+  have hreach4 : E.system.IErreichbar s0 s4 := attStepAfter k _ hreach3 hhead3 heval3
   have hs4status : s4.status entryContext = .laeuft := by
     simpa only [s4, ExecFrame.advance] using hs3status
   have hs4pc : (s4.lokal entryContext).pc = 4 := by
@@ -273,7 +278,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval4]
       rfl
   let s5 := frame4.advance entryContext s4
-  have hreach5 : E.system.IErreichbar s0 s5 := attStepAfter E hreach4 hhead4 heval4
+  have hreach5 : E.system.IErreichbar s0 s5 := attStepAfter k _ hreach4 hhead4 heval4
   have hs5status : s5.status entryContext = .laeuft := by
     simpa only [s5, ExecFrame.advance] using hs4status
   have hs5pc : (s5.lokal entryContext).pc = 5 := by
@@ -288,7 +293,6 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
         attestation := { (s5.lokal entryContext).attestation with row := some row } }
       else none) = some frame5
     rw [if_pos hc5]
-    rfl
   have hhead5 : E.system.kopf s5 entryContext = some (.setAttestationRow row : ExecInstruction) := by
     change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
       .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s5 entryContext =
@@ -300,7 +304,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval5]
       rfl
   let s6 := frame5.advance entryContext s5
-  have hreach6 : E.system.IErreichbar s0 s6 := attStepAfter E hreach5 hhead5 heval5
+  have hreach6 : E.system.IErreichbar s0 s6 := attStepAfter k _ hreach5 hhead5 heval5
   have hs6status : s6.status entryContext = .laeuft := by
     simpa only [s6, ExecFrame.advance] using hs5status
   have hs6pc : (s6.lokal entryContext).pc = 6 := by
@@ -328,7 +332,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
     · rw [heval6]
       rfl
   let s := frame6.advance entryContext s6
-  have hreach : E.system.IErreichbar s0 s := attStepAfter E hreach6 hhead6 heval6
+  have hreach : E.system.IErreichbar s0 s := attStepAfter k _ hreach6 hhead6 heval6
   have hsstatus : s.status entryContext = .laeuft := by
     simpa only [s, ExecFrame.advance] using hs6status
   have hspc : (s.lokal entryContext).pc = 7 := by
@@ -339,8 +343,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
   have hnonce : (s.lokal entryContext).werte 2 = some 1 := by rfl
   have hw0 : (s.lokal entryContext).werte 0 = some 1 := by rfl
   have hw1 : (s.lokal entryContext).werte 1 = some 1 := by rfl
-  have hcurrent : (s.lokal entryContext).current.isSome := by rfl
-  have hhalted : ¬ (s.lokal entryContext).halted := by rfl
+  have hcurrent : (s.lokal entryContext).current.isSome := by decide
+  have hhalted : ¬ (s.lokal entryContext).halted := by decide
   exact ⟨s, hreach, hsstatus, hspc, hlog, hrow, hnonce, hw0, hw1, hcurrent, hhalted⟩
 
 end Gabbro.Core.Ast.LowLevel
