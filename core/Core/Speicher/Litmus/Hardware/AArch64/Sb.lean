@@ -120,10 +120,12 @@ abbrev sbObs (a b : SbEv) : Prop :=
     (a = rx ∧ b = wx) ∨ (a = ix ∧ b = wx) ∨ (a = iy ∧ b = wy)
 
 theorem sb_kein_freigabe (a : SbEv) : ¬ sbGraph.istFreigabe a := by
-  cases a <;> simp only [Graph.istFreigabe, sbGraph, sbLab, Art.schreibt, Modus.stark, reduceCtorEq]
+  cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, sbGraph, sbLab, Art.schreibt,
+    Modus.stark, reduceCtorEq]
 
 theorem sb_kein_akquire (a : SbEv) : ¬ sbGraph.istAkquire a := by
-  cases a <;> simp only [Graph.istAkquire, sbGraph, sbLab, Art.liest, Modus.stark, reduceCtorEq]
+  cases a <;> simp only [Graph.istAkquire, Graph.liest, sbGraph, sbLab, Art.liest,
+    Modus.stark, reduceCtorEq]
 
 theorem sb_kein_dob (a b : SbEv) : ¬ sbGraph.dob sbZ a b := by
   intro h
@@ -161,15 +163,15 @@ theorem sb_ob_schritt {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbObs a b :
   rcases h with h | h | h | h
   · rcases h with h | h | h
     · rcases h with ⟨hrf, hne⟩
-      revert hne hrf
-      cases a <;> cases b <;> decide
+      cases a <;> cases b <;>
+        simp only [sbGraph, sbRf, sbZ, sbObs] at hrf hne ⊢ <;> decide
     · rcases h with ⟨hrb, hne⟩
       have hb := sb_rb hrb
-      revert hne hb
-      cases a <;> cases b <;> decide
+      cases a <;> cases b <;>
+        simp only [sbRb, sbZ, sbObs] at hb hne ⊢ <;> decide
     · rcases h with ⟨hmo, hne⟩
-      revert hne hmo
-      cases a <;> cases b <;> decide
+      cases a <;> cases b <;>
+        simp only [sbGraph, sbMo, sbZ, sbObs] at hmo hne ⊢ <;> decide
   · exact False.elim ((sb_kein_dob a b) h)
   · exact False.elim ((sb_kein_rmw a) h.1)
   · exact False.elim ((sb_kein_bob a b) h)
