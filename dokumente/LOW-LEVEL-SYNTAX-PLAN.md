@@ -188,6 +188,12 @@ send interrupt timer to core k;                    // inter-processor interrupt
   named terminal outcomes. The checker allows only lock-free code there (no lock, no wait, no allocation), on a
   declared own stack. A platform that lacks an event kind refuses an entry declared for it; a portable kernel
   declares such an entry under compile-time selection (§4.10).
+- An entry reachable from foreign code (`entry syscall`, `vm_exit`, `monitor_call`, a module or service entry
+  called from outside the image) gets boundary code from the compiler: it switches to its own stack, reads only
+  its declared arguments, copies shared input once, and clears every register that its declared result does not
+  contain before it returns or yields to foreign code. This carries `gabbro_robust` (PERFECT-MODEL §2.4): the
+  foreign side may enter with any register and stack contents, in any order and reentrantly. Entries reached only
+  from Gabbro code get no boundary code.
 
 ### 4.5 Cores, per-core data, threads
 
@@ -387,6 +393,8 @@ let m   = module.check(bytes against block_driver) else rejected;   // the in-im
 let c   = compile(m, into code_region) else no_space;               // the in-image compiler
 let drv = load module c as block_driver on cores all;              // make executable + linear handles
 …
+let c2  = compile(module.check(bytes2 against block_driver) else rejected, into code_region2) else no_space;
+update module drv to c2 with migrate else kept;                    // live update, state migrated
 unload drv else busy;                                               // handles back, grace period, code revoked
 ```
 
@@ -396,12 +404,19 @@ unload drv else busy;                                               // handles b
   language on it inside the image, so a damaged or hostile file is refused like a wrong source; `compile` is the
   verified compiler, a Gabbro library linked into the image; neither is a per-program certificate.
 - **Linking theorem:** a kernel accepted against interface `I` together with any set of modules each accepted
-  against `I`, loaded and unloaded in any order on any cores, is an accepted program, so the goal theorem holds for
+  against `I`, loaded, updated and unloaded in any order on any cores, is an accepted program, so the goal theorem holds for
   every such composition. Calls across the interface go through function values with contracts at their type.
 - `load module` publishes the code (`make executable`) and returns one linear handle per exported entry; the kernel
   stores handles, never addresses. `unload` requires every handle back, then a grace period in which every core
   passes a quiescent point, then revokes the code region (unmap and flush, §4.3) before the region is reused; while a
   handle is out it takes the `else busy` channel.
+- `update module h to c with migrate else kept` replaces a loaded module by a new one compiled against the same
+  interface without stopping the system: it requires every handle of `h` back, waits for the same grace period as
+  `unload`, runs `migrate` (an ordinary Gabbro function from the old module's state to the new one's, whose
+  `ensures` are the new module's invariants, decided by the checker like every clause), publishes the new code and
+  returns the new handles; it is one step of `I`, and callers see either the old or the new module, never a mix.
+  When a handle is out or `migrate` takes its `else`, the update continues on `else kept`: the old module stays
+  loaded and its handles are returned. The old code region is revoked as by `unload`.
 - **Code generated at run time** (a JIT, a packet filter, a query compiler) follows the same path: it generates a
   unit in the intermediate form and passes it through `module.check` and `compile`. Raw machine bytes from any other
   source never become a code value.
@@ -671,7 +686,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (98 constructs; each gets a G rule, an `Akzeptiert`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (99 constructs; each gets a G rule, an `Akzeptiert`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -685,13 +700,13 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
-| L13 | `image`, `place`, `make executable`, `module.check` with interfaces, `compile` in the image, `load module`/`unload` | 6 |
+| L13 | `image`, `place`, `make executable`, `module.check` with interfaces, `compile` in the image, `load module`/`unload`, `update module` | 7 |
 | L14 | `flag`, `configurations`, `if … then` at item/statement level, at expression level | 4 |
 | L15 | `space.new_guest`, `vm.new` with mandatory controls and intercepts, `vcpu`, `enter vm`, `vm_exit`, `inject interrupt`, `copy from/to vm`, `assign device`, nested vCPU | 9 |
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
-| **sum** | | **98** |
+| **sum** | | **99** |
 
 ## 5. Typing, acceptance and the trust boundary
 
