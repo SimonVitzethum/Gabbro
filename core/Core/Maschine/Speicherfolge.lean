@@ -1,6 +1,7 @@
 module
 
 public import Core.Maschine.Kontext
+public import Core.Katalog.IommuIngress
 public import Core.Speicher.Viele
 
 @[expose] public section
@@ -14,7 +15,7 @@ inductive SpeicherAkteur (Ort : Type) where
   | kontext (c : Kontext)
   | initial (x : Ort)
   | aussen
-  | iommu (unit group : Nat) (owner : Kontext)
+  | iommu (unit : Nat) (requester : Katalog.IommuIngress) (owner : Kontext)
 
 abbrev SpeicherGraph (Ort Wert : Type) := Speicher.Zustand (SpeicherAkteur Ort) Ort Wert
 

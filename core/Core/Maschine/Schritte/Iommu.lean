@@ -155,7 +155,7 @@ def IommuSchritt (k : Katalog.Katalog) (run : HwLauf) (cut : Nat) (offer : Iommu
       | none => read = none ∧ spur.speicher = [] ∧ next = s
       | some (position, pending, location) => ∃ label,
         pending.label bus.visible location read = some label ∧
-        Speicherfolge s.initial (.iommu offer.unit pending.translation.binding.group.id bus.visible.owner)
+        Speicherfolge s.initial (.iommu offer.unit pending.issued.ingress bus.visible.owner)
           s.graph [label] spur.speicher next.graph ∧
         next = bus.commitState s position pending next.graph
     | .notify id index core position priority =>
