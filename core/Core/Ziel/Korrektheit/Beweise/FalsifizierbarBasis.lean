@@ -48,7 +48,7 @@ def falsifizierbareImpl (c : Kontext) (s : Zustand Unit Unit Unit Unit Unit Unit
 
 def falsifizierbaresSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
   ⟨fun _ => ⟨falsifizierbareImpl, falsifizierbareImpl⟩, fun _ _ => some (),
-    fun _ _ => False, fun _ _ _ => False⟩
+    fun _ _ => False, fun _ _ _ => False, false⟩
 
 def falsifizierbareEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
   ⟨Plattform.x86_64.katalog, falsifizierbaresBild, falsifizierbareEinrichtung,

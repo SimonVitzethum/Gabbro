@@ -124,7 +124,7 @@ theorem AbgleichPflichten.schritt (pflicht : AbgleichPflichten E)
   | iommu dma =>
     obtain ⟨i', step, publicEq, sameLocal⟩ := bezug.1.iommu dma
     refine ⟨(i', some (.iommu _ _, _)), ⟨publicEq, ?_⟩,
-      .schritt rfl (.iommu step), .schritt _, fun h => nomatch h⟩
+      .schritt rfl (.iommu (enabled := by assumption) step), .schritt _, fun h => nomatch h⟩
     rw [dma.lokal, sameLocal]
     exact bezug.2
 

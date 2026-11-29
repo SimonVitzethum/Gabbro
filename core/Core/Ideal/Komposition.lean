@@ -84,11 +84,12 @@ def Fortschritt : Prop :=
   ∀ k h hw t s c, hw.konform k h → s.SpeicherGut → s.status c = .laeuft →
     (∃ kern, (s.kerne kern).laeuft = some c) → FortschrittAm e Sy k hw t s c
 
-/-- Determinacy and progress of the ideal machine depend only on the heads, completion,
-    blocking, and the ideal projection of each rule. -/
+/-- The heads, completion, blocking, enabled transport and ideal rules fix
+    the ideal step relation. -/
 theorem bestimmt_fortschritt_iff (Sy' : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι)
     (kopf : Sy.kopf = Sy'.kopf) (fertig : Sy.fertig = Sy'.fertig)
     (blockiert : Sy.blockiert = Sy'.blockiert)
+    (iommu : Sy.iommuAktiv = Sy'.iommuAktiv)
     (ideal : ∀ i, (Sy.regel i).ideal = (Sy'.regel i).ideal) :
     (Bestimmt e Sy ↔ Bestimmt e Sy') ∧ (Fortschritt e Sy ↔ Fortschritt e Sy') := by
   have idealSchritt : ∀ c s w plans u, Sy.ISchritt c s w plans u ↔ Sy'.ISchritt c s w plans u := by
@@ -102,7 +103,7 @@ theorem bestimmt_fortschritt_iff (Sy' : MaschinenSystem L Ort Wert Raum Lok Grun
     | antwort noCrash arrives => exact .antwort noCrash arrives
     | interrupt noCrash enters => exact .interrupt noCrash enters
     | absturz crash => exact .absturz crash
-    | iommu dma => exact .iommu dma
+    | iommu dma => exact .iommu (enabled := by first | rw [← iommu]; assumption | rw [iommu]; assumption) dma
   constructor <;> simp only [Bestimmt, Fortschritt, FortschrittAm, schritt, fertig, blockiert, idealSchritt]
 
 /-- **`I.Fortschritt` from the form-level `IFortschritt` and a composable step at every form.** The form-level
@@ -237,7 +238,7 @@ theorem komposition_erfuellbar (k : Katalog.Katalog) (hw : HwLauf) (t : Nat) (c 
   let form : Regel (Zustand L Ort Wert Raum Lok Grund) (SchrittPlan L Ort Wert Bedingung) Unit :=
     ⟨fun _ s _ es u => es = [plan] ∧ u = s, fun _ s _ es u => es = [plan] ∧ u = s⟩
   let system : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Unit Unit :=
-    ⟨fun _ => form, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+    ⟨fun _ => form, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
   have execute (t : Nat) (c : Kontext) (s : Zustand L Ort Wert Raum Lok Grund) :
       FuehrtSchrittAus e t c s s plan ⟨[], []⟩ s :=
     ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ h => (List.not_mem_nil h).elim,

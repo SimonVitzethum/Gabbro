@@ -253,7 +253,7 @@ def wBlockiert : Zustand Unit Unit Unit Unit Bool Unit → Kontext → Blockade 
 
 /-- The waiting system: divergent rules, honest head, the waiting report. -/
 def wSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨wImpl, wIdeal⟩, fun _ _ => some (), fun _ _ => False, wBlockiert⟩
+  ⟨fun _ => ⟨wImpl, wIdeal⟩, fun _ _ => some (), fun _ _ => False, wBlockiert, false⟩
 
 /-- The waiting twin: `E_1` with the waiting system and the waiting start loaded. -/
 def E_wait : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=

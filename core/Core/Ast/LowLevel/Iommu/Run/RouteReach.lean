@@ -333,7 +333,7 @@ private theorem dmaConform : dmaHw.konform k dmaEnv :=
 private theorem dmaCut {t : Nat} {offer : IommuOffer} {read : Option UInt8} {before after : MemState}
     {spur : SchrittSpur Nat UInt8} (step : IommuSchritt k dmaHw t offer read before spur after) :
     ImplSchritt memSetup E.system k dmaHw t before (.iommu offer read, spur) after :=
-  .iommu step
+  .iommu (enabled := rfl) step
 
 private theorem controllerScheduled {cut offer}
     (programmed : dmaPolicy.iommu cut = some offer) (outside : 4 ≤ cut) :

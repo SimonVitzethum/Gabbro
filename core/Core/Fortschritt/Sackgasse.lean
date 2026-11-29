@@ -64,7 +64,7 @@ def deadRegel (c : Kontext) (s : Zustand Bool Unit Unit Unit Bool Unit) (w : Uni
   False
 
 def deadSystem : MaschinenSystem Bool Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨deadRegel, deadRegel⟩, fun _ _ => some (), fun _ _ => False, deadBlockiert⟩
+  ⟨fun _ => ⟨deadRegel, deadRegel⟩, fun _ _ => some (), fun _ _ => False, deadBlockiert, false⟩
 
 def deadEinrichtung : Einrichtung Bool Unit Unit Unit Bool Unit Unit :=
   ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (), fun _ _ _ => False, fun _ _ => True,

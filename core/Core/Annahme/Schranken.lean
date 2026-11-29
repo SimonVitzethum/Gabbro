@@ -208,7 +208,7 @@ private def stillRegel
 
 /-- A system with no head anywhere: only protocol transitions can fire. -/
 private def stillSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :=
-  ⟨fun _ => stillRegel, fun _ _ => none, fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => stillRegel, fun _ _ => none, fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The finite-bound witness unit: depth one everywhere, ceiling one on both legs. -/
 private def grenzenEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where

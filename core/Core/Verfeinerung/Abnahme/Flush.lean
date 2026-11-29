@@ -349,7 +349,7 @@ theorem FlushFamilienAussage_erfuellbar :
   let impl (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (_ : Unit) plans u :=
     plans = [plan] ∧ u = update c s
   let sy : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
   let E : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
     ⟨k, bild, e, sy, fun s => daten s.bootCore, fun _ _ => 0,
       (fun s _ =>
@@ -426,7 +426,7 @@ theorem FlushFamilienAussage_nichtTrivial :
   let impl (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (_ : Unit) plans u :=
     plans = [plan] ∧ u = update c s
   let sy : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
   let E : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
     ⟨k, bild, e, sy, fun s => daten s.bootCore, fun _ _ => 0,
       (fun s _ =>

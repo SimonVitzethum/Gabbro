@@ -370,7 +370,8 @@ inductive ImplSchritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) :
       (h : UnterbrechungsSchritt e run t id s spur s') : ImplSchritt k run t s (.interrupt id, spur) s'
   | absturz {s s' spur} (h : AbsturzSchritt e.persistenzRegion e.wiederanlauf k run t s spur s') :
       ImplSchritt k run t s (.absturz, spur) s'
-  | iommu {s s' spur offer read} (h : IommuSchritt k run t offer read s spur s') :
+  | iommu {s s' spur offer read} {enabled : Sy.iommuAktiv = true}
+      (h : IommuSchritt k run t offer read s spur s') :
       ImplSchritt k run t s (.iommu offer read, spur) s'
 
 namespace I
@@ -390,7 +391,8 @@ inductive Schritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) :
       Schritt k run t s (.interrupt id, spur) s'
   | absturz {s s' spur} (h : AbsturzSchritt e.persistenzRegion e.wiederanlauf k run t s spur s') :
       Schritt k run t s (.absturz, spur) s'
-  | iommu {s s' spur offer read} (h : IommuSchritt k run t offer read s spur s') :
+  | iommu {s s' spur offer read} {enabled : Sy.iommuAktiv = true}
+      (h : IommuSchritt k run t offer read s spur s') :
       Schritt k run t s (.iommu offer read, spur) s'
 
 end I

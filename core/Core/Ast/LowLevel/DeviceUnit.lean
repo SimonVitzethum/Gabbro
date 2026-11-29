@@ -57,7 +57,7 @@ def unit (k : Katalog) (binding : Binding k) (rule : Regel State Plan PUnit) : U
   einrichtung := setup binding.object
   system := ⟨fun _ => rule,
     fun s c => match s.status c with | .laeuft => some () | _ => none,
-    fun s c => s.status c ≠ .laeuft, fun _ _ _ => False⟩
+    fun s c => s.status c ≠ .laeuft, fun _ _ _ => False, false⟩
   startdaten := fun start => bootFor binding.object (start.assignment 0)
   startmedium := medium
   laden := fun start load =>
