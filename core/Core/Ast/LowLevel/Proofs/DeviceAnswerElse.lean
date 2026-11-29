@@ -1,0 +1,78 @@
+module
+
+public import Core.Ast.LowLevel.Proofs.DeviceSatisfiability
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel.Device
+
+open Gabbro.Core.Text Katalog Maschine
+
+/-- Every answer of a value-producing device access resumes either at its
+    destination with the value or at the else handler of its question. No such
+    answer can produce `Continuation.failure`, a halt or a program end. -/
+def DeviceAnswerNeverFailsAussage : Prop :=
+  ∀ (k : Katalog) (scope : Scope) (d : Denotation k scope) (result : Result),
+    (∃ destination binding offset handler,
+      d = .read destination binding offset handler) ∨
+    (∃ destination binding offset promise handler,
+      d = .fallibleRead destination binding offset promise handler) ∨
+    (∃ destination binding offset handler,
+      d = .consume destination binding offset handler) →
+    (∃ destination value, d.resume result = .bind destination value) ∨
+      ∃ handler, d.resume result = .branch handler
+
+theorem deviceAnswer_never_fails : DeviceAnswerNeverFailsAussage := by
+  intro _ scope d result reading
+  rcases reading with ⟨destination, _, _, handler⟩ | ⟨destination, _, _, _, handler⟩ |
+    ⟨destination, _, _, handler⟩
+  · subst d
+    cases result with
+    | value value => exact Or.inl ⟨destination, value, rfl⟩
+    | written => exact Or.inr ⟨handler, rfl⟩
+    | readOutOfRange _ => exact Or.inr ⟨handler, rfl⟩
+    | refused _ => exact Or.inr ⟨handler, rfl⟩
+    | unexpectedAnswer => exact Or.inr ⟨handler, rfl⟩
+  · subst d
+    cases result with
+    | value value => exact Or.inl ⟨destination, value, rfl⟩
+    | written => exact Or.inr ⟨handler, rfl⟩
+    | readOutOfRange _ => exact Or.inr ⟨handler, rfl⟩
+    | refused _ => exact Or.inr ⟨handler, rfl⟩
+    | unexpectedAnswer => exact Or.inr ⟨handler, rfl⟩
+  · subst d
+    cases result with
+    | value value => exact Or.inl ⟨destination, value, rfl⟩
+    | written => exact Or.inr ⟨handler, rfl⟩
+    | readOutOfRange _ => exact Or.inr ⟨handler, rfl⟩
+    | refused _ => exact Or.inr ⟨handler, rfl⟩
+    | unexpectedAnswer => exact Or.inr ⟨handler, rfl⟩
+
+private def answerElseHandler : Identifier :=
+  keywordName 'h' [] (by decide) (by intro c h; cases h)
+
+private def answerDestination : Identifier :=
+  keywordName 'x' [] (by decide) (by intro c h; cases h)
+
+/-- The else case is jointly satisfiable: an answer outside the register type
+    on a plain read has a branch continuation, not a failure. -/
+def DeviceAnswerNeverFailsErfuellbarAussage : Prop :=
+  ∃ (d : Denotation Plattform.x86_64.katalog []) (result : Result),
+    d = .read answerDestination selectedDevice 0x60 answerElseHandler ∧
+      d.resume result = .branch answerElseHandler
+
+theorem deviceAnswer_never_fails_erfuellbar : DeviceAnswerNeverFailsErfuellbarAussage := by
+  refine ⟨.read answerDestination selectedDevice 0x60 answerElseHandler, .unexpectedAnswer, rfl, rfl⟩
+
+/-- A register read without an else channel has no place for an answer outside
+    its type or row, so the checker refuses it regardless of the name scope. -/
+def PlainReadAbgelehntAussage : Prop :=
+  ∀ (k : Katalog) (scope : Scope) (names : SourceScope k) (destination : Identifier)
+    (register : RegisterName),
+    elaborate names (.plainRead destination register) = none
+
+theorem plainReadAbgelehnt : PlainReadAbgelehntAussage := by
+  intro k scope names destination register
+  rfl
+
+end Gabbro.Core.Ast.LowLevel.Device
