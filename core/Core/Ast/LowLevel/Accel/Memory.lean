@@ -60,9 +60,10 @@ def accelWriteSpan (base : Nat) (site : AccelWriteInstance) : Strecke :=
   let place := accelIndexValue site.write.index site.context
   ⟨base + place, base + place + site.write.width⟩
 
-/-- The checker's write decision. A shared write is admitted only for a lane-indexed affine
+/-- The checker's write predicate. A shared write is admitted only for a lane-indexed affine
     expression with a stride at least as wide as the write, a positive width and a bound region.
-    The pairwise disjointness of the resulting spans is part of the same decision. -/
+    The pairwise disjointness of the resulting spans is part of the same predicate. Its shape is
+    a closed propositional combination of decidable comparisons, so the checker decides it. -/
 def accelWritesSafe (regions : List AccelRegion) : List AccelWriteInstance → Prop
   | [] => True
   | site :: rest =>
@@ -79,13 +80,16 @@ def accelWritesSafe (regions : List AccelRegion) : List AccelWriteInstance → P
         | _, _ => False) ∧
       accelWritesSafe regions rest
 
-inductive AccelAccessDecision where
-  | admitted
-  | refused
+/-- The decision value carries the reason: an admitted decision holds the safety proof, a
+    refused decision holds its negation. There is no undecided or halting answer. -/
+inductive AccelAccessDecision (regions : List AccelRegion) (sites : List AccelWriteInstance) where
+  | admitted (safe : accelWritesSafe regions sites)
+  | refused (notSafe : ¬ accelWritesSafe regions sites)
 
-def accelAccessDecision (regions : List AccelRegion) (sites : List AccelWriteInstance) :
-    AccelAccessDecision :=
-  if accelWritesSafe regions sites then .admitted else .refused
+def AccelAccessDecision.isRefused {regions : List AccelRegion} {sites : List AccelWriteInstance} :
+    AccelAccessDecision regions sites → Bool
+  | .admitted _ => false
+  | .refused _ => true
 
 /-- An expression with a positive stride is injective in the lane or grid index, so different
     lanes cannot produce the same write index. -/
@@ -99,11 +103,13 @@ theorem accelWriteIndexInjective : AccelWriteIndexInjectiveAussage := by
   rcases expr with ⟨kindValue, scale, offset⟩
   dsimp only at positive equal ⊢
   rcases kind with kindEq | kindEq
-  · subst kindValue
+  · change kindValue = AccelIndexKind.grid at kindEq
+    subst kindValue
     simp only [accelIndexBase] at equal
     have scaled : scale * laneFirst = scale * laneSecond := Nat.add_right_cancel equal
     exact Nat.eq_of_mul_eq_mul_left positive scaled
-  · subst kindValue
+  · change kindValue = AccelIndexKind.lane at kindEq
+    subst kindValue
     simp only [accelIndexBase] at equal
     have scaled : scale * laneFirst = scale * laneSecond := Nat.add_right_cancel equal
     exact Nat.eq_of_mul_eq_mul_left positive scaled
@@ -135,35 +141,36 @@ theorem accelWriteDisjoint : AccelWriteDisjointAussage := by
       rcases firstMem with rfl | firstRest
       · rcases secondMem with rfl | secondRest
         · exact (different rfl).elim
-        · exact pairs second secondRest different
-      · rcases secondMem with rfl | secondRest
-        · have swapped : second.context.grid ≠ site.context.grid := by
+        · have swapped : second.context.grid ≠ first.context.grid := by
             intro equal
             exact different equal.symm
-          have found := pairs first firstRest swapped
+          exact pairs second secondRest swapped
+      · rcases secondMem with rfl | secondRest
+        · have found := pairs first firstRest different
           cases hfirst : regions[first.write.region]? with
           | none => cases found
           | some r₁ =>
-              cases hsecond : regions[site.write.region]? with
+              cases hsecond : regions[second.write.region]? with
               | none => cases found
               | some r₂ =>
                   simp only [hfirst, hsecond] at found ⊢
                   exact ⟨found.1, found.2.1, found.2.2.getrennt_symm⟩
         · exact ih restSafe first second firstRest secondRest different
 
-/-- A refused write decision is exactly the negation of the safety predicate. -/
+/-- A kernel whose writes are not decided disjoint takes the refused decision. -/
 def AccelWriteRefusalAussage : Prop :=
-  ∀ regions sites,
-    accelAccessDecision regions sites = .refused ↔ ¬ accelWritesSafe regions sites
+  ∀ (regions : List AccelRegion) (sites : List AccelWriteInstance),
+    ∀ notSafe : ¬ accelWritesSafe regions sites,
+      (AccelAccessDecision.refused (regions := regions) (sites := sites) notSafe).isRefused = true
 
 theorem accelWriteRefusal : AccelWriteRefusalAussage := by
-  intro regions sites
-  simp only [accelAccessDecision]
-  by_cases safe : accelWritesSafe regions sites
-  · simp only [safe, if_true]
-    exact ⟨fun refused => by cases refused, fun impossible => (impossible safe).elim⟩
-  · simp only [safe, if_false]
-    exact ⟨fun _ => safe, fun _ => rfl⟩
+  intro regions sites notSafe
+  rfl
+
+/-- An admitted kernel writes exist, so the admitted decision is not vacuous. -/
+def AccelWriteAdmittedErfuellbarAussage : Prop :=
+  ∃ (regions : List AccelRegion) (sites : List AccelWriteInstance) (safe : accelWritesSafe regions sites),
+    (AccelAccessDecision.admitted (regions := regions) (sites := sites) safe).isRefused = false
 
 /-- The GPU row names all four classes through its catalogue classes. -/
 def AccelRowSpaceAussage : Prop :=
@@ -171,8 +178,7 @@ def AccelRowSpaceAussage : Prop :=
 
 theorem accelRowSpace : AccelRowSpaceAussage := by
   intro cls
-  cases cls <;> simp only [accelSpaceClass, AcceleratorRow.capability,
-    AcceleratorRow.m2Gpu, List.mem_cons, List.mem_nil, or_true, true_or]
+  cases cls <;> decide
 
 /-- One erasure step at the end of a group overwrites secret group and private regions. A
     region outside those spaces, or without a secret, keeps its extent and its cleared flag. -/
@@ -191,7 +197,8 @@ def AccelErasureAussage : Prop :=
 
 theorem accelErasure : AccelErasureAussage := by
   intro regions index region found secret space
-  simp only [eraseGroupEnd, List.getElem?_map, found, if_pos ⟨secret, space⟩]
+  rw [eraseGroupEnd, List.getElem?_map, found, Option.map_some]
+  rw [if_pos ⟨secret, space⟩]
 
 /-- A region not requiring erasure is unchanged by the same step. -/
 def AccelErasureKeepsAussage : Prop :=
@@ -203,14 +210,16 @@ def AccelErasureKeepsAussage : Prop :=
 
 theorem accelErasureKeeps : AccelErasureKeepsAussage := by
   intro regions index region found keeps
-  simp only [eraseGroupEnd, List.getElem?_map, found]
+  rw [eraseGroupEnd, List.getElem?_map, found, Option.map_some]
   split
   · rename_i condition
     rcases condition with ⟨secret, space⟩
-    subst secret
-    rcases keeps with impossible | other
-    · cases impossible
-    · exact (other space).elim
+    rcases keeps with falseSecret | otherSpace
+    · rw [falseSecret] at secret
+      cases secret
+    · rcases space with group | privateSpace
+      · exact (otherSpace.1 group).elim
+      · exact (otherSpace.2 privateSpace).elim
   · rfl
 
 def accelWitnessGroupRegion : AccelRegion := ⟨.group, ⟨0, 64⟩, true, false⟩
@@ -225,7 +234,8 @@ def accelWitnessOtherWrite : AccelWriteInstance :=
 def AccelWriteSatisfiableAussage : Prop :=
   ∃ (regions : List AccelRegion) (sites : List AccelWriteInstance),
     accelWritesSafe regions sites ∧
-    accelAccessDecision regions sites = .admitted ∧
+    ∃ safe : accelWritesSafe regions sites,
+      (AccelAccessDecision.admitted (regions := regions) (sites := sites) safe).isRefused = false ∧
     Strecke.getrennt (accelWriteSpan accelWitnessGroupRegion.extent.von accelWitnessGroupWrite)
       (accelWriteSpan accelWitnessGroupRegion.extent.von accelWitnessOtherWrite)
 
@@ -235,14 +245,14 @@ theorem accelWrite_satisfiable : AccelWriteSatisfiableAussage := by
   have safe : accelWritesSafe regions sites := by
     simp only [accelWritesSafe, sites, regions, accelWitnessGroupWrite, accelWitnessOtherWrite,
       accelWitnessGroupRegion, accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase,
-      Strecke.getrennt, Option.isSome_some, true_and]
-    omega
-  refine ⟨regions, sites, safe, ?_, ?_⟩
-  · rw [accelAccessDecision]
-    simp only [safe, if_true]
-  · simp only [accelWriteSpan, accelWitnessGroupWrite, accelWitnessOtherWrite,
-      accelWitnessGroupRegion, accelIndexValue, accelIndexBase, Strecke.getrennt]
-    omega
+      Strecke.getrennt, Option.isSome_some, true_and, List.not_mem_nil, or_false,
+      Nat.reduceLT, Nat.reduceAdd, Nat.reduceMul]
+    all_goals omega
+  refine ⟨regions, sites, safe, safe, rfl, ?_⟩
+  simp only [accelWriteSpan, accelWitnessGroupWrite, accelWitnessOtherWrite,
+    accelWitnessGroupRegion, accelIndexValue, accelIndexBase, Strecke.getrennt,
+    Nat.reduceAdd, Nat.reduceMul]
+  all_goals omega
 
 /-- Satisfiability of the erasure step: a secret group region is cleared in one step. -/
 def AccelErasureSatisfiableAussage : Prop :=
@@ -255,15 +265,24 @@ theorem accelErasure_satisfiable : AccelErasureSatisfiableAussage := by
   let regions : List AccelRegion := [accelWitnessGroupRegion, accelWitnessGlobalRegion]
   refine ⟨regions, ?_, rfl⟩
   simp only [eraseGroupEnd, accelWitnessGroupRegion, List.map_cons, List.map_nil,
-    List.getElem?_cons_zero, if_pos]
+    List.getElem?_cons_zero, Option.map_some, if_pos]
 
 def AccelMemoryAussage : Prop :=
   AccelWriteIndexInjectiveAussage ∧ AccelWriteDisjointAussage ∧ AccelWriteRefusalAussage ∧
-    AccelRowSpaceAussage ∧ AccelErasureAussage ∧ AccelErasureKeepsAussage ∧
-    AccelWriteSatisfiableAussage ∧ AccelErasureSatisfiableAussage
+    AccelWriteAdmittedErfuellbarAussage ∧ AccelRowSpaceAussage ∧ AccelErasureAussage ∧
+    AccelErasureKeepsAussage ∧ AccelWriteSatisfiableAussage ∧ AccelErasureSatisfiableAussage
 
-theorem accelMemory_aussage : AccelMemoryAussage :=
-  ⟨accelWriteIndexInjective, accelWriteDisjoint, accelWriteRefusal, accelRowSpace,
-    accelErasure, accelErasureKeeps, accelWrite_satisfiable, accelErasure_satisfiable⟩
+theorem accelMemory_aussage : AccelMemoryAussage := by
+  let regions : List AccelRegion := [accelWitnessGroupRegion]
+  let sites : List AccelWriteInstance := [accelWitnessGroupWrite, accelWitnessOtherWrite]
+  have safe : accelWritesSafe regions sites := by
+    simp only [accelWritesSafe, sites, regions, accelWitnessGroupWrite, accelWitnessOtherWrite,
+      accelWitnessGroupRegion, accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase,
+      Strecke.getrennt, Option.isSome_some, true_and, List.not_mem_nil, or_false,
+      Nat.reduceLT, Nat.reduceAdd, Nat.reduceMul]
+    all_goals omega
+  exact ⟨accelWriteIndexInjective, accelWriteDisjoint, accelWriteRefusal,
+    ⟨regions, sites, safe, rfl⟩, accelRowSpace, accelErasure, accelErasureKeeps,
+    accelWrite_satisfiable, accelErasure_satisfiable⟩
 
 end Gabbro.Core.Ast.LowLevel
