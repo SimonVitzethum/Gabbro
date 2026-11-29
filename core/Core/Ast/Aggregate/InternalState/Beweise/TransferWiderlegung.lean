@@ -54,16 +54,17 @@ private theorem fragment_ideal_leer (p : Fragment) (platform : Plattform)
       | schritt _ step =>
           cases step with
           | kontext _ _ regel aus =>
-              rename_i s0 s1 u plan spur c w
-              have still : plan.aktion.Still := by
+              rename_i uState p1 sp ctx wahl keinAbsturz bereit label
+              have still : p1.aktion.Still := by
                 obtain ⟨b, head, rule⟩ := regel
-                change (b.form.mitStapelgrenze none).ideal c s0 () [plan] u at rule
-                change b.form.ideal c s0 () [plan] u at rule
-                exact Befehl.impl_aktion_still b (w := ()) (c := c) (s := s) (p := plan) (u := u) rule
+                change (b.form.mitStapelgrenze none).ideal ctx (run.zeit.zustand t) wahl [p1] uState at rule
+                change b.form.ideal ctx (run.zeit.zustand t) wahl [p1] uState at rule
+                exact Befehl.impl_aktion_still b (w := wahl) (c := ctx) (s := run.zeit.zustand t)
+                  (p := p1) (u := uState) rule
               obtain ⟨rahmen, _, _, v, ausgefuehrt, _, ziel⟩ := aus
-              have uFragen : u.fragen = [] := rahmen.fragen.trans ih.1
-              have uAntworten : u.antworten = [] := rahmen.antworten.trans ih.2
-              have keinFrage : ∀ q, plan.aktion ≠ .frage q := by
+              have uFragen : uState.fragen = [] := rahmen.fragen.trans ih.1
+              have uAntworten : uState.antworten = [] := rahmen.antworten.trans ih.2
+              have keinFrage : ∀ q, p1.aktion ≠ .frage q := by
                 intro q h
                 rw [h] at still
                 exact False.elim still
