@@ -155,6 +155,18 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
       omega
   all_goals simp only [schnittSprungZiele, List.not_mem_nil] at ht
 
+/-- A valid back edge stays valid after its source is shifted right. -/
+theorem schnittRueckDistanz_add (h : schnittRueckDistanz b i) (n : Nat) :
+    schnittRueckDistanz b (n + i) := by
+  cases b
+  case zurueckSprung back =>
+      simp only [schnittRueckDistanz] at h ⊢
+      omega
+  case forNaechster back index =>
+      simp only [schnittRueckDistanz] at h ⊢
+      omega
+  all_goals simp only [schnittRueckDistanz]
+
 /-- Every target stays inside the code and every back edge is valid. -/
 def schnittZieleBeschraenkt (code : List Befehl) : Prop :=
   ∀ i b, code[i]? = some b →
@@ -178,8 +190,8 @@ theorem schnittAusdruckGut.leer : schnittAusdruckGut [] := by
   · intro i b lookup
     simp only [List.getElem?_nil, reduceCtorEq] at lookup
 
-private theorem schnittAusdruckGut.ohneZiel (b : Befehl) (i : Nat)
-    (h : schnittSprungZiele b i = []) : schnittAusdruckGut [b] := by
+private theorem schnittAusdruckGut.ohneZiel (b : Befehl)
+    (h : schnittSprungZiele b 0 = []) : schnittAusdruckGut [b] := by
   constructor
   · intro j cmd lookup t ht
     cases j with
@@ -220,15 +232,17 @@ theorem schnittAusdruckGut.append {a b : List Befehl}
         rw [List.getElem?_append_right (Nat.le_of_not_gt left)] at lookup
         exact lookup
       obtain ⟨boundB, backB⟩ := hbBound (i - a.length) cmd inB
-      refine ⟨?_, backB⟩
+      have backCombined : schnittRueckDistanz cmd i := by
+        simpa only [iEq] using schnittRueckDistanz_add backB a.length
+      refine ⟨?_, backCombined⟩
       intro t ht
       have hge : a.length ≤ t := by
         apply schnittSprungZiele_ge backB
-        simpa only [iEq] using ht
+        (iEq ▸ ht)
       have ht0 : t - a.length ∈ schnittSprungZiele cmd (i - a.length) := by
         apply schnittSprungZiele_verschoben_zurueck backB
         rw [Nat.add_sub_of_le hge]
-        simpa only [iEq] using ht
+        (iEq ▸ ht)
       have le0 := boundB (t - a.length) ht0
       have eqt : t = a.length + (t - a.length) := (Nat.add_sub_of_le hge).symm
       simp only [List.length_append]
@@ -247,11 +261,11 @@ theorem schnittAusdruckGut.append {a b : List Befehl}
       have backB := (hbBound (i - a.length) cmd inB).2
       have hge : a.length ≤ t := by
         apply schnittSprungZiele_ge backB
-        simpa only [iEq] using ht
+        (iEq ▸ ht)
       have ht0 : t - a.length ∈ schnittSprungZiele cmd (i - a.length) := by
         apply schnittSprungZiele_verschoben_zurueck backB
         rw [Nat.add_sub_of_le hge]
-        simpa only [iEq] using ht
+        (iEq ▸ ht)
       obtain ⟨before, after, S, τ, e, slot, layout, eq⟩ :=
         hbEnd (i - a.length) cmd inB (t - a.length) ht0
       refine ⟨a ++ before, after, S, τ, e, slot, ?_, ?_⟩
@@ -273,7 +287,7 @@ private theorem schnittAusdruckGut.logic (slot : Nat) (op : Logic)
         (expr slot right).code) := by
   let L := (expr slot left).code.length
   let R := (expr slot right).code.length
-  let sw := .springeWenn slot op.skips (R + 1)
+  let sw : Befehl := .springeWenn slot op.skips (R + 1)
   have hl' := hl
   have hr' := hr
   rcases hl' with ⟨hlBound, hlEnd⟩
@@ -312,7 +326,9 @@ private theorem schnittAusdruckGut.logic (slot : Nat) (op : Logic)
           simpa only [List.append_assoc, L, R, List.getElem?_append_right
             (Nat.le_add_right _ _), Nat.add_sub_cancel_left] using lookup
         obtain ⟨boundR, backR⟩ := hrBound (i - (L + 1)) b inR
-        refine ⟨?_, backR⟩
+        have backCombined : schnittRueckDistanz b i := by
+          simpa only [jEq] using schnittRueckDistanz_add backR (L + 1)
+        refine ⟨?_, backCombined⟩
         intro t ht
         have hge : L + 1 ≤ t := by
           apply schnittSprungZiele_ge backR
@@ -382,8 +398,10 @@ theorem expr_ausdruckGut (slot : Nat) (tree : Expr scope type) :
     (fun _ t => ∀ slot, schnittAusdruckGut (itemCode slot t).code)
     (fun _ _ t => ∀ slot, schnittAusdruckGut (labeledCode slot t).code)
     (fun _ t => ∀ slot, schnittAusdruckGut (caseCode slot t).code)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?lit ?binary ?trueLit ?falseLit ?variable ?negativeLit ?neg ?not ?div ?compare ?logic
+    ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
+    ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
+    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue
     type tree slot
   all_goals
     intros
