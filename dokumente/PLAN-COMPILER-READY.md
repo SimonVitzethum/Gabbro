@@ -278,7 +278,8 @@ holds. The designs are in §4 and the plan.
 | C7 | the compiler's own Gabbro sources (front end, checker fold, lowering, passes, emitter), (comes later) | later, in Gabbro; not estimated (2026-11-23) |
 | C8 | performance: ≥ 100 % of the faster of `gcc -O3`/`clang -O3` per workload class and ISA (2026-10-25) | later, in Gabbro; not estimated (2026-11-23) |
 | C9 | (phase C) the image theorem for the compiler's own images, under the same image gate as B6 (PERFECT-MODEL §8): concurrent `lower_ok`/`emit_ok` (thread machine over GX, lock refinement, stop mapping, layout, start), reusing the G side of B6, with privileged and entry cells | 20 000–50 000 |
-| C10 | (phase C) **no trusting-trust attack.** The compiler's output is a function of its source (proved, also for the concurrent passes of C9: the image is independent of the thread schedule). Stage 0 compiles the compiler's sources into B₁, B₁ compiles them into B₂, B₂ into B₃; by C9 every Bᵢ from the second on refines that one function, so B₂ = B₃ byte for byte is a theorem, and the deployed compiler contains nothing but its compiled sources. Anyone can rebuild the chain and compare the bytes; hidden code could only sit in what runs Stage 0 (the Lean toolchain and the runner), which is the trusted base | 3 000–8 000 |
+| C10 | (phase C) **no trusting-trust attack.** The compiler's output is a function of its source and its diversity seed (C13; proved, also for the concurrent passes of C9: the image is independent of the thread schedule). Stage 0 compiles the compiler's sources into B₁, B₁ compiles them into B₂, B₂ into B₃, all with one recorded seed; by C9 every Bᵢ from the second on refines that one function, so B₂ = B₃ byte for byte is a theorem, and the deployed compiler contains nothing but its compiled sources. Anyone can rebuild the chain and compare the bytes; hidden code could only sit in what runs Stage 0 (the Lean toolchain and the runner), which is the trusted base | 3 000–8 000 |
+| C13 | (phase C) **diversified images** (MACHINE-IR-PLAN §5): every image is built with a diversity seed that permutes function and block order, data placement, stack slots, location assignment and row choice among equal-cost options and inserts seeded padding, never touching a declared layout; release builds take a fresh seed recorded outside the image, debug builds seed 0. `gabbro_diverse`: for every source and every two seeds, both images refine the same `I`, so their observable behaviour is the same set of event traces; over the probability semantics of B11, for every fixed address, offset or gadget position the probability that an image places a given function, block, global or stack slot there is at most `2^-k` for the declared entropy `k`, unless a declared layout fixes it. C9 and C10 hold for every seed (C10: `B₂ = B₃` for equal seeds) | 8 000–20 000 |
 | C12 | accelerator targets: GIR kernel functions, SIMT as vector code, space classes and scoped events, matrix, ray tracing and texture cell families (MACHINE-IR-PLAN §4.4); `lower_ok`/`tile_ok`/`emit_ok` instantiated for GPU tables (AMD RDNA/CDNA and Intel Xe to bytes; vendor-compiler families through their named environment row); M as kernels on the accelerator | 25 000–70 000 |
 
 ### K — kernel ready (R5)
@@ -526,12 +527,12 @@ are batched per step. Stage-0 builds start only in phase B.
 | V GabbroV to R2 | 12 400–40 900 |
 | A5 (d) for Stage-0 images | 1 500–4 000 |
 | B6 image theorem | 30 000–80 000 |
-| C compiler on GIR, Lean side (C1–C5, C9, C10, C12) | 112 000–288 000 |
+| C compiler on GIR, Lean side (C1–C5, C9, C10, C12, C13) | 120 000–308 000 |
 | K kernel ready, Lean side (K1–K6, K8) | 92 000–246 000 |
 | U1 every refusal explained (checker side) | 3 000–8 000 |
-| **sum** | **≈ 1 096 300–2 861 700** |
+| **sum** | **≈ 1 104 300–2 881 700** |
 
-**Everything together: 1 096 300–2 861 700 new Lean lines.** Only the Lean part is estimated: the compiler written in
+**Everything together: 1 104 300–2 881 700 new Lean lines.** Only the Lean part is estimated: the compiler written in
 Gabbro (C7, C8) and the Gabbro parts of the kernel rows come later and are not counted here. Not included: C6
 (location assignment, scheduling, idiom cells, optimisation passes, further tables), which is sized only after C5
 has measured what one proved pass costs.
@@ -542,7 +543,7 @@ Parts of the sum by gate (each includes what the earlier gates need):
 |---|---|
 | the front-end and bridge subset (S1, S2, S6, V; the compiler start itself needs R3 and R4, see §0) | 16 500–54 200 |
 | R3 and R4: trusted Stage-0 output on the migrated model, low-level included (adds M, the rest of S, A5, B6) | 889 300–2 319 700 |
-| R5 kernel ready, Lean side (adds C1–C5, C9, C10, C12, K, U1) | 1 096 300–2 861 700 |
+| R5 kernel ready, Lean side (adds C1–C5, C9, C10, C12, C13, K, U1) | 1 104 300–2 881 700 |
 
 Calibration (**measured**): seven Stage-0 forms took about 490 lines and 16 builds; the float satisfiability proof
 about 2 100 lines; the sequential `Senke` 62 700 lines; the goal-theorem proof `ZielOrt` 72 800 lines; the C08
