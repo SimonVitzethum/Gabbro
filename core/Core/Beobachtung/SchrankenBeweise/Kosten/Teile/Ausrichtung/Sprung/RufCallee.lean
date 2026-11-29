@@ -151,6 +151,30 @@ theorem funktionEintritt_zeile_ist_tabelle
               List.sum_nil, Nat.add_zero]
             exact valueEq.symm
 
+/-- Split the generated unit rows into the cost table, the loader cost, the
+    inner call table and the declaration rows, including the level oracle. -/
+private theorem profilDaten {u : Ast.Unit} {d : Nat} {unitRows : List (Option KostenRestOrt)}
+    (profile : unitRestProfil u d = some unitRows) :
+    ∃ table main inner declRows,
+      kostenEbene u d = some table ∧
+      table.lookup mainName = some main ∧
+      innerBei u d = some inner ∧
+      unitBodyRestProfil inner 0 (1 + main + 1) u.2 = some declRows ∧
+      unitRows = declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := by
+  unfold unitRestProfil at profile
+  cases d with
+  | zero => simp only [innerBei] at profile
+  | succ n => simp only [innerBei] at profile
+  all_goals
+    simp only [Option.bind_eq_bind] at profile
+    obtain ⟨table, htable, p1⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨main, hmain, p2⟩ := Option.bind_eq_some_iff.mp p1
+    obtain ⟨inner, innerBind, p3⟩ := Option.bind_eq_some_iff.mp p2
+    obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp p3
+    refine ⟨table, main, inner, declRows, htable, hmain, ?_, hdecls, ?_⟩
+    · simpa only [innerBei] using innerBind
+    · exact Option.some.inj same.symm
+
 /-- The residual slot at a function's source entry carries exactly that
     function's table cost. The address is the start of the emitted prologue,
     one past the definition header of the source declaration. -/
@@ -164,19 +188,10 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle
     (counts : Nat → Option Nat) :
     ∃ (adresse : Nat),
       kostenRestAmOrt u d adresse (some name) counts = some cost := by
-  unfold unitRestProfil at profile
-  simp only [Option.bind_eq_bind] at profile
-  obtain ⟨table', htable', profile1⟩ := Option.bind_eq_some_iff.mp profile
-  obtain ⟨main, hmain, profile2⟩ := Option.bind_eq_some_iff.mp profile1
-  obtain ⟨inner, innerBind, profile3⟩ := Option.bind_eq_some_iff.mp profile2
-  obtain ⟨declRows, hdecls, rowsSame⟩ := Option.bind_eq_some_iff.mp profile3
-  have innerEq : innerBei u d = some inner := by
-    simpa only [innerBei] using innerBind
+  obtain ⟨table', main, inner, declRows, htable', hmain, innerEq, hdecls, unitRowsEq⟩ :=
+    profilDaten profile
   have computedEq : table = table' := Option.some.inj (computed.symm.trans htable')
   subst table'
-  have unitRowsEq : unitRows =
-      declRows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] :=
-    Option.some.inj rowsSame.symm
   obtain ⟨pre, post, preRows, postRows, functionRows, codeEq, declRowsEq,
     lenEq, funProfile⟩ :=
     unitBodyRestProfil_findeKern inner 0 (1 + main + 1) u.2 found hdecls
