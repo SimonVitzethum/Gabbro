@@ -13,6 +13,9 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
+/-- The code of an appended fragment is the concatenation of the two code lists. -/
+theorem fragment_anhaengen_code (a b : Fragment) : (a.anhaengen b).code = a.code ++ b.code := rfl
+
 /-- A head strictly inside the accumulator survives any number of appended fragments. -/
 theorem kopf_foldl_anhaengen_vorne (fs : List Fragment) (acc : Fragment) (s : Zustand)
     (c : Kontext) (b : Befehl) (h : (s.lokal c).pc < acc.code.length)
@@ -23,10 +26,10 @@ theorem kopf_foldl_anhaengen_vorne (fs : List Fragment) (acc : Fragment) (s : Zu
   | cons f fs ih =>
     change kopf (fs.foldl Fragment.anhaengen (acc.anhaengen f)).code s c = some b at head
     have h' : (s.lokal c).pc < (acc.anhaengen f).code.length := by
-      rw [Fragment.anhaengen_code, List.length_append]
+      rw [fragment_anhaengen_code, List.length_append]
       exact Nat.lt_of_lt_of_le h (Nat.le_add_right _ _)
     have hf := ih (acc.anhaengen f) h' head
-    rw [Fragment.anhaengen_code, kopf_anhaengen_vorne acc f s c h] at hf
+    rw [fragment_anhaengen_code, kopf_anhaengen_vorne acc f s c h] at hf
     exact hf
 
 /-- A head past the accumulator belongs to one of the appended fragments, and its position lies
@@ -35,9 +38,8 @@ theorem kopf_foldl_anhaengen_imSegment (fs : List Fragment) (acc : Fragment) (s 
     (c : Kontext) (b : Befehl) (hle : acc.code.length ≤ (s.lokal c).pc)
     (head : kopf (fs.foldl Fragment.anhaengen acc).code s c = some b) :
     ∃ f ∈ fs, ∃ o : Nat,
-      acc.code.length + o ≤ (s.lokal c).pc ∧
-      (s.lokal c).pc < acc.code.length + o + f.code.length ∧
-      kopf f.code (zustandImModul (acc.code.length + o) c s) c = some b := by
+      o ≤ (s.lokal c).pc ∧ (s.lokal c).pc < o + f.code.length ∧
+      kopf f.code (zustandImModul o c s) c = some b := by
   induction fs generalizing acc with
   | nil =>
     have hcode : acc.code[(s.lokal c).pc]? = some b := kopf_code head
@@ -48,20 +50,11 @@ theorem kopf_foldl_anhaengen_imSegment (fs : List Fragment) (acc : Fragment) (s 
     by_cases hlt : (s.lokal c).pc < (acc.anhaengen f).code.length
     · have hf_head := kopf_foldl_anhaengen_vorne fs (acc.anhaengen f) s c b hlt head
       have head_f := kopf_anhaengen_hinten acc f s c b hle hf_head
-      refine ⟨f, List.mem_cons_self, 0, ?_, ?_, ?_⟩
-      · simpa only [Nat.add_zero] using hle
-      · simpa only [Nat.add_zero, Fragment.anhaengen_code, List.length_append] using hlt
-      · simpa only [Nat.add_zero] using head_f
+      refine ⟨f, List.mem_cons_self, acc.code.length, hle, ?_, head_f⟩
+      simpa only [fragment_anhaengen_code, List.length_append] using hlt
     · have hge : (acc.anhaengen f).code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
       rcases ih (acc.anhaengen f) hge head with ⟨f', hf', o, hle', hlt', ho⟩
-      refine ⟨f', List.mem_cons_of_mem _ hf', f.code.length + o, ?_, ?_, ?_⟩
-      · rw [Fragment.anhaengen_code, List.length_append]
-        omega
-      · rw [Fragment.anhaengen_code, List.length_append]
-        omega
-      · convert ho using 2
-        rw [Fragment.anhaengen_code, List.length_append]
-        omega
+      refine ⟨f', List.mem_cons_of_mem _ hf', o, hle', hlt', ho⟩
 
 /-- Every bound fragment of a concatenated plan is the binding of one of its modules. -/
 theorem mem_bindefragmente (ms : List Modul) (f : Fragment) (h : f ∈ bindefragmente ms) :
@@ -71,7 +64,7 @@ theorem mem_bindefragmente (ms : List Modul) (f : Fragment) (h : f ∈ bindefrag
   | cons m rest ih =>
     simp only [bindefragmente, List.mem_cons] at h
     rcases h with h | h
-    · exact ⟨m, List.mem_cons_self, rest, h.symm⟩
+    · exact ⟨m, List.mem_cons_self, rest, h⟩
     · rcases ih h with ⟨m', hm', rest', hf⟩
       exact ⟨m', List.mem_cons_of_mem _ hm', rest', hf⟩
 
@@ -82,9 +75,9 @@ theorem zustandsBedarfBei_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : 
     (c : Kontext) (op : PartielleOperation) (args : Operanden op)
     (need : zustandsBedarfBei ((bindefragmente ms).foldl Fragment.anhaengen acc) c s op args) :
     zustandsBedarfBei acc c s op args ∨
-      ∃ m ∈ ms, ∃ o : Nat, acc.code.length + o ≤ (s.lokal c).pc ∧
-        (s.lokal c).pc < acc.code.length + o + m.fragment.code.length ∧
-        zustandsBedarfBei m.fragment c (zustandImModul (acc.code.length + o) c s) op args := by
+      ∃ m ∈ ms, ∃ o : Nat, o ≤ (s.lokal c).pc ∧
+        (s.lokal c).pc < o + m.fragment.code.length ∧
+        zustandsBedarfBei m.fragment c (zustandImModul o c s) op args := by
   induction ms generalizing acc s with
   | nil => exact Or.inl need
   | cons m rest ih =>
@@ -95,7 +88,7 @@ theorem zustandsBedarfBei_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : 
       · left
         obtain ⟨b, head, guard⟩ := hacc
         refine ⟨b, ?_, guard⟩
-        rw [Fragment.anhaengen_code, kopf_anhaengen_vorne acc bound s c hlt] at head
+        rw [fragment_anhaengen_code, kopf_anhaengen_vorne acc bound s c hlt] at head
         exact head
       · right
         have hge : acc.code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
@@ -103,7 +96,7 @@ theorem zustandsBedarfBei_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : 
         have head_bound := kopf_anhaengen_hinten acc bound s c b hge head
         have lookup : bound.code[((zustandImModul acc.code.length c s).lokal c).pc]? = some b := kopf_code head_bound
         rcases bindefragment_befehl m rest _ b lookup with input | bridge
-        · refine ⟨m, List.mem_cons_self, acc.code.length, le_rfl, ?_, ?_⟩
+        · refine ⟨m, List.mem_cons_self, acc.code.length, hge, ?_, ?_⟩
           · have hpos := (List.getElem?_eq_some_iff.mp input).1
             rw [zustandImModul_lokal_pc] at hpos
             omega
@@ -115,6 +108,7 @@ theorem zustandsBedarfBei_foldl_mitBand (ms : List Modul) (acc : Fragment) (s : 
               exact guard
         · obtain ⟨rfl, _, _⟩ := bridge
           simp only [Befehl.guard] at guard
+          cases guard
     · rcases hrest with ⟨m', hm', o, hle, hlt, needm'⟩
       exact Or.inr ⟨m', List.mem_cons_of_mem _ hm', o, hle, hlt, needm'⟩
 
@@ -131,8 +125,7 @@ theorem zustandsBedarfBei_hat_modul_mitBand (plan : Bauplan) (s : Zustand) (c : 
   · rcases hacc with ⟨b, head, _⟩
     rw [kopf_leer] at head
     cases head
-  · rcases hmods with ⟨m, hm, off, hle, hlt, needm⟩
-    simpa only [Fragment.leer, List.length_nil, Nat.zero_add] using ⟨m, hm, off, hle, hlt, needm⟩
+  · simpa only [Fragment.leer, List.length_nil, Nat.zero_add] using hmods
 
 /-- The forward half of head localization: a head of the linked whole at a position inside the
     segment of a bound fragment is the head of that bound fragment at the relocated state. -/
@@ -146,10 +139,10 @@ theorem kopf_im_fragment_foldl (pre : List Fragment) (f : Fragment) (post : List
   | nil =>
     change kopf ((f :: post).foldl Fragment.anhaengen acc).code s c = some b at head
     have hle' : acc.code.length ≤ (s.lokal c).pc := by
-      simpa only [List.foldl_nil, Fragment.leer, List.length_nil, Nat.zero_add] using hle
+      simpa only [List.foldl_nil, Fragment.leer, List.length_nil, Nat.add_zero] using hle
     have hlt' : (s.lokal c).pc < (acc.anhaengen f).code.length := by
-      simpa only [List.foldl_nil, Fragment.leer, List.length_nil, Nat.zero_add,
-        Fragment.anhaengen_code, List.length_append] using hlt
+      simpa only [List.foldl_nil, Fragment.leer, List.length_nil, Nat.add_zero,
+        fragment_anhaengen_code, List.length_append] using hlt
     have hacc := kopf_foldl_anhaengen_vorne post (acc.anhaengen f) s c b hlt' head
     simpa only [List.foldl_nil, Fragment.leer, List.length_nil, Nat.add_zero] using
       kopf_anhaengen_hinten acc f s c b hle' hacc
@@ -157,21 +150,23 @@ theorem kopf_im_fragment_foldl (pre : List Fragment) (f : Fragment) (post : List
     simp only [List.cons_append, List.foldl_cons] at head
     let acc' := acc.anhaengen g
     have hacc' : acc'.code.length = acc.code.length + g.code.length := by
-      simp only [acc', Fragment.anhaengen_code, List.length_append]
+      simp only [acc', fragment_anhaengen_code, List.length_append]
     have hpre : ((g :: pre).foldl Fragment.anhaengen Fragment.leer).code.length =
         g.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length := by
-      rw [List.foldl_cons, Fragment.anhaengen_code, List.length_append]
+      rw [List.foldl_cons, fragment_anhaengen_code, List.length_append]
       simp only [Fragment.leer, List.length_nil, Nat.zero_add]
+    rw [hpre] at hle hlt
     have hle' : acc'.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length ≤ (s.lokal c).pc := by
-      rw [hacc', ← hpre]
-      exact hle
+      rw [hacc']
+      omega
     have hlt' : (s.lokal c).pc < acc'.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length + f.code.length := by
-      rw [hacc', ← hpre]
-      exact hlt
-    have ihres := ih acc' s b hle' hlt' head
+      rw [hacc']
+      omega
+    have ihres := ih acc' hle' hlt' head
     have hoff : acc'.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length =
-        acc.code.length + ((g :: pre).foldl Fragment.anhaengen Fragment.leer).code.length := by
-      rw [hacc', hpre]
+        acc.code.length + (g.code.length + (pre.foldl Fragment.anhaengen Fragment.leer).code.length) := by
+      rw [hacc']
+      omega
     rw [← hoff] at ihres
     exact ihres
 
