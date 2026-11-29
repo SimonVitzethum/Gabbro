@@ -167,6 +167,9 @@ private theorem laderkopf_zaehle_mitPrefix :
         have hl := zaehleGlobaleDekl_eq vor
         simp only [List.length_nil, Nat.zero_add] at hl
         have hgScope : g = zaehleVerlaengert (unitBody vor).code := by omega
+        change g = zaehleVerlaengert (((unitBody vor).code ++
+          ((decl first).code ++ (unitBody rest).code) ++
+          [Befehl.starte mainName, Befehl.ende]).take pc)
         simpa only [List.take_left] using hgScope
       · have ihHere : ∃ sp ∈ LaderSpans rest
             ((unitBody vor).code.length + (decl first).code.length), sp.1 ≤ pc ∧ pc < sp.2 :=
@@ -177,7 +180,7 @@ private theorem laderkopf_zaehle_mitPrefix :
             (unitBody vor).code ++ (decl first).code := by
           dsimp only [vor', one]
           rw [unitBody_anhaengen_code]
-          simp only [unitBody, Fragment.anhaengen, Fragment.leer, List.nil_append]
+          simp only [unitBody, Fragment.anhaengen, Fragment.leer, List.nil_append, List.append_nil]
         have lookup' : ((unitBody vor').code ++ (unitBody rest).code ++
             [Befehl.starte mainName, Befehl.ende])[pc]? =
               some (.definiere name ps res g skip m calls eff) := by
@@ -187,10 +190,8 @@ private theorem laderkopf_zaehle_mitPrefix :
             sp.1 ≤ pc ∧ pc < sp.2 := by
           simpa only [prefCode, List.length_append] using ihHere
         have result := ih vor' lookup' ihHere'
-        rw [← prefCode] at result
-        rw [result]
-        congr 1
-        omega
+        rw [prefCode] at result
+        simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using result
 termination_by body
 end
 
@@ -214,6 +215,6 @@ theorem definiere_globale_zaehle_unit (u : Ast.Unit) {pc : Nat} {name : Identifi
       (pc := pc) (name := name) (ps := ps) (res := res) (g := g) (skip := skip)
       (m := m) (calls := calls) (eff := eff)
       (by simpa only [hnil, List.nil_append] using lookup)
-      (by simpa only [hnil, List.nil_append] using here))
+      (by simpa only [hnil, List.length_nil, List.nil_append] using here))
 
 end Gabbro.Core.Ast.InternalState
