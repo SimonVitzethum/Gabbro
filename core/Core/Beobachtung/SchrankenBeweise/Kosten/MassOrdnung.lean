@@ -284,7 +284,7 @@ theorem massOrdnung_lauf (p : Fragment) (platform : Plattform)
     (cut : ρ.zeit.zustand t = some s) (c : Kontext) : (s.lokal c).MassOrdnung := by
   refine rahmenInvariant_lauf p platform bounds run ?_ ?_ ?_ (fun _ ok _ => ok) (fun _ ok => ok)
     (fun _ _ _ => List.Pairwise.nil) t cut c
-  · intro scope pc platform regions name
+  · intro scope pc platform regions kanaele name
     exact List.Pairwise.nil
   · intro _ _ acting b _ ordered _ _ v
     exact (ordered acting).uebertrag b _ v

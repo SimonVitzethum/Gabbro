@@ -23,7 +23,7 @@ theorem EintrittSegmentAussage.startRahmen_typisiert {P : Plattform} {u : UnitMi
     (cut : ρ.zeit.zustand a = some s) :
     (s.lokal eintritt).Aktiv ∧ (s.lokal eintritt).pc = 0 ∧
       (s.lokal eintritt).traegt leereUmgebung := by
-  obtain ⟨_, _, boot⟩ := segment.startRahmen run cut
+  obtain ⟨_, _, _, boot⟩ := segment.startRahmen run cut
   rw [boot]
   refine ⟨⟨rfl, rfl⟩, rfl, ?_⟩
   intro _ localRef

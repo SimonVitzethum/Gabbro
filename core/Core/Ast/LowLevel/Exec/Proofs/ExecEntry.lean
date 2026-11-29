@@ -328,7 +328,7 @@ private theorem entry_erfuellbar : ExecErfuellbarAussage .entryDecl := by
   let k : Katalog := Plattform.x86_64.katalog
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
   let env : Katalog.Umgebung := Katalog.Umgebung.referenz k 1 sicht
-  let scope : ExecScope := ⟨[entryName], [], [], [], [entryName]⟩
+  let scope : ExecScope := ⟨[entryName], [], [], [], [entryName], [], []⟩
   let tree : ExecTree .entryDecl := .entryDecl entryName .exception .perCore none
   let op : ExecInstruction := .declareEntry entryName .exception .perCore none
   let start : AussenStart :=

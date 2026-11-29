@@ -6,30 +6,52 @@ public import Core.Ast.LowLevel.Exec.Meaning
 
 namespace Gabbro.Core.Ast.LowLevel
 
-/-- The L4 skeleton forms have constructors but no spelling and no meaning:
-    neither the exact production nor the elaboration accepts an occurrence. -/
+/-- The former L4 skeletons are no longer reserved: each has a spelling and an
+    elaboration. The four clauses below refute the old blanket refusals; the
+    refusal statements and their pins are removed, not kept as legacy. -/
 
-@[expose] public def CpuCapsAbgelehntAussage : Prop :=
-  (∀ scope feature, elaborateExec scope (ExecTree.cpuCaps feature) = none) ∧
-  ∀ tokens feature, ¬ (ExecTree.cpuCaps feature).production tokens
+public theorem cpuFormsNichtReserviert :
+    (¬ (∀ scope dest feature, elaborateExec scope (ExecTree.cpuCaps dest feature) = none)) ∧
+    (¬ (∀ tokens dest feature, ¬ (ExecTree.cpuCaps dest feature).production tokens)) ∧
+    (¬ (∀ scope dest, elaborateExec scope (ExecTree.cpuCycles dest) = none)) ∧
+    (¬ (∀ tokens dest, ¬ (ExecTree.cpuCycles dest).production tokens)) := by
+  let x : Identifier := keywordName 'x' [] (by decide) (by intro c h; cases h)
+  let f : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
+  let scope : ExecScope := ⟨[], [], [], [], [], [x], [f]⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h
+    have hn := h scope x (some f)
+    change (do
+      let destination ← List.idxOf? x.val (List.map Subtype.val [x])
+      let b ← Option.map some (List.idxOf? f.val (List.map Subtype.val [f]))
+      pure (ExecInstruction.readCaps destination b)) = none at hn
+    cases hn
+  · intro h
+    have hn := h [letKeyword, .word x.val, assignment, keyword "cpu", dot,
+      keyword "caps", semicolon] x none
+    change ¬ ((none.isNone ∧ [letKeyword, .word x.val, assignment, keyword "cpu", dot,
+      keyword "caps", semicolon] =
+        [letKeyword, .word x.val, assignment, keyword "cpu", dot,
+          keyword "caps", semicolon]) ∨
+      (∃ g : Identifier, none = some g ∧ [letKeyword, .word x.val, assignment, keyword "cpu", dot,
+        keyword "caps", semicolon] =
+        [letKeyword, .word x.val, assignment, keyword "cpu", dot, keyword "caps",
+          dot, keyword "has", openParen, .word g.val, closeParen, semicolon])) at hn
+    exact hn (Or.inl ⟨rfl, rfl⟩)
+  · intro h
+    have hn := h scope x
+    change Option.map ExecInstruction.readCycles (List.idxOf? x.val (List.map Subtype.val [x])) = none at hn
+    cases hn
+  · intro h
+    have hn := h [letKeyword, .word x.val, assignment, keyword "cpu", dot,
+      keyword "cycles", semicolon] x
+    change ¬ ([letKeyword, .word x.val, assignment, keyword "cpu", dot,
+      keyword "cycles", semicolon] =
+      [letKeyword, .word x.val, assignment, keyword "cpu", dot,
+        keyword "cycles", semicolon]) at hn
+    exact hn rfl
 
-theorem cpuCapsAbgelehnt : CpuCapsAbgelehntAussage := by
-  refine ⟨?_, ?_⟩
-  · intro scope feature
-    rfl
-  · intro tokens feature
-    simp only [ExecTree.production, not_false_eq_true]
-
-@[expose] public def CpuCyclesAbgelehntAussage : Prop :=
-  (∀ scope, elaborateExec scope (ExecTree.cpuCycles : ExecTree .cpuCycles) = none) ∧
-  ∀ tokens, ¬ (ExecTree.cpuCycles : ExecTree .cpuCycles).production tokens
-
-theorem cpuCyclesAbgelehnt : CpuCyclesAbgelehntAussage := by
-  refine ⟨?_, ?_⟩
-  · intro scope
-    rfl
-  · intro tokens
-    simp only [ExecTree.production, not_false_eq_true]
+/-- The remaining L4 skeletons still have neither spelling nor meaning. -/
 
 @[expose] public def SuspendSystemAbgelehntAussage : Prop :=
   (∀ scope resume arguments failure,

@@ -54,9 +54,10 @@ theorem ImageSlotsMatch.retire [Kern] {src : String} {reserve : Nat} {options : 
     history intact. The exit is already accounted for by the slot proof. -/
 theorem ImageForeignTrace.retire {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {history : List Ev}
+    {O : Orakel (declOf output.compiled.unit)}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {i : Nat} {req : Req}
-    (matched : ImageForeignTrace output history state) (exit : req.nr.toNat = NR_EXIT) :
-    ImageForeignTrace output (history ++ [(i, req, none)]) state := by
+    (matched : ImageForeignTrace output O history state) (exit : req.nr.toNat = NR_EXIT) :
+    ImageForeignTrace output O (history ++ [(i, req, none)]) state := by
   have internal : imageCanBeInternal (i, req, none) = true := by
     simp only [imageCanBeInternal, exit, true_or, or_true, decide_true]
   exact matched.appendInternal (by intro event member; simpa only [List.mem_singleton.mp member] using internal) rfl
@@ -210,5 +211,51 @@ theorem image_emitted_hardware_exit [Kern] {src : String} {reserve : Nat} {optio
   obtain ⟨_, req, _, silent, ready, number, status⟩ :=
     image_emitted_stop running code far frame room slotsFit statusFit
   exact ⟨req, image_hardware_exit silent ready number status alive matched⟩
+
+/-- The exact request for a plain non-returning source call carries the
+    original binding and the encoded arguments of that source head. -/
+theorem ImageNeverRequest.of_bindAxiom {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe} {i : Faden} {request : Req}
+    {routine : (declOf output.compiled.unit).Ax} {gate : TorB}
+    {l : Bool} {Γ : Ctx} {Λ : List (Res (declOf output.compiled.unit).mitRuhe)}
+    {env : Env (declOf output.compiled.unit).mitRuhe Γ}
+    {args : Args (declOf output.compiled.unit).mitRuhe Γ Λ ((declOf output.compiled.unit).mitRuhe.aparams routine)}
+    {he : (declOf output.compiled.unit).mitRuhe.aerg routine = some .never} {hw hg hd hgd}
+    {rest : Endblock (declOf output.compiled.unit).mitRuhe
+      (vertragVon _ (source.m.faeden i).kopf.f) l (.never :: Γ) Λ}
+    (head : (source.m.faeden i).kopf.rest =
+      ⟨l, Γ, Λ, env, .ende (.bindAxiom routine args he hw hg hd hgd rest)⟩)
+    (alive : source.lebt i = true)
+    (resultType : (declOf output.compiled.unit).aerg routine = some .never)
+    (selected : output.tor routine = some gate)
+    (number : request.nr = BitVec.ofNat 64 gate.nr)
+    (operands : ArgsW output.image.Y.withIdle (reqArg request)
+      (foreignCallKey (D := (declOf output.compiled.unit).mitRuhe) routine args (source.m.weltVon i) env).2.2) :
+    ImageNeverRequest output O source i request := by
+  have key := RufMaschineG.foreignCallKey_rest head
+  exact ⟨alive, ⟨l, Γ, Λ, env, _, head, he⟩, routine, _, _, gate, key, resultType, selected, number, operands⟩
+
+/-- Linux's process exit at a declared non-returning call is a terminal
+    IR observation with the exact retained source call. -/
+theorem image_never_group_exit [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe} {history : List Ev}
+    {ir : Cfg imageTSO (Res T)} {i : Faden} {request : Req} {resume : Ans → Res T}
+    (ready : ir.ths[i]? = some (some (.ask (.sys request) resume)))
+    (number : request.nr.toNat = NR_EXIT_GROUP) (call : ImageNeverRequest output O source i request) :
+    Tr imageTSO actI ir [(i, request, none)] (.exit request.a1) 1 ∧
+      ImageStopMatches output O source history [(i, request, none)] (.exit request.a1) :=
+  ⟨.exitGroup ready rfl number, i, request, rfl, number, rfl, .inr (.inl call)⟩
+
+/-- The production binding excludes ordinary replies to a matched
+    non-returning request. -/
+theorem ImageNeverRequest.exit_number {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {O : Orakel (declOf output.compiled.unit)}
+    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe} {i : Faden} {request : Req}
+    (call : ImageNeverRequest output O source i request) :
+    request.nr.toNat = NR_EXIT ∨ request.nr.toNat = NR_EXIT_GROUP := by
+  obtain ⟨_, _, routine, _, _, gate, _, never, selected, number, _⟩ := call
+  exact output.never_gate_exit_number selected never number
 
 end Gabbro.Stage0

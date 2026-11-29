@@ -9,6 +9,21 @@ namespace Gabbro.Stage0.Senke.BildMehr
 
 open Runner Runner.IR Runner.Beweis Runner.Mach BildLauf
 
+/-- Turn the coverage of every partial instruction into a scoped run
+    that can be consumed one actual scheduler step at a time. -/
+theorem StarM.to_scoped [Kern] {count : Nat} {start target : T} {before after : Mem} {reads writes : W → Prop}
+    (run : StarM count start before target after)
+    (scope : ∀ {taken : Nat} {pointer : T} {memory current : Mem} {control : Res T},
+      StarM taken start before pointer memory → taken < count → RunP (step pointer) memory control current →
+        MemoryScopedControl reads writes control) :
+    ScopedStarM (MemoryScopedControl reads writes) count start before target after := by
+  induction run with
+  | refl => exact .refl _ _
+  | next first _ ih =>
+    refine .next (ScopedRunP.of_prefix (RunM.toPrefix first) (fun partialRun =>
+      scope (.refl _ _) (Nat.succ_pos _) partialRun)) ?_
+    exact ih (fun past inside partialRun => scope (.next first past) (Nat.succ_lt_succ inside) partialRun)
+
 /-- Normalize the auxiliary response word once for any generated
     read whose requested bytes agree with the proof memory. -/
 theorem tso_read_matches {layout : Runner.Beweis.Lay}
@@ -123,14 +138,6 @@ theorem SoloLauf.answer_tso [Kern] {layout : Runner.Beweis.Lay} {before after : 
     tso_memory_response_matches tree agrees within memory answered
   exact ⟨updated, continued.symm ▸ run.ask reply, views⟩
 
-theorem frame_slot_byte {memory : Mem} {fp : W} {K index offset : Nat}
-    (frame : FrameOK memory fp K) (slotFits : index < K) (inWord : offset < 8) :
-    inSlots fp 0 K (slot fp (BitVec.ofNat 64 index) + BitVec.ofNat 64 offset) := by
-  have address := slot_toNat frame.room slotFits
-  simp only [inSlots, Nat.mul_zero, Nat.add_zero, BitVec.toNat_add, BitVec.toNat_ofNat, address]
-  rw [Nat.mod_eq_of_lt (a := offset) (by omega), Nat.mod_eq_of_lt (by have := frame.lt; omega)]
-  omega
-
 /-- All solo prefixes of a region are either still inside its request
     scope or pass through its proved instruction boundary. The suffix
     continues from the exact memory delivered by that boundary. -/
@@ -171,49 +178,6 @@ theorem _root_.Gabbro.Stage0.Senke.BildLauf.IRReference.split_scoped [kernel : K
     exact (code.scoped_prefix agreement readable writable complete (Nat.le_refl _)).1 rfl
   · intro used pointer memory residual after part within pending
     exact (code.scoped_prefix agreement readable writable part within.le).2 within pending
-
-/-- Restricting the permitted data accesses preserves decoding of an
-    installed code region and access to every word of its private frame. -/
-theorem maskMemory_code_frame [Kern] {memory : Mem} {pc fp : W} {slots : Nat}
-    {code : List II} {reads : W → Prop} (decoded : CodeAt memory pc code)
-    (frame : FrameOK memory fp slots) (nowrap : pc.toNat + 16 * code.length < 2 ^ 64)
-    (frameReads : ∀ byte, inSlots fp 0 slots byte → reads byte)
-    (codeReads : ∀ byte, pc.toNat ≤ byte.toNat → byte.toNat < pc.toNat + 16 * code.length → reads byte) :
-    let restricted := maskMemory reads (inSlots fp 0 slots) memory
-    FrameOK restricted fp slots ∧ CodeAt restricted pc code := by
-  intro restricted
-  have agree : MaskedAgreement reads (inSlots fp 0 slots) restricted memory :=
-    (maskMemory_agreement reads (inSlots fp 0 slots) memory frameReads).1
-  refine ⟨⟨frame.lt, fun index present => ?_, fun index present => ?_⟩, ?_⟩
-  · rw [Mem.all_congr (fun offset valid => (agree.1 _ (frameReads _ (frame_slot_byte frame present valid))).2)]
-    exact frame.rd index present
-  · rw [Mem.all_congr (fun offset valid => agree.2 _ (frame_slot_byte frame present valid))]
-    exact frame.wr index present
-  · intro index present
-    let atInstruction := pc + BitVec.ofNat 64 (16 * index)
-    have address (offset : Nat) (inside : offset < 16) :
-        reads (atInstruction + BitVec.ofNat 64 offset) := by
-      have natural : (atInstruction + BitVec.ofNat 64 offset).toNat = pc.toNat + 16 * index + offset := by
-        simp only [atInstruction, BitVec.add_assoc, ← BitVec.ofNat_add, BitVec.toNat_add, BitVec.toNat_ofNat]
-        rw [Nat.mod_eq_of_lt (a := 16 * index + offset) (by omega), Nat.mod_eq_of_lt (by omega)]
-        omega
-      apply codeReads <;> rw [natural] <;> omega
-    have opcode : restricted.rd8 atInstruction = memory.rd8 atInstruction := by
-      have pair := agree.1 atInstruction (by simpa using address 0 (by decide))
-      simp only [Mem.rd8, pair.1, pair.2]
-    have operand (offset : Nat) (fits : offset + 4 ≤ 16) :
-        restricted.rd32 (atInstruction + BitVec.ofNat 64 offset) =
-          memory.rd32 (atInstruction + BitVec.ofNat 64 offset) := by
-      have input (j : Nat) (inside : j < 4) :
-          reads (atInstruction + BitVec.ofNat 64 offset + BitVec.ofNat 64 j) := by
-        rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-        exact address (offset + j) (by omega)
-      simp only [Mem.rd32,
-        Mem.all_congr (fun j inside => (agree.1 _ (input j inside)).2),
-        Mem.le_congr (fun j inside => (agree.1 _ (input j inside)).1)]
-    have original := decoded index present
-    exact ⟨opcode.trans original.op, (operand 4 (by decide)).trans original.f1,
-      (operand 8 (by decide)).trans original.f2, (operand 12 (by decide)).trans original.f3⟩
 
 private theorem StarM.after_reference [Kern] {count used : Nat} {start boundary pointer : T}
     {before atBoundary actual : Mem} (reference : StarM count start before boundary atBoundary)
@@ -280,28 +244,54 @@ private theorem RunP.stop_matches {tree control : Res T} {before after : Mem}
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reply)
       exact ih atHost rest
 
-/-- A source-backed reference that stops without an intervening host
-    response determines the actual terminal request of a solo IR path. -/
+/-- The actual solo path arrives within the reference's terminal
+    instruction, after all preceding instructions have completed. -/
+theorem SoloLauf.terminal_instruction [kernel : Kern] {start terminal : T}
+    {before after atTerminal : Mem} {request expected : Req} {resume : Ans → Res T}
+    (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
+    (stopped : StopAt terminal atTerminal expected)
+    (path : SoloLauf start before (.ask (.sys request) resume) after) :
+    RunP (step terminal) atTerminal (.ask (.sys request) resume) after := by
+  letI : Kern := kernel.withoutSyscalls
+  obtain ⟨_, current, currentMemory, actual, pending⟩ := path
+  rcases pending with ⟨impossible, _⟩ | pending
+  · cases impossible
+  rcases actual.weiche completed with forward | ⟨_, passed⟩
+  · cases forward with
+    | refl => exact pending
+    | next first _ =>
+      cases pending.remaining_run first with
+      | ask answered _ => cases answered
+      | sys answered _ => exact False.elim answered
+  · obtain ⟨rfl, rfl⟩ := passed.halt stopped
+    exact pending
+
+/-- An IR reference with no host response before its stop determines
+    the entire request at the end of the actual solo path. -/
+theorem SoloLauf.terminal_request [kernel : Kern] {start terminal : T}
+    {before after atTerminal : Mem} {request expected : Req} {resume : Ans → Res T}
+    (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
+    (stopped : StopAt terminal atTerminal expected)
+    (path : SoloLauf start before (.ask (.sys request) resume) after) : request = expected :=
+  RunP.stop_matches (path.terminal_instruction completed stopped) rfl stopped
+
+theorem SoloLauf.terminal_exact [kernel : Kern] {start terminal : T}
+    {before after atTerminal reference : Mem} {request expected : Req} {resume expectedResume : Ans → Res T}
+    (completed : @Star kernel.withoutSyscalls start before terminal atTerminal)
+    (packet : RunP (step terminal) atTerminal (.ask (.sys expected) expectedResume) reference)
+    (path : SoloLauf start before (.ask (.sys request) resume) after) :
+    (Res.ask (.sys request) resume : Res T) = .ask (.sys expected) expectedResume ∧ after = reference :=
+  (path.terminal_instruction completed (packet.to_system rfl)).system_boundary rfl packet
+
+/-- A source-backed reference stop determines the number and status of
+    the actual request, including for exits from an emitted check. -/
 theorem SoloLauf.stop_matches [kernel : Kern] {start : T} {before after : Mem}
     {status : Nat} {request : Req} {resume : Ans → Res T}
     (reference : @Stops kernel.withoutSyscalls start before status)
     (path : SoloLauf start before (.ask (.sys request) resume) after) :
     request.nr = 231 ∧ request.a1 = BitVec.ofNat 64 status := by
-  letI : Kern := kernel.withoutSyscalls
   obtain ⟨terminal, atTerminal, expected, completed, stopped, number, result⟩ := reference
-  obtain ⟨_, current, currentMemory, actual, pending⟩ := path
-  rcases pending with ⟨impossible, _⟩ | pending
-  · cases impossible
-  have same : request = expected := by
-    rcases actual.weiche completed with forward | ⟨_, passed⟩
-    · cases forward with
-      | refl => exact RunP.stop_matches pending rfl stopped
-      | next first _ =>
-        cases pending.remaining_run first with
-        | ask answered _ => cases answered
-        | sys answered _ => exact False.elim answered
-    · obtain ⟨rfl, rfl⟩ := passed.halt stopped
-      exact RunP.stop_matches pending rfl stopped
+  have same := path.terminal_request completed stopped
   exact ⟨same ▸ number, same ▸ result⟩
 
 /-- A memory-only execution of an instruction tree supplies the SC
@@ -359,27 +349,23 @@ theorem StarM.sc_reference_through {layout : Runner.Beweis.Lay}
   obtain ⟨tailCount, finalTable, suffix⟩ := tail.sc_reference middleTable (blind_step _)
   exact ⟨tailCount + 1 + prefixCount, finalTable, initialRun.trans (.cons (.priv rfl) suffix)⟩
 
-private theorem RunP.read8 {before after : Mem} {address : W} {byte : B}
-    {resume : W → Res T} {finish : Res T} (read : before.rd8 address = some byte)
-    (tail : RunP (resume (byte.setWidth 64)) before finish after) :
-    RunP (rd8 address resume) before finish after := by
-  refine .ask (a := some (byte.setWidth 64, 0)) (m' := before) (by simp [memAns, read]) ?_
-  simpa only [opt_some, BitVec.setWidth_setWidth_of_le byte (k := 8) (l := 64) (by decide),
-    BitVec.setWidth_eq] using tail
-
-private theorem RunP.read32 {before after : Mem} {address : W} {word : BitVec 32}
-    {resume : BitVec 32 → Res T} {finish : Res T} (read : before.rd32 address = some word)
-    (tail : RunP (resume word) before finish after) :
-    RunP (rd32 address resume) before finish after := by
-  refine .ask (a := some (word.setWidth 64, 0)) (m' := before) (by simp [memAns, read]) ?_
-  simpa only [opt_some, BitVec.setWidth_setWidth_of_le word (k := 32) (l := 64) (by decide),
-    BitVec.setWidth_eq] using tail
-
-private theorem RunP.read64 {before after : Mem} {address word : W}
-    {resume : W → Res T} {finish : Res T} (read : before.rd64 address = some word)
-    (tail : RunP (resume word) before finish after) :
-    RunP (rd64 address resume) before finish after := by
-  exact .ask (a := some (word, 0)) (m' := before) (by simp [memAns, read]) tail
+/-- Decoding a load and its address slot stops at the actual data
+    request, before any answer is chosen for the shared word. -/
+theorem loadRequest_reference {pointer : T} {memory : Mem} {dest source pad : BitVec 32} {address : W}
+    {allowed : Res T → Prop}
+    (instruction : InsAt memory pointer.pc 15 dest source pad)
+    (location : memory.rd64 (slot pointer.fp (sx source)) = some address)
+    (opcode : ∀ resume, allowed (rd8 pointer.pc resume))
+    (operand : ∀ resume, allowed (rd32 (pointer.pc + 8) resume))
+    (addressSlot : ∀ resume, allowed (rd64 (slot pointer.fp (sx source)) resume)) :
+    ScopedRunP allowed (step pointer) memory
+      (.ask (.rd 8 address) (fun reply => opt reply fun pair => ret1 pointer pair.1)) memory := by
+  unfold step
+  refine ScopedRunP.read8 (opcode _) instruction.op ?_
+  change ScopedRunP allowed (op 15 pointer) memory _ memory
+  simp only [op, f2]
+  exact ScopedRunP.read32 (operand _) instruction.f2
+    (ScopedRunP.read64 (addressSlot _) location (.refl _ _))
 
 /-- A result continuation decodes its ordinary destination operand and
     writes exactly the received word. This is shared by returning host
@@ -424,20 +410,30 @@ theorem resultStore_scope [Kern] {pointer : T} {memory : Mem} {dest : BitVec 32}
   · trivial
   · exact confined
 
+/-- Register the verified frame store after a shared instruction has
+    already supplied its result and advanced the source. -/
+theorem SlotLauf.resultStore [Kern] {pointer : T} {s : Solo} {dest : BitVec 32} {value : W}
+    (control : s.r = ret1 pointer value) (destination : s.m.rd32 (pointer.pc + 4) = some dest)
+    (writable : Mem.all s.m.wr (slot pointer.fp (sx dest)) 8 = true)
+    (writeReads : ∀ byte, s.Wr byte → s.F byte)
+    (operand : ∀ offset, offset < 4 → s.F (pointer.pc + 4 + BitVec.ofNat 64 offset))
+    (output : ∀ byte, fenster (slot pointer.fp (sx dest)) byte → s.Wr byte) :
+    SlotLauf (nxt pointer) (Mem.write s.m (slot pointer.fp (sx dest)) 8 value.toNat) s := by
+  right
+  refine ⟨control.symm ▸ blind_ret1 pointer value, 0, nxt pointer, _, ?_, .refl _ _⟩
+  rw [control]
+  exact ScopedRunP.of_prefix (resultStore_reference destination writable)
+    (fun ran => resultStore_scope destination writable writeReads operand output ran)
+
 /-- The immediate instruction selects its operand and writes one word
     using only the IR memory semantics. -/
 theorem constantInstruction_memory [Kern] {pointer : T} {memory : Mem} {dest value pad : BitVec 32}
     (instruction : InsAt memory pointer.pc 1 dest value pad)
     (writable : Mem.all memory.wr (slot pointer.fp (sx dest)) 8 = true) :
     RunM (step pointer) memory (nxt pointer)
-      (Mem.write memory (slot pointer.fp (sx dest)) 8 (sx value).toNat) := by
-  apply runP_runM (t := nxt pointer) ?_ rfl
-  unfold step
-  refine RunP.read8 instruction.op ?_
-  change RunP (op 1 pointer) _ _ _
-  simp only [op]
-  apply RunP.read32 instruction.f2
-  exact resultStore_reference instruction.f1 writable
+      (Mem.write memory (slot pointer.fp (sx dest)) 8 (sx value).toNat) :=
+  runP_runM (constantInstruction_scoped (allowed := fun _ => True)
+    instruction writable (fun _ => trivial) (fun _ _ _ => trivial) (fun _ => trivial)).run rfl
 
 /-- The IR instruction tree reaches the host with the continuation
     selected by the operands that it read from the issuing frame. -/

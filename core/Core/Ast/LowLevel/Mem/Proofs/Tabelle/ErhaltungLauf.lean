@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.Erhaltung
+public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameKeeps
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -192,11 +193,14 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
   | finishDmaFault =>
     have kept := MemInstruction.finishDmaFault_frame h
     exact inv.aus_gleich kept.2.1 kept.2.2
-  | selectRegion slot a n handler =>
+  | selectRegion slot aSlot nSlot handler =>
     have kept := MemInstruction.selectRegion_frame h
     exact inv.aus_gleich kept.2.1 kept.2.2
-  | deviceAt slot a n layout handler =>
-    have kept := evaluateDeviceAt_frame h
+  | deviceAt slot aSlot nSlot layout handler =>
+    have kept := MemInstruction.deviceAt_frame h
+    exact inv.aus_gleich kept.2.1 kept.2.2
+  | setValue slot value =>
+    have kept := MemInstruction.setValue_frame h
     exact inv.aus_gleich kept.2.1 kept.2.2
 
 /-- Every context's frame of a state satisfies the table invariant. -/

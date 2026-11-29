@@ -157,9 +157,9 @@ private theorem aufruf_lauf [Kern] :
         (⟨21, by decide, by decide⟩ : Zahl 0 100) ∧
       WeltAt m' callLayout world := by
   refine ⟨call_spec, rfl, call_pre.left, call_umf, call_win, call_world, ?_⟩
-  have h := lowInd_ok (same := rfl) (reserved := 0) call_spec (A := addresses)
+  have h := lowInd_ok (same := rfl) (reserved := 0) call_spec.addr (A := addresses)
     addresses_bound
-    pointer .nil world world (c := indirect) (top := 9) (by rfl) (by decide)
+    pointer .nil world world (c := indirect) (top := 9) (call_spec.run _) (by rfl) (by decide)
     call_pre.left call_umf call_win call_world HeldIn.nil
   obtain ⟨m', steps, changed, ⟨result, _, _⟩, world'⟩ := h
   exact ⟨m', steps, changed, result, world'⟩

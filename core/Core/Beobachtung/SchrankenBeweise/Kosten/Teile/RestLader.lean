@@ -16,16 +16,22 @@ private theorem berechneKostenTabelle_gleich_kostenEbene {u : Ast.Unit} {derived
   unfold berechneKostenTabelle at computed
   dsimp only at computed
   split at computed
-  · rename_i nodup
-    have layers := schaetzeEbenen_eq_volleAufrufEbenen (funktionsKerne u.2) (kostenTiefe u)
-      ((funktionsKerne u.2).map fun (name, kern) => (name, kern.prologKosten)) (by
-      induction funktionsKerne u.2 with
-      | nil => rfl
-      | cons row rest ih => simp only [List.map_cons, ih, Prod.fst])
-    unfold kostenEbene
-    rw [← layers]
-    exact computed
-  · cases computed
+  · rename_i hasLoop
+    cases computed
+  · rename_i clean
+    split at computed
+    · rename_i nodup
+      have layers := schaetzeEbenen_eq_volleAufrufEbenen (funktionsKerne u.2) (kostenTiefe u)
+        ((funktionsKerne u.2).map fun (name, kern) => (name, kern.prologKosten)) (by
+        induction funktionsKerne u.2 with
+        | nil => rfl
+        | cons row rest ih => simp only [List.map_cons, ih, Prod.fst])
+      unfold kostenEbene
+      dsimp only
+      simp only [clean, Bool.false_eq_true, if_false]
+      rw [← layers]
+      exact computed
+    · cases computed
 
 /-- A defined estimate supplies the deepest table and bounds its loader entry. -/
 theorem kostenEbene_ausEstimate {z : Wirkungsklasse → KlassenKostenzeile} {tab : KostenTabelle}
@@ -45,7 +51,7 @@ theorem startRahmenFelder {P : Plattform} {u : UnitMitSchranken} {h : Umgebung}
       (s.lokal eintritt).funktion = none ∧ (s.lokal eintritt).zaehler = (fun _ => none) ∧
       (s.lokal eintritt).stopp = none ∧ (s.lokal eintritt).rueckgabe = none := by
   subst a
-  obtain ⟨platform, regions, frame⟩ := segment.startRahmen run cut
+  obtain ⟨platform, regions, kanaele, frame⟩ := segment.startRahmen run cut
   rw [frame]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 

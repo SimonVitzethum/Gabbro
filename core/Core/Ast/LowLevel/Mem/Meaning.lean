@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.VirtState
 public import Core.Ast.LowLevel.Mem.Translation
+public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Iommu.Space
 public import Core.Ast.LowLevel.Iommu.Discovery
 public import Core.Ast.LowLevel.Iommu.Attachment
@@ -46,9 +47,14 @@ inductive MemInstruction where
   | mapIoSpace (domain virt frames : Nat) (rights : List Speicherdienst)
   | enterDmaFault (core vector : Nat) (id : Nat × Nat) (body : Nat) (fault : IommuFaultInfo)
   | finishDmaFault (core vector : Nat) (id : Nat × Nat)
-  /-- `r.at(a, n) else outside`: the number only chooses the place inside the held region. -/
-  | selectRegion (slot address length handler : Nat)
-  | deviceAt (slot address length : Nat) (layout : Identifier) (handler : Nat)
+  /-- `r.at(a, n) else outside`: the number only chooses the place inside the held region.
+      The two numbers are read from run-time value slots, not fixed at elaboration. -/
+  | selectRegion (slot addressSlot lengthSlot handler : Nat)
+  /-- Write a literal or arithmetic result into a run-time value slot. No source form elaborates to
+      it: it is the producer the compiler emits for computed operands of `selectRegion`. -/
+  | setValue (slot value : Nat)
+  /-- `d.at(a, n) else outside`: a device-space span selected by the same run-time value slots. -/
+  | deviceAt (slot addressSlot lengthSlot : Nat) (layout : Identifier) (handler : Nat)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -92,14 +98,14 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
   | .dmaFaultEntry _parameter => scope.ioFaultBody.map .declareDmaFaultEntry
   | .regionAt region address length outside => do
     let slot ← scope.slotRegion region
-    let a ← scope.slotWert address
-    let n ← scope.slotWert length
+    let a ← scope.valueSlot address
+    let n ← scope.valueSlot length
     let handler ← scope.ioHandler outside
     pure (.selectRegion slot a n handler)
   | .deviceAt space address length layout handler => do
     let slot ← scope.slotRegion space
-    let a ← scope.slotWert address
-    let n ← scope.slotWert length
+    let a ← scope.valueSlot address
+    let n ← scope.valueSlot length
     let outside ← scope.ioHandler handler
     pure (.deviceAt slot a n layout outside)
 
@@ -147,26 +153,6 @@ def MemFrame.regionContinuation (frame : MemFrame) : Option Nat :=
   | some (.outside handler) => some handler
   | _ => none
 
-/-- Both RAM and device mappings install entries by the same range check. -/
-def MemFrame.installMapping (frame : MemFrame) (target : ZielDaten) (sp virt : Nat)
-    (space : Adressraum) (extent : Strecke) (rights : List Speicherdienst) (kind : MemoryKind)
-    (allowed : Bool) (io : Bool := false) : Option MemFrame :=
-  let granule := target.seitengranule
-  let pages := (extent.bis - extent.von) / granule
-  let base := virt / granule
-  let range := List.range pages
-  if allowed = true ∧ rights ≠ [] ∧ extent.seiten target ∧
-      validVirtualRange target virt pages ∧
-      (range.all fun i => (space.abbildung (base + i)).isNone) ∧
-      (space.ausstehend.all fun token =>
-        range.all fun i => decide (¬ token.contains (base + i))) then
-    let entries := range.map fun i => (base + i, ⟨extent.von / granule + i, rights, space.generation, kind⟩)
-    let table := { space with entries := space.entries ++ entries }
-    some { frame with
-      result := some .mapped
-      spaces := if io then frame.spaces else frame.spaces.set sp table
-      ioSpaces := if io then frame.ioSpaces.set sp table else frame.ioSpaces }
-  else none
 
 theorem MemInstruction.elaborateMapInRam {k : Katalog} {scope : MemScope}
     {space frames : Identifier} {virt : Nat} {rights : List Speicherdienst} {kind : MemoryKind}
@@ -332,16 +318,23 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     else none
   | .finishDmaFault core vector id =>
     if c = .handler core vector (Nat.pair id.1 id.2) ∧ frame.ioFaultPayload = some id then some frame else none
-  | .selectRegion slot a n handler =>
+  | .selectRegion slot aSlot nSlot handler =>
     match heldMemRegion target s c slot with
     | none => some { frame with result := some (.outside handler) }
     | some region =>
-      let b := region.extent.von
-      if b ≤ a ∧ a + n ≤ region.extent.bis then
-        some (frame.selectSpan slot region a n)
-      else some { frame with result := some (.outside handler) }
-  | .deviceAt slot a n layout handler =>
-    evaluateDeviceAt target s c slot a n layout handler
+      match frame.values aSlot, frame.values nSlot with
+      | some a, some n =>
+        let b := region.extent.von
+        if b ≤ a ∧ a + n ≤ region.extent.bis then
+          some (frame.selectSpan slot region a n)
+        else some { frame with result := some (.outside handler) }
+      | _, _ => some { frame with result := some (.outside handler) }
+  | .setValue slot value =>
+    some { frame with values := Function.update frame.values slot (some value) }
+  | .deviceAt slot aSlot nSlot layout handler =>
+    match frame.values aSlot, frame.values nSlot with
+    | some a, some n => evaluateDeviceAt target s c slot a n layout handler
+    | _, _ => some { frame with result := some (.outside handler) }
 
 theorem MemInstruction.enterDmaFault_frame {target s c core vector id body fault next}
     (evaluated : (MemInstruction.enterDmaFault core vector id body fault).evaluate target s c = some next) :
@@ -422,24 +415,6 @@ theorem MemInstruction.mapDeviceExtent {target : ZielDaten} {s : MemState} {c : 
       | some extent => exact ⟨value, k, extent, rfl, rfl, grant, by
           simpa only [evaluate, space, catalogue, grant, Option.bind_eq_bind,
             Option.bind_some] using evaluated⟩
-
-theorem MemInstruction.selectRegion_frame {target : ZielDaten} {s : MemState} {c : Kontext}
-    {slot a n handler : Nat} {next : MemFrame}
-    (evaluated : (MemInstruction.selectRegion slot a n handler).evaluate target s c = some next) :
-    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
-      next.verengt = (s.lokal c).verengt := by
-  cases region : heldMemRegion target s c slot with
-  | none =>
-      simp only [MemInstruction.evaluate, region, Option.some.injEq] at evaluated
-      subst next
-      exact ⟨rfl, rfl, rfl⟩
-  | some grant =>
-      simp only [MemInstruction.evaluate, region] at evaluated
-      split at evaluated
-      · cases Option.some.inj evaluated
-        exact ⟨rfl, rfl, rfl⟩
-      · cases Option.some.inj evaluated
-        exact ⟨rfl, rfl, rfl⟩
 
 theorem MemFrame.installMapping_keeps {target : ZielDaten} {frame next : MemFrame}
     {sp virt : Nat} {space : Adressraum} {extent : Strecke}

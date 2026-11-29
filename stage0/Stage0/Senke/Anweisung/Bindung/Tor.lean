@@ -21,7 +21,7 @@ public import Stage0.Senke.Ausdruck.Aggregat.Scalar
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildMehr
 
 set_option linter.unusedSectionVars false
 
@@ -144,14 +144,14 @@ theorem rdW_of {m : Runner.Mem} {fp w : Runner.W} {i : Nat} (h : m.rd64 (slot fp
 theorem slot_succ (fp : Runner.W) (s i : Nat) :
     slot fp (BitVec.ofNat 64 s) + BitVec.ofNat 64 (8 * i) = slot fp (BitVec.ofNat 64 (s + i)) := slot_plus fp s i
 
-/-- `sys s s`: the request from the slots `s .. s+6`, the kernel's answer `w` into slot `s`. -/
-theorem sys_step {m m' : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {q : Runner.Req} {w x : Runner.W}
-    (hc : CodeAt m pc [ci 23 s s 0]) (hF : FrameOK m fp K) (hs : s + 7 ≤ K) (hK : K < 2 ^ 31)
+/-- Decode the gate request from the prepared argument slots, up to
+    the point at which the host response is needed. -/
+theorem sys_packet {m : Runner.Mem} {pc fp : Runner.W} {s : Nat} {q : Runner.Req}
+    (hc : CodeAt m pc [ci 23 s s 0]) (small : s < 2 ^ 31)
     (h0 : m.rd64 (slot fp (BitVec.ofNat 64 s)) = some q.nr)
-    (hr : ∀ i, i < 6 → m.rd64 (slot fp (BitVec.ofNat 64 (s + 1 + i))) = some (reqArg q i))
-    (hk : Kern.ans q m (some (w, x)) m') (hwr : m'.wr = m.wr) :
-    Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * [ci 23 s s 0].length), fp⟩
-      (write m' (slot fp (BitVec.ofNat 64 s)) 8 w.toNat) := by
+    (hr : ∀ i, i < 6 → m.rd64 (slot fp (BitVec.ofNat 64 (s + 1 + i))) = some (reqArg q i)) :
+    RunP (step ⟨pc, fp⟩) m (.ask (.sys q) fun answer => Runner.opt answer fun result =>
+      Runner.wr64 (slot fp (BitVec.ofNat 64 s)) result.1 ⟨pc + 16, fp⟩) m := by
   have hi := hc 0 (by simp)
   simp only [ci, II.o, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at hi
   have e : ∀ i, i < 6 → slot fp (BitVec.ofNat 64 s) + BitVec.ofNat 64 (8 * (i + 1)) =
@@ -163,16 +163,34 @@ theorem sys_step {m m' : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {q : Runner.
   have r4 := hr 3 (by decide); rw [← e 3 (by decide)] at r4
   have r5 := hr 4 (by decide); rw [← e 4 (by decide)] at r5
   have r6 := hr 5 (by decide); rw [← e 5 (by decide)] at r6
-  refine star_ins hc (by simp [ci, II.o]) ?_
-  simp only [ci, II.o, op]
-  refine f1_run (t := ⟨pc, fp⟩) hi ?_
-  refine f2_run (t := ⟨pc, fp⟩) hi ?_
-  rw [sx_nat (by omega)]
-  simp only [ld]
-  refine run_rd64 h0 (run_rd64 r1 (run_rd64 r2 (run_rd64 r3 (run_rd64 r4 (run_rd64 r5 (run_rd64 r6 ?_))))))
+  have field := sx_nat small
+  have pending := RunP.system_instruction (pointer := ⟨pc, fp⟩) (packet := q) hi
+    (by rw [field]; exact h0) (by rw [field]; exact r1) (by rw [field]; exact r2)
+    (by rw [field]; exact r3) (by rw [field]; exact r4) (by rw [field]; exact r5)
+    (by rw [field]; exact r6)
+  simpa only [field, nxt] using pending
+
+theorem sys_answer {m m' : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {q : Runner.Req} {w x : Runner.W}
+    (packet : RunP (step ⟨pc, fp⟩) m (.ask (.sys q) fun answer => Runner.opt answer fun result =>
+      Runner.wr64 (slot fp (BitVec.ofNat 64 s)) result.1 ⟨pc + 16, fp⟩) m)
+    (hF : FrameOK m fp K) (hs : s < K)
+    (hk : Kern.ans q m (some (w, x)) m') (hwr : m'.wr = m.wr) :
+    Run (step ⟨pc, fp⟩) m ⟨pc + 16, fp⟩
+      (write m' (slot fp (BitVec.ofNat 64 s)) 8 w.toNat) := by
+  refine packet.before_run ?_
   refine Run.sys (a := some (w, x)) (m' := m') hk ?_
   simp only [Runner.opt]
   exact run_wr64 (wr64_some (by rw [hwr]; exact hF.wr s (by omega)))
+
+/-- `sys s s`: the request from the slots `s .. s+6`, the kernel's answer `w` into slot `s`. -/
+theorem sys_step {m m' : Runner.Mem} {pc fp : Runner.W} {K s : Nat} {q : Runner.Req} {w x : Runner.W}
+    (hc : CodeAt m pc [ci 23 s s 0]) (hF : FrameOK m fp K) (hs : s + 7 ≤ K) (hK : K < 2 ^ 31)
+    (h0 : m.rd64 (slot fp (BitVec.ofNat 64 s)) = some q.nr)
+    (hr : ∀ i, i < 6 → m.rd64 (slot fp (BitVec.ofNat 64 (s + 1 + i))) = some (reqArg q i))
+    (hk : Kern.ans q m (some (w, x)) m') (hwr : m'.wr = m.wr) :
+    Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * [ci 23 s s 0].length), fp⟩
+      (write m' (slot fp (BitVec.ofNat 64 s)) 8 w.toNat) :=
+  .one (sys_answer (sys_packet hc (by omega) h0 hr) hF (by omega) hk hwr)
 
 theorem zeroC_len : (d k : Nat) → (zeroC d k).length = k
   | _, 0 => rfl

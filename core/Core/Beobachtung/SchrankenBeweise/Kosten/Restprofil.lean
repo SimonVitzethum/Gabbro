@@ -109,8 +109,9 @@ def kostenTiefe (u : Ast.Unit) : Nat :=
   (funktionsKerne u.2).foldl (fun acc (_, kern) => acc + kern.aktivierungen) 0
 
 def kostenEbene (u : Ast.Unit) (depth : Nat) : Option KostenTabelle :=
-  let kerne := funktionsKerne u.2
-  volleAufrufEbenen kerne depth (kerne.map fun (name, kern) => (name, kern.prologKosten))
+  if unitHasAsyncLoop u.2 then none else
+    let kerne := funktionsKerne u.2
+    volleAufrufEbenen kerne depth (kerne.map fun (name, kern) => (name, kern.prologKosten))
 
 /-- At depth zero the final attempted entry can execute its measure prologue.
     The body is represented by absent rows at that depth. -/

@@ -85,12 +85,16 @@ private theorem kostenTiefe_pos {u : Ast.Unit} {z tab} {E : Nat}
     intro hnil
     unfold berechneKostenTabelle at computed
     dsimp only at computed
-    rw [hnil] at computed
-    simp only [List.map_nil, List.nodup_nil, if_true, List.foldl_nil,
-      schaetzeEbenen, Option.pure_def, Option.some.injEq] at computed
-    subst derived
-    simp only [schaetzeEintritt, KostenTabelle.lookup, List.find?_nil, Option.map_none,
-      Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at ent
+    split at computed
+    · rename_i hasLoop
+      cases computed
+    · rename_i clean
+      rw [hnil] at computed
+      simp only [List.map_nil, List.nodup_nil, if_true, List.foldl_nil,
+        schaetzeEbenen, Option.pure_def, Option.some.injEq] at computed
+      subst derived
+      simp only [schaetzeEintritt, KostenTabelle.lookup, List.find?_nil, Option.map_none,
+        Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at ent
   unfold kostenTiefe
   cases hk : funktionsKerne u.2 with
   | nil => exact False.elim (hkerne hk)

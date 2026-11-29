@@ -307,7 +307,7 @@ theorem kostenRestNeustart_erfuellbar :
         | kontext _ _ _ _ | antwort _ _ | interrupt _ _ | iommu _ => cases label
   have segment : EintrittSegmentAussage .x86_64 u next 1 2 :=
     ⟨by decide, normal, Or.inr ⟨_, by decide, crash⟩⟩
-  obtain ⟨platform, regions, frame⟩ := segment.startRahmen admitted first
+  obtain ⟨platform, regions, kanaele, frame⟩ := segment.startRahmen admitted first
   refine ⟨u, H, next, ⟨leeresMain_akzeptiert 5, rfl⟩, rfl, admitted, segment, s, first,
     5, ?_, Nat.le_refl _⟩
   rw [zustandRestbudget, frame]

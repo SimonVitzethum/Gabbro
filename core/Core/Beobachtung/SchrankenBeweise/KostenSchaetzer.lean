@@ -8,6 +8,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.SchrankenSpielraum
 public import Core.Beobachtung.SchrankenBeweise.BindungOffen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.AsyncSchleife
 public import Core.Ast.Semantik.Elaborierung
 public import Core.Ast.Semantik.Runtime.Klasse.Kosten
 public import Core.Ast.Declaration.Types
@@ -213,13 +214,15 @@ def schaetzeEbenen (kerne : List (Identifier × FunktionsKern)) :
 
 /-- Derive the table from the program. At depth zero only the prologue of an
     attempted entry can run. The recursion limit counts body activations. -/
-def berechneKostenTabelle (u : Ast.Unit) : Option KostenTabelle := do
-  let kerne := funktionsKerne u.2
-  if (kerne.map (fun entry => entry.1.val)).Nodup then
-    let depth := kerne.foldl (fun acc (_, kern) => acc + kern.aktivierungen) 0
-    let prolog := kerne.map (fun (name, kern) => (name, kern.prologKosten))
-    schaetzeEbenen kerne depth prolog
-  else none
+def berechneKostenTabelle (u : Ast.Unit) : Option KostenTabelle :=
+  if unitHasAsyncLoop u.2 then none else
+    do
+      let kerne := funktionsKerne u.2
+      if (kerne.map (fun entry => entry.1.val)).Nodup then
+        let depth := kerne.foldl (fun acc (_, kern) => acc + kern.aktivierungen) 0
+        let prolog := kerne.map (fun (name, kern) => (name, kern.prologKosten))
+        schaetzeEbenen kerne depth prolog
+      else none
 
 /-- A function declaration executes its header and skips its body. Other
     declarations execute their elaborated fragments. -/

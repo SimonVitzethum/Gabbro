@@ -99,6 +99,24 @@ theorem FuehrtAus.still_erhaelt {a : Aktion L Bedingung} {sperren : List (Speich
   | leite _ _ _ => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | ruecknahmeAbschliessen _ => exact False.elim ha
 
+/-- **A question changes only the pending questions, the history and the events of the state the form
+    produced.** It records no lock event; the one event is the question itself; every other machine field is
+    the one the form produced. -/
+theorem FuehrtAus.frage_erhaelt {q : Katalog.Frage} {sperren : List (Speicher.Etikett Ort Wert)}
+    {ereignisse : List Gabbro.Core.Katalog.Ereignis}
+    (h : FuehrtAus e t c s u (.frage q) sperren ereignisse v) :
+    sperren = [] ∧ ereignisse = [.frage (s.stelleFrage t c q)] ∧
+      v.fragen = u.fragen ++ [s.stelleFrage t c q] ∧
+      v.verlauf = u.verlauf ++ [((s.stelleFrage t c q).cut, .frage q)] ∧
+      v.lokal = u.lokal ∧ v.sperren = u.sperren ∧ v.rechte = u.rechte ∧
+      v.graph = u.graph ∧ v.antworten = u.antworten ∧ v.verbraucht = u.verbraucht ∧
+      v.geliefert = u.geliefert ∧ v.leihen = u.leihen ∧ v.initial = u.initial ∧
+      v.persistenz = u.persistenz ∧ v.epoche = u.epoche ∧ v.verworfen = u.verworfen ∧
+      v.buchung = u.buchung := by
+  cases h with
+  | frage q' =>
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- **A start, exactly**: the thread with the next number runs, the counter is one higher, the acting context
     is recorded as its creator, no other status and no other creator entry changes. -/
 theorem FuehrtAus.starte_genau {sperren ereignisse}

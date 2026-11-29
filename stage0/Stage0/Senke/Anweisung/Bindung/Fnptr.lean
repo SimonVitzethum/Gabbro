@@ -37,10 +37,11 @@ theorem envAt_umsig {f : D.Fn} {n : Nat} (hf : D.passt f n = true) {reserved : N
     and invokes the same callee specification as a direct call. -/
 theorem lowInd_ok {A : D.Fn → Nat} {C : D.Fn → List II}
     {R : ∀ f : D.Fn, World D → Env D (D.params f) → RufAusgang f} {reserved : Nat} {dv : Runner.W} {cap : Nat}
-    (hS : FunSpec L A C R dv cap) (hA : ∀ f, A f < 2 ^ 31)
+    (addresses : L.fa = A) (hA : ∀ f, A f < 2 ^ 31)
     {Λ : List (Res D)} {Γ : Ctx} {n : Nat} (p : Expr D Γ Λ (.fnptr n))
     (args : Args D Γ Λ (D.sigNr n).params) (σ₀ σ : World D) {same : σ₀ = σ} {c : List II} {top : Nat}
     {m : Runner.Mem} {pc fp : Runner.W} {K Ks : Nat} {ρ : Env D Γ}
+    (hS : FunSpecAt L A C R dv cap (eval σ₀ p σ ρ).1)
     (hc : lowInd L p args reserved = some (c, top)) (ht : top + cap ≤ Ks)
     (hp : PreS L m pc fp K (frei Γ reserved) c ρ reserved) (hu : Umf L A C dv m fp Ks K H)
     (hW : WIn L fp Ks K) (hWa : WeltAt m L σ)
@@ -87,7 +88,7 @@ theorem lowInd_ok {A : D.Fn → Nat} {C : D.Fn → List II}
   rw [htail] at hp2
   have hr : m2.rd64 (slot fp (BitVec.ofNat 64 (frei Γ reserved))) = some (BitVec.ofNat 64 (A (eval σ₀ p σ ρ).1)) := by
     rw [agree_rd_low a2 hp1.frame.room (by omega) (by omega), hw]
-    simp only [Enc, hS.addr] at he
+    simp only [Enc, addresses] at he
     exact congrArg some he
   have hc2 := call_ok (indirect := true) (f := (eval σ₀ p σ ρ).1) (F := frei Γ reserved) (Ks := Ks) hS hp2.code (by exact hp2.far) hp2.frame hp.small hFB
     (by rw [hpar]; omega) (by omega) (hA _) hu2.code hu2.depth (envAt_umsig (eval σ₀ p σ ρ).2 e2) hW hWa2 hu2.sync
@@ -134,7 +135,8 @@ theorem indStmt_ok {O : Orakel D} {passes : Nat} {A : D.Fn → Nat} {C : D.Fn �
       (execStmt O passes R (Stmt.callInd (l := l) p args hfit hr) σ ρ) reserved sc := by
   have hb := lowInd_top hc
   have hks := hW.ks
-  have hi := lowInd_ok (same := rfl) hS hA p args (σ.lese Λ (p.orte ++ args.orte)) (σ.lese Λ (p.orte ++ args.orte)) hc ht hp hu hW hWa
+  have hi := lowInd_ok (same := rfl) hS.addr hA p args (σ.lese Λ (p.orte ++ args.orte))
+    (σ.lese Λ (p.orte ++ args.orte)) (hS.run _) hc ht hp hu hW hWa
     (HeldIn.ruf (V := vertragVon D f) hH hfit)
   simp only [execStmt]
   dsimp only at hi
@@ -214,7 +216,7 @@ theorem indBind_ok {reserved : Nat} {β : Type} {A : D.Fn → Nat} {C : D.Fn →
   have hFB3 : FB = 4 := rfl
   have hFramePrefix := functionFrame_prefix P f
   have hks := hW.ks
-  have hi := lowInd_ok (same := rfl) hS hA p args σ σ hc ht hp.left.left hu hW hWa hHs
+  have hi := lowInd_ok (same := rfl) hS.addr hA p args σ σ (hS.run _) hc ht hp.left.left hu hW hWa hHs
   dsimp only [indAntwort] at hi ⊢
   generalize hv : eval σ p σ ρ = v at hi ⊢
   obtain ⟨g, hg⟩ := v
