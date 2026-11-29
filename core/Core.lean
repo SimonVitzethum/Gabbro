@@ -29,6 +29,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilQuellen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilKomposition
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilAnweisung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.VorwaertsZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restschluss
