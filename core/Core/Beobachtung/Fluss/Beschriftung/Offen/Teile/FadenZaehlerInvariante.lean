@@ -65,7 +65,8 @@ private theorem fadenZaehler_gut_congr {L Ort Wert Raum Lok Grund : Type}
     exact g.2.1 n hn (by omega)
   · intro n hn hlt
     rw [← hstatus n] at hlt
-    exact g.2.2 n hn hlt
+    have hsmall := g.2.2 n hn hlt
+    omega
 
 /-- A form step preserves whether a thread rests. Only the acting context's status can change, and it
     runs before the step, so its new outcome is non-resting as well. -/
@@ -111,12 +112,20 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
             simp only [Ast.Semantik.Schrittform.verweigert]
           · rcases h with ⟨_, _, _, _, rfl⟩
             simp only [Ast.Semantik.Schrittform.zugriffNach, Ast.Semantik.Schrittform.nach]
-      | starte | verbinde | wechsle =>
+      | verbinde =>
           rcases step with h | h
           · rcases h with ⟨_, _, rfl⟩
             simp only [Ast.Semantik.Schrittform.verweigert]
           · rcases h with ⟨_, _, rfl⟩
-            simp only [Ast.Semantik.Schrittform.faedenNach]
+            unfold Ast.Semantik.Schrittform.faedenNach
+            dsimp only
+            split <;> rfl
+      | starte | wechsle =>
+          rcases step with h | h
+          · rcases h with ⟨_, _, rfl⟩
+            simp only [Ast.Semantik.Schrittform.verweigert]
+          · rcases h with ⟨_, _, rfl⟩
+            dsimp only [Ast.Semantik.Schrittform.faedenNach, Ast.Semantik.Schrittform.nach]
       | beende =>
           rcases step with h | h
           · rcases h with ⟨_, _, rfl⟩
@@ -142,10 +151,10 @@ private theorem fuehrtAus_status_nichtRuht [DecidableEq L]
   intro n hn
   cases h with
   | starte ruht =>
-      by_cases hnd : n = u.naechsterFaden
+      by_cases hnd : n = s.naechsterFaden
       · exact Or.inr ⟨rfl, hnd⟩
       · left
-        have hcon : Kontext.faden n ≠ .faden u.naechsterFaden := by
+        have hcon : Kontext.faden n ≠ .faden s.naechsterFaden := by
           intro hc
           exact hnd (Kontext.faden.inj hc)
         rw [Function.update_of_ne hcon] at hn
@@ -173,7 +182,6 @@ theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : Au
   · intro n hn hlt
     omega
   · intro n hn hnicht
-    dsimp only at hnicht
     simp only [Ast.Semantik.eintritt] at hnicht
     by_cases heq : Kontext.faden n = .faden 0
     · rw [heq] at hnicht
@@ -203,7 +211,8 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
         · rw [rahmen.naechsterFaden]
           exact gut.1
         · intro n hn hlt hu
-          exact hlt ((gleich n).mp hu)
+          have hs : s.status (.faden n) ≠ .ruht := gut.2.1 n hn (by omega)
+          exact hs ((gleich n).mp hu)
         · intro n hn hu hs
           exact hu ((gleich n).mpr hs)
       have gutV : FadenZaehlerGut v := by
@@ -220,7 +229,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
                 intro hruht
                 cases hruht
             · intro n hn hlt
-              by_cases hnd : n = u.naechsterFaden
+              by_cases hnd : n = s.naechsterFaden
               · subst hnd
                 rw [Function.update_self]
                 intro hruht
