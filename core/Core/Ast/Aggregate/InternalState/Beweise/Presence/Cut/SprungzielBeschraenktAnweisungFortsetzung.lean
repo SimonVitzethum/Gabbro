@@ -239,10 +239,10 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
             omega) hend i cmd inE
         · have hlen := (List.getElem?_eq_some_iff.mp lk).1
-          have hiEq : i = endpoints.length := by
-            dsimp only [p] at hlen
-            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at hlen
-            omega
+          have hpLen : p.length = endpoints.length + 1 := by
+            dsimp only [p]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+          have hiEq : i = endpoints.length := by omega
           subst i
           have lk1 := lk
           rw [List.getElem?_append_right (Nat.le_refl endpoints.length)] at lk1
