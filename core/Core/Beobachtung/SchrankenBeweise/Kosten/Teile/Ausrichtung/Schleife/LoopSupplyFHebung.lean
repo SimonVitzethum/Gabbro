@@ -68,9 +68,7 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
   · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
       List.length_replicate, List.length_singleton]
     omega
-  · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
-      List.length_replicate, List.length_singleton]
-    intro i b lookup
+  · intro i b lookup
     by_cases inside : i < (measurePrologue measure).code.length
     · have inProlog : (measurePrologue measure).code[i]? = some b := by
         rw [List.getElem?_append_left inside] at lookup
@@ -136,6 +134,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
           (pc + prologRows.length) returnRow (rows := bodyRows)
           (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile' (by simp)
         simpa only [returnRow] using inner
+      rw [prologLen] at bodySupply
       have ret : LoopTestSupplyOrt (pc + prologRows.length + bodyRows.length) [.rueckVoid]
           [some (KostenRestOrt.mk (some name) returnRow)] [] := by
         apply LoopTestSupplyOrt.of_keinLoop
