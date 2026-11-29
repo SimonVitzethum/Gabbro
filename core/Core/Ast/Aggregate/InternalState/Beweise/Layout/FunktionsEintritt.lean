@@ -85,7 +85,8 @@ theorem funktionsEintritt_laenge (before : Scope) (parameters : List (Parameter 
 theorem ruf_globale (frame : Rahmen) (name : Identifier)
     (sources : List (Ty .value)) (bind : Option (Ty .value)) :
     (frame.ruf name sources bind).globale = frame.globale := by
-  cases bind <;> simp only [Rahmen.ruf, Id.run, Rahmen.halt]
+  cases bind <;> simp only [Rahmen.ruf, Id.run, Rahmen.halt] <;>
+    repeat' first | split | rfl
 
 theorem eintrittArgumente_globale (frame : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
     (h : frame.eintrittArgumente types = some entry) :
@@ -136,9 +137,7 @@ theorem globaleLage_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       | tail _ hf => exact hold f hf
   | _ =>
       intro f hf
-      exact le_trans (hold f ?_) (globale_auswerten_ge _ r live)
-      simpa only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
-        Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Id.run] using hf
+      exact le_trans (hold f hf) (globale_auswerten_ge _ r live)
 
 
 end Gabbro.Core.Ast.InternalState
