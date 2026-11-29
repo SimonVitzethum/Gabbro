@@ -31,12 +31,12 @@ theorem Zeitlauf.aus_privatemSegment
       (ρ.hw.angebot (i₀ + j)).crash = false ∧
       KannSchreiten ρ.hw (i₀ + j) c (ρ.zeit.zustand (i₀ + j)))
     (hn : 0 < n) :
-    ∃ (hw : HwLauf) (ρm : Zeitlauf (I.Schritt (frag.einheit plan.plattform).einrichtung
-      (frag.einheit plan.plattform).system (frag.einheit plan.plattform).katalog hw)),
+    ∃ (hw : HwLauf) (ρm : Zeitlauf (I.Schritt (m.fragment.einheit plan.plattform).einrichtung
+      (m.fragment.einheit plan.plattform).system (m.fragment.einheit plan.plattform).katalog hw)),
       ρm.zustand 0 = zustandImModul off c (ρ.zeit.zustand i₀) ∧
       ∃ tm : ρm.Schnitt, tm.val = n ∧
         ρm.zustand tm.val = zustandImModul off c (ρ.zeit.zustand (i₀ + n)) := by
-  let E := frag.einheit plan.plattform
+  let E := m.fragment.einheit plan.plattform
   let hwM : HwLauf :=
     { angebot := fun j => if j < n then ρ.hw.angebot (i₀ + j) else ruhigeGelegenheit,
       politik := ρ.hw.politik,
@@ -57,7 +57,7 @@ theorem Zeitlauf.aus_privatemSegment
             Nat.min_eq_left (Nat.add_le_add_left (Nat.succ_le_of_lt hj) i₀)
           have hpost' : ρ.zeit.zustand (i₀ + (j + 1)) =
               b.maschinennach j c (ρ.zeit.zustand (i₀ + j)) (b.nach c (ρ.zeit.zustand (i₀ + j))) := by
-            rw [Nat.add_assoc]
+            rw [← Nat.add_assoc]
             exact hpost
           have hwj : hwM.angebot j = ρ.hw.angebot (i₀ + j) := by
             simp only [hwM, hj, ↓reduceIte]
@@ -98,13 +98,15 @@ theorem Zeitlauf.aus_privatemSegment
             rw [hmin]
             exact keinSchritt_ruhig E.einrichtung E.system E.katalog hwM j _ hwj hiommuj }
   refine ⟨hwM, ρm, ?_, ?_⟩
-  · dsimp only [sM]
+  · change sM 0 = zustandImModul off c (ρ.zeit.zustand i₀)
+    dsimp only [sM]
     rw [Nat.add_zero, Nat.min_eq_left (Nat.le_add_right i₀ n)]
   · have hpred : n - 1 < n := by omega
     have hspurn : spM (n - 1) = some (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) := by
       simp only [spM, hpred, ↓reduceIte]
     refine ⟨⟨n, Or.inr ⟨n - 1, (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)),
       by omega, hspurn⟩⟩, rfl, ?_⟩
+    change sM n = zustandImModul off c (ρ.zeit.zustand (i₀ + n))
     dsimp only [sM]
     rw [Nat.min_self]
 
