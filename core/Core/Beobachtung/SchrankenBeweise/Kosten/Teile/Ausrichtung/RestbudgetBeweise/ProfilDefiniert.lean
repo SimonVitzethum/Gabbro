@@ -65,7 +65,6 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
           (schaetzeBracedBlock_isSome_erhaelt h no (by rw [hn]; rfl))
         rw [hy', hn']
         rfl
-        simp only [Option.bind_some, Option.isSome_some]
   | .variantMatch value arms => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
@@ -193,28 +192,21 @@ end
 theorem tabelle_lookup_isSome_gleich {t₁ t₂ : KostenTabelle}
     (names : t₁.map Prod.fst = t₂.map Prod.fst) (name : Identifier) :
     (t₁.lookup name).isSome = (t₂.lookup name).isSome := by
-  induction t₁ generalizing t₂ with
-  | nil =>
-    cases t₂ with
-    | nil => rfl
-    | cons row rows => cases names
-  | cons row rows ih =>
-    cases t₂ with
-    | nil => cases names
-    | cons row' rows' =>
-      simp only [List.map_cons] at names
-      injection names with hname hnames
-      cases row with
-      | mk nm cost =>
-        cases row' with
-        | mk nm' cost' =>
-          simp only at hname
-          subst nm'
-          simp only [KostenTabelle.lookup, List.find?_cons]
-          by_cases same : nm.val == name.val
-          · simp only [if_pos same, Option.map_some, Option.isSome_some]
-          · simp only [if_neg same]
-            exact ih name
+  unfold KostenTabelle.lookup
+  have mapIsSome (t : KostenTabelle) :
+      (t.find? (fun p : Identifier × Nat => p.1.val == name.val)).isSome =
+        ((t.map Prod.fst).find? (fun n : Identifier => n.val == name.val)).isSome := by
+    rw [List.find?_map]
+    cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
+    | none => rfl
+    | some p => simp only [Option.map_some, Option.isSome_some]
+  have sndIsSome (t : KostenTabelle) :
+      ((t.find? (fun p : Identifier × Nat => p.1.val == name.val)).map Prod.snd).isSome =
+        (t.find? (fun p : Identifier × Nat => p.1.val == name.val)).isSome := by
+    cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
+    | none => rfl
+    | some p => simp only [Option.map_some, Option.isSome_some]
+  rw [sndIsSome t₁, sndIsSome t₂, mapIsSome t₁, mapIsSome t₂, names]
 
 theorem tabellenOracle_traegt {t₁ t₂ : KostenTabelle}
     (names : t₁.map Prod.fst = t₂.map Prod.fst) :
