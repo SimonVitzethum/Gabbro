@@ -49,9 +49,9 @@ inductive ChanStep : ChanConfig → ChanConfig → Prop where
       (q : List Message) (h : arms[idx]? = some (l, k)) :
       ChanStep ⟨pL, .offer arms, .label l :: q⟩ ⟨pL, k, q⟩
   | tauL (n : Label) (body pR : Protocol) (q : List Message) :
-      ChanStep ⟨.mu n body, pR, q⟩ ⟨(.mu n body).unfold, pR, q⟩
+      ChanStep ⟨.mu n body, pR, q⟩ ⟨(Protocol.mu n body).unfold, pR, q⟩
   | tauR (n : Label) (body pL : Protocol) (q : List Message) :
-      ChanStep ⟨pL, .mu n body, q⟩ ⟨pL, (.mu n body).unfold, q⟩
+      ChanStep ⟨pL, .mu n body, q⟩ ⟨pL, (Protocol.mu n body).unfold, q⟩
 
 /-- A complete (possibly empty) sequence of channel steps. -/
 inductive ChanRun : ChanConfig → ChanConfig → Prop where
