@@ -9,6 +9,7 @@ public import Core.Waechter.RootImports2
 public import Core.Sicherheit.Ref.Machine
 public import Core.Sicherheit.Ref.Properties
 public import Core.Sicherheit.Ref.NonEmpty
+public import Core.Sicherheit.Ref.Textbook
 public import Core.Katalog.Rows.Typen
 public import Core.Katalog.Rows.Semantik
 public import Core.Katalog.Rows.Beweise
