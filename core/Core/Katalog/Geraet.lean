@@ -82,6 +82,8 @@ inductive GeraeteUebergang (d : GeraeteDaten) (z : ZielDaten) :
       GeraeteUebergang d z .ready (.lend loan) (.lending loan)
   | takeBack (loan) : GeraeteUebergang d z (.lending loan) (.takeBack loan) .ready
   | reset : GeraeteUebergang d z .ready .reset .reset
+  /-- A catalogue row with DMA enabled may reset a lending device, dropping bus-master activity. -/
+  | quiesce {loan} (enabled : d.dma = true) : GeraeteUebergang d z (.lending loan) .reset .reset
 
 /-- The transfer identifies its loan and a relative offset. Bytes resolve inside the lent extent. -/
 inductive DmaZugriff where

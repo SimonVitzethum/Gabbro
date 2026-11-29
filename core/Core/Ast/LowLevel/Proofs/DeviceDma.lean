@@ -35,7 +35,7 @@ theorem device_dma : DmaAussage := by
 
 def TakeBackAussage : Prop :=
   (∀ source : TakeBackSource, source.printPieces.map Text.PrintedToken.value = source.tokens ∧
-    source.resume .stuck = some source.handler) ∧
+    source.resume .quarantined = some source.handler) ∧
   (∀ k (binding : Binding k) c session before handle event after,
     takeBack binding c session before (.returned handle) event after →
     session.revocation = .synchronized ∧ session.pending = [] ∧
@@ -45,7 +45,7 @@ def TakeBackAussage : Prop :=
     ¬ after.machine.rechte.Gueltig session.region.handle ∧
     after.machine.rechte.Gueltig handle) ∧
   ∀ k (binding : Binding k) c session before event after,
-    takeBack binding c session before .stuck event after →
+    takeBack binding c session before .quarantined event after →
     binding.Lent after c session ∧ after.mappings binding.object = none ∧ event = none
 
 theorem device_takeBack : TakeBackAussage := by
@@ -68,5 +68,35 @@ theorem device_takeBack : TakeBackAussage := by
   · intro k binding c session before event after step
     obtain ⟨lent, _, _, escaped, rfl⟩ := step
     exact ⟨lent, Function.update_self _ _ _, escaped⟩
+
+/-- A quarantined region cannot be reached by DMA: the quarantining cut removes the
+    mapping and leaves a non-live session, so no capability for the device exists. -/
+def QuarantaeneKeinDmaAussage : Prop :=
+  ∀ k (binding : Binding k) c session before event after,
+    takeBack binding c session before .quarantined event after →
+      ∀ session' access, session'.region.handle.objekt = session.region.handle.objekt →
+        ¬ DmaBefugt binding after c session' access
+
+theorem quarantaene_keinDma : QuarantaeneKeinDmaAussage := by
+  intro k binding c session before event after step session' access _ sameCapability
+  obtain ⟨lent, notLive, _, _, rfl⟩ := step
+  have identical : session' = session := Option.some.inj (sameCapability.1.1.symm.trans lent.1)
+  exact notLive (identical ▸ sameCapability.2.1)
+
+/-- While a region is quarantined the code holds no rights to it; the loan ledger still
+    records the region as lent to the device, not as owned by the context. -/
+def QuarantaeneKeineWiederverwendungAussage : Prop :=
+  ∀ k (binding : Binding k) c session before event after,
+    takeBack binding c session before .quarantined event after →
+      ¬ session.region.held after.machine c
+
+theorem quarantaene_keineWiederverwendung : QuarantaeneKeineWiederverwendungAussage := by
+  intro k binding c session before event after step owned
+  obtain ⟨lent, _, _, _, rfl⟩ := step
+  have leased : after.machine.leihen session.region.handle.objekt =
+      .verliehen binding.object := lent.2.2.2.1
+  have expected : (.verliehen binding.object : Maschine.Leihe Objekt) = .eigen := by
+    simpa only [leased] using owned.2.1
+  cases expected
 
 end Gabbro.Core.Ast.LowLevel.Device
