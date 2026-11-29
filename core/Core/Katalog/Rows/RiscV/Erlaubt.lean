@@ -7,6 +7,7 @@
 module
 
 public import Core.Katalog.Rows.RiscV.Beweise
+public import Mathlib.Data.Fintype.Basic
 
 @[expose] public section
 
@@ -86,7 +87,7 @@ theorem sb_erlaubt : SbErlaubtAussage := by
     decide
   · show sbRvPo a2 b2
     decide
-  · exact ⟨iy, Or.inr rfl, Or.inr rfl, by decide⟩
-  · exact ⟨ix, Or.inr rfl, Or.inr rfl, by decide⟩
+  · exact ⟨iy, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, by decide⟩
+  · exact ⟨ix, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, by decide⟩
 
 end Gabbro.Core.Katalog.Rows.RiscV
