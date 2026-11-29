@@ -148,14 +148,11 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
       if !(exprBool env condition) then advance env rest outerRest .running functions
       else
         let next := measureValue env measure
-        if next = 0 then some (halt env (restCont rest outerRest)
-          functions .ungueltigerWert)
-        else
-          match body with
-          | .braces block =>
-              let below := BCont.cons (BFrame.loop condition measure body next)
-                (restCont rest outerRest)
-              enterBraced block below env .running functions
+        match body with
+        | .braces block =>
+            let below := BCont.cons (BFrame.loop condition measure body next)
+              (restCont rest outerRest)
+            enterBraced block below env .running functions
   | .forRange _ _ _ _ _ _ _ =>
       advance env rest outerRest .running functions
   | .forever label body =>

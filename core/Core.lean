@@ -94,5 +94,6 @@ public import Core.Sicherheit.Base.Impl.Env
 public import Core.Sicherheit.Base.Impl.Config
 public import Core.Sicherheit.Base.Impl.Eval
 public import Core.Sicherheit.Base.Impl.Step
+public import Core.Sicherheit.Base.Impl.Proofs
 
 #check_core
