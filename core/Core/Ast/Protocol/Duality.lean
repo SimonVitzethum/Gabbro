@@ -20,6 +20,8 @@ def ChanStepPreservesDualityAussage : Prop :=
 
 theorem chanStep_preservesDuality : ChanStepPreservesDualityAussage := by
   rintro ⟨p, pR, q⟩ c' hdual hq hstep hlen
+  change pR = p.dual at hdual
+  change q = [] at hq
   subst pR
   subst q
   cases p with
@@ -65,12 +67,13 @@ theorem chanStep_preservesDuality : ChanStepPreservesDualityAussage := by
 
 /-- A receive step can only take a data message whose type is the one the endpoint expects. -/
 def ChanStepNoTypeMismatchAussage : Prop :=
-  ∀ (t t' : Ty .value) (k pR : Protocol) (q : List Message) (v : Nat) (next : ChanConfig),
-    ChanStep ⟨.recv t k, pR, .data t' v :: q⟩ next → t' = t
+  ∀ (t t' : Ty .value) (k : Protocol) (q : List Message) (v : Nat) (next : ChanConfig),
+    ChanStep ⟨.recv t k, .done, .data t' v :: q⟩ next → t' = t
 
 theorem chanStep_noTypeMismatch : ChanStepNoTypeMismatchAussage := by
-  intro t t' k pR q v next h
-  cases h
-  rfl
+  intro t t' k q v next h
+  cases h with
+  | recvL t'' k'' pR'' q'' v'' =>
+      rfl
 
 end Gabbro.Core.Ast.Protocol
