@@ -82,7 +82,7 @@ theorem modulBaender_ende (ms : List Modul) (start : Nat) :
       omega
 
 /-- Every position below the total width lies in one of the bands. -/
-theorem modulBaender_bedeckt (ms : List Modul) (start p : Nat)
+theorem modulBaender_bedeckt (ms : List Modul) (start p : Nat) (hstart : start ≤ p)
     (h : p < start + sumBreiten ms) :
     ∃ o m, (o, m) ∈ modulBaender ms start ∧ o ≤ p ∧ p < o + m.fragment.code.length := by
   induction ms generalizing start with
@@ -90,13 +90,16 @@ theorem modulBaender_bedeckt (ms : List Modul) (start p : Nat)
     simp only [sumBreiten, List.map_nil, List.sum_nil, Nat.add_zero] at h
     omega
   | cons m' rest ih =>
-    simp only [sumBreiten, List.map_cons, List.sum_cons, Nat.add_assoc] at h
+    simp only [sumBreiten, List.map_cons, List.sum_cons] at h
     by_cases hlt : p < start + m'.fragment.code.length
-    · exact ⟨start, m', by simp only [modulBaender, List.mem_cons, List.mem_nil, or_false,
-        Prod.mk.injEq, true_and], Nat.le_add_right _ _, hlt⟩
+    · refine ⟨start, m', ?_, hstart, hlt⟩
+      simp only [modulBaender, List.mem_cons]
+      exact Or.inl rfl
     · have hge : start + m'.fragment.code.length ≤ p := Nat.le_of_not_gt hlt
-      obtain ⟨o, m, hmem, ho, hp⟩ := ih (start + m'.fragment.code.length) p (by omega)
-      exact ⟨o, m, by simp only [modulBaender, List.mem_cons]; exact Or.inr hmem, ho, hp⟩
+      obtain ⟨o, m, hmem, ho, hp⟩ := ih (start + m'.fragment.code.length) p hge (by omega)
+      refine ⟨o, m, ?_, ho, hp⟩
+      simp only [modulBaender, List.mem_cons]
+      exact Or.inr hmem
 
 /-- The bound fragments of a list occupy exactly the sum of the widths of the standalone module
     fragments; the generated library transfer does not change the width. -/
@@ -108,7 +111,8 @@ theorem verknuepfte_laenge (ms : List Modul) :
   | cons m rest ih =>
     simp only [bindefragmente, List.foldl_cons]
     rw [foldl_anhaengen_laenge]
-    simp only [Fragment.leer, List.length_nil, Nat.zero_add, ih]
+    simp only [fragment_anhaengen_code, List.length_append, Fragment.leer, List.length_nil,
+      Nat.zero_add, ih]
     rw [bindefragment_laenge]
     simp only [sumBreiten, List.map_cons, List.sum_cons]
 
