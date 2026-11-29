@@ -20,6 +20,10 @@ inductive RestProfilBand : Nat → List Befehl → KostenRestProfil → Prop whe
   | folge {pc : Nat} {left right : List Befehl} {lrows rrows : KostenRestProfil} :
       RestProfilBand pc left lrows → RestProfilBand (pc + left.length) right rrows →
       RestProfilBand pc (left ++ right) (lrows ++ rrows)
+  | test (pc : Nat) (b : Befehl) (art : kostenTaktart b = .schleifenTest)
+      (tail : KostenRestZeile) (cleanup body condition : Nat) :
+      RestProfilBand pc [b]
+        [⟨1 + cleanup + tail.fest, (pc, body + 1 + condition + 1) :: tail.paesse⟩]
 
 theorem schleifenRestZeilen_laenge (tail : KostenRestZeile) (test init cond body exit passes : Nat) :
     (schleifenRestZeilen tail test init cond body exit passes).1.length = init + cond + 1 := by
@@ -33,6 +37,7 @@ theorem RestProfilBand.laenge {pc : Nat} {code : List Befehl} {rows : KostenRest
   | vor => exact KostenRestZeile.vor_laenge _ _
   | einzel => rfl
   | folge _ _ left right => simp only [List.length_append, left, right]
+  | test => rfl
 
 /-- A pointwise view of a leaf of the alignment. For a reservation the result
     contains the tail and the remaining instruction count at the selected PC. -/
@@ -42,6 +47,10 @@ inductive RestProfilZeilenform (pc : Nat) (b : Befehl) : KostenRestZeile → Pro
       (present : code[pc - start]? = some b) :
       RestProfilZeilenform pc b (tail.zahle (code.length - (pc - start)))
   | einzel (row : KostenRestZeile) : RestProfilZeilenform pc b row
+  | test (art : kostenTaktart b = .schleifenTest)
+      (tail : KostenRestZeile) (cleanup body condition : Nat) :
+      RestProfilZeilenform pc b
+        ⟨1 + cleanup + tail.fest, (pc, body + 1 + condition + 1) :: tail.paesse⟩
 
 theorem RestProfilBand.amOrt {start : Nat} {code : List Befehl} {rows : KostenRestProfil}
     (band : RestProfilBand start code rows) {i : Nat} {b : Befehl}
@@ -78,6 +87,20 @@ theorem RestProfilBand.amOrt {start : Nat} {code : List Befehl} {rows : KostenRe
       rw [List.getElem?_append_right (by rwa [lband.laenge]), lband.laenge]
       have pcEq : pc + left.length + (i - left.length) = pc + i := by omega
       exact ⟨row, atRow, pcEq ▸ form⟩
+  | test pc inst art tail cleanup body condition =>
+    cases i with
+    | zero =>
+      cases codeAt
+      exact ⟨_, rfl, .test art tail cleanup body condition⟩
+    | succ i => cases codeAt
+
+/-- The last position of a straight-line reservation charges its continuation,
+    the additional reservation (for example a callee) and one own tick. -/
+theorem restProfilBand_vor_letzte (tail : KostenRestZeile) (extra : Nat) {ticks : Nat}
+    (nonempty : 0 < ticks) :
+    ((tail.zahle extra).vor ticks)[ticks - 1]? = some ((tail.zahle extra).zahle 1) := by
+  rw [KostenRestZeile.vor_an _ ticks (ticks - 1) (by omega)]
+  rw [show ticks - (ticks - 1) = 1 by omega]
 
 /-- Successive positions in a single reservation keep their pass terms and
     spend exactly one fixed tick. The proof uses only instruction offsets. -/

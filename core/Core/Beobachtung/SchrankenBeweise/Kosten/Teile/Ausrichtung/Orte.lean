@@ -160,6 +160,17 @@ theorem unitRestProfil_zeilenform {u : Ast.Unit} {depth pc : Nat} {rows : List (
     ∃ slot, rows[pc]? = some slot ∧ RestEinheitZeilenform pc b slot := by
   simpa only [Nat.zero_add] using (unitRestProfil_band profile).amOrt code
 
+/-- The machine's budget lookup evaluates an aligned row with the counters of
+    its owning frame. -/
+theorem kostenRestAmOrt_ausZeile {u : Ast.Unit} {depth pc : Nat}
+    {rows : List (Option KostenRestOrt)} {place : KostenRestOrt} {name : Option Identifier}
+    (profile : unitRestProfil u depth = some rows) (row : rows[pc]? = some (some place))
+    (owner : place.name = name) (counts : Nat → Option Nat) :
+    kostenRestAmOrt u depth pc name counts = some (place.zeile.wert counts) := by
+  subst name
+  simp only [kostenRestAmOrt, profile, row, Option.bind_eq_bind, Option.bind_some,
+    Option.join, if_pos rfl]
+
 /-- The ordinary entry begins at zero. Other contexts select their actual
     fragment entry, with the same fallback as the machine's boot frame. -/
 @[expose] def kostenEintrittsPc (u : Ast.Unit) (c : Kontext) : Nat :=
