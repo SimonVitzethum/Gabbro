@@ -21,6 +21,7 @@ theorem UnterProfilFest.nil (tail : KostenRestZeile) : UnterProfilFest [] tail :
 theorem UnterProfilFest.append {rowsL rowsR : KostenRestProfil} {tail : KostenRestZeile}
     (left : UnterProfilFest rowsL tail) (right : UnterProfilFest rowsR tail) :
     UnterProfilFest (rowsL ++ rowsR) tail := by
+  unfold UnterProfilFest at left right ⊢
   intro i row found
   by_cases inside : i < rowsL.length
   · rw [List.getElem?_append_left inside] at found
@@ -30,6 +31,7 @@ theorem UnterProfilFest.append {rowsL rowsR : KostenRestProfil} {tail : KostenRe
 
 theorem UnterProfilFest.zahle {rows : KostenRestProfil} {tail : KostenRestZeile} {n : Nat}
     (h : UnterProfilFest rows tail) : UnterProfilFest rows (tail.zahle n) := by
+  unfold UnterProfilFest at h ⊢
   intro i row found
   obtain ⟨fest, paesse⟩ := h i row found
   refine ⟨?_, paesse⟩
@@ -38,6 +40,7 @@ theorem UnterProfilFest.zahle {rows : KostenRestProfil} {tail : KostenRestZeile}
 
 theorem UnterProfilFest.vor (tail : KostenRestZeile) (extra ticks : Nat) :
     UnterProfilFest ((tail.zahle extra).vor ticks) (tail.zahle (extra + ticks)) := by
+  unfold UnterProfilFest
   intro i row found
   by_cases below : i < ticks
   · rw [KostenRestZeile.vor_get?, if_pos below] at found
@@ -50,6 +53,7 @@ theorem UnterProfilFest.vor (tail : KostenRestZeile) (extra ticks : Nat) :
 
 theorem UnterProfilFest.einzel (row tail : KostenRestZeile) (fest : row.fest ≤ tail.fest)
     (paesse : row.paesse = tail.paesse) : UnterProfilFest [row] tail := by
+  unfold UnterProfilFest
   intro i r found
   simp only [List.getElem?_cons_zero, List.getElem?_nil, reduceCtorEq] at found
   have eq : r = row := by cases found <;> rfl
@@ -92,6 +96,9 @@ theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRe
       exact ⟨suffixBelow, rfl⟩
     refine ⟨dst, ?_, ?_⟩
     · rw [List.getElem?_append_right (by simpa only [KostenRestZeile.laengeVor] using lower)]
+      have idxEq : target - pc - (base.vor code.length).length = target - pc - code.length := by
+        rw [KostenRestZeile.laengeVor]
+      rw [idxEq]
       exact hdst
     · unfold UnterProfilFest at unter
       obtain ⟨fest, paesse⟩ := unter (target - pc - code.length) dst hdst
