@@ -67,7 +67,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.GuestEnterCoreAussage, 14386443242525866684),
   (`Gabbro.Core.Ast.LowLevel.guestEnterSurfaceSchema, 15256428596033524754),
   (`Gabbro.Core.Ast.LowLevel.guestEnterCoreSchema, 3975920167471562056),
-  (`Gabbro.Core.Ast.LowLevel.DeviceAtAussage, 4674116549516841503),
   (`Gabbro.Core.Ast.Semantik.AsyncPollJoinAussage, 4175577460369768194),
   (`Gabbro.Core.Ast.Semantik.AsyncPollJoinErfuellbarAussage, 13390843104165216471),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitClaimAussage, 10390847313999161222),
@@ -315,7 +314,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtAussage, 567806143339874116),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrWriteAussage, 17154595442195463594),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrErfuellbarAussage, 16160767427716459730),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 8306275555818913084)]
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 8306275555818913084),
+  (`Gabbro.Core.Ast.LowLevel.DeviceAtAussage, 4674116549516841503),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceAnswerNeverFailsAussage, 7620351115651570155),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceAnswerNeverFailsErfuellbarAussage, 11772399608220763916),
   (`Gabbro.Core.Ast.LowLevel.Device.PlainReadAbgelehntAussage, 12110510118122276771),
@@ -335,6 +335,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Protocol.ChanStepNoTypeMismatchAussage, 920600804537405757),
   (`Gabbro.Core.Ast.Protocol.ChanPairProgressAussage, 559075234907673682),
   (`Gabbro.Core.Ast.Protocol.ProtocolWellFormedErfuellbarAussage, 15059463173543706176),
-  (`Gabbro.Core.Ast.Protocol.ProtocolRunSatisfiableAussage, 505463173943940718)]
+  (`Gabbro.Core.Ast.Protocol.ProtocolRunSatisfiableAussage, 505463173943940718),
+)]
 
 end Gabbro.Core.Waechter
