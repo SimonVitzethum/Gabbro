@@ -35,7 +35,7 @@ theorem StimmtAmKontext_nach_interrupt (c : Kontext) {frag : Fragment} {platform
     · subst h
       rw [hclaeuft] at hruht
       cases hruht
-    · rw [Function.update_of_ne h]
+    · rw [Function.update_of_ne (fun h' => h h'.symm)]
   · rw [hnext]
     rfl
 
