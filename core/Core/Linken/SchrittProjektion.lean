@@ -46,4 +46,29 @@ theorem zustandImModul_maschinennach (off : Nat) (c : Kontext) (b : Befehl) (hpr
   cases h : (b.plan (frameZurueck off (s.lokal c)) 0).aktion <;>
     simp only [h, Function.update_self, Function.update_idem]
 
+/-- A private context step of the whole at a position inside module `m` projects to a context step
+    of `m` at the relocated state. The rule and the execution of a private instruction depend only
+    on the instruction and the acting frame, and the relocated frame carries the same temporaries. -/
+theorem I.Schritt.kontext_projiziert (plan : Bauplan) (m : Modul) (off : Nat) (hw : HwLauf)
+    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl) (hprivb : b.Privat)
+    (hpc : off ≤ (s.lokal c).pc)
+    (head_m : kopf m.fragment.code (zustandImModul off c s) c = some b)
+    (keinAbsturz : (hw.angebot t).crash = false)
+    (bereit : KannSchreiten hw t c (zustandImModul off c s)) :
+    let Em := m.fragment.einheit plan.plattform
+    I.Schritt Em.einrichtung Em.system Em.katalog hw t (zustandImModul off c s)
+      (.kontext c (), ⟨[], []⟩) (zustandImModul off c (b.maschinennach t c s (b.nach c s))) := by
+  dsimp only
+  rw [zustandImModul_maschinennach off c b hprivb t s (b.nach c s)]
+  rw [zustandImModul_nach_privat off c b hprivb s hpc]
+  refine .kontext (u := b.nach c (zustandImModul off c s))
+    (plan := b.plan ((zustandImModul off c s).lokal c) 0)
+    keinAbsturz bereit ?_ ?_
+  · refine ⟨b, head_m, ?_⟩
+    exact (b.ideal_privat hprivb c (zustandImModul off c s) ()
+      [b.plan ((zustandImModul off c s).lokal c) 0]
+      (b.nach c (zustandImModul off c s))).2 ⟨rfl, rfl⟩
+  · exact Befehl.vollzug (m.fragment.einheit plan.plattform).einrichtung b t c
+      (zustandImModul off c s) hprivb
+
 end Gabbro.Core.Linken
