@@ -362,6 +362,7 @@ private theorem transfer_bindeRegion (β : Beschriftung) (r : Rahmen) (live : Na
 /-- The pinned statement: every command preserves the source view when the
     saved continuations are masked beforehand, provided the return edges and
     the region-borrow observation agree. -/
+set_option maxHeartbeats 400000 in
 theorem quellFortsetzungTransfer_beweis_ohneStarte
     (β : Beschriftung) (f : Befehl) (r : Rahmen) (live : Nat → Bool)
     (h : QuellFortsetzungRahmen β r) (keinStart : ∀ name, f ≠ .starte name) :
