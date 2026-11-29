@@ -58,7 +58,7 @@ private def witnessBlock : BBlock (some .bool) [] [⟨witnessName, .int 0 0, fal
     (BBlock.step (BStmt.core witnessLet) BBlock.done)
 
 /-- The initial configuration. -/
-private def witnessStart : BaseConfig :=
+def witnessStart : BaseConfig :=
   mk leereUmgebung (restCont witnessBlock .nil) .running []
 
 /-- The successor of a running configuration with a nonempty continuation. -/
@@ -68,12 +68,12 @@ private def stepNext (c : BaseConfig) : BaseConfig :=
   | .nil => c
 
 /-- Six configurations: the initial one and five successive steps. -/
-private def c0 : BaseConfig := witnessStart
-private def c1 : BaseConfig := stepNext c0
-private def c2 : BaseConfig := stepNext c1
-private def c3 : BaseConfig := stepNext c2
-private def c4 : BaseConfig := stepNext c3
-private def c5 : BaseConfig := stepNext c4
+def c0 : BaseConfig := witnessStart
+def c1 : BaseConfig := stepNext c0
+def c2 : BaseConfig := stepNext c1
+def c3 : BaseConfig := stepNext c2
+def c4 : BaseConfig := stepNext c3
+def c5 : BaseConfig := stepNext c4
 
 private def witnessRun : List BaseConfig := [c0, c1, c2, c3, c4, c5]
 
