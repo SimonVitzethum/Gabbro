@@ -121,11 +121,11 @@ abbrev sbObs (a b : SbEv) : Prop :=
 
 theorem sb_kein_freigabe (a : SbEv) : ¬ sbGraph.istFreigabe a := by
   cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, sbGraph, sbLab,
-    Art.schreibt, Modus.stark, reduceCtorEq]
+    Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
 
 theorem sb_kein_akquire (a : SbEv) : ¬ sbGraph.istAkquire a := by
   cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, sbGraph, sbLab,
-    Art.liest, Modus.stark, reduceCtorEq]
+    Art.liest, Modus.stark, reduceCtorEq] <;> decide
 
 theorem sb_kein_dob (a b : SbEv) : ¬ sbGraph.dob sbZ a b := by
   intro h
@@ -179,17 +179,18 @@ theorem sb_ob_schritt {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbObs a b :
 def sbRang (a : SbEv) : Nat :=
   match a with | ix => 0 | iy => 0 | rx => 1 | ry => 1 | wx => 2 | wy => 2 | d1 => 0 | d2 => 0
 
-theorem sb_rang_intern_closed {a b : SbEv} (h : sbIntern a b) : sbRang a < sbRang b := by
-  cases a <;> cases b <;> decide
+theorem sb_rang_intern_closed (a b : SbEv) (h : sbIntern a b) : sbRang a < sbRang b := by
+  cases a <;> cases b <;>
+    simp only [sbRang, sbIntern, sbPo, sbRb, sbMo, sbRf, sbLab] at h ⊢ <;> tauto
 
-theorem sb_rang_intern {a b : SbEv} (h : sbGraph.internSchritt a b) : sbRang a < sbRang b :=
-  sb_rang_intern_closed (sb_intern h)
+theorem sb_rang_intern (a b : SbEv) (h : sbGraph.internSchritt a b) : sbRang a < sbRang b :=
+  sb_rang_intern_closed a b (sb_intern h)
 
-theorem sb_rang_ob_closed {a b : SbEv} (h : sbObs a b) : sbRang a < sbRang b := by
-  cases a <;> cases b <;> decide
+theorem sb_rang_ob_closed (a b : SbEv) (h : sbObs a b) : sbRang a < sbRang b := by
+  cases a <;> cases b <;> simp only [sbRang, sbObs] at h ⊢ <;> tauto
 
-theorem sb_rang_ob {a b : SbEv} (h : sbGraph.obSchritt sbZ a b) : sbRang a < sbRang b :=
-  sb_rang_ob_closed (sb_ob_schritt h)
+theorem sb_rang_ob (a b : SbEv) (h : sbGraph.obSchritt sbZ a b) : sbRang a < sbRang b :=
+  sb_rang_ob_closed a b (sb_ob_schritt h)
 
 theorem sb_konsistent : sbGraph.AArch64Konsistent sbZ :=
   aarch64_konsistent_von_rang sb_wf sbRang sb_rang_intern sbRang sb_rang_ob
