@@ -108,7 +108,6 @@ def handlesFor (entries : List Identifier) (id first : Nat) : List ModuleHandle 
   match entries with
   | [] => []
   | entry :: rest => ⟨first, entry, id⟩ :: handlesFor rest id (first + 1)
-termination_by entries.length
 
 def ModuleImage.newHandles (image : ModuleImage) (id first : Nat) : List ModuleHandle :=
   handlesFor image.entries id first

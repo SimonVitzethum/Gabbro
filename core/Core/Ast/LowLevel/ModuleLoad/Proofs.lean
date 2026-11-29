@@ -19,7 +19,8 @@ def UnloadOutcome.state : UnloadOutcome → Option ModuleState
 /-- A malformed outside datum produces no state and publishes no authority. The original state is a
     pure input, so nothing in it changes on this channel; there is no halt outcome. -/
 def LoadMalformedElseUnchangedAussage : Prop :=
-  ∀ region declared image executeOnly s,
+  ∀ (region : CodeRegion) (declared : Identifier) (image : ModuleImage)
+    (executeOnly : Bool) (s : ModuleState),
     s.loadModule region declared image executeOnly = .malformed →
       (image.formatOk region && image.descriptor.val == declared.val) = false ∧
       (s.loadModule region declared image executeOnly).state = none
@@ -68,7 +69,8 @@ def ModuleState.freshIds (s : ModuleState) : Bool :=
 /-- Every successful load mints exactly one fresh linear handle per exported entry. Handles are
     identities, never addresses; they are all registered in the successor's outstanding set. -/
 def LoadHandlesLinearAussage : Prop :=
-  ∀ region declared image executeOnly s successor handles,
+  ∀ (region : CodeRegion) (declared : Identifier) (image : ModuleImage) (executeOnly : Bool)
+    (s successor : ModuleState) (handles : List ModuleHandle),
     s.loadModule region declared image executeOnly = .loaded successor handles →
     s.freshIds = true →
       handles.length = image.entries.length ∧
@@ -92,7 +94,7 @@ theorem load_handles_linear : LoadHandlesLinearAussage := by
 
 /-- A module cannot be retired while a handle is out or a core has not passed its quiescent point. -/
 def UnloadRequiresHandlesBackAussage : Prop :=
-  ∀ s id,
+  ∀ (s : ModuleState) (id : Nat),
     (s.module id).isSome →
     ((s.unloadModule id).state = none ↔ s.canRetire id = false)
 
@@ -106,7 +108,7 @@ theorem unload_requires_handles_back : UnloadRequiresHandlesBackAussage := by
 
 /-- A successful unload revokes the code region, flushed, before the module disappears. -/
 def UnloadRevokesBeforeReuseAussage : Prop :=
-  ∀ s id successor,
+  ∀ (s : ModuleState) (id : Nat) (successor : ModuleState),
     s.unloadModule id = .unloaded successor →
       s.canRetire id = true ∧ s.handlesBack id = true ∧
       (successor.module id).isNone ∧ successor.outstanding = s.outstanding ∧
@@ -135,37 +137,41 @@ theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
     · rename_i cannot
       cases evaluated
 
-private def sampleName (letter : Char) (tail : String) : Identifier :=
-  keywordName letter tail.toList (by decide) (fun _ h => (List.not_mem_nil h).elim)
-
-private def sampleInterface : Identifier := sampleName 'b' "lock_driver"
-private def sampleEntry : Identifier := sampleName 's' "ubmit"
-private def sampleOther : Identifier := sampleName 'h' "andler"
-private def sampleRegion : CodeRegion := ⟨4096, 4096⟩
-private def sampleImage : ModuleImage := ⟨[1, 2], sampleInterface, [0], [sampleEntry]⟩
-private def sampleState : ModuleState := ⟨[], [], [], [], 7⟩
-private def sampleLoaded : LoadedModule :=
-  ⟨7, sampleImage, ⟨sampleRegion, true, false⟩, [⟨8, sampleEntry, 7⟩]⟩
-private def sampleLoadedState : ModuleState :=
-  ⟨[sampleLoaded], [], [⟨7, 1, [0]⟩], [], 9⟩
+def moduleLoadSampleInterface : Identifier :=
+  keywordName 'i' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def moduleLoadSampleEntry : Identifier :=
+  keywordName 'e' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def moduleLoadSampleOther : Identifier :=
+  keywordName 'o' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def moduleLoadSampleRegion : CodeRegion := ⟨4096, 4096⟩
+def moduleLoadSampleImage : ModuleImage :=
+  ⟨[1, 2], moduleLoadSampleInterface, [0], [moduleLoadSampleEntry]⟩
+def moduleLoadSampleState : ModuleState := ⟨[], [], [], [], 7⟩
+def moduleLoadSampleLoaded : LoadedModule :=
+  ⟨7, moduleLoadSampleImage, ⟨moduleLoadSampleRegion, true, false⟩,
+    [⟨8, moduleLoadSampleEntry, 7⟩]⟩
+def moduleLoadSampleLoadedState : ModuleState :=
+  ⟨[moduleLoadSampleLoaded], [], [⟨7, 1, [0]⟩], [], 9⟩
 
 def LoadSatisfiableAussage : Prop :=
-  ∃ successor handles,
-    sampleState.loadModule sampleRegion sampleInterface sampleImage false =
-      .loaded successor handles ∧ handles.length = 1
+  ∃ (successor : ModuleState) (handles : List ModuleHandle),
+    moduleLoadSampleState.loadModule moduleLoadSampleRegion moduleLoadSampleInterface
+      moduleLoadSampleImage false = .loaded successor handles ∧ handles.length = 1
 
 theorem load_satisfiable : LoadSatisfiableAussage := by
   refine ⟨_, _, rfl, rfl⟩
 
 def LoadMalformedSatisfiableAussage : Prop :=
-  ∃ other, sampleState.loadModule sampleRegion other sampleImage false = .malformed
+  ∃ (other : Identifier),
+    moduleLoadSampleState.loadModule moduleLoadSampleRegion other moduleLoadSampleImage false =
+      .malformed
 
 theorem load_malformed_satisfiable : LoadMalformedSatisfiableAussage := by
-  refine ⟨sampleOther, ?_⟩
+  refine ⟨moduleLoadSampleOther, ?_⟩
   rfl
 
 def UnloadSatisfiableAussage : Prop :=
-  ∃ successor, sampleLoadedState.unloadModule 7 = .unloaded successor ∧
+  ∃ (successor : ModuleState), moduleLoadSampleLoadedState.unloadModule 7 = .unloaded successor ∧
     (successor.module 7).isNone ∧ successor.revoked.length = 1
 
 theorem unload_satisfiable : UnloadSatisfiableAussage := by
@@ -177,10 +183,12 @@ theorem unload_satisfiable : UnloadSatisfiableAussage := by
   exact member.2
 
 def UnloadBusySatisfiableAussage : Prop :=
-  ∃ busyState, busyState.unloadModule 7 = .busy ∧ busyState.handlesBack 7 = false
+  ∃ (busyState : ModuleState),
+    busyState.unloadModule 7 = .busy ∧ busyState.handlesBack 7 = false
 
 theorem unload_busy_satisfiable : UnloadBusySatisfiableAussage := by
-  refine ⟨{ sampleLoadedState with outstanding := [⟨8, sampleEntry, 7⟩] }, rfl, rfl⟩
+  refine ⟨{ moduleLoadSampleLoadedState with
+    outstanding := [⟨8, moduleLoadSampleEntry, 7⟩] }, rfl, rfl⟩
 
 def LoadUnloadAussage : Prop :=
   LoadMalformedElseUnchangedAussage ∧ LoadHandlesLinearAussage ∧
