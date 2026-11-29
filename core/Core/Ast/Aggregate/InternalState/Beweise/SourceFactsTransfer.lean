@@ -44,7 +44,7 @@ private theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List Nu
       rw [hfacts] at accepted
       change (!row.isEmpty && row.all NumericFact.check) = true at accepted
       rw [Bool.and_eq_true_eq_eq_true_and_eq_true] at accepted
-      exact ⟨row, hfacts, accepted.2⟩
+      exact ⟨row, rfl, accepted.2⟩
 
 /-- A slot fact describes the local operand once the emitted extent equals the
     runtime local count. -/
