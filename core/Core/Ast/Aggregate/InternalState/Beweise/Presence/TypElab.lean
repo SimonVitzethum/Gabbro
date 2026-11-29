@@ -49,23 +49,23 @@ theorem typUnitBody_added : ∀ {before after : Scope} (body : UnitBody before a
       | constant name ordinary written valid value staticValue fits =>
           refine ⟨added ++ [written.binding name false true], ?_⟩
           rw [hafter]
-          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          rw [List.append_assoc, List.singleton_append]
       | record exported name fields valid distinct =>
           refine ⟨added ++ [recordBinding name fields], ?_⟩
           rw [hafter]
-          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          rw [List.append_assoc, List.singleton_append]
       | tagged exported name firstCase tail valid distinct =>
           refine ⟨added ++ [variantBinding name (firstCase :: tail)], ?_⟩
           rw [hafter]
-          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          rw [List.append_assoc, List.singleton_append]
       | table item =>
           refine ⟨added ++ [item.binding], ?_⟩
           rw [hafter]
-          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          rw [List.append_assoc, List.singleton_append]
       | effectGroup item =>
           refine ⟨added ++ [item.binding], ?_⟩
           rw [hafter]
-          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          rw [List.append_assoc, List.singleton_append]
       | function name ordinary parameters result valid decreases body distinct returns effects =>
           exact ⟨added, hafter⟩
       | environment name abi row secret =>
@@ -97,7 +97,7 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
           have eqAdd : added = addedRest ++ [written.binding name false true] := by
             apply List.append_cancel_right
             rw [← h, hafter]
-            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+            rw [List.append_assoc, List.singleton_append]
           subst added
           simp only [typGlobaleBodyTyp]
           rw [ih addedRest hafter]
@@ -107,7 +107,7 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
           have eqAdd : added = addedRest ++ [recordBinding name fields] := by
             apply List.append_cancel_right
             rw [← h, hafter]
-            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+            rw [List.append_assoc, List.singleton_append]
           subst added
           simp only [typGlobaleBodyTyp]
           rw [ih addedRest hafter]
@@ -116,7 +116,7 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
           have eqAdd : added = addedRest ++ [variantBinding name (firstCase :: tail)] := by
             apply List.append_cancel_right
             rw [← h, hafter]
-            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+            rw [List.append_assoc, List.singleton_append]
           subst added
           simp only [typGlobaleBodyTyp]
           rw [ih addedRest hafter]
@@ -125,7 +125,7 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
           have eqAdd : added = addedRest ++ [item.binding] := by
             apply List.append_cancel_right
             rw [← h, hafter]
-            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+            rw [List.append_assoc, List.singleton_append]
           subst added
           simp only [typGlobaleBodyTyp]
           rw [ih addedRest hafter]
@@ -134,7 +134,7 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
           have eqAdd : added = addedRest ++ [item.binding] := by
             apply List.append_cancel_right
             rw [← h, hafter]
-            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+            rw [List.append_assoc, List.singleton_append]
           subst added
           simp only [typGlobaleBodyTyp]
           rw [ih addedRest hafter]
