@@ -196,7 +196,8 @@ theorem auswerten_kanaele (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
   cases b <;>
     simp only [Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt, Rahmen.ruf,
       Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.pass, Rahmen.eintrittArgumente,
-      Rahmen.bindeRegion, Id.run]
+      Rahmen.bindeRegion, Id.run] <;>
+    repeat' split <;> rfl
 
 theorem view_eq {a b : Rahmen}
     (hkan : a.kanaele = b.kanaele)
