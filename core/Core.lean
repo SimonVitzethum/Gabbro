@@ -240,6 +240,7 @@ public import Core.Ast.Semantik.Runtime.Faden.Async.Publication
 public import Core.Ast.Semantik.Runtime.Faden.Async.AwaitSource
 public import Core.Ast.Semantik.Runtime.Faden.Async.AwaitSourceGap
 public import Core.Ast.Semantik.Runtime.Faden.Async.ExecutorSourceUnit
+public import Core.Ast.Semantik.Runtime.Faden.Async.Beweise.ExecutorDuties
 public import Core.Ast.Semantik.Runtime.Faden.Async.Beweise.ReplayTransfer
 public import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorLibraryB20
 public import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorAssembly
