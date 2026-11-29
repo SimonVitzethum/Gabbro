@@ -134,7 +134,7 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
   have step1 : ImplSchritt memSetup E.system k schedule 1 s1 attemptTrace s2 :=
     .iommu (enabled := rfl) ⟨⟨iommuSelected, rfl, rfl, rfl, rfl, (fun _ => rfl), rfl⟩, bus, rfl, rfl, rfl, rfl,
       ingress, rfl, rfl, rfl⟩
-  let notified : IoTransport UInt8 := { issued with faults := issued.faults.eraseIdx 0
+  let notified : IoTransport UInt8 := { issued with faults := issued.faults.eraseIdx 0,
     notifications := issued.notifications ++ [(receipt, fault)] }
   let s3 : MemState := { s2 with iommu := some notified }
   have step2 : ImplSchritt memSetup E.system k schedule 2 s2 notifyTrace s3 :=
