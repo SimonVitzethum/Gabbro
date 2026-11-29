@@ -108,8 +108,9 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
       · rcases hstmt with rfl | ⟨prev, atPrev, istAn⟩
         · exact Or.inr (Or.inl rfl)
         · exact Or.inr (Or.inr ⟨prev, by
-            rw [List.getElem?_append_left (by omega : t - 1 < pre.length)]
-            exact atPrev, istAn⟩)
+            simpa only [List.append_assoc] using
+              ((List.getElem?_append_left (by omega : t - 1 < pre.length)).symm.trans atPrev),
+            istAn⟩)
     · have hLi : pre.length ≤ i := Nat.le_of_not_gt hL
       by_cases hB : i = pre.length
       · subst i
