@@ -13,7 +13,7 @@ theorem directArrayRead : DirectArrayReadAussage := by
   have hneg : ¬ index.zahl.wert < 0 := by omega
   have hwd : ((frame.temp base).bind (wertAls (.array element count)) :
       Option (Vector (Wert element) count)) = some values := by
-    simpa only [] using htemp
+    exact htemp
   simp only [Befehl.auswerten, lowerArrayRead, hwd, hzahl, hneg, if_false,
     dif_pos inBounds, Option.bind_some]
 
