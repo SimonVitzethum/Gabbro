@@ -1,0 +1,150 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Lader.LaderSprung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Lader.LaderErhalt
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+private theorem anErstemLesen {pre code follow tail : List Befehl} {off : Nat} {b : Befehl}
+    (hlen : pre.length = off) (nonempty : 0 < code.length)
+    (lookup : (pre ++ code ++ follow ++ tail)[off]? = some b) : code[0]? = some b := by
+  have lookup' : (pre ++ (code ++ follow ++ tail))[off]? = some b := by
+    simpa only [List.append_assoc] using lookup
+  rw [List.getElem?_append_right (by rw [hlen])] at lookup'
+  rw [hlen, Nat.sub_self] at lookup'
+  have lookup'' : (code ++ (follow ++ tail))[0]? = some b := by
+    simpa only [List.append_assoc] using lookup'
+  rw [List.getElem?_append_left nonempty] at lookup''
+  exact lookup''
+
+/-- Every loader position is either an instruction inside one declaration band,
+    or the generated `starte` position, or the final `ende` position. -/
+private theorem laderPc_zerlegung (tree : UnitBody before after) (off : Nat)
+    (pre tail : List Befehl) (hlen : pre.length = off) :
+    ∀ (pc : Nat) (b : Befehl), (pre ++ (unitBody tree).code ++ tail)[pc]? = some b →
+      (∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc ∧ pc < sp.2) →
+      (∃ before' after' (d : Decl before' after') (band i : Nat),
+        i < (LaderDeclCode d).length ∧ pc = band + i ∧ (decl d).code[i]? = some b) ∨
+      pc = off + (unitBody tree).code.length ∨
+      pc = off + (unitBody tree).code.length + 1 := by
+  induction tree generalizing off pre with
+  | done =>
+      intro pc b lookup here
+      simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup
+      rcases here with ⟨sp, spMem, spLo, spHi⟩
+      simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false] at spMem
+      rcases spMem with rfl | rfl
+      · right; left; omega
+      · right; right; omega
+  | @step before middle after first rest ih =>
+      intro pc b lookup here
+      simp only [unitBody, Fragment.anhaengen] at lookup
+      rcases here with ⟨sp, spMem, spLo, spHi⟩
+      simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true] at spMem
+      rcases spMem with spFirst | spRest
+      · subst sp
+        left
+        have iEq : pc - off < (LaderDeclCode first).length := by omega
+        have declLookup : (decl first).code[pc - off]? = some b := by
+          have lookup1 : ((pre ++ (decl first).code) ++ ((unitBody rest).code ++ tail))[pc]? = some b := by
+            simpa only [List.append_assoc] using lookup
+          rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
+          have hle : pre.length ≤ pc := by rw [hlen]; omega
+          rw [List.getElem?_append_right hle] at lookup1
+          rw [hlen] at lookup1
+          exact lookup1
+        exact ⟨before, middle, first, off, pc - off, iEq, by omega, declLookup⟩
+      · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
+            sp.1 ≤ pc ∧ pc < sp.2 := ⟨sp, spRest, spLo, spHi⟩
+        have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
+          rw [List.length_append, hlen]
+        have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail)[pc]? = some b := by
+          simpa only [List.append_assoc] using lookup
+        rcases ih (off + (decl first).code.length) (pre ++ (decl first).code) preLen pc b lookup' ihHere with
+          inside | starte | ende
+        · exact Or.inl inside
+        · right; left
+          simpa only [unitBody, Fragment.anhaengen, List.length_append] using starte
+        · right; right
+          simpa only [unitBody, Fragment.anhaengen, List.length_append] using ende
+
+/-- A definition header that the loader executes is the first instruction of a
+    declaration, and its skip reaches the end of that declaration. -/
+private theorem laderDefiniere_skip {before' after' : Scope} (d : Decl before' after')
+    {i skip : Nat} {name : Identifier} {ps : List (Ty .value)} {res : Option (Ty .value)}
+    {g m : Nat} {fl : Bool} {calls : List Rufstelle} {eff : Option (List CarrierEffect)}
+    (inside : i < (LaderDeclCode d).length)
+    (lookup : (decl d).code[i]? = some (.definiere name ps res g skip fl calls eff)) :
+    i = 0 ∧ skip = (decl d).code.length := by
+  cases d with
+  | function name ordinary parameters result valid measure body distinct returns effects =>
+      have li : i < 1 := by simpa only [LaderDeclCode, List.length_take] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+        List.cons_append, List.getElem?_cons_zero, Option.some.injEq] at lookup
+      dsimp only [functionInstruction, Fragment.functionHeader] at lookup
+      rcases lookup with ⟨_, _, _, _, hskip, _, _, _⟩
+      subst skip
+      simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+        List.length_cons, List.length_append, List.length_singleton, Nat.zero_add]
+  | asyncFunction args =>
+      have li : i < 1 := by simpa only [LaderDeclCode, List.length_take] using inside
+      have i0 : i = 0 := by omega
+      subst i
+      simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
+        Fragment.einzel, List.cons_append, List.getElem?_cons_zero, Option.some.injEq] at lookup
+      dsimp only [asyncFunctionHeader, Fragment.functionHeader] at lookup
+      rcases lookup with ⟨_, _, _, _, hskip, _, _, _⟩
+      subst skip
+      simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
+        Fragment.einzel, List.length_cons, List.length_append, List.length_singleton, Nat.zero_add]
+  | constant name ordinary written valid value static fits =>
+      have hcode := expr_ausdruckscode 0 value
+      by_cases within : i < (expr 0 value).code.length
+      · have exprLookup : (expr 0 value).code[i]? = some (.definiere name ps res g skip fl calls eff) := by
+          simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+            List.getElem?_append_left within] using lookup
+        have noDef := Ausdruckscode.keinDefiniere hcode i
+          (.definiere name ps res g skip fl calls eff) exprLookup name ps res g skip fl calls eff
+        exact noDef rfl
+      · have declLen : (decl (Decl.constant name ordinary written valid value static fits)).code.length =
+            (expr 0 value).code.length + 1 := by
+          simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+            List.length_append, List.length_singleton]
+        have iEq : i = (expr 0 value).code.length := by
+          have insideL : i < (decl (Decl.constant name ordinary written valid value static fits)).code.length := by
+            simpa only [LaderDeclCode] using inside
+          omega
+        subst i
+        simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+          List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+          List.getElem?_cons_zero, Option.some.injEq] at lookup
+        cases lookup
+  | record exported name fields valid distinct =>
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at lookup
+      cases lookup
+  | tagged exported name first tail valid distinct =>
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at lookup
+      cases lookup
+  | table item =>
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction,
+        List.getElem?_cons_zero, Option.some.injEq] at lookup
+      cases lookup
+  | effectGroup item =>
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at lookup
+      cases lookup
+  | environment name abi row secret =>
+      simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.getElem?_cons_zero,
+        Option.some.injEq] at lookup
+      cases lookup
+
+end Gabbro.Core.Beobachtung
