@@ -25,7 +25,7 @@ theorem Zeitlauf.aus_privatemSegment
     (hcmd : ∀ j < n, ∃ b : Befehl,
       b.Privat ∧
       kopf m.fragment.code (zustandImModul off c (ρ.zeit.zustand (i₀ + j))) c = some b ∧
-      off ≤ (ρ.zeit.zustand (i₀ + j)).lokal c).pc ∧
+      off ≤ ((ρ.zeit.zustand (i₀ + j)).lokal c).pc ∧
       ρ.zeit.zustand (i₀ + j + 1) =
         b.maschinennach j c (ρ.zeit.zustand (i₀ + j)) (b.nach c (ρ.zeit.zustand (i₀ + j))) ∧
       (ρ.hw.angebot (i₀ + j)).crash = false ∧
