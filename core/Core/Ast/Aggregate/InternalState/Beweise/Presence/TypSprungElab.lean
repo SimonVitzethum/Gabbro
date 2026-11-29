@@ -101,13 +101,16 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
           unfold Rahmen.pass at ⊢ ok
           cases test
           · simp only [Bool.not_false, if_true]
+            omega
           · simp only [Bool.not_true, if_false]
             cases hc : r.zaehler r.pc with
             | none => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
             | some n =>
                 cases n with
                 | zero => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
-                | succ n => simp only [hc]
+                | succ n =>
+                    simp only [hc]
+                    omega
   | forTest exit handler =>
       apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
@@ -130,11 +133,14 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 | some n =>
                     cases n with
                     | zero => simp only [hz, Rahmen.halt, reduceCtorEq] at ok
-                    | succ n => simp
+                    | succ n =>
+                        simp
+                        omega
               · have hdec : decide (current.zahl.wert < upper.zahl.wert) = false :=
                   decide_eq_false less
                 simp only [hdec, Bool.not_false, if_true, typSprungZiele, List.mem_cons,
                   List.mem_singleton, List.not_mem_nil, or_false, hpc]
+                omega
   | forNaechster back index =>
       apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
@@ -147,6 +153,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
           | none => simp only [hv, Rahmen.halt, reduceCtorEq] at ok
           | some v =>
               simp only [hv, typSprungZiele, List.mem_singleton, hpc]
+              omega
   | _ => simp only [typIstZielbefehl, Bool.false_eq_true] at hjump
 
 end Gabbro.Core.Ast.InternalState
