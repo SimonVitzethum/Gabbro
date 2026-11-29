@@ -17,10 +17,10 @@ private theorem laderPcUnit_null (u : Ast.Unit) : LaderPcUnit u 0 := by
   | mk after body =>
       cases body with
       | done =>
-          refine ⟨(0, 1), ?_, by simp, by simp⟩
+          refine ⟨(0, 1), ?_, by omega, by omega⟩
           simp only [LaderSpans, List.mem_cons, List.mem_singleton, or_false, true_or, or_true]
       | step first rest =>
-          refine ⟨(0, (LaderDeclCode first).length), ?_, by simp, ?_⟩
+          refine ⟨(0, (LaderDeclCode first).length), ?_, by omega, ?_⟩
           · simp only [LaderSpans, List.mem_append, List.mem_singleton, Nat.zero_add, true_or, or_true]
           · have hpos := LaderDeclCode.laenge_pos first
             omega
