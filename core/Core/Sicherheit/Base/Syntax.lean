@@ -78,7 +78,7 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
   | ite (condition : Expr scope .bool) (yes no : BBraced result scope) : BCore result scope scope
   /-- Dispatch on the selected variant tag with exhaustive arms (`Stmt.variantMatch`). -/
   | variantMatch (value : Expr scope (variantValueType name labels payloads))
-      (arms : VariantArms result scope false labels payloads) : BCore result scope scope
+      (arms : BVariantArms result scope false labels payloads) : BCore result scope scope
   /-- Dispatch on an index option with a `some` and a `none` branch. -/
   | optionMatch (value : Expr scope (indexOptionType count))
       (binder : Identifier) (ordinary : ordinaryLocal binder)
@@ -344,6 +344,21 @@ inductive BSecurity (result : Option (Ty .value)) : Scope → Scope → Type whe
   /-- Overwrite a high value at its last live use so no trace remains after free. -/
   | eraseHigh (value : Local scope ty) (visible : value.visible)
       (high : value.binding.secret = true) : BSecurity result scope scope
+
+/-- Exhaustive variant arms of the base calculus. The arm bodies are structured braced trees, so
+    elaboration replaces each surface body with a base body instead of reusing the surface family. -/
+inductive BVariantArms (result : Option (Ty .value)) : Scope → Bool →
+    List Identifier → List (Option (Ty .value)) → Type where
+  | done : BVariantArms result scope allowWildcard [] []
+  | nullary (label : Identifier) (caseName : label.val ≠ ['_']) (body : BBraced result scope)
+      (rest : BVariantArms result scope true labels payloads) :
+      BVariantArms result scope allowWildcard (label :: labels) (none :: payloads)
+  | payload (label binder : Identifier) (ordinary : ordinaryLocal binder)
+      (body : BBraced result (payloadBinding binder type :: scope))
+      (rest : BVariantArms result scope true labels payloads) :
+      BVariantArms result scope allowWildcard (label :: labels) (some type :: payloads)
+  | wildcard (body : BBraced result scope) (nonempty : labels ≠ [])
+      (shape : labels.length = payloads.length) : BVariantArms result scope true labels payloads
 
 end
 
