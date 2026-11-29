@@ -209,6 +209,7 @@ theorem trivial_laufisolation : LaufIsolation trivialeEinheit eineDomaene := by
         simp at label
       | absturz _ =>
         simp at label
+      | iommu _ => cases label
 
 /-- Satisfiability of the access isolation: the single-domain plan over the trivial unit. -/
 theorem isolation_erfuellbar : IsolationErfuellbarAussage :=
