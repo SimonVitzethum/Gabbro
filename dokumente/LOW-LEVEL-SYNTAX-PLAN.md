@@ -777,6 +777,32 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
   device-side bytes rest on that row.
 
+### 4.21 Time protection between domains (B41)
+
+Two isolation domains (B18) may be declared isolated in time; then no timing channel remains between them
+(`TimeIsolation`, PERFECT-MODEL §2.1). The kernel that schedules them is program code; the language checks it.
+
+```gabbro
+domain guest_a isolated in time from guest_b {
+    colors 0..7;                                     // cache colours of its frames (row: cache geometry)
+    slice 2 ms;                                      // fixed time slices
+}
+let f = frames.take(colour in guest_a.colors) else none;    // the frame allocator is program code
+switch to domain guest_b with time protection;              // flush per row, fixed switch time, deferred interrupts
+```
+
+- Every piece of shared microarchitectural state the platform's rows name is handled one of two ways: PARTITIONED
+  (cache colours from physical frame bits, way partitioning, bandwidth regulation where the row offers them) or
+  FLUSHED at every switch between the two domains (L1 caches, TLBs, branch predictors, by the instructions the
+  row names). The checker decides that every frame mapped into `guest_a` has one of its colours, that every switch
+  between the two goes through `with time protection`, and that two domains sharing unpartitioned interconnect
+  are never scheduled at the same time on different cores.
+- `switch to … with time protection` performs the flushes of the rows, pads the switch to the fixed time the row
+  states, and defers the interrupts of the other domain until its own slice. Its cost, and the cache share lost to
+  colouring, are paid only by domains declared isolated in time.
+- Hardware without a flush or partitioning for a shared piece of state cannot host such a pair, and the checker
+  refuses it there; the rows name what exists.
+
 ## 5. Typing, acceptance and the trust boundary
 
 - The checker tracks the execution state, held regions, device values, lent regions and their quarantine,
