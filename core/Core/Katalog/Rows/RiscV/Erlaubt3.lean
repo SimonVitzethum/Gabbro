@@ -51,8 +51,8 @@ theorem IriwWf : IriwGraph.Wohlgeformt where
   po_trans := by
     intro a b c
     show IriwPo a b → IriwPo b c → IriwPo a c
-    cases a <;> cases b <;> cases c <;> simp only [IriwPo] at *
-  po_irrefl := by intro a; show ¬ IriwPo a a; cases a <;> simp only [IriwPo] at *
+    cases a <;> cases b <;> cases c <;> simp only [IriwPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at *
+  po_irrefl := by intro a; show ¬ IriwPo a a; cases a <;> simp only [IriwPo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at *
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
