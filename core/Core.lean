@@ -261,6 +261,7 @@ public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
 public import Core.Ast.Aggregate.InternalState.Exits
+public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
 meta import Core.Waechter.Check
 
