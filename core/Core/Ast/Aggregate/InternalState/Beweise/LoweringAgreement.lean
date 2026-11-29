@@ -29,8 +29,8 @@ private theorem directArrayReadProof : DirectArrayReadAussage := by
           simp only [htemp, Option.bind_some, hwd] at tempH
           cases tempH
       | some values' =>
-          simp only [htemp, Option.bind_some, hwd, Option.some.injEq] at tempH
-          subst values
+          simp only [htemp, Option.bind_some, hwd] at tempH
+          cases tempH
           simp only [Befehl.auswerten, lowerArrayRead, htemp, hwd, zahlH, Option.bind_some,
             if_neg notNegative, dif_pos inBounds]
           rfl
