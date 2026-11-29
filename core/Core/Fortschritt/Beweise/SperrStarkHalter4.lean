@@ -165,6 +165,7 @@ theorem e4_I_schritt_inv {hw : HwLauf} {t : Nat}
         rcases hc with rfl | rfl | rfl <;> cases henter <;> cases hcd
       · rw [Function.update_of_ne hj]
         exact hd d hc j
+  | iommu dma => rw [dma.frame]; exact hi
   | absturz h =>
     rw [h.genau.2]
     refine Or.inr ⟨?_, rfl⟩

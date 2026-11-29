@@ -65,6 +65,7 @@ theorem klassen_antwort_schritt_fragen {ι : Type} (E : Klasseneinheit ι) (frei
       rw [stateEq]
       change s.fragen = []
       exact leer
+  | iommu dma => rw [dma.frame]; exact leer
   | absturz crash =>
       obtain ⟨_, _, _, _, stateEq⟩ := crash
       rw [stateEq]

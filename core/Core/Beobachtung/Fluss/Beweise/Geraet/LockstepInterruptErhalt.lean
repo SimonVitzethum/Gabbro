@@ -135,6 +135,7 @@ theorem geraete_interrupt_erhalt (locals : Umgebung scope) (d : Denotation k sco
                     have hdelivered := hAnt.1.2.1.1
                     rw [hAnt.1.1] at hdelivered
                     exact (Bool.false_ne_true ((hres.2 _).symm.trans hdelivered)).elim
+                | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
                 | absturz crash₂ =>
                     exfalso
                     rw [crash₂.1.2] at hkein₂

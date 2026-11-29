@@ -95,6 +95,7 @@ theorem pubInvariant_gilt_immer (platform : Plattform)
         exact klauselnAntwortSchritt_erhaelt h _ ih
       | interrupt _ h =>
         exact klauselnInterruptSchritt_erhaelt h _ ih
+      | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
       | absturz h =>
         have hw0 : (pubInvariantFragment.einheit platform).einrichtung.wiederanlauf.initial =
             fun _ _ => 0 := rfl

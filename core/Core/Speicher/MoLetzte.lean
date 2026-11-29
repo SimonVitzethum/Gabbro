@@ -47,6 +47,69 @@ theorem MoLetzte.eindeutig {G : Graph E Ort Wert} (hw : G.Wohlgeformt) {x : Ort}
     · exact e'.symm
     · exact absurd (hw.mo_trans _ _ _ e e') (hw.mo_irrefl w)
 
+open Classical in
+/-- The value of the last write in modification order, or the declared
+    initial value before any write. Well-formed finite graphs make the
+    selection unambiguous. -/
+noncomputable def wertInMo (G : Graph E Ort Wert) (initial : Ort → Wert) (x : Ort) : Wert :=
+  if present : ∃ w, G.MoLetzte x w then (G.lab present.choose).geschrieben else initial x
+
+theorem wertInMo_vonLetztem {G : Graph E Ort Wert} (wf : G.Wohlgeformt) (initial : Ort → Wert)
+    {x : Ort} {w : E} (latest : G.MoLetzte x w) :
+    G.wertInMo initial x = (G.lab w).geschrieben := by
+  classical
+  let present : ∃ i, G.MoLetzte x i := ⟨w, latest⟩
+  rw [wertInMo, dif_pos present]
+  exact congrArg (fun i => (G.lab i).geschrieben) (MoLetzte.eindeutig wf present.choose_spec latest)
+
+theorem wertInMo_ohneSchreiben {G : Graph E Ort Wert} (initial : Ort → Wert) (x : Ort)
+    (empty : ∀ w, G.schreibt w → G.ort w ≠ x) :
+    G.wertInMo initial x = initial x := by
+  classical
+  have absent : ¬ ∃ w, G.MoLetzte x w := fun ⟨w, latest⟩ => empty w latest.1 latest.2.1
+  rw [wertInMo, dif_neg absent]
+
+/-- When every other write at a read's cell happens before that read, its
+    reads-from source is maximal among the writes other than the read itself.
+    Excluding the read matters for a single-event read-modify-write. -/
+theorem Konsistent.rf_letzte_von_hb {G : Graph E Ort Wert} (consistent : G.Konsistent) {source read : E}
+    (rf : G.rf source read)
+    (before : ∀ w, w ≠ read → G.schreibt w → G.ort w = G.ort read → G.hb w read) :
+    ∀ w, w ≠ read → G.schreibt w → G.ort w = G.ort read → w = source ∨ G.mo w source := by
+  intro w earlier writes sameCell
+  by_cases same : w = source
+  · exact Or.inl same
+  have wf := consistent.wf
+  have sourceCell := wf.rf_ort source read rf
+  rcases wf.mo_total w source writes (wf.rf_schreibt source read rf)
+    (sameCell.trans sourceCell.symm) same with ordered | reversed
+  · exact Or.inr ordered
+  · exact (consistent.kohaerent w read (before w earlier writes sameCell)
+      (G.eco_von_rb ⟨source, rf, reversed, Ne.symm earlier⟩)).elim
+
+/-- A read cannot choose an older source than a write that happens before
+    it. Only the latest candidate needs that happens-before edge. -/
+theorem Konsistent.rf_von_letztem_vorgaenger {G : Graph E Ort Wert} (consistent : G.Konsistent)
+    {source read latest : E} (rf : G.rf source read) (order : source = latest ∨ G.mo source latest)
+    (before : G.hb latest read) : source = latest := by
+  rcases order with equal | older
+  · exact equal
+  have distinct : read ≠ latest := by
+    intro same
+    cases same
+    exact consistent.hb_irrefl _ before
+  exact (consistent.kohaerent latest read before (G.eco_von_rb ⟨source, rf, older, distinct⟩)).elim
+
+/-- Writes ordered by happens-before at the same cell appear in that order
+    in the modification order. -/
+theorem Konsistent.mo_von_hb {G : Graph E Ort Wert} (consistent : G.Konsistent) {a b : E}
+    (ordered : G.hb a b) (writesA : G.schreibt a) (writesB : G.schreibt b)
+    (sameCell : G.ort a = G.ort b) : G.mo a b := by
+  have distinct : a ≠ b := fun same => consistent.hb_irrefl b (same ▸ ordered)
+  rcases consistent.wf.mo_total a b writesA writesB sameCell distinct with forward | reverse
+  · exact forward
+  · exact (consistent.kohaerent a b ordered (G.eco_von_mo reverse)).elim
+
 end Graph
 
 end Gabbro.Core.Speicher

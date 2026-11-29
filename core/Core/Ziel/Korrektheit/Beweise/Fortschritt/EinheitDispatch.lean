@@ -169,6 +169,7 @@ theorem einheitVon_dispatch_gueltig (P : Katalog.Plattform) (t : Ast.Unit)
                       exact ihs k' w m hrest c hc
                   · simp only [if_neg heq] at h
                     exact ihs k w m h c hc
+              | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
               | absturz crash =>
                 obtain ⟨_, heq⟩ := crash.genau
                 have skernew : s.kerne =
@@ -337,6 +338,7 @@ theorem einheitVon_dispatch_eindeutig (P : Katalog.Plattform) (t : Ast.Unit)
               · rw [if_neg heq₁] at h₁
                 rw [if_neg heq₂] at h₂
                 exact ihsingle c k₁ k₂ h₁ h₂
+        | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
         | absturz crash =>
           obtain ⟨_, heq⟩ := crash.genau
           have skernew : (η.zeit.zustand (n + 1)).kerne =

@@ -49,7 +49,7 @@ def head {k : Katalog} (op : Instruction k) (s : State k) (c : Kontext) : Option
 
 def system {k : Katalog} (op : Instruction k) :
     MaschinenSystem PUnit Nat UInt8 PUnit (Frame k) PUnit PUnit PUnit (Instruction k) :=
-  ⟨Instruction.rule, head op, fun s c => head op s c = none, fun _ _ _ => False⟩
+  ⟨Instruction.rule, head op, fun s c => head op s c = none, fun _ _ _ => False, false⟩
 
 /-- The arrival contract is the only root of the local region names. Contexts
     other than the entry receive no regions. After a restart the entry needs a

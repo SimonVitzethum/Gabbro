@@ -59,6 +59,9 @@ theorem ImplSchritt.verbrauch {k hw t spur} (step : ImplSchritt e Sy k hw t s sp
     rw [state]
     exact vorher
   | absturz crash => exact (crash.verbrauch vorher).1
+  | iommu dma =>
+    rw [dma.frame]
+    exact vorher
 
 variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι}
 

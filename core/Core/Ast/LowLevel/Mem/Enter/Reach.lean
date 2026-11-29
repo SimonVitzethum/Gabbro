@@ -133,7 +133,7 @@ private theorem guestEnter_joint : GuestEnterJointAussage ∧ VmExitPatternsErfu
   let scope : GuestScope :=
     ⟨{ regionen := [], raeume := [], marken := [], vmNames := [name] }, [(name, 0, 0)], [], []⟩
   let hw : HwLauf := ⟨fun _ => ⟨some launch.core, fun _ => false, [], fun _ => false,
-    false, false, 0⟩, h.politik⟩
+    false, false, 0⟩, h.politik, fun _ => false⟩
   let next := launch.save s c 0 saved .shutdown
   have conform : hw.konform k h := by
     refine ⟨rfl, fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
