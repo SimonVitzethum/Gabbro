@@ -20,12 +20,12 @@ private theorem auswerten_erhaelt {b : Befehl} (r : Rahmen) (live : Nat → Bool
     Rahmen.schreibe, Rahmen.setzeMass, Rahmen.pass, Zugriffsform.uebertrag,
     Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter, Id.run, pure,
     Pure.pure, Monad.toApplicative]
-  all_goals first
-    | exact ⟨trivial, trivial⟩
-    | split <;> exact ⟨trivial, trivial⟩
   case rufe name args bind => exact False.elim (nrufe name args bind rfl)
   case starte name => exact False.elim (nstarte name rfl)
   case zurueck src target => exact False.elim (nzurueck src target rfl)
   case rueckVoid => exact False.elim (nrueckvoid rfl)
+  all_goals
+    repeat' split
+    exact ⟨trivial, trivial⟩
 
 end Gabbro.Core.Beobachtung
