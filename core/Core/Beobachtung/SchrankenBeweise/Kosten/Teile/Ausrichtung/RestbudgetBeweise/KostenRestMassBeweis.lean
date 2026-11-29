@@ -192,8 +192,7 @@ theorem massPC_profile
               ((none : Option (Measure (functionScope before params))).isSome) code (declaredEffects effects)
           have layout : (decl (.function name ordinary params result valid none body distinct returns effects)).code =
               [header] ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
-            simp only [decl, Fragment.mitScope, Fragment.mitGrenzen, code, header, functionCode,
-              measurePrologue, Fragment.leer, Fragment.anhaengen, Fragment.einzel, List.append_assoc]
+            rfl
           rw [layout] at localPC
           have headFree : OhneMass [header] := OhneMass.single (fun sl h => by
             dsimp only [header, functionInstruction] at h
@@ -301,10 +300,11 @@ theorem massPC_profile
       have nodupRest : ((alleFunktionen rest).map Subtype.val).Nodup := by
         cases first with
         | function fn ordinary params result valid measure body distinct returns effects =>
-          have nd : fn.val ∉ (alleFunktionen rest).map Subtype.val ∧
-              ((alleFunktionen rest).map Subtype.val).Nodup := by
-            simpa [alleFunktionen] using nodup
-          exact nd.2
+          have nd0 : (List.map Subtype.val (fn :: alleFunktionen rest)).Nodup := by
+            simpa only [alleFunktionen] using nodup
+          have nd1 : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+            simpa only [List.map_cons] using nd0
+          exact nd1.of_cons
         | constant name ordinary written valid value staticValue fits =>
           simpa only [alleFunktionen] using nodup
         | record exported name fields valid distinct =>
@@ -329,10 +329,11 @@ theorem massPC_profile
           · rename_i eqn
             have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
             have memRest : name ∈ alleFunktionen rest := findeKern_mem rest found
-            have nd : fn.val ∉ (alleFunktionen rest).map Subtype.val ∧
-                ((alleFunktionen rest).map Subtype.val).Nodup := by
-              simpa [alleFunktionen] using nodup
-            exact False.elim (nd.1 (by
+            have nd0 : (List.map Subtype.val (fn :: alleFunktionen rest)).Nodup := by
+              simpa only [alleFunktionen] using nodup
+            have nd1 : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+              simpa only [List.map_cons] using nd0
+            exact False.elim (nd1.notMem (by
               rw [fnEq]
               exact List.mem_map_of_mem memRest))
           · rfl
