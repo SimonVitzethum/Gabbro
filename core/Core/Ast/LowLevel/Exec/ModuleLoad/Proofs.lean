@@ -62,7 +62,7 @@ theorem handlesFor_ids_nodup (entries : List Identifier) (id first : Nat) :
     · intro present
       obtain ⟨handle, member, equality⟩ := List.mem_map.mp present
       have lower := handlesFor_ids_ge rest id (first + 1) handle member
-      rw [← equality] at lower
+      rw [equality] at lower
       exact (Nat.not_succ_le_self first) lower
     · exact ih (first + 1)
 
