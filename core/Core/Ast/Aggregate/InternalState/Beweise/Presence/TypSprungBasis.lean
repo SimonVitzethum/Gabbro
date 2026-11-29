@@ -139,6 +139,16 @@ def typSprungOKBei (p : Fragment) (exit : Option Scope) : Prop :=
   ∀ i b, p.code[i]? = some b → ∀ ziel ∈ typSprungZiele b i,
     (p.quellScopeAt ziel).or exit = (p.quellScopeAt i).or exit
 
+/-- The property in the whole program: the exit fallback is irrelevant because no
+    jump of an elaborated program targets its last position. -/
+def typSprungOK (p : Fragment) : Prop := typSprungOKBei p none
+
+/-- Every target stays inside the fragment, and backward jumps do not cross its
+    start. -/
+def typSprungIntern (p : Fragment) : Prop :=
+  ∀ i b, p.code[i]? = some b →
+    (∀ ziel ∈ typSprungZiele b i, ziel ≤ p.code.length) ∧ typRueckDistanz b i
+
 /-- No span reaches the position one past the code. -/
 theorem quellScopeAt_laenge (p : Fragment) (hp : ScopesBounded p) :
     p.quellScopeAt p.code.length = none := by
