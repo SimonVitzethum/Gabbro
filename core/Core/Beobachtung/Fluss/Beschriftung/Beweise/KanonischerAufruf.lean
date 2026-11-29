@@ -11,7 +11,7 @@ open Beobachtung Katalog
 /-- Source comparison uses the call-site labels of saved registers and
     locals. The fragment's machine and execution rules are shared. -/
 def Fragment.quellEinheit (p : Fragment) (platform : Plattform)
-    (grenzen : Schrankendaten Nat Rahmen := .leer) : Einheit :=
+    (grenzen : Beobachtung.Schrankendaten Nat Rahmen := .leer) : Einheit :=
   { p.einheit platform grenzen with
     fluss := { p.flussdaten with
       lokal := fun _ => ⟨1, fun _ => ∅, fun r _ => r.quellSicht p.quellBeschriftung⟩ } }
@@ -41,7 +41,7 @@ private def gesicherterRahmen (bit : Bool) : Rahmen :=
       fun _ => none, fun _ => none, none, none, none⟩] }
 
 private theorem geheimerAufruf_pegel :
-    oeffentlich (geheimerAufruf.quellBeschriftung.lokal 0 0) = false :=
+    _root_.Gabbro.Core.Beobachtung.oeffentlich (geheimerAufruf.quellBeschriftung.lokal 0 0) = false :=
   pegel_secret_verborgen
 
 /-- Two different saved values disappear from the source comparison, while
