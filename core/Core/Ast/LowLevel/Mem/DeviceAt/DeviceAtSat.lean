@@ -139,13 +139,18 @@ private theorem devWitnessElabIn (k : Katalog) :
   change elaborateMem devWitnessScope devWitnessTree = some devWitnessOp
   exact devWitnessElab
 
+private theorem devHeldIndexStart (k : Katalog) (code : List MemInstruction) :
+    heldDeviceSpaceIndex k.plattform.ziel
+      (I.startzustand (memProgram k code) (devWitnessStart k)).2 entryContext 1 =
+      some (0, ⟨⟨4096, 8192⟩, []⟩) := by
+  rfl
+
 private theorem devHeldSpace (k : Katalog) :
     heldDeviceSpace k.plattform.ziel
       (I.startzustand (memUnit k devWitnessOp) (devWitnessStart k)).2 entryContext 1 =
       some ⟨⟨4096, 8192⟩, []⟩ := by
-  simp only [heldDeviceSpace, heldDeviceSpaceIndex, I.startzustand, memProgram, memUnit,
-    Zustand.start, memBoot, List.idxOf?_cons, beq_self_eq_true, if_true,
-    List.getElem?_cons_zero, Option.map_some]
+  rw [heldDeviceSpace, devHeldIndexStart k [devWitnessOp]]
+  rfl
 
 def DeviceAtErfuellbarAussage : Prop := MemErfuellbarAussage .deviceAt
 
@@ -174,8 +179,9 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
       devLayoutName devWitnessHandler = some next
     have hfound : heldDeviceSpaceIndex k.plattform.ziel s entryContext 1 =
         some (0, space) := by
-      simp only [heldDeviceSpaceIndex, I.startzustand, memProgram, memUnit, Zustand.start,
-        memBoot, List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero]
+      change heldDeviceSpaceIndex k.plattform.ziel
+        (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 = _
+      exact devHeldIndexStart k [devWitnessOp]
     simp only [evaluateDeviceAt, hfound, if_pos hinside]
     rfl
   have hhead : memHead k.plattform.ziel [devWitnessOp] s entryContext = some devWitnessOp :=
@@ -250,8 +256,8 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
     exact ⟨devWitnessOp, hhead, ⟨next, heval, rfl, rfl⟩⟩
 
 def DeviceAtElseAussage : Prop :=
-  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) slot a n (layout : Identifier) handler
-    (space : MemRegion),
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot a n handler : Nat)
+    (layout : Identifier) (space : MemRegion),
     heldDeviceSpace target s c slot = some space ∧
     ¬ (space.extent.von ≤ a ∧ a + n ≤ space.extent.bis) ∧
     ∃ next, evaluateDeviceAt target s c slot a n layout handler = some next ∧
@@ -264,6 +270,10 @@ theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
   let s : MemState := (I.startzustand E (devWitnessStart k)).2
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
   have hspace : heldDeviceSpace k.plattform.ziel s entryContext 1 = some space := by
+    change heldDeviceSpace k.plattform.ziel
+      (I.startzustand (memProgram k [.deviceAt 1 200 100 devLayoutName devWitnessHandler])
+        (devWitnessStart k)).2 entryContext 1 = some space
+    rw [heldDeviceSpace, devHeldIndexStart k [.deviceAt 1 200 100 devLayoutName devWitnessHandler]]
     rfl
   have hout : ¬ (space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis) := by
     change ¬ (4096 ≤ 200 ∧ 300 ≤ 8192)
@@ -276,12 +286,15 @@ theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
     devWitnessHandler = some _
   have hfound : heldDeviceSpaceIndex k.plattform.ziel s entryContext 1 =
       some (0, space) := by
-    rfl
+    change heldDeviceSpaceIndex k.plattform.ziel
+      (I.startzustand (memProgram k [.deviceAt 1 200 100 devLayoutName devWitnessHandler])
+        (devWitnessStart k)).2 entryContext 1 = some (0, space)
+    exact devHeldIndexStart k [.deviceAt 1 200 100 devLayoutName devWitnessHandler]
   simp only [evaluateDeviceAt, hfound, if_neg (by omega : ¬ (0 < 100 ∧
     space.extent.von ≤ 200 ∧ 200 + 100 ≤ space.extent.bis))]
 
 def DeviceSpaceDisjointErfuellbarAussage : Prop :=
-  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) slot region,
+  ∃ (target : ZielDaten) (s : MemState) (c : Kontext) (slot : Nat) (region : MemRegion),
     heldDeviceSpace target s c slot = some region ∧ DeviceSpaceClean image.bytes target s c
 
 theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := by
@@ -290,7 +303,10 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   let s : MemState := (I.startzustand E (devWitnessStart k)).2
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
-  · rfl
+  · change heldDeviceSpace k.plattform.ziel
+      (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2 entryContext 1 = some space
+    rw [heldDeviceSpace, devHeldIndexStart k [devWitnessOp]]
+    rfl
   · intro slot region held
     by_cases hslot : slot = 1
     · subst slot
