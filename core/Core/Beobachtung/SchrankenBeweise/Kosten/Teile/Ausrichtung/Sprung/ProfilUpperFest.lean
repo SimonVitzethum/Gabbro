@@ -81,7 +81,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
         (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no
         (rows := noRows) (cost := noCost) noProfile estimatedNo
         (paesseGleich_rechts (rows := (tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1) ++ yesRows ++ [tail.zahle 1])
-          (b := noRows) (paesse := tail.paesse) (by
+          (sub := noRows) (paesse := tail.paesse) (by
             simpa only [List.append_assoc] using paesseGleich))
       have yesLift : UnterProfilFest yesRows
           (tail.zahle ((expr 0 condition).code.length + 1 + yesCost + 1 + noCost)) := by
@@ -120,7 +120,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
         (pc + (expr 0 value).code.length + 1) tail arms
         (rows := armRows) (cost := armsCost) armProfile estimatedArms
         (paesseGleich_rechts (rows := (tail.zahle armsCost).vor ((expr 0 value).code.length + 1))
-          (b := armRows) (paesse := tail.paesse) paesseGleich)
+          (sub := armRows) (paesse := tail.paesse) paesseGleich)
       have armsLift : UnterProfilFest armRows
           (tail.zahle ((expr 0 value).code.length + 1 + armsCost)) := by
         apply UnterProfilFest.mono armsBound
@@ -322,8 +322,8 @@ theorem armsRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have leftBound := bracedRestProfil_upperFest oracle oracleBound pc (tail.zahle 1) body
         (rows := leftRows) (cost := a) leftProfile ea
         (by
-          have hm := paesseGleich_mitte (a := leftRows) (b := [tail.zahle 1]) (c := rightRows)
-            (paesse := tail.paesse) paesseGleich
+          have hm := paesseGleich_links (rows := leftRows) (sub := [tail.zahle 1] ++ rightRows)
+            (paesse := tail.paesse) (by simpa only [List.append_assoc] using paesseGleich)
           intro i row found
           simpa only [KostenRestZeile.zahle] using hm i row found)
       have rightBound := armsRestProfil_upperFest oracle oracleBound (pc + leftRows.length + 1) tail rest
@@ -359,8 +359,8 @@ theorem armsRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       have leftBound := bracedRestProfil_upperFest oracle oracleBound pc (tail.zahle 2) body
         (rows := leftRows) (cost := a) leftProfile ea
         (by
-          have hm := paesseGleich_mitte (a := leftRows) (b := [tail.zahle 2, tail.zahle 1]) (c := rightRows)
-            (paesse := tail.paesse) paesseGleich
+          have hm := paesseGleich_links (rows := leftRows) (sub := [tail.zahle 2, tail.zahle 1] ++ rightRows)
+            (paesse := tail.paesse) (by simpa only [List.append_assoc] using paesseGleich)
           intro i row found
           simpa only [KostenRestZeile.zahle] using hm i row found)
       have rightBound := armsRestProfil_upperFest oracle oracleBound (pc + leftRows.length + 2) tail rest
