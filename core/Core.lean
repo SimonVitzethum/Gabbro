@@ -267,6 +267,8 @@ public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
 public import Core.Ast.Aggregate.InternalState.Exits
+public import Core.Ast.Aggregate.InternalState.Beweise.GuardedAgreement
+public import Core.Ast.Aggregate.InternalState.Beweise.LoweringAgreement
 public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
 public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
