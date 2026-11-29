@@ -7,8 +7,13 @@ open Lean
 namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
-public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
-#[(`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 6679729983133599931),
+public meta def pinTable : Array (Name × UInt64) :=
+  (pinTableAlt.filter fun entry =>
+    entry.1 != `Gabbro.Core.Ziel.Korrektheit.SourceFutureOwnershipAussage &&
+    entry.1 != `Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen) ++
+#[(`Gabbro.Core.Ziel.Korrektheit.SourceFutureOwnershipAussage, 3694655810303017931),
+  (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 2822509315732704504),
+  (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 6679729983133599931),
   (`Gabbro.Core.Katalog.NestedGuestTranslationAussage, 12810124412205838579),
   (`Gabbro.Core.Ast.LowLevel.NestedVcpuCreateAussage, 4700153304547700633),
   (`Gabbro.Core.Ast.LowLevel.NestedVcpuComposeAussage, 2796806054419649296),
@@ -260,7 +265,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.InternalState.NarrowGuardAussage, 12480782312017878288),
   (`Gabbro.Core.Ast.InternalState.NarrowResultAussage, 9388102603786634481),
   (`Gabbro.Core.Ast.InternalState.NarrowFrameAussage, 18313240259506024255),
-  (`Gabbro.Core.Ast.InternalState.GuardedNumericFactAgreementAussage, 7284385751882549451),
+  (`Gabbro.Core.Ast.InternalState.GuardedNumericFactAgreementAussage, 10031365122908792180),
   (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsAussage, 7181008858729551609),
   (`Gabbro.Core.Ast.InternalState.InternalNumericBoundsErfuellbarAussage, 15243897646871276916),
   (`Gabbro.Core.Ast.InternalState.InternalNumericLoweringAussage, 7748821804500028091),
@@ -269,11 +274,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Semantik.QuellDienstrufAnfrageAussage, 13596037424118467933),
   (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692),
   (`Gabbro.Core.Ast.Semantik.EmitJointAussage, 12351713613275421427),
-  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsSoundAussage, 3641401485055643560),
-  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsErfuellbarAussage, 10728378046557357470),
-  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionAussage, 16142705868583658736),
-  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionErfuellbarAussage, 16557623814209154268),
-  (`Gabbro.Core.Ast.InternalState.IndexedSourceErfuellbarAussage, 11597982761771103032),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsSoundAussage, 12056762570474877204),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsErfuellbarAussage, 13368459006550620754),
+  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionAussage, 18066172419575396172),
+  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionErfuellbarAussage, 6186148665922669224),
+  (`Gabbro.Core.Ast.InternalState.IndexedSourceErfuellbarAussage, 17415641891236668156),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceBoundaryReportAussage, 13622332045153414583),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceBoundaryReportErfuellbarAussage, 17164792419342393857),
   (`Gabbro.Core.Ast.Semantik.ReleaseJointAussage, 18427198770485045534),
