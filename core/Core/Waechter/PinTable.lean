@@ -8,7 +8,7 @@ namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
-  (`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 14931910603611570570),
+#[(`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 14931910603611570570),
   (`Gabbro.Core.Ast.LowLevel.DeviceAtAussage, 18241025762291774384),
   (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 17021335515187284313),
   (`Gabbro.Core.Katalog.NestedGuestTranslationAussage, 10177423217496822110),
