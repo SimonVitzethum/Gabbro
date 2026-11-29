@@ -97,7 +97,7 @@ private theorem RufeAusQuelle.einfach {b : Befehl} {sites : List CallSite}
   intro x mem name args bind neq
   simp only [List.mem_singleton] at mem
   subst x
-  exact none name args bind neq
+  exact none name args bind (by simpa only using neq)
 
 private theorem RufeAusQuelle.fragment_iff {a b : Fragment} {sites : List CallSite} :
     RufeAusQuelle (a.anhaengen b).code sites ↔
@@ -148,7 +148,7 @@ private theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
       have eq : callInstruction call bind = Befehl.rufe name args bind' := Option.some.inj lookup
       simp only [callInstruction] at eq
       cases eq
-      exact ⟨⟨scope, call, destination⟩, List.mem_singleton _, rfl⟩
+      exact ⟨⟨scope, call, destination⟩, by simp, rfl⟩
   | succ i => simp at lookup
 
 private theorem call_rufe_herkunft {before : Scope} (call : DirectCall before)
