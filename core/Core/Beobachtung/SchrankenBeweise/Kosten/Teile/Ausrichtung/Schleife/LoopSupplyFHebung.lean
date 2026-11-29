@@ -170,66 +170,6 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
 
 /-- Every declaration other than an ordinary function emits only straight-line
     instructions at the profile depth. -/
-private theorem keinLoopDeclRest (d : Decl before after)
-    (notFunction : ∀ (n : Identifier) (o : directName n) (p : List (Parameter before))
-      (r : Option WrittenType)
-      (v : ∀ t ∈ r.toList, WrittenType.valid before t)
-      (m : Option (Measure (functionScope before p)))
-      (b : BracedBlock (writtenResult r) (functionScope before p))
-      (dd : (p.map (fun x => x.name.val)).Nodup)
-      (re : r.isSome = true → b.returns = true)
-      (e : Option (EffectClause before p)), d ≠ Decl.function n o p r v m b dd re e) :
-    KeinLoopbefehl (decl d).code := by
-  cases d with
-  | function n o p r v m b dd re e =>
-      exact False.elim (notFunction n o p r v m b dd re e rfl)
-  | constant name _ written _ value _ _ =>
-      simp only [decl, Fragment.anhaengen, Fragment.einzel]
-      exact KeinLoopbefehl.append (expr_keinLoop value 0)
-        (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
-          (by simp only [kostenTaktart]; decide))
-  | record _ name members _ _ =>
-      simpa only [decl, Fragment.mitScope_code] using (keinLoop_singletonF
-        (b := .definiereRecord name.val (recordLabels members) (recordTypes members))
-        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
-  | tagged _ _ first tail _ _ =>
-      simpa only [decl, Fragment.mitScope_code] using (keinLoop_singletonF
-        (b := .definiereVariante _ (variantLabels (first :: tail))
-          (variantPayloads (first :: tail)))
-        _ rfl (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide))
-  | table item =>
-      intro i b lookup
-      cases i with
-      | zero => cases Option.some.inj lookup; simp only [decl, tableInstruction, kostenTaktart]; decide
-      | succ i => simp at lookup; cases lookup
-  | effectGroup item =>
-      intro i b lookup
-      cases i with
-      | zero => cases Option.some.inj lookup; simp only [decl, kostenTaktart]; decide
-      | succ i => simp at lookup; cases lookup
-  | environment name abi row _ =>
-      intro i b lookup
-      cases i with
-      | zero => cases Option.some.inj lookup; simp only [decl, kostenTaktart]; decide
-      | succ i => simp at lookup; cases lookup
-  | asyncFunction a =>
-      intro i b lookup
-      simp only [decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
-        AsyncColdCall.pollCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-        asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup
-      by_cases atHead : i = 0
-      · subst i
-        simp at lookup
-        cases Option.some.inj lookup
-        simp only [kostenTaktart]; decide
-      · have lower : 1 ≤ i := by omega
-        rw [List.getElem?_append_right lower] at lookup
-        by_cases inPoll : i < 8
-        · simp only [kostenTaktart] at *
-          omega
-        · exact False.elim (by
-            simp only [kostenTaktart] at *)
-
 /-- The profile of each declaration supplies the loop tests in its code. -/
 theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
     (continuation : KostenRestZeile) (tree : Decl before after)
@@ -260,14 +200,79 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         headerSupply bodySupply
       simpa only [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Function.comp_apply, List.map_append, Option.map_map, List.append_assoc] using total
-  | _ =>
+  | constant name _ written _ value _ _ =>
       simp only [htree, declRestProfil] at profile
       cases profile
       apply LoopTestSupplyOrt.of_keinLoop
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · simpa only [htree] using keinLoopDeclRest tree (by
-          intro n p r v m b dd re e h
-          rw [htree] at h
-          cases h)
+      · simpa only [htree, decl, Fragment.anhaengen, Fragment.einzel,
+          Fragment.mitScope_code] using KeinLoopbefehl.append (expr_keinLoop value 0)
+          (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
+            (by simp only [kostenTaktart]; decide))
+  | record _ name members _ _ =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · intro i b lookup
+        cases i with
+        | zero => cases Option.some.inj lookup; simp only [htree, decl, kostenTaktart]; decide
+        | succ i => simp at lookup; cases lookup
+  | tagged _ _ first tail _ _ =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · intro i b lookup
+        cases i with
+        | zero => cases Option.some.inj lookup; simp only [htree, decl, kostenTaktart]; decide
+        | succ i => simp at lookup; cases lookup
+  | table item =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · intro i b lookup
+        cases i with
+        | zero => cases Option.some.inj lookup; simp only [htree, decl, tableInstruction, kostenTaktart]; decide
+        | succ i => simp at lookup; cases lookup
+  | effectGroup item =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · intro i b lookup
+        cases i with
+        | zero => cases Option.some.inj lookup; simp only [htree, decl, kostenTaktart]; decide
+        | succ i => simp at lookup; cases lookup
+  | environment name abi row _ =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · intro i b lookup
+        cases i with
+        | zero => cases Option.some.inj lookup; simp only [htree, decl, kostenTaktart]; decide
+        | succ i => simp at lookup; cases lookup
+  | asyncFunction a =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · intro i b lookup
+        simp only [htree, decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
+          AsyncColdCall.pollCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+          asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup
+        by_cases atHead : i = 0
+        · subst i
+          simp at lookup
+          cases Option.some.inj lookup
+          simp only [kostenTaktart]; decide
+        · have lower : 1 ≤ i := by omega
+          rw [List.getElem?_append_right lower] at lookup
+          by_cases inPoll : i < 8
+          · simp only [kostenTaktart] at *
+            omega
+          · exact False.elim (by simp only [kostenTaktart] at *)
 
 end Gabbro.Core.Beobachtung
