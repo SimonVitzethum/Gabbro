@@ -12,7 +12,8 @@ open Gabbro.Core.Ast
 def coreNames : List BName :=
   [.letImmutable, .letMutable, .letMutableValue, .assign, .assignField, .ite,
    .variantMatch, .optionMatch, .whileMeasure, .forRange, .forever, .callDirect,
-   .callIndirect, .returnValue, .returnVoid, .break, .letTuple, .letOption]
+   .callIndirect, .returnValue, .returnVoid, .break, .letTuple, .letOption,
+   .bindCall, .returnOption, .narrowElse]
 
 /-- The registry obligation for one construct: its name has a rule in the core step function. -/
 def implRule (name : BName) : Prop := name ∈ coreNames
@@ -71,6 +72,15 @@ theorem implRule_letTuple : implRule .letTuple := by
 theorem implRule_letOption : implRule .letOption := by
   simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
+theorem implRule_bindCall : implRule .bindCall := by
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
+theorem implRule_returnOption : implRule .returnOption := by
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
+theorem implRule_narrowElse : implRule .narrowElse := by
+  simp only [implRule, coreNames, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    reduceCtorEq, eq_self, true_or, false_or, or_true, or_false]
 
 /-- Every core name has a registered rule, and no name outside the core group is registered by
     this first stage. -/
@@ -95,5 +105,8 @@ theorem implRule_covers {result : Option (Ty .value)} {before after : Scope}
   | «break» => exact implRule_break
   | letTuple => exact implRule_letTuple
   | letOption => exact implRule_letOption
+  | bindCall => exact implRule_bindCall
+  | returnOption => exact implRule_returnOption
+  | narrowElse => exact implRule_narrowElse
 
 end Gabbro.Core.Base.Impl
