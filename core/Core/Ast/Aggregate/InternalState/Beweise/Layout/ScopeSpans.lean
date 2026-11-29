@@ -127,11 +127,10 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
   cases found : p.quellScopes.find?
       (fun row : Nat × Nat × Scope => row.1 ≤ i && i < row.2.1) with
   | some row =>
-      rw [found]
       rfl
   | none =>
       simp only [found, Option.none_or]
-      simp only [Nat.zero_le, true_and, decide_eq_true_eq, hi]
+      simp only [Nat.zero_le, true_and, decide_true, decide_eq_true_eq, hi]
 
 /-- A position of a fragment with no inner scope takes the enclosing scope. -/
 theorem quellScopeAt_mitScope_of_none {p : Fragment} {scope : Scope} {i : Nat}
