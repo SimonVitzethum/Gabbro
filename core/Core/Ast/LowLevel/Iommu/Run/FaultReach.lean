@@ -163,7 +163,7 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
     have selected : E.system.kopf s4 handler = some activate := by
       change memHead k.plattform.ziel code s4 handler true = some activate
       simp only [memHead, show s4.status handler = .laeuft from rfl,
-        show handler ≠ entryContext from fun h => nomatch h, if_false, memHandlerHead,
+        if_neg (show handler ≠ entryContext from fun h => nomatch h), memHandlerHead,
         handler, Nat.unpair_pair, argument] <;> rfl
     exact .kontext rfl ⟨0, rfl, rfl, rfl⟩ ⟨activate, selected, body, rfl, rfl, rfl⟩
       (activate.vollzug body 4 handler s4)
@@ -173,7 +173,7 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
     have selected : E.system.kopf s5 handler = some finish := by
       change memHead k.plattform.ziel code s5 handler true = some finish
       simp only [memHead, show s5.status handler = .laeuft from rfl,
-        show handler ≠ entryContext from fun h => nomatch h, if_false, memHandlerHead,
+        if_neg (show handler ≠ entryContext from fun h => nomatch h), memHandlerHead,
         handler, Nat.unpair_pair, show memDeliveredIoFault s5 receipt = some fault from argument] <;> rfl
     exact .kontext rfl ⟨0, rfl, rfl, rfl⟩ ⟨finish, selected, s5.lokal handler, rfl, rfl, rfl⟩
       (finish.vollzug (s5.lokal handler) 5 handler s5)
@@ -181,11 +181,12 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
   obtain ⟨g', graph'⟩ := Speicher.Zustand.schritt_ohne_lesen (Z := s6.graph)
     graph.konsistent graph.vollstaendig .aussen label silent
   let s7 := { Zustellzustand s6 (schedule.angebot 6) 0 unrelated irq other false with graph := g' }
+  have notDelivered : unrelated ∉ s6.geliefert := by
+    intro delivered
+    have same := List.mem_singleton.mp (show unrelated ∈ [receipt] from delivered)
+    cases same
   have otherPending : UnterbrechungAusstehend s6 schedule 6 0 unrelated irq :=
-    ⟨by change 0 ≤ 2; omega, by change 2 ≤ 6; omega, rfl, by
-      intro delivered
-      rcases List.mem_singleton.mp delivered with impossible
-      cases impossible, rfl⟩
+    ⟨by change 0 ≤ 2; omega, by change 2 ≤ 6; omega, rfl, notDelivered, rfl⟩
   have step6 : ImplSchritt memSetup E.system k schedule 6 s6 (.interrupt unrelated, ext) s7 :=
     .interrupt rfl ⟨0, irq, other, false, rfl, otherPending,
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl 0), rfl, rfl,
@@ -211,7 +212,10 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
             change Lauffolge E schedule 6 (some s6) (.interrupt unrelated, ext) (tail.zustand 0)
             rw [tailStart]
             exact .schritt step6
-          | later + 7 => exact tail.takt later⟩⟩
+          | later + 7 =>
+            rcases tail.takt later with ⟨trace, step⟩ | ⟨trace, unchanged, idle⟩
+            · exact .schritt trace step
+            · exact .wartet trace unchanged idle⟩⟩
   have allowedStart : E.ZulStart env start :=
     MemUnit.referenceStartAdmitted hardware MemUnit.referenceImageValid List.Pairwise.nil
       (fun _ member => (List.not_mem_nil member).elim)

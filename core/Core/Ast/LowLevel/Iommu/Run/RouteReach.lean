@@ -391,7 +391,7 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
     refine resolvesIssued (s := s7) (item := loaded) readQueued rfl (resolveSample .read) rfl ?_
     rw [show s7.buchung.umfang = s4.buchung.umfang from rfl]
     exact bookedSample
-  have graphGood : writtenGraph.konsistent ∧ writtenGraph.vollstaendig :=
+  have graphGood : writtenGraph.graph.Konsistent ∧ writtenGraph.graph.Vollstaendig :=
     writeAppend.viele.gut Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
   obtain ⟨readValue, readEvents, readGraph, readAppend⟩ :=
     ioByteAppend_read_exists s7.initial actor graphGood.1 graphGood.2 mappedAddress
@@ -408,16 +408,14 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
   have writeStep : ImplSchritt memSetup E.system k dmaHw 5 s5 (.iommu completeWrite none, writeTrace) s6 := by
     apply dmaCut
     refine ⟨controllerScheduled rfl (by omega), writes, rfl, rfl, rfl, rfl, ?_⟩
-    change (match writes.resolveCompletion s5 writeId 0 with | none => _ | some _ => _)
-    rw [writeResolves]
+    simp only [completeWrite, writeResolves]
     exact ⟨_, rfl, writeAppend, rfl⟩
   have issueReadStep : ImplSchritt memSetup E.system k dmaHw 6 s6 (.iommu issueRead none, denyTrace) s7 :=
     dmaCut ⟨controllerScheduled rfl (by omega), afterWrite, rfl, rfl, rfl, rfl, physicalIngress, rfl, rfl, rfl⟩
   have readStep : ImplSchritt memSetup E.system k dmaHw 7 s7 (.iommu completeRead (some readValue), readTrace) s8 := by
     apply dmaCut
     refine ⟨controllerScheduled rfl (by omega), reads, rfl, rfl, rfl, rfl, ?_⟩
-    change (match reads.resolveCompletion s7 readId 0 with | none => _ | some _ => _)
-    rw [readResolves]
+    simp only [completeRead, readResolves]
     exact ⟨_, rfl, readAppend, rfl⟩
   have deniedStep : ImplSchritt memSetup E.system k dmaHw 8 s8 (.iommu issueDenied none, denyTrace) s9 :=
     dmaCut ⟨controllerScheduled rfl (by omega), afterRead, rfl, rfl, rfl, rfl, physicalIngress, rfl, rfl, rfl⟩
@@ -452,7 +450,10 @@ theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
             change Lauffolge E dmaHw 8 (some s8) (.iommu issueDenied none, denyTrace) (tail.zustand 0)
             rw [initialTail]
             exact .schritt deniedStep
-          | later + 9 => exact tail.takt later⟩⟩
+          | later + 9 =>
+            rcases tail.takt later with ⟨trace, step⟩ | ⟨trace, unchanged, idle⟩
+            · exact .schritt trace step
+            · exact .wartet trace unchanged idle⟩⟩
   have runValid : Laeufe E dmaEnv reached :=
     ⟨dmaEnvironment, dmaConform, real.2.2.1, (memProgram_geladen dmaEnvironment real.2.2.1).symm, rfl⟩
   refine ⟨dmaEnv, reached, s4, s5, s6, s7, s8, s9, readValue, writeTrace, readTrace, runValid,
