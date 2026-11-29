@@ -26,14 +26,17 @@ theorem chanStep_preservesDuality : ChanStepPreservesDualityAussage := by
   subst q
   cases p with
   | send t k =>
+      simp only [Protocol.dual] at hstep
       cases hstep with
       | sendL t' k' pR' q' v =>
           exact ⟨⟨k, k.dual, []⟩, ChanStep.recvR t k.dual k [] v, rfl, rfl⟩
   | recv t k =>
+      simp only [Protocol.dual] at hstep
       cases hstep with
       | sendR t' k' pL' q' v =>
-          exact ⟨⟨k, k.dual, []⟩, ChanStep.recvL t k (send t k.dual).dual [] v, rfl, rfl⟩
+          exact ⟨⟨k, k.dual, []⟩, ChanStep.recvL t k.dual k [] v, rfl, rfl⟩
   | choose arms =>
+      simp only [Protocol.dual] at hstep
       cases hstep with
       | chooseL arms' idx l k pR' q' hget =>
           have hget' : (arms.map (fun e => (e.1, e.2.dual)))[idx]? = some (l, k.dual) := by
@@ -42,6 +45,7 @@ theorem chanStep_preservesDuality : ChanStepPreservesDualityAussage := by
           exact ⟨⟨k, k.dual, []⟩,
             ChanStep.offerR (arms.map (fun e => (e.1, e.2.dual))) idx l k.dual k [] hget', rfl, rfl⟩
   | offer arms =>
+      simp only [Protocol.dual] at hstep
       cases hstep with
       | chooseR arms' idx l k' pL' q' hget =>
           rw [List.getElem?_map] at hget
@@ -55,14 +59,17 @@ theorem chanStep_preservesDuality : ChanStepPreservesDualityAussage := by
               rw [hp0]
               exact ChanStep.offerL arms idx l p0 k' [] he
   | mu n body =>
+      simp only [Protocol.dual] at hstep
       cases hstep with
       | tauL n' body' pR' q' =>
           simp at hlen
       | tauR n' body' pL' q' =>
           simp at hlen
   | var n =>
+      simp only [Protocol.dual] at hstep
       cases hstep
   | done =>
+      simp only [Protocol.dual] at hstep
       cases hstep
 
 /-- A receive step can only take a data message whose type is the one the endpoint expects. -/
