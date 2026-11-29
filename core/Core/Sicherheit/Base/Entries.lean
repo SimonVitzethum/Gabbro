@@ -6,6 +6,8 @@ public import Core.Sicherheit.Base.Syntax
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 namespace BCore
 
 /-- The register name of a core construct. -/
