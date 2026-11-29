@@ -32,11 +32,15 @@ private theorem laderDeclCode_lesen (tree : Decl before after) {i : Nat} {b : Be
   cases tree with
   | function name ordinary parameters result valid measure body distinct returns effects =>
       simp only [LaderDeclCode]
-      rw [List.getElem?_take_of_lt inside]
+      simp only [LaderDeclCode, List.length_take] at inside
+      have insideOne : i < 1 := by omega
+      rw [List.getElem?_take_of_lt insideOne]
       exact lookup
   | asyncFunction args =>
       simp only [LaderDeclCode]
-      rw [List.getElem?_take_of_lt inside]
+      simp only [LaderDeclCode, List.length_take] at inside
+      have insideOne : i < 1 := by omega
+      rw [List.getElem?_take_of_lt insideOne]
       exact lookup
   | _ => simpa only [LaderDeclCode] using lookup
 
@@ -51,7 +55,7 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
       intro pc b lookup here d edge
       simp only [unitBody, Fragment.leer, List.nil_append] at lookup
       rcases here with ⟨sp, spMem, lo, hi⟩
-      simp only [LaderSpans, List.mem_cons, List.mem_singleton] at spMem
+      simp only [LaderSpans, List.mem_cons, List.mem_nil, or_false] at spMem
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
@@ -79,10 +83,11 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
         have inside : pc < off + (decl first).code.length := by omega
         have iEq : pc - off < (LaderDeclCode first).length := by omega
         have declLookup : (decl first).code[pc - off]? = some b := by
-          rw [List.getElem?_append_left] at lookup
-          · rw [List.getElem?_append_left (by omega : pc - off < (decl first).code.length)] at lookup
-            simpa only [Nat.add_sub_cancel_left] using lookup
-          · omega
+          have lookup1 : ((pre ++ (decl first).code) ++ ((unitBody rest).code ++ tail))[pc]? = some b := by
+            simpa only [List.append_assoc] using lookup
+          rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
+          rw [List.getElem?_append_left (by omega : pc - off < (decl first).code.length)] at lookup1
+          simpa only [Nat.add_sub_cancel_left] using lookup1
         have codeLookup := laderDeclCode_lesen first iEq declLookup
         exact (LaderDeclCode_keinRuecken first) (pc - off) b d codeLookup edge
       · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
@@ -92,7 +97,7 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
         have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail)[pc]? = some b := by
           simpa only [List.append_assoc] using lookup
         exact ih (off + (decl first).code.length) (pre ++ (decl first).code) preLen
-          tailClean pc b lookup' ihHere d edge
+          pc b lookup' ihHere d edge
 
 theorem laderPcUnit_keinRuecken (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
     {b : Befehl} (lookup : (programm u).code[pc]? = some b) :
