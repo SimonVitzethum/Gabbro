@@ -102,7 +102,8 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
                       Zustand.verbrauche, Function.update_self, if_true, laufend]
                     constructor <;> intro hh <;> cases hh
                   · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
-                      Zustand.verbrauche, Function.update_of_ne hd, if_true]
+                      Zustand.verbrauche, if_true]
+                    rw [Function.update_of_ne hd]
             · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, ↓reduceIte,
                 Ast.Semantik.Schrittform.nach]
       | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
@@ -172,22 +173,22 @@ private theorem fuehrtAus_status_erhaelt [DecidableEq L]
     {ereignisse : List Ereignis}
     (h : FuehrtAus e t c s u a sperren ereignisse v) (hnicht : a ≠ .starte) :
     v.status = u.status ∧ v.naechsterFaden = u.naechsterFaden := by
-  cases h with
-  | starte _ => exact (hnicht rfl).elim
-  | intern => exact ⟨rfl, rfl⟩
-  | verbinde _ _ => exact ⟨rfl, rfl⟩
-  | beende _ => exact ⟨rfl, rfl⟩
-  | wechsle _ _ _ _ => exact ⟨rfl, rfl⟩
-  | maskiere _ _ => exact ⟨rfl, rfl⟩
-  | prioritaet _ => exact ⟨rfl, rfl⟩
-  | sende _ _ _ => exact ⟨rfl, rfl⟩
-  | leite _ _ _ => exact ⟨rfl, rfl⟩
-  | warte _ => exact ⟨rfl, rfl⟩
-  | sperre _ _ => exact ⟨rfl, rfl⟩
-  | frage _ => exact ⟨rfl, rfl⟩
-  | verbrauche _ => exact ⟨rfl, rfl⟩
-  | rueckkehr _ _ => exact ⟨rfl, rfl⟩
-  | ruecknahmeAbschliessen _ => exact ⟨rfl, rfl⟩
+  cases a with
+  | starte => exact (hnicht rfl).elim
+  | intern => cases h; exact ⟨rfl, rfl⟩
+  | verbinde _ => cases h; exact ⟨rfl, rfl⟩
+  | beende => cases h; exact ⟨rfl, rfl⟩
+  | wechsle _ _ => cases h; exact ⟨rfl, rfl⟩
+  | maskiere _ _ => cases h; exact ⟨rfl, rfl⟩
+  | prioritaet _ => cases h; exact ⟨rfl, rfl⟩
+  | sende _ _ _ => cases h; exact ⟨rfl, rfl⟩
+  | leite _ _ _ => cases h; exact ⟨rfl, rfl⟩
+  | warte _ => cases h; exact ⟨rfl, rfl⟩
+  | sperre _ _ => cases h; exact ⟨rfl, rfl⟩
+  | frage _ => cases h; exact ⟨rfl, rfl⟩
+  | verbrauche _ => cases h; exact ⟨rfl, rfl⟩
+  | rueckkehr => cases h; exact ⟨rfl, rfl⟩
+  | ruecknahmeAbschliessen _ => cases h; exact ⟨rfl, rfl⟩
 
 /-- The loader installs the counter invariant: only the entry thread runs and the counter is one. -/
 theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : AussenStart) :
@@ -273,10 +274,10 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
             apply fadenZaehler_gut_congr counterEq.symm
             intro n
             rw [stEq]
-      exact fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gutV
+      exact fadenZaehler_gut_congr (by rw [next]; rfl) (by intro n; rw [next]; rfl) gutV
   | antwort _ h =>
       obtain ⟨_, _, _, next⟩ := h
-      apply fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gut
+      apply fadenZaehler_gut_congr (by rw [next]; rfl) (by intro n; rw [next]; rfl) gut
   | interrupt _ h =>
       obtain ⟨k, irq, c, nmi, offer, pending, nimmt, ruht, spurEq, folge, next⟩ := h
       have hs : ∀ n, s'.status (.faden n) = s.status (.faden n) := by
@@ -286,7 +287,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
           intro hc
           cases nimmt <;> cases hc
         simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne]
-      exact fadenZaehler_gut_congr (by rw [next]) hs gut
+      exact fadenZaehler_gut_congr (by rw [next]; rfl) hs gut
   | absturz h =>
       have counter : s'.naechsterFaden = 1 := by
         rw [h.genau.2]
@@ -299,12 +300,14 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
       unfold FadenZaehlerGut
       simp_rw [statusN]
       rw [counter, Ast.Semantik.eintritt]
-      refine ⟨rfl, ?_, ?_⟩
+      refine ⟨by omega, ?_, ?_⟩
       · intro n hn hlt
         omega
       · intro n hn hnicht
+        exfalso
         by_cases heq : Kontext.faden n = .faden 0
         · rw [heq] at hnicht
+          rw [if_pos rfl] at hnicht
           cases hnicht
         · rw [if_neg heq] at hnicht
           cases hnicht
@@ -312,11 +315,12 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
 /-- The invariant holds at every cut of an admitted fragment run. -/
 theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebung}
     {ρ : Lauf (p.einheit platform)} (lauf : Laeufe (p.einheit platform) h ρ) :
-    ∀ t, ρ.zeit.zustand t = some s → FadenZaehlerGut s := by
+    ∀ t (s : Zustand Nat Ast.Semantik.Zelle Int Nat Ast.Semantik.Rahmen PUnit),
+      ρ.zeit.zustand t = some s → FadenZaehlerGut s := by
   intro t
   induction t with
   | zero =>
-      intro eq
+      intro s eq
       have gl : (p.einheit platform).laden ρ.start (h.lade (p.einheit platform).bild) = some s := by
         rw [← lauf.anfang]
         exact eq
@@ -324,14 +328,17 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
       rw [loaded]
       exact fadenZaehler_gut_start p platform ρ.start
   | succ t ih =>
-      intro eq
+      intro s eq
       cases hbefore : ρ.zeit.zustand t with
       | none =>
           have takt := ρ.zeit.takt t
           rw [hbefore] at takt
           cases takt with
           | wartet label gleich pause =>
-              cases gleich
+              have contra : none = some s := by
+                rw [← hbefore] at gleich
+                exact gleich.symm.trans eq
+              cases contra
           | schritt label step => cases step
       | some s0 =>
           cases hafter : ρ.zeit.zustand (t + 1) with
