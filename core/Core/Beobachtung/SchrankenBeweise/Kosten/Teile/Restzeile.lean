@@ -32,21 +32,18 @@ theorem option_bind_some_exists {α β : Type} {x : Option α} {f : α → Optio
   | none => simp only [Option.bind_none] at h; cases h
   | some a => exact ⟨a, rfl, by simpa only [Option.bind_some] using h⟩
 
-/-- Mapping after a bind distributes over the option. -/
-theorem option_map_bind_map {α β γ} (x : Option α) (f : α → Option β) (g : β → γ) :
-    (x.bind f).map g = x.map (fun a => (f a).map g) := by
+/-- Mapping after a bind distributes as a bind of a map. -/
+theorem option_bind_map {α β γ} (x : Option α) (f : α → Option β) (g : β → γ) :
+    (x.bind f).map g = x.bind (fun a => (f a).map g) := by
   cases x with
   | none => rfl
-  | some a =>
-    cases h : f a with
-    | none => simp only [h, Option.bind_eq_bind, Option.bind_some, Option.map_none, Option.bind_none]
-    | some b => simp only [h, Option.bind_eq_bind, Option.bind_some, Option.map_some, Option.pure_def]
+  | some a => simp only [Option.bind_some]
 
-/-- Two option maps agree when their bodies agree at every input. -/
-theorem option_map_eq_of_forall {α β} {f g : α → Option β} (x : Option α)
-    (h : ∀ a, f a = g a) : x.map f = x.map g := by
+/-- Two option binds agree when their bodies agree at every input. -/
+theorem option_bind_eq_of_forall {α β} (x : Option α) {f g : α → Option β}
+    (h : ∀ a, f a = g a) : x.bind f = x.bind g := by
   cases x with
   | none => rfl
-  | some a => simp only [Option.map_some, h a]
+  | some a => simp only [Option.bind_some, h a]
 
 end Gabbro.Core.Beobachtung
