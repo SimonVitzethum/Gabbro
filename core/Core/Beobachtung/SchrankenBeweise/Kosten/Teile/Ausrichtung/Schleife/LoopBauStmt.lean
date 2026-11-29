@@ -32,7 +32,7 @@ private theorem supply_start_single {name : Option Identifier} {start src dist :
   | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
       subst b
-      cases Option.some.inj here
+      cases here
       refine ⟨base, test, cond, body, cleanup, passes, rfl, fresh, ?_, ?_⟩
       · intro src' distance' eq
         cases eq
