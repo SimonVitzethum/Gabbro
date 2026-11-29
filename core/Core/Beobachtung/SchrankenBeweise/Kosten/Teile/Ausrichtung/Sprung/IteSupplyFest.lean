@@ -53,7 +53,6 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
     have innen := (Vorziel.exprVorZielInnen 0 condition) i b condLookup art z hz
     have targetEq : target = pc + z := by omega
     rw [targetEq]
-    simp only [Nat.add_sub_cancel_left]
     have zBelow : z < head := by omega
     refine ⟨(tail.zahle (yesCost + 1 + noCost)).zahle (head - z), ?_, ?_, ?_⟩
     · rw [List.getElem?_append_left (by simpa only [KostenRestZeile.laengeVor] using zBelow),
@@ -87,7 +86,7 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
             simp only [KostenRestZeile.laengeVor]
             omega : ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).length ≤
               pc + condLen + 1 - pc),
-          Nat.sub_self]
+          show pc + condLen + 1 - pc = head by omega, bandLen, Nat.sub_self]
         simpa only [head] using yesFirst
       · simp only [KostenRestZeile.zahle]
         omega
@@ -102,7 +101,8 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
             simp only [KostenRestZeile.laengeVor]
             omega : ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).length ≤
               pc + condLen + (yesLen + 2) - pc),
-          Nat.add_sub_cancel_left, List.append_assoc,
+          show pc + condLen + (yesLen + 2) - pc = head + yesRows.length + 1 by
+            simp only [head, yesLenEq]; omega, bandLen, Nat.sub_self, List.append_assoc,
           List.getElem?_append_right (by omega : yesRows.length ≤ yesRows.length + 1),
           Nat.sub_self, List.getElem?_cons_succ, List.getElem?_append_right (Nat.le_refl noRows.length),
           Nat.sub_self]
@@ -134,7 +134,7 @@ theorem iteSprung_supplyFest (pc : Nat) (tail : KostenRestZeile)
         rw [List.getElem?_eq_some_iff]
         exact ⟨nonempty, rfl⟩
       refine ⟨suffix[0], ?_, ?_, ?_⟩
-      · simp only [Nat.zero_add, Nat.add_sub_cancel_left]
+      · rw [show pc + 0 + (noRows.length + 1) - pc = noRows.length + 1 by omega]
         rw [List.getElem?_append_right (by omega : 1 ≤ noRows.length + 1),
           Nat.sub_self, List.getElem?_append_right (Nat.le_refl noRows.length),
           Nat.sub_self]
