@@ -75,7 +75,8 @@ theorem funktionenPassen_lauf_ohne_installs (p : Fragment) (P : Plattform)
   apply funktionenPassen_lauf p P bounds run _ t cut
   intro t' s' c' b atCut head tick name ps res g skip m calls eff bEq
   exact installs_aus_laderZaehlung p P bounds run u codeEq lager zaehl
-    t' s' c' b atCut head tick name ps res g skip m calls eff bEq
+    t' s' c' b atCut head tick (name := name) (ps := ps) (res := res) (g := g)
+    (skip := skip) (m := m) (calls := calls) (eff := eff) bEq
 
 private theorem finde_mem {funktionen : List Funktion} {name : Identifier} {callee : Funktion}
     (h : Funktion.finde funktionen name = some callee) : callee ∈ funktionen := by
