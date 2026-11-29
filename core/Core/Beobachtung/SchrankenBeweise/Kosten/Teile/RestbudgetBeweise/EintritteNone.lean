@@ -19,19 +19,19 @@ private theorem exprEintritte (slot : Nat) (e : Expr scope type) (c : Kontext) :
   cases e <;> simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
     Fragment.einzel, Fragment.leer, exprEintritte, itemCodeEintritte,
     labeledCodeEintritte, caseCodeEintritte, Option.none_or, Option.map_none]
-termination_by structural e
+termination_by sizeOf e
 
 private theorem itemCodeEintritte (slot : Nat) (items : ExprItems scope types) (c : Kontext) :
     (itemCode slot items).eintritte c = none := by
   cases items <;> simp only [itemCode, exprEintritte, itemCodeEintritte,
     Fragment.anhaengen, Fragment.leer, Option.none_or, Option.map_none]
-termination_by structural items
+termination_by sizeOf items
 
 private theorem labeledCodeEintritte (slot : Nat) (items : LabeledItems scope labels types) (c : Kontext) :
     (labeledCode slot items).eintritte c = none := by
   cases items <;> simp only [labeledCode, exprEintritte, labeledCodeEintritte,
     Fragment.anhaengen, Fragment.leer, Option.none_or, Option.map_none]
-termination_by structural items
+termination_by sizeOf items
 
 private theorem caseCodeEintritte (slot : Nat) (payload : CasePayload scope payload) (c : Kontext) :
     (caseCode slot payload).eintritte c = none := by
@@ -54,7 +54,10 @@ private theorem callCodeEintritte (call : DirectCall scope) (bind : Option (Ty .
 
 private theorem optionCodeEintritte (slot count : Nat) (value : OptionInitializer scope count) (c : Kontext) :
     (optionCode slot value).eintritte c = none := by
-  simp only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, exprEintritte,
-    Option.none_or, Option.map_none]
+  cases value with
+  | absent => rfl
+  | present value fits =>
+      simp only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel,
+        exprEintritte, Option.none_or, Option.map_none]
 
 end Gabbro.Core.Beobachtung
