@@ -52,7 +52,7 @@ theorem chanPair_progress : ChanPairProgressAussage := by
   | mu n body =>
       simp only [Protocol.dual]
       exact Or.inr ⟨⟨(Protocol.mu n body).unfold, Protocol.mu n body.dual, []⟩,
-        ChanStep.tauL n body (Protocol.mu n body).dual []⟩
+        ChanStep.tauL n body (Protocol.mu n body.dual) []⟩
   | var n =>
       simp only [Protocol.wellFormed, Protocol.wfAux] at hp
       cases hp.1
