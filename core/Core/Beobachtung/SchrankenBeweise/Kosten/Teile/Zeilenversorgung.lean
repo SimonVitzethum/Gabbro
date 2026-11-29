@@ -311,7 +311,8 @@ theorem zeilenversorgung_kette {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
       List.getElem?_append_right (by omega),
       show r1.length + (r2.length - 1) - r1.length = r2.length - 1 by omega]
     exact hrow
-  · obtain ⟨first, hfirst, bound, paesseFirst⟩ := firstFinal
+  · intro nonempty
+    obtain ⟨first, hfirst, bound, paesseFirst⟩ := firstFinal
     refine ⟨first, ?_, bound, ?_⟩
     rw [paesseFirst]
     rw [List.getElem?_append_left r1pos]
