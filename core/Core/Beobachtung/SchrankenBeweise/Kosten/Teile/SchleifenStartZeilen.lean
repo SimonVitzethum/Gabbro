@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 public import Core.Ast.Semantik.Elaborierung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 
 @[expose] public section
 
@@ -52,100 +53,45 @@ theorem grenzenMax_shift (a : List (Nat × SchleifenGrenze)) (pc shift : Nat) :
     · have hne : q + shift ≠ pc + shift := by omega
       rw [if_neg hne, if_neg h, ih]
 
-theorem kostenStartZeile_wert_zahle (row : KostenRestZeile) (n : Nat) (counts : Nat → Option Nat) :
-    (row.zahle n).wert counts = row.wert counts + n := by
-  simp only [KostenRestZeile.zahle, KostenRestZeile.wert]
-  omega
 
-private theorem vor_get (tail : KostenRestZeile) (n i : Nat) (hi : i < n) :
-    (tail.vor n)[i]? = some (tail.zahle (n - i)) := by
-  simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range hi, Option.map_some]
-
-/-- No instruction of this code opens a statically bounded loop. -/
-def OhneStart (code : List Befehl) : Prop :=
-  ∀ b ∈ code, kostenTaktart b ≠ .schleifenStart
-
-theorem OhneStart.nil : OhneStart [] := by
-  intro _ h
-  cases h
-
-theorem OhneStart.append {a b : List Befehl} (left : OhneStart a) (right : OhneStart b) :
-    OhneStart (a ++ b) := by
-  intro instr mem
-  rcases List.mem_append.mp mem with inside | inside
-  · exact left instr inside
-  · exact right instr inside
-
-theorem OhneStart.einzeln {b : Befehl} (h : kostenTaktart b ≠ .schleifenStart) : OhneStart [b] := by
-  intro c mem
-  rw [List.mem_singleton] at mem
-  simpa only [mem] using h
-
-theorem OhneStart.not_at {code : List Befehl} {i : Nat} {b : Befehl}
-    (free : OhneStart code) (head : code[i]? = some b) (start : kostenTaktart b = .schleifenStart) : False :=
-  free b (List.mem_iff_getElem?.mpr ⟨i, head⟩) start
-
-private theorem expr_ohneStart (slot : Nat) (e : Expr scope ty) : OhneStart (expr slot e).code := by
-  refine @Expr.rec scope
-    (fun _ tree => ∀ slot, OhneStart (expr slot tree).code)
-    (fun _ items => ∀ slot, OhneStart (itemCode slot items).code)
-    (fun _ _ items => ∀ slot, OhneStart (labeledCode slot items).code)
-    (fun _ payload => ∀ slot, OhneStart (caseCode slot payload).code)
-    ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
-    ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
-    ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
-    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty e slot
-  all_goals
-    intros
-    simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer]
-    repeat' first
-      | apply OhneStart.append
-      | exact OhneStart.nil
-      | solve_by_elim
-      | (apply OhneStart.einzeln <;> simp only [kostenTaktart] <;> decide)
-
-private theorem args_ohneStart (slot : Nat) (args : List (TypedExpr scope)) :
-    OhneStart (argsCode slot args).code := by
-  induction args generalizing slot with
-  | nil => simpa only [argsCode, Fragment.leer] using OhneStart.nil
-  | cons arg args ih =>
-    simpa only [argsCode, Fragment.anhaengen] using
-      OhneStart.append (expr_ohneStart slot arg.2) (ih (slot + 1))
-
-/-- At a loop-start instruction the profile row is the static reservation and
-    the row after the instruction is the installed counter's reservation. An
-    empty range at the end of this code lands on the continuation row. -/
-def StartZeilenFolge (code : List Befehl) (rows : KostenRestProfil)
-    (table : List (Nat × SchleifenGrenze)) (cont : KostenRestZeile) : Prop :=
-  rows.length = code.length ∧
-  (∀ i src distance, i < code.length → code[i]? = some (.setzePasszahl src distance) →
-     ∃ (base : KostenRestZeile) (cond cleanup body passes : Nat),
-       rows[i]? = some (base.zahle (cond + schleifenTestRest cond body cleanup passes + 1)) ∧
-       rows[i + 1]? = some
-         ((KostenRestZeile.mk (1 + cleanup + base.fest) ((i + distance, body + 1 + cond + 1) :: base.paesse)).zahle cond) ∧
-       grenzenMax table (i + distance) = passes) ∧
-  (∀ i low upper index skip shadow missing, i < code.length →
-     code[i]? = some (.forAnfang low upper index skip shadow missing) →
-     ∃ (base : KostenRestZeile) (body passes : Nat),
-       rows[i]? = some (base.zahle (schleifenTestRest 0 body 1 passes + 1)) ∧
-       rows[i + 1]? = some (KostenRestZeile.mk (2 + base.fest) ((i + 1, body + 2) :: base.paesse)) ∧
-       skip = body + 4 ∧ grenzenMax table (i + 1) = passes ∧
-       (i + skip < code.length → rows[i + skip]? = some base) ∧
-       (code.length ≤ i + skip → cont = base))
-
-theorem StartZeilenFolge.ohne {code : List Befehl} {rows : KostenRestProfil}
-    {table : List (Nat × SchleifenGrenze)} {cont : KostenRestZeile}
-    (free : OhneStart code) (len : rows.length = code.length) :
-    StartZeilenFolge code rows table cont := by
-  refine ⟨len, ?_, ?_⟩
-  · intro i src distance bound head
-    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by rfl)).elim
-  · intro i lo hi index skip sh mi bound head
-    exact (free _ (List.mem_iff_getElem?.mpr ⟨i, head⟩) (by rfl)).elim
-
-theorem StartZeilenFolge.vor (tail : KostenRestZeile) (code : List Befehl)
-    (table : List (Nat × SchleifenGrenze)) (cont : KostenRestZeile) (h : OhneStart code) :
-    StartZeilenFolge code (tail.vor code.length) table cont := by
-  exact .ohne h (by simp only [KostenRestZeile.vor, List.length_map, List.length_range])
+/-- The setup reservation is read before the last initialisation tick. The
+    installed counter then prices the condition and the test at their exact
+    emitted offsets. The number of body ticks is a cost, separate from offsets. -/
+theorem schleifenRestZeilen_startTest (tail : KostenRestZeile)
+    (test init condition body cleanup passes : Nat) (nonempty : 0 < init) :
+    let layout := schleifenRestZeilen tail test init condition body cleanup passes
+    let atTest : KostenRestZeile :=
+      ⟨1 + cleanup + tail.fest, (test, body + 1 + condition + 1) :: tail.paesse⟩
+    layout.1[init - 1]? =
+      some (tail.zahle (condition + schleifenTestRest condition body cleanup passes + 1)) ∧
+    layout.1[init]? = some (atTest.zahle condition) ∧
+    layout.1[init + condition]? = some atTest := by
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · let setup := tail.zahle (condition + schleifenTestRest condition body cleanup passes)
+    change ((setup.vor init ++ _) ++ _)[init - 1]? =
+      some (tail.zahle (condition + schleifenTestRest condition body cleanup passes + 1))
+    have inside : init - 1 < init := by omega
+    rw [List.append_assoc, List.getElem?_append_left (by rwa [KostenRestZeile.vor_laenge]),
+      KostenRestZeile.vor_an _ _ _ inside, show init - (init - 1) = 1 by omega]
+    simp only [setup, KostenRestZeile.zahle]
+    congr 2 <;> omega
+  · unfold schleifenRestZeilen
+    dsimp only
+    rw [List.append_assoc,
+      List.getElem?_append_right (by rw [KostenRestZeile.vor_laenge]),
+      KostenRestZeile.vor_laenge, Nat.sub_self]
+    by_cases nonzero : 0 < condition
+    · rw [List.getElem?_append_left (by rwa [KostenRestZeile.vor_laenge]),
+        KostenRestZeile.vor_an _ _ _ nonzero, Nat.sub_zero]
+    · have zero : condition = 0 := by omega
+      subst condition
+      simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
+        List.getElem?_cons_zero, KostenRestZeile.zahle, Nat.zero_add]
+  · unfold schleifenRestZeilen
+    dsimp only
+    rw [List.getElem?_append_right (by simp only [List.length_append, KostenRestZeile.vor_laenge]),
+      List.length_append, KostenRestZeile.vor_laenge, KostenRestZeile.vor_laenge,
+      Nat.sub_self, List.getElem?_cons_zero]
 
 end Gabbro.Core.Beobachtung
