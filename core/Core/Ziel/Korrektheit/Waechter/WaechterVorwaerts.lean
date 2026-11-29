@@ -150,7 +150,7 @@ theorem privatRahmen_lauf (p : Fragment) (platform : Plattform)
               obtain ⟨_, eq⟩ := AbsturzSchritt.genau h
               rw [eq]
               intro c
-              exact boot (some 0) .x86_64 [] c
+              exact boot (some 0) .x86_64 [] _ c
 
 /-- Prefix bounds hold at every ideal cut, including reboots and handler entries.
     New frames begin with no temporary values, regardless of their entry position. -/
