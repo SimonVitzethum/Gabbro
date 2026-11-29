@@ -148,7 +148,7 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         (bracedBlock no).code hY hN hSp
       have hYN : VorZielInnen
           ((bracedBlock yes).code ++ [Befehl.springe (noLen + 1)] ++ (bracedBlock no).code) := by
-        simpa only [List.singleton_append] using hYN0
+        simpa only [List.cons_append, List.nil_append] using hYN0
       have hSw : ∀ z ∈ vorZiele (expr 0 condition).code.length
           (.springeWenn 0 false (yesLen + 2)),
           (expr 0 condition).code.length + 1 ≤ z ∧
@@ -196,8 +196,9 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
       have hBack := VorZielInnen.append hSeq
         (zurueckSprungVorZielInnen
           ((expr 0 condition).code.length + (bracedBlock body).code.length + 1))
-      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using hBack
+      simpa only [stmt, whileInstruction, Fragment.mitScope_code, Fragment.anhaengen,
+        Fragment.einzel, List.append_assoc, List.singleton_append, List.cons_append,
+        List.nil_append] using hBack
   | @Stmt.forRange _ _ low lowHi highLo high name _ loExpr hiExpr _ overflow body => by
       have hLow := exprVorZielInnen 0 loExpr
       have hHigh := exprVorZielInnen 1 hiExpr
@@ -214,8 +215,9 @@ theorem stmtVorZielInnen (tree : Stmt result before after) :
         (forNaechsterVorZielInnen ((bracedBlock body).code.length + 1)
           (rangeBinding name low high).type)
       have hEnde := VorZielInnen.append hNext (blockEndeVorZielInnen 1)
-      simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using hEnde
+      simpa only [stmt, forInstruction, Fragment.mitScope_code, Fragment.anhaengen,
+        Fragment.einzel, List.append_assoc, List.singleton_append, List.cons_append,
+        List.nil_append] using hEnde
   | .forever _ body => by
       have hBody := bracedBlockVorZielInnen body
       have hBack := VorZielInnen.append hBody
