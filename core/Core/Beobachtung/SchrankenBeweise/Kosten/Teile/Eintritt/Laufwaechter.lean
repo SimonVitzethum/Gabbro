@@ -161,7 +161,7 @@ private theorem kostenStatus_imTakt {P : Plattform} {u : UnitMitSchranken}
         cases mark
         obtain ⟨_, _, _, live⟩ := ready
         exact live
-      | antwort _ _ | interrupt _ _ | absturz _ => cases mark
+      | antwort _ _ | interrupt _ _ | absturz _ | iommu _ => cases mark
 
 /-- The expression prefix guards follow from the same actual walk used to
     identify the operand. The window can start in any crash epoch. -/
