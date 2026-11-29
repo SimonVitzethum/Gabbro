@@ -91,7 +91,6 @@ theorem funktionEintritt_zeile_ist_tabelle
           exact positive)]
         rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
         simp only [prolog, KostenRestZeile.zahle, Nat.sub_zero]
-        rfl
       · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
           Nat.add_zero]
         rw [costEq]
@@ -104,7 +103,7 @@ theorem funktionEintritt_zeile_ist_tabelle
         | none => simp only [tableBefore, Option.map_none, reduceCtorEq] at innerEq
         | some t =>
             simp only [tableBefore, Option.map_some, Option.some.injEq] at innerEq
-            exact ⟨t, rfl, innerEq⟩
+            exact ⟨t, rfl, innerEq.symm⟩
       subst inner
       let oracle := fun callee site => (innerTable.lookup callee).map (site + ·)
       have layer : schaetzeAufrufebene (funktionsKerne u.2) innerTable = some table :=
@@ -112,32 +111,36 @@ theorem funktionEintritt_zeile_ist_tabelle
       have layerLookup := schaetzeAufrufebene_lookup layer name
       rw [found] at layerLookup
       simp only [Option.bind_some] at layerLookup
-      obtain ⟨bodyCost, bodyEstimate, costEq⟩ :=
-        Option.bind_eq_some_iff.mp (by
-          have : (schaetzeBracedBlock oracle kern.koerper.2.2).map
-              (fun ticks => kern.prologKosten + ticks + befehlKosten .rueckVoid) = some cost := by
-            simpa only [oracle] using layerLookup.symm.trans lookup
-          exact this)
-      let returnRow : KostenRestZeile := ⟨1, []⟩
-      let prolog := (measurePrologue (some m)).code.length
-      have positive : 0 < prolog := by simpa only [prolog] using prolog_pos m
-      simp only [funktionRestProfil, innerDefined, Option.some.injEq] at profile
-      obtain ⟨profileCost, profileEstimate, rowsEq⟩ := profile
-      subst rows
-      have costBody : profileCost = bodyCost :=
-        Option.some.inj (profileEstimate.symm.trans bodyEstimate)
-      subst profileCost
-      have valueEq : cost = prolog + (bodyCost + 1) := by
-        rw [costEq]
-        simp only [befehlKosten, Wirkungsklasse.kostenZeile_kosten]
-        simp only [FunktionsKern.prologKosten, prolog_kosten]
-        omega
-      refine ⟨(returnRow.zahle bodyCost).zahle prolog, ?_, ?_⟩
-      · rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
-        simp only [prolog, KostenRestZeile.zahle, Nat.sub_zero]
-        rfl
-      · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
-          Nat.add_zero]
-        exact valueEq
+      have mappedCost : (schaetzeBracedBlock oracle kern.koerper.2.2).map
+          (fun ticks => kern.prologKosten + ticks + befehlKosten .rueckVoid) = some cost := by
+        simpa only [oracle] using layerLookup.symm.trans lookup
+      cases hbody : schaetzeBracedBlock oracle kern.koerper.2.2 with
+      | none => simp only [hbody, Option.map_none, reduceCtorEq] at mappedCost
+      | some bodyCost =>
+          have costEq : cost = kern.prologKosten + bodyCost + befehlKosten .rueckVoid :=
+            (Option.some.inj (by simpa only [hbody] using mappedCost.symm)).symm
+          let returnRow : KostenRestZeile := ⟨1, []⟩
+          let prolog := (measurePrologue (some m)).code.length
+          have positive : 0 < prolog := by simpa only [prolog] using prolog_pos m
+          simp only [funktionRestProfil, innerDefined, Option.bind_eq_bind] at profile
+          obtain ⟨profileCost, profileEstimate, profile2⟩ := Option.bind_eq_some_iff.mp profile
+          obtain ⟨bodyRows, hrows, rowsEq⟩ := Option.bind_eq_some_iff.mp profile2
+          cases rowsEq
+          subst rows
+          have costBody : profileCost = bodyCost :=
+            Option.some.inj (profileEstimate.symm.trans (by simpa only [oracle] using hbody))
+          subst profileCost
+          have valueEq : cost = prolog + (bodyCost + 1) := by
+            rw [costEq]
+            simp only [befehlKosten, Wirkungsklasse.kostenZeile_kosten]
+            simp only [FunktionsKern.prologKosten, prolog_kosten]
+            omega
+          refine ⟨(returnRow.zahle bodyCost).zahle prolog, ?_, ?_⟩
+          · rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
+            simp only [prolog, KostenRestZeile.zahle, Nat.sub_zero]
+            rfl
+          · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
+              Nat.add_zero]
+            exact valueEq
 
 end Gabbro.Core.Beobachtung
