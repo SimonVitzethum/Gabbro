@@ -124,7 +124,7 @@ theorem xtso_eco_ghb (hk : G.XtsoKonsistent) {a b : E} (he : G.eco a b) : G.ghb 
     · exact G.xtso_mo_ghb hk hm
     · exact G.xtso_rb_ghb hk hr
   have hpfad : Relation.TransGen G.ghb a b := transGen_mono hstep he
-  exact transGen_von_trans (fun _ _ _ h1 h2 => G.ghb_trans h1 h2) hpfad
+  exact transGen_von_trans (r := G.ghb) (fun _ _ _ h1 h2 => G.ghb_trans h1 h2) hpfad
 
 /-- A release sequence carries global happens-before from its head to the reading acquire. -/
 theorem xtso_rs_rf_ghb (hk : G.XtsoKonsistent) {w x : E} (hrs : G.Rs w x) {r : E}
