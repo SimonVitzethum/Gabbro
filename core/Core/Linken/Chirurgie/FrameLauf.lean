@@ -35,7 +35,7 @@ theorem rueckkehr_fortsetzungen_teilmenge (r : Rahmen) (result : Option Dynamisc
     ∀ k, k ∈ (r.rueckkehr result).fortsetzungen → k ∈ r.fortsetzungen := by
   cases hstack : r.fortsetzungen with
   | nil => intro k hk; simpa only [Rahmen.rueckkehr, hstack] using hk
-  | cons k' stack => intro k hk; simpa only [Rahmen.rueckkehr, hstack] using hk
+  | cons k' stack => intro k hk; simp only [Rahmen.rueckkehr, hstack, List.mem_cons]; exact Or.inr hk
 
 /-- A frame-only evaluation preserves the entry-target property provided the head of the acting
     context at that instruction comes from the same code. -/
@@ -67,7 +67,9 @@ theorem frameTargetsAreEntries_nach_auswerten (code : List Befehl) (s : Zustand)
     · by_cases hcall : ∃ name args bind, b = .rufe name args bind
       · rcases hcall with ⟨name, args, bind, rfl⟩
         rcases ruf_fortsetzungen (s.lokal c) name args bind with hkeep | ⟨k', hk', hkpc⟩
-        · simpa only [Befehl.auswerten, hkeep] using hinv.2
+        · intro k hk
+          rw [hkeep] at hk
+          exact hinv.2 k hk
         · intro k hk
           simp only [Befehl.auswerten] at hk
           rw [hk'] at hk
@@ -80,7 +82,9 @@ theorem frameTargetsAreEntries_nach_auswerten (code : List Befehl) (s : Zustand)
       · by_cases hstart : ∃ name, b = .starte name
         · rcases hstart with ⟨name, rfl⟩
           rcases (starte_auswerten (s.lokal c) name s.regionLive).2 with hkeep | ⟨k', hk', hkpc⟩
-          · simpa only [Befehl.auswerten, hkeep] using hinv.2
+          · intro k hk
+            rw [hkeep] at hk
+            exact hinv.2 k hk
           · intro k hk
             rw [hk'] at hk
             simp only [List.mem_cons] at hk
@@ -96,7 +100,7 @@ theorem frameTargetsAreEntries_nach_auswerten (code : List Befehl) (s : Zustand)
               · subst b
                 simpa only [Befehl.auswerten] using
                   rueckkehr_fortsetzungen_teilmenge (s.lokal c)
-                    ((s.lokal c).temp src).bind (wertIn typ) k hk
+                    (((s.lokal c).temp src).bind (wertIn typ)) k hk
               · subst b
                 simpa only [Befehl.auswerten] using
                   rueckkehr_fortsetzungen_teilmenge (s.lokal c) none k hk
