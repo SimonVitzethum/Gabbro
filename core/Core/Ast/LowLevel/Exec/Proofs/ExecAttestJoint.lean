@@ -10,14 +10,11 @@ open Gabbro.Core.Text Katalog Maschine Waechter
 open Gabbro.Core.Annahme
 open Gabbro.Core.Aussen
 
-def attName (c : Char) : Identifier :=
-  keywordName c [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
-
-def attR : Identifier := attName 'r'
-def attG : Identifier := attName 'g'
-def attN : Identifier := attName 'n'
-def attD : Identifier := attName 'd'
-def attF : Identifier := attName 'f'
+def attR : Identifier := keywordName 'r' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def attG : Identifier := keywordName 'g' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def attN : Identifier := keywordName 'n' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def attD : Identifier := keywordName 'd' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def attF : Identifier := keywordName 'f' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
 def attScope : ExecScope := ⟨[], [], [], [], [], [attR, attG, attN, attD, attF], []⟩
 
