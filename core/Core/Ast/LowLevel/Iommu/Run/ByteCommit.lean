@@ -27,13 +27,15 @@ def DmaByteCommitAussage : Prop :=
     | .complete id index =>
       (dmaGraphSuffix before after = [] ∧ before.graph = after.graph) ∨
       ∃ (bus : IoTransport UInt8) (position : Nat) (pending : IoPendingByte) (key : Nat)
-        (label : Speicher.Etikett Nat UInt8) (grant : Strecke),
+        (label : Speicher.Etikett Nat UInt8) (extent grant : Strecke),
         before.iommu = some bus ∧ bus.visible.row = k ∧ offer.unit = bus.visible.unit ∧
         bus.pending[position]? = some pending ∧ pending.request = id ∧ pending.index = index ∧
         id.epoch = before.epoche ∧ pending.issued.transfer.byte index = some pending.operation ∧
         IoByteIssuedBefore run cut pending ∧
         pending.label bus.visible key read = some label ∧
-        pending.extent.enthaelt ⟨pending.translation.physical, pending.translation.physical + 1⟩ ∧
+        bus.visible.resolveByte before pending.translation.physical pending.operation =
+          some (extent, pending.address) ∧
+        extent.enthaelt ⟨pending.translation.physical, pending.translation.physical + 1⟩ ∧
         bus.visible.arrival[pending.address.griff.objekt]? = some grant ∧
         grant.enthaelt ⟨pending.translation.physical, pending.translation.physical + 1⟩ ∧
         pending.address.offset = pending.translation.physical - grant.von ∧
@@ -104,17 +106,17 @@ theorem dmaByteCommit : DmaByteCommitAussage := by
         rcases output with ⟨position, pending, key⟩
         simp only [computed] at action
         obtain ⟨label, emitted, append, post⟩ := action
-        obtain ⟨queued, idEq, indexEq, epoch, supplied, resolved, booked⟩ :=
+        obtain ⟨queued, idEq, indexEq, epoch, supplied, ⟨extent, resolved⟩, booked⟩ :=
           IoTransport.resolveCompletion_exact computed
-        obtain ⟨grant, _, extent, original, covered, offset, _, valid, held⟩ :=
+        obtain ⟨grant, _, inside, original, covered, offset, _, valid, held⟩ :=
           IoVisible.resolveByte_booked resolved
         obtain ⟨suffix, reads⟩ := dmaSuffix_commit append
         have inPending : pending ∈ pendingIoBytes before := by
           simp only [pendingIoBytes, loaded, Option.map_some, Option.getD_some]
           exact List.mem_of_getElem? queued
         have issued := ioPendingIssued real occurrence.1 pending inPending
-        refine Or.inr ⟨bus, position, pending, key, label, grant, loaded, row, selected,
-          queued, idEq, indexEq, epoch, supplied, issued, emitted, extent, original, covered, offset,
+        refine Or.inr ⟨bus, position, pending, key, label, extent, grant, loaded, row, selected,
+          queued, idEq, indexEq, epoch, supplied, issued, emitted, resolved, inside, original, covered, offset,
           booked, valid, held, suffix, ?_, reads⟩
         rw [post]
         exact Function.update_self _ _ _

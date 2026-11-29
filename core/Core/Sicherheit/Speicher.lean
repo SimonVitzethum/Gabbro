@@ -63,7 +63,7 @@ theorem iommu_zugriffGebucht {k hw cut offer read}
       rcases result with ⟨position, pending, location⟩
       simp only [resolves] at action
       obtain ⟨label, chosen, append, installed⟩ := action
-      obtain ⟨_, _, _, _, _, exactByte, atGrant⟩ := IoTransport.resolveCompletion_exact resolves
+      obtain ⟨_, _, _, _, _, ⟨_, exactByte⟩, atGrant⟩ := IoTransport.resolveCompletion_exact resolves
       obtain ⟨_, _, _, _, _, _, _, valid, held⟩ := IoVisible.resolveByte_booked exactByte
       have access : Speicherzugriff vor bus.visible.owner label pending.address ∧ label.art ≠ .aussen := by
         cases op : pending.operation <;> cases read <;> simp only [IoPendingByte.label, op] at chosen

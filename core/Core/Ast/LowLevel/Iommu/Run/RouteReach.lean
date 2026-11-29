@@ -286,10 +286,10 @@ private theorem pendingAtIssue {bus : IoTransport UInt8} {s : MemState} {request
   simp only [IoTransport.issue, length, List.range_one, List.filterMap_cons, List.filterMap_nil,
     decision, Except.toOption, Option.map_some]
 
-private theorem resolvesIssued {s : MemState} {bus : IoTransport UInt8} {item : IoPendingByte}
+private theorem resolvesIssued {s : MemState} {bus : IoTransport UInt8} {item : IoPendingByte} {extent : Strecke}
     (listed : bus.pending = [item]) (epoch : item.request.epoch = s.epoche)
     (active : bus.visible.resolveByte s item.translation.physical item.operation =
-      some (item.extent, item.address))
+      some (extent, item.address))
     (offered : item.issued.transfer.byte item.index = some item.operation)
     (key : (s.buchung.umfang item.address.griff.objekt)[item.address.offset]? = some (guestByte 1 0)) :
     bus.resolveCompletion s item.request item.index = some (0, item, guestByte 1 0) := by
