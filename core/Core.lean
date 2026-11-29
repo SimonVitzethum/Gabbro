@@ -225,6 +225,7 @@ public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Exits
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
+public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 meta import Core.Waechter.Check
 
 #check_core
