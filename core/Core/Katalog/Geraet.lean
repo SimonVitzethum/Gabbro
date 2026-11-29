@@ -1,5 +1,6 @@
 module
 public import Core.Katalog.Seiten
+public import Core.Katalog.Rows.Form
 
 @[expose] public section
 
@@ -23,20 +24,21 @@ structure GeraeteDaten where
   window : Strecke
   registers : List Register
   dma : Bool
+  accelerator : Option AcceleratorRow := none
   deriving DecidableEq, Repr
 
 /-- The UART layout of each profile. Only the data and status registers are exposed by this row. -/
 def Plattform.uart : Plattform → GeraeteDaten
-  | .x86_64 => ⟨.ioPorts, ⟨0x3F8, 0x400⟩, [⟨0, 1, true, true, false⟩, ⟨5, 1, true, false, false⟩], false⟩
-  | .aarch64 => ⟨.mmio, ⟨0x09000000, 0x09001000⟩, [⟨0, 4, true, true, false⟩, ⟨0x18, 4, true, false, false⟩], false⟩
-  | .riscv64 => ⟨.mmio, ⟨0x10000000, 0x10000100⟩, [⟨0, 1, true, true, false⟩, ⟨5, 1, true, false, false⟩], false⟩
+  | .x86_64 => ⟨.ioPorts, ⟨0x3F8, 0x400⟩, [⟨0, 1, true, true, false⟩, ⟨5, 1, true, false, false⟩], false, none⟩
+  | .aarch64 => ⟨.mmio, ⟨0x09000000, 0x09001000⟩, [⟨0, 4, true, true, false⟩, ⟨0x18, 4, true, false, false⟩], false, none⟩
+  | .riscv64 => ⟨.mmio, ⟨0x10000000, 0x10000100⟩, [⟨0, 1, true, true, false⟩, ⟨5, 1, true, false, false⟩], false, none⟩
 
 /-- The software-visible DMA window of a paravirtual MMIO transport. Mapping and lifecycle are
     supplied by the platform profile and the device authority rule. -/
 def Plattform.virtio : Plattform → GeraeteDaten
-  | .x86_64 => ⟨.mmio, ⟨0x10000000, 0x10000200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true⟩
-  | .aarch64 => ⟨.mmio, ⟨0x0A000000, 0x0A000200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true⟩
-  | .riscv64 => ⟨.mmio, ⟨0x10001000, 0x10001200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true⟩
+  | .x86_64 => ⟨.mmio, ⟨0x10000000, 0x10000200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true, none⟩
+  | .aarch64 => ⟨.mmio, ⟨0x0A000000, 0x0A000200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true, none⟩
+  | .riscv64 => ⟨.mmio, ⟨0x10001000, 0x10001200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true, none⟩
 
 def GeraeteDaten.gut (z : ZielDaten) (d : GeraeteDaten) : Prop :=
   d.window.von < d.window.bis ∧
