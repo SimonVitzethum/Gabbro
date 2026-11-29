@@ -42,6 +42,39 @@ theorem zaehleVerlaengert_take_succ (code : List Befehl) {pc : Nat} {b : Befehl}
           rw [ih lookup]
           omega
 
+theorem zaehleVerlaengert_take_gleich (code : List Befehl) {pc ziel : Nat}
+    (hle : pc ≤ ziel)
+    (hfree : ∀ i, pc ≤ i → i < ziel → ∀ b, code[i]? = some b → verlaengertGlobale b = false) :
+    zaehleVerlaengert (code.take ziel) = zaehleVerlaengert (code.take pc) := by
+  induction code generalizing pc ziel with
+  | nil =>
+      simp only [List.take_nil, zaehleVerlaengert]
+  | cons c rest ih =>
+      cases pc with
+      | zero =>
+          cases ziel with
+          | zero => rfl
+          | succ ziel' =>
+              have hc : verlaengertGlobale c = false := by
+                apply hfree 0 (Nat.le_refl _) (Nat.succ_pos _) c
+                simp only [List.getElem?_cons_zero]
+              simp only [List.take_cons, zaehleVerlaengert, hc, Bool.false_eq_true,
+                if_false, Nat.zero_add]
+              apply ih (pc := 0) (ziel := ziel') (Nat.zero_le _)
+              intro i hi lo b lookup
+              apply hfree (i + 1) (by omega) (by omega) b
+              simpa only [List.getElem?_cons_succ] using lookup
+      | succ pc' =>
+          cases ziel with
+          | zero => omega
+          | succ ziel' =>
+              simp only [List.take_cons, zaehleVerlaengert]
+              congr 1
+              apply ih (pc := pc') (ziel := ziel') (by omega)
+              intro i hi lo b lookup
+              apply hfree (i + 1) (by omega) (by omega) b
+              simpa only [List.getElem?_cons_succ] using lookup
+
 theorem kdcAppend {a b : List Befehl}
     (ha : KeinDefiniereCode a) (hb : KeinDefiniereCode b) :
     KeinDefiniereCode (a ++ b) := by
