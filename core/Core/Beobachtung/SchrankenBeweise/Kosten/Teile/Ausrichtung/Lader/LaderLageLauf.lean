@@ -239,20 +239,15 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
        cases hk
      exact laderLage_verbraucheNach u ok lookup
        (schrankenAusDeklaration u.deklaration).stapel notDef notEnd)
-  | (rcases step with refused | allowed
-     · obtain ⟨_, _, hu⟩ := refused
-       subst u'
+  | (rcases step with ⟨_, _, hu⟩ | ⟨_, w, _, _, hu⟩
+     · rw [hu]
        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-     · obtain ⟨_, w, hrest⟩ := allowed
-       obtain ⟨_, _, hu⟩ := hrest
-       subst u'
+     · rw [hu]
        exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
-  | (rcases step with refused | allowed
-     · obtain ⟨_, _, hu⟩ := refused
-       subst u'
+  | (rcases step with ⟨_, _, hu⟩ | ⟨_, _, hu⟩
+     · rw [hu]
        exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-     · obtain ⟨_, _, hu⟩ := allowed
-       subst u'
+     · rw [hu]
        exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel)
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
@@ -306,8 +301,7 @@ private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katal
                       intro d
                       unfold Zustand.wiederanlauf
                       dsimp only [Zustand.start]
-                      dsimp only [einheitMitSchranken, elaborieren, Fragment.einheit]
-                      rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
+                      rw [show (einheitMitSchranken P u).eintritte = (programm u.baum).eintritte from rfl]
                       simp only [startdaten]
                       rw [programm_eintritte_none u.baum d]
                       simp only [Option.getD_none]
@@ -324,7 +318,7 @@ theorem RueckkantenTaktBenanntBeweis : RueckkantenTaktBenanntAussage := by
   have funNone : (s.lokal c).funktion = none := by
     cases hfun : (s.lokal c).funktion with
     | none => rfl
-    | some name => exact hex ⟨name, hfun⟩
+    | some name => exact False.elim (hex ⟨name, hfun⟩)
   obtain ⟨spurv, seen⟩ := tick.spur
   have lage := laderLage_lauf (P := P) (u := u) (h := h) (ρ := ρ) run t tick.erster c
   have pcUnit : LaderPcUnit u.baum (s.lokal c).pc := lage.1 funNone
