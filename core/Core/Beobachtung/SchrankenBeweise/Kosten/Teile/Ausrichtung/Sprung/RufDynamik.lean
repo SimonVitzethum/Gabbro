@@ -156,4 +156,74 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
           simpa [Befehl.auswerten, hn] using active)
   | _ => simp only [kostenTaktart] at art; cases art
 
+/-- A call or entry instruction transfers value-independently. -/
+theorem ruf_uebertrag (b : Befehl) (art : kostenTaktart b = .ruf)
+    (r : Rahmen) (live : Nat → Bool) (value : Int) :
+    b.uebertrag r live value = b.auswerten r live := by
+  cases b <;> simp only [Befehl.uebertrag]
+  all_goals first
+    | rfl
+    | simp only [kostenTaktart] at art; cases art
+
+/-- The pinned call tick follows once the aligned profile supplies the call
+    row, its continuation row and the callee entry at the deeper level. -/
+theorem kostenRestRuf_of_supply
+    (supply : ∀ (u : Ast.Unit) (depth : Nat) (counts : Nat → Option Nat)
+      (r out : Rahmen) (b : Befehl) (name : Option Identifier) (current : Nat),
+      (programm u).code[r.pc]? = some b → kostenTaktart b = .ruf →
+      kostenRestAmOrt u depth r.pc name counts = some current →
+      ∃ (tailVal calleeCost calleeEntry : Nat),
+        kostenRestAmOrt u depth (r.pc + 1) name counts = some tailVal ∧
+        current = tailVal + 1 + calleeCost ∧
+        kostenRestAmOrt u (depth - (if r.funktion.isSome then 1 else 0))
+          out.pc out.funktion out.zaehler = some calleeEntry ∧
+        calleeEntry ≤ calleeCost) :
+    KostenRestRufAussage := by
+  intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered install art rest budget
+  obtain ⟨spurv, seen⟩ := tick.spur
+  obtain ⟨_, namedB, _, _, _, head, active, _, _⟩ := kostenKopf_imTakt tick.erster seen
+  have sameB : namedB = b := Option.some.inj (head.symm.trans tick.kopf)
+  subst namedB
+  obtain ⟨depth, saved, row, hstack, here, restEq⟩ := zustandRestbudget_ort active budget
+  have transfer : ∀ value, b.uebertrag (s.lokal c) s.regionLive value =
+      b.auswerten (s.lokal c) s.regionLive := ruf_uebertrag b art _ _ 
+  rcases kostenUebertrag_imTakt tick.erster tick.letzter seen tick.kopf transfer with halted | moved
+  · refine ⟨0, ?_, ?_⟩
+    · simpa only [zustandRestbudget] using rufRahmen_nichtAktiv halted
+    · rw [restEq]
+      have positive := kostenRestAmOrt_ge_eins here
+      omega
+  · have afterEq : after.lokal c = b.auswerten (s.lokal c) s.regionLive := moved
+    by_cases activeOut : (after.lokal c).Aktiv
+    · obtain ⟨tailVal, calleeCost, calleeEntry, hnext, currentEq, hafter, hle⟩ :=
+        supply u.baum depth (s.lokal c).zaehler (s.lokal c) (after.lokal c) b
+          (s.lokal c).funktion row tick.kopf art here
+      have hbefore : kostenRestAmOrt u.baum depth (s.lokal c).pc
+          (s.lokal c).funktion (s.lokal c).zaehler = some (tailVal + 1 + calleeCost) := by
+        rw [currentEq] at here
+        exact here
+      obtain ⟨k, hkstack, hkpc, hkfun, hkz⟩ :=
+        rufFortsetzung_ausWert art (s.lokal c) s.regionLive (by
+          rw [afterEq]
+          exact activeOut)
+      have notStopped : (after.lokal c).stopp = none ∧ (after.lokal c).rueckgabe = none := by
+        simpa only [Rahmen.Aktiv] using activeOut
+      have hstopp : (after.lokal c).stopp.isSome = false := by
+        simp only [notStopped.1, Option.isSome_none]
+      have hrueckgabe : (after.lokal c).rueckgabe.isSome = false := by
+        simp only [notStopped.2, Option.isSome_none]
+      obtain ⟨next, budgetAfter, bound⟩ :=
+        rahmenRestbudget_ruf_abnahme u.baum (s.lokal c) (after.lokal c)
+          depth saved tailVal calleeCost calleeEntry hstack hstopp hrueckgabe
+          ⟨k, hkstack, hkpc, hkfun, hkz⟩ hbefore hnext hafter hle
+      refine ⟨tailVal + 1 + calleeCost, ?_, ?_⟩
+      · simpa only [zustandRestbudget] using budgetAfter
+      · rw [restEq, currentEq]
+        omega
+    · refine ⟨0, ?_, ?_⟩
+      · simpa only [zustandRestbudget] using rufRahmen_nichtAktiv activeOut
+      · rw [restEq]
+        have positive := kostenRestAmOrt_ge_eins here
+        omega
+
 end Gabbro.Core.Beobachtung
