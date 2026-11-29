@@ -153,7 +153,7 @@ theorem eineDomaene_kohaerent : DomaenenKohaerenz trivialeEinheit eineDomaene :=
 
 /-- The trivial unit is accepted (the witness of `akzeptiert_erfuellbar`). -/
 theorem akzeptiert_trivial : Akzeptiert trivialeEinheit := by
-  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_, ⟨Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_⟩,
+  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_, ⟨Aussen.zulassung_m2 _, ?_⟩, ?_, ?_, ?_, ?_, List.nodup_nil⟩,
     ?_, ?_⟩
   · intro i
     exact triviale_regel_lokal i
