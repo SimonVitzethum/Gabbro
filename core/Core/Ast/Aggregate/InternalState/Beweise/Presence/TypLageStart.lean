@@ -57,15 +57,16 @@ theorem local_binding_type : ∀ {scope : Scope} {type : Ty .value} (ref : Local
   | _, _, .there ref => local_binding_type ref
 
 /-- Every scope membership resolves to a typed local. -/
-theorem local_of_mem : ∀ {scope : Scope} {binding : Binding}, binding ∈ scope →
-    ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding
-  | [], _, member => by cases member
-  | head :: tail, binding, member => by
-      simp only [List.mem_cons] at member
+theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ scope) :
+    ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
+  induction scope with
+  | nil => cases member
+  | cons head tail ih =>
+      rw [List.mem_cons] at member
       rcases member with same | tailmem
       · subst same
         exact ⟨Binding.type head, .here, rfl⟩
-      · obtain ⟨type, ref, resolved⟩ := local_of_mem tailmem
+      · obtain ⟨type, ref, resolved⟩ := ih tailmem
         exact ⟨type, .there ref, resolved⟩
 
 /-- A declared binding with no initial value rules out the strong start form. -/
