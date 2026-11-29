@@ -8,7 +8,9 @@ module
 
 public import Core.Ast.Aggregate.InternalState.SourceLayout
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsErfuellbar
 import Init.Omega
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -61,5 +63,37 @@ theorem sourceSlotScopeExists (tree : Ast.Unit) (checked : checkSourceNumericFac
     (p := fragment .unit tree) (facts := sourceNumericFacts tree)
     ((Bool.and_eq_true_iff.mp checked).2) head slot
   exact sourceSlotScopeFromRow tree (kopf_position head) slot rowEq
+
+/-- The dynamic half holds for every ideal cut of the witness unit: its only slot
+    head is the local read at position two, whose emitted scope has one binding. -/
+theorem boundsUnitSlotLayout (platform : Plattform)
+    (run : I.Lauf ((fragment .unit boundsUnit).einheit platform))
+    (hrun : I.Laeufe ((fragment .unit boundsUnit).einheit platform) run)
+    (cut : I.Schnitt ((fragment .unit boundsUnit).einheit platform) run) (c : Kontext) (b : Befehl) :
+    kopf boundsCode (run.zeit.zustand cut.val) c = some b → numericSlotInstruction b = true →
+    ∃ scope, (fragment .unit boundsUnit).quellScopeAt
+        ((run.zeit.zustand cut.val).lokal c).pc = some scope ∧
+      ((run.zeit.zustand cut.val).lokal c).lokale.length = scope.length := by
+  intro head slot
+  have hmem : b ∈ boundsCode := by
+    simpa only [boundsCode] using kopf_mem head
+  rw [boundsUnit_code] at hmem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+  have hget : boundsCode[((run.zeit.zustand cut.val).lokal c).pc]? = some b := by
+    simpa only [boundsCode] using kopf_position head
+  have pc : ((run.zeit.zustand cut.val).lokal c).pc = 2 := by
+    rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals
+      simp only [numericSlotInstruction] at slot
+      first | contradiction | exact boundsLesenPc hget
+  refine ⟨[⟨boundsName, .int 0 0, false, true, false⟩], ?_, ?_⟩
+  · rw [pc]
+    rfl
+  · have hlen := boundsLokale platform run hrun cut.val c
+    rw [pc, boundsBinds] at hlen
+    change ((run.zeit.zustand cut.val).lokal c).lokale.length =
+      [⟨boundsName, .int 0 0, false, true, false⟩].length
+    rw [hlen]
+    rfl
 
 end Gabbro.Core.Ast.InternalState
