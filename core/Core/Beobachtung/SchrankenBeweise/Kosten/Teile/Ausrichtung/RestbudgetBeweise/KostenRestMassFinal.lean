@@ -119,10 +119,12 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
     rw [functionRowsShape]
     have leftLen : (((⟨0, []⟩ : KostenRestZeile).vor prolog).map some).length = prolog := by
       simp only [List.length_map, KostenRestZeile.vor_laenge]
-    rw [List.getElem?_append_right (by rw [leftLen])]
-    rw [leftLen]
-    simp only [List.getElem?_replicate]
-    rw [if_pos (by omega)]
+    rw [List.getElem?_append_right (by
+      simp only [List.length_map, KostenRestZeile.vor_laenge])]
+    have idxZero : prolog - (((⟨0, []⟩ : KostenRestZeile).vor prolog).map some).length = 0 := by
+      simp only [List.length_map, KostenRestZeile.vor_laenge, Nat.sub_self]
+    rw [idxZero]
+    simp only [List.getElem?_replicate, List.getElem?_cons_zero]
   have declLen : declRows.length = (unitBody u.2).code.length :=
     (unitBodyRestProfil_band none (depth := 0) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have codeLen : (unitBody u.2).code.length = pre.length + prolog +
@@ -147,5 +149,6 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
   rw [List.getElem?_append_left hidx]
   have idxEq : pc + 1 - preRows.length = prolog := by omega
   rw [idxEq, List.getElem?_map, functionAt]
+  rfl
 
 end Gabbro.Core.Beobachtung
