@@ -14,6 +14,12 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
+/-- Commands whose successor is a function address or a saved continuation, not the
+    next position of the enclosing fragment. -/
+def IstRufOderRueckkehr : Befehl → Bool
+  | .rufe .. | .rueckVoid | .zurueck .. | .starte .. => true
+  | _ => false
+
 /-- The live local height matches the innermost source scope at the frame's position. -/
 def HeightOK (p : Fragment) (pc0 : Nat) (r : Rahmen) : Prop :=
   ∀ j, r.pc = pc0 + j → j < p.code.length →
@@ -29,10 +35,16 @@ def ContOK (p : Fragment) (pc0 exit : Nat) (r : Rahmen) : Prop :=
        k.lokale.length + (if k.eingang.isSome then 1 else 0) = exit)
 
 /-- The step part of alignment. `entry` and `exit` are the local heights at the
-    fragment's boundaries; `pc0` is its absolute start position. -/
+    fragment's boundaries; `pc0` is its absolute start position. Calls and returns
+    are excluded: their successor is a function address or a saved continuation, so
+    they are carried by the run invariant instead. The height and continuation
+    invariant of the incoming frame are inputs, so continuations saved in an earlier
+    part of a sequence can be transported. -/
 def AlignedSchritt (p : Fragment) (pc0 entry exit : Nat) : Prop :=
   ∀ i b (hcode : p.code[i]? = some b) (r : Rahmen) (live : Nat → Bool),
+    IstRufOderRueckkehr b = false →
     r.pc = pc0 + i → r.stopp = none →
+    HeightOK p pc0 r → ContOK p pc0 exit r →
     (i = 0 → r.lokale.length = entry) →
     (∀ S, p.quellScopeAt i = some S → r.lokale.length = S.length) →
     ((b.auswerten r live).stopp = none →
