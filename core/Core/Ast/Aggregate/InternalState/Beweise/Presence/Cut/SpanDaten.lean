@@ -64,12 +64,12 @@ def CutFragment.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
   beleg := by
     intro s hs
     simp only [List.mem_singleton] at hs
-    subst s
+    rcases hs with rfl
     exact ⟨[], [], by simp, rfl, rfl⟩
   innen := by
     intro s hs
     simp only [List.mem_singleton] at hs
-    subst s
+    rcases hs with rfl
     exact ⟨Nat.le_refl _, Nat.le_refl _⟩
   disj := by simp
 
@@ -87,8 +87,10 @@ def CutFragment.anhaengen (a b : CutFragment) : CutFragment where
     · obtain ⟨pre, post, hcode, hpre, hstop⟩ := b.beleg s' hs'
       refine ⟨a.code ++ pre, post, ?_, ?_, ?_⟩
       · rw [hcode, List.append_assoc]
-      · simp only [List.length_append, SpanEntry.verschiebe]
+        simp only [SpanEntry.verschiebe]
+      · simp only [List.length_append, SpanEntry.verschiebe, hpre]
       · simp only [SpanEntry.verschiebe, hstop]
+        omega
   innen := by
     intro s hs
     simp only [List.mem_append, List.mem_map] at hs
@@ -100,11 +102,16 @@ def CutFragment.anhaengen (a b : CutFragment) : CutFragment where
       simp only [List.length_append, SpanEntry.verschiebe]
       constructor <;> omega
   disj := by
-    simp only [List.pairwise_append, List.pairwise_map]
+    rw [List.pairwise_append]
     refine ⟨a.disj, ?_, ?_⟩
-    · exact b.disj.imp (by intro s t h; omega)
+    · exact b.disj.map (SpanEntry.verschiebe a.code.length) (by
+        intro s t h
+        simp only [SpanEntry.verschiebe]
+        omega)
     · intro s hs t' ht'
-      have hs' := a.innen s hs
+      rcases List.mem_map.mp ht' with ⟨s', hs', rfl⟩
+      have hsIn := a.innen s hs
+      simp only [SpanEntry.verschiebe]
       omega
 
 theorem CutFragment.code_anhaengen (a b : CutFragment) :
