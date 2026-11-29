@@ -43,7 +43,7 @@ private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
         (fun _ _ => ∀ slot, True)
         (fun _ _ _ => ∀ slot, True)
         (fun _ _ => ∀ slot, True)
-        ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
         type e slot'
       all_goals
         intros
@@ -63,7 +63,11 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
   constructor
   · intro i cmd lookup t ht
     by_cases hL : i < pre.length
-    · exact hpre.1 i cmd ((List.getElem?_append_left hL).symm.trans lookup) t ht
+    · have inA : pre[i]? = some cmd := by
+        have lookup' : (pre ++ ([b] ++ post))[i]? = some cmd := by
+          simpa only [List.append_assoc] using lookup
+        exact (List.getElem?_append_left hL).symm.trans lookup'
+      exact hpre.1 i cmd inA t ht
     · have hLi : pre.length ≤ i := Nat.le_of_not_gt hL
       by_cases hB : i = pre.length
       · subst i
@@ -91,7 +95,10 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
         omega
   · intro i cmd lookup t ht
     by_cases hL : i < pre.length
-    · have inA : pre[i]? = some cmd := (List.getElem?_append_left hL).symm.trans lookup
+    · have inA : pre[i]? = some cmd := by
+        have lookup' : (pre ++ ([b] ++ post))[i]? = some cmd := by
+          simpa only [List.append_assoc] using lookup
+        exact (List.getElem?_append_left hL).symm.trans lookup' 
       have hle : t ≤ pre.length := (hpreB i cmd inA).1 t ht
       rcases hpre.2 i cmd inA t ht with hspan | hstmt
       · rcases hspan with ⟨before, after, S, τ, e, slot, layout, eq⟩
