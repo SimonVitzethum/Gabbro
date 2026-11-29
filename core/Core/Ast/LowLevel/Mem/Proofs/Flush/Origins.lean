@@ -205,6 +205,9 @@ private theorem MemProtocolOrigins.contextStep {k code virtHost} {run : MemRun k
     rw [successor]
     have moved := prior.advance c frame
     exact ⟨moved.queued, moved.delivered, moved.acknowledged, moved.entry⟩
+  | selectRegion slot a n handler =>
+    rw [successor]
+    exact prior.advance c frame frame.regionContinuation
   | _ =>
     rw [successor]
     exact prior.advance c frame

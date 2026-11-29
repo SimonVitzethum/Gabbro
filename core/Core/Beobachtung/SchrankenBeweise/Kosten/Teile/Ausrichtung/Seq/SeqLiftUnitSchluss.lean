@@ -4,6 +4,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.KostenRestBandAbschluss
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqLiftUnitHebung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqLiftUnitHilfe
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqLiftNamed
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequenziellerRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
 
@@ -66,5 +67,22 @@ theorem kostenRestZugriff_aus (h : SeqBracedHebung) : KostenRestZugriffAussage :
   kostenRestSequentiell_aus h .zugriff (by
     intro b art
     exact Or.inr (Or.inr art))
+
+/-- The statement-level lifting discharges the corrected unit premise: a good
+    oracle and the estimator's body cost are exactly the arguments the braced
+    lift takes. -/
+theorem seqBracedHebung_ausNamed : SeqBracedHebung := by
+  unfold SeqBracedHebung
+  intro result before oracle gut owner tree pc tail cost hcost rows profile
+  exact bracedRestProfil_seqNamed oracle gut owner tree pc tail cost hcost profile
+
+theorem kostenRestZuweisung : KostenRestZuweisungAussage :=
+  kostenRestZuweisung_aus seqBracedHebung_ausNamed
+
+theorem kostenRestLinear : KostenRestLinearAussage :=
+  kostenRestLinear_aus seqBracedHebung_ausNamed
+
+theorem kostenRestZugriff : KostenRestZugriffAussage :=
+  kostenRestZugriff_aus seqBracedHebung_ausNamed
 
 end Gabbro.Core.Beobachtung
