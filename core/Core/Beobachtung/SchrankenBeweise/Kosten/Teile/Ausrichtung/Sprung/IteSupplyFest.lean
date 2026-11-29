@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.ProfilUpperFest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ErsteZeile
 
 @[expose] public section
 
@@ -35,7 +36,9 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
   have yesLenEq : yesRows.length = yesLen := bracedRestProfil_laenge oracle _ _ yes yesProfile
   refine ⟨by simp only [List.length_append, List.length_singleton, KostenRestZeile.laengeVor], ?_⟩
   intro i b target row headLookup art member advance here
-  have iBelow : i < head := (List.getElem?_eq_some_iff.mp headLookup).1
+  have iBelow : i < head := by
+    simpa only [head, List.length_append, List.length_singleton] using
+      (List.getElem?_eq_some_iff.mp headLookup).1
   rw [KostenRestZeile.vor_get?, if_pos iBelow] at here
   have rowEq : (tail.zahle (yesCost + 1 + noCost)).zahle (head - i) = row := Option.some.inj here
   subst row
@@ -44,7 +47,7 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
       rw [← Vorziel.vorZiele_shift]
       exact member
     obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp member'
-    have innen := (exprVorZielInnen 0 condition) i b headLookup art z hz
+    have innen := (Vorziel.exprVorZielInnen 0 condition) i b headLookup art z hz
     have targetEq : target = pc + z := by omega
     subst target
     have zBelow : z < head := by omega
@@ -57,28 +60,43 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
   · have iEq : i = condLen := by omega
     subst i
     have bEq : b = .springeWenn 0 false (yesLen + 2) := by
-      simp only [head, yesLen, List.getElem?_append_right (Nat.le_refl condLen),
+      simp only [head, List.getElem?_append_right (Nat.le_refl condLen),
         List.getElem?_cons_zero, Option.some.injEq] at headLookup
-      exact headLookup.symm
+      simpa only [Nat.sub_self] using headLookup
     subst b
     simp only [Vorziel.vorZiele, List.mem_cons, List.mem_singleton] at member
+    have yesFirst : yesRows[0]? = some ((tail.zahle 1).zahle yesCost) :=
+      bracedRestProfil_ersteZeile oracle oracleBound
+        (pc + head) (tail.zahle 1) yes yesProfile estimatedYes
+    have noFirst : noRows[0]? = some (tail.zahle noCost) :=
+      bracedRestProfil_ersteZeile oracle oracleBound
+        (pc + head + yesRows.length + 1) tail no noProfile estimatedNo
+    have yesPos : 0 < yesRows.length := (List.getElem?_eq_some_iff.mp yesFirst).1
+    have noPos : 0 < noRows.length := (List.getElem?_eq_some_iff.mp noFirst).1
+    have bandLen : ((tail.zahle (yesCost + 1 + noCost)).vor head).length = head :=
+      KostenRestZeile.laengeVor _ _
     rcases member with take | skip
     · have targetEq : target = pc + condLen + 1 := by omega
-      omega
+      subst target
+      refine ⟨(tail.zahle 1).zahle yesCost, ?_, ?_, ?_⟩
+      · rw [List.getElem?_append_right (by omega : head ≤ head + 0),
+          Nat.sub_self]
+        simpa only [head] using yesFirst
+      · simp only [KostenRestZeile.zahle]
+        omega
+      · simp only [KostenRestZeile.zahle]
     · have targetEq : target = pc + condLen + (yesLen + 2) := by omega
       subst target
       have targetIdx : pc + condLen + (yesLen + 2) - pc = head + yesRows.length + 1 := by
         simp only [head, yesLenEq]
         omega
-      have noFirst : noRows[0]? = some (tail.zahle noCost) :=
-        bracedRestProfil_ersteZeile oracle oracleBound
-          (pc + head + yesRows.length + 1) tail no noProfile estimatedNo
       refine ⟨tail.zahle noCost, ?_, ?_, ?_⟩
-      · rw [List.append_assoc, List.append_assoc,
-          List.getElem?_append_right (by omega : head ≤ head + yesRows.length + 1),
-          List.getElem?_append_right (by omega : yesRows.length + 1 ≤ yesRows.length + 1),
-          Nat.sub_self, List.getElem?_cons_succ, List.getElem?_cons_zero]
-        simpa only [targetIdx, head] using noFirst
+      · rw [List.getElem?_append_right (by omega : head ≤ head + yesRows.length + 1),
+          Nat.add_sub_cancel_left, List.append_assoc,
+          List.getElem?_append_right (by omega : yesRows.length ≤ yesRows.length + 1),
+          Nat.sub_self, List.getElem?_cons_succ, List.getElem?_append_right (Nat.le_refl noRows.length),
+          Nat.sub_self]
+        exact noFirst
       · simp only [KostenRestZeile.zahle]
         omega
       · simp only [KostenRestZeile.zahle]
