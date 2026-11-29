@@ -2,7 +2,6 @@ module
 
 public import Core.Ast.Semantik.Runtime.Atom.Quelle
 public import Core.Ast.Declaration.AsyncExecutorLibrary
-import Core.Linken.Aussage
 import Core.Verfeinerung.Abnahme.Beweise.AsyncExecutorAssembly
 
 @[expose] public section
@@ -139,87 +138,87 @@ private theorem contextLabel_mem {c : Kontext} {initial : Zelle → Int} {before
         exact List.mem_cons_self ..
       · exact List.mem_cons_of_mem _ (ih tail)
 
-private theorem sourceClasses {p : Fragment} {platform : Plattform}
-    (origin : Annahme.Quelle.FragmentHerkunft platform p) : p.KlassenRein := by
-  cases origin with
-  | quelle _ tree => exact fragment_klassenrein .unit tree
-  | mitInvarianten _ unit => exact programm_klassenrein unit.baum
-  | verlinkt _ _ linked => exact Linken.linke_klassenrein linked
-
-private theorem sourcePlan_noRmw {E : Einheit} (accepted : Annahme.Quelle.Lokal E)
+private theorem sourcePlan_rmwHead {source : Ast.Unit} {platform : Plattform}
     {c : Kontext} {s next : Zustand} {b : Befehl} {choice : PUnit} {p : Plan}
-    (head : E.system.kopf s c = some b) (rule : (E.system.regel b).ideal c s choice [p] next)
-    {label : Speicher.Etikett Zelle Int} (member : label ∈ p.lesen) (rmw : label.art = .rmw) : False := by
-  obtain ⟨platform, fragment, origin, _, canonical⟩ := accepted.2
-  change E = fragment.einheit platform at canonical
-  subst E
-  have classes := sourceClasses origin
+    (head : ((fragment .unit source).einheit platform).system.kopf s c = some b)
+    (rule : (((fragment .unit source).einheit platform).system.regel b).ideal c s choice [p] next)
+    {label : Speicher.Etikett Zelle Int} (member : label ∈ p.lesen) (rmw : label.art = .rmw) :
+    ∃ z mode, b = .zugriff z ∧ z.klasse = .rmw mode ∧ b.isAsyncExecutorUpdate = true ∧
+      z.klasse.befugt (z.operand (s.lokal c)) s c := by
   change b.ideal c s choice [p] next at rule
-  rcases classes b (kopf_mem head) with privateForm | ⟨z, rfl⟩
+  rcases fragment_klassenrein .unit source b (kopf_mem head) with privateForm | ⟨z, rfl⟩
   · have equation := (b.ideal_privat privateForm c s choice [p] next).1 rule
     rw [(List.cons.inj equation.1).1, (b.plan_privat_leer privateForm (s.lokal c)).1] at member
-    exact List.not_mem_nil member
+    exact (List.not_mem_nil member).elim
   have step := (z.ideal_iff c s choice [p] next).1 rule
   rcases step with ⟨_, equation, _⟩ | ⟨enabled, read, _, equation, _⟩
   · rw [(List.cons.inj equation).1] at member
-    exact List.not_mem_nil member
+    exact (List.not_mem_nil member).elim
   · rw [(List.cons.inj equation).1] at member
     change label ∈ (z.klasse.plan (z.operand (s.lokal c)) read).lesen at member
     change z.klasse.befugt (z.operand (s.lokal c)) s c at enabled
     cases z with
     | tausche _ _ _ _ _ mode | vergleicheTausche _ _ _ _ _ _ mode | holeUndAddiere _ _ _ _ _ mode =>
-      exact fragment.rmwHead_refutes_lokal platform s c _ mode rfl head enabled accepted.1
+      exact ⟨_, mode, rfl, rfl, rfl, enabled⟩
     | lade | erwarte =>
       have same := List.mem_singleton.mp member
       cases same
       cases rmw
-    | speichere | veroeffentliche | zaun => exact List.not_mem_nil member
+    | speichere | veroeffentliche | zaun => exact (List.not_mem_nil member).elim
 
-/-- A conforming ideal executor cut cannot supply any decoded commit when
-    the canonical source unit is locally accepted by the current model. -/
-theorem AsyncExecutorUnit.no_admitted_commit (u : AsyncExecutorUnit capacity)
-    (accepted : Annahme.Quelle.Lokal u.sourceMachine) (run : I.Lauf u.sourceMachine) (tick : Nat) :
-    u.readCommit (run.zeit.spur tick) = none := by
+/-- A decoded commit identifies an authorized RMW at the actual cut. The
+    emitting instruction belongs to the compiled source commit table. -/
+theorem AsyncExecutorUnit.decoded_rmw_head (u : AsyncExecutorUnit capacity)
+    (run : I.Lauf u.sourceMachine) (tick : Nat) {entry}
+    (seen : u.readCommit (run.zeit.spur tick) = some entry) :
+    ∃ context choice spur z mode,
+      run.zeit.spur tick = some (.kontext context choice, spur) ∧
+      u.sourceMachine.system.kopf (run.zeit.zustand tick) context = some (.zugriff z) ∧
+      z.klasse = .rmw mode ∧ Befehl.zugriff z ∈ u.commitInstructions ∧
+      z.klasse.befugt (z.operand ((run.zeit.zustand tick).lokal context))
+        (run.zeit.zustand tick) context := by
   cases run.zeit.takt tick with
-  | wartet trace _ _ => simp only [trace, readCommit]
+  | wartet trace _ _ => rw [trace] at seen; cases seen
   | schritt trace step =>
-    rw [trace]
+    rw [trace] at seen
     cases step with
     | @kontext _ _ p spur c choice _ _ rule executes =>
+      obtain ⟨label, inSpur, rmw⟩ := u.readCommit_rmw_label seen
       obtain ⟨b, head, transfer⟩ := rule
       have localStep := b.impl_aktion_still (w := choice) (by exact transfer)
       obtain ⟨_, _, locks, _, action, memory, _⟩ := executes
       obtain ⟨noLocks, noOutside, _⟩ := action.still_erhaelt localStep
       simp only [noLocks, noOutside, Aktion.graphEreignisse, List.map_nil, List.append_nil,
         List.nil_append] at memory
-      have readOnly (label : Speicher.Etikett Zelle Int) (member : (.kontext c, label) ∈ spur.speicher) :
-          label.art ≠ .rmw := by
-        intro rmw
-        rcases List.mem_append.mp (contextLabel_mem memory member) with read | write
-        · exact sourcePlan_noRmw accepted head transfer read rmw
-        · obtain ⟨cell, _, same⟩ := List.mem_map.mp write
-          cases same
-          cases rmw
-      have ignore (event : SpeicherAkteur Zelle × Speicher.Etikett Zelle Int)
-          (member : event ∈ spur.speicher) : u.decodeEvent c event = none := by
-        obtain ⟨actor, label⟩ := event
-        cases actor with
-        | initial _ | aussen => rfl
-        | kontext actor =>
-          by_cases same : actor = c
-          · subst actor
-            simp only [decodeEvent, readOnly label member, false_and, and_false, if_false]
-          · simp only [decodeEvent, same, false_and, if_false]
-      have filterEmpty (events : List (SpeicherAkteur Zelle × Speicher.Etikett Zelle Int))
-          (ignored : ∀ e ∈ events, u.decodeEvent c e = none) :
-          events.filterMap (u.decodeEvent c) = [] := by
-        induction events with
-        | nil => rfl
-        | cons event rest ih =>
-          simp only [List.filterMap_cons, ignored event List.mem_cons_self,
-            ih (fun item member => ignored item (List.mem_cons_of_mem _ member))]
-      simp only [readCommit, filterEmpty _ ignore]
-    | antwort | interrupt | absturz => rfl
+      rcases List.mem_append.mp (contextLabel_mem memory inSpur) with read | write
+      · obtain ⟨z, mode, rfl, kind, update, granted⟩ :=
+          sourcePlan_rmwHead (source := u.source) head transfer read rmw
+        refine ⟨c, choice, spur, z, mode, trace, head, kind, ?_, granted⟩
+        exact List.mem_filter.mpr ⟨kopf_mem head, update⟩
+      · obtain ⟨cell, _, same⟩ := List.mem_map.mp write
+        cases same
+        cases rmw
+    | antwort | interrupt | absturz => cases seen
+
+theorem AsyncExecutorUnit.commitRules (u : AsyncExecutorUnit capacity) : AsyncExecutorCommitRulesAussage u := by
+  refine ⟨u.sourceSimulation, ?_, ?_⟩
+  · intro b member
+    exact ⟨u.commitInstructions_mem member, b.simulation u.program u.platform⟩
+  · intro run _ tick _ seen
+    obtain ⟨context, choice, spur, z, _, trace, head, _, member, _⟩ :=
+      u.decoded_rmw_head run tick seen
+    exact ⟨context, choice, spur, .zugriff z, trace, head, member⟩
+
+/-- The present source flow rule still rules out every real commit. -/
+theorem AsyncExecutorUnit.no_admitted_commit (u : AsyncExecutorUnit capacity)
+    (accepted : Annahme.Quelle.Lokal u.sourceMachine) (run : I.Lauf u.sourceMachine) (tick : Nat) :
+    u.readCommit (run.zeit.spur tick) = none := by
+  cases seen : u.readCommit (run.zeit.spur tick) with
+  | none => rfl
+  | some entry =>
+    obtain ⟨context, _, _, z, mode, _, head, kind, _, granted⟩ :=
+      u.decoded_rmw_head run tick seen
+    exact (u.no_admitted_rmw_head accepted (run.zeit.zustand tick) context z mode kind head granted).elim
 
 /-- The required replay cannot be supplied by any current canonical source
     unit. The conclusion uses the replay of the same real machine. -/
@@ -232,65 +231,5 @@ theorem asyncExecutorLibrary_refuted : ¬ ∃ (u : AsyncExecutorUnit 0), AsyncEx
 theorem asyncExecutorLibraryErfuellbar_refuted : ¬ AsyncExecutorLibraryErfuellbarAussage := by
   rintro ⟨u, accepted, rules, steps, replay⟩
   exact asyncExecutorLibrary_refuted ⟨u, asyncExecutorLibrary u accepted rules steps replay⟩
-
-/-- The universal commit and epoch laws admit an empty commit channel even
-    when the fragment has actual source origin. The replay duty still needs
-    an observable take. -/
-theorem asyncExecutorCommitEpoch_entartet (capacity : Nat) :
-    ∃ (source : Ast.Unit) (u : AsyncExecutorUnit capacity),
-      u.program = fragment .unit source ∧ Annahme.Quelle.Lokal u.sourceMachine ∧
-      AsyncExecutorCommitRulesAussage u ∧ AsyncExecutorEpochStepsAussage u ∧
-      u.commitInstructions = [] ∧ (∀ event, u.readCommit event = none) := by
-  let source : Ast.Unit := ⟨[], .done⟩
-  let p := fragment .unit source
-  let u : AsyncExecutorUnit capacity := {
-    program := p
-    platform := .x86_64
-    executor := eintritt
-    commitRegion := 0
-    commitOffset := 0
-    commitInstructions := []
-    readLocal := fun _ => ⟨AsyncExecutorState.start capacity, 0⟩
-    decode := fun _ => none }
-  have ignore (c : Kontext) (event : SpeicherAkteur Zelle × Speicher.Etikett Zelle Int) :
-      u.decodeEvent c event = none := by
-    obtain ⟨actor, label⟩ := event
-    cases actor with
-    | aussen | initial => rfl
-    | kontext => simp only [AsyncExecutorUnit.decodeEvent, u, ite_self]
-  have empty (c : Kontext) (events : List (SpeicherAkteur Zelle × Speicher.Etikett Zelle Int)) :
-      events.filterMap (u.decodeEvent c) = [] := by
-    induction events with
-    | nil => rfl
-    | cons event tail ih =>
-      rw [List.filterMap_cons, ih, ignore]
-  have noCommit (event) : u.readCommit event = none := by
-    cases event with
-    | none => rfl
-    | some point =>
-      obtain ⟨choice, spur⟩ := point
-      cases choice with
-      | antwort | interrupt | absturz => rfl
-      | kontext c _ => simp only [AsyncExecutorUnit.readCommit, empty]
-  have privateCode : ∀ b ∈ p.code, b.Privat := by
-    intro b member
-    change b ∈ [.starte mainName, .ende] at member
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
-    rcases member with rfl | rfl
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inl rfl
-  have origin : Annahme.Quelle.FragmentHerkunft u.platform u.program := .quelle _ source
-  have sourceLocal : Annahme.Quelle.Lokal u.sourceMachine :=
-    ⟨p.lokal_rahmen .x86_64 privateCode, u.platform, u.program, origin,
-      ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩, u.sourceBinding⟩
-  refine ⟨source, u, rfl, sourceLocal, ?_, ?_, rfl, noCommit⟩
-  · refine ⟨u.sourceSimulation, fun _ member => (List.not_mem_nil member).elim, ?_⟩
-    intro run _ tick entry observed
-    rw [noCommit] at observed
-    cases observed
-  · intro run _
-    refine ⟨rfl, fun tick => ?_⟩
-    simp only [noCommit]
-    split <;> rfl
 
 end Gabbro.Core.Ast.Semantik
