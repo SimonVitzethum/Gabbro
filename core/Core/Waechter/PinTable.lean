@@ -298,6 +298,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.InternalState.sprungzielKeinAusdrucksinneresAussage, 17380691311587966113),
   (`Gabbro.Core.Ast.LowLevel.Device.QuarantaeneKeinDmaAussage, 643205441809862506),
   (`Gabbro.Core.Ast.LowLevel.Device.QuarantaeneKeineWiederverwendungAussage, 10180083659689808486),
-  (`Gabbro.Core.Ast.LowLevel.Device.ReleaseQuarantineErfuellbarAussage, 765268545163404742)]
+  (`Gabbro.Core.Ast.LowLevel.Device.ReleaseQuarantineErfuellbarAussage, 765268545163404742),
+  (`Gabbro.Core.Ast.LowLevel.Device.ConsumeGenauEinmalAussage, 11906242471127816703),
+  (`Gabbro.Core.Ast.LowLevel.Device.ConsumeErfuellbarAussage, 1594810656333999426)]
 
 end Gabbro.Core.Waechter

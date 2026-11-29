@@ -49,6 +49,7 @@ def geraetProtokollRegelBool : RegisterAccess → Option GeraetePhase → Bool
   | .write _ _, none => true
   | .write _ _, some .ready => true
   | .write _ _, some .reset => true
+  | .consume _, none => true
   | _, _ => false
 
 /-- Every register step without a phase target satisfies the checker line. -/
@@ -58,6 +59,7 @@ theorem geraetProtokollRegel_register (access : RegisterAccess) :
   | read _ => rfl
   | fallibleRead _ _ => rfl
   | write _ _ => rfl
+  | consume _ => rfl
 
 /-- The declared virtio row exposes the readable register at offset `0x70`. -/
 theorem virtioRegisterLesbar :
