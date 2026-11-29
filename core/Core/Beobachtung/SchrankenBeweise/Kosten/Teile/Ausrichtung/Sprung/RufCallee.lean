@@ -135,14 +135,16 @@ theorem funktionEintritt_zeile_ist_tabelle
           have valueEq : cost = prolog + (bodyCost + 1) := by
             rw [costEq]
             simp only [befehlKosten, Wirkungsklasse.kostenZeile_kosten]
-            simp only [FunktionsKern.prologKosten, prolog_kosten]
+            simp only [FunktionsKern.prologKosten, mass, prolog_kosten]
             omega
           refine ⟨(returnRow.zahle bodyCost).zahle prolog, ?_, ?_⟩
-          · rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
+          · rw [List.getElem?_append_left (by
+              simp only [List.length_append, List.length_map, KostenRestZeile.vor_laenge]
+              omega)]
+            rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
             simp only [prolog, KostenRestZeile.zahle, Nat.sub_zero]
-            rfl
-          · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
-              Nat.add_zero]
-            exact valueEq
+          · simp only [returnRow, KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
+              List.sum_nil, Nat.add_zero]
+            exact valueEq.symm
 
 end Gabbro.Core.Beobachtung
