@@ -169,11 +169,14 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
             (by simp only [forAnfangInst, kostenTaktart]; decide)
       have headSupply : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some (KostenRestOrt.mk name r)))
-          (bodyRows.map (fun r => some (KostenRestOrt.mk name r)) ++
-            ([some (KostenRestOrt.mk name layout.2),
-              some (KostenRestOrt.mk name (tail.zahle 1))] ++ suffix)) := by
+          ((bodyRows.map (fun r => some (KostenRestOrt.mk name r)) ++
+            [some (KostenRestOrt.mk name layout.2),
+              some (KostenRestOrt.mk name (tail.zahle 1))]) ++ suffix) := by
         dsimp only [headCode]
-        simpa only [layout, KostenRestZeile.vor, KostenRestZeile.vor_laenge, List.range_zero,
+        have vor1 : tail.vor 1 = [tail.zahle 1] := by
+          simp only [KostenRestZeile.vor, List.range_succ, List.range_zero,
+            List.map_cons, List.map_nil, Nat.sub_zero]
+        simpa only [layout, vor1, Nat.add_zero, KostenRestZeile.vor_laenge,
           List.map_nil, List.nil_append, List.append_nil, List.append_assoc] using
           (loopTestSupplyOrtKopf (pc := pc) (init := init) (cond := 0)
           (bodyCost := bodyCost) (cleanup := 1) (passes := forSchranke lower upper)
@@ -244,7 +247,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         have inner := bracedRestProfil_supplyF oracle oracleBound name yes
           (pc + headCode.length) (tail.zahle 1) (rows := yesRows)
           (suffix := midPlaces ++ (noPlaces ++ suffix)) yesProfile' (by simp)
-        simpa only [headCode] using inner
+        exact inner
       have midSupply : LoopTestSupplyOrt (pc + headCode.length + yesRows.length) midCode
           midPlaces (noPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
@@ -256,8 +259,11 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         have inner := bracedRestProfil_supplyF oracle oracleBound name no
           (pc + headCode.length + yesRows.length + 1) tail (rows := noRows)
           (suffix := suffix) noProfile' suffixHead
-        simpa only [headCode, midCode] using inner
+        exact inner
       have m1 := LoopTestSupplyOrt.append (tailPlaces := yesPlaces) headSupply yesSupply
+      have yesLen : (bracedBlock yes).code.length = yesRows.length := by
+        exact bracedRestProfil_laenge oracle (pc + headCode.length) (tail.zahle 1) yes yesProfile'
+      rw [yesLen] at m1
       have m2 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) m1 midSupply
       have total := LoopTestSupplyOrt.append (tailPlaces := noPlaces) m2 noSupply
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
@@ -289,7 +295,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           simpa only [headCode, List.length_append, List.length_singleton] using armProfile
         have inner := armsRestProfil_supplyF oracle oracleBound name arms
           (pc + headCode.length) tail (rows := armRows) (suffix := suffix) armProfile' suffixHead
-        simpa only [headCode] using inner
+        exact inner
       have total := LoopTestSupplyOrt.append headSupply armSupply
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, List.append_assoc, List.map_append, Function.comp_apply] using total
