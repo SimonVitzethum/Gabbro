@@ -39,6 +39,7 @@ def AussenOperation.rueckgabe : AussenOperation → RueckgabeArt
   | .registerRead _offset => .register
   | .registerWrite _offset _value => .register
   | .waitRegister _offset _expected => .register
+  | .registerConsume _offset => .register
 
 /-- The kind carried by an answer value. -/
 def AussenWert.rueckgabe : AussenWert → RueckgabeArt
