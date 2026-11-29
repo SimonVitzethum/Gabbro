@@ -125,7 +125,7 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
     rw [hlen, Nat.sub_self]
     simp
   have declLen : declRows.length = (unitBody u.2).code.length :=
-    (unitBodyRestProfil_band none (depth := 0) (by intro h; cases h) 0 (1 + main + 1) u.2 declRows hdecls).laenge
+    (unitBodyRestProfil_band none (depth := 0) (by intro h; cases h; rfl) 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have codeLen : (unitBody u.2).code.length = pre.length + prolog +
       (bracedBlock kern.koerper.2.2).code.length + 1 + post.length := by
     rw [code]
