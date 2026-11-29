@@ -224,7 +224,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
       have cont := step.2.1 k hk j' hbRel
       constructor
-      · intro S found
+      · intro hjlen S found
         have eqs : (a.anhaengen b).quellScopeAt j = b.quellScopeAt j' := by
           have : j = a.code.length + j' := by omega
           rw [this]
@@ -239,7 +239,8 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       have j' : Nat := j - a.code.length
       have hjgeA : a.code.length ≤ j := by rw [hlen] at hjge; omega
       have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
-      have := step.2.2 k hk j' hbRel
+      have hj'ge : b.code.length ≤ j' := by rw [hlen] at hjge; omega
+      have hj'eq : j' = b.code.length := step.2.2 k hk j' hbRel hj'ge
       rw [hlen] at hjge
       omega
 
