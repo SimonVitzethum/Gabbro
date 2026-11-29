@@ -413,24 +413,21 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
     have hb := (List.getElem?_eq_some_iff.mp headBody).1
     omega
   have baseHere : pc = preRows.length + 1 + (prolog - 1) := by
-    rw [preRowsLen]
+    rw [preRowsLen, prologEq]
     omega
   have rowsAt : rows[pc]? = some (some ⟨some name, row⟩) := by
     rw [rowsEq, List.getElem?_append_left pcInDecl]
-    rw [rowsEqDecl, baseHere]
+    rw [rowsEqDecl, List.append_assoc]
+    have hpre : preRows.length ≤ pc := by omega
+    rw [List.getElem?_append_right hpre]
     have hl := (List.getElem?_eq_some_iff.mp lastRow).1
-    have hmap : preRows.length + 1 + (prolog - 1) <
-        (preRows ++ functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
-      simp only [List.length_append, List.length_map]
-      omega
-    rw [List.getElem?_append_left hmap]
-    have hmap2 : preRows.length + 1 + (prolog - 1) - preRows.length <
+    have hidx : pc - preRows.length <
         (functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
       simp only [List.length_map]
       omega
-    rw [List.getElem?_append_left hmap2]
-    have idx : preRows.length + 1 + (prolog - 1) - preRows.length = prolog - 1 := by omega
-    rw [idx, List.getElem?_map, lastRow]
+    rw [List.getElem?_append_left hidx]
+    have idxEq : pc - preRows.length = prolog - 1 := by omega
+    rw [idxEq, List.getElem?_map, lastRow]
     simp only [Option.map_some]
   have rowsAtNext : rows[pc + 1]? = some (some ⟨some name, nextRow⟩) := by
     have pcNextInDecl : pc + 1 < declRows.length := by
@@ -440,23 +437,17 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
       simp only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] at codeEq
       omega
     rw [rowsEq, List.getElem?_append_left pcNextInDecl]
-    rw [rowsEqDecl, nextPC]
-    have baseNext : pre.length + prolog = preRows.length + 1 + prolog := by
-      rw [preRowsLen]
-    rw [baseNext]
+    rw [rowsEqDecl, List.append_assoc]
+    have hpre : preRows.length ≤ pc + 1 := by omega
+    rw [List.getElem?_append_right hpre]
     have hl := (List.getElem?_eq_some_iff.mp firstRow).1
-    have hmap : preRows.length + 1 + prolog <
-        (preRows ++ functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
-      simp only [List.length_append, List.length_map]
-      omega
-    rw [List.getElem?_append_left hmap]
-    have hmap2 : preRows.length + 1 + prolog - preRows.length <
+    have hidx : pc + 1 - preRows.length <
         (functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
       simp only [List.length_map]
       omega
-    rw [List.getElem?_append_left hmap2]
-    have idx : preRows.length + 1 + prolog - preRows.length = prolog := by omega
-    rw [idx, List.getElem?_map, firstRow]
+    rw [List.getElem?_append_left hidx]
+    have idxEq : pc + 1 - preRows.length = prolog := by omega
+    rw [idxEq, List.getElem?_map, firstRow]
     simp only [Option.map_some]
   refine ⟨name, row.wert counts, nextRow.wert counts, ?_, ?_, drop⟩
   · exact kostenRestAmOrt_ausZeile profile rowsAt rfl counts
