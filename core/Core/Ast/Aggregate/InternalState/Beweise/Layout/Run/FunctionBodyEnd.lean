@@ -86,7 +86,8 @@ private theorem fbDeclLetzte (d : Decl before after) :
       let fc := (functionCode result measure body).code
       change ([head] ++ fc)[([head] ++ fc).length - 1]? = some Befehl.rueckVoid
       have hl : ([head] ++ fc).length = fc.length + 1 := by
-        simp only [List.nil_append, List.length_cons]
+        change (head :: fc).length = fc.length + 1
+        rfl
       have hlHead : [head].length = 1 := by
         simp only [List.length_cons, List.length_nil, Nat.zero_add]
       have hpos : 0 < fc.length := by
@@ -108,7 +109,8 @@ private theorem fbDeclLetzte (d : Decl before after) :
         (writtenResult args.1.result) before.length (declaredEffects args.1.effects) poll
       change ([head] ++ poll.code)[([head] ++ poll.code).length - 1]? = some Befehl.rueckVoid
       have hl : ([head] ++ poll.code).length = poll.code.length + 1 := by
-        simp only [List.nil_append, List.length_cons]
+        change (head :: poll.code).length = poll.code.length + 1
+        rfl
       have hlHead : [head].length = 1 := by
         simp only [List.length_cons, List.length_nil, Nat.zero_add]
       have hposPoll : 0 < poll.code.length := by
