@@ -40,7 +40,6 @@ private theorem laderLage_startZustand {P : Plattform} {u : UnitMitSchranken} {a
     ∀ c, LaderLage u.baum ((I.startzustand (einheitMitSchranken P u) a).2.lokal c) := by
   intro c
   unfold I.startzustand
-  dsimp only
   dsimp only [einheitMitSchranken, elaborieren, Fragment.einheit]
   rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
   simp only [startdaten, Zustand.start]
@@ -94,7 +93,6 @@ private theorem laderLage_transferGrenze (u : Ast.Unit) {r : Rahmen} (here : Lad
     (stapel : Option Nat) (v : Int) :
     LaderLage u ((b.form.mitStapelgrenze stapel).uebertrag r live v) := by
   unfold Schrittform.mitStapelgrenze
-  dsimp only
   cases stapel with
   | none =>
       change LaderLage u (b.uebertrag r live v)
@@ -139,7 +137,6 @@ private theorem laderLage_verbraucheNach (u : Ast.Unit) {b : Befehl} {c : Kontex
       simp only [hna]
       by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
       · rw [if_pos hg]
-        dsimp only
         cases htr : Antwort.uebersetzt a.question a.reply with
         | none =>
             change ∀ d, LaderLage u (Function.update s.lokal c ((s.lokal c).weiter) d)
@@ -217,47 +214,53 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
       c s PUnit.unit plans u') :
     ∀ d, LaderLage u.baum (u'.lokal d) := by
   unfold Schrittform.ideal at step
-  split at step
-  all_goals first
-  | (obtain ⟨_, reach⟩ := step; subst u';
-     exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel 0)
-  | (obtain ⟨_, reach⟩ := step; subst u';
-     have hk : b.klasse = .verbrauche := by
-       simpa only [Befehl.form, Schrittform.mitStapelgrenze] using
-         (by assumption :
-           (b.form.mitStapelgrenze (schrankenAusDeklaration u.deklaration).stapel).klasse =
-             Wirkungsklasse.verbrauche)
-     have notDef : ∀ n ps res g skip m calls eff, b ≠ .definiere n ps res g skip m calls eff := by
-       intro n ps res g skip m calls eff eq
-       rw [eq] at hk
-       simp only [Befehl.klasse] at hk
-       cases hk
-     have notEnd : b ≠ .ende := by
-       intro eq
-       rw [eq] at hk
-       simp only [Befehl.klasse] at hk
-       cases hk
-     exact laderLage_verbraucheNach u ok lookup
-       (schrankenAusDeklaration u.deklaration).stapel notDef notEnd)
-  | (cases step with
-     | inl refused =>
-         obtain ⟨_, _, hEq⟩ := refused
-         rw [hEq]
-         exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-     | inr allowed =>
-         obtain ⟨_, w, hrest⟩ := allowed
-         obtain ⟨_, _, hEq⟩ := hrest
-         rw [hEq]
-         exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
-  | (cases step with
-     | inl refused =>
-         obtain ⟨_, _, hEq⟩ := refused
-         rw [hEq]
-         exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
-     | inr allowed =>
-         obtain ⟨_, _, hEq⟩ := allowed
-         rw [hEq]
-         exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel)
+  cases hk : b.klasse <;>
+    simp only [Befehl.form, Schrittform.mitStapelgrenze, hk] at step
+  · obtain ⟨_, hEq⟩ := step
+    rw [hEq]
+    exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
+  · obtain ⟨_, hEq⟩ := step
+    rw [hEq]
+    exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel 0
+  · obtain ⟨_, hEq⟩ := step
+    rw [hEq]
+    have hk' : b.klasse = .verbrauche := hk
+    have notDef : ∀ n ps res g skip m calls eff, b ≠ .definiere n ps res g skip m calls eff := by
+      intro n ps res g skip m calls eff eq
+      rw [eq] at hk'
+      simp only [Befehl.klasse] at hk'
+      cases hk'
+    have notEnd : b ≠ .ende := by
+      intro eq
+      rw [eq] at hk'
+      simp only [Befehl.klasse] at hk'
+      cases hk'
+    exact laderLage_verbraucheNach u ok lookup
+      (schrankenAusDeklaration u.deklaration).stapel notDef notEnd
+  all_goals
+    first
+    | (cases step with
+       | inl refused =>
+           obtain ⟨_, _, hEq⟩ := refused
+           rw [hEq]
+           exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
+       | inr allowed =>
+           obtain ⟨_, w, hrest⟩ := allowed
+           obtain ⟨_, _, hEq⟩ := hrest
+           rw [hEq]
+           exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
+    | (cases step with
+       | inl refused =>
+           obtain ⟨_, _, hEq⟩ := refused
+           rw [hEq]
+           exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
+       | inr allowed =>
+           obtain ⟨_, _, hEq⟩ := allowed
+           rw [hEq]
+           exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel)
+    | (obtain ⟨_, hEq⟩ := step
+       rw [hEq]
+       exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel 0)
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
     {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
