@@ -49,7 +49,7 @@ theorem take_append_prefix (a b : List Befehl) {k : Nat} (hk : k ≤ b.length) :
   | cons c a ih =>
       change (c :: (a ++ b)).take ((a.length + 1) + k) = c :: (a ++ b.take k)
       rw [List.take_cons (by omega)]
-      change c :: (a ++ b).take (a.length + k) = c :: (a ++ b.take k)
+      rw [show a.length + 1 + k - 1 = a.length + k by omega]
       rw [ih (by omega)]
 
 theorem zaehleVerlaengert_take_gleich (code : List Befehl) {pc ziel : Nat}
