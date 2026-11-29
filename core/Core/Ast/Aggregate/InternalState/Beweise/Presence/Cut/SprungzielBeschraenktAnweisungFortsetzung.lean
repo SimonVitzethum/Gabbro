@@ -339,10 +339,16 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero,
                 Nat.add_sub_cancel_left, List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
-            simp only [schnittSprungZiele, List.not_mem_nil, schnittRueckDistanz]
-      simpa only [full, p, ft, fa, endpoints, bodyCode, back] using
-        (szgDrei (a := p) (b := ft) (c := bodyCode ++
-          [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1]) hp hft hc)
+            constructor
+            · intro t ht
+              simp only [schnittSprungZiele, List.not_mem_nil] at ht
+              cases ht
+            · simp only [schnittRueckDistanz]
+      have hres := szgDrei (a := p) (b := ft) (c := bodyCode ++
+          [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1])
+        (by simpa only [full] using hp) (by simpa only [full] using hft)
+        (by simpa only [full] using hc)
+      simpa only [full, p, ft, fa, endpoints, bodyCode, back] using hres
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 value)
