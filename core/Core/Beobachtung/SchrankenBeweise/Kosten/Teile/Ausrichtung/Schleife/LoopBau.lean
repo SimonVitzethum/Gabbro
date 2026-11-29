@@ -54,6 +54,15 @@ private theorem get_append_at {α : Type} {pre post : List α} {i : Nat} {a : α
   rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
   exact found
 
+private theorem mapOwner_get {places suffix : List (Option KostenRestOrt)} {i : Nat}
+    {place : KostenRestOrt} {name : Option Identifier}
+    (found : (places ++ suffix)[i]? = some (some place)) :
+    ((places.map (Option.map (fun p => { p with name := name }))) ++
+      (suffix.map (Option.map (fun p => { p with name := name }))))[i]? =
+      some (some { place with name := name }) := by
+  rw [← List.map_append, List.getElem?_map, found]
+  rfl
+
 /-- A straight-line band supplies nothing, whatever its owners are. -/
 theorem LoopSupplyOrtBasis.of_keinLoop {start : Nat} {code : List Befehl}
     {places suffix : List (Option KostenRestOrt)} (len : places.length = code.length)
@@ -145,12 +154,8 @@ theorem LoopSupplyOrtBasis.mapOwner {start : Nat} {code : List Befehl}
       exitTicks, atBody, atExit⟩ := step i b lookup art place here'
     refine ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
       exitTicks, ?_, ?_⟩
-    · rw [List.map_append, List.getElem?_map]
-      rw [atBody]
-      simp only [Option.map_some]
-    · rw [List.map_append, List.getElem?_map]
-      rw [atExit]
-      simp only [Option.map_some]
+    · exact mapOwner_get atBody
+    · exact mapOwner_get atExit
   · obtain ⟨len, step⟩ := startSupply
     refine ⟨by simp only [List.length_map, len], ?_⟩
     intro i b lookup art place here
@@ -169,15 +174,11 @@ theorem LoopSupplyOrtBasis.mapOwner {start : Nat} {code : List Befehl}
     obtain ⟨base, test, cond, body, cleanup, passes, row, fresh, whileAddr,
       successor, rangeAddr⟩ := step i b lookup art place here'
     refine ⟨base, test, cond, body, cleanup, passes, row, fresh, whileAddr, ?_, ?_⟩
-    · rw [List.map_append, List.getElem?_map]
-      rw [successor]
-      simp only [Option.map_some]
+    · exact mapOwner_get successor
     · intro lower upper index skip shadow missing eq
       obtain ⟨testAddr, exit, paesse, fest, atExit⟩ :=
         rangeAddr lower upper index skip shadow missing eq
       refine ⟨testAddr, exit, paesse, fest, ?_⟩
-      rw [List.map_append, List.getElem?_map]
-      rw [atExit]
-      simp only [Option.map_some]
+      exact mapOwner_get atExit
 
 end Gabbro.Core.Beobachtung
