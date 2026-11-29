@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Exec.Obligations
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Waechter
+open Waechter Katalog
 
 /-- Declaring a state appends it; the first declaration starts the core in
     the arrival state. -/
@@ -74,6 +74,36 @@ def StopJointAussage : Prop :=
   ExecErfuellbarNach .stopCore fun «prefix» op =>
     ∃ decl, «prefix» = [.declareState decl] ∧ op = .stopCore
 
+/-- A capability read reports a boolean slot value. A guaranteed feature is
+    reported true, an excluded one false; an open one admits both, and the step
+    chooses. All current target rows are open, so the row permits either value. -/
+def CapsMeaningAussage : Prop :=
+  ∀ dest feature s c frame, (ExecInstruction.readCaps dest feature).evaluate s c = some frame →
+    (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧
+    ∃ v, frame.werte dest = some v ∧
+      (feature = none → v = 1) ∧
+      (∀ f, feature = some f → (v = 0 ∨ v = 1) ∧
+        ∀ k : Katalog, k.plattform.ziel.featureErlaubt f v) ∧
+      frame.result = some (.capsRead dest feature)
+
+/-- The machine state carries no per-core cycle counter, so a cycle read only
+    reports an outside value into a bound slot; it claims no monotonicity. -/
+def CyclesMeaningAussage : Prop :=
+  ∀ dest s c frame, (ExecInstruction.readCycles dest).evaluate s c = some frame →
+    (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧
+    (∃ v, frame.werte dest = some v) ∧
+    frame.result = some (.cyclesRead dest)
+
+def CapsJointAussage : Prop :=
+  (ExecErfuellbarNach .cpuCaps fun «prefix» op =>
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 0 (some 0)) ∧
+  (ExecErfuellbarNach .cpuCaps fun «prefix» op =>
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 1 (some 0))
+
+def CyclesJointAussage : Prop :=
+  ExecErfuellbarNach .cpuCycles fun «prefix» op =>
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCycles 0
+
 def MeaningAussageExec : ExecForm → Prop
   | .stateDecl => StateDeclMeaningAussage
   | .jump => JumpMeaningAussage
@@ -81,6 +111,8 @@ def MeaningAussageExec : ExecForm → Prop
   | .waitInterrupt => WaitMeaningAussage
   | .stopCore => StopMeaningAussage
   | .entryDecl => EntryMeaningAussage
+  | .cpuCaps => CapsMeaningAussage
+  | .cpuCycles => CyclesMeaningAussage
   | form => ExecErfuellbarAussage form
 
 def JointAussageExec : ExecForm → Prop
@@ -88,6 +120,8 @@ def JointAussageExec : ExecForm → Prop
   | .jumpLong => JumpLongJointAussage
   | .waitInterrupt => WaitJointAussage
   | .stopCore => StopJointAussage
+  | .cpuCaps => CapsJointAussage
+  | .cpuCycles => CyclesJointAussage
   | form => ExecErfuellbarAussage form
 
 def StateDeclAussage : Prop :=
@@ -107,6 +141,12 @@ def StopAussage : Prop :=
 
 def EntryAussage : Prop :=
   execObligationsKern .entryDecl ∧ EntryMeaningAussage ∧ ExecErfuellbarAussage .entryDecl
+
+def CapsAussage : Prop :=
+  execObligationsKern .cpuCaps ∧ CapsMeaningAussage ∧ CapsJointAussage
+
+def CyclesAussage : Prop :=
+  execObligationsKern .cpuCycles ∧ CyclesMeaningAussage ∧ CyclesJointAussage
 
 def statementsExec (constructor : Lean.Name) (form : ExecForm) : RegistryStatements constructor .surface where
   realization := .surface (ExecParseAussage form ∧ ExecInversionAussage form ∧

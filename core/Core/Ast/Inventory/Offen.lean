@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9),
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 553 inventory entries: 87 covered, 205 productions, 261 open
-  (122 sofort, 9 substrat, 1 pegel, 129 entwurf). The five L4 forms marked
+  Counts over the 553 inventory entries: 89 covered, 205 productions, 259 open
+  (120 sofort, 9 substrat, 1 pegel, 129 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 121 entries. -/
+/-- 120 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -108,8 +108,6 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L2.4", "4", "Device / DeviceSyntax", .sofort, "lend a region to a device, dma values and dma_addr fields (the lend constructor exists without dma values)"⟩,
     ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
     ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,
-    ⟨"low.L4.7", "7", "ExecTree / ExecForm", .sofort, "cpu.caps and cpu.has"⟩, -- skeleton (rejected)
-    ⟨"low.L4.8", "8", "ExecTree / ExecForm", .sofort, "cpu.cycles"⟩, -- skeleton (rejected)
     ⟨"low.L4.9", "9", "ExecTree / ExecForm", .sofort, "suspend system"⟩, -- skeleton (rejected)
     ⟨"low.L4.10", "10", "ExecTree / ExecForm", .sofort, "suspend core"⟩, -- skeleton (rejected)
     ⟨"low.L4.11", "11", "ExecTree / ExecForm", .sofort, "Resume arrival"⟩, -- skeleton (rejected)

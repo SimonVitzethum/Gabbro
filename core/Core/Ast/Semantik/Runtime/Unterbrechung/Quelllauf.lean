@@ -33,7 +33,7 @@ private def prepend {S Ev : Type} {step : Nat → S → Ev → S → Prop} {s : 
     next opportunity in the same admitted implementation run. -/
 theorem quellhandler_rueckkehr_erfuellbar :
     let entry := ExecTree.entryDecl mainName .interrupt .perCore (some 0)
-    let scope : ExecScope := ⟨[], [], [], [], [mainName]⟩
+    let scope : ExecScope := ⟨[], [], [], [], [mainName], [], []⟩
     let vectorFor := fun name : Identifier => if name.val = mainName.val then some 0 else none
     ∃ p, interruptHandler .x86_64 scope vectorFor entry (.lit 7) (.lit 1) = some p ∧
       let E := p.einheit .x86_64

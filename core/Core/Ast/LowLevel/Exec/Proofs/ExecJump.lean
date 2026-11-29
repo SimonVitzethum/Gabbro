@@ -115,7 +115,7 @@ private theorem jumpCode_slot : [jumpCodeName.val].idxOf? jumpCodeName.val = som
   simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
 
 private def jumpScope : ExecScope :=
-  ⟨[jumpStateName], [], [], [(jumpCodeName, jumpStateName)], []⟩
+  ⟨[jumpStateName], [], [], [(jumpCodeName, jumpStateName)], [], [], []⟩
 
 private theorem jumpSlotCode_slot : jumpScope.slotCode jumpCodeName = some 0 := by
   change [jumpCodeName.val].idxOf? jumpCodeName.val = some 0

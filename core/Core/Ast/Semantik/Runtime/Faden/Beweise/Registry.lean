@@ -35,7 +35,7 @@ theorem faden_lokal (p : Fragment) (platform : Plattform) (z : Fadenform) :
 /-- A checked interrupt entry emits a lifecycle end at the handler's actual instruction head. -/
 def fadenCheckedOrigin : Prop :=
   let entry := ExecTree.entryDecl mainName .interrupt .perCore (some 0)
-  let scope : ExecScope := ⟨[], [], [], [], [mainName]⟩
+  let scope : ExecScope := ⟨[], [], [], [], [mainName], [], []⟩
   let vectorFor := fun name : Identifier => if name.val = mainName.val then some 0 else none
   ∃ p, interruptHandler .x86_64 scope vectorFor entry (.lit 7) (.lit 1) = some p ∧
     let E := p.einheit .x86_64

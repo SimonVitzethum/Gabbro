@@ -8,6 +8,8 @@ public import Core.Ast.LowLevel.Exec.Proofs.Handoff
 public import Core.Ast.LowLevel.Exec.Proofs.ExecWait
 public import Core.Ast.LowLevel.Exec.Proofs.ExecStop
 public import Core.Ast.LowLevel.Exec.Proofs.ExecEntry
+public import Core.Ast.LowLevel.Exec.Proofs.ExecCaps
+public import Core.Ast.LowLevel.Exec.Proofs.ExecCycles
 
 namespace Gabbro.Core.Ast.LowLevel
 
@@ -92,6 +94,32 @@ public def entryDeclEntry : RegistryEntry ``ExecTree.entryDecl (schemaExec ``Exe
     ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
   rcases (show execObligationsKern .entryDecl ∧ EntryMeaningAussage ∧
     ExecErfuellbarAussage .entryDecl from entry_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def cpuCapsEntry : RegistryEntry ``ExecTree.cpuCaps (schemaExec ``ExecTree.cpuCaps) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .cpuCaps ∧ CapsMeaningAussage ∧
+    CapsJointAussage from caps_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def cpuCyclesEntry : RegistryEntry ``ExecTree.cpuCycles (schemaExec ``ExecTree.cpuCycles) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .cpuCycles ∧ CyclesMeaningAussage ∧
+    CyclesJointAussage from cycles_aussage) with ⟨hkern, hMeaning, hJoint⟩
   rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
     hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
     hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩

@@ -474,6 +474,9 @@ public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
 public import Core.Ast.LowLevel.Mem.Enter.Nested.Registry
+public import Core.Ast.LowLevel.Exec.Proofs.ExecCpuShared
+public import Core.Ast.LowLevel.Exec.Proofs.ExecCaps
+public import Core.Ast.LowLevel.Exec.Proofs.ExecCycles
 public import Core.Ast.LowLevel.Mem.Proofs.RegionAt
 meta import Core.Waechter.Check
 

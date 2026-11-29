@@ -237,7 +237,7 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Katalog.atomar, 12601401595932676828),
   (`Gabbro.Core.Katalog.dma, 2609406045582902643),
   (`Gabbro.Core.Katalog.kerneSchreiten, 14534126503517418609),
-  (`Gabbro.Core.Katalog.lader, 9915574560480216163),
+  (`Gabbro.Core.Katalog.lader, 1372661591261048682),
   (`Gabbro.Core.Katalog.nativeFloat, 1675873447485087518),
   (`Gabbro.Core.Katalog.persistenz, 11266828187864264603),
   (`Gabbro.Core.Katalog.Plattform.firmwareAbi, 6929680125484201438),
