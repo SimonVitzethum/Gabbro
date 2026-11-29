@@ -55,7 +55,7 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
       intro pc b lookup here d edge
       simp only [unitBody, Fragment.leer, List.nil_append] at lookup
       rcases here with ⟨sp, spMem, lo, hi⟩
-      simp only [LaderSpans, List.mem_cons, List.mem_nil, or_false] at spMem
+      simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false] at spMem
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
@@ -86,8 +86,10 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
           have lookup1 : ((pre ++ (decl first).code) ++ ((unitBody rest).code ++ tail))[pc]? = some b := by
             simpa only [List.append_assoc] using lookup
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
-          rw [List.getElem?_append_left (by omega : pc - off < (decl first).code.length)] at lookup1
-          simpa only [Nat.add_sub_cancel_left] using lookup1
+          have hle : pre.length ≤ pc := by rw [hlen]; omega
+          rw [List.getElem?_append_right hle] at lookup1
+          rw [hlen] at lookup1
+          exact lookup1
         have codeLookup := laderDeclCode_lesen first iEq declLookup
         exact (LaderDeclCode_keinRuecken first) (pc - off) b d codeLookup edge
       · have ihHere : ∃ sp ∈ LaderSpans rest (off + (decl first).code.length),
