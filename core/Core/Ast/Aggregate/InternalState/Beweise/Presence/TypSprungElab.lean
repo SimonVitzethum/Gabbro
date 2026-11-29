@@ -148,12 +148,14 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 cases hz : r.zaehler r.pc with
                 | none =>
                     rw [hc, hu, hz] at ok
-                    simp [hule] at ok
+                    have : False := by simpa using ok
+                    exact this.elim
                 | some n =>
                     cases n with
                     | zero =>
                         rw [hc, hu, hz] at ok
-                        simp [hule] at ok
+                        have : False := by simpa using ok
+                    exact this.elim
                     | succ n =>
                         simp
                         omega
