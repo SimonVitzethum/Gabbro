@@ -132,6 +132,70 @@ private theorem laderLage_verbraucheNach (u : Ast.Unit) {b : Befehl} {c : Kontex
     (notEnde : b ≠ .ende) :
     ∀ d, LaderLage u (((b.form.mitStapelgrenze stapel).verbraucheNach c s).lokal d) := by
   unfold Schrittform.verbraucheNach
+  cases hna : s.naechsteAntwort c with
+  | none =>
+      simpa only [hna] using laderLage_nach u ok lookup stapel 0
+  | some a =>
+      by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
+      · rw [if_pos hg]
+        dsimp only
+        cases htr : Antwort.uebersetzt a.question a.reply with
+        | none =>
+            change ∀ d, LaderLage u (Function.update s.lokal c ((s.lokal c).weiter) d)
+            exact laderLage_update u ok (laderLage_weiter u (ok c) (by simpa only [Zustand.verbrauche] using lookup) noDef notEnde)
+        | some v =>
+            change ∀ d, LaderLage u (Function.update s.lokal c
+              (verbraucheSchreibe (b.operand (s.lokal c)).ziel a.question (s.lokal c) a.reply) d)
+            exact laderLage_update u ok (laderLage_verbraucheSchreibe u (ok c)
+              (b.operand (s.lokal c)).ziel a.question a.reply
+              (by simpa only [Zustand.verbrauche] using lookup) noDef notEnde)
+      · rw [if_neg hg]
+        change ∀ d, LaderLage u (Function.update s.lokal c ((s.lokal c).halt Abschluss.ungueltigerWert) d)
+        exact laderLage_update u ok (laderLage_halt u (ok c) _)
+
+private theorem laderLage_transferGrenze (u : Ast.Unit) {r : Rahmen} (here : LaderLage u r)
+    {b : Befehl} (lookup : (programm u).code[r.pc]? = some b) (live : Nat → Bool)
+    (stapel : Option Nat) (v : Int) :
+    LaderLage u ((b.form.mitStapelgrenze stapel).uebertrag r live v) := by
+  unfold Schrittform.mitStapelgrenze
+  dsimp only
+  cases stapel with
+  | none =>
+      change LaderLage u (b.uebertrag r live v)
+      exact LaderLage.uebertrag u here lookup (v := v)
+  | some n =>
+      change LaderLage u (r.begrenzeStapel (b.uebertrag r live v) n)
+      unfold Rahmen.begrenzeStapel
+      split
+      · exact LaderLage.uebertrag u here lookup (v := v)
+      · exact laderLage_halt u here _
+
+private theorem laderLage_update (u : Ast.Unit) {frames : Kontext → Rahmen} {r : Rahmen} {c : Kontext}
+    (ok : ∀ d, LaderLage u (frames d)) (new : LaderLage u r) :
+    ∀ d, LaderLage u (Function.update frames c r d) := by
+  intro d
+  by_cases h : d = c
+  · subst d
+    simpa only [Function.update_self] using new
+  · simpa only [Function.update_of_ne h] using ok d
+
+private theorem laderLage_nach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zustand}
+    (ok : ∀ d, LaderLage u (s.lokal d))
+    (lookup : (programm u).code[(s.lokal c).pc]? = some b)
+    (stapel : Option Nat) (v : Int) :
+    ∀ d, LaderLage u (((b.form.mitStapelgrenze stapel).nach c s v).lokal d) := by
+  unfold Schrittform.nach
+  exact laderLage_update u ok
+    (laderLage_transferGrenze u (ok c) lookup s.regionLive stapel v)
+
+private theorem laderLage_verbraucheNach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zustand}
+    (ok : ∀ d, LaderLage u (s.lokal d))
+    (lookup : (programm u).code[(s.lokal c).pc]? = some b)
+    (stapel : Option Nat)
+    (noDef : ∀ name ps res g skip m calls eff, b ≠ .definiere name ps res g skip m calls eff)
+    (notEnde : b ≠ .ende) :
+    ∀ d, LaderLage u (((b.form.mitStapelgrenze stapel).verbraucheNach c s).lokal d) := by
+  unfold Schrittform.verbraucheNach
   split
   · exact laderLage_nach u ok lookup stapel 0
   · split
@@ -231,16 +295,14 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {P : Plattform} {b : Befe
        cases hk
      exact laderLage_verbraucheNach u ok lookup
        (schrankenAusDeklaration u.deklaration).stapel notDef notEnd)
-  | (rcases step with ⟨_, _, reach⟩ | ⟨_, w, _, _, reach⟩
-     · subst u'
-       exact laderLage_update u ok (laderLage_halt u.baum (ok c) _)
-     · subst u'
-       exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
-  | (rcases step with ⟨_, _, reach⟩ | ⟨_, _, reach⟩
-     · subst u'
-       exact laderLage_update u ok (laderLage_halt u.baum (ok c) _)
-     · subst u'
-       exact laderLage_faedenNach u ok lookup (schrankenAusDeklaration u.deklaration).stapel)
+  | (rcases step with ⟨_, _, rfl⟩ | ⟨_, w, _, _, rfl⟩
+     ·
+       exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
+     · exact laderLage_nach u ok lookup (schrankenAusDeklaration u.deklaration).stapel w)
+  | (rcases step with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
+     ·
+       exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
+     · exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel)
 
 private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
     {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
@@ -248,8 +310,8 @@ private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katal
     ∀ c, LaderLage u.baum (s.lokal c) := by
   induction t generalizing s with
   | zero =>
-      rw [(fragment .unit u.baum).laden_start P (schrankenAusDeklaration u.deklaration)
-        (run.anfang.symm.trans cut)]
+      rw [((fragment .unit u.baum).laden_start P (schrankenAusDeklaration u.deklaration)
+        (run.anfang.symm.trans cut)).1]
       exact laderLage_startZustand
   | succ t ih =>
       have tick := ρ.zeit.takt t
@@ -277,9 +339,9 @@ private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katal
                       change LaderLage u.baum (v.lokal d)
                       rw [protokoll_lokal protocol]
                       have headPos := kopf_position head
-                      have lookup : (programm u.baum).code[(prev.lokal c).pc]? = some b := by
-                        simpa only [show (fragment .unit u.baum).code = (programm u.baum).code from rfl] using headPos
-                      exact laderLage_ideal u ok lookup instruction d
+                      exact laderLage_ideal u ok
+                        (by simpa only [show (fragment .unit u.baum).code = (programm u.baum).code from rfl]
+                          using headPos) instruction d
                   | antwort _ answer =>
                       obtain ⟨_, _, _, after⟩ := answer
                       rw [after]
@@ -289,8 +351,8 @@ private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katal
                       rw [after]
                       exact ok
                   | absturz crash =>
-                      obtain ⟨_, _, platform, regions, rfl⟩ := crash
-                      exact laderLage_startRahmen u.baum (fragment .unit u.baum).eingang platform regions
+                      obtain ⟨_, _, _platform, _regions, rfl⟩ := crash
+                      exact laderLage_startRahmen u.baum (fragment .unit u.baum).eingang _ _
                   | iommu dma => rw [dma.lokal]; exact ok
 
 theorem RueckkantenTaktBenanntAussage : RueckkantenTaktBenanntAussage := by
