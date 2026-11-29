@@ -36,7 +36,7 @@ def KeinColonOpt : Option Dynamisch → Prop
 
 private theorem keinColonTy_cold (layout : AsyncFrameLayout) :
     ¬ KeinColonTy layout.type := by
-  dsimp only [AsyncFrameLayout.type, variantValueType, KeinColonTy]
+  change ¬ (∀ suffix, layout.tag ≠ ':' :: suffix)
   intro clean
   exact clean layout.name.val rfl
 
@@ -48,24 +48,13 @@ private theorem keinColonTy_ungleich (ty : Ty .value) (layout : AsyncFrameLayout
 
 private theorem tyFits_cold_false (ty : Ty .value) (layout : AsyncFrameLayout)
     (clean : KeinColonTy ty) : tyFits ty layout.type = false := by
-  cases ty with
-  | bool => rfl
-  | int lo hi =>
-      simp only [tyFits]
-      have different : ¬ (.int lo hi : Ty .value) = layout.type := by
-        intro same
-        cases same
-      simp only [different, decide_false]
-  | array element count =>
-      simp only [tyFits]
-      have different : ¬ (.array element count : Ty .value) = layout.type := by
-        intro same
-        cases same
-      simp only [different, decide_false]
-  | _ =>
-      simp only [tyFits]
-      have different : ty ≠ layout.type := keinColonTy_ungleich ty layout clean
-      simp only [different, decide_false]
+  have different : ty ≠ layout.type := keinColonTy_ungleich ty layout clean
+  cases ty <;> simp only [tyFits]
+  all_goals
+    first
+    | rfl
+    | simp only [decide_eq_false_iff_not]
+      exact different
 
 /-- Direct call arguments whose types are source-shaped cannot match the
     generated cold-frame parameter of an asynchronous head. -/
@@ -77,7 +66,8 @@ theorem rufArgumente_coldframe_none (frame : Rahmen) (layout : AsyncFrameLayout)
   | nil => rfl
   | cons ty rest ih =>
       simp only [Rahmen.rufArgumente]
-      have noFit : tyFits ty layout.type = false := tyFits_cold_false ty layout (clean ty (List.mem_cons_self _ _))
+      have noFit : tyFits ty layout.type = false :=
+        tyFits_cold_false ty layout (clean ty (List.mem_cons_self _ _))
       simp only [noFit, Bool.not_false, if_true, reduceCtorEq]
 
 /-- A successful direct call onto an asynchronous head is impossible: its
@@ -90,15 +80,20 @@ theorem rufe_coldframe_halt (frame : Rahmen) (name : Identifier)
     (clean : ∀ ty ∈ args, KeinColonTy ty) :
     (frame.ruf name args bind).stopp.isSome = true := by
   unfold Rahmen.ruf
-  cases found : Funktion.finde frame.funktionen name with
-  | none =>
-      simp only [found, Option.map_none, Id.run, Rahmen.halt, Option.isSome_some,
-        reduceCtorEq]
-  | some callee =>
-      simp only [found, Option.map_some] at registered
-      have parameter : callee.parameter = [layout.type] := Option.some.inj registered
-      rw [parameter]
-      have noArgs := rufArgumente_coldframe_none frame layout args clean
-      simp only [noArgs, Id.run, Rahmen.halt, Option.isSome_some, reduceCtorEq]
+  cases bind <;> simp only [Id.run]
+  all_goals
+    have pureRahmen (f : Rahmen) : (pure f : Id Rahmen) = f := rfl
+    simp only [pureRahmen]
+    cases found : Funktion.finde frame.funktionen name with
+    | none =>
+        simp only [found, Option.map_none] at registered
+        cases registered
+    | some callee =>
+        simp only [found, Option.map_some] at registered
+        have parameter : callee.parameter = [layout.type] := Option.some.inj registered
+        rw [parameter]
+        have noArgs := rufArgumente_coldframe_none frame layout args clean
+        simp only [noArgs]
+        rfl
 
 end Gabbro.Core.Beobachtung
