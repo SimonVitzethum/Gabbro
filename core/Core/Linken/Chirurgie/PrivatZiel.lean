@@ -221,7 +221,7 @@ theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
         rw [← hslokal]
         exact hustopp
       exact (hhalt hs).elim
-    let result : Option Dynamisch := (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ)
+  · let result : Option Dynamisch := (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ)
     have hslokal' : u.lokal c = ((ρ.zeit.zustand j).lokal c).rueckkehr result := by
       rw [hslokal]
       simp only [Befehl.auswerten, result]
