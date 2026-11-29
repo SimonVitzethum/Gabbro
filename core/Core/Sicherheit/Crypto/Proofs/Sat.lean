@@ -82,7 +82,7 @@ private theorem compileTimeNotOutside : Origin.compileTime ≠ Origin.outside :=
 
 private theorem witnessComparable : comparedIsData (witnessEnv .ctEq) := by
   simp only [comparedIsData, witnessEnv, formPurpose, witnessState, witnessCells, witnessMacCell,
-    dataNotKey]
+    dataNotKey, not_false_eq_true]
 
 private theorem witnessWrapTarget : wrapTarget (witnessEnv .wrap) := by
   simp only [wrapTarget, witnessEnv, formPurpose, witnessState, witnessCells, witnessDestCell,
@@ -113,7 +113,7 @@ theorem cryptoOperation_satisfiable (p : Nat) : ∃ e : CheckEnv, checks (.crypt
   refine ⟨witnessOpKey p, ?_, ?_⟩
   · exact witnessNonce p
   · simp only [algorithmAdmissible, witnessEnv, formPurpose, compileTimeNotOutside,
-      implies_true, and_true]
+      not_false_eq_true, implies_true, and_true]
 
 /-- A purpose mix has a concrete refusal witness. -/
 theorem purposeMismatch_satisfiable : ∃ e : CheckEnv, ¬ checks (.purposeMismatch 7 9) e := by
