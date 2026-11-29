@@ -198,7 +198,7 @@ theorem AsyncExecutorUnit.decoded_rmw_head (u : AsyncExecutorUnit capacity)
       · obtain ⟨cell, _, same⟩ := List.mem_map.mp write
         cases same
         cases rmw
-    | antwort | interrupt | absturz => cases seen
+    | antwort | interrupt | absturz | iommu => cases seen
 
 theorem AsyncExecutorUnit.commitRules (u : AsyncExecutorUnit capacity) : AsyncExecutorCommitRulesAussage u := by
   refine ⟨u.sourceSimulation, ?_, ?_⟩

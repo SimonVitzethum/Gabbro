@@ -147,7 +147,7 @@ noncomputable def schrittBeob (ρ : Lauf E) (predictor : Praediktor) (t : Nat) :
       let abschluesse := if ∃ c, (ende c).isSome = true then [.ende ende] else []
       let form := match wahl with
         | .kontext c _ => kontextBeob ρ predictor t c s n spur
-        | .antwort _ | .interrupt _ | .absturz => []
+        | .antwort _ | .interrupt _ | .absturz | .iommu .. => []
       spur.speicher.filterMap (speicherBeob E.etiketten) ++ spur.aussen.flatMap (aussenBeob E) ++ form ++ abschluesse
     | none, _, _ | some _, none, _ | some _, some _, none => []
 

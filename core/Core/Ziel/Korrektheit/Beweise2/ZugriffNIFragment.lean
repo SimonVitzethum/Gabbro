@@ -229,6 +229,9 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
           exact (keinSchritt₁ (.absturz, absturzSpur)
             (some (v₁.wiederanlauf E.einrichtung.wiederanlauf t (nachAbsturz v₁.persistenz)))
             (by rw [zustand₁]; exact Lauffolge.schritt step₁)).elim
+      | iommu offer read =>
+        cases impl₂ with
+        | iommu dma => exact (Bool.false_ne_true (by assumption)).elim
 
 /-- **The noninterference leg for a fragment of the two classes**, from the pinned
     `ZugriffNIFragmentAussage`'s family packet `ZugriffNIAussage` and the liveness of the memory model.
@@ -254,6 +257,7 @@ theorem zugriffNIFragmentAusFamilie (zugriff : ZugriffNIAussage)
     | antwort a => exact (antwortNI p plattform h₁ ρ₁ v.links t a spur tick).elim
     | interrupt _ => exact interruptNI p plattform v predictor t _ spur tick trivial kopplung
     | absturz => exact absturzNI p plattform v predictor t _ spur tick trivial kopplung
+    | iommu offer read => exact (Lauf.ohneIommu (p.einheit plattform) ρ₁ rfl tick).elim
   · intro h₁ h₂ ρ₁ ρ₂ v predictor t idle kopplung
     exact pause_klassenrein existiert p plattform klassenrein v predictor t idle kopplung
 

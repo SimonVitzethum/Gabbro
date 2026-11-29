@@ -130,6 +130,7 @@ theorem geraete_antwort_erhalt (locals : Umgebung scope) (d : Denotation k scope
                     rw [← offered₁.1]
                     exact offered₂.2.1.1
                   exact (geraete_interrupt_schliesst_antwort_aus (a := a) gueltig pend₂.2.2.2.2 hdel).elim
+                | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
                 | absturz crash₂ =>
                   exfalso
                   rw [crash₂.1.2] at hkein₂

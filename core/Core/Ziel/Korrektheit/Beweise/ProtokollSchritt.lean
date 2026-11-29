@@ -199,6 +199,13 @@ theorem absturzSchritt_erhaelt {region : Strecke} {w : Wiederanlauf Ort Wert Rau
 
 theorem protokoll_schritt_erhaelt : ProtokollSchrittErhaeltAussage := by
   intro L Ort Wert Raum Lok Grund Bedingung Wahl ι inst e Sy k hw t s s' spur gut
+  have iommuErhaelt {offer read trace} (step : IommuSchritt k hw t offer read s trace s') :
+      ProtokollGut s' := by
+    refine ⟨step.viele.gut gut.speicher.1 gut.speicher.2, ?_, ?_⟩
+    · rw [step.frame]
+      exact gut.verbrauch
+    · rw [step.frame]
+      exact gut.sperren
   constructor
   · intro step
     cases step with
@@ -206,11 +213,13 @@ theorem protokoll_schritt_erhaelt : ProtokollSchrittErhaeltAussage := by
     | antwort _ h => exact antwortSchritt_erhaelt h gut
     | interrupt _ h => exact interruptSchritt_erhaelt h gut
     | absturz h => exact absturzSchritt_erhaelt h gut
+    | iommu h => exact iommuErhaelt h
   · intro step
     cases step with
     | kontext _ _ _ aus => exact fuehrtSchrittAus_erhaelt aus gut
     | antwort _ h => exact antwortSchritt_erhaelt h gut
     | interrupt _ h => exact interruptSchritt_erhaelt h gut
     | absturz h => exact absturzSchritt_erhaelt h gut
+    | iommu h => exact iommuErhaelt h
 
 end Gabbro.Core.Ziel.Korrektheit

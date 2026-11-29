@@ -177,7 +177,7 @@ theorem eineZugriffGebucht (vor nach : Zustand) (c : Kontext) (l : Etikett Zelle
       simp only [List.getElem?_cons_zero] at hspur
       cases hspur
       refine ⟨rfl, ?_⟩
-      refine ⟨c, l, ?_, hneq, rfl⟩
+      refine Or.inl ⟨c, l, ?_, hneq, rfl⟩
       rw [hes]
       exact List.mem_cons_of_mem _ (List.mem_singleton.2 rfl)
     | succ i =>

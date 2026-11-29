@@ -12,6 +12,8 @@ public import Core.Ast.LowLevel.Iommu.FaultEntry
 public import Core.Ast.LowLevel.Iommu.Routing
 public import Core.Ast.LowLevel.Iommu.MapRun
 public import Core.Ast.LowLevel.Iommu.Run.Translation
+public import Core.Ast.LowLevel.Iommu.Run.ByteCommit
+public import Core.Ast.LowLevel.Iommu.Run.FaultReach
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun
 public import Core.Ast.LowLevel.Mem.GuestVcpuRun
 public import Core.Beobachtung.Unentscheidbar.Simulation.BlockForm
@@ -34,6 +36,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilQue
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilKomposition
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilAnweisung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungBasis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
@@ -272,17 +276,24 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.KanonischerAufruf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAntwortAuswahl
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellDienstruf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabePunkt
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabeLauf
+public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellFreigabeTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeLauf
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.QuellAusgabeTransfer
 public import Core.Ast.ProgramRegistry.Emit
+public import Core.Ast.ProgramRegistry.Release
 public import Core.Ast.Semantik.Runtime.Atom.Ausgabe
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.QuellVergleichFaden
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.FadenZaehlerInvariante
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.LeftAuswahl
 public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartProfil
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartRest
 public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
@@ -299,6 +310,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.DirectTransfers
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
 public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
+public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
+import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry

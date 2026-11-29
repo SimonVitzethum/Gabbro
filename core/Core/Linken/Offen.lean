@@ -122,7 +122,7 @@ def gegenStart : AussenStart :=
 /-- A quiet hardware run for the counterexample: no core, no interrupt, no crash. -/
 def gegenHw : HwLauf :=
   ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩,
-   ⟨fun _ _ => AussenSicht.leer, fun _ _ _ => .warten, fun _ _ _ _ => none⟩⟩
+   ⟨fun _ _ => AussenSicht.leer, fun _ _ _ => .warten, fun _ _ _ _ => none, fun _ => none⟩, (fun _ => false)⟩
 
 /-- The entry state of the counterexample module: the entry context runs the division with zero
     temporaries. -/

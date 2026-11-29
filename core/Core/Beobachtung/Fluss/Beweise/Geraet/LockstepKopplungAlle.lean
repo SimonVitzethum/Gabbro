@@ -48,6 +48,7 @@ theorem geraete_kopplung_alle_aus {k : Katalog} {scope : Scope} {locals : Umgebu
               exact geraete_interrupt_erhalt locals d h₁ h₂ ρ₁ ρ₂ vergleich predictor t id spur ih hspur
           | absturz =>
               exact geraete_absturz_erhalt locals d h₁ h₂ ρ₁ ρ₂ vergleich predictor t spur ih hspur
+          | iommu _ _ => exact (Lauf.ohneIommu _ ρ₁ rfl hspur).elim
 
 /-- The strengthened coupling holds at every cut of a compared device run with no
     remaining hypothesis: the context-tick preservation unit is now itself proved. -/

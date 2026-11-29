@@ -230,6 +230,7 @@ theorem speicherGraphInvariant : SpeicherGraphInvariantAussage := by
                   cases hs
                 exact schritt_schliesst (E := E) (ρ := ρ) (predictor := predictor) (t := t)
                   hzt hnt hspur ihq0 hv hpub hkeinCrash
+              | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
               | absturz crash =>
                 have hgraphLeer : n.graph = Speicher.Zustand.leer := by
                   rw [crash.genau.2]

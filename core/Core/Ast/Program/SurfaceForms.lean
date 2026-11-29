@@ -24,6 +24,21 @@ def emit (scope : Scope) (result : Option (Ty .value)) : Rule (.statement scope 
   tree := fun a => ⟨scope, .emit a.channel a.value a.visible⟩
   production := fun a tokens => StmtReads result scope tokens ⟨scope, .emit a.channel a.value a.visible⟩ []
 
+structure ReleaseArgs (scope : Scope) where
+  channel : Nat
+  {lo hi : Int}
+  value : Local scope (.int lo hi)
+  visible : value.visible
+  projection : ReleaseProjektion
+  domain : projection.eingang = (lo, hi)
+
+/-- Explicitly publish a pure projection of a typed integer local. -/
+def release (scope : Scope) (result : Option (Ty .value)) :
+    Rule (.statement scope result) (ReleaseArgs scope) where
+  tree := fun a => ⟨scope, .release a.channel a.value a.visible a.projection a.domain⟩
+  production := fun a tokens => StmtReads result scope tokens
+    ⟨scope, .release a.channel a.value a.visible a.projection a.domain⟩ []
+
 /-- SYNTAX §6, explicit void return. -/
 def returnVoid (scope : Scope) (result : Option (Ty .value)) : Rule (.statement scope result) (ReturnVoidArgs scope result) where
   tree := fun a => ⟨_, .retVoid a.declared⟩

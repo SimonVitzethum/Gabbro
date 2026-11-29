@@ -63,7 +63,7 @@ theorem quellAufruf_zusammensetzen (high : QuellAufrufGeheimAussage) : QuellAufr
   | true => exact high p platform c frame publicLocals
   | false =>
     change
-      (if p.hatGeheimeLokale then frame.sicht p.quellBeschriftung else frame).fortsetzungen = _
+      (if p.hatGeheimeLokale then p.rahmenSicht p.quellBeschriftung frame else frame).fortsetzungen = _
     rw [publicLocals, if_neg Bool.false_ne_true]
     have same : quellFortsetzungSicht p.quellBeschriftung = id :=
       funext (quellFortsetzung_oeffentlich p publicLocals)

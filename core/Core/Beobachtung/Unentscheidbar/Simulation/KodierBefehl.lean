@@ -80,6 +80,9 @@ def befehlZuCode : Befehl → Code
       (Code.pair (natZuCode (Encodable.encode channel))
         (Code.pair (natZuCode (Encodable.encode source)) Code.zero))
 
+  | .release channel source secret lo hi => Code.pair (natZuCode 58)
+      (Code.pair (natZuCode (Encodable.encode (channel, source, secret, lo, hi))) Code.zero)
+
 def befehlVonCodeA : Code → Option Befehl
   | Code.pair tag kids =>
     match codeZuNat tag with

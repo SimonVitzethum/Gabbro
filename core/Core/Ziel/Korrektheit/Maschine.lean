@@ -208,7 +208,7 @@ theorem ideal_quelleinheit (zugriff : ZugriffZielAussage) (p : Ast.Semantik.Frag
 /-- A system with no forms at any state: no rule steps, no head, nothing finished, never blocked. -/
 def keinFormenSystem : MaschinenSystem Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl :=
   ⟨fun _ => ⟨fun _ _ _ _ _ => False, fun _ _ _ _ _ => False⟩,
-   fun _ _ => none, fun _ _ => False, fun _ _ _ => False⟩
+   fun _ _ => none, fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- A unit whose forms are absent everywhere. Its start binds one running, dispatched context,
     its source tables and bounds are empty, and only the system is changed against an elaborated empty unit. -/

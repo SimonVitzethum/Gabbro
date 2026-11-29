@@ -3,6 +3,7 @@ module
 public import Core.Ast.Variant.Grammar
 public import Core.Ast.LowLevel.Syntax
 public import Core.Ast.Program.Access.Grammar
+public import Core.Ast.Expression.ReleaseProjection
 
 @[expose] public section
 
@@ -181,6 +182,12 @@ inductive StmtReads (result : Option (Ty .value)) : (scope : Scope) →
       StmtReads result scope
         (keyword "emit" :: .natural channel :: comma :: .word value.binding.name.val :: semicolon :: rest)
         ⟨scope, .emit channel value visible⟩ rest
+  | release (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
+      (projection : ReleaseProjektion) (domain : projection.eingang = (lo, hi))
+      (projectionRead : ReleaseProjektionReads lo hi input projection (semicolon :: rest)) :
+      StmtReads result scope
+        (keyword "release" :: .natural channel :: comma :: .word value.binding.name.val :: comma :: input)
+        ⟨scope, .release channel value visible projection domain⟩ rest
 
 /-- The sequence production consumes the closing brace. -/
 inductive BlockItems (result : Option (Ty .value)) :

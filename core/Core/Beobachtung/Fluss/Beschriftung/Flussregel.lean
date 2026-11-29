@@ -180,6 +180,7 @@ def Befehl.FlussRegel (β : Beschriftung) (pc : Nat) : Befehl → Prop
   | .faden _ => False
   -- An outside question has no label rule yet (the answer label is MK-13), so it is refused.
   | .aussen _ => False
+  | .release .. => False
   | .emit _ source =>
     oeffentlich (β.lokal pc source) = true ∧
     (∀ s, oeffentlich (β.temp (pc + 1) s) = true → oeffentlich (β.temp pc s) = true) ∧
@@ -298,6 +299,7 @@ theorem Befehl.sichtErhaltend {β : Beschriftung} {pc : Nat} (f : Befehl)
   | faden form => exact False.elim regel
   | aussen form => exact False.elim regel
   | emit channel source => exact emitSicht β pc channel source regel.1 regel.2.1 regel.2.2
+  | release => exact False.elim regel
 
 /-- Per instruction family: the rule is sound for every declaration. -/
 def FamilienSicht (familie : LokalFamilie) : Prop :=
@@ -311,6 +313,14 @@ theorem familienSicht (familie : LokalFamilie) : FamilienSicht familie :=
     position where it stands. -/
 def Fragment.FlussAkzeptiert (p : Fragment) (β : Beschriftung) : Prop :=
   ∀ (pc : Nat) (f : Befehl), p.code[pc]? = some f → f.FlussRegel β pc
+
+theorem Fragment.FlussAkzeptiert.ohneFreigabe {p : Fragment} {β : Beschriftung}
+    (checked : p.FlussAkzeptiert β) : p.code.any Befehl.istFreigabe = false := by
+  apply Bool.eq_false_iff.mpr
+  intro found
+  obtain ⟨b, member, release⟩ := List.any_eq_true.mp found
+  obtain ⟨pc, head⟩ := List.mem_iff_getElem?.mp member
+  cases b <;> first | exact checked pc _ head | cases release
 
 theorem Fragment.flussAkzeptiert_lokal (p : Fragment) (platform : Katalog.Plattform) (β : Beschriftung)
     (h : p.FlussAkzeptiert β) : FlussLokal (p.beschriftet platform β) :=

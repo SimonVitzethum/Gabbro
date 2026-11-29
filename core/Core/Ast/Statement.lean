@@ -49,7 +49,7 @@ theorem StmtReads.deterministic (left : StmtReads result scope input a rest)
       ∀ {other suffix}, VariantArmsRead result scope allowed input (labels := labels) (payloads := payloads)
         other suffix → tree = other ∧ rest = suffix)
     ?letBinding ?assignVar ?ret ?ite ?retVoid ?letMutable ?directCall ?bindDirect
-    ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion ?forever ?access ?emit
+    ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion ?forever ?access ?emit ?release
     ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard left
   case letBinding =>
     intros
@@ -201,6 +201,10 @@ theorem StmtReads.deterministic (left : StmtReads result scope input a rest)
     intros
     rename_i channel value visible _ _ other
     exact StatementComparison.emit channel value visible other
+  case release =>
+    intros
+    rename_i channel value visible projection domain read _ _ other
+    exact StatementComparison.release channel value visible projection domain read other
   case armsDone =>
     intros
     rename_i other
@@ -253,7 +257,7 @@ theorem BlockItems.deterministic (left : BlockItems result scope input a rest)
     (motive_3 := fun _ _ _ _ _ => True)
     (motive_4 := fun _ _ _ _ _ _ _ _ => True)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ left) right
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ left) right
   all_goals try (intros; trivial)
   · intros
     rename_i other

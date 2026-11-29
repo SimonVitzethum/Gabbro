@@ -22,6 +22,7 @@ theorem interruptNI : InterruptNIAussage := by
   | kontext _ _ => cases wahl
   | antwort _ => cases wahl
   | absturz => cases wahl
+  | iommu _ _ => cases wahl
   | interrupt id =>
     classical
     have bereit₁ := interrupt_bereit_aus_tick (E := E) (ρ := ρ₁) (t := t) (id := id) (spur := spur) tick
@@ -119,6 +120,7 @@ theorem interruptNI : InterruptNIAussage := by
         | absturz hCrash =>
           obtain ⟨offerCrash, _, _⟩ := hCrash
           exact (Bool.false_ne_true (crash₂.symm.trans offerCrash.2)).elim
+        | iommu dma => cases dma.1.2.2.2.2.1.symm.trans pending₂.2.2.2.2
         | interrupt _ h₂' =>
           obtain ⟨idEq, aussenEq⟩ :=
             interruptspur_gleich (e := E.einrichtung) auswahlEq unter₁Original h₂'

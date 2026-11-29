@@ -26,13 +26,16 @@ theorem Fragment.quellFlusszeilen_deutung (p : Fragment) :
 /-- The finite source check establishes local flow for the canonical elaborated unit. -/
 theorem Fragment.pruefeQuellFluss_lokal (p : Fragment) (platform : Plattform)
     (checked : p.pruefeFluss p.quellFlusszeilen = true) : FlussLokal (p.einheit platform) := by
+  have flow := (endlicheFlussAussage_beweis p p.quellFlusszeilen).mp checked
+  have plain := Fragment.FlussAkzeptiert.ohneFreigabe flow
   by_cases high : p.hatGeheimeLokale = true
   · have same : p.beschriftet platform p.quellFlusszeilen.deutung = p.einheit platform := by
       rw [p.quellFlusszeilen_deutung]
-      simp only [Fragment.beschriftet, Fragment.flussdaten, Fragment.einheit, high, ite_true]
+      simp only [Fragment.beschriftet, Fragment.flussdaten, Fragment.einheit, high, ite_true,
+        Fragment.rahmenSicht_ohneFreigabe _ _ _ plain]
     rw [← same]
     exact p.pruefeFluss_lokal platform p.quellFlusszeilen checked
-  · have flow := (endlicheFlussAussage_beweis p p.quellFlusszeilen).mp checked
+  ·
     apply fragment_fluss_lokal p platform _ (Bool.eq_false_iff.mpr high)
     intro f member
     obtain ⟨pc, present⟩ := List.mem_iff_getElem?.mp member

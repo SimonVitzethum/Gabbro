@@ -343,6 +343,13 @@ def befehlVonCodeB : Code → Option Befehl
           let f0' : Aussenfrageform ← Encodable.decode f0n
           Option.some (.aussen f0')
       | _ => Option.none
+    | some 58 =>
+      match kids with
+      | Code.pair fields Code.zero => do
+          let (channel, source, secret, lo, hi) ← codeZuNat fields >>=
+            (Encodable.decode (α := Nat × Nat × Bool × Int × Int))
+          pure (.release channel source secret lo hi)
+      | _ => Option.none
     | some 57 =>
       match kids with
       | Code.pair channel (Code.pair source Code.zero) => do

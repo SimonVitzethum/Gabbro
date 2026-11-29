@@ -294,6 +294,9 @@ theorem einheitVon_keine_fragen (P : Katalog.Plattform) (t : Ast.Unit)
         | absturz crash =>
           rw [crash.genau.2]
           exact empty
+        | iommu dma =>
+          rw [dma.frame]
+          exact empty
 
 /-- At a crash-free core opportunity an enabled dispatched context must step.
     A selected interrupt reserves a different tick, there is no question to answer,
@@ -342,6 +345,9 @@ theorem einheitVon_schreitet_bei_gelegenheit (P : Katalog.Plattform) (t : Ast.Un
         have hc := crash.1.2
         rw [noCrash] at hc
         cases hc
+      | iommu dma =>
+        obtain ⟨_, hk, _, _⟩ := ready
+        cases dma.1.2.2.2.1.symm.trans hk
 
 /-- Scheduler fairness follows from the transitions of every admitted elaborated run.
     The opportunity premise supplies a cut; the readiness premise supplies its executable step. -/

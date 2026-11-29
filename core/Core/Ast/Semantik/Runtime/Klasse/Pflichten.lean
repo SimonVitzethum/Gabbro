@@ -121,7 +121,7 @@ def Regeleinheit (platform : Plattform) (R : Regel) : Klasseneinheit _root_.Unit
   katalog := platform.katalog
   bild := bild
   einrichtung := einrichtung Fragment.leer.eingang Fragment.leer.eintritte Fragment.leer.speicher
-  system := ⟨fun _form => R, fun _s _c => some (), fun _s _c => False, fun _s _c _b => False⟩
+  system := ⟨fun _form => R, fun _s _c => some (), fun _s _c => False, fun _s _c _b => False, false⟩
   startdaten := fun start =>
     startdaten Fragment.leer.eingang Fragment.leer.eintritte (start.assignment 0) platform start.regions
   startmedium := startmedium
