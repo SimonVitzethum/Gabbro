@@ -119,4 +119,28 @@ theorem frameTargetsAreEntries_nach_auswerten (code : List Befehl) (s : Zustand)
             · intro heq
               exact hret ⟨0, Ty.bool, Or.inr heq⟩
 
+/-- At the canonical start every frame is the loader frame, which carries no installed functions and
+    no continuations. -/
+theorem frameTargetsAreEntries_start (plan : Bauplan) (frag : Fragment)
+    (ρ : I.Lauf (frag.einheit plan.plattform)) (hρ : I.Laeufe _ ρ) :
+    ∀ c, frameTargetsAreEntries frag.code ((ρ.zeit.zustand 0).lokal c) := by
+  intro c
+  rw [hρ.2.2.2.1]
+  simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, Rahmen.start,
+    frameTargetsAreEntries, List.not_mem_nil]
+
+/-- A restart rebuilds every frame from the declared boot data, again with an empty function table
+    and an empty continuation stack. -/
+theorem frameTargetsAreEntries_nach_absturz (plan : Bauplan) (frag : Fragment)
+    (ρ : I.Lauf (frag.einheit plan.plattform)) (j : Nat)
+    (step : AbsturzSchritt (frag.einheit plan.plattform).einrichtung.persistenzRegion
+      (frag.einheit plan.plattform).einrichtung.wiederanlauf
+      (frag.einheit plan.plattform).katalog ρ.hw j (ρ.zeit.zustand j) absturzSpur
+      (ρ.zeit.zustand (j + 1))) :
+    ∀ c, frameTargetsAreEntries frag.code ((ρ.zeit.zustand (j + 1)).lokal c) := by
+  rw [step.genau.2]
+  intro c
+  simp only [Fragment.einheit, einrichtung, Zustand.wiederanlauf, Zustand.start, startdaten,
+    Rahmen.start, frameTargetsAreEntries, List.not_mem_nil]
+
 end Gabbro.Core.Linken
