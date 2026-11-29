@@ -123,6 +123,7 @@ private theorem acceptedBinding (platform : Plattform) (start : AussenStart) :
     ((narrowDecision platform start true).lokal eintritt).lokale = _
   rw [acceptedSnapshot, acceptedTail]
 
+set_option maxHeartbeats 400000 in
 private theorem narrowUnit_accepted (platform : Plattform) (start : AussenStart) :
     NarrowSourceOutcome platform start snapshotArgs 1 true := by
   let tree := narrowUnit true
