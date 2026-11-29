@@ -135,7 +135,7 @@ theorem coreScheduledPlan_iff (iso : Domain → Domain → Bool) (p : CoreSchedu
     have ha := CoreSchedulePlan.assign_some p hwf e₁ he₁
     have hb := CoreSchedulePlan.assign_some p hwf e₂ he₂
     have hb' : p.assign e₁.1 e₂.2.1 = some e₂.2.2 := by
-      rw [← hslot]
+      rw [hslot]
       exact hb
     exact (h e₁.1 e₁.2.1 e₂.2.1 hsib e₁.2.2 ha e₂.2.2 hb') ⟨hne, hiso⟩
 
