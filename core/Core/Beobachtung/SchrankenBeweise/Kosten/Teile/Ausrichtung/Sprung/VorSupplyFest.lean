@@ -47,8 +47,8 @@ theorem UnterProfilFest.vor (tail : KostenRestZeile) (extra ticks : Nat) :
   · rw [KostenRestZeile.vor_get?, if_pos below] at found
     have rowEq : (tail.zahle extra).zahle (ticks - i) = row := Option.some.inj found
     subst row
-    simp only [KostenRestZeile.zahle, KostenRestZeile.vor]
-    constructor <;> omega
+    simp only [KostenRestZeile.zahle]
+    omega
   · rw [KostenRestZeile.vor_get?, if_neg below] at found
     cases found
 
@@ -56,10 +56,13 @@ theorem UnterProfilFest.einzel (row tail : KostenRestZeile) (fest : row.fest ≤
     (paesse : row.paesse = tail.paesse) : UnterProfilFest [row] tail := by
   simp only [UnterProfilFest]
   intro i r found
-  simp only [List.getElem?_cons_zero, List.getElem?_nil, reduceCtorEq] at found
-  have eq : r = row := by cases found <;> rfl
-  subst r
-  exact ⟨fest, paesse⟩
+  cases i with
+  | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at found
+      subst r
+      exact ⟨fest, paesse⟩
+  | succ i =>
+      simp only [List.getElem?_cons_succ, List.getElem?_nil, reduceCtorEq] at found
 
 /-- A countdown band supplies every forward edge whose target has a row: an
     edge staying in the band spends the skipped ticks, and an edge reaching the
@@ -108,8 +111,7 @@ theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRe
         omega
       have srcPaesse : (base.zahle (code.length - i)).paesse = tail.paesse := by
         simpa only [KostenRestZeile.zahle] using basePaesse
-      simp only [KostenRestZeile.wert, srcPaesse, paesse]
-      simp only [KostenRestZeile.zahle] at srcFest
+      simp only [KostenRestZeile.wert, KostenRestZeile.zahle, srcPaesse, paesse] at srcFest ⊢
       omega
 
 end Gabbro.Core.Beobachtung
