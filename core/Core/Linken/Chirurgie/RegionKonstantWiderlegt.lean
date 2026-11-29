@@ -23,9 +23,7 @@ def regionLiveKonstant (E : Einheit) : Prop :=
 /-- The premise is false. A crash installs the restart data, whose region rights are the boot rights
     with an empty grant list, so every liveness slot flips from live to dead. The segment premise of
     the surgery only constrains status and frame, never a crash offer, so no privacy assumption can
-    rule this out. -/
-/-- A plan with no module still has a linked unit with a catalogue and an empty code; its liveness
-    premise already fails at the crash boundary. -/
+    rule this out. The linked unit of an empty plan suffices as a witness. -/
 def regionPlanLeer : Bauplan :=
   { module := [], abhaengigkeiten := [], plattform := .x86_64, einstieg := "" }
 
