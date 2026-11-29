@@ -9,7 +9,7 @@ public import Stage0.Senke.Ausdruck.Old.JudgedUnit
 `stufe0Einheit` is the unit Stage 0 compiles (the steps of `compile` up to its unit);
 `restored` is the program Stage 0's restoration of `old(global)` postconditions builds from the
 lowered one (`restore_restored`), from the restored functions' source clauses given as data. Stage 0's run is the one
-boundary between a source text and the program the theorems speak about (owner, 2026-11-22).
+boundary between a source text and the program the theorems speak about.
 -/
 
 namespace Gabbro.Bruecke

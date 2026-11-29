@@ -16,8 +16,8 @@
     (closure hash of definition bodies) and are not repeated here.
   The pins are shallow on purpose: a change below them (a leg, a semantic function) is pinned where it is a
   foundation of its own, by the closure hash of the interim `I` in `Abhaengigkeit.lean`, or by `ZellenPruefung`.
-  A mismatch names the constant and its new hash. To accept a change: show the diff of the definition to the owner
-  (a change of the goal's meaning is the owner's decision), then update `erwartet`. The hash can also
+  A mismatch names the constant and its new hash. To accept a change: show the diff of the definition
+  (a change of the goal's meaning is decided explicitly), then update `erwartet`. The hash can also
   move with a change of the Lean toolchain; the pins are renewed the same way.
 -/
 module
@@ -113,7 +113,7 @@ def pruefe : MetaM Unit := do
   for (k, _) in erwartet do
     if (gemessen.lookup k).isNone then befunde := befunde ++ [s!"GONE from the foundations: {k}"]
   melde "a foundation of the goal changed" befunde
-    ("show the diff to the owner (PERFECT-MODEL.md §6); after the owner's consent update `erwartet` in " ++
+    ("show the diff (PERFECT-MODEL.md §6); once the change is decided update `erwartet` in " ++
      s!"Waechter/Pins.lean. Measured:\nerwartet := {alsListe gemessen}")
 
 run_meta pruefe

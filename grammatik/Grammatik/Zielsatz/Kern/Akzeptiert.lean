@@ -29,7 +29,7 @@
   | `bibliothek`   | `libraryB`             | `LibraryAdmission P`: generated programs are ordinary (C02 source certificates in `Uebersetzung.lean` carry the content) | by construction (`libraryB_immer`) |
   | `akku`           | `accumulatorB`                  | `AccumulatorAdmission P fs aks`: every per-core accumulator is admitted (descriptor, private cells with one exclusive lock each, exact core-query shape, confined and floored update/reduction graphs) | the staged accumulator leg (C15, 2026-11-02; no goal leg yet) |
   | `pruef`        | `checkB`               | `∃ checks, CheckAdmission P fs checks`: the Bool's actual list witnesses admission; a fixed list needs its explicit admission | the check-evidence leg (C16, 2026-11-02; `checkSitePflicht_aus`) |
-| `scopes`       | `scopesOkProgB`        | `ScopesOkProg P` (C11, no `Spec` field: derived from the floor field `stufen` via `scopesOkProg_of_spec`, kept out of `Spec.lean` by owner decision 2026-11-02) | the scope legs (`rufAt_gut`, `exec_gut` via `scopesOkProg_of_akzeptiert`) |
+| `scopes`       | `scopesOkProgB`        | `ScopesOkProg P` (C11, no `Spec` field: derived from the floor field `stufen` via `scopesOkProg_of_spec`, kept out of `Spec.lean`) | the scope legs (`rufAt_gut`, `exec_gut` via `scopesOkProg_of_akzeptiert`) |
 
   **Invariant verification conditions (2026-11-14):**
   `invariantVCB` checks the actual writer bodies, owed invariants on value and
@@ -50,7 +50,7 @@
     (`akzeptiertSpec_of`) drops the component while `scopesOkProg_of_akzeptiert`
     reads it off the Bool; the reverses (`spec_akzeptiert`,
     `akzeptiertX_of_spec`) derive it from the floor field
-    (`scopesOkProg_of_spec`, owner 2026-11-02) instead of taking it as
+    (`scopesOkProg_of_spec`) instead of taking it as
     a premise.
 
   **Changes of 2026-11-02 (C16):**
