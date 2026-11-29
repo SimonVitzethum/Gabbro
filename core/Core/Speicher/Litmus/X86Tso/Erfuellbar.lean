@@ -43,7 +43,7 @@ theorem sb_ppo_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ppo a b) : sbPpoK
         ((sbLab m a).art = .zaun ∨ (sbLab m a).art = .rmw) ∨
         ((sbLab m b).art = .zaun ∨ (sbLab m b).art = .rmw)) →
     sbPpoKlein a b
-  cases a <;> cases b <;> decide
+  cases m <;> cases a <;> cases b <;> decide
 
 theorem sb_kein_rfe {m : Modus} {a b : SbEv} (h : (sbGraph m).rfe a b) : False := by
   change sbRf a b ∧ ¬ (a = b ∨ sbPo a b ∨ sbPo b a) at h
@@ -99,14 +99,14 @@ theorem sb_kohaerent (m : Modus) :
   intro a b hp ho he
   have he' := sb_eco he
   revert hp ho he'
-  cases a <;> cases b <;> decide
+  cases m <;> cases a <;> cases b <;> decide
 
 theorem sb_fifo (m : Modus) :
     ∀ a b, sbPo a b → (sbLab m a).art.schreibt → (sbLab m b).art.schreibt →
       (sbLab m a).ort = (sbLab m b).ort → sbMo a b := by
   intro a b hp ha hb ho
   revert hp ha hb ho
-  cases a <;> cases b <;> decide
+  cases m <;> cases a <;> cases b <;> decide
 
 /-- **The store-buffering graph is x86-TSO consistent, in every mode.** The hardware model does
     not read the access mode: x86 has no relaxed/acquire/release tiers at the hardware level. -/
