@@ -32,14 +32,13 @@ theorem bracedBlock_letzte (tree : BracedBlock result before) :
 private theorem ausdruck_code_positiv : ∀ (S : Scope) (τ : Ty .value) (e : Expr S τ) (slot : Nat),
     0 < (expr slot e).code.length := by
   intro S τ e
-  revert S
   refine @Expr.rec S
-    (fun _ t => ∀ (S : Scope), 0 < (expr 0 t).code.length)
-    (fun _ _ => ∀ (S : Scope), True)
-    (fun _ _ _ => ∀ (S : Scope), True)
-    (fun _ _ => ∀ (S : Scope), True)
+    (fun _ t => ∀ slot : Nat, 0 < (expr slot t).code.length)
+    (fun _ _ => ∀ slot : Nat, True)
+    (fun _ _ _ => ∀ slot : Nat, True)
+    (fun _ _ => ∀ slot : Nat, True)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    τ e
+    τ e slot
   all_goals
     intros
     simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
