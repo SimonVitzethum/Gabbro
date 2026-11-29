@@ -18,9 +18,8 @@ theorem schleifenRestZeilen_kopf_laenge (tail : KostenRestZeile)
   simp only [schleifenRestZeilen, kostenRestZeile_vor_laenge, List.length_append,
     List.length_singleton]
 
-/-- Profile rows and generated code have the same length. The statement is
-    phrased as an equality of two option maps, so it holds without a success
-    premise and admits structural recursion on the source tree. -/
+-- Profile rows and generated code have the same length, phrased as an
+-- equality of two option maps so it admits structural recursion.
 mutual
 
 theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
@@ -31,7 +30,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
   case whileBounded =>
     rename_i lo hi nonnegative overflow condition bound staticBound body
     cases hb : schaetzeBracedBlock oracle body with
-    | none => simp only [stmtRestProfil, hb, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | none => simp only [stmtRestProfil, hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, Option.map_none]
     | some b =>
       let head := (schleifenRestZeilen tail
         (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
@@ -61,7 +60,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
   case forRange =>
     rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
     cases hb : schaetzeBracedBlock oracle body with
-    | none => simp only [stmtRestProfil, hb, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | none => simp only [stmtRestProfil, hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, Option.map_none]
     | some b =>
       let head := (schleifenRestZeilen tail
         (pc + ((expr 0 lo).code.length + (expr 1 hi).code.length + 1))
@@ -93,7 +92,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     cases hy : bracedRestProfil oracle (pc + (expr 0 condition).code.length + 1)
         (tail.zahle 1) yes with
     | none =>
-      simp only [stmtRestProfil, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+      simp only [stmtRestProfil, Option.bind_eq_bind, Option.bind_some, Option.bind_none, Option.map_none]
     | some yesRows =>
       cases hn : bracedRestProfil oracle
           (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no with
@@ -132,7 +131,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     rename_i matchName labels payloads value arms
     cases ha : armsRestProfil oracle (pc + (expr 0 value).code.length + 1) tail arms with
     | none =>
-      simp only [stmtRestProfil, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+      simp only [stmtRestProfil, Option.bind_eq_bind, Option.bind_some, Option.bind_none, Option.map_none]
     | some rowsArms =>
       have halen := armsRestProfil_laenge_map oracle
         (pc + (expr 0 value).code.length + 1) tail arms
@@ -247,11 +246,11 @@ theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) 
   case step =>
     rename_i first rest
     cases hc : schaetzeBlock oracle rest with
-    | none => simp only [blockRestProfil, hc, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | none => simp only [blockRestProfil, hc, Option.bind_eq_bind, Option.bind_some, Option.bind_none, Option.map_none]
     | some c =>
       cases hl : stmtRestProfil oracle pc (tail.zahle c) first with
       | none =>
-        simp only [blockRestProfil, hc, hl, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+        simp only [blockRestProfil, hc, hl, Option.bind_eq_bind, Option.bind_some, Option.bind_none, Option.map_none]
       | some left =>
         cases hrst : blockRestProfil oracle (pc + left.length) tail rest with
         | none =>
