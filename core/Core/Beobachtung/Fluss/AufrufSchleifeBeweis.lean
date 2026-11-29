@@ -12,13 +12,13 @@ open Ast.Semantik (Fragment Befehl)
 
 /-- Call and loop steps are silent: a canonical fragment's context step runs the
     internal plan and emits no low event. The coupling is therefore transported
-    to the next cut by `stummer_schritt_koppelt`, the right run taking the same
+    to the next cut by `rahmenschritt_koppelt`, the right run taking the same
     silent step at the entry context. -/
 theorem aufrufSchleifeNI : AufrufSchleifeNIAussage := by
   classical
   intro p plattform f familie fluss h₁ h₂ ρ₁ ρ₂ vergleich predictor t c w spur vor
     zustand kopf spurGlied kopplung
-  exact stummer_schritt_koppelt vergleich zustand kopf spurGlied
+  exact rahmenschritt_koppelt vergleich zustand kopf spurGlied
     (antwortNI p plattform h₂ ρ₂ vergleich.rechts t · ·) (Befehl.privat_von_familie (fun e => by rw [familie] at e; cases e)) fluss kopplung
 
 end Gabbro.Core.Beobachtung
