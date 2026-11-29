@@ -2,38 +2,13 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restzeile
 
-set_option maxHeartbeats 3000000
+set_option maxHeartbeats 400000
 
 @[expose] public section
 
 namespace Gabbro.Core.Beobachtung
 
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
-
-mutual
-
-def profilGroesseStmt {result before after} : Stmt result before after → Nat
-  | .whileBounded _ _ _ _ _ body => 1 + profilGroesseBraced body
-  | .forRange _ _ _ _ _ _ body => 1 + profilGroesseBraced body
-  | .ite _ yes no => 1 + profilGroesseBraced yes + profilGroesseBraced no
-  | .variantMatch _ arms => 1 + profilGroesseArms arms
-  | _ => 1
-
-def profilGroesseBlock {result before after} : Block result before after → Nat
-  | .done => 0
-  | .step first rest => 1 + profilGroesseStmt first + profilGroesseBlock rest
-
-def profilGroesseBraced {result before} : BracedBlock result before → Nat
-  | .braces body => 1 + profilGroesseBlock body
-
-def profilGroesseArms {result scope allow labels payloads} :
-    VariantArms result scope allow labels payloads → Nat
-  | .done => 0
-  | .nullary _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
-  | .payload _ _ _ body rest => 1 + profilGroesseBraced body + profilGroesseArms rest
-  | .wildcard body _ _ => 1 + profilGroesseBraced body
-
-end
 
 /-- The loop head reserves one row per setup, condition and test instruction. -/
 theorem schleifenRestZeilen_kopf_laenge (tail : KostenRestZeile)
@@ -43,285 +18,331 @@ theorem schleifenRestZeilen_kopf_laenge (tail : KostenRestZeile)
   simp only [schleifenRestZeilen, kostenRestZeile_vor_laenge, List.length_append,
     List.length_singleton]
 
+/-- Profile rows and generated code have the same length. The statement is
+    phrased as an equality of two option maps, so it holds without a success
+    premise and admits structural recursion on the source tree. -/
 mutual
 
-theorem stmtRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
-    (tail : KostenRestZeile) (s : Stmt result before after) {rows : List KostenRestZeile}
-    (h : stmtRestProfil oracle pc tail s = some rows) :
-    rows.length = (stmt s).code.length := by
+theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (s : Stmt result before after) :
+    (stmtRestProfil oracle pc tail s).map List.length =
+      (stmtRestProfil oracle pc tail s).map (fun _ => (stmt s).code.length) := by
   cases s
   case whileBounded =>
     rename_i lo hi nonnegative overflow condition bound staticBound body
-    simp only [stmtRestProfil] at h
-    obtain ⟨b, hb, h⟩ := option_bind_some_exists h
-    obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    have hr := bracedRestProfil_laenge oracle
-      (pc + ((schleifenRestZeilen tail
+    cases hb : schaetzeBracedBlock oracle body with
+    | none => simp only [stmtRestProfil, hb, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | some b =>
+      let head := (schleifenRestZeilen tail
         (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
         ((expr 0 bound).code.length + 1) (expr 0 condition).code.length b 0
-        (boundSchranke bound)).1).length)
-      (schleifenRestZeilen tail
+        (boundSchranke bound)).1
+      let back := (schleifenRestZeilen tail
         (pc + ((expr 0 bound).code.length + 1) + (expr 0 condition).code.length)
         ((expr 0 bound).code.length + 1) (expr 0 condition).code.length b 0
-        (boundSchranke bound)).2 body hrs
-    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-    rw [hr]
-    rw [schleifenRestZeilen_kopf_laenge]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+        (boundSchranke bound)).2
+      cases hrs : bracedRestProfil oracle (pc + head.length) back body with
+      | none =>
+        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind,
+          Option.bind_none, Option.map_none]
+      | some rs =>
+        have hlen := bracedRestProfil_laenge_map oracle (pc + head.length) back body
+        rw [hrs] at hlen
+        have hrl := Option.some.inj hlen
+        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind,
+          Option.bind_some, Option.pure_def, Option.map_some]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        rw [hrl]
+        rw [schleifenRestZeilen_kopf_laenge]
+        simp only [stmt, block, bracedBlock, variantArms, MatchCode.body,
+          Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+          List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+          Nat.add_zero, Nat.zero_add]
   case forRange =>
     rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
-    simp only [stmtRestProfil] at h
-    obtain ⟨b, hb, h⟩ := option_bind_some_exists h
-    obtain ⟨rs, hrs, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    have hr := bracedRestProfil_laenge oracle
-      (pc + ((schleifenRestZeilen tail
+    cases hb : schaetzeBracedBlock oracle body with
+    | none => simp only [stmtRestProfil, hb, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | some b =>
+      let head := (schleifenRestZeilen tail
         (pc + ((expr 0 lo).code.length + (expr 1 hi).code.length + 1))
         ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1
-        (forSchranke lo hi)).1).length)
-      (schleifenRestZeilen tail
+        (forSchranke lo hi)).1
+      let back := (schleifenRestZeilen tail
         (pc + ((expr 0 lo).code.length + (expr 1 hi).code.length + 1))
         ((expr 0 lo).code.length + (expr 1 hi).code.length + 1) 0 b 1
-        (forSchranke lo hi)).2 body hrs
-    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-    rw [hr]
-    rw [schleifenRestZeilen_kopf_laenge]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+        (forSchranke lo hi)).2
+      cases hrs : bracedRestProfil oracle (pc + head.length) back body with
+      | none =>
+        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind,
+          Option.bind_none, Option.map_none]
+      | some rs =>
+        have hlen := bracedRestProfil_laenge_map oracle (pc + head.length) back body
+        rw [hrs] at hlen
+        have hrl := Option.some.inj hlen
+        simp only [stmtRestProfil, hb, head, back, hrs, Option.bind_eq_bind,
+          Option.bind_some, Option.pure_def, Option.map_some]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        rw [hrl]
+        rw [schleifenRestZeilen_kopf_laenge]
+        simp only [stmt, block, bracedBlock, variantArms, MatchCode.body,
+          Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+          List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+          Nat.add_zero, Nat.zero_add]
   case ite =>
     rename_i condition yes no
-    simp only [stmtRestProfil] at h
-    obtain ⟨noCost, hnoCost, h⟩ := option_bind_some_exists h
-    obtain ⟨yesRows, hyesRows, h⟩ := option_bind_some_exists h
-    obtain ⟨noRows, hnoRows, h⟩ := option_bind_some_exists h
-    obtain ⟨yesCost, hyesCost, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    have hyr := bracedRestProfil_laenge oracle
-      (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes hyesRows
-    have hnr := bracedRestProfil_laenge oracle
-      (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no hnoRows
-    simp only [List.length_append, kostenRestZeile_vor_laenge, List.length_cons, List.length_nil, Nat.add_zero]
-    rw [hyr, hnr]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+    cases hy : bracedRestProfil oracle (pc + (expr 0 condition).code.length + 1)
+        (tail.zahle 1) yes with
+    | none =>
+      simp only [stmtRestProfil, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | some yesRows =>
+      cases hn : bracedRestProfil oracle
+          (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no with
+      | none =>
+        simp only [stmtRestProfil, hy, hn, Option.bind_eq_bind,
+          Option.bind_none, Option.map_none]
+      | some noRows =>
+        cases hyes : schaetzeBracedBlock oracle yes with
+        | none =>
+          simp only [stmtRestProfil, hy, hn, hyes, Option.bind_eq_bind,
+            Option.bind_none, Option.map_none]
+        | some yesCost =>
+          cases hno : schaetzeBracedBlock oracle no with
+          | none =>
+            simp only [stmtRestProfil, hy, hn, hyes, hno, Option.bind_eq_bind,
+              Option.bind_none, Option.map_none]
+          | some noCost =>
+            have hylen := bracedRestProfil_laenge_map oracle
+              (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes
+            rw [hy] at hylen
+            have hyr := Option.some.inj hylen
+            have hnlen := bracedRestProfil_laenge_map oracle
+              (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no
+            rw [hn] at hnlen
+            have hnr := Option.some.inj hnlen
+            simp only [stmtRestProfil, hy, hn, hyes, hno, Option.bind_eq_bind,
+              Option.bind_some, Option.pure_def, Option.map_some]
+            simp only [List.length_append, kostenRestZeile_vor_laenge,
+              List.length_cons, List.length_nil, Nat.add_zero]
+            rw [hyr, hnr]
+            simp only [stmt, block, bracedBlock, variantArms, MatchCode.body,
+              Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+              List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+              Nat.add_zero, Nat.zero_add]
   case variantMatch =>
     rename_i matchName labels payloads value arms
-    simp only [stmtRestProfil] at h
-    obtain ⟨armsCost, hArmCost, h⟩ := option_bind_some_exists h
-    obtain ⟨rowsArms, hRowsArms, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    have hr := armsRestProfil_laenge oracle
-      (pc + (expr 0 value).code.length + 1) tail arms hRowsArms
-    simp only [List.length_append, kostenRestZeile_vor_laenge]
-    rw [hr]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+    cases ha : armsRestProfil oracle (pc + (expr 0 value).code.length + 1) tail arms with
+    | none =>
+      simp only [stmtRestProfil, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | some rowsArms =>
+      have halen := armsRestProfil_laenge_map oracle
+        (pc + (expr 0 value).code.length + 1) tail arms
+      rw [ha] at halen
+      have har := Option.some.inj halen
+      cases hac : schaetzeArme oracle arms with
+      | none =>
+        simp only [stmtRestProfil, ha, hac, Option.bind_eq_bind,
+          Option.bind_none, Option.map_none]
+      | some armsCost =>
+        simp only [stmtRestProfil, ha, hac, Option.bind_eq_bind,
+          Option.bind_some, Option.pure_def, Option.map_some]
+        simp only [List.length_append, kostenRestZeile_vor_laenge]
+        rw [har]
+        simp only [stmt, block, bracedBlock, variantArms, MatchCode.body,
+          Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+          List.length_append, List.length_cons, List.length_nil, List.length_singleton,
+          Nat.add_zero, Nat.zero_add]
   case letValue =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case assignVar =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case ret =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case retVoid =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letMutable =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case directCall =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case bindDirect =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case tupleBind =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case assignField =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letMutableValue =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letOption =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case retOption =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case letRegion =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case forever =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil]
+    rw [option_map_bind_map, option_map_bind_map]
+    apply option_map_eq_of_forall
+    intro cost
+    simp only [Option.map_some, kostenRestZeile_vor_laenge]
   case access =>
-    simp only [stmtRestProfil] at h
-    obtain ⟨_, _, hrows⟩ := option_bind_some_exists h
-    have erow := Option.some.inj hrows
-    subst rows
-    rw [kostenRestZeile_vor_laenge]
+    simp only [stmtRestProfil, Option.map_bind, Option.map_pure, kostenRestZeile_vor_laenge]
 
-termination_by profilGroesseStmt s
-decreasing_by simp_all
-
-theorem blockRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
-    (tail : KostenRestZeile) (b : Block result before after) {rows : List KostenRestZeile}
-    (h : blockRestProfil oracle pc tail b = some rows) :
-    rows.length = (block b).code.length := by
+theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (b : Block result before after) :
+    (blockRestProfil oracle pc tail b).map List.length =
+      (blockRestProfil oracle pc tail b).map (fun _ => (block b).code.length) := by
   cases b
-  case done =>
-    simp only [blockRestProfil, block, Fragment.leer, List.length_nil] at h
-    cases h
-    rfl
+  case done => rfl
   case step =>
     rename_i first rest
-    simp only [blockRestProfil] at h
-    obtain ⟨cost, hc, h⟩ := option_bind_some_exists h
-    obtain ⟨left, hleft, h⟩ := option_bind_some_exists h
-    obtain ⟨right, hright, hrows⟩ := option_bind_some_exists h
-    simp only [Option.pure_def] at hrows
-    have erow := Option.some.inj hrows
-    subst rows
-    have hrl := stmtRestProfil_laenge oracle pc (tail.zahle cost) first hleft
-    have hrr := blockRestProfil_laenge oracle (pc + left.length) tail rest hright
-    simp only [List.length_append]
-    rw [hrl, hrr]
-    simp only [block, Fragment.anhaengen, List.length_append]
+    cases hc : schaetzeBlock oracle rest with
+    | none => simp only [blockRestProfil, hc, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+    | some c =>
+      cases hl : stmtRestProfil oracle pc (tail.zahle c) first with
+      | none =>
+        simp only [blockRestProfil, hc, hl, Option.bind_eq_bind, Option.bind_none, Option.map_none]
+      | some left =>
+        cases hrst : blockRestProfil oracle (pc + left.length) tail rest with
+        | none =>
+          simp only [blockRestProfil, hc, hl, hrst, Option.bind_eq_bind,
+            Option.bind_none, Option.map_none]
+        | some right =>
+          have hllen := stmtRestProfil_laenge_map oracle pc (tail.zahle c) first
+          rw [hl] at hllen
+          have hrl := Option.some.inj hllen
+          have hrstlen := blockRestProfil_laenge_map oracle (pc + left.length) tail rest
+          rw [hrst] at hrstlen
+          have hrr := Option.some.inj hrstlen
+          simp only [blockRestProfil, hc, hl, hrst, Option.bind_eq_bind, Option.bind_some,
+            Option.pure_def, Option.map_some]
+          simp only [List.length_append]
+          rw [hrl, hrr]
+          simp only [block, Fragment.anhaengen, List.length_append]
 
-termination_by profilGroesseBlock b
-decreasing_by simp_all
-
-theorem bracedRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
-    (tail : KostenRestZeile) (b : BracedBlock result before) {rows : List KostenRestZeile}
-    (h : bracedRestProfil oracle pc tail b = some rows) :
-    rows.length = (bracedBlock b).code.length := by
+theorem bracedRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (b : BracedBlock result before) :
+    (bracedRestProfil oracle pc tail b).map List.length =
+      (bracedRestProfil oracle pc tail b).map (fun _ => (bracedBlock b).code.length) := by
   cases b
   case braces =>
     rename_i body
-    simp only [bracedRestProfil] at h
-    obtain ⟨inside, hinside, hrows⟩ := option_bind_some_exists h
-    simp only [Option.pure_def] at hrows
-    have erow := Option.some.inj hrows
-    subst rows
-    have hr := blockRestProfil_laenge oracle pc (tail.zahle 1) body hinside
-    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-    rw [hr]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+    cases hb : blockRestProfil oracle pc (tail.zahle 1) body with
+    | none => simp only [bracedRestProfil, Option.map_bind, Option.map_none]
+    | some inside =>
+      have hlen := blockRestProfil_laenge_map oracle pc (tail.zahle 1) body
+      rw [hb] at hlen
+      have hr := Option.some.inj hlen
+      simp only [bracedRestProfil, hb, Option.bind_eq_bind, Option.bind_some,
+        Option.pure_def, Option.map_some]
+      simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+      rw [hr]
+      simp only [bracedBlock, Fragment.anhaengen, Fragment.einzel,
+        List.length_append, List.length_singleton]
 
-termination_by profilGroesseBraced b
-decreasing_by simp_all
-
-theorem armsRestProfil_laenge (oracle : Identifier → Nat → Option Nat) (pc : Nat)
-    (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads)
-    {rows : List KostenRestZeile} (h : armsRestProfil oracle pc tail arms = some rows) :
-    rows.length = (variantArms arms).body.code.length := by
+theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
+    (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads) :
+    (armsRestProfil oracle pc tail arms).map List.length =
+      (armsRestProfil oracle pc tail arms).map (fun _ => (variantArms arms).body.code.length) := by
   cases arms
-  case done =>
-    simp only [armsRestProfil, variantArms, MatchCode.body, Fragment.leer, List.length_nil] at h
-    cases h
-    rfl
+  case done => rfl
   case nullary =>
     rename_i label valid body rest
-    simp only [armsRestProfil] at h
-    obtain ⟨rs, hrs, h⟩ := option_bind_some_exists h
-    obtain ⟨tailRows, htail, hrows⟩ := option_bind_some_exists h
-    simp only [Option.pure_def] at hrows
-    have erow := Option.some.inj hrows
-    subst rows
-    have hbr := bracedRestProfil_laenge oracle pc (tail.zahle 1) body hrs
-    have hrr := armsRestProfil_laenge oracle (pc + rs.length + 1) tail rest htail
-    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-    rw [hbr, hrr]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+    cases hb : bracedRestProfil oracle pc (tail.zahle 1) body with
+    | none => simp only [armsRestProfil, Option.map_bind, Option.map_none]
+    | some rs =>
+      have hblen := bracedRestProfil_laenge_map oracle pc (tail.zahle 1) body
+      rw [hb] at hblen
+      have hr := Option.some.inj hblen
+      cases hrst : armsRestProfil oracle (pc + rs.length + 1) tail rest with
+      | none => simp only [armsRestProfil, hb, Option.map_bind, Option.map_none]
+      | some tailRows =>
+        have hrstlen := armsRestProfil_laenge_map oracle (pc + rs.length + 1) tail rest
+        rw [hrst] at hrstlen
+        have hrr := Option.some.inj hrstlen
+        simp only [armsRestProfil, hb, hrst, Option.bind_eq_bind, Option.bind_some,
+          Option.pure_def, Option.map_some]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        rw [hr, hrr]
+        simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
+          Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
+          List.length_singleton, Nat.zero_add]
   case payload =>
     rename_i label binder ordinary body rest
-    simp only [armsRestProfil] at h
-    obtain ⟨rs, hrs, h⟩ := option_bind_some_exists h
-    obtain ⟨tailRows, htail, hrows⟩ := option_bind_some_exists h
-    simp only [Option.pure_def] at hrows
-    have erow := Option.some.inj hrows
-    subst rows
-    have hbr := bracedRestProfil_laenge oracle pc (tail.zahle 2) body hrs
-    have hrr := armsRestProfil_laenge oracle (pc + rs.length + 2) tail rest htail
-    simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-    rw [hbr, hrr]
-    simp only [stmt, block, bracedBlock, variantArms, MatchCode.body, MatchCode.prepend,
-      Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-      List.length_append, List.length_cons, List.length_nil, List.length_singleton,
-      Nat.add_zero, Nat.zero_add]
+    cases hb : bracedRestProfil oracle pc (tail.zahle 2) body with
+    | none => simp only [armsRestProfil, Option.map_bind, Option.map_none]
+    | some rs =>
+      have hblen := bracedRestProfil_laenge_map oracle pc (tail.zahle 2) body
+      rw [hb] at hblen
+      have hr := Option.some.inj hblen
+      cases hrst : armsRestProfil oracle (pc + rs.length + 2) tail rest with
+      | none => simp only [armsRestProfil, hb, Option.map_bind, Option.map_none]
+      | some tailRows =>
+        have hrstlen := armsRestProfil_laenge_map oracle (pc + rs.length + 2) tail rest
+        rw [hrst] at hrstlen
+        have hrr := Option.some.inj hrstlen
+        simp only [armsRestProfil, hb, hrst, Option.bind_eq_bind, Option.bind_some,
+          Option.pure_def, Option.map_some]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        rw [hr, hrr]
+        simp only [variantArms, MatchCode.body, Fragment.leer, Fragment.einzel,
+          Fragment.anhaengen, MatchCode.prepend, List.length_append, List.length_nil,
+          List.length_singleton, Nat.zero_add]
+        omega
   case wildcard =>
     rename_i body nonempty shape
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
-      bracedRestProfil_laenge oracle pc tail body h
-
-termination_by profilGroesseArms arms
-decreasing_by simp_all
+      bracedRestProfil_laenge_map oracle pc tail body
 
 end
 
