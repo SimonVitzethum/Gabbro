@@ -30,6 +30,9 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEn
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
+public import Core.Katalog.Rows.Form
+public import Core.Katalog.Rows.Beispiel
+public import Core.Katalog.Rows.Aussage
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
