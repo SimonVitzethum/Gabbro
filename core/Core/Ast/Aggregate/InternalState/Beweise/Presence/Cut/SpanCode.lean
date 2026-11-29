@@ -10,6 +10,7 @@
 module
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SpanElaborierung
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.ZielAusserhalbSpannen
 import Init.Omega
 
 @[expose] public section
@@ -262,5 +263,19 @@ theorem spanProgramm_code (u : Ast.Unit) :
   simp only [spanProgramm, programm, CutFragment.code_anhaengen, CutFragment.einzel,
     Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code, List.append_assoc]
   rw [spanUnitBody_code u.2]
+
+/-- The inner-case jump bound stated over the real elaborated program code: a
+    jump emitted inside a span of the program's code stays inside that span. -/
+theorem exprSpans_zielBleibtInSpanne_programm (u : Ast.Unit) :
+    ∀ pair ∈ exprSpans u, ∀ (i : Nat) (cmd : Befehl) (t : Nat),
+      (programm u).code[i]? = some cmd →
+      t ∈ schnittSprungZiele cmd i →
+      pair.1 ≤ i ∧ i < pair.2 →
+      pair.1 ≤ t ∧ t ≤ pair.2 := by
+  intro pair hp i cmd t lookup ht hinside
+  apply exprSpans_zielBleibtInSpanne u pair hp i cmd t
+  · simpa only [spanProgramm_code] using lookup
+  · exact ht
+  · exact hinside
 
 end Gabbro.Core.Ast.InternalState
