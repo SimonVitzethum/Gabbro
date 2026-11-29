@@ -126,11 +126,14 @@ theorem funktionEintritt_zeile_ist_tabelle_ohneMass
             simp only [befehlKosten, Wirkungsklasse.kostenZeile_kosten]
             omega
           by_cases zeroProlog : prolog = 0
-          · subst prolog
+          · have prologLenZero : (measurePrologue kern.mass).code.length = 0 := by
+              simpa only [prolog] using zeroProlog
+            rw [prologLenZero, Nat.add_zero] at hrows
             have firstBody := bracedRestProfil_ersteZeile oracle (tabelle_oracleGut_ohneMass innerTable)
-              (pc + 0) returnRow kern.koerper.2.2 hrows hbody
+              pc returnRow kern.koerper.2.2 hrows hbody
             refine ⟨returnRow.zahle bodyCost, ?_, ?_⟩
-            · simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append]
+            · simp only [KostenRestZeile.vor, prologLenZero, List.range_zero, List.map_nil,
+                List.nil_append]
               rw [List.getElem?_map, firstBody]
               rfl
             · simp only [returnRow, KostenRestZeile.zahle, KostenRestZeile.wert,
@@ -169,6 +172,8 @@ theorem kostenRestAmOrt_eintritt_ist_tabelle_ohneMass
     funktionEintritt_zeile_ist_tabelle_ohneMass u positive name found computed innerEq
       (by simpa only [Nat.zero_add] using funProfile) lookup counts
   refine ⟨pre.length, ?_⟩
+  have functionNonempty : 0 < functionRows.length :=
+    (List.getElem?_eq_some_iff.mp atRow).1
   have declSlot : declRows[pre.length]? = some (some ⟨some name, row⟩) := by
     rw [declRowsEq]
     change ((preRows ++ List.map (Option.map (KostenRestOrt.mk (some name))) functionRows) ++
