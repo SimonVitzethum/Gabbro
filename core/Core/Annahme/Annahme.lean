@@ -421,7 +421,7 @@ theorem stale_nicht_aussen_gueltig : ¬ AussenGueltig staleEinheit := by
       ⟨fun _ => true, fun _ => 0⟩ (fun _ => ()) (.leer (fun _ => 0))
   let run : HwLauf :=
     ⟨fun _ => ⟨some 0, fun _ => false, [], fun _ => false, false, false, 0⟩,
-      ⟨fun _ _ => AussenSicht.leer, fun _ _ _ => .warten, fun _ _ _ _ => none⟩⟩
+      ⟨fun _ _ => AussenSicht.leer, fun _ _ _ => .warten, fun _ _ _ _ => none, fun _ => none⟩⟩
   let plan : SchrittPlan Unit Unit Unit Unit :=
     ⟨.frage staleFrage, [], [], fun _ => false, fun _ => .na, fun _ => ()⟩
   let ev := s.stelleFrage 0 c staleFrage

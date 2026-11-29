@@ -168,11 +168,6 @@ structure ShootdownAck where
   site : Nat
   token : Zuruecknahme
 
-structure IoAttachment where
-  group : IommuGroup
-  domain : Nat
-  ats : Bool
-
 structure MemFrame where
   pc : Nat := 0
   regions : List (Option MemRegion) := []

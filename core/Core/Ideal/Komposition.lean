@@ -1,7 +1,7 @@
 module
 
 public import Core.Ideal.Eigenschaften
-public import Core.Maschine.Protokoll
+public import Core.Maschine.Schritte.Protokoll
 public import Core.Maschine.Start
 
 @[expose] public section
