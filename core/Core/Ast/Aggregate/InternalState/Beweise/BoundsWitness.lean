@@ -9,6 +9,7 @@ module
 public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
 public import Core.Ziel.Korrektheit.Waechter.WaechterRahmen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenLauf
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
@@ -78,7 +79,8 @@ theorem boundsBootLokale (kern : Option Nat) (platform : Plattform) (regions : L
     ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
       (fragment Ast.Category.unit boundsUnit).eintritte kern platform regions).lokal c).lokale.length =
       boundsUnit.1.length := by
-  change (List.map anfangswert (fragment Ast.Category.unit boundsUnit).eingang).length = boundsUnit.1.length
+  change (List.map (fun binding => anfangswert binding.type)
+    (fragment Ast.Category.unit boundsUnit).eingang).length = boundsUnit.1.length
   rw [List.length_map]
   rfl
 
@@ -105,11 +107,11 @@ theorem boundsLokale (platform : Plattform)
       intro c
       rw [hρ.2.2.2.1]
       change ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
-        (fragment Ast.Category.unit boundsUnit).eintritte ρ.start.assignment 0 platform
+        (fragment Ast.Category.unit boundsUnit).eintritte (ρ.start.assignment 0) platform
         ρ.start.regions).lokal c).lokale.length =
         boundsUnit.1.length +
           boundsBinds ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
-            (fragment Ast.Category.unit boundsUnit).eintritte ρ.start.assignment 0 platform
+            (fragment Ast.Category.unit boundsUnit).eintritte (ρ.start.assignment 0) platform
             ρ.start.regions).lokal c).pc
       rw [boundsBootLokale, boundsBootPc, boundsBinds]
   | succ t ih =>
@@ -135,12 +137,14 @@ theorem boundsLokale (platform : Plattform)
                   first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
               obtain ⟨planEq, uEq⟩ :=
                 (b.ideal_privat hbPriv c0 (ρ.zeit.zustand t) () [plan] u).1 ideal
-              injection planEq with hplan
-              subst plan
+              have hplanEq : plan = b.plan ((ρ.zeit.zustand t).lokal c0) 0 := by
+                injection planEq with h
+                exact h
               obtain ⟨_, _, _, v, foi, _, heq⟩ := haus
-              have still : plan.aktion.Still :=
+              rw [hplanEq] at foi
+              have hstill : (b.plan ((ρ.zeit.zustand t).lokal c0) 0).aktion.Still :=
                 (b.privat_still_leer hbPriv ((ρ.zeit.zustand t).lokal c0)).1
-              obtain ⟨_, _, lokalEq, _⟩ := foi.still_erhaelt still
+              obtain ⟨_, _, lokalEq, _⟩ := foi.still_erhaelt hstill
               rw [heq]
               by_cases hc : c = c0
               · subst c
@@ -151,7 +155,7 @@ theorem boundsLokale (platform : Plattform)
                 have hlt : ((ρ.zeit.zustand t).lokal c0).pc < 6 :=
                   (List.getElem?_eq_some_iff.mp hget).1
                 interval_cases hpc : ((ρ.zeit.zustand t).lokal c0).pc <;>
-                  simp only [List.getElem?_cons_zero, List.getElem?_cons_cons] at hget
+                  simp only [List.getElem?_cons_zero, List.getElem?_cons_succ] at hget
                 all_goals
                   cases hget
                   rw [ih c0]
