@@ -47,11 +47,15 @@ theorem findeKern_check_imProlog {u : Ast.Unit} {name : Identifier}
   have pcEq : pc = pre.length + 1 + exprLen := by
     dsimp only [pc, exprLen]
     simp only [List.length_append, List.length_singleton]
+  have prologLen : (measurePrologue (some m)).code.length = exprLen + 1 := by
+    dsimp only [exprLen]
+    rw [measurePrologCode]
+    simp only [List.length_append, List.length_singleton]
   refine ⟨pc, ?_, ?_⟩
   · refine ⟨pre, post, header, layout, ?_, ?_⟩
     · rw [pcEq]
       omega
-    · rw [measurePrologCode, pcEq]
+    · rw [pcEq, prologLen]
       simp only [List.length_append, List.length_singleton]
       omega
   · rw [layout, pcEq]
@@ -64,7 +68,8 @@ theorem findeKern_check_imProlog {u : Ast.Unit} {name : Identifier}
     have idx : pre.length + 1 + exprLen - (pre ++ [header]).length = exprLen := by
       simp only [List.length_append, List.length_singleton]
       omega
-    rw [idx, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
+    rw [idx, measurePrologCode]
+    rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
     rfl
 
 /-- The strong invariant yields the placement condition once each reached
