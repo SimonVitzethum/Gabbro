@@ -98,10 +98,12 @@ theorem rufSichtGleich (β : Beschriftung) (r₁ r₂ : Rahmen) (name : Identifi
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).platform) h
   have hEnv : r₁.environment = r₂.environment := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).environment) h
+  have hJournal : r₁.ausgaben = r₂.ausgaben := by
+    simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).ausgaben) h
   have hRueck := sicht_rueckgabe_gleich (β := β) h
   unfold Rahmen.ruf
   simp only [← hpc', ← hTemp, ← hLok, ← hFun, ← hGlob, ← hZa, ← hOb, ← hFunk, ← hMass,
-    ← hFort, ← hStopp, ← hArr, ← hPlat, ← hEnv]
+    ← hFort, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hJournal]
   cases hfind : Funktion.finde r₁.funktionen name with
   | none =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
@@ -177,6 +179,8 @@ theorem starteSicht : StarteSichtAussage := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).platform) h
   have hEnv : r₁.environment = r₂.environment := by
     simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).environment) h
+  have hJournal : r₁.ausgaben = r₂.ausgaben := by
+    simpa only [Rahmen.sicht] using congrArg (fun r : Rahmen => (r.sicht β).ausgaben) h
   have hRueck := sicht_rueckgabe_gleich (β := β) h
   by_cases hnd : ¬ (r₁.funktionen.map (fun f => f.name.val)).Nodup
   · have hnd₂ : ¬ (r₂.funktionen.map (fun f => f.name.val)).Nodup := by
@@ -238,7 +242,7 @@ theorem starteSicht : StarteSichtAussage := by
                   · rfl
                   · unfold Rahmen.sicht
                     rw [← hpc', ← hTemp, ← hRueck, ← hFun, ← hGlob, ← hFort, ← hZa, ← hOb,
-                      ← hFunk, ← hMass, ← hStopp, ← hArr, ← hPlat, ← hEnv]
+                      ← hFunk, ← hMass, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hJournal]
                 · by_cases hready :
                     target.parameter.all (· == .ownedRegion) &&
                       target.parameter.length ≤ r₁.arrivalRegions.length
@@ -268,7 +272,7 @@ theorem starteSicht : StarteSichtAussage := by
                     · rfl
                     · unfold Rahmen.sicht
                       rw [← hpc', ← hRueck, ← hFun, ← hGlob, ← hFort, ← hZa, ← hOb, ← hFunk,
-                        ← hMass, ← hStopp, ← hArr, ← hPlat, ← hEnv]
+                        ← hMass, ← hStopp, ← hArr, ← hPlat, ← hEnv, ← hJournal]
                   · have hreadyf :
                         (target.parameter.all (· == .ownedRegion) &&
                           target.parameter.length ≤ r₁.arrivalRegions.length) = false :=

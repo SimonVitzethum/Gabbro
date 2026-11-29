@@ -193,6 +193,25 @@ theorem forever (label : Option Identifier)
   | letOption mutable _ _ _ _ _ _ => cases mutable <;> deny_statement eq
   | _ => deny_statement eq
 
+theorem emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
+    (other : StmtReads result scope
+      (keyword "emit" :: .natural channel :: comma :: .word value.binding.name.val :: semicolon :: rest) b suffix) :
+    (⟨scope, .emit channel value visible⟩ : Statement result scope) = b ∧ rest = suffix := by
+  generalize eq : (keyword "emit" :: Token.natural channel :: comma ::
+    .word value.binding.name.val :: semicolon :: rest) = tokens at other
+  cases other with
+  | emit otherChannel otherValue otherVisible =>
+    have channelEq := Token.natural.inj (List.cons.inj (List.cons.inj eq).2).1
+    have tail := (List.cons.inj (List.cons.inj (List.cons.inj eq).2).2).2
+    have sameValue := Local.visible_unique value otherValue visible otherVisible
+      (Token.word.inj (List.cons.inj tail).1)
+    cases channelEq
+    cases sameValue
+    exact ⟨rfl, (List.cons.inj (List.cons.inj tail).2).2⟩
+  | directCall callRead => cases callRead; deny_statement eq
+  | letOption mutable _ _ _ _ _ _ => cases mutable <;> deny_statement eq
+  | _ => deny_statement eq
+
 theorem access (accessRead : AccessReads scope input ⟨after, form⟩ rest)
     (accessDet : ∀ {b suffix}, AccessReads scope input b suffix →
       (⟨after, form⟩ : AccessStatement scope) = b ∧ rest = suffix)

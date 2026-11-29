@@ -1,7 +1,7 @@
 /-
   THE ACCESS-FRAGMENT NONINTERFERENCE LEG from the run-level access coupling and the liveness of the
   memory model. The family dispatch uses `KlassenRein`: a form at the head of a step in an accepted
-  fragment is frame-only or an access instruction, so `stummer_schritt_koppelt` and the proved
+  fragment is frame-only or an access instruction, so `rahmenschritt_koppelt` and the proved
   concrete-form packet `Beobachtung.zugriffFormNI` cover all cases. The remaining premise is the
   proved liveness of every access form.
 -/
@@ -29,7 +29,7 @@ theorem zugriffNIFragmentAusTeilen
   · intro f fluss h₁ h₂ ρ₁ ρ₂ vergleich predictor t c w spur vor zustand kopf tick kopplung
     have fmem : f ∈ p.code := Ast.Semantik.kopf_mem (code := p.code) kopf
     rcases klassenrein f fmem with hpriv | ⟨z, hz⟩
-    · exact stummer_schritt_koppelt vergleich zustand kopf tick
+    · exact rahmenschritt_koppelt vergleich zustand kopf tick
         (antwortNI p plattform h₂ ρ₂ vergleich.rechts t · ·) hpriv fluss kopplung
     · subst f
       exact zugriff p plattform z fluss vergleich predictor t c w spur vor
