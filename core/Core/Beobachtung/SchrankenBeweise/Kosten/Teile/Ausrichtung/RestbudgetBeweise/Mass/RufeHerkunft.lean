@@ -223,21 +223,21 @@ private theorem stmt_rufe_herkunft {result before after}
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .assignVar ref _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .ret _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .ite condition yes no => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff, List.mem_append]
@@ -248,7 +248,7 @@ private theorem stmt_rufe_herkunft {result before after}
             (braced_rufe_herkunft yes)
         | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
             (braced_rufe_herkunft no)
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .retVoid _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel, Stmt.callSites]
       apply RufeAusQuelle.einfach
@@ -259,7 +259,7 @@ private theorem stmt_rufe_herkunft {result before after}
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .directCall call => by
       simpa only [stmt, Fragment.mitScope_code, Stmt.callSites] using
         call_rufe_herkunft call none .discard
@@ -273,7 +273,7 @@ private theorem stmt_rufe_herkunft {result before after}
       all_goals first
         | exact ausdruck_keinRufe _ _ _
         | exact braced_rufe_herkunft body
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .forRange name _ lo hi _ _ body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
@@ -281,28 +281,28 @@ private theorem stmt_rufe_herkunft {result before after}
       all_goals first
         | exact ausdruck_keinRufe _ _ _
         | exact braced_rufe_herkunft body
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .assignField _ _ _ _ _ _ value _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .letMutableValue _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact ausdruck_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .variantMatch value arms => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
@@ -310,21 +310,21 @@ private theorem stmt_rufe_herkunft {result before after}
       all_goals first
         | exact ausdruck_keinRufe _ _ _
         | exact arms_rufe_herkunft arms
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .letOption _ _ _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact option_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .retOption _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
       repeat' constructor
       all_goals first
         | exact option_keinRufe _ _ _
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .letRegion _ _ _ _ _ _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel, Stmt.callSites]
       apply RufeAusQuelle.einfach
@@ -335,7 +335,7 @@ private theorem stmt_rufe_herkunft {result before after}
       repeat' constructor
       all_goals first
         | exact braced_rufe_herkunft body
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .access form => by
       simpa only [stmt, Fragment.mitScope_code, Stmt.callSites] using access_keinRufe form []
   | .emit _ _ _ => by
@@ -370,7 +370,7 @@ private theorem braced_rufe_herkunft {result before}
       repeat' constructor
       all_goals first
         | exact block_rufe_herkunft body
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
 
 private theorem arms_rufe_herkunft {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
@@ -386,7 +386,7 @@ private theorem arms_rufe_herkunft {result scope allowed labels payloads}
             (braced_rufe_herkunft body)
         | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
             (arms_rufe_herkunft rest)
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .payload _ _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, VariantArms.callSites, RufeAusQuelle.append_iff]
@@ -396,7 +396,7 @@ private theorem arms_rufe_herkunft {result scope allowed labels payloads}
             (braced_rufe_herkunft body)
         | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
             (arms_rufe_herkunft rest)
-        | (apply RufeAusQuelle.einfach; intro n a bi h; cases h)
+        | (exact RufeAusQuelle.einfach (by intro n a bi h; cases h))
   | .wildcard body _ _ => by
       simpa only [variantArms, VariantArms.callSites] using braced_rufe_herkunft body
 termination_by structural tree
