@@ -1,0 +1,143 @@
+/-
+  File:      core/Core/Ast/Aggregate/InternalState/Beweise/BoundsWitness.lean
+  Subject:   a concrete source unit whose elaborated code reaches a local read,
+             the static facts that discharge its numeric check, and the
+             all-cuts frame invariant needed for the fact-description obligation.
+-/
+module
+
+public import Core.Ast.Aggregate.InternalState.StaticCheck
+public import Core.Ziel.Korrektheit.NichtAkzeptierteEinheit
+public import Core.Ziel.Korrektheit.Waechter.WaechterRahmen
+import Init.Omega
+import Mathlib.Tactic.IntervalCases
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.InternalState
+
+open Semantik Maschine Katalog
+open Gabbro.Core.Ziel.Korrektheit
+
+/-- The witness local name. -/
+def boundsName : Identifier :=
+  keywordName 'x' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
+
+theorem boundsName_ordinary : ordinaryLocal boundsName :=
+  (directName_of_singleton (name := boundsName) rfl).1
+
+/-- A unit with two constants: the second reads the first through a local slot.
+    Its only numeric instruction is a `.lesen`, whose operand depends on the
+    frame's local count and is therefore present at every head. -/
+def boundsUnit : Ast.Unit :=
+  let written : WrittenType := .integer false 8 (some (0, 0))
+  let valid : written.valid [] := by
+    change 1 ≤ 8 ∧ 8 ≤ 64 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 0 ∧ (0 : Int) ≤ 255
+    omega
+  let scope : Scope := [⟨boundsName, .int 0 0, false, true, false⟩]
+  let ref : Local scope (.int 0 0) := .here
+  let value : Expr scope (.int 0 0) := .variable ref ⟨trivial, trivial⟩ boundsName_ordinary
+  ⟨scope ++ [⟨boundsName, .int 0 0, false, true, false⟩],
+    .step (.constant boundsName boundsName_ordinary written valid
+      (.lit 0) (by trivial) ⟨le_rfl, le_rfl⟩)
+    (.step (.constant boundsName boundsName_ordinary written valid
+      value (by trivial) ⟨le_rfl, le_rfl⟩) .done)⟩
+
+/-- The code the witness unit elaborates to. -/
+abbrev boundsCode : List Befehl := (fragment Ast.Category.unit boundsUnit).code
+
+theorem boundsUnit_code :
+    boundsCode =
+      [.literal 0 0, .bindeWert 0 (.int 0 0) true, .lesen 1 0,
+        .bindeWert 0 (.int 0 0) true, .starte mainName, .ende] := by
+  rfl
+
+/-- The number of local bindings pushed before a position of the witness code. -/
+def boundsBinds (pc : Nat) : Nat :=
+  if pc ≤ 1 then 0 else if pc ≤ 3 then 1 else 2
+
+/-- The static facts: one index fact at the single numeric instruction. -/
+def boundsFacts (pc : Nat) : Option (List NumericFact) :=
+  if pc = 2 then
+    some [.index (Interval.point 0) (Interval.point (boundsUnit.1.length + 1))]
+  else none
+
+/-- The static check accepts the witness fragment. -/
+theorem boundsCheck : checkNumericFragment (fragment Ast.Category.unit boundsUnit) boundsFacts = true := by
+  rw [boundsUnit_code]
+  rfl
+
+/-- Every frame at every ideal cut has the local count determined by its position.
+    All instructions of the witness are private; external and interrupt steps leave
+    the local map unchanged and a crash resets it to the boot frame. -/
+theorem boundsLokale (platform : Plattform)
+    (ρ : I.Lauf ((fragment Ast.Category.unit boundsUnit).einheit platform))
+    (hρ : I.Laeufe ((fragment Ast.Category.unit boundsUnit).einheit platform) ρ) :
+    ∀ t c, ((ρ.zeit.zustand t).lokal c).lokale.length =
+      boundsUnit.1.length + boundsBinds ((ρ.zeit.zustand t).lokal c).pc := by
+  intro t
+  induction t with
+  | zero =>
+      intro c
+      rw [hρ.2.2.2.1]
+      rfl
+  | succ t ih =>
+      intro c
+      cases htakt : ρ.zeit.takt t with
+      | wartet label eq =>
+          have heq := (ρ.zeit.wartet label).1
+          rw [heq]
+          exact ih c
+      | schritt label step =>
+          cases step with
+          | kontext hkb hber hreg haus =>
+              rename_i u plan spur c0 w
+              obtain ⟨b, head, ideal⟩ := hreg
+              have hmem : b ∈ boundsCode := by
+                simpa only [boundsCode] using kopf_mem head
+              have hbPriv : b.Privat := by
+                rw [boundsUnit_code] at hmem
+                simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+                rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl <;>
+                  simp only [Befehl.Privat, Befehl.klasse]
+              obtain ⟨planEq, uEq⟩ :=
+                (b.ideal_privat hbPriv c0 (ρ.zeit.zustand t) () [plan] u).1 ideal
+              subst planEq
+              obtain ⟨_, _, _, v, foi, _, heq⟩ := haus
+              have still : plan.aktion.Still :=
+                (b.privat_still_leer hbPriv ((ρ.zeit.zustand t).lokal c0)).1
+              obtain ⟨_, lokalEq, _, _⟩ := foi.still_erhaelt still
+              rw [heq]
+              by_cases hc : c = c0
+              · subst c
+                rw [lokalEq, uEq]
+                have hget : boundsCode[((ρ.zeit.zustand t).lokal c0).pc]? = some b := by
+                  simpa only [boundsCode] using kopf_position head
+                rw [boundsUnit_code] at hget
+                have hlt : ((ρ.zeit.zustand t).lokal c0).pc < 6 :=
+                  (List.getElem?_eq_some_iff.mp hget).1
+                interval_cases hpc : ((ρ.zeit.zustand t).lokal c0).pc <;>
+                  simp only [List.getElem?_cons_zero, List.getElem?_cons_cons] at hget
+                all_goals
+                  cases hget
+                  rw [ih c0]
+                  simp only [boundsBinds]
+                  simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe,
+                    Function.update_self, Rahmen.halt, if_false]
+              · rw [lokalEq, uEq]
+                simp only [Befehl.nach, Function.update_of_ne hc]
+                exact ih c
+          | antwort _ h =>
+              obtain ⟨_, _, _, heqst⟩ := h
+              rw [heqst]
+              exact ih c
+          | interrupt _ h =>
+              obtain ⟨_, _, _, _, _, _, _, _, _, _, heqst⟩ := h
+              rw [heqst]
+              exact ih c
+          | absturz h =>
+              obtain ⟨_, hst⟩ := AbsturzSchritt.genau h
+              rw [hst]
+              rfl
+
+end Gabbro.Core.Ast.InternalState
