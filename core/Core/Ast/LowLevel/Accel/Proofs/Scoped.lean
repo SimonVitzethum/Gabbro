@@ -70,10 +70,13 @@ theorem scopedSwWideDirect {E Ort Wert : Type} (S : ScopedGraph E Ort Wert)
     (access : SyncScope) (a b : E)
     (h : scopeLe (commonScope (S.scope a) (S.scope b)) access) :
     S.scopedSw access a b ↔ S.project.sw a b := by
-  simp only [ScopedGraph.scopedSw, h, true_and]
+  simp only [ScopedGraph.scopedSw, h, true_and, and_true]
 
 theorem scopedSwWide : ScopedSwWideAussage := by
-  exact scopedSwWideDirect
+  change ∀ {E Ort Wert : Type} (S : ScopedGraph E Ort Wert) (access : SyncScope) (a b : E),
+    scopeLe (commonScope (S.scope a) (S.scope b)) access →
+      S.scopedSw access a b ↔ S.project.sw a b
+  exact fun {E Ort Wert} S access a b h => scopedSwWideDirect S access a b h
 
 /-- A scope narrower than the meet of the actors creates no synchronisation
     in either direction. -/
@@ -106,11 +109,11 @@ theorem scopedHbStep : ScopedHbStepAussage := by
   · intro h
     rcases h with hp | hs
     · exact Or.inl hp
-    · exact Or.inr ((scopedSwWide S access a b (hAll a b)).1 hs)
+    · exact Or.inr ((scopedSwWideDirect S access a b (hAll a b)).1 hs)
   · intro h
     rcases h with hp | hs
     · exact Or.inl hp
-    · exact Or.inr ((scopedSwWide S access a b (hAll a b)).2 hs)
+    · exact Or.inr ((scopedSwWideDirect S access a b (hAll a b)).2 hs)
 
 /-- Embedding: with a scope wide enough for every pair of events, scoped
     happens-before and the RC11 happens-before of the projected graph agree. -/
