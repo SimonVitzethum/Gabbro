@@ -14,13 +14,13 @@ namespace Gabbro.Core.Speicher
 
 open Gabbro.Core.Speicher.Graph
 
-inductive Zp2wEv where
+inductive a64Zp2wEv where
   | ix | iy | wx1 | wy2 | wy1 | wx2
   deriving DecidableEq, Repr
 
-open Zp2wEv
+open a64Zp2wEv
 
-def zp2wLab : Zp2wEv → Etikett Bool Nat
+def a64zp2wLab : a64Zp2wEv → Etikett Bool Nat
   | ix => ⟨.schreiben, false, .rlx, 0, 0⟩
   | iy => ⟨.schreiben, true, .rlx, 0, 0⟩
   | wx1 => ⟨.schreiben, false, .rlx, 0, 1⟩
@@ -28,18 +28,18 @@ def zp2wLab : Zp2wEv → Etikett Bool Nat
   | wy1 => ⟨.schreiben, true, .rlx, 0, 1⟩
   | wx2 => ⟨.schreiben, false, .rlx, 0, 2⟩
 
-abbrev zp2wPo (a b : Zp2wEv) : Prop :=
+abbrev a64zp2wPo (a b : a64Zp2wEv) : Prop :=
   (a = ix ∧ b ≠ ix) ∨ (a = iy ∧ b ≠ ix ∧ b ≠ iy) ∨
     (a = wx1 ∧ b = wy2) ∨ (a = wy1 ∧ b = wx2)
 
-abbrev zp2wMo (a b : Zp2wEv) : Prop :=
+abbrev a64zp2wMo (a b : a64Zp2wEv) : Prop :=
   (a = ix ∧ (b = wx2 ∨ b = wx1)) ∨ (a = wx2 ∧ b = wx1) ∨
     (a = iy ∧ (b = wy2 ∨ b = wy1)) ∨ (a = wy2 ∧ b = wy1)
 
-def zp2wGraph : Graph Zp2wEv Bool Nat :=
-  ⟨zp2wLab, zp2wPo, fun _ _ => False, zp2wMo⟩
+def a64zp2wGraph : Graph a64Zp2wEv Bool Nat :=
+  ⟨a64zp2wLab, a64zp2wPo, fun _ _ => False, a64zp2wMo⟩
 
-def zp2wZ : Zusatz Zp2wEv where
+def a64zp2wZ : a64Zusatz a64Zp2wEv where
   gleich a b :=
     ((a = ix ∨ a = iy ∨ a = wx1 ∨ a = wy2) ∧ (b = ix ∨ b = iy ∨ b = wx1 ∨ b = wy2)) ∨
       ((a = wy1 ∨ a = wx2) ∧ (b = wy1 ∨ b = wx2))
@@ -51,16 +51,16 @@ def zp2wZ : Zusatz Zp2wEv where
   dmbLese _ := False
   dmbSchreibe _ := False
 
-theorem zp2w_kein_rmw (u : Zp2wEv) : ¬ zp2wGraph.istRmw u := by
+theorem a64zp2w_kein_rmw (u : a64Zp2wEv) : ¬ a64zp2wGraph.istRmw u := by
   intro h
-  cases u <;> simp only [Graph.istRmw, zp2wGraph, zp2wLab, reduceCtorEq] at h
+  cases u <;> simp only [Graph.istRmw, a64zp2wGraph, a64zp2wLab, reduceCtorEq] at h
 
-theorem zp2w_wf : zp2wGraph.Wohlgeformt where
+theorem a64zp2w_wf : a64zp2wGraph.Wohlgeformt where
   po_trans := by
     intro a b c
-    show zp2wPo a b → zp2wPo b c → zp2wPo a c
+    show a64zp2wPo a b → a64zp2wPo b c → a64zp2wPo a c
     cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by intro a; show ¬ zp2wPo a a; cases a <;> decide
+  po_irrefl := by intro a; show ¬ a64zp2wPo a a; cases a <;> decide
   rf_schreibt := by intro w r h; exact False.elim h
   rf_liest := by intro w r h; exact False.elim h
   rf_ort := by intro w r h; exact False.elim h
@@ -69,37 +69,37 @@ theorem zp2w_wf : zp2wGraph.Wohlgeformt where
   mo_schreibt := by
     intro a b h
     revert h
-    show zp2wMo a b → zp2wGraph.schreibt a ∧ zp2wGraph.schreibt b
+    show a64zp2wMo a b → a64zp2wGraph.schreibt a ∧ a64zp2wGraph.schreibt b
     cases a <;> cases b <;>
-      simp only [zp2wMo, zp2wGraph, Graph.schreibt, zp2wLab, Art.schreibt] <;> decide
+      simp only [a64zp2wMo, a64zp2wGraph, Graph.schreibt, a64zp2wLab, Art.schreibt] <;> decide
   mo_ort := by
     intro a b h
     revert h
-    show zp2wMo a b → zp2wGraph.ort a = zp2wGraph.ort b
+    show a64zp2wMo a b → a64zp2wGraph.ort a = a64zp2wGraph.ort b
     cases a <;> cases b <;>
-      simp only [zp2wMo, zp2wGraph, Graph.ort, zp2wLab] <;> decide
+      simp only [a64zp2wMo, a64zp2wGraph, Graph.ort, a64zp2wLab] <;> decide
   mo_trans := by
     intro a b c
-    show zp2wMo a b → zp2wMo b c → zp2wMo a c
+    show a64zp2wMo a b → a64zp2wMo b c → a64zp2wMo a c
     cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by intro a; show ¬ zp2wMo a a; cases a <;> decide
+  mo_irrefl := by intro a; show ¬ a64zp2wMo a a; cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
-    show zp2wMo a b ∨ zp2wMo b a
+    show a64zp2wMo a b ∨ a64zp2wMo b a
     cases a <;> cases b <;>
       first
         | decide
         | exact False.elim ha
         | exact False.elim hb
         | exact absurd rfl hne
-        | (simp only [Graph.ort, zp2wGraph, zp2wLab, Bool.false_eq_true, Bool.true_eq_false] at ho; done)
+        | (simp only [Graph.ort, a64zp2wGraph, a64zp2wLab, Bool.false_eq_true, Bool.true_eq_false] at ho; done)
   rmw_nicht_na := by
     intro a h
-    exact False.elim ((zp2w_kein_rmw a) h)
+    exact False.elim ((a64zp2w_kein_rmw a) h)
 
-abbrev zp2wIntern (a b : Zp2wEv) : Prop := (zp2wPo a b ∧ (zp2wLab a).ort = (zp2wLab b).ort) ∨ zp2wMo a b
+abbrev a64zp2wIntern (a b : a64Zp2wEv) : Prop := (a64zp2wPo a b ∧ (a64zp2wLab a).ort = (a64zp2wLab b).ort) ∨ a64zp2wMo a b
 
-theorem zp2w_intern {a b : Zp2wEv} (h : zp2wGraph.internSchritt a b) : zp2wIntern a b := by
+theorem a64zp2w_intern {a b : a64Zp2wEv} (h : a64zp2wGraph.a64internSchritt a b) : a64zp2wIntern a b := by
   rcases h with h | h | h
   · exact Or.inl h
   · rcases h with h | h
@@ -110,29 +110,29 @@ theorem zp2w_intern {a b : Zp2wEv} (h : zp2wGraph.internSchritt a b) : zp2wInter
   · exfalso
     exact h
 
-abbrev zp2wObs (a b : Zp2wEv) : Prop :=
+abbrev a64zp2wObs (a b : a64Zp2wEv) : Prop :=
   (a = ix ∧ b = wx2) ∨ (a = wx2 ∧ b = wx1) ∨ (a = ix ∧ b = wx1) ∨
     (a = iy ∧ b = wy2) ∨ (a = wy2 ∧ b = wy1) ∨ (a = iy ∧ b = wy1)
 
-theorem zp2w_obs_coe {a b : Zp2wEv} (h : zp2wGraph.coe zp2wZ a b) : zp2wObs a b := by
+theorem a64zp2w_obs_coe {a b : a64Zp2wEv} (h : a64zp2wGraph.a64coe a64zp2wZ a b) : a64zp2wObs a b := by
   rcases h with ⟨hmo, _⟩
   rcases hmo with ⟨rfl, h⟩ | ⟨rfl, rfl⟩ | ⟨rfl, h⟩ | ⟨rfl, rfl⟩
-  · rcases h with rfl | rfl <;> simp only [zp2wObs] <;> tauto
-  · simp only [zp2wObs]
+  · rcases h with rfl | rfl <;> simp only [a64zp2wObs] <;> tauto
+  · simp only [a64zp2wObs]
     tauto
-  · rcases h with rfl | rfl <;> simp only [zp2wObs] <;> tauto
-  · simp only [zp2wObs]
+  · rcases h with rfl | rfl <;> simp only [a64zp2wObs] <;> tauto
+  · simp only [a64zp2wObs]
     tauto
 
-theorem zp2w_kein_freigabe (a : Zp2wEv) : ¬ zp2wGraph.istFreigabe a := by
-  cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, zp2wGraph, zp2wLab,
+theorem a64zp2w_kein_freigabe (a : a64Zp2wEv) : ¬ a64zp2wGraph.a64istFreigabe a := by
+  cases a <;> simp only [Graph.a64istFreigabe, Graph.schreibt, Graph.modus, a64zp2wGraph, a64zp2wLab,
     Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
 
-theorem zp2w_kein_akquire (a : Zp2wEv) : ¬ zp2wGraph.istAkquire a := by
-  cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, zp2wGraph, zp2wLab,
+theorem a64zp2w_kein_akquire (a : a64Zp2wEv) : ¬ a64zp2wGraph.a64istAkquire a := by
+  cases a <;> simp only [Graph.a64istAkquire, Graph.liest, Graph.modus, a64zp2wGraph, a64zp2wLab,
     Art.liest, Modus.stark, reduceCtorEq] <;> decide
 
-theorem zp2w_kein_dob (a b : Zp2wEv) : ¬ zp2wGraph.dob zp2wZ a b := by
+theorem a64zp2w_kein_dob (a b : a64Zp2wEv) : ¬ a64zp2wGraph.a64dob a64zp2wZ a b := by
   intro h
   rcases h with h | h | h | h | h | h | h
   · exact h
@@ -149,22 +149,22 @@ theorem zp2w_kein_dob (a b : Zp2wEv) : ¬ zp2wGraph.dob zp2wZ a b := by
   · obtain ⟨x, hx, _⟩ := h
     rcases hx with hx | hx <;> exact hx
 
-theorem zp2w_kein_bob (a b : Zp2wEv) : ¬ zp2wGraph.bob zp2wZ a b := by
+theorem a64zp2w_kein_bob (a b : a64Zp2wEv) : ¬ a64zp2wGraph.a64bob a64zp2wZ a b := by
   intro h
   rcases h with h | h | h | h | h | h | h
   · obtain ⟨f, _, hf, _⟩ := h
     exact hf
-  · exact (zp2w_kein_freigabe a) h.1
+  · exact (a64zp2w_kein_freigabe a) h.1
   · obtain ⟨f, _, hf, _⟩ := h.2
     exact hf
-  · exact (zp2w_kein_akquire a) h.1
+  · exact (a64zp2w_kein_akquire a) h.1
   · obtain ⟨f, _, hf, _, _⟩ := h.2
     exact hf
-  · exact (zp2w_kein_freigabe b) h.2
+  · exact (a64zp2w_kein_freigabe b) h.2
   · obtain ⟨x, _, hx, _⟩ := h
-    exact (zp2w_kein_freigabe x) hx
+    exact (a64zp2w_kein_freigabe x) hx
 
-theorem zp2w_ob_schritt {a b : Zp2wEv} (h : zp2wGraph.obSchritt zp2wZ a b) : zp2wObs a b := by
+theorem a64zp2w_ob_schritt {a b : a64Zp2wEv} (h : a64zp2wGraph.a64obSchritt a64zp2wZ a b) : a64zp2wObs a b := by
   rcases h with h | h | h | h
   · rcases h with h | h | h
     · rcases h with ⟨hrf, _⟩
@@ -172,66 +172,66 @@ theorem zp2w_ob_schritt {a b : Zp2wEv} (h : zp2wGraph.obSchritt zp2wZ a b) : zp2
     · rcases h with ⟨hrb, _⟩
       obtain ⟨w', hr, hm, _⟩ := hrb
       exact False.elim hr
-    · exact zp2w_obs_coe h
-  · exact False.elim ((zp2w_kein_dob a b) h)
-  · exact False.elim ((zp2w_kein_rmw a) h.1)
-  · exact False.elim ((zp2w_kein_bob a b) h)
+    · exact a64zp2w_obs_coe h
+  · exact False.elim ((a64zp2w_kein_dob a b) h)
+  · exact False.elim ((a64zp2w_kein_rmw a) h.1)
+  · exact False.elim ((a64zp2w_kein_bob a b) h)
 
-def zp2wRang (a : Zp2wEv) : Nat :=
+def a64zp2wRang (a : a64Zp2wEv) : Nat :=
   match a with | ix | iy => 0 | wx2 | wy2 => 1 | wx1 | wy1 => 2
 
-theorem zp2w_rang_intern_closed (a b : Zp2wEv) (h : zp2wIntern a b) : zp2wRang a < zp2wRang b := by
+theorem a64zp2w_rang_intern_closed (a b : a64Zp2wEv) (h : a64zp2wIntern a b) : a64zp2wRang a < a64zp2wRang b := by
   cases a <;> cases b <;>
-    simp only [zp2wRang, zp2wIntern, zp2wPo, zp2wMo, zp2wLab] at h ⊢ <;> tauto
+    simp only [a64zp2wRang, a64zp2wIntern, a64zp2wPo, a64zp2wMo, a64zp2wLab] at h ⊢ <;> tauto
 
-theorem zp2w_rang_intern (a b : Zp2wEv) (h : zp2wGraph.internSchritt a b) : zp2wRang a < zp2wRang b :=
-  zp2w_rang_intern_closed a b (zp2w_intern h)
+theorem a64zp2w_rang_intern (a b : a64Zp2wEv) (h : a64zp2wGraph.a64internSchritt a b) : a64zp2wRang a < a64zp2wRang b :=
+  a64zp2w_rang_intern_closed a b (a64zp2w_intern h)
 
-theorem zp2w_rang_ob_closed (a b : Zp2wEv) (h : zp2wObs a b) : zp2wRang a < zp2wRang b := by
-  cases a <;> cases b <;> simp only [zp2wRang, zp2wObs] at h ⊢ <;> tauto
+theorem a64zp2w_rang_ob_closed (a b : a64Zp2wEv) (h : a64zp2wObs a b) : a64zp2wRang a < a64zp2wRang b := by
+  cases a <;> cases b <;> simp only [a64zp2wRang, a64zp2wObs] at h ⊢ <;> tauto
 
-theorem zp2w_rang_ob (a b : Zp2wEv) (h : zp2wGraph.obSchritt zp2wZ a b) : zp2wRang a < zp2wRang b :=
-  zp2w_rang_ob_closed a b (zp2w_ob_schritt h)
+theorem a64zp2w_rang_ob (a b : a64Zp2wEv) (h : a64zp2wGraph.a64obSchritt a64zp2wZ a b) : a64zp2wRang a < a64zp2wRang b :=
+  a64zp2w_rang_ob_closed a b (a64zp2w_ob_schritt h)
 
-theorem zp2w_konsistent : zp2wGraph.AArch64Konsistent zp2wZ :=
-  aarch64_konsistent_von_rang zp2w_wf zp2wRang zp2w_rang_intern zp2wRang zp2w_rang_ob
-    (by intro w u w' hrf hu; exact False.elim ((zp2w_kein_rmw u) hu))
-    (by intro w u hrf hu; exact False.elim ((zp2w_kein_rmw u) hu))
+theorem a64zp2w_konsistent : a64zp2wGraph.a64AArch64Konsistent a64zp2wZ :=
+  a64aarch64_konsistent_von_rang a64zp2w_wf a64zp2wRang a64zp2w_rang_intern a64zp2wRang a64zp2w_rang_ob
+    (by intro w u w' hrf hu; exact False.elim ((a64zp2w_kein_rmw u) hu))
+    (by intro w u hrf hu; exact False.elim ((a64zp2w_kein_rmw u) hu))
 
 /-- **2+2W is allowed with plain stores.** -/
-def Zp2wErlaubtAussage : Prop :=
-  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : Zusatz E),
-    G.AArch64Konsistent Z ∧
+def a64Zp2wErlaubtAussage : Prop :=
+  ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : a64Zusatz E),
+    G.a64AArch64Konsistent Z ∧
       ∃ wx1 wy2 wy1 wx2 : E,
         G.po wx1 wy2 ∧ G.po wy1 wx2 ∧ G.mo wx2 wx1 ∧ G.mo wy2 wy1
 
-theorem zp2w_erlaubt : Zp2wErlaubtAussage := by
-  refine ⟨Zp2wEv, Bool, Nat, zp2wGraph, zp2wZ, zp2w_konsistent, wx1, wy2, wy1, wx2, ?_, ?_, ?_, ?_⟩
-  · show zp2wPo wx1 wy2
+theorem a64zp2w_erlaubt : a64Zp2wErlaubtAussage := by
+  refine ⟨a64Zp2wEv, Bool, Nat, a64zp2wGraph, a64zp2wZ, a64zp2w_konsistent, wx1, wy2, wy1, wx2, ?_, ?_, ?_, ?_⟩
+  · show a64zp2wPo wx1 wy2
     decide
-  · show zp2wPo wy1 wx2
+  · show a64zp2wPo wy1 wx2
     decide
-  · show zp2wMo wx2 wx1
+  · show a64zp2wMo wx2 wx1
     decide
-  · show zp2wMo wy2 wy1
+  · show a64zp2wMo wy2 wy1
     decide
 
 /-- **2+2W with dmb ishst between the two stores of each thread is forbidden.** -/
-def Zp2wDmbVerbotenAussage : Prop :=
-  ¬ ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : Zusatz E),
-    G.AArch64Konsistent Z ∧ ∃ wx1 wy2 wy1 wx2 f₁ f₂ : E,
+def a64Zp2wDmbVerbotenAussage : Prop :=
+  ¬ ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : a64Zusatz E),
+    G.a64AArch64Konsistent Z ∧ ∃ wx1 wy2 wy1 wx2 f₁ f₂ : E,
       G.schreibt wx1 ∧ G.po wx1 f₁ ∧ Z.dmbSchreibe f₁ ∧ G.po f₁ wy2 ∧ G.schreibt wy2 ∧
         G.schreibt wy1 ∧ G.po wy1 f₂ ∧ Z.dmbSchreibe f₂ ∧ G.po f₂ wx2 ∧ G.schreibt wx2 ∧
         G.mo wx2 wx1 ∧ G.mo wy2 wy1 ∧
         ¬ Z.gleich wx2 wx1 ∧ ¬ Z.gleich wy2 wy1
 
-theorem zp2w_dmb_verboten : Zp2wDmbVerbotenAussage := by
+theorem a64zp2w_dmb_verboten : a64Zp2wDmbVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, Z, hk, wx1, wy2, wy1, wx2, f₁, f₂,
     sw1, p₁, hd₁, p₁', sw2, swy1, p₂, hd₂, p₂', swx2, m₁, m₂, e₁, e₂⟩
-  have o₁ : G.ob Z wx2 wx1 := ob_von_schritt (obs_von_coe ⟨m₁, e₁⟩)
-  have o₂ : G.ob Z wx1 wy2 := ob_von_schritt (bob_von_dmb_st ⟨sw1, f₁, p₁, hd₁, p₁', sw2⟩)
-  have o₃ : G.ob Z wy2 wy1 := ob_von_schritt (obs_von_coe ⟨m₂, e₂⟩)
-  have o₄ : G.ob Z wy1 wx2 := ob_von_schritt (bob_von_dmb_st ⟨swy1, f₂, p₂, hd₂, p₂', swx2⟩)
-  exact hk.extern wx2 (ob_trans (ob_trans (ob_trans o₁ o₂) o₃) o₄)
+  have o₁ : G.a64ob Z wx2 wx1 := a64ob_von_schritt (a64obs_von_coe ⟨m₁, e₁⟩)
+  have o₂ : G.a64ob Z wx1 wy2 := a64ob_von_schritt (a64bob_von_dmb_st ⟨sw1, f₁, p₁, hd₁, p₁', sw2⟩)
+  have o₃ : G.a64ob Z wy2 wy1 := a64ob_von_schritt (a64obs_von_coe ⟨m₂, e₂⟩)
+  have o₄ : G.a64ob Z wy1 wx2 := a64ob_von_schritt (a64bob_von_dmb_st ⟨swy1, f₂, p₂, hd₂, p₂', swx2⟩)
+  exact hk.extern wx2 (a64ob_trans (a64ob_trans (a64ob_trans o₁ o₂) o₃) o₄)
 
 end Gabbro.Core.Speicher
