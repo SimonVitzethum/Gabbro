@@ -153,6 +153,10 @@ private theorem tlb_subset_ohne_fuellen (target : ZielDaten) (op : MemInstructio
       intro zelle member
       rw [(MemInstruction.selectRegion_frame step).1] at member
       exact member
+  | deviceAt slot a n layout handler =>
+      intro zelle member
+      rw [(evaluateDeviceAt_frame step).1] at member
+      exact member
   | splitPages slot pages =>
       have keep := erhaelt_splitPages target slot pages s c next step
       intro zelle hz
@@ -338,6 +342,7 @@ theorem keineFuellung_speicher (target : ZielDaten) (op : MemInstruction) (s : M
   | declareDmaFaultEntry body => exact rest (by intro a b d e; cases e)
   | mapIoSpace domain virt frames rights => exact rest (by intro a b d e; cases e)
   | enterDmaFault | finishDmaFault => exact rest (by intro a b d e; cases e)
-  | selectRegion slot a n handler => exact rest (by intro a b d e; cases e)
+  | selectRegion slot a n handler | deviceAt slot a n _ handler =>
+      exact rest (by intro a b d e; cases e)
 
 end Gabbro.Core.Ast.LowLevel
