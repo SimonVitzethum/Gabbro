@@ -402,38 +402,35 @@ def TypLageForNaechsterAussage : Prop :=
 
 theorem typLageForNaechster : TypLageForNaechsterAussage := by
   intro r back index binding before hindex hlage ok
+  subst index
   unfold Befehl.auswerten at ok ⊢
   cases hc : r.lokale.head?.join.bind alsGanzzahl with
   | none => simp only [hc, Id.run, Rahmen.halt, reduceCtorEq] at ok
   | some current =>
       simp only [hc, Id.run] at ok ⊢
-      let next := current.zahl.wert + 1
-      cases hval : wertIn index (Ganzzahl.pack ⟨next, next, Zahl.literal next⟩) with
-      | none => simp only [hval, Id.run, Rahmen.halt, reduceCtorEq] at ok
+      cases hval : wertIn binding.type (Ganzzahl.pack
+          ⟨current.zahl.wert + 1, current.zahl.wert + 1,
+            Zahl.literal (current.zahl.wert + 1)⟩) with
+      | none =>
+          simp only [hval, Id.run, Rahmen.halt, reduceCtorEq] at ok
       | some v =>
           simp only [hval, Id.run] at ok ⊢
-          have hvty : v.1 = index :=
-            wertIn_type (Ganzzahl.pack ⟨next, next, Zahl.literal next⟩) v hval
+          have hvty : v.1 = binding.type := wertIn_type
+            (Ganzzahl.pack ⟨current.zahl.wert + 1, current.zahl.wert + 1,
+              Zahl.literal (current.zahl.wert + 1)⟩) v hval
           rcases v with ⟨vt, vv⟩
           dsimp only at hvty
           subst vt
-          change TypLageL (binding :: before) (some ⟨index, vv⟩ :: r.lokale.drop 1)
+          change TypLageL (binding :: before) (some ⟨binding.type, vv⟩ :: r.lokale.drop 1)
           intro t ref
           cases ref with
           | here =>
-              refine Or.inl ⟨hindex.symm ▸ vv, ?_⟩
-              rw [hindex]
-              rfl
+              exact Or.inl ⟨vv, rfl⟩
           | there refTail =>
-              rcases hlage (.there refTail) with ⟨w, hw⟩ | ⟨hw, he⟩
-              · refine Or.inl ⟨w, ?_⟩
-                rw [List.getElem?_cons_succ, List.getElem?_drop]
-                rw [show 1 + refTail.index = refTail.index + 1 by omega]
-                exact hw
-              · refine Or.inr ⟨?_, he⟩
-                rw [List.getElem?_cons_succ, List.getElem?_drop]
-                rw [show 1 + refTail.index = refTail.index + 1 by omega]
-                exact hw
+              simp only [Local.index]
+              rw [List.getElem?_cons_succ, List.getElem?_drop]
+              rw [show 1 + refTail.index = refTail.index + 1 by omega]
+              exact hlage (.there refTail)
 
 /-- Duty (c), variant arm: a bound arm inserts the decoded payload as a typed
     (or initial-value-free) local; an unbound arm leaves the locals untouched. -/
@@ -467,20 +464,18 @@ theorem typLageWaehleVariante : TypLageWaehleVarianteAussage := by
       simp only [Option.bind_some, Id.run]
       cases hbinds : binds with
       | false =>
-          simp only [hbinds, if_false]
           exact hlage
       | true =>
-          simp only [hbinds, if_true]
           change TypLageL (binding :: before) (payload :: r.lokale)
           intro t ref
           cases ref with
           | here =>
               rcases hhead with ⟨w, hw⟩ | ⟨hw, he⟩
-              · exact Or.inl ⟨w, by simp only [List.getElem?_cons_zero, hw]⟩
-              · exact Or.inr ⟨by simp only [List.getElem?_cons_zero, hw], he⟩
+              · exact Or.inl ⟨w, by simp only [Local.index, List.getElem?_cons_zero, hw]⟩
+              · exact Or.inr ⟨by simp only [Local.index, List.getElem?_cons_zero, hw], he⟩
           | there refTail =>
-              rcases hlage (.there refTail) with ⟨w, hw⟩ | ⟨hw, he⟩
-              · exact Or.inl ⟨w, by simpa only [List.getElem?_cons_succ] using hw⟩
-              · exact Or.inr ⟨by simpa only [List.getElem?_cons_succ] using hw, he⟩
+              simp only [Local.index]
+              rw [List.getElem?_cons_succ]
+              exact hlage (.there refTail)
 
 end Gabbro.Core.Ast.InternalState
