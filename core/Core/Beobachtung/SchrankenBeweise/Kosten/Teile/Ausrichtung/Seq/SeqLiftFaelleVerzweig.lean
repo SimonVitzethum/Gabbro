@@ -192,8 +192,22 @@ theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
         by_contra ne
         have pos := (liftSeq_nichtLeer_iff_laeng armRows).1 ne
         omega
+      have s1BandTail : SeqBand
+          ((expr 0 value).code ++
+            [.waehleVariante 0 name labels payloads (variantArms arms).branches])
+          (((tail.zahle armsCost).vor head).map (fun r : KostenRestZeile => some ⟨owner, r⟩))
+          (tail.zahle cost) tail owner :=
+        seqBand_footer_setze s1Band nonempty1 (by
+          intro b last
+          have hlast := liftSeq_last_append_singleton (expr 0 value).code
+            (.waehleVariante 0 name labels payloads (variantArms arms).branches)
+          rw [hlast] at last
+          have bEq : b = .waehleVariante 0 name labels payloads (variantArms arms).branches :=
+            Option.some.inj last.symm
+          subst b
+          exact liftSeq_nichtSeq_waehleVariante 0 name labels payloads (variantArms arms).branches)
       simpa only [emptyArms, armsRowsNil, List.append_nil, List.map_append, List.map_nil]
-        using s1Band
+        using s1BandTail
     · have combined := seqBand_append_nichtSeq nonempty1 emptyArms s1Band s2Band (by
         intro b last
         have hlast := liftSeq_last_append_singleton (expr 0 value).code
