@@ -20,23 +20,27 @@ private theorem exprEintritte (slot : Nat) (e : Expr scope type) (c : Kontext) :
     Fragment.einzel, Fragment.leer, exprEintritte, itemCodeEintritte,
     labeledCodeEintritte, caseCodeEintritte, Option.none_or, Option.map_none]
 termination_by sizeOf e
+decreasing_by simp_wf; omega
 
 private theorem itemCodeEintritte (slot : Nat) (items : ExprItems scope types) (c : Kontext) :
     (itemCode slot items).eintritte c = none := by
   cases items <;> simp only [itemCode, exprEintritte, itemCodeEintritte,
     Fragment.anhaengen, Fragment.leer, Option.none_or, Option.map_none]
 termination_by sizeOf items
+decreasing_by simp_wf; omega
 
 private theorem labeledCodeEintritte (slot : Nat) (items : LabeledItems scope labels types) (c : Kontext) :
     (labeledCode slot items).eintritte c = none := by
   cases items <;> simp only [labeledCode, exprEintritte, labeledCodeEintritte,
     Fragment.anhaengen, Fragment.leer, Option.none_or, Option.map_none]
 termination_by sizeOf items
+decreasing_by simp_wf; omega
 
 private theorem caseCodeEintritte (slot : Nat) (payload : CasePayload scope payload) (c : Kontext) :
     (caseCode slot payload).eintritte c = none := by
   cases payload <;> simp only [caseCode, exprEintritte, Fragment.leer, Option.none_or, Option.map_none]
 termination_by sizeOf payload
+decreasing_by simp_wf; omega
 
 private theorem argsCodeEintritte (slot : Nat) (args : List (TypedExpr scope)) (c : Kontext) :
     (argsCode slot args).eintritte c = none := by
