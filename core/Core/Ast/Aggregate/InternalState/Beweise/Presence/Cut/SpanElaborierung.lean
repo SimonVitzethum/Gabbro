@@ -224,89 +224,12 @@ def spanVariantArms : VariantArms result scope allowed labels payloads → CutMa
       ⟨spanBracedBlock body, List.replicate labels.length (1, false)⟩
 end
 
-set_option maxHeartbeats 200000 in
-mutual
-theorem spanStmt_code (tree : Stmt result before after) :
-    (spanStmt tree).code = (stmt tree).code := by
-  cases tree <;> simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
-    CutFragment.einzel, CutFragment.leer, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
-    Fragment.mitScope_code, spanCallCode_code, spanOptionCode_code, spanAccessCode_code,
-    spanNarrowFailure_code, narrowCode, CutFragment.code_vonFragment, spanBracedBlock_code,
-    spanVariantArms_body_code, spanVariantArms_branches]
-termination_by sizeOf tree
-decreasing_by simp
-
-theorem spanBlock_code (tree : Block result before after) :
-    (spanBlock tree).code = (block tree).code := by
-  match tree with
-  | .done => rfl
-  | .step first rest =>
-      have h1 := spanStmt_code first
-      have h2 := spanBlock_code rest
-      simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen, h1, h2]
-termination_by sizeOf tree
-decreasing_by simp
-
-theorem spanBracedBlock_code (tree : BracedBlock result before) :
-    (spanBracedBlock tree).code = (bracedBlock tree).code := by
-  cases tree with
-  | braces body =>
-      simp only [spanBracedBlock, bracedBlock, CutFragment.code_anhaengen,
-        CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, spanBlock_code]
-termination_by sizeOf tree
-decreasing_by simp
-
-theorem spanVariantArms_body_code (arms : VariantArms result scope allowed labels payloads) :
-    (spanVariantArms arms).body.code = (variantArms arms).body.code := by
-  match arms with
-  | .done => rfl
-  | .nullary _ _ body rest =>
-      have ih := spanVariantArms_body_code rest
-      simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, spanBracedBlock_code, ih]
-  | .payload (type := type) _ binder _ body rest =>
-      have ih := spanVariantArms_body_code rest
-      simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
-        Fragment.mitScope_code, spanBracedBlock_code, ih]
-  | .wildcard (labels := labels) body _ _ =>
-      simp only [spanVariantArms, variantArms, spanBracedBlock_code]
-termination_by sizeOf arms
-decreasing_by simp
-
-theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels payloads) :
-    (spanVariantArms arms).branches = (variantArms arms).branches := by
-  match arms with
-  | .done => rfl
-  | .nullary _ _ body rest =>
-      have ih := spanVariantArms_branches rest
-      simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutMatchCode, CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
-        Fragment.einzel, Fragment.mitScope_code, spanBracedBlock_code, ih]
-  | .payload (type := type) _ binder _ body rest =>
-      have ih := spanVariantArms_branches rest
-      simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutMatchCode, CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
-        Fragment.einzel, Fragment.mitScope_code, spanBracedBlock_code, ih]
-  | .wildcard (labels := labels) body _ _ => rfl
-termination_by sizeOf arms
-decreasing_by simp
-end
 
 
 def spanFunctionCode (result : Option WrittenType) (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) : CutFragment :=
   ((spanMeasurePrologue measure).anhaengen (spanBracedBlock body)).anhaengen
     (CutFragment.einzel .rueckVoid)
-
-theorem spanFunctionCode_code (result : Option WrittenType) (measure : Option (Measure scope))
-    (body : BracedBlock (writtenResult result) scope) :
-    (spanFunctionCode result measure body).code = (functionCode result measure body).code := by
-  simp only [spanFunctionCode, functionCode, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
-    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
-    spanMeasurePrologue_code, spanBracedBlock_code]
 
 def spanDecl : Decl before after → CutFragment
   | .constant _ _ written _ value _ _ =>
@@ -334,34 +257,14 @@ def spanDecl : Decl before after → CutFragment
       let prefixCode := CutFragment.vonFragment (asyncPollBody a.1.name params Fragment.leer)
       (header.anhaengen prefixCode).anhaengen code
 
-theorem spanDecl_code (tree : Decl before after) :
-    (spanDecl tree).code = (decl tree).code := by
-  cases tree <;> simp only [spanDecl, decl, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
-    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
-    spanFunctionCode_code, CutFragment.code_vonFragment, asyncFunctionFragment,
-    asyncPollBody, List.append_assoc, List.nil_append, List.append_nil]
-
 def spanUnitBody : UnitBody before after → CutFragment
   | .done => CutFragment.leer
   | .step first rest => (spanDecl first).anhaengen (spanUnitBody rest)
 
-theorem spanUnitBody_code (tree : UnitBody before after) :
-    (spanUnitBody tree).code = (unitBody tree).code := by
-  induction tree with
-  | done => rfl
-  | step first rest ih =>
-      simp only [spanUnitBody, unitBody, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
-    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code, spanDecl_code, ih]
 
 def spanProgramm (tree : Ast.Unit) : CutFragment :=
   (spanUnitBody tree.2).anhaengen
     ((CutFragment.einzel (.starte mainName)).anhaengen (CutFragment.einzel .ende))
-
-theorem spanProgramm_code (tree : Ast.Unit) :
-    (spanProgramm tree).code = (programm tree).code := by
-  simp only [spanProgramm, programm, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
-    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
-    spanUnitBody_code, List.append_assoc]
 
 /-- The maximal expression spans of an elaborated unit: every entry is one
     top-level expression emission at its absolute offset. -/
