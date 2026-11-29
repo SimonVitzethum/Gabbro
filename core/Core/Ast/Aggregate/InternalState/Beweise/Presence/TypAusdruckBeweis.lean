@@ -15,12 +15,33 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog ExpressionAggregates
 
+variable {scope : Scope} {env : Umgebung scope} {slot : Nat}
+
 private theorem textReadback (capacity : Nat) (text : TextValue capacity) :
     wertAls (.text capacity) ⟨.text capacity, text⟩ = some text := by
   cases text with
   | mk bytes bound =>
     simp only [wertAls, dif_pos bound]
     rfl
+
+private theorem typ_readTuple {frame : Rahmen} {values : Wert (tupleType types)}
+    (placed : TupleTemps slot types values frame) :
+    liesTupel frame.temp slot types = some values := by
+  induction types generalizing slot with
+  | nil =>
+    cases values
+    rfl
+  | cons type tail ih =>
+    rcases values with ⟨head, rest⟩
+    have first : frame.temp slot = some ⟨type, head⟩ := placed 0
+    have restPlaced : TupleTemps (slot + 1) tail rest frame := by
+      intro i
+      have h := placed i.succ
+      change TemporaryValue (slot + i.val.succ) (tupleGet tail i rest) frame at h
+      have shifted : slot + i.val.succ = slot + 1 + i.val := by omega
+      simpa only [shifted] using h
+    have next := ih restPlaced
+    simp only [liesTupel, first, Option.bind_some, wertAls_selbst head, next, bind, Option.bind, pure]
 
 theorem typ_literal (value : Nat) : TypAusdruck env slot (.lit value) :=
   TypBewachter.wert ((Expr.lit value).wert env) (fun _ _ _ _ _ _ _ => rfl)
@@ -110,13 +131,13 @@ theorem typ_textLength (operand : TypAusdruck env slot tree) :
     textReadback _ (tree.wert env), Option.map_some]
   rfl
 
-theorem typ_textIndex (baseFree : base.WaechterFrei env) (offsetFree : offset.WaechterFrei env)
+theorem typ_textIndex {base : Expr scope (.text capacity)} {offset : Expr scope (.int lo hi)}
+    (baseFree : base.WaechterFrei env) (offsetFree : offset.WaechterFrei env)
     (bound : (if (offset.wert env).wert < 0 then (base.wert env).bytes.size
       else (offset.wert env).wert.toNat) < (base.wert env).bytes.size)
-    (base : TypAusdruck env slot (base : Expr scope (.text capacity)))
-    (offset : TypAusdruck env (slot + 1) (offset : Expr scope (.int lo hi))) :
+    (baseTyp : TypAusdruck env slot base) (offsetTyp : TypAusdruck env (slot + 1) offset) :
     TypAusdruck env slot (.textIndex base offset) := by
-  refine TypBewachter.zweiOperandenWert base offset ((Expr.textIndex base offset).wert env) ?_
+  refine TypBewachter.zweiOperandenWert baseTyp offsetTyp ((Expr.textIndex base offset).wert env) ?_
   intro pre post frame position active loaded entry
   rcases entry with ⟨first, second⟩
   simp only [TemporaryValue] at first second
@@ -135,12 +156,12 @@ theorem typ_textIndex (baseFree : base.WaechterFrei env) (offsetFree : offset.Wa
     Option.getD_some]
   rfl
 
-theorem typ_substring
+theorem typ_substring {base : Expr scope (.text capacity)}
+    {first : Expr scope (.int lo₁ hi₁)} {last : Expr scope (.int lo₂ hi₂)}
     (bound : 0 ≤ (first.wert env).wert ∧ (first.wert env).wert ≤ (last.wert env).wert ∧
       (last.wert env).wert ≤ ((base.wert env).bytes.size : Int))
-    (base : TypAusdruck env slot (base : Expr scope (.text capacity)))
-    (first : TypAusdruck env (slot + 1) first)
-    (last : TypAusdruck env (slot + 2) last) :
+    (baseTyp : TypAusdruck env slot base) (firstTyp : TypAusdruck env (slot + 1) first)
+    (lastTyp : TypAusdruck env (slot + 2) last) :
     TypAusdruck env slot (.substring base first last) := by
   let left := (expr slot base).code ++ (expr (slot + 1) first).code
   let middle := (expr (slot + 2) last).code
@@ -155,12 +176,12 @@ theorem typ_substring
         (base.LeseAnforderungen env ++ first.LeseAnforderungen env) (fun _ => True)
         (fun frame => TemporaryValue slot (base.wert env) frame ∧
           TemporaryValue (slot + 1) (first.wert env) frame) :=
-      TypBewachter.zweiOperanden base first
+      TypBewachter.zweiOperanden baseTyp firstTyp
     have lastReady : TypBewachter (slot + 2) middle (last.LeseAnforderungen env)
         (fun frame => TemporaryValue slot (base.wert env) frame ∧
           TemporaryValue (slot + 1) (first.wert env) frame)
         (observedLast) := by
-      refine TypBewachter.eingang last (fun _ _ => ?_)
+      refine TypBewachter.eingang lastTyp (fun _ _ => ?_)
       exact ⟨trivial, trivial⟩
     refine TypBewachter.anhaengen combined lastReady ?_ ?_ (by omega) ?_
     · intro frame h i v mem
@@ -197,11 +218,11 @@ theorem typ_optionIsSome (ref : Local scope (indexOptionType count)) (visible : 
     wertAls, dif_pos rfl, bind, Option.bind, pure, dif_pos trivial]
 
 theorem typ_arrayIndex {element : Ty .value} {count : Nat} {lo hi : Int}
+    {base : Expr scope (.array element count)} {index : Expr scope (.int lo hi)}
     (lower : 0 ≤ lo) (upper : hi < (count : Int))
-    (base : TypAusdruck env slot (base : Expr scope (.array element count)))
-    (index : TypAusdruck env (slot + 1) (index : Expr scope (.int lo hi))) :
+    (baseTyp : TypAusdruck env slot base) (indexTyp : TypAusdruck env (slot + 1) index) :
     TypAusdruck env slot (Expr.arrayIndex (count := count) (lo := lo) (hi := hi) base index lower upper) := by
-  refine TypBewachter.zweiOperandenWert base index
+  refine TypBewachter.zweiOperandenWert baseTyp indexTyp
     ((Expr.arrayIndex (count := count) (lo := lo) (hi := hi) base index lower upper).wert env) ?_
   intro pre post frame position active loaded entry
   rcases entry with ⟨baseValue, indexValue⟩
@@ -263,12 +284,12 @@ theorem typ_recordField (read : TypAusdruck env slot
 
 theorem typ_itemsEmpty : TypBewachter slot (itemCode slot (ExprItems.empty (scope := scope))).code
     (ExprItems.empty.LeseAnforderungen env) (fun _ => True)
-    (TupleTemps slot [] (ExprItems.empty.wert env)) :=
-  TypBewachter.leer (fun _ _ => rfl)
+    (TupleTemps slot [] PUnit.unit) :=
+  TypBewachter.leer (fun _ _ i => Fin.elim0 i)
 
-theorem typ_itemsNext (head : TypAusdruck env slot h) (tail : TypBewachter (slot + 1)
+theorem typ_itemsNext {ts : ExprItems scope types} (head : TypAusdruck env slot h) (tail : TypBewachter (slot + 1)
     (itemCode (slot + 1) ts).code (ts.LeseAnforderungen env) (fun _ => True)
-    (TupleTemps (slot + 1) ts (ts.wert env))) :
+    (TupleTemps (slot + 1) types (ts.wert env))) :
     TypBewachter slot (itemCode slot (ExprItems.next h ts)).code
       ((h.LeseAnforderungen env ++ ts.LeseAnforderungen env)) (fun _ => True)
       (TupleTemps slot (_ :: _) ((ExprItems.next h ts).wert env)) := by
@@ -283,12 +304,13 @@ theorem typ_itemsNext (head : TypAusdruck env slot h) (tail : TypBewachter (slot
 theorem typ_labeledEmpty :
     TypBewachter slot (labeledCode slot (LabeledItems.empty (scope := scope))).code
       (LabeledItems.empty.LeseAnforderungen env) (fun _ => True)
-      (TupleTemps slot [] (LabeledItems.empty.wert env)) :=
-  TypBewachter.leer (fun _ _ => rfl)
+      (TupleTemps slot [] PUnit.unit) :=
+  TypBewachter.leer (fun _ _ i => Fin.elim0 i)
 
-theorem typ_labeledNext (label : Identifier) (head : TypAusdruck env slot h)
+theorem typ_labeledNext {ts : LabeledItems scope labels types} (label : Identifier)
+    (head : TypAusdruck env slot h)
     (tail : TypBewachter (slot + 1) (labeledCode (slot + 1) ts).code
-      (ts.LeseAnforderungen env) (fun _ => True) (TupleTemps (slot + 1) ts (ts.wert env))) :
+      (ts.LeseAnforderungen env) (fun _ => True) (TupleTemps (slot + 1) types (ts.wert env))) :
     TypBewachter slot (labeledCode slot (LabeledItems.next label h ts)).code
       (h.LeseAnforderungen env ++ ts.LeseAnforderungen env) (fun _ => True)
       (TupleTemps slot (_ :: _) ((LabeledItems.next label h ts).wert env)) := by
@@ -354,9 +376,10 @@ theorem typ_variantValue (ref : VariantRef scope labels payloads) (label : Ident
   simp only [CaseTemp] at ready
   simp only [Befehl.auswerten, ready, Expr.wert, bind, Option.bind, pure]
 
-theorem typ_tupleValue (first : TypAusdruck env slot a) (second : TypAusdruck env (slot + 1) b)
+theorem typ_tupleValue {ts : ExprItems scope types} (first : TypAusdruck env slot a)
+    (second : TypAusdruck env (slot + 1) b)
     (tail : TypBewachter (slot + 2) (itemCode (slot + 2) ts).code (ts.LeseAnforderungen env)
-      (fun _ => True) (TupleTemps (slot + 2) ts (ts.wert env))) :
+      (fun _ => True) (TupleTemps (slot + 2) types (ts.wert env))) :
     TypAusdruck env slot (.tupleValue a b ts) := by
   have placed : TypBewachter slot
       (((expr slot a).code ++ (expr (slot + 1) b).code) ++ (itemCode (slot + 2) ts).code)
@@ -379,7 +402,7 @@ theorem typ_tupleValue (first : TypAusdruck env slot a) (second : TypAusdruck en
     (TypBewachter.wert ((Expr.tupleValue a b ts).wert env) ?_)
     (fun _ h => h) (fun _ h => h) (Nat.le_refl _) (fun _ _ _ found _ => found)
   intro pre post frame position active loaded ready
-  simp only [Befehl.auswerten, readTuple ready, Option.map_some]
+  simp only [Befehl.auswerten, typ_readTuple ready, Option.map_some]
 
 theorem typ_logic (op : Logic) (leftRead : TypAusdruck env slot left)
     (rightRead : TypAusdruck env slot right) : TypAusdruck env slot (.logic op left right) := by
@@ -465,7 +488,7 @@ theorem typ_expr (env : Umgebung scope) (slot : Nat) (tree : Expr scope type)
     (fun type payload => ∀ slot (frei : payload.WaechterFrei env),
       TypBewachter slot (caseCode slot payload).code (payload.LeseAnforderungen env) (fun _ => True)
         (CaseTemp (type := type) slot (payload.wert env)))
-    ?lit ?binary ?trueLit ?falseLit ?variable ?negativeLit ?neg ?not ?div ?compare ?logic
+    ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue
