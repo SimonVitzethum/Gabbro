@@ -230,16 +230,18 @@ theorem spanStmt_code (tree : Stmt result before after) :
   cases tree <;> simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
     CutFragment.einzel, CutFragment.leer, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
     Fragment.mitScope_code, spanCallCode_code, spanOptionCode_code, spanAccessCode_code,
-    spanNarrowFailure_code, CutFragment.code_vonFragment, spanBracedBlock_code,
+    spanNarrowFailure_code, narrowCode, CutFragment.code_vonFragment, spanBracedBlock_code,
     spanVariantArms_body_code, spanVariantArms_branches]
 
 theorem spanBlock_code (tree : Block result before after) :
     (spanBlock tree).code = (block tree).code := by
-  induction tree with
-  | done => rfl
-  | step first rest ih =>
-      simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen,
-        spanStmt_code, ih]
+  match tree with
+  | .done => rfl
+  | .step first rest =>
+      have h1 := spanStmt_code first
+      have h2 := spanBlock_code rest
+      simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen, h1, h2]
+termination_by tree
 
 theorem spanBracedBlock_code (tree : BracedBlock result before) :
     (spanBracedBlock tree).code = (bracedBlock tree).code := by
@@ -250,30 +252,36 @@ theorem spanBracedBlock_code (tree : BracedBlock result before) :
 
 theorem spanVariantArms_body_code (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).body.code = (variantArms arms).body.code := by
-  induction arms with
-  | done => rfl
-  | nullary _ _ body rest ih =>
+  match arms with
+  | .done => rfl
+  | .nullary _ _ body rest =>
+      have ih := spanVariantArms_body_code rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
         spanBracedBlock_code, ih]
-  | payload _ _ binder _ body rest ih =>
+  | .payload _ _ binder _ body rest =>
+      have ih := spanVariantArms_body_code rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
         spanBracedBlock_code, ih]
-  | wildcard _ body _ _ =>
+  | .wildcard _ body _ _ =>
       simp only [spanVariantArms, variantArms, spanBracedBlock_code]
+termination_by arms
 
 theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).branches = (variantArms arms).branches := by
-  induction arms with
-  | done => rfl
-  | nullary _ _ body rest ih =>
+  match arms with
+  | .done => rfl
+  | .nullary _ _ body rest =>
+      have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutMatchCode, spanBracedBlock_code, ih]
-  | payload _ _ binder _ body rest ih =>
+  | .payload _ _ binder _ body rest =>
+      have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutMatchCode, spanBracedBlock_code, ih]
-  | wildcard _ body _ _ => rfl
+  | .wildcard _ body _ _ => rfl
+termination_by arms
 end
 
 def spanFunctionCode (result : Option WrittenType) (measure : Option (Measure scope))
@@ -294,7 +302,7 @@ def spanDecl : Decl before after → CutFragment
   | .function name _ parameters result _ measure body _ _ effects =>
       let code := spanFunctionCode result measure body
       (CutFragment.einzel (functionInstruction before name parameters result measure.isSome
-        code.code (declaredEffects effects))).anhaengen code
+        (functionCode result measure body) (declaredEffects effects))).anhaengen code
   | .record _ name members _ _ =>
       CutFragment.einzel (.definiereRecord name.val (recordLabels members) (recordTypes members))
   | .tagged _ name first tail _ _ =>
@@ -311,8 +319,8 @@ def spanDecl : Decl before after → CutFragment
       let header := CutFragment.einzel (asyncFunctionHeader a.1.name params
         (writtenResult a.1.result) before.length (declaredEffects a.1.effects)
         (asyncPollBody a.1.name params (functionCode a.1.result none a.1.body)))
-      let prefix := CutFragment.vonFragment (asyncPollBody a.1.name params Fragment.leer)
-      (header.anhaengen prefix).anhaengen code
+      let prefixCode := CutFragment.vonFragment (asyncPollBody a.1.name params Fragment.leer)
+      (header.anhaengen prefixCode).anhaengen code
 
 theorem spanDecl_code (tree : Decl before after) :
     (spanDecl tree).code = (decl tree).code := by
@@ -339,7 +347,8 @@ def spanProgramm (tree : Ast.Unit) : CutFragment :=
 theorem spanProgramm_code (tree : Ast.Unit) :
     (spanProgramm tree).code = (programm tree).code := by
   simp only [spanProgramm, programm, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel, CutFragment.leer,
-    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code, spanUnitBody_code]
+    Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
+    spanUnitBody_code, List.append_assoc]
 
 /-- The maximal expression spans of an elaborated unit: every entry is one
     top-level expression emission at its absolute offset. -/
