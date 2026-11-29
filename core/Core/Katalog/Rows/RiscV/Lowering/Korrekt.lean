@@ -38,13 +38,14 @@ theorem rvwmoOb_trans {a b c : F} (h1 : rvwmoOb H W a b) (h2 : rvwmoOb H W b c) 
 /-- The row's model axiom gives acyclicity of `rvwmoOb`. -/
 theorem rvwmoOb_azyklisch (hk : RvwmoKonsistent H W) : Azyklisch (rvwmoOb H W) := by
   intro a ha
-  exact hk.2.2.1 a (transGen_von_trans rvwmoOb_trans ha)
+  exact hk.2.2.1 a (transGen_von_trans (fun _ _ _ h1 h2 => rvwmoOb_trans h1 h2) ha)
 
 /-- **Part (b), happens-before is irreflexive.** A source `hb` cycle maps to an `rvwmoOb` cycle. -/
 theorem hb_irrefl_von_ob (hk : RvwmoKonsistent H W)
     (hhb : ∀ a b, G.hb a b → rvwmoOb H W (ab a) (ab b)) : ∀ a, ¬ G.hb a a := by
   intro a ha
-  exact rvwmoOb_azyklisch hk (ab a) (transGen_abbild ab (fun _ _ h => hhb _ _ h) ha)
+  apply rvwmoOb_azyklisch hk (ab a)
+  exact transGen_abbild ab (fun _ _ h => hhb _ _ (Relation.TransGen.single h)) ha
 
 /-- **Part (b), coherence.** `hb ; eco?` is irreflexive: an `hb` edge and an `eco` edge back form
     an `rvwmoOb` cycle. -/
@@ -76,10 +77,14 @@ theorem konsistent_von_ob (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
   wf := L.wf hk
   hb_irrefl := hb_irrefl_von_ob hk hhb
   kohaerent := kohaerent_von_ob hk hhb heco
-  atomar := L.atomar hk
+  atomar := by
+    intro w u w' hrf hu hmo
+    exact L.atomar hk hrf hu hmo
   psc := psc_von_ob hk hpsc
   ohneLB := ohneLB_von_ob hk hporf
-  liest_vorher := L.liest_vorher hk
+  liest_vorher := by
+    intro w u hrf hu
+    exact L.liest_vorher hk hrf hu
 
 end LowerRiscV
 
