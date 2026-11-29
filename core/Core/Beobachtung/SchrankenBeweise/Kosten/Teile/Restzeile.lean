@@ -37,7 +37,10 @@ theorem option_map_bind_map {α β γ} (x : Option α) (f : α → Option β) (g
     (x.bind f).map g = x.map (fun a => (f a).map g) := by
   cases x with
   | none => rfl
-  | some a => simp only [Option.bind_some, Option.pure_def, Option.map_some]
+  | some a =>
+    cases h : f a with
+    | none => simp only [h, Option.bind_some, Option.map_none, Option.bind_none]
+    | some b => simp only [h, Option.bind_some, Option.map_some, Option.pure_def]
 
 /-- Two option maps agree when their bodies agree at every input. -/
 theorem option_map_eq_of_forall {α β} {f g : α → Option β} (x : Option α)
