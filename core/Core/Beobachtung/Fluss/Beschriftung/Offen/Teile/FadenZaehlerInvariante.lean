@@ -49,6 +49,20 @@ theorem fadenZaehler_gut_gleich (g₁ : FadenZaehlerGut s₁) (g₂ : FadenZaehl
       exact (wach resting).elim
     · omega
 
+/-- The invariant only reads the counter and the status of threads. -/
+private theorem fadenZaehler_gut_congr (hcount : s.naechsterFaden = t.naechsterFaden)
+    (hstatus : ∀ n, s.status (.faden n) = t.status (.faden n))
+    (g : FadenZaehlerGut s) : FadenZaehlerGut t := by
+  unfold FadenZaehlerGut at g ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · omega
+  · intro n hn hlt
+    rw [← hstatus n]
+    exact g.2.1 n hn (by omega)
+  · intro n hn hlt
+    rw [← hstatus n] at hlt
+    exact g.2.2 n hn hlt
+
 /-- A form step preserves whether a thread rests. Only the acting context's status can change, and it
     runs before the step, so its new outcome is non-resting as well. -/
 private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
@@ -56,61 +70,65 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
     (step : Befehl.ideal b c s w plans u) :
     ∀ n, (u.status (.faden n) = .ruht) ↔ (s.status (.faden n) = .ruht) := by
   intro n
-  obtain ⟨k, o, tr⟩ := b.form
-  change Ast.Semantik.Schrittform.ideal ⟨k, o, tr⟩ c s w plans u at step
-  cases k with
-  | lokale | ruf | maskiere | prioritaet | sendeUnterbrechung | leiteLeitung =>
-      rcases step with ⟨_, rfl⟩
-      simp only [Ast.Semantik.Schrittform.nach]
-  | verbrauche =>
-      rcases step with ⟨_, rfl⟩
-      unfold Ast.Semantik.Schrittform.verbraucheNach
-      dsimp only
-      cases h : s.naechsteAntwort c with
-      | none => simp only [Ast.Semantik.Schrittform.nach]
-      | some a =>
-        by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
-        · cases htr : Antwort.uebersetzt a.question a.reply with
-          | none =>
-              by_cases hd : Kontext.faden n = c
-              · subst hd
-                rw [Function.update_self]
-                constructor
-                · intro h
-                  cases h
-                · intro h
-                  rw [laufend] at h
-                  cases h
-              · simp only [Zustand.verbrauche, Function.update_of_ne hd]
-          | some _ => simp only [Zustand.verbrauche]
-        · simp only [hg, ↓reduceIte, Ast.Semantik.Schrittform.nach]
-  | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
-      rcases step with h | h
-      · rcases h with ⟨_, _, rfl⟩
-        simp only [Ast.Semantik.Schrittform.verweigert]
-      · rcases h with ⟨_, _, _, _, rfl⟩
-        simp only [Ast.Semantik.Schrittform.zugriffNach, Ast.Semantik.Schrittform.nach]
-  | starte | verbinde | wechsle =>
-      rcases step with h | h
-      · rcases h with ⟨_, _, rfl⟩
-        simp only [Ast.Semantik.Schrittform.verweigert]
-      · rcases h with ⟨_, _, rfl⟩
-        simp only [Ast.Semantik.Schrittform.faedenNach]
-  | beende =>
-      rcases step with h | h
-      · rcases h with ⟨_, _, rfl⟩
-        simp only [Ast.Semantik.Schrittform.verweigert]
-      · rcases h with ⟨_, _, rfl⟩
-        unfold Ast.Semantik.Schrittform.faedenNach
-        dsimp only
-        by_cases hd : Kontext.faden n = c
-        · subst hd
-          rw [Function.update_self]
-          constructor <;> intro h <;> cases h
-        · simp only [Function.update_of_ne hd]
+  unfold Befehl.ideal at step
+  cases hform : b.form with
+  | mk k o tr =>
+      rw [hform] at step
+      change Ast.Semantik.Schrittform.ideal ⟨k, o, tr⟩ c s w plans u at step
+      cases k with
+      | lokale | ruf | maskiere | prioritaet | sendeUnterbrechung | leiteLeitung =>
+          rcases step with ⟨_, rfl⟩
+          simp only [Ast.Semantik.Schrittform.nach]
+      | verbrauche =>
+          rcases step with ⟨_, rfl⟩
+          unfold Ast.Semantik.Schrittform.verbraucheNach
+          dsimp only
+          cases h : s.naechsteAntwort c with
+          | none => simp only [Ast.Semantik.Schrittform.nach]
+          | some a =>
+            by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
+            · cases htr : Antwort.uebersetzt a.question a.reply with
+              | none =>
+                  by_cases hd : Kontext.faden n = c
+                  · subst hd
+                    rw [Function.update_self]
+                    constructor
+                    · intro h
+                      cases h
+                    · intro h
+                      rw [laufend] at h
+                      cases h
+                  · simp only [Zustand.verbrauche, Function.update_of_ne hd]
+              | some _ => simp only [Zustand.verbrauche]
+            · simp only [hg, ↓reduceIte, Ast.Semantik.Schrittform.nach]
+      | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
+          rcases step with h | h
+          · rcases h with ⟨_, _, rfl⟩
+            simp only [Ast.Semantik.Schrittform.verweigert]
+          · rcases h with ⟨_, _, _, _, rfl⟩
+            simp only [Ast.Semantik.Schrittform.zugriffNach, Ast.Semantik.Schrittform.nach]
+      | starte | verbinde | wechsle =>
+          rcases step with h | h
+          · rcases h with ⟨_, _, rfl⟩
+            simp only [Ast.Semantik.Schrittform.verweigert]
+          · rcases h with ⟨_, _, rfl⟩
+            simp only [Ast.Semantik.Schrittform.faedenNach]
+      | beende =>
+          rcases step with h | h
+          · rcases h with ⟨_, _, rfl⟩
+            simp only [Ast.Semantik.Schrittform.verweigert]
+          · rcases h with ⟨_, _, rfl⟩
+            unfold Ast.Semantik.Schrittform.faedenNach
+            dsimp only
+            by_cases hd : Kontext.faden n = c
+            · subst hd
+              rw [Function.update_self]
+              constructor <;> intro h <;> cases h
+            · simp only [Function.update_of_ne hd]
 
 /-- A protocol action turns a resting thread non-resting only when it starts the thread at the counter. -/
-private theorem fuehrtAus_status_nichtRuht [DecidableEq L] {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
+private theorem fuehrtAus_status_nichtRuht [DecidableEq L]
+    {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     {t : Nat} {c : Kontext} {s u v : Zustand L Ort Wert Raum Lok Grund}
     {a : Aktion L Bedingung} {sperren : List (Speicher.Etikett Ort Wert)}
     {ereignisse : List Ereignis}
@@ -126,11 +144,13 @@ private theorem fuehrtAus_status_nichtRuht [DecidableEq L] {e : Einrichtung L Or
         have hcon : Kontext.faden n ≠ .faden u.naechsterFaden := by
           intro hc
           exact hnd (Kontext.faden.inj hc)
-        simpa only [Function.update_of_ne hcon] using hn
+        rw [Function.update_of_ne hcon] at hn
+        exact hn
   | _ => exact Or.inl hn
 
 /-- Every action but a start leaves status and counter exactly as the form produced them. -/
-private theorem fuehrtAus_status_erhaelt [DecidableEq L] {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
+private theorem fuehrtAus_status_erhaelt [DecidableEq L]
+    {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     {t : Nat} {c : Kontext} {s u v : Zustand L Ort Wert Raum Lok Grund}
     {a : Aktion L Bedingung} {sperren : List (Speicher.Etikett Ort Wert)}
     {ereignisse : List Ereignis}
@@ -145,18 +165,17 @@ theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : Au
     FadenZaehlerGut (I.startzustand (p.einheit platform) start).2 := by
   unfold FadenZaehlerGut
   simp only [I.startzustand, Fragment.einheit, Zustand.start, Ast.Semantik.startdaten]
-  refine ⟨rfl, ?_, ?_⟩
+  refine ⟨by omega, ?_, ?_⟩
   · intro n hn hlt
     omega
   · intro n hn hnicht
+    dsimp only at hnicht
     simp only [Ast.Semantik.eintritt] at hnicht
-    split at hnicht
-    · rename_i heq
-      have hne : Kontext.faden n ≠ .faden 0 := by
-        intro hh
-        exact Nat.one_ne_zero (Kontext.faden.inj hh)
-      exact (hne heq).elim
-    · cases hnicht
+    by_cases heq : Kontext.faden n = .faden 0
+    · rw [heq] at hnicht
+      cases hnicht
+    · rw [if_neg heq] at hnicht
+      cases hnicht
 
 /-- Every machine step of a fragment run preserves the counter invariant. -/
 theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
@@ -168,92 +187,89 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
     FadenZaehlerGut s' := by
   cases step with
   | kontext keinAbsturz bereit regel aus =>
-      obtain ⟨f, kopf, impl⟩ := regel
+      rename_i u plan spur c w
       obtain ⟨k, geleg, kern, stat⟩ := bereit
+      obtain ⟨f, kopf, impl⟩ := regel
       obtain ⟨rahmen, liest, sperren, v, aktion, folge, next⟩ := aus
-      have gleich := befStatus_ruhtGleich f stat impl
+      have aktionSave := aktion
+      have gleich := befStatus_ruhtGleich (b := f) (c := c) (s := s) (u := u) (w := w)
+        (plans := [plan]) stat impl
       have gutU : FadenZaehlerGut u := by
-        refine ⟨rahmen.naechsterFaden ▸ gut.1, ?_, ?_⟩
-        · intro n hn hlt
-          intro hu
+        refine ⟨?_, ?_, ?_⟩
+        · rw [rahmen.naechsterFaden]
+          exact gut.1
+        · intro n hn hlt hu
           exact hlt ((gleich n).mp hu)
-        · intro n hn hnicht
-          intro hs
-          exact hnicht ((gleich n).mpr hs)
-      rw [next]
-      cases aktion with
-      | starte ruht =>
-          obtain ⟨_, _, zaehler, _, _, _⟩ := FuehrtAus.starte_genau (FuehrtAus.starte ruht)
-          refine ⟨by omega, ?_, ?_⟩
-          · intro n hn hlt
-            rcases fuehrtAus_status_nichtRuht (FuehrtAus.starte ruht) n hlt with hu | ⟨_, hnd⟩
-            · exact gutU.2.1 n hn hu
-            · subst hnd
-              rw [Function.update_self]
-              intro hruht
-              cases hruht
-          · intro n hn hlt
-            by_cases hnd : n = u.naechsterFaden
-            · subst hnd
-              rw [Function.update_self]
-              intro hruht
-              cases hruht
-            · have hnv : v.status (.faden n) = u.status (.faden n) := by
-                rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
-              have hnu : u.status (.faden n) ≠ .ruht := by
-                rw [← hnv]
-                exact hlt
-              have hun : n < u.naechsterFaden := gutU.2.2 n hn hnu
-              omega
-      | intern | verbinde _ | beende | wechsle _ _ | maskiere _ _ | prioritaet _ | sende _ _ _
-      | leite _ _ _ | warte _ | sperre _ _ | frage _ | verbrauche _ | rueckkehr
-      | ruecknahmeAbschliessen _ =>
-          obtain ⟨stEq, counterEq⟩ := fuehrtAus_status_erhaelt (by assumption) rfl
-          refine ⟨counterEq ▸ gutU.1, ?_, ?_⟩
-          · intro n hn hlt
+        · intro n hn hu hs
+          exact hu ((gleich n).mpr hs)
+      have gutV : FadenZaehlerGut v := by
+        cases aktion with
+        | starte ruht =>
+            obtain ⟨_, _, zaehler, _, _, _⟩ := FuehrtAus.starte_genau (FuehrtAus.starte ruht)
+            refine ⟨?_, ?_, ?_⟩
+            · omega
+            · intro n hn hlt
+              rcases fuehrtAus_status_nichtRuht (FuehrtAus.starte ruht) n hlt with hu | ⟨_, hnd⟩
+              · exact gutU.2.1 n hn hu
+              · subst hnd
+                rw [Function.update_self]
+                intro hruht
+                cases hruht
+            · intro n hn hlt
+              by_cases hnd : n = u.naechsterFaden
+              · subst hnd
+                rw [Function.update_self]
+                intro hruht
+                cases hruht
+              · have hnv : v.status (.faden n) = u.status (.faden n) := by
+                  rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
+                have hnu : u.status (.faden n) ≠ .ruht := by
+                  rw [← hnv]
+                  exact hlt
+                have hun : n < u.naechsterFaden := gutU.2.2 n hn hnu
+                omega
+        | intern | verbinde _ | beende | wechsle _ _ | maskiere _ _ | prioritaet _
+        | sende _ _ _ | leite _ _ _ | warte _ | sperre _ _ | frage _ | verbrauche _
+        | rueckkehr | ruecknahmeAbschliessen _ =>
+            obtain ⟨stEq, counterEq⟩ := fuehrtAus_status_erhaelt aktionSave (by intro h; cases h)
+            apply fadenZaehler_gut_congr counterEq.symm
+            intro n
             rw [stEq]
-            exact gutU.2.1 n hn hlt
-          · intro n hn hlt
-            rw [stEq] at hlt
-            exact gutU.2.2 n hn hlt
+      exact fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gutV
   | antwort _ h =>
       obtain ⟨_, _, _, next⟩ := h
-      rw [next]
-      exact gut
+      apply fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gut
   | interrupt _ h =>
       obtain ⟨k, irq, c, nmi, offer, pending, nimmt, ruht, spurEq, folge, next⟩ := h
-      rw [next]
-      refine ⟨rfl, ?_, ?_⟩
-      · intro n hn hlt
+      have hs : ∀ n, s'.status (.faden n) = s.status (.faden n) := by
+        intro n
+        rw [next]
         have hne : Kontext.faden n ≠ c := by
           intro hc
           cases nimmt <;> cases hc
-        simpa only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne] using gut.2.1 n hn hlt
-      · intro n hn hlt
-        have hne : Kontext.faden n ≠ c := by
-          intro hc
-          cases nimmt <;> cases hc
-        simpa only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne] using gut.2.2 n hn hlt
+        simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne]
+      exact fadenZaehler_gut_congr (by rw [next]) hs gut
   | absturz h =>
       have counter : s'.naechsterFaden = 1 := by
         rw [h.genau.2]
         dsimp only [Zustand.wiederanlauf, Zustand.start]
-      have statusN : s'.status = fun c => if c = Ast.Semantik.eintritt then .laeuft else .ruht := by
+      have statusN : ∀ n, s'.status (.faden n) =
+          (if .faden n = Ast.Semantik.eintritt then .laeuft else .ruht) := by
+        intro n
         rw [h.genau.2]
         dsimp only [Zustand.wiederanlauf, Zustand.start]
-      rw [counter, statusN, Ast.Semantik.eintritt]
+      unfold FadenZaehlerGut
+      simp_rw [statusN]
+      rw [counter, Ast.Semantik.eintritt]
       refine ⟨rfl, ?_, ?_⟩
       · intro n hn hlt
         omega
       · intro n hn hnicht
-        simp only at hnicht
-        split at hnicht
-        · rename_i heq
-          have hne : Kontext.faden n ≠ .faden 0 := by
-            intro hh
-            exact Nat.one_ne_zero (Kontext.faden.inj hh)
-          exact (hne heq).elim
-        · cases hnicht
+        by_cases heq : Kontext.faden n = .faden 0
+        · rw [heq] at hnicht
+          cases hnicht
+        · rw [if_neg heq] at hnicht
+          cases hnicht
 
 /-- The invariant holds at every cut of an admitted fragment run. -/
 theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebung}
@@ -277,8 +293,7 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
           rw [hbefore] at takt
           cases takt with
           | wartet label gleich pause =>
-              rw [gleich, hbefore] at eq
-              cases eq
+              cases gleich
           | schritt label step => cases step
       | some s0 =>
           cases hafter : ρ.zeit.zustand (t + 1) with
@@ -290,7 +305,8 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
               | schritt label step => cases step
           | some s1 =>
               rw [hafter] at eq
-              obtain rfl := Option.some.inj eq
+              obtain hs : s1 = s := Option.some.inj eq
+              subst s
               have gut0 := ih hbefore
               have takt := ρ.zeit.takt t
               rw [hbefore, hafter] at takt
