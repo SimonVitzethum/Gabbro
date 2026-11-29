@@ -36,8 +36,9 @@ def KeinColonOpt : Option Dynamisch → Prop
 
 private theorem keinColonTy_cold (layout : AsyncFrameLayout) :
     ¬ KeinColonTy layout.type := by
-  change ¬ (∀ suffix, layout.tag ≠ ':' :: suffix)
   intro clean
+  dsimp only [KeinColonTy, AsyncFrameLayout.type, variantValueType] at clean
+  dsimp only [AsyncFrameLayout.tag] at clean
   exact clean layout.name.val rfl
 
 private theorem keinColonTy_ungleich (ty : Ty .value) (layout : AsyncFrameLayout)
@@ -48,13 +49,8 @@ private theorem keinColonTy_ungleich (ty : Ty .value) (layout : AsyncFrameLayout
 
 private theorem tyFits_cold_false (ty : Ty .value) (layout : AsyncFrameLayout)
     (clean : KeinColonTy ty) : tyFits ty layout.type = false := by
-  have different : ty ≠ layout.type := keinColonTy_ungleich ty layout clean
-  cases ty <;> simp only [tyFits]
-  all_goals
-    first
-    | rfl
-    | simp only [decide_eq_false_iff_not]
-      exact different
+  cases ty <;> apply Bool.eq_false_iff.mpr <;> intro trueFit <;>
+    apply (keinColonTy_ungleich _ layout clean) <;> exact of_decide_eq_true trueFit
 
 /-- Direct call arguments whose types are source-shaped cannot match the
     generated cold-frame parameter of an asynchronous head. -/
@@ -67,8 +63,19 @@ theorem rufArgumente_coldframe_none (frame : Rahmen) (layout : AsyncFrameLayout)
   | cons ty rest ih =>
       simp only [Rahmen.rufArgumente]
       have noFit : tyFits ty layout.type = false :=
-        tyFits_cold_false ty layout (clean ty (List.mem_cons_self _ _))
+        tyFits_cold_false ty layout (clean ty (List.mem_cons_self : ty ∈ ty :: rest))
       simp only [noFit, Bool.not_false, if_true, reduceCtorEq]
+
+private theorem ruf_halt_beiKeinenArgumenten (frame : Rahmen) (name : Identifier)
+    (args : List (Ty .value)) (bind : Option (Ty .value)) (callee : Funktion)
+    (found : Funktion.finde frame.funktionen name = some callee)
+    (noneArgs : frame.rufArgumente 0 args callee.parameter = none) :
+    (frame.ruf name args bind).stopp.isSome = true := by
+  unfold Rahmen.ruf
+  rw [found]
+  simp only [Id.run]
+  rw [noneArgs]
+  rfl
 
 /-- A successful direct call onto an asynchronous head is impossible: its
     registered parameter is the private cold-frame type, which no source-shaped
@@ -79,21 +86,15 @@ theorem rufe_coldframe_halt (frame : Rahmen) (name : Identifier)
     (registered : (Funktion.finde frame.funktionen name).map Funktion.parameter = some [layout.type])
     (clean : ∀ ty ∈ args, KeinColonTy ty) :
     (frame.ruf name args bind).stopp.isSome = true := by
-  unfold Rahmen.ruf
-  cases bind <;> simp only [Id.run]
-  all_goals
-    have pureRahmen (f : Rahmen) : (pure f : Id Rahmen) = f := rfl
-    simp only [pureRahmen]
-    cases found : Funktion.finde frame.funktionen name with
-    | none =>
-        simp only [found, Option.map_none] at registered
-        cases registered
-    | some callee =>
-        simp only [found, Option.map_some] at registered
-        have parameter : callee.parameter = [layout.type] := Option.some.inj registered
-        rw [parameter]
-        have noArgs := rufArgumente_coldframe_none frame layout args clean
-        simp only [noArgs]
-        rfl
+  cases found : Funktion.finde frame.funktionen name with
+  | none =>
+      simp only [Option.map_none] at registered
+      cases registered
+  | some callee =>
+      simp only [Option.map_some] at registered
+      have parameter : callee.parameter = [layout.type] := Option.some.inj registered
+      apply ruf_halt_beiKeinenArgumenten frame name args bind callee found
+      rw [parameter]
+      exact rufArgumente_coldframe_none frame layout args clean
 
 end Gabbro.Core.Beobachtung
