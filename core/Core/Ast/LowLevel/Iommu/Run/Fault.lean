@@ -94,7 +94,7 @@ theorem dmaFaultRun : DmaFaultRunAussage := by
     have same := Option.some.inj (head.symm.trans resolved)
     subst op
     rw [successor]
-    have ready : (MemInstruction.finishDmaFault core vector id).interior frame handler before |>.kerne =
+    have ready : ((MemInstruction.finishDmaFault core vector id).interior frame handler before).kerne =
         before.kerne := rfl
     rw [MemInstruction.successor, KehrtZurueck.abschluss active ready]
     exact ⟨by simp only [Zustandsrueckkehr, MemInstruction.interior, Function.update_self],
