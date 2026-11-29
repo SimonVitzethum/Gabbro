@@ -9,6 +9,7 @@ namespace Gabbro.Core.Base.Impl
 
 open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Text
 
 /-- A small checked name used by the witness. -/
 private def witnessName : Identifier :=
@@ -52,7 +53,7 @@ private def witnessLet : BCore (some .bool) [] [⟨witnessName, .int 0 0, false,
   .letImmutable witnessName witnessOrdinary (Expr.lit 0)
 
 /-- The body of the witness block: a branch followed by an immutable binding. -/
-private def witnessBlock : BBlock (some .bool) [] [] :=
+private def witnessBlock : BBlock (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
   BBlock.step (BStmt.core witnessIte)
     (BBlock.step (BStmt.core witnessLet) BBlock.done)
 
@@ -77,19 +78,19 @@ private def c5 : BaseConfig := stepNext c4
 private def witnessRun : List BaseConfig := [c0, c1, c2, c3, c4, c5]
 
 private theorem step_c0 : BaseStep c0 c1 := by
-  simp only [BaseStep, baseStep, c1, stepNext, c0, witnessStart]
+  rfl
 
 private theorem step_c1 : BaseStep c1 c2 := by
-  simp only [BaseStep, baseStep, c2, stepNext, c1, c0, witnessStart, stepFrameTotal]
+  rfl
 
 private theorem step_c2 : BaseStep c2 c3 := by
-  simp only [BaseStep, baseStep, c3, stepNext, c2, c1, c0, witnessStart, stepFrameTotal]
+  rfl
 
 private theorem step_c3 : BaseStep c3 c4 := by
-  simp only [BaseStep, baseStep, c4, stepNext, c3, c2, c1, c0, witnessStart, stepFrameTotal]
+  rfl
 
 private theorem step_c4 : BaseStep c4 c5 := by
-  simp only [BaseStep, baseStep, c5, stepNext, c4, c3, c2, c1, c0, witnessStart, stepFrameTotal]
+  rfl
 
 /-- There is a checked core run of at least five steps, on a unit whose function also carries a
     call and a measured loop (reused from the base-calculus satisfiability witness). -/
