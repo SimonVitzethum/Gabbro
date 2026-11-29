@@ -40,7 +40,7 @@ theorem fuehrtAus_status_anderer [DecidableEq L] (e : Einrichtung L Ort Wert Rau
         rw [hr] at hclaeuft
         cases hclaeuft
       · change Function.update u.status (Kontext.faden s.naechsterFaden) Status.laeuft c = s.status c
-        rw [Function.update_of_ne hthread]
+        rw [Function.update_of_ne hthread.symm]
         exact hu
   | _ =>
     cases step <;> exact hu
