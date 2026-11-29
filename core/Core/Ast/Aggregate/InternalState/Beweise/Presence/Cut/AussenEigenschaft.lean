@@ -203,6 +203,8 @@ theorem CutFragment.hkL.vonLeerSpannen {a b : CutFragment} (h : b.spans = []) : 
 theorem schnittSprungZiele_verschoben_leer {cmd : Befehl} {i n : Nat}
     (h : schnittSprungZiele cmd i = []) : schnittSprungZiele cmd (n + i) = [] := by
   cases cmd <;> simp only [schnittSprungZiele, List.cons_ne_nil] at h ⊢
+  case waehleVariante source name labels cases branches =>
+    cases branches <;> simp only [List.map_nil, List.map_cons, List.cons_ne_nil] at h ⊢
 
 theorem CutFragment.hkL.vonKeinZiel {a b : CutFragment}
     (h : ∀ i cmd, a.code[i]? = some cmd → schnittSprungZiele cmd i = []) : a.hkL b := by
@@ -226,7 +228,7 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
         exact Or.inl hsA
       · exact h
     have hout := hac n i cmd t inA ht hfreiA s hs
-    simp only [CutFragment.code_anhaengen]
+    simp only [CutFragment.code_anhaengen, List.length_append]
     omega
   · let j := i - a.code.length
     have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
@@ -244,7 +246,7 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
       have eqpos : n + i = (n + a.code.length) + j := by omega
       simpa only [eqpos] using ht
     have hout := hbc (n + a.code.length) j cmd t inB ht' hfreiB s hs
-    simp only [CutFragment.code_anhaengen]
+    simp only [CutFragment.code_anhaengen, List.length_append]
     rcases hout with hle | hge' <;> omega
 
 /-- The invariant carried through elaboration: outer-safe and back-edge valid. -/
