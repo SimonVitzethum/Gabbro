@@ -68,7 +68,7 @@ theorem traverse_satisfiable : ∃ tree : CellTree .traverse, ∃ s : CellState,
     values := (idA, .hitList [.bvhNode [0, 0, 0] [1, 1, 1] 0 7]) ::
       (idE, .vec [0, 0, 0, 0, 0, 0]) ::
       (idB, .sampler 0) :: [] }
-  refine ⟨.traverse idA idE idB idC idE, s, ?_⟩
+  refine ⟨.traverse idA idE idB idC idE, { s with bytes := (idA, [0, 0, 0, 1, 1, 1]) :: s.bytes }, ?_⟩
   decide
 
 theorem reorder_satisfiable : ∃ tree : CellTree .reorder, ∃ s : CellState,
