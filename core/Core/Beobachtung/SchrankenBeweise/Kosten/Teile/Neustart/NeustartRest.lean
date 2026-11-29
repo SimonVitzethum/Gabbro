@@ -58,17 +58,6 @@ private theorem declRestProfil_erfolg {before after : Scope} (inner : Option Kos
   | Decl.environment .. => by exact ⟨_, rfl⟩
   | Decl.asyncFunction .. => by exact ⟨_, rfl⟩
 
-
-private theorem funktionsKerne_step_sub {before mid after : Scope}
-    (first : Decl before mid) (rest : UnitBody mid after)
-    {name : Identifier} {kern : FunktionsKern} (mem : (name, kern) ∈ funktionsKerne rest) :
-    (name, kern) ∈ funktionsKerne (UnitBody.step first rest) := by
-  induction first with
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
-    simp only [funktionsKerne]
-    exact Or.inr mem
-  | _ => simpa only [funktionsKerne] using mem
-
 private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
     (pc dispatch : Nat) (body : UnitBody before after)
     (finite : ∀ (name : Identifier) (kern : FunktionsKern), ∃ b,
