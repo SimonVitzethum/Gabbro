@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Syntax
 public import Core.Speicher.Relationen
+public import Core.Speicher.Einbettung
 
 @[expose] public section
 
