@@ -186,6 +186,6 @@ theorem numericDirectExecution_of_sound
       exact carried tree checked platform run valid cut c
         (.setzeRecordFeld source slot name labels types field) head required (by simp)
   | _ =>
-      simp only [requiresNumericFacts, numericOperandDecoder] at required
+      simp only [requiresNumericFacts, numericOperandDecoder, Option.isSome_none] at required
 
 end Gabbro.Core.Ast.InternalState
