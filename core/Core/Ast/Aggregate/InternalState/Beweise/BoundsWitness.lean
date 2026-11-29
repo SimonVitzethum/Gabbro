@@ -48,7 +48,7 @@ abbrev boundsCode : List Befehl := (fragment Ast.Category.unit boundsUnit).code
 
 theorem boundsUnit_code :
     boundsCode =
-      [.literal 0 0, .bindeWert 0 (.int 0 0) true, .lesen 1 0,
+      [.literal 0 0, .bindeWert 0 (.int 0 0) true, .lesen 0 0,
         .bindeWert 0 (.int 0 0) true, .starte mainName, .ende] := by
   rfl
 
@@ -64,8 +64,32 @@ def boundsFacts (pc : Nat) : Option (List NumericFact) :=
 
 /-- The static check accepts the witness fragment. -/
 theorem boundsCheck : checkNumericFragment (fragment Ast.Category.unit boundsUnit) boundsFacts = true := by
+  unfold checkNumericFragment
+  change checkNumericCode boundsCode boundsFacts requiresNumericFacts = true
   rw [boundsUnit_code]
   rfl
+
+/-- The witness unit declares no context entries. -/
+theorem boundsEintritte (c : Kontext) : (fragment Ast.Category.unit boundsUnit).eintritte c = none := by
+  rfl
+
+/-- The boot frame of every context carries the whole declared scope. -/
+theorem boundsBootLokale (kern : Option Nat) (platform : Plattform) (regions : List Strecke) (c : Kontext) :
+    ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
+      (fragment Ast.Category.unit boundsUnit).eintritte kern platform regions).lokal c).lokale.length =
+      boundsUnit.1.length := by
+  change (List.map anfangswert (fragment Ast.Category.unit boundsUnit).eingang).length = boundsUnit.1.length
+  rw [List.length_map]
+  rfl
+
+/-- The boot frame of every context starts at position zero. -/
+theorem boundsBootPc (kern : Option Nat) (platform : Plattform) (regions : List Strecke) (c : Kontext) :
+    ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
+      (fragment Ast.Category.unit boundsUnit).eintritte kern platform regions).lokal c).pc = 0 := by
+  change (if c = eintritt then 0 else ((fragment Ast.Category.unit boundsUnit).eintritte c).getD 0) = 0
+  by_cases h : c = eintritt
+  · rw [if_pos h]
+  · rw [if_neg h, boundsEintritte, Option.getD_none]
 
 /-- Every frame at every ideal cut has the local count determined by its position.
     All instructions of the witness are private; external and interrupt steps leave
@@ -80,7 +104,14 @@ theorem boundsLokale (platform : Plattform)
   | zero =>
       intro c
       rw [hρ.2.2.2.1]
-      rfl
+      change ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
+        (fragment Ast.Category.unit boundsUnit).eintritte ρ.start.assignment 0 platform
+        ρ.start.regions).lokal c).lokale.length =
+        boundsUnit.1.length +
+          boundsBinds ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
+            (fragment Ast.Category.unit boundsUnit).eintritte ρ.start.assignment 0 platform
+            ρ.start.regions).lokal c).pc
+      rw [boundsBootLokale, boundsBootPc, boundsBinds]
   | succ t ih =>
       intro c
       cases htakt : ρ.zeit.takt t with
@@ -104,11 +135,12 @@ theorem boundsLokale (platform : Plattform)
                   first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
               obtain ⟨planEq, uEq⟩ :=
                 (b.ideal_privat hbPriv c0 (ρ.zeit.zustand t) () [plan] u).1 ideal
-              cases planEq
+              injection planEq with hplan
+              subst plan
               obtain ⟨_, _, _, v, foi, _, heq⟩ := haus
               have still : plan.aktion.Still :=
                 (b.privat_still_leer hbPriv ((ρ.zeit.zustand t).lokal c0)).1
-              obtain ⟨_, lokalEq, _, _⟩ := foi.still_erhaelt still
+              obtain ⟨_, _, lokalEq, _⟩ := foi.still_erhaelt still
               rw [heq]
               by_cases hc : c = c0
               · subst c
@@ -148,6 +180,6 @@ theorem boundsLokale (platform : Plattform)
                     ((startdaten (fragment Ast.Category.unit boundsUnit).eingang
                       (fragment Ast.Category.unit boundsUnit).eintritte (some 0)).lokal c) := rfl
               rw [hboot]
-              rfl
+              rw [boundsBootLokale, boundsBootPc, boundsBinds]
 
 end Gabbro.Core.Ast.InternalState
