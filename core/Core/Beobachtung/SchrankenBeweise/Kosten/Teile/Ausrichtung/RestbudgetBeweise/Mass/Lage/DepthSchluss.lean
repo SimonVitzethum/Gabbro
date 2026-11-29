@@ -53,7 +53,7 @@ private theorem gespeicherteNameAnzahl_gleichMasse {u : Ast.Unit} {r : Rahmen}
     | some nm =>
       simp only [hk, Option.map_some] at eqOpt
       have nmEq : nm = name := Subtype.ext (Option.some.inj eqOpt)
-      exact nmEq ▸ hk
+      rw [hk, nmEq]
   exact placed.1 k kmem name kern knamed found measured
 
 /-- One declared kernel contributes at most its depth allowance to the number
@@ -72,12 +72,12 @@ theorem gespeicherteNameAnzahl_le_aktivierungen {u : Ast.Unit} {r : Rahmen}
       simp only [Rahmen.aktiveMasse, List.length_append]
       omega
     have interval : kern.massIntervall = some (measure.lo, measure.hi) := by
-      simp only [FunktionsKern.massIntervall, mass]
+      rw [FunktionsKern.massIntervall, mass]
     exact subsetLen.trans (kostenMassAktivierungen_le good ordered found interval)
   | none =>
     by_cases present : ∃ k ∈ r.fortsetzungen, k.funktion = some name
     · obtain ⟨k, kmem, knamed⟩ := present
-      have bound := placed.2 k kmem name kern knamed found rfl
+      have bound := placed.2.1 k kmem name kern knamed found rfl
       simpa only [FunktionsKern.aktivierungen, FunktionsKern.massIntervall, mass,
         Option.map_none, Option.getD_none, Nat.zero_add] using bound
     · have count0 : gespeicherteNameAnzahl name.val r.fortsetzungen = 0 := by
@@ -120,10 +120,11 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
       rcases List.mem_cons.mp mem with head | tail
       · cases head
         simp only [findeKern, beq_self_eq_true, if_true]
-      · have nodupList : (alleFunktionen (.step first rest)).Nodup :=
-          (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
         have nd : (fn :: alleFunktionen rest).Nodup := by
-          simpa only [alleFunktionen] using nodupList
+          simpa only [alleFunktionen] using
+            ((List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup :
+              (alleFunktionen (UnitBody.step (Decl.function fn ordinary params result valid
+                decreases body distinct returns effects : Decl before before) rest)).Nodup)
         have nodupRest : (alleFunktionen rest).Nodup := nd.of_cons
         have fnNotName : fn.val ≠ name.val := by
           intro same
@@ -136,15 +137,24 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
       simpa only [funktionsKerne, findeKern] using ih nodup mem
 
 private theorem foldl_ge_ausPunkt {α : Type} (list : List α) (a b : α → Nat)
-    (point : ∀ x ∈ list, a x ≤ b x) (start : Nat) :
-    list.foldl (fun acc x => acc + a x) start ≤ list.foldl (fun acc x => acc + b x) start := by
-  induction list generalizing start with
-  | nil => exact le_rfl
-  | cons x rest ih =>
-    simp only [List.foldl_cons]
-    apply ih
-    intro y mem
-    exact point y (List.mem_cons_of_mem x mem)
+    (point : ∀ x ∈ list, a x ≤ b x) :
+    ∀ start, list.foldl (fun acc x => acc + a x) start ≤
+      list.foldl (fun acc x => acc + b x) start := by
+  have gen : ∀ (rest : List α) (s t : Nat), s ≤ t →
+      (∀ x ∈ rest, a x ≤ b x) →
+      rest.foldl (fun acc x => acc + a x) s ≤ rest.foldl (fun acc x => acc + b x) t := by
+    intro rest
+    induction rest with
+    | nil => intro s t hst _; exact hst
+    | cons x xs ih =>
+      intro s t hst p
+      simp only [List.foldl_cons]
+      apply ih
+      · exact Nat.add_le_add hst (p x (List.mem_cons_self : x ∈ x :: xs))
+      · intro y mem
+        exact p y (List.mem_cons_of_mem x mem)
+  intro start
+  exact gen list start start le_rfl point
 
 /-- The total number of saved named activations does not exceed the declared
     depth allowance of the unit. -/
