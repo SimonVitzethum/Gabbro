@@ -209,7 +209,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
       rw [quellScopeAt_anhaengen_links hbBounded left]
       exact hS
     by_cases inside : ziel < a.code.length
-    ·       have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
+    · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
         rw [quellScopeAt_anhaengen_links hbBounded inside]
         rcases hzScope with hzEnd | ⟨T, hT⟩
         · omega
@@ -266,7 +266,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
     have hqIS : (a.anhaengen b).quellScopeAt i = some S := by rw [hqI]; exact hS
     refine ⟨S, hqIS, ?_, ?_⟩
     by_cases inside : ziel0 < b.code.length
-    ·       have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
+    · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
         rw [hzielEq]
         rw [quellScopeAt_anhaengen_rechts haBounded inside]
         rcases hzScope with hzEnd | ⟨T, hT⟩
@@ -364,6 +364,7 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
       · rw [hT] at hzEq
         simp only [Option.some_or] at hzEq
         rw [hT]
+        simp only [Option.some_or]
         exact Option.some.inj hzEq
     refine ⟨?_, ?_⟩
     · right; exact ⟨S, hqZ⟩
