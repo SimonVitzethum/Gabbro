@@ -264,19 +264,18 @@ theorem stmt_ohneEintritte {result : Option (Ty .value)} {before after : Scope}
       (ohneEintritte_anhaengen
         (ohneEintritte_anhaengen
           (ohneEintritte_anhaengen
-            (ohneEintritte_anhaengen
-              (ohneEintritte_anhaengen (expr_ohneEintritte 0 bound) (ohneEintritte_einzel _))
-              (expr_ohneEintritte 0 condition))
-            (ohneEintritte_schleifen (ohneEintritte_einzel _) _))
-          (bracedBlock_ohneEintritte body))
-        (ohneEintritte_einzel _))
-  | @Stmt.forRange _ scope low ordinary hi staticBounds overflow body => by
+            (ohneEintritte_anhaengen (expr_ohneEintritte 0 bound) (ohneEintritte_einzel _))
+            (expr_ohneEintritte 0 condition))
+          (ohneEintritte_schleifen (ohneEintritte_einzel _) _))
+        (bracedBlock_ohneEintritte body))
+      (ohneEintritte_einzel _)
+  | @Stmt.forRange _ scope low lowHi highLo high name ordinary loExpr hiExpr staticBounds overflow body => by
     exact ohneEintritte_anhaengen
       (ohneEintritte_anhaengen
         (ohneEintritte_anhaengen
           (ohneEintritte_anhaengen
             (ohneEintritte_anhaengen
-              (ohneEintritte_anhaengen (expr_ohneEintritte 0 lo) (expr_ohneEintritte 1 hi))
+              (ohneEintritte_anhaengen (expr_ohneEintritte 0 loExpr) (expr_ohneEintritte 1 hiExpr))
               (ohneEintritte_einzel _))
             (ohneEintritte_mitScope _ _ (ohneEintritte_schleifen (ohneEintritte_einzel _) _)))
           (bracedBlock_ohneEintritte body))
@@ -331,7 +330,7 @@ theorem variantArms_ohneEintritte {result : Option (Ty .value)} {scope : Scope} 
   | .nullary label caseName body rest => by
     exact ohneEintritte_matchPrepend (variantArms rest) (bracedBlock body) none
       (variantArms_ohneEintritte rest) (bracedBlock_ohneEintritte body)
-  | @VariantArms.payload _ _ _ binder ordinary body rest type => by
+  | .payload (type := type) label binder ordinary body rest => by
     exact ohneEintritte_matchPrepend (variantArms rest) (bracedBlock body)
       (some (payloadBinding binder type :: scope))
       (variantArms_ohneEintritte rest) (bracedBlock_ohneEintritte body)
