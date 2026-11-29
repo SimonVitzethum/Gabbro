@@ -167,4 +167,110 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       simpa [List.map_append, Option.map_map, Function.comp_def, List.append_assoc,
         prologRows, prologPlaces, returnRow, Nat.add_assoc] using total
 
+
+/-- Every declaration other than an ordinary function emits only straight-line
+    instructions at the profile depth. -/
+private theorem keinLoopDeclRest (d : Decl before after) :
+    KeinLoopbefehl (decl d).code := by
+  cases d with
+  | constant name _ written _ value _ _ =>
+      simp only [decl, Fragment.anhaengen, Fragment.einzel]
+      exact KeinLoopbefehl.append (expr_keinLoop value 0)
+        (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
+          (by simp only [kostenTaktart]; decide))
+  | function _ _ _ _ _ _ _ _ _ _ =>
+      intro i b lookup
+      simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code] at lookup
+      by_cases inside : i = 0
+      · subst i
+        simp only [List.getElem?_cons_zero] at lookup
+        have hb : b = .functionHeader _ _ _ _ _ _ _ := by exact Option.some.inj lookup
+        subst b
+        simp only [kostenTaktart]; decide
+      · have lower : 1 ≤ i := by omega
+        rw [List.getElem?_append_right lower] at lookup
+        exact False.elim (by
+          cases b <;> simp only [kostenTaktart, functionCode] at lookup art)
+  | record _ _ _ _ _ =>
+      intro i b lookup
+      simp only [decl, Fragment.einzel] at lookup
+      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+        List.getElem?_nil] at lookup <;> cases lookup
+  | tagged _ _ _ _ _ _ =>
+      intro i b lookup
+      simp only [decl, Fragment.einzel] at lookup
+      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+        List.getElem?_nil] at lookup <;> cases lookup
+  | table _ =>
+      intro i b lookup
+      simp only [decl, Fragment.einzel] at lookup
+      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+        List.getElem?_nil] at lookup <;> cases lookup
+  | effectGroup _ =>
+      intro i b lookup
+      simp only [decl, Fragment.einzel] at lookup
+      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+        List.getElem?_nil] at lookup <;> cases lookup
+  | environment _ _ _ _ =>
+      intro i b lookup
+      simp only [decl, Fragment.einzel] at lookup
+      cases i <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+        List.getElem?_nil] at lookup <;> cases lookup
+  | asyncFunction a =>
+      intro i b lookup
+      simp only [decl, asyncFunctionFragment, asyncPollBody, asyncPollPrologue,
+        AsyncColdCall.pollCode, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+        asyncFunctionHeader, AsyncFrameLayout.clearDispatch] at lookup
+      by_cases inHead : i = 0
+      · subst i
+        simp only [List.getElem?_cons_zero] at lookup
+        have hb : b = .functionHeader _ _ _ _ _ _ _ := by exact Option.some.inj lookup
+        subst b
+        simp only [kostenTaktart]; decide
+      · have lower : 1 ≤ i := by omega
+        rw [List.getElem?_append_right lower] at lookup
+        -- The remaining poll code starts with straight-line dispatch.
+        by_cases inPoll : i < 1 + 8
+        · simp only [kostenTaktart] at *
+          omega
+        · exact False.elim (by
+            simp only [kostenTaktart] at *)
+
+/-- The profile of each declaration supplies the loop tests in its code. -/
+theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
+    (continuation : KostenRestZeile) (tree : Decl before after)
+    {rows : List (Option KostenRestOrt)}
+    (profile : declRestProfil inner pc continuation tree = some rows) :
+    LoopTestSupplyOrt pc (decl tree).code rows [] := by
+  cases htree : tree with
+  | function fn ordinary params result valid decreases body distinct returns effects =>
+      simp only [htree, declRestProfil] at profile
+      obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let header := functionInstruction before fn params result decreases.isSome
+        (functionCode result decreases body) (declaredEffects effects)
+      have headerSupply : LoopTestSupplyOrt pc [header]
+          [some ⟨none, continuation.zahle 1⟩]
+          (functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn)))) := by
+        apply LoopTestSupplyOrt.of_keinLoop
+        · rfl
+        · intro i b lookup
+          cases i with
+          | zero =>
+              cases Option.some.inj lookup
+              simp only [header, functionInstruction, kostenTaktart]; decide
+          | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
+      have bodySupply := funktionRestProfil_supplyOrt inner (pc + 1) decreases body fn hfun
+      have total := LoopTestSupplyOrt.append (tailPlaces :=
+        functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
+        headerSupply bodySupply
+      simpa only [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+        Function.comp_apply, List.map_append, Option.map_map, List.append_assoc] using total
+  | _ =>
+      simp only [htree, declRestProfil] at profile
+      cases profile
+      apply LoopTestSupplyOrt.of_keinLoop
+      · simp only [List.length_map, KostenRestZeile.vor_laenge]
+      · simpa only [htree] using keinLoopDeclRest tree
+
 end Gabbro.Core.Beobachtung
