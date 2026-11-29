@@ -1,7 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Profil
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einheit
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Laenge
 
 public section
 
@@ -74,7 +73,7 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) (pc : Nat)
     RestEinheitBand pc (decl tree).code rows := by
   cases tree <;> simp only [declRestProfil] at profile
   case function name ordinary params result valid measure body distinct returns effects =>
-    obtain ⟨funRows, hfun, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨funRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
     have header : RestEinheitBand pc [_] [some ⟨none, continuation.zahle 1⟩] :=
@@ -97,8 +96,8 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) (pc : Nat)
           ((bracedBlock body).code ++ [.rueckVoid])
     | some table =>
       simp only [funktionRestProfil] at hfun
-      obtain ⟨cost, _, hfun⟩ := kostenProfil_bind_some hfun
-      obtain ⟨bodyRows, hbody, same⟩ := kostenProfil_bind_some hfun
+      obtain ⟨cost, _, hfun⟩ := Option.bind_eq_some_iff.mp hfun
+      obtain ⟨bodyRows, hbody, same⟩ := Option.bind_eq_some_iff.mp hfun
       cases same
       have bodyBand := bracedRestProfil_band _ body _ _ bodyRows hbody
       let returnRow : KostenRestZeile := ⟨1, []⟩
@@ -112,7 +111,7 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) (pc : Nat)
     cases profile
     exact .belegt none (.vor _ _ continuation)
 
-private theorem unitBodyRestProfil_band (inner : Option KostenTabelle) (pc dispatch : Nat)
+theorem unitBodyRestProfil_band (inner : Option KostenTabelle) (pc dispatch : Nat)
     (tree : UnitBody before after) (rows : List (Option KostenRestOrt))
     (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
     RestEinheitBand pc (unitBody tree).code rows :=
@@ -122,8 +121,8 @@ private theorem unitBodyRestProfil_band (inner : Option KostenTabelle) (pc dispa
     exact .leer pc
   | .step first rest => by
     simp only [unitBodyRestProfil] at profile
-    obtain ⟨left, hleft, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨right, hright, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have leftBand := declRestProfil_band inner pc _ first left hleft
     have rightBand := unitBodyRestProfil_band inner _ dispatch rest right hright
@@ -135,10 +134,10 @@ theorem unitRestProfil_band {u : Ast.Unit} {depth : Nat} {rows : List (Option Ko
     (profile : unitRestProfil u depth = some rows) :
     RestEinheitBand 0 (programm u).code rows := by
   unfold unitRestProfil at profile
-  obtain ⟨table, _, profile⟩ := kostenProfil_bind_some profile
-  obtain ⟨main, _, profile⟩ := kostenProfil_bind_some profile
-  obtain ⟨inner, _, profile⟩ := kostenProfil_bind_some profile
-  obtain ⟨declRows, hdecls, same⟩ := kostenProfil_bind_some profile
+  obtain ⟨table, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨main, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨inner, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
   cases same
   have declBand := unitBodyRestProfil_band inner 0 _ u.2 _ hdecls
   simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
@@ -146,6 +145,12 @@ theorem unitRestProfil_band {u : Ast.Unit} {depth : Nat} {rows : List (Option Ko
   apply RestEinheitBand.folge
   · exact .folge declBand (.belegt none (.einzel _ _ ⟨1 + main + 1, []⟩))
   · exact .belegt none (.einzel _ _ ⟨1, []⟩)
+
+/-- Each emitted instruction occupies exactly one slot in the unit profile. -/
+theorem unitRestProfil_laenge {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}
+    (profile : unitRestProfil u depth = some rows) :
+    rows.length = (programm u).code.length :=
+  (unitRestProfil_band profile).laenge
 
 /-- The unit's selected instruction and residual slot are aligned at the same
     absolute program counter, with the reservation visible at that slot. -/
@@ -157,7 +162,7 @@ theorem unitRestProfil_zeilenform {u : Ast.Unit} {depth pc : Nat} {rows : List (
 
 /-- The ordinary entry begins at zero. Other contexts select their actual
     fragment entry, with the same fallback as the machine's boot frame. -/
-def kostenEintrittsPc (u : Ast.Unit) (c : Kontext) : Nat :=
+@[expose] def kostenEintrittsPc (u : Ast.Unit) (c : Kontext) : Nat :=
   if c = eintritt then 0 else ((programm u).eintritte c).getD 0
 
 theorem unitRestProfil_eintrittsform {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}

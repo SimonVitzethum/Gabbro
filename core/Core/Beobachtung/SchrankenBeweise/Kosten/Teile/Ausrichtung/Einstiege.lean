@@ -37,10 +37,10 @@ theorem unitRestProfil_dispatch {u : Ast.Unit} {depth main : Nat} {table : Koste
   dsimp only
   unfold unitRestProfil at profile
   simp only [computed, callee, Option.bind_eq_bind, Option.bind_some] at profile
-  obtain ⟨inner, _, profile⟩ := kostenProfil_bind_some profile
-  obtain ⟨declRows, hdecls, same⟩ := kostenProfil_bind_some profile
+  obtain ⟨inner, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
   cases same
-  have declLength := unitBodyRestProfil_laenge inner 0 _ u.2 _ hdecls
+  have declLength := (unitBodyRestProfil_band inner 0 _ u.2 _ hdecls).laenge
   simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
   rw [List.append_assoc]
   have atStart : (unitBody u.2).code.length ≤ (unitBody u.2).code.length := Nat.le_refl _
