@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 
 @[expose] public section
 
@@ -22,14 +23,19 @@ private theorem decl_code_pos (d : Decl before after) : 0 < (decl d).code.length
       omega
   | record exported name fields valid distinct =>
       simp only [decl, Fragment.mitScope_code, Fragment.einzel, List.length_singleton]
+      omega
   | tagged exported name first tail valid distinct =>
       simp only [decl, Fragment.mitScope_code, Fragment.einzel, List.length_singleton]
+      omega
   | table item =>
       simp only [decl, Fragment.mitScope_code, Fragment.einzel, List.length_singleton]
+      omega
   | effectGroup item =>
       simp only [decl, Fragment.mitScope_code, Fragment.einzel, List.length_singleton]
+      omega
   | environment name abi row secret =>
       simp only [decl, Fragment.mitScope_code, Fragment.einzel, List.length_singleton]
+      omega
   | asyncFunction args =>
       simp only [decl, Fragment.mitScope_code, asyncFunctionFragment,
         Fragment.anhaengen, Fragment.einzel, List.length_append, List.length_cons, List.length_nil]
@@ -41,32 +47,38 @@ private theorem schaetzeDekl_pos (d : Decl before after) : 1 ≤ schaetzeDekl d 
       simp only [schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
       exact le_rfl
   | constant name ordinary written valid value static fits =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.constant name ordinary written valid value static fits))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.constant name ordinary written valid value static fits)
+      omega
   | record exported name fields valid distinct =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.record exported name fields valid distinct))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.record exported name fields valid distinct)
+      omega
   | tagged exported name first tail valid distinct =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.tagged exported name first tail valid distinct))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.tagged exported name first tail valid distinct)
+      omega
   | table item =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.table item))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.table item)
+      omega
   | effectGroup item =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.effectGroup item))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.effectGroup item)
+      omega
   | environment name abi row secret =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.environment name abi row secret))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.environment name abi row secret)
+      omega
   | asyncFunction args =>
-      simpa only [schaetzeDekl, fragmentKosten_laenge] using
-        (decl_code_pos (Decl.asyncFunction args))
+      simp only [schaetzeDekl, fragmentKosten_laenge]
+      have h := decl_code_pos (Decl.asyncFunction args)
+      omega
 
 private theorem name_none_of_map (nm : Option Identifier) (h : nm.map Subtype.val = none) : nm = none := by
   cases nm with
   | none => rfl
   | some id =>
-      simp only [Option.map_some] at h
       cases h
 
 private theorem vor_mapFest (continuation : KostenRestZeile) (len i : Nat) (inside : i < len)
@@ -92,7 +104,7 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       cases same
       simp only [List.getElem?_cons_zero] at lookup
       have eqPlace : place = ⟨none, continuation.zahle 1⟩ :=
-        (Option.some.inj lookup).symm
+        (Option.some.inj (Option.some.inj lookup)).symm
       subst place
       simp only [KostenRestZeile.zahle]
       have length : 0 < (decl (Decl.function name ordinary params result valid measure body distinct
