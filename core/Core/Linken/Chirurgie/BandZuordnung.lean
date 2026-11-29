@@ -78,6 +78,7 @@ theorem modulBaender_ende (ms : List Modul) (start : Nat) :
       simp only [sumBreiten, List.map_cons, List.sum_cons]
       omega
     · have htailEnd := ih (start + m'.fragment.code.length) o m htail
+      simp only [sumBreiten] at htailEnd
       simp only [sumBreiten, List.map_cons, List.sum_cons]
       omega
 
@@ -94,8 +95,12 @@ theorem modulBaender_bedeckt (ms : List Modul) (start p : Nat) (hstart : start �
     by_cases hlt : p < start + m'.fragment.code.length
     · refine ⟨start, m', ?_, hstart, hlt⟩
       simp only [modulBaender, List.mem_cons]
+      exact Or.inl trivial
     · have hge : start + m'.fragment.code.length ≤ p := Nat.le_of_not_gt hlt
-      obtain ⟨o, m, hmem, ho, hp⟩ := ih (start + m'.fragment.code.length) hge (by omega)
+      have htail : p < (start + m'.fragment.code.length) + sumBreiten rest := by
+        simp only [sumBreiten]
+        omega
+      obtain ⟨o, m, hmem, ho, hp⟩ := ih (start + m'.fragment.code.length) hge htail
       refine ⟨o, m, ?_, ho, hp⟩
       simp only [modulBaender, List.mem_cons]
       exact Or.inr hmem
@@ -113,6 +118,9 @@ theorem verknuepfte_laenge (ms : List Modul) :
     simp only [fragment_anhaengen_code, List.length_append, Fragment.leer, List.length_nil,
       Nat.zero_add, ih]
     rw [bindefragment_laenge]
+    change m.fragment.code.length +
+      (List.foldl Fragment.anhaengen Fragment.leer (bindefragmente rest)).code.length =
+        sumBreiten (m :: rest)
     rw [ih]
     rfl
 
