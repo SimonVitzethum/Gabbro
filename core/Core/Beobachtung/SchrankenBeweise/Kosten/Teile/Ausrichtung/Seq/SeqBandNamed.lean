@@ -73,28 +73,32 @@ theorem SeqBandNamed.append {c1 c2 : List Befehl}
   by_cases left : i < c1.length
   · have head1 : c1[i]? = some b := by
       rwa [List.getElem?_append_left left] at head
+    have pLeft : i < p1.length := by simpa only [len1] using left
+    have place1 : p1[i]? = some (some p) := by
+      rw [List.getElem?_append_left pLeft] at place
+      exact place
     by_cases strict : i + 1 < c1.length
-    ·       have place1 : p1[i]? = some (some p) := by
-        rw [List.getElem?_append_left (by rw [len1]; exact left)] at place
-        exact place
-      obtain ⟨p', next, sprung⟩ := folge1 i b counts strict head1 seq p place1
+    · obtain ⟨p', next, sprung⟩ := folge1 i b counts strict head1 seq p place1
       refine ⟨p', ?_, sprung⟩
-      rw [List.getElem?_append_left (by rw [len1]; omega)]
+      rw [List.getElem?_append_left (by simpa only [len1] using strict)]
       simpa only [len1] using next
     · have isLast : i = c1.length - 1 := by omega
       have atLast : c1[c1.length - 1]? = some b := by simpa only [isLast] using head1
-      have placeLast : p1[p1.length - 1]? = some (some p) := by
+      have pPos : 0 < p1.length := by omega
+      have pLastInside : p1.length - 1 < p1.length := Nat.sub_lt pPos (by omega)
+      have atIdx : (p1 ++ p2)[p1.length - 1]? = some (some p) := by
         have idx : i = p1.length - 1 := by omega
-        have atIdx : (p1 ++ p2)[p1.length - 1]? = some (some p) := by
-          simpa only [idx] using place
-        rwa [List.getElem?_append_left (by rw [len1]; omega)] at atIdx
+        simpa only [idx] using place
+      have placeLast : p1[p1.length - 1]? = some (some p) := by
+        rw [List.getElem?_append_left pLastInside] at atIdx
+        exact atIdx
       obtain ⟨p', atFirst, sprung⟩ := seam b counts atLast seq p placeLast
       refine ⟨p', ?_, sprung⟩
       rw [show i + 1 = p1.length by omega, List.getElem?_append_right (Nat.le_refl _),
         Nat.sub_self]
       simpa only [len1] using atFirst
   · have lower : c1.length ≤ i := Nat.le_of_not_gt left
-    have lowerRows : p1.length ≤ i := by omega
+    have lowerRows : p1.length ≤ i := by simpa only [len1] using lower
     have head2 : c2[i - c1.length]? = some b := by
       rw [List.getElem?_append_right lower] at head
       simpa only [len1] using head
@@ -104,7 +108,7 @@ theorem SeqBandNamed.append {c1 c2 : List Befehl}
     obtain ⟨p', next, sprung⟩ :=
       folge2 (i - c1.length) b counts (by omega) head2 seq p place2
     refine ⟨p', ?_, sprung⟩
-    rw [List.getElem?_append_right (by omega)]
+    rw [List.getElem?_append_right (by simpa only [len1] using (show p1.length ≤ i + 1 by omega))]
     rw [show i + 1 - p1.length = (i - c1.length) + 1 by omega]
     simpa only [len1] using next
 
