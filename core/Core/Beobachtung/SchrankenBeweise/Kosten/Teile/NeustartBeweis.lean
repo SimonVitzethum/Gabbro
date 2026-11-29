@@ -73,7 +73,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
 
 private theorem testDecl {before mid : Scope} (d : Decl before mid) (cont : KostenRestZeile) :
     ∃ left, declRestProfil (some []) 0 cont d = some left := by
-  cases d <;> simp only [declRestProfil]
+  cases d <;> exact ⟨_, rfl⟩
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
