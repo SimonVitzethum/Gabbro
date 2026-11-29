@@ -43,7 +43,7 @@ private theorem laderSpans_ende (tree : UnitBody before after) (off : Nat) :
         · simp only [unitBody, Fragment.anhaengen, List.length_append] at hi ⊢
           omega
 
-private theorem laderPcUnit_succVonLage (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
+theorem laderPcUnit_succVonLage (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
     {b : Befehl} (lookup : (programm u).code[pc]? = some b)
     (noDef : ∀ name ps res g skip m calls eff, b ≠ .definiere name ps res g skip m calls eff)
     (notEnde : b ≠ .ende) : LaderPcUnit u (pc + 1) := by
