@@ -6,12 +6,12 @@ public import Core.Sicherheit.Ref.Properties
 
 namespace Gabbro.Core.Ref
 
-lemma notAllSteps_of_notAt {P : State → Step → Prop} (s : State) (t : Step)
+theorem notAllSteps_of_notAt {P : State → Step → Prop} (s : State) (t : Step)
     (hnot : ¬ P s t) : ¬ AllSteps s [t] P := by
   intro h
   exact hnot (h 0 t rfl)
 
-lemma allSteps_singleton_of {P : State → Step → Prop} (s : State) (t : Step)
+theorem allSteps_singleton_of {P : State → Step → Prop} (s : State) (t : Step)
     (hPt : P s t) : AllSteps s [t] P := by
   intro k st hk
   cases k with
@@ -23,7 +23,7 @@ lemma allSteps_singleton_of {P : State → Step → Prop} (s : State) (t : Step)
       change none = some st at hk
       cases hk
 
-lemma noHB_into_one (es : List Event) (r : Event)
+theorem noHB_into_one (es : List Event) (r : Event)
     (h1 : es[1]? = some r) (hrf : r.rf = none)
     (hctx : ∀ a, es[0]? = some a → a.ctx ≠ r.ctx) :
     ∀ {i}, HB es i 1 → False := by
@@ -54,7 +54,7 @@ lemma noHB_into_one (es : List Event) (r : Event)
   · intro i j k h1k ih1k h2k ih2k hk
     exact ih2k hk
 
-lemma noHB_into_zero (es : List Event) (a : Event)
+theorem noHB_into_zero (es : List Event) (a : Event)
     (h0 : es[0]? = some a) (hrf : a.rf = none) :
     ∀ {i}, HB es i 0 → False := by
   intro i h
@@ -103,8 +103,15 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
     rfl
   · rw [hes]
     rfl
-  · exact (by decide : Conflict evA evB)
-  · exact (by decide : evA.order.atomic = false ∨ evB.order.atomic = false)
+  · simp only [Conflict]
+    constructor
+    · rfl
+    · constructor
+      · decide
+      · left
+        rfl
+  · left
+    rfl
   · rw [hes]
     refine noHB_into_one [evA, evB] evB rfl rfl ?_
     intro a ha
@@ -206,10 +213,9 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
   refine ⟨runs, ?_⟩
   intro hNI
   have h := hNI r₁ r₂ (Or.inl rfl) (Or.inr rfl) ?_
-  · change ([1] <+: [2] : List Nat) ∨ ([2] <+: [1] : List Nat) at h
-    rcases h with h | h
-    · exact (by decide : ¬ ([1] <+: [2] : List Nat)) h
-    · exact (by decide : ¬ ([2] <+: [1] : List Nat)) h
+  · rcases h with h | h
+    · exact (by decide : ¬ List.IsPrefix [1] [2]) h
+    · exact (by decide : ¬ List.IsPrefix [2] [1]) h
   · rfl
 
 theorem refSatisfyingRunNonTrivial :
@@ -222,6 +228,7 @@ theorem refSatisfyingRunNonTrivial :
   let steps : Run := [step]
   refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
+    change [step] = [] at h
     cases h
   · exact allSteps_singleton_of init step trivial
   · intro i j hRace
