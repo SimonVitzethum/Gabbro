@@ -80,6 +80,7 @@ private theorem auswerten_maskiert_gleich (β : Beschriftung) (f : Befehl) (r : 
       Rahmen.releaseValue, Zugriffsform.uebertrag, Fadenform.uebertrag, Rahmen.eintrittArgumente,
       Funktion.finde, Funktion.rekursiv, Funktion.erreichbar, Rufstelle.passt, tyFits, Id.run, pure]
     repeat' (first | rfl | split)
+  all_goals repeat' (first | rfl | split)
 
 private theorem transfer_allgemein (β : Beschriftung) (f : Befehl) (r : Rahmen)
     (live : Nat → Bool) (hf : ohneFortsetzungen f) :
