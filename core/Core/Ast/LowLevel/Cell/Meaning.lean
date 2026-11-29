@@ -101,7 +101,7 @@ theorem zip_map_snd_of_length_eq (keys : List Rat) (hits : List CellValue)
   | nil =>
       cases hits with
       | nil => rfl
-      | cons _ _ => simp only [List.length_nil, List.length_cons, Nat.succ_ne_zero] at h
+      | cons _ _ => omega
   | cons k ks ih =>
       cases hits with
       | nil => simp only [List.length_nil, List.length_cons, Nat.succ_ne_zero] at h
@@ -114,8 +114,9 @@ theorem zip_map_snd_of_length_eq (keys : List Rat) (hits : List CellValue)
 theorem reorderHits_perm (keys : List Rat) (hits : List CellValue)
     (h : keys.length = hits.length) : (reorderHits keys hits).Perm hits := by
   unfold reorderHits
-  rw [zip_map_snd_of_length_eq keys hits h]
-  exact (List.mergeSort_perm (List.zip keys hits) (fun p q => decide (p.1 ≤ q.1))).map Prod.snd
+  have hp := (List.mergeSort_perm (List.zip keys hits)
+    (fun p q => decide (p.1 ≤ q.1))).map Prod.snd
+  simpa [zip_map_snd_of_length_eq keys hits h] using hp
 
 /-- Total texel fetch: an out-of-range coordinate reads the declared zero. -/
 def textureAt (w h : Nat) (data : List Rat) (i j : Nat) : Rat :=
@@ -160,15 +161,15 @@ def mmaIeee {Bits Modell : Type} (m : GleitModell Bits Modell)
     (cellAt (m.vonInt 0) C i j)
 
 def mmaIeeeSum {Bits Modell : Type} (m : GleitModell Bits Modell)
-    (A B : List (List Modell)) (start : Modell) (i k : Nat) : Modell :=
+    (A B : List (List Modell)) (start : Modell) (i j k : Nat) : Modell :=
   match k with
   | 0 => start
-  | t + 1 => m.binaer .add (mmaIeeeSum m A B start i t)
-      (m.binaer .mul (cellAt (m.vonInt 0) A i t) (cellAt (m.vonInt 0) B t i))
+  | t + 1 => m.binaer .add (mmaIeeeSum m A B start i j t)
+      (m.binaer .mul (cellAt (m.vonInt 0) A i t) (cellAt (m.vonInt 0) B t j))
 
 theorem mmaIeee_eq_sum {Bits Modell : Type} (m : GleitModell Bits Modell)
     (A B C : List (List Modell)) (i j k : Nat) :
-    mmaIeee m A B C i j k = mmaIeeeSum m A B (cellAt (m.vonInt 0) C i j) i k := by
+    mmaIeee m A B C i j k = mmaIeeeSum m A B (cellAt (m.vonInt 0) C i j) i j k := by
   unfold mmaIeee
   induction k with
   | zero => rfl
