@@ -372,16 +372,16 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
               have rest : TypLageL (namenBindings names ts ++ (⟨id, t, false, false, false⟩ :: scope))
                   ((tupleLocals ts product.2 (names.map Option.isSome)).reverse ++
                     (some ⟨t, product.1⟩ :: lokale)) :=
-                @bindeTupel_typisiert scope (some ⟨t, product.1⟩ :: lokale) headTyped
-                  names ts hlen' product.2
+                @bindeTupel_typisiert (⟨id, t, false, false, false⟩ :: scope)
+                  (some ⟨t, product.1⟩ :: lokale) headTyped names ts hlen' product.2
               rw [show namenBindings (some id :: names) (t :: ts) =
                     namenBindings names ts ++ [⟨id, t, false, false, false⟩] by
                 simp only [namenBindings, List.zip_cons_cons, List.filterMap_cons,
                   Option.map_some, List.reverse_cons]]
               rw [show (tupleLocals (t :: ts) product ((some id :: names).map Option.isSome)).reverse =
                     (tupleLocals ts product.2 (names.map Option.isSome)).reverse ++ [some ⟨t, product.1⟩] by
-                simp only [List.map_cons, Option.isSome_some, tupleLocals,
-                  if_pos (show true = true by rfl), List.reverse_cons]]
+                simp only [List.map_cons, Option.isSome_some, tupleLocals, if_true, List.reverse_cons]]
+              rw [List.append_assoc]
               rw [List.append_assoc]
               rw [show ([⟨id, t, false, false, false⟩] : Scope) ++ scope =
                     ⟨id, t, false, false, false⟩ :: scope by rfl]
