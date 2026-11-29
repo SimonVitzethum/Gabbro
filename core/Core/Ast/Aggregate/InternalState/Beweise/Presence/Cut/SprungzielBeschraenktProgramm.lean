@@ -16,32 +16,7 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
-private theorem einzel_nach (b : Befehl) (i target : Nat)
-    (hz : schnittSprungZiele b i = [target]) (hle : target ≤ i + 1)
-    (back : schnittRueckDistanz b i) :
-    ∀ j c, [b][j]? = some c →
-      (∀ t ∈ schnittSprungZiele c j, t ≤ 1) ∧ schnittRueckDistanz c j := by
-  intro j c lookup
-  cases j with
-  | zero =>
-      have eq : b = c := Option.some.inj (by simpa using lookup)
-      subst c
-      constructor
-      · intro t ht
-        rw [hz] at ht
-        have : t = target := by simpa using ht
-        subst t
-        omega
-      · simpa using back
-  | succ j => simp only [List.getElem?_cons_succ, List.getElem?_nil,
-      reduceCtorEq] at lookup
-
 private theorem ziele_nil : schnittZieleBeschraenkt [] := schnittZieleBeschraenkt.nil
-
-private theorem ziele_einzeln (b : Befehl) (hz : schnittSprungZiele b 0 = [])
-    (back : schnittRueckDistanz b 0) : schnittZieleBeschraenkt [b] := by
-  intro i c lookup
-  exact (einzel_nach b 0 0 hz (by omega) back i c lookup).1
 
 private theorem ziele_ausdruck (slot : Nat) (e : Expr scope type) :
     schnittZieleBeschraenkt (expr slot e).code := expr_zieleBeschraenkt slot e
@@ -60,11 +35,28 @@ private theorem ziele_optionOperand (slot : Nat) (value : OptionInitializer scop
   | absent => exact ziele_nil
   | present value _ => exact ziele_ausdruck slot value
 
+private theorem ziele_optionInstruction (slot : Nat) (value : OptionInitializer scope count) :
+    schnittZieleBeschraenkt [optionInstruction slot value] := by
+  apply schnittZieleBeschraenkt.ohneZiel
+  cases value <;>
+    simp only [optionInstruction, schnittSprungZiele, List.not_mem_nil]
+
 private theorem ziele_option (slot : Nat) (value : OptionInitializer scope count) :
     schnittZieleBeschraenkt (optionCode slot value).code := by
   simp only [optionCode, Fragment.anhaengen]
   exact schnittZieleBeschraenkt.append (ziele_optionOperand slot value)
-    (ziele_einzeln _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-      (by simp only [schnittRueckDistanz]))
+    (ziele_optionInstruction slot value)
+
+private theorem ziele_access (form : Access before after) :
+    schnittZieleBeschraenkt (accessCode form).code := by
+  cases form <;>
+    simp only [accessCode, Fragment.anhaengen, Fragment.einzel]
+  all_goals
+    repeat' first
+      | exact ziele_nil
+      | exact ziele_ausdruck _ _
+      | apply schnittZieleBeschraenkt.append
+      | apply schnittZieleBeschraenkt.ohneZiel
+        simp only [schnittSprungZiele, List.not_mem_nil]
 
 end Gabbro.Core.Ast.InternalState
