@@ -69,6 +69,9 @@ structure MemScope where
   ioGroupNames : List (Identifier × Nat) := []
   ioSpaceNames : List Identifier := []
   ioFaultBody : Option Nat := none
+  /-- Integer locals by name and runtime value. A computed address selects inside a held
+      region only through the value bound here; a number never carries authority. -/
+  werte : List (Identifier × Nat) := []
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -84,6 +87,10 @@ def MemScope.slotMarke (scope : MemScope) (name : Identifier) : Option Nat :=
 
 def MemScope.slotVm (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.vmNames.map Subtype.val)
+
+/-- Resolve an integer local to its runtime value, in the style of the other scope lookups. -/
+def MemScope.slotWert (scope : MemScope) (name : Identifier) : Option Nat :=
+  (scope.werte.find? (fun binding => binding.1.val == name.val)).map Prod.snd
 
 def MemScope.ioDevice (scope : MemScope) (name : Identifier) : Option Objekt :=
   (scope.ioDevices.find? (fun p => p.1.val == name.val)).map Prod.snd
@@ -125,6 +132,8 @@ inductive MemResult where
   | vmCopyRunning (site : Nat) (progress : GuestCopyProgress)
   | vmCopied
   | vmCopyFault
+  | selected (before selected after : MemRegion)
+  | outside (handler : Nat)
 
 structure VirtVcpu where
   id : Nat

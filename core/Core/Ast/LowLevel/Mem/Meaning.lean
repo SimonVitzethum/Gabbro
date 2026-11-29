@@ -45,6 +45,8 @@ inductive MemInstruction where
   | mapIoSpace (domain virt frames : Nat) (rights : List Speicherdienst)
   | enterDmaFault (core vector : Nat) (id : Nat × Nat) (body : Nat) (fault : IommuFaultInfo)
   | finishDmaFault (core vector : Nat) (id : Nat × Nat)
+  /-- `r.at(a, n) else outside`: the number only chooses the place inside the held region. -/
+  | selectRegion (slot address length handler : Nat)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -86,6 +88,12 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
     let id ← scope.ioGroup group
     (scope.ioSpace space).map fun domain => .attachIoGroup id domain (ats.getD false)
   | .dmaFaultEntry _parameter => scope.ioFaultBody.map .declareDmaFaultEntry
+  | .regionAt region address length outside => do
+    let slot ← scope.slotRegion region
+    let a ← scope.slotWert address
+    let n ← scope.slotWert length
+    let handler ← scope.ioHandler outside
+    pure (.selectRegion slot a n handler)
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -114,6 +122,22 @@ def MemFrame.partition (frame : MemFrame) (slot : Nat) (region : MemRegion) (poi
   { frame with
     result := some (.partition left right)
     regions := frame.regions.set slot (some left) ++ [some right] }
+
+/-- Selecting a sub-span divides the held region like two consecutive splits: the span before,
+    the selected span and the span after, with the new slots appended as for `splitRegion`. -/
+def MemFrame.selectSpan (frame : MemFrame) (slot : Nat) (region : MemRegion) (a n : Nat) : MemFrame :=
+  let before := { region with extent := ⟨region.extent.von, a⟩ }
+  let selected := { region with extent := ⟨a, a + n⟩ }
+  let after := { region with extent := ⟨a + n, region.extent.bis⟩ }
+  { frame with
+    result := some (.selected before selected after)
+    regions := frame.regions.set slot (some before) ++ [some selected, some after] }
+
+/-- The failure of a computed selection forwards to its handler without touching regions. -/
+def MemFrame.regionContinuation (frame : MemFrame) : Option Nat :=
+  match frame.result with
+  | some (.outside handler) => some handler
+  | _ => none
 
 /-- Both RAM and device mappings install entries by the same range check. -/
 def MemFrame.installMapping (frame : MemFrame) (target : ZielDaten) (sp virt : Nat)
@@ -300,6 +324,14 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     else none
   | .finishDmaFault core vector id =>
     if c = .handler core vector (Nat.pair id.1 id.2) ∧ frame.ioFaultPayload = some id then some frame else none
+  | .selectRegion slot a n handler =>
+    match heldMemRegion target s c slot with
+    | none => some { frame with result := some (.outside handler) }
+    | some region =>
+      let b := region.extent.von
+      if b ≤ a ∧ a + n ≤ region.extent.bis then
+        some (frame.selectSpan slot region a n)
+      else some { frame with result := some (.outside handler) }
 
 theorem MemInstruction.enterDmaFault_frame {target s c core vector id body fault next}
     (evaluated : (MemInstruction.enterDmaFault core vector id body fault).evaluate target s c = some next) :

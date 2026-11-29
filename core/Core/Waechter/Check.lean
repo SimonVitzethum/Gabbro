@@ -159,7 +159,7 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuCreateCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterNestedVm, `Gabbro.Core.Ast.LowLevel.nestedVcpuEnterCoreEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemTree, `Gabbro.Core.Ast.LowLevel.schemaMem, #[
-    (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry), (`Gabbro.Core.Ast.LowLevel.MemTree.regionAt, `Gabbro.Core.Ast.LowLevel.regionAtEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitPages, `Gabbro.Core.Ast.LowLevel.splitPagesEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.merge, `Gabbro.Core.Ast.LowLevel.mergeEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.newSpace, `Gabbro.Core.Ast.LowLevel.newSpaceEntry),
