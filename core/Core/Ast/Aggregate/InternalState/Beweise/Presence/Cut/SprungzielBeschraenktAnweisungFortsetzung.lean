@@ -170,12 +170,6 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       have hres := szgKontext hhead hcondPos hno hz (by simp only [schnittRueckDistanz])
       simpa only [List.append_assoc, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code] using hres
-        simp only [schnittSprungZiele, List.mem_singleton] at ht
-        subst t
-        dsimp only [cond, yesCode, noCode]
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-      · simp only [schnittRueckDistanz]
   | .retVoid _ => by
       simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
       exact szgOhneZiel Befehl.rueckVoid (by simp only [schnittSprungZiele, List.not_mem_nil])
