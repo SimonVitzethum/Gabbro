@@ -48,9 +48,8 @@ theorem po_in_ob_of_freigabe_akquire (L : LowerAArch64 G H Z ab) {a b : E} (hpo 
 /-- A relaxed load before a store is ordered by the branch dependency the lowering inserts. -/
 theorem po_in_ob_of_relaxed_lesen (L : LowerAArch64 G H Z ab) {a b : E} (hpo : G.po a b) (hl : G.liest a)
     (hs : G.schreibt b) (hn : ¬ (G.modus a).stark) : H.a64ob Z (ab a) (ab b) := by
-  apply a64ob_von_schritt
-  apply a64dob_von_addr
-  apply L.ctrl a b hpo hl hs hn
+  exact a64ob_von_schritt (Or.inr (Or.inl (Or.inr (Or.inr
+    (Or.inl ⟨L.ctrl a b hpo hl hs hn, (L.schreibt b).2 hs⟩)))))
 
 /-- An event that neither reads nor writes can be lowered to an outside event, which the row does
     not order by program order. The ordering obligations below therefore assume a memory-only
