@@ -11,6 +11,7 @@ public import Core.Katalog.Rows.Semantik
 public import Core.Katalog.Rows.Beweise
 public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Katalog.Rows.Attestation
+public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufZielBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufEintrittAdresse
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCalleeTiefe
@@ -41,6 +42,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEn
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
+public import Core.Ast.LowLevel.Dma.Value
+public import Core.Ast.LowLevel.Dma.Proofs
 public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
 public import Core.Katalog.Rows.Aussage
@@ -48,6 +51,7 @@ public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
 public import Core.Katalog.Rows.EccMemory
+public import Core.Katalog.Rows.Hammering
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
