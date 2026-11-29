@@ -1,6 +1,8 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.ProfilSuffix
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorSupplyLift
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
 
 @[expose] public section
 
@@ -231,5 +233,40 @@ theorem vorSupplySuffixFest_zahleVor (code : List Befehl) (base tail : KostenRes
       omega
     · rw [dstPaesse]
       exact basePaesse.symm
+
+/-- Every straight-line statement profile is a countdown band, so it supplies
+    its own forward edges and hands the seam row to the suffix. -/
+theorem stmtRestProfil_supplyFest_leaf (oracle : Identifier → Nat → Option Nat)
+    (tree : Stmt result before after) (pc : Nat) (tail : KostenRestZeile)
+    {rows : KostenRestProfil} (profile : stmtRestProfil oracle pc tail tree = some rows)
+    (suffix : KostenRestProfil) (unter : UnterProfilFest suffix tail)
+    (nonempty : 0 < suffix.length) (leaf : IstBlattStmt tree) :
+    VorSupplySuffixFest (stmt tree).code rows suffix pc := by
+  cases tree <;> simp only [IstBlattStmt] at leaf
+  all_goals try exact False.elim leaf
+  all_goals
+    simp only [stmtRestProfil] at profile
+    obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
+    cases same
+    have len : (stmt _).code.length = cost := by
+      simpa only [schaetzeStmt, fragmentKosten_laenge] using (Option.some.inj (by
+        simpa only [schaetzeStmt, fragmentKosten_laenge] : schaetzeStmt oracle _ = some cost)).symm
+    let base : KostenRestZeile := tail.zahle (cost - (stmt _).code.length)
+    have baseFest : tail.fest ≤ base.fest := by
+      simp only [base, KostenRestZeile.zahle]
+      omega
+    have basePaesse : base.paesse = tail.paesse := by
+      simp only [base, KostenRestZeile.zahle]
+    have reach : ∀ i b target,
+        ((stmt _).code)[i]? = some b → kostenTaktart b = .vorwaertskante →
+        target ∈ Vorziel.vorZiele (pc + i) b → pc + i < target →
+        target - pc < (stmt _).code.length + suffix.length := by
+      intro i b target head art member advance
+      have innen := Vorziel.stmtVorZielInnen _ i b head art target member
+      have upper : target - pc ≤ (stmt _).code.length := by omega
+      omega
+    simpa only [base, List.length_map] using
+      (vorSupplySuffixFest_zahleVor (stmt _).code base tail pc suffix
+        baseFest basePaesse unter reach)
 
 end Gabbro.Core.Beobachtung
