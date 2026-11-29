@@ -78,7 +78,7 @@ def KHRegelPflicht (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     tick is handled generically by the composition theorem. -/
 def ProtokollB8Wahl : SchrittWahl Wahl → Prop
   | .kontext _ _ => False
-  | .antwort _ | .interrupt _ | .absturz => True
+  | .antwort _ | .interrupt _ | .absturz | .iommu .. => True
 
 /-- The clock-independent protocol obligation: an answer, interrupt or crash transition
     preserves the cost and hold prefix. -/
@@ -160,18 +160,18 @@ private theorem kontextkosten_fremd {ρ : Lauf E} {c : Kontext} {a k t : Nat}
     exact fremd d w spur h
   have still : (fun t => match ρ.zeit.spur t with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu .., _) | none => false)
       (a + k) = false := by
     change (match ρ.zeit.spur (a + k) with
       | some (.kontext d _, _) => decide (c = d)
-      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | none => false)
+      | some (.antwort _, _) | some (.interrupt _, _) | some (.absturz, _) | some (.iommu .., _) | none => false)
       = false
     cases hsp : ρ.zeit.spur (a + k) with
     | none => rfl
     | some label =>
       rcases label with ⟨w, spur⟩
       cases w with
-      | antwort _ | interrupt _ | absturz => rfl
+      | antwort _ | interrupt _ | absturz | iommu _ _ => rfl
       | kontext d _ =>
         show decide (c = d) = false
         exact decide_eq_false (Ne.symm (tick d _ _ hsp))
@@ -238,7 +238,7 @@ private theorem prefix_alle_kh (pflicht : KHPflichten E) {h : Umgebung} {ρ : La
     | some label =>
       rcases label with ⟨w, spur⟩
       cases w with
-      | antwort _ =>
+      | antwort _ | interrupt _ | absturz | iommu _ _ =>
         have recorded := ρ.zeit.takt t
         rw [tick] at recorded
         generalize vorEq : ρ.zeit.zustand t = vor at recorded
@@ -249,34 +249,7 @@ private theorem prefix_alle_kh (pflicht : KHPflichten E) {h : Umgebung} {ρ : La
           cases mark
           cases transition with
           | schritt step =>
-            cases step with
-            | antwort _ => exact pflicht.protokoll run t _ _ _ _ ih.1 ih.2 vorEq tick trivial nachEq
-      | interrupt _ =>
-        have recorded := ρ.zeit.takt t
-        rw [tick] at recorded
-        generalize vorEq : ρ.zeit.zustand t = vor at recorded
-        generalize nachEq : ρ.zeit.zustand (t + 1) = nach at recorded
-        cases recorded with
-        | wartet impossible _ _ => cases impossible
-        | schritt mark transition =>
-          cases mark
-          cases transition with
-          | schritt step =>
-            cases step with
-            | interrupt _ => exact pflicht.protokoll run t _ _ _ _ ih.1 ih.2 vorEq tick trivial nachEq
-      | absturz =>
-        have recorded := ρ.zeit.takt t
-        rw [tick] at recorded
-        generalize vorEq : ρ.zeit.zustand t = vor at recorded
-        generalize nachEq : ρ.zeit.zustand (t + 1) = nach at recorded
-        cases recorded with
-        | wartet impossible _ _ => cases impossible
-        | schritt mark transition =>
-          cases mark
-          cases transition with
-          | schritt step =>
-            cases step with
-            | absturz _ => exact pflicht.protokoll run t _ _ _ _ ih.1 ih.2 vorEq tick trivial nachEq
+            cases step <;> exact pflicht.protokoll run t _ _ _ _ ih.1 ih.2 vorEq tick trivial nachEq
       | kontext c w =>
         have recorded := ρ.zeit.takt t
         rw [tick] at recorded

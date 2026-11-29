@@ -131,7 +131,7 @@ def RegelNIPflicht (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (
 
 def ProtokollWahl : SchrittWahl Wahl → Prop
   | .kontext _ _ => False
-  | .antwort _ | .interrupt _ | .absturz => True
+  | .antwort _ | .interrupt _ | .absturz | .iommu .. => True
 
 /-- The registry contributes one obligation per source form. The loader and non-form
     protocol transitions have shared obligations; an idle tick keeps the coupling
@@ -165,7 +165,7 @@ private theorem anfangUndSchritte (pflicht : NIPflichten E) {h₁ h₂ ρ₁ ρ�
     | some label =>
       rcases label with ⟨w, spur⟩
       cases w with
-      | antwort _ | interrupt _ | absturz =>
+      | antwort _ | interrupt _ | absturz | iommu _ _ =>
         exact pflicht.protokoll vergleich predictor t _ spur tick trivial gekoppelt
       | kontext c w =>
         have recorded := ρ₁.zeit.takt t

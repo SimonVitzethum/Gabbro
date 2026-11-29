@@ -60,6 +60,7 @@ private theorem spurIdeal {K J : Option (SchrittWahl Wahl × SchrittSpur Ort Wer
     | antwort a => simp at konkret
     | interrupt id => simp at konkret
     | absturz => simp at konkret
+    | iommu _ _ => cases konkret
   | schritt event => exact konkret
 
 /-- The protocol duty: answers, interrupts and crashes match the ideal step at the same
@@ -90,6 +91,9 @@ theorem schrankenProtokollAusLokal : schrankenProtokollAusLokalAussage := by
       | absturz step =>
         exact pflicht.protokoll idealLauf t _ _ _ _ rfl idealSpur trivial rfl
           (.absturz step) idealPrefix.1 idealPrefix.2
+      | iommu step =>
+        exact pflicht.protokoll idealLauf t _ _ _ _ rfl idealSpur trivial rfl
+          (.iommu (enabled := by assumption) step) idealPrefix.1 idealPrefix.2
   obtain ⟨sN, cutN, bezugN⟩ := abgleich.zustand (t + 1)
   have eqN : sN = nach := Option.some.inj (cutN.symm.trans nachEq)
   subst sN

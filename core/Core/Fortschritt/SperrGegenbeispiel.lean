@@ -253,7 +253,7 @@ def wBlockiert : Zustand Unit Unit Unit Unit Bool Unit → Kontext → Blockade 
 
 /-- The waiting system: divergent rules, honest head, the waiting report. -/
 def wSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => ⟨wImpl, wIdeal⟩, fun _ _ => some (), fun _ _ => False, wBlockiert⟩
+  ⟨fun _ => ⟨wImpl, wIdeal⟩, fun _ _ => some (), fun _ _ => False, wBlockiert, false⟩
 
 /-- The waiting twin: `E_1` with the waiting system and the waiting start loaded. -/
 def E_wait : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
@@ -321,6 +321,7 @@ theorem keinSchritt_w {t : Nat} (h : t % 2 = 0) :
       have hc := h.1.2
       rw [hw2_crash t] at hc
       exact Bool.false_ne_true hc
+    | iommu dma => exact Bool.false_ne_true (by assumption)
 
 def takt_w (t : Nat) : Takt (Lauffolge E_wait hw2) (KeinSchritt (Lauffolge E_wait hw2))
     t (some sW0) (spur_w t) (some sW0) := by

@@ -88,6 +88,9 @@ theorem b9_b21_aus_pflichten : ressourcenAbschlussAussage E := by
             (.interrupt normal step) alt.1 alt.2
         | absturz step =>
           exact pflichten.protokoll lauf t _ _ _ _ vorEq label trivial nachEq (.absturz step) alt.1 alt.2
+        | iommu dma =>
+          exact pflichten.protokoll lauf t _ _ _ _ vorEq label trivial nachEq
+            (.iommu (enabled := by assumption) dma) alt.1 alt.2
 
 /-- Supplying B8 and the B9/B21 obligations yields the original `ImSchranken` proposition. -/
 theorem imSchranken_aus_abschluessen {h : Umgebung} {ρ : Lauf E} (lauf : Laeufe E h ρ)

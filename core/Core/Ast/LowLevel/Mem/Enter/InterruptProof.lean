@@ -162,7 +162,7 @@ theorem guestInject_erfuellbar : GuestInjectJointAussage := by
   let scope : GuestScope :=
     ⟨{ regionen := [], raeume := [], marken := [], vmNames := [name] }, [(name, 0, 0)], [], []⟩
   let hw : HwLauf := ⟨fun _ => ⟨some launch.core, fun _ => false, [], fun _ => false,
-    false, false, 0⟩, h.politik⟩
+    false, false, 0⟩, h.politik, fun _ => false⟩
   let cpu := { launch.cpu with pendingInterrupts := launch.cpu.pendingInterrupts ++ [32] }
   let afterVm := { launch.vm with vcpus := launch.vm.vcpus.set launch.index cpu }
   let frame : MemFrame := { s.lokal c with

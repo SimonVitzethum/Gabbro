@@ -276,6 +276,9 @@ theorem lauf_temp1 (ρ : I.Lauf (fragA.einheit .x86_64))
         obtain ⟨_, _, p, _, hstate⟩ := crash
         rw [hstate]
         exact Or.inl rfl
+      | iommu dma =>
+        rw [dma.lokal]
+        exact ih c
     | wartet label eq hp =>
       rw [eq]
       exact ih c

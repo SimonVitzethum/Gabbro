@@ -37,6 +37,7 @@ theorem geraeteProtokollNI : GeraeteProtokollNIAussage := by
         exact geraeteKopplung_kopplung
           (geraete_absturz_erhalt (k := k) (scope := scope) locals d
             h₁ h₂ ρ₁ ρ₂ vergleich predictor t spur gall hspur)
+    | iommu _ _ => exact (Lauf.ohneIommu _ ρ₁ rfl hspur).elim
   · intro h₁ h₂ ρ₁ ρ₂ vergleich predictor t hspur kopplung
     have gall := geraete_kopplung_alle (k := k) (scope := scope) (locals := locals) (d := d)
       h₁ h₂ ρ₁ ρ₂ vergleich predictor t

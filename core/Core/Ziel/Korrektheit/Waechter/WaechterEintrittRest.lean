@@ -76,7 +76,7 @@ private def spaterAngebot (i : Nat) : Nat → Gelegenheit
       fun _ => false, false, false, 0⟩
   | _ + 1 => txtAngebot 0
 
-private def spaterHw (i : Nat) : HwLauf := ⟨spaterAngebot i, HV.politik⟩
+private def spaterHw (i : Nat) : HwLauf := ⟨spaterAngebot i, HV.politik, (fun _ => false)⟩
 
 private theorem spaterAngebot_pending (i : Nat) :
     (spaterAngebot i 0).interrupts[i]? = some (.erhoben 0 irqV) := by

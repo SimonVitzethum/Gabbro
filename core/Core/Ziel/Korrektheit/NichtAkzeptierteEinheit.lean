@@ -78,7 +78,7 @@ def txtAngebot (k : Nat) : Gelegenheit :=
 
 /-- The hardware history for the witness run. -/
 def txtHw (h : Umgebung) (k : Nat) : HwLauf :=
-  ⟨fun _ => txtAngebot k, h.politik⟩
+  ⟨fun _ => txtAngebot k, h.politik, (fun _ => false)⟩
 
 /-- The boot status at the entry context. -/
 theorem txt_status_entry (s : AussenStart) :
@@ -284,6 +284,9 @@ theorem fragmentForceStep (p : Fragment) (platform : Plattform)
       have hcon := crash.1.2
       rw [hNoCrash] at hcon
       exact Bool.false_ne_true hcon
+    | iommu dma =>
+      obtain ⟨_, core, _, _⟩ := hReadyT
+      cases dma.1.2.2.2.1.symm.trans core
   | wartet label _ _ =>
     cases label
 
