@@ -22,6 +22,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBo
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
+public import Core.Ast.LowLevel.Exec.Proofs.CapsElse
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
 public import Core.Katalog.Rows.EccMemory
