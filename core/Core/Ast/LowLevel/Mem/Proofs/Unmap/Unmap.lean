@@ -117,13 +117,16 @@ theorem unmap_meaning : UnmapMeaningAussage := by
     have hlt : sp < (s.lokal c).spaces.length := (List.getElem?_eq_some_iff.mp hspace).1
     dsimp [next]
     unfold MemFrame.unreserved
-    rw [List.all_eq_false]
-    refine ⟨cleared, List.mem_set hlt cleared, ?_⟩
-    have hd : decide (extent.getrennt (token.frames target.seitengranule)) = false := by
-      simpa only [granule] using decide_eq_false hsep
-    dsimp [cleared]
-    rw [hd]
-    simp only [Bool.false_and, Bool.and_false, Bool.false_eq_true, not_false_eq_true]
+    have cpu : ((s.lokal c).spaces.set sp cleared).all
+        (·.unreserved target.seitengranule extent) = false := by
+      rw [List.all_eq_false]
+      refine ⟨cleared, List.mem_set hlt cleared, ?_⟩
+      have hd : decide (extent.getrennt (token.frames target.seitengranule)) = false :=
+        decide_eq_false hsep
+      dsimp [cleared, Adressraum.unreserved]
+      rw [hd]
+      simp only [Bool.false_and, Bool.and_false, Bool.false_eq_true, not_false_eq_true]
+    rw [cpu, Bool.false_and]
 
 theorem unmapMemGenauInternal {t : Nat} {c : Kontext} {s u : MemState}
     {trace : SchrittSpur Nat UInt8} {next : MemState}
