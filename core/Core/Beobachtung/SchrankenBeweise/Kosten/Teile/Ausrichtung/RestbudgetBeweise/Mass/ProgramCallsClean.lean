@@ -42,6 +42,13 @@ theorem optionPayloadsTail {payloads} (h : OptionPayloadsSourceTy (none :: paylo
 theorem optionPayloadsTailSome {ty payloads} (h : OptionPayloadsSourceTy (some ty :: payloads)) :
     OptionPayloadsSourceTy payloads := h.2
 
+theorem optionPayloadsHead {ty payloads} (h : OptionPayloadsSourceTy (some ty :: payloads)) :
+    SourceTy ty := h.1
+
+theorem payloadBodyScope {scope binder type} (clean : ScopeSourceTy scope) (p : SourceTy type) :
+    ScopeSourceTy (payloadBinding binder type :: scope) :=
+  consSourceScope (by simpa only [payloadBinding] using p) clean
+
 theorem rangeSourceScope {scope} (clean : ScopeSourceTy scope) (name : Identifier) (lo hi : Int) :
     ScopeSourceTy (rangeBinding name lo hi :: scope) := by
   intro b mem
@@ -124,7 +131,8 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     repeat' rw [RufeSauber.append_iff]
     repeat' constructor
     all_goals first
-      | solve_by_elim [consSourceScope, optionPayloadsTail, optionPayloadsTailSome]
+      | solve_by_elim [payloadBodyScope, optionPayloadsHead, consSourceScope,
+          optionPayloadsTail, optionPayloadsTailSome]
       | apply RufeSauber.vonListe
         intro b mem n a bi h
         aesop
