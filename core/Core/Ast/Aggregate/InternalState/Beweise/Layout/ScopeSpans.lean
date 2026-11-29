@@ -75,13 +75,22 @@ theorem quellScopeAt_anhaengen_rechts {a b : Fragment} (ha : ScopesBounded a)
       Nat.add_le_add_iff_left _ _ _
     have closes : a.code.length + i < a.code.length + row.2.1 ↔ i < row.2.1 :=
       Nat.add_lt_add_iff_left _ _ _
-    rw [opens, closes]
+    have h1 : decide (a.code.length + row.1 ≤ a.code.length + i) = decide (row.1 ≤ i) :=
+      congrArg decide opens
+    have h2 : decide (a.code.length + i < a.code.length + row.2.1) = decide (i < row.2.1) :=
+      congrArg decide closes
+    rw [h1, h2]
   unfold Fragment.quellScopeAt
   simp only [Fragment.anhaengen, List.length_append, List.find?_append]
   change ((a.quellScopes.find? atRight).or
     ((b.quellScopes.map shifted).find? atRight)).map (fun row => row.2.2) = _
   rw [leftNone, Option.none_or, List.find?_map, matchShift]
-  rfl
+  rw [← Option.map_map]
+  have compose : (fun row : Nat × Nat × Scope => row.2.2) ∘ shifted =
+      fun row : Nat × Nat × Scope => row.2.2 := by
+    funext row
+    rfl
+  rw [compose]
 
 /-- An enclosing scope is consulted only when no inner scope covers the position. -/
 theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
@@ -94,9 +103,7 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
   | some row => simp [found]
   | none =>
       simp only [found, Option.none_or]
-      have cover : (0 ≤ i) && decide (i < p.code.length) = true := by
-        simp only [Nat.zero_le, true_and, decide_eq_true_eq, hi]
-      simp only [cover, if_true]
+      simp [hi]
 
 /-- A position of a fragment with no inner scope takes the enclosing scope. -/
 theorem quellScopeAt_mitScope_of_none {p : Fragment} {scope : Scope} {i : Nat}
