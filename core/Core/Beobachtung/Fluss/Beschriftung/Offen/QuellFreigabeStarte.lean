@@ -8,11 +8,6 @@ namespace Gabbro.Core.Beobachtung
 
 open Ast Ast.Semantik Katalog Maschine
 
-private theorem update_ausgaben_self (r : Rahmen) :
-    ({ r with ausgaben := r.ausgaben } : Rahmen) = r := by
-  cases r
-  rfl
-
 theorem eintrittArgumente_ausgaben (r : Rahmen) (types : List (Ty .value))
     (a : List (Ausgabe Int)) :
     ({ r with ausgaben := a } : Rahmen).eintrittArgumente types =
@@ -37,7 +32,7 @@ theorem ruf_ausgaben (r : Rahmen) (name : Identifier) (args : List (Ty .value))
       ({ r with ausgaben := a } : Rahmen).rufArgumente slot sources targets =
         r.rufArgumente slot sources targets := by
     intro slot sources targets
-    exact rufArgumente_gleich _ _ (fun _ => rfl) slot sources targets
+    exact rufArgumente_gleich ({ r with ausgaben := a } : Rahmen) r (fun _ => rfl) slot sources targets
   unfold Rahmen.ruf
   simp only [hArgs]
   cases hfind : Funktion.finde r.funktionen name with
@@ -62,7 +57,6 @@ theorem ruf_ausgaben (r : Rahmen) (name : Identifier) (args : List (Ty .value))
               · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
                 rfl
               · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                rfl
           | some target =>
               cases hres : callee.result with
               | none =>
@@ -81,7 +75,6 @@ theorem ruf_ausgaben (r : Rahmen) (name : Identifier) (args : List (Ty .value))
                     · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
                       rfl
                     · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                      rfl
 
 theorem starte_ausgaben (name : Identifier) (r : Rahmen) (a : List (Ausgabe Int))
     (live : Nat → Bool) :
@@ -90,9 +83,11 @@ theorem starte_ausgaben (name : Identifier) (r : Rahmen) (a : List (Ausgabe Int)
   unfold Befehl.auswerten
   simp only [Id.run, pure]
   split
-  · simp only [not_false_eq_true, not_true_eq_false, ↓reduceIte]
+  next hnodup =>
+    simp only [hnodup, not_false_eq_true, not_true_eq_false, ↓reduceIte]
     rfl
-  · simp only [not_false_eq_true, not_true_eq_false, ↓reduceIte]
+  next hnodup =>
+    simp only [hnodup, not_false_eq_true, not_true_eq_false, ↓reduceIte]
     cases hrec : r.funktionen.find?
         (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
     | none =>
@@ -127,7 +122,7 @@ theorem starte_ausgaben_preserve (name : Identifier) (r : Rahmen) (live : Nat �
   have h := starte_ausgaben name r r.ausgaben live
   have h' : (Befehl.starte name).auswerten r live =
       { (Befehl.starte name).auswerten r live with ausgaben := r.ausgaben } := by
-    simpa only [update_ausgaben_self] using h
-  exact congrArg Rahmen.ausgaben h'
+    simpa using h
+  simpa using congrArg Rahmen.ausgaben h'
 
 end Gabbro.Core.Beobachtung
