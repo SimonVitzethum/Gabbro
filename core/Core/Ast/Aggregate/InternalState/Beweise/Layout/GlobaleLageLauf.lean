@@ -46,17 +46,16 @@ theorem globale_auswerten_identisch (b : Befehl) (r : Rahmen) (live : Nat → Bo
     (b.auswerten r live).globale = r.globale := by
   cases b with
   | bindeWert src typ global =>
-      cases global <;>
-        simp only [Befehl.auswerten, verlaengertGlobale, Bool.false_eq_true, reduceCtorEq] at h ⊢
-      simp only [Befehl.auswerten, if_false]
-  | definiereRecord .. | definiereVariante .. | definiereTraeger ..
-  | definiereEffektgruppe .. =>
-      simp only [verlaengertGlobale, Bool.false_eq_true] at h
+      cases global with
+      | false => simp only [Befehl.auswerten, if_false]
+      | true =>
+          simp only [verlaengertGlobale, Bool.false_eq_true, reduceCtorEq] at h
   | zugriff z => exact zugriff_uebertrag_globale z r 0
   | faden z => exact faden_uebertrag_globale z r 0
   | rufe name args bind => exact ruf_globale r name args bind
   | starte name => exact starte_globale r name
   | _ =>
+      simp only [verlaengertGlobale, Bool.false_eq_true] at h
       have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
       simp only [Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe, Rahmen.weiter,
         Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr, Rahmen.setzeMass,
@@ -69,22 +68,9 @@ theorem globale_auswerten_laenge (b : Befehl) (r : Rahmen) (live : Nat → Bool)
   by_cases h : verlaengertGlobale b = true
   · rw [if_pos h, verlaengertGlobale_auswerten_laenge b r live h]
   · rw [if_neg h, Nat.add_zero]
-    cases b with
-    | bindeWert src typ global =>
-        cases global <;> simp only [verlaengertGlobale, Bool.false_eq_true, reduceCtorEq] at h
-        simp only [Befehl.auswerten, if_false]
-    | definiereRecord .. | definiereVariante .. | definiereTraeger ..
-    | definiereEffektgruppe .. =>
-        simp only [verlaengertGlobale, reduceCtorEq] at h
-    | zugriff z => rw [zugriff_uebertrag_globale]
-    | faden z => rw [faden_uebertrag_globale]
-    | rufe name args bind => rw [ruf_globale]
-    | starte name => rw [starte_globale]
-    | _ =>
-        have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
-        simp only [Befehl.auswerten, Id.run, pureRahmen, Rahmen.schreibe, Rahmen.weiter,
-          Rahmen.bindeGelesen, Rahmen.halt, Rahmen.pass, Rahmen.rueckkehr, Rahmen.setzeMass,
-          Rahmen.bindeRegion]
+    have hf : verlaengertGlobale b = false := by
+      cases hverl : verlaengertGlobale b <;> simp_all
+    rw [globale_auswerten_identisch b r live hf]
 
 /-- The frame transfer never shortens the global store. -/
 theorem globale_uebertrag_nicht_kleiner (b : Befehl) (r : Rahmen) (live : Nat → Bool) (v : Int) :
