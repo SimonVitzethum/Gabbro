@@ -63,9 +63,11 @@ private theorem funktionsKerne_step_sub {before mid after : Scope}
     (first : Decl before mid) (rest : UnitBody mid after)
     {name : Identifier} {kern : FunktionsKern} (mem : (name, kern) ∈ funktionsKerne rest) :
     (name, kern) ∈ funktionsKerne (UnitBody.step first rest) := by
-  cases first <;> simp only [funktionsKerne]
-  · exact Or.inr mem
-  · exact mem
+  induction first with
+  | function name ordinary parameters result valid decreases body distinct returns effects =>
+    simp only [funktionsKerne]
+    exact Or.inr mem
+  | _ => simpa only [funktionsKerne] using mem
 
 private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option KostenTabelle)
     (pc dispatch : Nat) (body : UnitBody before after)
