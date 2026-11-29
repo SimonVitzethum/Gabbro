@@ -25,6 +25,7 @@ theorem KeineRueckkante.nil : KeineRueckkante [] := by
   unfold KeineRueckkante
   intro i b lookup
   simp only [List.getElem?_nil] at lookup
+  cases lookup
 
 theorem KeineRueckkante.snoc {code : List Befehl} {b : Befehl}
     (front : KeineRueckkante code) (last : Befehl.rueckweite b = 0) :
