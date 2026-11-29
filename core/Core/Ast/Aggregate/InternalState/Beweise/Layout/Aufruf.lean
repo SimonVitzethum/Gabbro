@@ -61,8 +61,10 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
                       simp only [hcond1, hcond2] at ok ⊢
                       rfl
 
-/-- Expression and operand fragments carry no typed source scopes; only
-    enclosing `mitScope` rows describe their positions. -/
+/-
+  Expression and operand fragments carry no typed source scopes; only
+  enclosing `mitScope` rows describe their positions.
+-/
 mutual
 
 theorem expr_quellScopes_leer (slot : Nat) (e : Expr scope type) :
