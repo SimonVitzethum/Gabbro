@@ -35,9 +35,7 @@ theorem code_foldl_anhaengen_imSegment (fs : List Fragment) (acc : Fragment) (p 
       f.code[p - o]? = (fs.foldl Fragment.anhaengen acc).code[p]? := by
   induction fs generalizing acc with
   | nil =>
-    rw [List.foldl_nil] at hp
-    rw [List.getElem?_eq_none hle] at hp
-    cases hp
+    omega
   | cons f fs ih =>
     change p < (fs.foldl Fragment.anhaengen (acc.anhaengen f)).code.length at hp
     by_cases hlt : p < (acc.anhaengen f).code.length
@@ -46,7 +44,9 @@ theorem code_foldl_anhaengen_imSegment (fs : List Fragment) (acc : Fragment) (p 
         rw [fragment_anhaengen_code, List.getElem?_append_right hle]
       refine ⟨f, List.mem_cons_self, acc.code.length, hle, ?_, ?_⟩
       · simpa only [fragment_anhaengen_code, List.length_append] using hlt
-      · rw [hres, hf]
+      · change f.code[p - acc.code.length]? =
+          (fs.foldl Fragment.anhaengen (acc.anhaengen f)).code[p]?
+        rw [hres, hf]
     · have hge : (acc.anhaengen f).code.length ≤ p := Nat.le_of_not_gt hlt
       rcases ih (acc.anhaengen f) hge hp with ⟨f', hf', o, hle', hlt', hres⟩
       exact ⟨f', List.mem_cons_of_mem _ hf', o, hle', hlt', hres⟩
@@ -60,7 +60,7 @@ theorem code_imBand (plan : Bauplan) (p : Nat)
     (hnotbridge : b ≠ .springe 1) :
     ∃ m ∈ plan.module, ∃ o : Nat, o ≤ p ∧ p < o + m.fragment.code.length ∧
       m.fragment.code[p - o]? = some b := by
-  unfold verknuepfteFragmente at hp hslot ⊢
+  unfold verknuepfteFragmente at hp hslot
   have hle : Fragment.leer.code.length ≤ p := by simp only [Fragment.leer, List.length_nil, Nat.zero_le]
   rcases code_foldl_anhaengen_imSegment (bindefragmente plan.module) Fragment.leer p hle hp with
     ⟨f, hfmem, o, hle', hlt', hlocal⟩
