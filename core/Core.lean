@@ -34,6 +34,7 @@ public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
 public import Core.Katalog.Rows.EccMemory
+public import Core.Katalog.Rows.Hammering
 meta import Core.Waechter.CheckConfig
 public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
