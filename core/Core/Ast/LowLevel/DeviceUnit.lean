@@ -28,6 +28,17 @@ def startBuchung (obj : Objekt) (h : Handle) : Gabbro.Core.Sicherheit.Buchung Na
     geraet := fun o => if o = obj then some (entryContext, .frei) else none
     aussengriff := fun c h' right => c = entryContext ∧ h' = h ∧ right ∈ h'.rights }
 
+/-- Read the authority from the same handoff in both initialisations. The
+    catalogue gives the rule's device row, and the handoff supplies the live
+    handle and its rights. -/
+def deviceHandoffValid (binding : Binding k) (start : AussenStart) : Bool :=
+  binding.handle.rights.any fun right => start.outside.gueltig binding.object.endpoint ⟨binding.handle, right⟩
+
+def startDeviceBuchung (binding : Binding k) (start : AussenStart) : Gabbro.Core.Sicherheit.Buchung Nat :=
+  if deviceHandoffValid binding start then
+    startBuchung binding.object binding.handle
+  else .leer
+
 def boot (core : Option Nat) : Startdaten UInt8 PUnit Frame PUnit :=
   bootFor (⟨.virtio, 0⟩ : Objekt) core
 
@@ -50,7 +61,7 @@ def unit (k : Katalog) (binding : Binding k) (rule : Regel State Plan PUnit) : U
   startdaten := fun start => bootFor binding.object (start.assignment 0)
   startmedium := medium
   laden := fun start load =>
-    if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
+    if (load.starts 0 = some 0 ∧ load.bytes 0 = some 0) ∧ deviceHandoffValid binding start = true then
       let d := bootFor binding.object (start.assignment 0)
       let base := Zustand.start d.lokal d.status d.kerne d.rechte
         (setup binding.object).initial (.leer (medium start))
@@ -59,6 +70,19 @@ def unit (k : Katalog) (binding : Binding k) (rule : Regel State Plan PUnit) : U
   lokalerBezug := Eq
   stotterLaenge := fun _ => 0
   quelltabellen := ⟨.leer, fun _ _ _ => False⟩
+  startbuchung := startDeviceBuchung binding
+
+theorem unit_laden_start (k : Katalog) (binding : Binding k) (rule : Regel State Plan PUnit)
+    (start : AussenStart) (load : Ladung) {state : State}
+    (loaded : (unit k binding rule).laden start load = some state) :
+    state = (I.startzustand (unit k binding rule) start).2 := by
+  unfold unit at loaded
+  dsimp only at loaded
+  split at loaded
+  · rename_i accepted
+    simpa only [I.startzustand, unit, startDeviceBuchung, accepted.2, if_true]
+      using (Option.some.inj loaded).symm
+  · cases loaded
 
 def Denotation.binding : Denotation k scope → Binding k
   | .read _ binding _ => binding
