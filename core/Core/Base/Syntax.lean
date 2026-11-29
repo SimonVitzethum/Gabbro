@@ -332,26 +332,6 @@ inductive BSecurity (result : Option (Ty .value)) : Scope → Scope → Type whe
 
 end
 
-namespace BStmt
-
-/-- The closed name of a statement's outer construct. -/
-def entryName : BStmt result before after → BName
-  | .empty => .empty
-  | .seq .. => .seq
-  | .core form => form.entryName
-  | .memory form => form.entryName
-  | .concurrency form => form.entryName
-  | .external form => form.entryName
-  | .security form => form.entryName
-
-/-- The register row of a statement, obtained by its closed name. -/
-def entry (stmt : BStmt result before after) : ConstructorEntry := Base.entryFor stmt.entryName
-
-theorem entry_name (stmt : BStmt result before after) : stmt.entry.name = stmt.entryName := by
-  simp only [entry, Base.entryFor_name]
-
-end BStmt
-
 namespace BCore
 
 /-- The register name of a core construct. -/
@@ -460,6 +440,26 @@ def entryName : BSecurity result before after → BName
   | .eraseHigh .. => .eraseHigh
 
 end BSecurity
+
+namespace BStmt
+
+/-- The closed name of a statement's outer construct. -/
+def entryName : BStmt result before after → BName
+  | .empty => .empty
+  | .seq .. => .seq
+  | .core form => form.entryName
+  | .memory form => form.entryName
+  | .concurrency form => form.entryName
+  | .external form => form.entryName
+  | .security form => form.entryName
+
+/-- The register row of a statement, obtained by its closed name. -/
+def entry (stmt : BStmt result before after) : ConstructorEntry := Base.entryFor stmt.entryName
+
+theorem entry_name (stmt : BStmt result before after) : stmt.entry.name = stmt.entryName := by
+  simp only [entry, Base.entryFor_name]
+
+end BStmt
 
 /-- Every statement's register row occurs in `Base.constructors`. With
     `Base.constructors_nodup`, `BName.mem_all` and the per-constructor `entryName` matches this
