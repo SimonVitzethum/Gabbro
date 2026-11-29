@@ -21,7 +21,17 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 private theorem kostenEbene_succ_ohneMass (u : Ast.Unit) (n : Nat)
     {inner : KostenTabelle} (defined : kostenEbene u n = some inner) :
     kostenEbene u (n + 1) = schaetzeAufrufebene (funktionsKerne u.2) inner := by
+  have clean : unitHasAsyncLoop u.2 = false := by
+    have probed := defined
+    unfold kostenEbene at probed
+    dsimp only at probed
+    split at probed
+    · rename_i hasLoop
+      cases probed
+    · rename_i h
+      exact Bool.eq_false_iff.mpr h
   unfold kostenEbene at defined ⊢
+  simp only [clean, Bool.false_eq_true, if_false] at defined ⊢
   rw [volleAufrufEbenen_add (kerne := funktionsKerne u.2) n 1]
   rw [defined]
   change volleAufrufEbenen (funktionsKerne u.2) 1 inner =
