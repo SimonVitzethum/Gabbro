@@ -92,7 +92,7 @@ theorem stageTwoIsolation : StageTwoIsolationAussage := by
     | none => simp only [lookup, Option.map_none] at hit; cases hit
   · rintro request resume reason ⟨entry, bind, step⟩
     obtain ⟨_, _, _, rfl⟩ := (stageTwoBinding _ _ _ _ _ _ _).mp bind
-    exact VirtEntry.exit_resume (((row _ _ _).mp step).2.2.2).symm
+    exact VirtEntry.permits_exit_resume (((row _ _ _).mp step).2.2.2)
   · rintro access outcome ⟨entry, bind, step⟩
     obtain ⟨_, _, _, rfl⟩ := (stageTwoBinding _ _ _ _ _ _ _).mp bind
     exact ((row _ _ _).mp step).2.2.2
@@ -211,7 +211,7 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
   let supports := fun (core : Nat) (_ : VirtConfig) => core == 0
   let u : VirtUnit := ⟨supports, fun entry request result =>
     k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ supports entry.core entry.config = true ∧
-      result = entry.perform h.ziel request⟩
+      entry.permits h.ziel request result⟩
   have row : VirtUnitAussage k h u := fun _ _ _ => Iff.rfl
   have selected : k.enthaelt .virtUnit := by
     change Zeile.virtUnit ∈ Plattform.x86_64.zeilen
@@ -313,12 +313,12 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
       ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, rfl⟩, ?_, ?_⟩
     · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
       have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
-      simp only [VirtEntry.perform, if_pos intercept] <;> rfl
+      simp only [VirtEntry.permits, VirtEntry.perform, if_pos intercept] <;> rfl
     · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
       have pass : VirtIntercept.halt ∉ entry.config.intercepts := by
         change VirtIntercept.halt ∉ [VirtIntercept.hypercall]
         simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
-      simp only [VirtEntry.perform, if_neg pass]
+      simp only [VirtEntry.permits, VirtEntry.perform, if_neg pass]
   · have implReach : E.system.ImplErreichbar s0 s2 :=
       System.ImplErreichbar.schritt entryContext () [map.schrittPlan s1 entryContext]
         (System.ImplErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
