@@ -81,16 +81,36 @@ theorem funktionsEintritt_laenge (before : Scope) (parameters : List (Parameter 
     omega
   rw [dropLen]
 
+/-- A call and its entry preparation never replace the global store. -/
+theorem ruf_globale (frame : Rahmen) (name : Identifier)
+    (sources : List (Ty .value)) (bind : Option (Ty .value)) :
+    (frame.ruf name sources bind).globale = frame.globale := by
+  cases bind <;> simp only [Rahmen.ruf, Id.run, Rahmen.halt]
+
+theorem eintrittArgumente_globale (frame : Rahmen) (types : List (Ty .value)) (entry : Rahmen)
+    (h : frame.eintrittArgumente types = some entry) :
+    entry.globale = frame.globale := by
+  unfold Rahmen.eintrittArgumente at h
+  split at h
+  · cases h
+    rfl
+  · split at h
+    · cases h
+      rfl
+    · cases h
+
+
 /-- A step never removes globals, and only a function definition adds a function. -/
 theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
     r.globale.length ≤ (b.auswerten r live).globale.length := by
   cases b <;>
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
       Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Rahmen.rueckkehr,
-      Rahmen.pass, Rahmen.setzeMass, Rahmen.ruf, Rahmen.eintrittArgumente,
+      Rahmen.pass, Rahmen.setzeMass, ruf_globale, eintrittArgumente_globale,
       Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run,
       List.length_cons]
   all_goals
+    simp only [List.length_cons]
     repeat' first
     | split
     | omega
