@@ -35,9 +35,9 @@ theorem kostenRestZeile_startSchritt (base : KostenRestZeile)
     dsimp only [updated]
     rw [Function.update_of_ne (fresh _ member)]
   have passesPay := Nat.mul_le_mul_right cycle bounded
+  have read : updated test = some n := Function.update_self test (some n) counts
   rw [kostenRestZeile_wert_zahle]
-  simp only [KostenRestZeile.wert, entry, List.map_cons, List.sum_cons, updated,
-    Function.update_self, Option.getD_some] at *
+  simp only [KostenRestZeile.wert, entry, List.map_cons, List.sum_cons, read, Option.getD_some]
   rw [outer]
   unfold schleifenTestRest
   dsimp only [cycle] at *

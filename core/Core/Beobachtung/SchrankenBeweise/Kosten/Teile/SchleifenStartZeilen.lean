@@ -2,6 +2,7 @@ module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 public import Core.Ast.Semantik.Elaborierung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 
 @[expose] public section
 
@@ -51,5 +52,46 @@ theorem grenzenMax_shift (a : List (Nat × SchleifenGrenze)) (pc shift : Nat) :
       rw [if_pos rfl, if_pos rfl, ih]
     · have hne : q + shift ≠ pc + shift := by omega
       rw [if_neg hne, if_neg h, ih]
+
+
+/-- The setup reservation is read before the last initialisation tick. The
+    installed counter then prices the condition and the test at their exact
+    emitted offsets. The number of body ticks is a cost, separate from offsets. -/
+theorem schleifenRestZeilen_startTest (tail : KostenRestZeile)
+    (test init condition body cleanup passes : Nat) (nonempty : 0 < init) :
+    let layout := schleifenRestZeilen tail test init condition body cleanup passes
+    let atTest : KostenRestZeile :=
+      ⟨1 + cleanup + tail.fest, (test, body + 1 + condition + 1) :: tail.paesse⟩
+    layout.1[init - 1]? =
+      some (tail.zahle (condition + schleifenTestRest condition body cleanup passes + 1)) ∧
+    layout.1[init]? = some (atTest.zahle condition) ∧
+    layout.1[init + condition]? = some atTest := by
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · let setup := tail.zahle (condition + schleifenTestRest condition body cleanup passes)
+    change ((setup.vor init ++ _) ++ _)[init - 1]? =
+      some (tail.zahle (condition + schleifenTestRest condition body cleanup passes + 1))
+    have inside : init - 1 < init := by omega
+    rw [List.append_assoc, List.getElem?_append_left (by rwa [KostenRestZeile.vor_laenge]),
+      KostenRestZeile.vor_an _ _ _ inside, show init - (init - 1) = 1 by omega]
+    simp only [setup, KostenRestZeile.zahle]
+    congr 2 <;> omega
+  · unfold schleifenRestZeilen
+    dsimp only
+    rw [List.append_assoc,
+      List.getElem?_append_right (by rw [KostenRestZeile.vor_laenge]),
+      KostenRestZeile.vor_laenge, Nat.sub_self]
+    by_cases nonzero : 0 < condition
+    · rw [List.getElem?_append_left (by rwa [KostenRestZeile.vor_laenge]),
+        KostenRestZeile.vor_an _ _ _ nonzero, Nat.sub_zero]
+    · have zero : condition = 0 := by omega
+      subst condition
+      simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
+        List.getElem?_cons_zero, KostenRestZeile.zahle, Nat.zero_add]
+  · unfold schleifenRestZeilen
+    dsimp only
+    rw [List.getElem?_append_right (by simp only [List.length_append, KostenRestZeile.vor_laenge]),
+      List.length_append, KostenRestZeile.vor_laenge, KostenRestZeile.vor_laenge,
+      Nat.sub_self, List.getElem?_cons_zero]
 
 end Gabbro.Core.Beobachtung

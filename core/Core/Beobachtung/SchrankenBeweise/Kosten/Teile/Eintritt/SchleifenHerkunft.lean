@@ -1,5 +1,7 @@
 module
 
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.Laufwaechter
+
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 import Core.Ast.Program.Control
 import Core.Ast.Semantik.Runtime.Atom.Rein
@@ -200,11 +202,13 @@ private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat
     transfer equals their evaluation whatever memory returns. -/
 theorem kostenWhileQuellpraefix_vonEintritt
     {P : Plattform} {u : UnitMitSchranken}
-    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
+    {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
     {scope : Scope} {result : Option (Ty .value)} {lo hi : Int}
     {condition : Expr scope .bool} {bound : Expr scope (.int lo hi)}
     (static : bound.static) (nonneg : 0 ≤ lo) {handler : Identifier}
     {body : BracedBlock result scope} {pre post : Fragment}
+    (accepted : Annahme.Akzeptiert (einheitMitSchranken P u))
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
     (atCut : ρ.zeit.zustand t = some s)
     (code : (programm u.baum).code =
       ((pre.anhaengen (stmt (.whileBounded condition bound static nonneg handler body))).anhaengen post).code)
@@ -214,7 +218,6 @@ theorem kostenWhileQuellpraefix_vonEintritt
         a ≤ t ∧ ρ.zeit.zustand a = some entry ∧ FensterOhneAbsturzAussage P u ρ a t ∧
         (entry.lokal c).pc = pre.code.length ∧ (entry.lokal c).Aktiv ∧
         (entry.lokal c).traegt env ∧
-        (entry.lokal c).WaechterHalten (pre.code ++ (expr 0 bound).code) ∧
         (s.lokal c).Aktiv ∧
         (∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int},
           ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
@@ -222,7 +225,7 @@ theorem kostenWhileQuellpraefix_vonEintritt
             (s'.lokal c).pc < pre.code.length + (expr 0 bound).code.length)) :
     KostenQuellpraefix ρ t c (s.lokal c) scope pre.code (expr 0 bound).code (fun _ => True) := by
   rcases entryWitness with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
-    typed, checked, active, withinOperand⟩
+    typed, active, withinOperand⟩
   let test := expr 0 condition
   let inner := bracedBlock body
   let setup := Befehl.setzePasszahl 0 (test.code.length + 1)
@@ -262,6 +265,12 @@ theorem kostenWhileQuellpraefix_vonEintritt
       Befehl.uebertrag_privat instruction ((expr_rein 0 bound) instruction member)
         (s'.lokal c) s'.regionLive value
   have equal : a + (t - a) = t := Nat.add_sub_of_le lower
+  have checked : (entry.lokal c).WaechterHalten (pre.code ++ (expr 0 bound).code) := by
+    apply window.rahmenWaechter accepted run loaded layout localStep (n := t - a)
+    · exact le_of_eq equal
+    · simpa only [equal] using atCut
+    · exact active
+    · exact List.getElem?_eq_none (le_of_eq position.symm)
   have walk : Rahmen.Lauf (pre.code ++ (expr 0 bound).code) (entry.lokal c) (s.lokal c) := by
     apply window.rahmenLauf loaded layout localStep (n := t - a)
     · exact le_of_eq equal

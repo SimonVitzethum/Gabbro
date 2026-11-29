@@ -51,7 +51,7 @@ theorem laderUmgebung_nichtErhalten (name : Identifier) :
       Akzeptiert E ∧ Laeufe E (Hosted.umgebung []) ρ ∧
       ρ.zeit.zustand 5 = some s ∧
       kopf (programm tree).code s eintritt = some .ende ∧
-      ¬ ∃ env : Umgebung tree.1, (s.lokal eintritt).traegt env := by
+      ¬ ∃ env : Ast.Umgebung tree.1, (s.lokal eintritt).traegt env := by
   let tree := schemaUnit name
   let p := fragment .unit tree
   let E := p.einheit .x86_64
