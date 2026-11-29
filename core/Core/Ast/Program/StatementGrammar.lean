@@ -177,6 +177,10 @@ inductive StmtReads (result : Option (Ty .value)) : (scope : Scope) →
       StmtReads result scope (keyword "forever" :: input) ⟨scope, .forever label body⟩ rest
   | access : AccessReads scope input ⟨after, form⟩ rest →
       StmtReads result scope (keyword "mem" :: input) ⟨after, .access form⟩ rest
+  | emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible) :
+      StmtReads result scope
+        (keyword "emit" :: .natural channel :: comma :: .word value.binding.name.val :: semicolon :: rest)
+        ⟨scope, .emit channel value visible⟩ rest
 
 /-- The sequence production consumes the closing brace. -/
 inductive BlockItems (result : Option (Ty .value)) :

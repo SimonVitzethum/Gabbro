@@ -89,6 +89,7 @@ theorem AssignFieldInversion : AssignFieldInversionAussage := by
   | access accessRead =>
     rw [← (List.cons.inj htok).2] at accessRead
     cases accessRead
+  | emit => cases (List.cons.inj (List.cons.inj htok).2).1
 
 theorem AssignFieldSuffix : AssignFieldSuffixAussage := by
   intro scope result name field input tree rest read
