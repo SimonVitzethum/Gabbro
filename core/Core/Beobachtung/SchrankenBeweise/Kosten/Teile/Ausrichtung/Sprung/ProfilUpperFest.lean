@@ -130,12 +130,12 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       rw [← hc]
       have hs' : oracle call.name (fragmentKosten (callCode call none)) = some c := by
         simpa only [schaetzeStmt] using hs
-      have hlen : (stmt tree).code.length ≤ c := by
-        simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
-          (oracleBound call.name (fragmentKosten (callCode call none)) c hs')
-      refine UnterProfilFest.mono
-        (UnterProfilFest.vor tail (c - (stmt tree).code.length) (stmt tree).code.length) ?_ rfl
-      simp only [KostenRestZeile.zahle]
+      refine UnterProfilFest.mono (UnterProfilFest.vor tail _ _) ?_ rfl
+      simp only [KostenRestZeile.zahle, stmt, Fragment.mitScope_code]
+      have hk := Option.some.inj hs
+      rw [fragmentKosten_laenge] at hk
+      have hob := oracleBound call.name (fragmentKosten (callCode call none)) c hs'
+      rw [fragmentKosten_laenge] at hob
       omega
   | .bindDirect name ordinary written valid call => by
       simp only [stmtRestProfil] at profile
@@ -145,12 +145,12 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       rw [← hc]
       have hs' : oracle call.name (fragmentKosten (callCode call (some written.type))) = some c := by
         simpa only [schaetzeStmt] using hs
-      have hlen : (stmt tree).code.length ≤ c := by
-        simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
-          (oracleBound call.name (fragmentKosten (callCode call (some written.type))) c hs')
-      refine UnterProfilFest.mono
-        (UnterProfilFest.vor tail (c - (stmt tree).code.length) (stmt tree).code.length) ?_ rfl
-      simp only [KostenRestZeile.zahle]
+      refine UnterProfilFest.mono (UnterProfilFest.vor tail _ _) ?_ rfl
+      simp only [KostenRestZeile.zahle, stmt, Fragment.mitScope_code]
+      have hk := Option.some.inj hs
+      rw [fragmentKosten_laenge] at hk
+      have hob := oracleBound call.name (fragmentKosten (callCode call (some written.type))) c hs'
+      rw [fragmentKosten_laenge] at hob
       omega
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
     .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
@@ -161,11 +161,10 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       cases same
       have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
       rw [← hc]
-      have hlen : (stmt tree).code.length ≤ c := by
-        simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj hs)
-      refine UnterProfilFest.mono
-        (UnterProfilFest.vor tail (c - (stmt tree).code.length) (stmt tree).code.length) ?_ rfl
+      refine UnterProfilFest.mono (UnterProfilFest.vor tail _ _) ?_ rfl
       simp only [KostenRestZeile.zahle]
+      have hk := Option.some.inj hs
+      rw [fragmentKosten_laenge] at hk
       omega
 
 theorem blockRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
