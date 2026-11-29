@@ -94,10 +94,10 @@ private theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSi
 private theorem RufeAusQuelle.einfach {b : Befehl} {sites : List CallSite}
     (none : ∀ name args bind, b ≠ Befehl.rufe name args bind) : RufeAusQuelle [b] sites := by
   apply RufeAusQuelle.vonListe
-  intro x mem name args bind neq
-  simp only [List.mem_singleton] at mem
-  subst x
-  exact none name args bind (by simpa only using neq)
+  intro x mem name args bind hneq
+  have hx : x = b := by simpa only [List.mem_singleton] using mem
+  rw [hx] at hneq
+  exact none name args bind hneq
 
 private theorem RufeAusQuelle.fragment_iff {a b : Fragment} {sites : List CallSite} :
     RufeAusQuelle (a.anhaengen b).code sites ↔
