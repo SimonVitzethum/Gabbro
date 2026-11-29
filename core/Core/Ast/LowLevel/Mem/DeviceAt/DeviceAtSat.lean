@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceAtMeaning
 public import Core.Ast.LowLevel.Mem.Proofs.Kern
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
 
@@ -27,8 +28,8 @@ private theorem devAkzeptiert (k : Katalog) (valid : KatalogWohlgeformt k)
     cases (List.cons.inj hP).1
     subst u
     rw [Annahme.Befugt]
-    have hfuss : (op.schrittPlan s c).fuss = [] := rfl
-    have hlesen : (op.schrittPlan s c).lesen = [] := rfl
+    have hfuss : (i.schrittPlan s c).fuss = [] := rfl
+    have hlesen : (i.schrittPlan s c).lesen = [] := rfl
     rw [hfuss, hlesen]
     constructor
     · intro x hx
@@ -112,7 +113,7 @@ private theorem devWitnessElab : elaborateMem devWitnessScope devWitnessTree = s
     let handler ← devWitnessScope.ioHandler devHandlerName
     pure (MemInstruction.deviceAt slot a n devLayoutName handler)) = some devWitnessOp
   have hslot : devWitnessScope.slotRegion devSpaceName = some 1 := by
-    change (['r', 's'] : List Char).idxOf? ['s'] = some 1
+    change ([['r'], ['s']] : List (List Char)).idxOf? ['s'] = some 1
     decide
   have ha : devWitnessScope.slotWert devAddressName = some devWitnessA := by
     change ([(devAddressName, devWitnessA), (devLengthName, devWitnessN)].find?
@@ -142,7 +143,9 @@ private theorem devHeldSpace (k : Katalog) :
     heldDeviceSpace k.plattform.ziel
       (I.startzustand (memUnit k devWitnessOp) (devWitnessStart k)).2 entryContext 1 =
       some ⟨⟨4096, 8192⟩, []⟩ := by
-  rfl
+  simp only [heldDeviceSpace, heldDeviceSpaceIndex, I.startzustand, memProgram, memUnit,
+    Zustand.start, memBoot, List.idxOf?_cons, beq_self_eq_true, if_true,
+    List.getElem?_cons_zero, Option.map_some]
 
 def DeviceAtErfuellbarAussage : Prop := MemErfuellbarAussage .deviceAt
 
@@ -151,7 +154,8 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
   let E := memUnit k devWitnessOp
   let s : MemState := (I.startzustand E (devWitnessStart k)).2
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
-  let next : MemFrame := s.lokal entryContext |>.deviceSpan 1 space devWitnessA devWitnessN devLayoutName
+  let next : MemFrame := s.lokal entryContext |>.deviceSpan 0 1 space devWitnessA devWitnessN
+    devLayoutName
   have hbounds : devWitnessExtent.von < devWitnessExtent.bis ∧
       devWitnessExtent.bis ≤ 2 ^ k.plattform.ziel.physicalBits := by
     change 0 < 4096 ∧ 4096 ≤ 2 ^ (52 : Nat)
@@ -168,7 +172,12 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
   have heval : devWitnessOp.evaluate k.plattform.ziel s entryContext = some next := by
     change evaluateDeviceAt k.plattform.ziel s entryContext 1 devWitnessA devWitnessN
       devLayoutName devWitnessHandler = some next
-    simp only [evaluateDeviceAt, hspace, if_pos hinside]
+    have hfound : heldDeviceSpaceIndex k.plattform.ziel s entryContext 1 =
+        some (0, space) := by
+      simp only [heldDeviceSpaceIndex, I.startzustand, memProgram, memUnit, Zustand.start,
+        memBoot, List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero]
+    simp only [evaluateDeviceAt, hfound, if_pos hinside]
+    rfl
   have hhead : memHead k.plattform.ziel [devWitnessOp] s entryContext = some devWitnessOp :=
     devMemHeadSingle.mpr ⟨by
       change s.status entryContext = .laeuft
@@ -201,7 +210,11 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
       · rename_i hi
         subst i
         cases hc
-        constructor <;> omega
+        constructor
+        · change 0 < 1
+          omega
+        · change 0 < 1
+          omega
       · cases hc
     · change List.Pairwise Strecke.getrennt [devWitnessExtent]
       exact List.Pairwise.cons (by intro a ha; cases ha) List.Pairwise.nil
@@ -214,10 +227,10 @@ theorem deviceAtErfuellbar : DeviceAtErfuellbarAussage := by
       cases hb
   · change Annahme.Akzeptiert (memUnit k devWitnessOp)
     exact devAkzeptiert k (by simpa [k] using Plattform.katalog_wohlgeformt .x86_64) devWitnessOp
-  · change ([] : List (List Char)).Nodup
-    exact List.nodup_nil
   · change [devRamName.val, devSpaceName.val].Nodup
     exact List.nodup_cons.mpr ⟨by decide, List.nodup_singleton _⟩
+  · change ([] : List (List Char)).Nodup
+    exact List.nodup_nil
   · change ([] : List (List Char)).Nodup
     exact List.nodup_nil
   · refine ⟨devWitnessTree, ?_, ?_⟩
