@@ -171,6 +171,7 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
       rfl
     · have hh : (s0.lokal entryContext).halted = false := by rfl
       simp only [s1, ExecFrame.advance, Function.update_self, frame0, ExecFrame.declare, hh]
+      decide
   let frame1 : ExecFrame := { (s1.lokal entryContext) with
     werte := Function.update (s1.lokal entryContext).werte 0 (some 1)
     result := some (.capsRead 0 none) }
@@ -208,8 +209,8 @@ theorem attPrefixReachable (k : Katalog) (decl : ExecStateDecl) (pre : List Exec
         werte := Function.update (s2.lokal entryContext).werte 1 (some (cyclesWert (s2.lokal entryContext) 1))
         result := some (.cyclesRead 1) } else none) = some frame2
     rw [if_pos hc2]
-    have hw1s2 : (s2.lokal entryContext).werte 1 = some 1 := by rfl
-    simp only [cyclesWert, hw1s2, frame2]
+    have hw1s2 : (s2.lokal entryContext).werte 1 = none := by rfl
+    simp only [cyclesWert, hw1s2, Option.getD_none, frame2]
   have hhead2 : E.system.kopf s2 entryContext = some (.readCycles 1 : ExecInstruction) := by
     change execHead ([.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
       .measure 0 1, .setAttestationRow row, .readCaps 2 none] ++ [op]) s2 entryContext =
