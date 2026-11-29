@@ -164,7 +164,7 @@ def austauschUmgebung (k : Katalog) (h : Umgebung) (t : Nat) (objekt : Objekt)
     if u = t then austauschSicht basis objekt body else basis
   let antwort := fun u verlauf q =>
     if u = t then atomar k.plattform (sicht u verlauf) q else h.politik.antwort u verlauf q
-  { h with politik := ⟨sicht, antwort, h.politik.dma⟩ }
+  { h with politik := { h.politik with sicht := sicht, antwort := antwort } }
 
 /-- The draw policy uses the adjusted commit snapshot only at the draw cut. -/
 theorem austauschUmgebung_antwort (k : Katalog) (h : Umgebung) (t u : Nat) (objekt : Objekt)
