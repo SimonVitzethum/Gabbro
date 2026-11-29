@@ -82,7 +82,7 @@ def KernelContextRangeAussage : Prop :=
 
 theorem kernelContextRange : KernelContextRangeAussage := by
   intro gridSize groupSize subgroupSize lane positive
-  simp only [laneContext, Nat.mod_lt lane positive]
+  simp only [laneContext, Nat.mod_lt lane positive, true_and]
 
 /-- There is exactly one context per lane: distinct lanes give distinct contexts and the
     generated list has one entry for every lane of the grid. -/
@@ -101,7 +101,7 @@ theorem kernelOneContextPerLane : KernelOneContextPerLaneAussage := by
   · apply List.Nodup.map
     · intro first second equal
       exact congrArg LaneContext.grid equal
-    · exact List.nodup_range gridSize
+    · exact List.nodup_range
 
 private def kernelName : Identifier :=
   keywordName 'k' ['e', 'r', 'n', 'e', 'l'] (by decide) (by
@@ -120,11 +120,12 @@ def KernelSatisfiableAussage : Prop :=
 theorem kernel_satisfiable : KernelSatisfiableAussage := by
   let declaration : KernelDecl := ⟨kernelName, 256, 32, 8, some 10000⟩
   refine ⟨declaration, 10000, rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · simp only [kernelDecision, declaration, if_pos]
+  · simp only [declaration]; omega
+  · simp only [declaration]; omega
+  · simp only [declaration]; omega
+  · simp only [declaration]; omega
+  · simp only [kernelDecision, declaration, if_pos (by omega :
+      0 < 256 ∧ 0 < 32 ∧ 0 < 8 ∧ 32 ≤ 256)]
 
 /-- The refusal branch is jointly satisfiable: a kernel without a cost bound exists. -/
 def KernelRefusedErfuellbarAussage : Prop :=
