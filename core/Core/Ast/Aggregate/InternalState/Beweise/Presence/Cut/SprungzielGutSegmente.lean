@@ -27,7 +27,7 @@ theorem bracedBlock_letzte (tree : BracedBlock result before) :
       simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_singleton, Nat.add_sub_cancel_right]
       refine ⟨Befehl.blockEnde _, append_last (block body).code _, ?_⟩
-      simp only [IstAnweisungsbefehl, IstAusdrucksbefehl, Bool.not_true]
+      simp only [IstAnweisungsbefehl, IstAusdrucksbefehl, Bool.not_false, Bool.not_true]
 
 private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
     schnittZielGut (expr slot tree).code := by
@@ -40,9 +40,9 @@ private theorem gut_ausdruck (slot : Nat) (tree : Expr scope type) :
       revert slot'
       refine @Expr.rec scope
         (fun _ t => ∀ slot, 0 < (expr slot t).code.length)
-        (fun _ t => ∀ slot, 0 ≤ (itemCode slot t).code.length)
-        (fun _ _ t => ∀ slot, 0 ≤ (labeledCode slot t).code.length)
-        (fun _ t => ∀ slot, 0 ≤ (caseCode slot t).code.length)
+        (fun _ _ => ∀ slot, True)
+        (fun _ _ _ => ∀ slot, True)
+        (fun _ _ => ∀ slot, True)
         ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
         type e slot'
       all_goals
@@ -76,7 +76,7 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
       · have hRi : pre.length + 1 ≤ i := by omega
         let j := i - (pre.length + 1)
         have inPost : post[j]? = some cmd := by
-          rw [List.getElem?_append_right hRi] at lookup
+          rw [List.getElem?_append_right (by simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using hRi)] at lookup
           simpa only [j] using lookup
         have hback := (hpostB j cmd inPost).2
         have iEq : i = pre.length + 1 + j := by omega
@@ -113,14 +113,14 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
         subst t
         obtain ⟨prev, atPost, istAn⟩ := hprev
         exact Or.inr (Or.inr ⟨prev, by
-          rw [List.getElem?_append_right (by omega : pre.length + 1 ≤ pre.length + d - 1)]
+          rw [List.getElem?_append_right (by omega : (pre ++ [b]).length ≤ pre.length + d - 1)]
           have heq : pre.length + d - 1 - (pre.length + 1) = d - 2 := by omega
           rw [heq]
           exact atPost, istAn⟩)
       · have hRi : pre.length + 1 ≤ i := by omega
         let j := i - (pre.length + 1)
         have inPost : post[j]? = some cmd := by
-          rw [List.getElem?_append_right hRi] at lookup
+          rw [List.getElem?_append_right (by simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using hRi)] at lookup
           simpa only [j] using lookup
         have hback := (hpostB j cmd inPost).2
         have iEq : i = pre.length + 1 + j := by omega
@@ -142,7 +142,7 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
           · have hpos0 := hpost.1 j cmd inPost (t - (pre.length + 1)) ht0
             omega
           · exact Or.inr (Or.inr ⟨prev, by
-              rw [List.getElem?_append_right (by omega : pre.length + 1 ≤ t - 1)]
+              rw [List.getElem?_append_right (by omega : (pre ++ [b]).length ≤ t - 1)]
               have heq : t - 1 - (pre.length + 1) = (t - (pre.length + 1)) - 1 := by omega
               rw [heq]
               exact atPrev, istAn⟩)
