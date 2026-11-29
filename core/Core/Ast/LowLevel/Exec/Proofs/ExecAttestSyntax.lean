@@ -164,7 +164,7 @@ theorem measure_meaning : MeasureMeaningAussage := by
             simp only [ExecFrame.measureFrame, hwd, hrg] at heval
             have hframe := Option.some.inj heval
             subst frame
-            exact ⟨digest, register, hwd, hrg, rfl, rfl, rfl⟩
+            exact ⟨digest, register, rfl, rfl, rfl, rfl, rfl⟩
   · cases heval
 
 theorem attest_reflects_measurements : AttestReflectsAussage := by
@@ -194,7 +194,7 @@ theorem attest_reflects_measurements : AttestReflectsAussage := by
               have hframe := Option.some.inj heval
               subst frame
               cases Option.some.inj hquote
-              refine ⟨nonce, row, hn, hr, hwf, rfl, rfl, rfl, rfl, ?_⟩
+              refine ⟨nonce, row, rfl, rfl, hwf, rfl, rfl, rfl, rfl, ?_⟩
               simp only [Function.update_self]
             · simp only [ExecFrame.attestFrame, hn, hr, if_pos hwf] at heval
               have hframe := Option.some.inj heval
