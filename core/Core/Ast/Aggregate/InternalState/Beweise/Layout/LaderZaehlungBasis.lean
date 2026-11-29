@@ -58,12 +58,12 @@ theorem zaehleVerlaengert_take_gleich (code : List Befehl) {pc ziel : Nat}
               have hc : verlaengertGlobale c = false := by
                 apply hfree 0 (Nat.le_refl _) (Nat.succ_pos _) c
                 simp only [List.getElem?_cons_zero]
+              rw [List.take_cons (by omega : 0 < ziel' + 1)]
               change (if verlaengertGlobale c then 1 else 0) +
                   zaehleVerlaengert (rest.take ziel') =
-                (if verlaengertGlobale c then 1 else 0) +
-                  zaehleVerlaengert (rest.take 0)
+                zaehleVerlaengert ([] : List Befehl)
               rw [hc, Bool.false_eq_true, if_false, Nat.zero_add]
-              congr 1
+              simp only [zaehleVerlaengert]
               apply ih (pc := 0) (ziel := ziel') (Nat.zero_le _)
               intro i hi lo b lookup
               apply hfree (i + 1) (by omega) (by omega) b
@@ -72,6 +72,8 @@ theorem zaehleVerlaengert_take_gleich (code : List Befehl) {pc ziel : Nat}
           cases ziel with
           | zero => omega
           | succ ziel' =>
+              rw [List.take_cons (by omega : 0 < ziel' + 1)]
+              rw [List.take_cons (by omega : 0 < pc' + 1)]
               change (if verlaengertGlobale c then 1 else 0) +
                   zaehleVerlaengert (rest.take ziel') =
                 (if verlaengertGlobale c then 1 else 0) +
