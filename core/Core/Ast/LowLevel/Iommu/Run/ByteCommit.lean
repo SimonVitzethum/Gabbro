@@ -26,7 +26,8 @@ def DmaByteCommitAussage : Prop :=
     | .attempt _ => dmaGraphSuffix before after = []
     | .complete id index =>
       (dmaGraphSuffix before after = [] ∧ before.graph = after.graph) ∨
-      ∃ bus position pending key label grant,
+      ∃ (bus : IoTransport UInt8) (position : Nat) (pending : IoPendingByte) (key : Nat)
+        (label : Speicher.Etikett Nat UInt8) (grant : Strecke),
         before.iommu = some bus ∧ bus.visible.row = k ∧ offer.unit = bus.visible.unit ∧
         bus.pending[position]? = some pending ∧ pending.request = id ∧ pending.index = index ∧
         id.epoch = before.epoche ∧ pending.issued.transfer.byte index = some pending.operation ∧

@@ -71,15 +71,16 @@ theorem dmaFaultRun : DmaFaultRunAussage := by
           exact found
         · cases selected
     change memHandlerHead code before (.handler core vector (Nat.pair id.1 id.2)) true = some op at actual
-    simp only [memHandlerHead, Nat.unpair_pair, receipt, ↓reduceIte, Option.bind_eq_bind,
+    simp only [memHandlerHead, Bool.not_true, Bool.false_eq_true, if_false,
+      Nat.unpair_pair, receipt, ↓reduceIte, Option.bind_eq_bind,
       Option.bind_eq_some_iff, ← show handler = .handler core vector (Nat.pair id.1 id.2) from rfl,
       vacant, Option.map_eq_some_iff] at actual
     cases busFound : before.iommu with
     | none =>
-      simp only [busFound] at actual
+      simp only [busFound, Option.bind_none] at actual
       cases actual
     | some bus =>
-      simp only [busFound] at actual
+      simp only [busFound, Option.bind_some] at actual
       split at actual
       · cases actual
       obtain ⟨body, declared, rfl⟩ := Option.map_eq_some_iff.mp actual
