@@ -12,19 +12,34 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine
 open Ast.Semantik (Fragment)
 
-theorem ausgabeLokal_rahmen (E : Ast.Semantik.Einheit)
-    (journal : E.fluss.ausgaben = Ast.Semantik.Rahmen.ausgaben)
-    (f : Ast.Semantik.Befehl) (c : Kontext) (s : Ast.Semantik.Zustand) (privat : f.Privat) :
+theorem ausgabeLokal_rahmen (p : Fragment) (E : Ast.Semantik.Einheit)
+    (journal : E.fluss.ausgaben = p.flussdaten.ausgaben)
+    (rows : E.fluss.freigabe = p.flussdaten.freigabe)
+    (f : Ast.Semantik.Befehl) (control : E.fluss.kontrolle f = ∅)
+    (channels : ∀ ch, oeffentlich (E.etiketten.ausgabe ch) = true)
+    (c : Kontext) (s : Ast.Semantik.Zustand) (privat : f.Privat) :
     AusgabeLokal E f c s (f.nach c s) := by
-  obtain ⟨extra, append, noRelease⟩ := f.auswerten_ausgabe (s.lokal c) s.regionLive privat
-  change E.fluss.ausgaben ((f.nach c s).lokal c) =
-    E.fluss.ausgaben (s.lokal c) ++ AusgabeZuwachs E c s (f.nach c s) ∧ _
-  have next : E.fluss.ausgaben ((f.nach c s).lokal c) = (s.lokal c).ausgaben ++ extra := by
-    simp only [journal, Ast.Semantik.Befehl.nach, Function.update_self, append]
-  have changeJournal : AusgabeZuwachs E c s (f.nach c s) = extra := by
-    simp only [AusgabeZuwachs, Flussdaten.ausgabeZuwachs, next, journal, List.drop_left]
-  exact ⟨by rw [next, changeJournal, journal], fun id label value member =>
-    (noRelease id label value (changeJournal ▸ member)).elim⟩
+  obtain ⟨extra, append⟩ := f.auswerten_ausgabe (s.lokal c) s.regionLive privat
+  have next : E.fluss.ausgaben ((f.nach c s).lokal c) =
+      E.fluss.ausgaben (s.lokal c) ++ extra.filter p.journalEntry := by
+    simp only [journal, Ast.Semantik.Fragment.flussdaten, Ast.Semantik.Befehl.nach,
+      Function.update_self, append, List.filter_append]
+  have grew : AusgabeZuwachs E c s (f.nach c s) = extra.filter p.journalEntry := by
+    simp only [AusgabeZuwachs, Flussdaten.ausgabeZuwachs, next, List.drop_left]
+  refine ⟨next.trans (congrArg (E.fluss.ausgaben (s.lokal c) ++ ·) grew.symm), ?_⟩
+  intro site label value member
+  have valid := (List.mem_filter.mp (grew ▸ member)).2
+  cases entry : p.quellFreigabe site with
+  | none => simp only [Ast.Semantik.Fragment.journalEntry, entry, Option.any, Bool.false_eq_true] at valid
+  | some pair =>
+    obtain ⟨channel, row⟩ := pair
+    simp only [Ast.Semantik.Fragment.journalEntry, entry, Option.any, Bool.and_eq_true,
+      decide_eq_true_eq] at valid
+    have same : label = row.quelle := valid.1
+    refine ⟨row.freigabe channel, ?_, ?_, channels _⟩
+    · simp only [rows, Ast.Semantik.Fragment.flussdaten, Ast.Semantik.Fragment.freigabeDaten, entry, Option.map_some]
+    · rw [same, control, Finset.union_empty]
+      exact le_rfl
 
 /-- Frame projection retains everything needed to select the next instruction. -/
 theorem Fragment.kopf_aus_sicht (p : Fragment) (platform : Plattform)
@@ -34,17 +49,18 @@ theorem Fragment.kopf_aus_sicht (p : Fragment) (platform : Plattform)
   have lokal := sicht c
   change ((p.flussdaten).lokal c).gleich (v.lokal c) (u.lokal c) at lokal
   have rahmen := lokal ⟨0, Nat.zero_lt_one⟩ rfl
-  change ((if p.hatGeheimeLokale then (v.lokal c).sicht p.quellBeschriftung else v.lokal c) =
-    if p.hatGeheimeLokale then (u.lokal c).sicht p.quellBeschriftung else u.lokal c) at rahmen
+  change ((if p.hatGeheimeLokale then p.rahmenSicht p.quellBeschriftung (v.lokal c) else v.lokal c) =
+    if p.hatGeheimeLokale then p.rahmenSicht p.quellBeschriftung (u.lokal c) else u.lokal c) at rahmen
   by_cases geheim : p.hatGeheimeLokale = true
-  · have gleich : (v.lokal c).sicht p.quellBeschriftung =
-        (u.lokal c).sicht p.quellBeschriftung := by simpa only [geheim, if_true] using rahmen
-    have pc := Ast.Semantik.sicht_pc gleich
+  · have gleich : p.rahmenSicht p.quellBeschriftung (v.lokal c) =
+        p.rahmenSicht p.quellBeschriftung (u.lokal c) := by simpa only [geheim, if_true] using rahmen
+    have pc := congrArg Ast.Semantik.Rahmen.pc gleich
+    change (v.lokal c).pc = (u.lokal c).pc at pc
     have stopp := congrArg Ast.Semantik.Rahmen.stopp gleich
     change (v.lokal c).stopp = (u.lokal c).stopp at stopp
     have ergebnis : (v.lokal c).rueckgabe = (u.lokal c).rueckgabe := by
       have h := congrArg Ast.Semantik.Rahmen.rueckgabe gleich
-      simpa only [Ast.Semantik.Rahmen.sicht, Ast.Semantik.Fragment.quellBeschriftung,
+      simpa only [Ast.Semantik.Fragment.rahmenSicht, Ast.Semantik.Rahmen.sicht, Ast.Semantik.Fragment.quellBeschriftung,
         Ast.Semantik.oeffentlich_leer, if_true] using h
     change Ast.Semantik.kopf p.code v c = Ast.Semantik.kopf p.code u c
     simp only [Ast.Semantik.kopf, status, pc, stopp, ergebnis]
@@ -73,7 +89,7 @@ theorem fragment_fluss_lokal (p : Fragment) (plattform : Plattform)
       have frameOnly := rein f (Ast.Semantik.kopf_mem (code := p.code) step.1)
       have transfer := ((f.ideal_privat frameOnly c v w [plan] u).mp step.2).2
       subst u
-      refine ⟨ausgabeLokal_rahmen _ rfl f c v frameOnly, fun privat => ?_⟩
+      refine ⟨ausgabeLokal_rahmen p _ rfl rfl f rfl (fun _ => Ast.Semantik.oeffentlich_leer) c v frameOnly, fun privat => ?_⟩
       exact (Bool.false_ne_true privat.symm).elim
     · intro _ c v₁ w₁ p₁ u₁ v₂ w₂ p₂ u₂ gleich links rechts
       have transfer₁ : [p₁] = [f.plan (v₁.lokal c) 0] ∧ u₁ = f.nach c v₁ := (f.ideal_privat (rein f (Ast.Semantik.kopf_mem (code := p.code) links.1)) c v₁ w₁ [p₁] u₁).1 links.2

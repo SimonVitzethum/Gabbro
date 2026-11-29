@@ -1,5 +1,4 @@
 module
-
 public import Core.Ast.Semantik.Beispiele
 public import Core.Ast.Semantik.BatchRegistry
 public import Core.Ast.Semantik.LocalEffects
@@ -11,7 +10,6 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Maschine Katalog Waechter
 open Lean (Name)
-
 theorem kopf_code (head : kopf code s c = some b) : code[(s.lokal c).pc]? = some b := by
   unfold kopf at head
   repeat' split at head
@@ -169,6 +167,9 @@ def befehlSchema (constructor : Name) : RegistrySchema constructor :=
   else if constructor = ``Befehl.emit then
     ⟨.core, Quellform.kernStatements (fun (ctx : StatementContext) => emitForm ctx.1 ctx.2)
       EmitJointAussage constructor⟩
+  else if constructor = ``Befehl.release then
+    ⟨.core, Quellform.kernStatements (fun (ctx : StatementContext) => releaseForm ctx.1 ctx.2)
+      ReleaseJointAussage constructor⟩
   else nichtSpezifiziert constructor
 
 -- Mirror kernLiteralEntry by reducing befehlSchema after selecting an auxiliary instruction.
@@ -297,6 +298,11 @@ def kernEmitEntry : RegistryEntry ``Befehl.emit (befehlSchema ``Befehl.emit) := 
   simp only [befehlSchema, programConstructors, List.mem_cons, List.not_mem_nil, Lean.Name.str.injEq,
     String.reduceEq, and_false, false_or, or_false, ite_true, ite_false]
   exact Quellform.kernEintrag emitProofs
+
+def kernReleaseEntry : RegistryEntry ``Befehl.release (befehlSchema ``Befehl.release) := by
+  simp only [befehlSchema, programConstructors, List.mem_cons, List.not_mem_nil, Lean.Name.str.injEq,
+    String.reduceEq, and_false, false_or, or_false, ite_true, ite_false]
+  exact Quellform.kernEintrag releaseProofs
 
 def kernLiteralEntry : RegistryEntry ``Befehl.literal (befehlSchema ``Befehl.literal) := by
   rw [befehlSchema, ite_eq_left rfl]

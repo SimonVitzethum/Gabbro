@@ -2,9 +2,7 @@
   The final deduction of `SpeicherGraphKopplungAussage` from the pinned single-run invariant
   `SpeicherGraphInvariantAussage`: for a public cell, `HatQuelle` of the graph at a cut is exactly a
   public write of that cell observed after the last crash boundary. With that invariant the graph
-  coupling at one cut is read off the equality of the two low prefixes in `Kopplung`: for a fragment
-  the event relation is equality, and a write observation transfers verbatim. The invariant is proved
-  in `GraphInvariante`, so the coupling closes without a hypothesis.
+  coupling follows from the equivalence of the two low prefixes in `Kopplung`.
 -/
 module
 
@@ -20,22 +18,20 @@ open Ast.Semantik (Fragment Befehl Plan)
 variable {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
 variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
 
-/-- For a fragment the event relation is plain equality: its flow data declares no release. -/
-theorem ereignisAequiv_fragment (p : Fragment) (plattform : Plattform)
-    {a b : NiedrigesEreignis Ast.Semantik.Zelle Int Grund Befehl}
-    (h : EreignisAequiv (p.einheit plattform).fluss.freigabe a b) : a = b := by
-  cases h with
-  | gleich e => rfl
-  | freigabe c id links rechts g deklaration =>
-    change none = some g at deklaration
-    cases deklaration
-
-/-- A pointwise-equal relation relates two lists only when they are equal. -/
-theorem forall2_gleich {α : Type} {a b : List α} {r : α → α → Prop}
-    (h : List.Forall₂ r a b) (heq : ∀ {u v}, r u v → u = v) : a = b := by
-  induction h with
-  | nil => rfl
-  | cons head tail ih => rw [heq head, ih]
+/-- Release-equivalent prefixes have identical crash and write observations. -/
+private theorem schreibSeitAbsturz_aequiv {d : Nat → Option (Freigabe Wert)} (x : Ort)
+    {left right : List (NiedrigesEreignis Ort Wert Grund Form)}
+    (related : List.Forall₂ (EreignisAequiv d) left right) :
+    HatAbsturz left = HatAbsturz right ∧
+      (SchreibSeitAbsturz x left ↔ SchreibSeitAbsturz x right) := by
+  induction related with
+  | nil => exact ⟨rfl, Iff.rfl⟩
+  | @cons a b xs ys head tail ih =>
+    have crash : AbsturzBeob a = AbsturzBeob b := by cases head <;> rfl
+    have write : SchreibBeob x a = SchreibBeob x b := by cases head <;> rfl
+    constructor
+    · simp only [HatAbsturz, crash, ih.1]
+    · simp only [SchreibSeitAbsturz, crash, ih.1, write, ih.2]
 
 /-- The graph coupling follows from the pinned single-run invariant and the prefix equality already
      carried by `Kopplung`: for a public cell, `HatQuelle` of the graph at a cut equals a public write
@@ -56,9 +52,7 @@ theorem speicherGraphKopplung_aus_invariante (inv : SpeicherGraphInvariantAussag
   have takeEq : (NiedrigeBeob E ρ₂ predictor t).take (NiedrigeBeob E ρ₁ predictor t).length =
       NiedrigeBeob E ρ₂ predictor t := List.take_of_length_le (le_of_eq len.symm)
   rw [takeEq] at cov
-  have tracesEq : NiedrigeBeob E ρ₁ predictor t = NiedrigeBeob E ρ₂ predictor t :=
-    forall2_gleich cov (fun {u v} h => ereignisAequiv_fragment p plattform h)
-  rw [inv1, inv2, tracesEq]
+  exact inv1.trans ((schreibSeitAbsturz_aequiv x cov).2.trans inv2.symm)
 
 /-- The coupling of public memory cells closes with no hypothesis: the invariant is proved. -/
 theorem speicherGraphKopplung : SpeicherGraphKopplungAussage :=

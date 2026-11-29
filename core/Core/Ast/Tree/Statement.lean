@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.Tree.Root
+public import Core.Ast.Tree.Release
 
 @[expose] public section
 
@@ -85,6 +85,8 @@ inductive Stmt (result : Option (Ty .value)) : Scope → Scope → Type where
   | access (form : Access scope after) : Stmt result scope after
   | emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible) :
       Stmt result scope scope
+  | release (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
+      (projection : ReleaseProjektion) (domain : projection.eingang = (lo, hi)) : Stmt result scope scope
 
 /-- Sequential scope composition inside a pair of braces. -/
 inductive Block (result : Option (Ty .value)) : Scope → Scope → Type where
