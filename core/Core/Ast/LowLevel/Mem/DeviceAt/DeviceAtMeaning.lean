@@ -11,7 +11,8 @@ open Katalog Maschine
 /-- A successful split keeps the parts before and after as held device-space regions and hands the
     middle span out as one linear device value. -/
 def DeviceAtPost (before after : MemFrame) (index slot : Nat) (region : MemRegion)
-    (a n : Nat) (layout : Identifier) : Prop :=
+    (a n : Nat) (layout : Identifier)
+    (inside : 0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) : Prop :=
   ∃ pre post : MemRegion,
     before.deviceRegions[index]? = some region ∧
     pre.extent = ⟨region.extent.von, a⟩ ∧
@@ -33,15 +34,16 @@ def DeviceAtMeaningAussage : Prop :=
           device.window = ⟨a, a + n⟩ ∧ device.layout = layout ∧
           device.identity = none ∧ device.source = slot ∧
           region.extent.enthaelt device.window ∧
-          DeviceAtPost (s.lokal c) next index slot region a n layout) ∧
+          DeviceAtPost (s.lokal c) next index slot region a n layout inside) ∧
       (¬ (0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
         evaluateDeviceAt target s c slot a n layout handler =
           some { (s.lokal c) with result := some (.outside handler) })
 
 private theorem deviceAt_post (frame : MemFrame) (index slot : Nat) (region : MemRegion)
-    (a n : Nat) (layout : Identifier) (atIndex : frame.deviceRegions[index]? = some region) :
+    (a n : Nat) (layout : Identifier) (atIndex : frame.deviceRegions[index]? = some region)
+    (inside : 0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) :
     DeviceAtPost frame (frame.deviceSpan index slot region a n layout) index slot region a n
-      layout := by
+      layout inside := by
   let pre : MemRegion := { region with extent := ⟨region.extent.von, a⟩ }
   let post : MemRegion := { region with extent := ⟨a + n, region.extent.bis⟩ }
   refine ⟨pre, post, atIndex, rfl, rfl, rfl, rfl, ?_, ?_⟩
@@ -86,7 +88,7 @@ theorem deviceAt_meaning : DeviceAtMeaningAussage := by
       · rfl
       · change region.extent.von ≤ a ∧ a < a + n ∧ a + n ≤ region.extent.bis
         exact ⟨inside.2.1, by omega, inside.2.2⟩
-      · exact deviceAt_post (s.lokal c) index slot region a n layout atIndex
+      · exact deviceAt_post (s.lokal c) index slot region a n layout atIndex inside
     · intro outside
       simp only [evaluateDeviceAt, held, if_neg outside]
 
