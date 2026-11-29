@@ -6,25 +6,6 @@ public import Core.Ast.LowLevel.Accel.Obligations
 
 namespace Gabbro.Core.Ast.LowLevel.Accel
 
-/-- A lane-dependent condition makes the whole path non-uniform. -/
-theorem uniformPathDecide_false_of_member : ∀ {path : List BranchCondition},
-    (∃ condition ∈ path, condition.uniform = false) → uniformPathDecide path = false
-  | [] => by
-      intro h
-      rcases h with ⟨condition, hmem, _⟩
-      simp only [List.not_mem_nil] at hmem
-  | condition :: rest => by
-      intro h
-      rcases h with ⟨c, hmem, hc⟩
-      simp only [List.mem_cons] at hmem
-      rcases hmem with rfl | hmem
-      · simp only [uniformPathDecide, hc, Bool.false_and]
-      · have hrest : uniformPathDecide rest = false :=
-          uniformPathDecide_false_of_member ⟨c, hmem, hc⟩
-        cases hcond : condition.uniform with
-        | false => simp only [uniformPathDecide, hcond, Bool.false_and]
-        | true => simp only [uniformPathDecide, hcond, Bool.true_and, hrest]
-
 /-- A barrier never releases at a partial arrival: with a well-formed counter
     below the group size, a released state has the last lane counted and a
     waiting state has fewer arrivals than lanes. A non-uniform path takes the
@@ -50,22 +31,15 @@ theorem barrierNeverPartial : BarrierNeverPartialAussage := by
     by_cases hlt : state.arrived + 1 < group.lanes.length
     · simp only [hlt, if_true] at hstep
       subst outcome
-      simp only [BarrierNeverPartialAussage]
       exact ⟨hlt, rfl, rfl⟩
     · simp only [hlt, if_false] at hstep
       subst outcome
-      simp only [BarrierNeverPartialAussage]
       refine ⟨rfl, rfl, rfl, ?_⟩
       omega
   · simp only [barrierStep, hu, if_false] at hstep
     subst outcome
-    simp only [BarrierNeverPartialAussage]
-    by_cases hp : uniformPathDecide path = true
-    · intro hne
-      exact hu ⟨hp, hne⟩
-    · cases hb : uniformPathDecide path with
-      | false => simp only [hb]
-      | true => exact False.elim (hp rfl)
+    intro hne
+    exact hu hne
 
 /-- A condition that reads the lane index sends the barrier to the refusal
     channel instead of letting it hang. -/
@@ -91,10 +65,11 @@ def BarrierSatisfiableAussage : Prop :=
 
 theorem barrierSatisfiable : BarrierSatisfiableAussage := by
   refine ⟨⟨[0, 1, 2], 1⟩, ⟨2, 5, 9⟩, ⟨0, 6, 10⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [GroupShape.wellFormed, List.nodup_cons, List.mem_cons, List.mem_singleton,
-      List.not_mem_nil, not_false_eq_true, and_self, List.cons_ne_nil, Nat.zero_lt_one]
+  · simp only [GroupShape.wellFormed, List.nodup_cons, List.nodup_nil, List.mem_cons,
+      List.mem_singleton, List.not_mem_nil, Nat.reduceEqDiff, or_false, not_false_eq_true,
+      true_and, and_true, cons_ne_nil, Nat.zero_lt_one]
   · simp only [barrierStep, uniformPathDecide, List.length_cons, List.length_nil,
-      List.cons_ne_nil, Nat.zero_add, Nat.reduceAdd, Nat.reduceLT, if_true, if_false]
+      true_and, cons_ne_nil, Nat.zero_add, Nat.reduceAdd, Nat.reduceLT, if_true, if_false]
   · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd]
   · rfl
   · rfl
@@ -107,8 +82,9 @@ def BarrierLaneDependentAussage : Prop :=
 
 theorem barrierLaneDependent : BarrierLaneDependentAussage := by
   refine ⟨⟨[0, 1], 1⟩, ⟨0, 0, 0⟩, ?_, ?_⟩
-  · simp only [GroupShape.wellFormed, List.nodup_cons, List.mem_singleton, List.not_mem_nil,
-      not_false_eq_true, and_self, List.cons_ne_nil, Nat.zero_lt_one]
+  · simp only [GroupShape.wellFormed, List.nodup_cons, List.nodup_nil, List.mem_singleton,
+      List.not_mem_nil, Nat.reduceEqDiff, not_false_eq_true, true_and, and_true,
+      cons_ne_nil, Nat.zero_lt_one]
   · simp only [barrierStep, uniformPathDecide, BranchCondition.uniform, Bool.false_and,
       Bool.false_eq_true, false_and, if_false]
 
@@ -122,10 +98,12 @@ theorem barrier_aussage : BarrierAussage := by
   have hne : group.lanes ≠ [] := hw.2.1
   by_cases hlt : state.arrived + 1 < group.lanes.length
   · refine ⟨.waiting { state with arrived := state.arrived + 1 }, ?_, ?_⟩
-    · simp only [barrierStep, uniformPathDecide, hne, true_and, hlt, if_true]
-    · simp only [reduceCtorEq, not_false_eq_true]
+    · simp only [barrierStep, uniformPathDecide, true_and, hne, hlt, if_true]
+    · intro hEq
+      cases hEq
   · refine ⟨.released ⟨0, state.generation + 1, state.events + 1⟩, ?_, ?_⟩
-    · simp only [barrierStep, uniformPathDecide, hne, true_and, hlt, if_false]
-    · simp only [reduceCtorEq, not_false_eq_true]
+    · simp only [barrierStep, uniformPathDecide, true_and, hne, hlt, if_false]
+    · intro hEq
+      cases hEq
 
 end Gabbro.Core.Ast.LowLevel.Accel

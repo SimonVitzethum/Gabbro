@@ -30,7 +30,7 @@ theorem commonScope_comm (a b : SyncScope) : commonScope a b = commonScope b a :
 theorem scopeLe_common_left (a b : SyncScope) : scopeLe (commonScope a b) a := by
   unfold scopeLe commonScope
   by_cases h : scopeRank a ≤ scopeRank b
-  · simp only [h, if_true]
+  · simp only [h, if_true, Nat.le_refl]
   · simp only [h, if_false]
     omega
 
@@ -38,8 +38,7 @@ theorem scopeLe_common_right (a b : SyncScope) : scopeLe (commonScope a b) b := 
   unfold scopeLe commonScope
   by_cases h : scopeRank a ≤ scopeRank b
   · simp only [h, if_true]
-    omega
-  · simp only [h, if_false]
+  · simp only [h, if_false, Nat.le_refl]
 
 theorem not_scopeLe_common_iff (a b c : SyncScope) :
     ¬ scopeLe (commonScope a b) c ↔ ¬ scopeLe a c ∧ ¬ scopeLe b c := by
@@ -68,7 +67,8 @@ def ScopedSwWideAussage : Prop :=
       S.scopedSw access a b ↔ S.project.sw a b
 
 theorem scopedSwWide : ScopedSwWideAussage := by
-  intro E Ort Wert S access a b h
+  intro E Ort Wert S access a b
+  intro h
   simp only [ScopedGraph.scopedSw, h, true_and]
 
 /-- A scope narrower than the meet of the actors creates no synchronisation
@@ -124,16 +124,16 @@ theorem scopedHbEmbedding : ScopedHbEmbeddingAussage := by
     induction h with
     | single hst =>
         exact Relation.TransGen.single ((scopedHbStep S access _ _ hAll).1 hst)
-    | tail hst hrest ih =>
-        exact Relation.TransGen.tail ((scopedHbStep S access _ _ hAll).1 hst) ih
+    | tail _ hstep ih =>
+        exact Relation.TransGen.tail ((scopedHbStep S access _ _ hAll).1 hstep) ih
   · intro h
     change Relation.TransGen S.project.hbSchritt a b at h
     change Relation.TransGen (S.hbStep access) a b
     induction h with
     | single hst =>
         exact Relation.TransGen.single ((scopedHbStep S access _ _ hAll).2 hst)
-    | tail hst hrest ih =>
-        exact Relation.TransGen.tail ((scopedHbStep S access _ _ hAll).2 hst) ih
+    | tail _ hstep ih =>
+        exact Relation.TransGen.tail ((scopedHbStep S access _ _ hAll).2 hstep) ih
 
 /-- With no happens-before order and a too-narrow scope, race freedom is
     undecided: the checker refuses the access as non-atomic for races. -/
@@ -148,11 +148,13 @@ theorem scopedRaceRefusal : ScopedRaceRefusalAussage := by
   rcases hrf a b hconf with h1 | h2 | hat
   · exact hnoab h1
   · exact hnoba h2
-  · exact ((not_scopeLe_common_iff (S.scope a) (S.scope b) access).1 hnarrow).1 hat.2
+  · exact ((not_scopeLe_common_iff (S.scope a) (S.scope b) access).1 hnarrow).1 hat.1.2
 
 private def exampleScoped : ScopedGraph Bool Nat Nat :=
   { base :=
-      { lab := fun e => if e then ⟨.lesen, 7, .ra, 1, 0⟩ else ⟨.schreiben, 7, .ra, 0, 1⟩
+      { lab := fun e => match e with
+          | false => ⟨.schreiben, 7, .ra, 0, 1⟩
+          | true => ⟨.lesen, 7, .ra, 1, 0⟩
         po := fun a b => a = false ∧ b = true
         rf := fun w r => w = false ∧ r = true
         mo := fun _ _ => False }
@@ -171,7 +173,7 @@ private theorem exampleScopedSw : exampleScoped.project.sw false true := by
   · exact Graph.Rs.selbst (G := exampleScoped.project)
       (by simp only [exampleScoped, Graph.schreibt, Art.schreibt])
       (by simp only [exampleScoped, Graph.modus, Modus.atomar])
-  · rfl
+  · exact ⟨rfl, rfl⟩
   · simp only [exampleScoped, Graph.modus, Modus.atomar]
   · simp only [exampleScoped, Graph.liest, Art.liest]
   · left
@@ -197,7 +199,9 @@ theorem scopedAtomicSatisfiable : ScopedAtomicSatisfiableAussage := by
 
 private def narrowScoped : ScopedGraph Bool Nat Nat :=
   { base :=
-      { lab := fun e => if e then ⟨.lesen, 7, .ra, 1, 0⟩ else ⟨.schreiben, 7, .ra, 0, 1⟩
+      { lab := fun e => match e with
+          | false => ⟨.schreiben, 7, .ra, 0, 1⟩
+          | true => ⟨.lesen, 7, .ra, 1, 0⟩
         po := fun _ _ => False
         rf := fun _ _ => False
         mo := fun _ _ => False }
