@@ -50,7 +50,8 @@ theorem rufArgumente_laenge (frame : Rahmen) (slot : Nat)
                     simp only [hrec] at h
                     cases h
                 | some args' =>
-                    simp only [hrec, Option.some.injEq] at h
+                    simp only [hvalue, hrec, Option.bind_eq_bind, Option.bind_some,
+                      Option.pure_def, Option.some.injEq] at h
                     subst args
                     have got := ih (slot := slot + 1) (targets := targets) hrec
                     simp only [List.length_cons, got]
