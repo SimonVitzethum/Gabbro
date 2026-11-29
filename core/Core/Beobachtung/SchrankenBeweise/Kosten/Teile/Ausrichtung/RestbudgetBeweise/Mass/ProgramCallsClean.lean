@@ -22,6 +22,23 @@ theorem rufeSauberSingleton (b : Befehl)
     (none : ∀ name args bind, b ≠ Befehl.rufe name args bind) : RufeSauber [b] :=
   RufeSauber.einfach none
 
+theorem rangeSourceScope {scope} (clean : ScopeSourceTy scope) (name : Identifier) (lo hi : Int) :
+    ScopeSourceTy (rangeBinding name lo hi :: scope) := by
+  intro b mem
+  simp only [List.mem_cons] at mem
+  rcases mem with equal | mem
+  · subst b
+    simp only [rangeBinding, rangeType, SourceTy]
+  · exact clean b mem
+
+theorem payloadsCleanOfValue {scope name labels payloads}
+    (clean : ScopeSourceTy scope) (value : Expr scope (variantValueType name labels payloads)) :
+    OptionPayloadsSourceTy payloads := by
+  have sourceValue : SourceTy (variantValueType name labels payloads) := exprSourceTy clean value
+  have layoutClean : SourceTy (variantLayout payloads) := by
+    simpa only [variantValueType, SourceTy] using sourceValue.2
+  exact variantLayoutSourceTy layoutClean
+
 theorem asyncPrologueRufeSauber (name : Identifier) (params : List (Ty .value)) (slot : Nat) :
     RufeSauber (asyncPollPrologue name params slot) := by
   rw [asyncPollPrologue, AsyncColdCall.pollCode, AsyncColdCall.ofParameters,
@@ -69,181 +86,22 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     ?letOption ?retOption ?letRegion ?forever ?access ?emit ?release ?narrowElse
     ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard
     before after tree clean
-  case letValue =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case assignVar =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case ret =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case ite =>
-    intro clean
-    rename_i condition yes no ihYes ihNo
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
+  all_goals
+    intros
+    try simp only [stmt, block, bracedBlock, variantArms, MatchCode.prepend,
+      callCode, callInstruction, measurePrologue, functionCode, argsCode, optionCode,
+      optionInstruction, optionOperand, narrowCode, narrowFailureCode, accessCode,
+      releaseFragment, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+      Fragment.leer, List.nil_append]
     repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨⟨⟨ausdruckRufeSauber 0 condition,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, ihYes clean⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, ihNo clean⟩
-  case retVoid =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
-    exact rufeSauberSingleton _ (by intro n a bi h; cases h)
-  case letMutable =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case directCall =>
-    intro clean
-    rename_i call
-    simpa only [stmt, Fragment.mitScope_code] using callCodeRufeSauber call none clean
-  case bindDirect =>
-    intro clean
-    rename_i name ordinary written valid call
-    simpa only [stmt, Fragment.mitScope_code] using
-      callCodeRufeSauber call (some written.type) clean
-  case whileBounded =>
-    intro clean
-    rename_i condition bound static nonnegative overflow body ih
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨⟨⟨⟨ausdruckRufeSauber 0 bound,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      ausdruckRufeSauber 0 condition⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, ih clean⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case forRange =>
-    intro clean
-    rename_i name ordinary lo hi static overflow body ih
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨⟨⟨⟨⟨ausdruckRufeSauber 0 lo, ausdruckRufeSauber 1 hi⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      ih (by
-        intro b mem
-        simp only [List.mem_cons] at mem
-        rcases mem with equal | mem
-        · subst b
-          simp only [rangeBinding, rangeType, SourceTy]
-        · exact clean b mem)⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case tupleBind =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case assignField =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case letMutableValue =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ausdruckRufeSauber 0 _, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case variantMatch =>
-    intro clean
-    rename_i name labels payloads value arms ih
-    have sourceValue : SourceTy (variantValueType name labels payloads) := exprSourceTy clean value
-    have layoutClean : SourceTy (variantLayout payloads) := by
-      simpa only [variantValueType, SourceTy] using sourceValue.2
-    have payloadsClean : OptionPayloadsSourceTy payloads := variantLayoutSourceTy layoutClean
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨ausdruckRufeSauber 0 value,
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, ih clean payloadsClean⟩
-  case letOption =>
-    intro clean
-    rename_i mutable name ordinary carrier resolved value
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨rufeSauber_of_ausQuelleLeer (option_keinRufe 0 value []),
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case retOption =>
-    intro clean
-    rename_i declared value
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨rufeSauber_of_ausQuelleLeer (option_keinRufe 0 value []),
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case letRegion =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
-    exact rufeSauberSingleton _ (by intro n a bi h; cases h)
-  case forever =>
-    intro clean
-    rename_i label body ih
-    simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ih clean, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case access =>
-    intro clean
-    rename_i form
-    simpa only [stmt, Fragment.mitScope_code] using
-      rufeSauber_of_ausQuelleLeer (access_keinRufe form [])
-  case emit =>
-    intro clean
-    simp only [stmt, Fragment.mitScope_code, Fragment.einzel]
-    exact rufeSauberSingleton _ (by intro n a bi h; cases h)
-  case release =>
-    intro clean
-    simp only [stmt, releaseFragment, Fragment.mitScope_code, Fragment.einzel]
-    exact rufeSauberSingleton _ (by intro n a bi h; cases h)
-  case narrowElse =>
-    intro clean
-    rename_i source visible publicSource lower upper ordered failure
-    simpa only [stmt, Fragment.mitScope_code] using
-      rufeSauber_of_ausQuelleLeer (narrow_keinRufe source lower upper failure [])
-  case done =>
-    intro clean
-    exact RufeSauber.nil []
-  case step =>
-    intro clean
-    rename_i first rest ihFirst ihRest
-    simp only [block, Fragment.anhaengen]
-    rw [RufeSauber.append_iff]
-    exact ⟨ihFirst clean, ihRest (stmtSourceScope clean first)⟩
-  case braced =>
-    intro clean
-    rename_i body ihBody
-    simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    rw [RufeSauber.append_iff]
-    exact ⟨ihBody clean, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  case armsDone =>
-    intro clean payloadsClean
-    simp only [variantArms, Fragment.leer]
-    exact RufeSauber.nil []
-  case armsNullary =>
-    intro clean payloadsClean
-    rename_i label caseName body tail bodyIH tailIH
-    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope_code]
-    repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨bodyIH clean, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩,
-      tailIH clean payloadsClean⟩
-  case armsPayload =>
-    intro clean payloadsClean
-    rename_i label binder ordinary body tail bodyIH tailIH
-    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope_code]
-    repeat' rw [RufeSauber.append_iff]
-    exact ⟨⟨bodyIH (consSourceScope payloadsClean.1 clean),
-      rufeSauberSingleton _ (by intro n a bi h; cases h)⟩, tailIH clean payloadsClean.2⟩
-  case armsWildcard =>
-    intro clean payloadsClean
-    rename_i body nonempty shape bodyIH
-    simpa only [variantArms] using bodyIH clean
+    all_goals
+      first
+      | solve_by_elim [rangeSourceScope, consSourceScope, payloadsCleanOfValue,
+          callCodeRufeSauber, ausdruckRufeSauber, rufeSauberSingleton,
+          rufeSauber_of_ausQuelleLeer, option_keinRufe, access_keinRufe, narrow_keinRufe]
+      | apply RufeSauber.vonListe
+        intro b mem n a bi h
+        aesop
 
 theorem blockRufeSauber {result before after} (tree : Block result before after)
     (clean : ScopeSourceTy before) : RufeSauber (block tree).code := by
