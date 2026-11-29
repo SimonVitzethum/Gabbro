@@ -56,6 +56,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZi
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEnd
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionHasContinuation
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.NachfolgerPcWiderlegung
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LagerAusLage
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Dma.Value
