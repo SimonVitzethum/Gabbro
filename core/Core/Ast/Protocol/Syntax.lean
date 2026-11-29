@@ -37,6 +37,16 @@ def Protocol.dual : Protocol → Protocol
   | .var n => .var n
   | .done => .done
 termination_by p => sizeOf p
+decreasing_by
+  simp_wf
+  first
+  | omega
+  | (rename_i arms entry hmem
+     cases entry with
+     | mk l p =>
+         have hlist : sizeOf (l, p) < sizeOf arms := List.sizeOf_lt_of_mem hmem
+         simp_wf at hlist ⊢
+         omega)
 
 /-- Duality is an involution: dual endpoints reconnect to the original protocols. -/
 def ProtocolDualAussage : Prop := ∀ p : Protocol, p.dual.dual = p
