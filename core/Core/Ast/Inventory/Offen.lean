@@ -16,11 +16,11 @@ public import Core.Ast.Inventory.All
   * `substrat`  - table/pointer access (`&T`, `p->f`, `p[i]`, table slots): waits for
                  the table substrate of the other agent, do not create here;
   * `pegel`    - `secret`/`public`/`release` levels: waits for the level design;
-  * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41,
+  * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 589 inventory entries: 87 covered, 205 productions, 297 open
-  (122 sofort, 9 substrat, 1 pegel, 165 entwurf). The five L4 forms marked
+  Counts over the 591 inventory entries: 87 covered, 205 productions, 299 open
+  (122 sofort, 9 substrat, 1 pegel, 167 entwurf). The five L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -186,7 +186,7 @@ def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 165 entries. -/
+/-- 167 entries. -/
 def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
@@ -353,7 +353,9 @@ def offenEntwurf : List OffeneForm :=
     ⟨"further.privacy.release", "Release", "Expr", .entwurf, "Release from high data with noise within the budget"⟩,
     ⟨"further.time.isolated", "Isolated", "Decl", .entwurf, "Declare two domains isolated in time with colours and slices"⟩,
     ⟨"further.time.colours", "Colours", "Stmt", .entwurf, "Frames taken by cache colour, decided per domain"⟩,
-    ⟨"further.time.switch", "Switch", "Stmt", .entwurf, "Switch between domains with time protection"⟩
+    ⟨"further.time.switch", "Switch", "Stmt", .entwurf, "Switch between domains with time protection"⟩,
+    ⟨"further.index.type", "Type", "WrittenType / Stmt", .entwurf, "Index type bound to its collection, produced by for, enumerate and indices"⟩,
+    ⟨"further.slice.length", "Length", "WrittenType / Expr", .entwurf, "Slices with their length in the type; split_at, chunks, windows and zip keep the bounds"⟩
   ]
 def offen : List OffeneForm := offenSofort ++ offenSubstrat ++ offenPegel ++ offenEntwurf
 end Gabbro.Core.Inventory
