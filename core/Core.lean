@@ -61,6 +61,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.MassEinrichtung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.MassEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.Laufwaechter
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.Laderumgebung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversorgung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
