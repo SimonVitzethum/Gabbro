@@ -86,7 +86,9 @@ theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
     r.globale.length ≤ (b.auswerten r live).globale.length := by
   cases b <;>
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
-      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Id.run,
+      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Rahmen.rueckkehr,
+      Rahmen.pass, Rahmen.setzeMass, Rahmen.ruf, Rahmen.eintrittArgumente,
+      Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run,
       List.length_cons]
   all_goals
     repeat split
