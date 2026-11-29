@@ -107,7 +107,7 @@ def Stmt.toBase : Stmt result before after → BStmt result before after
   | .assignField ref visible writable field index written value fits =>
       .core (.assignField ref visible writable field index written value fits)
   | .letMutableValue name ordinary value => .core (.letMutableValue name ordinary value)
-  | .variantMatch value arms => .core (.variantMatch value arms)
+  | .variantMatch value arms => .core (.variantMatch value arms.toBase)
   | .letOption mutable name ordinary carrier resolved value =>
       .core (.letOption mutable name ordinary.2 carrier resolved value)
   | .retOption declared value => .core (.returnOption declared value)
@@ -131,8 +131,12 @@ def BracedBlock.toBase : BracedBlock result before → BBraced result before
 end
 
 def VariantArms.toBase :
-    VariantArms result scope allowed labels payloads → VariantArms result scope allowed labels payloads :=
-  fun arms => arms
+    VariantArms result scope allowed labels payloads →
+    BVariantArms result scope allowed labels payloads
+  | .done => .done
+  | .nullary label caseName body rest => .nullary label caseName body.toBase rest.toBase
+  | .payload label binder ordinary body rest => .payload label binder ordinary body.toBase rest.toBase
+  | .wildcard body nonempty shape => .wildcard body.toBase nonempty shape
 
 def Stmt.baseName : Stmt result before after → BName
   | .letValue .. => .letImmutable

@@ -30,6 +30,11 @@ def BBlock.returns : BBlock result before after → Bool
 def BBraced.returns : BBraced result before → Bool
   | .braces body => body.returns
 
+def BVariantArms.returns : BVariantArms result scope allowed labels payloads → Bool
+  | .done => true
+  | .nullary _ _ body rest | .payload _ _ _ body rest => body.returns && rest.returns
+  | .wildcard body _ _ => body.returns
+
 end
 
 end Gabbro.Core.Base
@@ -56,7 +61,9 @@ mutual
     | .tupleBind .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .assignField .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .letMutableValue .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
-    | .variantMatch .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
+    | .variantMatch _ arms => by
+      simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
+      rw [arms.toBaseReturns]
     | .letOption .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .forever .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
     | .retOption .. => by simp only [Stmt.toBase, Stmt.returns, BStmt.returns, BCore.returns]
@@ -76,6 +83,19 @@ mutual
   def BracedBlock.toBaseReturns : (b : BracedBlock result before) → b.toBase.returns = b.returns
     | .braces body => by
       simp only [BracedBlock.toBase, BracedBlock.returns, BBraced.returns]
+      rw [body.toBaseReturns]
+
+  def VariantArms.toBaseReturns : (arms : VariantArms result scope allowed labels payloads) →
+      arms.toBase.returns = arms.returns
+    | .done => by simp only [VariantArms.toBase, VariantArms.returns, BVariantArms.returns]
+    | .nullary _ _ body rest => by
+      simp only [VariantArms.toBase, VariantArms.returns, BVariantArms.returns]
+      rw [body.toBaseReturns, rest.toBaseReturns]
+    | .payload _ _ _ body rest => by
+      simp only [VariantArms.toBase, VariantArms.returns, BVariantArms.returns]
+      rw [body.toBaseReturns, rest.toBaseReturns]
+    | .wildcard body _ _ => by
+      simp only [VariantArms.toBase, VariantArms.returns, BVariantArms.returns]
       rw [body.toBaseReturns]
 
 end
