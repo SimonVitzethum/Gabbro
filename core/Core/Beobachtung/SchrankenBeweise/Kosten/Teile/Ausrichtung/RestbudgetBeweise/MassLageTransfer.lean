@@ -21,7 +21,9 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
     (nodup : ((alleFunktionen u.2).map Subtype.val).Nodup)
     (named : r.funktion = some name)
     (active : (r.setzeMass slot).Aktiv) (nextEq : next = r.setzeMass slot) :
-    ∃ m, next.mass.isSome ∧ next.funktion = some name ∧ MassImRumpf u m next.pc := by
+    ∃ (kern : FunktionsKern) (m : Measure kern.koerper.1),
+      kern.mass = some m ∧ next.mass.isSome ∧ next.funktion = some name ∧
+      MassImRumpf u kern m next.pc := by
   have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
   obtain ⟨codeName, codeKern, m, found, declared, body⟩ :=
     pruefeMass_nachfolger_imRumpf (u := u) head nodup
@@ -34,11 +36,11 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
     | none => rw [named'] at named; cases named
     | some owner =>
       cases read : r.zahl slot with
-      | none => simp only [Rahmen.setzeMass, Id.run, named', read, Rahmen.Aktiv, Rahmen.halt, pureRahmen, reduceCtorEq] at active; exact False.elim active
+      | none => simp only [Rahmen.setzeMass, Id.run, named', read, Rahmen.Aktiv, Rahmen.halt, pureRahmen, reduceCtorEq] at active; exact False.elim active.1
       | some value =>
         by_cases negative : value.zahl.wert < 0
         · simp only [Rahmen.setzeMass, Id.run, named', read, if_pos negative, Rahmen.Aktiv, Rahmen.halt, pureRahmen, reduceCtorEq] at active
-          exact False.elim active
+          exact False.elim active.1
         · cases previous : r.fortsetzungen.find?
               (fun k => (k.funktion.map Subtype.val) == some owner.val) with
           | none =>
@@ -48,15 +50,15 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
             | none =>
               simp only [Rahmen.setzeMass, Id.run, named', read, if_neg negative, previous, measure, Rahmen.Aktiv,
                 Rahmen.halt, pureRahmen, reduceCtorEq] at active
-              exact False.elim active
+              exact False.elim active.1
             | some old =>
               by_cases excessive : old ≤ value.zahl.wert.toNat
               · simp only [Rahmen.setzeMass, Id.run, named', read, if_neg negative, previous, measure, if_pos excessive,
                   Rahmen.Aktiv, Rahmen.halt, pureRahmen, reduceCtorEq] at active
-                exact False.elim active
+                exact False.elim active.1
               · simp only [named', read, if_neg negative, previous, measure, if_neg excessive,
                   pureRahmen, Option.isSome_some]
-  refine ⟨m, installed, ?_, ?_⟩
+  refine ⟨codeKern, m, declared, installed, ?_, ?_⟩
   · rw [funEq, named]
   · rw [pcEq]
     exact body
