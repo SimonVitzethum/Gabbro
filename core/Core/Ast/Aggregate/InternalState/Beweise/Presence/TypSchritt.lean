@@ -73,9 +73,9 @@ theorem TypLageL.dropAux (scope : Scope) (lokale : List (Option Dynamisch))
       exact located
   | count + 1 => by
       have scopeEq : scope.drop (count + 1) = (scope.drop 1).drop count := by
-        cases scope <;> rfl
+        rw [← List.drop_drop]
       have lokaleEq : lokale.drop (count + 1) = (lokale.drop 1).drop count := by
-        cases lokale <;> rfl
+        rw [← List.drop_drop]
       rw [scopeEq, lokaleEq]
       have first : TypLageL (scope.drop 1) (lokale.drop 1) := TypLageL.dropKopf located
       exact TypLageL.dropAux (scope.drop 1) (lokale.drop 1) first count
