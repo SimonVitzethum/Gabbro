@@ -197,11 +197,15 @@ private theorem ausdruck_gut (slot : Nat) (tree : Expr scope type) :
   case lit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
   case trueLit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
   case falseLit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-  case «variable» => intros; simp only [expr, Fragment.anhaengen, Fragment.einzel];
+  case «variable» =>
+    intros
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
     exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
   case negativeLit => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
   case textLiteral => intros; simp only [expr, Fragment.einzel]; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
-  case optionIsSome => intros; simp only [expr, Fragment.anhaengen, Fragment.einzel];
+  case optionIsSome =>
+    intros
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
     exact gut_append (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
       (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
   case binary =>
