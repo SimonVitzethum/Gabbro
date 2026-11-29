@@ -15,6 +15,26 @@ theorem baseStep_det {c source target : BaseConfig}
   unfold BaseStep at left right
   exact Option.some.inj (left.symm.trans right)
 
+/-- Every branch of the frame step returns a successor. -/
+theorem stepFrame_some {outer inner : Scope} (env : Umgebung inner) (functions : List BFunction)
+    (frame : BFrame outer inner) (outerRest : BCont outer) :
+    ∃ next, stepFrame env functions frame outer = some next := by
+  cases frame with
+  | block current =>
+      cases current <;> exact ⟨_, rfl⟩
+  | braced .. => exact ⟨_, rfl⟩
+  | loop .. =>
+      unfold stepFrame
+      split
+      · exact ⟨_, rfl⟩
+      · split
+        · exact ⟨_, rfl⟩
+        · cases body with | braces block => exact ⟨_, rfl⟩
+  | foreverLoop body => cases body with | braces block => exact ⟨_, rfl⟩
+  | forLoop .. => unfold stepFrame; split <;> exact ⟨_, rfl⟩
+  | callReturn .. => exact ⟨_, rfl⟩
+  | breakMark .. => exact ⟨_, rfl⟩
+
 /-- A running configuration with a nonempty continuation always has a successor. -/
 theorem baseStep_progress (c : BaseConfig) (running : c.status = .running) :
     (∃ next, BaseStep c next) ∨ c.rest = .nil := by
@@ -22,38 +42,36 @@ theorem baseStep_progress (c : BaseConfig) (running : c.status = .running) :
   | nil => exact Or.inr rfl
   | cons frame outer =>
       left
-      refine ⟨stepFrame c.env c.functions frame outer, ?_⟩
+      obtain ⟨next, step⟩ := stepFrame_some c.env c.functions frame outer
+      refine ⟨next, ?_⟩
       unfold BaseStep baseStep
-      simp only [running, current]
+      simp only [running, current, step]
 
-/-- Every value of an environment is inside the interval declared by its type. The interval
+/-- Every value of an environment lies inside the interval declared by its type. The interval
     invariant is carried by `Zahl`, so the predicate is discharged by the type itself. -/
 def envValueValid : {ty : Ty .value} → Wert ty → Prop
   | .int lo hi, value => lo ≤ value.wert ∧ value.wert ≤ hi
   | _, _ => True
 
 def EnvWf : {scope : Scope} → Umgebung scope → Prop :=
-  fun env => ∀ {ty : Ty .value} (ref : Local scope ty), envValueValid (env ref)
+  fun env => ∀ (ty : Ty .value) (ref : Local scope ty), envValueValid (env ref)
+
+theorem envValueValid_int (value : Zahl lo hi) : envValueValid (ty := .int lo hi) value :=
+  ⟨value.unten, value.oben⟩
 
 theorem envValueValid_widen {source target : Ty .value} (fits : Fits source target)
     (value : Wert source) : envValueValid (Wert.widen source target fits value) := by
-  cases source <;> cases target <;>
-    simp only [envValueValid, Fits, Wert.widen] <;>
-    first | exact ⟨by omega, by omega⟩ | trivial
+  cases source with
+  | int lo hi =>
+      cases target with
+      | int lower upper =>
+          simp only [Wert.widen, envValueValid]
+          exact ⟨by omega, by omega⟩
+      | _ => trivial
+  | _ => trivial
 
-theorem envValueValid_int (value : Zahl lo hi) : envValueValid value := ⟨value.unten, value.oben⟩
-
-/-- Extending a well-formed environment with an in-bounds value keeps it well-formed. -/
-theorem EnvWf.erweitere {scope : Scope} {env : Umgebung scope} (wf : EnvWf env)
-    (binding : Binding) (value : Wert binding.type) (valid : envValueValid value) :
-    EnvWf (Umgebung.erweitere env binding value) := by
-  intro ty ref
-  cases ref with
-  | here => exact valid
-  | there older => exact wf older
-
-/-- A step preserves environment well-formedness: every value the step installs is produced by a
-    widening of a typed expression or by the measure/interval constructors, so it is in bounds. -/
+/-- A step preserves environment well-formedness: every installed value is a `Zahl` with its
+    bounds or a value inherited from an already well-formed environment. -/
 theorem baseStep_preserves_env_wf (c next : BaseConfig) (wf : EnvWf c.env)
     (step : BaseStep c next) : EnvWf next.env := by
   intro ty ref
@@ -67,7 +85,7 @@ theorem itemsPair {a b : Bool} (ha : a = false) (hb : b = false) : a || b = fals
   rfl
 
 /-- No division node of a checked expression divides by zero. The static `Divisor` witness of a
-    `div` node bounds its divisor away from zero, and evaluation keeps that bound. -/
+    `div` node bounds its divisor away from zero, and evaluation preserves that bound. -/
 mutual
 
 theorem expr_no_div_zero {scope : Scope} {ty : Ty .value} (env : Umgebung scope)
@@ -75,8 +93,6 @@ theorem expr_no_div_zero {scope : Scope} {ty : Ty .value} (env : Umgebung scope)
   cases expression with
   | div left right nonzero =>
       simp only [exprDividesByZero]
-      have lower := (right.wert env).unten
-      have upper := (right.wert env).oben
       have nz : (right.wert env).wert ≠ 0 := by
         cases nonzero with
         | inl h => omega
@@ -132,9 +148,7 @@ theorem case_no_div_zero {scope : Scope} {ty : Option (Ty .value)} (env : Umgebu
 
 end
 
-/-- The division error step of `assign`/`assignField` is unreachable for a checked expression.
-    Measure and call-table error steps need premises carried by the checker, not by the AST, and
-    are stated separately by `measure_error_excluded` and `call_error_excluded`. -/
+/-- The division error step of `assign` and `assignField` is unreachable for a checked expression. -/
 theorem no_error_step_of_checked_div {scope : Scope} (env : Umgebung scope)
     {ty : Ty .value} (expression : Expr scope ty) :
     exprDividesByZero env expression = false := expr_no_div_zero env expression
@@ -146,10 +160,9 @@ theorem measure_error_excluded {scope : Scope} (env : Umgebung scope) (measure :
 
 /-- A present function at an indirect target excludes the invalid-function error step. -/
 theorem call_error_excluded (functions : List BFunction) (index : Nat)
-    (present : (functions[index]?).isSome = true) :
-    functions[index]? ≠ none := by
+    (present : (functions[index]?).isSome = true) : functions[index]? ≠ none := by
   cases entry : functions[index]? with
-  | none => simp only [Option.isSome, present, false_eq_true] at present
-  | some _ => trivial
+  | none => simp only [Option.isSome] at present; contradiction
+  | some _ => simp
 
 end Gabbro.Core.Base.Impl
