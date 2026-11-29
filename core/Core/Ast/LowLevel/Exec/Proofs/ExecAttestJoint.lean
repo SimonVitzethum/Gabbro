@@ -10,14 +10,14 @@ open Gabbro.Core.Text Katalog Maschine Waechter
 open Gabbro.Core.Annahme
 open Gabbro.Core.Aussen
 
-private def attName (c : Char) : Identifier :=
+def attName (c : Char) : Identifier :=
   keywordName c [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
-private def attR : Identifier := attName 'r'
-private def attG : Identifier := attName 'g'
-private def attN : Identifier := attName 'n'
-private def attD : Identifier := attName 'd'
-private def attF : Identifier := attName 'f'
+def attR : Identifier := attName 'r'
+def attG : Identifier := attName 'g'
+def attN : Identifier := attName 'n'
+def attD : Identifier := attName 'd'
+def attF : Identifier := attName 'f'
 
 def attScope : ExecScope := ⟨[], [], [], [], [], [attR, attG, attN, attD, attF], []⟩
 
@@ -84,7 +84,7 @@ theorem attTestElab : elaborateExec attScope attTestTree = some (.attest 2 3 4) 
   rw [hn, hd, hf]
   rfl
 
-private theorem attHeadAt (code : List ExecInstruction) (s : ExecState) (pc : Nat)
+theorem attHeadAt (code : List ExecInstruction) (s : ExecState) (pc : Nat)
     (op : ExecInstruction) (hstatus : s.status entryContext = .laeuft)
     (hpc : (s.lokal entryContext).pc = pc) (hget : code[pc]? = some op)
     (heval : (op.evaluate s entryContext).isSome = true) :
@@ -113,7 +113,7 @@ theorem attStepAfter (E : ExecUnit) {s0 s : ExecState} {op : ExecInstruction}
     E.system.IErreichbar s0 (next.advance entryContext s) := by
   exact System.IErreichbar.schritt entryContext () [plan] hreach ⟨op, hhead, ⟨next, heval, rfl, rfl⟩⟩
 
-private def attSicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
+def attSicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
 
 theorem attSetup (k : Katalog) :
     ∃ env : Katalog.Umgebung, Hardware k env ∧
@@ -139,7 +139,7 @@ theorem attSetup (k : Katalog) :
         exact ⟨0, rfl⟩)
   exact ⟨env, hardware, start, by change Katalog.ZulStart k env image start; exact hstart⟩
 
-private theorem attDeclWellFormed : (⟨64, .kernel, .off, []⟩ : ExecStateDecl).wellformed := by
+theorem attDeclWellFormed : (⟨64, .kernel, .off, []⟩ : ExecStateDecl).wellformed := by
   dsimp only [ExecStateDecl.wellformed]
   omega
 
