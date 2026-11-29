@@ -39,7 +39,7 @@ private def tag : Befehl → Nat
 private def probeUnit : Ast.Unit := by
   let gName : Identifier := keywordName 'g' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
   let call : DirectCall [] := ⟨gName, directName_of_singleton (c := 'g') rfl, [⟨.bool, .trueLit⟩]⟩
-  let args : Surface.AsyncFunctionArgs [] := ⟨⟨mainName, directName_of_singleton (c := 'm') rfl, [], none,
+  let args : Surface.AsyncFunctionArgs [] := ⟨⟨mainName, mainName_direct, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none,
     (.braces (.step (.directCall call) .done)), List.nodup_nil,
     (fun h => Bool.noConfusion h), none⟩, rfl⟩
@@ -51,5 +51,7 @@ private def probeUnit : Ast.Unit := by
 
 #eval! (programm probeUnit).code.length
 #eval! (programm probeUnit).code.map tag
+#eval! (programm probeUnit).code.filterMap (fun b => match b with | .definiere n _ _ _ skip _ _ _ => some (n.val, skip) | _ => none)
+#eval! (programm probeUnit).code.filterMap (fun b => match b with | .rufe n _ bind => some (n.val, bind) | _ => none)
 
 end Gabbro.Core.Beobachtung
