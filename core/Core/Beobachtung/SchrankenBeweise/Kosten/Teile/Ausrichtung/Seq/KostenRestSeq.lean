@@ -84,7 +84,9 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
     ∃ next, kostenRestAmOrt u depth (pc + 1) name counts = some next ∧ next + 1 ≤ current := by
   obtain ⟨row, next, hrow, hnext, drop⟩ := band.2.1 pc b counts pcBound head seq
   unfold kostenRestAmOrt at here
-  rw [profile, hrow] at here
+  rw [profile] at here
+  simp only [Option.bind_eq_bind, Option.bind_some] at here
+  rw [hrow] at here
   simp only [Option.join_some, Option.bind_some] at here
   by_cases hname : owner.map Subtype.val = name.map Subtype.val
   · simp only [if_pos hname, Option.some.injEq] at here
