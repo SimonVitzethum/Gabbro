@@ -34,7 +34,6 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilQue
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilKomposition
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilAnweisung
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.VorwaertsZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
@@ -45,13 +44,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Funktio
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Rueckschritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzelschritte
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetSchritt
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.LinearOhneSchaetzung
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ZuweisungOhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenStartWiderlegung
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenTestWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.Restzeile
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
@@ -68,8 +62,6 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversor
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearProfil
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.Restlinear
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZuweisung
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartHandoff
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.StartByteHandoff
