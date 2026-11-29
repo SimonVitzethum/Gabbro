@@ -144,7 +144,7 @@ private theorem blockZiel_gewöhnlich {result before after}
     (tree : Block result before after) {site} (mem : site ∈ tree.callSites) :
     site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
   cases tree with
-  | done => simp only [Block.callSites] at mem
+  | done => simp only [Block.callSites] at mem; cases mem
   | step first rest =>
       simp only [Block.callSites, List.mem_append] at mem
       rcases mem with mem | mem
@@ -162,7 +162,7 @@ private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
     (mem : site ∈ tree.callSites) :
     site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
   cases tree with
-  | done => simp only [VariantArms.callSites] at mem
+  | done => simp only [VariantArms.callSites] at mem; cases mem
   | nullary label caseName body rest =>
       simp only [VariantArms.callSites, List.mem_append] at mem
       rcases mem with mem | mem
@@ -182,7 +182,7 @@ private theorem unitBodyZiel_gewöhnlich {before after} (body : UnitBody before 
     {site} (mem : site ∈ body.callSites) :
     site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
   induction body with
-  | done => simp only [UnitBody.callSites] at mem
+  | done => simp only [UnitBody.callSites] at mem; cases mem
   | step first rest ih =>
       simp only [UnitBody.callSites] at mem
       cases first with
