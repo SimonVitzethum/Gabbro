@@ -54,16 +54,6 @@ private theorem get_append_at {α : Type} {pre post : List α} {i : Nat} {a : α
   rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
   exact found
 
-private theorem mapOwner_get {places suffix : List (Option KostenRestOrt)} {i : Nat}
-    {place : KostenRestOrt} {name : Option Identifier}
-    (found : (places ++ suffix)[i]? = some (some place)) :
-    ((places.map (Option.map (fun p => { p with name := name }))) ++
-      (suffix.map (Option.map (fun p => { p with name := name }))))[i]? =
-      some (some { place with name := name }) := by
-  rw [← List.map_append, List.getElem?_map, found]
-  rfl
-
-/-- A straight-line band supplies nothing, whatever its owners are. -/
 theorem LoopSupplyOrtBasis.of_keinLoop {start : Nat} {code : List Befehl}
     {places suffix : List (Option KostenRestOrt)} (len : places.length = code.length)
     (clean : KeinLoopbefehl code) : LoopSupplyOrtBasis start code places suffix := by
@@ -125,60 +115,5 @@ theorem LoopSupplyOrtBasis.append {start : Nat} {code tail : List Befehl}
         have idx : i + skip - places.length = (i - code.length) + skip := by rw [len]; omega
         rw [idx]
         exact atExit
-
-theorem LoopSupplyOrtBasis.mapOwner {start : Nat} {code : List Befehl}
-    {places suffix : List (Option KostenRestOrt)} (name : Option Identifier)
-    (supply : LoopSupplyOrtBasis start code places suffix) :
-    LoopSupplyOrtBasis start code
-      (places.map (Option.map (fun place => { place with name := name })))
-      (suffix.map (Option.map (fun place => { place with name := name }))) := by
-  obtain ⟨testSupply, startSupply⟩ := supply
-  refine ⟨?_, ?_⟩
-  · obtain ⟨len, step⟩ := testSupply
-    refine ⟨by simp only [List.length_map, len], ?_⟩
-    intro i b lookup art place here
-    have here' : places[i]? = some (some place) := by
-      rw [List.getElem?_map] at here
-      cases hslot : places[i]? with
-      | none => simp only [hslot, Option.map_none] at here; cases here
-      | some slot =>
-          simp only [hslot, Option.map_some] at here
-          cases slot with
-          | none => cases here
-          | some old =>
-              cases Option.some.inj here
-              simp only [KostenRestOrt.mk.injEq] at *
-              simp only [hslot]
-              exact rfl
-    obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
-      exitTicks, atBody, atExit⟩ := step i b lookup art place here'
-    refine ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
-      exitTicks, ?_, ?_⟩
-    · exact mapOwner_get atBody
-    · exact mapOwner_get atExit
-  · obtain ⟨len, step⟩ := startSupply
-    refine ⟨by simp only [List.length_map, len], ?_⟩
-    intro i b lookup art place here
-    have here' : places[i]? = some (some place) := by
-      rw [List.getElem?_map] at here
-      cases hslot : places[i]? with
-      | none => simp only [hslot, Option.map_none] at here; cases here
-      | some slot =>
-          simp only [hslot, Option.map_some] at here
-          cases slot with
-          | none => cases here
-          | some old =>
-              cases Option.some.inj here
-              simp only [hslot]
-              rfl
-    obtain ⟨base, test, cond, body, cleanup, passes, row, fresh, whileAddr,
-      successor, rangeAddr⟩ := step i b lookup art place here'
-    refine ⟨base, test, cond, body, cleanup, passes, row, fresh, whileAddr, ?_, ?_⟩
-    · exact mapOwner_get successor
-    · intro lower upper index skip shadow missing eq
-      obtain ⟨testAddr, exit, paesse, fest, atExit⟩ :=
-        rangeAddr lower upper index skip shadow missing eq
-      refine ⟨testAddr, exit, paesse, fest, ?_⟩
-      exact mapOwner_get atExit
 
 end Gabbro.Core.Beobachtung
