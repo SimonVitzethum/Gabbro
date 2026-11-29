@@ -92,7 +92,7 @@ theorem implRule_covers {result : Option (Ty .value)} {before after : Scope}
   | callIndirect => exact implRule_callIndirect
   | returnValue => exact implRule_returnValue
   | returnVoid => exact implRule_returnVoid
-  | break => exact implRule_break
+  | «break» => exact implRule_break
   | letTuple => exact implRule_letTuple
   | letOption => exact implRule_letOption
 
