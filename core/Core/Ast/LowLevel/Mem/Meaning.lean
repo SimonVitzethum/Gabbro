@@ -301,6 +301,26 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
   | .finishDmaFault core vector id =>
     if c = .handler core vector (Nat.pair id.1 id.2) ∧ frame.ioFaultPayload = some id then some frame else none
 
+theorem MemInstruction.enterDmaFault_frame {target s c core vector id body fault next}
+    (evaluated : (MemInstruction.enterDmaFault core vector id body fault).evaluate target s c = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  simp only [MemInstruction.evaluate] at evaluated
+  split at evaluated
+  · cases Option.some.inj evaluated
+    exact ⟨rfl, rfl, rfl⟩
+  · cases evaluated
+
+theorem MemInstruction.finishDmaFault_frame {target s c core vector id next}
+    (evaluated : (MemInstruction.finishDmaFault core vector id).evaluate target s c = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  simp only [MemInstruction.evaluate] at evaluated
+  split at evaluated
+  · cases Option.some.inj evaluated
+    exact ⟨rfl, rfl, rfl⟩
+  · cases evaluated
+
 theorem MemInstruction.mapIoSpace_frame {target : ZielDaten} {s : MemState} {c : Kontext}
     {domain virt slot : Nat} {rights : List Speicherdienst} {next : MemFrame}
     (evaluated : (MemInstruction.mapIoSpace domain virt slot rights).evaluate target s c = some next) :

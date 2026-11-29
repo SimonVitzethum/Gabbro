@@ -106,6 +106,9 @@ private theorem takt_antwortAnkunft
       | absturz crash =>
         rw [crash.2.1] at mem
         simp only [absturzSpur, List.mem_singleton, reduceCtorEq] at mem
+      | iommu dma =>
+        rw [dma.aussen] at mem
+        exact (List.not_mem_nil mem).elim
 
 /-- Every replay satisfying the current bundle omits all marked replies. This applies to
     arbitrary admitted replays, not just the particular idle construction. -/

@@ -140,6 +140,7 @@ theorem privatRahmen_lauf (p : Fragment) (platform : Plattform)
               obtain ⟨_, _, _, _, _, _, _, _, _, _, eq⟩ := h
               rw [eq]
               exact ih
+          | iommu dma => rw [dma.frame]; exact ih
           | absturz h =>
               obtain ⟨_, eq⟩ := AbsturzSchritt.genau h
               rw [eq]

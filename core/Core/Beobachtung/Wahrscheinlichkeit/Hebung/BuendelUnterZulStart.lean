@@ -69,6 +69,7 @@ theorem idlerHwlauf_keinSchritt
       have angebot := offer.2
       change false = true at angebot
       cases angebot
+  | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
 
 /-- A takt without a possible step is the pause takt. -/
 theorem takt_ist_wartet

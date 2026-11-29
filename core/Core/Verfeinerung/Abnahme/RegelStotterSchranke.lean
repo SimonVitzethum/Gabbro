@@ -138,7 +138,8 @@ theorem RegelStotterSchranke.nichtTrivial :
           | interrupt _ enters =>
             obtain ⟨_, _, _, _, angeboten, _⟩ := enters
             exact Bool.false_ne_true angeboten
-          | absturz crash => exact Bool.false_ne_true crash.1.2) }⟩
+          | absturz crash => exact Bool.false_ne_true crash.1.2
+          | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2) }⟩
   have run' : Maschine.Laeufe E falsifizierbareUmgebung ρ' := by
     refine ⟨hardware, hw2konform, admissible, ?_, rfl⟩
     have init := konkret.anfang
@@ -185,6 +186,7 @@ theorem RegelStotterSchranke.nichtTrivial :
               obtain ⟨_, _, _, _, angeboten, _⟩ := enters
               exact Bool.false_ne_true angeboten
             | absturz crash => exact Bool.false_ne_true crash.1.2
+            | iommu dma => exact Bool.false_ne_true dma.1.2.2.2.2.2.2
       · intro endlich
         refine ⟨2, fun i after => ?_⟩
         cases i with

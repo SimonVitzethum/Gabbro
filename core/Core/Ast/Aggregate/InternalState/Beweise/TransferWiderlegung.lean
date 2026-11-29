@@ -81,6 +81,7 @@ private theorem fragment_ideal_leer (p : Fragment) (platform : Plattform)
               obtain ⟨_, _, _, _, _, _, _, _, _, _, ziel⟩ := enters
               rw [ziel]
               exact ih
+          | iommu dma => rw [dma.frame]; exact ih
           | absturz crash =>
               obtain ⟨_, _, _, _, ziel⟩ := crash
               rw [ziel]
