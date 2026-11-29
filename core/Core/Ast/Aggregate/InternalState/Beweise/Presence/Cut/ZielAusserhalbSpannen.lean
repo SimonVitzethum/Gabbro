@@ -40,7 +40,7 @@ theorem exprSpans_zielBleibtInSpanne (u : Ast.Unit) :
     exact ⟨hinside.1, by rw [hb] at hinside; omega⟩
   have inExpr : ec[i - before.length]? = some cmd := by
     have hlookup := lookup
-    rw [hcode] at hlookup
+    rw [hcode, List.append_assoc] at hlookup
     rw [List.getElem?_append_right hiRel.1] at hlookup
     rw [List.getElem?_append_left hiRel.2] at hlookup
     exact hlookup
