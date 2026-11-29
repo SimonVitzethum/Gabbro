@@ -174,6 +174,7 @@ theorem zeilenversorgung_vor_bei (base tail : KostenRestZeile) (code : List Befe
         simp only [List.length_nil] at length
         omega
       obtain ⟨first, hfirst, firstBound, firstPaesse⟩ := s nonempty
+      intro ignored
       refine ⟨first, hfirst, ?_, ?_⟩
       · exact firstBound.trans hbudget
       · rw [firstPaesse, hpaesse]
