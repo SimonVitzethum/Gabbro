@@ -196,10 +196,9 @@ theorem tabelle_lookup_isSome_of_map (t : KostenTabelle) (name : Identifier) :
   | nil => rfl
   | cons row rows ih =>
     simp only [KostenTabelle.lookup, List.map_cons, List.find?_cons]
-    by_cases same : (row.1.val == name.val) = true
-    · simp only [if_pos same, Option.map_some, Option.isSome_some]
-    · simp only [if_neg same]
-      exact ih
+    split
+    · rfl
+    · exact ih
 
 theorem tabelle_lookup_isSome_gleich {t₁ t₂ : KostenTabelle}
     (names : t₁.map Prod.fst = t₂.map Prod.fst) (name : Identifier) :
