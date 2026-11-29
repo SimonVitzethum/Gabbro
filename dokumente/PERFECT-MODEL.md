@@ -28,6 +28,14 @@ counterexample. There are no run-time checks of clauses, no proofs of clauses an
 guarantee — memory safety, authority, isolation, race freedom, lock discipline, deadlock freedom, TOCTOU freedom,
 the contracts and invariants as written, bounds and information flow — holds for EVERY accepted program.
 
+**Run-time checks only for what comes from outside, and a failed check never ends the program.** What the
+checker cannot know at compile time is checked when it arrives: outside and device answers, discovery data,
+computed addresses selecting in held authority, the text of a module loaded at run time, hardware capabilities,
+anything a catalogue row leaves unknown. Every such check has an `else` channel that `Local` requires the program
+to handle, and a failed check ALWAYS continues on that channel — never a stop, a crash, a trap or an end of the
+program. An answer that violates its declared type or its catalogue row is a failed check like any other, so no
+guarantee rests on the content of an outside answer.
+
 ## 2. The theorems
 
 ```lean
@@ -105,7 +113,8 @@ Bindings that are part of the definitions:
   a declaration form: its effect on the unit).
 - Catalogue: `CatalogueWellFormed K` is an approved row selection whose composition is valid; `Accepted E →
   CatalogueWellFormed (catalogue E)` follows from `Local`. `Hardware K H` says the environment `H` behaves as the
-  rows say on the OUTSIDE side of the interaction, mandatory answers included; permitted non-answers are explicit
+  rows say on the OUTSIDE side of the interaction (when and whether it answers, mandatory answers included);
+  permitted non-answers are explicit
   in the rows. `hw ρ` is the run's exogenous opportunity schedule (core steps, interrupt and delivery opportunities, and
   crash points with their recovery continuation under the persistence envelope of B22)
   together with the total reactive outside policy; request-specific replies are separate events of the run, and an
@@ -305,7 +314,8 @@ of the compiler and the image.
   logic only when it follows from the program's own scheduler executing in `I`; once that code dispatches a
   context, executing the dispatch is a language obligation. Dispatch and step obligations are defined at the
   current cut, before a scheduling choice can hide an eligible context.
-- Outcome type pinned to two kinds: a written value or reason exit, and a catalogue event. No logic, budget or
+- Outcome type pinned to two kinds: a written value or reason exit, and a catalogue event. A failed run-time check
+  is never an outcome: it continues on its `else` path. No logic, budget, check or
   visibility stop exists in `I`.
 - `I.Determined E`: deterministic up to named choice points (scheduler order at sync points, environment answers,
   explicit choice forms, the reads-from and coherence choices of the RC11 witness); no garbage values (every value
@@ -402,6 +412,10 @@ inside the runs.
   precondition is checked in the same question (handle-based, atomic, failure channel); name resolution only in
   operations that return a handle. `access`→`open`, double fetch of guest memory and "check, act later" on outside
   state are not writable.
+- Every outside answer — its type, range, layout, generation and every property its row declares — is checked when
+  it arrives, and an answer outside them takes the `else` channel of its question. The checker refuses a question
+  without that channel. The content of answers is therefore never an assumption of a guarantee; a row constrains
+  only when and whether the outside answers.
 - Stability and footprint rows for devices hold only under a typestate the language tracks (linear device
   authority, `lend`/`take back`); DMA addresses and lengths are capabilities of lent regions, never integers.
   Hardware-held copies of inside state (TLB, caches) are invalidated by the language's own protocols before reuse.
@@ -409,7 +423,8 @@ inside the runs.
 ## 5. What the model never contains
 
 `core/` is built without these; they exist only in the frozen `grammatik/`: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
-`HaltArt.budget`, `flagge` as a stop (it becomes a wait with a named condition), `nieZurueck` as a stop (a catalogue row with an
+`HaltArt.budget`, `HaltArt.hardware` (an answer outside its declared type or promise takes the `else` channel of its
+question), `flagge` as a stop (it becomes a wait with a named condition), `nieZurueck` as a stop (a catalogue row with an
 explicit catalogue-bound wait state or a written exit), the `passes`
 budget in the implementation, the spawn over-approximation of `FadenMaschine`, `forever … progress a`,
 `retries … a`, program-written environment contracts, `extern fn` in the same address space, and the premises
