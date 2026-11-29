@@ -144,9 +144,11 @@ theorem funktion_adresse_istKopfPosition (u : Ast.Unit) (r : Rahmen)
   obtain ⟨d, skip, atD, adresse⟩ := herkunft f mem
   have atPre : (programm u).code[pre.length]? = some header := by
     rw [layout]
-    rw [List.getElem?_append_left (by simp)]
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_left (by
+      simp only [List.length_append, List.length_cons, List.length_nil]
+      omega)]
+    rw [List.getElem?_append_right (by omega)]
+    simp only [List.getElem?_cons_zero]
   have eqPos : d = pre.length :=
     funktionsname_nodup_position (programm u).code
       (by simpa only [Fragment.funktionsnamen] using nodup)
