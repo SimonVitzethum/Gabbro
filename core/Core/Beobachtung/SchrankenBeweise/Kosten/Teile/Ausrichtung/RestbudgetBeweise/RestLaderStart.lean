@@ -211,7 +211,7 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
           entry.2.koerper.2.2 = some cost := by
       intro entry mem
       obtain ⟨c, hc⟩ := schaetzeAufrufebene_erfolg hfirst entry mem
-      obtain ⟨c', hc'⟩ := option_ist_some_zeuge
+      obtain ⟨c', hc'⟩ := option_isSome_exists
         (schaetzeBracedBlock_isSome_erhaelt (tabellenOracle_traegt
           (basisNames.trans lowerNames.symm)) entry.2.koerper.2.2 (by rw [hc]; rfl))
       exact ⟨c', hc'⟩
