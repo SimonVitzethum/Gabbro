@@ -196,7 +196,7 @@ theorem Fragment.sourceRun_no_holdings (p : Fragment) (platform : Plattform)
 theorem Fragment.sourceRun_no_befugt (p : Fragment) (platform : Plattform)
     (origin : Annahme.Quelle.FragmentHerkunft platform p) (run : I.Lauf (p.einheit platform))
     (valid : I.Laeufe (p.einheit platform) run) (tick : Nat) (c : Kontext) (cell : Zelle) (right) :
-    ¬ (run.zeit.zustand tick).befugt c cell right := by
+    ¬ Zustand.befugt (run.zeit.zustand tick) c cell right := by
   rintro ⟨_, _, _, _, _, _, _, held⟩
   rw [p.sourceRun_no_holdings platform origin run valid tick] at held
   exact held
