@@ -40,11 +40,13 @@ structure Fragment where
   lokalePegel : List (Nat × Nat × List Bool) := []
   ausgangPegel : Option (List Bool) := none
   geheimeEndpunkte : List Endpunkt := []
+  /-- Typed source scopes in half-open instruction spans, innermost first. -/
+  quellScopes : List (Nat × Nat × Scope) := []
 
-def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none, []⟩
+def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none, [], []⟩
 
 def Fragment.einzel (b : Befehl) : Fragment :=
-  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none, []⟩
+  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none, [], []⟩
 
 def Befehl.funktionsname : Befehl → Option (List Char)
   | .definiere name .. => some name.val
@@ -69,14 +71,21 @@ def Fragment.anhaengen (a b : Fragment) : Fragment :=
     a.schleifen ++ b.schleifen.map (fun (pc, grenze) => (pc + a.code.length, grenze)),
     a.lokalePegel ++ b.lokalePegel.map (fun (start, stop, row) =>
       (start + a.code.length, stop + a.code.length, row)), b.ausgangPegel,
-    a.geheimeEndpunkte ++ b.geheimeEndpunkte⟩
+    a.geheimeEndpunkte ++ b.geheimeEndpunkte,
+    a.quellScopes ++ b.quellScopes.map (fun (pc, stop, scope) =>
+      (a.code.length + pc, a.code.length + stop, scope))⟩
 
 theorem Fragment.funktionsnamen_anhaengen (a b : Fragment) :
     (a.anhaengen b).funktionsnamen = a.funktionsnamen ++ b.funktionsnamen :=
   List.filterMap_append
 
 def Fragment.mitScope (p : Fragment) (scope : Scope) : Fragment :=
-  { p with lokalePegel := p.lokalePegel ++ [(0, p.code.length, scope.map Binding.secret)] }
+  { p with
+    lokalePegel := p.lokalePegel ++ [(0, p.code.length, scope.map Binding.secret)]
+    quellScopes := p.quellScopes ++ [(0, p.code.length, scope)] }
+
+def Fragment.quellScopeAt (p : Fragment) (pc : Nat) : Option Scope :=
+  (p.quellScopes.find? (fun (first, past, _) => first ≤ pc && pc < past)).map (fun (_, _, scope) => scope)
 
 def Fragment.mitGrenzen (p : Fragment) (before after : Scope) : Fragment :=
   { p.mitScope before with eingang := before, ausgangPegel := some (after.map Binding.secret) }
