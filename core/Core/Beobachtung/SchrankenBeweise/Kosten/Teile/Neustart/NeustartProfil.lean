@@ -20,7 +20,7 @@ private theorem stmtSizePos {result : Option (Ty .value)} {before after : Scope}
       Stmt.forRange.sizeOf_spec, Stmt.tupleBind.sizeOf_spec, Stmt.assignField.sizeOf_spec,
       Stmt.letMutableValue.sizeOf_spec, Stmt.variantMatch.sizeOf_spec, Stmt.letOption.sizeOf_spec,
       Stmt.retOption.sizeOf_spec, Stmt.letRegion.sizeOf_spec, Stmt.forever.sizeOf_spec,
-      Stmt.access.sizeOf_spec, sizeOf_default] <;> omega
+      Stmt.access.sizeOf_spec, Stmt.emit.sizeOf_spec, sizeOf_default] <;> omega
 
 private theorem blockSizePos {result : Option (Ty .value)} {before after : Scope}
     (block : Block result before after) : 0 < sizeOf block := by
