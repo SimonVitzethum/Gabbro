@@ -50,8 +50,9 @@ abbrev IriwGraph : Graph IriwEv Bool Nat := ⟨IriwLab, IriwPo, IriwRf, IriwMo�
 theorem IriwWf : IriwGraph.Wohlgeformt where
   po_trans := by
     intro a b c
+    show IriwPo a b → IriwPo b c → IriwPo a c
     cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by intro a; cases a <;> decide
+  po_irrefl := by intro a; show ¬ IriwPo a a; cases a <;> decide
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
@@ -63,10 +64,12 @@ theorem IriwWf : IriwGraph.Wohlgeformt where
   mo_ort := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
   mo_trans := by
     intro a b c
+    show IriwMo a b → IriwMo b c → IriwMo a c
     cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by intro a; cases a <;> decide
+  mo_irrefl := by intro a; show ¬ IriwMo a a; cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
+    show IriwMo a b ∨ IriwMo b a
     cases a <;> cases b <;>
       first
         | decide
@@ -104,7 +107,7 @@ theorem IriwRb {r w : IriwEv} (h : Graph.rb IriwGraph r w) : (r = r1y ∧ w = wy
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [IriwGraph, IriwRf, IriwMo] <;> decide
 
-theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = ix ∧ b = r1x) ∨ (a = iy ∧ b = r1y) ∨ (a = iy ∧ b = r2y) ∨ (a = ix ∧ b = wx) ∨ (a = wx ∧ b = r1x) ∨ (a = ix ∧ b = r2x) ∨ (a = iy ∧ b = wy) ∨ (a = wy ∧ b = r2y) := by
+theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = iy ∧ b = r2y) ∨ (a = wy ∧ b = r2y) ∨ (a = ix ∧ b = r1x) ∨ (a = wx ∧ b = r1x) ∨ (a = iy ∧ b = r1y) ∨ (a = iy ∧ b = wy) ∨ (a = ix ∧ b = wx) ∨ (a = ix ∧ b = r2x) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [IriwGraph, IriwPo, IriwLab, Graph.ort, IriwWelt, Welt.einfach] <;> decide
 
@@ -162,8 +165,9 @@ abbrev CoGraph : Graph CoEv Bool Nat := ⟨CoLab, CoPo, CoRf, CoMo⟩
 theorem CoWf : CoGraph.Wohlgeformt where
   po_trans := by
     intro a b c
+    show CoPo a b → CoPo b c → CoPo a c
     cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by intro a; cases a <;> decide
+  po_irrefl := by intro a; show ¬ CoPo a a; cases a <;> decide
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
@@ -175,10 +179,12 @@ theorem CoWf : CoGraph.Wohlgeformt where
   mo_ort := by rintro a b (⟨rfl, rfl⟩) <;> rfl
   mo_trans := by
     intro a b c
+    show CoMo a b → CoMo b c → CoMo a c
     cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by intro a; cases a <;> decide
+  mo_irrefl := by intro a; show ¬ CoMo a a; cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
+    show CoMo a b ∨ CoMo b a
     cases a <;> cases b <;>
       first
         | decide
@@ -208,7 +214,7 @@ theorem CoRb {r w : CoEv} (h : Graph.rb CoGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
   cases w' <;> cases r <;> cases w <;> simp only [CoGraph, CoRf, CoMo] at f m
 
-theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = w1 ∧ b = r2) ∨ (a = w0 ∧ b = r1) ∨ (a = w0 ∧ b = w1) ∨ (a = r1 ∧ b = r2) ∨ (a = w0 ∧ b = r2) ∨ (a = w1 ∧ b = r1) := by
+theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = w0 ∧ b = r1) ∨ (a = w0 ∧ b = r2) ∨ (a = w1 ∧ b = r1) ∨ (a = r1 ∧ b = r2) ∨ (a = w0 ∧ b = w1) ∨ (a = w1 ∧ b = r2) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [CoGraph, CoPo, CoLab, Graph.ort, CoWelt, Welt.einfach] <;> decide
 
@@ -270,8 +276,9 @@ abbrev Zp2wGraph : Graph Zp2wEv Bool Nat := ⟨Zp2wLab, Zp2wPo, Zp2wRf, Zp2wMo�
 theorem Zp2wWf : Zp2wGraph.Wohlgeformt where
   po_trans := by
     intro a b c
+    show Zp2wPo a b → Zp2wPo b c → Zp2wPo a c
     cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by intro a; cases a <;> decide
+  po_irrefl := by intro a; show ¬ Zp2wPo a a; cases a <;> decide
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
@@ -283,10 +290,12 @@ theorem Zp2wWf : Zp2wGraph.Wohlgeformt where
   mo_ort := by rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
   mo_trans := by
     intro a b c
+    show Zp2wMo a b → Zp2wMo b c → Zp2wMo a c
     cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by intro a; cases a <;> decide
+  mo_irrefl := by intro a; show ¬ Zp2wMo a a; cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
+    show Zp2wMo a b ∨ Zp2wMo b a
     cases a <;> cases b <;>
       first
         | decide
@@ -324,7 +333,7 @@ theorem Zp2wRb {r w : Zp2wEv} (h : Graph.rb Zp2wGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
   cases w' <;> cases r <;> cases w <;> simp only [Zp2wGraph, Zp2wRf, Zp2wMo] at f m
 
-theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = ix ∧ b = wx1) ∨ (a = iy ∧ b = wy2) ∨ (a = ix ∧ b = wx2) ∨ (a = iy ∧ b = ry) ∨ (a = wy2 ∧ b = ry) ∨ (a = ix ∧ b = rx) ∨ (a = iy ∧ b = wy1) ∨ (a = wx2 ∧ b = rx) := by
+theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = ix ∧ b = wx1) ∨ (a = iy ∧ b = wy2) ∨ (a = wx2 ∧ b = rx) ∨ (a = iy ∧ b = ry) ∨ (a = ix ∧ b = wx2) ∨ (a = ix ∧ b = rx) ∨ (a = iy ∧ b = wy1) ∨ (a = wy2 ∧ b = ry) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [Zp2wGraph, Zp2wPo, Zp2wLab, Graph.ort, Zp2wWelt, Welt.einfach] <;> decide
 
