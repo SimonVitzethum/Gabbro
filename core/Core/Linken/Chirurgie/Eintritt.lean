@@ -54,18 +54,21 @@ theorem eintrittszustand_nach_definiere (m : Modul) (off i : Nat) (c : Kontext) 
 theorem kopf_aktiv (code : List Befehl) (s : Zustand) (c : Kontext) (b : Befehl)
     (head : kopf code s c = some b) :
     s.status c = .laeuft ∧ (s.lokal c).rueckgabe = none ∧ (s.lokal c).stopp = none := by
-  unfold kopf at head
-  cases hstatus : s.status c with
-  | ruht => cases head
-  | beendet _ => cases head
-  | laeuft =>
-    cases hr : (s.lokal c).rueckgabe with
-    | some _ => cases head
-    | none =>
-      by_cases hs : (s.lokal c).stopp.isNone
-      · exact ⟨hstatus, hr, Option.isNone_iff_eq_none.mp hs⟩
-      · simp only [hs, Bool.false_eq_true, ↓reduceIte] at head
-        cases head
+  have hs : s.status c = .laeuft := by
+    cases hst : s.status c with
+    | laeuft => rfl
+    | ruht => simp only [kopf, hst] at head; cases head
+    | beendet _ => simp only [kopf, hst] at head; cases head
+  have hr : (s.lokal c).rueckgabe = none := by
+    cases hrueck : (s.lokal c).rueckgabe with
+    | none => rfl
+    | some _ => simp only [kopf, hs, hrueck] at head; cases head
+  have hsi : (s.lokal c).stopp.isNone = true := by
+    by_cases h : (s.lokal c).stopp.isNone = true
+    · exact h
+    · simp only [kopf, hs, hr, h, ↓reduceIte] at head
+      cases head
+  exact ⟨hs, hr, Option.isNone_iff_eq_none.mp hsi⟩
 
 /-- The first index at which an acting position lies in a segment exists and is minimal. This is
     the purely arithmetic half of the entry claim; the step that crosses the segment boundary is
