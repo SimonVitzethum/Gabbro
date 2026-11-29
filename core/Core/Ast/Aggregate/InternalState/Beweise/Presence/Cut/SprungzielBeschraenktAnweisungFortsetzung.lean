@@ -228,17 +228,37 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       have hend : schnittZieleBeschraenkt endpoints := by
         dsimp only [endpoints]
         exact szgAppend (szgExpr 0 lo) (szgExpr 1 hiE)
-      have hfa : schnittZieleBeschraenkt [fa] := by
-        dsimp only [fa]; apply szgOhneZiel
-        simp only [schnittSprungZiele, List.not_mem_nil]
-      have hp0 : schnittZieleBeschraenkt p := by dsimp only [p]; exact szgAppend hend hfa
       have hp : ∀ i cmd, p[i]? = some cmd →
-          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i :=
-        by simpa only [Nat.zero_add] using
-          (szgRelativ (a := p) (full := full) (off := 0) (by
+          (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i := by
+        intro i cmd lk
+        by_cases hi : i < endpoints.length
+        · have inE : endpoints[i]? = some cmd :=
+            (List.getElem?_append_left hi).symm.trans (by simpa only [p] using lk)
+          exact szgRelativ (a := endpoints) (full := full) (off := 0) (by
             dsimp only [full]
             simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-            omega) hp0)
+            omega) hend i cmd inE
+        · have hlen := (List.getElem?_eq_some_iff.mp lk).1
+          have hiEq : i = endpoints.length := by
+            dsimp only [p] at hlen
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at hlen
+            omega
+          subst i
+          have lk1 := lk
+          rw [List.getElem?_append_right (Nat.le_refl endpoints.length)] at lk1
+          have eqcmd : fa = cmd := Option.some.inj (by
+            simpa only [p, Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
+          subst cmd
+          constructor
+          · intro t ht
+            dsimp only [fa] at ht
+            simp only [schnittSprungZiele, List.mem_singleton] at ht
+            subst t
+            dsimp only [fa, p, full, endpoints, bodyCode, fn]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+            omega
+          · dsimp only [fa]
+            simp only [schnittRueckDistanz]
       have hft : (∀ t ∈ schnittSprungZiele ft p.length, t ≤ full.length) ∧
           schnittRueckDistanz ft p.length := by
         constructor
