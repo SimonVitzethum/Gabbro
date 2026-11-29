@@ -75,9 +75,11 @@ private theorem keinLoop_singleton (b : Befehl) (art : KostenTaktart)
   · intro ha; exact noStart (h.symm.trans ha)
   · intro ha; exact noTest (h.symm.trans ha)
 
-private theorem keinLoop_leaf (tree : Stmt result before after) :
+private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlattStmt tree) :
     KeinLoopbefehl (stmt tree).code := by
-  cases tree <;> simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+  cases tree <;> simp only [IstBlattStmt] at leaf
+  all_goals try exact False.elim leaf
+  all_goals simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
     callCode, releaseFragment, List.append_assoc]
   all_goals
     repeat' first
@@ -109,7 +111,7 @@ private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower u
   have noTest : ∀ b ∈ narrowTest source.index lower upper (narrowFailureCode failure).code.length,
       kostenTaktart b ≠ .schleifenStart ∧ kostenTaktart b ≠ .schleifenTest := by
     apply narrowTest_all
-    all_goals simp only [kostenTaktart]; decide
+    all_goals simp only [signedLiteral, kostenTaktart]; decide
   simp only [narrowCode]
   exact KeinLoopbefehl.append (KeinLoopbefehl.append (keinLoop_of_taktart noTest)
     (keinLoop_narrowFailure failure))
