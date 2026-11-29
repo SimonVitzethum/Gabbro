@@ -7,7 +7,7 @@ namespace Gabbro.Core.Waechter
 
 /-- The first block of measured pin hashes; `pinTable` appends the newer block. -/
 public meta def pinTableAlt : Array (Name × UInt64) :=
-#[(`Gabbro.Core.Ast.Semantik.AsyncFrameResumeAussage, 13243142281376474108),
+  (`Gabbro.Core.Ast.Semantik.AsyncFrameResumeAussage, 13243142281376474108),
   (`Gabbro.Core.Ast.Semantik.AsyncFrameResumeErfuellbarAussage, 2021375742572206457),
   (`Gabbro.Core.Ast.Semantik.AsyncFrameMachineAussage, 14023321097864856333),
   (`Gabbro.Core.Ast.Semantik.AsyncFrameTransferAussage, 843843865397382459),

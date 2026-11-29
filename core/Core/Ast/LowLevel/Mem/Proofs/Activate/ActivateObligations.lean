@@ -397,6 +397,23 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         subst length'
         subst outside'
         rfl
+  | deviceAt space address length layout handler =>
+      cases b with
+      | deviceAt space' address' length' layout' handler' =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨_, _, addressEq, _, lengthEq, _, layoutEq, _, spaceEq, _, handlerEq⟩ := h
+        have sameSpace : space = space' := Subtype.ext spaceEq
+        have sameAddress : address = address' := Subtype.ext addressEq
+        have sameLength : length = length' := Subtype.ext lengthEq
+        have sameLayout : layout = layout' := Subtype.ext layoutEq
+        have sameHandler : handler = handler' := Subtype.ext handlerEq.1
+        subst space'
+        subst address'
+        subst length'
+        subst layout'
+        subst handler'
+        rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree
