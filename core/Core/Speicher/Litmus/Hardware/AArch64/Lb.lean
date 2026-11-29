@@ -106,77 +106,86 @@ theorem lb_intern {a b : LbEv} (h : lbGraph.internSchritt a b) : lbIntern a b :=
     · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr h)
 
-theorem lb_rang_intern_closed (a b : LbEv) (h : lbIntern a b) :
-    (match a with | ix | iy => 0 | wX | wY => 1 | rX | rY => 2) <
-      (match b with | ix | iy => 0 | wX | wY => 1 | rX | rY => 2) := by
-  cases a <;> cases b <;> simp only [lbIntern, lbPo, lbMo, lbRf, lbLab] at h ⊢ <;> tauto
-
 abbrev lbObs (a b : LbEv) : Prop :=
   (a = wX ∧ b = rX) ∨ (a = wY ∧ b = rY) ∨ (a = ix ∧ b = wX) ∨ (a = iy ∧ b = wY)
-
-theorem lb_ob_schritt (mitDaten : Bool) {a b : LbEv} (h : lbGraph.obSchritt (lbZ mitDaten) a b) :
-    mitDaten = true ∧ ((a = rX ∧ b = wY) ∨ (a = rY ∧ b = wX)) ∨ lbObs a b := by
-  rcases h with h | h | h | h
-  · rcases h with h | h | h
-    · rcases h with ⟨hrf, hne⟩
-      cases a <;> cases b <;>
-        simp only [lbGraph, lbRf, lbZ, lbObs, Bool.false_eq_true, Bool.true_eq_false] at hrf hne ⊢ <;> tauto
-    · rcases h with ⟨hrb, hne⟩
-      obtain ⟨w', hr, hm, _⟩ := hrb
-      revert hne hr hm
-      cases a <;> cases b <;> cases w' <;>
-        simp only [lbRf, lbMo, lbZ, lbObs] <;> decide
-    · rcases h with ⟨hmo, hne⟩
-      cases a <;> cases b <;>
-        simp only [lbGraph, lbMo, lbZ, lbObs] at hmo hne ⊢ <;> tauto
-  · rcases h with hd | hd | hd | hd | hd | hd | hd
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-    · exact Or.inr (by cases a <;> cases b <;> simp only [lbZ] at hd <;> contradiction)
-  · exact False.elim ((lb_kein_rmw a) h.1)
-  · rcases h with h | h | h | h | h | h | h
-    · obtain ⟨f, _, hf, _⟩ := h
-      exact False.elim (by cases f <;> simp only [lbZ] at hf)
-    · exact False.elim (by
-        cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, lbGraph, lbLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at h <;> decide)
-    · exact False.elim (by
-        obtain ⟨f, _, hf, _⟩ := h.2
-        cases f <;> simp only [lbZ] at hf)
-    · exact False.elim (by
-        cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, lbGraph, lbLab,
-          Art.liest, Modus.stark, reduceCtorEq] at h <;> decide)
-    · exact False.elim (by
-        obtain ⟨f, _, hf, _, _⟩ := h.2
-        cases f <;> simp only [lbZ] at hf)
-    · exact False.elim (by
-        cases b <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, lbGraph, lbLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at h <;> decide)
-    · exact False.elim (by
-        obtain ⟨x, _, hx, _⟩ := h
-        cases x <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, lbGraph, lbLab,
-          Art.schreibt, Modus.stark, reduceCtorEq] at hx <;> decide)
 
 def lbRang (a : LbEv) : Nat :=
   match a with | ix | iy => 0 | wX | wY => 1 | rX | rY => 2
 
+theorem lb_kein_rb (r w : LbEv) : ¬ lbGraph.rb r w := by
+  rintro ⟨w', hr, hm, _⟩
+  revert hr hm
+  show lbRf w' r → lbMo w' w → False
+  cases w' <;> cases r <;> cases w <;> decide
+
+theorem lb_kein_freigabe (a : LbEv) : ¬ lbGraph.istFreigabe a := by
+  cases a <;> simp only [Graph.istFreigabe, Graph.schreibt, Graph.modus, lbGraph, lbLab,
+    Art.schreibt, Modus.stark, reduceCtorEq] <;> decide
+
+theorem lb_kein_akquire (a : LbEv) : ¬ lbGraph.istAkquire a := by
+  cases a <;> simp only [Graph.istAkquire, Graph.liest, Graph.modus, lbGraph, lbLab,
+    Art.liest, Modus.stark, reduceCtorEq] <;> decide
+
+theorem lb_kein_dob_false (a b : LbEv) : ¬ lbGraph.dob (lbZ false) a b := by
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · exact h
+  · exact h
+  · exact h.1
+  · obtain ⟨x, hx, _, _, _⟩ := h
+    rcases hx with hx | ⟨y, hy, _⟩
+    · exact hx
+    · exact hy
+  · obtain ⟨x, hx, _, _⟩ := h
+    exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+  · obtain ⟨x, hx, _⟩ := h
+    rcases hx with hx | hx <;> exact hx
+
+theorem lb_kein_bob_false (a b : LbEv) : ¬ lbGraph.bob (lbZ false) a b := by
+  intro h
+  rcases h with h | h | h | h | h | h | h
+  · obtain ⟨f, _, hf, _⟩ := h
+    exact hf
+  · exact (lb_kein_freigabe a) h.1
+  · obtain ⟨f, _, hf, _⟩ := h.2
+    exact hf
+  · exact (lb_kein_akquire a) h.1
+  · obtain ⟨f, _, hf, _, _⟩ := h.2
+    exact hf
+  · exact (lb_kein_freigabe b) h.2
+  · obtain ⟨x, _, hx, _⟩ := h
+    exact (lb_kein_freigabe x) hx
+
+theorem lb_ob_schritt_false {a b : LbEv} (h : lbGraph.obSchritt (lbZ false) a b) : lbObs a b := by
+  rcases h with h | h | h | h
+  · rcases h with h | h | h
+    · rcases h with ⟨hrf, hne⟩
+      cases a <;> cases b <;> simp only [lbGraph, lbRf, lbZ, lbObs] at hrf hne ⊢ <;> tauto
+    · exact False.elim ((lb_kein_rb a b) h.1)
+    · rcases h with ⟨hmo, hne⟩
+      cases a <;> cases b <;> simp only [lbGraph, lbMo, lbZ, lbObs] at hmo hne ⊢ <;> tauto
+  · exact False.elim ((lb_kein_dob_false a b) h)
+  · exact False.elim ((lb_kein_rmw a) h.1)
+  · exact False.elim ((lb_kein_bob_false a b) h)
+
+theorem lb_rang_intern_closed (a b : LbEv) (h : lbIntern a b) : lbRang a < lbRang b := by
+  cases a <;> cases b <;> simp only [lbRang, lbIntern, lbPo, lbMo, lbRf, lbLab] at h ⊢ <;> tauto
+
+theorem lb_rang_intern (a b : LbEv) (h : lbGraph.internSchritt a b) : lbRang a < lbRang b :=
+  lb_rang_intern_closed a b (lb_intern h)
+
 theorem lb_rang_ob_closed (a b : LbEv) (h : lbObs a b) : lbRang a < lbRang b := by
   cases a <;> cases b <;> simp only [lbRang, lbObs] at h ⊢ <;> tauto
 
-theorem lb_konsistent : (lbGraph.AArch64Konsistent (lbZ false)) where
-  wf := lb_wf
-  intern := azyklisch_von_rang lbRang (fun a b h => by
-    exact (by cases a <;> cases b <;>
-      simp only [lbRang, lbIntern, lbPo, lbMo, lbRf, lbLab] at h ⊢ <;> tauto) (lb_intern h))
-  extern := azyklisch_von_rang lbRang (fun a b h => by
-    exact (by cases a <;> cases b <;> simp only [lbRang, lbObs] at h ⊢ <;> tauto)
-      (Or.resolve_right (lb_ob_schritt false h) (by decide)))
-  atomar := by intro w u w' hrf hu; exact False.elim ((lb_kein_rmw u) hu)
-  liest_vorher := by intro w u hrf hu; exact False.elim ((lb_kein_rmw u) hu)
+theorem lb_rang_ob (a b : LbEv) (h : lbGraph.obSchritt (lbZ false) a b) : lbRang a < lbRang b :=
+  lb_rang_ob_closed a b (lb_ob_schritt_false h)
+
+theorem lb_konsistent : lbGraph.AArch64Konsistent (lbZ false) :=
+  aarch64_konsistent_von_rang lb_wf lbRang lb_rang_intern lbRang lb_rang_ob
+    (by intro w u w' hrf hu; exact False.elim ((lb_kein_rmw u) hu))
+    (by intro w u hrf hu; exact False.elim ((lb_kein_rmw u) hu))
 
 theorem lb_vollstaendig : lbGraph.Vollstaendig := by
   intro r hr
