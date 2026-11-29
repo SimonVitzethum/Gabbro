@@ -46,6 +46,9 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
   cases hbudget : kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) with
   | none =>
       simp only [Option.bind_none]
+      intro h
+      rcases h with ⟨rest, eq, _⟩
+      cases eq
   | some v =>
       simp only [Option.bind_some]
       refine ⟨v, rfl, ?_⟩
