@@ -118,7 +118,7 @@ theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) : poLoc sbRvGrap
   ppoNurPoLoc sbRvGraph sbRvWelt (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
     (by intro e f hd; exact hd) (by intro e f hd; exact hd)
     (by intro e f hd; exact hd) (by intro e f hd; exact hd)
-    (by intro e hr; cases e <;> simp only [sbRvGraph, sbRvLab] at hr) h
+    (by intro e hr; cases e <;> simp only [sbRvGraph, sbRvLab, Graph.istRmw] at hr) h
 
 theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
   apply konsistentVonRang sbRvGraph sbRvWelt sbRvRang sbRvWf
