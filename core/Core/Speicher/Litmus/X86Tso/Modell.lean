@@ -100,7 +100,7 @@ theorem ghb_trans {a b c : E} (h1 : G.ghb a b) (h2 : G.ghb b c) : G.ghb a c :=
   Relation.TransGen.trans h1 h2
 
 /-- A global-happens-before cycle contradicts consistency (`Azyklisch` closes once more). -/
-theorem ghb_zyklisch (hxt : G.XtsoKonsistent) {a : E} (h : G.ghb a a) : False :=
+theorem ghb_zyklisch (hxt : G.XtsoKonsistent) (a : E) (h : G.ghb a a) : False :=
   hxt.ghb a (.single h)
 
 theorem ppo_von_po {a b : E} (p : G.po a b)
