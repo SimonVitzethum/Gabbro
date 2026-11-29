@@ -122,7 +122,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
   | .forever label body => by
       simp only [schaetzeStmt] at estimate
       cases estimate
-  | .directCall call => by
+  | s@(.directCall call) => by
       simp only [stmtRestProfil] at profile
       obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -132,12 +132,10 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
         simpa only [schaetzeStmt] using hs
       refine UnterProfilFest.mono (UnterProfilFest.vor tail _ _) ?_ rfl
       simp only [KostenRestZeile.zahle, stmt, Fragment.mitScope_code]
-      have hk := Option.some.inj hs
-      rw [fragmentKosten_laenge] at hk
       have hob := oracleBound call.name (fragmentKosten (callCode call none)) c hs'
       rw [fragmentKosten_laenge] at hob
       omega
-  | .bindDirect name ordinary written valid call => by
+  | s@(.bindDirect name ordinary written valid call) => by
       simp only [stmtRestProfil] at profile
       obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -147,15 +145,14 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
         simpa only [schaetzeStmt] using hs
       refine UnterProfilFest.mono (UnterProfilFest.vor tail _ _) ?_ rfl
       simp only [KostenRestZeile.zahle, stmt, Fragment.mitScope_code]
-      have hk := Option.some.inj hs
-      rw [fragmentKosten_laenge] at hk
       have hob := oracleBound call.name (fragmentKosten (callCode call (some written.type))) c hs'
       rw [fragmentKosten_laenge] at hob
       omega
-  | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
-    .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
-    .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. |
-    .narrowElse .. => by
+  | s@(.letValue ..) | s@(.assignVar ..) | s@(.ret ..) | s@(.retVoid ..) |
+    s@(.letMutable ..) | s@(.tupleBind ..) | s@(.assignField ..) |
+    s@(.letMutableValue ..) | s@(.letOption ..) | s@(.retOption ..) |
+    s@(.letRegion ..) | s@(.access ..) | s@(.emit ..) | s@(.release ..) |
+    s@(.narrowElse ..) => by
       simp only [stmtRestProfil] at profile
       obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
