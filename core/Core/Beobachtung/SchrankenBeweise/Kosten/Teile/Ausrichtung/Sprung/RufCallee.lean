@@ -119,7 +119,7 @@ theorem funktionEintritt_zeile_ist_tabelle
       | some bodyCost =>
           have hc : some cost =
               some (kern.prologKosten + bodyCost + befehlKosten .rueckVoid) := by
-            simpa only [hbody] using mappedCost.symm
+            simpa only [hbody, Option.map_some] using mappedCost.symm
           have costEq : cost = kern.prologKosten + bodyCost + befehlKosten .rueckVoid :=
             Option.some.inj hc
           let returnRow : KostenRestZeile := ⟨1, []⟩
@@ -132,13 +132,15 @@ theorem funktionEintritt_zeile_ist_tabelle
           have costBody : profileCost = bodyCost :=
             Option.some.inj (profileEstimate.symm.trans (by simpa only [oracle] using hbody))
           subst profileCost
+          have prologEq : kern.prologKosten = prolog := by
+            simp only [FunktionsKern.prologKosten, mass, prolog, prolog_kosten]
           have valueEq : cost = prolog + (bodyCost + 1) := by
-            rw [costEq]
+            rw [costEq, prologEq]
             simp only [befehlKosten, Wirkungsklasse.kostenZeile_kosten]
-            simp only [FunktionsKern.prologKosten, mass, prolog_kosten]
             omega
           refine ⟨(returnRow.zahle bodyCost).zahle prolog, ?_, ?_⟩
-          · rw [List.getElem?_append_left (by
+          · rw [List.getElem?_map]
+            rw [List.getElem?_append_left (by
               simp only [List.length_append, List.length_map, KostenRestZeile.vor_laenge]
               omega)]
             rw [List.getElem?_map, KostenRestZeile.vor_an _ _ 0 positive, Option.map_some]
