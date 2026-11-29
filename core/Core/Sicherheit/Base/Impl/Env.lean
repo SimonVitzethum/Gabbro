@@ -22,6 +22,10 @@ inductive BStatus where
 /-- The value type index of an expression, recovered from its typed tree. -/
 def exprType {scope : Scope} {ty : Ty .value} (_value : Expr scope ty) : Ty .value := ty
 
+/-- The component types of a tuple-valued expression. -/
+def tupleTypes {scope : Scope} {types : List (Ty .value)}
+    (_value : Expr scope (tupleType types)) : List (Ty .value) := types
+
 /-- Add one de Bruijn level to a local reference through a concrete prefix of binders. -/
 def Local.liftThrough (bs : List Binding) {scope : Scope} {ty : Ty .value}
     (ref : Local scope ty) : Local (bs ++ scope) ty :=
@@ -85,7 +89,7 @@ def BCore.bindings {result : Option (Ty .value)} {before after : Scope}
   | .optionMatch .. | .whileMeasure .. | .forRange .. | .forever ..
   | .callDirect .. | .callIndirect .. | .returnValue ..
   | .returnVoid .. | .break .. => []
-  | .letTuple pattern _ _ (value : Expr _ (tupleType types)) => pattern.bindings types
+  | .letTuple pattern _ _ value => pattern.bindings (tupleTypes value)
   | .letOption _ name _ _ _ value =>
       [⟨name, indexOptionType (optionCount value), false, false, false⟩]
 
@@ -108,7 +112,7 @@ def BConcurrency.bindings {result : Option (Ty .value)} {before after : Scope}
     (form : BConcurrency result before after) : List Binding :=
   match form with
   | .lockAcquire .. | .lockRelease .. | .waitCondition .. => []
-  | .spawn name _ argument _ => [⟨name, exprType argument, false, false, false⟩]
+  | .spawn .. => []
   | .join _ _ name _ written .. => [written.binding name false false]
 
 /-- Every outside form's net binder prefix. -/
