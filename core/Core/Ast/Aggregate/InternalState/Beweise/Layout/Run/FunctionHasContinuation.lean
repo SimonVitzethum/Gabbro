@@ -7,6 +7,7 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.RahmenInvariantEltern
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 import Init.Omega
 
 @[expose] public section
@@ -83,11 +84,11 @@ private theorem pass_funktion (r : Rahmen) (takePass : Bool) (exit : Nat)
   split
   · rfl
   · cases hz : r.zaehler r.pc with
-    | none => simp only [hz, Rahmen.halt]
+    | none => simp only [hz, Rahmen.halt]; rfl
     | some z =>
       cases z with
-      | zero => simp only [hz, Rahmen.halt]
-      | succ z => simp only [hz]
+      | zero => simp only [hz, Rahmen.halt]; rfl
+      | succ z => simp only [hz]; rfl
 
 private theorem setzeMass_funktion (r : Rahmen) (slot : Nat) :
     (r.setzeMass slot).funktion = r.funktion := by
