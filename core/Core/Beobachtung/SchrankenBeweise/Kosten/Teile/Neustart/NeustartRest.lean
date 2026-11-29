@@ -176,12 +176,12 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
           List.sum_nil, Nat.add_zero, schaetzeDekl]
         rw [noPaesse, List.map_nil, List.sum_nil, Nat.add_zero]
         rw [fragmentKosten_laenge]
-  | Decl.environment name abi row => by
+  | Decl.environment name abi row secret => by
       simp only [declRestProfil] at eqn
       change some (_ : List (Option KostenRestOrt)) = some left at eqn
       cases eqn
-      have hpos := decl_code_pos (Decl.environment name abi row)
-      refine ⟨⟨none, cont.zahle (decl (Decl.environment name abi row)).code.length⟩, ?_, rfl, ?_⟩
+      have hpos := decl_code_pos (Decl.environment name abi row secret)
+      refine ⟨⟨none, cont.zahle (decl (Decl.environment name abi row secret)).code.length⟩, ?_, rfl, ?_⟩
       · simp only [List.getElem?_map, vor_head cont hpos, Option.map_some]
       · simp only [KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil,
           List.sum_nil, Nat.add_zero, schaetzeDekl]
