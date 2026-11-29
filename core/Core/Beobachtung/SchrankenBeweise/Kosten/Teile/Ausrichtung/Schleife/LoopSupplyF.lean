@@ -137,15 +137,17 @@ private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
       obtain ⟨blockCost, blockEstimate, costEq⟩ := Option.map_eq_some_iff.mp estimate
       have restEq : restCost = blockCost := Option.some.inj (restEstimate.trans blockEstimate.symm)
       have costEq' : cost = firstCost + restCost := by omega
+      have hleft : left[0]? = some (tail.zahle (firstCost + restCost)) := by
+        rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
+          leftProfile firstEstimate]
+        simp only [KostenRestZeile.zahle]
+        congr 1
+        omega
       simp only [List.append_assoc]
-      apply List.getElem?_append_left
-        (List.getElem?_eq_some_iff.mp (by
-          rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
-            leftProfile firstEstimate]
-          exact List.getElem?_cons_zero)).1
-      rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
-        leftProfile firstEstimate]
-      simp only [KostenRestZeile.zahle]
-      omega
+      rw [List.getElem?_append_left (by
+        have bound := (List.getElem?_eq_some_iff.mp hleft).1
+        omega)]
+      rw [hleft]
+      rw [costEq']
 
 end Gabbro.Core.Beobachtung
