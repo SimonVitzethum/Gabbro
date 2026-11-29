@@ -34,7 +34,7 @@ theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht :
   let start := (I.startzustand E s).2
   let before : Zustand := { start with
     lokal := Function.update start.lokal eintritt
-      { (start.lokal eintritt) with pc := 1 } }
+      { (start.lokal eintritt) with pc := 2 } }
   have dispatch : (before.kerne 0).laeuft = some eintritt := by
     change (if some 0 = s.assignment 0 then some eintritt else none) = some eintritt
     rw [assigned, if_pos rfl]
@@ -51,7 +51,7 @@ theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht :
       ⟨setup, head, (setup.impl_privat localInstruction eintritt v () [_] (setup.nach eintritt v)).2 ⟨rfl, rfl⟩⟩
       executed)
   have beforeHead : E.system.kopf before eintritt = some setup := by
-    change (programm u.baum).code[1]? = some (.setzePasszahl 0 2)
+    change (programm u.baum).code[2]? = some (.setzePasszahl 0 2)
     simp only [u, loop, expr, programm, unitBody, decl, functionCode, measurePrologue, stmt,
       Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       bracedBlock, block, List.append_assoc, List.singleton_append, List.cons_append,
