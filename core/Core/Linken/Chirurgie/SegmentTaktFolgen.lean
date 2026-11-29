@@ -89,7 +89,7 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
       · left
         exact StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan) plan.plattform
           ρ.hw j c0 c (ρ.zeit.zustand j) (ρ.zeit.zustand (j + 1)) w0 spur0 i plan0 hbpriv hclaeuft
-          (fun h => hci h.symm) hi u0 regel aus
+          (fun h => hci h) hi u0 ⟨i, hi, idealStep⟩ aus
     | antwort _ antwort =>
       left
       obtain ⟨_, _, _, hnext⟩ := antwort
