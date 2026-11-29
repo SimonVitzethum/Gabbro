@@ -81,7 +81,7 @@ def angebotV : Nat → Gelegenheit
 def sichtV : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
 
 def hwV : HwLauf :=
-  ⟨angebotV, (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 sichtV).politik⟩
+  ⟨angebotV, (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 sichtV).politik, (fun _ => false)⟩
 
 def HV : Umgebung := Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 sichtV
 

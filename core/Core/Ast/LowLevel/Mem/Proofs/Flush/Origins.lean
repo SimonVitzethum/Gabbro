@@ -198,6 +198,13 @@ private theorem MemProtocolOrigins.contextStep {k code virtHost} {run : MemRun k
   | ioGroupOf device handler =>
     rw [successor]
     exact prior.advance c frame frame.ioContinuation
+  | enterDmaFault core vector id body fault =>
+    rw [successor]
+    exact prior.advance c frame (some body)
+  | finishDmaFault core vector id =>
+    rw [successor]
+    have moved := prior.advance c frame
+    exact ⟨moved.queued, moved.delivered, moved.acknowledged, moved.entry⟩
   | _ =>
     rw [successor]
     exact prior.advance c frame

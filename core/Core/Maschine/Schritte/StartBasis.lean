@@ -136,7 +136,7 @@ theorem lauf_ab_start {h : Umgebung} {s : AussenStart}
     (hardware : Hardware E.katalog h) (start : E.ZulStart h s)
     (passt : startRegionVoll E.schranken.speicher s = false) :
     ∃ ρ, Laeufe E h ρ ∧ ρ.start = s := by
-  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, h.politik, (fun _ => false)⟩
   have konform : hw.konform E.katalog h := by
     refine ⟨rfl, fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · exact fun _ h => nomatch h

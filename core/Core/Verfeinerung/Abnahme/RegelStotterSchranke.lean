@@ -53,7 +53,7 @@ theorem RegelStotterSchranke.nichtTrivial :
   let hw2 : HwLauf := ⟨(fun
     | 0 => falsifizierbarerHw.angebot 0
     | 1 => falsifizierbarerHw.angebot 1
-    | t + 2 => (letztesAngebot falsifizierbarerHw).angebot (t + 2)), falsifizierbarerHw.politik⟩
+    | t + 2 => (letztesAngebot falsifizierbarerHw).angebot (t + 2)), falsifizierbarerHw.politik, (fun _ => false)⟩
   have hw2konform : hw2.konform E.katalog falsifizierbareUmgebung := by
     refine ⟨hwValid.1, fun i => ?_⟩
     cases i with

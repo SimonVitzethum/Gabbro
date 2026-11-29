@@ -127,6 +127,7 @@ def Gelegenheit.interruptGueltig (g : Gelegenheit) (h : Umgebung)
 structure HwLauf where
   angebot : Nat → Gelegenheit
   politik : AussenPolitik
+  iommuGelegenheit : Nat → Bool := fun _ => false
 
 /-- The controller uses an outside opportunity of its own. Raises that are
     not being delivered may still be recorded at the same cut. -/
@@ -134,7 +135,8 @@ def HwLauf.iommuAngeboten (run : HwLauf) (k : Katalog) (t : Nat) (offer : IommuO
   let opportunity := run.angebot t
   k.enthaelt .iommu ∧ run.politik.iommu t = some offer ∧
     opportunity.crash = false ∧ opportunity.core = none ∧
-    opportunity.zustellAuswahl = none ∧ ∀ endpoint, opportunity.delivery endpoint = false
+    opportunity.zustellAuswahl = none ∧ (∀ endpoint, opportunity.delivery endpoint = false) ∧
+    run.iommuGelegenheit t = true
 
 /-- The origin is an actual raise at or before the delivery attempt. The first cut
     can be audited on its own, without consulting any future offer. -/

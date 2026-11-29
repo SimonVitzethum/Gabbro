@@ -25,7 +25,7 @@ theorem invarianten_nichtLeerInstanz :
   let qt : Quelltabellen Zustand := ⟨⟨[], [], [inv]⟩, fun _ _ _ => False⟩
   let E : Modell := einheit start (fun _ _ _ _ => False) qt
   let H : Umgebung := umgebung leer
-  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik⟩
+  let hw : HwLauf := ⟨fun _ => ⟨none, fun _ => false, [], fun _ => false, false, false, 0⟩, H.politik, (fun _ => false)⟩
   have conform : hw.konform katalog H := by
     refine ⟨rfl, fun _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
     · exact fun _ h => nomatch h
