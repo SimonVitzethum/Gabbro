@@ -64,7 +64,7 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
   · have iEq : i = condLen := by omega
     subst i
     have bEq : b = .springeWenn 0 false ((bracedBlock yes).code.length + 2) := by
-      simpa only [List.getElem?_append_right (Nat.le_refl (expr 0 condition).code.length),
+      simpa only [condLen, List.getElem?_append_right (Nat.le_refl (expr 0 condition).code.length),
         Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq] using headLookup
     subst b
     simp only [Vorziel.vorZiele, List.mem_cons, List.mem_singleton] at member
@@ -87,7 +87,8 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
             omega : ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).length ≤
               pc + condLen + 1 - pc),
           show pc + condLen + 1 - pc = head by omega, bandLen, Nat.sub_self]
-        simpa only [List.getElem?_append_left yesPos] using yesFirst
+        rw [List.getElem?_append_left yesPos]
+        exact yesFirst
       · simp only [KostenRestZeile.zahle]
         omega
       · simp only [KostenRestZeile.zahle]
@@ -97,7 +98,7 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
       · have hidx : (pc + condLen + ((bracedBlock yes).code.length + 2) - pc) -
             ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1)).length =
             yesRows.length + 1 := by
-          simp only [KostenRestZeile.laengeVor, head, yesLen, yesLenEq]
+          simp only [KostenRestZeile.laengeVor, condLen, yesLen, yesLenEq]
           omega
         rw [List.getElem?_append_right (by
               simp only [KostenRestZeile.laengeVor]
@@ -105,8 +106,8 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
                 pc + condLen + ((bracedBlock yes).code.length + 2) - pc),
           hidx, List.append_assoc,
           List.getElem?_append_right (by omega : yesRows.length ≤ yesRows.length + 1),
-          Nat.sub_self, List.getElem?_append_right (by omega : (1 : Nat) ≤ 1),
-          Nat.sub_self, List.getElem?_append_left noPos]
+          List.getElem?_append_right (by omega : (1 : Nat) ≤ 1),
+          List.getElem?_append_left noPos]
         exact noFirst
       · simp only [KostenRestZeile.zahle]
         omega
