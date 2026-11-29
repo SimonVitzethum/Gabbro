@@ -257,13 +257,13 @@ theorem exprSourceTy {scope : Scope} (clean : ScopeSourceTy scope) {type : Ty .v
       · exact exprItemsSourceTy clean rest ty member
   | tupleField base index =>
       exact tupleListSourceTy (exprSourceTy clean base) _ (List.getElem_mem index.isLt)
-  | recordValue ref args fields fits => by
+  | recordValue ref args fields fits =>
       simpa only [recordValueType, recordSchemaType, SourceTy] using localSourceTy clean ref.schema
   | recordField base field index written =>
       have baseSource := exprSourceTy clean base
       simp only [recordValueType, SourceTy] at baseSource
       exact tupleListSourceTy baseSource _ (List.getElem_mem index.isLt)
-  | variantValue ref label index written ordinary available payload => by
+  | variantValue ref label index written ordinary available payload =>
       simpa only [variantValueType, variantSchemaType, SourceTy] using localSourceTy clean ref.schema
   | textLiteral decoded => simp only [SourceTy]
   | textConcat left right => simp only [SourceTy]
