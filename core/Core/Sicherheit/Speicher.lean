@@ -69,9 +69,11 @@ theorem iommu_zugriffGebucht {k hw cut offer read}
         cases op : pending.operation <;> cases read <;> simp only [IoPendingByte.label, op] at chosen
         · cases chosen
         · cases Option.some.inj chosen
-          exact ⟨⟨valid, atGrant, fun _ => held, False.elim⟩, fun diff => nomatch diff⟩
+          exact ⟨⟨valid, atGrant, fun _ => by simpa only [op, ioSpeicherrecht] using held,
+            False.elim⟩, fun diff => nomatch diff⟩
         · cases Option.some.inj chosen
-          exact ⟨⟨valid, atGrant, False.elim, fun _ => held⟩, fun diff => nomatch diff⟩
+          exact ⟨⟨valid, atGrant, False.elim,
+            fun _ => by simpa only [op, ioSpeicherrecht] using held⟩, fun diff => nomatch diff⟩
         · cases chosen
       obtain ⟨between, init, prepare, commit, events⟩ := append.einzeln
       have beforeCommit : between.ev.length = vor.graph.ev.length + init.length := by

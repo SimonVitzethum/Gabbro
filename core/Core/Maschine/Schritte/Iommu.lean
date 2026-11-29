@@ -238,6 +238,31 @@ theorem IommuSchritt.lokal {k run cut offer read s spur next}
   have same := congrArg (fun state : Zustand L Ort Wert Raum Lok Grund => state.lokal) step.frame
   exact same
 
+theorem IommuSchritt.wirkungen {k run cut offer read s spur next}
+    (step : @IommuSchritt L Ort Wert Raum Lok Grund k run cut offer read s spur next) :
+    next.buchung.wirkungen = s.buchung.wirkungen := by
+  obtain ⟨_, bus, _, _, _, _, action⟩ := step
+  cases act : offer.activity with
+  | attempt request =>
+    simp only [act] at action
+    obtain ⟨_, _, _, post⟩ := action
+    rw [post]
+  | notify id index core position priority =>
+    simp only [act] at action
+    obtain ⟨_, _, _, _, _, _, _, _, post⟩ := action
+    rw [post]
+  | complete id index =>
+    simp only [act] at action
+    cases found : bus.resolveCompletion s id index with
+    | none =>
+      simp only [found] at action
+      rw [action.2.2]
+    | some value =>
+      rcases value with ⟨position, pending, location⟩
+      simp only [found] at action
+      obtain ⟨_, _, _, post⟩ := action
+      rw [post] <;> rfl
+
 /-- Every input that affects a device transition is in the common machine
     projection. The implementation and ideal local frames can differ. -/
 theorem IommuSchritt.withLocal {k run cut offer read s spur next}
