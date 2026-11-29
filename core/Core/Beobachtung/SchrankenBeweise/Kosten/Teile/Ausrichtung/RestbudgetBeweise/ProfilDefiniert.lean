@@ -36,8 +36,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
       obtain ⟨b', hb'⟩ := option_ist_some_zeuge
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hb']
-      simp only [Option.bind_some, Option.isSome_some]
-  | @Stmt.forRange _ _ _ _ _ _ _ _ _ lo hi _ _ body => by
+  | @Stmt.forRange _ _ _ _ _ _ _ _ lo hi _ _ body => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
     cases hb : schaetzeBracedBlock o₁ body with
@@ -46,7 +45,6 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
       obtain ⟨b', hb'⟩ := option_ist_some_zeuge
         (schaetzeBracedBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hb']
-      simp only [Option.bind_some, Option.isSome_some]
   | .ite condition yes no => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
@@ -74,7 +72,6 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
       obtain ⟨a', ha'⟩ := option_ist_some_zeuge
         (schaetzeArme_isSome_erhaelt h arms (by rw [ha]; rfl))
       rw [ha']
-      simp only [Option.bind_some, Option.isSome_some]
   | .directCall call => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
@@ -116,7 +113,6 @@ theorem schaetzeBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option 
         obtain ⟨r', hr'⟩ := option_ist_some_zeuge
           (schaetzeBlock_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hf', hr']
-        simp only [Option.bind_some, Option.isSome_some]
 termination_by structural b
 
 theorem schaetzeBracedBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option Nat}
@@ -133,7 +129,6 @@ theorem schaetzeBracedBlock_isSome_erhaelt {o₁ o₂ : Identifier → Nat → O
       obtain ⟨s', hs'⟩ := option_ist_some_zeuge
         (schaetzeBlock_isSome_erhaelt h body (by rw [hb]; rfl))
       rw [hs']
-      simp only [Option.bind_some, Option.isSome_some]
 termination_by structural b
 
 theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option Nat}
@@ -160,7 +155,6 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
         obtain ⟨r', hr'⟩ := option_ist_some_zeuge
           (schaetzeArme_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hb', hr']
-        simp only [Option.bind_some, Option.isSome_some]
   | .payload (type := type) label binder ordinary body rest => by
     intro success
     dsimp only [schaetzeArme] at success ⊢
@@ -178,7 +172,6 @@ theorem schaetzeArme_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
         obtain ⟨r', hr'⟩ := option_ist_some_zeuge
           (schaetzeArme_isSome_erhaelt h rest (by rw [hr]; rfl))
         rw [hb', hr']
-        simp only [Option.bind_some, Option.isSome_some]
   | .wildcard body nonempty shape => by
     intro success
     dsimp only [schaetzeArme] at success ⊢
@@ -200,12 +193,18 @@ theorem tabelle_lookup_isSome_gleich {t₁ t₂ : KostenTabelle}
     | nil => cases names
     | cons row' rows' =>
       simp only [List.map_cons] at names
-      cases names
-      by_cases same : row.1.val == name.val
-      · simp only [KostenTabelle.lookup, List.find?_cons, if_pos same, Option.map_some,
-          Option.isSome_some]
-      · simp only [KostenTabelle.lookup, List.find?_cons, if_neg same]
-        exact ih name
+      injection names with hname hnames
+      cases row with
+      | mk nm cost =>
+        cases row' with
+        | mk nm' cost' =>
+          simp only at hname
+          subst nm'
+          simp only [KostenTabelle.lookup, List.find?_cons]
+          by_cases same : nm.val == name.val
+          · simp only [if_pos same, Option.map_some, Option.isSome_some]
+          · simp only [if_neg same]
+            exact ih name
 
 theorem tabellenOracle_traegt {t₁ t₂ : KostenTabelle}
     (names : t₁.map Prod.fst = t₂.map Prod.fst) :
@@ -214,13 +213,13 @@ theorem tabellenOracle_traegt {t₁ t₂ : KostenTabelle}
   intro name cost success
   have h₁ : (t₁.lookup name).isSome = true := by
     cases h : t₁.lookup name with
-    | none => simp only [h, Option.map_none, Option.isSome_none, Bool.false_eq_true] at success; cases success
+    | none => simp only [h, Option.map_none, Option.isSome_none, Bool.false_eq_true] at success
     | some v => simp only [h, Option.map_some, Option.isSome_some]
   have h₂ : (t₂.lookup name).isSome = true := by
     rw [← tabelle_lookup_isSome_gleich names name]
     exact h₁
   cases h : t₂.lookup name with
-  | none => simp only [h, Option.isSome_none, Bool.false_eq_true] at h₂; cases h₂
+  | none => simp only [h, Option.isSome_none, Bool.false_eq_true] at h₂
   | some v => simp only [h, Option.map_some, Option.isSome_some]
 
 end Gabbro.Core.Beobachtung
