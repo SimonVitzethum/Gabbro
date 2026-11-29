@@ -74,46 +74,42 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
     (ok : (b.auswerten r live).stopp = none)
     (hjump : typIstZielbefehl b = true) :
     p.quellScopeAt (b.auswerten r live).pc = p.quellScopeAt r.pc := by
-  have reach (ziel : Nat) (hz : ziel ∈ typSprungZiele b i) :
+  have reach (hz : (b.auswerten r live).pc ∈ typSprungZiele b i) :
       p.quellScopeAt (b.auswerten r live).pc = p.quellScopeAt r.pc := by
-    have h := hOK i b hmem ziel hz
-    rw [show (b.auswerten r live).pc = ziel by rfl]
+    have h := hOK i b hmem ((b.auswerten r live).pc) hz
     simpa only [Option.or_none, hpc] using h
   cases b with
   | springe distance =>
-      simp only [Befehl.auswerten, hpc]
       apply reach
-      simp only [typSprungZiele, List.mem_singleton]
+      simp only [Befehl.auswerten, typSprungZiele, List.mem_singleton, hpc]
   | springeWenn src when distance =>
-      simp only [Befehl.auswerten, hpc]
-      split
-      · apply reach
-        simp only [typSprungZiele, List.mem_cons, List.mem_singleton]
-      · apply reach
-        simp only [typSprungZiele, List.mem_cons, List.mem_singleton]
-  | zurueckSprung distance =>
-      simp only [Befehl.auswerten, hpc]
       apply reach
-      simp only [typSprungZiele, List.mem_singleton]
+      simp only [Befehl.auswerten, typSprungZiele, List.mem_cons, List.mem_singleton,
+        List.not_mem_nil, or_false, hpc]
+      split <;> simp
+  | zurueckSprung distance =>
+      apply reach
+      simp only [Befehl.auswerten, typSprungZiele, List.mem_singleton, hpc]
   | whileTest src exit handler =>
+      apply reach
       simp only [Befehl.auswerten] at ok ⊢
       cases ht : (r.temp src).bind alsBoolean with
       | none => simp only [ht, Rahmen.halt, reduceCtorEq] at ok
       | some test =>
-          simp only [ht, Id.run]
-          unfold Rahmen.pass
-          cases test <;> simp only [Bool.not_true, Bool.not_false, if_true, if_false]
-          · apply reach
-            simp only [typSprungZiele, List.mem_cons, List.mem_singleton]
-          · cases hc : r.zaehler r.pc with
+          simp only [ht, Id.run, typSprungZiele, List.mem_cons, List.mem_singleton,
+            List.not_mem_nil, or_false, hpc]
+          unfold Rahmen.pass at ⊢ ok
+          cases test
+          · simp only [Bool.not_false, if_false]
+          · simp only [Bool.not_true, if_true]
+            cases hc : r.zaehler r.pc with
             | none => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
             | some n =>
                 cases n with
                 | zero => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
-                | succ n =>
-                    apply reach
-                    simp only [typSprungZiele, List.mem_cons, List.mem_singleton]
+                | succ n => simp only [hc]
   | forTest exit handler =>
+      apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
@@ -123,23 +119,24 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
           | none => simp only [hu, Rahmen.halt, reduceCtorEq] at ok
           | some upper =>
               simp only [hu]
-              unfold Rahmen.pass
+              unfold Rahmen.pass at ⊢ ok
               by_cases less : current.zahl.wert < upper.zahl.wert
-              · have hdec : decide (current.zahl.wert < upper.zahl.wert) = true := decide_eq_true less
-                simp only [hdec, Bool.not_true, if_true]
+              · have hdec : decide (current.zahl.wert < upper.zahl.wert) = true :=
+                  decide_eq_true less
+                simp only [hdec, Bool.not_true, if_true, typSprungZiele, List.mem_cons,
+                  List.mem_singleton, List.not_mem_nil, or_false, hpc]
                 cases hz : r.zaehler r.pc with
                 | none => simp only [hz, Rahmen.halt, reduceCtorEq] at ok
                 | some n =>
                     cases n with
                     | zero => simp only [hz, Rahmen.halt, reduceCtorEq] at ok
-                    | succ n =>
-                        apply reach
-                        simp only [typSprungZiele, List.mem_cons, List.mem_singleton]
-              · have hdec : decide (current.zahl.wert < upper.zahl.wert) = false := decide_eq_false less
-                simp only [hdec, Bool.not_false, if_false]
-                apply reach
-                simp only [typSprungZiele, List.mem_cons, List.mem_singleton]
+                    | succ n => simp
+              · have hdec : decide (current.zahl.wert < upper.zahl.wert) = false :=
+                  decide_eq_false less
+                simp only [hdec, Bool.not_false, if_false, typSprungZiele, List.mem_cons,
+                  List.mem_singleton, List.not_mem_nil, or_false, hpc]
   | forNaechster back index =>
+      apply reach
       simp only [Befehl.auswerten, Id.run] at ok ⊢
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none => simp only [hc, Rahmen.halt, reduceCtorEq] at ok
@@ -149,9 +146,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
               Zahl.literal (current.zahl.wert + 1)⟩) with
           | none => simp only [hv, Rahmen.halt, reduceCtorEq] at ok
           | some v =>
-              simp only [hv]
-              apply reach
-              simp only [typSprungZiele, List.mem_singleton]
+              simp only [hv, typSprungZiele, List.mem_singleton, hpc]
   | _ => simp only [typIstZielbefehl, Bool.false_eq_true] at hjump
 
 end Gabbro.Core.Ast.InternalState
