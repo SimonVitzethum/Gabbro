@@ -135,4 +135,113 @@ theorem keinLoop_leafF (tree : Stmt result before after) (leaf : IstBlattStmt tr
       | exact keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
       | solve_by_elim
 
+/-- The row that a loop test reaches at its exit offset: either the first row
+    of the continuation, or the cleanup row inside the loop's own slice. -/
+theorem schleifenAusgangOrt {name : Option Identifier} {tail : KostenRestZeile}
+    {bodyRows : KostenRestProfil} {back : KostenRestZeile} {bodyLength cleanup : Nat}
+    {suffix : List (Option KostenRestOrt)}
+    (bodyLen : bodyRows.length = bodyLength)
+    (suffixHead : suffix[0]? = some ⟨name, tail⟩) :
+    (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, back⟩] ++
+      (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[bodyLength + 1]? =
+        some ⟨name, tail.zahle cleanup⟩ := by
+  by_cases zero : cleanup = 0
+  · subst cleanup
+    simp only [KostenRestZeile.vor, List.range_zero, List.map_nil, List.nil_append,
+      KostenRestZeile.zahle, Nat.zero_add]
+    rw [List.getElem?_append_right (by rw [List.length_map, bodyLen]; omega)]
+    rw [show bodyLength + 1 - bodyLength = 1 by omega]
+    rw [List.getElem?_append_right (by simp)]
+    rw [show 1 - 1 = 0 by omega]
+    exact suffixHead
+  · have positive : 0 < cleanup := by omega
+    rw [List.getElem?_append_right (by rw [List.length_map, bodyLen]; omega)]
+    rw [show bodyLength + 1 - bodyLength = 1 by omega]
+    rw [List.getElem?_append_right (by simp)]
+    rw [show 1 - 1 = 0 by omega]
+    rw [List.getElem?_append_left (by rw [List.length_map, KostenRestZeile.vor_laenge]; omega)]
+    rw [List.getElem?_map, KostenRestZeile.vor_an _ _ _ positive, Option.map_some]
+
+/-- The generated test at the head of a loop slice is supplied by the static
+    loop layout: its pass key, cycle cost, body entry and exit row all come from
+    the same reservation. -/
+theorem loopTestSupplyOrtKopf
+    {pc init cond bodyCost cleanup passes bodyLength : Nat}
+    {tail : KostenRestZeile} {name : Option Identifier}
+    {prefix : List Befehl} {testInst : Befehl}
+    {bodyRows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
+    (initPos : 0 < init)
+    (prefixLen : prefix.length = init + cond)
+    (cleanPrefix : KeinLoopbefehl prefix)
+    (testArt : kostenTaktart testInst = .schleifenTest)
+    (weite : kostenTestWeite testInst = bodyLength + 2)
+    (bodyFirst : bodyRows[0]? = some
+      ((schleifenRestZeilen tail (pc + init + cond) init cond bodyCost cleanup passes).2.zahle bodyCost))
+    (bodyLen : bodyRows.length = bodyLength)
+    (suffixHead : suffix[0]? = some ⟨name, tail⟩) :
+    let layout := schleifenRestZeilen tail (pc + init + cond) init cond bodyCost cleanup passes
+    LoopTestSupplyOrt pc (prefix ++ [testInst])
+      (layout.1.map (fun r => some ⟨name, r⟩))
+      (bodyRows.map (fun r => some ⟨name, r⟩) ++ [some ⟨name, layout.2⟩] ++
+        (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix) := by
+  dsimp only
+  let layout := schleifenRestZeilen tail (pc + init + cond) init cond bodyCost cleanup passes
+  change bodyRows[0]? = some (layout.2.zahle bodyCost) at bodyFirst
+  let atTest : KostenRestZeile :=
+    ⟨1 + cleanup + tail.fest, (pc + init + cond, bodyCost + 1 + cond + 1) :: tail.paesse⟩
+  have backEq : layout.2 = atTest.zahle (1 + cond) := by
+    dsimp only [layout, atTest, schleifenRestZeilen, KostenRestZeile.zahle]
+  have headLen : layout.1.length = init + cond + 1 :=
+    schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
+  obtain ⟨_, _, testRowLookup⟩ :=
+    schleifenRestZeilen_startTest tail (pc + init + cond) init cond bodyCost cleanup passes initPos
+  refine ⟨by simp only [List.length_map, List.length_append, List.length_singleton, prefixLen, headLen], ?_⟩
+  intro i b lookup art place here
+  have iEq : i = init + cond := by
+    by_cases inside : i < prefix.length
+    · have lookup' : prefix[i]? = some b := (List.getElem?_append_left inside).symm.trans lookup
+      exact False.elim ((cleanPrefix i b lookup').2 art)
+    · have lower := Nat.le_of_not_gt inside
+      have within := (List.getElem?_eq_some_iff.mp lookup).1
+      omega
+  subst i
+  rw [← prefixLen] at lookup
+  simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+    List.getElem?_cons_zero] at lookup
+  cases lookup
+  rw [List.getElem?_map] at here
+  rw [testRowLookup] at here
+  change (some atTest).map (fun r => some ⟨name, r⟩) = some place at here
+  simp only [Option.map_some] at here
+  cases here
+  have bodyPlace : (bodyRows.map (fun r => some ⟨name, r⟩) ++
+      [some ⟨name, layout.2⟩] ++ (tail.vor cleanup).map (fun r => some ⟨name, r⟩) ++ suffix)[0]? =
+      some ⟨name, layout.2.zahle bodyCost⟩ := by
+    rw [List.getElem?_append_left]
+    · rw [List.getElem?_map, bodyFirst, Option.map_some]
+      rfl
+    · rw [List.length_map]
+      exact (List.getElem?_eq_some_iff.mp bodyFirst).1
+  have exitPlace := schleifenAusgangOrt (name := name) (tail := tail)
+    (bodyRows := bodyRows) (back := layout.2) (bodyLength := bodyLength)
+    (cleanup := cleanup) (suffix := suffix) bodyLen suffixHead
+  refine ⟨layout.2.zahle bodyCost, tail.zahle cleanup, bodyCost + 1 + cond + 1,
+    tail.paesse, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rfl
+  · rw [backEq]
+    rfl
+  · rw [backEq]
+    dsimp only [KostenRestZeile.zahle, atTest]
+    omega
+  · rfl
+  · dsimp only [atTest, KostenRestZeile.zahle]
+    omega
+  · rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
+    rw [show init + cond + 1 - (init + cond + 1) = 0 by omega]
+    exact bodyPlace
+  · rw [weite]
+    rw [List.getElem?_append_right (by rw [List.length_map, headLen])]
+    rw [show init + cond + (bodyLength + 2) - (init + cond + 1) = bodyLength + 1 by omega]
+    exact exitPlace
+
 end Gabbro.Core.Beobachtung
