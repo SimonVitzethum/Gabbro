@@ -25,6 +25,7 @@ inductive IommuFaultReason where
   | absent
   | address
   | rights
+  | booking
 
 structure IommuFaultInfo where
   access : IommuAccess
@@ -35,6 +36,31 @@ structure IommuGroup where
   devices : List Objekt
   requesters : List IommuRequester
   atsTrusted : Bool
+
+structure IoAttachment where
+  group : IommuGroup
+  domain : Nat
+  ats : Bool
+
+/-- A table walk retains the route and exact entry that authorized the byte. -/
+structure IoTranslation where
+  binding : IoAttachment
+  entry : Seiteneintrag
+  physical : Nat
+
+/-- The same walk is used on a software table and on the visibility snapshot
+    of a controller. In either case the incoming PASID selects the route. -/
+def translateIoByte (route : IommuRequester → Option IoAttachment)
+    (table : Nat → Option (Nat → Option Seiteneintrag)) (z : ZielDaten)
+    (access : IommuAccess) : Except IommuFaultReason IoTranslation := do
+  let some binding := route access.requester | .error .blockedRequester
+  if access.device ∉ binding.group.devices then .error .blockedRequester else
+  let some root := table binding.domain | .error .missingRoot
+  let some entry := root (access.address / z.seitengranule) | .error .absent
+  let physical := entry.frame * z.seitengranule + access.address % z.seitengranule
+  if 2 ^ z.physicalBits ≤ physical then .error .address
+  else if access.right = .execute ∨ access.right ∉ entry.rights then .error .rights
+  else .ok ⟨binding, entry, physical⟩
 
 structure IommuTopology where
   groups : List IommuGroup
@@ -85,5 +111,6 @@ structure IommuDiscovery (k : Katalog) where
   load : IommuLoad
   covered : IommuDiscoveryAussage k paths load.topology
   faultVector : Nat
+  unitId : Nat := 0
 
 end Gabbro.Core.Katalog

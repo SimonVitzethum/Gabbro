@@ -1,5 +1,6 @@
 module
 public import Core.Katalog.Auswahl
+public import Core.Katalog.IommuIngress
 public import Core.Katalog.VirtUnit
 
 @[expose] public section
@@ -20,6 +21,8 @@ structure AussenPolitik where
   sicht : Nat → AussenVerlauf → AussenSicht
   antwort : Nat → AussenVerlauf → Frage → Entscheidung
   dma : Nat → AussenVerlauf → Endpunkt → GeraetePhase → Option DmaZugriff
+  /-- IOMMU input is exogenous even before a requester has a mapped or lent byte. -/
+  iommu : Nat → Option IommuOffer := fun _ => none
 
 structure Umgebung where
   ziel : ZielDaten
@@ -124,6 +127,14 @@ def Gelegenheit.interruptGueltig (g : Gelegenheit) (h : Umgebung)
 structure HwLauf where
   angebot : Nat → Gelegenheit
   politik : AussenPolitik
+
+/-- The controller uses an outside opportunity of its own. Raises that are
+    not being delivered may still be recorded at the same cut. -/
+def HwLauf.iommuAngeboten (run : HwLauf) (k : Katalog) (t : Nat) (offer : IommuOffer) : Prop :=
+  let opportunity := run.angebot t
+  k.enthaelt .iommu ∧ run.politik.iommu t = some offer ∧
+    opportunity.crash = false ∧ opportunity.core = none ∧
+    opportunity.zustellAuswahl = none ∧ ∀ endpoint, opportunity.delivery endpoint = false
 
 /-- The origin is an actual raise at or before the delivery attempt. The first cut
     can be audited on its own, without consulting any future offer. -/

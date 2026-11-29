@@ -29,9 +29,13 @@ def ZugriffGebucht (vor nach : Maschine.Zustand L Ort Wert Raum Lok Grund)
     | .kontext c =>
       ∃ a, nach.buchung.adresse (vor.graph.ev.length + i) = some a ∧ Speicherzugriff vor c l a
     | .initial x =>
-      x = l.ort ∧ ∃ c access, (.kontext c, access) ∈ spur.speicher ∧
-        access.art ≠ .aussen ∧ access.ort = x
+      x = l.ort ∧
+        ((∃ c access, (.kontext c, access) ∈ spur.speicher ∧ access.art ≠ .aussen ∧ access.ort = x) ∨
+         (∃ unit group owner access, (.iommu unit group owner, access) ∈ spur.speicher ∧
+           access.art ≠ .aussen ∧ access.ort = x))
     | .aussen => False
+    | .iommu _unit _group owner =>
+      ∃ a, nach.buchung.adresse (vor.graph.ev.length + i) = some a ∧ Speicherzugriff vor owner l a
 
 def Wirkung.freigabeObjekt : Wirkung → Option Nat
   | .freigabe _ g => some g.objekt

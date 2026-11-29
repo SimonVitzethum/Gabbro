@@ -19,6 +19,7 @@ public import Core.Maschine.Griff
 public import Core.Maschine.Ergebnis
 public import Core.Maschine.Speicherfolge
 public import Core.Maschine.Buchung
+public import Core.Katalog.IommuIngress
 
 @[expose] public section
 
@@ -47,6 +48,38 @@ def SoftwareUnterbrechung.ist (entry : SoftwareUnterbrechung) (schnitt kern vekt
 structure Zustellung where
   id : Nat × Nat
   software : Option SoftwareUnterbrechung := none
+
+/-- The active hardware snapshot contains only shared state. A form can
+    advance its software table without changing an already issued byte. -/
+structure IoVisible (Wert : Type) where
+  unit : Nat
+  row : Katalog.Katalog
+  paths : IommuPaths
+  grants : IommuLoad
+  owner : Kontext
+  route : IommuRequester → Option IoAttachment
+  table : Nat → Option (Nat → Option Seiteneintrag)
+  regions : List (Strecke × List Griff)
+  arrival : List Strecke
+  byte : UInt8 → Wert
+
+structure IoPendingByte where
+  request : IommuRequestId
+  index : Nat
+  operation : IommuByteOperation
+  translation : IoTranslation
+  extent : Strecke
+  address : Sicherheit.Adresse
+
+structure IoPendingFault where
+  request : IommuRequestId
+  index : Nat
+  info : IommuFaultInfo
+
+structure IoTransport (Wert : Type) where
+  visible : IoVisible Wert
+  pending : List IoPendingByte := []
+  faults : List IoPendingFault := []
 
 /-- **A state of the machines.** `L` the locks, `Ort`/`Wert` the
     locations and values of memory events, `Raum` the address spaces, `Lok` the local state of a
@@ -81,6 +114,7 @@ structure Zustand (L Ort Wert Raum Lok Grund : Type) where
   software : List SoftwareUnterbrechung := []
   /-- **The routing table** (MK-20): `leiteLeitung` maps a line to its target core and priority. -/
   leitung : Nat → Nat × Nat := fun _leitung => (0, 0)
+  iommu : Option (IoTransport Wert) := none
 
 namespace Zustand
 

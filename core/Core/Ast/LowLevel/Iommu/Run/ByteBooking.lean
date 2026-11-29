@@ -81,7 +81,7 @@ theorem IoByteBooking.uniqueKey {state owner first second physical firstOp secon
     · exact same
     · have apart := disjoint.rel_getElem_of_lt rightBound leftBound later
       have found : rightGrant.getrennt leftGrant := rightAt ▸ leftAt ▸ apart
-      exact (overlap found.getrennt_symm).elim
+      exact (overlap (Strecke.getrennt_symm found)).elim
   rw [key, rightLookup] at leftLookup
   cases leftLookup
   have offset : left.offset = right.offset := by omega

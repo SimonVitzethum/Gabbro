@@ -29,7 +29,7 @@ private def hw : HwLauf :=
   ⟨fun cut => ⟨if cut < 4 then some 0 else none, fun _ => false, [], fun _ => false, false, false, 0⟩,
     env.politik⟩
 
-private def s0 := memLoadedStart k start 1 (ioLoad := some unit.load)
+private def s0 := memLoadedStart k start 1 (iommu := some unit)
 private def space : Adressraum := ⟨tables, [], 0, [], false⟩
 private def frame0 : MemFrame := { s0.lokal entryContext with result := some (.ioSpace 0), ioSpaces := [space] }
 private def s1 := allocate.successor frame0 0 entryContext s0

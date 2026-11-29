@@ -69,6 +69,11 @@ theorem ProtokollBezug.absturz (h : ProtokollBezug s i) {region w k hw t spur}
   obtain ⟨label, state⟩ := absturz_rahmen h.aussen medium konkret ideal
   exact label.symm ▸ state.symm ▸ ideal
 
+theorem ProtokollBezug.iommu (h : ProtokollBezug s i) {k hw t offer spur}
+    (konkret : IommuSchritt k hw t offer s spur s') :
+    ∃ i', IommuSchritt k hw t offer i spur i' ∧ ProtokollBezug s' i' ∧ i'.lokal = i.lokal := by
+  exact ⟨{ s' with lokal := i.lokal }, h ▸ konkret.withLocal i.lokal, rfl, rfl⟩
+
 variable [DecidableEq L] {Sy : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι}
 
 /-- Only a context transition needs a form-specific match. The common protocol
@@ -91,5 +96,8 @@ theorem protokoll_schritt {k hw t spur}
     exact ⟨i', .interrupt normal step, next⟩
   | absturz crash =>
     exact ⟨s', .absturz (bezug.absturz crash), ProtokollBezug.refl s'⟩
+  | iommu dma =>
+    obtain ⟨i', step, next, _⟩ := bezug.iommu dma
+    exact ⟨i', .iommu step, next⟩
 
 end Gabbro.Core.Maschine.I

@@ -3,6 +3,7 @@ module
 public import Core.Maschine.Absturz
 public import Core.Maschine.Ereignisse
 public import Core.Maschine.Regel
+public import Core.Maschine.Schritte.Iommu
 public import Core.Maschine.Unterbrechung
 
 @[expose] public section
@@ -354,6 +355,7 @@ inductive SchrittWahl (Wahl : Type) where
   | antwort (a : AntwortEreignis)
   | interrupt (id : Nat × Nat)
   | absturz
+  | iommu (offer : IommuOffer)
 
 /-- A concrete implementation step. Context steps interleave at core opportunities. -/
 inductive ImplSchritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) :
@@ -368,6 +370,8 @@ inductive ImplSchritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) :
       (h : UnterbrechungsSchritt e run t id s spur s') : ImplSchritt k run t s (.interrupt id, spur) s'
   | absturz {s s' spur} (h : AbsturzSchritt e.persistenzRegion e.wiederanlauf k run t s spur s') :
       ImplSchritt k run t s (.absturz, spur) s'
+  | iommu {s s' spur offer} (h : IommuSchritt k run t offer s spur s') :
+      ImplSchritt k run t s (.iommu offer, spur) s'
 
 namespace I
 
@@ -386,6 +390,8 @@ inductive Schritt (k : Katalog.Katalog) (run : HwLauf) (t : Nat) :
       Schritt k run t s (.interrupt id, spur) s'
   | absturz {s s' spur} (h : AbsturzSchritt e.persistenzRegion e.wiederanlauf k run t s spur s') :
       Schritt k run t s (.absturz, spur) s'
+  | iommu {s s' spur offer} (h : IommuSchritt k run t offer s spur s') :
+      Schritt k run t s (.iommu offer, spur) s'
 
 end I
 
@@ -417,6 +423,7 @@ theorem impl_speicher_gut {k run t s spur s'} (h : ImplSchritt e Sy k run t s sp
   | antwort _ h => exact (h.viele e).gut gut.1 gut.2
   | interrupt _ h => exact (h.viele e).gut gut.1 gut.2
   | absturz h => exact h.neustart.2.2.2.2.2.2.2
+  | iommu h => exact h.viele.gut gut.1 gut.2
 
 theorem ideal_speicher_gut {k run t s spur s'} (h : I.Schritt e Sy k run t s spur s')
     (gut : s.SpeicherGut) : s'.SpeicherGut := by
@@ -425,6 +432,7 @@ theorem ideal_speicher_gut {k run t s spur s'} (h : I.Schritt e Sy k run t s spu
   | antwort _ h => exact (h.viele e).gut gut.1 gut.2
   | interrupt _ h => exact (h.viele e).gut gut.1 gut.2
   | absturz h => exact h.neustart.2.2.2.2.2.2.2
+  | iommu h => exact h.viele.gut gut.1 gut.2
 
 theorem ImplSchritt.absturzfall {k run t s spur s'} (h : ImplSchritt e Sy k run t s spur s')
     (offer : AbsturzAngeboten k run t) :
@@ -433,6 +441,7 @@ theorem ImplSchritt.absturzfall {k run t s spur s'} (h : ImplSchritt e Sy k run 
   | kontext normal _ _ _ | antwort normal _ | interrupt normal _ =>
     exact (Bool.false_ne_true (normal.symm.trans offer.2)).elim
   | absturz h => exact ⟨rfl, h⟩
+  | iommu h => exact (Bool.false_ne_true (h.1.2.2.1.symm.trans offer.2)).elim
 
 theorem I.Schritt.absturzfall {k run t s spur s'} (h : I.Schritt e Sy k run t s spur s')
     (offer : AbsturzAngeboten k run t) :
@@ -441,6 +450,7 @@ theorem I.Schritt.absturzfall {k run t s spur s'} (h : I.Schritt e Sy k run t s 
   | kontext normal _ _ _ | antwort normal _ | interrupt normal _ =>
     exact (Bool.false_ne_true (normal.symm.trans offer.2)).elim
   | absturz h => exact ⟨rfl, h⟩
+  | iommu h => exact (Bool.false_ne_true (h.1.2.2.1.symm.trans offer.2)).elim
 
 theorem warte_genau {t c s u b} :
     FuehrtAus e t c s u (.warte b) [] [] u ↔ e.bedingung s c b :=

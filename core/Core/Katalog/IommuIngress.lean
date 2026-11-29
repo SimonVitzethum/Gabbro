@@ -26,6 +26,10 @@ inductive IommuByteOperation where
   | write (value : UInt8)
   deriving DecidableEq
 
+def IommuTransfer.length : IommuTransfer → Nat
+  | .read length => length
+  | .write payload => payload.length
+
 def IommuByteOperation.right : IommuByteOperation → Speicherdienst
   | .read => .read
   | .write _ => .write

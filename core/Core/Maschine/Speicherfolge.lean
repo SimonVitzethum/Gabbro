@@ -14,6 +14,7 @@ inductive SpeicherAkteur (Ort : Type) where
   | kontext (c : Kontext)
   | initial (x : Ort)
   | aussen
+  | iommu (unit group : Nat) (owner : Kontext)
 
 abbrev SpeicherGraph (Ort Wert : Type) := Speicher.Zustand (SpeicherAkteur Ort) Ort Wert
 

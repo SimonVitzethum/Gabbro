@@ -5,7 +5,7 @@ public import Core.Ast.LowLevel.Execution
 public import Core.Annahme.AussenLauf
 public import Core.Ast.Semantik.Runtime.Speicherplan.BootBooking
 public import Mathlib.Data.Nat.Pairing
-public import Core.Maschine.Protokoll
+public import Core.Maschine.Schritte.Protokoll
 
 @[expose] public section
 
@@ -24,6 +24,17 @@ def memStartBooking (start : AussenStart) : Sicherheit.Buchung Nat :=
     haelt := fun c handle _ =>
       c = entryContext ∧ handle.gen = 0 ∧ handle.objekt < start.regions.length }
 
+def MemFrame.ioSnapshot (frame : MemFrame) (visible : IoVisible UInt8) : IoVisible UInt8 :=
+  { visible with
+    route := frame.ioRoute
+    table := fun d => frame.ioSpaces[d]?.map Adressraum.abbildung
+    regions := frame.regions.filterMap (Option.map fun region => (region.extent, region.backing))
+    arrival := frame.arrivalRegions }
+
+def MemFrame.startIommu (frame : MemFrame) (unit : IommuDiscovery k) : IoTransport UInt8 :=
+  { visible := frame.ioSnapshot ⟨unit.unitId, k, unit.paths, unit.load, entryContext,
+      fun _ => none, fun _ => none, [], [], id⟩ }
+
 def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     (resume : Option Nat := none) : MemState :=
   let updated := { next with
@@ -37,7 +48,11 @@ def MemFrame.advance (next : MemFrame) (c : Kontext) (s : MemState)
     virtHost := (s.lokal c).virtHost
     arrivalRegions := (s.lokal c).arrivalRegions
     ioLoad := (s.lokal c).ioLoad }
-  { s with lokal := Function.update s.lokal c updated }
+  { s with
+    lokal := Function.update s.lokal c updated
+    iommu := if c = entryContext then
+      s.iommu.map (fun bus => { bus with visible := updated.ioSnapshot bus.visible })
+    else s.iommu }
 
 theorem MemFrame.advance_deviceCatalogue (next : MemFrame) (c d : Kontext) (s : MemState)
     (resume : Option Nat := none) :
@@ -309,10 +324,12 @@ theorem schrittSpur_aussen {op : MemInstruction} {s : MemState} {c : Kontext} {e
 end MemInstruction
 
 def memLoadedStart (k : Katalog) (start : AussenStart) (physicalCores : Nat)
-    (virtHost : Option MemVirtHost := none) (ioLoad : Option IommuLoad := none) : MemState :=
-  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores) ioLoad
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) : MemState :=
+  let d := memBoot start.regions (start.assignment 0) (some k) virtHost (some physicalCores)
+    (iommu.map IommuDiscovery.load)
   { Zustand.start d.lokal d.status d.kerne d.rechte memSetup.initial (.leer (medium start)) with
-    buchung := memStartBooking start }
+    buchung := memStartBooking start
+    iommu := iommu.map ((d.lokal entryContext).startIommu) }
 
 def memProgram (k : Katalog) (code : List MemInstruction)
     (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) : MemUnit :=
@@ -328,25 +345,26 @@ def memProgram (k : Katalog) (code : List MemInstruction)
     startmedium := medium
     laden := fun start load =>
       if load.starts 0 = some 0 ∧ load.bytes 0 = some 0 then
-        some (memLoadedStart k start load.kernzahl virtHost ioLoad)
+        some (memLoadedStart k start load.kernzahl virtHost iommu)
       else none
     lokalerBezug := Eq
     stotterLaenge := fun _ => 0
     quelltabellen := ⟨.leer, fun _ _ _ => False⟩
-    startbuchung := memStartBooking }
+    startbuchung := memStartBooking
+    startIommu := fun d => iommu.map ((d.lokal entryContext).startIommu) }
 
 /-- The loaded frame takes its core count from the same environment that justifies the run. -/
 theorem memProgram_geladen {k : Katalog} {code : List MemInstruction} {h : Katalog.Umgebung} {start : AussenStart}
     {virtHost : Option MemVirtHost} {iommu : Option (IommuDiscovery k)} (hardware : Hardware k h)
     (allowed : (memProgram k code virtHost iommu).ZulStart h start) :
     (memProgram k code virtHost iommu).laden start (h.lade image) =
-      some (memLoadedStart k start h.kernzahl virtHost (iommu.map IommuDiscovery.load)) := by
+      some (memLoadedStart k start h.kernzahl virtHost iommu) := by
   have valid : image.gueltig h.ziel := hardware.ziel.symm ▸ allowed.1
   have row := hardware.lader image valid
   have starts : (h.lade image).starts 0 = some 0 := lader_start row 0
   have byte : (h.lade image).bytes 0 = some 0 := (row.2.1 0 0 rfl).2
   change (if (h.lade image).starts 0 = some 0 ∧ (h.lade image).bytes 0 = some 0 then
-    some (memLoadedStart k start h.kernzahl virtHost (iommu.map IommuDiscovery.load)) else none) = _
+    some (memLoadedStart k start h.kernzahl virtHost iommu) else none) = _
   rw [if_pos ⟨starts, byte⟩]
 
 theorem memKontextSchrittGenau {k : Katalog} {code : List MemInstruction} {hw : HwLauf}
@@ -422,6 +440,9 @@ theorem memPhysicalCores_amSchnitt {k : Katalog} {code : List MemInstruction}
             apply Or.inr
             change ((memBoot [] (some 0) (physicalCores := some 0)).lokal entryContext).physicalCores = _
             simp only [memBoot, ↓reduceIte]
+          | iommu dma =>
+            rw [dma.lokal]
+            exact ih before
 
 def memUnit (k : Katalog) (op : MemInstruction) : MemUnit := memProgram k [op]
 
