@@ -113,4 +113,161 @@ theorem rueckkehr_pc (r : Rahmen) (result : Option Dynamisch) (k : Fortsetzung)
     (r.rueckkehr result).pc = k.pc := by
   rw [Rahmen.rueckkehr, hstack]
 
+/-- The synthesized library transfer installs no continuation. -/
+theorem springe1_legtNichtFortsetzung : (Befehl.springe 1).legtFortsetzungAn = false := rfl
+
+/-- A return with no stop reason and no return value must have resumed a stored continuation. -/
+theorem rueckkehr_stack (r : Rahmen) (result : Option Dynamisch)
+    (hstopp : (r.rueckkehr result).stopp = none)
+    (hrueck : (r.rueckkehr result).rueckgabe = none) :
+    ∃ k stack, r.fortsetzungen = k :: stack := by
+  cases hst : r.fortsetzungen with
+  | nil =>
+    exfalso
+    cases hres : result with
+    | none =>
+      simp only [Rahmen.rueckkehr, hst, hres] at hstopp
+      cases hstopp
+    | some _ =>
+      simp only [Rahmen.rueckkehr, hst, hres] at hrueck
+      cases hrueck
+  | cons k stack => exact ⟨k, stack, rfl⟩
+
+/-- A private own-context call, start or return that lands in a module band starts that module at an
+    entry position: a function address gives form (ii), a continuation resume gives form (iv), and a
+    target at the band's first slot gives form (iii). -/
+theorem eintrittszustand_nach_eigener_adresse (plan : Bauplan) (frag : Fragment)
+    (hlink : linke plan = some frag) (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (ρ : I.Lauf (frag.einheit plan.plattform)) (hρ : I.Laeufe _ ρ) (j : Nat)
+    (m : Modul) (off : Nat) (c : Kontext) (b : Befehl) (u : Zustand)
+    (hband : (off, m) ∈ modulBaender plan.module 0)
+    (hi : kopf frag.code (ρ.zeit.zustand j) c = some b)
+    (huniform : u = b.nach c (ρ.zeit.zustand j))
+    (hustatus : u.status c = .laeuft)
+    (hurueck : (u.lokal c).rueckgabe = none)
+    (hustopp : (u.lokal c).stopp = none)
+    (hpcin : off ≤ (u.lokal c).pc ∧ (u.lokal c).pc < off + m.fragment.code.length)
+    (hb : (∃ name args bind, b = .rufe name args bind) ∨ (∃ name, b = .starte name) ∨
+      (∃ src typ, b = .zurueck src typ) ∨ b = .rueckVoid) :
+    Eintrittszustand m (zustandImModul off c u) := by
+  obtain ⟨_hok, hfrag⟩ := linke_eq_some hlink
+  subst hfrag
+  have hframe := frameTargetsAreEntries_lauf plan (verknuepfteFragmente plan) hlink hpriv ρ hρ j c
+  have hsstatus : (ρ.zeit.zustand j).status c = .laeuft := by
+    by_contra hne
+    unfold kopf at hi
+    cases hst : (ρ.zeit.zustand j).status c <;> simp only [hst] at hi <;> try contradiction
+    exact hne hst
+  have hsstopp : ((ρ.zeit.zustand j).lokal c).stopp = none := by
+    unfold kopf at hi
+    by_cases hs : ((ρ.zeit.zustand j).lokal c).stopp.isNone = true
+    · exact Option.isNone_iff_eq_none.mp hs
+    · simp only [hsstatus, hs, ↓reduceIte] at hi
+      cases hi
+  have hslokal : (u.lokal c) = b.auswerten ((ρ.zeit.zustand j).lokal c)
+      ((ρ.zeit.zustand j).regionLive) := by
+    rw [huniform]
+    rfl
+  have hpc : (u.lokal c).pc = (b.auswerten ((ρ.zeit.zustand j).lokal c)
+      ((ρ.zeit.zustand j).regionLive)).pc := by rw [hslokal]
+  rcases hb with ⟨name, args, bind, rfl⟩ | ⟨name, rfl⟩ | ⟨src, typ, rfl⟩ | rfl
+  · have hz := ruf_pc_oder_halt ((ρ.zeit.zustand j).lokal c) name args bind hsstopp
+    rcases hz with ⟨f, hf, hfpc⟩ | hhalt
+    · have hfz := hframe.1 f hf
+      rcases hfz with ⟨i, hilen, ps, res, glob, skip, ms, calls, eff, hidef, hfadresse⟩
+      have hpcf : (u.lokal c).pc = i + 1 := by
+        rw [hpc, hfpc, hfadresse]
+      by_cases hi_off : off ≤ i
+      · have ihp : i < off + m.fragment.code.length := by omega
+        have hmcode := code_im_band plan.module Fragment.leer off (off, m) hband i
+          (Befehl.definiere name ps res glob skip ms calls eff) ihp hidef
+          (by intro h; cases h)
+        apply eintrittszustand_nach_definiere m off (i - off) c u name ps res glob skip ms calls eff hmcode
+        · rw [hpcf]
+          omega
+        · exact hustatus
+        · exact hurueck
+        · exact hustopp
+      · have hi_eq : i + 1 = off := by omega
+        apply eintrittszustand_bei_null m off c u
+        · rw [hpcf, hi_eq]
+        · exact hustatus
+        · exact hurueck
+        · exact hustopp
+    · exact (hhalt (by rw [hslokal]; simpa only [Rahmen.halt] using hustopp)).elim
+  · have hz := starte_pc_oder_halt ((ρ.zeit.zustand j).lokal c) name
+      ((ρ.zeit.zustand j).regionLive) hsstopp
+    rcases hz with ⟨f, hf, hfpc⟩ | hhalt
+    · have hfz := hframe.1 f hf
+      rcases hfz with ⟨i, hilen, ps, res, glob, skip, ms, calls, eff, hidef, hfadresse⟩
+      have hpcf : (u.lokal c).pc = i + 1 := by rw [hpc, hfpc, hfadresse]
+      by_cases hi_off : off ≤ i
+      · have ihp : i < off + m.fragment.code.length := by omega
+        have hmcode := code_im_band plan.module Fragment.leer off (off, m) hband i
+          (Befehl.definiere name ps res glob skip ms calls eff) ihp hidef
+          (by intro h; cases h)
+        apply eintrittszustand_nach_definiere m off (i - off) c u name ps res glob skip ms calls eff hmcode
+        · rw [hpcf]; omega
+        · exact hustatus
+        · exact hurueck
+        · exact hustopp
+      · have hi_eq : i + 1 = off := by omega
+        apply eintrittszustand_bei_null m off c u
+        · rw [hpcf, hi_eq]
+        · exact hustatus
+        · exact hurueck
+        · exact hustopp
+    · exact (hhalt (by rw [hslokal]; simpa only [Befehl.auswerten, Rahmen.halt] using hustopp)).elim
+  · have hresult : (Befehl.auswerten (.zurueck src typ) ((ρ.zeit.zustand j).lokal c)
+      ((ρ.zeit.zustand j).regionLive)).rueckgabe =
+      (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) := by
+      rfl
+    have hresnone : (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) = none := by
+      rw [← hresult, ← hslokal]
+      exact hurueck
+    have hresultEq : (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ) = none := hresnone
+    obtain ⟨k, stack, hstack⟩ := rueckkehr_stack ((ρ.zeit.zustand j).lokal c)
+      (((ρ.zeit.zustand j).lokal c).temp src).bind (wertIn typ)
+      (by rw [← hslokal]; exact hustopp) (by rw [← hslokal]; exact hurueck)
+    have hkz := hframe.2 k (by simpa only [hstack] using List.mem_cons_self k stack)
+    rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
+    have hpcf : (u.lokal c).pc = i + 1 := by
+      rw [hpc, hslokal, rueckkehr_pc _ _ _ _ hstack, hkpc]
+    by_cases hi_off : off ≤ i
+    · have ihp : i < off + m.fragment.code.length := by omega
+      have hmcode := code_im_band plan.module Fragment.leer off (off, m) hband i b' ihp hb'
+        (by intro heq; subst b'; simpa only [springe1_legtNichtFortsetzung] using hleg)
+      apply eintrittszustand_nach_fortsetzung m off (i - off) c u b' hmcode hleg
+      · rw [hpcf]; omega
+      · exact hustatus
+      · exact hurueck
+      · exact hustopp
+    · have hi_eq : i + 1 = off := by omega
+      apply eintrittszustand_bei_null m off c u
+      · rw [hpcf, hi_eq]
+      · exact hustatus
+      · exact hurueck
+      · exact hustopp
+  · obtain ⟨k, stack, hstack⟩ := rueckkehr_stack ((ρ.zeit.zustand j).lokal c) none
+      (by rw [← hslokal]; exact hustopp) (by rw [← hslokal]; exact hurueck)
+    have hkz := hframe.2 k (by simpa only [hstack] using List.mem_cons_self k stack)
+    rcases hkz with ⟨i, b', hilen, hb', hleg, hkpc⟩
+    have hpcf : (u.lokal c).pc = i + 1 := by
+      rw [hpc, hslokal, rueckkehr_pc _ _ _ _ hstack, hkpc]
+    by_cases hi_off : off ≤ i
+    · have ihp : i < off + m.fragment.code.length := by omega
+      have hmcode := code_im_band plan.module Fragment.leer off (off, m) hband i b' ihp hb'
+        (by intro heq; subst b'; simpa only [springe1_legtNichtFortsetzung] using hleg)
+      apply eintrittszustand_nach_fortsetzung m off (i - off) c u b' hmcode hleg
+      · rw [hpcf]; omega
+      · exact hustatus
+      · exact hurueck
+      · exact hustopp
+    · have hi_eq : i + 1 = off := by omega
+      apply eintrittszustand_bei_null m off c u
+      · rw [hpcf, hi_eq]
+      · exact hustatus
+      · exact hurueck
+      · exact hustopp
+
 end Gabbro.Core.Linken
