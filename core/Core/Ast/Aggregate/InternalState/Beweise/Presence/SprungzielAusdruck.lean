@@ -188,7 +188,7 @@ theorem schnittZieleBeschraenkt.ohneZiel (b : Befehl)
       · intro t ht
         rw [h] at ht
         cases ht
-      · cases b <;> simp only [schnittSprungZiele, schnittRueckDistanz] at h ⊢
+      · cases b <;> simp only [schnittSprungZiele, schnittRueckDistanz, Nat.zero_sub] at h ⊢
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil,
       reduceCtorEq] at lookup
 
@@ -234,52 +234,70 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
       ((expr slot left).code ++
         [Befehl.springeWenn slot op.skips ((expr slot right).code.length + 1)] ++
         (expr slot right).code) := by
-  intro i b lookup t ht
-  let L := (expr slot left).code.length
-  let R := (expr slot right).code.length
-  by_cases hL : i < L
-  · have inL : (expr slot left).code[i]? = some b := by
-      simpa only [L, List.getElem?_append_left hL] using lookup
-    have le := (hl i b inL).1 t ht
-    simp only [List.length_append, List.length_cons, List.length_nil,
-      Nat.zero_add, Nat.add_zero, L, R]
-    omega
-  · have hiL : L ≤ i := by omega
-    by_cases hSw : i = L
-    · subst i
-      have eqb : b = Befehl.springeWenn slot op.skips (R + 1) := by
-        have here : ((expr slot left).code ++
-            ([Befehl.springeWenn slot op.skips (R + 1)] ++
-              (expr slot right).code))[L]? =
-            some (Befehl.springeWenn slot op.skips (R + 1)) := by
-          rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
-            List.getElem?_cons_zero]
-        have lookup' := lookup
-        rw [show (expr slot left).code.length = L by rfl] at lookup'
-        exact Option.some.inj (here.symm.trans lookup')
-      subst b
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht
-      rcases ht with rfl | rfl <;>
-        simp only [List.length_append, List.length_cons, List.length_nil,
-          Nat.zero_add, Nat.add_zero, L, R] <;> omega
-    · have hiSw : L + 1 ≤ i := by omega
-      have jEq : i = L + 1 + (i - (L + 1)) := by omega
-      have inR : (expr slot right).code[i - (L + 1)]? = some b := by
-        rw [jEq] at lookup
-        simpa only [List.append_assoc, L, R, List.getElem?_append_right
-          (Nat.le_add_right _ _), Nat.add_sub_cancel_left] using lookup
-      have hge : L + 1 ≤ t := by
-        apply schnittSprungZiele_ge ((hr (i - (L + 1)) b inR).2)
-        exact jEq ▸ ht
-      have ht0 : t - (L + 1) ∈ schnittSprungZiele b (i - (L + 1)) := by
-        apply schnittSprungZiele_verschoben_zurueck ((hr (i - (L + 1)) b inR).2)
-        rw [Nat.add_sub_of_le hge]
-        exact jEq ▸ ht
-      have le0 := ((hr (i - (L + 1)) b inR).1 (t - (L + 1)) ht0)
+  intro i b lookup
+  constructor
+  · intro t ht
+    let L := (expr slot left).code.length
+    let R := (expr slot right).code.length
+    by_cases hL : i < L
+    · have inL : (expr slot left).code[i]? = some b := by
+        simpa only [L, List.getElem?_append_left hL] using lookup
+      have le := (hl i b inL).1 t ht
       simp only [List.length_append, List.length_cons, List.length_nil,
         Nat.zero_add, Nat.add_zero, L, R]
       omega
+    · have hiL : L ≤ i := by omega
+      by_cases hSw : i = L
+      · subst i
+        have eqb : b = Befehl.springeWenn slot op.skips (R + 1) := by
+          have here : ((expr slot left).code ++
+              ([Befehl.springeWenn slot op.skips (R + 1)] ++
+                (expr slot right).code))[L]? =
+              some (Befehl.springeWenn slot op.skips (R + 1)) := by
+            rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+              List.getElem?_cons_zero]
+          have lookup' := lookup
+          rw [show (expr slot left).code.length = L by rfl] at lookup'
+          exact Option.some.inj (here.symm.trans lookup')
+        subst b
+        simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
+          List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl <;>
+          simp only [List.length_append, List.length_cons, List.length_nil,
+            Nat.zero_add, Nat.add_zero, L, R] <;> omega
+      · have hiSw : L + 1 ≤ i := by omega
+        have jEq : i = L + 1 + (i - (L + 1)) := by omega
+        have inR : (expr slot right).code[i - (L + 1)]? = some b := by
+          rw [jEq] at lookup
+          simpa only [List.append_assoc, L, R, List.getElem?_append_right
+            (Nat.le_add_right _ _), Nat.add_sub_cancel_left] using lookup
+        have hge : L + 1 ≤ t := by
+          apply schnittSprungZiele_ge ((hr (i - (L + 1)) b inR).2)
+          exact jEq ▸ ht
+        have ht0 : t - (L + 1) ∈ schnittSprungZiele b (i - (L + 1)) := by
+          apply schnittSprungZiele_verschoben_zurueck ((hr (i - (L + 1)) b inR).2)
+          rw [Nat.add_sub_of_le hge]
+          exact jEq ▸ ht
+        have le0 := ((hr (i - (L + 1)) b inR).1 (t - (L + 1)) ht0)
+        simp only [List.length_append, List.length_cons, List.length_nil,
+          Nat.zero_add, Nat.add_zero, L, R]
+        omega
+  · let L := (expr slot left).code.length
+    by_cases hL : i < L
+    · have inL : (expr slot left).code[i]? = some b := by
+        simpa only [L, List.getElem?_append_left hL] using lookup
+      exact (hl i b inL).2
+    · have hiL : L ≤ i := by omega
+      by_cases hSw : i = L
+      · subst i
+        simp only [schnittRueckDistanz]
+      · have hiSw : L + 1 ≤ i := by omega
+        have jEq : i = L + 1 + (i - (L + 1)) := by omega
+        have inR : (expr slot right).code[i - (L + 1)]? = some b := by
+          rw [jEq] at lookup
+          simpa only [List.append_assoc, L, List.getElem?_append_right
+            (Nat.le_add_right _ _), Nat.add_sub_cancel_left] using lookup
+        exact (hr (i - (L + 1)) b inR).2
 
 theorem expr_zieleBeschraenkt (slot : Nat) (tree : Expr scope type) :
     schnittZieleBeschraenkt (expr slot tree).code := by
@@ -293,18 +311,20 @@ theorem expr_zieleBeschraenkt (slot : Nat) (tree : Expr scope type) :
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue
     type tree slot
+  case logic =>
+    intros
+    rename_i op left right leftIH rightIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact ausdruckGut_logic slot op left right (leftIH slot) (rightIH (slot + 1))
   all_goals
     intros
     try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
       Fragment.einzel]
-  all_goals
-    first
-    | exact schnittZieleBeschraenkt.nil
-    | apply schnittZieleBeschraenkt.append
-      first | assumption | solve_by_elim
-    | apply ausdruckGut_logic
-      first | assumption | solve_by_elim
-    | apply schnittZieleBeschraenkt.ohneZiel
-      simp only [schnittSprungZiele, List.not_mem_nil]
+    repeat' first
+      | apply schnittZieleBeschraenkt.append
+      | exact schnittZieleBeschraenkt.nil
+      | solve_by_elim
+      | apply schnittZieleBeschraenkt.ohneZiel
+        simp only [schnittSprungZiele, List.not_mem_nil]
 
 end Gabbro.Core.Ast.InternalState
