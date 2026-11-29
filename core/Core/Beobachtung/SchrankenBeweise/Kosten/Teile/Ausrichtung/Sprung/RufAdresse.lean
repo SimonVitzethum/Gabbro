@@ -148,6 +148,8 @@ theorem funktion_adresse_istKopfPosition (u : Ast.Unit) (r : Rahmen)
       simp only [List.length_append, List.length_cons, List.length_nil]
       omega)]
     rw [List.getElem?_append_right (by omega)]
+    rw [Nat.sub_self]
+    simp only [List.getElem?_cons_zero]
   have eqPos : d = pre.length :=
     funktionsname_nodup_position (programm u).code
       (by simpa only [Fragment.funktionsnamen] using nodup)
