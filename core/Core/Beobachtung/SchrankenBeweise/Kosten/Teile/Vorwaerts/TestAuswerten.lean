@@ -22,7 +22,7 @@ theorem testVariante (source : Nat) (name : List Char) (labels : List Identifier
     ((Befehl.waehleVariante source name labels cases branches).auswerten r live).fortsetzungen =
       r.fortsetzungen := by
   simp only [Befehl.auswerten]
-  dsimp [Id.run]
+  dsimp only [Id.run, Id.pure_def]
   repeat' split <;> rfl
 
 end Gabbro.Core.Beobachtung
