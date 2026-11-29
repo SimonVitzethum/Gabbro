@@ -17,8 +17,8 @@ theorem UnterProfilFest.mono {rows : KostenRestProfil} {upper upper' : KostenRes
   exact ⟨by omega, p.trans paesse⟩
 
 private theorem paesseGleich_links {rows sub : KostenRestProfil} {paesse : List (Nat × Nat)}
-    (h : ∀ i row, (rows ++ sub)[i]? = some row → row.paesse = paesse) :
-    ∀ i row, rows[i]? = some row → row.paesse = paesse := by
+    (h : ∀ (i : Nat) (row : KostenRestZeile), (rows ++ sub)[i]? = some row → row.paesse = paesse) :
+    ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row → row.paesse = paesse := by
   intro i row found
   apply h i row
   rw [List.getElem?_append_left (by exact (List.getElem?_eq_some_iff.mp found).1)]
@@ -33,8 +33,8 @@ private theorem paesseGleich_rechts {rows sub : KostenRestProfil} {paesse : List
   exact found
 
 private theorem paesseGleich_mitte {a b c : KostenRestProfil} {paesse : List (Nat × Nat)}
-    (h : ∀ i row, (a ++ b ++ c)[i]? = some row → row.paesse = paesse) :
-    ∀ i row, b[i]? = some row → row.paesse = paesse := by
+    (h : ∀ (i : Nat) (row : KostenRestZeile), (a ++ b ++ c)[i]? = some row → row.paesse = paesse) :
+    ∀ (i : Nat) (row : KostenRestZeile), b[i]? = some row → row.paesse = paesse := by
   intro i row found
   have iBelow : i < b.length := (List.getElem?_eq_some_iff.mp found).1
   apply h (a.length + i) row
@@ -51,7 +51,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (tree : Stmt result before after) {rows : KostenRestProfil} {cost : Nat}
     (profile : stmtRestProfil oracle pc tail tree = some rows)
     (estimate : schaetzeStmt oracle tree = some cost)
-    (paesseGleich : ∀ i row, rows[i]? = some row → row.paesse = tail.paesse) :
+    (paesseGleich : ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row → row.paesse = tail.paesse) :
     UnterProfilFest rows (tail.zahle cost) :=
   match tree with
   | .ite condition yes no => by
@@ -235,7 +235,7 @@ theorem blockRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (tree : Block result before after) {rows : KostenRestProfil} {cost : Nat}
     (profile : blockRestProfil oracle pc tail tree = some rows)
     (estimate : schaetzeBlock oracle tree = some cost)
-    (paesseGleich : ∀ i row, rows[i]? = some row → row.paesse = tail.paesse) :
+    (paesseGleich : ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row → row.paesse = tail.paesse) :
     UnterProfilFest rows (tail.zahle cost) :=
   match tree with
   | .done => by
@@ -274,7 +274,7 @@ theorem bracedRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (tree : BracedBlock result before) {rows : KostenRestProfil} {cost : Nat}
     (profile : bracedRestProfil oracle pc tail tree = some rows)
     (estimate : schaetzeBracedBlock oracle tree = some cost)
-    (paesseGleich : ∀ i row, rows[i]? = some row → row.paesse = tail.paesse) :
+    (paesseGleich : ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row → row.paesse = tail.paesse) :
     UnterProfilFest rows (tail.zahle cost) :=
   match tree with
   | .braces body => by
@@ -304,7 +304,7 @@ theorem armsRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (tree : VariantArms result scope allowed labels payloads) {rows : KostenRestProfil} {cost : Nat}
     (profile : armsRestProfil oracle pc tail tree = some rows)
     (estimate : schaetzeArme oracle tree = some cost)
-    (paesseGleich : ∀ i row, rows[i]? = some row → row.paesse = tail.paesse) :
+    (paesseGleich : ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row → row.paesse = tail.paesse) :
     UnterProfilFest rows (tail.zahle cost) :=
   match tree with
   | .done => by
