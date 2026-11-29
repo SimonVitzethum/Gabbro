@@ -339,6 +339,7 @@ public import Core.Beobachtung.Fluss.Beschriftung.Beweise.FortsetzungTransfer
 public import Core.Beobachtung.Fluss.Beschriftung.FortsetzungTransferAlle
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellJournal
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenHilfen
+public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeStarte
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellFreigabeRahmenBeweis
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.QuellVergleich
 public import Core.Beobachtung.Fluss.Beschriftung.Offen.Teile.PauseAusQuelle
@@ -381,7 +382,13 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.ExpressionOperan
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.DivisionNonzero
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypLageStart
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypSchritt
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypLokal
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.PresencePartial
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypRuf
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruck
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckBeweis
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggregate
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckInduktion
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
