@@ -64,7 +64,7 @@ private theorem zaehleVerlaengert_nach_definiere_mitPrefix :
         have declLookup : (decl first).code[pc - (unitBody vor).code.length]? =
             some (Befehl.definiere name ps res g skip m calls eff) := by
           have lookup1 : ((unitBody vor).code ++ (decl first).code) ++
-              ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende]))[pc]? =
+              ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende])[pc]? =
               some (Befehl.definiere name ps res g skip m calls eff) := by
             simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using lookup
           have hle2 : pc < (unitBody vor).code.length + (decl first).code.length := by omega
