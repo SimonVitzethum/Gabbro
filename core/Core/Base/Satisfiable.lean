@@ -6,6 +6,9 @@ public import Core.Base.Unit
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+open Gabbro.Core.Text
+
 /-- Joint satisfiability of the premises of the base-calculus theorems: a unit with one function
     whose body contains a direct call, a bounded loop with a descent measure and a structured
     memory access. Every typed index is discharged constructively; no compiler run is used. -/

@@ -6,6 +6,8 @@ public import Core.Base.Syntax
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 /-- A declared user type. Type declarations live in the unit structure, never among the base
     constructs. -/
 structure BTypeDeclaration where

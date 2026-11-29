@@ -8,6 +8,8 @@ public import Core.Sicherheit.Ref.Machine
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 /-- The safety constructs. The end-of-life erasure of a high value is its own construct rather
     than a clause of scope exit, so the checker can decide it at the exact last use. -/
 inductive BSecurity (result : Option (Ty .value)) : Scope → Scope → Type where

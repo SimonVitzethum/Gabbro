@@ -8,6 +8,8 @@ public import Core.Ast.Tree.Statement
 
 namespace Gabbro.Core.Base
 
+open Gabbro.Core.Ast
+
 /-- The structured core constructs. `Body` is the block family of the enclosing `BStmt`, so a
     branch or loop body is a structured tree, never a jump target. `result` is the enclosing
     function's result type, as in `Stmt`. -/
