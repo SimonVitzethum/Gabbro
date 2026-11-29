@@ -264,7 +264,6 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
       exact quellScopeAt_anhaengen_rechts haBounded hi'lt
     obtain ⟨S, hS, hzScope, hzEq⟩ := hb i' cmd hmemB ziel0 hz0
     have hqIS : (a.anhaengen b).quellScopeAt i = some S := by rw [hqI]; exact hS
-    refine ⟨S, hqIS, ?_, ?_⟩
     by_cases inside : ziel0 < b.code.length
     · have hqZ : (a.anhaengen b).quellScopeAt ziel = some S := by
         rw [hzielEq]
@@ -275,7 +274,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
           simp only [Option.some_or] at hzEq
           rw [hT]
           exact hzEq
-      refine ⟨?_, ?_⟩
+      refine ⟨S, hqIS, ?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
       · rw [hqZ]
         rfl
@@ -293,7 +292,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
           (a.anhaengen b).quellScopeAt (a.code.length + b.code.length) = none := by
         rw [← hlen]
         exact quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)
-      refine ⟨?_, ?_⟩
+      refine ⟨S, hqIS, ?_, ?_⟩
       · left
         rw [hzielEq, hzEnd, hlen]
       · rw [hzielEq, hzEnd, hcombinedNone, Option.none_or]
@@ -358,7 +357,6 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
     rw [quellScopeAt_mitScope hiLt]
     rw [hS]
     rfl
-  refine ⟨S, hqI, ?_, ?_⟩
   by_cases inside : ziel < p.code.length
   · have hqZ : (p.mitScope scope).quellScopeAt ziel = some S := by
       rw [quellScopeAt_mitScope inside]
@@ -369,14 +367,14 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
         rw [hT]
         simp only [Option.some_or]
         exact hzEq
-    refine ⟨?_, ?_⟩
+    refine ⟨S, hqI, ?_, ?_⟩
     · right; exact ⟨S, hqZ⟩
     · rw [hqZ]
       rfl
   · have hzEnd : ziel = p.code.length := by omega
     have hlenNone : p.quellScopeAt p.code.length = none := quellScopeAt_laenge p hpBounded
     rw [hzEnd, hlenNone, Option.none_or] at hzEq
-    refine ⟨?_, ?_⟩
+    refine ⟨S, hqI, ?_, ?_⟩
     · left; rfl
     · rw [hzEnd]
       rw [← show (p.mitScope scope).code.length = p.code.length by
