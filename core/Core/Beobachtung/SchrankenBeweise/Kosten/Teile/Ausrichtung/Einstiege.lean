@@ -54,4 +54,17 @@ theorem unitRestProfil_dispatch {u : Ast.Unit} {depth main : Nat} {table : Koste
   rw [show declRows.length + 1 - declRows.length = 1 by omega]
   exact ⟨rfl, rfl, rfl, rfl⟩
 
+/-- A typed unit with a main function jointly supplies an emitted instruction
+    and a successful positive-depth profile at that instruction. -/
+theorem unitRestProfil_zeilenform_erfuellbar :
+    ∃ (u : Ast.Unit) (rows : List (Option KostenRestOrt)),
+      unitRestProfil u 1 = some rows ∧
+        (programm u).code[(unitBody u.2).code.length]? = some (.starte mainName) := by
+  let u : Ast.Unit := ⟨[], .step
+    (.function mainName mainName_direct [] none
+      (fun _ mem => (List.not_mem_nil mem).elim) none (.braces .done)
+      List.nodup_nil (fun h => nomatch h) none)
+    .done⟩
+  exact ⟨u, _, rfl, rfl⟩
+
 end Gabbro.Core.Beobachtung
