@@ -54,10 +54,12 @@ private theorem ruf_fortsetzungen (r : Rahmen) (name : Identifier)
         k.funktion = r.funktion ∧ k.pc = r.pc + 1 := by
   unfold Rahmen.ruf
   cases bind <;> simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
-  all_goals repeat' first
+  repeat' first
     | exact Or.inl rfl
-    | (right; refine ⟨?_, rfl, rfl, rfl⟩; rfl)
     | split
+  all_goals first
+    | exact Or.inl rfl
+    | refine Or.inr ⟨?_, rfl, rfl, rfl⟩ <;> rfl
 
 private theorem eintrittArgumente_felder (r : Rahmen) {types : List (Ty .value)} {entry : Rahmen}
     (h : r.eintrittArgumente types = some entry) : entry.pc = r.pc ∧ entry.funktion = r.funktion := by
@@ -149,24 +151,47 @@ private theorem returnLage (u : Ast.Unit) {r : Rahmen} {b : Befehl} (here : Lade
     (notEnde : b ≠ .ende) {value : Option Dynamisch} : LaderLage u (r.rueckkehr value) := by
   constructor
   · intro outfun
-    unfold Rahmen.rueckkehr
-    split
-    · have rfun : r.funktion = none := by simpa only [Rahmen.halt] using outfun
-      rw [show (r.rueckkehr value).pc = r.pc + 1 by
-        simp only [Rahmen.rueckkehr]; split <;> rfl]
-      exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef notEnde
-    · rename_i k stack
-      have hfun : ({ r with pc := k.pc, funktion := k.funktion,
-        fortsetzungen := stack } : Rahmen).funktion = k.funktion := by rfl
-      rw [show ({ r with pc := k.pc, funktion := k.funktion,
-        fortsetzungen := stack } : Rahmen).pc = k.pc by rfl]
-      exact here.2 k (by simp) (by simpa only [hfun] using outfun)
+    cases hstack : r.fortsetzungen with
+    | nil =>
+        have pcEq : (r.rueckkehr value).pc = r.pc + 1 := by
+          unfold Rahmen.rueckkehr
+          rw [hstack]
+          rfl
+        have funEq : (r.rueckkehr value).funktion = r.funktion := by
+          unfold Rahmen.rueckkehr
+          rw [hstack]
+          rfl
+        have rfun : r.funktion = none := funEq.symm.trans outfun
+        rw [pcEq]
+        exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef notEnde
+    | cons k stack =>
+        have pcEq : (r.rueckkehr value).pc = k.pc := by
+          unfold Rahmen.rueckkehr
+          rw [hstack]
+          rfl
+        have funEq : (r.rueckkehr value).funktion = k.funktion := by
+          unfold Rahmen.rueckkehr
+          rw [hstack]
+          rfl
+        have kfun : k.funktion = none := funEq.symm.trans outfun
+        rw [pcEq]
+        exact here.2 k (by simp only [hstack, List.mem_cons]) kfun
   · intro k mem kfun
-    unfold Rahmen.rueckkehr
-    split
-    · exact here.2 k mem kfun
-    · rename_i k0 stack
-      exact here.2 k (List.mem_cons_of_mem k0 mem) kfun
+    cases hstack : r.fortsetzungen with
+    | nil =>
+        have fs : (r.rueckkehr value).fortsetzungen = [] := by
+          unfold Rahmen.rueckkehr
+          rw [hstack]
+          rfl
+        rw [fs] at mem
+        cases mem
+    | cons k0 stack =>
+        have fs : (r.rueckkehr value).fortsetzungen = stack := by
+          unfold Rahmen.rueckkehr
+          rw [hstack]
+          rfl
+        rw [fs] at mem
+        exact here.2 k (List.mem_cons_of_mem k0 mem) kfun
 
 private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {live : Nat → Bool}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some b) :
@@ -257,21 +282,90 @@ private theorem laderLage_auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
           · intro outfun
             have fields := auswerten_erhaelt r live nrufe nstarte nzurueck hrvoid
             have rfun : r.funktion = none := fields.1 ▸ outfun
-            have hout : b.auswerten r = b.auswerten r live :=
-              (auswerten_live_unabhaengig b r live (fun rec init h =>
-                cases b <;> simp only at h)).symm
-            exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl (b.auswerten r) (by simpa only [hout] using outfun)
+            have hout : b.auswerten r live = b.auswerten r :=
+              auswerten_live_unabhaengig b r live (fun rec init h =>
+                cases b <;> simp only at h)
+            rw [hout] at outfun ⊢
+            exact LaderPcUnit.ziel u (here.1 rfun) lookup rfl (b.auswerten r) outfun
           · intro k mem kfun
             have fields := auswerten_erhaelt r live nrufe nstarte nzurueck hrvoid
             rw [fields.2] at mem
             exact here.2 k mem kfun
 
+private theorem zugriffLage (u : Ast.Unit) {r : Rahmen} {z : Zugriffsform} {v : Int}
+    (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some (.zugriff z)) :
+    LaderLage u (z.uebertrag r v) := by
+  have fields : (z.uebertrag r v).funktion = r.funktion ∧
+      (z.uebertrag r v).fortsetzungen = r.fortsetzungen := by
+    cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
+    all_goals first
+      | exact ⟨rfl, rfl⟩
+      | split <;> exact ⟨rfl, rfl⟩
+  have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
+    cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
+    all_goals first
+      | exact Or.inl rfl
+      | exact Or.inr rfl
+      | split <;> first | exact Or.inl rfl | exact Or.inr rfl
+  constructor
+  · intro outfun
+    have rfun : r.funktion = none := fields.1 ▸ outfun
+    rcases pcStep with hp | hp
+    · rw [hp]
+      exact here.1 rfun
+    · rw [hp]
+      have noDef : ∀ name ps res g skip m calls eff,
+          (.zugriff z : Befehl) ≠ .definiere name ps res g skip m calls eff := by
+        intro n ps res g skip m calls eff eq
+        cases eq
+      exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef (by intro h; cases h)
+  · intro k mem kfun
+    rw [fields.2] at mem
+    exact here.2 k mem kfun
+
+private theorem fadenLage (u : Ast.Unit) {r : Rahmen} {z : Fadenform} {v : Int}
+    (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some (.faden z)) :
+    LaderLage u (z.uebertrag r v) := by
+  have fields : (z.uebertrag r v).funktion = r.funktion ∧
+      (z.uebertrag r v).fortsetzungen = r.fortsetzungen := by
+    cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
+    all_goals first
+      | exact ⟨rfl, rfl⟩
+      | split <;> exact ⟨rfl, rfl⟩
+  have pcStep : (z.uebertrag r v).pc = r.pc ∨ (z.uebertrag r v).pc = r.pc + 1 := by
+    cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.halt, Rahmen.weiter]
+    all_goals first
+      | exact Or.inl rfl
+      | exact Or.inr rfl
+      | split <;> first | exact Or.inl rfl | exact Or.inr rfl
+  constructor
+  · intro outfun
+    have rfun : r.funktion = none := fields.1 ▸ outfun
+    rcases pcStep with hp | hp
+    · rw [hp]
+      exact here.1 rfun
+    · rw [hp]
+      have noDef : ∀ name ps res g skip m calls eff,
+          (.faden z : Befehl) ≠ .definiere name ps res g skip m calls eff := by
+        intro n ps res g skip m calls eff eq
+        cases eq
+      exact laderPcUnit_succVonLage u (here.1 rfun) lookup noDef (by intro h; cases h)
+  · intro k mem kfun
+    rw [fields.2] at mem
+    exact here.2 k mem kfun
+
 theorem LaderLage.uebertrag (u : Ast.Unit) {r : Rahmen} {b : Befehl}
     (here : LaderLage u r) (lookup : (programm u).code[r.pc]? = some b)
     {live : Nat → Bool} {v : Int} : LaderLage u (b.uebertrag r live v) := by
-  have heq : b.uebertrag r live v = b.auswerten r live := by
-    cases b <;> simp only [Befehl.uebertrag, Befehl.auswerten]
-  rw [heq]
-  exact laderLage_auswerten u here lookup
+  cases b with
+  | zugriff z =>
+      simpa only [Befehl.uebertrag] using zugriffLage u here lookup (z := z) (v := v)
+  | faden z =>
+      simpa only [Befehl.uebertrag] using fadenLage u here lookup (z := z) (v := v)
+  | _ =>
+      have heq : b.uebertrag r live v = b.auswerten r live := by
+        cases b <;> simp only [Befehl.uebertrag]
+      rw [heq]
+      exact laderLage_auswerten u here lookup
 
 end Gabbro.Core.Beobachtung
