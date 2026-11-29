@@ -258,9 +258,8 @@ theorem stmtRestProfil_directCall_supply (oracle : Identifier → Nat → Option
   subst i
   refine ⟨tail, cost - len, ?_, ?_⟩
   · rw [List.getElem?_append_right]
-    · simp only [List.getElem?_cons_zero]
+    · rfl
     · have positive := callCode_laenge_pos call none
-      simp only [len]
       omega
   · exact lastRow
 
