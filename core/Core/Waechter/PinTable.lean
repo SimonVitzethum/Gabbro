@@ -175,5 +175,16 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtElseErfuellbarAussage, 13151241501557187877),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtAussage, 2332675209332937880),  (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrWriteAussage, 17154595442195463594),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrErfuellbarAussage, 16160767427716459730),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 17661853565843709496),  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 16125171404549641396),  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 2594237705290265343)]
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 17661853565843709496),  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 16125171404549641396),  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 2594237705290265343),
+  (`Gabbro.Core.Speicher.XTsoMpVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoLbVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoIriwVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoWrcVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoSbFenceVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoZweiPlusZweiWVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoCoRRVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoCoWWVerbotenAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoSbErlaubtAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 0),
+  (`Gabbro.Core.Speicher.XTsoLitmusAussage, 0)]
 end Gabbro.Core.Waechter
