@@ -423,8 +423,10 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           [.springe ((variantArms rest).body.code.length + 1)] midPlaces
           (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      rw [← leftLen] at midSupply
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 1) tail (rows := right) (suffix := suffix) rightProfile suffixHead
+      rw [← leftLen] at rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) leftSupply midSupply
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m1 rightSupply
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
@@ -451,8 +453,11 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           [.springe ((variantArms rest).body.code.length + 1)] mid2Places
           (rightPlaces ++ suffix) :=
         LoopTestSupplyOrt.of_keinLoop rfl (keinLoopSprung _)
+      rw [← leftLen] at mid1
+      rw [← leftLen] at mid2
       have rightSupply := armsRestProfil_supplyF oracle oracleBound name rest
         (pc + left.length + 2) tail (rows := right) (suffix := suffix) rightProfile suffixHead
+      rw [← leftLen] at rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
       have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply
