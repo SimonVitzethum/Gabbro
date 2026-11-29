@@ -118,7 +118,7 @@ def ExecFrame.measureFrame (frame : ExecFrame) (digestSlot regSlot : Nat) : Opti
 def ExecFrame.attestFrame (frame : ExecFrame) (nonceSlot destSlot failure : Nat) : Option ExecFrame := do
   let nonce ← frame.werte nonceSlot
   let row ← frame.attestation.row
-  if !attestationRowWellFormedStatement row then
+  if ¬ attestationRowWellFormedStatement row then
     pure { frame with result := some (.attestFailed failure) }
   else
     let quote : Quote := ⟨row.keyClass, frame.attestation.measurements.entries, nonce⟩
