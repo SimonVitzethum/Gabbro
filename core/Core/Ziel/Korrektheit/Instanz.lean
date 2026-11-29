@@ -20,7 +20,7 @@
   does. The frame therefore uses runs tagged with their unit (`Σ E, Maschine.Lauf E`); every field mentions the
   tag of its run and ties it to the unit it is asked about, so no cast is needed except where two runs meet, and
   there a tag equality is part of the field. (Report, diff D-K1: indexing `Lauf`, `IdealLauf`, `Schnitt` by the unit
-  in `Rahmen` would remove the tags; that changes a hash-pinned shape and is the owner's decision.)
+  in `Rahmen` would remove the tags; that changes a hash-pinned shape and thus the goal's meaning (AGENTS.md §3).)
 
   WHAT IS NOT YET BOUND. (a) The registry evidence of forms (`Form`, `enthaelt`, `realisiert`) is supplied by
   `FormBeleg`: the inventory exists as data but the map from a source tree to the constructors it contains does not

@@ -1,5 +1,5 @@
 /-
-  Subject: Satisfiability of the reachability premises of machine G (stream E6, owner rule of 2026-11-19).
+  Subject: Satisfiability of the reachability premises of machine G (stream E6).
 
   `ruf_erreichbar_erfuellbar`: from the start machine of a program, a call step and the matching return step are
   steps of machine G, and the machine after both is reachable. The premises `RufSchrittG` and `RufErreichbarG` of

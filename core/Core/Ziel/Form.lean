@@ -11,10 +11,10 @@
   real definitions; its last step M12 states `gabbro_ziel` over those concrete constants and the closing guard
   checks that its type is `GabbroZielForm R₀` for the ONE value `R₀` whose every field is the pinned real
   definition, with every definition pinned down to the approved foundations. A statement over another `Rahmen`
-  is no promise: with trivial fields `GabbroZielForm` is satisfiable without any run (review of 2026-11-23), so
+  is no promise: with trivial fields `GabbroZielForm` is satisfiable without any run, so
   the force of the theorem lies in the pinned fields of `R₀`, never in this shape alone. `Rahmen` and
   `GabbroZielForm` are hash-pinned by the guards of `Core/Waechter/` (PERFECT-MODEL §6); changing them is a change of the goal's meaning and is
-  the owner's decision (AGENTS.md §3).
+  decided explicitly with its concrete diff (AGENTS.md §3).
 -/
 module
 @[expose] public section
