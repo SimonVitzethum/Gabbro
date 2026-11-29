@@ -208,11 +208,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Semantik.QuellDienstrufAnfrageAussage, 8456431655082708548),
   (`Gabbro.Core.Beobachtung.QuellFreigabePunktAussage, 2096835978547821692),
   (`Gabbro.Core.Ast.Semantik.EmitJointAussage, 13376577847128638566),
-  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsSoundAussage, 12044133558344028874),
-  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsErfuellbarAussage, 14334268687773423898),
-  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionAussage, 9787767890230214006),
-  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionErfuellbarAussage, 2042418079315185857),
-  (`Gabbro.Core.Ast.InternalState.IndexedSourceErfuellbarAussage, 13212382699219232819),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsSoundAussage, 6812553517286799349),
+  (`Gabbro.Core.Ast.InternalState.SourceNumericFactsErfuellbarAussage, 9788548388355801301),
+  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionAussage, 16291902231540573589),
+  (`Gabbro.Core.Ast.InternalState.NumericDirectExecutionErfuellbarAussage, 1924249502745963038),
+  (`Gabbro.Core.Ast.InternalState.IndexedSourceErfuellbarAussage, 16851592666226343236),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceBoundaryReportAussage, 5067915500286535116),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceBoundaryReportErfuellbarAussage, 986028195507688794)]
 
