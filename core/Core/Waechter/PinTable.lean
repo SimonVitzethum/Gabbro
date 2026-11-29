@@ -383,8 +383,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Speicher.XTsoSbErlaubtAussage, 2234565913123304863),
   (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 4640078261856367202),
   (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002),
-(`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModulePrintAussage, 17975057189888744036),
-  (`Gabbro.Core.Speicher.Litmus.Lowering.X86Tso.XLowerAussage, 14742052735003859581)
+  (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModulePrintAussage, 17975057189888744036),
+  (`Gabbro.Core.Speicher.Litmus.Lowering.X86Tso.XLowerAussage, 14742052735003859581),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.LoadMalformedElseUnchangedAussage, 4812706325602675252),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.LoadHandlesLinearAussage, 2180990181776110028),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.UnloadRequiresHandlesBackAussage, 3043455387119043067),
