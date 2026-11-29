@@ -198,14 +198,14 @@ theorem tabelle_lookup_isSome_gleich {t₁ t₂ : KostenTabelle}
         ((t.map Prod.fst).find? (fun n : Identifier => n.val == name.val)).isSome := by
     rw [List.find?_map]
     cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
-    | none => rfl
-    | some p => simp only [Option.map_some, Option.isSome_some]
+    | none => simp only [h, Option.map_none, Option.isSome_none]
+    | some p => simp only [h, Option.map_some, Option.isSome_some]
   have sndIsSome (t : KostenTabelle) :
       ((t.find? (fun p : Identifier × Nat => p.1.val == name.val)).map Prod.snd).isSome =
         (t.find? (fun p : Identifier × Nat => p.1.val == name.val)).isSome := by
     cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
-    | none => rfl
-    | some p => simp only [Option.map_some, Option.isSome_some]
+    | none => simp only [h, Option.map_none, Option.isSome_none]
+    | some p => simp only [h, Option.map_some, Option.isSome_some]
   rw [sndIsSome t₁, sndIsSome t₂, mapIsSome t₁, mapIsSome t₂, names]
 
 theorem tabellenOracle_traegt {t₁ t₂ : KostenTabelle}
