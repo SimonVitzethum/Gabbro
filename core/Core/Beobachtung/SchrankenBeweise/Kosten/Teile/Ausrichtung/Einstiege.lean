@@ -1,0 +1,56 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Orte
+public import Core.Ast.Semantik.Runtime.Mehrkontext.Start
+
+public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Maschine Gabbro.Core.Katalog
+
+/-- The loader and the profile use the same address for every initial frame,
+    including any context with a separately declared entry. -/
+theorem kostenEintrittsPc_startdaten (u : Ast.Unit) (kern : Option Nat)
+    (plattform : Plattform) (regions : List Strecke) (c : Kontext) :
+    ((startdaten (programm u).eingang (programm u).eintritte kern plattform regions).lokal c).pc =
+      kostenEintrittsPc u c := by
+  by_cases entry : c = eintritt
+  · subst c
+    rw [kostenEintrittsPc, if_pos rfl]
+    exact startdaten_eintritt_pc _ _ _ _ _
+  · rw [kostenEintrittsPc, if_neg entry]
+    exact startdaten_rumpf_pc _ _ _ _ _ entry
+
+/-- The loader dispatch has its full callee reservation plus its own tick and
+    the continuation tick. The latter is at the very next address. -/
+theorem unitRestProfil_dispatch {u : Ast.Unit} {depth main : Nat} {table : KostenTabelle}
+    {rows : List (Option KostenRestOrt)}
+    (computed : kostenEbene u depth = some table) (callee : table.lookup mainName = some main)
+    (profile : unitRestProfil u depth = some rows) :
+    let pc := (unitBody u.2).code.length
+    (programm u).code[pc]? = some (.starte mainName) ∧
+    (programm u).code[pc + 1]? = some .ende ∧
+    rows[pc]? = some (some ⟨none, ⟨1 + main + 1, []⟩⟩) ∧
+    rows[pc + 1]? = some (some ⟨none, ⟨1, []⟩⟩) := by
+  dsimp only
+  unfold unitRestProfil at profile
+  simp only [computed, callee, Option.bind_eq_bind, Option.bind_some] at profile
+  obtain ⟨inner, _, profile⟩ := kostenProfil_bind_some profile
+  obtain ⟨declRows, hdecls, same⟩ := kostenProfil_bind_some profile
+  cases same
+  have declLength := unitBodyRestProfil_laenge inner 0 _ u.2 _ hdecls
+  simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
+  rw [List.append_assoc]
+  have atStart : (unitBody u.2).code.length ≤ (unitBody u.2).code.length := Nat.le_refl _
+  have atEnd : (unitBody u.2).code.length ≤ (unitBody u.2).code.length + 1 := by omega
+  rw [List.getElem?_append_right atStart, List.getElem?_append_right atEnd, Nat.sub_self]
+  rw [show (unitBody u.2).code.length + 1 - (unitBody u.2).code.length = 1 by omega]
+  rw [← declLength]
+  have next : declRows.length ≤ declRows.length + 1 := by omega
+  rw [List.getElem?_append_right (Nat.le_refl _), List.getElem?_append_right next, Nat.sub_self]
+  rw [show declRows.length + 1 - declRows.length = 1 by omega]
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+end Gabbro.Core.Beobachtung
