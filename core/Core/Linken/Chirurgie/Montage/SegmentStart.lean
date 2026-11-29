@@ -51,6 +51,7 @@ theorem segment_start_existiert (plan : Bauplan) (m : Modul) (off : Nat) (c : Ko
     (ht : segmentPredicate plan m off c ρ t t) :
     ∃ i₀, i₀ ≤ t ∧ segmentPredicate plan m off c ρ t i₀ ∧
       (i₀ = 0 ∨ ∀ k, k < i₀ → ¬ segmentPredicate plan m off c ρ t k) := by
+  classical
   let P := segmentPredicate plan m off c ρ t
   have hex : ∃ i, P i := ⟨t, ht⟩
   refine ⟨Nat.find hex, Nat.find_min' hex ht, Nat.find_spec hex, ?_⟩
@@ -73,7 +74,7 @@ theorem segmentPredicate_daten (plan : Bauplan) (m : Modul) (off : Nat) (c : Kon
       ¬ AbsturzAngeboten ((verknuepfteFragmente plan).einheit plan.plattform).katalog ρ.hw j) := by
   refine ⟨?_, ?_, ?_, hP.2⟩
   · intro j hj hj'
-    exact (hP.1 j hj hj').1
+    exact ⟨(hP.1 j hj hj').1, (hP.1 j hj hj').2.1⟩
   · intro j hj hj'
     exact (hP.1 j hj hj').2.2.1
   · intro j hj hj'
