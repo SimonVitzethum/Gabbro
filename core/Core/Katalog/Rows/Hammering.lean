@@ -151,7 +151,7 @@ theorem exampleGuard :
     GuardRowsBetweenAussage exampleHammerRow.mapping exampleAlloc exampleDomains 2 := by
   intro d hd e he
   simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
-    reduceCtorEq, false_or, true_or] at hd he
+    reduceCtorEq, false_or, true_or, or_false] at hd he
   rcases hd with rfl | rfl
   · left
     rfl
@@ -243,6 +243,6 @@ theorem noCrossDomainHammer_nonTrivial :
       exact hs'
   · refine ⟨0, by decide, 1, by decide, by decide, 0, by decide, 2, by decide, ?_⟩
     simp only [HammerReachAussage, exampleHammerRow, linearMapping, Nat.dist,
-      Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and]
+      Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and, le_refl]
 
 end Gabbro.Core.Katalog.Rows
