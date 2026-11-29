@@ -162,7 +162,7 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
   case waehleVariante src name labels cs branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht ⊢
       obtain ⟨⟨offset, bind⟩, mem, eq⟩ := ht
-      exact ⟨⟨offset, bind⟩, mem, Nat.add_left_cancel eq⟩
+      exact ⟨⟨offset, bind⟩, mem, by omega⟩
   case rufe name args bind =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
@@ -179,13 +179,16 @@ theorem schnittZieleBeschraenkt.nil : schnittZieleBeschraenkt [] := by
 
 theorem schnittZieleBeschraenkt.ohneZiel (b : Befehl)
     (h : schnittSprungZiele b 0 = []) : schnittZieleBeschraenkt [b] := by
-  intro i cmd lookup t ht
+  intro i cmd lookup
   cases i with
   | zero =>
       have eq : b = cmd := Option.some.inj (by simpa using lookup)
       subst cmd
-      rw [h] at ht
-      cases ht
+      constructor
+      · intro t ht
+        rw [h] at ht
+        cases ht
+      · cases b <;> simp only [schnittSprungZiele, schnittRueckDistanz] at h ⊢
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil,
       reduceCtorEq] at lookup
 
@@ -207,7 +210,8 @@ theorem schnittZieleBeschraenkt.append {a b : List Befehl}
       exact lookup
     obtain ⟨boundB, backB⟩ := hb (i - a.length) cmd inB
     have backCombined : schnittRueckDistanz cmd i := by
-      simpa only [iEq] using schnittRueckDistanz_add backB a.length
+      rw [iEq]
+      exact schnittRueckDistanz_add backB a.length
     refine ⟨?_, backCombined⟩
     intro t ht
     have hge : a.length ≤ t := schnittSprungZiele_ge backB (iEq ▸ ht)
@@ -244,7 +248,7 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
     by_cases hSw : i = L
     · subst i
       have eqb : b = Befehl.springeWenn slot op.skips (R + 1) := by
-        have at : ((expr slot left).code ++
+        have here : ((expr slot left).code ++
             ([Befehl.springeWenn slot op.skips (R + 1)] ++
               (expr slot right).code))[L]? =
             some (Befehl.springeWenn slot op.skips (R + 1)) := by
@@ -252,7 +256,7 @@ private theorem ausdruckGut_logic (slot : Nat) (op : Logic)
             List.getElem?_cons_zero]
         have lookup' := lookup
         rw [show (expr slot left).code.length = L by rfl] at lookup'
-        exact Option.some.inj (at.symm.trans lookup')
+        exact Option.some.inj (here.symm.trans lookup')
       subst b
       simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] at ht
@@ -284,7 +288,7 @@ theorem expr_zieleBeschraenkt (slot : Nat) (tree : Expr scope type) :
     (fun _ t => ∀ slot, schnittZieleBeschraenkt (itemCode slot t).code)
     (fun _ _ t => ∀ slot, schnittZieleBeschraenkt (labeledCode slot t).code)
     (fun _ t => ∀ slot, schnittZieleBeschraenkt (caseCode slot t).code)
-    ?lit ?binary ?trueLit ?falseLit ?variable ?negativeLit ?neg ?not ?div ?compare ?logic
+    ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue
