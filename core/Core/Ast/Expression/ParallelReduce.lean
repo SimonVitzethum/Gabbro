@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Parallel/Reduce.lean
+  File:      Core/Ast/Expression/ParallelReduce.lean
   Subject:   The `reduce(op)` form: an associativity clause decides whether the fold is independent
              of arrival order. With an associative and commutative operator the fold is a mover and
              the reduction result is the same on every interleaving; with an associative operator
@@ -10,7 +10,7 @@ module
 
 public import Mathlib.Data.List.Perm.Basic
 public import Mathlib.Logic.OpClass
-public import Core.Ast.Parallel.Meaning
+public import Core.Ast.Expression.ParallelMeaning
 
 @[expose] public section
 
@@ -107,7 +107,8 @@ theorem reduceRefusal : ReduceRefusalAussage := by
   intro facts hclause
   have notSafe : ¬ parallelBlockSafe facts := by
     intro safe
-    simp [parallelBlockSafe, hclause] at safe
+    simp only [parallelBlockSafe, hclause, ReduceClause.assoc, reduceCtorEq, and_false] at safe
+    exact safe
   exact ⟨ParallelDecision.refused notSafe, rfl⟩
 
 end Gabbro.Core.Ast.Parallel

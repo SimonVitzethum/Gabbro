@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Parallel/Syntax.lean
+  File:      Core/Ast/Expression/ParallelSyntax.lean
   Subject:   Syntax and checker decision for the deterministic parallel block forms (M6F, B35):
              `parallel for i in a..b { ... }`, `parallel { ... } and { ... }` and `reduce(op)`.
 
