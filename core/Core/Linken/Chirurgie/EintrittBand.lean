@@ -75,7 +75,7 @@ theorem code_imBand (plan : Bauplan) (p : Nat)
 
 /-- A slot inside a known module band belongs to that module. This is the band-indexed form of slot
     localization; it keeps the module fixed by the guard use. -/
-theorem code_im_band (ms : List Modul) (acc : Fragment) (o m : Nat × Modul) :
+theorem code_im_band (ms : List Modul) (acc : Fragment) (o : Nat × Modul) :
     o ∈ modulBaender ms acc.code.length →
     ∀ p b, o.1 ≤ p → p < o.1 + o.2.fragment.code.length →
       ((bindefragmente ms).foldl Fragment.anhaengen acc).code[p]? = some b →
