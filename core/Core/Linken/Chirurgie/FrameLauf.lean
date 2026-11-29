@@ -182,7 +182,9 @@ theorem frameTargetsAreEntries_lauf (plan : Bauplan) (frag : Fragment)
           simpa only [Befehl.nach, Function.update_self] using
             frameTargetsAreEntries_nach_auswerten (verknuepfteFragmente plan).code
               (ρ.zeit.zustand j) c0 b hi (ih c0)
-        · simpa only [Befehl.nach, Function.update_of_ne (fun h => hcc h.symm)] using ih c
+        · simp only [Befehl.nach]
+          rw [Function.update_of_ne (fun h => hcc h.symm)]
+          exact ih c
       | antwort _ astep =>
         obtain ⟨_, _, _, hnext⟩ := astep
         rw [hnext]
@@ -197,6 +199,6 @@ theorem frameTargetsAreEntries_lauf (plan : Bauplan) (frag : Fragment)
       | absturz crash =>
         have hspur := crash.genau.1
         rw [hspur] at crash
-        exact frameTargetsAreEntries_nach_absturz plan (verknuepfteFragmente plan) ρ j crash
+        exact frameTargetsAreEntries_nach_absturz plan (verknuepfteFragmente plan) ρ j crash c
 
 end Gabbro.Core.Linken
