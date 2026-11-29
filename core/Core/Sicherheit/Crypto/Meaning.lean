@@ -54,7 +54,7 @@ def CtEqDataAussage : Prop :=
 theorem ctEqData : CtEqDataAussage := by
   intro e h cell hcell
   cases hc : e.state.cells e.compared with
-  | none => simp only [hc] at hcell
+  | none => cases hcell
   | some c =>
       simp only [hc] at hcell
       cases hcell
@@ -105,7 +105,7 @@ theorem hygienicSingle (init : Ref.State) (st : Ref.Step)
   | zero =>
       simp only [List.getElem?_cons_zero] at hk
       cases hk
-      simpa only [State.after] using h
+      simpa only [State.after, List.take] using h
   | succ k =>
       simp only [List.getElem?_cons_succ, List.getElem?_nil] at hk
       cases hk
