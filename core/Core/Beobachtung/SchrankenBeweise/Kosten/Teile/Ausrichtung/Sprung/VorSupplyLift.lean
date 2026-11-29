@@ -36,7 +36,7 @@ theorem UnterProfil.append {rowsL rowsR : KostenRestProfil} {tail : KostenRestZe
 theorem vorSupplySuffixPlain_vor (code : List Befehl) (tail : KostenRestZeile)
     (extra pc : Nat) (counts : Nat → Option Nat) (suffix : KostenRestProfil)
     (innen : Vorziel.VorZielInnen code)
-    (unter : UnterProfil suffix tail counts) :
+    (unter : UnterProfil suffix tail counts) (seamRow : ∃ row, suffix[0]? = some row) :
     VorSupplySuffixPlain code ((tail.zahle extra).vor code.length) suffix pc counts := by
   unfold VorSupplySuffixPlain
   refine ⟨KostenRestZeile.laengeVor _ _, ?_⟩
@@ -61,20 +61,19 @@ theorem vorSupplySuffixPlain_vor (code : List Befehl) (tail : KostenRestZeile)
   · have zEq : z = code.length := by omega
     subst z
     have atSeam : (((tail.zahle extra).vor code.length ++ suffix)[code.length]?) = suffix[0]? := by
-      rw [List.getElem?_append_right (by rw [KostenRestZeile.laengeVor]), Nat.sub_self]
-    rw [atSeam]
-    cases htail : suffix[0]? with
-    | none => simp only [Option.map_none, reduceCtorEq]
-    | some tailRow =>
-        simp only [Option.map_some, Option.some.injEq]
-        have bound := unter 0 tailRow htail
-        refine ⟨tailRow, rfl, ?_⟩
-        have srcBound : tail.wert counts + 1 ≤
-            ((tail.zahle extra).zahle (code.length - i)).wert counts := by
-          rw [KostenRestZeile.wertZahle, KostenRestZeile.wertZahle]
-          have positive : 1 ≤ code.length - i := Nat.succ_le_iff.mpr (Nat.sub_pos_of_lt iBelow)
-          omega
-        omega
+      rw [List.getElem?_append_right (by rw [KostenRestZeile.laengeVor])]
+      rw [KostenRestZeile.laengeVor, Nat.sub_self]
+    obtain ⟨tailRow, htail⟩ := seamRow
+    rw [atSeam, htail]
+    simp only [Option.some.injEq]
+    have bound := unter 0 tailRow htail
+    refine ⟨tailRow, rfl, ?_⟩
+    have srcBound : tail.wert counts + 1 ≤
+        ((tail.zahle extra).zahle (code.length - i)).wert counts := by
+      rw [KostenRestZeile.wertZahle, KostenRestZeile.wertZahle]
+      have positive : 1 ≤ code.length - i := Nat.succ_le_iff.mpr (Nat.sub_pos_of_lt iBelow)
+      omega
+    omega
 
 /-- Every straight-line statement profile is a countdown band, so it supplies
     its own forward edges and hands boundary crossings to the suffix. -/
@@ -82,7 +81,8 @@ theorem stmtRestProfil_supply_leaf (oracle : Identifier → Nat → Option Nat)
     (tree : Stmt result before after) (pc : Nat) (tail : KostenRestZeile)
     {rows : KostenRestProfil} (profile : stmtRestProfil oracle pc tail tree = some rows)
     (suffix : KostenRestProfil) (counts : Nat → Option Nat)
-    (unter : UnterProfil suffix tail counts) (leaf : IstBlattStmt tree) :
+    (unter : UnterProfil suffix tail counts) (seamRow : ∃ row, suffix[0]? = some row)
+    (leaf : IstBlattStmt tree) :
     VorSupplySuffixPlain (stmt tree).code rows suffix pc counts := by
   cases tree <;> simp only [IstBlattStmt] at leaf
   all_goals try exact False.elim leaf
@@ -91,6 +91,6 @@ theorem stmtRestProfil_supply_leaf (oracle : Identifier → Nat → Option Nat)
     obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     exact vorSupplySuffixPlain_vor (stmt _).code tail (cost - (stmt _).code.length)
-      pc counts suffix (Vorziel.stmtVorZielInnen _) unter
+      pc counts suffix (Vorziel.stmtVorZielInnen _) unter seamRow
 
 end Gabbro.Core.Beobachtung
