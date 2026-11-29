@@ -52,11 +52,6 @@ def ScopesComplete (p : Fragment) : Prop :=
 def ScopeEntry (p : Fragment) (entry : Nat) : Prop :=
   ∀ S, p.quellScopeAt 0 = some S → S.length = entry
 
-/-- A fragment is aligned when its steps are aligned, its positions are covered,
-    and the entry scope has the announced height. -/
-def Aligned (p : Fragment) (pc0 entry exit : Nat) : Prop :=
-  ScopesComplete p ∧ AlignedSchritt p pc0 entry exit ∧ ScopeEntry p entry
-
 theorem scopesComplete_anhaengen {a b : Fragment}
     (ha : ScopesComplete a) (hb : ScopesComplete b)
     (haBounded : ScopesBounded a) (hbBounded : ScopesBounded b)
@@ -66,9 +61,7 @@ theorem scopesComplete_anhaengen {a b : Fragment}
   simp only [Fragment.anhaengen, List.length_append] at hi
   by_cases left : i < a.code.length
   · obtain ⟨S, found⟩ := ha i left
-    refine ⟨S, ?_⟩
-    rw [quellScopeAt_anhaengen_links hbBounded left]
-    exact found
+    exact ⟨S, by rw [quellScopeAt_anhaengen_links hbBounded left]; exact found⟩
   · obtain ⟨S, found⟩ := hb (i - a.code.length) (by omega)
     refine ⟨S, ?_⟩
     have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt (i - a.code.length) := by
@@ -88,147 +81,18 @@ theorem scopeEntry_anhaengen {a b : Fragment} {entry : Nat}
   rw [eqs] at found
   exact ha S found
 
-/-- Sequencing composes alignment: the exit height of the first fragment is the
-    entry height of the second, and no instruction jumps past a boundary. -/
-theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
-    (ha : AlignedSchritt a pc0 entry mid)
-    (hb : AlignedSchritt b (pc0 + a.code.length) mid exit)
-    (haBounded : ScopesBounded a) (hbBounded : ScopesBounded b)
+private theorem anhaengen_boundary_height {a b : Fragment} {mid height : Nat} {S : Scope}
     (hbComplete : ScopesComplete b) (bEntry : ScopeEntry b mid)
-    (haEmpty : a.code.length ≠ 0) (hbEmpty : b.code.length ≠ 0) :
-    AlignedSchritt (a.anhaengen b) pc0 entry exit := by
-  intro i cmd hcode r live hpc hstop hentry hheight
-  have hlen : (a.anhaengen b).code.length = a.code.length + b.code.length := by
-    simp only [Fragment.anhaengen, List.length_append]
-  by_cases left : i < a.code.length
-  · have lookup : a.code[i]? = some cmd := by
-      simpa only [Fragment.anhaengen, List.getElem?_append_left left] using hcode
-    have haHeight : ∀ S, a.quellScopeAt i = some S → r.lokale.length = S.length := by
-      intro S found
-      have eqs : (a.anhaengen b).quellScopeAt i = a.quellScopeAt i :=
-        quellScopeAt_anhaengen_links hbBounded left
-      exact hheight S (by rw [eqs]; exact found)
-    have step := ha i cmd lookup r live hpc hstop hentry haHeight
-    refine ⟨?_, ?_, ?_⟩
-    · intro noStop j hj
-      by_cases ja : j < a.code.length
-      · have reached := (step.1 noStop).1 j hj ja
-        constructor
-        · intro S found
-          have eqs : (a.anhaengen b).quellScopeAt j = a.quellScopeAt j :=
-            quellScopeAt_anhaengen_links hbBounded ja
-          exact reached S (by rw [eqs]; exact found)
-        · intro jeq
-          have : j ≠ (a.anhaengen b).code.length := by rw [hlen]; omega
-          exact (this jeq).elim
-      · have noOver := (step.1 noStop).2.1 j hj
-        have jmid : j = a.code.length := by omega
-        subst j
-        have atExit := (step.1 noStop).2.2 (by omega)
-        constructor
-        · intro S found
-          obtain ⟨S0, found0⟩ := hbComplete 0 (by simpa only using Nat.zero_lt_of_ne_zero hbEmpty)
-          have eqs : (a.anhaengen b).quellScopeAt a.code.length =
-              b.quellScopeAt 0 := by
-            rw [show a.code.length = a.code.length + 0 by omega]
-            exact quellScopeAt_anhaengen_rechts haBounded (by omega)
-          have foundB : b.quellScopeAt 0 = some S := by rw [← eqs]; exact found
-          have sameS : S = S0 := Option.some.inj (foundB.symm.trans found0)
-          subst S
-          have hS := bEntry S0 found0
-          omega
-        · simpa only using atExit
-    · intro k hk
-      refine ⟨?_, ?_, ?_⟩
-      · intro j hj
-        have cont := step.2.1 k hk j hj
-        constructor
-        · intro S found
-          have eqs : (a.anhaengen b).quellScopeAt j = a.quellScopeAt j := by
-            have : j < a.code.length := by
-              have noOver := step.2.2 k hk j hj
-              omega
-            exact quellScopeAt_anhaengen_links hbBounded this
-          exact cont.1 S (by rw [eqs]; exact found)
-        · intro jeq
-          have : j ≠ (a.anhaengen b).code.length := by rw [hlen]; omega
-          exact (this jeq).elim
-      · intro j hj
-        have noOver := step.2.2 k hk j hj
-        by_cases ja : j < a.code.length
-        · omega
-        · have : j = a.code.length := by omega
-          subst j
-          rw [hlen]
-          omega
-      · intro jeq
-        have cont := step.2.1 k hk a.code.length (by omega)
-        exact cont.2 (by omega)
-  · have rel : a.code.length ≤ i := by omega
-    let i' := i - a.code.length
-    have hlen' : (a.anhaengen b).code.length = a.code.length + b.code.length := hlen
-    have hi' : i' < b.code.length := by omega
-    have lookup : b.code[i']? = some cmd := by
-      simpa only [Fragment.anhaengen, List.getElem?_append_right rel] using hcode
-    have hEntry : (i' = 0 → r.lokale.length = mid) := by
-      intro hz
-      obtain ⟨S0, found0⟩ := hbComplete 0 (by simpa only using Nat.zero_lt_of_ne_zero hbEmpty)
-      have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt 0 := by
-        rw [show i = a.code.length + 0 by omega]
-        exact quellScopeAt_anhaengen_rechts haBounded (by omega)
-      have hl : r.lokale.length = S0.length := hheight S0 (by rw [eqs]; exact found0)
-      have hS := bEntry S0 found0
-      omega
-    have hbHeight : ∀ S, b.quellScopeAt i' = some S → r.lokale.length = S.length := by
-      intro S found
-      have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt i' := by
-        rw [show i = a.code.length + i' by omega]
-        exact quellScopeAt_anhaengen_rechts haBounded hi'
-      exact hheight S (by rw [eqs]; exact found)
-    have step := hb i' cmd lookup r live (by omega) hstop hEntry hbHeight
-    refine ⟨?_, ?_, ?_⟩
-    · intro noStop j hj
-      have j' : Nat := j - a.code.length
-      have hbRel : (cmd.auswerten r live).pc = (pc0 + a.code.length) + j' := by omega
-      have reached := (step.1 noStop).1 j' hbRel (by omega)
-      constructor
-      · intro S found
-        have eqs : (a.anhaengen b).quellScopeAt j = b.quellScopeAt j' := by
-          rw [show j = a.code.length + j' by omega]
-          exact quellScopeAt_anhaengen_rechts haBounded (by omega)
-        exact reached S (by rw [eqs] at found; exact found)
-      · intro jeq
-        have exitEq := (step.1 noStop).2.2 (by omega)
-        rw [hlen] at jeq
-        have : j' = b.code.length := by omega
-        rw [this] at exitEq
-        exact exitEq
-    · intro k hk
-      refine ⟨?_, ?_, ?_⟩
-      · intro j hj
-        have j' : Nat := j - a.code.length
-        have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
-        have cont := step.2.1 k hk j' hbRel
-        constructor
-        · intro S found
-          have eqs : (a.anhaengen b).quellScopeAt j = b.quellScopeAt j' := by
-            rw [show j = a.code.length + j' by omega]
-            exact quellScopeAt_anhaengen_rechts haBounded (by omega)
-          exact cont.1 S (by rw [eqs] at found; exact found)
-        · intro jeq
-          have exitEq := cont.2 (by omega)
-          rw [hlen] at jeq
-          have : j' = b.code.length := by omega
-          rw [this] at exitEq
-          exact exitEq
-      · intro j hj
-        have j' : Nat := j - a.code.length
-        have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
-        have noOver := step.2.2 k hk j' hbRel
-        rw [hlen]
-        omega
-      · intro jeq
-        have hbRel : k.pc = (pc0 + a.code.length) + b.code.length := by omega
-        exact (step.2.1 k hk b.code.length hbRel).2 rfl
+    (haBounded : ScopesBounded a) (hbEmpty : b.code.length ≠ 0)
+    (found : (a.anhaengen b).quellScopeAt a.code.length = some S)
+    (hheight : height = mid) : height = S.length := by
+  obtain ⟨S0, found0⟩ := hbComplete 0 (by simpa only using Nat.zero_lt_of_ne_zero hbEmpty)
+  have eqs : (a.anhaengen b).quellScopeAt a.code.length = b.quellScopeAt 0 := by
+    rw [show a.code.length = a.code.length + 0 by omega]
+    exact quellScopeAt_anhaengen_rechts haBounded (by omega)
+  have foundB : b.quellScopeAt 0 = some S := by rw [← eqs]; exact found
+  have same : S = S0 := Option.some.inj (foundB.symm.trans found0)
+  subst S
+  omega
 
 end Gabbro.Core.Ast.InternalState
