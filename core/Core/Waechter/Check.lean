@@ -174,7 +174,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.newIoSpace, `Gabbro.Core.Ast.LowLevel.newIoSpaceEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.ioGroupOf, `Gabbro.Core.Ast.LowLevel.ioGroupOfEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.attachIoGroup, `Gabbro.Core.Ast.LowLevel.attachIoGroupEntry),
-    (`Gabbro.Core.Ast.LowLevel.MemTree.dmaFaultEntry, `Gabbro.Core.Ast.LowLevel.dmaFaultEntryEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.MemTree.dmaFaultEntry, `Gabbro.Core.Ast.LowLevel.dmaFaultEntryEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.deviceAt, `Gabbro.Core.Ast.LowLevel.deviceAtEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.ExecTree, `Gabbro.Core.Ast.LowLevel.schemaExec, #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stateDecl, `Gabbro.Core.Ast.LowLevel.stateDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.jump, `Gabbro.Core.Ast.LowLevel.jumpEntry),

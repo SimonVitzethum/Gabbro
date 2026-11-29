@@ -104,7 +104,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SGerTeil.bank", "Bank", "Decl (device/register)", .sofort, "A register bank with its written range."⟩,
     ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
     ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
-    ⟨"low.L2.2", "2", "Device / DeviceSyntax", .sofort, "device at a computed address in the held device space as a layout"⟩,
     ⟨"low.L2.4", "4", "Device / DeviceSyntax", .sofort, "lend a region to a device, dma values and dma_addr fields (the lend constructor exists without dma values)"⟩,
     ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
     ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,

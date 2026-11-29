@@ -6,6 +6,7 @@ public import Core.Ast.LowLevel.Iommu.Space
 public import Core.Ast.LowLevel.Iommu.Discovery
 public import Core.Ast.LowLevel.Iommu.Attachment
 public import Core.Ast.LowLevel.Iommu.Fault
+public import Core.Ast.LowLevel.Mem.DeviceAt.DeviceSpace
 
 @[expose] public section
 
@@ -47,6 +48,7 @@ inductive MemInstruction where
   | finishDmaFault (core vector : Nat) (id : Nat × Nat)
   /-- `r.at(a, n) else outside`: the number only chooses the place inside the held region. -/
   | selectRegion (slot address length handler : Nat)
+  | deviceAt (slot address length : Nat) (layout : Identifier) (handler : Nat)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -94,6 +96,12 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
     let n ← scope.slotWert length
     let handler ← scope.ioHandler outside
     pure (.selectRegion slot a n handler)
+  | .deviceAt space address length layout handler => do
+    let slot ← scope.slotRegion space
+    let a ← scope.slotWert address
+    let n ← scope.slotWert length
+    let outside ← scope.ioHandler handler
+    pure (.deviceAt slot a n layout outside)
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -332,6 +340,8 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
       if b ≤ a ∧ a + n ≤ region.extent.bis then
         some (frame.selectSpan slot region a n)
       else some { frame with result := some (.outside handler) }
+  | .deviceAt slot a n layout handler =>
+    evaluateDeviceAt target s c slot a n layout handler
 
 theorem MemInstruction.enterDmaFault_frame {target s c core vector id body fault next}
     (evaluated : (MemInstruction.enterDmaFault core vector id body fault).evaluate target s c = some next) :
