@@ -24,7 +24,8 @@ theorem rufArgumente_laenge (frame : Rahmen) (slot : Nat)
       cases targets with
       | nil =>
           simp only [Rahmen.rufArgumente, Option.some.injEq] at h
-          exact h
+          cases h
+          rfl
       | cons target rest =>
           simp only [Rahmen.rufArgumente] at h
           cases h
@@ -40,14 +41,19 @@ theorem rufArgumente_laenge (frame : Rahmen) (slot : Nat)
           · rename_i fits
             cases hvalue : (frame.temp slot).bind (wertIn target) with
             | none =>
-                simp only [hvalue, Option.bind_eq_bind, Option.bind_none] at h
+                simp only [hvalue] at h
                 cases h
             | some value =>
-                simp only [hvalue, Option.bind_eq_bind, Option.bind_some] at h
-                cases h
-                rename_i hnext
-                have got := ih (slot := slot + 1) (targets := targets) hnext
-                simp only [got]
+                simp only [hvalue] at h
+                cases hrec : frame.rufArgumente (slot + 1) rest targets with
+                | none =>
+                    simp only [hrec] at h
+                    cases h
+                | some args' =>
+                    simp only [hrec, Option.some.injEq] at h
+                    subst args
+                    have got := ih (slot := slot + 1) (targets := targets) hrec
+                    simp only [List.length_cons, got]
 
 /-- The declared function scope is the written parameters above the declaration
     scope, in reverse parameter order. -/
