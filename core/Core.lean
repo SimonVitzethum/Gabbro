@@ -27,6 +27,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.AufrufEbenen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restherkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenEinrichtung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.SchleifenHerkunft
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
@@ -46,8 +47,11 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Funktio
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Rueckschritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Einzelschritte
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.LinearOhneSchaetzung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.ZuweisungOhneSchaetzung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestSchritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenTestRest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenStartWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.SchleifenTestWiderlegung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Monotonie
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.Restzeile
@@ -56,8 +60,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.KeineRue
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestprofilePositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEintritt
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.MassEinrichtung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.MassEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversorgung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
