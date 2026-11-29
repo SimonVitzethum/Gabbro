@@ -14,7 +14,7 @@ variable {D : Deklaration}
 
 /-! ## The owner ledger as a ghost function of the run
 
-    The lead decision (C09): no positional field is added to `RufMaschineG`
+    By design (C09): no positional field is added to `RufMaschineG`
     (it would break ~170 literals). The ledger is a GHOST FUNCTION OF THE
     RUN: a fold over the recorded call-log events of the threads named by the
     caller (in practice the threads of `M.lauf`), read off `RufMaschineG`

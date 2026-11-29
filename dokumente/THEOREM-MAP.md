@@ -6060,7 +6060,7 @@ On `c15-uses` (`449dfc4da`, `45c111c1b`, `f3bc0e686`); model extension, `Spec.le
 
 ## 134. C15: required-narrow overflow and the generated use bodies (2026-11-03)
 
-On `c15-uses` (`0dfcd6009`, `7d036940a`, `a1e1ff839`, `bf18b55fa`); model extension, `Spec.lean` untouched, `gabbro_ziel` unchanged. Lead decisions: an overflowing merge stops with `Logik.kapazitaet` (no silent drop, no neutral restart); shadowing an accumulator name stays refused (`uAkkuKeinSchatten`, `akkuSchatten_abgelehnt`); the checker/link Bools default the query list to `[]` (`Akzeptiert.aqs`, `Verbund.qs`: an unbound query is refused, never accepted).
+On `c15-uses` (`0dfcd6009`, `7d036940a`, `a1e1ff839`, `bf18b55fa`); model extension, `Spec.lean` untouched, `gabbro_ziel` unchanged. Rules: an overflowing merge stops with `Logik.kapazitaet` (no silent drop, no neutral restart); shadowing an accumulator name stays refused (`uAkkuKeinSchatten`, `akkuSchatten_abgelehnt`); the checker/link Bools default the query list to `[]` (`Akzeptiert.aqs`, `Verbund.qs`: an unbound query is refused, never accepted).
 
 `SAnw.trimReq` (`grammatik/Grammatik/Parser/Stmt/Anweisung/Kopf.lean`, generated only, no source syntax; the printer emits a form the parser refuses) elaborates to `UStmt.narrowReqBeg` (`grammatik/Grammatik/Parser/Elab/Uebersetze/Teil/Teil10.lean`) and lowers to `Block/Endblock.narrowRequired` in the sequence, end-block and fueled lowerers (`grammatik/Grammatik/Parser/Elab/UebersetzeAllg3/{Seq,Ende,Rest1}.lean`); the block reader and the 104 lowering refuse the marker like `narrowBeg`. Carried through equality, printing, kind words, name resolution, call/binder scans, const substitution, the census, the export gate and the accumulator mention scan/expansion.
 
@@ -8455,7 +8455,7 @@ elaborated source fragments are frame-only (`fragment_rein`), the access instruc
 
 ## 222. Threads: start, join, switch, core start, as instructions with effect classes (MK-07, 2026-11-25)
 
-The machine got exact thread creation (owner decision D-3): `Zustand.naechsterFaden` (the next free thread number, framed: a form
+The machine has exact thread creation: `Zustand.naechsterFaden` (the next free thread number, framed: a form
 never moves it) and four protocol actions `Aktion.starte`, `.verbinde kind`, `.beende`, `.wechsle kern kind`
 (`FuehrtAus`, `Maschine/Schritte.lean`). A start makes the RESTING thread with the next number run and advances the counter, so no
 number is used twice; a join runs only for a context that has ended; a switch (and a core start, the switch to an idle core) runs
