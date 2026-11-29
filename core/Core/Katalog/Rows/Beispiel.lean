@@ -14,7 +14,7 @@ def AcceleratorRow.beispiel : AcceleratorRow :=
     dispatchLayout := 1
     completion := { timeoutCycles := 100, onTimeout := .hung }
     recovery := { reset := true, quarantine := true }
-    memories := [.global, .shared, .private]
+    memories := [.global, .shared, .perLane]
     units := [.mma [.f16, .bf16], .rayIntersect, .rayTraverse, .textureSample] }
 
 /-- Satisfiability: a concrete accelerator row meets every well-formedness

@@ -9,7 +9,7 @@ namespace Gabbro.Core.Katalog
 inductive AccelSpaceClass where
   | global
   | shared
-  | private
+  | perLane
   deriving DecidableEq, Repr
 
 /-- Element formats a matrix unit may offer. The format is a vendor-neutral
