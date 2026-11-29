@@ -273,5 +273,11 @@ theorem erhaelt_bindToken (target : ZielDaten) (name : Identifier) (s : MemState
     | virtUnsupported => simp only [hres] at h <;> cases h
     | vcpu _ _ => simp only [hres] at h <;> cases h
     | vmExit _ => simp only [hres] at h <;> cases h
+    | ioSpace _ => simp only [hres] at h <;> cases h
+    | ioGroup _ => simp only [hres] at h <;> cases h
+    | ioNotIsolated _ => simp only [hres] at h <;> cases h
+    | ioAttached _ _ => simp only [hres] at h <;> cases h
+    | ioFaultDeclared _ => simp only [hres] at h <;> cases h
+    | ioFault _ => simp only [hres] at h <;> cases h
 
 end Gabbro.Core.Ast.LowLevel

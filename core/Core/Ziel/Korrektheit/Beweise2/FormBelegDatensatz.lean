@@ -242,9 +242,10 @@ theorem datensatzUnit_guarded (f : DatensatzForm) :
 /-- A fragment with empty clauses, frame-only code and a passing guard analysis yields an accepted unit. -/
 private theorem datensatzAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false) :
+    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false)
+    (namen : p.funktionsnamen.Nodup) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein offen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
+  refine ⟨p.lokal_rahmen P rein offen namen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -258,8 +259,9 @@ theorem datensatzUnit_akzeptiert (f : DatensatzForm) (P : Plattform) :
     Annahme.Akzeptiert (einheitVon P (datensatzUnit f)) := by
   let p := fragment Ast.Category.unit (datensatzUnit f)
   change Annahme.Akzeptiert (p.einheit P)
-  refine datensatzAkzeptiert p P rfl (datensatzUnit_rein f) (datensatzUnit_guarded f) ?_
-  cases f <;> rfl
+  refine datensatzAkzeptiert p P rfl (datensatzUnit_rein f) (datensatzUnit_guarded f) ?_ ?_
+  · cases f <;> rfl
+  · cases f <;> first | exact List.nodup_nil | exact List.nodup_singleton _
 
 /-- The concrete source acceptance `R₀` binds agrees with the elaborated acceptance on every witness. -/
 theorem datensatzUnit_quellAkzeptiert (f : DatensatzForm) (P : Plattform) :
