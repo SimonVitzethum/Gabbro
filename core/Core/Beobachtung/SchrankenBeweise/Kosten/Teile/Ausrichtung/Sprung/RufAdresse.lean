@@ -83,7 +83,7 @@ private theorem funktionsname_nodup_position (code : List Befehl)
 
 /-- A header emitted for the kernel found by the estimator carries that
     kernel's name and is followed immediately by its measure prologue. -/
-private theorem findeKern_prologMitKopf_body {before after : Scope}
+theorem findeKern_prologMitKopf_body {before after : Scope}
     {source : UnitBody before after} {name : Identifier} {kern : FunktionsKern}
     (found : findeKern source name = some kern) :
     ∃ (pre post : List Befehl) (header : Befehl),
