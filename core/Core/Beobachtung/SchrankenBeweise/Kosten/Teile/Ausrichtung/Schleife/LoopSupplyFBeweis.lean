@@ -131,7 +131,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         headCode, bodyCode, layout, init, cond, jump, List.append_assoc] using total
 
   | .forRange nameVar ordinary lower upper _ overflow body => by
-      rename_i low lowHi high highLo
+      rename_i loA loB hiA hiB hstat
       simp only [stmtRestProfil] at profile
       obtain ⟨bodyCost, estimate, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨bodyRows, computed, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -139,7 +139,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       let init := (expr 0 lower).code.length + (expr 1 upper).code.length + 1
       let layout := schleifenRestZeilen tail (pc + init) init 0 bodyCost 1 (forSchranke lower upper)
       let jump := (bracedBlock body).code.length + 1
-      let index := (rangeBinding nameVar low✝ high).type
+      let index := (rangeBinding nameVar loA hiB).type
       let forAnfangInst := Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
         (BracedBlock.rangeUses nameVar body).1
         ((BracedBlock.rangeUses nameVar body).2 && overflow.isNone)
