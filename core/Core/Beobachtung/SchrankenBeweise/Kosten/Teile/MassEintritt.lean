@@ -111,9 +111,8 @@ theorem kostenMassQuellpraefix_vonEintritt {P : Plattform} {u : UnitMitSchranken
   simpa only [List.length_append] using position
 
 /-- Every supplied dynamic entry witness closes the pinned mass-installation
-    obligation, provided the static uniqueness premise is supplied as well. -/
+    obligation; local acceptance already discharges the static lookup premise. -/
 theorem kostenMassEinrichtung_ausEintritt
-    (names : ∀ u : UnitMitSchranken, ((alleFunktionen u.baum.2).map Subtype.val).Nodup)
     (eintritt : ∀ (P : Plattform) (u : UnitMitSchranken),
       Akzeptiert (einheitMitSchranken P u) →
       ∀ {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
@@ -127,7 +126,7 @@ theorem kostenMassEinrichtung_ausEintritt
       KostenMassEintrittAussage ρ t c s (name := name) (kern := kern) (m := m)
         (pre := pre) (post := post)) :
     KostenMassEinrichtungAussage := by
-  apply kostenMassEinrichtung_ausTeilen names
+  apply kostenMassEinrichtung_ausTeilen
   intro P u accepted h ρ run t s c cut name kern m pre post found declared code position
   exact kostenMassQuellpraefix_vonEintritt cut code position
     (eintritt P u accepted run t s c cut found declared code position)
