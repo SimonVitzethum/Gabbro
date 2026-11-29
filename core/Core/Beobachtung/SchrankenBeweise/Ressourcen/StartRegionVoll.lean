@@ -34,8 +34,8 @@ theorem startAblehnung (p : Fragment) (P : Plattform) (grenzen : Schrankendaten 
     have start : (h.lade Ast.Semantik.bild).starts 0 = some 0 := lader_start zeile 0
     have byte : (h.lade Ast.Semantik.bild).bytes 0 = some 0 := (zeile.2.1 0 0 rfl).2
     unfold Ast.Semantik.ladeStartbuchung
-    rw [if_pos ⟨start, byte⟩]
-    simp only [startRegionVoll, Option.any, decide_eq_true voll, ite_true]
+    rw [if_pos ⟨start, byte⟩, voll]
+    rfl
   · rw [p.laden_ideal P grenzen hardware zul, ideal]
     rfl
   · rintro ⟨η, lauf, startEq⟩
