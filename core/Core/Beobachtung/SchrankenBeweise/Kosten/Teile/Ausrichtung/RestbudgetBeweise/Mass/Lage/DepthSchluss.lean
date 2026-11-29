@@ -128,9 +128,15 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
         have nodupRest : (alleFunktionen rest).Nodup := nd.of_cons
         have fnNotName : fn.val ≠ name.val := by
           intro same
-          have nmem : name ∈ alleFunktionen rest := name_mem_alleFunktionen rest tail
-          have fnEq : fn = name := Subtype.ext same
-          exact nd.notMem (by simpa only [fnEq] using nmem)
+          obtain ⟨kernTail, foundTail⟩ := name_mem_alleFunktionen rest tail
+          exact False.elim (by
+            have nmemVals : name.val ∈ (alleFunktionen rest).map Subtype.val := by
+              exact List.mem_map_of_mem Subtype.val kernTail
+            have fnVals : fn.val ∈ (alleFunktionen rest).map Subtype.val := by
+              simpa only [same] using nmemVals
+            have nodupVals : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+              simpa only [alleFunktionen, List.map_cons] using nodup
+            exact nodupVals.notMem fnVals)
         simp only [findeKern, beq_eq_false_iff_ne.mpr fnNotName, if_false]
         exact ih ((List.nodup_map_iff (fun a b h => Subtype.ext h)).mpr nodupRest) tail
     | _ =>
