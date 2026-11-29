@@ -102,7 +102,8 @@ theorem iommu_zugriffGebucht {k hw cut offer read}
         | zero =>
           simp only [List.singleton_append, List.getElem?_cons_zero] at atIndex
           cases atIndex
-          refine ⟨rfl, Or.inr ⟨_, _, _, label, ?_, access.2, rfl⟩⟩
+          refine ⟨rfl, Or.inr ⟨offer.unit, pending.translation.binding.group.id, bus.visible.owner,
+            label, ?_, access.2, rfl⟩⟩
           rw [events]
           exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
         | succ i =>
