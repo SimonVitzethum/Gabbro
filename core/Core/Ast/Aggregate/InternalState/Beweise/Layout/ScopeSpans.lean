@@ -1,0 +1,112 @@
+/-
+  File:      core/Core/Ast/Aggregate/InternalState/Beweise/Layout/ScopeSpans.lean
+  Subject:   Composition lemmas for the typed source scopes emitted by elaboration:
+             spans stay inside their fragment, an appended fragment wins at its own
+             positions, and an enclosing scope is the fallback of its inner scopes.
+-/
+module
+
+public import Core.Ast.Semantik.Elaborierung
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.InternalState
+
+open Semantik Maschine Katalog
+
+/-- Every emitted span ends inside the fragment's instruction range. -/
+def ScopesBounded (p : Fragment) : Prop :=
+  ∀ row ∈ p.quellScopes, row.2.1 ≤ p.code.length
+
+theorem scopesBounded_leer : ScopesBounded Fragment.leer := by
+  intro row member
+  cases member
+
+theorem scopesBounded_einzel (b : Befehl) : ScopesBounded (Fragment.einzel b) := by
+  intro row member
+  cases member
+
+theorem scopesBounded_anhaengen {a b : Fragment}
+    (ha : ScopesBounded a) (hb : ScopesBounded b) : ScopesBounded (a.anhaengen b) := by
+  intro row member
+  simp only [Fragment.anhaengen, List.mem_append] at member
+  rcases member with member | member
+  · exact ha row member
+  · obtain ⟨inner, innerMember, rfl⟩ := List.mem_map.mp member
+    have bound := hb inner innerMember
+    simp only [List.length_append]
+    omega
+
+theorem scopesBounded_mitScope (p : Fragment) (scope : Scope) (hp : ScopesBounded p) :
+    ScopesBounded (p.mitScope scope) := by
+  intro row member
+  simp only [Fragment.mitScope, List.mem_append] at member
+  rcases member with member | member
+  · exact hp row member
+  · rw [List.mem_singleton.mp member]
+    simp only [Fragment.mitScope_code]
+
+theorem scopesBounded_mitGrenzen (p : Fragment) (before after : Scope) (hp : ScopesBounded p) :
+    ScopesBounded (p.mitGrenzen before after) := by
+  unfold Fragment.mitGrenzen
+  exact scopesBounded_mitScope p before hp
+
+/-- At a position of the right fragment, the appended fragment's innermost scope wins:
+    the left fragment's spans all end before that position. -/
+theorem quellScopeAt_anhaengen_rechts {a b : Fragment} (ha : ScopesBounded a)
+    {i : Nat} (hi : i < b.code.length) :
+    (a.anhaengen b).quellScopeAt (a.code.length + i) = b.quellScopeAt i := by
+  let atRight := fun (row : Nat × Nat × Scope) =>
+    decide (row.1 ≤ a.code.length + i) && decide (a.code.length + i < row.2.1)
+  have leftNone : a.quellScopes.find? atRight = none := by
+    apply List.find?_eq_none.mpr
+    intro row member
+    have bound := ha row member
+    have outside : ¬ a.code.length + i < row.2.1 := by omega
+    simp only [atRight, decide_eq_false outside, Bool.and_false]
+  let shifted := fun (row : Nat × Nat × Scope) =>
+    (a.code.length + row.1, a.code.length + row.2.1, row.2.2)
+  have matches : atRight ∘ shifted = fun (row : Nat × Nat × Scope) =>
+      decide (row.1 ≤ i) && decide (i < row.2.1) := by
+    funext row
+    simp only [Function.comp_apply, atRight, shifted]
+    have opens : a.code.length + row.1 ≤ a.code.length + i ↔ row.1 ≤ i :=
+      Nat.add_le_add_iff_left _ _ _
+    have closes : a.code.length + i < a.code.length + row.2.1 ↔ i < row.2.1 :=
+      Nat.add_lt_add_iff_left _ _ _
+    rw [opens, closes]
+  unfold Fragment.quellScopeAt
+  simp only [Fragment.anhaengen, List.length_append, List.find?_append]
+  change ((a.quellScopes.find? atRight).or
+    ((b.quellScopes.map shifted).find? atRight)).map (fun row => row.2.2) = _
+  rw [leftNone, Option.none_or, List.find?_map, matches]
+  rfl
+
+/-- An enclosing scope is consulted only when no inner scope covers the position. -/
+theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
+    (hi : i < p.code.length) :
+    (p.mitScope scope).quellScopeAt i = (p.quellScopeAt i).or (some scope) := by
+  unfold Fragment.quellScopeAt Fragment.mitScope
+  simp only [List.find?_append]
+  cases found : p.quellScopes.find?
+      (fun row : Nat × Nat × Scope => row.1 ≤ i && i < row.2.1) with
+  | some row => simp [found]
+  | none =>
+      simp only [found, Option.none_or]
+      have cover : (0 ≤ i) && decide (i < p.code.length) = true := by
+        simp only [Nat.zero_le, true_and, decide_eq_true_eq, hi]
+      simp only [cover, if_true]
+
+/-- The enclosing scope covers every instruction of its fragment. -/
+theorem quellScopeAt_mitScope_self {p : Fragment} {scope : Scope} {i : Nat}
+    (hi : i < p.code.length) : (p.mitScope scope).quellScopeAt i = some scope := by
+  rw [quellScopeAt_mitScope hi]
+  cases found : p.quellScopeAt i with
+  | none => rfl
+  | some inner =>
+      simp only [found, Option.some_or]
+
+theorem quellCode_mitScope (p : Fragment) (scope : Scope) :
+    (p.mitScope scope).code = p.code := rfl
+
+end Gabbro.Core.Ast.InternalState
