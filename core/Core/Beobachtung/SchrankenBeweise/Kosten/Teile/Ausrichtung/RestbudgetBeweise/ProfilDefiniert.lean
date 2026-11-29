@@ -197,6 +197,7 @@ theorem tabelle_lookup_isSome_gleich {t₁ t₂ : KostenTabelle}
       (t.find? (fun p : Identifier × Nat => p.1.val == name.val)).isSome =
         ((t.map Prod.fst).find? (fun n : Identifier => n.val == name.val)).isSome := by
     rw [List.find?_map]
+    simp only [Function.comp_apply]
     cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
     | none => simp only [h, Option.map_none, Option.isSome_none]
     | some p => simp only [h, Option.map_some, Option.isSome_some]
