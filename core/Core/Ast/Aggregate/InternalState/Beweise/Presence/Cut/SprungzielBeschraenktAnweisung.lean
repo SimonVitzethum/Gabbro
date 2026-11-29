@@ -219,6 +219,56 @@ theorem szgExprPositiv (slot : Nat) (e : Expr scope type) : 0 < (expr slot e).co
   cases e <;> simp only [expr, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
     List.length_append, List.length_cons, List.length_nil] <;> omega
 
+theorem szgArmsBranches {result scope allowed labels payloads}
+    (tree : VariantArms result scope allowed labels payloads) :
+    ∀ o ∈ (variantArms tree).branches.map Prod.fst, o ≤ (variantArms tree).body.code.length :=
+  match tree with
+  | .done => by
+      simp only [variantArms, List.map_nil]
+      intro o mem
+      cases mem
+  | .nullary _ _ body rest => by
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons, List.map_map,
+        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
+      intro o mem
+      rcases mem with rfl | mem
+      · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+      · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
+        have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        simp only [Function.comp_apply, Prod.fst] at hEq
+        rw [← hEq]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+  | .payload _ _ _ body rest => by
+      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons, List.map_map,
+        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
+      intro o mem
+      rcases mem with rfl | mem
+      · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+      · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
+        have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        simp only [Function.comp_apply, Prod.fst] at hEq
+        rw [← hEq]
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+        omega
+  | .wildcard body _ _ => by
+      simp only [variantArms]
+      intro o mem
+      simp only [List.mem_map] at mem
+      rcases mem with ⟨⟨o', p'⟩, o'mem, ho'⟩
+      have ho : o' = 1 := congrArg Prod.fst (List.eq_of_mem_replicate o'mem)
+      subst o
+      subst o'
+      cases body with
+      | braces b =>
+          simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+            List.length_append, List.length_singleton, Nat.add_zero]
+          omega
+termination_by structural tree
+
+
 theorem szgRelativ {a full : List Befehl} {off : Nat}
     (h : off + a.length ≤ full.length) (ha : schnittZieleBeschraenkt a) :
     ∀ i cmd, a[i]? = some cmd →
@@ -271,55 +321,5 @@ theorem szgDrei {a c : List Befehl} {b : Befehl}
       have iEq : i = a.length + 1 + j := by omega
       rw [iEq]
       exact hc j cmd inC
-
-theorem szgArmsBranches {result scope allowed labels payloads}
-    (tree : VariantArms result scope allowed labels payloads) :
-    ∀ o ∈ (variantArms tree).branches.map Prod.fst, o ≤ (variantArms tree).body.code.length :=
-  match tree with
-  | .done => by
-      simp only [variantArms, List.map_nil]
-      intro o mem
-      cases mem
-  | .nullary _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons, List.map_map,
-        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
-      intro o mem
-      rcases mem with rfl | mem
-      · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-      · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
-        have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
-        simp only [Function.comp_apply, Prod.fst] at hEq
-        rw [← hEq]
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-  | .payload _ _ _ body rest => by
-      simp only [variantArms, MatchCode.prepend, List.map_cons, List.mem_cons, List.map_map,
-        Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code]
-      intro o mem
-      rcases mem with rfl | mem
-      · simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-      · rcases List.mem_map.mp mem with ⟨⟨o0, p0⟩, o0mem, hEq⟩
-        have hle := szgArmsBranches rest o0 (List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
-        simp only [Function.comp_apply, Prod.fst] at hEq
-        rw [← hEq]
-        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-        omega
-  | .wildcard body _ _ => by
-      simp only [variantArms]
-      intro o mem
-      simp only [List.mem_map] at mem
-      rcases mem with ⟨⟨o', p'⟩, o'mem, ho'⟩
-      have ho : o' = 1 := congrArg Prod.fst (List.eq_of_mem_replicate o'mem)
-      subst o
-      subst o'
-      cases body with
-      | braces b =>
-          simp only [bracedBlock, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-            List.length_append, List.length_singleton, Nat.add_zero]
-          omega
-termination_by structural tree
-
 
 end Gabbro.Core.Ast.InternalState
