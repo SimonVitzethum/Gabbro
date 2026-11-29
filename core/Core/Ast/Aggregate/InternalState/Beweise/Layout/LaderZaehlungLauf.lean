@@ -25,32 +25,29 @@ private theorem ausdruckscode_zaehle (code : List Befehl) (hA : Ausdruckscode co
     out.funktion = r.funktion ∧ out.globale.length = r.globale.length ∧
       base ≤ out.pc ∧ out.pc ≤ base + code.length ∧
       zaehleVerlaengert (code.take (out.pc - base)) = zaehleVerlaengert (code.take i) := by
+  subst out
   have hs := hA i b lookup
   rcases hs.2 r with adv | stop
   · rcases adv with ⟨hlt, hroom, heq⟩
-    have houtEq : out = { r with pc := out.pc, temp := out.temp } := by
-      rw [hout]
-      exact heq
-    have hfun : out.funktion = r.funktion := by rw [houtEq]; rfl
-    have hglob : out.globale.length = r.globale.length := by rw [houtEq]; rfl
-    have hbase : base ≤ out.pc := by omega
-    have hroom' : out.pc ≤ base + code.length := by omega
-    have hle : i ≤ out.pc - base := by omega
-    have hcount : zaehleVerlaengert (code.take (out.pc - base)) =
+    have hfun : (b.auswerten r).funktion = r.funktion := by rw [heq]; rfl
+    have hglob : (b.auswerten r).globale.length = r.globale.length := by rw [heq]; rfl
+    have hbase : base ≤ (b.auswerten r).pc := by omega
+    have hroom' : (b.auswerten r).pc ≤ base + code.length := by omega
+    have hle : i ≤ (b.auswerten r).pc - base := by omega
+    have hcount : zaehleVerlaengert (code.take ((b.auswerten r).pc - base)) =
         zaehleVerlaengert (code.take i) := by
       apply zaehleVerlaengert_take_gleich code hle
       intro j hjlo hjhi c hc
       exact hkv j c hc
     exact ⟨hfun, hglob, hbase, hroom', hcount⟩
-  · have houtEq : out = r.halt .ungueltigerWert := by rw [hout]; exact stop
-    have hfun : out.funktion = r.funktion := by rw [houtEq]; rfl
-    have hglob : out.globale.length = r.globale.length := by rw [houtEq]; rfl
-    have hpc : out.pc = base + i := by rw [houtEq, rpc]
-    subst out
-    have hle : i ≤ (base + i) - base := by omega
-    have hcount : zaehleVerlaengert (code.take ((base + i) - base)) =
+  · rw [stop]
+    have hpc : (r.halt Abschluss.ungueltigerWert).pc = base + i := by
+      simp only [Rahmen.halt]
+      exact rpc
+    have hcount : zaehleVerlaengert (code.take ((r.halt Abschluss.ungueltigerWert).pc - base)) =
         zaehleVerlaengert (code.take i) := by
-      rw [show (base + i) - base = i by omega]
+      rw [hpc]
+      rw [show base + i - base = i by omega]
     exact ⟨rfl, rfl, by omega, by omega, hcount⟩
 
 private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
@@ -69,14 +66,14 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
   rw [codeEq] at lookup ⊢
   rcases LaderPcUnit.zerlegung u.2 0 [] [Befehl.starte mainName, Befehl.ende] rfl
       pc b lookup here with inside | startePos | endePos
-  · rcases inside with ⟨bs, as, d, band, i, hi, hband, hlookup, spInfo, nextInfo, bandBound⟩
+  · rcases inside with ⟨sc0, sc1, d, band, i, hi, hband, hlookup, spInfo, nextInfo, bandBound⟩
     cases d with
     | function fn ordinary parameters result valid measure body distinct returns effects =>
         have hlen1 : (LaderDeclCode (Decl.function fn ordinary parameters result valid measure body
-            distinct returns effects : Decl bs as)).length = 1 := by
+            distinct returns effects : Decl sc0 sc1)).length = 1 := by
           simp only [LaderDeclCode, List.length_take]
           have hpos : 0 < (decl (Decl.function fn ordinary parameters result valid measure body
-              distinct returns effects : Decl bs as)).code.length := by
+              distinct returns effects : Decl sc0 sc1)).code.length := by
             simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
               List.length_cons, List.length_append, List.length_singleton, List.length_nil,
               Nat.zero_add]
@@ -85,12 +82,12 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
         have i0 : i = 0 := by omega
         subst i
         have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
-            distinct returns effects : Decl bs as)).code[0]? =
-            some (functionInstruction bs fn parameters result measure.isSome
+            distinct returns effects : Decl sc0 sc1)).code[0]? =
+            some (functionInstruction sc0 fn parameters result measure.isSome
               (functionCode result measure body) (declaredEffects effects)) := by
           simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
             List.cons_append, List.getElem?_cons_zero]
-        have bEq : b = functionInstruction bs fn parameters result measure.isSome
+        have bEq : b = functionInstruction sc0 fn parameters result measure.isSome
             (functionCode result measure body) (declaredEffects effects) := by
           exact (Option.some.inj (headLookup.symm.trans hlookup)).symm
         have bDef : ∃ name ps res g skip m calls eff,
