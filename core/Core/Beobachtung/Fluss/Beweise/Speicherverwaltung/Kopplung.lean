@@ -50,7 +50,7 @@ theorem MemKontrollgleich.head {s u : MemState} (same : MemKontrollgleich s u)
   have handler : memHandlerHead code s c = memHandlerHead code u c := by
     unfold memHandlerHead memHandlerHeadFor
     cases c <;>
-      simp only [same.lokal, same.kerne, same.epoche, memDeliveredSend, same.zustellungen]
+      simp only [Bool.not_false, if_true, same.lokal, same.kerne, same.epoche, memDeliveredSend, same.zustellungen]
   unfold memHead
   rw [same.status]
   cases u.status c <;> try rfl

@@ -319,7 +319,7 @@ theorem guestProgramHead_host {z code s c op}
         memHandlerHeadFor (fun pc => (((code.map Sum.inl) ++ suffix)[pc]?).bind
           GuestProgramInstruction.host?) s c = some op := by
       cases c <;> try cases handler
-      simpa only [memHandlerHead, memHandlerHeadFor, fetched, atHost fetched, Option.bind_eq_bind,
+      simpa only [memHandlerHead, Bool.not_false, if_true, memHandlerHeadFor, fetched, atHost fetched, Option.bind_eq_bind,
         Option.bind_some, GuestProgramInstruction.host?] using handler
     simp only [guestProgramHead, running, if_neg other]
     rw [sameHandler]
