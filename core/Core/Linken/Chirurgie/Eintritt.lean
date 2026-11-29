@@ -42,8 +42,40 @@ theorem eintrittszustand_nach_definiere (m : Modul) (off i : Nat) (c : Kontext) 
     (hrueck : (s.lokal c).rueckgabe = none)
     (hstopp : (s.lokal c).stopp = none) :
     Eintrittszustand m (zustandImModul off c s) := by
-  refine ⟨c, i + 1, Or.inr ⟨i, name, ps, res, globals, skip, measure, calls, effects,
-    hcode, rfl⟩, hstatus, ?_, ?_, ?_⟩
+  refine ⟨c, i + 1, Or.inr (Or.inl ⟨i, name, ps, res, globals, skip, measure, calls, effects,
+    hcode, rfl⟩), hstatus, ?_, ?_, ?_⟩
+  · rw [zustandImModul_lokal_pc, hpc]
+    omega
+  · rw [zustandImModul_lokal_rueckgabe, hrueck]
+  · rw [zustandImModul_lokal_stopp, hstopp]
+
+/-- The start of a module's segment is an entry state: the whole starts there, or a previous module
+    falls through into it. -/
+theorem eintrittszustand_bei_null (m : Modul) (off : Nat) (c : Kontext) (s : Zustand)
+    (hpc : (s.lokal c).pc = off)
+    (hstatus : s.status c = .laeuft)
+    (hrueck : (s.lokal c).rueckgabe = none)
+    (hstopp : (s.lokal c).stopp = none) :
+    Eintrittszustand m (zustandImModul off c s) := by
+  refine ⟨c, 0, Or.inr (Or.inr (Or.inl rfl)), hstatus, ?_, ?_, ?_⟩
+  · rw [zustandImModul_lokal_pc, hpc]
+    omega
+  · rw [zustandImModul_lokal_rueckgabe, hrueck]
+  · rw [zustandImModul_lokal_stopp, hstopp]
+
+/-- Returning to a successor of a slot that stored a continuation is an entry state of the module:
+    a foreign call resumes there with a foreign-computed frame. -/
+theorem eintrittszustand_nach_fortsetzung (m : Modul) (off i : Nat) (c : Kontext) (s : Zustand)
+    (b : Befehl)
+    (hcode : m.fragment.code[i]? = some b)
+    (hleg : b.legtFortsetzungAn = true)
+    (hpc : (s.lokal c).pc = off + i + 1)
+    (hstatus : s.status c = .laeuft)
+    (hrueck : (s.lokal c).rueckgabe = none)
+    (hstopp : (s.lokal c).stopp = none) :
+    Eintrittszustand m (zustandImModul off c s) := by
+  refine ⟨c, i + 1, Or.inr (Or.inr (Or.inr ⟨i, b, hcode, hleg, rfl⟩)),
+    hstatus, ?_, ?_, ?_⟩
   · rw [zustandImModul_lokal_pc, hpc]
     omega
   · rw [zustandImModul_lokal_rueckgabe, hrueck]
