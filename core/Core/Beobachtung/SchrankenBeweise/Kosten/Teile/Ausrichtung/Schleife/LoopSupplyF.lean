@@ -113,6 +113,7 @@ private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlatt
       | exact expr_keinLoop _ _
       | exact argsCode_keinLoop _ _
       | exact keinLoop_narrowCode _ _ _
+      | exact keinLoop_narrowTestList _ _ _ _
       | exact keinLoop_narrowFailure _
       | exact keinLoop_callInstruction _ _
       | exact keinLoop_optionOperand _ _
@@ -134,6 +135,21 @@ private theorem keinLoop_narrowFailure (failure : NarrowFailure result scope) :
   | value _ payload _ =>
       exact KeinLoopbefehl.append (expr_keinLoop payload 0)
         (keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide))
+
+private theorem keinLoop_narrowTestList (source : Nat) (lower upper : Int) (len : Nat) :
+    KeinLoopbefehl (narrowTest source lower upper len) := by
+  apply keinLoop_of_taktart
+  intro b mem
+  simp only [narrowTest, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · simp only [kostenTaktart]; decide
+  · cases lower <;> simp only [signedLiteral, kostenTaktart] <;> decide
+  · simp only [kostenTaktart]; decide
+  · simp only [kostenTaktart]; decide
+  · cases upper <;> simp only [signedLiteral, kostenTaktart] <;> decide
+  · simp only [kostenTaktart]; decide
+  · simp only [kostenTaktart]; decide
+  · simp only [kostenTaktart]; decide
 
 private theorem keinLoop_narrowCode (source : Local scope (.int lo hi)) (lower upper : Int)
     (failure : NarrowFailure result scope) : KeinLoopbefehl (narrowCode source lower upper failure).code := by
