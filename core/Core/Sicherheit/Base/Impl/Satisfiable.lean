@@ -40,6 +40,11 @@ theorem witnessOrdinary : ordinaryLocal witnessName := by
         · intro h
           cases h
 
+/-- The witness name is not the reserved mutable marker. -/
+def witnessNotMut : witnessName.val ≠ "mut".toList := by
+  intro h
+  cases h
+
 /-- The braced yes-branch of the witness branch. -/
 def yesBody : BBlock (some .bool) [] [] :=
   BBlock.step .empty BBlock.done
@@ -50,7 +55,7 @@ def witnessIte : BCore (some .bool) [] [] :=
 
 /-- The binding after the branch. -/
 def witnessLet : BCore (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
-  .letImmutable witnessName witnessOrdinary (Expr.lit 0)
+  .letImmutable witnessName witnessNotMut (Expr.lit 0)
 
 /-- The body of the witness block: a branch followed by an immutable binding. -/
 def witnessBlock : BBlock (some .bool) [] [⟨witnessName, .int 0 0, false, false, false⟩] :=
