@@ -15,7 +15,7 @@ private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
   cases tree with
   | done =>
       exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false,
-        true_or, or_true], rfl, by omega⟩
+        true_or, or_true], rfl, Nat.lt_succ_self off⟩
   | step first rest =>
       exact ⟨(off, off + (LaderDeclCode first).length),
         by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl,
@@ -61,52 +61,58 @@ private theorem laderSpans_ende (tree : UnitBody before after) (off : Nat) :
       · rcases h.1 with ⟨sp, mem, lo, hi⟩
         refine ⟨sp, ?_, ?_, ?_⟩
         · simp only [LaderSpans, List.mem_append]; exact Or.inr mem
-        · simpa only [unitBody, Fragment.anhaengen, List.length_append] using lo
-        · simpa only [unitBody, Fragment.anhaengen, List.length_append] using hi
+        · simp only [unitBody, Fragment.anhaengen, List.length_append] at lo ⊢
+          omega
+        · simp only [unitBody, Fragment.anhaengen, List.length_append] at hi ⊢
+          omega
       · rcases h.2 with ⟨sp, mem, lo, hi⟩
         refine ⟨sp, ?_, ?_, ?_⟩
         · simp only [LaderSpans, List.mem_append]; exact Or.inr mem
-        · simpa only [unitBody, Fragment.anhaengen, List.length_append] using lo
-        · simpa only [unitBody, Fragment.anhaengen, List.length_append] using hi
+        · simp only [unitBody, Fragment.anhaengen, List.length_append] at lo ⊢
+          omega
+        · simp only [unitBody, Fragment.anhaengen, List.length_append] at hi ⊢
+          omega
 
 private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
-    (pre tail : List Befehl) (hlen : pre.length = off) (hlenTail : tail.length = 2) :
-    ∀ (pc : Nat) (b : Befehl), (pre ++ (unitBody tree).code ++ tail)[pc]? = some b →
+    (pre : List Befehl) (hlen : pre.length = off) :
+    ∀ (pc : Nat) (b : Befehl),
+      (pre ++ (unitBody tree).code ++ [Befehl.starte mainName, Befehl.ende])[pc]? = some b →
       (∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc ∧ pc < sp.2) →
-      (∀ name ps res g skip m calls eff, b = .definiere name ps res g skip m calls eff →
-        ∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc + skip ∧ pc + skip < sp.2) := by
+      (∃ name ps res g skip m calls eff, b = .definiere name ps res g skip m calls eff) →
+      ∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc + skip ∧ pc + skip < sp.2 := by
   induction tree generalizing off pre with
   | done =>
-      intro pc b lookup here hdef
-      simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup
+      intro pc b lookup here edef
+      rcases edef with ⟨name, ps, res, g, skip, m, calls, eff, hEq⟩
       rcases here with ⟨sp, spMem, spLo, spHi⟩
       simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false] at spMem
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
-        simp only [List.getElem?_append_right (by rw [hlen]), Nat.sub_self,
+        simp only [unitBody, Fragment.leer, List.nil_append,
+          List.getElem?_append_right (by rw [hlen]), Nat.sub_self,
           List.getElem?_cons_zero, Option.some.injEq] at lookup
         subst b
-        intro name ps res g skip m calls eff hEq
         cases hEq
       · have pcEq : pc = off + 1 := by omega
         subst pc
-        simp only [List.getElem?_append_right (by rw [hlen]; omega), Nat.add_sub_cancel_left,
-          List.getElem?_cons_zero, Option.some.injEq] at lookup
+        simp only [unitBody, Fragment.leer, List.nil_append,
+          List.getElem?_append_right (by rw [hlen]; omega), Nat.add_sub_cancel_left,
+          List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at lookup
         subst b
-        intro name ps res g skip m calls eff hEq
         cases hEq
   | @step before middle after first rest ih =>
-      intro pc b lookup here hdef
-      simp only [unitBody, Fragment.anhaengen] at lookup
+      intro pc b lookup here edef
       rcases here with ⟨sp, spMem, spLo, spHi⟩
+      simp only [unitBody, Fragment.anhaengen] at lookup
       simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true] at spMem
       rcases spMem with spFirst | spRest
       · subst sp
-        intro name ps res g skip m calls eff bEq
+        rcases edef with ⟨name, ps, res, g, skip, m, calls, eff, hEq⟩
         have iEq : pc - off < (LaderDeclCode first).length := by omega
         have declLookup : (decl first).code[pc - off]? = some b := by
-          have lookup1 : ((pre ++ (decl first).code) ++ ((unitBody rest).code ++ tail))[pc]? = some b := by
+          have lookup1 : ((pre ++ (decl first).code) ++
+              ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende]))[pc]? = some b := by
             simpa only [List.append_assoc] using lookup
           have hle2 : pc < pre.length + (decl first).code.length := by
             have le := LaderDeclCode.laenge_le first
@@ -117,7 +123,7 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
           rw [List.getElem?_append_right hle] at lookup1
           rw [hlen] at lookup1
           exact lookup1
-        rw [bEq] at declLookup
+        rw [hEq] at declLookup
         obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip first iEq skip declLookup
         have pcEq : pc = off := by omega
         subst pc
@@ -130,11 +136,12 @@ private theorem laderPc_nachKopf (tree : UnitBody before after) (off : Nat)
             sp.1 ≤ pc ∧ pc < sp.2 := ⟨sp, spRest, spLo, spHi⟩
         have preLen : (pre ++ (decl first).code).length = off + (decl first).code.length := by
           rw [List.length_append, hlen]
-        have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++ tail)[pc]? = some b := by
+        have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++
+            [Befehl.starte mainName, Befehl.ende])[pc]? = some b := by
           simpa only [List.append_assoc] using lookup
-        intro name ps res g skip m calls eff bEq
+        rcases edef with ⟨name, ps, res, g, skip, m, calls, eff, hEq⟩
         obtain ⟨sp', mem', lo', hi'⟩ := ih (off + (decl first).code.length) (pre ++ (decl first).code)
-          preLen pc b lookup' ihHere name ps res g skip m calls eff bEq
+          preLen pc b lookup' ihHere ⟨name, ps, res, g, skip, m, calls, eff, hEq⟩
         exact ⟨sp', by simp only [LaderSpans, List.mem_append]; exact Or.inr mem', lo', hi'⟩
 
 end Gabbro.Core.Beobachtung
