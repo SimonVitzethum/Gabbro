@@ -47,14 +47,14 @@ def CutFragment.leer : CutFragment where
   spans := []
   beleg := by intro s hs; cases hs
   innen := by intro s hs; cases hs
-  disj := by simp
+  disj := by exact List.Pairwise.nil
 
 def CutFragment.einzel (b : Befehl) : CutFragment where
   code := [b]
   spans := []
   beleg := by intro s hs; cases hs
   innen := by intro s hs; cases hs
-  disj := by simp
+  disj := by exact List.Pairwise.nil
 
 /-- The span of a whole expression emission: a single entry covering its code. -/
 def CutFragment.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
@@ -67,7 +67,7 @@ def CutFragment.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
     rcases hs with rfl
     refine ⟨[], [], ?_, ?_, ?_⟩
     · change (expr slot tree).code = [] ++ (expr slot tree).code ++ []
-      simp
+      simp only [List.nil_append, List.append_nil]
     · change 0 = 0
       rfl
     · change (expr slot tree).code.length = 0 + (expr slot tree).code.length
@@ -78,7 +78,7 @@ def CutFragment.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
     rcases hs with rfl
     change 0 ≤ (expr slot tree).code.length ∧ (expr slot tree).code.length ≤ (expr slot tree).code.length
     exact ⟨Nat.zero_le _, Nat.le_refl _⟩
-  disj := by simp
+  disj := by exact List.Pairwise.nil
 
 /-- Append the second fragment behind the first; its offsets shift by the
     first fragment's code length. -/
