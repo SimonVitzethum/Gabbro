@@ -21,6 +21,21 @@ def MemFrame.checkIoAccess (frame : MemFrame) (z : ZielDaten) (access : IommuAcc
   else if access.right = .execute ∨ access.right ∉ entry.rights then .error .rights
   else .ok (physical, entry.generation)
 
+theorem MemFrame.checkIoAccess_mapped {frame : MemFrame} {z : ZielDaten} {access : IommuAccess}
+    {binding : IoAttachment} {root : Adressraum} {entry : Seiteneintrag}
+    (route : frame.ioRoute access.requester = some binding) (device : access.device ∈ binding.group.devices)
+    (table : frame.ioSpaces[binding.domain]? = some root)
+    (lookup : root.abbildung (access.address / z.seitengranule) = some entry)
+    (address : entry.frame * z.seitengranule + access.address % z.seitengranule < 2 ^ z.physicalBits)
+    (data : access.right ≠ .execute) (allowed : access.right ∈ entry.rights) :
+    frame.checkIoAccess z access =
+      .ok (entry.frame * z.seitengranule + access.address % z.seitengranule, entry.generation) := by
+  have noBlock : ¬ access.device ∉ binding.group.devices := fun denied => denied device
+  have noDenial : ¬ (access.right = .execute ∨ access.right ∉ entry.rights) :=
+    fun denied => denied.elim data (fun deniedRight => deniedRight allowed)
+  simp only [checkIoAccess, route, if_neg noBlock, table, lookup, if_neg (Nat.not_le.mpr address),
+    if_neg noDenial]
+
 def MemFrame.declareDmaFaultEntry (frame : MemFrame) (body : Nat) : Option MemFrame := do
   let k ← frame.deviceCatalogue
   let _load ← frame.ioLoad
