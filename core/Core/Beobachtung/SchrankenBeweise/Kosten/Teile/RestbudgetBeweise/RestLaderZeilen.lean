@@ -210,12 +210,15 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                 subst rows
                 cases body with
                 | done =>
-                    simp only [unitBodyRestProfil, List.nil_append, List.getElem?_cons_zero] at hslot
+                    simp only [unitBodyRestProfil, Option.some.injEq] at hdecls
+                    subst declRows
+                    simp only [List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj hslot).symm
                     subst place
                     simp only [KostenRestZeile.wert, schaetzeEintritt, summeDeklarationen]
                     omega
                 | step first rest =>
+                    simp only at hdecls
                     have firstLen : 0 < (decl first).code.length := decl_code_pos first
                     have inFront : 0 < declRows.length := by
                       have declRowLength := declRestProfil_laenge inner 0
