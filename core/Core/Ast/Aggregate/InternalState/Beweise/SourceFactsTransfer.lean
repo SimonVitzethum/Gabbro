@@ -24,7 +24,7 @@ open Ziel.Korrektheit.WaechterAnalyse
 
 /-- At a checked numeric head the static row is present and every fact of it passes
     its own numeric check. This is the availability half of `NumericFactsAtHeads`. -/
-private theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List NumericFact)}
+theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List NumericFact)}
     (checked : checkNumericFragment p facts = true)
     {s : Zustand} {c : Kontext} {b : Befehl}
     (head : kopf p.code s c = some b) (required : requiresNumericFacts b = true) :
@@ -48,7 +48,7 @@ private theorem rowAtCheckedHead {p : Fragment} {facts : Nat → Option (List Nu
 
 /-- A slot fact describes the local operand once the emitted extent equals the
     runtime local count. -/
-private theorem slotFactDescribes (index : Nat) (extent : Int) (frame : Rahmen)
+theorem slotFactDescribes (index : Nat) (extent : Int) (frame : Rahmen)
     (hextent : extent = (frame.lokale.length : Int)) :
     NumericFact.Describes
       (.index (Interval.point (index : Int)) (Interval.point extent))
@@ -60,7 +60,7 @@ private theorem slotFactDescribes (index : Nat) (extent : Int) (frame : Rahmen)
 
 /-- A length fact describes its operand without any run premise: the text value
     carries its own capacity bound. -/
-private theorem textLengthFactDescribes (capacity : Nat) (text : TextValue capacity) :
+theorem textLengthFactDescribes (capacity : Nat) (text : TextValue capacity) :
     NumericFact.Describes
       (.span ⟨Interval.point 0, ⟨0, (capacity : Int)⟩, Interval.point (capacity : Int)⟩)
       (Span.length (text.bytes.size : Int) (capacity : Int)) := by
@@ -75,7 +75,7 @@ private theorem textLengthFactDescribes (capacity : Nat) (text : TextValue capac
 
 /-- An array-read fact describes its operand when the joined integer environment
     is satisfied at the frame. -/
-private theorem arrayFactDescribes (code : List Befehl) (frame : Rahmen)
+theorem arrayFactDescribes (code : List Befehl) (frame : Rahmen)
     (hf : RahmenErfuellt code frame) (base count : Nat) (lo hi : Int)
     (hlook : umgebungInt code (base + 1) = some (lo, hi)) (g : Ganzzahl)
     (hz : frame.zahl (base + 1) = some g) :
@@ -88,7 +88,7 @@ private theorem arrayFactDescribes (code : List Befehl) (frame : Rahmen)
 
 /-- A text-index fact describes its operand when both joined environments are
     satisfied at the frame. -/
-private theorem textIndexFactDescribes (code : List Befehl) (frame : Rahmen)
+theorem textIndexFactDescribes (code : List Befehl) (frame : Rahmen)
     (hf : RahmenErfuellt code frame) (base capacity : Nat)
     (minLength maxLength : Nat) (lo hi : Int)
     (hT : umgebungText code base = some (minLength, maxLength))
@@ -113,7 +113,7 @@ private theorem textIndexFactDescribes (code : List Befehl) (frame : Rahmen)
 
 /-- A substring fact describes its operand when the text-length and both integer
     environments are satisfied at the frame. -/
-private theorem substringFactDescribes (code : List Befehl) (frame : Rahmen)
+theorem substringFactDescribes (code : List Befehl) (frame : Rahmen)
     (hf : RahmenErfuellt code frame) (base capacity : Nat)
     (minLength maxLength : Nat) (loFirst hiFirst loLast hiLast : Int)
     (hT : umgebungText code base = some (minLength, maxLength))
