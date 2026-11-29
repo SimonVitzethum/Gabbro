@@ -224,6 +224,8 @@ public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Exits
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsWitness
+public import Core.Ast.Aggregate.InternalState.Beweise.BoundsErfuellbar
 meta import Core.Waechter.Check
 
 #check_core

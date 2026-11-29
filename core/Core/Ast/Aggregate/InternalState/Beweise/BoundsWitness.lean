@@ -123,7 +123,8 @@ theorem boundsLokale (platform : Plattform)
                   rw [ih c0]
                   simp only [boundsBinds]
                   simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe,
-                    Function.update_self, Rahmen.halt, if_false]
+                    Function.update_self, Rahmen.halt, if_false, List.length_cons,
+                    Nat.add_zero, Nat.zero_add, Nat.add_assoc]
               · rw [lokalEq, uEq]
                 simp only [Befehl.nach, Function.update_of_ne hc]
                 exact ih c
