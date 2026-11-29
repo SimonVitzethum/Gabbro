@@ -139,7 +139,7 @@ theorem spanStmt_code {result before after} (tree : Stmt result before after) :
     rw [ihBody]
   case armsDone =>
     intros
-    rfl
+    exact ⟨rfl, rfl⟩
   case armsNullary =>
     intros
     rename_i label caseName body tail bodyIH tailIH
@@ -165,11 +165,14 @@ theorem spanStmt_code {result before after} (tree : Stmt result before after) :
 
 theorem spanBlock_code {result before after} (tree : Block result before after) :
     (spanBlock tree).code = (block tree).code := by
-  induction tree with
-  | done => rfl
-  | step first rest ihFirst ihRest =>
-      simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen]
-      rw [spanStmt_code first, ihFirst, ihRest]
+  let rec go {res : Option (Ty .value)} {b a : Scope} (t : Block res b a) :
+      (spanBlock t).code = (block t).code :=
+    match t with
+    | .done => rfl
+    | .step first rest => by
+        simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen]
+        rw [spanStmt_code first, go rest]
+  exact go tree
 
 theorem spanBracedBlock_code {result before} (tree : BracedBlock result before) :
     (spanBracedBlock tree).code = (bracedBlock tree).code := by
@@ -183,24 +186,33 @@ theorem spanVariantArms_code {result scope allowed labels payloads}
     (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).body.code = (variantArms arms).body.code ∧
     (spanVariantArms arms).branches = (variantArms arms).branches := by
-  induction arms with
-  | done => exact ⟨rfl, rfl⟩
-  | nullary label caseName body rest bodyIH restIH =>
-      simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
-        Fragment.einzel, Fragment.mitScope_code]
-      constructor
-      · rw [spanBracedBlock_code body, restIH.1]
-      · rw [restIH.2, spanBracedBlock_code body]
-  | payload label binder ordinary body rest bodyIH restIH =>
-      simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
-        Fragment.einzel, Fragment.mitScope_code]
-      constructor
-      · rw [spanBracedBlock_code body, restIH.1]
-      · rw [restIH.2, spanBracedBlock_code body]
-  | wildcard body nonempty shape bodyIH =>
-      exact ⟨bodyIH, rfl⟩
+  let rec go {res : Option (Ty .value)} {s : Scope} {allow : Bool}
+      {l : List Identifier} {p : List (Option (Ty .value))}
+      (a : VariantArms res s allow l p) :
+      (spanVariantArms a).body.code = (variantArms a).body.code ∧
+      (spanVariantArms a).branches = (variantArms a).branches :=
+    match a with
+    | .done => ⟨rfl, rfl⟩
+    | .nullary _ _ body rest => by
+        have restIH := go rest
+        have bodyIH := spanBracedBlock_code body
+        simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
+          CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
+          Fragment.einzel, Fragment.mitScope_code]
+        constructor
+        · rw [bodyIH, restIH.1]
+        · rw [restIH.2, bodyIH]
+    | .payload _ _ _ body rest => by
+        have restIH := go rest
+        have bodyIH := spanBracedBlock_code body
+        simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
+          CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen,
+          Fragment.einzel, Fragment.mitScope_code]
+        constructor
+        · rw [bodyIH, restIH.1]
+        · rw [restIH.2, bodyIH]
+    | .wildcard body _ _ => ⟨spanBracedBlock_code body, rfl⟩
+  exact go arms
 
 theorem spanFunctionCode_code {result scope} (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) :
@@ -233,16 +245,17 @@ theorem spanDecl_code {before after} (tree : Decl before after) :
   | asyncFunction a =>
       simp only [spanDecl, decl, asyncFunctionFragment, asyncPollBody,
         CutFragment.code_anhaengen, CutFragment.einzel, CutFragment.code_vonFragment,
-        Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code]
+        Fragment.anhaengen, Fragment.einzel, Fragment.leer, Fragment.mitScope_code,
+        List.append_nil, List.append_assoc]
       rw [spanFunctionCode_code]
 
 theorem spanUnitBody_code {before after} (tree : UnitBody before after) :
     (spanUnitBody tree).code = (unitBody tree).code := by
   induction tree with
   | done => rfl
-  | step first rest ihFirst ihRest =>
+  | step first rest ihRest =>
       simp only [spanUnitBody, unitBody, CutFragment.code_anhaengen, Fragment.anhaengen]
-      rw [spanDecl_code first, ihFirst, ihRest]
+      rw [spanDecl_code first, ihRest]
 
 theorem spanProgramm_code (u : Ast.Unit) :
     (spanProgramm u).code = (programm u).code := by
