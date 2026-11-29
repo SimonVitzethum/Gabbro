@@ -44,6 +44,42 @@ def startmedium (_ : AussenStart) (_ : Nat) : UInt8 := 0
 def startbuchung (a : AussenStart) : Sicherheit.Buchung Zelle :=
   Beobachtung.handoffBooking 1 a.regions .leer
 
+/-- Import one selected firmware handle from the outside start snapshot.
+    The returned handle and its authority come from the same validated entry. -/
+def ladeAussengriff (platform : Plattform) (a : AussenStart) (row : FirmwareZeile)
+    (abi : DienstAbi) (slot : Nat) (recht : Recht) (buchung : Sicherheit.Buchung Zelle) :
+    Option (Handle × Sicherheit.Buchung Zelle) :=
+  (a.outside.channels row.endpunkt slot).bind fun griff =>
+    if row.zugelassen platform.katalog abi ∧ griff.channel = slot ∧
+        a.outside.gueltig row.endpunkt ⟨griff, recht⟩ = true then
+      let befugt c g r := buchung.aussengriff c g r ∨ (c = eintritt ∧ g = griff ∧ r = recht)
+      some (griff, { buchung with aussengriff := befugt })
+    else none
+
+/-- Handoff validates the selected catalogue row and grants precisely the
+    imported handle and right to the entry context. -/
+def QuellAussengriffHandoffAussage : Prop :=
+  ∀ platform start row abi slot recht vor griff nach,
+    ladeAussengriff platform start row abi slot recht vor = some (griff, nach) →
+    row.zugelassen platform.katalog abi ∧ griff.channel = slot ∧
+    start.outside.gueltig row.endpunkt ⟨griff, recht⟩ = true ∧
+    nach.aussengriff eintritt griff recht ∧
+    ∀ c g r, nach.aussengriff c g r ↔
+      vor.aussengriff c g r ∨ (c = eintritt ∧ g = griff ∧ r = recht)
+
+theorem quellAussengriffHandoff : QuellAussengriffHandoffAussage := by
+  intro platform start row abi slot recht vor griff nach loaded
+  cases entry : start.outside.channels row.endpunkt slot with
+  | none => simp only [ladeAussengriff, entry, Option.bind_none, reduceCtorEq] at loaded
+  | some handle =>
+    simp only [ladeAussengriff, entry, Option.bind_some] at loaded
+    split at loaded
+    · rename_i valid
+      have same := Option.some.inj loaded
+      cases same
+      exact ⟨valid.1, valid.2.1, valid.2.2, Or.inr ⟨rfl, rfl, rfl⟩, fun _ _ _ => Iff.rfl⟩
+    · cases loaded
+
 def startzustand (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Speicherplan)
     (platform : Plattform) (start : AussenStart) : Zustand :=
   let d := startdaten scope eintritte (start.assignment 0) platform start.regions

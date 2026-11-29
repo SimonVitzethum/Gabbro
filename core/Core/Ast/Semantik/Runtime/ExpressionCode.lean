@@ -39,11 +39,27 @@ structure Fragment where
   /-- Local-stack classifications on half-open instruction spans, innermost scope first. -/
   lokalePegel : List (Nat × Nat × List Bool) := []
   ausgangPegel : Option (List Bool) := none
+  geheimeEndpunkte : List Endpunkt := []
 
-def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none⟩
+def Fragment.leer : Fragment := ⟨[], .leer, [], fun _ => none, .leer, [], [], none, []⟩
 
 def Fragment.einzel (b : Befehl) : Fragment :=
-  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none⟩
+  ⟨[b], .leer, [], fun _ => none, .leer, [], [], none, []⟩
+
+def Befehl.funktionsname : Befehl → Option (List Char)
+  | .definiere name .. => some name.val
+  | _ => none
+
+/-- Keep every definition, including ones that no entry or call site refers to. -/
+def Fragment.funktionsnamen (p : Fragment) : List (List Char) :=
+  p.code.filterMap Befehl.funktionsname
+
+def Fragment.pruefeFunktionsnamen (p : Fragment) : Bool :=
+  decide p.funktionsnamen.Nodup
+
+theorem Fragment.pruefeFunktionsnamen_iff (p : Fragment) :
+    p.pruefeFunktionsnamen = true ↔ p.funktionsnamen.Nodup :=
+  ⟨of_decide_eq_true, decide_eq_true⟩
 
 /-- Sequencing shifts the entries of the second fragment behind the first one's instructions; the
     first fragment's entry of a context wins. -/
@@ -52,7 +68,12 @@ def Fragment.anhaengen (a b : Fragment) : Fragment :=
     fun c => (a.eintritte c).or ((b.eintritte c).map (· + a.code.length)), a.speicher.anhaengen b.speicher,
     a.schleifen ++ b.schleifen.map (fun (pc, grenze) => (pc + a.code.length, grenze)),
     a.lokalePegel ++ b.lokalePegel.map (fun (start, stop, row) =>
-      (start + a.code.length, stop + a.code.length, row)), b.ausgangPegel⟩
+      (start + a.code.length, stop + a.code.length, row)), b.ausgangPegel,
+    a.geheimeEndpunkte ++ b.geheimeEndpunkte⟩
+
+theorem Fragment.funktionsnamen_anhaengen (a b : Fragment) :
+    (a.anhaengen b).funktionsnamen = a.funktionsnamen ++ b.funktionsnamen :=
+  List.filterMap_append
 
 def Fragment.mitScope (p : Fragment) (scope : Scope) : Fragment :=
   { p with lokalePegel := p.lokalePegel ++ [(0, p.code.length, scope.map Binding.secret)] }

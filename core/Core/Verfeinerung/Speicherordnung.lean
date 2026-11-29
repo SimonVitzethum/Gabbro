@@ -71,6 +71,29 @@ private theorem epoche_bound {η : Lauf E} (valid : Laeufe E η) (t : Nat) :
       exact Nat.le_succ_of_le ih
     · rw [fresh]
 
+/-- A new epoch is greater than every preceding epoch of the same run. -/
+theorem epoche_monoton {η : Lauf E} (valid : Laeufe E η) {a b : Nat} (le : a ≤ b) :
+    (η.zeit.zustand a).epoche ≤ (η.zeit.zustand b).epoche := by
+  induction b, le using Nat.le_induction with
+  | base => exact Nat.le_refl _
+  | succ b le ih =>
+    rcases takt_epoche η b with ⟨same, _⟩ | fresh
+    · rw [same]
+      exact ih
+    · rw [fresh]
+      exact ((epoche_bound valid a).trans le).trans (Nat.le_succ _)
+
+/-- Two cuts in the same epoch bracket no crash. This is a consequence of
+    the run's observed state, independently of any hardware restriction. -/
+theorem absturzfrei_in_epoche {η : Lauf E} (valid : Laeufe E η) {a b : Nat}
+    (same : (η.zeit.zustand a).epoche = (η.zeit.zustand b).epoche)
+    {t : Nat} (low : a ≤ t) (high : t < b) : ¬ AbsturzAngeboten E.katalog η.hw t := by
+  intro offered
+  have fresh := (absturz_am_schnitt E η offered).2.neustart.2.2.2.2.2.2.1
+  have later := epoche_monoton valid (a := t + 1) (b := b) high
+  rw [fresh, ← same] at later
+  exact (Nat.not_succ_le_self _) (later.trans ((epoche_bound valid a).trans low))
+
 private theorem graph_in_epoche {η : Lauf E} (valid : Laeufe E η) {a b : Nat} (le : a ≤ b)
     (same : (η.zeit.zustand a).epoche = (η.zeit.zustand b).epoche) :
     (η.zeit.zustand a).graph.Erweitert (η.zeit.zustand b).graph := by
