@@ -81,4 +81,40 @@ theorem funktionsEintritt_laenge (before : Scope) (parameters : List (Parameter 
     omega
   rw [dropLen]
 
+/-- A step never removes globals, and only a function definition adds a function. -/
+theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
+    r.globale.length ≤ (b.auswerten r live).globale.length := by
+  cases b <;>
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Id.run,
+      List.length_cons]
+  all_goals
+    repeat split
+    all_goals omega
+
+/-- The continuation invariant for globals survives a step: only a function
+    definition adds an obligation, and its constants must already be present. -/
+theorem globaleLage_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool)
+    (hold : ∀ f ∈ r.funktionen, f.konstanten ≤ r.globale.length)
+    (hdef : ∀ name ps res globals skip measure calls effects,
+      b = .definiere name ps res globals skip measure calls effects →
+      globals ≤ r.globale.length) :
+    ∀ f ∈ (b.auswerten r live).funktionen,
+      f.konstanten ≤ (b.auswerten r live).globale.length := by
+  cases b with
+  | definiere name ps res globals skip measure calls effects =>
+      simp only [Befehl.auswerten]
+      intro f hf
+      cases hf with
+      | head =>
+          have given := hdef name ps res globals skip measure calls effects rfl
+          simpa only using given
+      | tail _ hf => exact hold f hf
+  | _ =>
+      intro f hf
+      exact le_trans (hold f ?_) (globale_auswerten_ge _ r live)
+      simpa only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+        Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Id.run] using hf
+
+
 end Gabbro.Core.Ast.InternalState
