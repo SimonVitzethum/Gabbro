@@ -22,6 +22,20 @@ def Protocol.wfAux (names : List Label) (guarded : Bool) : Protocol → Prop
   | .offer arms => arms ≠ [] ∧ ∀ e ∈ arms, wfAux names true e.2
   | .mu n body => wfAux (n :: names) false body
   | .done => True
+termination_by p => sizeOf p
+decreasing_by
+  all_goals
+    first
+    | simp_wf; omega
+    | (rename_i hmem
+       have hfield : sizeOf entry.snd < sizeOf entry := by
+         cases entry with
+         | mk l p =>
+             simp_wf
+             omega
+       have hlist : sizeOf entry < sizeOf arms := List.sizeOf_lt_of_mem hmem
+       simp_wf
+       omega)
 
 /-- Closed and guarded at the outermost level. -/
 def Protocol.wellFormed (p : Protocol) : Prop := wfAux [] false p
@@ -39,6 +53,20 @@ def Protocol.subst : Protocol → Label → Protocol → Protocol
   | .mu n body, name, repl =>
       if n = name then .mu n body else .mu n (body.subst name repl)
   | .done, nm, repl => .done
+termination_by p => sizeOf p
+decreasing_by
+  all_goals
+    first
+    | simp_wf; omega
+    | (rename_i hmem
+       have hfield : sizeOf entry.snd < sizeOf entry := by
+         cases entry with
+         | mk l p =>
+             simp_wf
+             omega
+       have hlist : sizeOf entry < sizeOf arms := List.sizeOf_lt_of_mem hmem
+       simp_wf
+       omega)
 
 /-- One recursion step: replace the binder's variable by the whole `mu` it denotes. -/
 def Protocol.unfold : Protocol → Protocol
