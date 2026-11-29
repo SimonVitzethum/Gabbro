@@ -209,8 +209,8 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
       have hpos : 0 < n := by
         dsimp only [n]
         exact declCode_pos_seq d
-      have at0 : (((cont.vor n).map (fun row => some ⟨none, row⟩)))[0]? =
-          some (some ⟨none, cont.zahle n⟩) := by
+      have at0 : (((cont.vor n).map (fun row => some (KostenRestOrt.mk none row))))[0]? =
+          some (some (KostenRestOrt.mk none (cont.zahle n))) := by
         rw [List.getElem?_map]
         rw [KostenRestZeile.vor_an cont n 0 hpos]
         simp only [Nat.sub_zero, Option.map_some]
@@ -221,13 +221,11 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
 
 /-- A generated function declaration ends with the non-sequential return
     instruction, so no successor row is owed at its last position. -/
-theorem declFunction_letzte_nichtSeq {before : Scope} (name : Identifier) (ordinary : Bool)
-    (params : List (Ty .value)) (result : Option WrittenType) (valid : Bool)
-    (measure : Option (Measure scope)) (body : BracedBlock (writtenResult result) before)
-    (distinct : Bool) (returns : Bool) (effects : Option (List CarrierEffect)) :
-    let d := Decl.function name ordinary params result valid measure body distinct returns effects
+theorem declFunction_letzte_nichtSeq {before after} (d : Decl before after)
+    (isFun : ∃ name ordinary params result valid measure body distinct returns effects,
+      d = Decl.function name ordinary params result valid measure body distinct returns effects) :
     ∀ b, (decl d).code[(decl d).code.length - 1]? = some b → ¬ sequentialArt b := by
-  dsimp only
+  obtain ⟨name, ordinary, params, result, valid, measure, body, distinct, returns, effects, rfl⟩ := isFun
   intro b atLast
   let header := functionInstruction before name params result measure.isSome
     (functionCode result measure body) (declaredEffects effects)
@@ -293,12 +291,13 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
           simp only [unitBody, hrest, Fragment.anhaengen, Fragment.leer, List.append_nil] at last
           cases hd : first with
           | function fn ordinary params result valid measure body distinct returns effects =>
-              have nonseq := declFunction_letzte_nichtSeq fn ordinary params
-                result valid measure body distinct returns effects
+              have nonseq := declFunction_letzte_nichtSeq first
+                  ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, hd⟩
               exact (nonseq b (by simpa only [hd] using last) seq).elim
           | _ =>
               simp only [hd, declRestProfil] at hleft
               cases hleft
+              simp only [List.append_nil]
               let len := (decl first).code.length
               have hpos : 0 < len := by dsimp only [len]; exact declCode_pos_seq first
               rw [List.length_map, KostenRestZeile.vor_laenge]
