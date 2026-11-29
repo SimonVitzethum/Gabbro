@@ -76,4 +76,21 @@ theorem plainReadAbgelehnt : PlainReadAbgelehntAussage := by
   intro k scope names destination register
   rfl
 
+/-- The `outsideFailure_takes_else` root of the device form family. An answer
+    outside the register type or the selected row of a device question takes the
+    else channel of its form; the outside-question and cpuCaps families have
+    their own roots. -/
+def DeviceOutsideFailureTakesElseAussage : Prop :=
+  DeviceAnswerNeverFailsAussage
+
+theorem outsideFailure_takes_else : DeviceOutsideFailureTakesElseAussage :=
+  deviceAnswer_never_fails
+
+/-- The device else root is jointly satisfiable. -/
+def DeviceOutsideFailureTakesElseErfuellbarAussage : Prop :=
+  DeviceAnswerNeverFailsErfuellbarAussage
+
+theorem outsideFailure_takes_else_satisfiable : DeviceOutsideFailureTakesElseErfuellbarAussage :=
+  deviceAnswer_never_fails_erfuellbar
+
 end Gabbro.Core.Ast.LowLevel.Device
