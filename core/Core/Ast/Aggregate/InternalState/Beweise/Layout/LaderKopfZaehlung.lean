@@ -169,7 +169,7 @@ private theorem laderkopf_zaehle_mitPrefix :
         have hgScope : g = zaehleVerlaengert (unitBody vor).code := by omega
         change g = zaehleVerlaengert (((unitBody vor).code ++
           ((decl first).code ++ (unitBody rest).code) ++
-          [Befehl.starte mainName, Befehl.ende]).take pc)
+          [Befehl.starte mainName, Befehl.ende]).take (unitBody vor).code.length)
         simpa only [List.take_left] using hgScope
       · have ihHere : ∃ sp ∈ LaderSpans rest
             ((unitBody vor).code.length + (decl first).code.length), sp.1 ≤ pc ∧ pc < sp.2 :=
@@ -210,11 +210,13 @@ theorem definiere_globale_zaehle_unit (u : Ast.Unit) {pc : Nat} {name : Identifi
   rw [codeEq] at lookup
   have hnil : (unitBody (UnitBody.done : UnitBody [] [])).code = [] := rfl
   rw [← hnil] at lookup
+  have here' : ∃ sp ∈ LaderSpans u.2 0, sp.1 ≤ pc ∧ pc < sp.2 := by
+    simpa only [LaderPcUnit] using here
   simpa only [hnil, List.nil_append] using
     (laderkopf_zaehle_mitPrefix u.2 (UnitBody.done : UnitBody [] [])
       (pc := pc) (name := name) (ps := ps) (res := res) (g := g) (skip := skip)
       (m := m) (calls := calls) (eff := eff)
       (by simpa only [hnil, List.nil_append] using lookup)
-      (by simpa only [hnil, List.length_nil, List.nil_append] using here))
+      (by simpa only [hnil, List.length_nil] using here'))
 
 end Gabbro.Core.Ast.InternalState
