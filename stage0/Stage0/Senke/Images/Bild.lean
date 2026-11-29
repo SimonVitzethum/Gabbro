@@ -65,14 +65,20 @@ theorem startScratch_eq (f : D.Fn) : startScratch f =
 
 attribute [irreducible] startScratch
 
+/-- The root's exit code reads the first result word when the exit
+    preserves a nonempty result. Other root exits supply zero. -/
+def startExitC (f : D.Fn) (e : Nat) (keep : Bool) : List II :=
+  [ci 1 (startScratch f) e 0,
+   if keep && (D.erg f).isSome then ci 2 ((startScratch f + 1 : Nat) : Int) ((FB + 2 : Nat) : Int) 0
+   else ci 1 ((startScratch f + 1 : Nat) : Int) 0 0,
+   ci 23 ((startScratch f + 7 : Nat) : Int) (startScratch f) 0]
+
+theorem startExitC_length (f : D.Fn) (e : Nat) (keep : Bool) : (startExitC f e keep).length = 3 := rfl
+
 /-- The code a thread starts with, in its frame: the depth `n + 1`, the call of its root `f`, then the system call `e`
     (`exit_group` 231 for `main`, with `main`'s result; `exit` 60 for a root, with 0). -/
 def startC (A : D.Fn → Nat) (f : D.Fn) (n e : Nat) (keep : Bool) : List II :=
-  [ci 1 2 ((n + 1 : Nat) : Int) 0] ++ callTail A f FB ++
-    [ci 1 (startScratch f) e 0,
-     if keep && (D.erg f).isSome then ci 2 ((startScratch f + 1 : Nat) : Int) ((FB + 2 : Nat) : Int) 0
-     else ci 1 ((startScratch f + 1 : Nat) : Int) 0 0,
-     ci 23 ((startScratch f + 7 : Nat) : Int) (startScratch f) 0]
+  [ci 1 2 ((n + 1 : Nat) : Int) 0] ++ callTail A f FB ++ startExitC f e keep
 
 def startLen : Nat := 8
 

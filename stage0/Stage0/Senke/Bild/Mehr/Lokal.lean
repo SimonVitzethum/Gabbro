@@ -370,4 +370,19 @@ theorem memAns_replay {before actual after : Mem} {request : Op} {answer : Ans}
     | wr | cas => exact (writes rfl).elim
     | sys | fp => cases step
 
+/-- An eight-byte request at a nonwrapping address touches precisely
+    within that numeric span. -/
+theorem fenster_bounds {address : Nat} (fits : address + 8 ≤ 2 ^ 64)
+    {byte : W} (touched : fenster (BitVec.ofNat 64 address) byte) :
+    address ≤ byte.toNat ∧ byte.toNat < address + 8 := by
+  let word := BitVec.ofNat 64 address
+  have wordAddress : word.toNat = address := by
+    change (BitVec.ofNat 64 address).toNat = address
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  change (byte - word).toNat < 8 at touched
+  have noWrap : (byte - word).toNat + word.toNat < 2 ^ 64 := by rw [wordAddress]; omega
+  have byteAddress := congrArg BitVec.toNat (BitVec.sub_add_cancel byte word)
+  rw [BitVec.toNat_add, Nat.mod_eq_of_lt noWrap, wordAddress] at byteAddress
+  omega
+
 end Gabbro.Stage0.Senke.BildMehr

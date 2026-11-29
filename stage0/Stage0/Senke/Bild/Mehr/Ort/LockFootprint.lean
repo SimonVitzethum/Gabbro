@@ -75,6 +75,63 @@ def imageRuntimeFootprint {src : String} {reserve : Nat} {options : Profil.Optio
   imageProtectedFootprint output source thread byte ∨
     plainWriterFootprint E output.fsA.1 output.image.Y.withIdle thread byte
 
+/-- An unguarded atomic word is outside every private writer footprint.
+    Its actual TSO request therefore observes the shared word. -/
+theorem imageRuntimeFootprint_shared_atomic [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {source : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    {global : (declOf output.compiled.unit).mitRuhe.Glob}
+    (atomic : (declOf output.compiled.unit).mitRuhe.atomar global = true)
+    (unguarded : ∀ lock, ¬ Bewacht (.inr global) lock)
+    {byte : W} (first : output.image.Y.withIdle.ga global ≤ byte.toNat)
+    (last : byte.toNat < output.image.Y.withIdle.ga global + 8 *
+      valueWords ((declOf output.compiled.unit).mitRuhe.gtyp global))
+    (owner : Nat) : ¬ imageRuntimeFootprint output E source owner byte := by
+  let layout := output.image.Y.withIdle
+  let cell : Zelle (declOf output.compiled.unit).mitRuhe := .glob global
+  have span := output.layout_checked.1.withIdle.2.1 global
+  have low : cell.adr layout ≤ byte.toNat := first
+  have high : byte.toNat < cell.adr layout + cell.bytes := last
+  have apart := output.layout_checked.2.1.withIdle
+  rintro ((stack | guarded) | plain)
+  · exact (Nat.not_le_of_lt (imageStackFootprint_before_world stack)) (span.1.trans first)
+  · obtain ⟨other, present, beginAt, endAt, ⟨lock, guards⟩, _⟩ := guarded
+    have owned : carrierFootprint layout (fun carrier => ∃ l, Bewacht carrier l) byte :=
+      ⟨other, present, ⟨lock, guards⟩, beginAt, endAt⟩
+    obtain ⟨guard, protects⟩ := (carrierFootprint_iff apart (cell := cell) trivial low high).mp owned
+    exact unguarded guard protects
+  · have owns := (carrierFootprint_iff apart (cell := cell) trivial low high).mp plain
+    exact owns.2.1 ⟨global, rfl, atomic⟩
+
+/-- Plain reads reachable from a declared root are independent of
+    the current ticket owners and shared atomic values. -/
+def imagePlainRootReads {src : String} {reserve : Nat} {options : Profil.Options}
+    (output : Emitted src reserve options) (E : Einheit (declOf output.compiled.unit)) (thread : Nat) : W → Prop :=
+  carrierFootprint output.image.Y.withIdle fun carrier =>
+    (∀ lock, ¬ Bewacht carrier lock) ∧ ¬ AtomarAusgenommen carrier ∧
+    ∃ fn, kVon E.P.mitRuhe (fsRuhe output.fsA.1) (initRuhe E.starts) thread fn = true ∧
+      carrier ∈ fussOrteG E.P.mitRuhe fn
+
+theorem imagePlainRootReads_owner [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+    {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
+    {source : RufMaschineG (declOf output.compiled.unit).mitRuhe}
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (duties : StartPflicht E) {reader writer : Nat} {byte : W}
+    (read : imagePlainRootReads output E reader byte) (owned : imageRuntimeFootprint output E source writer byte) :
+    writer = reader := by
+  obtain ⟨cell, valid, ⟨noGuard, _, fn, reachable, used⟩, first, last⟩ := read
+  have inside := output.layout_checked.1.withIdle
+  have apart := output.layout_checked.2.1.withIdle
+  rcases owned with (stack | ⟨other, otherValid, beginAt, endAt, ⟨lock, guard⟩, _⟩) | plain
+  · have world := carrierFootprint_bounds inside (carriers := fun _ => True) ⟨cell, valid, trivial, first, last⟩
+    exact ((Nat.not_le_of_lt (imageStackFootprint_before_world stack)) world.1).elim
+  · have same : cell = other := by
+      by_contra different
+      rcases apart.spans cell other valid otherValid different with left | right <;> omega
+    exact (noGuard lock (same.symm ▸ guard)).elim
+  · exact plainWriterFootprint_access hardware accepted duties apart valid first last plain reachable (.inl used)
+
 theorem imageRuntimeFootprint_placed {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {source : RufMaschineG (declOf output.compiled.unit).mitRuhe}
@@ -113,7 +170,7 @@ theorem _root_.Gabbro.Stage0.LoadedIRImage.initial_lock_projection [Kern]
     (O : Orakel (declOf output.compiled.unit)) :
     let source := imageSourceStart E
     let ir := output.irEntry memory
-    ImageSlotsMatch output E O [] ir source ∧ ImageForeignTrace output [] source ∧
+    ImageSlotsMatch output E O [] ir source ∧ ImageForeignTrace output O [] source ∧
       ImageRuntimeMatchesAt (imageRuntimeFootprint output E source.m) output E O [] ir source ∧
       ImageTicketStates output.image.Y.withIdle memory.1.m source.m
         (fun _ => start (output.starts.length + 1)) := by
@@ -133,7 +190,7 @@ theorem _root_.Gabbro.Stage0.MappedImage.initial_lock_projection [Kern]
     let ir : Cfg imageTSO (Res T) := ⟨machine.ms, [some t4]⟩
     let source := imageSourceStart E
     Rel L0 ir machine ∧ ImageSlotsMatch output E O [] ir source ∧
-      ImageForeignTrace output [] source ∧
+      ImageForeignTrace output O [] source ∧
       ImageRuntimeMatchesAt (imageProtectedFootprint output source.m) output E O [] ir source ∧
       ImageTicketStates output.image.Y.withIdle machine.ms.1.m source.m
         (fun _ => start (output.starts.length + 1)) ∧

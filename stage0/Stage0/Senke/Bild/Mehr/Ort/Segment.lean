@@ -18,6 +18,7 @@
 module
 public import Stage0.Senke.Bild.Mehr.Ort.Commit
 public import Stage0.Senke.Bild.Mehr.Relation
+import Stage0.Senke.Bild.Rek.Dann
 @[expose] public section
 
 namespace Gabbro.Stage0.Senke.BildMehr
@@ -169,6 +170,7 @@ private theorem privateBindStep {P : Programm D} {O : Orakel D} {passes : Nat}
     (held : Gabbro.Grammatik.HeldIn Λ (offen head.spur)) :
     let world := (M.weltVon thread).lese Λ expr.orte
     ∃ next, RufSchrittG P O passes M thread next ∧
+      next.speicher = M.speicher ∧
       ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log
         (.cons (eval world expr world locals) locals) (.ende rest) world ∧
       PrivateSourceTrace M.lauf next.lauf := by
@@ -180,7 +182,146 @@ private theorem privateBindStep {P : Programm D} {O : Orakel D} {passes : Nat}
   have quiet : events.filterMap axiomOfEvent = [] :=
     List.append_cancel_right (trace.trans (List.nil_append _).symm)
   exact ⟨_, .endeBind M thread l Γ Λ τ expr rest locals ready world rfl events added held,
-    zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+    rfl, zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+
+/-- A binding evaluated in a saved view takes its exact read step in
+    the scheduled source state when the expression's carriers agree. -/
+theorem randG_bind_step {P : Programm D} {O : Orakel D} {passes : Nat}
+    {thread : Faden} {stapel : List (RufRahmenG D)} {fn : D.Fn} {args : Env D (D.params fn)}
+    {s0 : World D} {available : D.Lock → Prop} {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty}
+    {bound : Expr D Γ Λ τ} {rest : Endblock D (vertragVon D fn) l (τ :: Γ) Λ}
+    {machine : RufMaschineG D} {actual saved : World D} {env : Env D Γ}
+    (source : RandG thread stapel fn args s0 available (.bind bound rest) machine actual env)
+    {carriers : D.Tab ⊕ D.Glob → Prop} (covers : ∀ cell ∈ bound.orte, carriers cell)
+    (agrees : OrtGleich carriers saved actual) :
+    let observed := saved.lese Λ bound.orte
+    ∃ next, RufSchrittG P O passes machine thread next ∧ next.speicher = machine.speicher ∧
+      RandG thread stapel fn args s0 available rest next (actual.lese Λ bound.orte)
+        (.cons (eval observed bound observed env) env) ∧ PrivateSourceTrace machine.lauf next.lauf := by
+  intro observed
+  obtain ⟨⟨log, located⟩, held, free⟩ := source
+  obtain ⟨next, stepped, storage, atRest, quiet⟩ :=
+    privateBindStep (P := P) (O := O) (passes := passes) located.1
+      (expr := bound) (rest := rest) (locals := env) rfl held.heldIn
+  have value := (agrees.lese Λ bound.orte).wert bound covers env
+  rw [located.welt, ← value] at atRest
+  exact ⟨next, stepped, storage, ⟨⟨log, atRest⟩, heldB_lese bound.orte held,
+    free.lauf (RufLaufG.einzeln stepped)⟩, quiet⟩
+
+/-- Expose the first statement of a GX end block without observing any memory. -/
+theorem sourceUnfoldStep {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {l : Bool} {Γ : Ctx} {Λ Λ' : List (Res D)}
+    {statement : Stmt D (vertragVon D head.kopf.f) l Γ Λ Λ'}
+    {rest : Endblock D (vertragVon D head.kopf.f) l Γ Λ'} {locals : Env D Γ}
+    (ready : head.kopf.rest = ⟨l, Γ, Λ, locals, .ende (.cons statement rest)⟩)
+    (unfolds : GEntfaltbar statement = true) :
+    ∃ next, RufSchrittG P O passes M thread next ∧ next.speicher = M.speicher ∧
+      next.lauf = M.lauf ∧
+      ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log locals
+        (.dann (.cons statement .nil) (.ende rest)) (M.weltVon thread) := by
+  subst head
+  exact ⟨_, .endeEntf M thread l Γ Λ Λ' statement rest locals unfolds ready, rfl, rfl,
+    zustandG_neu rfl rfl⟩
+
+/-- Publish a conditional's source reads and select the corresponding
+    block. The two arms keep their common source continuation. -/
+theorem sourceIteStep {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {l : Bool} {Γ : Ctx} {Λ Λ' Λ'' : List (Res D)}
+    {condition : Expr D Γ Λ .bool}
+    {yes no : Block D (vertragVon D head.kopf.f) l Γ Λ Λ'}
+    {rest : Block D (vertragVon D head.kopf.f) l Γ Λ' Λ''}
+    {tail : GRest D (vertragVon D head.kopf.f) l Γ Λ''} {locals : Env D Γ}
+    (ready : head.kopf.rest = ⟨l, Γ, Λ, locals, .dann (.cons (.ite condition yes no) rest) tail⟩)
+    (held : Gabbro.Grammatik.HeldIn Λ (offen head.spur))
+    {saved : World D} (agrees : OrtGleich (fun cell => cell ∈ condition.orte) saved (M.weltVon thread))
+    {take : Bool} (selected : wahr? (eval (saved.lese Λ condition.orte) condition
+      (saved.lese Λ condition.orte) locals) = take) :
+    let current := (M.weltVon thread).lese Λ condition.orte
+    ∃ next, RufSchrittG P O passes M thread next ∧ next.speicher = M.speicher ∧
+      ZustandG next thread head.stapel head.kopf.f head.kopf.rho head.kopf.s0 head.log locals
+        (.dann (if take then yes else no) (.dann rest tail)) current ∧
+      PrivateSourceTrace M.lauf next.lauf := by
+  intro current
+  subst head
+  have conditionValues := (agrees.lese Λ condition.orte).wert condition (fun _ member => member) locals
+  have same : wahr? (eval current condition current locals) = take :=
+    (congrArg wahr? conditionValues).symm.trans selected
+  obtain ⟨events, added, _⟩ := Erw.lese (M.weltVon thread) Λ condition.orte
+  have trace := read_trace (M.weltVon thread) Λ condition.orte
+  rw [added, List.filterMap_append] at trace
+  have quiet : events.filterMap axiomOfEvent = [] :=
+    List.append_cancel_right (trace.trans (List.nil_append _).symm)
+  cases take with
+  | true =>
+    exact ⟨_, .dannIteWahr M thread l Γ Λ Λ' Λ'' condition yes no rest tail locals ready current rfl same
+      events added held, rfl, zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+  | false =>
+    exact ⟨_, .dannIteFalsch M thread l Γ Λ Λ' Λ'' condition yes no rest tail locals ready current rfl same
+      events added held, rfl, zustandG_neu rfl rfl, privateTrace_append M.lauf thread quiet⟩
+
+private theorem privateCallPush {P : Programm D} {O : Orakel D} {passes : Nat}
+    {M : RufMaschineG D} {thread : Faden} {head : RufFadenG D}
+    (located : M.faeden thread = head) {Γ : Ctx} {Λ out : List (Res D)} {τ : Ty} {g : D.Fn}
+    {args : Args D Γ Λ (D.params g)} {he : D.erg g = some τ}
+    {hp : RufPasst D (vertragVon D head.kopf.f) (D.signatur g) Λ} {hr : D.gruende g = 0}
+    {rest : Block D (vertragVon D head.kopf.f) false (τ :: Γ) (nach D g Λ) out}
+    {k : GRest D (vertragVon D head.kopf.f) false Γ out} {env : Env D Γ}
+    (ready : head.kopf.rest = ⟨false, Γ, Λ, env, .dann (.bindCall g args he hp hr rest) k⟩)
+    (held : Gabbro.Grammatik.HeldIn Λ (offen head.spur)) :
+    let world := (M.weltVon thread).lese Λ args.orte
+    let input := evalArgs world args world env
+    ∃ next, RufSchrittG P O passes M thread next ∧ PrivateSourceTrace M.lauf next.lauf ∧
+      ZustandG next thread
+        (⟨head.kopf.f, head.kopf.rho, head.kopf.s0, ⟨false, Γ, nach D g Λ, env, .wartet rest k⟩⟩ :: head.stapel)
+        g input world (.eintritt g input world :: head.log) input (.ende (P.rumpf g)) world := by
+  intro world input
+  subst head
+  obtain ⟨events, added, _⟩ := Erw.lese (M.weltVon thread) Λ args.orte
+  have trace := read_trace (M.weltVon thread) Λ args.orte
+  rw [added, List.filterMap_append] at trace
+  have quiet : events.filterMap axiomOfEvent = [] :=
+    List.append_cancel_right (trace.trans (List.nil_append _).symm)
+  exact ⟨_, .dannBindCall M thread false Γ Λ out out τ g args he hp hr rest k env ready held
+    world rfl input rfl events added, privateTrace_append M.lauf thread quiet, zustandG_neu rfl rfl⟩
+
+/-- The scheduled source call uses its current storage and the same
+    arguments as the IR view whenever the argument carriers agree. -/
+theorem randG_bindCall_enter {P : Programm D} {O : Orakel D} {passes : Nat}
+    {thread : Faden} {stack : List (RufRahmenG D)} {fn : D.Fn} {params : Env D (D.params fn)}
+    {entry : World D} {available : D.Lock → Prop} {Γ : Ctx} {Λ : List (Res D)} {τ : Ty} {g : D.Fn}
+    {args : Args D Γ Λ (D.params g)} {he : D.erg g = some τ}
+    {hp : RufPasst D (vertragVon D fn) (D.signatur g) Λ} {hr : D.gruende g = 0}
+    {rest : Endblock D (vertragVon D fn) false (τ :: Γ) (nach D g Λ)}
+    {M : RufMaschineG D} {saved actual : World D} {env : Env D Γ}
+    (source : RandG thread stack fn params entry available (.bindCall g args he hp hr rest) M actual env)
+    (agrees : OrtGleich (fun cell => cell ∈ args.orte) saved actual) :
+    let world := actual.lese Λ args.orte
+    let observed := saved.lese Λ args.orte
+    let input := evalArgs observed args observed env
+    let waiting : RufRahmenG D := ⟨fn, params, entry, ⟨false, Γ, nach D g Λ, env,
+      .wartet rest.alsBlock.2 (.abbruch (Λk := Λ) .leer)⟩⟩
+    ∃ next, RufLaufG P O passes thread M next ∧ next.speicher = M.speicher ∧
+      (∀ i, offen (next.faeden i).spur = offen (M.faeden i).spur) ∧ PrivateSourceTrace M.lauf next.lauf ∧
+      RandG thread (waiting :: stack) g input world available (P.rumpf g) next world input := by
+  intro world observed input waiting
+  obtain ⟨middle, unfold, silent, ⟨log, atCall⟩, held, free⟩ :=
+    randG_unfold_end (P := P) (O := O) (passes := passes) rfl source
+  obtain ⟨next, push, trace, atEntry⟩ :=
+    privateCallPush (P := P) (O := O) (passes := passes) atCall.1
+      (args := args) (he := he) (hp := hp) (hr := hr) (rest := rest.alsBlock.2) rfl held.heldIn
+  rw [atCall.welt, ← (agrees.lese Λ args.orte).argumente args (fun _ present => present) env] at atEntry
+  have path := (RufLaufG.einzeln unfold).trans (RufLaufG.einzeln push)
+  obtain ⟨_, before⟩ := source.1
+  refine ⟨next, path, atEntry.2.trans before.2.symm, ?_, silent ▸ trace,
+    ⟨⟨_, atEntry⟩, heldB_eintritt hp held args.orte Λ, free.lauf (RufLaufG.einzeln push)⟩⟩
+  intro i
+  by_cases isCaller : i = thread
+  · subst i
+    rw [atEntry.spur, before.spur]
+    exact (Erw.lese actual Λ args.orte).offen
+  · rw [rufLaufG_fremd path i isCaller]
 
 /-- Internal memory segments preserve the exact set of held locks.
     Bindings record reads and the ordinary statement theorem covers
@@ -236,15 +377,8 @@ theorem randG_segment {P : Programm D} {O : Orakel D} {passes : Nat}
       fun c hc => traegerGleich_trans (hfr c hc) (ort_rahmen O passes R s hC hex' c hc)⟩
   | @bind _ _ Λ _ _ e rest ebe σ σe ρ ρe hC _ ih =>
     intro N σ' h hσ
-    obtain ⟨⟨log, located⟩, held, free⟩ := h
-    obtain ⟨N1, stepped, atRest, quiet⟩ := privateBindStep (P := P) (O := O) (passes := passes)
-      located.1 (expr := e) (rest := rest) (locals := ρ) rfl held.heldIn
-    have he := (hσ.lese Λ e.orte).wert e hC ρ
-    rw [located.welt, ← he] at atRest
+    obtain ⟨N1, stepped, _, hR1, quiet⟩ := randG_bind_step (P := P) (O := O) (passes := passes) h hC hσ
     have one := RufLaufG.einzeln stepped
-    have hR1 : RandG thr stapel f rho s0 Agl rest N1 (σ'.lese Λ e.orte)
-        (.cons (eval (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ) ρ) :=
-      ⟨⟨log, atRest⟩, heldB_lese e.orte held, free.lauf one⟩
     obtain ⟨N', σe', hl2, hR2, hσe, trace, hfr⟩ := ih hR1 (hσ.lese _ e.orte)
     exact ⟨N', σe', one.trans hl2, hR2, hσe, PrivateSourceTrace.trans quiet trace,
       fun c hc => traegerGleich_trans (hfr c hc) (traeger_lese σ' _ _ c)⟩
@@ -279,12 +413,13 @@ theorem fadenX_segment {P : Programm D} {O : Orakel D} {passes : Nat} {Tg : D.Ta
     (hA : FreiA Agl K.m thr) :
     ∃ (N' : RufMaschineG D) (σe' : World D),
       FadenErreichbarX P O passes Tg K0 ⟨N', K.lebt, K.wartet, K.rang, K.uhr⟩ ∧
+      RufLaufG P O passes thr K.m N' ∧
       RandG thr stapel f rho s0 Agl ebe N' σe' ρe ∧ OrtGleich C σe σe' ∧
       (∀ j, j ≠ thr → N'.faeden j = K.m.faeden j) ∧
       PrivateSourceTrace K.m.lauf N'.lauf ∧
       ∀ c, ¬ C c → TraegerGleich σe'.speicher σ'.speicher c := by
   obtain ⟨N', σe', hl', hR, hσe, quiet, hfr⟩ := randG_segment_ein (P := P) hk h hσ hf hsp hA
-  exact ⟨N', σe', fadenErreichbarX_lauf' hl' hl hw hK, hR, hσe, rufLaufG_fremd hl', quiet, hfr⟩
+  exact ⟨N', σe', fadenErreichbarX_lauf' hl' hl hw hK, hl', hR, hσe, rufLaufG_fremd hl', quiet, hfr⟩
 
 /-- Commit a complete private segment from a registered IR thread to
     the current GX machine. Its saved view supplies the same typed
@@ -297,10 +432,13 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
     (matched : MTRel P O passes layout program source snapshots positions committed)
     (registered : snapshots thread = some snapshot)
     {shared carriers : D.Tab ⊕ D.Glob → Prop} {pc : Runner.W} {Γ : Ctx} {Λ : List (Res D)}
+    {first : Endblock D (vertragVon D (positions thread).B.f) (positions thread).l
+      (positions thread).Γ (positions thread).Λ}
     {rest : Endblock D (vertragVon D (positions thread).B.f) (positions thread).l Γ Λ}
     {world : World D} {env : Env D Γ}
+    (located : (positions thread).code = .endBlock first)
     (quiet : let x := positions thread
-      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ rest world env)
+      Segment x.B.O x.B.passes x.B.R x.Agl x.Cg carriers first x.σ x.ρ rest world env)
     (control : snapshot.r = .next ⟨pc, (positions thread).B.fp⟩)
     (boundary : let x := positions thread
       x.B.RandIR rest pc snapshot.m world env)
@@ -311,6 +449,7 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
     ∃ machine finalWorld,
       FadenErreichbarX P O passes shared source
         ⟨machine, source.lebt, source.wartet, source.rang, source.uhr⟩ ∧
+      RufLaufG P O passes x.thr source.m machine ∧
       program.ths[thread]? = some (some (.next ⟨pc, x.B.fp⟩)) ∧
       x.B.RandIR rest pc snapshot.m world env ∧
       RandG x.thr x.stapel x.B.f x.rho x.s0 x.Agl rest machine finalWorld env ∧
@@ -321,22 +460,22 @@ theorem MTRel.commit_segment [Runner.IR.Kern] {P : Programm D} {O : Orakel D}
       ∀ cell, ¬ carriers cell → TraegerGleich finalWorld.speicher source.m.speicher cell := by
   intro x
   obtain ⟨_, sameOracle, samePasses, _⟩ := matched.prog thread snapshot registered
-  have position := matched.lage thread snapshot registered
-  have semantics : Segment O passes x.B.R x.Agl x.Cg carriers x.eb x.σ x.ρ rest world env := by
+  have position := (matched.lage thread snapshot registered).endBoundary located
+  have semantics : Segment O passes x.B.R x.Agl x.Cg carriers first x.σ x.ρ rest world env := by
     rw [← sameOracle, ← samePasses]
     exact quiet
   have storage : source.m.speicher = (source.m.speicher.welt x.σ.spur).speicher :=
     (speicher_welt_speicher _ _).symm
   obtain ⟨alive, waiting⟩ := matched.lebtG thread snapshot registered
-  obtain ⟨machine, finalWorld, reached, sourceBoundary, sameWorld, otherThreads, quietTrace, otherCarriers⟩ :=
-    fadenX_segment (Tg := shared) semantics position.rand.2 agree .start alive waiting
+  obtain ⟨machine, finalWorld, reached, ran, sourceBoundary, sameWorld, otherThreads, quietTrace, otherCarriers⟩ :=
+    fadenX_segment (Tg := shared) semantics position.2 agree .start alive waiting
       (matched.amRand thread snapshot registered) storage free
-  refine ⟨machine, finalWorld, reached, ?_, boundary, sourceBoundary, sameWorld, otherThreads, ?_, quietTrace, ?_⟩
+  refine ⟨machine, finalWorld, reached, ran, ?_, boundary, sourceBoundary, sameWorld, otherThreads, ?_, quietTrace, ?_⟩
   · exact (matched.zustand thread snapshot registered).trans (by rw [control])
   · intro issuer
     by_cases current : issuer = x.thr
     · rw [current]
-      obtain ⟨_, entered⟩ := position.rand.2.1
+      obtain ⟨_, entered⟩ := position.2.1
       obtain ⟨_, exited⟩ := sourceBoundary.1
       have sourceSpur := congrArg RufFadenG.spur (matched.amRand thread snapshot registered)
       rw [exited.spur, ← sameWorld.spur, semantics.holdings, sourceSpur, entered.spur]
