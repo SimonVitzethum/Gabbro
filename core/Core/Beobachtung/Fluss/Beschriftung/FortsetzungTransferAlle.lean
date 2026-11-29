@@ -443,6 +443,7 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                     have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
                         (({ r.maskiereFortsetzungen β with lokale := [], temp := frisch } : Rahmen).ruf
                           name target.parameter target.result) := by
+                      rw [hready]
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         frisch, Rahmen.eintrittArgumente, Rahmen.maskiereFortsetzungen, Id.run,
                         pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
@@ -450,6 +451,7 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                     have e₂ : (Befehl.starte name).auswerten r live =
                         (({ r with lokale := [], temp := frisch } : Rahmen).ruf
                           name target.parameter target.result) := by
+                      rw [hready]
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         frisch, Rahmen.eintrittArgumente, Id.run, pure, if_true, if_false,
                         not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
@@ -463,11 +465,13 @@ private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat →
                       target.parameter target.result
                   · have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
                         (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
+                      rw [Bool.eq_false_iff.mpr hready]
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         Rahmen.maskiereFortsetzungen, Id.run, pure, if_true, if_false,
                         not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
                     have e₂ : (Befehl.starte name).auswerten r live =
                         r.halt (.ungueltigerRuf name) := by
+                      rw [Bool.eq_false_iff.mpr hready]
                       simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
                         Id.run, pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
                         Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
