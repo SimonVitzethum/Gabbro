@@ -21,11 +21,11 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
     {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail
       (Stmt.whileBounded condition bound staticBound nonnegative overflow body) = some rows)
-    (hbraced : ∀ (body' : BracedBlock result scope) (pc' : Nat) (tail' : KostenRestZeile)
-        (cost' : Nat) (hcost' : schaetzeBracedBlock oracle body' = some cost')
+    (hbraced : ∀ (pc' : Nat) (tail' : KostenRestZeile)
+        (cost' : Nat) (hcost' : schaetzeBracedBlock oracle body = some cost')
         {rows' : KostenRestProfil},
-        bracedRestProfil oracle pc' tail' body' = some rows' →
-        SeqBand (bracedBlock body').code (rows'.map (fun r => some ⟨owner, r⟩))
+        bracedRestProfil oracle pc' tail' body = some rows' →
+        SeqBand (bracedBlock body).code (rows'.map (fun r => some ⟨owner, r⟩))
           (tail'.zahle cost') tail' owner) :
     SeqBand (stmt (Stmt.whileBounded condition bound staticBound nonnegative overflow body)).code
       (rows.map (fun r => some ⟨owner, r⟩)) (tail.zahle cost) tail owner := by
@@ -81,7 +81,7 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
       exact ⟨atTest, rfl, le_rfl, rfl⟩
   have s4Band : SeqBand (bracedBlock body).code
       (bodyRows.map (fun r => some ⟨owner, r⟩)) (layout.2.zahle bodyCost) layout.2 owner :=
-    hbraced body (pc + layout.1.length) layout.2 bodyCost hbodyCost bodyProfile
+    hbraced (pc + layout.1.length) layout.2 bodyCost hbodyCost bodyProfile
   have s5Band : SeqBand [.zurueckSprung (cond + (bracedBlock body).code.length + 1)]
       [some ⟨owner, layout.2⟩] (layout.2) tail owner := by
     refine ⟨rfl, ?_, ?_, ?_⟩
@@ -284,7 +284,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
   have s3Band : SeqBand (bracedBlock body).code
       (bodyRows.map (fun r : KostenRestZeile => some ⟨owner, r⟩))
       (layout.2.zahle bodyCost) layout.2 owner :=
-    hbraced body (pc + layout.1.length) layout.2 bodyCost hbodyCost bodyProfile
+    hbraced (pc + layout.1.length) layout.2 bodyCost hbodyCost bodyProfile
   have v4a : SeqBand [.forNaechster jump index] [some ⟨owner, layout.2⟩]
       layout.2 layout.2 owner := by
     refine ⟨rfl, ?_, ?_, ?_⟩
