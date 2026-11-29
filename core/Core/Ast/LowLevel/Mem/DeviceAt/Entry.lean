@@ -9,7 +9,7 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Waechter
 
-private def deviceAtSurfaceProof : RegistryEntry ``MemTree.deviceAt
+public def deviceAtSurfaceProof : RegistryEntry ``MemTree.deviceAt
     ⟨.surface, statementsMem ``MemTree.deviceAt .deviceAt⟩ := by
   obtain ⟨parse, inversion, unique, print, elaborated, realized, admission, ideal, units,
     implementation, progress, preservation, safe, answers, outside, cost, bounds, labels, flow⟩ :=
