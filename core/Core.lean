@@ -74,6 +74,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungBew
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.VorwaertsRestDynamik
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.FestSupply
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.SprungDynamik
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufDynamik
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufSupply
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielInnen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
@@ -298,6 +300,9 @@ public import Core.Linken.RelativBindeRegion
 public import Core.Linken.RelativBefehl
 public import Core.Linken.SchrittProjektion
 public import Core.Linken.Replay
+public import Core.Linken.Chirurgie.Ruhig
+public import Core.Linken.Chirurgie.ZeitlaufSurgery
+public import Core.Linken.Chirurgie.PrivatSchluss
 public import Core.Linken.Chirurgie.Eintritt
 public import Core.Linken.Chirurgie.Fremdruf
 public import Core.Ast.Declaration.AsyncFrame
@@ -397,6 +402,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckBewei
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckAggregate
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypAusdruckInduktion
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypElab
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypZusammenbau
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
@@ -406,6 +412,10 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsAdresse
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.ScopeBeiNull
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.ScopeBeiNullBlock
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLage
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.KeinVerlaengert
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageBruecke
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageLauf
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
