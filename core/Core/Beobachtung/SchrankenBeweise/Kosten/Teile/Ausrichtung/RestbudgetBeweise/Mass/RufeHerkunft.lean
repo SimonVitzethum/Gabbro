@@ -364,7 +364,10 @@ private theorem block_rufe_herkunft {result before after}
   | .done => by simp only [block, Fragment.leer, Block.callSites]; exact RufeAusQuelle.nil []
   | .step first rest => by
       simp only [block, Fragment.anhaengen, Block.callSites, RufeAusQuelle.append_iff]
-      exact ⟨stmt_rufe_herkunft first, block_rufe_herkunft rest⟩
+      exact ⟨RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
+          (stmt_rufe_herkunft first),
+        RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
+          (block_rufe_herkunft rest)⟩
 
 private theorem braced_rufe_herkunft {result before}
     (tree : BracedBlock result before) : RufeAusQuelle (bracedBlock tree).code tree.callSites :=
@@ -387,16 +390,20 @@ private theorem arms_rufe_herkunft {result scope allowed labels payloads}
         VariantArms.callSites, RufeAusQuelle.append_iff, RufeAusQuelle.single_iff]
       repeat' constructor
       all_goals first
-        | exact braced_rufe_herkunft body
-        | exact arms_rufe_herkunft rest
+        | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
+            (braced_rufe_herkunft body)
+        | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
+            (arms_rufe_herkunft rest)
         | intro n a bi h; cases h
   | .payload _ _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         VariantArms.callSites, RufeAusQuelle.append_iff, RufeAusQuelle.single_iff]
       repeat' constructor
       all_goals first
-        | exact braced_rufe_herkunft body
-        | exact arms_rufe_herkunft rest
+        | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
+            (braced_rufe_herkunft body)
+        | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_right _ mem)
+            (arms_rufe_herkunft rest)
         | intro n a bi h; cases h
   | .wildcard body _ _ => by
       simpa only [variantArms, VariantArms.callSites] using braced_rufe_herkunft body
