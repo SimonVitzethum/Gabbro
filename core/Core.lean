@@ -428,6 +428,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.KeinVerlaengert
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageBruecke
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageLauf
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderInstalls
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
