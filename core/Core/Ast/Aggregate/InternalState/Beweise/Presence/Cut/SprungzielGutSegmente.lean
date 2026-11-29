@@ -143,6 +143,7 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
             omega
           · exact Or.inr (Or.inr ⟨prev, by
               rw [List.getElem?_append_right (by omega : (pre ++ [b]).length ≤ t - 1)]
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               have heq : t - 1 - (pre.length + 1) = (t - (pre.length + 1)) - 1 := by omega
               rw [heq]
               exact atPrev, istAn⟩)
