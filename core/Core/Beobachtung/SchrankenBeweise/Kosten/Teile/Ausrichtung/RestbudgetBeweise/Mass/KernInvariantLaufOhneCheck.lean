@@ -198,7 +198,7 @@ theorem kernInvariant_run_ohneCheckCalls {P : Plattform} {u : UnitMitSchranken}
       exact reply gut dst q a
     · intro r gut reason
       exact halt gut reason
-    · intro r gut
+    · intro r pc gut
       exact weiter gut
     · intro r pc gut
       exact kind gut pc

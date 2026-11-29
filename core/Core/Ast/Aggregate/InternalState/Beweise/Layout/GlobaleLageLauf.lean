@@ -193,7 +193,7 @@ theorem funktionenPassen_lauf (p : Fragment) (P : Plattform)
     (fun scope _ _ _ _ => funktionenPassen_start scope) ?_
     (fun r gut dst q a => funktionenPassen_verbrauche r gut dst q a)
     (fun r gut reason => funktionenPassen_halt r gut reason)
-    (fun r gut => funktionenPassen_weiter r gut)
+    (fun r _ gut => funktionenPassen_weiter r gut)
     (fun r pc gut => funktionenPassen_kind r gut pc) t cut
   intro t s c b atCut ok head tick v
   exact funktionenPassen_uebertrag b (s.lokal c) s.regionLive v

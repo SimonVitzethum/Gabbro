@@ -234,7 +234,7 @@ theorem kernInvariant_run {P : Plattform} {u : UnitMitSchranken}
       exact KernHerkunft.reply gut dst q a
     · intro r gut reason
       exact KernHerkunft.halt gut reason
-    · intro r gut
+    · intro r pc gut
       exact KernHerkunft.weiter gut
     · intro r pc gut
       exact KernHerkunft.kind gut pc

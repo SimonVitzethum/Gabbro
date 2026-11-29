@@ -78,13 +78,15 @@ def StopJointAussage : Prop :=
     reported true, an excluded one false; an open one admits both, and the step
     chooses. All current target rows are open, so the row permits either value. -/
 def CapsMeaningAussage : Prop :=
-  ∀ dest feature s c frame, (ExecInstruction.readCaps dest feature).evaluate s c = some frame →
+  ∀ dest feature handler s c frame,
+    (ExecInstruction.readCaps dest feature handler).evaluate s c = some frame →
     (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧
-    ∃ v, frame.werte dest = some v ∧
-      (feature = none → v = 1) ∧
-      (∀ f, feature = some f → (v = 0 ∨ v = 1) ∧
-        ∀ k : Katalog, k.plattform.ziel.featureErlaubt f v) ∧
-      frame.result = some (.capsRead dest feature)
+    (frame.result = some (.capsElse handler) ∨
+      (∃ v, frame.werte dest = some v ∧
+        (feature = none → v = 1) ∧
+        (∀ f, feature = some f → (v = 0 ∨ v = 1) ∧
+          ∀ k : Katalog, k.plattform.ziel.featureErlaubt f v) ∧
+        frame.result = some (.capsRead dest feature)))
 
 /-- The machine state carries no per-core cycle counter, so a cycle read only
     reports an outside value into a bound slot; it claims no monotonicity. -/
@@ -96,9 +98,9 @@ def CyclesMeaningAussage : Prop :=
 
 def CapsJointAussage : Prop :=
   (ExecErfuellbarNach .cpuCaps fun «prefix» op =>
-    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 0 (some 0)) ∧
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 0 (some 0) 0) ∧
   (ExecErfuellbarNach .cpuCaps fun «prefix» op =>
-    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 1 (some 0))
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 1 (some 0) 0)
 
 def CyclesJointAussage : Prop :=
   ExecErfuellbarNach .cpuCycles fun «prefix» op =>
@@ -142,8 +144,8 @@ def AttestElseAussage : Prop :=
 /-- The prefix shared by the non-degeneracy instances: a declared state, two measurement slots,
      two `measure` steps, the selected catalogue row and a nonce slot. -/
 def attMeasurePrefix (decl : ExecStateDecl) (row : AttestationRow) : List ExecInstruction :=
-  [.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
-    .measure 0 1, .setAttestationRow row, .readCaps 2 none]
+  [.declareState decl, .readCaps 0 none 0, .readCycles 1, .measure 0 1,
+    .measure 0 1, .setAttestationRow row, .readCaps 2 none 0]
 
 def MeasureJointAussage : Prop :=
   ExecErfuellbarNach .measure fun «prefix» op =>
