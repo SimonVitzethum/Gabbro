@@ -366,7 +366,7 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Linken.LinkAkzeptanzAussage, 4985928961201009637),
   (`Gabbro.Core.Linken.LinkErfuellbarAussage, 10453257628779277325),
   (`Gabbro.Core.Ziel.Korrektheit.IdealVerlinkteEinheitAussage, 8054330962427321930),
-  (`Gabbro.Core.Linken.OffeneLaufChirurgieAussage, 32126316061080889),
+  (`Gabbro.Core.Linken.OffeneLaufChirurgieAussage, 1897168316285145612),
   (`Gabbro.Core.Beobachtung.GeraeteProtokollNIAussage, 17422119328417531317),
   (`Gabbro.Core.Beobachtung.geraeteNI_nichtTrivialAussage, 11818272157730478935),
   (`Gabbro.Core.Speicher.LitmusKatalogAussage, 14473022603756576633),
