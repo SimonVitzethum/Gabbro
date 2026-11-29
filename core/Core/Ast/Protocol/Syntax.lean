@@ -25,7 +25,6 @@ inductive Protocol where
   | mu (name : Label) (body : Protocol)
   | var (name : Label)
   | done
-  deriving DecidableEq
 
 /-- The peer of a protocol: every action mirrors, branch lists map pointwise, recursion keeps
     its binder and name. -/
@@ -37,6 +36,7 @@ def Protocol.dual : Protocol → Protocol
   | .mu n body => .mu n body.dual
   | .var n => .var n
   | .done => .done
+termination_by p => sizeOf p
 
 /-- Duality is an involution: dual endpoints reconnect to the original protocols. -/
 def ProtocolDualAussage : Prop := ∀ p : Protocol, p.dual.dual = p
