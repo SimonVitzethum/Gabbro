@@ -247,7 +247,6 @@ def decl (tree : Decl before after) : Fragment := (match tree with
     let code := functionCode result measure body
     (Fragment.einzel (functionInstruction before name parameters result measure.isSome code
       (declaredEffects effects))).anhaengen code
-
   | .record _ name members _ _ =>
     .einzel (.definiereRecord name.val (recordLabels members) (recordTypes members))
   | .tagged _ name first tail _ _ =>
@@ -255,7 +254,8 @@ def decl (tree : Decl before after) : Fragment := (match tree with
     .einzel (.definiereVariante name.val (variantLabels cases) (variantPayloads cases))
   | .table item => .einzel (tableInstruction item)
   | .effectGroup item => .einzel (.definiereEffektgruppe item.resolved)
-  | .environment name abi row => .einzel (.waehleUmgebung name abi row)
+  | .environment name abi row _ => { Fragment.einzel (.waehleUmgebung name abi row) with
+      geheimeEndpunkte := tree.geheimerEndpunkt.toList }
   | .asyncFunction a => asyncFunctionFragment a.1.name (a.1.parameters.map fun p => (Parameter.written p).type)
       (writtenResult a.1.result) before.length (declaredEffects a.1.effects)
       (functionCode a.1.result none a.1.body)).mitScope before
@@ -379,8 +379,10 @@ def Fragment.einheit (p : Fragment) (platform : Plattform)
   stotterLaenge := fun _ => 0
   quelltabellen := p.tabellen
   schranken := { grenzen with stapelTiefe := fun r => r.fortsetzungen.length }
+  etiketten := { endpunkt := p.endpunktEtikett }
   fluss := p.flussdaten
   startbuchung := startbuchung
+  funktionsnamen := p.funktionsnamen
 
 theorem Fragment.laden_start (p : Fragment) (platform : Plattform)
     (grenzen : Beobachtung.Schrankendaten Nat Rahmen) {a : AussenStart} {image : Ladung}
@@ -494,5 +496,4 @@ theorem bezeichnet_deterministisch
     (a : Bezeichnet platform category text E) (b : Bezeichnet platform category text F) : E = F :=
   Ast.bezeichnet_deterministic (elaborates := @ZugelassenElaboriert platform category)
     (fun left right => left.1.deterministisch right.1) a b
-
 end Gabbro.Core.Ast.Semantik

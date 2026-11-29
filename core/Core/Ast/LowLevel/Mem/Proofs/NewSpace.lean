@@ -37,8 +37,8 @@ private theorem memRegelLokal (k : Katalog) (op : MemInstruction) :
     cases hl
 /-- Every memory instruction uses the public frame and region authority and emits no output. -/
 theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
-    (virtHost : Option MemVirtHost := none) :
-    Beobachtung.FlussLokal (memProgram k code virtHost) := by
+    (virtHost : Option MemVirtHost := none) (iommu : Option (IommuDiscovery k) := none) :
+    Beobachtung.FlussLokal (memProgram k code virtHost iommu) := by
   constructor
   · intro s₁ s₂ same
     have regions : s₁.regions = s₂.regions := congrArg (fun p => p.2.2.1) same
@@ -70,7 +70,7 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
       have samePlan : f.schrittPlan v₁ c = f.schrittPlan v₂ c := by
         cases f <;> simp only [MemInstruction.schrittPlan, sameToken, localEq]
       refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
-        congrArg (Beobachtung.PlanSicht (memProgram k code virtHost)) samePlan, rfl⟩
+        congrArg (Beobachtung.PlanSicht (memProgram k code virtHost iommu)) samePlan, rfl⟩
       · intro d _ _
         cases f <;>
           simp only [MemInstruction.interior, MemFrame.advance, MemFrame.installShootdown, localEq]
@@ -89,11 +89,12 @@ theorem memFlussLokal (k : Katalog) (op : MemInstruction) :
     Beobachtung.FlussLokal (memUnit k op) := memProgramFlussLokal k [op]
 
 theorem memProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
-    (hwf : KatalogWohlgeformt k) (virtHost : Option MemVirtHost := none) :
-    Annahme.Akzeptiert (memProgram k code virtHost) := by
-  let E := memProgram k code virtHost
-  refine ⟨⟨hwf, ?_, ⟨Aussen.zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code virtHost,
-    ?_, ?_, ?_⟩, ?_, ?_⟩
+    (hwf : KatalogWohlgeformt k) (virtHost : Option MemVirtHost := none)
+    (iommu : Option (IommuDiscovery k) := none) :
+    Annahme.Akzeptiert (memProgram k code virtHost iommu) := by
+  let E := memProgram k code virtHost iommu
+  refine ⟨⟨hwf, ?_, ⟨Aussen.zulassung_m2 k.plattform, ?_⟩, memProgramFlussLokal k code virtHost iommu,
+    ?_, ?_, ?_, List.nodup_nil⟩, ?_, ?_⟩
   · intro i c s u w P hideal
     simp only [E, memProgram, MemInstruction.rule, MemInstruction.step] at hideal
     obtain ⟨_, _, hP, _⟩ := hideal
@@ -106,11 +107,11 @@ theorem memProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
     constructor
     · intro x hx; cases hx
     · intro l hl; cases hl
-  · exact (memProgramAussenLokal _ code virtHost).2
+  · exact (memProgramAussenLokal _ code virtHost iommu).2
   · exact schrankenLokal_leer rfl rfl rfl
   · exact Gabbro.Core.Annahme.abschnittWartefrei_ohne_blockade _ fun _ _ _ hb => hb
   · refine ⟨Gabbro.Core.Maschine.eineTabelle_akzeptiert,
-      fun _ _ i _ => memProgramRegelIsolation _ code _ i virtHost⟩
+      fun _ _ i _ => memProgramRegelIsolation _ code _ i virtHost iommu⟩
   · intro run conforms
     change (∀ pred ∈ (E.quelltabellen.klauseln).voraus, _) ∧
       (∀ _ : I.Schnitt E run, ∀ pred ∈ (E.quelltabellen.klauseln).invariant, _) ∧
@@ -220,7 +221,7 @@ private theorem memWaechter (k : Katalog) (op : MemInstruction) :
   · intro ρ runs t l h _ hne; exact (hne rfl).elim
 private theorem memAkzeptiertX86 (op : MemInstruction) :
     Annahme.Akzeptiert (memUnit Plattform.x86_64.katalog op) := by
-  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_, memProgramAussenLokal _ [op], memFlussLokal _ op, ?_, ?_, ?_⟩,
+  refine ⟨⟨Plattform.katalog_wohlgeformt .x86_64, ?_, memProgramAussenLokal _ [op], memFlussLokal _ op, ?_, ?_, ?_, List.nodup_nil⟩,
     memKlauseln _ op, memWaechter _ op⟩
   · intro i
     exact memRegelLokal _ i
@@ -239,20 +240,45 @@ private theorem newSpaceName_slot :
     MemScope.slotRegion { regionen := [newSpaceName], raeume := [], marken := [] } newSpaceName = some 0 := by
   change [newSpaceName.val].idxOf? newSpaceName.val = some 0
   simp only [List.idxOf?_cons, beq_self_eq_true, if_true]
-private def spaceCreationTree (guestPhysical : Bool) (name : Identifier) :
-    MemTree (if guestPhysical then .newGuestSpace else .newSpace) :=
-  match guestPhysical with
-  | false => .newSpace name
-  | true => .newGuestSpace name
+private inductive SpaceCreation where
+  | cpu
+  | guest
+  | io
 
-private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
-    MemErfuellbarAussage (if guestPhysical then .newGuestSpace else .newSpace) := by
+private def SpaceCreation.form : SpaceCreation → MemForm
+  | .cpu => .newSpace
+  | .guest => .newGuestSpace
+  | .io => .newIoSpace
+
+private def SpaceCreation.tree (name : Identifier) : (kind : SpaceCreation) → MemTree kind.form
+  | .cpu => .newSpace name
+  | .guest => .newGuestSpace name
+  | .io => .newIoSpace name
+
+private def SpaceCreation.instruction : SpaceCreation → MemInstruction
+  | .cpu => .newSpace 0
+  | .guest => .newGuestSpace 0
+  | .io => .newIoSpace 0
+
+private def SpaceCreation.result (frame : MemFrame) (extent : Strecke) :
+    SpaceCreation → MemFrame
+  | .cpu => { frame with
+      result := some (.space frame.spaces.length)
+      spaces := frame.spaces ++ [⟨extent, [], 0, [], false⟩] }
+  | .guest => { frame with
+      result := some (.space frame.spaces.length)
+      spaces := frame.spaces ++ [⟨extent, [], 0, [], true⟩] }
+  | .io => { frame with
+      result := some (.ioSpace frame.ioSpaces.length)
+      ioSpaces := frame.ioSpaces ++ [⟨extent, [], 0, [], false⟩] }
+
+private theorem spaceCreation_erfuellbar (kind : SpaceCreation) : MemErfuellbarAussage kind.form := by
   let target := Plattform.x86_64.ziel
   let k : Katalog := Plattform.x86_64.katalog
   let extent : Strecke := ⟨0, 4096⟩
   let scope : MemScope := { regionen := [newSpaceName], raeume := [], marken := [] }
-  let tree := spaceCreationTree guestPhysical newSpaceName
-  let op : MemInstruction := if guestPhysical then .newGuestSpace 0 else .newSpace 0
+  let tree := kind.tree newSpaceName
+  let op := kind.instruction
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
   let env : Katalog.Umgebung := Katalog.Umgebung.referenz k 1 sicht
   let start : AussenStart := ⟨0, (fun i => if i = 0 then some 0 else none), [extent],
@@ -261,13 +287,10 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   let E : MemUnit := memProgram k (pre ++ [op])
   let text : RawText := tree.print
   let s : MemState := (I.startzustand E start).2
-  let space : Adressraum := ⟨extent, [], 0, [], guestPhysical⟩
-  let next : MemFrame := { s.lokal entryContext with
-    result := some (.space (s.lokal entryContext).spaces.length)
-    spaces := (s.lokal entryContext).spaces ++ [space] }
+  let next := kind.result (s.lokal entryContext) extent
   have hardware : Hardware k env := by
     apply Katalog.Umgebung.referenz_hardware k 1 sicht
-    · simpa [k] using Plattform.katalog_wohlgeformt .x86_64
+    · exact Plattform.katalog_wohlgeformt .x86_64
     · omega
   have extent_ok : extent.seiten target := by
     change 0 < 4096 ∧ 4096 ≤ 2 ^ (52 : Nat) ∧ 0 % (2 ^ (12 : Nat)) = 0 ∧
@@ -290,18 +313,28 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
     · exact regions_ok
   have accepted : Annahme.Akzeptiert E := memAkzeptiertX86 op
   have hElab : elaborateMemIn k scope tree = some op := by
-    cases guestPhysical <;>
-      simp only [tree, spaceCreationTree, elaborateMemIn, elaborateMemAt, elaborateMem, op, scope, newSpaceName_slot,
-        Bool.false_eq_true, ↓reduceIte, Option.map_some]
+    cases kind <;>
+      simp only [tree, SpaceCreation.tree, elaborateMemIn, elaborateMemAt, elaborateMem, op,
+        SpaceCreation.instruction, scope, newSpaceName_slot, Option.map_some]
   have hParse : MemParse text tree := (memDruckKern _ tree).2
   have hhr : heldMemRegion target s entryContext 0 = some ⟨extent, [⟨0, 0⟩]⟩ := by
     rfl
   have heval : op.evaluate target s entryContext = some next := by
-    have allocate : allocateAddressSpace target guestPhysical s entryContext 0 = some next := by
-      simp only [allocateAddressSpace, hhr]
-      dsimp
-      rw [if_pos extent_ok]
-    cases guestPhysical <;> exact allocate
+    cases kind
+    · simp only [op, SpaceCreation.instruction, MemInstruction.evaluate, allocateAddressSpace,
+        hhr, Option.bind_eq_bind, Option.bind_some, Option.pure_def, if_pos extent_ok,
+        next, SpaceCreation.result]
+    · simp only [op, SpaceCreation.instruction, MemInstruction.evaluate, allocateAddressSpace,
+        hhr, Option.bind_eq_bind, Option.bind_some, Option.pure_def, if_pos extent_ok,
+        next, SpaceCreation.result]
+    · have row : k.enthaelt .iommu := by
+        change Zeile.iommu ∈ Plattform.x86_64.zeilen
+        apply List.mem_append_right
+        apply List.mem_cons_of_mem
+        apply List.mem_append_right
+        apply List.mem_append_right
+        exact List.Mem.tail _ (List.mem_singleton_self _)
+      exact allocateIoSpace_exact.mpr ⟨k, _, rfl, hhr, rfl, row, extent_ok, rfl⟩
   have hhead : E.system.kopf s entryContext = some op := by
     change memHead target [op] s entryContext = some op
     exact (memHead_some_iff target op s entryContext).2 ⟨rfl, rfl, rfl, by rw [heval]; rfl⟩
@@ -311,11 +344,11 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
   have hstep : E.system.ISchritt entryContext s () [op.schrittPlan s entryContext]
       (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, heval, rfl, by cases guestPhysical <;> rfl⟩
+    exact ⟨next, heval, rfl, by cases kind <;> rfl⟩
   have himpl : E.system.ImplSchritt entryContext s () [op.schrittPlan s entryContext]
       (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, heval, rfl, by cases guestPhysical <;> rfl⟩
+    exact ⟨next, heval, rfl, by cases kind <;> rfl⟩
   have hnodup : (scope.regionen.map Subtype.val).Nodup := by
     dsimp [scope]
     exact List.nodup_singleton _
@@ -324,10 +357,13 @@ private theorem spaceCreation_erfuellbar (guestPhysical : Bool) :
     List.nodup_nil, List.nodup_nil,
     ⟨tree, hParse, ⟨op, hElab, rfl⟩⟩, hParse, hElab, hreach, hhead, heval, hstep, himpl⟩
 theorem newSpace_aussage : NewSpaceAussage :=
-  ⟨memObligationsKern_alle .newSpace, newSpaceMeaning, spaceCreation_erfuellbar false⟩
+  ⟨memObligationsKern_alle .newSpace, newSpaceMeaning, spaceCreation_erfuellbar .cpu⟩
 
 theorem newGuestSpace_erfuellbar : MemErfuellbarAussage .newGuestSpace :=
-  spaceCreation_erfuellbar true
+  spaceCreation_erfuellbar .guest
+
+theorem newIoSpace_erfuellbar : MemErfuellbarAussage .newIoSpace :=
+  spaceCreation_erfuellbar .io
 
 theorem newGuestSpaceMeaning : NewGuestSpaceMeaningAussage := by
   intro target s c slot next
