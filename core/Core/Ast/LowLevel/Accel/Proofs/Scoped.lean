@@ -66,10 +66,9 @@ def ScopedSwWideAussage : Prop :=
     scopeLe (commonScope (S.scope a) (S.scope b)) access →
       S.scopedSw access a b ↔ S.project.sw a b
 
-theorem scopedSwWide : ScopedSwWideAussage := by
-  intro E Ort Wert S access a b
-  intro h
-  simp only [ScopedGraph.scopedSw, h, true_and]
+theorem scopedSwWide : ScopedSwWideAussage :=
+  fun {E Ort Wert} S access a b h => by
+    simp only [ScopedGraph.scopedSw, h, true_and]
 
 /-- A scope narrower than the meet of the actors creates no synchronisation
     in either direction. -/
@@ -125,7 +124,7 @@ theorem scopedHbEmbedding : ScopedHbEmbeddingAussage := by
     | single hst =>
         exact Relation.TransGen.single ((scopedHbStep S access _ _ hAll).1 hst)
     | tail _ hstep ih =>
-        exact Relation.TransGen.tail ((scopedHbStep S access _ _ hAll).1 hstep) ih
+        exact Relation.TransGen.tail ih ((scopedHbStep S access _ _ hAll).1 hstep)
   · intro h
     change Relation.TransGen S.project.hbSchritt a b at h
     change Relation.TransGen (S.hbStep access) a b
@@ -133,7 +132,7 @@ theorem scopedHbEmbedding : ScopedHbEmbeddingAussage := by
     | single hst =>
         exact Relation.TransGen.single ((scopedHbStep S access _ _ hAll).2 hst)
     | tail _ hstep ih =>
-        exact Relation.TransGen.tail ((scopedHbStep S access _ _ hAll).2 hstep) ih
+        exact Relation.TransGen.tail ih ((scopedHbStep S access _ _ hAll).2 hstep)
 
 /-- With no happens-before order and a too-narrow scope, race freedom is
     undecided: the checker refuses the access as non-atomic for races. -/
@@ -160,6 +159,12 @@ private def exampleScoped : ScopedGraph Bool Nat Nat :=
         mo := fun _ _ => False }
     scope := fun _ => .system }
 
+private theorem exampleLabFalse : exampleScoped.project.lab false =
+    ⟨.schreiben, 7, .ra, 0, 1⟩ := rfl
+
+private theorem exampleLabTrue : exampleScoped.project.lab true =
+    ⟨.lesen, 7, .ra, 1, 0⟩ := rfl
+
 private theorem exampleScopedSw : exampleScoped.project.sw false true := by
   change ∃ w x r : Bool,
     exampleScoped.project.FreigabeKopf false w ∧ exampleScoped.project.Rs w x ∧
@@ -168,18 +173,18 @@ private theorem exampleScopedSw : exampleScoped.project.sw false true := by
   refine ⟨false, false, true, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · left
     refine ⟨rfl, ?_, ?_⟩
-    · simp only [exampleScoped, Graph.schreibt, Art.schreibt]
-    · simp only [exampleScoped, Graph.modus, Modus.stark]
+    · simp only [exampleLabFalse, Graph.schreibt, Art.schreibt]
+    · simp only [exampleLabFalse, Graph.modus, Modus.stark]
   · exact Graph.Rs.selbst (G := exampleScoped.project)
-      (by simp only [exampleScoped, Graph.schreibt, Art.schreibt])
-      (by simp only [exampleScoped, Graph.modus, Modus.atomar])
+      (by simp only [exampleLabFalse, Graph.schreibt, Art.schreibt])
+      (by simp only [exampleLabFalse, Graph.modus, Modus.atomar])
   · exact ⟨rfl, rfl⟩
-  · simp only [exampleScoped, Graph.modus, Modus.atomar]
-  · simp only [exampleScoped, Graph.liest, Art.liest]
+  · simp only [exampleLabTrue, Graph.modus, Modus.atomar]
+  · simp only [exampleLabTrue, Graph.liest, Art.liest]
   · left
     refine ⟨rfl, ?_, ?_⟩
-    · simp only [exampleScoped, Graph.liest, Art.liest]
-    · simp only [exampleScoped, Graph.modus, Modus.stark]
+    · simp only [exampleLabTrue, Graph.liest, Art.liest]
+    · simp only [exampleLabTrue, Graph.modus, Modus.stark]
 
 /-- A concrete wide-scope execution: the scoped atomic has the RC11 sw, so the
     embedding premise is jointly satisfiable. No compiler run is involved. -/
@@ -207,13 +212,19 @@ private def narrowScoped : ScopedGraph Bool Nat Nat :=
         mo := fun _ _ => False }
     scope := fun _ => .system }
 
+private theorem narrowLabFalse : narrowScoped.project.lab false =
+    ⟨.schreiben, 7, .ra, 0, 1⟩ := rfl
+
+private theorem narrowLabTrue : narrowScoped.project.lab true =
+    ⟨.lesen, 7, .ra, 1, 0⟩ := rfl
+
 private theorem narrowScopedNoSw (access : SyncScope) (a b : Bool) :
     ¬ narrowScoped.scopedSw access a b := by
   intro hs
   rcases hs with ⟨hsw, _⟩
   unfold Graph.sw at hsw
   rcases hsw with ⟨w, x, r, _, _, hrf, _, _, _⟩
-  simp only [narrowScoped, Graph.rf] at hrf
+  change False at hrf
 
 private theorem narrowScopedNoHb (access : SyncScope) (a b : Bool) :
     ¬ narrowScoped.hb access a b := by
@@ -223,7 +234,7 @@ private theorem narrowScopedNoHb (access : SyncScope) (a b : Bool) :
   | single hst =>
       unfold ScopedGraph.hbStep at hst
       rcases hst with hpo | hsw
-      · simp only [narrowScoped, Graph.po] at hpo
+      · change False at hpo
       · exact narrowScopedNoSw access a b hsw
   | tail hst hrest ih => exact ih
 
@@ -239,8 +250,8 @@ theorem scopedNarrowSatisfiable : ScopedNarrowSatisfiableAussage := by
   · refine ⟨by decide, rfl, ?_⟩
     left
     refine ⟨?_, ?_⟩
-    · simp only [narrowScoped, Graph.schreibt, Art.schreibt]
-    · simp only [narrowScoped, Graph.liest, Art.liest]
+    · simp only [narrowLabFalse, Graph.schreibt, Art.schreibt]
+    · simp only [narrowLabTrue, Graph.liest, Art.liest]
   · decide
   · exact narrowScopedNoHb .subgroup false true
   · exact narrowScopedNoHb .subgroup true false

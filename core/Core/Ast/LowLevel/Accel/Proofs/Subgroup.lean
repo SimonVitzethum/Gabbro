@@ -103,9 +103,10 @@ theorem subgroupMeaning : SubgroupMeaningAussage := by
   have hne : group.lanes ≠ [] := hw.2.1
   rcases valueAtLaneMem group.lanes values source hsrc with ⟨result, hresult⟩
   refine ⟨result, ?_, ?_, ?_⟩
-  · simp only [subgroupShuffle, true_and, hu, hne, subgroupShuffleResult, hresult]
-  · simp only [subgroupReduceAdd, true_and, hu, hne]
-  · simp only [subgroupBallot, true_and, hu, hne]
+  · rw [subgroupShuffle, if_pos ⟨hu, hne⟩]
+    simp only [subgroupShuffleResult, hresult]
+  · rw [subgroupReduceAdd, if_pos ⟨hu, hne⟩]
+  · rw [subgroupBallot, if_pos ⟨hu, hne⟩]
 
 def SubgroupRefusalAussage : Prop :=
   ∀ (group : GroupShape) (path : List BranchCondition) (values : Nat → Nat)
@@ -118,10 +119,15 @@ def SubgroupRefusalAussage : Prop :=
 theorem subgroupRefusal : SubgroupRefusalAussage := by
   intro group path values source predicate h
   have hd : uniformPathDecide path = false := uniformPathDecide_false_of_member h
+  have hc : ¬ (uniformPathDecide path = true ∧ group.lanes ≠ []) := by
+    intro hc
+    rcases hc with ⟨hc1, _⟩
+    rw [hd] at hc1
+    simp only [Bool.false_eq_true] at hc1
   refine ⟨?_, ?_, ?_⟩
-  · simp only [subgroupShuffle, hd, Bool.false_eq_true, false_and, if_false]
-  · simp only [subgroupReduceAdd, hd, Bool.false_eq_true, false_and, if_false]
-  · simp only [subgroupBallot, hd, Bool.false_eq_true, false_and, if_false]
+  · rw [subgroupShuffle, if_neg hc]
+  · rw [subgroupReduceAdd, if_neg hc]
+  · rw [subgroupBallot, if_neg hc]
 
 /-- A concrete subgroup: shuffle, reduce and ballot all return values with
     uniform participation. No compiler run is involved. -/
@@ -136,19 +142,35 @@ def SubgroupSatisfiableAussage : Prop :=
 theorem subgroupSatisfiable : SubgroupSatisfiableAussage := by
   refine ⟨⟨[0, 1, 2], 1⟩, [], (fun lane => lane + 10), 2,
     (fun lane => if 10 < lane then true else false), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [GroupShape.wellFormed, List.nodup_cons, List.nodup_nil, List.mem_cons,
-      List.mem_singleton, List.not_mem_nil, Nat.reduceEqDiff, or_false, not_false_eq_true,
-      true_and, and_true, cons_ne_nil, Nat.zero_lt_one]
+  · refine ⟨?_, ?_, ?_⟩
+    · simp only [List.nodup_cons, List.nodup_nil, List.mem_cons, List.mem_singleton,
+        List.not_mem_nil, Nat.reduceEqDiff, or_false, not_false_eq_true, true_and, and_true]
+    · intro h
+      cases h
+    · simp only [Nat.zero_lt_one]
   · simp only [UniformPath]
   · simp only [List.mem_cons, List.mem_singleton, Nat.reduceEqDiff, or_false,
       eq_self, or_true]
-  · simp only [subgroupShuffle, uniformPathDecide, subgroupShuffleResult, valueAtLane,
-      true_and, cons_ne_nil, Nat.reduceEqDiff, if_false, if_true, Nat.reduceAdd]
-  · simp only [subgroupReduceAdd, uniformPathDecide, subgroupReduceAddResult, laneValues,
-      sumValues, true_and, cons_ne_nil, Nat.reduceAdd, if_true]
-  · simp only [subgroupBallot, uniformPathDecide, subgroupBallotResult, List.map_cons,
-      List.map_nil, true_and, cons_ne_nil, Nat.reduceLT, if_true, if_false,
-      Nat.reduceAdd, Nat.reduceMul]
+  · rw [subgroupShuffle, if_pos]
+    · simp only [subgroupShuffleResult, valueAtLane, Nat.reduceEqDiff, if_false, if_true,
+        Nat.reduceAdd]
+    · constructor
+      · rfl
+      · intro h
+        cases h
+  · rw [subgroupReduceAdd, if_pos]
+    · simp only [subgroupReduceAddResult, laneValues, sumValues, Nat.reduceAdd]
+    · constructor
+      · rfl
+      · intro h
+        cases h
+  · rw [subgroupBallot, if_pos]
+    · simp only [subgroupBallotResult, List.map_cons, List.map_nil, Nat.reduceLT,
+        if_true, if_false, Nat.reduceAdd, Nat.reduceMul]
+    · constructor
+      · rfl
+      · intro h
+        cases h
 
 def SubgroupAussage : Prop :=
   LaneAgreementAussage ∧ ValueAtLaneMemAussage ∧ ValueAtLaneCongrAussage ∧
@@ -162,8 +184,9 @@ theorem subgroup_aussage : SubgroupAussage := by
   have hne : group.lanes ≠ [] := hw.2.1
   rcases valueAtLaneMem group.lanes values source hsrc with ⟨result, hresult⟩
   refine ⟨result, ?_, ?_, ?_⟩
-  · simp only [subgroupShuffle, true_and, hu, hne, subgroupShuffleResult, hresult]
-  · simp only [subgroupReduceAdd, true_and, hu, hne]
-  · simp only [subgroupBallot, true_and, hu, hne]
+  · rw [subgroupShuffle, if_pos ⟨hu, hne⟩]
+    simp only [subgroupShuffleResult, hresult]
+  · rw [subgroupReduceAdd, if_pos ⟨hu, hne⟩]
+  · rw [subgroupBallot, if_pos ⟨hu, hne⟩]
 
 end Gabbro.Core.Ast.LowLevel.Accel
