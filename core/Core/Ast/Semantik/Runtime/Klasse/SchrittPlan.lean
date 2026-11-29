@@ -42,8 +42,9 @@ structure Unterbrechungsoperand where
 def Unterbrechungsoperand.keiner : Unterbrechungsoperand := ⟨0, false, 0, 0, 0, 0⟩
 
 /-- **What a step names, read from its frame**: the cell of an access, the value it writes, the lock of a
-    lock action, the question it asks, the answer slot named by a consume step, and the immediates
-    of an interrupt-control step. A class reads the fields it needs and ignores the others. -/
+    lock action, the question it asks, the answer slot named by a consume step and the continuation
+    taken when its answer cannot be translated, and the immediates of an interrupt-control step.
+    A class reads the fields it needs and ignores the others. -/
 structure Operand where
   ort : Zelle
   wert : Int
@@ -53,10 +54,11 @@ structure Operand where
   faden : Fadenoperand
   ziel : Nat
   unterbrechung : Unterbrechungsoperand
+  elsePc : Nat
 
 /-- The operand of a step that names nothing (the frame-only classes). -/
 def Operand.keiner : Operand :=
-  ⟨.aussen, 0, 0, none, .tausche, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner⟩
+  ⟨.aussen, 0, 0, none, .tausche, Fadenoperand.keiner, 0, Unterbrechungsoperand.keiner, 0⟩
 
 /-- The plan of a step that records no memory event and no question and carries the given protocol action. -/
 def planMit (a : Aktion Nat PUnit) : Plan := ⟨a, [], [], fun _ort => false, fun _ort => .na, fun _ort => 0⟩
