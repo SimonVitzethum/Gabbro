@@ -313,7 +313,7 @@ theorem stmtRestProfil_supply (oracle : Identifier → Nat → Option Nat)
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
     .directCall .. | .bindDirect .. | .tupleBind .. | .assignField .. |
     .letMutableValue .. | .letOption .. | .retOption .. | .letRegion .. |
-    .access .. | .emit .. | .release .. => by
+    .access .. | .emit .. | .release .. | .narrowElse .. => by
       apply stmtSupply_leaf oracle pc tail
       · exact profile
       · simp only [IstBlattStmt]
