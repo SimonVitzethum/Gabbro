@@ -16,43 +16,6 @@ theorem UnterProfilFest.mono {rows : KostenRestProfil} {upper upper' : KostenRes
   obtain ⟨f, p⟩ := h i row found
   exact ⟨by omega, p.trans paesse⟩
 
-private theorem blatt_laenge_le (oracle : Identifier → Nat → Option Nat)
-    (oracleBound : oracleGut oracle) (tree : Stmt result before after) {cost : Nat}
-    (estimate : schaetzeStmt oracle tree = some cost) (leaf : IstBlattStmt tree) :
-    (stmt tree).code.length ≤ cost := by
-  cases tree <;> simp only [IstBlattStmt] at leaf
-  all_goals try exact False.elim leaf
-  case directCall call =>
-    have hs : oracle call.name (fragmentKosten (callCode call none)) = some cost := by
-      simpa only [schaetzeStmt] using estimate
-    simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
-      (oracleBound call.name (fragmentKosten (callCode call none)) cost hs)
-  case bindDirect name ordinary written valid call =>
-    have hs : oracle call.name (fragmentKosten (callCode call (some written.type))) = some cost := by
-      simpa only [schaetzeStmt] using estimate
-    simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
-      (oracleBound call.name (fragmentKosten (callCode call (some written.type))) cost hs)
-  all_goals
-    simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj estimate)
-
-theorem stmtRestProfil_upperFest_leaf (oracle : Identifier → Nat → Option Nat)
-    (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
-    (tree : Stmt result before after) {rows : KostenRestProfil} {cost : Nat}
-    (profile : stmtRestProfil oracle pc tail tree = some rows)
-    (estimate : schaetzeStmt oracle tree = some cost) (leaf : IstBlattStmt tree) :
-    UnterProfilFest rows (tail.zahle cost) := by
-  cases tree <;> simp only [IstBlattStmt] at leaf
-  all_goals try exact False.elim leaf
-  all_goals
-    simp only [stmtRestProfil] at profile
-    obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
-    cases same
-    have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
-    subst cost
-    have hlen := blatt_laenge_le oracle oracleBound _ hs leaf
-    rw [← Nat.sub_add_cancel hlen]
-    exact UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length
-
 mutual
 
 /-- Every row of a straight or branching statement profile stays at or below
@@ -159,12 +122,48 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
   | .forever label body => by
       simp only [schaetzeStmt] at estimate
       cases estimate
+  | .directCall call => by
+      simp only [stmtRestProfil] at profile
+      obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
+      rw [← hc]
+      have hs' : oracle call.name (fragmentKosten (callCode call none)) = some c := by
+        simpa only [schaetzeStmt] using hs
+      have hlen : (stmt (Stmt.directCall call)).code.length ≤ c := by
+        simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
+          (oracleBound call.name (fragmentKosten (callCode call none)) c hs')
+      rw [← Nat.sub_add_cancel hlen]
+      exact UnterProfilFest.vor tail (c - (stmt (Stmt.directCall call)).code.length)
+        (stmt (Stmt.directCall call)).code.length
+  | .bindDirect name ordinary written valid call => by
+      simp only [stmtRestProfil] at profile
+      obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
+      rw [← hc]
+      have hs' : oracle call.name (fragmentKosten (callCode call (some written.type))) = some c := by
+        simpa only [schaetzeStmt] using hs
+      have hlen : (stmt (Stmt.bindDirect name ordinary written valid call)).code.length ≤ c := by
+        simpa only [stmt, Fragment.mitScope_code, fragmentKosten_laenge] using
+          (oracleBound call.name (fragmentKosten (callCode call (some written.type))) c hs')
+      rw [← Nat.sub_add_cancel hlen]
+      exact UnterProfilFest.vor tail
+        (c - (stmt (Stmt.bindDirect name ordinary written valid call)).code.length)
+        (stmt (Stmt.bindDirect name ordinary written valid call)).code.length
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
-    .directCall .. | .bindDirect .. | .tupleBind .. | .assignField .. |
-    .letMutableValue .. | .letOption .. | .retOption .. | .letRegion .. |
-    .access .. | .emit .. | .release .. | .narrowElse .. => by
-      exact stmtRestProfil_upperFest_leaf oracle oracleBound pc tail _ profile estimate (by
-        simp only [IstBlattStmt])
+    .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
+    .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. |
+    .narrowElse .. => by
+      simp only [stmtRestProfil] at profile
+      obtain ⟨c, hs, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      have hc : c = cost := Option.some.inj (hs.symm.trans estimate)
+      rw [← hc]
+      have hlen : (stmt _).code.length ≤ c := by
+        simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj hs)
+      rw [← Nat.sub_add_cancel hlen]
+      exact UnterProfilFest.vor tail (c - (stmt _).code.length) (stmt _).code.length
 
 theorem blockRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
