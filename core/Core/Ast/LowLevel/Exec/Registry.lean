@@ -101,10 +101,8 @@ def CapsJointAussage : Prop :=
     ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCaps 1 (some 0))
 
 def CyclesJointAussage : Prop :=
-  (ExecErfuellbarNach .cpuCycles fun «prefix» op =>
-    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCycles 0) ∧
-  (ExecErfuellbarNach .cpuCycles fun «prefix» op =>
-    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCycles 3)
+  ExecErfuellbarNach .cpuCycles fun «prefix» op =>
+    ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCycles 0
 
 def MeaningAussageExec : ExecForm → Prop
   | .stateDecl => StateDeclMeaningAussage

@@ -205,14 +205,14 @@ private theorem capsMeaning : CapsMeaningAussage := by
       rw [hf]
       simp only [capsWert]
       constructor
-      · omega
+      · exact Nat.mod_two_eq_zero_or_one _
       · intro k
         have hz : k.plattform.ziel.features = [] := by
           cases k.plattform <;> rfl
         have ho : k.plattform.ziel.verfuegbarkeit f = .offen :=
           zielVerfuegbarkeit_leer _ _ hz
         rw [zielFeatureErlaubt_offen _ _ _ ho]
-        omega
+        exact Nat.mod_two_eq_zero_or_one _
   · cases heval
 
 private def capsX : Identifier := keywordName 'x' [] (by decide) (by intro c h; cases h)

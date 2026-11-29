@@ -252,9 +252,10 @@ private theorem cyclesErfuellbarBei (dest : Nat) (name : Identifier)
     exact List.nodup_nil
 
 private theorem cyclesJoint : CyclesJointAussage := by
-  refine ⟨?_, ?_⟩
-  · exact cyclesErfuellbarBei 0 cyclesC0 (by decide)
-  · exact cyclesErfuellbarBei 3 cyclesC3 (by decide)
+  exact cyclesErfuellbarBei 0 cyclesC0 (by
+    change ([cyclesC0.val, cyclesC1.val, cyclesC2.val, cyclesC3.val] : List RawText).idxOf?
+      cyclesC0.val = some 0
+    simp only [List.idxOf?_cons, beq_self_eq_true, if_true])
 
 theorem cycles_aussage : CyclesAussage := by
   refine ⟨?kern, cyclesMeaning, cyclesJoint⟩

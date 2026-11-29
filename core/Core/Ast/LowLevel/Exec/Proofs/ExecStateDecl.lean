@@ -345,7 +345,7 @@ private def execStateName : Identifier :=
 private theorem execStateDeclErfuellbar : ExecErfuellbarAussage .stateDecl := by
   let k : Katalog := Plattform.x86_64.katalog
   let decl : ExecStateDecl := ⟨64, .kernel, .on, []⟩
-  let scope : ExecScope := ⟨[execStateName], [], [], [], []⟩
+  let scope : ExecScope := ⟨[execStateName], [], [], [], [], [], []⟩
   let tree : ExecTree .stateDecl := .stateDecl execStateName decl
   let op : ExecInstruction := .declareState decl
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer
