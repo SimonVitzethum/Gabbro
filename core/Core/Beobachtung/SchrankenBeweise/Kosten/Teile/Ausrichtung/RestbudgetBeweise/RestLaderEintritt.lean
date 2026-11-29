@@ -39,17 +39,12 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
   obtain ⟨main, found, entryEq⟩ := laderTabelle computed start
   obtain ⟨pc, stack, funkt, counts, stopped, returned⟩ :=
     startRahmenFelder segment loader run cut
-  subst pc
-  subst stack
-  subst funkt
-  subst counts
-  subst stopped
-  subst returned
-  refine ⟨kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none), ?_, ?_⟩
-  · simp only [zustandRestbudget, rahmenRestbudget, Option.isSome_none, Bool.false_or,
-      if_false, Option.bind_eq_bind, Option.bind_some, Option.join, id_eq,
-      Nat.zero_add]
-    exact rfl
+  unfold KostenRestInvariant
+  rw [zustandRestbudget, rahmenRestbudget]
+  rw [pc, stack, funkt, counts, stopped, returned]
+  simp only [Option.isSome_none, Bool.false_or, if_false, Option.bind_eq_bind,
+    Option.bind_some, Option.join, id_eq, Nat.zero_add]
+  refine ⟨kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none), rfl, ?_⟩
   · have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
       (table := derived) (main := main) computed found (counts := fun _ => none)
     rw [entryEq] at bound
