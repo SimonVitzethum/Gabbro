@@ -38,53 +38,40 @@ def typGlobaleBodyTyp : ∀ {before after : Scope}, UnitBody before after → Li
 
 /-- Every unit-body prefix extends its scope by a list of newly prepended bindings. -/
 theorem typUnitBody_added : ∀ {before after : Scope} (body : UnitBody before after),
-    ∃ added : Scope, after = added ++ before ∧ added.length = zaehleGlobaleDekl body := by
+    ∃ added : Scope, after = added ++ before := by
   intro before after body
   induction body with
   | done =>
-      exact ⟨[], by simp only [zaehleGlobaleDekl, List.nil_append, Nat.zero_add]⟩
+      exact ⟨[], by simp only [List.nil_append]⟩
   | step first rest ih =>
-      rcases ih with ⟨added, hafter, hlen⟩
+      rcases ih with ⟨added, hafter⟩
       cases first with
       | constant name ordinary written valid value staticValue fits =>
-          refine ⟨added ++ [written.binding name false true], ?_, ?_⟩
-          · rw [hafter]
-            simp only [List.append_assoc, List.cons_append, List.singleton_append, List.append_cons]
-          · simp only [zaehleGlobaleDekl, globaleDeklZahl, List.length_cons, Nat.zero_add,
-              Nat.add_assoc, hlen]
+          refine ⟨added ++ [written.binding name false true], ?_⟩
+          rw [hafter]
+          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
       | record exported name fields valid distinct =>
-          refine ⟨added ++ [recordBinding name fields], ?_, ?_⟩
-          · rw [hafter]
-            simp only [List.append_assoc, List.cons_append, List.singleton_append, List.append_cons]
-          · simp only [zaehleGlobaleDekl, globaleDeklZahl, List.length_cons, Nat.zero_add,
-              Nat.add_assoc, hlen]
+          refine ⟨added ++ [recordBinding name fields], ?_⟩
+          rw [hafter]
+          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
       | tagged exported name firstCase tail valid distinct =>
-          refine ⟨added ++ [variantBinding name (firstCase :: tail)], ?_, ?_⟩
-          · rw [hafter]
-            simp only [List.append_assoc, List.cons_append, List.singleton_append, List.append_cons]
-          · simp only [zaehleGlobaleDekl, globaleDeklZahl, List.length_cons, Nat.zero_add,
-              Nat.add_assoc, hlen]
+          refine ⟨added ++ [variantBinding name (firstCase :: tail)], ?_⟩
+          rw [hafter]
+          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
       | table item =>
-          refine ⟨added ++ [item.binding], ?_, ?_⟩
-          · rw [hafter]
-            simp only [List.append_assoc, List.cons_append, List.singleton_append, List.append_cons]
-          · simp only [zaehleGlobaleDekl, globaleDeklZahl, List.length_cons, Nat.zero_add,
-              Nat.add_assoc, hlen]
+          refine ⟨added ++ [item.binding], ?_⟩
+          rw [hafter]
+          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
       | effectGroup item =>
-          refine ⟨added ++ [item.binding], ?_, ?_⟩
-          · rw [hafter]
-            simp only [List.append_assoc, List.cons_append, List.singleton_append, List.append_cons]
-          · simp only [zaehleGlobaleDekl, globaleDeklZahl, List.length_cons, Nat.zero_add,
-              Nat.add_assoc, hlen]
+          refine ⟨added ++ [item.binding], ?_⟩
+          rw [hafter]
+          simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
       | function name ordinary parameters result valid decreases body distinct returns effects =>
-          exact ⟨added, hafter, by
-            simp only [zaehleGlobaleDekl, globaleDeklZahl, Nat.zero_add, hlen]⟩
+          exact ⟨added, hafter⟩
       | environment name abi row secret =>
-          exact ⟨added, hafter, by
-            simp only [zaehleGlobaleDekl, globaleDeklZahl, Nat.zero_add, hlen]⟩
+          exact ⟨added, hafter⟩
       | asyncFunction args =>
-          exact ⟨added, hafter, by
-            simp only [zaehleGlobaleDekl, globaleDeklZahl, Nat.zero_add, hlen]⟩
+          exact ⟨added, hafter⟩
 
 /-- The global binding types emitted by a unit prefix are exactly the types of the
     bindings that the prefix prepends to the declaration scope. -/
@@ -104,30 +91,77 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
       simp only [typGlobaleBodyTyp, List.map_nil]
   | step first rest ih =>
       intro added h
-      rcases typUnitBody_added rest with ⟨addedRest, hafter, _⟩
-      have eqAdd : addedRest = added := by
-        apply List.append_cancel_right (b := before)
-        rw [hafter, h]
-      subst addedRest
-      rw [← hafter]
-      simp only [typGlobaleBodyTyp]
-      rw [ih added hafter]
+      rcases typUnitBody_added rest with ⟨addedRest, hafter⟩
       cases first with
       | constant name ordinary written valid value staticValue fits =>
-          simp only [typGlobaleDeklTyp, WrittenType.binding]
+          have eqAdd : added = addedRest ++ [written.binding name false true] := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
+          simp only [typGlobaleDeklTyp, List.map_append, List.map_cons, List.map_nil,
+            WrittenType.binding, List.append_nil]
       | record exported name fields valid distinct =>
-          simp only [typGlobaleDeklTyp]
+          have eqAdd : added = addedRest ++ [recordBinding name fields] := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
+          simp only [typGlobaleDeklTyp, List.map_append, List.map_cons, List.map_nil, List.append_nil]
       | tagged exported name firstCase tail valid distinct =>
-          simp only [typGlobaleDeklTyp]
+          have eqAdd : added = addedRest ++ [variantBinding name (firstCase :: tail)] := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
+          simp only [typGlobaleDeklTyp, List.map_append, List.map_cons, List.map_nil, List.append_nil]
       | table item =>
-          simp only [typGlobaleDeklTyp]
+          have eqAdd : added = addedRest ++ [item.binding] := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
+          simp only [typGlobaleDeklTyp, List.map_append, List.map_cons, List.map_nil, List.append_nil]
       | effectGroup item =>
-          simp only [typGlobaleDeklTyp]
+          have eqAdd : added = addedRest ++ [item.binding] := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+            simp only [List.cons_append, List.append_assoc, List.singleton_append, List.append_cons]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
+          simp only [typGlobaleDeklTyp, List.map_append, List.map_cons, List.map_nil, List.append_nil]
       | function name ordinary parameters result valid decreases body distinct returns effects =>
+          have eqAdd : added = addedRest := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
           simp only [typGlobaleDeklTyp, List.append_nil]
       | environment name abi row secret =>
+          have eqAdd : added = addedRest := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
           simp only [typGlobaleDeklTyp, List.append_nil]
       | asyncFunction args =>
+          have eqAdd : added = addedRest := by
+            apply List.append_cancel_right
+            rw [← h, hafter]
+          subst added
+          simp only [typGlobaleBodyTyp]
+          rw [ih addedRest hafter]
           simp only [typGlobaleDeklTyp, List.append_nil]
 
 /-- Duty (part 2, static): the list of global binding types contributed by a unit
@@ -139,13 +173,13 @@ def typGlobaleEintragAussage : Prop :=
 
 theorem typGlobaleEintrag : typGlobaleEintragAussage := by
   intro before after body
-  rcases typUnitBody_added body with ⟨added, hafter, hlen⟩
+  rcases typUnitBody_added body with ⟨added, hafter⟩
   rw [typGlobaleBodyTyp_ist body added hafter]
   rw [hafter]
   have takeLen : (added ++ before).take ((added ++ before).length - before.length) = added := by
     rw [List.length_append]
     rw [show added.length + before.length - before.length = added.length by omega]
-    exact List.take_left _ _
+    exact List.take_left
   rw [takeLen]
 
 end Gabbro.Core.Ast.InternalState
