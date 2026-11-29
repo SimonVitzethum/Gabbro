@@ -162,7 +162,8 @@ theorem CutFragment.keinRueckAus.einzel (b : Befehl) (h : schnittRueckDistanz b 
   intro i cmd lookup
   cases i with
   | zero =>
-      have : b = cmd := Option.some.inj (by simpa only [CutFragment.einzel] using lookup)
+      have : b = cmd := Option.some.inj
+        (by simpa only [CutFragment.einzel, List.getElem?_cons_zero] using lookup)
       subst cmd
       exact h
   | succ i => simp only [CutFragment.einzel, List.getElem?_cons_succ,
@@ -193,5 +194,76 @@ theorem CutFragment.keinRueckAus.anhaengen {a b : CutFragment}
       exact lookup
     rw [iEq]
     exact schnittRueckDistanz_add (hb j cmd inB) a.code.length
+
+theorem CutFragment.hkL.vonLeerSpannen {a b : CutFragment} (h : b.spans = []) : a.hkL b := by
+  intro n i cmd t lookup ht hfrei s hs
+  rw [h] at hs
+  cases hs
+
+theorem CutFragment.hkL.vonKeinZiel {a b : CutFragment}
+    (h : ∀ i cmd, a.code[i]? = some cmd → schnittSprungZiele cmd i = []) : a.hkL b := by
+  intro n i cmd t lookup ht hfrei s hs
+  rw [h i cmd lookup] at ht
+  cases ht
+
+/-- The cross-part obligation for a concatenation follows from the obligations
+    of its parts against the final right fragment. -/
+theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
+    (hac : a.hkL c) (hbc : b.hkL c) : (a.anhaengen b).hkL c := by
+  intro n i cmd t lookup ht hfrei s hs
+  simp only [CutFragment.code_anhaengen] at lookup
+  by_cases hleft : i < a.code.length
+  · have inA : a.code[i]? = some cmd := (List.getElem?_append_left hleft).symm.trans lookup
+    have hfreiA : ∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop) := by
+      intro s hsA h
+      apply hfrei s
+      · simp only [CutFragment.spans_anhaengen, List.mem_append]
+        exact List.mem_append_left _ hsA
+      · exact h
+    exact hac n i cmd t inA ht hfreiA s hs
+  · let j := i - a.code.length
+    have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
+    have inB : b.code[j]? = some cmd := by
+      rw [List.getElem?_append_right ile] at lookup
+      exact lookup
+    have hfreiB : ∀ s ∈ b.spans, ¬(s.start ≤ j ∧ j < s.stop) := by
+      intro s hsB h
+      apply hfrei (SpanEntry.verschiebe a.code.length s)
+      · simp only [CutFragment.spans_anhaengen, List.mem_append]
+        exact List.mem_append_right _ (List.mem_map.mpr ⟨s, hsB, rfl⟩)
+      · simp only [SpanEntry.verschiebe]
+        omega
+    have ht' : t ∈ schnittSprungZiele cmd ((n + a.code.length) + j) := by
+      have eqpos : n + i = (n + a.code.length) + j := by omega
+      simpa only [eqpos] using ht
+    have hout := hbc (n + a.code.length) j cmd t inB ht' hfreiB s hs
+    simp only [CutFragment.code_anhaengen]
+    rcases hout with hle | hge' <;> omega
+
+/-- The invariant carried through elaboration: outer-safe and back-edge valid. -/
+def CutFragment.spanGut (f : CutFragment) : Prop := f.aussen ∧ f.keinRueckAus
+
+theorem CutFragment.spanGut.anhaengen {a b : CutFragment}
+    (ha : a.spanGut) (hb : b.spanGut) (hk : a.hkL b) :
+    (a.anhaengen b).spanGut := by
+  exact ⟨CutFragment.aussen.anhaengen ha.1 hb.1 hk
+      (CutFragment.hkR.vonKeinRueckAus hb.2),
+    CutFragment.keinRueckAus.anhaengen ha.2 hb.2⟩
+
+theorem CutFragment.spanGut.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
+    (tree : Expr scope ty) : (CutFragment.ausdruck slot tree).spanGut :=
+  ⟨CutFragment.aussen.ausdruck slot tree, CutFragment.keinRueckAus.ausdruck slot tree⟩
+
+theorem CutFragment.spanGut.leer : CutFragment.leer.spanGut :=
+  ⟨CutFragment.aussen.leer, CutFragment.keinRueckAus.leer⟩
+
+theorem CutFragment.spanGut.einzel (b : Befehl) (hr : schnittRueckDistanz b 0) :
+    (CutFragment.einzel b).spanGut :=
+  ⟨CutFragment.aussen.einzel b, CutFragment.keinRueckAus.einzel b hr⟩
+
+theorem CutFragment.spanGut.vonFragment (f : Fragment)
+    (hr : ∀ i cmd, f.code[i]? = some cmd → schnittRueckDistanz cmd i) :
+    (CutFragment.vonFragment f).spanGut :=
+  ⟨CutFragment.aussen.vonFragment f, CutFragment.keinRueckAus.vonFragment f hr⟩
 
 end Gabbro.Core.Ast.InternalState
