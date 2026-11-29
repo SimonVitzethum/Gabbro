@@ -93,7 +93,8 @@ private theorem fhdIdentisch (b : Befehl) (r : Rahmen) (live : Nat → Bool)
     try (exact (h3 _ _ rfl).elim) <;>
     try (exact (h4 rfl).elim)
   all_goals
-    repeat' first | rfl | (split <;> simp_all)
+    repeat' split
+    simp_all
 
 /-- A successful call pushes a continuation whose function is the caller's and
     activates the callee; a refused call halts the acting frame. -/
