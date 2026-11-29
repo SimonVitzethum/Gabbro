@@ -129,16 +129,16 @@ private theorem siteZiel_gewöhnlich {result before after}
   | ite condition yes no =>
       simp only [Stmt.callSites, List.mem_append] at mem
       rcases mem with mem | mem
-      · exact blockZiel_gewöhnlich yes mem
-      · exact blockZiel_gewöhnlich no mem
+      · exact blockZiel_gewöhnlich yes site mem
+      · exact blockZiel_gewöhnlich no site mem
   | variantMatch value arms =>
-      simpa only [Stmt.callSites] using armsZiel_gewöhnlich arms mem
+      simpa only [Stmt.callSites] using armsZiel_gewöhnlich arms site mem
   | whileBounded condition bound static nonneg overflow body =>
-      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body mem
+      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body site mem
   | forRange name ordinary lo hi static overflow body =>
-      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body mem
+      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body site mem
   | forever body =>
-      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body mem
+      simpa only [Stmt.callSites] using blockZiel_gewöhnlich body site mem
   | _ => simp only [Stmt.callSites] at mem; cases mem
 
 private theorem blockZiel_gewöhnlich {result before after}
@@ -150,15 +150,15 @@ private theorem blockZiel_gewöhnlich {result before after}
   | step first rest =>
       simp only [Block.callSites, List.mem_append] at mem
       rcases mem with mem | mem
-      · exact siteZiel_gewöhnlich first mem
-      · exact blockZiel_gewöhnlich rest mem
+      · exact siteZiel_gewöhnlich first site mem
+      · exact blockZiel_gewöhnlich rest site mem
 
 private theorem bracedZiel_gewöhnlich {result before}
     (tree : BracedBlock result before) :
     ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
   intro site mem
   cases tree with
-  | braces body => simpa only [BracedBlock.callSites] using blockZiel_gewöhnlich body mem
+  | braces body => simpa only [BracedBlock.callSites] using blockZiel_gewöhnlich body site mem
 
 private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
@@ -169,15 +169,15 @@ private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
   | nullary label caseName body rest =>
       simp only [VariantArms.callSites, List.mem_append] at mem
       rcases mem with mem | mem
-      · exact bracedZiel_gewöhnlich body mem
-      · exact armsZiel_gewöhnlich rest mem
+      · exact bracedZiel_gewöhnlich body site mem
+      · exact armsZiel_gewöhnlich rest site mem
   | payload label binder ordinary body rest =>
       simp only [VariantArms.callSites, List.mem_append] at mem
       rcases mem with mem | mem
-      · exact bracedZiel_gewöhnlich body mem
-      · exact armsZiel_gewöhnlich rest mem
+      · exact bracedZiel_gewöhnlich body site mem
+      · exact armsZiel_gewöhnlich rest site mem
   | wildcard body labels handler =>
-      simpa only [VariantArms.callSites] using bracedZiel_gewöhnlich body mem
+      simpa only [VariantArms.callSites] using bracedZiel_gewöhnlich body site mem
 termination_by structural tree
 end
 
@@ -187,18 +187,17 @@ private theorem unitBodyZiel_gewöhnlich {before after} (body : UnitBody before 
   induction body with
   | done => simp only [UnitBody.callSites] at mem; cases mem
   | step first rest ih =>
-      simp only [UnitBody.callSites] at mem
       cases first with
       | function name ordinary params result valid decreases body distinct returns effects =>
-          simp only [List.mem_append] at mem
+          simp only [UnitBody.callSites, List.mem_append] at mem
           rcases mem with mem | mem
-          · exact blockZiel_gewöhnlich body mem
+          · exact blockZiel_gewöhnlich body site mem
           · exact ih mem
       | asyncFunction args =>
-          simp only [List.mem_append] at mem
+          simp only [UnitBody.callSites, List.mem_append] at mem
           rcases mem with mem | mem
-          · exact blockZiel_gewöhnlich args.1.body mem
+          · exact blockZiel_gewöhnlich args.1.body site mem
           · exact ih mem
-      | _ => exact ih mem
+      | _ => simpa only [UnitBody.callSites] using ih mem
 
 end Gabbro.Core.Beobachtung
