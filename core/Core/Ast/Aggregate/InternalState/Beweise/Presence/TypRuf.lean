@@ -156,11 +156,15 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                         simp only [paramTypes, paramScope, List.length_map]
                       have consLocated : TypLageL ((paramScope ps).reverse ++ [p.binding])
                           (argsTail.reverse ++ [some ⟨p.written.type, vv⟩]) := by
-                        apply TypLageL.appendSingleton
-                        · rw [List.length_reverse, tailLen]
-                        · intro t ra
-                          exact ih (slot + 1) sourcesTail argsTail hrest' ra
-                        · exact ⟨vv, rfl⟩
+                        intro t ref
+                        exact TypLageL.appendSingleton
+                          (A := (paramScope ps).reverse) (la := argsTail.reverse)
+                          (b := p.binding) (v := some ⟨p.written.type, vv⟩)
+                          (by simpa only [List.length_reverse] using tailLen)
+                          (by
+                            intro u ra
+                            exact ih (slot + 1) sourcesTail argsTail hrest' ra)
+                          (by exact ⟨vv, rfl⟩) ref
                       simpa only [List.reverse_cons, Parameter.binding, WrittenType.binding,
                         paramScope] using consLocated
 
