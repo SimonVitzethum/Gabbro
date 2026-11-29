@@ -184,11 +184,8 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                                 rw [hue, Function.update_of_ne heq2]
                               rw [hother]
                               exact ih c'
-                          have hplan : plan.aktion.Still := by
-                            rw [hpe]
-                            trivial
                           exact kontextEpilogRahmen p platform s u c t plan _ _ v _
-                            huF hplan hfa heq
+                            huF hstill hfa heq
                     | verbrauche ziel =>
                         simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                           AussenfrageformKlasse] at ideal'
@@ -300,8 +297,11 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                                     exact Schrittform.verbraucheNach_andere _ c s c' heq2
                                   rw [hother]
                                   exact ih c'
-                          exact kontextEpilogRahmen p platform s u c t plan _ _ v _
-                            huF hstill hfa heq
+                              have hplan : plan.aktion.Still := by
+                                rw [hpe]
+                                trivial
+                              exact kontextEpilogRahmen p platform s u c t plan _ _ v _
+                                huF hplan hfa heq
           | antwort _ h =>
               obtain ⟨_, _, _, heqst⟩ := h
               rw [heqst]
