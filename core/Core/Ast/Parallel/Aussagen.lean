@@ -105,7 +105,13 @@ theorem parWritesSafe :
       parallelIndexValue, List.getElem?_cons_zero, List.getElem?_nil,
       Strecke.getrennt, Nat.reduceAdd, Nat.reduceMul]
     omega
-  · trivial
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · decide
+    · decide
+    · rfl
+    · intro other member different
+      cases member
+    · trivial
 
 theorem parAndWritesSafe :
     parallelWritesSafe [parWitnessRegion] 1 [parAndWriteA, parAndWriteB] := by
@@ -122,7 +128,13 @@ theorem parAndWritesSafe :
       parallelIndexValue, List.getElem?_cons_zero, List.getElem?_nil,
       Strecke.getrennt, Nat.reduceAdd, Nat.reduceMul]
     omega
-  · trivial
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · decide
+    · decide
+    · rfl
+    · intro other member different
+      cases member
+    · trivial
 
 def parWitnessFacts : ParallelBlockFacts :=
   ⟨[parWitnessWriteA, parWitnessWriteB], 6, [parWitnessRegion], false, false, none⟩
@@ -185,13 +197,24 @@ def parWitnessSteps : List ParallelStep := [⟨0, 0, 10⟩, ⟨1, 16, 20⟩]
 def parWitnessStepsOther : List ParallelStep := [⟨1, 16, 20⟩, ⟨0, 0, 10⟩]
 
 theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
-  decide
+  constructor
+  · decide
+  · intro w hw v hv hloc
+    simp only [parWitnessSteps, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+      at hw hv
+    rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢
 
 theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther := by
-  decide
+  constructor
+  · decide
+  · intro w hw v hv hloc
+    simp only [parWitnessStepsOther, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+      at hw hv
+    rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢
 
 theorem parWitnessPerm : List.Perm parWitnessSteps parWitnessStepsOther := by
-  decide
+  simp only [parWitnessSteps, parWitnessStepsOther]
+  exact List.Perm.swap _ _ []
 
 /-- The two interleavings reach the same end state; the premises of `gabbro_deterministic_block`
     hold jointly, so the determinism statement is not vacuous. -/
