@@ -264,8 +264,7 @@ theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {dept
     simp only [SeqSprung, KostenRestOrt.name, Option.map_none, KostenRestOrt.zeile,
       KostenRestZeile.zahle, KostenRestZeile.wert, List.map_nil, List.sum_nil,
       Nat.add_zero, Nat.zero_add]
-    trace_state
-    omega
+    guard_target = False
   have joined := SeqBandNamed.append declS tailS seam
   simpa only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
     List.append_assoc, List.cons_append, List.nil_append] using joined
