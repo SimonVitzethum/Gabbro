@@ -64,7 +64,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
         change (rest.mapM f).bind
           (fun rows => some ((name', kern'.prologKosten + b + befehlKosten .rueckVoid) :: rows)) =
             some derived at layer
-        cases hrest : rest.mapM f with
+        cases hrest : List.mapM f rest with
         | none => cases layer
         | some _ => exact ih memRest hrest
 
