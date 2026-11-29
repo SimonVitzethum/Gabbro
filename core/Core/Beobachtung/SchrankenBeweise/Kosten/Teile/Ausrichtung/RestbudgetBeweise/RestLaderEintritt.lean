@@ -45,6 +45,7 @@ theorem kostenRestLader_eintritt {P : Plattform} {u : UnitMitSchranken}
     Option.join, Option.pure_def, id_eq, Nat.zero_add]
   cases hbudget : kostenRestAmOrt u.baum (kostenTiefe u.baum) 0 none (fun _ => none) with
   | none =>
+      simp only [Option.bind_none]
       rintro ⟨rest, eq, _⟩
       cases eq
   | some v =>
