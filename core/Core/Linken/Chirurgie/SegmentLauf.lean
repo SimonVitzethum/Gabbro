@@ -69,8 +69,19 @@ theorem offeneLaufChirurgie_segment_mitRegion
         have hklt : k < n := Nat.lt_of_succ_le hk
         have hI := ih (Nat.le_of_lt hklt)
         by_cases hs : SchrittBei k
-        · have hsOrig := hs
-          obtain ⟨b, hbpriv, hhead, hstimmt'⟩ := hsOrig
+        · let b : Befehl := Classical.choose hs
+          have hbpriv : b.Privat := (Classical.choose_spec hs).1
+          have hhead : kopf m.fragment.code (zustandImModul off c (ρ.zeit.zustand (i₀ + k))) c = some b :=
+            (Classical.choose_spec hs).2.1
+          have hstimmt' : StimmtAmKontext c
+              (zustandImModul off c (ρ.zeit.zustand (i₀ + k + 1)))
+              (b.nach c (zustandImModul off c (ρ.zeit.zustand (i₀ + k)))) :=
+            (Classical.choose_spec hs).2.2
+          have hb_eq : schrittB k = b := by
+            dsimp only [schrittB, b]
+            simp only [hs, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
+            apply congrArg Classical.choose
+            exact Subsingleton.elim _ _
           have hhead_sm : kopf m.fragment.code (sm k) c = some b := by
             rw [kopf_stimmt m.fragment.code c hI.1]
             exact hhead
@@ -90,8 +101,7 @@ theorem offeneLaufChirurgie_segment_mitRegion
           have hsm_succ : sm (k + 1) = b.maschinennach k c (sm k) (b.nach c (sm k)) := by
             dsimp only [sm]
             simp only [hM, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
-            dsimp only [schrittB]
-            simp only [hs, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
+            rw [hb_eq]
           refine ⟨?_, ?_, ?_⟩
           · rw [hsm_succ]
             refine stimmtAmKontext_trans c
@@ -137,9 +147,16 @@ theorem offeneLaufChirurgie_segment_mitRegion
       takt := fun k => by
         by_cases hklt : k < n
         · by_cases hs : SchrittBei k
-          · have hsOrig := hs
+          · let b : Befehl := Classical.choose hs
+            have hbpriv : b.Privat := (Classical.choose_spec hs).1
+            have hhead : kopf m.fragment.code (zustandImModul off c (ρ.zeit.zustand (i₀ + k))) c = some b :=
+              (Classical.choose_spec hs).2.1
+            have hb_eq : schrittB k = b := by
+              dsimp only [schrittB, b]
+              simp only [hs, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
+              apply congrArg Classical.choose
+              exact Subsingleton.elim _ _
             have hM : SchrittBeiM k := ⟨hklt, hs⟩
-            obtain ⟨b, hbpriv, hhead, _hstimmt'⟩ := hsOrig
             have hI := hinv k (Nat.le_of_lt hklt)
             have hhead_sm : kopf m.fragment.code (sm k) c = some b := by
               rw [kopf_stimmt m.fragment.code c hI.1]
@@ -147,8 +164,7 @@ theorem offeneLaufChirurgie_segment_mitRegion
             have hsm_succ : sm (k + 1) = b.maschinennach k c (sm k) (b.nach c (sm k)) := by
               dsimp only [sm]
               simp only [hM, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
-              dsimp only [schrittB]
-              simp only [hs, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
+              rw [hb_eq]
             have hspM : spM k = some (.kontext c (), (⟨[], []⟩ : SchrittSpur Zelle Int)) := by
               dsimp only [spM]
               simp only [hM, if_pos, if_neg, dif_pos, dif_neg, ↓reduceIte, ↓reduceDIte]
@@ -206,6 +222,6 @@ theorem offeneLaufChirurgie_segment_mitRegion
     rw [htm_state, tabellen_guard_form]
     change ∃ c b, kopf m.fragment.code (sm n) c = some b ∧
       b.guard ((sm n).lokal c) = some ⟨op, args⟩
-    simpa only [zustandsBedarfBei] using hguard_sm
+    exact ⟨c, by simpa only [zustandsBedarfBei] using hguard_sm⟩
 
 end Gabbro.Core.Linken
