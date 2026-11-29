@@ -89,7 +89,7 @@ def CellSatisfiableAussage : Prop :=
 
 /-- The registry schema of the cell family. It is independent of the constructor index; each
     entry supplies the universal proof bundle above. -/
-def cellSchema (constructor : Name) : RegistrySchema constructor :=
+def cellSchema (constructor : Lean.Name) : RegistrySchema constructor :=
   ⟨.surface, {
     realization := .surface CellSyntaxAussage CellOriginAussage CellOriginAussage
     acceptanceRule := CellMeaningAussage ∧ CellTotalAussage
