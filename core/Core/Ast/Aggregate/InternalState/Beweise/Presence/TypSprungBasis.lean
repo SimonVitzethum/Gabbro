@@ -137,9 +137,35 @@ theorem typSprungZiele_ge {b : Befehl} {i n ziel : Nat}
     the fragment's end the caller's `exit` stands in for the following scope. -/
 def typSprungOKBei (p : Fragment) (exit : Option Scope) : Prop :=
   ∀ i b, p.code[i]? = some b → ∀ ziel ∈ typSprungZiele b i,
-    ∃ S : Scope, p.quellScopeAt i = some S ∧
-      (ziel = p.code.length ∨ ∃ T : Scope, p.quellScopeAt ziel = some T) ∧
-      (p.quellScopeAt ziel).or exit = some S
+    (p.quellScopeAt ziel).or exit = (p.quellScopeAt i).or exit
+
+/-- A fragment whose positions are either all unscoped or all scoped. This is what
+    makes the exit fallback of a scope predicate independent of the fragment it is
+    composed with: expression code has no scopes at all, a wrapped statement has a
+    scope at every instruction. -/
+def typSprungKlar (p : Fragment) : Prop := p.quellScopes = [] ∨ ScopesComplete p
+
+theorem typSprungKlar_leer : typSprungKlar Fragment.leer := by
+  left
+  rfl
+
+theorem typSprungKlar_mitScope (p : Fragment) (scope : Scope) :
+    typSprungKlar (p.mitScope scope) := by
+  right
+  intro j hj
+  refine ⟨scope, ?_⟩
+  rw [quellScopeAt_mitScope hj]
+  rfl
+
+theorem typSprungKlar_anhaengen {a b : Fragment}
+    (ha : typSprungKlar a) (hb : typSprungKlar b)
+    (hac : ScopesComplete a) (hbc : ScopesComplete b)
+    (haBounded : ScopesBounded a) (hbBounded : ScopesBounded b)
+    (haEmpty : a.code.length ≠ 0) (hbEmpty : b.code.length ≠ 0) :
+    typSprungKlar (a.anhaengen b) := by
+  right
+  exact scopesComplete_anhaengen hac hbc haBounded hbBounded haEmpty hbEmpty
+
 
 /-- The property in the whole program: the exit fallback is irrelevant because no
     jump of an elaborated program targets its last position. -/
