@@ -50,17 +50,17 @@ theorem vorSupplySuffixPlain_vor (code : List Befehl) (tail : KostenRestZeile)
   have targetEq : target = pc + z := by omega
   have inner := innen i b head art z hz
   subst target
+  have tsub : pc + z - pc = z := by omega
+  rw [tsub]
   by_cases zBelow : z < code.length
   · refine ⟨(tail.zahle extra).zahle (code.length - z), ?_, ?_⟩
     · rw [List.getElem?_append_left (by rw [KostenRestZeile.laengeVor]; exact zBelow)]
       rw [KostenRestZeile.vor_get?, if_pos zBelow]
-    · have skip := KostenRestZeile.vor_sprung? (tail.zahle extra) code.length i z
-        iBelow zBelow (by omega) counts
-      simpa only [Option.map_some, Option.getD_some, KostenRestZeile.wertZahle] using skip
+    · simp only [KostenRestZeile.wertZahle]
+      omega
   · have zEq : z = code.length := by omega
     subst z
-    simp only [Nat.add_sub_cancel_left]
-    rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
+    rw [← KostenRestZeile.laengeVor, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
     cases htail : suffix[0]? with
     | none => simp only [Option.map_none, reduceCtorEq]
     | some tailRow =>
