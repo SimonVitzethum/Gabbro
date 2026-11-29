@@ -44,36 +44,40 @@ theorem TypLage.schritt_frei (scope : Scope) {frame : Rahmen} (located : TypLage
   rw [lokale_auswerten_unveraendert b frame live free]
   exact located ref
 
+/-- The local-vector form of the type-location invariant. -/
+def TypLageL (scope : Scope) (lokale : List (Option Dynamisch)) : Prop :=
+  ∀ {type} (ref : Local scope type),
+    (∃ value : Wert type, lokale[ref.index]? = some (some ⟨type, value⟩)) ∨
+    (lokale[ref.index]? = some none ∧ anfangswert type = none)
+
 /-- Dropping the innermost local moves every remaining local one slot down. -/
-theorem TypLage.dropKopf {scope : Scope} {frame : Rahmen} (located : TypLage scope frame) :
-    TypLage (scope.drop 1) { frame with lokale := frame.lokale.drop 1 } := by
+theorem TypLageL.dropKopf {scope : Scope} {lokale : List (Option Dynamisch)}
+    (located : TypLageL scope lokale) : TypLageL (scope.drop 1) (lokale.drop 1) := by
   cases scope with
   | nil =>
       intro type ref
       cases ref
   | cons head tail =>
       intro type ref
-      change (∃ value : Wert type, (frame.lokale.drop 1)[ref.index]? = some (some ⟨type, value⟩)) ∨
-        ((frame.lokale.drop 1)[ref.index]? = some none ∧ anfangswert type = none)
       rw [List.getElem?_drop]
-      have lifted := located (.there ref : Local (head :: tail) type)
-      change frame.lokale[ref.index + 1]? = _ at lifted
-      simpa only [Nat.add_comm] using lifted
+      simpa only [Local.index, Nat.add_comm] using
+        located (.there ref : Local (head :: tail) type)
 
 /-- Repeated head drops truncate the scope and the local vector together. -/
-theorem TypLage.blockEndeAux (scope : Scope) (frame : Rahmen) (located : TypLage scope frame) :
-    ∀ count, TypLage (scope.drop count) { frame with lokale := frame.lokale.drop count }
+theorem TypLageL.dropAux (scope : Scope) (lokale : List (Option Dynamisch))
+    (located : TypLageL scope lokale) :
+    ∀ count, TypLageL (scope.drop count) (lokale.drop count)
   | 0 => by simpa using located
   | count + 1 => by
-      have first := TypLage.dropKopf located
-      have rest := TypLage.blockEndeAux (scope.drop 1)
-        ({ frame with lokale := frame.lokale.drop 1 }) first count
+      have first := TypLageL.dropKopf located
+      have rest := TypLageL.dropAux (scope.drop 1) (lokale.drop 1) first count
       simpa only [List.drop_drop, Nat.add_comm] using rest
 
 theorem TypLage.blockEnde {scope scope' : Scope} {frame : Rahmen} (located : TypLage scope frame)
-    (count : Nat) (fit : count ≤ scope.length) (_scopeAfter : scope.drop count = scope') :
+    (count : Nat) (_fit : count ≤ scope.length) (scopeAfter : scope.drop count = scope') :
     TypLage scope' { frame with lokale := frame.lokale.drop count } := by
-  subst _scopeAfter
-  exact TypLage.blockEndeAux scope frame located count
+  subst scopeAfter
+  change TypLageL scope' (frame.lokale.drop count)
+  exact TypLageL.dropAux scope frame.lokale located count
 
 end Gabbro.Core.Ast.InternalState
