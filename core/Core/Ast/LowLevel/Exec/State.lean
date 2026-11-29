@@ -101,8 +101,6 @@ structure ExecScope where
   entries : List Identifier
   werte : List Identifier := []
   features : List Identifier := []
-  /-- Failure handlers of `attest`, named by the arrival contract and never by an address. -/
-  attestHandlers : List (Identifier × Nat) := []
 
 def ExecScope.slotState (scope : ExecScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.states.map Subtype.val)
@@ -128,10 +126,6 @@ def ExecScope.slotWert (scope : ExecScope) (name : Identifier) : Option Nat :=
     arithmetic; an unknown name is refused rather than guessed. -/
 def ExecScope.slotFeature (scope : ExecScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.features.map Subtype.val)
-
-/-- Resolve an attestation failure handler by its source name. -/
-def ExecScope.attestHandler (scope : ExecScope) (name : Identifier) : Option Nat :=
-  (scope.attestHandlers.find? (fun binding => binding.1.val == name.val)).map Prod.snd
 
 /-- Observable outcome of one execution occurrence. -/
 inductive ExecResult where
