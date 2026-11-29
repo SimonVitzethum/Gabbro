@@ -157,7 +157,8 @@ theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
           List.find?_some (p := fun entry : LoadedModule => entry.id == id) hfound
         refine ⟨loaded, List.mem_of_find?_eq_some hfound,
           beq_iff_eq.mp predicate, ?_⟩
-        simp only [List.mem_cons, eq_self, or_true]
+        simp only [List.mem_cons, eq_self]
+        exact Or.inl trivial
 
 def moduleLoadSampleInterface : Identifier :=
   keywordName 'i' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
