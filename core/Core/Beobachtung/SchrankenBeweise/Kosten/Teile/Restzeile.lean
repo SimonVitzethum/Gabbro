@@ -35,7 +35,9 @@ theorem option_bind_some_exists {α β : Type} {x : Option α} {f : α → Optio
 /-- Mapping after a bind distributes over the option. -/
 theorem option_map_bind_map {α β γ} (x : Option α) (f : α → Option β) (g : β → γ) :
     (x.bind f).map g = x.map (fun a => (f a).map g) := by
-  cases x <;> rfl
+  cases x with
+  | none => rfl
+  | some a => simp only [Option.bind_some]
 
 /-- Two option maps agree when their bodies agree at every input. -/
 theorem option_map_eq_of_forall {α β} {f g : α → Option β} (x : Option α)
