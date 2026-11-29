@@ -117,15 +117,15 @@ theorem cryptoStepHygienic (p : Purpose) (e : CheckEnv)
         cases hnloc : e.nonce with
         | none =>
             simp only [hnloc, reduceCtorEq] at hn
-        | some nn =>
+        | some n0 =>
             simp only [hnloc] at hn
-            cases hn
-            simp only [nonceFresh, hnloc] at hnonce
-            cases hnc : e.state.cells nn with
+            injection hn with hneq
+            subst n
+            cases hnc : e.state.cells n0 with
             | none =>
-                simp only [hnc] at hnonce
+                simp only [nonceFresh, hnloc, hnc] at hnonce
             | some nc =>
-                simp only [hnc] at hnonce
+                simp only [nonceFresh, hnloc, hnc] at hnonce
                 exact ⟨⟨nc, rfl, hnonce.1⟩, hnonce.2⟩
 
 /-- A wrap step of an accepted use satisfies the reference hygiene predicate. -/
