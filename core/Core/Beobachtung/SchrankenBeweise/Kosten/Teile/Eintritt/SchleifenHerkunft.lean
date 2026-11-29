@@ -196,10 +196,113 @@ private theorem auswerten_live_unabhaengig (b : Befehl) (r : Rahmen) (live : Nat
   cases b <;> try rfl
   case bindeRegion receiver init => exact (noRegion receiver init rfl).elim
 
-/-- A supplied entry cut with a crash-free operand prefix projects to the typed
-    source prefix of a reached whileBounded installer. The walk is the window's
-    projection; operand instructions are private and frame-only, so their
-    transfer equals their evaluation whatever memory returns. -/
+/-- Project a crash-free interval to a typed, checked operand evaluation.
+    The frame transfer must agree throughout the supplied code slice. -/
+theorem kostenQuellpraefix_vonEintritt
+    {P : Plattform} {u : UnitMitSchranken}
+    {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
+    {scope : Scope} {pre operand post : List Befehl} {entryInfo : Rahmen → Prop}
+    (accepted : Annahme.Akzeptiert (einheitMitSchranken P u))
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    (atCut : ρ.zeit.zustand t = some s)
+    (layout : (programm u.baum).code = (pre ++ operand) ++ post)
+    (transfer : ∀ instruction ∈ operand, ∀ r live value,
+      Befehl.uebertrag instruction r live value = Befehl.auswerten instruction r)
+    (position : (s.lokal c).pc = (pre ++ operand).length)
+    (entryWitness :
+      ∃ (a : Nat) (entry : Zustand) (env : Umgebung scope),
+        a ≤ t ∧ ρ.zeit.zustand a = some entry ∧ FensterOhneAbsturzAussage P u ρ a t ∧
+        (entry.lokal c).pc = pre.length ∧ (entry.lokal c).Aktiv ∧
+        (entry.lokal c).traegt env ∧ entryInfo (entry.lokal c) ∧ (s.lokal c).Aktiv ∧
+        (∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int},
+          ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+          pre.length ≤ (s'.lokal c).pc ∧ (s'.lokal c).pc < pre.length + operand.length)) :
+    KostenQuellpraefix ρ t c (s.lokal c) scope pre operand entryInfo := by
+  rcases entryWitness with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
+    typed, info, active, withinOperand⟩
+  have localStep : ∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int}
+      {instruction : Befehl},
+      ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s'.lokal c).pc]? = some instruction →
+      (s'.lokal c).pc < (pre ++ operand).length ∧
+        ∀ value, instruction.uebertrag (s'.lokal c) s'.regionLive value =
+          instruction.auswerten (s'.lokal c) := by
+    intro t' lowerTick upperTick s' spurv instruction cut tick lookup
+    have bounds := withinOperand t' lowerTick upperTick cut tick
+    have insidePrefix : (s'.lokal c).pc < (pre ++ operand).length := by
+      simpa only [List.length_append] using bounds.2
+    refine ⟨insidePrefix, ?_⟩
+    have prefixLookup : (pre ++ operand)[(s'.lokal c).pc]? =
+        some instruction := by
+      rw [layout] at lookup
+      exact (List.getElem?_append_left insidePrefix).symm.trans lookup
+    have operandLookup : operand[(s'.lokal c).pc - pre.length]? =
+        some instruction := by
+      simpa only [List.getElem?_append_right bounds.1] using prefixLookup
+    exact transfer instruction (List.mem_of_getElem? operandLookup) (s'.lokal c) s'.regionLive
+  have equal : a + (t - a) = t := Nat.add_sub_of_le lower
+  have checked : (entry.lokal c).WaechterHalten (pre ++ operand) := by
+    apply window.rahmenWaechter accepted run loaded layout localStep (n := t - a)
+    · exact le_of_eq equal
+    · simpa only [equal] using atCut
+    · exact active
+    · exact List.getElem?_eq_none (le_of_eq position.symm)
+  have walk : Rahmen.Lauf (pre ++ operand) (entry.lokal c) (s.lokal c) := by
+    apply window.rahmenLauf loaded layout localStep (n := t - a)
+    · exact le_of_eq equal
+    · simpa only [equal] using atCut
+    · exact active
+  exact ⟨a, entry, env, lower, loaded, window, entryPC, entryActive, typed, info, checked, walk,
+    position⟩
+
+/-- An operand expression evaluates identically at the machine and frame cuts. -/
+theorem kostenOperand_uebertrag (slot : Nat) (operand : Expr scope type)
+    (instruction : Befehl) (member : instruction ∈ (expr slot operand).code)
+    (r : Rahmen) (live : Nat → Bool) (value : Int) :
+    instruction.uebertrag r live value = instruction.auswerten r := by
+  have noRegion : ∀ receiver init, instruction ≠ .bindeRegion receiver init := by
+    intro receiver init same
+    obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp member
+    subst instruction
+    exact bindeRegion_nichtAusdruck receiver init _ ((expr_ausdruckscode slot operand) i _ found)
+  have neutral := auswerten_live_unabhaengig instruction r live noRegion
+  simpa only [neutral] using
+    Befehl.uebertrag_privat instruction ((expr_rein slot operand) instruction member) r live value
+
+/-- Project the actual evaluation of both range endpoints. Slots zero and one
+    use the same frame-only transfer proof, even when the expressions branch. -/
+theorem kostenRangeQuellpraefix_vonEintritt
+    {P : Plattform} {u : UnitMitSchranken}
+    {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
+    {scope : Scope} {low lowHi highLo high : Int}
+    (lower : Expr scope (.int low lowHi)) (upper : Expr scope (.int highLo high))
+    {pre post : List Befehl}
+    (accepted : Annahme.Akzeptiert (einheitMitSchranken P u))
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    (atCut : ρ.zeit.zustand t = some s)
+    (layout : (programm u.baum).code = (pre ++ ((expr 0 lower).code ++ (expr 1 upper).code)) ++ post)
+    (position : (s.lokal c).pc = (pre ++ ((expr 0 lower).code ++ (expr 1 upper).code)).length)
+    (entryWitness :
+      ∃ (a : Nat) (entry : Zustand) (env : Umgebung scope),
+        a ≤ t ∧ ρ.zeit.zustand a = some entry ∧ FensterOhneAbsturzAussage P u ρ a t ∧
+        (entry.lokal c).pc = pre.length ∧ (entry.lokal c).Aktiv ∧
+        (entry.lokal c).traegt env ∧ (s.lokal c).Aktiv ∧
+        (∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int},
+          ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
+          pre.length ≤ (s'.lokal c).pc ∧
+            (s'.lokal c).pc < pre.length + ((expr 0 lower).code ++ (expr 1 upper).code).length)) :
+    KostenQuellpraefix ρ t c (s.lokal c) scope pre ((expr 0 lower).code ++ (expr 1 upper).code)
+      (fun _ => True) := by
+  apply kostenQuellpraefix_vonEintritt accepted run atCut layout _ position
+  · intro instruction member r live value
+    rcases List.mem_append.mp member with left | right
+    · exact kostenOperand_uebertrag 0 lower instruction left r live value
+    · exact kostenOperand_uebertrag 1 upper instruction right r live value
+  · obtain ⟨a, entry, env, lowerTick, loaded, window, entryPC, active, typed, finalActive, within⟩ :=
+      entryWitness
+    exact ⟨a, entry, env, lowerTick, loaded, window, entryPC, active, typed, trivial, finalActive, within⟩
+
+/-- Project the actual evaluation of the bounded while's pass count. -/
 theorem kostenWhileQuellpraefix_vonEintritt
     {P : Plattform} {u : UnitMitSchranken}
     {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {c : Kontext} {s : Zustand}
@@ -217,15 +320,12 @@ theorem kostenWhileQuellpraefix_vonEintritt
       ∃ (a : Nat) (entry : Zustand) (env : Umgebung scope),
         a ≤ t ∧ ρ.zeit.zustand a = some entry ∧ FensterOhneAbsturzAussage P u ρ a t ∧
         (entry.lokal c).pc = pre.code.length ∧ (entry.lokal c).Aktiv ∧
-        (entry.lokal c).traegt env ∧
-        (s.lokal c).Aktiv ∧
+        (entry.lokal c).traegt env ∧ (s.lokal c).Aktiv ∧
         (∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int},
           ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
           pre.code.length ≤ (s'.lokal c).pc ∧
             (s'.lokal c).pc < pre.code.length + (expr 0 bound).code.length)) :
     KostenQuellpraefix ρ t c (s.lokal c) scope pre.code (expr 0 bound).code (fun _ => True) := by
-  rcases entryWitness with ⟨a, entry, env, lower, loaded, window, entryPC, entryActive,
-    typed, active, withinOperand⟩
   let test := expr 0 condition
   let inner := bracedBlock body
   let setup := Befehl.setzePasszahl 0 (test.code.length + 1)
@@ -234,50 +334,8 @@ theorem kostenWhileQuellpraefix_vonEintritt
   have layout : (programm u.baum).code = (pre.code ++ (expr 0 bound).code) ++ (setup :: tail) := by
     simpa only [stmt, Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, test, inner, setup, tail,
       List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using code
-  have localStep : ∀ t', a ≤ t' → t' < t → ∀ {s' : Zustand} {spurv : SchrittSpur Zelle Int}
-      {instruction : Befehl},
-      ρ.zeit.zustand t' = some s' → ρ.zeit.spur t' = some (.kontext c (), spurv) →
-      (programm u.baum).code[(s'.lokal c).pc]? = some instruction →
-      (s'.lokal c).pc < (pre.code ++ (expr 0 bound).code).length ∧
-        ∀ value, instruction.uebertrag (s'.lokal c) s'.regionLive value =
-          instruction.auswerten (s'.lokal c) := by
-    intro t' lowerTick upperTick s' spurv instruction cut tick lookup
-    have bounds := withinOperand t' lowerTick upperTick cut tick
-    have insidePrefix : (s'.lokal c).pc < (pre.code ++ (expr 0 bound).code).length := by
-      simpa only [List.length_append] using bounds.2
-    refine ⟨insidePrefix, ?_⟩
-    have prefixLookup : (pre.code ++ (expr 0 bound).code)[(s'.lokal c).pc]? =
-        some instruction := by
-      rw [layout] at lookup
-      exact (List.getElem?_append_left insidePrefix).symm.trans lookup
-    have operandLookup : (expr 0 bound).code[(s'.lokal c).pc - pre.code.length]? =
-        some instruction := by
-      simpa only [List.getElem?_append_right bounds.1] using prefixLookup
-    have member : instruction ∈ (expr 0 bound).code := List.mem_of_getElem? operandLookup
-    have noRegion : ∀ receiver init, instruction ≠ .bindeRegion receiver init := by
-      intro receiver init same
-      obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp member
-      subst instruction
-      exact bindeRegion_nichtAusdruck receiver init _ ((expr_ausdruckscode 0 bound) i _ found)
-    have neutral := auswerten_live_unabhaengig instruction (s'.lokal c) s'.regionLive noRegion
-    intro value
-    simpa only [neutral] using
-      Befehl.uebertrag_privat instruction ((expr_rein 0 bound) instruction member)
-        (s'.lokal c) s'.regionLive value
-  have equal : a + (t - a) = t := Nat.add_sub_of_le lower
-  have checked : (entry.lokal c).WaechterHalten (pre.code ++ (expr 0 bound).code) := by
-    apply window.rahmenWaechter accepted run loaded layout localStep (n := t - a)
-    · exact le_of_eq equal
-    · simpa only [equal] using atCut
-    · exact active
-    · exact List.getElem?_eq_none (le_of_eq position.symm)
-  have walk : Rahmen.Lauf (pre.code ++ (expr 0 bound).code) (entry.lokal c) (s.lokal c) := by
-    apply window.rahmenLauf loaded layout localStep (n := t - a)
-    · exact le_of_eq equal
-    · simpa only [equal] using atCut
-    · exact active
-  refine ⟨a, entry, env, lower, loaded, window, entryPC, entryActive, typed, trivial,
-    checked, walk, ?_⟩
-  simpa only [List.length_append] using position
+  apply kostenQuellpraefix_vonEintritt accepted run atCut layout (kostenOperand_uebertrag 0 bound) position
+  obtain ⟨a, entry, env, lower, loaded, window, entryPC, active, typed, finalActive, within⟩ := entryWitness
+  exact ⟨a, entry, env, lower, loaded, window, entryPC, active, typed, trivial, finalActive, within⟩
 
 end Gabbro.Core.Beobachtung
