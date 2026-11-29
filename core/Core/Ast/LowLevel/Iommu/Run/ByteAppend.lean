@@ -52,4 +52,21 @@ theorem ioByteAppend_read {initial : Nat → UInt8} {actor : SpeicherAkteur Nat}
   exact ⟨source, read, (Speicher.Zustand.laenge_angehaengt commit.ev).symm, rf,
     commit.konsistent.wf.rf_schreibt _ _ rf, sameLocation, sameValue⟩
 
+theorem ioByteAppend_write_exists (initial : Nat → UInt8) (actor : SpeicherAkteur Nat)
+    {prior : SpeicherGraph Nat UInt8} (consistent : prior.graph.Konsistent)
+    (complete : prior.graph.Vollstaendig) (address : Sicherheit.Adresse) (value : UInt8) :
+    ∃ events next, Speicherfolge initial actor prior [ioByteLabel address (.write value) 0] events next := by
+  let label := ioByteLabel address (.write value) 0
+  obtain ⟨init, between, prepare⟩ := initialisierung_existiert initial label consistent complete
+  obtain ⟨wellFormed, full⟩ := prepare.viele.gut consistent complete
+  obtain ⟨next, write⟩ := Speicher.Zustand.schritt_ohne_lesen wellFormed full actor label False.elim
+  exact ⟨init ++ [(actor, label)], next, .cons prepare write (.nil _)⟩
+
+theorem ioByteAppend_read_exists (initial : Nat → UInt8) (actor : SpeicherAkteur Nat)
+    {prior : SpeicherGraph Nat UInt8} (consistent : prior.graph.Konsistent)
+    (complete : prior.graph.Vollstaendig) (address : Sicherheit.Adresse) :
+    ∃ value events next, Speicherfolge initial actor prior [ioByteLabel address .read value] events next :=
+  speicherzug_existiert initial actor consistent complete .lesen (ioByteKey address) .na 0
+    (fun equality => by cases equality)
+
 end Gabbro.Core.Ast.LowLevel

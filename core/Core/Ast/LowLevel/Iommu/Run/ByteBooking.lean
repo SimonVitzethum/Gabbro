@@ -57,4 +57,34 @@ theorem IoByteBooking.excludes_disjoint_extent {state owner extent physical op a
   dsimp only at first last otherFirst otherLast
   cases disjoint <;> omega
 
+/-- Split or merged local slots cannot give the same physical byte two
+    different original graph keys. The loader grants are disjoint by admission. -/
+theorem IoByteBooking.uniqueKey {state owner first second physical firstOp secondOp left right}
+    (a : IoByteBooking state owner first physical firstOp left)
+    (b : IoByteBooking state owner second physical secondOp right)
+    (disjoint : (state.lokal owner).arrivalRegions.Pairwise Strecke.getrennt) :
+    ioByteKey left = ioByteKey right := by
+  obtain ⟨leftGrant, leftLookup, leftCovers, leftOffset⟩ := a.original
+  obtain ⟨rightGrant, rightLookup, rightCovers, rightOffset⟩ := b.original
+  obtain ⟨leftBound, leftAt⟩ := List.getElem?_eq_some_iff.mp leftLookup
+  obtain ⟨rightBound, rightAt⟩ := List.getElem?_eq_some_iff.mp rightLookup
+  have overlap : ¬ leftGrant.getrennt rightGrant := by
+    intro apart
+    obtain ⟨leftStart, _, leftEnd⟩ := leftCovers
+    obtain ⟨rightStart, _, rightEnd⟩ := rightCovers
+    dsimp only at leftStart leftEnd rightStart rightEnd
+    cases apart <;> omega
+  have key : left.griff.objekt = right.griff.objekt := by
+    rcases lt_trichotomy left.griff.objekt right.griff.objekt with earlier | same | later
+    · have apart := disjoint.rel_getElem_of_lt leftBound rightBound earlier
+      exact (overlap (leftAt ▸ rightAt ▸ apart)).elim
+    · exact same
+    · have apart := disjoint.rel_getElem_of_lt rightBound leftBound later
+      have found : rightGrant.getrennt leftGrant := rightAt ▸ leftAt ▸ apart
+      exact (overlap found.getrennt_symm).elim
+  rw [key, rightLookup] at leftLookup
+  cases leftLookup
+  have offset : left.offset = right.offset := by omega
+  simp only [ioByteKey, key, offset]
+
 end Gabbro.Core.Ast.LowLevel
