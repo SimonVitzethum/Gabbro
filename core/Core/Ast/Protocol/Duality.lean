@@ -34,7 +34,7 @@ theorem chanStep_preservesDuality : ChanStepPreservesDualityAussage := by
       simp only [Protocol.dual] at hstep
       cases hstep with
       | sendR t' k' pL' q' v =>
-          exact ⟨⟨k, k.dual, []⟩, ChanStep.recvL t k.dual k [] v, rfl, rfl⟩
+          exact ⟨⟨k, k.dual, []⟩, ChanStep.recvL t k k.dual [] v, rfl, rfl⟩
   | choose arms =>
       simp only [Protocol.dual] at hstep
       cases hstep with
