@@ -42,8 +42,7 @@ theorem probe_erfolg : (validateReply 0 0 probeFrage probeAntwort).isSome = true
   rw [probe_ganzzahl]
   change (validateInteger 0 0 (ausAntwort probeAntwort 0)).isSome = true
   unfold validateInteger
-  rw [Option.map_isSome]
-  change (narrow 0 0 0).isSome = true
+  rw [show (ausAntwort probeAntwort 0).inhalt = (0 : Int) from rfl]
   obtain ⟨t, ht⟩ := (narrowResult 0 0 0).1.mpr rfl
   rw [ht]
   rfl
@@ -56,6 +55,7 @@ theorem probe_fehlschlag : validateReply 1 1 probeFrage probeAntwort = none := b
   rw [probe_ganzzahl]
   change validateInteger 1 1 (ausAntwort probeAntwort 0) = none
   unfold validateInteger
+  rw [show (ausAntwort probeAntwort 0).inhalt = (0 : Int) from rfl]
   have hn : narrow 1 1 0 = none := (narrowResult 1 1 0).2.mpr rfl
   rw [hn]
   rfl
