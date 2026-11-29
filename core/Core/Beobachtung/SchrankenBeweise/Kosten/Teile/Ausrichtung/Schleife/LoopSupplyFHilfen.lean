@@ -170,7 +170,8 @@ theorem loopTestSupplyOrtKopf
     {bodyRows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
     (initPos : 0 < init)
     (prefixLen : vorCode.length = init + cond)
-    (cleanPrefix : ∀ i b, vorCode[i]? = some b → kostenTaktart b ≠ .schleifenTest)
+    (cleanPrefix : ∀ (i : Nat) (b : Befehl), vorCode[i]? = some b →
+        kostenTaktart b ≠ .schleifenTest)
     (testArt : kostenTaktart testInst = .schleifenTest)
     (weite : kostenTestWeite testInst = bodyLength + 2)
     (bodyFirst : bodyRows[0]? = some

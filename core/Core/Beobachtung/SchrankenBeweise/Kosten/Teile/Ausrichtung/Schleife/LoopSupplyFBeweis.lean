@@ -33,14 +33,14 @@ private theorem keinLoopSpringeWenn (slot : Nat) (value : Bool) (distance : Nat)
 
 
 private theorem keinTestAusKeinLoop {code : List Befehl} (clean : KeinLoopbefehl code) :
-    ∀ i b, code[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
+    ∀ (i : Nat) (b : Befehl), code[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
   intro i b lookup
   exact (clean i b lookup).2
 
 private theorem keinTestAppend {code tail : List Befehl}
-    (front : ∀ i b, code[i]? = some b → kostenTaktart b ≠ .schleifenTest)
-    (back : ∀ i b, tail[i]? = some b → kostenTaktart b ≠ .schleifenTest) :
-    ∀ i b, (code ++ tail)[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
+    (front : ∀ (i : Nat) (b : Befehl), code[i]? = some b → kostenTaktart b ≠ .schleifenTest)
+    (back : ∀ (i : Nat) (b : Befehl), tail[i]? = some b → kostenTaktart b ≠ .schleifenTest) :
+    ∀ (i : Nat) (b : Befehl), (code ++ tail)[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
   intro i b lookup
   by_cases inside : i < code.length
   · exact front i b ((List.getElem?_append_left inside).symm.trans lookup)
@@ -49,7 +49,7 @@ private theorem keinTestAppend {code tail : List Befehl}
 
 private theorem keinTestSingletonF {b : Befehl} {art : KostenTaktart}
     (h : kostenTaktart b = art) (noTest : art ≠ .schleifenTest) :
-    ∀ i c, [b][i]? = some c → kostenTaktart c ≠ .schleifenTest := by
+    ∀ (i : Nat) (c : Befehl), [b][i]? = some c → kostenTaktart c ≠ .schleifenTest := by
   intro i c lookup
   cases i with
   | zero =>
@@ -85,7 +85,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (pc + layout.1.length) layout.2 body computed estimate
       have bodyLen : bodyRows.length = bodyCode.length := by
         simpa only [bodyCode] using bracedRestProfil_laenge oracle _ _ body computed
-      have cleanPrefix : ∀ i b, ((expr 0 bound).code ++
+      have cleanPrefix : ∀ (i : Nat) (b : Befehl), ((expr 0 bound).code ++
           [.setzePasszahl 0 (cond + 1)] ++ (expr 0 condition).code)[i]? = some b →
           kostenTaktart b ≠ .schleifenTest := by
         apply keinTestAppend
@@ -151,7 +151,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (pc + layout.1.length) layout.2 body computed estimate
       have bodyLen : bodyRows.length = bodyCode.length := by
         simpa only [bodyCode] using bracedRestProfil_laenge oracle _ _ body computed
-      have cleanPrefix : ∀ i b, ((expr 0 lower).code ++ (expr 1 upper).code ++
+      have cleanPrefix : ∀ (i : Nat) (b : Befehl), ((expr 0 lower).code ++ (expr 1 upper).code ++
           [forAnfangInst])[i]? = some b → kostenTaktart b ≠ .schleifenTest := by
         apply keinTestAppend
         · apply keinTestAppend
