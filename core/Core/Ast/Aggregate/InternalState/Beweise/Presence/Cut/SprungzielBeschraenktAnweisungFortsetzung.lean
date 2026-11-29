@@ -281,6 +281,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           schnittRueckDistanz ft p.length := by
         constructor
         · intro t htm
+          dsimp only [ft] at htm
           simp only [schnittSprungZiele, List.mem_singleton] at htm
           subst t
           dsimp only [ft, p, full, endpoints, bodyCode, fa]
