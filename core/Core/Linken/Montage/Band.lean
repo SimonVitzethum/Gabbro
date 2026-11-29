@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.Montage.Bruecke
+public import Core.Linken.Montage.Bruecke
 
 @[expose] public section
 

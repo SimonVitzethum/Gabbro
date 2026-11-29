@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.Montage.SegmentStart
+public import Core.Linken.Montage.SegmentStart
 
 @[expose] public section
 
