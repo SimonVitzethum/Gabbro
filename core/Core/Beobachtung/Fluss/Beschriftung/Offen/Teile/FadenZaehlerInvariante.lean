@@ -366,4 +366,20 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
                   | schritt impl =>
                       exact fadenZaehler_gut_schritt p platform gut0 impl
 
+
+/-- Two coupled states of admitted fragment runs have the same thread counter: the coupling carries their
+    full status, and the run invariant recovers the counter from it. -/
+theorem fadenZaehler_gekoppelt_gleich (p : Fragment) (platform : Plattform)
+    {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit platform)}
+    (vergleich : Vergleich (p.einheit platform) h₁ h₂ ρ₁ ρ₂)
+    {predictor : Praediktor} {t : Nat}
+    {v₁ v₂ : Zustand Nat Ast.Semantik.Zelle Int Nat Ast.Semantik.Rahmen PUnit}
+    (kopplung : Kopplung (p.einheit platform) ρ₁ ρ₂ predictor t t)
+    (zustand₁ : ρ₁.zeit.zustand t = some v₁) (zustand₂ : ρ₂.zeit.zustand t = some v₂) :
+    v₁.naechsterFaden = v₂.naechsterFaden := by
+  obtain ⟨_, st, _⟩ := kopplung
+  obtain ⟨_, _, _, _, statusEq, _⟩ := st v₁ v₂ zustand₁ zustand₂
+  exact fadenZaehler_gut_gleich (fadenZaehler_gut_lauf p platform vergleich.links t zustand₁)
+    (fadenZaehler_gut_lauf p platform vergleich.rechts t zustand₂) statusEq
+
 end Gabbro.Core.Beobachtung
