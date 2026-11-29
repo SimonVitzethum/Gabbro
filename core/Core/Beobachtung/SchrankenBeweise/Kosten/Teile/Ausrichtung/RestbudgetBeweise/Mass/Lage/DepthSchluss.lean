@@ -54,7 +54,10 @@ private theorem gespeicherteNameAnzahl_gleichMasse {u : Ast.Unit} {r : Rahmen}
       simp only [hk, Option.map_some] at eqOpt
       have nmEq : nm = name := Subtype.ext (Option.some.inj eqOpt)
       rw [nmEq]
-  exact placed.1 k kmem name kern knamed found measured
+  obtain ⟨kern', found'⟩ := placed.1 k kmem name knamed
+  have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
+  subst kern'
+  exact measured
 
 /-- One declared kernel contributes at most its depth allowance to the number
     of saved activations bearing its name. -/
@@ -114,17 +117,16 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
     findeKern tree name = some kern := by
   induction tree with
   | done => cases mem
-  | step first rest ih =>
-    cases first with
+  | step d rest ih =>
+    cases d with
     | function fn ordinary params result valid decreases body distinct returns effects =>
       simp only [funktionsKerne] at mem
       rcases List.mem_cons.mp mem with head | tail
       · cases head
         simp only [findeKern, beq_self_eq_true, if_true]
-        have nodupList : (fn :: alleFunktionen rest).Nodup := by
-          have h' := (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
+      · have h' := (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
+        have nd : (fn :: alleFunktionen rest).Nodup := by
           simpa only [alleFunktionen] using h'
-        have nd : (fn :: alleFunktionen rest).Nodup := nodupList
         have nodupRest : (alleFunktionen rest).Nodup := nd.of_cons
         have fnNotName : fn.val ≠ name.val := by
           intro same
