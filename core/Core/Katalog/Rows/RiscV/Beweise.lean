@@ -22,21 +22,21 @@ variable {E Ort Wert : Type} {G : Graph E Ort Wert} {W : Welt E}
 theorem kreis4 {a b c d : E} (hk : RvwmoKonsistent G W)
     (ab : modellSchritt G W a b) (bc : modellSchritt G W b c)
     (cd : modellSchritt G W c d) (da : modellSchritt G W d a) : False :=
-  hk.2.2.1 a ((((.single ab).tail bc).tail cd).tail da)
+  hk.2.2.1 a (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.single ab) bc) cd) da)
 
 /-- A five-edge cycle in the model relation is impossible. -/
 theorem kreis5 {a b c d e : E} (hk : RvwmoKonsistent G W)
     (ab : modellSchritt G W a b) (bc : modellSchritt G W b c)
     (cd : modellSchritt G W c d) (de : modellSchritt G W d e)
     (ea : modellSchritt G W e a) : False :=
-  hk.2.2.1 a (((((.single ab).tail bc).tail cd).tail de).tail ea)
+  hk.2.2.1 a (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.single ab) bc) cd) de) ea)
 
 /-- A six-edge cycle in the model relation is impossible. -/
 theorem kreis6 {a b c d e f : E} (hk : RvwmoKonsistent G W)
     (ab : modellSchritt G W a b) (bc : modellSchritt G W b c)
     (cd : modellSchritt G W c d) (de : modellSchritt G W d e)
     (ef : modellSchritt G W e f) (fa : modellSchritt G W f a) : False :=
-  hk.2.2.1 a ((((((.single ab).tail bc).tail cd).tail de).tail ef).tail fa)
+  hk.2.2.1 a (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.single ab) bc) cd) de) ef) fa)
 
 /-- The injections of the four components of `modellSchritt`. -/
 theorem schritt_mo {a b : E} (h : G.mo a b) : modellSchritt G W a b := Or.inl h
@@ -114,7 +114,7 @@ theorem ppoVonTso {a b f : E} (hf : W.fence f = .tso) (p₁ : G.po a f) (p₂ : 
   have hm : mem G W b := Or.inl hb
   have h4 : ppo4 G W a b := by
     simp only [ppo4]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hz, Or.inr ⟨ha, hm⟩⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hz, Or.inr ⟨ha, hm⟩⟩)))))))))
   simp only [ppo]
   exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
@@ -191,7 +191,7 @@ def ZweiPlusZweiWVerbotenAussage : Prop :=
 
 theorem zwei_plus_zwei_w_verboten : ZweiPlusZweiWVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, W, hk, wx₁, wx₂, p, m⟩
-  exact hk.2.1 wx₁ (.tail (.single (koh_poL p)) (koh_mo m))
+  exact hk.2.1 wx₁ (Relation.TransGen.tail (Relation.TransGen.single (koh_poL p)) (koh_mo m))
 
 /-- **Write-write coherence** is forbidden in every mode. -/
 def CoWWVerbotenAussage : Prop :=
@@ -200,7 +200,7 @@ def CoWWVerbotenAussage : Prop :=
 
 theorem coWW_verboten : CoWWVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, W, hk, w₁, w₂, p, m⟩
-  exact hk.2.1 w₁ (.tail (.single (koh_poL p)) (koh_mo m))
+  exact hk.2.1 w₁ (Relation.TransGen.tail (Relation.TransGen.single (koh_poL p)) (koh_mo m))
 
 /-- **Read-read coherence** is forbidden in every mode: a later read never takes an older write. -/
 def CoRRVerbotenAussage : Prop :=
@@ -209,6 +209,6 @@ def CoRRVerbotenAussage : Prop :=
 
 theorem coRR_verboten : CoRRVerbotenAussage := by
   rintro ⟨E, Ort, Wert, G, W, hk, r₁, r₂, w₁, w₂, p, f₁, f₂, r⟩
-  exact hk.2.1 r₁ ((((.single (koh_poL p)).tail (koh_rb r)).tail (koh_rf f₁)))
+  exact hk.2.1 r₁ (Relation.TransGen.tail (Relation.TransGen.tail (Relation.TransGen.single (koh_poL p)) (koh_rb r)) (koh_rf f₁))
 
 end Gabbro.Core.Katalog.Rows.RiscV
