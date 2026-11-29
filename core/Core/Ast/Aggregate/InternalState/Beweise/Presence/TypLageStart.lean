@@ -61,7 +61,8 @@ theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ s
     ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
   induction scope with
   | nil => cases member
-  | cons head tail ih =>
+  | cons _ _ _ =>
+      rename_i head tail ih
       rw [List.mem_cons] at member
       rcases member with same | tailmem
       · subst same
