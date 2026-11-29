@@ -56,7 +56,6 @@ theorem ctEqData : CtEqDataAussage := by
   cases hc : e.state.cells e.compared with
   | none =>
       simp only [hc, reduceCtorEq] at hcell
-      exact False.elim hcell
   | some c =>
       simp only [hc] at hcell
       cases hcell
