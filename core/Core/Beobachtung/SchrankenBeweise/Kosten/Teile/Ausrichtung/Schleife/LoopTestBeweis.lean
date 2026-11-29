@@ -40,7 +40,8 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
   obtain ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ :=
     (supply u.baum depth profile) (s.lokal c).pc b tick.kopf art place (by
-      simpa only [slot, Option.join_some])
+      change rows[r.pc]?.join = some place
+      simpa only [slot])
   refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, by simpa only [Nat.zero_add] using shape,
     bodyShape, bodyTicks, exitShape, exitTicks, value, ?_, ?_⟩
   · intro counts
@@ -48,6 +49,7 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
     rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
       simpa only using atBody]
+    simp only [Option.bind_some]
     rw [if_pos owner]
     simp only [KostenRestOrt.zeile]
   · intro counts
@@ -55,6 +57,7 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
     rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
       simpa only [kostenTestWeite] using atExit]
+    simp only [Option.bind_some]
     rw [if_pos owner]
     simp only [KostenRestOrt.zeile]
 
