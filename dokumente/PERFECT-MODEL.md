@@ -60,9 +60,10 @@ theorem gabbro_goal :
     ∧ ∀ ρ, Runs E H ρ → ∃ ι, I.Runs E ι ∧ Refines E H ρ ι
 
 theorem gabbro_ni :
-    NINonEmpty                                            -- §3.8: NI and erasure are non-degenerate
+    NINonEmpty                                            -- §3.8: NI, erasure and time isolation are non-degenerate
   ∧ NI
   ∧ Erasure                                               -- §3.8: an ended secret leaves no trace
+  ∧ TimeIsolation                                         -- §2.1: no timing channel between time-isolated domains
 ```
 
 `gabbro_goal` says that the promise is not vacuous and that every run of every accepted program refines ONE run of
@@ -104,6 +105,11 @@ def Erasure : Prop :=
     SamePolicy E ρ₁ ρ₂ → ∀ n, LowEventAt E ρ₁ n → LowEventAt E ρ₂ n →
       LowEqual E (StateWithoutLiveSecrets E ρ₁ n) (StateWithoutLiveSecrets E ρ₂ n)
 
+def TimeIsolation : Prop :=
+  ∀ E H ρ₁ ρ₂ A B, Accepted E → Hardware (catalogue E) H → TimeIsolated E A B →
+    Runs E H ρ₁ → Runs E H ρ₂ → SameOutside E B ρ₁ ρ₂ → SameStart E B ρ₁ ρ₂ →
+      TimedObservation E B ρ₁ = TimedObservation E B ρ₂
+
 def NINonEmpty : Prop :=
     (∃ E H₁ H₂ ρ₁ ρ₂, Accepted E ∧ Hardware (catalogue E) H₁ ∧ Hardware (catalogue E) H₂ ∧
         Runs E H₁ ρ₁ ∧ Runs E H₂ ρ₂ ∧ SameLowEnvironment E H₁ H₂ ∧ AdmissibleStart E H₂ (start ρ₂) ∧
@@ -120,12 +126,15 @@ def NINonEmpty : Prop :=
         SamePolicy E ρ₁ ρ₂ ∧ m < n ∧ LowEventAt E ρ₁ n ∧ LowEventAt E ρ₂ n ∧
         StoredSecretsDiffer E ρ₁ ρ₂ m ∧ SecretsEndedBy E ρ₁ ρ₂ m n)
                                                           -- a stored secret differs, then ends
+  ∧ (∃ E H ρ₁ ρ₂ A B, Accepted E ∧ Hardware (catalogue E) H ∧ TimeIsolated E A B ∧ Runs E H ρ₁ ∧
+        Runs E H ρ₂ ∧ SameOutside E B ρ₁ ρ₂ ∧ SameStart E B ρ₁ ρ₂ ∧ DomainStateDiffers E A ρ₁ ρ₂)
+                                                          -- domain A really differs while B is compared
 ```
 
 **2.1 What the names mean.** `#print axioms` of `gabbro_goal`, `gabbro_ni`, `gabbro_safety`, `gabbro_robust`, `gabbro_faults`, `gabbro_compose`, `gabbro_deterministic`, `gabbro_attested`, `gabbro_dp`,
-`gabbro_portable` and `gabbro_sc` is exactly `propext`, `Classical.choice`,
+`gabbro_confined`, `gabbro_portable` and `gabbro_sc` is exactly `propext`, `Classical.choice`,
 `Quot.sound`. Every name above is ONE pinned concrete definition, never a parameter: the statement of M12 is over
-these constants, and the guard of §6 checks the types of the eleven theorems against this text and pins every definition
+these constants, and the guard of §6 checks the types of the twelve theorems against this text and pins every definition
 it depends on down to the approved foundations (a wrapper with an unchanged hash over a changed helper fails).
 Bindings that are part of the definitions:
 - Text: `a` is raw text. An independent, source-spanned parse relation accounts for EVERY semantic token of `a`
@@ -215,6 +224,19 @@ Bindings that are part of the definitions:
   that ceiling, whatever every other domain does. It is stated on fair hardware histories, beside `¬ Hangs`, from
   the hold bounds and the dispatch obligations of §3.7; a budget set whose sum exceeds the platform's capacity is
   refused by `Local`.
+- `TimeIsolation`: for two domains `A` and `B` declared `isolated in time` (B41), everything `B` can observe —
+  its outputs, its outside answers, and every clock it reads (cycle counter, per-core timer, the arrival times of
+  its interrupts and replies) — is the same in two runs that differ only in `A` (its secrets, its inputs, its
+  behaviour), given the same outside answers and start for `B` (`SameOutside`, `SameStart`). The time of every
+  step comes from a TIMING semantics in which every piece of shared microarchitectural state the rows name
+  (caches, TLBs, branch predictors, prefetchers, the memory interconnect) may change any step's duration
+  arbitrarily, unless a row states that the state is partitioned (cache colours, way partitioning, bandwidth
+  regulation) or reset by a named flush. `Local` admits an `isolated in time` pair only when each shared piece is
+  either partitioned between them or flushed at every switch between them, when the switch takes a fixed time,
+  when interrupts of one domain are not delivered while the other runs, and when two domains that share
+  unpartitioned interconnect never run at the same time on different cores. So no timing channel remains
+  between them on any hardware that meets its rows. The fourth part of `NINonEmpty` shows that `A` really
+  differs in the compared runs.
 
 **2.2 The safety theorem beside it.** The goal implies memory safety, invariant preservation, race freedom, TOCTOU
 freedom and leak freedom through the refinement of `I`. As a safety net they are stated AGAIN, directly over the
@@ -387,6 +409,11 @@ theorem gabbro_dp :                             -- differential privacy (B40)
     DPNonEmpty
   ∧ ∀ a E, Denotes a E → Accepted E → ∀ s : PrivateSource E,
       DifferentiallyPrivate (budget s) (LowOutputLaw E) s
+
+theorem gabbro_confined :                       -- dependencies act only with granted authority (B42)
+    ConfinedNonEmpty
+  ∧ ∀ a E, Denotes a E → Accepted E → ∀ H ρ, Hardware (catalogue E) H → Runs E H ρ →
+      ∀ m : Component E, ∀ e ∈ EffectsOf m ρ, UsesOnly e (Granted m ρ e)
 ```
 
 - `E₁ ∥[w] E₂` connects the endpoints listed in the wiring `w`; `Dual` says each pair of connected endpoints
@@ -404,6 +431,14 @@ theorem gabbro_dp :                             -- differential privacy (B40)
 - `DifferentiallyPrivate ε law s`: for every two values of the source `s` that differ in one record, the law of the
   low outputs (M9P) differs at most by the factor `e^ε` on every event; `budget s` is its declared budget, and the
   checker decides that the releases of `s` stay within it.
+- `Component E` ranges over the modules, libraries and functions of `E`; `EffectsOf m ρ` are the effects of `ρ`
+  executed by the code of `m` (outside questions, device accesses, outputs, memory writes outside `m`'s own
+  storage, authority transfers); `Granted m ρ e` is the authority `m` holds when it commits `e` — what it was
+  passed as arguments, what it created itself, and what its declared imports give it, nothing else. Since
+  authority is held and never looked up, a compromised or hostile dependency can neither reach the network, the
+  file system or a device nor read another component's memory unless it was given that authority. The statement
+  is over `Impl` runs, like §2.2. `ConfinedNonEmpty`: a component that commits an effect without its authority
+  exists in a refused program, and an accepted program whose component uses granted authority.
 - Accelerator code needs no theorem of its own: kernels, their code and argument values and the special-unit
   cells are forms of the language, and the driver is ordinary program code, so `gabbro_goal`,
   `gabbro_ni` and `gabbro_safety` cover them (M6A).
@@ -443,8 +478,12 @@ without flags has one configuration.
   condition, and is accepted once the invariant is strong enough.
 - `Accepted` may use only the syntax, `I` and the catalogue (whitelist); never G, GX, W, the image, runs or the
   error notion. `I` never mentions `Accepted`. The real checker is a separate algorithm that decides `Local`
-  exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), with a
-  counterexample for every refused clause.
+  exactly: `checker_correct : C.accepts E = true ↔ Local E` (a phase B obligation beside the goal), and
+  `checker_explains : C.accepts E = false → Explains E (C.reason E)`: EVERY refusal carries a concrete witness of the
+  violated rule — an assignment that falsifies a verification condition, an index value out of range, a cycle of
+  lock or wait ranks, a flow path from a high source to a low sink, an unhandled `else` channel with the answer
+  that reaches it, a configuration that fails — and `Explains` checks that the witness really violates `Local`.
+  The program's author never gets a bare "refused".
 
 **3.3 The catalogue (`Hardware`).** Pinned, reviewed Lean objects in the repository: target-table rows, CPU, MMU,
 interrupt delivery, devices, firmware, operating-system interfaces, float hardware, the loader. A program SELECTS
@@ -658,7 +697,8 @@ ratchet:
 3. Hash pins: the shape (`Frame`, `NonEmpty`, `Refines`, `NI`, `NINonEmpty`, `GabbroGoalForm`, `GabbroNIForm`, `Erasure`, `BudgetsMet`,
    `Safety`, `SafetyNonEmpty`, `GabbroSafetyForm`, `GabbroPortableForm`, `GabbroSCForm`,
    `HardwareCore`, `RobustNonEmpty`, `GabbroRobustForm`, `WithinEnvelope`, `FaultyRuns`, `FaultNonEmpty`, `GabbroFaultsForm`, `GabbroComposeForm`,
-   `GabbroDeterministicForm`, `GabbroAttestedForm`, `GabbroDPForm`, `Configs`) and the six safety properties of §2.2 with their closure free
+   `GabbroDeterministicForm`, `GabbroAttestedForm`, `GabbroDPForm`, `Configs`, `TimeIsolation`,
+   `TimingSemantics`, `GabbroConfinedForm`) and the six safety properties of §2.2 with their closure free
    of `I`, `Sim`, `Refines` and `Accepted`, `Impl` with its error steps and unit decompositions, the generic
    derivation of `I` and its outcome type, the clause language and its verification-condition calculus,
    `Denotes`, `Parse`, `Sim`, `Hangs`, `LowEquivalent`, every catalogue row.
@@ -726,24 +766,24 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 |---|---|---|---|
 | **M0 Package and guards** | the package and `Core/Goal/Form.lean` as scaffolding (done); guards 1–3 and 5–8 of §6 are Lean modules of the package root before any semantic commit enters (until then nothing but the shape enters), and the commit that activates them checks every module of `core/` under all of them, so nothing enters the accepted baseline unguarded; guard 4 is activated at M12 | — | 2 000–5 000 |
 | **M1 Text** | constructor-independent foundations: raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WellFormedText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 5 000–12 000 |
-| **M2 Catalogue** | `Hardware` of §3.3 with rows for x86-64, AArch64 and RISC-V 64 (ported from the S2 branch `agent/s2-catalogue`); catalogue-conformant starts `AdmissibleStart`; hardware histories `hw` with `FairRuns`, independent of programs; joint satisfiability per platform; folded in: A1 foreign software as rows, A2 register answers, A3 float hardware, A4 address ranges and core plan, A6 C interop (only outside the address space, as rows — never `extern fn` or a program-written assumption, §3.3 and §5), the persistence envelope of B22, the fault envelopes of §2.5 (B32) | M0 | 18 000–48 000 |
+| **M2 Catalogue** | `Hardware` of §3.3 with rows for x86-64, AArch64 and RISC-V 64 (ported from the S2 branch `agent/s2-catalogue`); catalogue-conformant starts `AdmissibleStart`; hardware histories `hw` with `FairRuns`, independent of programs; joint satisfiability per platform; folded in: A1 foreign software as rows, A2 register answers, A3 float hardware, A4 address ranges and core plan, A6 C interop (only outside the address space, as rows — never `extern fn` or a program-written assumption, §3.3 and §5), the persistence envelope of B22, the fault envelopes of §2.5 (B32), the timing rows of shared microarchitectural state with their partitioning and flushes (B41) | M0 | 21 000–56 000 |
 | **M3 Memory model** | RC11 with truly SC `seq_cst`, `po ∪ rf` acyclic, DRF-SC, the operational graph machine (sound and complete), the sink and append lemmas, ported from `grammatik/Grammatik/Speichermodell/RC11/` and the branch `agent/s5b-w`; an event type that the machines of M4 and `I` both produce | M0 | 15 000–40 000 |
 | **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Determined`, `I.Progress`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 26 000–65 000 |
 | **M10 Outside rule** | the foundation of §4: transitive outside provenance, validity at commit, the catalogue admission rule, device typestates; `HardwareCore` and the arbitrary outside party of §2.4 with its boundary obligations (B31) | M2, M4 | 16 000–42 000 |
 | **M5 Acceptance** | `Accepted` over every configuration (§3.2, B39): the clause language with its decision procedures (proved complete for every clause kind), the verification-condition calculus over `I` with its soundness theorem, the pinned table of partial operations decided as obligations, lock and wait ranks, the whitelist guard | M4, M10 | 35 000–92 000 |
 | **M6 Existing forms** | every form of the existing language, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples) and P1 (aggregates by value, in-place construction), each constructor in ONE guarded commit with its complete registry entry of §6.5 (surface constructors: `Parse`, `Elaborates` and `Realises`; core-only constructors: a checked origin proof; both: `Local`, the `Impl` rule with its error steps, unit decomposition and mover proofs, preservation and `_satisfiable`); `Denotes`, `elab_sound`, `elab_complete`, both round trips | M1, M4, M5, M10 | 30 000–80 000 |
-| **M6F Further forms** | the same for async (`async fn`, `.await`, `join`, executor; PLAN S8) with complete registry entries (M8 proves their progress after M7 closes), statically checked internal state (PLAN S9), scope regions (PLAN S10), plain payloads of `publish`/`awaits` (B12), invariants inside a running writer (B14), isolation in `I`'s authority (B18), the protection forms of §2.5 with their `else fault` channels (B32), protocols and session-typed channels with `gabbro_compose` (B34), deterministic parallel blocks with `gabbro_deterministic` (B35), the key and nonce types of cryptographic hygiene (B36) | M6 | 77 000–200 000 |
+| **M6F Further forms** | the same for async (`async fn`, `.await`, `join`, executor; PLAN S8) with complete registry entries (M8 proves their progress after M7 closes), statically checked internal state (PLAN S9), scope regions (PLAN S10), index types bound to their collection and the iteration forms that produce them (PLAN U2), plain payloads of `publish`/`awaits` (B12), invariants inside a running writer (B14), isolation in `I`'s authority (B18), the protection forms of §2.5 with their `else fault` channels (B32), protocols and session-typed channels with `gabbro_compose` (B34), deterministic parallel blocks with `gabbro_deterministic` (B35), the key and nonce types of cryptographic hygiene (B36) | M6 | 79 000–206 000 |
 | **M6L Low-level forms** | the same for every low-level form of LOW-LEVEL-SYNTAX-PLAN §4 (rows L0–L18 of PLAN-COMPILER-READY) — outside-interface forms (firmware, OS and device services) select pinned catalogue rows by name, and the selected row supplies the service contract; a program never writes one; done also requires the cross-constructor theorems of the L rows — isolation, TLB shootdown, DMA through the IOMMU and through `dma` values with quarantine, the linking theorem for modules loaded, updated (B30) and unloaded at run time, the boot hand-off chain from 16 bit, `measure` and `attest` with `gabbro_attested` (B37); for timed low-level forms (L18) M6L delivers the time semantics and its local preservation, and their numeric upper bounds close in M9 with B19 | M6 | 261 000–660 000 |
 | **M6A Accelerator forms** | the same for every accelerator form of LOW-LEVEL-SYNTAX-PLAN §4.20 (row L19): accelerators as device values with their rows (execution of lanes, groups and subgroups, memory spaces, a scoped extension of RC11 with DRF-SC per scope, the accelerator's MMU and its page-table format), kernel functions, `group` memory, barriers in uniform control flow, scoped atomics, the matrix, ray tracing and texture cells, `accel_code<K>`, `kernel_args<K>` and `accel<r>` with the typed dispatch layouts the driver writes, completion as a checked device answer with `else hung`, quarantine and reset; done also requires the cross-constructor theorems — isolation through the accelerator's space or the IOMMU, race freedom of kernels from decided disjointness, cost and time bounds of kernels (B33) | M6L, M3 | 60 000–160 000 |
 | **M7 Refinement** | `Sim` of §3.6 for every run, proved as the generic reduction theorem; STARTS on M4 from the S7 prototype (`grammatik/Grammatik/Zielsatz/Ideal/Prototyp/`, ported) and grows with every form; CLOSES only with the cases of M6F, M6L and M6A (the acceptance case `flush`; linearisability of lock-free structures, B20) and the missing legs (B10); `Sim` covers crash points and the recovery continuation generically from M4 on, and M9 re-closes `Sim` for the persistence forms of B22 | starts M4; closes M6, M6F, M6L, M6A | 48 000–125 000 |
-| **M7S Safety theorems** | the six properties of §2.2 defined over the implementation machine, M3 and M10 (defined on M4/M10, before the forms enter), their refutability `SafetyNonEmpty`, and the generic proof of each, leak freedom (B27) and cryptographic hygiene (B36) included, from the per-form obligations; every M6/M6F/M6L constructor discharges them with its registry entry; `gabbro_safety` is stated in M12 | M4, M5, M10; closes with M7 | 11 000–28 000 |
-| **M9 Observations and NI** | `WithinBounds`: hold bounds and cost and time first (B8), then stack (B9), memory (B21), real time (B19, including the numeric upper bounds of the L18 forms); `gabbro_ni` of §2 with `NINonEmpty` and information flow (B15), constant time (B16), speculation safety (B17) and `Erasure` (B26); crash consistency over the persistence envelope with the B22 forms and their registry entries and the crash-atomic migration of persistent data (B38); `gabbro_faults` of §2.5 over fault schedules within the envelope (B32) | M7 | 89 000–232 000 |
+| **M7S Safety theorems** | the six properties of §2.2 defined over the implementation machine, M3 and M10 (defined on M4/M10, before the forms enter), their refutability `SafetyNonEmpty`, and the generic proof of each, leak freedom (B27) and cryptographic hygiene (B36) included, and the confinement of components (`gabbro_confined`, B42), from the per-form obligations; every M6/M6F/M6L constructor discharges them with its registry entry; `gabbro_safety` is stated in M12 | M4, M5, M10; closes with M7 | 14 000–36 000 |
+| **M9 Observations and NI** | `WithinBounds`: hold bounds and cost and time first (B8), then stack (B9), memory (B21), real time (B19, including the numeric upper bounds of the L18 forms); `gabbro_ni` of §2 with `NINonEmpty` and information flow (B15), constant time (B16), speculation safety (B17) and `Erasure` (B26); crash consistency over the persistence envelope with the B22 forms and their registry entries and the crash-atomic migration of persistent data (B38); `gabbro_faults` of §2.5 over fault schedules within the envelope (B32); the timing semantics and `TimeIsolation` with the `isolated in time` admission rule (B41) | M7 | 101 000–264 000 |
 | **M8 Progress** | §3.7 per context and per class under hardware-only fairness; liveness with spawned threads (B7, model side); waiting bounds and starvation freedom (B13) on M9's hold bounds; `BudgetsMet` for the budgets of isolation domains (B25) | M7, M9 (B8 part) | 30 000–78 000 |
 | **M9P Probability** | random sources as rows with their draw laws; the B11 clause forms with their registry entries; a CAUSAL, measure-preserving lifting under every admitted scheduler and non-random policy; from it the B11 guarantees (model side) and `gabbro_dp` with the privacy budgets of B40 | M9 | 40 000–105 000 |
 | **M11 Transport** | `GoalLegs` is defined and proved in `core/`; the package `transport/` imports `grammatik/` and `core/` and proves that `GoalLegs` preserves the frozen model's whole guarantee from the full premises of the frozen `GabbroZiel` (§2.1, the user duty (b) discharged by acceptance), including the budgeted-G prefix correspondence for the retained fragment (§3.5); an excluded case only with approval | M6, M6F, M6L, M6A, M7, M8, M9, M9P, M10 | 6 000–20 000 |
 | **M12 Closing** | the model is closed: `R₀`, `gabbro_goal : GabbroGoalForm R₀` and `gabbro_ni : GabbroNIForm R₀` over the concrete constants; non-degeneracy of every premise bundle (C11); `gabbro_safety : GabbroSafetyForm R₀ S₀` (§2.2); `gabbro_robust` of §2.4 (B31) from the per-form proofs over `HardwareCore`; `gabbro_faults` of §2.5 (B32); the corollaries `gabbro_portable` (B28) and `gabbro_sc` (B29) of §2.3; `gabbro_compose`, `gabbro_deterministic`,
-`gabbro_attested` and `gabbro_dp` of §2.6; the closing guard of §6 active; zero open registry entries. `grammatik/` and `transport/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 10 000–27 000 |
-| **Total** | | | **779 000–2 019 000** new (without the low-level and accelerator forms 458 000–1 199 000; M6L 261 000–660 000; M6A 60 000–160 000) |
+`gabbro_attested`, `gabbro_dp` and `gabbro_confined` (B42) of §2.6; the closing guard of §6 active; zero open registry entries. `grammatik/` and `transport/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 10 000–27 000 |
+| **Total** | | | **799 000–2 073 000** new (without the low-level and accelerator forms 478 000–1 253 000; M6L 261 000–660 000; M6A 60 000–160 000) |
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
 to images — an image run for every catalogue-conformant start, the lift of every admissible fair hardware history,
@@ -755,6 +795,6 @@ does not pass it.
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M11 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B40, C11); Stage 0, GabbroV and the compiler and kernel are not — they are rebuilt on `core/` and get easier
+B7–B22, B25–B42, C11); Stage 0, GabbroV and the compiler and kernel are not — they are rebuilt on `core/` and get easier
 through it: Stage 0 parses into the reference AST and its input's meaning is `Denotes` with `elab_sound`;
 GabbroV generates its duties from the one AST and the registry; the image theorem proves `Refines` for the image.

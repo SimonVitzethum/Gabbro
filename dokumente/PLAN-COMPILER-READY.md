@@ -190,7 +190,7 @@ Grouped by stream. IDs are used in §5–§7. Estimates: LOC / full grammatik bu
 | B21 | **memory bounds (2026-11-14: definitely; an unbounded heap must stay possible)**: per function and per run an upper bound on region/heap/arena use and on stack, computed and checked like `ZeitAb`, with the allocator contract — wherever a bound is declared or derivable (bounded regions, arenas with a ceiling, stack), also as a bound in the size of the input; OPEN regions (`Deklaration.offen`) without a ceiling stay admitted exactly as today, and for them the statement claims no bound (only what the provider gave), never a refusal | 4 000–10 000 / 1–2 / — |
 | B22 | **crash consistency, hardware-independent (2026-11-14).** An abstract persistence semantics: writes to persistent places become durable only through explicit flush/fence steps, in any order the abstraction allows (so every medium within the envelope is covered); interruption is possible at EVERY step; declared crash invariants and statements of the form "if interrupted at point x, the persistent state satisfies P_x" are checked by the checker or proved as program logic; recovery code is ordinary Gabbro verified like any other. **Decided:** a separate statement `GabbroZielAbsturz` beside the goal that reuses the safety legs; crash invariants and P_x are decided by the checker in the decidable fragment, the rest is program logic. Design: `persistent` tables/statics, `flush`/`fence` statements, a ghost durable state, one named medium envelope (design file of the lead) | 12 000–30 000 / 2–3 / — |
 | B23 | **no TOCTOU** — defined in [PERFECT-MODEL.md](PERFECT-MODEL.md) §4 and built as its step M10; counted in B24 | — |
-| B24 | **one theorem: no error except logic and hardware** — the theorem, the model and its construction in `core/` (steps M0–M12) are defined ONLY in [PERFECT-MODEL.md](PERFECT-MODEL.md); this row holds no own version. The construction takes in the model side of every model item of this plan (the L rows, S8–S10, A1–A4, A6, B7–B22, B25–B40, C11, the §0 forms, P1); their size counts only here, from PERFECT-MODEL §8 | 779 000–2 019 000 new |
+| B24 | **one theorem: no error except logic and hardware** — the theorem, the model and its construction in `core/` (steps M0–M12) are defined ONLY in [PERFECT-MODEL.md](PERFECT-MODEL.md); this row holds no own version. The construction takes in the model side of every model item of this plan (the L rows, S8–S10, A1–A4, A6, B7–B22, B25–B42, C11, U2, the §0 forms, P1); their size counts only here, from PERFECT-MODEL §8 | 799 000–2 073 000 new |
 | B25 | **availability of isolation domains.** A domain (B18) declares a budget — a share of cycles per period on its cores, a memory ceiling, a device bandwidth; `Local` refuses a budget set whose sum exceeds the platform's capacity. `BudgetsMet` (PERFECT-MODEL §2.1) is a conjunct of the fair part of `Refines`: every domain receives at least its share in every period and its memory up to its ceiling, whatever every other domain does. Built from the hold bounds (B8), the dispatch obligations (§3.7) and real time (B19); model side in M8 | counted in B24 |
 | B26 | **erasure of secrets.** `Erasure`, a conjunct of `gabbro_ni`: at every low event the whole architectural state without the storage of live secrets is low-equal in two compared runs, so an attacker reading the entire machine learns nothing about ended secrets. The `Impl` step that ends a high value's lifetime overwrites its storage; the program writes no erasure, and the image gate forbids a pass that removes it. Architectural state only; microarchitectural copies as far as B16/B17 cover them. On B15; model side in M9 | counted in B24 |
 | B27 | **leak freedom.** `LeakFree`, the fifth property of `gabbro_safety`, stated over `Impl`: an ended context holds no linear resource it did not hand over, return or put into quarantine; at the end of a run every resource is back with its provider or in quarantine. From linearity and the typestates of L2 and L13; model side in M7S | counted in B24 |
@@ -207,6 +207,8 @@ Grouped by stream. IDs are used in §5–§7. Estimates: LOC / full grammatik bu
 | B38 | **migration of persistent data.** `persistent table T version 2 migrate from 1 with f`: the migration is crash-atomic under the persistence envelope (B22) — after any crash the durable state is the old version or the new one, each satisfying its crash invariants; `f`'s `ensures` are the new invariants, decided. Part of the crash-consistency statement. Model side in M9 | counted in B24 |
 | B39 | **every configuration accepted.** `Accepted E` decides `Local` for EVERY configuration of `E`'s declared flags (L14), symbolically over the configuration space, so no configuration that is never built can hide an error; a build of any configuration has the whole promise. Model side in M5 | counted in B24 |
 | B40 | **differential privacy.** A data source declares a privacy budget `ε`; a release from high data goes through `release private(ε') with noise …` with a draw from a random row; the checker decides the composition (the sum of the releases of a source stays within its budget). `gabbro_dp` (PERFECT-MODEL §2.6), over the probability semantics of M9P: the low outputs are `ε`-differentially private in each source. Model side in M9P | counted in B24 |
+| B41 | **time protection between domains.** `domain a isolated in time from b { colors …; slice …; }` and `switch to domain b with time protection` (LOW-LEVEL-SYNTAX-PLAN §4.21): every piece of shared microarchitectural state the rows name is partitioned (cache colours, way partitioning, bandwidth regulation) or flushed at every switch; the switch takes a fixed time; interrupts of the other domain are deferred; domains sharing unpartitioned interconnect never run at the same time. `TimeIsolation`, a conjunct of `gabbro_ni` (PERFECT-MODEL §2.1), over a timing semantics in which every unhandled shared state may change every duration: nothing `b` observes, its clock reads included, depends on `a`. Cost only for domains declared isolated in time. Model side in M2 and M9 | counted in B24 |
+| B42 | **confinement of components (supply chain).** `gabbro_confined` (PERFECT-MODEL §2.6): every effect a module, library or function commits uses only authority it was passed, created itself or received through its declared imports, so a hostile dependency reaches no network, file system, device or foreign memory it was not given. Over `Impl` runs, like `gabbro_safety`; no new form. Model side in M7S | counted in B24 |
 
 ### C11 — non-emptiness in the statement
 
@@ -314,6 +316,13 @@ equations or quantifiers need no lemma. Bundles, by the premise predicates they 
 Estimate: 300–1 500 lines per bundle, 5 000–15 000 in all; critical path E4 and E3 (their fixtures were deleted with
 the witnesses). Removal of the remaining witness modules (58 ordinary modules still use witness fixtures; ~900
 `_zeuge` theorems) runs alongside.
+
+### U — writing comfort without weaker checks
+
+| ID | Item | Estimate |
+|---|---|---|
+| U1 | (phase B, with `checker_correct`) **every refusal explained**: `checker_explains` (PERFECT-MODEL §3.2) — every refusal carries a concrete witness of the violated rule (a falsifying assignment, an out-of-range index value, a rank cycle, a flow path, an unhandled answer, a failing configuration), checked against `Local` | 3 000–8 000 |
+| U2 | **index types and iteration.** `for x in xs`, `for (i, x) in xs.enumerate()`, `xs.indices()` yield values of type `idx<xs>`, an index bound to its collection and valid while the collection's length is unchanged; `xs[i]` with `i: idx<xs>` needs no fact and no `else`; slices carry their length in the type (`[T; n]` with `n` a value), and `split_at`, `chunks`, `windows`, `zip` keep the bounds. Model side in M6F; the standard library that uses them is Gabbro code (with C7, not estimated) | counted in B24 |
 
 ### X — later, not on the critical path
 
@@ -473,7 +482,7 @@ before M12. This section is authoritative for the order across phases; inside ph
 
 ```
 Phase A  the model in `core/`: PERFECT-MODEL §8, M0–M12 — the model side of every model item of this plan (L rows,
-         S8–S10, A1–A4, A6, B7–B22 and B25–B40 including the model side of B7 and B11, C11, the §0 forms, P1); ends with
+         S8–S10, A1–A4, A6, B7–B22 and B25–B42 including the model side of B7 and B11, C11, the §0 forms, P1); ends with
          `gabbro_ziel : GabbroZielForm R₀` (R4 is part of it)
    │
 Phase B  R1, R2, R3 on the finished model: Stage 0 (S1–S7) rebuilt on the reference AST; GabbroV V0–V2 over
@@ -509,16 +518,17 @@ are batched per step. Stage-0 builds start only in phase B.
 
 | Stream | Lean LOC (estimate) |
 |---|---|
-| M the model, built in `core/` (PERFECT-MODEL §8; includes the model side of L0–L19, S8–S10, A1–A4, A6, B7–B22, B25–B40, C11, the §0 forms, P1) | 779 000–2 019 000 |
+| M the model, built in `core/` (PERFECT-MODEL §8; includes the model side of L0–L19, S8–S10, A1–A4, A6, B7–B22, B25–B42, C11, U2, the §0 forms, P1) | 799 000–2 073 000 |
 | S Stage 0 complete (S1–S7) | 8 400–23 800 |
 | V GabbroV to R2 | 12 400–40 900 |
 | A5 (d) for Stage-0 images | 1 500–4 000 |
 | B6 image theorem | 30 000–80 000 |
 | C compiler on GIR, Lean side (C1–C5, C9, C10, C12) | 112 000–288 000 |
 | K kernel ready, Lean side (K1–K6, K8) | 92 000–246 000 |
-| **sum** | **≈ 1 035 300–2 701 700** |
+| U1 every refusal explained (checker side) | 3 000–8 000 |
+| **sum** | **≈ 1 058 300–2 763 700** |
 
-**Everything together: 1 035 300–2 701 700 new Lean lines.** Only the Lean part is estimated: the compiler written in
+**Everything together: 1 058 300–2 763 700 new Lean lines.** Only the Lean part is estimated: the compiler written in
 Gabbro (C7, C8) and the Gabbro parts of the kernel rows come later and are not counted here. Not included: C6
 (location assignment, scheduling, idiom cells, optimisation passes, further tables), which is sized only after C5
 has measured what one proved pass costs.
@@ -528,8 +538,8 @@ Parts of the sum by gate (each includes what the earlier gates need):
 | Up to | Lean LOC |
 |---|---|
 | the front-end and bridge subset (S1, S2, S6, V; the compiler start itself needs R3 and R4, see §0) | 16 500–54 200 |
-| R3 and R4: trusted Stage-0 output on the migrated model, low-level included (adds M, the rest of S, A5, B6) | 831 300–2 167 700 |
-| R5 kernel ready, Lean side (adds C1–C5, C9, C10, C12, K) | 1 035 300–2 701 700 |
+| R3 and R4: trusted Stage-0 output on the migrated model, low-level included (adds M, the rest of S, A5, B6) | 851 300–2 221 700 |
+| R5 kernel ready, Lean side (adds C1–C5, C9, C10, C12, K, U1) | 1 058 300–2 763 700 |
 
 Calibration (**measured**): seven Stage-0 forms took about 490 lines and 16 builds; the float satisfiability proof
 about 2 100 lines; the sequential `Senke` 62 700 lines; the goal-theorem proof `ZielOrt` 72 800 lines; the C08
