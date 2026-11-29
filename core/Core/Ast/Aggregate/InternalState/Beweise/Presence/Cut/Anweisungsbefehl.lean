@@ -95,6 +95,7 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) :
           · solve_by_elim
         · solve_by_elim
       · exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
+    | exact bef_einzeln _ (by simp only [IstAusdrucksbefehl])
     | solve_by_elim
 
 theorem ausdruck_keinAnweisungsbefehl (slot : Nat) (tree : Expr scope type) :
