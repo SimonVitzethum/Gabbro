@@ -160,7 +160,8 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
           have hArgsEq :
               ({ r₁ with fortsetzungen := r₂.fortsetzungen } : Rahmen).rufArgumente 0 args callee.parameter =
                 r₁.rufArgumente 0 args callee.parameter :=
-            rufArgumente_gleich _ _ (fun _ => rfl) 0 args callee.parameter
+            rufArgumente_gleich ({ r₁ with fortsetzungen := r₂.fortsetzungen } : Rahmen) r₁
+              (fun _ => rfl) 0 args callee.parameter
           rw [hArgsEq, hargs]
           simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
