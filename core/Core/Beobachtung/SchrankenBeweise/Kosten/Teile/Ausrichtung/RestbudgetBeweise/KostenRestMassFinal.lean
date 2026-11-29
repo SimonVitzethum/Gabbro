@@ -20,16 +20,16 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
       (r.setzeMass slot).zaehler = r.zaehler := by
   cases named : r.funktion with
   | none =>
-    simp only [Rahmen.setzeMass, Id.run, named] at active
+    simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named] at active
     exact False.elim active.1
   | some name =>
     cases read : r.zahl slot with
     | none =>
-      simp only [Rahmen.setzeMass, Id.run, named, read] at active
+      simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read] at active
       exact False.elim active.1
     | some value =>
       by_cases negative : value.zahl.wert < 0
-      · simp only [Rahmen.setzeMass, Id.run, named, read, if_pos negative] at active
+      · simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_pos negative] at active
         exact False.elim active.1
       · cases previous : r.fortsetzungen.find?
             (fun k => (k.funktion.map Subtype.val) == some name.val) with
@@ -62,7 +62,9 @@ private theorem unitRestProfil_zerlegung_null {u : Ast.Unit} {rows : List (Optio
   simp only at profile
   obtain ⟨table, htable, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨main, hmain, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨inner, hinner, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
+  subst inner
   exact ⟨table, main, declRows, htable, hmain, hdecls, Option.some.inj same⟩
 
 /-- At the loader layer the first body position of a measured function is a
@@ -89,7 +91,6 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
         simp at head
       · rw [List.getElem?_append_right (by omega)] at head
         simp at head
-  subst slot
   obtain ⟨table, main, declRows, htable, hmain, hdecls, rowsEq⟩ :=
     unitRestProfil_zerlegung_null profile
   obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
@@ -140,51 +141,5 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
   rw [List.getElem?_append_left hidx]
   have idxEq : pc + 1 - preRows.length = prolog := by omega
   rw [idxEq, List.getElem?_map, functionAt]
-
-/-- The measure tick pays for itself in every admitted run. -/
-theorem kostenRestMass : KostenRestMassAussage := by
-  intro P u tab z E accepted estimate h ρ run t c s after b tick good ordered installed art rest budget
-  obtain ⟨slot, rfl⟩ := kostenTaktart_mass_iff.mp art
-  apply KostenEigentakt.restAbnahme_ausUebertrag tick (fun _ => rfl)
-  intro active rest budgetR
-  apply rahmenRestbudget_lokalerSchritt active budgetR
-  intro running
-  obtain ⟨stackEq, pcEq, funEq, countEq⟩ := Rahmen.setzeMass_aktivFelder running
-  refine ⟨stackEq, ?_⟩
-  intro depth saved current stack here
-  obtain ⟨rows, place, profile, rowSlot, owner, value⟩ := kostenRestAmOrt_zerlegung here
-  have head : (programm u.baum).code[(s.lokal c).pc]? = some (.pruefeMass slot) := tick.kopf
-  have nodup := akzeptiert_alleFunktionen_nodup P u accepted.1
-  have depthPos : 0 < depth := by
-    by_contra notPos
-    have depthZero : depth = 0 := by omega
-    subst depth
-    have locked := unitRestProfil_null_nachfolger profile (by simpa only [r] using head) nodup
-    have nextHere : kostenRestAmOrt u.baum 0 (r.pc + 1) r.funktion r.zaehler = none := by
-      unfold kostenRestAmOrt
-      simp only [profile, locked, Option.bind_eq_bind, Option.bind_none]
-    obtain ⟨_, nextRow, nextLookup, _⟩ := rahmenRestbudget_aktiv_iff.rfl
-    sorry
-  obtain ⟨name, currentValue, nextValue, hereEq, nextEq, drop⟩ :=
-    kostenRestAmOrt_massAbfall profile depthPos nodup (by simpa only [r] using head)
-      (s.lokal c).zaehler
-  have ownerEq : (s.lokal c).funktion = some name := by
-    obtain ⟨rows', place', profile', rowSlot', owner', value'⟩ := kostenRestAmOrt_zerlegung hereEq
-    have places : place = ⟨some name, ⟨nextValue, []⟩⟩ := by
-      sorry
-    exact owner.symm.trans (by
-      have : place.name = some name := by
-        have both := rowSlot.symm.trans rowSlot'
-        cases both
-        rfl
-      exact this)
-  refine ⟨currentValue, ?_, ?_⟩
-  · rw [pcEq, funEq, countEq]
-    have sameCurrent : current = currentValue := by
-      have both := here.symm.trans hereEq
-      exact Option.some.inj both
-    rw [sameCurrent]
-    exact nextEq
-  · omega
 
 end Gabbro.Core.Beobachtung
