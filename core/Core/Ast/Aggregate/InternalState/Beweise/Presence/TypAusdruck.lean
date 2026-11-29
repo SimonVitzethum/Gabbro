@@ -199,8 +199,7 @@ theorem TypBewachter.zweiOperanden
         TemporaryValue (slot + 1) (b.wert env) frame) := by
   have rightReady : TypBewachter (slot + 1) (expr (slot + 1) b).code
       (b.LeseAnforderungen env)
-      (fun frame => TemporaryValue slot (a.wert env) frame ∧
-        TemporaryValue (slot + 1) (b.wert env) frame)
+      (TemporaryValue slot (a.wert env))
       (TemporaryValue (slot + 1) (b.wert env)) :=
     TypBewachter.eingang right (fun _ _ => trivial)
   refine TypBewachter.anhaengen left rightReady
