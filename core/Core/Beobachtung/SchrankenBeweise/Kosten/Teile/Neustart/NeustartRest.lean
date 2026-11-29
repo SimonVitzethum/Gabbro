@@ -112,7 +112,6 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
       cases hf : funktionRestProfil (some table) (pc + 1) decreases body with
       | none =>
         simp only [hf, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at eqn
-        cases eqn
       | some frows =>
         simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at eqn
         subst left
@@ -205,15 +204,16 @@ private theorem unitBodyRestProfil_first {before mid after : Scope}
     ∃ place, rows[0]? = some (some place) ∧ place.name = none ∧
       place.zeile.wert (fun _ => none) = summeDeklarationen (UnitBody.step first rest) + dispatch := by
   let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-  dsimp only [unitBodyRestProfil, cont] at computed
+  dsimp only [unitBodyRestProfil, cont] at computed ⊢
+  dsimp only [cont] at h₁
   cases h₁ : declRestProfil (some table) pc cont first with
-  | none => simp only [h₁, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+  | none => simp only [h₁, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed; cases computed
   | some left =>
     obtain ⟨place, head, placeName, placeValue⟩ :=
       declRestProfil_firstRow first table pc cont (by rfl) h₁
     have hlen : 0 < left.length := by
       cases left with
-      | nil => simp only [List.getElem?_nil] at head
+      | nil => simp only [List.getElem?_nil] at head; cases head
       | cons l ls => simp only [List.length_cons, Nat.succ_pos]
     simp only [h₁, Option.bind_eq_bind, Option.bind_some] at computed
     cases h₂ : unitBodyRestProfil (some table) (pc + left.length) dispatch rest with
