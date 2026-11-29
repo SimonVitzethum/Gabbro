@@ -27,7 +27,8 @@ theorem offeneLaufChirurgie_segment_mitRegion
         ∃ (m : Modul) (_ : m ∈ plan.module) (off : Nat) (c : Kontext) (i₀ : Nat),
           i₀ ≤ t.val ∧
           (∀ j, i₀ ≤ j → j ≤ t.val →
-            (ρ.zeit.zustand j).regionLive = (ρ.zeit.zustand i₀).regionLive)) :
+            Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand j) =
+          Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand i₀))) :
     OffeneLaufChirurgieAussage plan := by
   classical
   intro frag hlink ρ hρ t op args need
@@ -38,9 +39,10 @@ theorem offeneLaufChirurgie_segment_mitRegion
   let n := t.val - i₀
   have hn : i₀ + n = t.val := by omega
   let sBasis := zustandImModul off c (ρ.zeit.zustand i₀)
+  let kernAlt := sBasis.kerne 0
+  let kernStart : KernZustand Nat := { kernAlt with laeuft := some c }
   let sStart : Zustand :=
-    { sBasis with kerne := Function.update sBasis.kerne 0
-        { (sBasis.kerne 0) with laeuft := some c } }
+    { sBasis with kerne := Function.update sBasis.kerne 0 kernStart }
   let SchrittBei (k : Nat) : Prop :=
     ∃ b : Befehl, b.Privat ∧
       kopf m.fragment.code (zustandImModul off c (ρ.zeit.zustand (i₀ + k))) c = some b ∧
@@ -57,7 +59,8 @@ theorem offeneLaufChirurgie_segment_mitRegion
   have hinv : ∀ k, k ≤ n →
       StimmtAmKontext c (sm k) (zustandImModul off c (ρ.zeit.zustand (i₀ + k))) ∧
       ((sm k).kerne 0).laeuft = some c ∧
-      (sm k).regionLive = sBasis.regionLive := by
+      Gabbro.Core.Ast.Semantik.Zustand.regionLive (sm k) =
+        Gabbro.Core.Ast.Semantik.Zustand.regionLive sBasis := by
     intro k hk
     induction k with
     | zero =>
@@ -75,12 +78,13 @@ theorem offeneLaufChirurgie_segment_mitRegion
             rw [kopf_stimmt m.fragment.code c hI.1]
             exact hhead
           have hregion_eq :
-              (sm k).regionLive = (zustandImModul off c (ρ.zeit.zustand (i₀ + k))).regionLive := by
+              Gabbro.Core.Ast.Semantik.Zustand.regionLive (sm k) =
+                Gabbro.Core.Ast.Semantik.Zustand.regionLive
+                  (zustandImModul off c (ρ.zeit.zustand (i₀ + k))) := by
             rw [hI.2.2]
-            change sBasis.regionLive = (ρ.zeit.zustand (i₀ + k)).regionLive
-            change sBasis.regionLive = (ρ.zeit.zustand (i₀ + k)).regionLive
+            change Gabbro.Core.Ast.Semantik.Zustand.regionLive sBasis =
+              Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand (i₀ + k))
             rw [hreg (i₀ + k) (by omega) (by omega)]
-            rfl
           have hnach : StimmtAmKontext c (b.nach c (sm k))
               (b.nach c (zustandImModul off c (ρ.zeit.zustand (i₀ + k)))) :=
             nach_stimmt b c hI.1 hregion_eq
@@ -184,8 +188,7 @@ theorem offeneLaufChirurgie_segment_mitRegion
   obtain ⟨tm, _htm_le, htm_state⟩ := Zeitlauf.schnitt_deckt ρm n
   refine ⟨m, hm, hwM, ρm, ?_, tm, ?_⟩
   · change Eintrittszustand m sStart
-    exact eintrittszustand_mit_kern m sBasis 0
-      { (sBasis.kerne 0) with laeuft := some c } hentry
+    exact eintrittszustand_mit_kern m sBasis 0 kernStart hentry
   · have hsm_n : StimmtAmKontext c (sm n) (zustandImModul off c (ρ.zeit.zustand t.val)) := by
       rw [← hn]
       exact (hinv n le_rfl).1
