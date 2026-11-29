@@ -35,12 +35,13 @@ theorem unitRestProfil_dispatch {u : Ast.Unit} {depth main : Nat} {table : Koste
     rows[pc]? = some (some ⟨none, ⟨1 + main + 1, []⟩⟩) ∧
     rows[pc + 1]? = some (some ⟨none, ⟨1, []⟩⟩) := by
   dsimp only
-  unfold unitRestProfil at profile
-  simp only [computed, callee, Option.bind_eq_bind, Option.bind_some] at profile
-  obtain ⟨inner, _, profile⟩ := Option.bind_eq_some_iff.mp profile
-  obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
-  cases same
-  have declLength := (unitBodyRestProfil_band inner (depth := 0) (fun _ => rfl) 0 _ u.2 _ hdecls).laenge
+  obtain ⟨found, selected, inner, declRows, atDepth, lookup, blank, hdecls, rfl⟩ :=
+    unitRestProfil_zerlegung profile
+  have eqTable : found = table := Option.some.inj (atDepth.symm.trans computed)
+  subst found
+  have eqMain : selected = main := Option.some.inj (lookup.symm.trans callee)
+  subst selected
+  have declLength := (unitBodyRestProfil_band inner blank 0 _ u.2 _ hdecls).laenge
   simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel]
   rw [List.append_assoc]
   have atStart : (unitBody u.2).code.length ≤ (unitBody u.2).code.length := Nat.le_refl _
