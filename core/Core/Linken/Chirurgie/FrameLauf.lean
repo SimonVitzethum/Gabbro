@@ -164,7 +164,7 @@ theorem frameTargetsAreEntries_lauf (plan : Bauplan) (frag : Fragment)
     | wartet _ eq _ => rw [eq]; exact ih c
     | schritt _ step =>
       cases step with
-      | kontext _ _ regel aus =>
+      | kontext keinAbsturz bereit regel aus =>
         rename_i u0 plan0 spur0 c0 w0 snext
         obtain ⟨b, hi, idealStep⟩ := regel
         have hbpriv : b.Privat := hpriv b (kopf_mem hi)
@@ -186,15 +186,17 @@ theorem frameTargetsAreEntries_lauf (plan : Bauplan) (frag : Fragment)
       | antwort _ astep =>
         obtain ⟨_, _, _, hnext⟩ := astep
         rw [hnext]
-        simpa only [antwort] using ih c
+        exact ih c
       | interrupt _ istep =>
         obtain ⟨_, _, _, _, _, _, _, _, _, _, hnext⟩ := istep
         rw [hnext]
-        simpa only [Zustellzustand, Zustandseintritt] using ih c
-      | iommu _ istep =>
-        rw [IommuSchritt.frame istep]
+        exact ih c
+      | iommu dma =>
+        rw [IommuSchritt.frame dma]
         exact ih c
       | absturz crash =>
+        have hspur := crash.genau.1
+        rw [hspur] at crash
         exact frameTargetsAreEntries_nach_absturz plan (verknuepfteFragmente plan) ρ j crash
 
 end Gabbro.Core.Linken
