@@ -143,7 +143,7 @@ theorem stmtRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
     apply Nat.sub_add_cancel
     simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj estimate)
 
-private theorem blockRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
+theorem blockRestProfil_ersteZeile (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
     (tree : Block result before after) {rows : KostenRestProfil} {cost : Nat}
     (profile : blockRestProfil oracle pc tail tree = some rows)
