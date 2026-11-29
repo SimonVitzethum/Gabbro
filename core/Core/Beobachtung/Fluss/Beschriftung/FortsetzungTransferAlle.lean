@@ -78,7 +78,7 @@ private theorem auswerten_maskiert_gleich (β : Beschriftung) (f : Befehl) (r : 
   all_goals
     simp only [Befehl.auswerten, Rahmen.maskiereFortsetzungen, Rahmen.zahl, Rahmen.schreibe,
       Rahmen.halt, Rahmen.pass, Rahmen.weiter, Rahmen.installSchema, Rahmen.bindeGelesen,
-      Rahmen.releaseValue, Id.run, pure]
+      Rahmen.releaseValue, Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run, pure]
     repeat' (first | rfl | split)
 
 private theorem transfer_allgemein (β : Beschriftung) (f : Befehl) (r : Rahmen)
@@ -103,17 +103,15 @@ private theorem transfer_rueckVoid (β : Beschriftung) (r : Rahmen) (live : Nat 
   simpa only [Befehl.auswerten] using
     (quellFortsetzungRueckkehr_kommutiert β r none h.1)
 
-private theorem rufArgumente_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
-    (sources targets : List (Ty .value)) :
-    (r.maskiereFortsetzungen β).rufArgumente slot sources targets =
-      r.rufArgumente slot sources targets := by
-  rfl
+private theorem finde_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier) :
+    Funktion.finde (r.maskiereFortsetzungen β).funktionen name = Funktion.finde r.funktionen name := rfl
 
 private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
     ((r.maskiereFortsetzungen β).ruf name args bind).maskiereFortsetzungen β =
       (r.ruf name args bind).maskiereFortsetzungen β := by
   unfold Rahmen.ruf
+  simp only [rufArgumente_gleich _ _ (fun _ => rfl), finde_maskiert]
   cases hfind : Funktion.finde r.funktionen name with
   | none =>
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
@@ -122,14 +120,12 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
       cases hargs : r.rufArgumente 0 args callee.parameter with
       | none =>
-          simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, Id.run, pure,
-            if_true, Bool.false_eq_true, eq_self_iff_true]
+          simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
           simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
       | some _callArgs =>
           cases hbind : bind with
           | none =>
-              simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
-                Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+              simp only [hargs, hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
               have hany :
                   ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion, r.mass,
                       none⟩ : Fortsetzung) :: r.fortsetzungen.map (quellFortsetzungSicht β)).any
@@ -152,18 +148,16 @@ private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier
           | some target =>
               cases hres : callee.result with
               | none =>
-                  simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
-                    hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+                  simp only [hargs, hbind, hres, Id.run, pure, if_true, Bool.false_eq_true,
+                    eq_self_iff_true]
                   simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
               | some source =>
                   by_cases hfit : !tyFits source target
-                  · simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
-                      hres, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
-                      eq_self_iff_true]
+                  · simp only [hargs, hbind, hres, hfit, Id.run, pure, if_true, if_false,
+                      Bool.false_eq_true, eq_self_iff_true]
                     simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
-                  · simp only [← rufArgumente_maskiert β r 0 args callee.parameter, hargs, hbind,
-                      hres, hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
-                      eq_self_iff_true]
+                  · simp only [hargs, hbind, hres, hfit, Id.run, pure, if_true, if_false,
+                      Bool.false_eq_true, eq_self_iff_true]
                     have hany :
                         ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion,
                             r.mass, some target⟩ : Fortsetzung) ::
