@@ -47,6 +47,9 @@ theorem bestimmt_aus_formen (forms : IBestimmt Sy) : Bestimmt e Sy := by
   | absturz crash =>
     cases right with
     | absturz crash' => exact ⟨crash.genau.1.trans crash'.genau.1.symm, crash.genau.2.trans crash'.genau.2.symm⟩
+  | iommu dma =>
+    cases right with
+    | iommu dma' => exact dma.bestimmt dma' memory
 
 theorem bestimmt_aus_regeln (regeln : ∀ i, RegelBestimmt (Sy.regel i)) : Bestimmt e Sy :=
   bestimmt_aus_formen e Sy (Gabbro.Core.Ideal.bestimmt_aus_regeln Sy regeln)
@@ -99,6 +102,7 @@ theorem bestimmt_fortschritt_iff (Sy' : MaschinenSystem L Ort Wert Raum Lok Grun
     | antwort noCrash arrives => exact .antwort noCrash arrives
     | interrupt noCrash enters => exact .interrupt noCrash enters
     | absturz crash => exact .absturz crash
+    | iommu dma => exact .iommu dma
   constructor <;> simp only [Bestimmt, Fortschritt, FortschrittAm, schritt, fertig, blockiert, idealSchritt]
 
 /-- **`I.Fortschritt` from the form-level `IFortschritt` and a composable step at every form.** The form-level

@@ -308,6 +308,10 @@ theorem memProtocolOrigins_amSchnitt {k code virtHost} {h : Katalog.Umgebung} {r
             have prior := history.later (Nat.le_succ cut)
             exact ⟨prior.queued, prior.delivered, prior.acknowledged, prior.entry⟩
           | interrupt _ delivered => exact history.interruptStep event delivered
+          | iommu dma =>
+            rw [dma.frame]
+            have prior := history.later (Nat.le_succ cut)
+            exact ⟨prior.queued, prior.delivered, prior.acknowledged, prior.entry⟩
           | absturz crash =>
             rw [crash.genau.2]
             refine MemProtocolOrigins.blank rfl rfl ?_ ?_

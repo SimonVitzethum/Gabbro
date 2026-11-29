@@ -19,13 +19,11 @@ theorem ioByteAppend_exact {initial : Nat → UInt8} {actor : SpeicherAkteur Nat
       next.ev.drop prior.ev.length =
         init.map (fun e => ⟨e.1, e.2⟩) ++ [⟨actor, ioByteLabel address op value⟩] ∧
       next.ev[between.ev.length]? = some ⟨actor, ioByteLabel address op value⟩ := by
-  cases append with
-  | cons prepare commit tail =>
-    cases tail
-    refine ⟨_, _, prepare, commit, ?_, ?_⟩
-    · rw [commit.ev, prepare.viele.ev, List.append_assoc, List.drop_left]
-    · simp only [commit.ev, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
-        List.getElem?_cons_zero]
+  obtain ⟨_, _, prepare, commit, _⟩ := append.einzeln
+  refine ⟨_, _, prepare, commit, ?_, ?_⟩
+  · rw [commit.ev, prepare.viele.ev, List.append_assoc, List.drop_left]
+  · simp only [commit.ev, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+      List.getElem?_cons_zero]
 
 /-- The read result is the value of the actual reads-from source. -/
 theorem ioByteAppend_read {initial : Nat → UInt8} {actor : SpeicherAkteur Nat}

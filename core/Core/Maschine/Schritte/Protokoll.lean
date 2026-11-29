@@ -108,4 +108,44 @@ theorem UnterbrechungsSchritt.bestimmt {hw t id s spur spur' s' s''}
   obtain ⟨rfl, rfl⟩ := eintritt_bestimmt enter enter'
   exact append_bestimmt append append' (trace.trans trace'.symm) next next' wahl
 
+theorem IommuSchritt.bestimmt {k hw t offer read} {s s' s'' : Zustand L Ort Wert Raum Lok Grund}
+    {spur spur'} (left : IommuSchritt k hw t offer read s spur s')
+    (right : IommuSchritt k hw t offer read s spur' s'')
+    (wahl : SpeicherWahlGleich s'.graph s''.graph) : spur = spur' ∧ s' = s'' := by
+  obtain ⟨_, bus, found, _, _, ext, action⟩ := left
+  obtain ⟨_, bus', found', _, _, ext', action'⟩ := right
+  cases Option.some.inj (found.symm.trans found')
+  have trace : spur.speicher = spur'.speicher → spur = spur' := by
+    cases spur
+    cases spur'
+    simp only [SchrittSpur.mk.injEq]
+    exact fun same => ⟨same, ext.trans ext'.symm⟩
+  cases act : offer.activity with
+  | attempt request =>
+    rw [act] at action action'
+    obtain ⟨_, _, empty, next⟩ := action
+    obtain ⟨_, _, empty', next'⟩ := action'
+    exact ⟨trace (empty.trans empty'.symm), next.trans next'.symm⟩
+  | complete id index =>
+    rw [act] at action action'
+    cases resolves : bus.resolveCompletion s id index with
+    | none =>
+      rw [resolves] at action action'
+      obtain ⟨_, empty, next⟩ := action
+      obtain ⟨_, empty', next'⟩ := action'
+      exact ⟨trace (empty.trans empty'.symm), next.trans next'.symm⟩
+    | some output =>
+      rcases output with ⟨position, pending, location⟩
+      rw [resolves] at action action'
+      obtain ⟨label, emitted, append, installed⟩ := action
+      obtain ⟨label', emitted', append', installed'⟩ := action'
+      cases Option.some.inj (emitted.symm.trans emitted')
+      obtain ⟨same, graph⟩ := append.bestimmt append' wahl
+      exact ⟨trace same, installed.trans ((congrArg (fun graph => { s with
+        graph := graph
+        iommu := some { bus with pending := bus.pending.eraseIdx position }
+        buchung := { s.buchung with
+          adresse := Function.update s.buchung.adresse (graph.ev.length - 1) (some pending.address) } }) graph).trans
+        installed'.symm)⟩
+
 end Gabbro.Core.Maschine

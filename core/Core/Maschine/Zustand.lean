@@ -65,6 +65,7 @@ structure IoVisible (Wert : Type) where
 
 structure IoPendingByte where
   request : IommuRequestId
+  issued : IommuRequest
   index : Nat
   operation : IommuByteOperation
   translation : IoTranslation

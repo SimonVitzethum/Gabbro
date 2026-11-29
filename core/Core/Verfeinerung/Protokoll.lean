@@ -69,9 +69,9 @@ theorem ProtokollBezug.absturz (h : ProtokollBezug s i) {region w k hw t spur}
   obtain ⟨label, state⟩ := absturz_rahmen h.aussen medium konkret ideal
   exact label.symm ▸ state.symm ▸ ideal
 
-theorem ProtokollBezug.iommu (h : ProtokollBezug s i) {k hw t offer spur}
-    (konkret : IommuSchritt k hw t offer s spur s') :
-    ∃ i', IommuSchritt k hw t offer i spur i' ∧ ProtokollBezug s' i' ∧ i'.lokal = i.lokal := by
+theorem ProtokollBezug.iommu (h : ProtokollBezug s i) {k hw t offer read spur}
+    (konkret : IommuSchritt k hw t offer read s spur s') :
+    ∃ i', IommuSchritt k hw t offer read i spur i' ∧ ProtokollBezug s' i' ∧ i'.lokal = i.lokal := by
   exact ⟨{ s' with lokal := i.lokal }, h ▸ konkret.withLocal i.lokal, rfl, rfl⟩
 
 variable [DecidableEq L] {Sy : MaschinenSystem L Ort Wert Raum Lok Grund Bedingung Wahl ι}
