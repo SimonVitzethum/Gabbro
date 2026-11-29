@@ -1,0 +1,136 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyFBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopTestBeweis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenPassGrenze
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Orte
+
+set_option maxHeartbeats 400000
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+/-- A named band with no continuation supplies the functional form indexed by
+    absolute positions. -/
+theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
+    {places : List (Option KostenRestOrt)}
+    (supply : LoopTestSupplyOrt start code places []) :
+    LoopTestSupplyF start code (fun i => places[i]?.join) := by
+  obtain ⟨len, step⟩ := supply
+  intro i b lookup art place here
+  have here' : places[i]? = some (some place) := by
+    cases hslot : places[i]? with
+    | none => simp only [hslot, Option.none_join] at here; cases here
+    | some slot =>
+        cases slot with
+        | none => simp only [hslot, Option.join_none] at here; cases here
+        | some p =>
+            have hp : p = place := by
+              simpa only [hslot, Option.join_some] using here
+            subst p
+            rfl
+  obtain ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
+    exitTicks, atBody, atExit⟩ := step i b lookup art place here'
+  refine ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
+    exitTicks, ?_, ?_⟩
+  · have atBody' : places[i + 1]? = some (some ⟨place.name, bodyRow⟩) := by
+      simpa only [List.append_nil] using atBody
+    simpa only [atBody', Option.join_some]
+  · have atExit' : places[i + kostenTestWeite b]? = some (some ⟨place.name, exitRow⟩) := by
+      simpa only [List.append_nil] using atExit
+    simpa only [atExit', Option.join_some]
+
+/-- A function body that is disabled at this depth owns no row, so its emitted
+    loop tests impose no supply obligation. -/
+private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
+    (body : BracedBlock result scope) (name : Identifier) :
+    LoopTestSupplyOrt 0
+      ((measurePrologue measure).code ++ (bracedBlock body).code ++ [.rueckVoid])
+      ((((⟨0, []⟩ : KostenRestZeile).vor (measurePrologue measure).code.length).map some ++
+        List.replicate ((bracedBlock body).code.length + 1) none).map
+          (fun row => row.map (KostenRestOrt.mk (some name)))) [] := by
+  apply LoopTestSupplyOrt.of_keinLoop
+  · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
+      List.length_replicate, List.length_singleton]
+  · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
+      List.length_replicate, List.length_singleton]
+    intro i b lookup
+    by_cases inside : i < (measurePrologue measure).code.length
+    · have inProlog : (measurePrologue measure).code[i]? = some b := by
+        rw [List.getElem?_append_left inside] at lookup
+        exact lookup
+      exact (expr_keinLoop measure.1 0) i b inProlog |>.2
+    · by_cases inBody : i < (measurePrologue measure).code.length + (bracedBlock body).code.length
+      · have slot : (List.replicate ((bracedBlock body).code.length + 1) none)[
+            i - (measurePrologue measure).code.length]? = some b := by
+          rw [List.getElem?_append_right (Nat.le_of_not_gt inside),
+            List.getElem?_append_right (by omega : (measurePrologue measure).code.length +
+              (bracedBlock body).code.length ≤ (measurePrologue measure).code.length +
+                (bracedBlock body).code.length + 1)] at lookup
+          simpa only [List.replicate, List.getElem?_const] using lookup
+        cases slot
+      · simp only [kostenTaktart]
+
+/-- The profile of one function supplies the static rows at every emitted loop
+    test. At depth zero the body owns no row and the obligation is vacuous. -/
+theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
+    (measure : Option (Measure scope)) (body : BracedBlock result scope) (name : Identifier)
+    {rows : List (Option KostenRestZeile)}
+    (profile : funktionRestProfil inner pc measure body = some rows) :
+    LoopTestSupplyOrt pc ((measurePrologue measure).code ++ (bracedBlock body).code ++ [.rueckVoid])
+      (rows.map (fun row => row.map (KostenRestOrt.mk (some name)))) [] := by
+  unfold funktionRestProfil at profile
+  cases inner with
+  | none =>
+      cases profile
+      simpa only [KostenRestZeile.zahle, Nat.zero_add] using
+        (funktionBodyLeerSupply measure body name)
+  | some table =>
+      dsimp only at profile
+      obtain ⟨bodyCost, hcost, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      let oracle := fun callee site => (table.lookup callee).map (site + ·)
+      let oracleBound : oracleGut oracle := tabelle_oracleGut table
+      let returnRow : KostenRestZeile := ⟨1, []⟩
+      let prologRows := ((returnRow.zahle bodyCost).vor (measurePrologue measure).code.length)
+      let prologPlaces := prologRows.map (fun row => some (KostenRestOrt.mk (some name) row))
+      have prolog : LoopTestSupplyOrt pc (measurePrologue measure).code prologPlaces
+          ([some (KostenRestOrt.mk (some name) returnRow)] ::
+            bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)) ++
+            [some (KostenRestOrt.mk (some name) returnRow)]) := by
+        apply LoopTestSupplyOrt.of_keinLoop
+        · simp only [prologPlaces, prologRows, List.length_map, KostenRestZeile.vor_laenge]
+        · intro i b lookup
+          have inProlog : (measurePrologue measure).code[i]? = some b := lookup
+          exact (expr_keinLoop measure.1 0) i b inProlog |>.2
+      have bodySupply : LoopTestSupplyOrt (pc + prologRows.length) (bracedBlock body).code
+          (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)))
+          ([some (KostenRestOrt.mk (some name) returnRow)]) := by
+        have inner := bracedRestProfil_supplyF oracle oracleBound (some name) body
+          (pc + prologRows.length) returnRow (rows := bodyRows)
+          (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile (by simp)
+        simpa only [returnRow] using inner
+      have ret : LoopTestSupplyOrt (pc + prologRows.length + bodyRows.length) [.rueckVoid]
+          [some (KostenRestOrt.mk (some name) returnRow)] [] := by
+        apply LoopTestSupplyOrt.of_keinLoop
+        · rfl
+        · intro i b lookup
+          cases i with
+          | zero =>
+              cases Option.some.inj lookup
+              simp only [kostenTaktart]; decide
+          | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
+      have m1 := LoopTestSupplyOrt.append (tailPlaces :=
+        bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
+      have total := LoopTestSupplyOrt.append
+        (tailPlaces := bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)) ++
+          [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret
+      simpa only [List.map_append, Option.map_map, Function.comp_apply, List.append_assoc,
+        prologRows, prologPlaces, returnRow] using total
+
+end Gabbro.Core.Beobachtung
