@@ -31,6 +31,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.SchleifenH
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restbudget
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RestLaderZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RestLaderEintritt
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenZeilen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenLiftung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RueckkantenBau
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
