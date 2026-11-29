@@ -17,7 +17,7 @@ private theorem fragment_ideal_still {p : Fragment} (platform : Plattform)
   obtain ⟨b, head, rule⟩ := step
   change (b.form.mitStapelgrenze none).ideal c s () [plan] u at rule
   change b.form.ideal c s () [plan] u at rule
-  exact Befehl.impl_aktion_still b rule
+  exact Befehl.impl_aktion_still b (w := ()) (c := c) (s := s) (p := plan) (u := u) rule
 
 /-- A protocol action that is not a question leaves both pending leders untouched. -/
 private theorem fragment_fuehrt_aus_leer
@@ -34,7 +34,7 @@ private theorem fragment_fuehrt_aus_leer
   | frage q => exact (keinFrage q rfl).elim
   | intern | warte _ | sperre _ _ | verbrauche _ | rueckkehr | starte | verbinde _
     | beende | wechsle _ _ _ _ | maskiere _ _ | prioritaet _ | sende _ _ _
-    | leite _ _ _ _ | ruecknahmeAbschliessen _ =>
+    | leite _ _ _ | ruecknahmeAbschliessen _ =>
     constructor <;> (first | exact fragenLeer | exact antwortenLeer)
 
 /-- A canonical fragment ideal run never has a pending question or answer at any cut. -/
@@ -53,12 +53,13 @@ private theorem fragment_ideal_leer (p : Fragment) (platform : Plattform)
           exact ih
       | schritt _ step =>
           cases step with
-          | @kontext s0 s1 u plan spur c w _ _ regel aus =>
+          | kontext _ _ regel aus =>
+              rename_i s0 s1 u plan spur c w
               have still : plan.aktion.Still := by
                 obtain ⟨b, head, rule⟩ := regel
                 change (b.form.mitStapelgrenze none).ideal c s0 () [plan] u at rule
                 change b.form.ideal c s0 () [plan] u at rule
-                exact Befehl.impl_aktion_still b rule
+                exact Befehl.impl_aktion_still b (w := ()) (c := c) (s := s) (p := plan) (u := u) rule
               obtain ⟨rahmen, _, _, v, ausgefuehrt, _, ziel⟩ := aus
               have uFragen : u.fragen = [] := rahmen.fragen.trans ih.1
               have uAntworten : u.antworten = [] := rahmen.antworten.trans ih.2
@@ -92,5 +93,6 @@ theorem numericReplyTransferErfuellbar_widerlegt : ¬ NumericReplyTransferErfuel
   have leer := (fragment_ideal_leer p platform lauf cut.val).2
   simp only [Zustand.naechsteAntwort, Zustand.angekommen, leer, List.filter_nil,
     List.getElem?_nil] at pending
+  cases pending
 
 end Gabbro.Core.Ast.InternalState
