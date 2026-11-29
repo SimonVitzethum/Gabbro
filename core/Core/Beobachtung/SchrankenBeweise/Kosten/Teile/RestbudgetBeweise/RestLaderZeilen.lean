@@ -96,8 +96,9 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
     (continuation : KostenRestZeile) (d : Decl before after)
     {rows : List (Option KostenRestOrt)} {place : KostenRestOrt}
     (profile : declRestProfil inner pc continuation d = some rows)
-    (lookup : rows[0]? = some (some place)) (owner : place.name = none) :
-    place.zeile.fest ≤ continuation.fest + (decl d).code.length := by
+    (lookup : rows[0]? = some (some place)) (owner : place.name = none)
+    (contPaesse : continuation.paesse = []) :
+    place.zeile.fest ≤ continuation.fest + schaetzeDekl d ∧ place.zeile.paesse = [] := by
   cases d with
   | function name ordinary params result valid measure body distinct returns effects =>
       simp only [declRestProfil, Option.bind_eq_some_iff] at profile
@@ -119,8 +120,10 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       have eqPlace := vor_mapFest continuation
         (decl (Decl.constant name ordinary written valid value static fits)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
+      constructor
+      · exact le_rfl
+      · exact contPaesse
   | record exported name fields valid distinct =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
@@ -129,8 +132,10 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       have eqPlace := vor_mapFest continuation
         (decl (Decl.record exported name fields valid distinct)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
+      constructor
+      · omega
+      · exact contPaesse
   | tagged exported name first tail valid distinct =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
@@ -139,40 +144,50 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
       have eqPlace := vor_mapFest continuation
         (decl (Decl.tagged exported name first tail valid distinct)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
+      constructor
+      · omega
+      · exact contPaesse
   | table item =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
       have inside : 0 < (decl (Decl.table item)).code.length := decl_code_pos _
       have eqPlace := vor_mapFest continuation (decl (Decl.table item)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
+      constructor
+      · omega
+      · exact contPaesse
   | effectGroup item =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
       have inside : 0 < (decl (Decl.effectGroup item)).code.length := decl_code_pos _
       have eqPlace := vor_mapFest continuation (decl (Decl.effectGroup item)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
+      constructor
+      · omega
+      · exact contPaesse
   | environment name abi row secret =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
       have inside : 0 < (decl (Decl.environment (before := before) name abi row secret)).code.length := decl_code_pos _
       have eqPlace := vor_mapFest continuation (decl (Decl.environment (before := before) name abi row secret)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
+      constructor
+      · omega
+      · exact contPaesse
   | asyncFunction args =>
       simp only [declRestProfil, Option.some.injEq] at profile
       subst rows
       have inside : 0 < (decl (Decl.asyncFunction args)).code.length := decl_code_pos _
       have eqPlace := vor_mapFest continuation (decl (Decl.asyncFunction args)).code.length 0 inside lookup
       subst place
-      simp only [KostenRestZeile.zahle]
-      omega
+      simp only [KostenRestZeile.zahle, schaetzeDekl, fragmentKosten_laenge]
+      constructor
+      · omega
+      · exact contPaesse
 
 /-- The first row of a unit profile stays under the loader estimate. -/
 theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
@@ -215,11 +230,10 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                     simp only [List.nil_append, List.getElem?_cons_zero] at hslot
                     have eqPlace : place = ⟨none, ⟨1 + main + 1, []⟩⟩ := (Option.some.inj (Option.some.inj hslot)).symm
                     subst place
-                    change (1 + main + 1) ≤ schaetzeEintritt table ⟨scope, UnitBody.done⟩
-                    rw [show schaetzeEintritt table ⟨scope, UnitBody.done⟩ = 0 + 1 + main + 1 by
-                      simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
-                        Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
-                        Option.bind_some]]
+                    change (1 + main + 1) ≤ schaetzeEintritt table ⟨[], UnitBody.done⟩
+                    unfold schaetzeEintritt
+                    simp only [summeDeklarationen, befehlKosten, Wirkungsklasse.kostenZeile_kosten,
+                      callee, Option.bind_eq_bind, Option.bind_some]
                     omega
                 | step first rest =>
                     simp only at hdecls
@@ -241,41 +255,13 @@ theorem kostenRestAmOrt_null_le_eintritt {u : Ast.Unit} {depth : Nat}
                       exact hslot
                     have contFest := declRestProfil_firstFest inner 0
                       (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile)
-                      first (rows := left) (place := place) leftProfile leftHead owner
+                      first (rows := left) (place := place) leftProfile leftHead owner rfl
+                    have paesseZero : place.zeile.paesse = [] := contFest.2
                     simp only [KostenRestZeile.wert] at value ⊢
                     simp only [schaetzeEintritt, summeDeklarationen, befehlKosten,
                       Wirkungsklasse.kostenZeile_kosten, callee, Option.bind_eq_bind,
                       Option.bind_some]
-                    have paesseZero : place.zeile.paesse = [] := by
-                      cases first with
-                      | function name ordinary params result valid measure body distinct returns effects =>
-                          simp only [declRestProfil, Option.bind_eq_some_iff] at leftProfile
-                          obtain ⟨funRows, funProfile, sameFun⟩ := Option.bind_eq_some_iff.mp leftProfile
-                          cases sameFun
-                          simp only [List.getElem?_cons_zero] at leftHead
-                          have eqPlace : place = ⟨none,
-                            (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile).zahle 1⟩ :=
-                            (Option.some.inj leftHead).symm
-                          subst place
-                          rfl
-                      | _ =>
-                          simp only [declRestProfil, Option.some.injEq] at leftProfile
-                          subst left
-                          have eqPlace := vor_mapFest
-                            (⟨summeDeklarationen rest + (1 + main + 1), []⟩ : KostenRestZeile)
-                            (decl first).code.length 0 (decl_code_pos first) leftHead
-                          subst place
-                          rfl
                     simp only [paesseZero, List.map_nil, List.sum_nil, Nat.add_zero] at value ⊢
-                    have costEq : (decl first).code.length = schaetzeDekl first := by
-                      cases first with
-                      | function name ordinary params result valid measure body distinct returns effects =>
-                          simp only [schaetzeDekl, Wirkungsklasse.kostenZeile_kosten,
-                            decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-                            List.length_append, List.length_cons, List.length_nil]
-                      | _ =>
-                          simp only [schaetzeDekl, fragmentKosten_laenge]
-                    rw [← costEq] at contFest
                     omega
               · cases value
 
