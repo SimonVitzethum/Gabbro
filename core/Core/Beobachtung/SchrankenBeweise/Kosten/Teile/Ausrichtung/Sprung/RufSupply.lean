@@ -183,9 +183,8 @@ theorem RufSupply.mapOwner (owner : Option Identifier) {code : List Befehl}
       have mapped : (rows ++ suffix).map attach =
           rows.map attach ++ suffix.map attach := by
         simp only [List.map_append]
-      rw [← mapped, List.getElem?_map]
-      simpa only [Option.map_some] using congrArg
-        (Option.map (Option.map (KostenRestOrt.mk owner))) successor
+      rw [← mapped, List.getElem?_map, successor]
+      rfl
 
 theorem RufSupplyOrt.append {code tail : List Befehl}
     {places tailPlaces suffix : List (Option KostenRestOrt)}
