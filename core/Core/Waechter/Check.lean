@@ -218,7 +218,8 @@ private meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.Stmt.forever, `Gabbro.Core.Ast.Semantik.foreverEntry),
     (`Gabbro.Core.Ast.Stmt.access, `Gabbro.Core.Ast.Semantik.accessEntry),
     (`Gabbro.Core.Ast.Stmt.emit, `Gabbro.Core.Ast.Semantik.emitEntry),
-    (`Gabbro.Core.Ast.Stmt.release, `Gabbro.Core.Ast.Semantik.releaseEntry) ], #[]⟩,
+    (`Gabbro.Core.Ast.Stmt.release, `Gabbro.Core.Ast.Semantik.releaseEntry),
+    (`Gabbro.Core.Ast.Stmt.narrowElse, `Gabbro.Core.Ast.Semantik.narrowEntry) ], #[]⟩,
   ⟨`Gabbro.Core.Ast.Decl, `Gabbro.Core.Ast.Semantik.declSchema, #[
     (`Gabbro.Core.Ast.Decl.constant, `Gabbro.Core.Ast.Semantik.constantEntry),
     (`Gabbro.Core.Ast.Decl.function, `Gabbro.Core.Ast.Semantik.functionEntry),

@@ -49,7 +49,7 @@ theorem StmtReads.deterministic (left : StmtReads result scope input a rest)
       ∀ {other suffix}, VariantArmsRead result scope allowed input (labels := labels) (payloads := payloads)
         other suffix → tree = other ∧ rest = suffix)
     ?letBinding ?assignVar ?ret ?ite ?retVoid ?letMutable ?directCall ?bindDirect
-    ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion ?forever ?access ?emit ?release
+    ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion ?forever ?access ?emit ?release ?narrowElse
     ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard left
   case letBinding =>
     intros
@@ -205,6 +205,9 @@ theorem StmtReads.deterministic (left : StmtReads result scope input a rest)
     intros
     rename_i channel value visible projection domain read _ _ other
     exact StatementComparison.release channel value visible projection domain read other
+  case narrowElse =>
+    intros
+    apply StatementComparison.narrowElse <;> assumption
   case armsDone =>
     intros
     rename_i other

@@ -31,6 +31,44 @@ def releaseForm (scope : Scope) (result : Option (Ty .value)) :
 def ReleaseJointAussage : Prop :=
   ∀ platform start, ∃ (scope : Scope) (a : Surface.ReleaseArgs scope),
     (releaseForm scope none).ErfuellbarAm platform start a
+def narrowForm (scope : Scope) (result : Option (Ty .value)) :
+    Quellform (.statement scope result) (Surface.NarrowArgs scope result) where
+  produktion := Surface.narrowElse scope result
+  befehl := fun a => .lesen 2 a.source.index
+  position := fun _ => 0
+
+/-- Both outcomes are reached at the same source occurrence under distinct inputs.
+    The emitted span is compared at the reached snapshot head of the whole unit. -/
+def NarrowSourceOutcome (platform : Plattform) (start : AussenStart)
+    (a : Surface.NarrowArgs scope none) (input : Int) (accepted : Bool) : Prop :=
+  ∃ (tree : Ast.Unit) (text : Text.RawText) (head edge : Zustand),
+    let p := fragment .unit tree
+    let E := p.einheit platform
+    let startState := (I.startzustand E start).2
+    let first := (head.lokal eintritt).pc
+    let fallback := narrowFailureCode a.failure
+    let target := (narrowBinding a.source a.lower a.upper).type
+    let branch := if accepted then Befehl.bindeWert 2 target false else Befehl.rueckVoid
+    Ast.Parse (category := .unit) text tree ∧
+    E.system.IErreichbar startState head ∧
+    E.system.kopf head eintritt = some (.lesen 2 a.source.index) ∧
+    ((p.code.drop first).take (narrowCode a.source a.lower a.upper a.failure).code.length =
+      (narrowCode a.source a.lower a.upper a.failure).code) ∧
+    E.system.IErreichbar head edge ∧
+    (edge.lokal eintritt).pc = first + 8 + (if accepted then fallback.code.length else 0) ∧
+    ((edge.lokal eintritt).zahl 2).map (fun number => number.zahl.wert) = some input ∧
+    let after := branch.nach eintritt edge
+    let plan := branch.plan (edge.lokal eintritt) 0
+    (E.system.ISchritt eintritt edge () [plan] after ∧ E.system.ImplSchritt eintritt edge () [plan] after) ∧
+    (if accepted then
+      ∃ narrowed, (after.lokal eintritt).lokale = some narrowed :: (head.lokal eintritt).lokale ∧
+        narrowed.1 = target ∧ (alsGanzzahl narrowed).map (fun number => number.zahl.wert) = some input
+     else (edge.lokal eintritt).lokale = (head.lokal eintritt).lokale)
+
+def NarrowJointAussage : Prop :=
+  ∀ platform start, ∃ (scope : Scope) (a : Surface.NarrowArgs scope none) (inside outside : Int),
+    inside ≠ outside ∧ (narrowForm scope none).ErfuellbarAm platform start a ∧
+    NarrowSourceOutcome platform start a inside true ∧ NarrowSourceOutcome platform start a outside false
 
 def returnVoidForm (scope : Scope) (result : Option (Ty .value)) : Quellform (.statement scope result) (Surface.ReturnVoidArgs scope result) where
   produktion := Surface.returnVoid scope result
