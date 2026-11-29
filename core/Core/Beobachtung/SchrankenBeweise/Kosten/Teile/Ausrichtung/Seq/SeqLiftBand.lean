@@ -37,7 +37,7 @@ theorem stmtRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
       exact stmt_seqBand_variant oracle gut owner value arms pc tail cost hcost profile
         (fun arms' pc' tail' cost' hcost' rows' => armsRestProfil_seqBand oracle gut owner
           arms' pc' tail' cost' hcost' rows')
-  | .forever => cases hcost
+  | .forever _ _ => cases hcost
   | _ => exact stmt_seqBand_leaf oracle gut owner tree pc tail cost hcost
           (by cases tree <;> simp only [IstBlattStmt]) profile
 
@@ -61,7 +61,7 @@ theorem blockRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
         cases last
       · intro nonempty
         exact (nonempty rfl).elim
-  | .step first rest => by
+  | .step first rest =>
       simp only [blockRestProfil] at profile
       obtain ⟨restCost, hRest, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -121,18 +121,18 @@ theorem bracedRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
     SeqBand (bracedBlock tree).code (rows.map (fun r => some ⟨owner, r⟩))
       (tail.zahle cost) tail owner := by
   match tree with
-  | .braces body =>
+  | .braces (after := after) body =>
       simp only [bracedRestProfil] at profile
       obtain ⟨inner, innerProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       obtain ⟨bodyCost, hBody, hcostEq⟩ := Option.bind_eq_some_iff.mp (by
-        simpa only [schaetzeBracedBlock, Wirkungsklasse.kostenZeile_kosten] using hcost)
+        simpa only [schaetzeBracedBlock, Wirkungsklasse.kostenZeile_kosten, Option.bind_eq_bind] using hcost)
       cases hcostEq
       have innerBand : SeqBand (block body).code
           (inner.map (fun r : KostenRestZeile => some ⟨owner, r⟩)) ((tail.zahle 1).zahle bodyCost)
           (tail.zahle 1) owner :=
         blockRestProfil_seqBand oracle gut owner body pc (tail.zahle 1) bodyCost hBody innerProfile
-      have endBand : SeqBand [.blockEnde (before.length - before.length)]
+      have endBand : SeqBand [.blockEnde (after.length - before.length)]
           [some ⟨owner, tail.zahle 1⟩] (tail.zahle 1) tail owner := by
         apply seqBand_ein
         intro counts seq
@@ -183,7 +183,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
         cases last
       · intro nonempty
         exact (nonempty rfl).elim
-  | .nullary label caseName body rest => by
+  | .nullary label caseName body rest =>
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -236,7 +236,7 @@ theorem armsRestProfil_seqBand (oracle : Identifier → Nat → Option Nat)
           omega
         simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
           List.map_append, List.append_assoc, topEq] using total
-  | .payload label binder ordinary body rest => by
+  | .payload (type := type) label binder ordinary body rest =>
       simp only [armsRestProfil] at profile
       obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, rightProfile, same⟩ := Option.bind_eq_some_iff.mp profile
