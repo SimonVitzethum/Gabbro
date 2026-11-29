@@ -36,7 +36,7 @@ theorem splitPagesHeadSingleton (target : ZielDaten) (op : MemInstruction)
 theorem splitPagesProgramAkzeptiert (k : Katalog) (code : List MemInstruction)
     (hwf : KatalogWohlgeformt k) : Annahme.Akzeptiert (memProgram k code) := by
   refine ⟨?_, ?_, ?_⟩
-  · refine ⟨hwf, ?_, memProgramAussenLokal k code, memProgramFlussLokal k code, ?_, ?_, ?_⟩
+  · refine ⟨hwf, ?_, memProgramAussenLokal k code, memProgramFlussLokal k code, ?_, ?_, ?_, List.nodup_nil⟩
     · intro i c s u w plan hideal
       simp only [memProgram, MemInstruction.rule, MemInstruction.step] at hideal
       obtain ⟨frame, _, hp, hu⟩ := hideal

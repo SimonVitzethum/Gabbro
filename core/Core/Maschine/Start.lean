@@ -37,6 +37,8 @@ structure Einheit (L Ort Wert Raum Lok Grund Bedingung Wahl ι : Type) where
   fluss : Beobachtung.Flussdaten ι Lok Ort Wert := .leer
   /-- Canonical initial booking, computed from the start handed to both machines. -/
   startbuchung : AussenStart → Sicherheit.Buchung Ort := fun _ => .leer
+  /-- Names of all function definitions in the unit, retaining declaration order and duplicates. -/
+  funktionsnamen : List (List Char) := []
 
 variable (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι)
 
@@ -494,5 +496,4 @@ theorem fairer_lauf_mit_hw {h : Umgebung} {s : AussenStart} {hw : HwLauf}
     ∃ ρ, Laeufe E h ρ ∧ SchedulerFair E ρ ∧ ρ.start = s ∧ ρ.hw = hw := by
   refine ⟨⟨s, hw, fairerZeit E hw (E.laden s (h.lade E.bild))⟩,
     ⟨hardware, konform, start, fairerZeit_start E hw _, passt⟩, fairer_zeit_fair E hw _ s, rfl, rfl⟩
-
 end Gabbro.Core.Maschine

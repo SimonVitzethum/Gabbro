@@ -281,9 +281,10 @@ private theorem basisUnit_guarded (f : BasisForm) :
     unit. The clause component is discharged because every witness unit carries no written clauses. -/
 private theorem basisAkzeptiert (p : Fragment) (P : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
-    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false) :
+    (guarded : pruefeIntervalle p.code = true) (offen : p.hatGeheimeLokale = false)
+    (namen : p.funktionsnamen.Nodup) :
     Annahme.Akzeptiert (p.einheit P) := by
-  refine ⟨p.lokal_rahmen P rein offen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
+  refine ⟨p.lokal_rahmen P rein offen namen, ?_, waechterAbstrakt p P (waechterPruefe_von_Intervallen guarded)⟩
   intro run conforms
   change (∀ pred ∈ p.klauseln.voraus, _) ∧
     (∀ _ : Maschine.I.Schnitt (p.einheit P) run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -298,8 +299,9 @@ theorem basisUnit_akzeptiert (f : BasisForm) (P : Plattform) :
     Annahme.Akzeptiert (einheitVon P (basisUnit f)) := by
   let p := fragment Ast.Category.unit (basisUnit f)
   change Annahme.Akzeptiert (p.einheit P)
-  refine basisAkzeptiert p P rfl (basisUnit_rein f) (basisUnit_guarded f) ?_
-  cases f <;> rfl
+  refine basisAkzeptiert p P rfl (basisUnit_rein f) (basisUnit_guarded f) ?_ ?_
+  · cases f <;> rfl
+  · cases f <;> exact List.nodup_nil
 
 /-- The concrete source acceptance the frame `R₀` actually uses agrees with the acceptance statement of
     `FormenGedecktAussage` on every witness unit, by `akzeptiert_elaboriert_iff`. -/
