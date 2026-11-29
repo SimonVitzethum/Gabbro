@@ -76,7 +76,7 @@ def sBounds2 (P : Plattform) (s : AussenStart) : Zustand :=
 theorem boundsLesenPc {pc : Nat} (h : boundsCode[pc]? = some (.lesen 0 0)) : pc = 2 := by
   have hlt : pc < 6 := (List.getElem?_eq_some_iff.mp h).1
   rw [boundsUnit_code] at h
-  interval_cases hpc : pc <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ] at h <;> cases h <;> assumption
+  interval_cases hpc : pc <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ] at h <;> cases h <;> rfl
 
 /-- At every reachable head of every ideal run, the static facts describe the operands. -/
 theorem boundsFactsAtHeads : NumericFactsAtHeads (fragment Ast.Category.unit boundsUnit) boundsFacts := by
@@ -97,8 +97,8 @@ theorem boundsFactsAtHeads : NumericFactsAtHeads (fragment Ast.Category.unit bou
     [Span.index 0 ((run.zeit.zustand cut.val).lokal c).lokale.length], ?_, ?_, ?_⟩
   · rw [boundsFacts, if_pos hpc]
   · rfl
-  · simp only [List.Forall₂.cons, List.Forall₂.nil, NumericFact.Describes, Span.index,
-      Interval.point, Interval.Contains]
+  · refine List.Forall₂.cons ?_ List.Forall₂.nil
+    unfold NumericFact.Describes Span.index Interval.point Interval.Contains
     refine ⟨0, ((run.zeit.zustand cut.val).lokal c).lokale.length, rfl,
       ⟨le_rfl, le_rfl⟩, ?_⟩
     rw [hlen]
@@ -176,13 +176,13 @@ theorem boundsRunBeweis :
     (hwCrash 0) (hwCore 0) (hwInt 0) hwInts (hwDel 0) (hwFrei 0)
     baseL baseS baseK baseF baseR
     (by change kopf boundsCode _ _ = _; rw [boundsUnit_code]; rfl)
-    (by unfold Befehl.Privat Befehl.klasse; exact Or.inl rfl) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
+    (by simp only [Befehl.klasse]; exact Or.inl rfl) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
   have st1 := fragmentForceStep (fragment Ast.Category.unit boundsUnit) P ρ hρ 1 k
     (.bindeWert 0 (.int 0 0) true) (sBounds1 P s)
     (hwCrash 1) (hwCore 1) (hwInt 1) hwInts (hwDel 1) (hwFrei 1)
     st0.2.1 st0.2.2.1 st0.2.2.2.1 st0.2.2.2.2.1 st0.2.2.2.2.2
     (by change kopf boundsCode _ _ = _; rw [boundsUnit_code]; rfl)
-    (by unfold Befehl.Privat Befehl.klasse; exact Or.inl rfl) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
+    (by simp only [Befehl.klasse]; exact Or.inl rfl) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
   have hEqL2 : (ρ.zeit.zustand 2).lokal = (sBounds2 P s).lokal := st1.2.1
   have hEqS2 : (ρ.zeit.zustand 2).status = (sBounds2 P s).status := st1.2.2.1
   have hHead2 : kopf boundsCode (sBounds2 P s) eintritt = some (.lesen 0 0) := by
@@ -191,7 +191,8 @@ theorem boundsRunBeweis :
   have head2 : kopf boundsCode (ρ.zeit.zustand 2) eintritt = some (.lesen 0 0) := by
     simp only [kopf, hEqS2, hEqL2]
     exact hHead2
-  exact ⟨P, ρ, ⟨2, Or.inl rfl⟩, eintritt, .lesen 0 0, hρ, head2, rfl⟩
+  obtain ⟨ev1, hspur1⟩ := st1.1
+  exact ⟨P, ρ, ⟨2, Or.inr ⟨1, ev1, rfl, hspur1⟩⟩, eintritt, .lesen 0 0, hρ, head2, rfl⟩
 
 /-- The pinned internal-numeric-bounds satisfiability statement holds. -/
 theorem internalNumericBoundsErfuellbar : InternalNumericBoundsErfuellbarAussage := by
