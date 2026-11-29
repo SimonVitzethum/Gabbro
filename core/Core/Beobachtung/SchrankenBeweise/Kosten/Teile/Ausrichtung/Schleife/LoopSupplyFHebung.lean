@@ -27,10 +27,10 @@ theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
     | none => simp only [hslot, Option.none_join] at here; cases here
     | some slot =>
         cases slot with
-        | none => simp only [hslot, Option.join_none] at here; cases here
+        | none => simp only [hslot, Option.join] at here; cases here
         | some p =>
-            have hp : p = place := by
-              simpa only [hslot, Option.join_some] using here
+            have hp : p = place := Option.some.inj
+              (by simpa only [hslot, Option.join] using here)
             subst p
             rfl
   obtain ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
@@ -44,6 +44,18 @@ theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
       simpa only [List.append_nil] using atExit
     simpa only [atExit', Option.join_some]
 
+/-- The measure prologue contains no loop instruction. -/
+private theorem keinLoopPrologue (measure : Option (Measure scope)) :
+    KeinLoopbefehl (measurePrologue measure).code := by
+  cases measure with
+  | none => simpa only [measurePrologue, Fragment.leer] using
+      (KeinLoopbefehl.nil : KeinLoopbefehl [])
+  | some m =>
+      simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel]
+      exact KeinLoopbefehl.append (expr_keinLoop m.expression 0)
+        (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
+          (by simp only [kostenTaktart]; decide))
+
 /-- A function body that is disabled at this depth owns no row, so its emitted
     loop tests impose no supply obligation. -/
 private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
@@ -51,7 +63,7 @@ private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
     LoopTestSupplyOrt 0
       ((measurePrologue measure).code ++ (bracedBlock body).code ++ [.rueckVoid])
       ((((⟨0, []⟩ : KostenRestZeile).vor (measurePrologue measure).code.length).map some ++
-        List.replicate ((bracedBlock body).code.length + 1) none).map
+        List.replicate ((bracedBlock body).code.length + 1) (none : Option KostenRestOrt)).map
           (fun row => row.map (KostenRestOrt.mk (some name)))) [] := by
   apply LoopTestSupplyOrt.of_keinLoop
   · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
@@ -63,7 +75,7 @@ private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
     · have inProlog : (measurePrologue measure).code[i]? = some b := by
         rw [List.getElem?_append_left inside] at lookup
         exact lookup
-      exact (expr_keinLoop measure.1 0) i b inProlog |>.2
+      exact (keinLoopPrologue measure i b inProlog).2
     · by_cases inBody : i < (measurePrologue measure).code.length + (bracedBlock body).code.length
       · have slot : (List.replicate ((bracedBlock body).code.length + 1) none)[
             i - (measurePrologue measure).code.length]? = some b := by
@@ -107,7 +119,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         · simp only [prologPlaces, prologRows, List.length_map, KostenRestZeile.vor_laenge]
         · intro i b lookup
           have inProlog : (measurePrologue measure).code[i]? = some b := lookup
-          exact (expr_keinLoop measure.1 0) i b inProlog |>.2
+          exact (keinLoopPrologue measure i b inProlog).2
       have bodySupply : LoopTestSupplyOrt (pc + prologRows.length) (bracedBlock body).code
           (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)))
           ([some (KostenRestOrt.mk (some name) returnRow)]) := by
