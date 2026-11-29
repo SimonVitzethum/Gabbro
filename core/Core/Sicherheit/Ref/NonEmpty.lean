@@ -28,7 +28,7 @@ theorem noHB_into_one (es : List Event) (r : Event)
     (hctx : ∀ a, es[0]? = some a → a.ctx ≠ r.ctx) :
     ∀ {i}, HB es i 1 → False := by
   intro i h
-  refine HB.rec (motive := fun i j _ => j = 1 → False) ?_ ?_ ?_ i 1 h rfl
+  refine HB.rec (motive := fun i j _ => j = 1 → False) ?_ ?_ ?_ h rfl
   · intro i j hp hj
     subst j
     rcases hp with ⟨hlt, a, b, ha, hb, hctxeq⟩
@@ -58,7 +58,7 @@ theorem noHB_into_zero (es : List Event) (a : Event)
     (h0 : es[0]? = some a) (hrf : a.rf = none) :
     ∀ {i}, HB es i 0 → False := by
   intro i h
-  refine HB.rec (motive := fun i j _ => j = 0 → False) ?_ ?_ ?_ i 0 h rfl
+  refine HB.rec (motive := fun i j _ => j = 0 → False) ?_ ?_ ?_ h rfl
   · intro i j hp hj
     subst j
     rcases hp with ⟨hlt, _, _, _, _, _⟩
