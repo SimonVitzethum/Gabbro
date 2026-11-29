@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestProfilBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.OhneSchaetzung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Orte
 
 @[expose] public section
 
