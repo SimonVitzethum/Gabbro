@@ -25,10 +25,10 @@ theorem testVariante (source : Nat) (name : List Char) (labels : List Identifier
     ((Befehl.waehleVariante source name labels cases branches).auswerten r live).fortsetzungen =
       r.fortsetzungen := by
   cases h : (r.temp source).bind (wertAls (variantValueType name labels cases)) with
-  | none => simp only [Befehl.auswerten, h, Id.run, testPure]
+  | none => simp only [Befehl.auswerten, h, Id.run, testPure]; rfl
   | some value =>
       cases g : branches[(variantCase cases value).1]? with
-      | none => simp only [Befehl.auswerten, h, g, Id.run, testPure]
+      | none => simp only [Befehl.auswerten, h, g, Id.run, testPure]; rfl
       | some pair => simp only [Befehl.auswerten, h, g, Id.run, testPure]
 
 end Gabbro.Core.Beobachtung
