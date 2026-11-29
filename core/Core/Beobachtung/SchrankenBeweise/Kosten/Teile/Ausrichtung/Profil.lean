@@ -56,7 +56,7 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
       aligned
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
       schleifenRestZeilen, KostenRestZeile.vor, List.range_zero, List.map_nil, List.append_nil,
-      ← List.append_assoc bodyRows [_] [_]]
+      ← List.append_assoc bodyRows [back] [tail.zahle 1]]
     apply RestProfilBand.folge
     · apply RestProfilBand.folge
       · apply RestProfilBand.folge
@@ -161,7 +161,7 @@ theorem armsRestProfil_band (oracle : Identifier → Nat → Option Nat)
     have rightBand := armsRestProfil_band oracle rest _ _ right hright
     rw [leftBand.laenge] at rightBand
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope_code, ← List.append_assoc left [_] [_]]
+      Fragment.mitScope_code, ← List.append_assoc left [tail.zahle 2] [tail.zahle 1]]
     apply RestProfilBand.folge
     · exact .folge (.folge leftBand (.einzel _ _ (tail.zahle 2))) (.einzel _ _ (tail.zahle 1))
     · simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using rightBand
