@@ -63,6 +63,7 @@ private def ohneFortsetzungen (f : Befehl) : Prop :=
   | .rufe .. => False
   | .rueckVoid => False
   | .pruefeMass .. => False
+  | .starte .. => False
   | .bindeRegion .. => False
   | _ => True
 
@@ -356,6 +357,134 @@ private theorem transfer_bindeRegion (β : Beschriftung) (r : Rahmen) (live : Na
   apply transfer_von_maskiert β (.bindeRegion receiver init) r live
   simpa only [Befehl.auswerten] using bindeRegion_maskiert β r receiver init live h.2
 
+private theorem starte_maskiert (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
+    (name : Identifier) :
+    ((Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live).maskiereFortsetzungen β =
+      ((Befehl.starte name).auswerten r live).maskiereFortsetzungen β := by
+  by_cases hnd : ¬ (r.funktionen.map (fun f => f.name.val)).Nodup
+  · have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+        (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
+      simpa only [Befehl.auswerten, hnd, Rahmen.maskiereFortsetzungen, Id.run, pure, if_true,
+        not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+    have e₂ : (Befehl.starte name).auswerten r live =
+        r.halt (.ungueltigerRuf name) := by
+      simpa only [Befehl.auswerten, hnd, Id.run, pure, if_true, not_false_eq_true,
+        Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+    rw [e₁, e₂]
+    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+  · cases hrec : r.funktionen.find?
+        (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
+    | some f =>
+        have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+            (r.maskiereFortsetzungen β).halt (.unbeschraenkteRekursion f.name) := by
+          simpa only [Befehl.auswerten, hnd, hrec, Rahmen.maskiereFortsetzungen, Id.run, pure,
+            if_true, if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+        have e₂ : (Befehl.starte name).auswerten r live =
+            r.halt (.unbeschraenkteRekursion f.name) := by
+          simpa only [Befehl.auswerten, hnd, hrec, Id.run, pure, if_true, if_false,
+            not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+        rw [e₁, e₂]
+        simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+    | none =>
+        cases hbad : (r.funktionen.flatMap Funktion.ruft).find?
+            (fun call => !(call.passt r.funktionen)) with
+        | some bad =>
+            have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+                (r.maskiereFortsetzungen β).halt (.ungueltigerRuf bad.name) := by
+              simpa only [Befehl.auswerten, hnd, hrec, hbad, Rahmen.maskiereFortsetzungen, Id.run,
+                pure, if_true, if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+            have e₂ : (Befehl.starte name).auswerten r live =
+                r.halt (.ungueltigerRuf bad.name) := by
+              simpa only [Befehl.auswerten, hnd, hrec, hbad, Id.run, pure, if_true, if_false,
+                not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+            rw [e₁, e₂]
+            simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+        | none =>
+            cases htarget : Funktion.finde r.funktionen name with
+            | none =>
+                have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+                    (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
+                  simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget,
+                    Rahmen.maskiereFortsetzungen, Id.run, pure, if_true, if_false,
+                    not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                have e₂ : (Befehl.starte name).auswerten r live =
+                    r.halt (.ungueltigerRuf name) := by
+                  simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, Id.run, pure, if_true,
+                    if_false, not_false_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                rw [e₁, e₂]
+                simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+            | some target =>
+                by_cases htypes : target.parameter = []
+                · have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+                      (({ r.maskiereFortsetzungen β with lokale := [] } : Rahmen).ruf
+                        name target.parameter target.result) := by
+                    simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes,
+                      Rahmen.eintrittArgumente, Rahmen.maskiereFortsetzungen, Id.run, pure,
+                      if_true, if_false, not_false_eq_true, Bool.not_eq_true,
+                      Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                  have e₂ : (Befehl.starte name).auswerten r live =
+                      (({ r with lokale := [] } : Rahmen).ruf
+                        name target.parameter target.result) := by
+                    simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes,
+                      Rahmen.eintrittArgumente, Id.run, pure, if_true, if_false,
+                      not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                  rw [e₁, e₂]
+                  have hentry : ({ r.maskiereFortsetzungen β with lokale := [] } : Rahmen) =
+                      ({ r with lokale := [] } : Rahmen).maskiereFortsetzungen β := by
+                    simp only [Rahmen.maskiereFortsetzungen]
+                  rw [hentry]
+                  exact ruf_maskiert β ({ r with lokale := [] } : Rahmen) name
+                    target.parameter target.result
+                · by_cases hready :
+                    (target.parameter.all (fun t => t == .ownedRegion) &&
+                      decide (target.parameter.length ≤ r.arrivalRegions.length)) = true
+                  · let frisch : Nat → Option Dynamisch := fun slot =>
+                      if slot < target.parameter.length then some ⟨.ownedRegion, slot⟩ else none
+                    have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+                        (({ r.maskiereFortsetzungen β with lokale := [], temp := frisch } : Rahmen).ruf
+                          name target.parameter target.result) := by
+                      rw [hready]
+                      simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
+                        frisch, Rahmen.eintrittArgumente, Rahmen.maskiereFortsetzungen, Id.run,
+                        pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
+                        Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                    have e₂ : (Befehl.starte name).auswerten r live =
+                        (({ r with lokale := [], temp := frisch } : Rahmen).ruf
+                          name target.parameter target.result) := by
+                      rw [hready]
+                      simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
+                        frisch, Rahmen.eintrittArgumente, Id.run, pure, if_true, if_false,
+                        not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                    rw [e₁, e₂]
+                    have hentry :
+                        ({ r.maskiereFortsetzungen β with lokale := [], temp := frisch } : Rahmen) =
+                          ({ r with lokale := [], temp := frisch } : Rahmen).maskiereFortsetzungen β := by
+                      simp only [Rahmen.maskiereFortsetzungen]
+                    rw [hentry]
+                    exact ruf_maskiert β ({ r with lokale := [], temp := frisch } : Rahmen) name
+                      target.parameter target.result
+                  · have e₁ : (Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live =
+                        (r.maskiereFortsetzungen β).halt (.ungueltigerRuf name) := by
+                      rw [Bool.eq_false_iff.mpr hready]
+                      simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
+                        Rahmen.maskiereFortsetzungen, Id.run, pure, if_true, if_false,
+                        not_false_eq_true, Bool.not_eq_true, Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                    have e₂ : (Befehl.starte name).auswerten r live =
+                        r.halt (.ungueltigerRuf name) := by
+                      rw [Bool.eq_false_iff.mpr hready]
+                      simpa only [Befehl.auswerten, hnd, hrec, hbad, htarget, htypes, hready,
+                        Id.run, pure, if_true, if_false, not_false_eq_true, Bool.not_eq_true,
+                        Bool.false_eq_true, eq_self_iff_true, Rahmen.halt, List.map_cons]
+                    rw [e₁, e₂]
+                    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, Rahmen.halt, List.map_cons]
+
+private theorem transfer_starte (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
+    (_h : QuellFortsetzungRahmen β r) (name : Identifier) :
+    ((Befehl.starte name).auswerten (r.maskiereFortsetzungen β) live).quellSicht β =
+      ((Befehl.starte name).auswerten r live).quellSicht β := by
+  apply transfer_von_maskiert β (.starte name) r live
+  simpa only [Befehl.auswerten] using starte_maskiert β r live name
+
 /-- The pinned statement: every command preserves the source view when the
     saved continuations are masked beforehand, provided the return edges and
     the region-borrow observation agree. -/
@@ -367,6 +496,7 @@ theorem quellFortsetzungTransfer_beweis : QuellFortsetzungTransferAussage := by
     | exact transfer_rueckVoid β r live h
     | exact transfer_rufe β r live h _ _ _
     | exact transfer_pruefeMass β r live h _
+    | exact transfer_starte β r live h _
     | exact transfer_bindeRegion β r live h _ _
     | exact transfer_allgemein β _ r live (by trivial)
 
