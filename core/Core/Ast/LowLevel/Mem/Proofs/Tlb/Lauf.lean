@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.Proofs.Tlb.Freigabe
 public import Core.Ast.LowLevel.Mem.Proofs.Tlb.Tabelle
+public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameKeeps
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -85,6 +86,9 @@ theorem tlbGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemS
     exact inv.aus_gleich kept.1 kept.2.1
   | selectRegion slot aSlot nSlot handler =>
     have kept := MemInstruction.selectRegion_frame h
+    exact inv.aus_gleich kept.1 kept.2.1
+  | deviceAt slot aSlot nSlot layout handler =>
+    have kept := MemInstruction.deviceAt_frame h
     exact inv.aus_gleich kept.1 kept.2.1
   | setValue slot value =>
     have kept := MemInstruction.setValue_frame h

@@ -191,7 +191,7 @@ send interrupt timer to core k;                    // inter-processor interrupt
 - An entry reachable from foreign code (`entry syscall`, `vm_exit`, `monitor_call`, a module or service entry
   called from outside the image) gets boundary code from the compiler: it switches to its own stack, reads only
   its declared arguments, copies shared input once, and clears every register that its declared result does not
-  contain before it returns or yields to foreign code. This carries `gabbro_robust` (PERFECT-MODEL §2.4): the
+  contain before it returns or yields to foreign code. This carries the hardware-only premise of PERFECT-MODEL §2.4: the
   foreign side may enter with any register and stack contents, in any order and reentrantly. Entries reached only
   from Gabbro code get no boundary code.
 
@@ -376,50 +376,65 @@ place platform.core_arrival below 0x10_0000 aligned 4096;
   with a size limit refuses an item that does not fit (a boot sector beyond 510 bytes plus signature); a 16-bit
   boot is therefore two items: the sector loads the second stage through `bios.read_sectors` and jumps to it.
 - `make executable c on cores K` turns a code value `c` into code authority. A code value pairs a written region
-  with the accepted unit it implements, and only two producers exist: the image's own record (an item the compiler
-  emitted for this image, with its relocations applied as declared) and the verified compiler inside the image
-  (below). Every writable alias of the region, by a CPU mapping or a DMA space, is revoked first. The generated
+  with the accepted unit it implements; its producers are the image's own record (an item the compiler emitted for
+  this image, with its relocations applied as declared) and `load module` (below). Every writable alias of the region, by a CPU mapping or a DMA space, is revoked first. The generated
   publication: the region becomes read-only and executable in every space that maps it, with the permission change
   flushed like §4.3; AArch64 cleans the data cache to the point of unification (`dc cvau`), invalidates the
   instruction cache (`ic ivau`), `dsb ish`, and every core of `K` executes `isb` before it runs the item; RISC-V
   executes `fence.i` on every hart of `K` (remote harts through IPI or the SBI remote fence); x86-64 executes a
   serialising instruction on every core of `K` that may hold stale instructions of the reused memory.
 
-**Modules loaded at run time and code generated at run time.**
+**Modules loaded at run time.** A program can load and unload Gabbro modules while it runs. The language checks
+nothing at run time beyond the format of the bytes; that the bytes ARE a Gabbro module accepted against the
+interface is the program's logic.
 
 ```gabbro
 interface block_driver { fn submit(q: queue, r: request) -> status else busy effects { … }; … }
-let m   = module.check(bytes against block_driver) else rejected;   // the in-image checker, generic
-let c   = compile(m, into code_region) else no_space;               // the in-image compiler
-let drv = load module c as block_driver on cores all;              // make executable + linear handles
+let drv = load module bytes as block_driver on cores all else malformed;   // format and interface descriptor
 …
-let c2  = compile(module.check(bytes2 against block_driver) else rejected, into code_region2) else no_space;
-update module drv to c2 with migrate else kept;                    // live update, state migrated
-unload drv else busy;                                               // handles back, grace period, code revoked
+update module drv to bytes2 with migrate else kept;                          // live update, state migrated
+unload drv else busy;                                                         // handles back, grace period, code revoked
 ```
 
 - A module is a unit compiled separately against an **interface**: exported and imported functions with their
-  contracts, effects, lock ranks, invariants and the regions and device values that cross it. It is shipped in the
-  checked intermediate form (the elaborated unit with its interface). `module.check` runs the generic checker of the
-  language on it inside the image, so a damaged or hostile file is refused like a wrong source; `compile` is the
-  verified compiler, a Gabbro library linked into the image; neither is a per-program certificate.
-- **Linking theorem:** a kernel accepted against interface `I` together with any set of modules each accepted
-  against `I`, loaded, updated and unloaded in any order on any cores, is an accepted program, so the goal theorem holds for
-  every such composition. Calls across the interface go through function values with contracts at their type.
-- `load module` publishes the code (`make executable`) and returns one linear handle per exported entry; the kernel
-  stores handles, never addresses. `unload` requires every handle back, then a grace period in which every core
-  passes a quiescent point, then revokes the code region (unmap and flush, §4.3) before the region is reused; while a
-  handle is out it takes the `else busy` channel.
-- `update module h to c with migrate else kept` replaces a loaded module by a new one compiled against the same
-  interface without stopping the system: it requires every handle of `h` back, waits for the same grace period as
-  `unload`, runs `migrate` (an ordinary Gabbro function from the old module's state to the new one's, whose
-  `ensures` are the new module's invariants, decided by the checker like every clause), publishes the new code and
-  returns the new handles; it is one step of `I`, and callers see either the old or the new module, never a mix.
-  When a handle is out or `migrate` takes its `else`, the update continues on `else kept`: the old module stays
-  loaded and its handles are returned. The old code region is revoked as by `unload`.
-- **Code generated at run time** (a JIT, a packet filter, a query compiler) follows the same path: it generates a
-  unit in the intermediate form and passes it through `module.check` and `compile`. Raw machine bytes from any other
-  source never become a code value.
+  contracts, effects, lock ranks, invariants and the regions and device values that cross it. It is shipped as the
+  compiler's image of that unit, with the interface descriptor and its relocations.
+- `load module` checks only what any outside data gets checked for: the image format, its relocations against the
+  code region, and that the descriptor names the declared interface; anything else takes `else malformed`. It
+  publishes the code (`make executable`) and returns one linear handle per exported entry; the program stores
+  handles, never addresses.
+- **Genuineness is program logic.** That the loaded bytes are the image the verified compiler made from a unit
+  accepted against the interface (`Genuine`, PERFECT-MODEL §2.1) is not checked by the language. The program
+  establishes it its own way — a hash from its own build, a signature with a key it holds, an attestation — and
+  proves it in its logic. The goal theorems hold for every run in which every loaded module is genuine.
+- **Linking theorem:** a program accepted against interface `I` together with any set of genuine modules each
+  accepted against `I`, loaded, updated and unloaded in any order on any cores, is an accepted program, so the goal
+  theorem holds for every such composition. Calls across the interface go through function values with contracts
+  at their type.
+- `unload` requires every handle back, then a grace period in which every core passes a quiescent point, then
+  revokes the code region (unmap and flush, §4.3) before the region is reused; while a handle is out it takes
+  `else busy`.
+- `update module h to bytes with migrate else kept` replaces a loaded module by a genuine one built against the
+  same interface without stopping the system: every handle of `h` back, the same grace period as `unload`, then
+  `migrate` (an ordinary Gabbro function from the old module's state to the new one's, whose `ensures` are the new
+  module's invariants, decided by the checker) and the new code and handles in one step of `I`; callers see either
+  the old or the new module, never a mix. When a handle is out, the format check fails or `migrate` takes its
+  `else`, the update continues on `else kept` with the old module loaded.
+- **Re-randomisation at run time** (optional). `rerandomize code with seed from s else busy` builds a new
+  arrangement of the program's own code from the cells and relocation table the image carries (PLAN C14), with a
+  fresh seed drawn from the random sources `s`, publishes it with `make executable`, switches every thread at its
+  next safe point — return addresses, function values, interrupt vectors and entry tables, all found exactly from
+  the compiler's stack maps, since no integer is ever a code address — and revokes the old copy after a grace
+  period, like `update module` with an identical source and the identity migration. When it runs is the program's
+  logic; it never runs inside a `timed` block or a bounded handler, its cost counts against the domain's budget,
+  and a thread that does not reach a safe point in time leaves it on `else busy`. Where a row offers
+  execute-only memory (code executable but not readable: AArch64, RISC-V, x86 where available), the published
+  code is mapped execute-only, so a leak cannot read the current arrangement.
+- **Code generated at run time** (a JIT, a packet filter, a query compiler) is loaded the same way; that the
+  generator produces genuine modules is the generator's program logic.
+- Bytes the program does not establish as genuine run in their own domain instead: an address space of their own
+  entered as a process or a guest (§4.7, §4.11), or an accelerator space (§4.20), with only the authority the
+  program grants them; every guarantee holds whatever they do.
 - **Foreign CPU code** (option ROMs, a firmware's video BIOS, binary drivers) runs as a guest (§4.7, §4.11) or in an
   emulator written in Gabbro, for which the bytes are data; every device access of the emulated code goes through
   the device values the emulator holds. Neither path gives the foreign code authority beyond what was granted.
@@ -700,7 +715,7 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
-| L13 | `image`, `place`, `make executable`, `module.check` with interfaces, `compile` in the image, `load module`/`unload`, `update module` | 7 |
+| L13 | `image`, `place`, `make executable`, module interfaces, `load module`/`unload`, `update module`, `rerandomize code` | 7 |
 | L14 | `flag`, `configurations`, `if … then` at item/statement level, at expression level | 4 |
 | L15 | `space.new_guest`, `vm.new` with mandatory controls and intercepts, `vcpu`, `enter vm`, `vm_exit`, `inject interrupt`, `copy from/to vm`, `assign device`, nested vCPU | 9 |
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
@@ -739,7 +754,7 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
 ```
 
 - **What the types carry.** `accel_code<K>` is the compiled code of kernel `K` for one accelerator ISA;
-  it comes from the image record (compiled ahead of time) or from `compile` inside the image at run time (§4.9);
+  it comes from the image record (compiled ahead of time) or from a genuine module loaded at run time (§4.9);
   `kernel_args<K>` is a record whose fields have exactly `K`'s parameter types, with accelerator addresses as
   `accel<r>` values of regions mapped into the accelerator's space with the rights `K` needs. A dispatch packet is a
   layout (§4.6) whose code field accepts only an `accel_code<K>` and whose argument field only a `kernel_args<K>`
@@ -802,6 +817,37 @@ switch to domain guest_b with time protection;              // flush per row, fi
   colouring, are paid only by domains declared isolated in time.
 - Hardware without a flush or partitioning for a shared piece of state cannot host such a pair, and the checker
   refuses it there; the rows name what exists.
+- **SMT stays usable.** Hardware threads of one core (SMT siblings) share ports, L1 caches, TLBs and predictors,
+  which no flush separates while both run. The rule is core scheduling: at every moment the siblings of a core run
+  contexts of ONE domain, or idle. Threads of the same domain use all siblings freely; a pair isolated in time
+  never shares a core at the same moment; domains not declared isolated in time are not restricted. The checker
+  decides it from the scheduler's dispatch code (program logic) and the core topology row, so SMT costs only the
+  sibling slots a domain cannot fill.
+
+### 4.22 Memory integrity under hammering (B44)
+
+DRAM can flip bits in a row when its neighbouring rows are activated often (Rowhammer). Code of one domain can
+then change memory of another domain without any access to it, and every guarantee that rests on memory holding
+what was written would fail. The platform row that states memory integrity therefore names one of three defences,
+and without one of them no row of that memory is selectable:
+
+```gabbro
+memory dram0 defence hardware;                         // PRAC or RFM with a certified threshold, or ECC with
+                                                       // reported uncorrectable errors and a stated hammer bound
+memory dram1 defence guard rows 2;                     // the program's frame allocator keeps 2 rows between domains
+let f = frames.take(rows of guest_a) else none;        // frames come from the rows of their domain
+```
+
+- `defence hardware`: the row cites the DRAM generation's mechanism (DDR5 per-row activation counting, refresh
+  management) and its stated activation threshold; memory holds what was written under every access pattern.
+- `defence guard rows n`: the row states the DRAM address mapping (physical address to channel, rank, bank, row)
+  and the blast radius `n` of the part. The frame allocator is program code; the checker decides that every frame
+  mapped into a domain lies in rows owned by that domain and that between rows of two different domains (the
+  kernel counts as one) lie at least `n` rows owned by nobody or by one of them alone. Hammering can then only flip
+  bits in the hammering domain's own rows, which the language already treats as that domain's own behaviour.
+- Data a domain wants protected against its OWN hammering, or on DRAM without a defence row, can use
+  `protected(authenticated)` (PERFECT-MODEL §2.5).
+- Cost: with `defence hardware` none; with guard rows the memory of the guard rows, only between domains.
 
 ## 5. Typing, acceptance and the trust boundary
 
@@ -817,8 +863,7 @@ switch to domain guest_b with time protection;              // flush per row, fi
   `dma_addr` field written with anything but a `dma` value of a region lent to that device, `enable dma` without
   the attached group (IOMMU) or without the checked identity and complete DMA fields (no IOMMU), reuse of a
   quarantined region, a typed use of a taken-back region without decoding, a store shape the target never has
-  (outside compile-time selection), a code value from any producer but the image record and the in-image compiler,
-  `unload` with a handle still out, a timed block whose bound is not proved, a second copy of guest or
+  (outside compile-time selection), a code value from any producer but the image record and `load module`, `unload` with a handle still out, a timed block whose bound is not proved, a second copy of guest or
   shared-device bytes within one invocation, a fact about shared state used after a release point without
   re-establishing it (B23), a run-time check without an `else` channel, unsupported targets by name. A failed run-time
   check always continues on its `else` channel, never stops or ends the program. A computed address is never refused
@@ -851,7 +896,7 @@ switch to domain guest_b with time protection;              // flush per row, fi
 | a device writes memory by DMA | IOMMU space of its group | `Iommu` |
 | the same, without an IOMMU | `dma_addr` typing, `enable dma` identity check | the DMA clause of the device contract |
 | a device never signals completion | quarantine | none |
-| loaded or generated code | in-image checker and compiler, linking theorem | none |
+| modules loaded at run time | linking theorem for genuine modules; genuineness is program logic | that the bytes are genuine (program logic) |
 | foreign CPU code | guest or Gabbro emulator | none |
 | a microcode update | per-revision catalogue rows | `Hardware T` for the new revision |
 
@@ -897,11 +942,11 @@ they are not part of that measure, and neither is the choice of the discovery pa
 5. Validation (L11): positive — reset to kernel through `jump long`, BIOS and UEFI boundaries, RAM write/read,
    activate/flush, interrupt entry/return, NMI, second core, guest copy, environment exit; a device value at a
    computed address, a DMA round trip with and without an IOMMU, a quarantine after a timeout, a module loaded,
-   called and unloaded, run-time generated code. Negative — forged region, wraparound, stale epoch, alias, wrong
+   called, updated and unloaded; generated code. Negative — forged region, wraparound, stale epoch, alias, wrong
    state, `jump long` to unmapped code, bad stack, lock in NMI, double guest fetch, service after exit, missing
    flush, device through RAM view, undeclared register, a computed address outside the held region, a plain number
    in a `dma_addr` field, `enable dma` with a wrong identity, reuse of a quarantined region, a typed read of a
-   taken-back buffer, raw bytes made executable, `unload` with a live handle. Virtualisation: a VM booting from its
+   taken-back buffer, raw bytes made executable without `load module`, `unload` with a live handle. Virtualisation: a VM booting from its
    own 16-bit reset with stage 2, every exit kind, interrupt injection, a passed-through device behind the IOMMU;
    negative: guest-physical alias into host memory, device DMA outside its space, unflushed IOTLB on take back,
    untrusted guest with a DMA device and no IOMMU, nested guest before it is modelled. Further: suspend/resume with
@@ -922,8 +967,8 @@ Checked against what a general-purpose kernel, a hypervisor and a firmware do. W
 BIOS loader or UEFI; memory management, demand paging, copy-on-write; translation with shootdown; interrupts, NMI,
 timers, IPIs; SMP start and stop; threads, extended state, async; user processes, system calls, signals; drivers
 for MMIO, ports and DMA at any address, with or without an IOMMU, zero-copy included; PCIe through ECAM or ports;
-ACPI tables and devicetree as data (an AML interpreter is program logic); reboot and power-off; modules loaded and
-unloaded at run time, JIT and other run-time generated code; option ROMs and binary drivers as guests or emulated;
+ACPI tables and devicetree as data (an AML interpreter is program logic); reboot and power-off; modules loaded,
+updated and unloaded at run time and generated code (genuineness is program logic); option ROMs and binary drivers as guests or emulated;
 microcode updates; hardware virtualisation with stage-2 translation, virtual interrupts and nested guests (§4.11);
 IOMMU spaces with PASID and interrupt remapping (§4.12); suspend and resume (§4.13); debug and performance units
 (§4.14); backtraces (§4.15); rights granted to guests (§4.16); secure worlds, the monitor and firmware services
