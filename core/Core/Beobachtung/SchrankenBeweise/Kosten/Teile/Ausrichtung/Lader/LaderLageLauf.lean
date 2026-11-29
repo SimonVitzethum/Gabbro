@@ -259,7 +259,7 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
         simpa only [Befehl.form, Schrittform.mitStapelgrenze, hk] using
           laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
 
-private theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
+theorem laderLage_lauf {P : Plattform} {u : UnitMitSchranken} {h : Katalog.Umgebung}
     {ρ : Lauf (einheitMitSchranken P u)} (run : Laeufe (einheitMitSchranken P u) h ρ)
     (t : Nat) {s : Zustand} (cut : ρ.zeit.zustand t = some s) :
     ∀ c, LaderLage u.baum (s.lokal c) := by
