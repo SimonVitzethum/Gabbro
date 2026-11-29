@@ -1,0 +1,196 @@
+module
+
+public import Core.Ast.LowLevel.ModuleLoad.State
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel.ModuleLoad
+
+open Gabbro.Core.Text
+
+def LoadOutcome.state : LoadOutcome → Option ModuleState
+  | .loaded s _ => some s
+  | .malformed => none
+
+def UnloadOutcome.state : UnloadOutcome → Option ModuleState
+  | .unloaded s => some s
+  | .busy => none
+
+/-- A malformed outside datum produces no state and publishes no authority. The original state is a
+    pure input, so nothing in it changes on this channel; there is no halt outcome. -/
+def LoadMalformedElseUnchangedAussage : Prop :=
+  ∀ region declared image executeOnly s,
+    s.loadModule region declared image executeOnly = .malformed →
+      (image.formatOk region && image.descriptor.val == declared.val) = false ∧
+      (s.loadModule region declared image executeOnly).state = none
+
+theorem load_malformed_else_unchanged : LoadMalformedElseUnchangedAussage := by
+  intro region declared image executeOnly s evaluated
+  simp only [ModuleState.loadModule] at evaluated
+  split at evaluated
+  · cases evaluated
+  · exact ⟨(by assumption), rfl⟩
+
+theorem handlesFor_length (entries : List Identifier) (id first : Nat) :
+    (handlesFor entries id first).length = entries.length := by
+  induction entries generalizing first with
+  | nil => rfl
+  | cons entry rest ih =>
+    simp only [handlesFor, List.length_cons, ih]
+
+theorem handlesFor_ids_ge (entries : List Identifier) (id first : Nat) :
+    ∀ handle ∈ handlesFor entries id first, first ≤ handle.id := by
+  induction entries generalizing first with
+  | nil => intro handle present; cases present
+  | cons entry rest ih =>
+    intro handle present
+    simp only [handlesFor, List.mem_cons] at present
+    rcases present with rfl | present
+    · exact Nat.le_refl _
+    · exact Nat.le_trans (Nat.le_succ _) (ih (first + 1) handle present)
+
+theorem handlesFor_ids_nodup (entries : List Identifier) (id first : Nat) :
+    ((handlesFor entries id first).map (fun handle => handle.id)).Nodup := by
+  induction entries generalizing first with
+  | nil => rfl
+  | cons entry rest ih =>
+    simp only [handlesFor, List.map_cons, List.nodup_cons]
+    constructor
+    · intro present
+      obtain ⟨handle, member, equality⟩ := List.mem_map.mp present
+      have lower := handlesFor_ids_ge rest id (first + 1) handle member
+      omega
+    · exact ih (first + 1)
+
+def ModuleState.freshIds (s : ModuleState) : Bool :=
+  s.outstanding.all (fun handle => handle.id < s.nextId)
+
+/-- Every successful load mints exactly one fresh linear handle per exported entry. Handles are
+    identities, never addresses; they are all registered in the successor's outstanding set. -/
+def LoadHandlesLinearAussage : Prop :=
+  ∀ region declared image executeOnly s successor handles,
+    s.loadModule region declared image executeOnly = .loaded successor handles →
+    s.freshIds = true →
+      handles.length = image.entries.length ∧
+      (handles.map (fun handle => handle.id)).Nodup ∧
+      (∀ handle ∈ handles, handle.id ∉ s.outstanding.map (fun old => old.id)) ∧
+      successor.outstanding = s.outstanding ++ handles
+
+theorem load_handles_linear : LoadHandlesLinearAussage := by
+  intro region declared image executeOnly s successor handles evaluated fresh
+  simp only [ModuleState.loadModule] at evaluated
+  split at evaluated
+  · cases evaluated
+    simp only [ModuleState.publish, ModuleImage.newHandles] at *
+    refine ⟨handlesFor_length _ _ _, handlesFor_ids_nodup _ _ _, ?_, rfl⟩
+    intro handle present oldId old
+    have allFresh := List.all_eq_true.mp fresh
+    have oldBound := allFresh oldId old
+    have newBound := handlesFor_ids_ge image.entries s.nextId (s.nextId + 1) handle present
+    omega
+  · cases evaluated
+
+/-- A module cannot be retired while a handle is out or a core has not passed its quiescent point. -/
+def UnloadRequiresHandlesBackAussage : Prop :=
+  ∀ s id,
+    (s.module id).isSome →
+    ((s.unloadModule id).state = none ↔ s.canRetire id = false)
+
+theorem unload_requires_handles_back : UnloadRequiresHandlesBackAussage := by
+  intro s id present
+  cases hmodule : s.module id with
+  | none => simp only [hmodule, Option.isSome_false] at present
+  | some loaded =>
+    simp only [ModuleState.unloadModule, hmodule]
+    split <;> rename_i retire <;> simp only [UnloadOutcome.state, retire]
+
+/-- A successful unload revokes the code region, flushed, before the module disappears. -/
+def UnloadRevokesBeforeReuseAussage : Prop :=
+  ∀ s id successor,
+    s.unloadModule id = .unloaded successor →
+      s.canRetire id = true ∧ s.handlesBack id = true ∧
+      (successor.module id).isNone ∧ successor.outstanding = s.outstanding ∧
+      ∃ loaded ∈ s.modules, loaded.id = id ∧ ⟨loaded.authority.region, true⟩ ∈ successor.revoked
+
+theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
+  intro s id successor evaluated
+  simp only [ModuleState.unloadModule] at evaluated
+  cases hmodule : s.module id with
+  | none => simp only [hmodule] at evaluated; cases evaluated
+  | some loaded =>
+    simp only [hmodule] at evaluated
+    split at evaluated
+    · rename_i retire
+      cases evaluated
+      have handlesBack : s.handlesBack id = true := by
+        simp only [ModuleState.canRetire, Bool.and_eq_true] at retire
+        exact retire.1.2
+      refine ⟨retire, handlesBack, ?_, rfl, ?_⟩
+      · simp only [ModuleState.module]
+        apply List.find?_eq_none.mpr
+        intro entry member
+        exact (List.mem_filter.mp member).2
+      · refine ⟨loaded, ?_, rfl, rfl⟩
+        exact beq_iff_eq.mp (List.find?_some hmodule)
+    · rename_i cannot
+      cases evaluated
+
+private def sampleName (letter : Char) (tail : String) : Identifier :=
+  keywordName letter tail.toList (by decide) (fun _ h => (List.not_mem_nil h).elim)
+
+private def sampleInterface : Identifier := sampleName 'b' "lock_driver"
+private def sampleEntry : Identifier := sampleName 's' "ubmit"
+private def sampleOther : Identifier := sampleName 'h' "andler"
+private def sampleRegion : CodeRegion := ⟨4096, 4096⟩
+private def sampleImage : ModuleImage := ⟨[1, 2], sampleInterface, [0], [sampleEntry]⟩
+private def sampleState : ModuleState := ⟨[], [], [], [], 7⟩
+private def sampleLoaded : LoadedModule :=
+  ⟨7, sampleImage, ⟨sampleRegion, true, false⟩, [⟨8, sampleEntry, 7⟩]⟩
+private def sampleLoadedState : ModuleState :=
+  ⟨[sampleLoaded], [], [⟨7, 1, [0]⟩], [], 9⟩
+
+def LoadSatisfiableAussage : Prop :=
+  ∃ successor handles,
+    sampleState.loadModule sampleRegion sampleInterface sampleImage false =
+      .loaded successor handles ∧ handles.length = 1
+
+theorem load_satisfiable : LoadSatisfiableAussage := by
+  refine ⟨_, _, rfl, rfl⟩
+
+def LoadMalformedSatisfiableAussage : Prop :=
+  ∃ other, sampleState.loadModule sampleRegion other sampleImage false = .malformed
+
+theorem load_malformed_satisfiable : LoadMalformedSatisfiableAussage := by
+  refine ⟨sampleOther, ?_⟩
+  rfl
+
+def UnloadSatisfiableAussage : Prop :=
+  ∃ successor, sampleLoadedState.unloadModule 7 = .unloaded successor ∧
+    (successor.module 7).isNone ∧ successor.revoked.length = 1
+
+theorem unload_satisfiable : UnloadSatisfiableAussage := by
+  refine ⟨_, rfl, ?_, rfl⟩
+  simp only [ModuleState.module]
+  apply List.find?_eq_none.mpr
+  intro entry member
+  simp only [List.mem_filter] at member
+  exact member.2
+
+def UnloadBusySatisfiableAussage : Prop :=
+  ∃ busyState, busyState.unloadModule 7 = .busy ∧ busyState.handlesBack 7 = false
+
+theorem unload_busy_satisfiable : UnloadBusySatisfiableAussage := by
+  refine ⟨{ sampleLoadedState with outstanding := [⟨8, sampleEntry, 7⟩] }, rfl, rfl⟩
+
+def LoadUnloadAussage : Prop :=
+  LoadMalformedElseUnchangedAussage ∧ LoadHandlesLinearAussage ∧
+  UnloadRequiresHandlesBackAussage ∧ UnloadRevokesBeforeReuseAussage ∧
+  LoadSatisfiableAussage ∧ LoadMalformedSatisfiableAussage ∧
+  UnloadSatisfiableAussage ∧ UnloadBusySatisfiableAussage
+
+theorem loadUnload_aussage : LoadUnloadAussage :=
+  ⟨load_malformed_else_unchanged, load_handles_linear, unload_requires_handles_back,
+    unload_revokes_before_reuse, load_satisfiable, load_malformed_satisfiable,
+    unload_satisfiable, unload_busy_satisfiable⟩
+
+end Gabbro.Core.Ast.LowLevel.ModuleLoad
