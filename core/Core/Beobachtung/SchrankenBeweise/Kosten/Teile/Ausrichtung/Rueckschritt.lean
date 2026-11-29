@@ -52,8 +52,9 @@ theorem schleifenRestZeilen_rueckkante (tail : KostenRestZeile)
   have inside : init < layout.1.length := by omega
   obtain ⟨atCondition, atEdge⟩ :=
     schleifenRestZeilen_bedingungskopf tail test init condition body cleanup passes
-  change ∃ next, (layout.1 ++ bodyRows ++ [layout.2] ++ suffix)
-      [layout.1.length + bodyRows.length - (condition + bodyRows.length + 1)]? = some next ∧
+  change ∃ next,
+    (layout.1 ++ bodyRows ++ [layout.2] ++ suffix)[layout.1.length + bodyRows.length -
+      (condition + bodyRows.length + 1)]? = some next ∧
     (layout.1 ++ bodyRows ++ [layout.2] ++ suffix)[layout.1.length + bodyRows.length]? =
       some (next.zahle 1) ∧ ∀ counts, next.wert counts + 1 = (next.zahle 1).wert counts
   rw [target]
@@ -71,16 +72,16 @@ theorem schleifenRestZeilen_rueckkante (tail : KostenRestZeile)
 
 /-- A known loop edge keeps both rows when relocated under a frame owner.
     The subtraction takes place inside the same part of the code. -/
-theorem restProfilRueckkante_verlegt (prefix suffix : List (Option KostenRestOrt))
+theorem restProfilRueckkante_verlegt (pre suffix : List (Option KostenRestOrt))
     (owner : Option Identifier) (rows : KostenRestProfil) {edge distance : Nat}
     (within : distance ≤ edge) {next : KostenRestZeile}
     (current : rows[edge]? = some (next.zahle 1))
     (target : rows[edge - distance]? = some next) :
-    let places := prefix ++ rows.map (fun row => some ⟨owner, row⟩) ++ suffix
-    places[prefix.length + edge]? = some (some ⟨owner, next.zahle 1⟩) ∧
-      places[prefix.length + edge - distance]? = some (some ⟨owner, next⟩) := by
+    let places := pre ++ rows.map (fun row => some ⟨owner, row⟩) ++ suffix
+    places[pre.length + edge]? = some (some ⟨owner, next.zahle 1⟩) ∧
+      places[pre.length + edge - distance]? = some (some ⟨owner, next⟩) := by
   have relocated {i : Nat} {row : KostenRestZeile} (lookup : rows[i]? = some row) :
-      (prefix ++ rows.map (fun r => some (KostenRestOrt.mk owner r)) ++ suffix)[prefix.length + i]? =
+      (pre ++ rows.map (fun r => some (KostenRestOrt.mk owner r)) ++ suffix)[pre.length + i]? =
         some (some ⟨owner, row⟩) := by
     have inside := (List.getElem?_eq_some_iff.mp lookup).1
     rw [List.append_assoc, List.getElem?_append_right (Nat.le_add_right _ _),
@@ -88,7 +89,7 @@ theorem restProfilRueckkante_verlegt (prefix suffix : List (Option KostenRestOrt
       List.getElem?_map, lookup, Option.map_some]
   dsimp only
   refine ⟨relocated current, ?_⟩
-  rw [show prefix.length + edge - distance = prefix.length + (edge - distance) by omega]
+  rw [show pre.length + edge - distance = pre.length + (edge - distance) by omega]
   exact relocated target
 
 /-- A while's emitted back instruction selects the two charged rows at its
@@ -116,15 +117,15 @@ theorem whileRestProfil_rueckkante (oracle : Identifier → Nat → Option Nat) 
     schleifenRestZeilen_rueckkante tail (pc + init + cond) init cond bodyCost 0
       (boundSchranke a.bound) bodyRows []
   rw [List.append_nil, bodyLength] at target current
-  let prefix := (expr 0 a.bound).code ++ [.setzePasszahl 0 (cond + 1)] ++
+  let pre := (expr 0 a.bound).code ++ [.setzePasszahl 0 (cond + 1)] ++
     (expr 0 a.condition).code ++ [whileInstruction a.condition (bracedBlock a.body) a.overflow] ++
     (bracedBlock a.body).code
-  have edge : layout.1.length + (bracedBlock a.body).code.length = prefix.length := by
-    simp only [layout, schleifenRestZeilen_kopf_laenge, prefix, init, cond,
+  have edge : layout.1.length + (bracedBlock a.body).code.length = pre.length := by
+    simp only [layout, schleifenRestZeilen_kopf_laenge, pre, init, cond,
       List.length_append, List.length_singleton]
   refine ⟨layout.1.length + (bracedBlock a.body).code.length, next, ?_, ?_, target, current⟩
   · rw [edge]
-    change (prefix ++ [.zurueckSprung jump])[prefix.length]? = some (.zurueckSprung jump)
+    change (pre ++ [.zurueckSprung jump])[pre.length]? = some (.zurueckSprung jump)
     rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
   · simp only [layout, schleifenRestZeilen_kopf_laenge, init, cond]
     omega
@@ -158,13 +159,13 @@ theorem forRestProfil_rueckkante (oracle : Identifier → Nat → Option Nat) (p
     schleifenRestZeilen_rueckkante tail (pc + init) init 0 bodyCost 1
       (forSchranke a.lower a.upper) bodyRows [tail.zahle 1]
   simp only [bodyLength, Nat.zero_add, List.append_assoc, List.singleton_append] at target current
-  let prefix := endpoints ++ [setup] ++ [forInstruction (bracedBlock a.body) a.overflow] ++ bodyCode
-  have edge : layout.1.length + bodyCode.length = prefix.length := by
-    simp only [layout, schleifenRestZeilen_kopf_laenge, prefix, init, endpoints, Nat.add_zero,
+  let pre := endpoints ++ [setup] ++ [forInstruction (bracedBlock a.body) a.overflow] ++ bodyCode
+  have edge : layout.1.length + bodyCode.length = pre.length := by
+    simp only [layout, schleifenRestZeilen_kopf_laenge, pre, init, endpoints, Nat.add_zero,
       List.length_append, List.length_singleton]
   refine ⟨layout.1.length + bodyCode.length, next, ?_, ?_, ?_, ?_⟩
   · rw [edge]
-    change (prefix ++ [.forNaechster jump index] ++ [.blockEnde 1])[prefix.length]? =
+    change (pre ++ [.forNaechster jump index] ++ [.blockEnde 1])[pre.length]? =
       some (.forNaechster jump index)
     rw [List.append_assoc, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
       List.singleton_append, List.getElem?_cons_zero]
