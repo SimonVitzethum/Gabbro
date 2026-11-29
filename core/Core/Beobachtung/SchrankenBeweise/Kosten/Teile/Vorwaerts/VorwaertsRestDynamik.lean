@@ -27,6 +27,7 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
     (b.auswerten r live).funktion = r.funktion ∧
     (b.auswerten r live).zaehler = r.zaehler := by
   cases b <;> simp only [kostenTaktart] at art
+  all_goals cases art
   all_goals simp [Befehl.auswerten]
 
 private theorem inactiveBudget {u : Ast.Unit} {r : Rahmen}
