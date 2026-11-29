@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Parallel/Meaning.lean
+  File:      Core/Ast/Expression/ParallelMeaning.lean
   Subject:   Meaning of a deterministic parallel block: the branches run under EVERY interleaving.
 
   A run is a list of write steps; an interleaving is a permutation of that list that respects each
@@ -10,7 +10,7 @@
 module
 
 public import Mathlib.Data.List.Perm.Basic
-public import Core.Ast.Parallel.Syntax
+public import Core.Ast.Expression.ParallelSyntax
 
 @[expose] public section
 
@@ -87,25 +87,31 @@ theorem parallelRunEnd (s : ParallelState) (ws : List ParallelStep)
         rcases unique with ⟨nodup, hloc⟩
         refine ⟨(List.nodup_cons.mp nodup).2, ?_⟩
         intro a ha b hb eq
-        exact hloc a (by simp [ha]) b (by simp [hb]) eq
+        exact hloc a (List.mem_cons_of_mem w ha) b (List.mem_cons_of_mem w hb) eq
       have hnotInTail : w ∉ ws := (List.nodup_cons.mp unique.1).1
       by_cases hloc : w.loc = loc
       · have noneTail : ∀ v ∈ ws, v.loc ≠ loc := by
           intro v hv hvl
-          have wEqV : w = v := unique.2 w (by simp) v (by simp [hv]) (by rw [hloc, hvl])
+          have wEqV : w = v := unique.2 w List.mem_cons_self v (List.mem_cons_of_mem w hv) (by rw [hloc, hvl])
           exact hnotInTail (by simpa [wEqV] using hv)
         have hfindTail : ws.find? (fun v : ParallelStep => v.loc == loc) = none := by
           rw [List.find?_eq_none]
           intro v hv
           simpa using noneTail v hv
+        have hpos : (w.loc == loc) = true := by
+          simpa only [beq_iff_eq] using hloc
         have hfindCons : (w :: ws).find? (fun v : ParallelStep => v.loc == loc) = some w := by
-          simp [hloc]
+          simpa only [List.find?_cons, hpos]
+        have hlocSym : loc = w.loc := hloc.symm
         rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
-        simp [parallelEndValue, applyParallelStep, hloc, hfindTail, hfindCons]
-      · have hbool : (w.loc == loc) = false := by simpa [hloc]
+        simp only [parallelEndValue, hfindTail, hfindCons, applyParallelStep, beq_iff_eq,
+          hlocSym, if_pos]
+      · have hbool : (w.loc == loc) = false := by
+          simpa only [beq_iff_eq] using hloc
         have hloc' : loc ≠ w.loc := by intro eq; exact hloc eq.symm
         rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
-        simp [parallelEndValue, applyParallelStep, hloc, hbool, hloc']
+        simp only [parallelEndValue, List.find?_cons, hbool, if_false,
+          applyParallelStep, beq_iff_eq, hloc', if_neg]
 
 /-- The diamond lemma: two steps writing distinct cells commute, so a step of one branch can be
     swapped past a step of another without changing the state. -/
@@ -120,11 +126,12 @@ theorem parallelDiamond : ParallelDiamondAussage := by
   by_cases hla : l = a.loc
   · subst l
     have hba : b.loc ≠ a.loc := by intro eq; exact h eq.symm
-    simp [applyParallelStep, h, hba]
+    simp only [applyParallelStep, beq_iff_eq, h, hba, if_false, if_pos]
   · by_cases hlb : l = b.loc
     · subst l
-      simp [applyParallelStep, h, h.symm]
-    · simp [applyParallelStep, hla, hlb]
+      have hba : b.loc ≠ a.loc := by intro eq; exact h eq.symm
+      simp only [applyParallelStep, beq_iff_eq, h, hba, if_false, if_pos]
+    · simp only [applyParallelStep, beq_iff_eq, hla, hlb, if_false]
 
 /-- Two disjoint interleavings of the same steps reach the same end state. -/
 def ParallelRunsConvergeAussage : Prop :=
@@ -157,14 +164,14 @@ theorem parallelFrame : ParallelFrameAussage := by
   | nil => rfl
   | cons w ws ih =>
       rw [runParallelSteps]
-      have hwloc : w.loc ≠ loc := hnone w (by simp)
+      have hwloc : w.loc ≠ loc := hnone w List.mem_cons_self
       have hlocw : loc ≠ w.loc := by intro eq; exact hwloc eq.symm
       have happly : (applyParallelStep s w) loc = s loc := by
-        simp [applyParallelStep, hlocw]
+        simp only [applyParallelStep, beq_iff_eq, hlocw, if_false]
       rw [← happly]
       apply ih
       intro v hv hvl
-      exact hnone v (by simp [hv]) hvl
+      exact hnone v (List.mem_cons_of_mem w hv) hvl
 
 /-- An outside answer check is a total step: it always has a next state, on its `else` channel
     when the answer fails its check. It never halts the program. -/
@@ -187,9 +194,9 @@ theorem parallelAnswerNeverHalts : ParallelAnswerNeverHaltsAussage := by
   intro answers s q
   by_cases h : answers q = 0
   · refine ⟨.answerElse s, ?_, rfl⟩
-    simp [parallelAnswerStep, h]
+    simp only [parallelAnswerStep, h, if_pos]
   · refine ⟨.done s, ?_, rfl⟩
-    simp [parallelAnswerStep, h]
+    simp only [parallelAnswerStep, h, if_neg]
 
 /-- Determinism of a parallel block: two runs with the same outside answers reach the same end
     state on every interleaving. This is the model-level statement; the connection from the

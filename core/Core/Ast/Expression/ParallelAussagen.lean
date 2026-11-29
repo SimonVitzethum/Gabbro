@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Parallel/Aussagen.lean
+  File:      Core/Ast/Expression/ParallelAussagen.lean
   Subject:   The pinned statements of the deterministic parallel block forms. Every statement is a
              `...Aussage`; the joint `ParallelBlockAussage` is the pin root, so its dependency closure
              covers every statement of this model. Each form has a proved satisfiability lemma with a
@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Ast.Parallel.Reduce
+public import Core.Ast.Expression.ParallelReduce
 
 @[expose] public section
 
@@ -59,11 +59,11 @@ theorem parallelWriteDisjoint : ParallelWriteDisjointAussage := by
           cases hfirst : parallelBranchSpan regions first bound with
           | none =>
               cases hsecond : parallelBranchSpan regions second bound with
-              | none => simp [hfirst, hsecond] at found
-              | some _ => simp [hfirst, hsecond] at found
+              | none => simp only [hfirst, hsecond] at found
+              | some _ => simp only [hfirst, hsecond] at found
           | some r₁ =>
               cases hsecond : parallelBranchSpan regions second bound with
-              | none => simp [hsecond] at found
+              | none => simp only [hsecond] at found
               | some r₂ =>
                   simp only [hfirst, hsecond] at found ⊢
                   exact Strecke.getrennt_symm found
@@ -202,7 +202,11 @@ theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
   · intro w hw v hv hloc
     simp only [parWitnessSteps, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       at hw hv
-    rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢
+    rcases hw with rfl | rfl <;> rcases hv with rfl | rfl
+    · rfl
+    · omega
+    · omega
+    · rfl
 
 theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther := by
   constructor
@@ -210,7 +214,11 @@ theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther :=
   · intro w hw v hv hloc
     simp only [parWitnessStepsOther, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       at hw hv
-    rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢
+    rcases hw with rfl | rfl <;> rcases hv with rfl | rfl
+    · rfl
+    · omega
+    · omega
+    · rfl
 
 theorem parWitnessPerm : List.Perm parWitnessSteps parWitnessStepsOther := by
   simp only [parWitnessSteps, parWitnessStepsOther]
