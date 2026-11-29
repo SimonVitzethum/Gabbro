@@ -234,10 +234,11 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         by_cases hi : i < endpoints.length
         · have inE : endpoints[i]? = some cmd :=
             (List.getElem?_append_left hi).symm.trans (by simpa only [p] using lk)
-          exact szgRelativ (a := endpoints) (full := full) (off := 0) (by
+          have hrel := szgRelativ (a := endpoints) (full := full) (off := 0) (by
             dsimp only [full, p]
             simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
             omega) hend i cmd inE
+          simpa only [Nat.zero_add] using hrel
         · have hlen := (List.getElem?_eq_some_iff.mp lk).1
           have hpLen : p.length = endpoints.length + 1 := by
             dsimp only [p]
