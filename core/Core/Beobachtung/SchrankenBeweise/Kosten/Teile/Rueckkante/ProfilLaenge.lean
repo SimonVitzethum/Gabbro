@@ -1,8 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restzeile
-
-set_option maxHeartbeats 400000
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.Restzeile
 
 @[expose] public section
 
@@ -19,7 +17,7 @@ theorem schleifenRestZeilen_kopf_laenge (tail : KostenRestZeile)
     List.length_singleton]
 
 -- Profile rows and generated code have the same length. The statement is an
--- equality of two option maps, so it admits structural recursion on the tree.
+-- equality of two option maps, so structural recursion applies on the tree.
 mutual
 
 theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)

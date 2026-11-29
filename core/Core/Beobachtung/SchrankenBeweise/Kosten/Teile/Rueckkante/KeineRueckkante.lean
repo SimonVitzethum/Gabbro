@@ -1,9 +1,7 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilLaenge
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
 public import Core.Ast.Program.Control
-
-set_option maxHeartbeats 400000
 
 @[expose] public section
 
