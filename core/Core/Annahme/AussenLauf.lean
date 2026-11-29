@@ -81,7 +81,7 @@ private theorem offene_griffe_schritt {run t s w spur s'}
     intro q mem epoche _
     exact (Nat.not_le_of_lt (Nat.lt_succ_of_lt (alt q mem)) epoche).elim
   | iommu dma =>
-    rw [dma.frame]
+    rw [dma.frame, dma.buchung]
     exact offen
 
 private theorem offene_griffe_am_schnitt (η : I.Lauf E)

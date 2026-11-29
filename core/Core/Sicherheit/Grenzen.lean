@@ -195,7 +195,7 @@ theorem iommu_sicher {H ρ t offer read} (grenzen : GrenzenSicher E)
   · exact ⟨fun _ mem => (noEvent _ mem).elim, [], effects, fun _ mem => (List.not_mem_nil mem).elim⟩
   · rw [step.frame]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
-  · rw [step.frame]
+  · rw [step.frame, step.buchung]
     exact offen
 
 theorem absturz_sicher {H ρ t}
