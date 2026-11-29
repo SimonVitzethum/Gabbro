@@ -69,7 +69,8 @@ theorem scopesComplete_anhaengen {a b : Fragment}
     have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt (i - a.code.length) := by
       have : i = a.code.length + (i - a.code.length) := by omega
       rw [this]
-      exact quellScopeAt_anhaengen_rechts (a := a) (b := b) (i := i - a.code.length) haBounded (by omega)
+      simpa only [Nat.add_sub_cancel_left] using
+        (quellScopeAt_anhaengen_rechts (a := a) (b := b) (i := i - a.code.length) haBounded (by omega))
     rw [eqs]
     exact found
 
