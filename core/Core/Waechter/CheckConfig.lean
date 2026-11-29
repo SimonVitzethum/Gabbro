@@ -19,6 +19,7 @@ meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
+meta import Core.Ast.LowLevel.Cell.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
@@ -91,6 +92,15 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.Tree.regionAddress, `Gabbro.Core.Ast.LowLevel.regionAddressTreeEntry),
     (`Gabbro.Core.Ast.LowLevel.Tree.view, `Gabbro.Core.Ast.LowLevel.viewTreeEntry),
     (`Gabbro.Core.Ast.LowLevel.Tree.environment, `Gabbro.Core.Ast.LowLevel.environmentTreeEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.CellTree, `Gabbro.Core.Ast.LowLevel.cellSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.CellTree.mma, `Gabbro.Core.Ast.LowLevel.mmaEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.mmaSparse, `Gabbro.Core.Ast.LowLevel.mmaSparseEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.intersectBox, `Gabbro.Core.Ast.LowLevel.intersectBoxEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.intersectTriangle, `Gabbro.Core.Ast.LowLevel.intersectTriangleEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.traverse, `Gabbro.Core.Ast.LowLevel.traverseEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.reorder, `Gabbro.Core.Ast.LowLevel.reorderEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.sample, `Gabbro.Core.Ast.LowLevel.sampleEntry),
+    (`Gabbro.Core.Ast.LowLevel.CellTree.gather, `Gabbro.Core.Ast.LowLevel.gatherEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.Expr, `Gabbro.Core.Ast.Semantik.exprSchema, #[
     (`Gabbro.Core.Ast.Expr.lit, `Gabbro.Core.Ast.Semantik.literalEntry),
     (`Gabbro.Core.Ast.Expr.binary, `Gabbro.Core.Ast.Semantik.binaryEntry),
