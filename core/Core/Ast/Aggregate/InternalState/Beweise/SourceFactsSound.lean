@@ -61,18 +61,20 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
       have hfactCheck : fact.check = true := by
         rw [hrow] at rowChecked
         simpa only [List.all_cons, List.all_nil, Bool.true_and] using rowChecked
-      by_cases hbranch : forward && !whole.any NumericFact.check = true
-      · rw [if_pos hbranch] at hcase
-        cases hpref : pref with
-        | none =>
-            refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
-            simpa [hpref] using hcase
-        | some pf =>
-            refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr rfl⟩
-            simpa [hpref] using hcase
-      · rw [if_neg hbranch] at hcase
-        refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
-        simpa using hcase
+      cases hcond : (forward && !whole.any NumericFact.check) with
+      | false =>
+          have hcase' : whole = some fact := by simpa [hcond] using hcase
+          refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
+          simpa using hcase'
+      | true =>
+          have hcase' : pref.or whole = some fact := by simpa [hcond] using hcase
+          cases hpref : pref with
+          | none =>
+              refine ⟨p.code, fact, hrow, hfactCheck, ?_, Or.inl rfl⟩
+              simpa [hpref] using hcase'
+          | some pf =>
+              refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr rfl⟩
+              simpa [hpref] using hcase'
 
 private theorem arrayGuardedDescribes (code : List Befehl) (frame : Rahmen)
     (hf : RahmenErfuellt code frame) (base count : Nat)
