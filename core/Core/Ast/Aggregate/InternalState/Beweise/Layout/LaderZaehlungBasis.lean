@@ -29,7 +29,9 @@ theorem zaehleVerlaengert_take_succ (code : List Befehl) {pc : Nat} {b : Befehl}
       | zero =>
           simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
           subst c
-          rfl
+          change zaehleVerlaengert [b] = zaehleVerlaengert ([] : List Befehl) +
+            (if verlaengertGlobale b then 1 else 0)
+          simp only [zaehleVerlaengert, Nat.zero_add, Nat.add_zero]
       | succ pc =>
           simp only [List.getElem?_cons_succ] at lookup
           change (if verlaengertGlobale c then 1 else 0) +
@@ -53,7 +55,7 @@ private theorem kdcAppend {a b : List Befehl}
 private theorem kdcVonListe {code : List Befehl}
     (h : ∀ b ∈ code, b.funktionsname = none) : KeinDefiniereCode code := by
   intro i name ps res g skip m calls eff lookup
-  have hb := h (.definiere name ps res g skip m calls eff)
+  have hb := h (Befehl.definiere name ps res g skip m calls eff)
     (List.mem_iff_getElem?.mpr ⟨i, lookup⟩)
   simp only [Befehl.funktionsname] at hb
   cases hb
@@ -62,7 +64,7 @@ private theorem kdcAusdruck (slot : Nat) (e : Expr scope type) :
     KeinDefiniereCode (expr slot e).code := by
   intro i name ps res g skip m calls eff lookup
   exact (Ausdruckscode.keinDefiniere (expr_ausdruckscode slot e) i
-    (.definiere name ps res g skip m calls eff) lookup name ps res g skip m calls eff) rfl
+    (Befehl.definiere name ps res g skip m calls eff) lookup name ps res g skip m calls eff) rfl
 
 private theorem kdcMeasurePrologue (measure : Option (Measure scope)) :
     KeinDefiniereCode (measurePrologue measure).code := by
@@ -72,7 +74,7 @@ private theorem kdcMeasurePrologue (measure : Option (Measure scope)) :
       intro i name ps res g skip m calls eff lookup
       cases lookup
   | some m =>
-      change KeinDefiniereCode ((expr 0 m.expression).code ++ [.pruefeMass 0])
+      change KeinDefiniereCode ((expr 0 m.expression).code ++ [Befehl.pruefeMass 0])
       exact kdcAppend (kdcAusdruck 0 m.expression) (kdcVonListe (by
         intro b mem
         simp only [List.mem_singleton] at mem
@@ -83,7 +85,7 @@ private theorem kdcFunctionCode {result} (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) :
     KeinDefiniereCode (functionCode result measure body).code := by
   change KeinDefiniereCode
-    (((measurePrologue measure).code ++ (bracedBlock body).code) ++ [.rueckVoid])
+    (((measurePrologue measure).code ++ (bracedBlock body).code) ++ [Befehl.rueckVoid])
   exact kdcAppend (kdcAppend (kdcMeasurePrologue measure)
     (KeinGemessenKopf.2.2.1 _ _ body)) (kdcVonListe (by
       intro b mem
@@ -103,17 +105,19 @@ private theorem kdcAsyncPollBody (name : Identifier) (params : List (Ty .value))
     (body : Fragment) (hbody : KeinDefiniereCode body.code) :
     KeinDefiniereCode (asyncPollBody name params body).code := by
   change KeinDefiniereCode
-    (([.lesen 0 0, .blockEnde 1] ++ asyncPollPrologue name params 0) ++ body.code)
+    (([Befehl.lesen 0 0, Befehl.blockEnde 1] ++ asyncPollPrologue name params 0) ++ body.code)
   exact kdcAppend (kdcAppend (kdcVonListe (by
     intro b mem
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl <;> rfl)) (kdcAsyncPollPrologue name params 0)) hbody
 
 private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : Decl before after)
-    {i : Nat} (hi : 0 < i) {name : Identifier} {ps : List (Ty .value)}
-    {res : Option (Ty .value)} {g skip : Nat} {m : Bool} {calls : List Rufstelle}
+    {i : Nat} (hi : 0 < i) (hiLen : i < (decl d).code.length)
+    {name : Identifier} {ps : List (Ty .value)} {res : Option (Ty .value)}
+    {g skip : Nat} {m : Bool} {calls : List Rufstelle}
     {eff : Option (List CarrierEffect)} :
-    (decl d).code[i]? ≠ some (.definiere name ps res g skip m calls eff) := by
+    (decl d).code[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) := by
+  intro lookup
   cases d with
   | function fn ordinary parameters result valid measure body distinct returns effects =>
       have hb : KeinDefiniereCode (functionCode result measure body).code :=
@@ -121,14 +125,8 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
       change ([functionInstruction before fn parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)] ++
         (functionCode result measure body).code)[i]? ≠
-          some (.definiere name ps res g skip m calls eff)
-      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)]
-      have idx : i - 1 < (functionCode result measure body).code.length := by
-        have hsome := List.getElem?_eq_some_iff.mp (by assumption :
-          (functionCode result measure body).code[i - 1]? =
-            some (.definiere name ps res g skip m calls eff))
-        omega
-      intro lookup
+          some (Befehl.definiere name ps res g skip m calls eff) at lookup ⊢
+      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at lookup
       exact hb (i - 1) name ps res g skip m calls eff lookup
   | asyncFunction args =>
       let body := functionCode args.1.result none args.1.body
@@ -138,34 +136,35 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
         (args.1.parameters.map fun p => (Parameter.written p).type)
         (writtenResult args.1.result) before.length (declaredEffects args.1.effects) poll
       have hb : KeinDefiniereCode poll.code := kdcAsyncPollBody _ _ body (kdcFunctionCode none args.1.body)
-      change ([head] ++ poll.code)[i]? ≠ some (.definiere name ps res g skip m calls eff)
-      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)]
-      intro lookup
+      change ([head] ++ poll.code)[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) at lookup ⊢
+      rw [List.getElem?_append_right (by simp only [List.length_cons, List.length_nil]; omega)] at lookup
       exact hb (i - 1) name ps res g skip m calls eff lookup
   | constant cn ordinary written valid value static fits =>
       have hb := Ausdruckscode.keinDefiniere (expr_ausdruckscode 0 value)
-      change ((expr 0 value).code ++ [.bindeWert 0 written.type true])[i]? ≠
-        some (.definiere name ps res g skip m calls eff)
+      change ((expr 0 value).code ++ [Befehl.bindeWert 0 written.type true])[i]? ≠
+        some (Befehl.definiere name ps res g skip m calls eff) at lookup ⊢
       by_cases within : i < (expr 0 value).code.length
-      · rw [List.getElem?_append_left within] at *
-        exact hb i (.definiere name ps res g skip m calls eff) (by assumption)
-          name ps res g skip m calls eff rfl
-      · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at *
-        have idx : i - (expr 0 value).code.length = 0 := by
-          have hsome := List.getElem?_eq_some_iff.mp (by assumption :
-            [.bindeWert 0 written.type true][i - (expr 0 value).code.length]? =
-              some (.definiere name ps res g skip m calls eff))
+      · rw [List.getElem?_append_left within] at lookup
+        exact (hb i (Befehl.definiere name ps res g skip m calls eff) lookup
+          name ps res g skip m calls eff) rfl
+      · rw [List.getElem?_append_right (Nat.le_of_not_gt within)] at lookup
+        have hidx : i - (expr 0 value).code.length = 0 := by
+          have hs := List.getElem?_eq_some_iff.mp lookup
+          simp only [List.length_cons, List.length_nil] at hs
           omega
-        rw [idx] at *
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at *
-        cases ‹Befehl.bindeWert 0 written.type true = .definiere name ps res g skip m calls eff›
+        rw [hidx] at lookup
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
+        cases lookup
   | _ =>
-      simp only [decl, Fragment.einzel, Fragment.mitScope_code] at *
-      cases i with
-      | zero => cases hi
-      | succ i =>
-          simp only [List.getElem?_cons_succ, List.getElem?_nil] at *
-          cases ‹Option.none = some (.definiere name ps res g skip m calls eff)›
+      have hkd : KeinDefiniereCode (decl d).code := by
+        cases d <;> simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction]
+        all_goals
+          apply kdcVonListe
+          intro b mem
+          simp only [List.mem_singleton] at mem
+          subst b
+          rfl
+      exact hkd i name ps res g skip m calls eff lookup
 
 private theorem laderPcBeiDefiniere_mitPrefix :
     ∀ {before after : Scope} (tree : UnitBody before after) (off : Nat)
@@ -174,37 +173,44 @@ private theorem laderPcBeiDefiniere_mitPrefix :
         (g skip : Nat) (m : Bool) (calls : List Rufstelle) (eff : Option (List CarrierEffect)),
         off ≤ pc →
         (pre ++ (unitBody tree).code ++ [Befehl.starte mainName, Befehl.ende])[pc]? =
-          some (.definiere name ps res g skip m calls eff) →
+          some (Befehl.definiere name ps res g skip m calls eff) →
         ∃ sp ∈ LaderSpans tree off, sp.1 ≤ pc ∧ pc < sp.2 := by
   intro before after tree
   induction tree with
   | done =>
       intro off pre hlen pc name ps res g skip m calls eff hge lookup
       simp only [unitBody, Fragment.leer, List.nil_append, List.append_nil] at lookup
-      rw [List.getElem?_append_right hge] at lookup
-      have hsome := List.getElem?_eq_some_iff.mp lookup
-      simp only [List.length_cons, List.length_nil] at hsome
-      interval_cases pc - pre.length <;>
-        simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-          List.getElem?_nil, Option.some.injEq] at lookup <;> cases lookup
+      rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup
+      have hlt : pc - pre.length < 2 := by
+        have hs := List.getElem?_eq_some_iff.mp lookup
+        simpa only [List.length_cons, List.length_nil] using hs
+      have hzero : pc - pre.length = 0 ∨ pc - pre.length = 1 := by omega
+      rcases hzero with h0 | h1
+      · rw [h0] at lookup
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
+        cases lookup
+      · rw [h1] at lookup
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
+          Option.some.injEq] at lookup
+        cases lookup
   | @step before middle after first rest ih =>
       intro off pre hlen pc name ps res g skip m calls eff hge lookup
       simp only [unitBody, Fragment.anhaengen] at lookup
       by_cases inFirst : pc < off + (decl first).code.length
       · have iEq : pc - off < (decl first).code.length := by omega
         have declLookup : (decl first).code[pc - off]? =
-            some (.definiere name ps res g skip m calls eff) := by
+            some (Befehl.definiere name ps res g skip m calls eff) := by
           have lookup1 : ((pre ++ (decl first).code) ++
               ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende]))[pc]? =
-              some (.definiere name ps res g skip m calls eff) := by
+              some (Befehl.definiere name ps res g skip m calls eff) := by
             simpa only [List.append_assoc] using lookup
           rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
-          rw [List.getElem?_append_right hge] at lookup1
+          rw [List.getElem?_append_right (by simpa only [hlen] using hge)] at lookup1
           simpa only [hlen, Nat.add_sub_cancel_left] using lookup1
         have zeroIdx : pc - off = 0 := by
           by_contra hne
           have hpos : 0 < pc - off := Nat.pos_of_ne_zero hne
-          exact declCode_keinDefiniere_hinterNull first hpos declLookup
+          exact declCode_keinDefiniere_hinterNull first hpos iEq declLookup
         have inside : pc - off < (LaderDeclCode first).length := by omega
         obtain ⟨_, hskip⟩ := LaderDeclCode.definiere_skip first (m := 0) inside declLookup
         have pcEq : pc = off := by omega
@@ -218,7 +224,7 @@ private theorem laderPcBeiDefiniere_mitPrefix :
           rw [List.length_append, hlen]
         have lookup' : ((pre ++ (decl first).code) ++ (unitBody rest).code ++
             [Befehl.starte mainName, Befehl.ende])[pc]? =
-              some (.definiere name ps res g skip m calls eff) := by
+              some (Befehl.definiere name ps res g skip m calls eff) := by
           simpa only [List.append_assoc] using lookup
         obtain ⟨sp, mem, lo, hi⟩ := ih (off + (decl first).code.length)
           (pre ++ (decl first).code) preLen pc name ps res g skip m calls eff (by omega) lookup'
@@ -227,7 +233,7 @@ private theorem laderPcBeiDefiniere_mitPrefix :
 theorem laderPcUnit_beiDefiniere (u : Ast.Unit) {pc : Nat} {name : Identifier}
     {ps : List (Ty .value)} {res : Option (Ty .value)} {g skip : Nat} {m : Bool}
     {calls : List Rufstelle} {eff : Option (List CarrierEffect)}
-    (lookup : (programm u).code[pc]? = some (.definiere name ps res g skip m calls eff)) :
+    (lookup : (programm u).code[pc]? = some (Befehl.definiere name ps res g skip m calls eff)) :
     LaderPcUnit u pc := by
   have codeEq : (programm u).code = (unitBody u.2).code ++
       [Befehl.starte mainName, Befehl.ende] := by
