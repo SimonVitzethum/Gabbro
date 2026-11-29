@@ -227,7 +227,14 @@ theorem zugriff_schritt_koppelt
                         have h' : postL.buchung.wirkungen = uL.buchung.wirkungen := by rw [s'EqL]
                         exact h'.trans (zugriff_buchung_wirkungen_gleich z idealL)
                       rw [hw, List.drop_length, List.filterMap_nil]
-                    have hAusgabe : ausgabeBeob E c (vor.lokal c) (postL.lokal c) = [] := by rfl
+                    have hAusgabe : ausgabeBeob E c (vor.lokal c) (postL.lokal c) = [] := by
+                      have journal : (postL.lokal c).ausgaben = (vor.lokal c).ausgaben := by
+                        rw [s'EqL]
+                        change (uL.lokal c).ausgaben = (vor.lokal c).ausgaben
+                        exact zugriff_ausgaben_gleich z idealL
+                      simp only [ausgabeBeob, Flussdaten.ausgabeZuwachs, E,
+                        Ast.Semantik.Fragment.einheit, Ast.Semantik.Fragment.flussdaten, journal,
+                        List.drop_length, List.filter_nil, List.map_nil]
                     have hZeit : zeitBeob ρ₁ c (vor.lokal c) (postL.lokal c) = [] := by rfl
                     dsimp [E] at hSpek hKonstant hCommit hAusgabe hZeit
                     simp only [hSpek, hKonstant, Bool.false_eq_true, if_false,
@@ -265,7 +272,14 @@ theorem zugriff_schritt_koppelt
                         have h' : postR.buchung.wirkungen = uR.buchung.wirkungen := by rw [s'EqR]
                         exact h'.trans (zugriff_buchung_wirkungen_gleich z idealR)
                       rw [hw, List.drop_length, List.filterMap_nil]
-                    have hAusgabe : ausgabeBeob E c (v₂.lokal c) (postR.lokal c) = [] := by rfl
+                    have hAusgabe : ausgabeBeob E c (v₂.lokal c) (postR.lokal c) = [] := by
+                      have journal : (postR.lokal c).ausgaben = (v₂.lokal c).ausgaben := by
+                        rw [s'EqR]
+                        change (uR.lokal c).ausgaben = (v₂.lokal c).ausgaben
+                        exact zugriff_ausgaben_gleich z idealR
+                      simp only [ausgabeBeob, Flussdaten.ausgabeZuwachs, E,
+                        Ast.Semantik.Fragment.einheit, Ast.Semantik.Fragment.flussdaten, journal,
+                        List.drop_length, List.filter_nil, List.map_nil]
                     have hZeit : zeitBeob ρ₂ c (v₂.lokal c) (postR.lokal c) = [] := by rfl
                     dsimp [E] at hSpek hKonstant hCommit hAusgabe hZeit
                     simp only [hSpek, hKonstant, Bool.false_eq_true, if_false,
