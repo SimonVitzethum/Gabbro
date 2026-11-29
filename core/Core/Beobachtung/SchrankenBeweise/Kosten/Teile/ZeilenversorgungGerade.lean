@@ -39,10 +39,12 @@ theorem schaetzeStmt_gerade_laenge_le {oracle : Identifier → Nat → Option Na
   | .variantMatch .. => by simp only [GeradeStmt] at gerade
   | .directCall call => by
       simp only [schaetzeStmt] at h
-      simpa only [stmt] using ok call.name (fragmentKosten (callCode call none)) cost h
-  | .bindDirect _ _ ty call => by
+      simpa only [stmt, Fragment.mitScope_code] using
+        ok call.name (fragmentKosten (callCode call none)) cost h
+  | .bindDirect _ _ written _ call => by
       simp only [schaetzeStmt] at h
-      simpa only [stmt] using ok call.name (fragmentKosten (callCode call (some ty))) cost h
+      simpa only [stmt, Fragment.mitScope_code] using
+        ok call.name (fragmentKosten (callCode call (some written.type))) cost h
   | .forever .. => by
       simp only [schaetzeStmt] at h
       cases h
@@ -67,7 +69,7 @@ theorem stmtRestProfil_versorgung_gerade
   | .forRange .. => by simp only [GeradeStmt] at gerade
   | .ite .. => by simp only [GeradeStmt] at gerade
   | .variantMatch .. => by simp only [GeradeStmt] at gerade
-  | s => by
+  | _ => by
       simp only [stmtRestProfil, hcost] at eq
       subst rows
       apply zeilenversorgung_vor_bei (tail.zahle (cost - (stmt s).code.length)) tail
