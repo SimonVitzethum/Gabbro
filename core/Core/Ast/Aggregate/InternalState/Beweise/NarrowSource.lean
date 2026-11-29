@@ -123,7 +123,10 @@ private theorem acceptedBinding (platform : Plattform) (start : AussenStart) :
     ((narrowDecision platform start true).lokal eintritt).lokale = _
   rw [acceptedSnapshot, acceptedTail]
 
-set_option maxHeartbeats 400000 in
+private theorem narrowAcceptedHead (platform : Plattform) (start : AussenStart) :
+    ((fragment .unit (narrowUnit true)).einheit platform).system.kopf
+      (narrowDecision platform start true) eintritt = some (.bindeWert 2 (.int 1 1) false) := rfl
+
 private theorem narrowUnit_accepted (platform : Plattform) (start : AussenStart) :
     NarrowSourceOutcome platform start snapshotArgs 1 true := by
   let tree := narrowUnit true
@@ -134,7 +137,7 @@ private theorem narrowUnit_accepted (platform : Plattform) (start : AussenStart)
     narrowHead_reached platform start true, rfl, rfl, narrowDecision_reached platform start true,
     rfl, rfl, ?_, ?_⟩
   · exact snapshotSteps (.bindeWert 2 (.int 1 1) false) (Or.inl rfl)
-      (p := p) (platform := platform) (s := edge) rfl
+      (p := p) (platform := platform) (s := edge) (narrowAcceptedHead platform start)
   · exact ⟨narrowedOne, acceptedBinding platform start, rfl, rfl⟩
 
 theorem narrow_am_ort (scope : Scope) (result : Option (Ty .value)) : (narrowForm scope result).RegelAmOrt :=
