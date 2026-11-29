@@ -30,7 +30,7 @@ def IstAusdrucksbefehl : Befehl → Bool
 /-- The complement: an instruction that no expression emits. -/
 def IstAnweisungsbefehl (b : Befehl) : Bool := !IstAusdrucksbefehl b
 
-private theorem bef_nil : ∀ i b, ([][] : List Befehl)[i]? = some b → IstAnweisungsbefehl b = false := by
+private theorem bef_nil : ∀ i b, ([] : List Befehl)[i]? = some b → IstAnweisungsbefehl b = false := by
   intro i b lookup
   simp only [List.getElem?_nil, reduceCtorEq] at lookup
 
@@ -98,8 +98,10 @@ theorem anweisungsbefehl_keinAusdrucksinneres {code : List Befehl} {t : Nat}
   have hlt : before.length ≤ t - 1 := by omega
   have hlt2 : t - 1 < before.length + (expr slot e).code.length := by omega
   have inExpr : (expr slot e).code[(t - 1) - before.length]? = some prev := by
-    rw [layout, List.getElem?_append_right hlt] at atPrev
-    simpa only [Nat.add_sub_of_le hlt] using atPrev
+    rw [layout, List.append_assoc, List.getElem?_append_right hlt] at atPrev
+    have hlt2' : t - 1 - before.length < (expr slot e).code.length := by omega
+    rw [List.getElem?_append_left hlt2'] at atPrev
+    exact atPrev
   have hfalse := ausdruck_keinAnweisungsbefehl slot e ((t - 1) - before.length) prev inExpr
   rw [istAn] at hfalse
   cases hfalse
