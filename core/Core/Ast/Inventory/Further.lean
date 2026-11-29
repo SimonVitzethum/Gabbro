@@ -29,6 +29,27 @@ def further : List SurfaceForm :=
   ⟨"further.writer.invariant", "Declare an intermediate invariant inside a running writer", ⟨"dokumente/PLAN-COMPILER-READY.md", "B14"⟩, .m6f⟩,
   ⟨"further.writer.mask", "Exclude handler observation of a writer's broken state by a checked mask", ⟨"dokumente/PLAN-COMPILER-READY.md", "B14"⟩, .m6f⟩,
   ⟨"further.domain.declaration", "Declare a guest, process or compartment isolation domain", ⟨"dokumente/PLAN-COMPILER-READY.md", "B18"⟩, .m6f⟩,
-  ⟨"further.domain.channel", "Declare an authority-tracked channel between domains", ⟨"dokumente/PLAN-COMPILER-READY.md", "B18"⟩, .m6f⟩]
+  ⟨"further.domain.channel", "Declare an authority-tracked channel between domains", ⟨"dokumente/PLAN-COMPILER-READY.md", "B18"⟩, .m6f⟩,
+  ⟨"further.fault.envelope", "Select a fault envelope row of the platform", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.type", "Protected type: values carry a detecting, correcting or authenticating code", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.variable", "Protected variable: its storage in memory and spilled is coded", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.region", "Protected buffer region: every word coded", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.heap", "Protected heap: every allocation and the allocator state coded", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.function", "Protected function: redundant execution with its frame and code protected", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.block", "Protected block: redundant execution of a statement block", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.fault.channel", "The else fault channel of a protected read or comparison", ⟨"dokumente/PERFECT-MODEL.md", "§2.5 and PLAN B32"⟩, .m6f⟩,
+  ⟨"further.protocol.declaration", "Declare a message protocol for a channel", ⟨"dokumente/PLAN-COMPILER-READY.md", "B34"⟩, .m6f⟩,
+  ⟨"further.protocol.channel", "Session-typed endpoint with send, recv, choose, offer and close", ⟨"dokumente/PLAN-COMPILER-READY.md", "B34"⟩, .m6f⟩,
+  ⟨"further.parallel.for", "Deterministic parallel loop with disjoint writes", ⟨"dokumente/PLAN-COMPILER-READY.md", "B35"⟩, .m6f⟩,
+  ⟨"further.parallel.block", "Deterministic parallel branches with disjoint writes", ⟨"dokumente/PLAN-COMPILER-READY.md", "B35"⟩, .m6f⟩,
+  ⟨"further.parallel.reduce", "Parallel reduction with a decided associativity clause", ⟨"dokumente/PLAN-COMPILER-READY.md", "B35"⟩, .m6f⟩,
+  ⟨"further.crypto.key", "Key type with a purpose that never mixes", ⟨"dokumente/PLAN-COMPILER-READY.md", "B36"⟩, .m6f⟩,
+  ⟨"further.crypto.nonce", "Linear nonce used at most once per key", ⟨"dokumente/PLAN-COMPILER-READY.md", "B36"⟩, .m6f⟩,
+  ⟨"further.crypto.wrap", "The only release of a key: wrapping under another key", ⟨"dokumente/PLAN-COMPILER-READY.md", "B36"⟩, .m6f⟩,
+  ⟨"further.attest.measure", "Record the image hash in the attestation row during boot", ⟨"dokumente/PLAN-COMPILER-READY.md", "B37"⟩, .m6l⟩,
+  ⟨"further.attest.quote", "Obtain an attestation quote with an else channel", ⟨"dokumente/PLAN-COMPILER-READY.md", "B37"⟩, .m6l⟩,
+  ⟨"further.persistence.migrate", "Crash-atomic migration of a persistent table version", ⟨"dokumente/PLAN-COMPILER-READY.md", "B38"⟩, .m9⟩,
+  ⟨"further.privacy.budget", "Declare the privacy budget of a data source", ⟨"dokumente/PLAN-COMPILER-READY.md", "B40"⟩, .m9p⟩,
+  ⟨"further.privacy.release", "Release from high data with noise within the budget", ⟨"dokumente/PLAN-COMPILER-READY.md", "B40"⟩, .m9p⟩]
 
 end Gabbro.Core.Inventory
