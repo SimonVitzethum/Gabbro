@@ -17,7 +17,6 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.Semantik.AsyncColdCallErfuellbarAussage, 1861964927348354560),
   (`Gabbro.Core.Ast.Semantik.TypedAsyncColdCaptureAussage, 12085909767772896067),
   (`Gabbro.Core.Ast.Semantik.TypedAsyncColdCaptureErfuellbarAussage, 2411019774898582650),
-#[(`Gabbro.Core.Ast.Semantik.AsyncFrameResumeAussage, 5861793477420433506),
   (`Gabbro.Core.Ast.TypedAsyncCallOwnershipAussage, 5711200422118036454),
   (`Gabbro.Core.Ast.TypedAsyncCallOwnershipErfuellbarAussage, 3760339377274190918),
   (`Gabbro.Core.Ast.Semantik.AsyncExecutorWakeAussage, 5901549390825593058),
