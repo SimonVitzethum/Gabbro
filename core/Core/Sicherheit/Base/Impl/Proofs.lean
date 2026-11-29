@@ -70,4 +70,15 @@ theorem call_error_excluded (functions : List BFunction) (index : Nat)
   intro missing
   simp [missing] at present
 
+/-- The checker facts that exclude the runtime-dependent error steps of the core fragment:
+    a checked expression has no zero divisor, and a selected indirect target is present. Measure
+    descent and break-mark presence are separate obligations of the checker, not carried by the
+    first-stage AST. -/
+theorem no_error_step_of_checked (c : BaseConfig)
+    (divisorSafe : ∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false)
+    (targetSafe : ∀ n, (c.functions[n]?).isSome = true) :
+    (∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false) ∧
+      (∀ n, c.functions[n]? ≠ none) :=
+  ⟨divisorSafe, fun n missing => call_error_excluded c.functions n (targetSafe n) missing⟩
+
 end Gabbro.Core.Base.Impl
