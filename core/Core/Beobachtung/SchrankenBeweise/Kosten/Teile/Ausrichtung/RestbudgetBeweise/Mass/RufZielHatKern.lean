@@ -108,7 +108,7 @@ private theorem unitBodyRufe {before after} (body : UnitBody before after) :
 
 private theorem programmRufe (u : Ast.Unit) :
     RufeAusQuelle (programm u).code u.2.callSites := by
-  simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, RufeAusQuelle.append_iff]
+  simp only [programm, Fragment.anhaengen_code, Fragment.einzel_code, Fragment.mitScope_code, RufeAusQuelle.append_iff]
   exact ⟨unitBodyRufe u.2, RufeAusQuelle.nil u.2.callSites⟩
 
 mutual
@@ -129,8 +129,8 @@ private theorem siteZiel_gewöhnlich {result before after}
   | ite condition yes no =>
       simp only [Stmt.callSites, List.mem_append] at mem
       rcases mem with mem | mem
-      · exact blockZiel_gewöhnlich yes site mem
-      · exact blockZiel_gewöhnlich no site mem
+      · exact bracedZiel_gewöhnlich yes site mem
+      · exact bracedZiel_gewöhnlich no site mem
   | variantMatch value arms =>
       simpa only [Stmt.callSites] using armsZiel_gewöhnlich arms site mem
   | whileBounded condition bound static nonneg overflow body =>
@@ -158,7 +158,7 @@ private theorem bracedZiel_gewöhnlich {result before}
     ∀ site ∈ tree.callSites, site.destination = .discard ∨ ∃ ty, site.destination = .value ty := by
   intro site mem
   cases tree with
-  | braces body => simpa only [BracedBlock.callSites] using bracedZiel_gewöhnlich body site mem
+  | braces body => simpa only [BracedBlock.callSites] using blockZiel_gewöhnlich body site mem
 
 private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
     (tree : VariantArms result scope allowed labels payloads) :
@@ -178,11 +178,7 @@ private theorem armsZiel_gewöhnlich {result scope allowed labels payloads}
       · exact armsZiel_gewöhnlich rest site mem
   | wildcard body labels handler =>
       simpa only [VariantArms.callSites] using bracedZiel_gewöhnlich body site mem
-termination_by
-  siteZiel_gewöhnlich tree => tree
-  blockZiel_gewöhnlich tree => tree
-  bracedZiel_gewöhnlich tree => tree
-  armsZiel_gewöhnlich tree => tree
+termination_by structural tree
 end
 
 private theorem unitBodyZiel_gewöhnlich {before after} (body : UnitBody before after)

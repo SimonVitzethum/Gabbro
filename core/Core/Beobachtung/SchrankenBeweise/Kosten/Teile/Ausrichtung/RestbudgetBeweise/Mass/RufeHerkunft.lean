@@ -35,20 +35,23 @@ theorem Ausdruckscode.keinRufe {code : List Befehl} (h : Ausdruckscode code) :
     source call sites, with the same callee name. -/
 def RufeAusQuelle (code : List Befehl) (sites : List CallSite) : Prop :=
   ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
-    ∃ site ∈ sites, site.call.name = name
+    ∃ site ∈ sites, site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
 
 theorem RufeAusQuelle.mono {code} {sites sites' : List CallSite}
     (sub : ∀ site ∈ sites, site ∈ sites') (h : RufeAusQuelle code sites) :
     RufeAusQuelle code sites' := by
   change ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
-    ∃ site ∈ sites', site.call.name = name
+    ∃ site ∈ sites', site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
   intro name args bind i lookup
   obtain ⟨site, mem, eq⟩ := h name args bind i lookup
   exact ⟨site, sub site mem, eq⟩
 
 theorem RufeAusQuelle.nil (sites : List CallSite) : RufeAusQuelle [] sites := by
   change ∀ name args bind (i : Nat), ([] : List Befehl)[i]? = some (Befehl.rufe name args bind) →
-    ∃ site ∈ sites, site.call.name = name
+    ∃ site ∈ sites, site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
   intro name args bind i lookup
   cases lookup
 
@@ -58,14 +61,16 @@ theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallSite} :
   · intro h
     constructor
     · change ∀ name args bind (i : Nat), a[i]? = some (Befehl.rufe name args bind) →
-        ∃ site ∈ sites, site.call.name = name
+        ∃ site ∈ sites, site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
       intro name args bind i lookup
       have within : i < a.length := (List.getElem?_eq_some_iff.mp lookup).1
       have appended : (a ++ b)[i]? = some (Befehl.rufe name args bind) := by
         rwa [List.getElem?_append_left within]
       exact h name args bind i appended
     · change ∀ name args bind (i : Nat), b[i]? = some (Befehl.rufe name args bind) →
-        ∃ site ∈ sites, site.call.name = name
+        ∃ site ∈ sites, site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
       intro name args bind i lookup
       have appended : (a ++ b)[a.length + i]? = some (Befehl.rufe name args bind) := by
         rw [List.getElem?_append_right (Nat.le_add_right _ _)]
@@ -74,7 +79,8 @@ theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallSite} :
       exact h name args bind (a.length + i) appended
   · rintro ⟨ha, hb⟩
     change ∀ name args bind (i : Nat), (a ++ b)[i]? = some (Befehl.rufe name args bind) →
-      ∃ site ∈ sites, site.call.name = name
+      ∃ site ∈ sites, site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
     intro name args bind i lookup
     by_cases within : i < a.length
     · apply ha name args bind i
@@ -86,7 +92,8 @@ theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSite}
     (none : ∀ b ∈ code, ∀ name args bind, b ≠ Befehl.rufe name args bind) :
     RufeAusQuelle code sites := by
   change ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
-    ∃ site ∈ sites, site.call.name = name
+    ∃ site ∈ sites, site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
   intro name args bind i lookup
   exact False.elim (none (Befehl.rufe name args bind)
     (List.mem_iff_getElem?.mpr ⟨i, lookup⟩) name args bind rfl)
@@ -136,11 +143,13 @@ theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope count)
             (by intro name args bind neq; cases neq) (sites := sites)))
 
 theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
-    (destination : CallDestination) :
+    (destination : CallDestination)
+    (g : destination = .discard ∨ ∃ ty, destination = .value ty) :
     RufeAusQuelle [callInstruction call bind] [⟨scope, call, destination⟩] := by
   change ∀ name args bind' (i : Nat), [callInstruction call bind][i]? =
     some (Befehl.rufe name args bind') →
-      ∃ site ∈ ([⟨scope, call, destination⟩] : List CallSite), site.call.name = name
+      ∃ site ∈ ([⟨scope, call, destination⟩] : List CallSite), site.call.name = name ∧
+      (site.destination = .discard ∨ ∃ ty, site.destination = .value ty)
   intro name args bind' i lookup
   cases i with
   | zero =>
@@ -148,14 +157,15 @@ theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
       have eq : callInstruction call bind = Befehl.rufe name args bind' := Option.some.inj lookup
       simp only [callInstruction] at eq
       cases eq
-      exact ⟨⟨scope, call, destination⟩, by simp, rfl⟩
+      exact ⟨⟨scope, call, destination⟩, by simp, rfl, g⟩
   | succ i => simp at lookup
 
 theorem call_rufe_herkunft {before : Scope} (call : DirectCall before)
-    (bind : Option (Ty .value)) (destination : CallDestination) :
+    (bind : Option (Ty .value)) (destination : CallDestination)
+    (g : destination = .discard ∨ ∃ ty, destination = .value ty) :
     RufeAusQuelle (callCode call bind).code [⟨before, call, destination⟩] := by
   rw [callCode, RufeAusQuelle.fragment_iff]
-  exact ⟨args_keinRufe 0 call.args _, callSingle call bind destination⟩
+  exact ⟨args_keinRufe 0 call.args _, callSingle call bind destination g⟩
 
 theorem signedLiteral_ne_rufe (slot : Nat) (value : Int) :
     ∀ name args bind, signedLiteral slot value ≠ Befehl.rufe name args bind := by
@@ -271,10 +281,10 @@ theorem stmt_rufe_herkunft {result before after}
             | succ i => simp at lookup)
   | .directCall call => by
       simpa only [stmt, Fragment.mitScope_code, Stmt.callSites] using
-        call_rufe_herkunft call none .discard
+        call_rufe_herkunft call none .discard (Or.inl rfl)
   | .bindDirect _ _ written _ call => by
       simpa only [stmt, Fragment.mitScope_code, Stmt.callSites] using
-        call_rufe_herkunft call (some written.type) (.value written.type)
+        call_rufe_herkunft call (some written.type) (.value written.type) (Or.inr ⟨written.type, rfl⟩)
   | .whileBounded condition bound _ _ _ body => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Stmt.callSites, RufeAusQuelle.append_iff]
