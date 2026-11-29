@@ -26,9 +26,6 @@ public import Core.Speicher.Konsistent
 @[expose] public section
 
 namespace Gabbro.Core.Speicher
-namespace AArch64
-
-variable {E Ort Wert : Type}
 
 /-- The extra event-structure relations of an AArch64 candidate execution: same-context
     (thread), address, data and control dependencies, the ISB event class, and the three DMB
@@ -45,7 +42,7 @@ structure Zusatz (E : Type) where
 
 namespace Graph
 
-variable (G : Graph E Ort Wert) (Z : Zusatz E)
+variable {E Ort Wert : Type} (G : Graph E Ort Wert) (Z : Zusatz E)
 
 /-- The identity relation restricted to a class of events. -/
 def ident (p : E → Prop) (a b : E) : Prop := a = b ∧ p a
@@ -127,7 +124,7 @@ def ob (a b : E) : Prop := Relation.TransGen (G.obSchritt Z) a b
 
 /-- **AArch64 consistency.** The three published requirements plus the shape conditions of
     Core.Speicher. -/
-structure Konsistent : Prop where
+structure AArch64Konsistent : Prop where
   wf : G.Wohlgeformt
   intern : Azyklisch G.internSchritt
   extern : ∀ a, ¬ G.ob Z a a
@@ -149,11 +146,11 @@ theorem extern_von_rang (f : E → Nat) (h : ∀ a b, G.obSchritt Z a b → f a 
 /-- Consistency from two rank functions and the atomicity clauses. This is the only way the
     concrete litmus graphs below discharge the axioms: no decision procedure runs over the
     transitive closure of a relation. -/
-theorem konsistent_von_rang {G : Graph E Ort Wert} {Z : Zusatz E} (wf : G.Wohlgeformt)
+theorem aarch64_konsistent_von_rang {G : Graph E Ort Wert} {Z : Zusatz E} (wf : G.Wohlgeformt)
     (fi : E → Nat) (hi : ∀ a b, G.internSchritt a b → fi a < fi b)
     (fo : E → Nat) (ho : ∀ a b, G.obSchritt Z a b → fo a < fo b)
     (ha : ∀ w u w', G.rf w u → G.istRmw u → G.mo w w' → ¬ G.mo w' u)
-    (hl : ∀ w u, G.rf w u → G.istRmw u → G.mo w u) : G.Konsistent Z where
+    (hl : ∀ w u, G.rf w u → G.istRmw u → G.mo w u) : G.AArch64Konsistent Z where
   wf := wf
   intern := intern_von_rang fi hi
   extern := extern_von_rang fo ho
@@ -201,6 +198,3 @@ theorem bob_von_freigabe {a b : E} (h : G.po a b ∧ G.istFreigabe b) : G.obSchr
 theorem bob_von_freigabe_coi {a b : E} (h : ∃ x, G.po a x ∧ G.istFreigabe x ∧ G.coi Z x b) :
     G.obSchritt Z a b :=
   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))))
-
-end AArch64
-end Gabbro.Core.Speicher
