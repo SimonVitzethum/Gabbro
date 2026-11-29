@@ -74,11 +74,11 @@ theorem rufArgumente_coldframe_none (frame : Rahmen) (layout : AsyncFrameLayout)
         tyFits_cold_false ty layout (clean ty (List.mem_cons_self : ty ∈ ty :: rest))
       simp only [noFit, Bool.not_false, if_true, reduceCtorEq]
 
-private theorem ruf_halt_beiKeinenArgumenten (frame : Rahmen) (name : Identifier)
+theorem ruf_istHalt_beiKeinenArgumenten (frame : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) (callee : Funktion)
     (found : Funktion.finde frame.funktionen name = some callee)
     (noneArgs : frame.rufArgumente 0 args callee.parameter = none) :
-    (frame.ruf name args bind).stopp.isSome = true := by
+    frame.ruf name args bind = frame.halt (.ungueltigerRuf name) := by
   unfold Rahmen.ruf
   rw [found]
   simp only [Id.run]
@@ -88,12 +88,12 @@ private theorem ruf_halt_beiKeinenArgumenten (frame : Rahmen) (name : Identifier
 /-- A successful direct call onto an asynchronous head is impossible: its
     registered parameter is the private cold-frame type, which no source-shaped
     argument type matches. The call therefore halts with an invalid call. -/
-theorem rufe_coldframe_halt (frame : Rahmen) (name : Identifier)
+theorem rufe_coldframe_istHalt (frame : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value))
     (layout : AsyncFrameLayout)
     (registered : (Funktion.finde frame.funktionen name).map Funktion.parameter = some [layout.type])
     (clean : ∀ ty ∈ args, KeinColonTy ty) :
-    (frame.ruf name args bind).stopp.isSome = true := by
+    frame.ruf name args bind = frame.halt (.ungueltigerRuf name) := by
   cases found : Funktion.finde frame.funktionen name with
   | none =>
       simp only [found, Option.map_none] at registered
@@ -101,7 +101,7 @@ theorem rufe_coldframe_halt (frame : Rahmen) (name : Identifier)
   | some callee =>
       simp only [found, Option.map_some] at registered
       have parameter : callee.parameter = [layout.type] := Option.some.inj registered
-      apply ruf_halt_beiKeinenArgumenten frame name args bind callee found
+      apply ruf_istHalt_beiKeinenArgumenten frame name args bind callee found
       rw [parameter]
       exact rufArgumente_coldframe_none frame layout args clean
 
