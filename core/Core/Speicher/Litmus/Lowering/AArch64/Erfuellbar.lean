@@ -67,7 +67,7 @@ theorem lowerAArch64_erfuellbar : lowerAArch64ErfuellbarAussage := by
   · exact ⟨ix⟩
   · refine ⟨wx, wy, ?_⟩
     show ¬ a64sbZ.gleich wx wy
-    simp only [a64sbZ, reduceCtorEq]
+    simp only [a64sbZ, reduceCtorEq] <;> tauto
   · exact a64sbLower
 
 end LowerAArch64
