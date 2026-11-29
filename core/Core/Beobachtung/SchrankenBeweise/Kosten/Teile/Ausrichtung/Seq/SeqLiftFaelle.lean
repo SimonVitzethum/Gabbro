@@ -35,6 +35,20 @@ theorem liftSeq_braced_code_nichtLeer (b : BracedBlock result scope) :
         List.length_append, List.length_singleton]
       omega
 
+theorem liftSeq_stmt_code_nichtLeer {result before after} (tree : Stmt result before after) :
+    (stmt tree).code ≠ [] := by
+  apply (liftSeq_nichtLeer_iff_laeng _).2
+  cases tree <;> simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen,
+    Fragment.einzel, List.length_append, List.length_singleton, callCode, releaseFragment]
+  all_goals try omega
+  case access form =>
+    cases form <;> simp only [accessCode, Fragment.anhaengen, Fragment.einzel,
+      List.length_append, List.length_singleton] <;> omega
+  case narrowElse source _ _ lower upper _ failure =>
+    simp only [narrowCode, Fragment.anhaengen, Fragment.einzel, List.length_append,
+      List.length_singleton]
+    omega
+
 theorem liftSeq_nichtSeq_setzePasszahl (dst hops : Nat) :
     ¬ sequentialArt (.setzePasszahl dst hops) := by
   simp only [sequentialArt, kostenTaktart, reduceCtorEq, false_or, or_false, not_false_eq_true]
