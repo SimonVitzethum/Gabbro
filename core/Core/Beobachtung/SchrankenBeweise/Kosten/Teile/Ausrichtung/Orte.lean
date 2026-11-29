@@ -77,9 +77,11 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
     obtain ⟨funRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    have header : RestEinheitBand depth pc [_] [some ⟨none, continuation.zahle 1⟩] :=
+    let headerCode := functionInstruction _ name params result measure.isSome
+      (functionCode result measure body) (declaredEffects effects)
+    have header : RestEinheitBand depth pc [headerCode] [some ⟨none, continuation.zahle 1⟩] :=
       .belegt none (.einzel _ _ (continuation.zahle 1))
-    change RestEinheitBand depth pc ([_] ++ (functionCode result measure body).code)
+    change RestEinheitBand depth pc ([headerCode] ++ (functionCode result measure body).code)
       ([some ⟨none, continuation.zahle 1⟩] ++ funRows.map (Option.map (KostenRestOrt.mk (some name))))
     apply RestEinheitBand.folge header
     cases inner with
