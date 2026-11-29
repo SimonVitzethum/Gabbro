@@ -144,10 +144,10 @@ private theorem stmt_quellklassenrein (tree : Stmt result before after) : (stmt 
     (fun _ _ t => (block t).QuellklassenRein)
     (fun _ t => (bracedBlock t).QuellklassenRein)
     (fun _ _ _ _ t => (variantArms t).body.QuellklassenRein)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ before after tree
   all_goals
     intros
-    simp_all only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, accessCode_quellklassenrein, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
+    simp_all only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, releaseFragment, accessCode_quellklassenrein, block, bracedBlock, variantArms, callCode, MatchCode.prepend, Bool.false_eq_true,
       ↓reduceIte, Fragment.quellklassenrein_leer, Fragment.quellklassenrein_einzel_iff, Fragment.quellklassenrein_anhaengen_iff, expr_quellklassenrein,
       argsCode_quellklassenrein, optionCode_quellklassenrein, true_and, and_true]
   all_goals
@@ -159,7 +159,7 @@ private theorem stmt_quellklassenrein (tree : Stmt result before after) : (stmt 
 
 private theorem bracedBlock_quellklassenrein (tree : BracedBlock result scope) : (bracedBlock tree).QuellklassenRein := by
   have both := stmt_quellklassenrein (Stmt.ite .trueLit tree tree)
-  simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, expr, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff] at both
+  simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, stmt, releaseFragment, expr, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff] at both
   exact both.1.1.2
 
 private theorem functionCode_quellklassenrein {result : Option WrittenType} {scope : Scope}

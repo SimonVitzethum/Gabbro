@@ -212,7 +212,9 @@ def QuellTypEtikettAussage : Prop :=
     p.quellBeschriftung.lokal p.code.length 0 = quellEtikett args.written.secret) ∧
   (∀ (p : Fragment) platform c frame, p.hatGeheimeLokale = true →
     ((p.einheit platform).fluss.lokal c).lesen frame ⟨0, Nat.zero_lt_one⟩ =
-      frame.sicht p.quellBeschriftung)
+      p.rahmenSicht p.quellBeschriftung frame ∧
+    (p.code.any Befehl.istFreigabe = false →
+      p.rahmenSicht p.quellBeschriftung frame = frame.sicht p.quellBeschriftung))
 
 theorem quellTypEtikettAussage_beweis : QuellTypEtikettAussage := by
   refine ⟨?_, fun _ _ => rfl, fun _ _ => rfl, ?_, ?_, ?_⟩
@@ -232,6 +234,7 @@ theorem quellTypEtikettAussage_beweis : QuellTypEtikettAussage := by
       Fragment.mitGrenzen, Surface.mutableLocal, WrittenType.binding, List.map_cons,
       List.getElem?_cons_zero, Option.getD_some]
   · intro p platform c frame high
+    refine ⟨?_, Fragment.rahmenSicht_ohneFreigabe p p.quellBeschriftung frame⟩
     simp only [Fragment.einheit, Fragment.flussdaten, high, if_true]
 
 def QuellTypEtikettErfuellbarAussage : Prop :=

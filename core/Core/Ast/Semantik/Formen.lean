@@ -150,6 +150,9 @@ def stmtSchema (constructor : Name) : RegistrySchema constructor :=
     ⟨.surface, Zugriffsquelle.statements (fun (ctx : StatementContext) => accessForm ctx.1 ctx.2) accessJoint constructor⟩
   else if constructor = ``Stmt.emit then
     ⟨.surface, Quellform.statements (fun (ctx : StatementContext) => emitForm ctx.1 ctx.2) EmitJointAussage constructor⟩
+  else if constructor = ``Stmt.release then
+    ⟨.surface, Quellform.statements (fun (ctx : StatementContext) => releaseForm ctx.1 ctx.2)
+      ReleaseJointAussage constructor⟩
   else nichtSpezifiziert constructor
 
 def declSchema (constructor : Name) : RegistrySchema constructor :=

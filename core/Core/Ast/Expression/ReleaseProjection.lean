@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.Semantik.Runtime.Atom.Pegel
+public import Core.Ast.Tree.Release
 public import Core.Ast.Expression.PrintReads
 public import Core.Ast.Variant.Grammar
 
@@ -9,7 +9,6 @@ public import Core.Ast.Variant.Grammar
 namespace Gabbro.Core.Ast
 
 open Gabbro.Core.Text
-open Beobachtung
 
 /-- The body is typed in a scope containing only the projection argument. -/
 inductive ReleaseProjektionReads (lo hi : Int) :

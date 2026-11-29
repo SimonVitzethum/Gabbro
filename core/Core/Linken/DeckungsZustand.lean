@@ -37,7 +37,10 @@ def frameZurueck (off : Nat) (r : Rahmen) : Rahmen :=
   { r with pc := r.pc - off, zaehler := karteZurueck off r.zaehler,
            obergrenzen := karteZurueck off r.obergrenzen,
            funktionen := r.funktionen.map (funktionZurueck off),
-           fortsetzungen := r.fortsetzungen.map (fortsetzungZurueck off) }
+           fortsetzungen := r.fortsetzungen.map (fortsetzungZurueck off),
+           ausgaben := r.ausgaben.map fun
+             | .wert channel value => .wert channel value
+             | .freigabe site label value => .freigabe (site - off) label value }
 
 /-- A state seen by a module: the acting context's frame is relocated back by the concatenation
     offset. Guard operands are read from the temporaries, so they survive the relocation. -/

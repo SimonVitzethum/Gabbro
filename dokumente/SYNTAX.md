@@ -3636,3 +3636,13 @@ emit-statement = "emit" natural "," identifier ";" .
 `emit 0, value;` appends the integer held by the visible local `value` to the
 public output channel numbered `0`. The flow checker requires the operand to be
 public at the emitting statement. Each successful execution appends one entry.
+
+```ebnf
+release-statement = "release" natural "," identifier "," "(" identifier "=>" expression ")" ";" .
+```
+
+`release 0, value, (input => 0);` explicitly authorizes the pure projection
+`input => 0` of the integer local `value` on public channel `0`. The projection
+can refer only to its own parameter, whose integer interval is the interval of
+`value`. The release site is the instruction position assigned by elaboration.
+The observation at that site compares the written projection of the raw value.

@@ -17,21 +17,25 @@ private theorem eintrittArgumente_ausgaben {r e : Rahmen} {types : List (Ty .val
 
 theorem Befehl.auswerten_ausgabe (b : Befehl) (r : Rahmen) (live : Nat → Bool) (frameOnly : b.Privat) :
     ∃ extra : List (Ausgabe Int),
-      (b.auswerten r live).ausgaben = r.ausgaben ++ extra ∧
-        ∀ site label value, Ausgabe.freigabe site label value ∉ extra := by
+      (b.auswerten r live).ausgaben = r.ausgaben ++ extra := by
   cases b with
   | emit channel source =>
     simp only [Befehl.auswerten]
     split
-    · exact ⟨[], (List.append_nil _).symm, fun _ _ _ => List.not_mem_nil⟩
+    · exact ⟨[], (List.append_nil _).symm⟩
     · rename_i value _
-      exact ⟨[.wert channel value.zahl.wert], rfl, fun _ _ _ member => by
-        cases List.mem_singleton.mp member⟩
+      exact ⟨[.wert channel value.zahl.wert], rfl⟩
+  | release channel source secret lo hi =>
+    simp only [Befehl.auswerten]
+    split
+    · exact ⟨[], (List.append_nil _).symm⟩
+    · rename_i value _
+      exact ⟨[.freigabe r.pc _ value], rfl⟩
   | zugriff form => cases form <;> rcases frameOnly with h | h | h | h | h | h <;> cases h
   | faden form => cases form <;> rcases frameOnly with h | h | h | h | h | h <;> cases h
-  | aussen form => exact ⟨[], (List.append_nil _).symm, fun _ _ _ => List.not_mem_nil⟩
+  | aussen form => exact ⟨[], (List.append_nil _).symm⟩
   | _ =>
-    refine ⟨[], ?_, fun _ _ _ => List.not_mem_nil⟩
+    refine ⟨[], ?_⟩
     rw [List.append_nil]
     simp only [Befehl.auswerten, Rahmen.ruf, Rahmen.rueckkehr, Rahmen.setzeMass,
       Rahmen.pass, Rahmen.bindeRegion, Id.run, pure, Pure.pure, Monad.toApplicative]

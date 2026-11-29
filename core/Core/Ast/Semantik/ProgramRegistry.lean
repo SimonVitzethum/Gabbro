@@ -11,6 +11,7 @@ public import Core.Ast.ProgramRegistry.Constant
 public import Core.Ast.ProgramRegistry.Function
 public import Core.Ast.ProgramRegistry.Unit
 public import Core.Ast.ProgramRegistry.Emit
+public import Core.Ast.ProgramRegistry.Release
 
 @[expose] public section
 
