@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Dma.Enable
+public import Core.Ast.LowLevel.Proofs.DeviceSatisfiability
 
 @[expose] public section
 
@@ -72,13 +73,11 @@ private def enableHandlerName : Identifier :=
 private def enableLayoutName : Identifier :=
   keywordName 'l' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
-private def enableDevice : Objekt := ⟨.virtio, 9⟩
+private def enableDevice : Objekt := selectedDevice.object
 
-private def enableBinding : Binding Plattform.x86_64.katalog where
-  handle := ⟨0, ⟨enableDevice, 0⟩, [.read, .write]⟩
-  row := Plattform.x86_64.virtio
-  selected := by decide
-  described := rfl
+private theorem x86HasIommu : Plattform.x86_64.katalog.enthaelt .iommu := by
+  simp only [Katalog.enthaelt, Plattform.katalog, Plattform.zeilen, Plattform.endpunkte,
+    List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
 
 private def attachedFrame : MemFrame :=
   { ioAttachments := [⟨⟨0, [enableDevice], [], false⟩, 0, false⟩] }
@@ -88,10 +87,16 @@ private def enableMemDevice : MemDevice :=
 
 private def noIommuKatalog : Katalog := ⟨Plattform.x86_64, [Zeile.endpoint .virtio]⟩
 
+private theorem noIommuKatalogLacksIommu : ¬ noIommuKatalog.enthaelt .iommu := by
+  intro contains
+  simp only [Katalog.enthaelt, noIommuKatalog, List.mem_singleton, reduceCtorEq] at contains
+
 private def noIommuBinding : Binding noIommuKatalog where
   handle := ⟨0, ⟨enableDevice, 0⟩, [.read, .write]⟩
   row := Plattform.x86_64.virtio
-  selected := by decide
+  selected := by
+    change Zeile.endpoint Endpunkt.virtio ∈ [Zeile.endpoint Endpunkt.virtio]
+    simp only [List.mem_singleton]
   described := rfl
 
 private def noIommuMemDevice : MemDevice :=
@@ -102,15 +107,15 @@ def EnableDmaIommuErfuellbarAussage : Prop :=
     (declared : Register → Bool), DmaEnableCheck k frame binding device declared
 
 theorem enableDmaIommu_erfuellbar : EnableDmaIommuErfuellbarAussage := by
-  refine ⟨Plattform.x86_64.katalog, attachedFrame, enableBinding, enableMemDevice,
+  refine ⟨Plattform.x86_64.katalog, attachedFrame, selectedDevice, enableMemDevice,
     fun _ => true, ?_⟩
   dsimp only [DmaEnableCheck]
   left
   constructor
-  · decide
+  · exact x86HasIommu
   · refine ⟨⟨⟨0, [enableDevice], [], false⟩, 0, false⟩, ?_, ?_⟩
     · simp only [attachedFrame, List.mem_singleton]
-    · simp only [List.mem_singleton, enableBinding, Binding.object]
+    · simp only [List.mem_singleton, enableDevice]
 
 def EnableDmaNoIommuErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (frame : MemFrame) (binding : Binding k) (device : MemDevice)
@@ -122,7 +127,7 @@ theorem enableDmaNoIommu_erfuellbar : EnableDmaNoIommuErfuellbarAussage := by
   dsimp only [DmaEnableCheck]
   right
   refine ⟨?_, rfl, ?_⟩
-  · decide
+  · exact noIommuKatalogLacksIommu
   · intro reg membership addressed
     rfl
 
@@ -131,14 +136,14 @@ def EnableDmaElseErfuellbarAussage : Prop :=
     (declared : Register → Bool), ¬ DmaEnableCheck k frame binding device declared
 
 theorem enableDmaElse_erfuellbar : EnableDmaElseErfuellbarAussage := by
-  refine ⟨Plattform.x86_64.katalog, ({} : MemFrame), enableBinding,
+  refine ⟨Plattform.x86_64.katalog, ({} : MemFrame), selectedDevice,
     ⟨⟨0, 16⟩, enableLayoutName, none, 0⟩, fun _ => true, ?_⟩
   dsimp only [DmaEnableCheck]
   intro check
   rcases check with ⟨_, attached⟩ | ⟨absent, _, _⟩
   · rcases attached with ⟨attachment, membership, _⟩
     simp only [List.not_mem_nil] at membership
-  · exact absent (show Plattform.x86_64.katalog.enthaelt .iommu from by decide)
+  · exact absent x86HasIommu
 
 def EnableDmaAussage : Prop :=
   EnableDmaMeaningAussage ∧ RegisterWriteLeavesDmaAussage ∧ NoDmaWhileDisabledAussage ∧
