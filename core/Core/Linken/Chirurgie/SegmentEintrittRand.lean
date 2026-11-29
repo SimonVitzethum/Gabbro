@@ -24,6 +24,6 @@ theorem auswerten_funktionen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → B
   all_goals
     first
     | exact (h _ _ _ _ _ _ _ _ rfl).elim
-    | split <;> rfl
+    | repeat split <;> rfl
 
 end Gabbro.Core.Linken
