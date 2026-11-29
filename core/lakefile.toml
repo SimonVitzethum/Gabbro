@@ -13,9 +13,11 @@ rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 [[lean_lib]]
 name = "Core"
 # The package audit runs after the model imports are built and can use all 12 workers.
+# Its interpreter walks every registered module and pin, so its memory grows with the model;
+# proof modules keep the 4 GiB bound of the package arguments.
 roots = []
 globs = ["Core"]
-weakLeanArgs = ["-j12", "-DmaxErrors=0"]
+weakLeanArgs = ["-j12", "-DmaxErrors=0", "-M8192"]
 [[lean_lib]]
 name = "CoreModules"
 roots = []
