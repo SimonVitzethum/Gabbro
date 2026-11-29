@@ -21,12 +21,10 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
   cases named : r.funktion with
   | none =>
     simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named] at active
-    exact False.elim active.1
   | some name =>
     cases read : r.zahl slot with
     | none =>
       simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read] at active
-      exact False.elim active.1
     | some value =>
       by_cases negative : value.zahl.wert < 0
       · simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_pos negative] at active
@@ -40,14 +38,12 @@ theorem Rahmen.setzeMass_aktivFelder {r : Rahmen} {slot : Nat}
         | some saved =>
           cases measure : saved.mass with
           | none =>
-            simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
+            simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_neg negative,
               previous, measure] at active
-            exact False.elim active.1
           | some old =>
             by_cases excessive : old ≤ value.zahl.wert.toNat
-            · simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
+            · simp [Rahmen.Aktiv, Rahmen.halt, Rahmen.setzeMass, Id.run, named, read, if_neg negative,
                 previous, measure, if_pos excessive] at active
-              exact False.elim active.1
             · simp only [Rahmen.setzeMass, Id.run, named, read, if_neg negative,
                 previous, measure, if_neg excessive] at active ⊢
               exact ⟨rfl, rfl, rfl, rfl⟩
@@ -119,9 +115,9 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
     rw [functionRowsShape]
     rw [List.getElem?_append_right (by
       simp only [List.length_map, KostenRestZeile.vor_laenge])]
-    rw [List.getElem?_replicate]
-    · rfl
-    · omega
+    rw [List.getElem?_replicate (by
+      simp only [List.length_map, KostenRestZeile.vor_laenge]
+      omega)]
   have declLen : declRows.length = (unitBody u.2).code.length :=
     (unitBodyRestProfil_band none (depth := 0) rfl 0 (1 + main + 1) u.2 declRows hdecls).laenge
   have codeLen : (unitBody u.2).code.length = pre.length + prolog +
@@ -134,6 +130,10 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
   rw [rowsEqDecl, List.append_assoc]
   have hpre : preRows.length ≤ pc + 1 := by omega
   rw [List.getElem?_append_right hpre]
+  have functionRowsLen : functionRows.length = prolog +
+      (bracedBlock kern.koerper.2.2).code.length + 1 := by
+    rw [functionRowsShape]
+    simp only [List.length_append, List.length_map, KostenRestZeile.vor_laenge, List.length_replicate]
   have hidx : pc + 1 - preRows.length <
       (functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
     simp only [List.length_map]
