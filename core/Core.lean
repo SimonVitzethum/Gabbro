@@ -125,6 +125,7 @@ public import Core.Ast.Semantik.Runtime.Klasse.ZugriffSicher.RennenBein
 public import Core.Ast.Semantik.Runtime.Klasse.ZugriffSicher.Grenzen
 public import Core.Ast.Semantik.Runtime.Klasse.ZugriffSicher.RennenLauf
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Fragen
+public import Core.Ast.Semantik.Runtime.Klasse.Beweise.FrageLaeufe
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Schranken
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Kosten
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.RegisterCommit

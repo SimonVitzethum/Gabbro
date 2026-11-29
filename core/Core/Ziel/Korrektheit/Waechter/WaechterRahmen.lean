@@ -227,6 +227,8 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
               obtain ⟨b, head, ideal⟩ := hreg
               have hmem : b ∈ p.code := kopf_mem head
               have hfb : keinFremdzugriff b = true := (List.all_eq_true.mp hfre) b hmem
+              have hstill : plan.aktion.Still :=
+                fragment_aktion_still_ideal p platform hρ t c s w plan u ⟨b, head, ideal⟩
               obtain ⟨_, _, _, v, hfa, _, heq⟩ := haus
               have ideal' : b.ideal c s w [plan] u := ideal
               rcases Classical.em b.Privat with hpriv | hnpriv
@@ -317,10 +319,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                           rw [hother]
                           exact ihR c'
                       have huS : u.sperren = s.sperren := by rw [hU]; rfl
-                      have hplan : plan.aktion.Still := by
-                        rw [hpe]
-                        trivial
-                      exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hplan hfa heq
+                      exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hstill hfa heq
                 | verbrauche ziel =>
                     simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                       AussenfrageformKlasse] at ideal'

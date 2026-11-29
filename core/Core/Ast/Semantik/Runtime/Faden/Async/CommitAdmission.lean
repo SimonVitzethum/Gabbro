@@ -185,7 +185,8 @@ theorem AsyncExecutorUnit.decoded_rmw_head (u : AsyncExecutorUnit capacity)
     | @kontext _ _ p spur c choice _ _ rule executes =>
       obtain ⟨label, inSpur, rmw⟩ := u.readCommit_rmw_label seen
       obtain ⟨b, head, transfer⟩ := rule
-      have localStep := b.impl_aktion_still (w := choice) (by exact transfer)
+      have localStep := Befehl.klassenGut_aktion_still
+        (fragment_klassenrein .unit source b (kopf_mem head)) (by exact transfer)
       obtain ⟨_, _, locks, _, action, memory, _⟩ := executes
       obtain ⟨noLocks, noOutside, _⟩ := action.still_erhaelt localStep
       simp only [noLocks, noOutside, Aktion.graphEreignisse, List.map_nil, List.append_nil,
