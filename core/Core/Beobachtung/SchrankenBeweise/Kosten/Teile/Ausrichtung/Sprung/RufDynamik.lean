@@ -140,10 +140,10 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
                           unfold Rahmen.eintrittArgumente at h5
                           split at h5
                           · cases h5
-                            simp
+                            exact ⟨rfl, rfl, rfl, rfl⟩
                           · split at h5
                             · cases h5
-                              simp
+                              exact ⟨rfl, rfl, rfl, rfl⟩
                             · cases h5
                         obtain ⟨entryPc, entryFort, entryFunktion, entryZaehler⟩ := entryFacts
                         refine ⟨k, ?_, ?_, ?_, ?_⟩
