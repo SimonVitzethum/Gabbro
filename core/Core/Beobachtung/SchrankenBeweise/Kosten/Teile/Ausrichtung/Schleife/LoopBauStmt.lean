@@ -73,7 +73,8 @@ private theorem supply_test_single {name : Option Identifier} {start : Nat}
         exact ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
           exitShape, exitTicks, atBody, atExit⟩
     | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
-  · exact LoopSupplyOrtBasis.of_keinLoop (places := [some ⟨name, testRow⟩]) rfl (by
+  · exact (LoopSupplyOrtBasis.of_keinLoop (start := start) (code := [b])
+      (places := [some ⟨name, testRow⟩]) (suffix := suffix) rfl (by
       rcases (kostenTaktart_schleifenTest_iff b).mp art with
         ⟨src, skip, handler, rfl⟩ | ⟨skip, handler, rfl⟩
       · apply keinLoop_einzel
@@ -81,6 +82,6 @@ private theorem supply_test_single {name : Option Identifier} {start : Nat}
         · intro a; cases a
       · apply keinLoop_einzel
         · decide
-        · intro a; cases a)
+        · intro a; cases a)).2
 
 end Gabbro.Core.Beobachtung
