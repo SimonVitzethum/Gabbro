@@ -96,6 +96,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       cases ht : (r.temp src).bind alsBoolean with
       | none =>
           rw [ht] at ok
+          unfold Rahmen.halt at ok
           simp at ok
       | some test =>
           simp only [ht, Id.run, typSprungZiele, List.mem_cons, List.mem_singleton,
@@ -108,11 +109,13 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
             cases hc : r.zaehler r.pc with
             | none =>
                 rw [ht, hc] at ok
+                unfold Rahmen.halt at ok
                 simp at ok
             | some n =>
                 cases n with
                 | zero =>
                     rw [ht, hc] at ok
+                    unfold Rahmen.halt at ok
                     simp at ok
                 | succ n =>
                     simp only [hc, Bool.not_true, Bool.false_eq_true, if_false]
@@ -123,12 +126,14 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
+          unfold Rahmen.halt at ok
           simp at ok
       | some current =>
           simp only [hc]
           cases hu : r.obergrenzen r.pc with
           | none =>
               rw [hc, hu] at ok
+              unfold Rahmen.halt at ok
               simp at ok
           | some upper =>
               simp only [hu]
@@ -141,11 +146,13 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
                 cases hz : r.zaehler r.pc with
                 | none =>
                     rw [hc, hu, hz] at ok
+                    unfold Rahmen.halt at ok
                     simp at ok
                 | some n =>
                     cases n with
                     | zero =>
                         rw [hc, hu, hz] at ok
+                        unfold Rahmen.halt at ok
                         simp at ok
                     | succ n =>
                         simp
@@ -161,6 +168,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
       cases hc : r.lokale.head?.join.bind alsGanzzahl with
       | none =>
           rw [hc] at ok
+          unfold Rahmen.halt at ok
           simp at ok
       | some current =>
           simp only [hc]
@@ -168,6 +176,7 @@ theorem typSprungZielPC (p : Fragment) (hOK : typSprungOK p)
               Zahl.literal (current.zahl.wert + 1)⟩) with
           | none =>
               rw [hc, hv] at ok
+              unfold Rahmen.halt at ok
               simp at ok
           | some v =>
               simp only [hv, typSprungZiele, List.mem_singleton, hpc]
