@@ -284,7 +284,9 @@ theorem fragmentForceStep (p : Fragment) (platform : Plattform)
       have hcon := crash.1.2
       rw [hNoCrash] at hcon
       exact Bool.false_ne_true hcon
-    | iommu dma => exact (Bool.false_ne_true dma.1.2.2.2.2.2.2).elim
+    | iommu dma =>
+      obtain ⟨_, core, _, _⟩ := hReadyT
+      cases dma.1.2.2.2.1.symm.trans core
   | wartet label _ _ =>
     cases label
 
