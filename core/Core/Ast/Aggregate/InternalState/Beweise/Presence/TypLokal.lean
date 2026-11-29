@@ -287,7 +287,7 @@ theorem TypLage.forNaechster_erfolg {scope : Scope} {frame : Rahmen} (binding : 
   change TypLageL (binding :: scope) ((.forNaechster back index : Befehl).auswerten frame).lokale
   rcases hwrite with ⟨v, hv⟩
   rw [hv, hframe]
-  simp only [List.drop_cons]
+  change TypLageL (binding :: scope) (some ⟨index, v⟩ :: rest)
   apply TypLageL.cons restLoc binding
   rw [hbind]
   exact ⟨v, rfl⟩
@@ -351,8 +351,8 @@ theorem bindeTupel_typisiert {scope : Scope} {lokale : List (Option Dynamisch)}
   | nil =>
       cases types with
       | nil =>
-          simpa only [namenBindings, List.zip_nil_left, List.filterMap_nil, List.reverse_nil,
-            List.nil_append, List.map_nil, tupleLocals] using located
+          change TypLageL scope lokale
+          exact located
       | cons t ts => cases hlen
   | cons name names =>
       cases types with
@@ -462,9 +462,12 @@ theorem stmt_forRange_ziel {result scope} (name : Identifier) (ordinary : ordina
     let branch := { Fragment.einzel (forInstruction b overflow) with
       schleifen := [(0, SchleifenGrenze.forRange lower upper)] }
     let again := Fragment.einzel (.forNaechster (b.code.length + 1) index)
+    let afterSetup := (endpoints.anhaengen setup).anhaengen (branch.mitScope loopScope)
+    let afterBody := afterSetup.anhaengen b
+    let afterAgain := afterBody.anhaengen (again.mitScope loopScope)
+    let whole := afterAgain.anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope)
     stmt (.forRange name ordinary lower upper staticBounds overflow body : Stmt result scope scope) =
-      ((((endpoints.anhaengen setup).anhaengen (branch.mitScope loopScope)).anhaengen b).anhaengen
-        (again.mitScope loopScope)).anhaengen ((Fragment.einzel (.blockEnde 1)).mitScope loopScope).mitScope scope := by
+      whole.mitScope scope := by
   rfl
 
 theorem stmt_variantMatch_ziel {result scope name labels payloads}
@@ -479,25 +482,25 @@ theorem stmt_letRegion_ziel {result scope} (name : Identifier) (ord : name.val �
     (receiverOrdinary : ordinaryLocal region.binding.name) (init : RegionInitializer) :
     stmt (.letRegion name ord region visible receiverOrdinary init :
       Stmt result scope (⟨name, init.type, false, false, false⟩ :: scope)) =
-      (.einzel (.bindeRegion region.index init)).mitScope scope := rfl
+      (Fragment.einzel (.bindeRegion region.index init)).mitScope scope := rfl
 
 theorem decl_record_ziel {before} (exported : Bool) (name : Identifier) (fields : List RecordMember)
     (valid : ∀ member ∈ fields, member.written.valid before)
     (distinct : ((recordLabels fields).map Subtype.val).Nodup) :
     decl (.record exported name fields valid distinct : Decl before (recordBinding name fields :: before)) =
-      (.einzel (.definiereRecord name.val (recordLabels fields) (recordTypes fields))).mitScope before := rfl
+      (Fragment.einzel (.definiereRecord name.val (recordLabels fields) (recordTypes fields))).mitScope before := rfl
 
 theorem decl_tagged_ziel {before} (exported : Bool) (name : Identifier) (first : VariantMember)
     (tail : List VariantMember) (valid : ∀ member ∈ first :: tail, member.valid before)
     (distinct : ((variantLabels (first :: tail)).map Subtype.val).Nodup) :
     decl (.tagged exported name first tail valid distinct : Decl before (variantBinding name (first :: tail) :: before)) =
-      (.einzel (.definiereVariante name.val (variantLabels (first :: tail)) (variantPayloads (first :: tail)))).mitScope before := rfl
+      (Fragment.einzel (.definiereVariante name.val (variantLabels (first :: tail)) (variantPayloads (first :: tail)))).mitScope before := rfl
 
 theorem decl_table_ziel {before} (item : TableDeclaration before) :
-    decl (.table item : Decl before (item.binding :: before)) = (.einzel (tableInstruction item)).mitScope before := rfl
+    decl (.table item : Decl before (item.binding :: before)) = (Fragment.einzel (tableInstruction item)).mitScope before := rfl
 
 theorem decl_effectGroup_ziel {before} (item : EffectGroupDeclaration before) :
     decl (.effectGroup item : Decl before (item.binding :: before)) =
-      (.einzel (.definiereEffektgruppe item.resolved)).mitScope before := rfl
+      (Fragment.einzel (.definiereEffektgruppe item.resolved)).mitScope before := rfl
 
 end Gabbro.Core.Ast.InternalState
