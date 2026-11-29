@@ -26,7 +26,7 @@ theorem StimmtAmKontext_nach_iommu (c : Kontext) {k run t offer read s spur next
     rests beforehand and is therefore distinct from a running context. -/
 theorem fuehrtAus_status_anderer [DecidableEq L] (e : Einrichtung L Ort Wert Raum Lok Grund Bedingung)
     (t : Nat) (c' c : Kontext) (s u v : Zustand L Ort Wert Raum Lok Grund)
-    (a : Aktion L Bedingung) (sperren : List (Etikett Ort Wert)) (ereignisse : List Ereignis)
+    (a : Aktion L Bedingung) (sperren : List (Speicher.Etikett Ort Wert)) (ereignisse : List Ereignis)
     (step : FuehrtAus e t c' s u a sperren ereignisse v)
     (hne : c' ≠ c) (hclaeuft : s.status c = .laeuft) (hu : u.status c = s.status c) :
     v.status c = s.status c := by
@@ -47,7 +47,7 @@ theorem fuehrtAus_status_anderer [DecidableEq L] (e : Einrichtung L Ort Wert Rau
 /-- The protocol never changes a context's frame; the form has already written its own. -/
 theorem fuehrtAus_lokal_erhaelt [DecidableEq L] (e : Einrichtung L Ort Wert Raum Lok Grund Bedingung)
     (t : Nat) (c' : Kontext) (s u v : Zustand L Ort Wert Raum Lok Grund)
-    (a : Aktion L Bedingung) (sperren : List (Etikett Ort Wert)) (ereignisse : List Ereignis)
+    (a : Aktion L Bedingung) (sperren : List (Speicher.Etikett Ort Wert)) (ereignisse : List Ereignis)
     (step : FuehrtAus e t c' s u a sperren ereignisse v) : v.lokal = u.lokal := by
   cases step <;> rfl
 
@@ -62,12 +62,11 @@ theorem StimmtAmKontext_nach_kontext_anderer (frag : Fragment) (platform : Platt
     (aus : FuehrtSchrittAus (frag.einheit platform).einrichtung t c' s u plan spur next) :
     StimmtAmKontext c next s := by
   have hu_eq : u = b.nach c' s := by
-    exact (b.ideal_privat hprivb c' s w [plan] u).2
     obtain ⟨i, hi, hform⟩ := regel
     change kopf frag.code s c' = some i at hi
     rw [head] at hi
     cases hi
-    exact hform
+    exact ((b.ideal_privat hprivb c' s w [plan] u).1 hform).2
   rcases aus with ⟨rahmen, _, sperren, v, fa, _, nextEq⟩
   have hu : StimmtAmKontext c u s := by
     refine ⟨?_, ?_⟩
