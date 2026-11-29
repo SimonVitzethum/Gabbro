@@ -25,7 +25,7 @@ theorem tabelle_oracleGut (table : KostenTabelle) :
       cases lookup
       exact Nat.le_add_right _ _
 
-private theorem keinLoop_singletonF (b : Befehl) (art : KostenTaktart)
+theorem keinLoop_singletonF (b : Befehl) (art : KostenTaktart)
     (h : kostenTaktart b = art) (noStart : art ≠ .schleifenStart)
     (noTest : art ≠ .schleifenTest) : KeinLoopbefehl [b] := by
   apply KeinLoopbefehl.einzel
