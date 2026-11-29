@@ -122,7 +122,7 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
   | .bindDirect _ _ written _ call => by
       simpa only [stmt, Fragment.mitScope_code] using szgCall call (some written.type)
   | .whileBounded condition bound _ _ handler body => by
-      dsimp only [stmt, Fragment.mitScope_code]
+      simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, whileInstruction]
       let boundCode := (expr 0 bound).code
       let test := (expr 0 condition).code
       let bodyCode := (bracedBlock body).code
@@ -200,6 +200,8 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         have hp := szgExprPositiv 0 lo
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
+      change schnittZieleBeschraenkt
+        (mid ++ [Befehl.forNaechster back (rangeBinding name low high).type] ++ [Befehl.blockEnde 1])
       apply szgKontext hmid hmidPos (szgOhneZiel (Befehl.blockEnde 1)
         (by simp only [schnittSprungZiele, List.not_mem_nil]))
       · intro t htm
@@ -230,13 +232,15 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
       let valueCode := (expr 0 value).code
       let mc := variantArms arms
       have hv := szgExpr 0 value
-      have hm : schnittZieleBeschraenkt mc.body.code := by dsimp only [mc]; exact szgArms arms
+      have hm : schnittZieleBeschraenkt mc.body.code := by simpa only [mc] using szgArms arms
       have hb := szgArmsBranches arms
       apply szgKontext hv (by dsimp only [valueCode]; exact szgExprPositiv 0 value) hm
       · intro t ht
         simp only [schnittSprungZiele, List.mem_map] at ht
-        obtain ⟨⟨o, _⟩, omem, rfl⟩ := ht
-        have ole := hb o (by simpa only [mc] using omem)
+        rcases ht with ⟨⟨o0, p0⟩, o0mem, hEq⟩
+        have hle := hb o0 (by simpa only [mc] using List.mem_map.mpr ⟨⟨o0, p0⟩, o0mem, rfl⟩)
+        simp only [Function.comp_apply, Prod.fst] at hEq
+        rw [← hEq]
         dsimp only [valueCode, mc]
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
         omega
