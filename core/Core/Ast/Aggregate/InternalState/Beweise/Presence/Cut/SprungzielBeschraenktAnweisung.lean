@@ -142,7 +142,6 @@ private theorem szgExpr (slot : Nat) (e : Expr scope type) : szGut (expr slot e)
       expr_endetAnGrenze slot e i b lookup t ht
     rw [eq]
     have hpos := szgExprPositiv slot' e'
-    simp only [List.length_append]
     omega
 
 private theorem szgArgs (slot : Nat) (args : List (TypedExpr scope)) :
@@ -186,7 +185,7 @@ private theorem szgNarrowFailure (failure : NarrowFailure result scope) :
   cases failure with
   | void _ => simpa only [narrowFailureCode, Fragment.einzel] using
       szgOhneZiel Befehl.rueckVoid (by simp only [schnittSprungZiele, List.not_mem_nil])
-  | value payload _ =>
+  | value _ payload _ =>
       simp only [narrowFailureCode, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 payload)
         (szgOhneZiel (Befehl.zurueck 0 _) (by simp only [schnittSprungZiele, List.not_mem_nil]))
@@ -203,69 +202,66 @@ private theorem szgVergleichen (op : Compare) : szGut [Befehl.vergleichen op 1] 
   apply szgOhneZiel
   simp only [schnittSprungZiele, List.not_mem_nil]
 
-private theorem szgNarrowTest (source : Nat) (lower upper : Int) (failureLength : Nat) :
-    szGut (narrowTest source lower upper failureLength) := by
-  let a1 : List Befehl := [Befehl.lesen 2 source]
-  let a2 : List Befehl := a1 ++ [signedLiteral 1 lower]
-  let a3 : List Befehl := a2 ++ [Befehl.vergleichen .le 1]
-  let a4 : List Befehl := a3 ++ [Befehl.springeWenn 1 false 5]
-  let a5 : List Befehl := a4 ++ [signedLiteral 1 upper]
-  let a6 : List Befehl := a5 ++ [Befehl.vergleichen .lt 1]
-  let a7 : List Befehl := a6 ++ [Befehl.springeWenn 1 true 2]
-  let a8 : List Befehl := a7 ++ [Befehl.springe (failureLength + 1)]
-  have h1 : szGut a1 := by dsimp only [a1]; exact szgLesen
-  have h2 : szGut a2 := by dsimp only [a2]; exact szgAppend h1 (szgSigned lower)
-  have h3 : szGut a3 := by dsimp only [a3]; exact szgAppend h2 (szgVergleichen .le)
-  have h4 : szGut a4 := by
-    dsimp only [a4]
-    apply szgKontext h3 (by dsimp only [a3, a2, a1]; simp only [List.length_append,
-      List.length_cons, List.length_nil, Nat.add_zero]; omega) szgNil
-    · intro t ht
-      simp only [schnittSprungZiele, List.mem_singleton] at ht
-      subst t
-      dsimp only [a3, a2, a1]
-      simp only [List.length_append, List.length_cons, List.length_nil,
-        Nat.add_zero]
-      omega
-    · simp only [schnittRueckDistanz]
-  have h5 : szGut a5 := by dsimp only [a5]; exact szgAppend h4 (szgSigned upper)
-  have h6 : szGut a6 := by dsimp only [a6]; exact szgAppend h5 (szgVergleichen .lt)
-  have h7 : szGut a7 := by
-    dsimp only [a7]
-    apply szgKontext h6 (by dsimp only [a6, a5, a4, a3, a2, a1]; simp only
-      [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]; omega) szgNil
-    · intro t ht
-      simp only [schnittSprungZiele, List.mem_singleton] at ht
-      subst t
-      dsimp only [a6, a5, a4, a3, a2, a1]
-      simp only [List.length_append, List.length_cons, List.length_nil,
-        Nat.add_zero]
-      omega
-    · simp only [schnittRueckDistanz]
-  have h8 : szGut a8 := by
-    dsimp only [a8]
-    apply szgKontext h7 (by dsimp only [a7, a6, a5, a4, a3, a2, a1]; simp only
-      [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]; omega) szgNil
-    · intro t ht
-      simp only [schnittSprungZiele, List.mem_singleton] at ht
-      subst t
-      dsimp only [a7, a6, a5, a4, a3, a2, a1]
-      simp only [List.length_append, List.length_cons, List.length_nil,
-        Nat.add_zero]
-      omega
-    · simp only [schnittRueckDistanz]
-  simpa only [a8, a7, a6, a5, a4, a3, a2, a1, narrowTest] using h8
-
-private theorem szgNarrow (source lower upper failure) :
+private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
+    (source : Local scope (.int lo hi)) (lower upper : Int)
+    (failure : NarrowFailure result scope) :
     szGut (narrowCode source lower upper failure).code := by
-  dsimp only [narrowCode]
-  let fb := (narrowFailureCode failure).code
-  have ht : szGut (narrowTest source lower upper fb.length) := szgNarrowTest _ _ _ _
-  have htf : szGut ((narrowTest source lower upper fb.length) ++ fb) :=
-    szgAppend ht (szgNarrowFailure failure)
-  simpa only [Fragment.anhaengen, Fragment.einzel] using
-    szgAppend htf (szgOhneZiel (Befehl.bindeWert 2 _ false)
-      (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  let fb : List Befehl := (narrowFailureCode failure).code
+  let bind : Befehl := Befehl.bindeWert 2 (narrowBinding source lower upper).type false
+  let test : List Befehl := narrowTest source.index lower upper fb.length
+  have hfb : szGut fb := by dsimp only [fb]; exact szgNarrowFailure failure
+  have hbind : szGut [bind] := by
+    dsimp only [bind]
+    apply szgOhneZiel
+    simp only [schnittSprungZiele, List.not_mem_nil]
+  have hrest : szGut (fb ++ [bind]) := szgAppend hfb hbind
+  have hlenTest : test.length = 8 := by dsimp only [test, narrowTest]; simp
+  have hfull : szGut (test ++ (fb ++ [bind])) := by
+    constructor
+    · intro i b lookup
+      by_cases hlt : i < test.length
+      · rw [hlenTest] at hlt
+        interval_cases i <;>
+          simp only [test, narrowTest, List.getElem?_cons_zero, List.getElem?_cons_succ,
+            Option.some.injEq] at lookup ⊢ <;>
+          subst b <;>
+          simp only [schnittSprungZiele, List.mem_singleton, schnittRueckDistanz] <;>
+          dsimp only [test, narrowTest] at * <;>
+          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] <;>
+          omega
+      · have j := i - test.length
+        have inRest : (fb ++ [bind])[j]? = some b := by
+          rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
+          simpa only [j] using lookup
+        obtain ⟨bound, back⟩ := (hrest.1 j b inRest)
+        refine ⟨?_, back⟩
+        intro t ht
+        have le := bound t ht
+        simp only [List.length_append]
+        omega
+    · intro i b lookup t ht
+      by_cases hlt : i < test.length
+      · rw [hlenTest] at hlt
+        interval_cases i <;>
+          simp only [test, narrowTest, List.getElem?_cons_zero, List.getElem?_cons_succ,
+            Option.some.injEq] at lookup ⊢ <;>
+          subst b <;>
+          simp only [schnittSprungZiele, List.mem_singleton] at ht <;>
+          subst t <;>
+          dsimp only [test, narrowTest] at * <;>
+          simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] <;>
+          omega
+      · have j := i - test.length
+        have inRest : (fb ++ [bind])[j]? = some b := by
+          rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
+          simpa only [j] using lookup
+        have hback := (hrest.1 j b inRest).2
+        have iEq : i = test.length + j := by omega
+        have ht' : t ∈ schnittSprungZiele b (test.length + j) := iEq ▸ ht
+        have hge : test.length ≤ t :=
+          schnittSprungZiele_ge (schnittRueckDistanz_add hback test.length) ht'
+        omega
+  simpa only [narrowCode, Fragment.anhaengen, Fragment.einzel, test, fb, bind] using hfull
 
 private theorem szgRelease (channel source : Nat) (secret : Bool) (projection : ReleaseProjektion) :
     szGut (releaseFragment channel source secret projection).code := by
