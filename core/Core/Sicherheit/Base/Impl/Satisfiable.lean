@@ -92,20 +92,16 @@ private theorem step_c3 : BaseStep c3 c4 := by
 private theorem step_c4 : BaseStep c4 c5 := by
   rfl
 
-/-- There is a checked core run of at least five steps, on a unit whose function also carries a
-    call and a measured loop (reused from the base-calculus satisfiability witness). -/
+/-- There is a checked core run of five steps, on a unit whose function also carries a call and a
+    measured loop (reused from the base-calculus satisfiability witness). -/
 theorem baseImplCore_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true ∧
-      ∃ run : List BaseConfig, run.length ≥ 5 ∧
-        (∀ pair ∈ run.zip run.tail, BaseStep pair.1 pair.2) := by
+      ∃ c1 c2 c3 c4 c5 : BaseConfig,
+        BaseStep witnessStart c1 ∧ BaseStep c1 c2 ∧ BaseStep c2 c3 ∧
+        BaseStep c3 c4 ∧ BaseStep c4 c5 := by
   obtain ⟨unit, fn, inUnit, call, measure, memory⟩ := BaseUnit_nonempty
-  refine ⟨unit, fn, inUnit, call, measure, witnessRun, ?_, ?_⟩
-  · decide
-  · intro pair membership
-    simp only [witnessRun, List.mem_zip, List.mem_tail] at membership
-    obtain ⟨n, bound, nth, successor⟩ := membership
-    interval_cases n <;>
-      first | exact step_c0 | exact step_c1 | exact step_c2 | exact step_c3 | exact step_c4
+  exact ⟨unit, fn, inUnit, call, measure, c1, c2, c3, c4, c5,
+    step_c0, step_c1, step_c2, step_c3, step_c4⟩
 
 end Gabbro.Core.Base.Impl
