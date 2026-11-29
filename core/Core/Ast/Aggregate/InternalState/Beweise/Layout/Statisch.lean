@@ -35,13 +35,14 @@ def AlignedSchritt (p : Fragment) (pc0 entry exit : Nat) : Prop :=
     r.pc = pc0 + i → r.stopp = none →
     (i = 0 → r.lokale.length = entry) →
     (∀ S, p.quellScopeAt i = some S → r.lokale.length = S.length) →
-    let r' := b.auswerten r live in
-    (r'.stopp = none →
-       HeightOK p pc0 r' ∧
-       (∀ j, r'.pc = pc0 + j → p.code.length ≤ j → j = p.code.length) ∧
-       (r'.pc = pc0 + p.code.length → r'.lokale.length = exit)) ∧
-    ContOK p pc0 exit r' ∧
-    (∀ k ∈ r'.fortsetzungen, ∀ j, k.pc = pc0 + j → p.code.length ≤ j → j = p.code.length)
+    ((b.auswerten r live).stopp = none →
+       HeightOK p pc0 (b.auswerten r live) ∧
+       (∀ j, (b.auswerten r live).pc = pc0 + j → p.code.length ≤ j → j = p.code.length) ∧
+       ((b.auswerten r live).pc = pc0 + p.code.length →
+          (b.auswerten r live).lokale.length = exit)) ∧
+    ContOK p pc0 exit (b.auswerten r live) ∧
+    (∀ k ∈ (b.auswerten r live).fortsetzungen, ∀ j, k.pc = pc0 + j →
+       p.code.length ≤ j → j = p.code.length)
 
 /-- Every instruction position of a wrapped fragment carries a scope. -/
 def ScopesComplete (p : Fragment) : Prop :=
@@ -58,12 +59,16 @@ def Aligned (p : Fragment) (pc0 entry exit : Nat) : Prop :=
 
 theorem scopesComplete_anhaengen {a b : Fragment}
     (ha : ScopesComplete a) (hb : ScopesComplete b)
-    (haBounded : ScopesBounded a) (hbEmpty : b.code.length ≠ 0) :
+    (haBounded : ScopesBounded a) (hbBounded : ScopesBounded b)
+    (haEmpty : a.code.length ≠ 0) (hbEmpty : b.code.length ≠ 0) :
     ScopesComplete (a.anhaengen b) := by
   intro i hi
   simp only [Fragment.anhaengen, List.length_append] at hi
   by_cases left : i < a.code.length
-  · exact ha i left
+  · obtain ⟨S, found⟩ := ha i left
+    refine ⟨S, ?_⟩
+    rw [quellScopeAt_anhaengen_links hbBounded left]
+    exact found
   · obtain ⟨S, found⟩ := hb (i - a.code.length) (by omega)
     refine ⟨S, ?_⟩
     have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt (i - a.code.length) := by
@@ -74,8 +79,8 @@ theorem scopesComplete_anhaengen {a b : Fragment}
     exact found
 
 theorem scopeEntry_anhaengen {a b : Fragment} {entry : Nat}
-    (ha : ScopeEntry a entry) (haBounded : ScopesBounded a)
-    (hbBounded : ScopesBounded b) (haEmpty : a.code.length ≠ 0) :
+    (ha : ScopeEntry a entry) (hbBounded : ScopesBounded b)
+    (haEmpty : a.code.length ≠ 0) :
     ScopeEntry (a.anhaengen b) entry := by
   intro S found
   have eqs : (a.anhaengen b).quellScopeAt 0 = a.quellScopeAt 0 :=
@@ -93,7 +98,6 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
     (haEmpty : a.code.length ≠ 0) (hbEmpty : b.code.length ≠ 0) :
     AlignedSchritt (a.anhaengen b) pc0 entry exit := by
   intro i cmd hcode r live hpc hstop hentry hheight
-  dsimp only
   have hlen : (a.anhaengen b).code.length = a.code.length + b.code.length := by
     simp only [Fragment.anhaengen, List.length_append]
   by_cases left : i < a.code.length
@@ -105,8 +109,7 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         quellScopeAt_anhaengen_links hbBounded left
       exact hheight S (by rw [eqs]; exact found)
     have step := ha i cmd lookup r live hpc hstop hentry haHeight
-    dsimp only at step
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · intro noStop j hj
       by_cases ja : j < a.code.length
       · have reached := (step.1 noStop).1 j hj ja
@@ -129,23 +132,12 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
               b.quellScopeAt 0 := by
             rw [show a.code.length = a.code.length + 0 by omega]
             exact quellScopeAt_anhaengen_rechts haBounded (by omega)
-          have both : b.quellScopeAt 0 = some S ∧ b.quellScopeAt 0 = some S0 := by
-            rw [← eqs] at found
-            exact ⟨found, found0⟩
-          have sameS : S = S0 := Option.some.inj (both.1.symm.trans both.2)
+          have foundB : b.quellScopeAt 0 = some S := by rw [← eqs]; exact found
+          have sameS : S = S0 := Option.some.inj (foundB.symm.trans found0)
           subst S
           have hS := bEntry S0 found0
           omega
         · simpa only using atExit
-    · intro noStop j hj
-      have noOver := (step.1 noStop).2.1 j hj
-      by_cases ja : j < a.code.length
-      · omega
-      · have : j = a.code.length := by omega
-        subst j
-        omega
-    · intro noStop heq
-      exact (step.1 noStop).2.2 (by omega)
     · intro k hk
       refine ⟨?_, ?_, ?_⟩
       · intro j hj
@@ -153,8 +145,10 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         constructor
         · intro S found
           have eqs : (a.anhaengen b).quellScopeAt j = a.quellScopeAt j := by
-            rw [show j = (j - (pc0 - pc0)) by omega]
-            exact quellScopeAt_anhaengen_links hbBounded (by omega)
+            have : j < a.code.length := by
+              have noOver := step.2.2 k hk j hj
+              omega
+            exact quellScopeAt_anhaengen_links hbBounded this
           exact cont.1 S (by rw [eqs]; exact found)
         · intro jeq
           have : j ≠ (a.anhaengen b).code.length := by rw [hlen]; omega
@@ -165,13 +159,15 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         · omega
         · have : j = a.code.length := by omega
           subst j
+          rw [hlen]
           omega
       · intro jeq
         have cont := step.2.1 k hk a.code.length (by omega)
         exact cont.2 (by omega)
   · have rel : a.code.length ≤ i := by omega
     let i' := i - a.code.length
-    have hi' : i' < b.code.length := by simp only [hlen] at hcode; omega
+    have hlen' : (a.anhaengen b).code.length = a.code.length + b.code.length := hlen
+    have hi' : i' < b.code.length := by omega
     have lookup : b.code[i']? = some cmd := by
       simpa only [Fragment.anhaengen, List.getElem?_append_right rel] using hcode
     have hEntry : (i' = 0 → r.lokale.length = mid) := by
@@ -180,14 +176,9 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt 0 := by
         rw [show i = a.code.length + 0 by omega]
         exact quellScopeAt_anhaengen_rechts haBounded (by omega)
-      have found : b.quellScopeAt 0 = some S0 := by
-        have hcombined : (a.anhaengen b).quellScopeAt i = some S0 := by
-          rw [eqs]
-          exact found0
-        exact hheight S0 hcombined |>.symm ▸ found0
-      have hS := bEntry S0 found
-      rw [hS]
-      exact hheight S0 (by rw [eqs]; exact found)
+      have hl : r.lokale.length = S0.length := hheight S0 (by rw [eqs]; exact found0)
+      have hS := bEntry S0 found0
+      omega
     have hbHeight : ∀ S, b.quellScopeAt i' = some S → r.lokale.length = S.length := by
       intro S found
       have eqs : (a.anhaengen b).quellScopeAt i = b.quellScopeAt i' := by
@@ -195,13 +186,11 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         exact quellScopeAt_anhaengen_rechts haBounded hi'
       exact hheight S (by rw [eqs]; exact found)
     have step := hb i' cmd lookup r live (by omega) hstop hEntry hbHeight
-    dsimp only at step
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · intro noStop j hj
       have j' : Nat := j - a.code.length
       have hbRel : (cmd.auswerten r live).pc = (pc0 + a.code.length) + j' := by omega
       have reached := (step.1 noStop).1 j' hbRel (by omega)
-      have noOver := (step.1 noStop).2.1 j' hbRel
       constructor
       · intro S found
         have eqs : (a.anhaengen b).quellScopeAt j = b.quellScopeAt j' := by
@@ -214,15 +203,6 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
         have : j' = b.code.length := by omega
         rw [this] at exitEq
         exact exitEq
-    · intro noStop j hj
-      have j' : Nat := j - a.code.length
-      have hbRel : (cmd.auswerten r live).pc = (pc0 + a.code.length) + j' := by omega
-      have noOver := (step.1 noStop).2.1 j' hbRel
-      rw [hlen]
-      omega
-    · intro noStop heq
-      have hbRel : (cmd.auswerten r live).pc = (pc0 + a.code.length) + b.code.length := by omega
-      exact (step.1 noStop).2.2 hbRel
     · intro k hk
       refine ⟨?_, ?_, ?_⟩
       · intro j hj
