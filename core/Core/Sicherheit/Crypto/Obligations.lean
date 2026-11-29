@@ -7,7 +7,7 @@ public import Core.Waechter.Registry
 
 namespace Gabbro.Core.Crypto
 
-open Gabbro.Core.Ref
+open Gabbro.Core.Ref Gabbro.Core.Waechter
 
 /-- The main statement: when the checker accepts a use, the steps its meaning produces satisfy the
     reference property `cryptoHygienicAt` at every step. The reference files are not changed. -/
