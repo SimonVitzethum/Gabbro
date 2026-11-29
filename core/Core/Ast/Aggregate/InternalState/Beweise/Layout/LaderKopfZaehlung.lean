@@ -199,7 +199,6 @@ private theorem laderkopf_zaehle_mitPrefix :
         rw [prefCode] at result
         simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using result
 termination_by body
-end
 
 /-- The header's globals operand is the extension count of the executed prefix
     of the whole elaborated unit. -/
