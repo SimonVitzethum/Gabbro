@@ -23,6 +23,7 @@ theorem setzeMass_imRumpf {u : Ast.Unit} {r next : Rahmen} {slot : Nat} {name : 
     (active : (r.setzeMass slot).Aktiv) (nextEq : next = r.setzeMass slot) :
     ∃ kern m, kern.mass = some m ∧ next.mass.isSome ∧
       next.funktion = some name ∧ MassImRumpf u m next.pc := by
+  have pureRahmen (frame : Rahmen) : (pure frame : Id Rahmen) = frame := rfl
   obtain ⟨codeName, codeKern, m, found, declared, body⟩ :=
     pruefeMass_nachfolger_imRumpf (u := u) head nodup
   obtain ⟨stackEq, pcEq, funEq, countEq⟩ :=
