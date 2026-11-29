@@ -117,8 +117,11 @@ theorem funktionEintritt_zeile_ist_tabelle
       cases hbody : schaetzeBracedBlock oracle kern.koerper.2.2 with
       | none => simp only [hbody, Option.map_none, reduceCtorEq] at mappedCost
       | some bodyCost =>
+          have hc : some cost =
+              some (kern.prologKosten + bodyCost + befehlKosten .rueckVoid) := by
+            simpa only [hbody] using mappedCost.symm
           have costEq : cost = kern.prologKosten + bodyCost + befehlKosten .rueckVoid :=
-            (Option.some.inj (by simpa only [hbody] using mappedCost.symm)).symm
+            Option.some.inj hc
           let returnRow : KostenRestZeile := ⟨1, []⟩
           let prolog := (measurePrologue (some m)).code.length
           have positive : 0 < prolog := by simpa only [prolog] using prolog_pos m
@@ -126,7 +129,6 @@ theorem funktionEintritt_zeile_ist_tabelle
           obtain ⟨profileCost, profileEstimate, profile2⟩ := Option.bind_eq_some_iff.mp profile
           obtain ⟨bodyRows, hrows, rowsEq⟩ := Option.bind_eq_some_iff.mp profile2
           cases rowsEq
-          subst rows
           have costBody : profileCost = bodyCost :=
             Option.some.inj (profileEstimate.symm.trans (by simpa only [oracle] using hbody))
           subst profileCost
