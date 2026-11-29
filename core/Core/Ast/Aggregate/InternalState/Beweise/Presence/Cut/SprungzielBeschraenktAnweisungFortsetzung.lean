@@ -360,9 +360,9 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
         (by simpa only [full, List.append_assoc] using hp)
         (by simpa only [full, List.append_assoc] using hft)
         (by simpa only [full, List.append_assoc] using hc)
-      simp only [List.cons_append, List.nil_append] at hres
-      simpa only [full, p, ft, fa, endpoints, bodyCode, back, List.append_assoc,
-        List.cons_append, List.nil_append] using hres
+      simp only [full, p, ft, fa, endpoints, bodyCode, back, List.append_assoc,
+        List.cons_append, List.nil_append] at hres ⊢
+      exact hres
   | .tupleBind _ _ _ value => by
       simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       exact szgAppend (szgExpr 0 value)
