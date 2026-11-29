@@ -103,87 +103,108 @@ private theorem transfer_rueckVoid (β : Beschriftung) (r : Rahmen) (live : Nat 
   simpa only [Befehl.auswerten] using
     (quellFortsetzungRueckkehr_kommutiert β r none h.1)
 
-private theorem finde_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier) :
-    Funktion.finde (r.maskiereFortsetzungen β).funktionen name = Funktion.finde r.funktionen name := rfl
+private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
+    (hfields : { r₁ with fortsetzungen := [] } = { r₂ with fortsetzungen := [] })
+    (hstack : r₁.fortsetzungen.map (quellFortsetzungSicht β) =
+      r₂.fortsetzungen.map (quellFortsetzungSicht β))
+    (name : Identifier) (args : List (Ty .value)) (bind : Option (Ty .value)) :
+    (r₁.ruf name args bind).maskiereFortsetzungen β =
+      (r₂.ruf name args bind).maskiereFortsetzungen β := by
+  have hpc : r₁.pc = r₂.pc := congrArg Rahmen.pc hfields
+  have htemp : r₁.temp = r₂.temp := congrArg Rahmen.temp hfields
+  have hlok : r₁.lokale = r₂.lokale := congrArg Rahmen.lokale hfields
+  have hret : r₁.rueckgabe = r₂.rueckgabe := congrArg Rahmen.rueckgabe hfields
+  have hstopp : r₁.stopp = r₂.stopp := congrArg Rahmen.stopp hfields
+  have hzaehler : r₁.zaehler = r₂.zaehler := congrArg Rahmen.zaehler hfields
+  have hob : r₁.obergrenzen = r₂.obergrenzen := congrArg Rahmen.obergrenzen hfields
+  have hglob : r₁.globale = r₂.globale := congrArg Rahmen.globale hfields
+  have hfuns : r₁.funktionen = r₂.funktionen := congrArg Rahmen.funktionen hfields
+  have hfunktion : r₁.funktion = r₂.funktion := congrArg Rahmen.funktion hfields
+  have hmass : r₁.mass = r₂.mass := congrArg Rahmen.mass hfields
+  have harr : r₁.arrivalRegions = r₂.arrivalRegions := congrArg Rahmen.arrivalRegions hfields
+  have hplat : r₁.platform = r₂.platform := congrArg Rahmen.platform hfields
+  have henv : r₁.environment = r₂.environment := congrArg Rahmen.environment hfields
+  have haus : r₁.ausgaben = r₂.ausgaben := congrArg Rahmen.ausgaben hfields
+  have hanyStack :
+      r₁.fortsetzungen.any (fun k => (k.funktion.map Subtype.val) == some name.val) =
+        r₂.fortsetzungen.any (fun k => (k.funktion.map Subtype.val) == some name.val) := by
+    rw [← anyFortsetzung_maskiert β r₁.fortsetzungen name,
+      ← anyFortsetzung_maskiert β r₂.fortsetzungen name, hstack]
+  unfold Rahmen.ruf
+  simp only [← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns,
+    ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
+  cases hfind : Funktion.finde r₁.funktionen name with
+  | none =>
+      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+        Rahmen.maskiereFortsetzungen, hstack]
+  | some callee =>
+      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+      cases hargs : r₁.rufArgumente 0 args callee.parameter with
+      | none =>
+          simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+            Rahmen.maskiereFortsetzungen, hstack]
+      | some _callArgs =>
+          cases hbind : bind with
+          | none =>
+              simp only [hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
+              have hany :
+                  ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
+                      r₁.funktion, r₁.mass, none⟩ : Fortsetzung) :: r₁.fortsetzungen).any
+                      (fun k => (k.funktion.map Subtype.val) == some name.val) =
+                    ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
+                      r₁.funktion, r₁.mass, none⟩ : Fortsetzung) :: r₂.fortsetzungen).any
+                      (fun k => (k.funktion.map Subtype.val) == some name.val) := by
+                simp only [List.any_cons, hanyStack]
+              rw [← hany]
+              by_cases habstieg :
+                ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
+                    r₁.funktion, r₁.mass, none⟩ : Fortsetzung) :: r₁.fortsetzungen).any
+                    (fun k => (k.funktion.map Subtype.val) == some name.val) &&
+                  !callee.misstAbstieg
+              · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
+                simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+              · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
+                simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+          | some target =>
+              cases hres : callee.result with
+              | none =>
+                  simp only [hres, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
+                    Rahmen.maskiereFortsetzungen, hstack]
+              | some source =>
+                  by_cases hfit : !tyFits source target
+                  · simp only [hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
+                      eq_self_iff_true, Rahmen.maskiereFortsetzungen, hstack]
+                  · simp only [hfit, Id.run, pure, if_true, if_false, Bool.false_eq_true,
+                      eq_self_iff_true]
+                    have hany :
+                        ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
+                            r₁.funktion, r₁.mass, some target⟩ : Fortsetzung) ::
+                            r₁.fortsetzungen).any
+                            (fun k => (k.funktion.map Subtype.val) == some name.val) =
+                          ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
+                            r₁.funktion, r₁.mass, some target⟩ : Fortsetzung) ::
+                            r₂.fortsetzungen).any
+                            (fun k => (k.funktion.map Subtype.val) == some name.val) := by
+                      simp only [List.any_cons, hanyStack]
+                    rw [← hany]
+                    by_cases habstieg :
+                      ((⟨r₁.pc + 1, r₁.temp, r₁.lokale, r₁.zaehler, r₁.obergrenzen,
+                          r₁.funktion, r₁.mass, some target⟩ : Fortsetzung) ::
+                          r₁.fortsetzungen).any
+                          (fun k => (k.funktion.map Subtype.val) == some name.val) &&
+                        !callee.misstAbstieg
+                    · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
+                      simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
+                    · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
+                      simp only [Rahmen.maskiereFortsetzungen, hstack, List.map_cons]
 
 private theorem ruf_maskiert (β : Beschriftung) (r : Rahmen) (name : Identifier)
     (args : List (Ty .value)) (bind : Option (Ty .value)) :
     ((r.maskiereFortsetzungen β).ruf name args bind).maskiereFortsetzungen β =
       (r.ruf name args bind).maskiereFortsetzungen β := by
-  unfold Rahmen.ruf
-  have hArgs : ∀ slot sources targets,
-      (r.maskiereFortsetzungen β).rufArgumente slot sources targets =
-        r.rufArgumente slot sources targets :=
-    rufArgumente_gleich _ _ (fun _ => rfl)
-  rw [hArgs]
-  rw [finde_maskiert β r name]
-  cases hfind : Funktion.finde r.funktionen name with
-  | none =>
-      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
-      simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
-  | some callee =>
-      simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
-      cases hargs : r.rufArgumente 0 args callee.parameter with
-      | none =>
-          simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
-          simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
-      | some _callArgs =>
-          cases hbind : bind with
-          | none =>
-              simp only [hargs, hbind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
-              have hany :
-                  ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion, r.mass,
-                      none⟩ : Fortsetzung) :: r.fortsetzungen.map (quellFortsetzungSicht β)).any
-                      (fun k => (k.funktion.map Subtype.val) == some name.val) =
-                    ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion, r.mass,
-                      none⟩ : Fortsetzung) :: r.fortsetzungen).any
-                      (fun k => (k.funktion.map Subtype.val) == some name.val) := by
-                simp only [List.any_cons, anyFortsetzung_maskiert, qfsFunktion]
-              rw [hany]
-              by_cases habstieg :
-                ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion, r.mass,
-                    none⟩ : Fortsetzung) :: r.fortsetzungen).any
-                    (fun k => (k.funktion.map Subtype.val) == some name.val) &&
-                  !callee.misstAbstieg
-              · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
-                simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent,
-                  List.map_cons]
-              · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                simp only [Rahmen.maskiereFortsetzungen, maskiereStack_idempotent, List.map_cons]
-          | some target =>
-              cases hres : callee.result with
-              | none =>
-                  simp only [hargs, hbind, hres, Id.run, pure, if_true, Bool.false_eq_true,
-                    eq_self_iff_true]
-                  simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
-              | some source =>
-                  by_cases hfit : !tyFits source target
-                  · simp only [hargs, hbind, hres, hfit, Id.run, pure, if_true, if_false,
-                      Bool.false_eq_true, eq_self_iff_true]
-                    simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen, maskiereStack_idempotent]
-                  · simp only [hargs, hbind, hres, hfit, Id.run, pure, if_true, if_false,
-                      Bool.false_eq_true, eq_self_iff_true]
-                    have hany :
-                        ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion,
-                            r.mass, some target⟩ : Fortsetzung) ::
-                            r.fortsetzungen.map (quellFortsetzungSicht β)).any
-                            (fun k => (k.funktion.map Subtype.val) == some name.val) =
-                          ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion,
-                            r.mass, some target⟩ : Fortsetzung) :: r.fortsetzungen).any
-                            (fun k => (k.funktion.map Subtype.val) == some name.val) := by
-                      simp only [List.any_cons, anyFortsetzung_maskiert, qfsFunktion]
-                    rw [hany]
-                    by_cases habstieg :
-                      ((⟨r.pc + 1, r.temp, r.lokale, r.zaehler, r.obergrenzen, r.funktion,
-                          r.mass, some target⟩ : Fortsetzung) :: r.fortsetzungen).any
-                          (fun k => (k.funktion.map Subtype.val) == some name.val) &&
-                        !callee.misstAbstieg
-                    · simp only [habstieg, if_true, Bool.false_eq_true, eq_self_iff_true]
-                      simp only [Rahmen.halt, Rahmen.maskiereFortsetzungen,
-                        maskiereStack_idempotent, List.map_cons]
-                    · simp only [habstieg, if_false, Bool.false_eq_true, eq_self_iff_true]
-                      simp only [Rahmen.maskiereFortsetzungen, maskiereStack_idempotent,
-                        List.map_cons]
+  apply ruf_maskiert_gleich β (r.maskiereFortsetzungen β) r
+  · rfl
+  · exact maskiereStack_idempotent β r.fortsetzungen
 
 private theorem transfer_rufe (β : Beschriftung) (r : Rahmen) (live : Nat → Bool)
     (_h : QuellFortsetzungRahmen β r) (name : Identifier) (args : List (Ty .value))
