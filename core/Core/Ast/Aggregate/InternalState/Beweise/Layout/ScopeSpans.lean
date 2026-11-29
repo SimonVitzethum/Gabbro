@@ -130,9 +130,12 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
       rfl
   | none =>
       simp only [found, Option.none_or]
+      have h0 : decide (0 ≤ i) = true := decide_eq_true_eq.mpr (Nat.zero_le i)
+      have h1 : decide (i < p.code.length) = true := decide_eq_true_eq.mpr hi
       have cover : decide (0 ≤ i) && decide (i < p.code.length) = true := by
-        simp only [Nat.zero_le, true_and, decide_true, decide_eq_true_eq, hi]
-      simp only [List.find?_cons, List.find?_nil, cover, if_true, Option.map_some]
+        rw [h0, h1]
+      simp only [List.find?_cons, List.find?_nil, cover, if_true, Option.map_some,
+        Option.none_or]
 
 /-- A position of a fragment with no inner scope takes the enclosing scope. -/
 theorem quellScopeAt_mitScope_of_none {p : Fragment} {scope : Scope} {i : Nat}
