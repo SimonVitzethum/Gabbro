@@ -114,7 +114,7 @@ theorem ppoVonTso {a b f : E} (hf : W.fence f = .tso) (p₁ : G.po a f) (p₂ : 
   have hm : mem G W b := Or.inl hb
   have h4 : ppo4 G W a b := by
     simp only [ppo4]
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hz, Or.inr ⟨ha, hm⟩⟩)))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨hz, Or.inr ⟨ha, hm⟩⟩))))))))
   simp only [ppo]
   exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
 
