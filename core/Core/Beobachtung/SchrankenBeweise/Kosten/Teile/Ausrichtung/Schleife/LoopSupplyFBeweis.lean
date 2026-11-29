@@ -4,6 +4,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleif
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.LoopSupplyF
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
 
+set_option maxHeartbeats 400000
+
 @[expose] public section
 
 namespace Gabbro.Core.Beobachtung
@@ -208,7 +210,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
         (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, List.append_assoc,
-        List.map_append, Function.comp_apply, Nat.add_assoc] using total
+        List.map_append, List.map_cons, List.map_nil, Function.comp_apply, Nat.add_assoc] using total
 
   | .ite condition yes no => by
       simp only [stmtRestProfil] at profile
