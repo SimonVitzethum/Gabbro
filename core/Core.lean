@@ -46,6 +46,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestprofilePositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestortPositiv
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RueckkehrBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEinrichtung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.MassEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestlinearProfil
