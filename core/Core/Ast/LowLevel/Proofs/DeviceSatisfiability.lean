@@ -69,7 +69,7 @@ theorem registerReadElse_erfuellbar :
 /-- A declared consume register has one issued question and one answered reply at the same
     device step: neither the issue nor the answer adds a second access. -/
 def ConsumeErfuellbarAussage : Prop :=
-  Plattform.x86_64.virtio.register 0x60 = some (⟨0x60, 4, true, false, true⟩ : Register) ∧
+  Plattform.x86_64.virtio.register 0x60 = some (⟨0x60, 4, true, false, true, none⟩ : Register) ∧
   ∃ (before middle : State) (plan : Plan) (answer : AntwortEreignis) (replyPlan : Plan)
     (after : State),
     Rule selectedDevice (.consume 0x60) .ready none owner before plan middle ∧
