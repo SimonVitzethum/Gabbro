@@ -205,9 +205,9 @@ theorem dmaAddr_erfuellbar : DmaAddrErfuellbarAussage := by
   · refine ⟨?_, rfl⟩
     simpa only [dmaExampleLoans] using dmaExampleValid
 
-def DmaAussage : Prop := DmaAtAussage ∧ DmaAddrWriteAussage ∧ DmaAddrErfuellbarAussage
+def DmaValueAussage : Prop := DmaAtAussage ∧ DmaAddrWriteAussage ∧ DmaAddrErfuellbarAussage
 
-theorem dma_aussage : DmaAussage :=
+theorem dmaValue_aussage : DmaValueAussage :=
   ⟨dmaAt_aussage, dmaAddr_write_only_dma, dmaAddr_erfuellbar⟩
 
 end Gabbro.Core.Ast.LowLevel.Device

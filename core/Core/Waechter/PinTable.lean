@@ -314,6 +314,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAtAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrWriteAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrErfuellbarAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.Device.DmaAussage, 0)]
+  (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 0)]
 
 end Gabbro.Core.Waechter
