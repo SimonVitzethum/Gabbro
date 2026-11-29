@@ -106,6 +106,24 @@ theorem stmtRufeSauber {result before after} (tree : Stmt result before after)
     ?letOption ?retOption ?letRegion ?forever ?access ?emit ?release ?narrowElse
     ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard
     before after tree clean
+  case armsNullary =>
+    intros
+    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+      Fragment.mitScope_code]
+    repeat' rw [RufeSauber.append_iff]
+    repeat' constructor
+    all_goals first
+      | solve_by_elim [optionPayloadsTail, optionPayloadsTailSome]
+      | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
+  case armsPayload =>
+    intros
+    simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
+      Fragment.mitScope_code]
+    repeat' rw [RufeSauber.append_iff]
+    repeat' constructor
+    all_goals first
+      | solve_by_elim [consSourceScope, optionPayloadsTail, optionPayloadsTailSome]
+      | exact rufeSauberSingleton _ (by intro n a bi h; cases h)
   all_goals
     intros
     try simp only [stmt, block, bracedBlock, releaseFragment, Fragment.mitScope_code,
