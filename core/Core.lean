@@ -110,6 +110,7 @@ public import Core.Speicher.Litmus.X86Tso.Aussagen
 public import Core.Sicherheit.Base.Syntax
 public import Core.Sicherheit.Base.Unit
 public import Core.Sicherheit.Base.Satisfiable
+public import Core.Sicherheit.Crypto.Proofs.Entries
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 
 public import Core.Katalog.Rows.RiscV.Katalog

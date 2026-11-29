@@ -401,7 +401,28 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRVerbotenAussage, 10252862534554758750),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
-  (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932)
+  (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932),
+  (`Gabbro.Core.Crypto.CryptoFormsHygienicAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoCheckerAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoDecisionAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoPurposeAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoAlgorithmAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoFlowAussage, 0),
+  (`Gabbro.Core.Crypto.MacEqualityRefusedAussage, 0),
+  (`Gabbro.Core.Crypto.OutsideAlgorithmRefusedAussage, 0),
+  (`Gabbro.Core.Crypto.PurposeMismatchRefusedAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoMeaningAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoSyntaxAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoOriginAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoTotalAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoPurityAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoRefinementAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoElseAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoSatisfiableAussage, 0),
+  (`Gabbro.Core.Crypto.CtEqCostAussage, 0),
+  (`Gabbro.Core.Crypto.CtEqDataAussage, 0),
+  (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 0),
+  (`Gabbro.Core.Crypto.cryptoSchema, 0)
 ]
 
 end Gabbro.Core.Waechter
