@@ -89,12 +89,12 @@ theorem globale_auswerten_laenge (b : Befehl) (r : Rahmen) (live : Nat → Bool)
 theorem globale_uebertrag_nicht_kleiner (b : Befehl) (r : Rahmen) (live : Nat → Bool) (v : Int) :
     r.globale.length ≤ (b.uebertrag r live v).globale.length := by
   cases b with
-  | zugriff z => rw [zugriff_uebertrag_globale]
-  | faden z => rw [faden_uebertrag_globale]
+  | zugriff z => simp only [Befehl.uebertrag, zugriff_uebertrag_globale]
+  | faden z => simp only [Befehl.uebertrag, faden_uebertrag_globale]
   | _ =>
-      rw [Befehl.uebertrag]
-      rw [globale_auswerten_laenge]
-      split <;> omega
+      all_goals
+        simp only [Befehl.uebertrag, globale_auswerten_laenge]
+        split <;> omega
 
 /-- The installed-function bound is a frame invariant: every installed function's
      constant prefix fits into the current global store. -/
@@ -115,15 +115,15 @@ private theorem funktionenPassen_mitFunktionen {r r' : Rahmen}
 
 theorem funktionenPassen_halt (r : Rahmen) (gut : FunktionenPassen r) (reason) :
     FunktionenPassen (r.halt reason) := by
-  exact funktionenPassen_mitFunktionen gut rfl (by simp only [Rahmen.halt])
+  exact funktionenPassen_mitFunktionen gut rfl (by simp only [Rahmen.halt]; exact le_rfl)
 
 theorem funktionenPassen_weiter (r : Rahmen) (gut : FunktionenPassen r) :
     FunktionenPassen r.weiter := by
-  exact funktionenPassen_mitFunktionen gut rfl (by simp only [Rahmen.weiter])
+  exact funktionenPassen_mitFunktionen gut rfl (by simp only [Rahmen.weiter]; exact le_rfl)
 
 theorem funktionenPassen_kind (r : Rahmen) (gut : FunktionenPassen r) (pc : Nat) :
     FunktionenPassen (r.kindRahmen pc) := by
-  exact funktionenPassen_mitFunktionen gut rfl (by simp only [Rahmen.kindRahmen])
+  exact funktionenPassen_mitFunktionen gut rfl (by simp only [Rahmen.kindRahmen]; exact le_rfl)
 
 theorem funktionenPassen_verbrauche (r : Rahmen) (gut : FunktionenPassen r)
     (dst q a) : FunktionenPassen (verbraucheSchreibe dst q r a) := by
@@ -145,24 +145,29 @@ theorem funktionenPassen_uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Boo
       | head => exact hg
       | tail _ mem => exact gut f mem
   | zugriff z =>
+      simp only [Befehl.uebertrag]
       exact funktionenPassen_mitFunktionen gut (layoutZugriff_funktionen z r v) (by
         rw [zugriff_uebertrag_globale])
   | faden z =>
+      simp only [Befehl.uebertrag]
       exact funktionenPassen_mitFunktionen gut (layoutFaden_funktionen z r v) (by
         rw [faden_uebertrag_globale])
   | rufe name args bind =>
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
       exact funktionenPassen_mitFunktionen gut (layoutRuf_funktionen r name args bind) (by
         rw [ruf_globale])
   | starte name =>
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
       exact funktionenPassen_mitFunktionen gut (layoutStarte_funktionen r name) (by
         rw [starte_globale])
   | _ =>
-      have hne : ∀ name ps res g skip m calls eff,
-          b ≠ Befehl.definiere name ps res g skip m calls eff := by
-        intro name ps res g skip m calls eff
-        cases b <;> simp only [reduceCtorEq]
-      exact funktionenPassen_mitFunktionen gut
-        (funktionen_auswerten_identisch b r live hne)
-        (by rw [globale_auswerten_laenge]; split <;> omega)
+      all_goals
+        simp only [Befehl.uebertrag]
+        apply funktionenPassen_mitFunktionen gut
+        · apply funktionen_auswerten_identisch
+          intro name ps res g skip m calls eff
+          simp only [reduceCtorEq]
+        · rw [globale_auswerten_laenge]
+          split <;> omega
 
 end Gabbro.Core.Ast.InternalState
