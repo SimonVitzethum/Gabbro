@@ -9,12 +9,6 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-private theorem keinLoop_setzePasszahl (src dist : Nat) :
-    KeinLoopbefehl [.setzePasszahl src dist] := by
-  apply KeinLoopbefehl.einzel
-  · decide
-  · intro a; cases a
-
 /-- A single setup instruction supplies the start side at its own address. -/
 private theorem supply_start_single {name : Option Identifier} {start src dist : Nat}
     {base : KostenRestZeile} {test cond body cleanup passes : Nat}
@@ -27,7 +21,16 @@ private theorem supply_start_single {name : Option Identifier} {start src dist :
       some (some ⟨name, successor⟩)) :
     LoopSupplyOrtBasis start [.setzePasszahl src dist]
       [some ⟨name, base.zahle (cond + schleifenTestRest cond body cleanup passes)⟩] suffix := by
-  refine ⟨LoopTestSupplyOrt.of_keinLoop rfl (keinLoop_setzePasszahl src dist), ?_⟩
+  refine ⟨?_, ?_⟩
+  · refine ⟨rfl, ?_⟩
+    intro i inst lookup iart place here
+    cases i with
+    | zero =>
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
+        subst inst
+        simp only [kostenTaktart] at iart
+        cases iart
+    | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
   refine ⟨rfl, ?_⟩
   intro i b lookup art place here
   cases i with
