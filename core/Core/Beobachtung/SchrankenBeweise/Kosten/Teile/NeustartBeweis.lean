@@ -73,7 +73,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
 
 private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before after)
     (table : KostenTabelle) (pc dispatch : Nat)
-    (allFinite : ∀ name kern,
+    (allFinite : ∀ (name : Identifier) (kern : FunktionsKern),
       ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
         kern.koerper.2.2 = some b) :
     ∃ rows, unitBodyRestProfil (some table) pc dispatch body = some rows := by
@@ -97,7 +97,7 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
     | d =>
         cases d <;> exact ⟨_, by simp only [declRestProfil]⟩
     obtain ⟨left, hleft⟩ := hfirst
-    obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch allFinite
+    obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch (fun name kern => allFinite name kern)
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
     simp only [hleft, hright, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
@@ -122,13 +122,14 @@ private theorem unitBodyRestProfil_first {before mid after} (first : Decl before
     let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
     dsimp only [unitBodyRestProfil, cont] at computed
     cases hfirst : declRestProfil (some table) pc cont first with
-    | none => simp only [hfirst, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+    | none => simp only [hfirst, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
     | some left =>
       cases hrest : unitBodyRestProfil (some table) (pc + left.length) dispatch rest with
-      | none => simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at computed
+      | none => simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at computed
       | some right =>
         simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
           Option.some.injEq] at computed
+        have rows_eq : rows = left ++ right := computed.symm
         subst rows
         match first with
         | .function name ordinary parameters result valid decreases fbody distinct returns effects =>
