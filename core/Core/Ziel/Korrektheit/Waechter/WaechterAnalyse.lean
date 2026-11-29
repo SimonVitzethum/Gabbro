@@ -45,7 +45,7 @@ inductive TextBeitrag where
   deriving DecidableEq, Repr
 
 /-- The temporary slot an access instruction binds the value read into, if any. -/
-def Zugriffsform.zielSlots : Zugriffsform → List Nat
+def Gabbro.Core.Ast.Semantik.Zugriffsform.zielSlots : Zugriffsform → List Nat
   | .lade ziel _ _ _ _ => [ziel]
   | .speichere .. => []
   | .tausche ziel _ _ _ _ _ => [ziel]
@@ -56,7 +56,7 @@ def Zugriffsform.zielSlots : Zugriffsform → List Nat
   | .zaun _ => []
 
 /-- The temporary slot a lifecycle instruction binds a number or outcome into, if any. -/
-def Fadenform.zielSlots : Fadenform → List Nat
+def Gabbro.Core.Ast.Semantik.Fadenform.zielSlots : Fadenform → List Nat
   | .starte ziel _ _ _ => [ziel]
   | .beende _ => []
   | .verbinde ziel _ _ => [ziel]
