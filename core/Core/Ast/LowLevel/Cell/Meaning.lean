@@ -265,7 +265,6 @@ def cellApply (tree : CellTree form) (s : CellState) : CellState :=
   | none => s
   | some value =>
       let out := cellOut tree
-      { s with values := (out, value) :: s.values.filter
-          (fun entry => entry.1.val != out.val) }
+      { s with values := (out, value) :: (s.values.filter fun entry => entry.1.val != out.val) }
 
 end Gabbro.Core.Ast.LowLevel
