@@ -150,8 +150,8 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                       have hrest' : frame.rufArgumente (slot + 1) sourcesTail
                           (paramTypes ps) = some argsTail := by
                         simpa only [paramTypes] using hrest
-                      have tailLocated := ih (slot := slot + 1) (sources := sourcesTail)
-                        (args := argsTail) hrest'
+                      have tailLocated : TypLageL (paramScope ps).reverse argsTail.reverse :=
+                        ih (slot + 1) sourcesTail argsTail hrest'
                       have tailLen : argsTail.length = (paramScope ps).length := by
                         rw [rufArgumente_laenge frame (slot + 1) sourcesTail (paramTypes ps)
                           argsTail hrest]
