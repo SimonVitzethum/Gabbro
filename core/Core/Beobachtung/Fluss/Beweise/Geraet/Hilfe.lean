@@ -99,6 +99,8 @@ theorem geraete_rule_form (locals : Umgebung scope) (d : Denotation k scope) :
       exact ⟨binding, .fallibleRead offset promise, .ready, none, rfl⟩
   | write binding offset value =>
       exact ⟨binding, .write offset (value.wert locals).wert.toNat, .ready, none, rfl⟩
+  | consume destination binding offset =>
+      exact ⟨binding, .consume offset, .ready, none, rfl⟩
   | transition decl =>
       exact ⟨decl.binding, .write decl.row.offset decl.data, decl.changes.prior,
         some decl.changes.after, rfl⟩
