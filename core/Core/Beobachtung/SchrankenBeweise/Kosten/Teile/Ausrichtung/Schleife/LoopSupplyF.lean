@@ -107,8 +107,7 @@ private theorem keinLoop_optionOperand (slot : Nat) (value : OptionInitializer s
   | present value _ => simpa only [optionOperand] using expr_keinLoop value slot
 
 private theorem keinLoop_optionInstruction (slot : Nat) (value : OptionInitializer scope count) :
-    KeinLoopbefehl (optionInstruction slot value).code := by
-  change KeinLoopbefehl [optionInstruction slot value]
+    KeinLoopbefehl [optionInstruction slot value] := by
   apply KeinLoopbefehl.einzel <;> simp only [optionInstruction, kostenTaktart] <;> decide
 
 private theorem keinLoop_accessCode (form : Access before after) :
