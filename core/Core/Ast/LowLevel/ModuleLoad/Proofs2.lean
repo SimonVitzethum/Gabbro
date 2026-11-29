@@ -51,12 +51,13 @@ theorem update_atomic_swap : UpdateAtomicSwapAussage := by
     cases hcond : s.canRetire id && image.formatOk region &&
         image.descriptor.val == declared.val && migrateOK
     · simp only [ModuleState.updateModule, hmodule, hcond, Bool.false_eq_true, reduceIte]
-      trivial
     · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
       simp only [Bool.and_eq_true] at hcond
-      refine ⟨rfl, hcond.2, ?_, ?_, rfl, rfl, ?_⟩
+      refine ⟨by trivial, hcond.2, ?_, ?_, ?_, by trivial, ?_⟩
       · exact ⟨_, List.mem_append.mpr (Or.inr (List.mem_singleton_self _)),
           rfl, rfl⟩
+      · simp only [ModuleImage.newHandles]
+        exact handlesFor_length _ _ _
       · intro entry member idsEqual
         simp only [List.mem_append] at member
         rcases member with member | member
@@ -82,13 +83,13 @@ def UpdateKeptElseUnchangedAussage : Prop :=
 theorem update_kept_else_unchanged : UpdateKeptElseUnchangedAussage := by
   intro s id region declared image migrateOK executeOnly
   cases hmodule : s.module id with
-  | none => simp only [ModuleState.updateModule, hmodule]
+  | none => simp only [ModuleState.updateModule, hmodule, UpdateOutcome.state, reduceCtorEq]
   | some old =>
     cases hcond : s.canRetire id && image.formatOk region &&
         image.descriptor.val == declared.val && migrateOK
-    · simp only [ModuleState.updateModule, hmodule, hcond, Bool.false_eq_true, reduceIte]
+    · simp only [ModuleState.updateModule, hmodule, hcond, Bool.false_eq_true, reduceIte,
+        UpdateOutcome.state, reduceCtorEq]
     · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
-      trivial
 
 def moduleLoadSampleNextImage : ModuleImage :=
   ⟨[3, 4], moduleLoadSampleInterface, [0], [moduleLoadSampleEntry]⟩
@@ -128,14 +129,14 @@ theorem rerandomize_busy_else_unchanged : RerandomizeBusyElseUnchangedAussage :=
   intro s region seed freshSeed canSwitch executeOnly
   cases hfresh : freshSeed
   · simp only [ModuleState.rerandomizeCode, hfresh, Bool.false_eq_true, reduceIte]
-    exact Or.inl rfl
+    exact Or.inl trivial
   · cases hswitch : canSwitch
     · simp only [ModuleState.rerandomizeCode, hfresh, hswitch, Bool.false_eq_true, reduceIte]
-      exact Or.inr (Or.inl rfl)
+      exact Or.inr (Or.inl trivial)
     · simp only [ModuleState.rerandomizeCode, hfresh, hswitch, Bool.true_eq_false, reduceIte]
       cases hemp : (s.modules.filter (fun entry => entry.authority.region == region)).isEmpty
       · simp only [ModuleState.rerandomizeCode, hemp, Bool.false_eq_true, reduceIte]
-        refine ⟨rfl, rfl, ?_⟩
+        refine ⟨by trivial, by trivial, ?_⟩
         intro entry member belongs
         simp only [List.mem_append] at member
         rcases member with otherMember | arrangedMember
@@ -143,16 +144,14 @@ theorem rerandomize_busy_else_unchanged : RerandomizeBusyElseUnchangedAussage :=
           have equal : entry.authority.region = region := beq_iff_eq.mp belongs
           exact (bne_iff_ne.mp refused equal).elim
         · obtain ⟨old, oldMember, arrangedEq⟩ := List.mem_map.mp arrangedMember
-          refine ⟨old, List.mem_of_mem_filter oldMember, ?_, ?_, ?_, ?_⟩
-          · exact congrArg LoadedModule.id arrangedEq
+          refine ⟨old, (List.mem_filter.mp oldMember).1, ?_, ?_, ?_, ?_⟩
+          · rw [← arrangedEq]
           · rw [← arrangedEq]
             exact (ModuleImage.rearrange_entries old.image seed).symm
           · rw [← arrangedEq]
-            rfl
           · rw [← arrangedEq]
-            rfl
       · simp only [ModuleState.rerandomizeCode, hemp, Bool.true_eq_false, reduceIte]
-        exact Or.inr (Or.inr rfl)
+        exact Or.inr (Or.inr trivial)
 
 def RerandomizeSatisfiableAussage : Prop :=
   ∃ successor, moduleLoadSampleLoadedState.rerandomizeCode moduleLoadSampleRegion 5 true true true =
