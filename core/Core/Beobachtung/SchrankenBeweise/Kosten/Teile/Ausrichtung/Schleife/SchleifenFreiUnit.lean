@@ -218,7 +218,7 @@ end
 
 /-- The unit's function return row carries no inherited pass key, so every loop
     statement reachable from it is fresh without any further assumption. -/
-theorem schleifenStart_paesse_fresh_unit (pc prolog : Nat)
+theorem freieSchleifenBraced_unit (pc prolog : Nat)
     (body : BracedBlock result scope) : freieSchleifenBraced (pc + prolog) [] body := by
   apply freieSchleifenBraced_of_frei
   intro p mem
