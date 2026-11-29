@@ -89,6 +89,7 @@ def Denotation.binding : Denotation k scope → Binding k
   | .fallibleRead _ binding _ _ _ => binding
   | .write binding _ _ => binding
   | .transition decl => decl.binding
+  | .consume _ binding _ => binding
 
 def Denotation.unit (locals : Ast.Umgebung scope) (d : Denotation k scope) : Unit :=
   Gabbro.Core.Ast.LowLevel.Device.unit k d.binding (d.rule locals)
