@@ -38,7 +38,7 @@ def ModuleLinkAussage : Prop :=
     ∃ frag : Fragment, linke plan = some frag ∧ Akzeptiert (frag.einheit plan.plattform)
 
 theorem module_link : ModuleLinkAussage := by
-  intro plan iface matches hok hopen hchir hpriv offen
+  intro plan iface allMatch hok hopen hchir hpriv offen
   refine ⟨verknuepfteFragmente plan, ?_, ?_⟩
   · simp only [linke, hok, reduceIte]
   · exact linker_akzeptiert_aus_offen plan (verknuepfteFragmente plan) rfl
@@ -56,7 +56,7 @@ def InterfaceCallsTypedAussage : Prop :=
         signaturPasst call.params call.result definition.params definition.result
 
 theorem interface_calls_typed : InterfaceCallsTypedAussage := by
-  intro plan iface matches covered m member call callMember
+  intro plan iface allMatch covered m member call callMember
   have allChecked := List.all_eq_true.mp covered m member
   have callChecked := List.all_eq_true.mp allChecked.1 call callMember
   unfold aufrufeGedeckt at covered
@@ -79,9 +79,7 @@ def ModuleLinkSatisfiableAussage : Prop :=
 
 theorem module_link_satisfiable : ModuleLinkSatisfiableAussage := by
   refine ⟨beispielPlan, moduleLoadExampleInterface, verknuepfteFragmente beispielPlan, ?_, ?_, ?_, ?_⟩
-  · simp only [Modul.implements, beispielPlan, modulDef, modulCall,
-      List.all_cons, List.all_nil, Bool.and_eq_true, List.contains_cons_cons]
-    decide
+  · decide
   · exact beispielOk
   · rfl
   · exact beispielAkzeptiert
