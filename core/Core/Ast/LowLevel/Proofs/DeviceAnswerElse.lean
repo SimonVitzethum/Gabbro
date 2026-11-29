@@ -24,8 +24,9 @@ def DeviceAnswerNeverFailsAussage : Prop :=
 
 theorem deviceAnswer_never_fails : DeviceAnswerNeverFailsAussage := by
   intro _ scope d result reading
-  rcases reading with ⟨destination, _, _, handler⟩ | ⟨destination, _, _, _, handler⟩ |
-    ⟨destination, _, _, handler⟩
+  rcases reading with ⟨destination, binding, offset, handler, equation⟩ |
+    ⟨destination, binding, offset, promise, handler, equation⟩ |
+    ⟨destination, binding, offset, handler, equation⟩
   · subst d
     cases result with
     | value value => exact Or.inl ⟨destination, value, rfl⟩
@@ -48,10 +49,10 @@ theorem deviceAnswer_never_fails : DeviceAnswerNeverFailsAussage := by
     | refused _ => exact Or.inr ⟨handler, rfl⟩
     | unexpectedAnswer => exact Or.inr ⟨handler, rfl⟩
 
-private def answerElseHandler : Identifier :=
+def answerElseHandler : Identifier :=
   keywordName 'h' [] (by decide) (by intro c h; cases h)
 
-private def answerDestination : Identifier :=
+def answerDestination : Identifier :=
   keywordName 'x' [] (by decide) (by intro c h; cases h)
 
 /-- The else case is jointly satisfiable: an answer outside the register type
@@ -69,7 +70,7 @@ theorem deviceAnswer_never_fails_erfuellbar : DeviceAnswerNeverFailsErfuellbarAu
 def PlainReadAbgelehntAussage : Prop :=
   ∀ (k : Katalog) (scope : Scope) (names : SourceScope k) (destination : Identifier)
     (register : RegisterName),
-    elaborate names (.plainRead destination register) = none
+    elaborate (scope := scope) names (Source.plainRead (scope := scope) destination register) = none
 
 theorem plainReadAbgelehnt : PlainReadAbgelehntAussage := by
   intro k scope names destination register
