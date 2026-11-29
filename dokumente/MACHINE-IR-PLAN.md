@@ -164,6 +164,22 @@ pure part of a region fits exactly: saturation and extraction are free, each rew
 | idiom formation (recognising a library cell in the graph) | cells are GIR terms, so recognition is matching |
 | tiling, location assignment, scheduling, block layout | §6 |
 
+**Diversity.** Every image is built with a diversity seed. Because every choice of the compiler sits behind a
+proved gate (rules, tiling, location assignment, scheduling, layout), the seed may drive any of those choices
+without any new proof: every image of a source, for every seed, has exactly the behaviour of that source. The seed
+permutes, among choices of equal cost, the order of functions and of basic blocks, the placement of globals and
+read-only data, the order and offsets of stack slots, the assignment of values to locations, the choice between
+rows that implement the same cell, and inserts padding whose size the seed picks; on every target and for every
+kind of image (CPU and accelerator). It never changes what a declared layout fixes: device and DMA layouts,
+interface records, persistent tables, image headers, entry frames and every format that crosses the program's
+boundary. Release builds draw the seed as the XOR of every selected random source — the hardware generators the
+compiler reads directly (`RDSEED`/`RDRAND`, `RNDR`, the RISC-V entropy source, a TPM) and any further input — so it
+is uniform as soon as one source is uniform and independent of the others; the seed is recorded OUTSIDE the image
+(the build record), so the image does not reveal its own layout and the build stays reproducible from source and
+seed; debug builds use the fixed seed 0. The image is a function of source and seed alone, and the probability of
+every placement not fixed by a declared layout is bounded by `2^-k` (PLAN C13, `gabbro_diverse`). Cost: the equal-cost restriction keeps the optimiser's decisions; what remains is lost
+alignment and locality, measured per workload class against the performance target (C8).
+
 ## 6. Cells, tiling and locations
 
 A **cell** is a GIR term pattern with typed holes: a small subgraph of micro-operations whose inputs and outputs
