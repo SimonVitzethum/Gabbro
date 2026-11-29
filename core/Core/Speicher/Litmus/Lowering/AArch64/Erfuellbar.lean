@@ -18,7 +18,7 @@ namespace LowerAArch64
 
 /-- No event of the store-buffering instance is release/acquire. -/
 theorem a64sb_kein_stark (a : a64SbEv) : ¬ (a64sbLab a).modus.stark := by
-  cases a <;> decide
+  cases a <;> simp only [a64sbLab, Modus.stark, reduceCtorEq]
 
 /-- The identity is a lowering of the store-buffering graph: no event is strong, no program-order
     edge runs from a read to a write, and there are no synchronising fences. -/
@@ -33,14 +33,18 @@ def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
     exact False.elim (a64sb_kein_stark a h)
   ctrl := by
     intro a b hpo hl hs hn
-    revert hpo hl hs hn
-    cases a <;> cases b <;> decide
+    exfalso
+    cases a <;> cases b <;>
+      simp only [a64sbPo, a64sbLab, Graph.liest, Graph.schreibt, Art.liest, Art.schreibt,
+        Modus.stark, reduceCtorEq] at hpo hl hs hn ⊢ <;> tauto
   syncZaun := by
     intro a h
-    exact False.elim (a64sb_kein_stark a h.2)
+    cases a <;> simp only [Graph.istSyncZaun, Graph.istZaun, Graph.modus, a64sbGraph,
+      a64sbLab, Modus.stark, reduceCtorEq] at h ⊢ <;> tauto
   scZaun := by
     intro a h
-    exact False.elim (a64sb_kein_stark a h.2)
+    cases a <;> simp only [Graph.istSCZaun, Graph.istZaun, Graph.modus, a64sbGraph,
+      a64sbLab, Modus.stark, reduceCtorEq] at h ⊢ <;> tauto
 
 /-- **The lowering is satisfiable with several contexts.** -/
 def lowerAArch64ErfuellbarAussage : Prop :=
@@ -55,7 +59,7 @@ theorem lowerAArch64_erfuellbar : lowerAArch64ErfuellbarAussage := by
   · exact ⟨wx⟩
   · refine ⟨wx, wy, ?_⟩
     show ¬ a64sbZ.gleich wx wy
-    decide
+    cases wx <;> cases wy <;> simp only [a64sbZ, reduceCtorEq]
   · exact a64sbLower
 
 end LowerAArch64
