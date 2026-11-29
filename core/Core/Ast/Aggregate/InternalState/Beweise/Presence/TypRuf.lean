@@ -56,9 +56,10 @@ theorem TypLageL.index_lt {scope : Scope} {lokale : List (Option Dynamisch)}
 theorem TypLageL.appendSingleton {A : Scope} {la : List (Option Dynamisch)}
     {b : Binding} {v : Option Dynamisch}
     (hlen : la.length = A.length) (located : TypLageL A la)
-    (head : ∃ w : Wert b.type, v = some ⟨b.type, w⟩) :
-    TypLageL (A ++ [b]) (la ++ [v]) := by
-  intro t ref
+    (head : ∃ w : Wert b.type, v = some ⟨b.type, w⟩)
+    {t : Ty .value} (ref : Local (A ++ [b]) t) :
+    (∃ w : Wert t, (la ++ [v])[ref.index]? = some (some ⟨t, w⟩)) ∨
+      ((la ++ [v])[ref.index]? = some none ∧ anfangswert t = none) := by
   rcases Local.append_index (A := A) (B := [b]) ref with ⟨ra, eqla⟩ | ⟨rb, eqlb⟩
   · rw [← eqla]
     have bound : ra.index < la.length := TypLageL.index_lt located ra
@@ -156,15 +157,15 @@ theorem rufArgumente_ty {before : Scope} (frame : Rahmen) (slot : Nat)
                         simp only [paramTypes, paramScope, List.length_map]
                       have consLocated : TypLageL ((paramScope ps).reverse ++ [p.binding])
                           (argsTail.reverse ++ [some ⟨p.written.type, vv⟩]) := by
-                        intro t ref
+                        intro u ref
                         exact TypLageL.appendSingleton
                           (A := (paramScope ps).reverse) (la := argsTail.reverse)
                           (b := p.binding) (v := some ⟨p.written.type, vv⟩)
                           (by simpa only [List.length_reverse] using tailLen)
                           (by
-                            intro u ra
+                            intro w ra
                             exact ih (slot + 1) sourcesTail argsTail hrest' ra)
-                          (by exact ⟨vv, rfl⟩) ref
+                          (by exact ⟨vv, rfl⟩) (t := u) ref
                       simpa only [List.reverse_cons, Parameter.binding, WrittenType.binding,
                         paramScope] using consLocated
 
