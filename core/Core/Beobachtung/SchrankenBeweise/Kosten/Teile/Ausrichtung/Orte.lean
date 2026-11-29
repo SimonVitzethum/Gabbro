@@ -11,19 +11,19 @@ open Gabbro.Core.Maschine
 
 /-- Lifting a body band to the unit records which frame can use its rows.
     A body that is disabled at call depth zero still occupies its code slots. -/
-inductive RestEinheitBand : Nat → List Befehl → List (Option KostenRestOrt) → Prop where
-  | leer (pc : Nat) : RestEinheitBand pc [] []
+inductive RestEinheitBand (depth : Nat) : Nat → List Befehl → List (Option KostenRestOrt) → Prop where
+  | leer (pc : Nat) : RestEinheitBand depth pc [] []
   | belegt {pc : Nat} {code : List Befehl} {rows : KostenRestProfil}
       (owner : Option Identifier) (band : RestProfilBand pc code rows) :
-      RestEinheitBand pc code (rows.map (fun row => some ⟨owner, row⟩))
-  | gesperrt (pc : Nat) (code : List Befehl) :
-      RestEinheitBand pc code (List.replicate code.length none)
+      RestEinheitBand depth pc code (rows.map (fun row => some ⟨owner, row⟩))
+  | gesperrt (pc : Nat) (code : List Befehl) (zero : depth = 0) :
+      RestEinheitBand depth pc code (List.replicate code.length none)
   | folge {pc : Nat} {left right : List Befehl} {lrows rrows : List (Option KostenRestOrt)} :
-      RestEinheitBand pc left lrows → RestEinheitBand (pc + left.length) right rrows →
-      RestEinheitBand pc (left ++ right) (lrows ++ rrows)
+      RestEinheitBand depth pc left lrows → RestEinheitBand depth (pc + left.length) right rrows →
+      RestEinheitBand depth pc (left ++ right) (lrows ++ rrows)
 
-theorem RestEinheitBand.laenge {pc : Nat} {code : List Befehl}
-    {rows : List (Option KostenRestOrt)} (band : RestEinheitBand pc code rows) :
+theorem RestEinheitBand.laenge {depth pc : Nat} {code : List Befehl}
+    {rows : List (Option KostenRestOrt)} (band : RestEinheitBand depth pc code rows) :
     rows.length = code.length := by
   induction band with
   | leer => rfl
@@ -33,27 +33,27 @@ theorem RestEinheitBand.laenge {pc : Nat} {code : List Befehl}
 
 /-- The exact slot at the requested instruction, including its frame owner
     and the reservation that supplies it when the slot is occupied. -/
-inductive RestEinheitZeilenform (pc : Nat) (b : Befehl) : Option KostenRestOrt → Prop where
+inductive RestEinheitZeilenform (depth pc : Nat) (b : Befehl) : Option KostenRestOrt → Prop where
   | belegt (owner : Option Identifier) {row : KostenRestZeile}
-      (shape : RestProfilZeilenform pc b row) : RestEinheitZeilenform pc b (some ⟨owner, row⟩)
-  | gesperrt : RestEinheitZeilenform pc b none
+      (shape : RestProfilZeilenform pc b row) : RestEinheitZeilenform depth pc b (some ⟨owner, row⟩)
+  | gesperrt (zero : depth = 0) : RestEinheitZeilenform depth pc b none
 
-theorem RestEinheitBand.amOrt {start : Nat} {code : List Befehl} {rows : List (Option KostenRestOrt)}
-    (band : RestEinheitBand start code rows) {i : Nat} {b : Befehl}
+theorem RestEinheitBand.amOrt {depth start : Nat} {code : List Befehl} {rows : List (Option KostenRestOrt)}
+    (band : RestEinheitBand depth start code rows) {i : Nat} {b : Befehl}
     (codeAt : code[i]? = some b) :
-    ∃ slot, rows[i]? = some slot ∧ RestEinheitZeilenform (start + i) b slot := by
+    ∃ slot, rows[i]? = some slot ∧ RestEinheitZeilenform depth (start + i) b slot := by
   induction band generalizing i with
   | leer => cases codeAt
   | belegt owner band =>
     obtain ⟨row, hrow, form⟩ := band.amOrt codeAt
     exact ⟨_, by rw [List.getElem?_map, hrow, Option.map_some], .belegt owner form⟩
-  | gesperrt pc code =>
+  | gesperrt pc code zero =>
     have within : i < code.length := by
       by_cases h : i < code.length
       · exact h
       · rw [List.getElem?_eq_none (Nat.le_of_not_gt h)] at codeAt
         cases codeAt
-    exact ⟨none, by simp only [List.getElem?_replicate, if_pos within], .gesperrt⟩
+    exact ⟨none, by simp only [List.getElem?_replicate, if_pos within], .gesperrt zero⟩
   | @folge pc left right lrows rrows lband rband leftIH rightIH =>
     by_cases isLeft : i < left.length
     · rw [List.getElem?_append_left isLeft] at codeAt
@@ -67,18 +67,19 @@ theorem RestEinheitBand.amOrt {start : Nat} {code : List Befehl} {rows : List (O
       have pcEq : pc + left.length + (i - left.length) = pc + i := by omega
       exact ⟨row, atRow, pcEq ▸ form⟩
 
-private theorem declRestProfil_band (inner : Option KostenTabelle) (pc : Nat)
+private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
+    (blank : inner = none → depth = 0) (pc : Nat)
     (continuation : KostenRestZeile) (tree : Decl before after) (rows : List (Option KostenRestOrt))
     (profile : declRestProfil inner pc continuation tree = some rows) :
-    RestEinheitBand pc (decl tree).code rows := by
+    RestEinheitBand depth pc (decl tree).code rows := by
   cases tree <;> simp only [declRestProfil] at profile
   case function name ordinary params result valid measure body distinct returns effects =>
     obtain ⟨funRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    have header : RestEinheitBand pc [_] [some ⟨none, continuation.zahle 1⟩] :=
+    have header : RestEinheitBand depth pc [_] [some ⟨none, continuation.zahle 1⟩] :=
       .belegt none (.einzel _ _ (continuation.zahle 1))
-    change RestEinheitBand pc ([_] ++ (functionCode result measure body).code)
+    change RestEinheitBand depth pc ([_] ++ (functionCode result measure body).code)
       ([some ⟨none, continuation.zahle 1⟩] ++ funRows.map (Option.map (KostenRestOrt.mk (some name))))
     apply RestEinheitBand.folge header
     cases inner with
@@ -87,13 +88,13 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) (pc : Nat)
       cases hfun
       simp only [List.map_append, List.map_map, List.map_replicate, functionCode,
         Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-      have prolog := RestEinheitBand.belegt (some name)
+      have prolog := RestEinheitBand.belegt (depth := depth) (some name)
         (RestProfilBand.vor (pc + 1) (measurePrologue measure).code ⟨0, []⟩)
       rw [List.append_assoc]
       apply RestEinheitBand.folge prolog
       simpa only [List.length_append, List.length_singleton] using
         RestEinheitBand.gesperrt (pc + 1 + (measurePrologue measure).code.length)
-          ((bracedBlock body).code ++ [.rueckVoid])
+          ((bracedBlock body).code ++ [.rueckVoid]) (blank rfl)
     | some table =>
       simp only [funktionRestProfil] at hfun
       obtain ⟨cost, _, hfun⟩ := Option.bind_eq_some_iff.mp hfun
@@ -111,10 +112,11 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) (pc : Nat)
     cases profile
     exact .belegt none (.vor _ _ continuation)
 
-theorem unitBodyRestProfil_band (inner : Option KostenTabelle) (pc dispatch : Nat)
+theorem unitBodyRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
+    (blank : inner = none → depth = 0) (pc dispatch : Nat)
     (tree : UnitBody before after) (rows : List (Option KostenRestOrt))
     (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
-    RestEinheitBand pc (unitBody tree).code rows :=
+    RestEinheitBand depth pc (unitBody tree).code rows :=
   match tree with
   | .done => by
     cases profile
@@ -124,22 +126,30 @@ theorem unitBodyRestProfil_band (inner : Option KostenTabelle) (pc dispatch : Na
     obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
     obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
-    have leftBand := declRestProfil_band inner pc _ first left hleft
-    have rightBand := unitBodyRestProfil_band inner _ dispatch rest right hright
+    have leftBand := declRestProfil_band inner blank pc _ first left hleft
+    have rightBand := unitBodyRestProfil_band inner blank _ dispatch rest right hright
     rw [leftBand.laenge] at rightBand
     exact .folge leftBand rightBand
 termination_by structural tree
 
 theorem unitRestProfil_band {u : Ast.Unit} {depth : Nat} {rows : List (Option KostenRestOrt)}
     (profile : unitRestProfil u depth = some rows) :
-    RestEinheitBand 0 (programm u).code rows := by
+    RestEinheitBand depth 0 (programm u).code rows := by
   unfold unitRestProfil at profile
   obtain ⟨table, _, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨main, _, profile⟩ := Option.bind_eq_some_iff.mp profile
-  obtain ⟨inner, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨inner, innerProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
   cases same
-  have declBand := unitBodyRestProfil_band inner 0 _ u.2 _ hdecls
+  have blank : inner = none → depth = 0 := by
+    intro empty
+    subst inner
+    cases depth with
+    | zero => rfl
+    | succ n =>
+      cases computed : kostenEbene u n <;>
+        simp only [computed, Option.map_none, Option.map_some, Option.some.injEq, reduceCtorEq] at innerProfile
+  have declBand := unitBodyRestProfil_band inner blank 0 _ u.2 _ hdecls
   simp only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
     ← List.append_assoc declRows [_] [_]]
   apply RestEinheitBand.folge
@@ -157,8 +167,18 @@ theorem unitRestProfil_laenge {u : Ast.Unit} {depth : Nat} {rows : List (Option 
 theorem unitRestProfil_zeilenform {u : Ast.Unit} {depth pc : Nat} {rows : List (Option KostenRestOrt)}
     {b : Befehl} (profile : unitRestProfil u depth = some rows)
     (code : (programm u).code[pc]? = some b) :
-    ∃ slot, rows[pc]? = some slot ∧ RestEinheitZeilenform pc b slot := by
+    ∃ slot, rows[pc]? = some slot ∧ RestEinheitZeilenform depth pc b slot := by
   simpa only [Nat.zero_add] using (unitRestProfil_band profile).amOrt code
+
+/-- A positive depth supplies a named or loader-owned row at every code PC. -/
+theorem unitRestProfil_belegt {u : Ast.Unit} {depth pc : Nat} {rows : List (Option KostenRestOrt)}
+    {b : Befehl} (positive : 0 < depth) (profile : unitRestProfil u depth = some rows)
+    (code : (programm u).code[pc]? = some b) :
+    ∃ place, rows[pc]? = some (some place) := by
+  obtain ⟨slot, found, form⟩ := unitRestProfil_zeilenform profile code
+  cases form with
+  | belegt owner form => exact ⟨_, found⟩
+  | gesperrt zero => omega
 
 /-- The machine's budget lookup evaluates an aligned row with the counters of
     its owning frame. -/
@@ -180,7 +200,7 @@ theorem unitRestProfil_eintrittsform {u : Ast.Unit} {depth : Nat} {rows : List (
     {b : Befehl} (c : Kontext) (profile : unitRestProfil u depth = some rows)
     (code : (programm u).code[kostenEintrittsPc u c]? = some b) :
     ∃ slot, rows[kostenEintrittsPc u c]? = some slot ∧
-      RestEinheitZeilenform (kostenEintrittsPc u c) b slot :=
+      RestEinheitZeilenform depth (kostenEintrittsPc u c) b slot :=
   unitRestProfil_zeilenform profile code
 
 end Gabbro.Core.Beobachtung
