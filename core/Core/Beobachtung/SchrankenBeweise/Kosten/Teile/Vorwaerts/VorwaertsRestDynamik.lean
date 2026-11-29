@@ -28,7 +28,7 @@ theorem vorBefehl_erhaeltRahmen (b : Befehl) (art : kostenTaktart b = .vorwaerts
     (b.auswerten r live).zaehler = r.zaehler := by
   cases b <;> simp only [kostenTaktart] at art
   all_goals first
-    | rfl
+    | simp only [Befehl.auswerten, Id.run]; rfl
     | cases art
 
 private theorem inactiveBudget {u : Ast.Unit} {r : Rahmen}
@@ -77,10 +77,11 @@ theorem kostenRestVorwaertskante_of_supply
         supply u.baum depth (s.lokal c).zaehler (s.lokal c) b s.regionLive
           tick.kopf art (s.lokal c).funktion rowVal here
       have afterBudget : rahmenRestbudget u.baum (after.lokal c) = some (saved + afterVal) := by
+        unfold rahmenRestbudget
         rw [Rahmen.Aktiv] at activeOut
         rcases activeOut with ⟨notStopped, notReturned⟩
         have notBoth : ((after.lokal c).stopp.isSome || (after.lokal c).rueckgabe.isSome) = false := by
-          simp only [notStopped, notReturned, Bool.false_or]
+          simp only [notStopped, notReturned, Option.isSome_none, Bool.false_or]
         rw [notBoth]
         simp only [Bool.false_eq_true, if_false]
         rw [afterEq]
