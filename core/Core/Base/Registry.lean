@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Data.List.Nodup
+
 /-
   The registration vocabulary of the base calculus (PERFECT-MODEL §3.1). A `BName` is one closed
   name per base construct; `Base.constructors` is the decide-free enumeration of all names into
