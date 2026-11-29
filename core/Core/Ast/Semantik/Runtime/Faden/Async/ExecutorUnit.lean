@@ -237,7 +237,7 @@ theorem AsyncExecutorUnit.readCommit_rmw_label (u : AsyncExecutorUnit capacity) 
       | cons second tail => cases decoded
   obtain ⟨⟨actor, label⟩, inSpur, found⟩ := List.mem_filterMap.mp hit
   cases actor with
-  | initial | aussen => cases found
+  | initial | aussen | iommu _ _ _ => cases found
   | kontext actor =>
     by_cases h : actor = context ∧ context = u.executor ∧ label.ort = .region u.commitRegion u.commitOffset ∧
         label.art = .rmw ∧ label.modus ≠ .na ∧ label.gelesen ≠ label.geschrieben
