@@ -155,7 +155,7 @@ theorem substring_operandPresence_ohne {capacity : Nat} {lo₁ hi₁ lo₂ hi₂
     expr_ergebnis_typ_ohneWaechter (slot + 1) first env mid1 loadedMiddle mid1Active
       (pre ++ left) (right ++ headCode ++ post) mid1PC frei.2.1
   have allMid2 : mid2.laedt (first.LeseAnforderungen env ++ last.LeseAnforderungen env) :=
-    traceMiddle.laedt loadedMiddle
+    traceMiddle.laedt allMid1
   have loadedRight : mid2.laedt (last.LeseAnforderungen env) := fun i v mem =>
     allMid2 i v (List.mem_append_right _ mem)
   have mid2Active : mid2.Aktiv := traceMiddle.aktiv mid1Active
