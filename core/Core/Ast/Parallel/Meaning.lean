@@ -90,7 +90,7 @@ theorem parallelRunEnd (s : ParallelState) (ws : List ParallelStep)
         exact hloc a (by simp [ha]) b (by simp [hb]) eq
       have hnotInTail : w ∉ ws := (List.nodup_cons.mp unique.1).1
       by_cases hloc : w.loc = loc
-      ·         have noneTail : ∀ v ∈ ws, v.loc ≠ loc := by
+      · have noneTail : ∀ v ∈ ws, v.loc ≠ loc := by
           intro v hv hvl
           have wEqV : w = v := unique.2 w (by simp) v (by simp [hv]) (by rw [hloc, hvl])
           exact hnotInTail (by simpa [wEqV] using hv)
@@ -160,7 +160,7 @@ theorem parallelFrame : ParallelFrameAussage := by
       have hlocw : loc ≠ w.loc := by intro eq; exact hwloc eq.symm
       have happly : (applyParallelStep s w) loc = s loc := by
         simp [applyParallelStep, hlocw]
-      rw [happly]
+      rw [← happly]
       apply ih
       intro v hv hvl
       exact hnone v (by simp [hv]) hvl
