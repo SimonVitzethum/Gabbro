@@ -418,8 +418,9 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
   have rowsAt : rows[pc]? = some (some ⟨some name, row⟩) := by
     rw [rowsEq, List.getElem?_append_left pcInDecl]
     rw [rowsEqDecl, baseHere]
-    rw [List.getElem?_append_left (by omega)]
-    rw [List.getElem?_append_left (by omega)]
+    have hpre : preRows.length ≤ preRows.length + 1 + (prolog - 1) := by omega
+    rw [List.getElem?_append_left hpre]
+    rw [List.getElem?_append_left hpre]
     have idx : preRows.length + 1 + (prolog - 1) - (preRows.length + 1) = prolog - 1 := by omega
     rw [idx, List.getElem?_map, lastRow]
     simp only [Option.map_some]
@@ -429,9 +430,10 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
     rw [rowsEqDecl, nextPC]
     have baseNext : pre.length + prolog = preRows.length + 1 + prolog := by omega
     rw [baseNext]
-    rw [List.getElem?_append_left (by omega)]
-    rw [List.getElem?_append_left (by omega)]
-    have idx : pre.length + prolog - (preRows.length + 1) = prolog := by omega
+    have hpre : preRows.length ≤ preRows.length + 1 + prolog := by omega
+    rw [List.getElem?_append_left hpre]
+    rw [List.getElem?_append_left hpre]
+    have idx : preRows.length + 1 + prolog - (preRows.length + 1) = prolog := by omega
     rw [idx, firstRow]
     simp only [List.getElem?_map, Option.map_some]
   refine ⟨name, row.wert counts, nextRow.wert counts, ?_, ?_, drop⟩
