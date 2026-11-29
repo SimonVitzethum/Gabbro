@@ -66,15 +66,15 @@ private def witnessEnv (f : CryptoForm) : CheckEnv :=
 
 private theorem witnessKey (p : Nat) : keyUsable (witnessEnv (.keyOfPurpose p)) p := by
   simp only [keyUsable, keyCell, witnessEnv, formPurpose, witnessState, witnessCells,
-    witnessKeyCell]
+    witnessKeyCell, and_true, true_and]
 
 private theorem witnessOpKey (p : Nat) : keyUsable (witnessEnv (.cryptoOperation p)) p := by
   simp only [keyUsable, keyCell, witnessEnv, formPurpose, witnessState, witnessCells,
-    witnessKeyCell]
+    witnessKeyCell, and_true, true_and]
 
 private theorem witnessNonce (p : Nat) : nonceFresh (witnessEnv (.cryptoOperation p)) := by
   simp only [nonceFresh, witnessEnv, formPurpose, witnessState, witnessCells, witnessNonceCell,
-    List.not_mem_nil, and_true]
+    List.not_mem_nil, and_true, true_and]
 
 private theorem witnessComparable : comparedIsData (witnessEnv .ctEq) := by
   simp only [comparedIsData, witnessEnv, formPurpose, witnessState, witnessCells, witnessMacCell,
@@ -86,7 +86,7 @@ private theorem witnessWrapTarget : wrapTarget (witnessEnv .wrap) := by
 
 private theorem witnessKeyAny : keyUsableAny (witnessEnv .wrap) := by
   simp only [keyUsableAny, keyCell, witnessEnv, formPurpose, witnessState, witnessCells,
-    witnessKeyCell, and_true]
+    witnessKeyCell, and_true, true_and]
 
 /-- The `key<purpose>` form has an instance. -/
 theorem keyOfPurpose_satisfiable (p : Nat) : ∃ e : CheckEnv, checks (.keyOfPurpose p) e := by
@@ -108,7 +108,8 @@ theorem cryptoOperation_satisfiable (p : Nat) : ∃ e : CheckEnv, checks (.crypt
   simp only [checks]
   refine ⟨witnessOpKey p, ?_, ?_⟩
   · exact witnessNonce p
-  · simp only [algorithmAdmissible, witnessEnv, formPurpose, reduceCtorEq, implies_true, and_true]
+  · simp only [algorithmAdmissible, witnessEnv, formPurpose, reduceCtorEq, implies_true,
+      not_false_eq_true, and_true]
 
 /-- A purpose mix has a concrete refusal witness. -/
 theorem purposeMismatch_satisfiable : ∃ e : CheckEnv, ¬ checks (.purposeMismatch 7 9) e := by
@@ -150,25 +151,25 @@ theorem crypto_forms_satisfiable : CryptoSatisfiableAussage := by
     | nonceFromCounter => exact nonceFromCounter_satisfiable
     | nonceFromRandomRow => exact nonceFromRandomRow_satisfiable
     | cryptoOperation p => exact cryptoOperation_satisfiable p
-    | purposeMismatch k o => simp only [admittedForm] at hf
+    | purposeMismatch k o => simp only [admittedForm] at hf; cases hf
     | ctEq => exact ctEq_satisfiable
-    | macEquality => simp only [admittedForm] at hf
+    | macEquality => simp only [admittedForm] at hf; cases hf
     | wrap => exact wrap_satisfiable
     | algorithmFromCompileTime => exact algorithmFromCompileTime_satisfiable
     | algorithmFromAllowList => exact algorithmFromAllowList_satisfiable
-    | algorithmFromOutside => simp only [admittedForm] at hf
+    | algorithmFromOutside => simp only [admittedForm] at hf; cases hf
   · intro f hf
     cases f with
-    | keyOfPurpose p => simp only [admittedForm] at hf
-    | nonceFromCounter => simp only [admittedForm] at hf
-    | nonceFromRandomRow => simp only [admittedForm] at hf
-    | cryptoOperation p => simp only [admittedForm] at hf
+    | keyOfPurpose p => simp only [admittedForm] at hf; cases hf
+    | nonceFromCounter => simp only [admittedForm] at hf; cases hf
+    | nonceFromRandomRow => simp only [admittedForm] at hf; cases hf
+    | cryptoOperation p => simp only [admittedForm] at hf; cases hf
     | purposeMismatch k o => exact purposeMismatch_satisfiable
-    | ctEq => simp only [admittedForm] at hf
+    | ctEq => simp only [admittedForm] at hf; cases hf
     | macEquality => exact macEquality_satisfiable
-    | wrap => simp only [admittedForm] at hf
-    | algorithmFromCompileTime => simp only [admittedForm] at hf
-    | algorithmFromAllowList => simp only [admittedForm] at hf
+    | wrap => simp only [admittedForm] at hf; cases hf
+    | algorithmFromCompileTime => simp only [admittedForm] at hf; cases hf
+    | algorithmFromAllowList => simp only [admittedForm] at hf; cases hf
     | algorithmFromOutside => exact algorithmFromOutside_satisfiable
 
 end Gabbro.Core.Crypto
