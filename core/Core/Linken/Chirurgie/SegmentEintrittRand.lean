@@ -20,6 +20,6 @@ theorem auswerten_funktionen_erhaelt (b : Befehl) (r : Rahmen) (live : Nat → B
   cases b <;> simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
     Rahmen.weiter, Rahmen.ruf, Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.pass,
     Zugriffsform.uebertrag, Fadenform.uebertrag, Befehl.uebertrag, Rahmen.bindeRegion,
-    Id.run, peg_run, bind_pure_comp, pure_eq, id_eq] at h ⊢
+    Id.run, id_eq] at h ⊢
 
 end Gabbro.Core.Linken
