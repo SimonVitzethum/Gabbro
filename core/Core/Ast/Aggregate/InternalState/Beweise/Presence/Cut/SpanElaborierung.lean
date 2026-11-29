@@ -37,7 +37,8 @@ theorem spanArgsCode_code (slot : Nat) (args : List (TypedExpr scope)) :
     (spanArgsCode slot args).code = (argsCode slot args).code := by
   induction args generalizing slot with
   | nil => rfl
-  | cons arg args ih => simp only [spanArgsCode, argsCode, CutFragment.code_anhaengen, ih]
+  | cons arg args ih => simp only [spanArgsCode, argsCode, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, ih]
 
 def spanOptionCode (slot : Nat) (value : OptionInitializer scope count) : CutFragment :=
   (match value with
@@ -54,7 +55,8 @@ def spanCallCode (call : DirectCall scope) (bind : Option (Ty .value)) : CutFrag
 
 theorem spanCallCode_code (call : DirectCall scope) (bind : Option (Ty .value)) :
     (spanCallCode call bind).code = (callCode call bind).code := by
-  simp only [spanCallCode, callCode, CutFragment.code_anhaengen, spanArgsCode_code]
+  simp only [spanCallCode, callCode, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, spanArgsCode_code]
 
 def spanAccessCode : Access before after → CutFragment
   | .load _ _ written _ region _ _ index mode =>
@@ -87,7 +89,8 @@ def spanAccessCode : Access before after → CutFragment
 
 theorem spanAccessCode_code (form : Access before after) :
     (spanAccessCode form).code = (accessCode form).code := by
-  cases form <;> simp only [spanAccessCode, accessCode, CutFragment.code_anhaengen,
+  cases form <;> simp only [spanAccessCode, accessCode, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code,
     CutFragment.code_vonFragment]
 
 def spanNarrowFailure : NarrowFailure result scope → CutFragment
@@ -99,7 +102,8 @@ def spanNarrowFailure : NarrowFailure result scope → CutFragment
 theorem spanNarrowFailure_code (failure : NarrowFailure result scope) :
     (spanNarrowFailure failure).code = (narrowFailureCode failure).code := by
   cases failure <;> simp only [spanNarrowFailure, narrowFailureCode,
-    CutFragment.code_anhaengen, CutFragment.code_vonFragment]
+    CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, CutFragment.code_vonFragment]
 
 structure CutMatchCode where
   body : CutFragment
@@ -124,7 +128,8 @@ def spanMeasurePrologue : Option (Measure scope) → CutFragment
 theorem spanMeasurePrologue_code (m : Option (Measure scope)) :
     (spanMeasurePrologue m).code = (measurePrologue m).code := by
   cases m <;> simp only [spanMeasurePrologue, measurePrologue,
-    CutFragment.code_anhaengen, CutFragment.code_vonFragment]
+    CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, CutFragment.code_vonFragment]
 
 mutual
 def spanStmt (tree : Stmt result before after) : CutFragment := (match tree with
@@ -150,13 +155,13 @@ def spanStmt (tree : Stmt result before after) : CutFragment := (match tree with
   | .bindDirect _ _ written _ call => spanCallCode call (some written.type)
   | .whileBounded condition bound _ _ handler body =>
       let test := CutFragment.ausdruck 0 condition
-      let body := spanBracedBlock body
+      let spanBody := spanBracedBlock body
       let set := CutFragment.einzel (.setzePasszahl 0 (test.code.length + 1))
       let branch := CutFragment.einzel (whileInstruction condition (bracedBlock body) handler)
-      let again := CutFragment.einzel (.zurueckSprung (test.code.length + body.code.length + 1))
-      (((((CutFragment.ausdruck 0 bound).anhaengen set).anhaengen test).anhaengen branch).anhaengen body).anhaengen again
+      let again := CutFragment.einzel (.zurueckSprung (test.code.length + spanBody.code.length + 1))
+      (((((CutFragment.ausdruck 0 bound).anhaengen set).anhaengen test).anhaengen branch).anhaengen spanBody).anhaengen again
   | @Stmt.forRange _ scope low _ _ high name _ lo hi _ overflow body =>
-      let body := spanBracedBlock body
+      let spanBody := spanBracedBlock body
       let endpoints := (CutFragment.ausdruck 0 lo).anhaengen (CutFragment.ausdruck 1 hi)
       let setup := CutFragment.einzel (.forAnfang 0 1 (rangeBinding name low high).type
         ((bracedBlock body).code.length + 4)
@@ -165,7 +170,7 @@ def spanStmt (tree : Stmt result before after) : CutFragment := (match tree with
       let branch := CutFragment.einzel (forInstruction (bracedBlock body) overflow)
       let again := CutFragment.einzel (.forNaechster ((bracedBlock body).code.length + 1)
         (rangeBinding name low high).type)
-      ((((endpoints.anhaengen setup).anhaengen branch).anhaengen body).anhaengen again).anhaengen
+      ((((endpoints.anhaengen setup).anhaengen branch).anhaengen spanBody).anhaengen again).anhaengen
         (CutFragment.einzel (.blockEnde 1))
   | .tupleBind (first := first) (second := second) (types := tail) pattern _ _ value =>
       (CutFragment.ausdruck 0 value).anhaengen (CutFragment.einzel (.bindeTupel 0
@@ -221,7 +226,8 @@ end
 
 theorem spanStmt_code (tree : Stmt result before after) :
     (spanStmt tree).code = (stmt tree).code := by
-  cases tree <;> simp only [spanStmt, stmt, CutFragment.code_anhaengen,
+  cases tree <;> simp only [spanStmt, stmt, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code,
     spanCallCode_code, spanOptionCode_code, spanAccessCode_code, spanNarrowFailure_code,
     CutFragment.code_vonFragment]
 
@@ -230,13 +236,15 @@ theorem spanBlock_code (tree : Block result before after) :
   induction tree with
   | done => rfl
   | step first rest ih =>
-      simp only [spanBlock, block, CutFragment.code_anhaengen, spanStmt_code, ih]
+      simp only [spanBlock, block, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, spanStmt_code, ih]
 
 theorem spanBracedBlock_code (tree : BracedBlock result before) :
     (spanBracedBlock tree).code = (bracedBlock tree).code := by
   cases tree with
   | braces body =>
-      simp only [spanBracedBlock, bracedBlock, CutFragment.code_anhaengen, spanBlock_code]
+      simp only [spanBracedBlock, bracedBlock, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, spanBlock_code]
 
 def spanFunctionCode (result : Option WrittenType) (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) : CutFragment :=
@@ -246,7 +254,8 @@ def spanFunctionCode (result : Option WrittenType) (measure : Option (Measure sc
 theorem spanFunctionCode_code (result : Option WrittenType) (measure : Option (Measure scope))
     (body : BracedBlock (writtenResult result) scope) :
     (spanFunctionCode result measure body).code = (functionCode result measure body).code := by
-  simp only [spanFunctionCode, functionCode, CutFragment.code_anhaengen,
+  simp only [spanFunctionCode, functionCode, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code,
     spanMeasurePrologue_code, spanBracedBlock_code]
 
 def spanDecl : Decl before after → CutFragment
@@ -277,7 +286,8 @@ def spanDecl : Decl before after → CutFragment
 
 theorem spanDecl_code (tree : Decl before after) :
     (spanDecl tree).code = (decl tree).code := by
-  cases tree <;> simp only [spanDecl, decl, CutFragment.code_anhaengen,
+  cases tree <;> simp only [spanDecl, decl, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code,
     spanFunctionCode_code, CutFragment.code_vonFragment]
 
 def spanUnitBody : UnitBody before after → CutFragment
@@ -289,7 +299,8 @@ theorem spanUnitBody_code (tree : UnitBody before after) :
   induction tree with
   | done => rfl
   | step first rest ih =>
-      simp only [spanUnitBody, unitBody, CutFragment.code_anhaengen, spanDecl_code, ih]
+      simp only [spanUnitBody, unitBody, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, spanDecl_code, ih]
 
 def spanProgramm (tree : Ast.Unit) : CutFragment :=
   (spanUnitBody tree.2).anhaengen
@@ -297,7 +308,8 @@ def spanProgramm (tree : Ast.Unit) : CutFragment :=
 
 theorem spanProgramm_code (tree : Ast.Unit) :
     (spanProgramm tree).code = (programm tree).code := by
-  simp only [spanProgramm, programm, CutFragment.code_anhaengen, spanUnitBody_code]
+  simp only [spanProgramm, programm, CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
+    Fragment.mitScope_code, spanUnitBody_code]
 
 /-- The maximal expression spans of an elaborated unit: every entry is one
     top-level expression emission at its absolute offset. -/
