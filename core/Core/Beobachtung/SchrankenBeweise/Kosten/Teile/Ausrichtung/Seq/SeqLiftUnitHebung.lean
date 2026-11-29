@@ -199,13 +199,16 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
                   (fun row => some ⟨none, row⟩) := by
                 simp only [hd, declRestProfil] at hleft
                 cases hleft
-                rfl
+                simpa only [hd, continuation]
               have hpos : 0 < (decl first).code.length := declCode_pos_seq first
               have leftLast : left[left.length - 1]? = some (some ⟨none, continuation.zahle 1⟩) := by
                 rw [hleftNon, List.length_map, KostenRestZeile.vor_laenge]
+                rw [List.getElem?_map]
                 rw [KostenRestZeile.vor_an continuation (decl first).code.length
                     ((decl first).code.length - 1) (by omega)]
-                simp only [Nat.sub_sub_self (by omega), Option.map_some]
+                have hlast : (decl first).code.length - ((decl first).code.length - 1) = 1 := by omega
+                rw [hlast]
+                simp only [Option.map_some]
               rw [leftLast] at atLeft
               simp only [Option.some.injEq] at atLeft
               cases atLeft
