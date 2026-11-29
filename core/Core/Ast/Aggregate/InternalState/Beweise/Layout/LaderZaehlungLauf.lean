@@ -113,7 +113,6 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
           dsimp only [out]
           rw [bEqDef]
           simp only [Befehl.auswerten]
-        rw [← codeEq] at gCount
         rw [outEq]
         rw [← codeEq]
         rw [show pc + skip = band + skip by omega]
