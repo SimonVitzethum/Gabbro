@@ -33,16 +33,7 @@ theorem unitHasAsyncLoop_step_false {before mid after} (first : Decl before mid)
     (clean : unitHasAsyncLoop (.step first rest) = false) :
     declHasAsyncLoop first = false ∧ unitHasAsyncLoop rest = false := by
   change (declHasAsyncLoop first || unitHasAsyncLoop rest) = false at clean
-  cases hfirst : declHasAsyncLoop first with
-  | false =>
-      cases hrest : unitHasAsyncLoop rest with
-      | false => exact ⟨hfirst, hrest⟩
-      | true =>
-          simp only [hfirst, hrest, Bool.or_true] at clean
-          cases clean
-  | true =>
-      simp only [hfirst, Bool.true_or] at clean
-      cases clean
+  exact Bool.or_eq_false_iff.mp clean
 
 theorem declHasAsyncLoop_async_false {before} (a : Surface.AsyncFunctionArgs before)
     (clean : declHasAsyncLoop (.asyncFunction a) = false) :
