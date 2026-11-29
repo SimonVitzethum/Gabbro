@@ -151,8 +151,9 @@ theorem boundsFunktionen (platform : Plattform)
                 all_goals
                   simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe, Rahmen.halt,
                     Rahmen.ruf, Function.update_self, ih c0, Funktion.finde, List.map_nil,
-                    List.flatMap_nil, List.nodup_nil, not_true_eq_false, if_false, List.find?]
-              · rw [Function.update_of_ne hc]
+                    List.flatMap_nil, List.nodup_nil, not_true_eq_false, if_false, List.find?,
+                    Id.run, Id.pure]
+              · rw [uEq, Function.update_of_ne hc]
                 exact ih c
           | antwort _ h =>
               obtain ⟨_, _, _, heqst⟩ := h
@@ -234,7 +235,8 @@ theorem boundsLokale (platform : Plattform)
                   simp only [Befehl.nach, Befehl.auswerten, Rahmen.schreibe,
                     Function.update_self, Rahmen.halt, if_false, List.length_cons,
                     boundsFunktionen platform ρ hρ t c0, Funktion.finde, List.map_nil,
-                    List.flatMap_nil, List.nodup_nil, not_true_eq_false, if_false, List.find?]
+                    List.flatMap_nil, List.nodup_nil, not_true_eq_false, if_false, List.find?,
+                    Id.run, Id.pure]
                   rw [ih c0]
                   simp only [boundsBinds, Nat.add_zero, Nat.zero_add, Nat.add_assoc]
               · rw [lokalEq, uEq]
