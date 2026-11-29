@@ -847,8 +847,9 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 to images — an image run for every catalogue-conformant start, the lift of every admissible fair hardware history,
 `Refines` on EVERY image run (fair or not), `NI` with comparison-run existence, `Erasure` (no pass removes an
 erasing store), the boundary code of §2.4, `gabbro_faults` (no pass merges the redundant executions or drops
-a code check of §2.5), and the same for every accelerator image (C12); state reachability alone
-does not pass it.
+a code check of §2.5), and the same for every accelerator image (C12) — for EVERY diversity seed of the image
+(C13), so that images of one source differ in where everything lies and not in what they do; state reachability
+alone does not pass it.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M11 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
