@@ -9,15 +9,15 @@ namespace Gabbro.Core.Base.Impl
 
 open Gabbro.Core.Ast
 
+/-- The carrier count carried by an option initializer. -/
+def optionCount {scope : Scope} {count : Nat} (_value : OptionInitializer scope count) : Nat := count
+
 /-- The status of a base machine: running, finished with an optional returned value, or held at a
     named reason. The reason type is the model's `Abschluss`, so an error step never gets stuck. -/
 inductive BStatus where
   | running : BStatus
-  | done (value : Option (Sigma Wert)) : BStatus
+  | done (value : Option (Sigma fun ty : Ty .value => Wert ty)) : BStatus
   | held (reason : Gabbro.Core.Ast.Semantik.Abschluss) : BStatus
-
-/-- The carrier count carried by an option initializer. -/
-def optionCount {scope : Scope} {count : Nat} (_value : OptionInitializer scope count) : Nat := count
 
 /-- Add one de Bruijn level to a local reference through a concrete prefix of binders. -/
 def Local.liftThrough (bs : List Binding) {scope : Scope} {ty : Ty .value}
@@ -29,7 +29,7 @@ def Local.liftThrough (bs : List Binding) {scope : Scope} {ty : Ty .value}
 /-- Bind the newest local of an extended environment to a value, keeping all older values. -/
 def Umgebung.erweitere {scope : Scope} (env : Umgebung scope) (binding : Binding)
     (value : Wert binding.type) : Umgebung (binding :: scope) :=
-  fun {ty} ref =>
+  fun {ty : Ty .value} (ref : Local (binding :: scope) ty) =>
     match ref with
     | .here => value
     | .there older => env older
@@ -37,19 +37,19 @@ def Umgebung.erweitere {scope : Scope} (env : Umgebung scope) (binding : Binding
 /-- Restrict an environment to the scope below a concrete binder prefix. -/
 def Umgebung.schrumpfe (bs : List Binding) {scope : Scope}
     (env : Umgebung (bs ++ scope)) : Umgebung scope :=
-  fun {ty} ref => env (Local.liftThrough bs ref)
+  fun {ty : Ty .value} (ref : Local scope ty) => env (Local.liftThrough bs ref)
 
 /-- Overwrite one local at its de Bruijn index; every other value is unchanged. -/
 def Umgebung.update {scope : Scope} {ty : Ty .value} (ref : Local scope ty)
     (value : Wert ty) (env : Umgebung scope) : Umgebung scope :=
   match ref with
-  | .here => fun {other} target =>
+  | .here => fun {other : Ty .value} (target : Local (_ :: _) other) =>
       match target with
       | .here => value
       | .there older => env (.there older)
   | .there ref' =>
-      let tailEnv : Umgebung _ := fun {t} r => env (.there r)
-      fun {other} target =>
+      let tailEnv : Umgebung _ := fun {t : Ty .value} (r : Local _ t) => env (.there r)
+      fun {other : Ty .value} (target : Local (_ :: _) other) =>
         match target with
         | .here => env .here
         | .there older => Umgebung.update ref' value tailEnv older
@@ -57,22 +57,22 @@ termination_by ref.index
 
 mutual
 
-/-- Every statement's net binder prefix; a braced body ends in these binders over its entry scope. -/
+/-- Every statement's net binder prefix, newest binder first (scope order). -/
 def BStmt.bindings : {result : Option (Ty .value)} → {before after : Scope} →
     BStmt result before after → List Binding
   | _, _, .empty => []
-  | _, _, .seq first second => BStmt.bindings first ++ BStmt.bindings second
+  | _, _, .seq first second => BStmt.bindings second ++ BStmt.bindings first
   | _, _, .core form => BCore.bindings form
   | _, _, .memory form => BMemory.bindings form
   | _, _, .concurrency form => BConcurrency.bindings form
   | _, _, .external form => BExternal.bindings form
   | _, _, .security form => BSecurity.bindings form
 
-/-- Every block's net binder prefix. -/
+/-- Every block's net binder prefix, newest binder first. -/
 def BBlock.bindings : {result : Option (Ty .value)} → {before after : Scope} →
     BBlock result before after → List Binding
   | _, _, .done => []
-  | _, _, .step first rest => BStmt.bindings first ++ BBlock.bindings rest
+  | _, _, .step first rest => BBlock.bindings rest ++ BStmt.bindings first
 
 /-- Every core form's net binder prefix. -/
 def BCore.bindings : {result : Option (Ty .value)} → {before after : Scope} →
@@ -85,7 +85,8 @@ def BCore.bindings : {result : Option (Ty .value)} → {before after : Scope} �
   | _, _, .callDirect .. | _, _, .callIndirect .. | _, _, .returnValue ..
   | _, _, .returnVoid .. | _, _, .break .. => []
   | _, _, .letTuple pattern _ _ _ => pattern.bindings _
-  | _, _, .letOption _ name _ _ _ value => [⟨name, indexOptionType (optionCount value), false, false, false⟩]
+  | _, _, .letOption _ name _ _ _ value =>
+      [⟨name, indexOptionType (optionCount value), false, false, false⟩]
 
 /-- Every memory form's net binder prefix. -/
 def BMemory.bindings : {result : Option (Ty .value)} → {before after : Scope} →
@@ -136,10 +137,7 @@ def BSecurity.bindings : {result : Option (Ty .value)} → {before after : Scope
 
 end
 
-/-- The carrier count carried by an option initializer. -/
-def optionCount {scope : Scope} {count : Nat} (_value : OptionInitializer scope count) : Nat := count
-
-/-- The binder prefix of a braced body and the resulting scope identity. -/
+/-- The binder prefix of a braced body. -/
 def BBraced.bindings : {result : Option (Ty .value)} → {before : Scope} →
     BBraced result before → List Binding
   | _, _, .braces body => BBlock.bindings body
@@ -147,65 +145,57 @@ def BBraced.bindings : {result : Option (Ty .value)} → {before : Scope} →
 mutual
 
 theorem BBlock.bindings_append {result : Option (Ty .value)} {before after : Scope}
-    (block : BBlock result before after) : after = BBlock.bindings block ++ before := by
-  induction block with
-  | done => rfl
-  | step first rest ih =>
-      rw [BBlock.bindings, List.append_assoc]
-      rw [← ih]
-      exact congrArg (fun scope => BStmt.bindings first ++ scope) (BStmt.bindings_append first)
+    (block : BBlock result before after) : after = BBlock.bindings block ++ before :=
+  match block with
+  | .done => rfl
+  | @.step _ _ middle _ first rest =>
+      let h1 := BStmt.bindings_append first
+      let h2 := BBlock.bindings_append rest
+      calc
+        after = BBlock.bindings rest ++ middle := h2
+        _ = BBlock.bindings rest ++ (BStmt.bindings first ++ before) := by rw [h1]
+        _ = (BBlock.bindings rest ++ BStmt.bindings first) ++ before := by
+          rw [List.append_assoc]
+          rfl
 
 theorem BStmt.bindings_append {result : Option (Ty .value)} {before after : Scope}
-    (stmt : BStmt result before after) : after = BStmt.bindings stmt ++ before := by
-  cases stmt with
-  | empty => rfl
-  | seq first second =>
-      rw [BStmt.bindings, List.append_assoc]
-      rw [BStmt.bindings_append second]
-      exact congrArg (fun scope => BStmt.bindings first ++ scope) (BStmt.bindings_append first)
-  | core form => exact BCore.bindings_append form
-  | memory form => exact BMemory.bindings_append form
-  | concurrency form => exact BConcurrency.bindings_append form
-  | external form => exact BExternal.bindings_append form
-  | security form => exact BSecurity.bindings_append form
+    (stmt : BStmt result before after) : after = BStmt.bindings stmt ++ before :=
+  match stmt with
+  | .empty => rfl
+  | @.seq _ _ middle _ first second =>
+      let h1 := BStmt.bindings_append first
+      let h2 := BStmt.bindings_append second
+      calc
+        after = BStmt.bindings second ++ middle := h2
+        _ = BStmt.bindings second ++ (BStmt.bindings first ++ before) := by rw [h1]
+        _ = (BStmt.bindings second ++ BStmt.bindings first) ++ before := by
+          rw [List.append_assoc]
+          rfl
+  | .core form => BCore.bindings_append form
+  | .memory form => BMemory.bindings_append form
+  | .concurrency form => BConcurrency.bindings_append form
+  | .external form => BExternal.bindings_append form
+  | .security form => BSecurity.bindings_append form
 
 theorem BCore.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BCore result before after) : after = BCore.bindings form ++ before := by
-  cases form with
-  | letImmutable => rfl
-  | letMutable => rfl
-  | letMutableValue => rfl
-  | assign => rfl
-  | assignField => rfl
-  | ite => rfl
-  | variantMatch => rfl
-  | optionMatch => rfl
-  | whileMeasure => rfl
-  | forRange => rfl
-  | forever => rfl
-  | callDirect => rfl
-  | callIndirect => rfl
-  | returnValue => rfl
-  | returnVoid => rfl
-  | break => rfl
-  | letTuple => rfl
-  | letOption => rfl
+  cases form <;> simp only [BCore.bindings]
 
 theorem BMemory.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BMemory result before after) : after = BMemory.bindings form ++ before := by
-  cases form <;> simp only [BMemory.bindings] <;> rfl
+  cases form <;> simp only [BMemory.bindings]
 
 theorem BConcurrency.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BConcurrency result before after) : after = BConcurrency.bindings form ++ before := by
-  cases form <;> simp only [BConcurrency.bindings] <;> rfl
+  cases form <;> simp only [BConcurrency.bindings]
 
 theorem BExternal.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BExternal result before after) : after = BExternal.bindings form ++ before := by
-  cases form <;> simp only [BExternal.bindings] <;> rfl
+  cases form <;> simp only [BExternal.bindings]
 
 theorem BSecurity.bindings_append {result : Option (Ty .value)} {before after : Scope}
     (form : BSecurity result before after) : after = BSecurity.bindings form ++ before := by
-  cases form <;> simp only [BSecurity.bindings] <;> rfl
+  cases form <;> simp only [BSecurity.bindings]
 
 end
 
