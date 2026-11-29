@@ -212,7 +212,9 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               dsimp only [full]
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               omega) hno (j - (yesCode.length + 1)) cmd inN
-            simpa only [hj2, Nat.add_assoc] using hnoRel
+            have hidxEq : cond.length + 1 + j = cond.length + 2 + (j - (yesCode.length + 1)) := by omega
+            rw [hidxEq]
+            exact hnoRel
       have htail := szgDrei (a := cond) (b := sw) (c := yesCode ++ [sp] ++ noCode)
         (by simpa only [full, List.append_assoc] using hcondRel)
         (by simpa only [full, List.append_assoc] using hsw)
