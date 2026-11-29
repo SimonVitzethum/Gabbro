@@ -227,7 +227,7 @@ end
 mutual
 theorem spanStmt_code (tree : Stmt result before after) :
     (spanStmt tree).code = (stmt tree).code := by
-  cases tree <;> simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck,
+  cases tree <;> simp only [spanStmt, stmt, CutFragment.code_anhaengen, CutFragment.ausdruck, CutFragment.einzel,
     CutFragment.einzel, CutFragment.leer, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
     Fragment.mitScope_code, spanCallCode_code, spanOptionCode_code, spanAccessCode_code,
     spanNarrowFailure_code, narrowCode, CutFragment.code_vonFragment, spanBracedBlock_code,
@@ -250,6 +250,7 @@ theorem spanBracedBlock_code (tree : BracedBlock result before) :
       simp only [spanBracedBlock, bracedBlock, CutFragment.code_anhaengen,
         CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, spanBlock_code]
+termination_by sizeOf tree
 
 theorem spanVariantArms_body_code (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).body.code = (variantArms arms).body.code := by
@@ -258,16 +259,16 @@ theorem spanVariantArms_body_code (arms : VariantArms result scope allowed label
   | .nullary _ _ body rest =>
       have ih := spanVariantArms_body_code rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
-        spanBracedBlock_code, ih]
+        CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code, spanBracedBlock_code, ih]
   | .payload (type := type) _ binder _ body rest =>
       have ih := spanVariantArms_body_code rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
-        CutFragment.code_anhaengen, Fragment.anhaengen, Fragment.mitScope_code,
-        spanBracedBlock_code, ih]
+        CutFragment.code_anhaengen, CutFragment.einzel, Fragment.anhaengen, Fragment.einzel,
+        Fragment.mitScope_code, spanBracedBlock_code, ih]
   | .wildcard (labels := labels) body _ _ =>
       simp only [spanVariantArms, variantArms, spanBracedBlock_code]
-termination_by arms
+termination_by sizeOf arms
 
 theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels payloads) :
     (spanVariantArms arms).branches = (variantArms arms).branches := by
@@ -281,8 +282,8 @@ theorem spanVariantArms_branches (arms : VariantArms result scope allowed labels
       have ih := spanVariantArms_branches rest
       simp only [spanVariantArms, variantArms, CutMatchCode.prepend, MatchCode.prepend,
         CutMatchCode, spanBracedBlock_code, ih]
-  | .wildcard _ body _ _ => rfl
-termination_by arms
+  | .wildcard (labels := labels) body _ _ => rfl
+termination_by sizeOf arms
 end
 
 def spanFunctionCode (result : Option WrittenType) (measure : Option (Measure scope))
