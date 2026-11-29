@@ -46,5 +46,6 @@ theorem schleifenTestZeilenPflicht_zhlermodell (z z' : Nat → Option Nat) (pc :
     (hz : z pc = some 0) (hz' : z' pc = none) :
     (z pc).getD 0 = 0 ∧ (z' pc).getD 0 = 0 := by
   simp only [hz, hz', Option.getD_some, Option.getD_none]
+  trivial
 
 end Gabbro.Core.Beobachtung
