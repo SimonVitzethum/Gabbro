@@ -50,6 +50,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.KostenRestMassBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.KostenRestMassFinal
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLage
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLageRegion
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.MassLageTransfer
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften
@@ -321,6 +323,7 @@ public import Core.Beobachtung.Unentscheidbar.Simulation.Projektion.RightPraefix
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.NeustartRest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Neustart.KostenRestNeustartBeweis
 public import Core.Ast.Aggregate.InternalState.StaticCheck
 public import Core.Ast.Aggregate.InternalState.Ingress
 public import Core.Ast.Aggregate.InternalState.Beweise.NumericReplyTransfer
@@ -346,6 +349,7 @@ public import Core.Ast.Aggregate.InternalState.SourceLayout
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceLayoutTransfer
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.ScopeSpans
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Statisch
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.ExpressionOperands
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
