@@ -32,16 +32,16 @@ open Annahme
 theorem quellkopfKlassengut {p : Fragment} {platform : Plattform}
     (accepted : Quelle.Akzeptiert (p.einheit platform))
     {s : Ast.Semantik.Zustand} {c : Kontext} {f : Befehl}
-    (kopf : (p.einheit platform).system.kopf s c = some f) : f.Klassengut := by
+    (kopfS : (p.einheit platform).system.kopf s c = some f) : f.Klassengut := by
   obtain ⟨P, p', herkunft, _, bindung⟩ := accepted.1.2
-  have kopf' : kopf p'.code s c = some f := by
-    rw [bindung] at kopf
-    change kopf p'.code s c = some f at kopf
-    exact kopf
-  have mem : f ∈ p'.code := kopf_mem kopf'
+  have kopf' : Ast.Semantik.kopf p'.code s c = some f := by
+    rw [bindung] at kopfS
+    change Ast.Semantik.kopf p'.code s c = some f at kopfS
+    exact kopfS
+  have mem : f ∈ p'.code := Ast.Semantik.kopf_mem kopf'
   have kr : p'.KlassenRein := by
     cases herkunft with
-    | quelle _ t => exact Fragment.klassenrein .unit t
+    | quelle _ t => exact Ast.Semantik.fragment_klassenrein .unit t
     | mitInvarianten _ u =>
         change (Ast.Semantik.programm u.baum).KlassenRein
         exact Ast.Semantik.programm_klassenrein u.baum
@@ -50,7 +50,7 @@ theorem quellkopfKlassengut {p : Fragment} {platform : Plattform}
 
 /-- Every state along an admitted fragment run has a consistent complete graph. Reproduced from
     the private lemma of `PauseBeweis` for the source-accepted pause proof. -/
-private theorem fragment_speicher_gut {p : Fragment} {plattform : Plattform}
+private theorem quellFragmentSpeicherGut {p : Fragment} {plattform : Plattform}
     {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
     (lauf : Laeufe (p.einheit plattform) h ρ) (t : Nat) :
     ∃ z, ρ.zeit.zustand t = some z ∧ z.SpeicherGut := by
@@ -104,7 +104,7 @@ theorem quellVergleichPause_beweis : QuellVergleichPauseAussage := by
     congrArg (fun pr => (pr.1 t).2.1) vergleich.politik
   have signaleEq : (ρ₁.hw.angebot t).interrupts = (ρ₂.hw.angebot t).interrupts :=
     congrArg (fun pr => (pr.1 t).2.2.1) vergleich.politik
-  obtain ⟨wGut, atWGut, gutWGut⟩ := fragment_speicher_gut vergleich.links t
+  obtain ⟨wGut, atWGut, gutWGut⟩ := quellFragmentSpeicherGut vergleich.links t
   have zustandGut₁ : v₁.SpeicherGut := by
     rw [Option.some.inj (zustand₁.symm.trans atWGut)]
     exact gutWGut
