@@ -73,8 +73,8 @@ mutual
     | .mu n body => by
         simp only [Protocol.dual]
         rw [Protocol.dual_dual body]
-    | .var n => rfl
-    | .done => rfl
+    | .var n => by simp only [Protocol.dual]
+    | .done => by simp only [Protocol.dual]
 
   theorem Protocol.dual_dual_arms (arms : List (Label × Protocol)) :
       arms.map (fun e => (e.1, e.2.dual.dual)) = arms := by
