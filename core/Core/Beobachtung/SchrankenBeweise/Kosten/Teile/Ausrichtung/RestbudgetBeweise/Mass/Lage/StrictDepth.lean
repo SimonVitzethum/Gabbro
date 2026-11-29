@@ -169,8 +169,8 @@ theorem gespeicherteFunktionAnzahl_strict_amCheck {u : Ast.Unit} {r : Rahmen}
     subst kern'
     exact installed measured
   have hcond : (Option.map Subtype.val (some name) == some name.val) = true := by
-    rw [Option.map_some]
-    exact beq_self_eq_true _
+    change ((some name).map (fun n : Identifier => n.val) == some name.val) = true
+    simp only [Option.map_some, beq_self_eq_true]
   have eintrag : massEintrag name.val (some name) none = none := by
     rw [massEintrag, hcond, if_true]
   have aktiveGleich : (r.aktiveMasse name.val).length =
