@@ -291,8 +291,6 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Fortschritt.SperrFreigabeAussage, 13487745084999502507),
   (`Gabbro.Core.Fortschritt.SperrWarteFairAussage, 10730794901703773054),
   (`Gabbro.Core.Fortschritt.StarkeWarteLaufAussage, 6584013665749095394),
-  (`Gabbro.Core.Ast.LowLevel.CpuCapsAbgelehntAussage, 15393606894895255199),
-  (`Gabbro.Core.Ast.LowLevel.CpuCyclesAbgelehntAussage, 1785992644945963950),
   (`Gabbro.Core.Ast.LowLevel.SuspendSystemAbgelehntAussage, 4714717882467817000),
   (`Gabbro.Core.Ast.LowLevel.SuspendCoreAbgelehntAussage, 4802694664007394846),
   (`Gabbro.Core.Ast.LowLevel.ResumeArrivalAbgelehntAussage, 16681839017698160987),
