@@ -72,7 +72,7 @@ def sBounds2 (P : Plattform) (s : AussenStart) : Zustand :=
   (Befehl.bindeWert 0 (.int 0 0) true).nach eintritt (sBounds1 P s)
 
 /-- The only numeric instruction of the witness code sits at position two. -/
-theorem boundsLesenPc {pc : Nat} (h : boundsCode[pc]? = some (.lesen 1 0)) : pc = 2 := by
+theorem boundsLesenPc {pc : Nat} (h : boundsCode[pc]? = some (.lesen 0 0)) : pc = 2 := by
   have hlt : pc < 6 := (List.getElem?_eq_some_iff.mp h).1
   rw [boundsUnit_code] at h
   interval_cases pc <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_cons] at h <;> cases h <;> rfl
@@ -184,13 +184,13 @@ theorem boundsRunBeweis :
     (by simp only [Befehl.klasse]) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
   have hEqL2 : (ρ.zeit.zustand 2).lokal = (sBounds2 P s).lokal := st1.2.1
   have hEqS2 : (ρ.zeit.zustand 2).status = (sBounds2 P s).status := st1.2.2.1
-  have hHead2 : kopf boundsCode (sBounds2 P s) eintritt = some (.lesen 1 0) := by
+  have hHead2 : kopf boundsCode (sBounds2 P s) eintritt = some (.lesen 0 0) := by
     rw [boundsUnit_code]
     rfl
-  have head2 : kopf boundsCode (ρ.zeit.zustand 2) eintritt = some (.lesen 1 0) := by
+  have head2 : kopf boundsCode (ρ.zeit.zustand 2) eintritt = some (.lesen 0 0) := by
     simp only [kopf, hEqS2, hEqL2]
     exact hHead2
-  exact ⟨P, ρ, ⟨2, Or.inl rfl⟩, eintritt, .lesen 1 0, hρ, head2, rfl⟩
+  exact ⟨P, ρ, ⟨2, Or.inl rfl⟩, eintritt, .lesen 0 0, hρ, head2, rfl⟩
 
 /-- The pinned internal-numeric-bounds satisfiability statement holds. -/
 theorem internalNumericBoundsErfuellbar : InternalNumericBoundsErfuellbarAussage := by
