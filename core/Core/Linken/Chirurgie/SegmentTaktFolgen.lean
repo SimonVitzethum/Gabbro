@@ -27,7 +27,7 @@ theorem regionLive_ohne_absturz (plan : Bauplan)
   | wartet _ eq _ => rw [eq]
   | schritt _ step =>
     cases step with
-    | kontext _ _ regel aus => exact kontext_regionLive plan hpriv regel aus
+    | kontext _ _ regel aus => exact kontext_regionLive_regel plan hpriv regel aus
     | antwort _ antwort => exact antwort_regionLive antwort
     | interrupt _ interrupt => exact interrupt_regionLive interrupt
     | iommu dma => exact iommu_regionLive dma
@@ -59,7 +59,7 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
     rw [eq]
   | schritt _ step =>
     cases step with
-    | kontext _ _ regel aus =>
+    | kontext keinAbsturz bereit regel aus =>
       rename_i s0 s1 u pl spur c' w
       obtain ⟨i, hi, idealStep⟩ := regel
       have hbmem : i ∈ (verknuepfteFragmente plan).code := kopf_mem hi
