@@ -39,15 +39,17 @@ theorem seqBandNamed_release {u : Ast.Unit} {depth pc : Nat} {name : Option Iden
             simp only [Option.join_some, Option.bind_some] at here
             by_cases eqn : place.name.map Subtype.val = name.map Subtype.val
             · simp only [if_pos eqn, Option.some.injEq] at here
-              exact ⟨place, hrow, eqn⟩
+              exact ⟨place, rfl, eqn⟩
             · simp only [if_neg eqn] at here
               cases here
   obtain ⟨place, atHere, nameEq⟩ := atPlace
   obtain ⟨p', atNext, sprung⟩ := band.2 pc b counts pcBound head seq place atHere
   have valueEq : place.zeile.wert counts = current := by
     unfold kostenRestAmOrt at here
-    rw [profile, atHere] at here
-    simp only [Option.bind_eq_bind, Option.bind_some, Option.join_some] at here
+    rw [profile] at here
+    simp only [Option.bind_eq_bind, Option.bind_some] at here
+    rw [atHere] at here
+    simp only [Option.join_some, Option.bind_some] at here
     rw [if_pos nameEq, Option.some.injEq] at here
     exact here
   refine ⟨p'.zeile.wert counts, ?_, ?_⟩
@@ -57,6 +59,7 @@ theorem seqBandNamed_release {u : Ast.Unit} {depth pc : Nat} {name : Option Iden
     rw [atNext]
     simp only [Option.join_some, Option.bind_some]
     rw [sprung.1, nameEq]
+    rw [if_pos rfl]
   · rw [← valueEq]
     exact sprung.2
 
