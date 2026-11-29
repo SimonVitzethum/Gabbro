@@ -93,13 +93,13 @@ theorem geraete_rule_form (locals : Umgebung scope) (d : Denotation k scope) :
       (target : Option GeraetePhase),
       d.rule locals = Rule.machine binding access required target := by
   cases d with
-  | read destination binding offset =>
+  | read destination binding offset handler =>
       exact ⟨binding, .read offset, .ready, none, rfl⟩
   | fallibleRead destination binding offset promise handler =>
       exact ⟨binding, .fallibleRead offset promise, .ready, none, rfl⟩
   | write binding offset value =>
       exact ⟨binding, .write offset (value.wert locals).wert.toNat, .ready, none, rfl⟩
-  | consume destination binding offset =>
+  | consume destination binding offset handler =>
       exact ⟨binding, .consume offset, .ready, none, rfl⟩
   | transition decl =>
       exact ⟨decl.binding, .write decl.row.offset decl.data, decl.changes.prior,
