@@ -14,17 +14,17 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
-private theorem layoutZugriff_funktionen (z : Zugriffsform) (r : Rahmen) (v : Int) :
+theorem layoutZugriff_funktionen (z : Zugriffsform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktionen = r.funktionen := by
   cases z <;> simp only [Zugriffsform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] <;>
     repeat' first | rfl | split
 
-private theorem layoutFaden_funktionen (z : Fadenform) (r : Rahmen) (v : Int) :
+theorem layoutFaden_funktionen (z : Fadenform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktionen = r.funktionen := by
   cases z <;> simp only [Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.weiter] <;>
     repeat' first | rfl | split
 
-private theorem layoutEintrittArgumente_funktionen (frame : Rahmen) (types : List (Ty .value))
+theorem layoutEintrittArgumente_funktionen (frame : Rahmen) (types : List (Ty .value))
     (entry : Rahmen) (h : frame.eintrittArgumente types = some entry) :
     entry.funktionen = frame.funktionen := by
   unfold Rahmen.eintrittArgumente at h
@@ -36,7 +36,7 @@ private theorem layoutEintrittArgumente_funktionen (frame : Rahmen) (types : Lis
       rfl
     · cases h
 
-private theorem layoutRuf_funktionen (frame : Rahmen) (name : Identifier)
+theorem layoutRuf_funktionen (frame : Rahmen) (name : Identifier)
     (sources : List (Ty .value)) (bind : Option (Ty .value)) :
     (frame.ruf name sources bind).funktionen = frame.funktionen := by
   unfold Rahmen.ruf
@@ -44,7 +44,7 @@ private theorem layoutRuf_funktionen (frame : Rahmen) (name : Identifier)
   simp only [Id.run, Rahmen.halt]
   repeat' first | rfl | split
 
-private theorem layoutStarte_funktionen (frame : Rahmen) (name : Identifier) :
+theorem layoutStarte_funktionen (frame : Rahmen) (name : Identifier) :
     ((Befehl.starte name).auswerten frame).funktionen = frame.funktionen := by
   unfold Befehl.auswerten
   dsimp only
