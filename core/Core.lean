@@ -34,6 +34,9 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.CallSitePastPrologue
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.StarkBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.DepthSchluss
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.StrictDepth
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.FlagKern
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.Lage.ImRumpfWeiter
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.ProfilUpperFest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.Vor.IteSupplyFest
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
@@ -56,6 +59,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZi
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEnd
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionHasContinuation
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.NachfolgerPcWiderlegung
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LagerAusLage
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Dma.Value
@@ -117,5 +122,7 @@ public import Core.Sicherheit.Base.Syntax
 public import Core.Sicherheit.Base.Unit
 public import Core.Sicherheit.Base.Satisfiable
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
+
+public import Core.Katalog.Rows.RiscV.Katalog
 
 #check_core
