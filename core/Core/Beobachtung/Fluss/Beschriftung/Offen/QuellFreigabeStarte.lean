@@ -83,12 +83,8 @@ theorem starte_ausgaben (name : Identifier) (r : Rahmen) (a : List (Ausgabe Int)
   unfold Befehl.auswerten
   simp only [Id.run, pure]
   split
-  next hnodup =>
-    simp only [hnodup, not_false_eq_true, not_true_eq_false, ↓reduceIte]
-    rfl
-  next hnodup =>
-    simp only [hnodup, not_false_eq_true, not_true_eq_false, ↓reduceIte]
-    cases hrec : r.funktionen.find?
+  · rfl
+  · cases hrec : r.funktionen.find?
         (fun f => !f.misstAbstieg && Funktion.rekursiv r.funktionen f) with
     | none =>
         simp only [hrec]
