@@ -39,10 +39,11 @@ def ModuleLinkAussage : Prop :=
 
 theorem module_link : ModuleLinkAussage := by
   intro plan iface allMatch hok hopen hchir hpriv offen
-  refine ⟨verknuepfteFragmente plan, ?_, ?_⟩
-  · simp only [linke, hok, reduceIte]
-  · exact linker_akzeptiert_aus_offen plan (verknuepfteFragmente plan) rfl
-      hpriv offen hopen hchir
+  have hlink : linke plan = some (verknuepfteFragmente plan) := by
+    simp only [linke, hok, reduceIte]
+  refine ⟨verknuepfteFragmente plan, hlink, ?_⟩
+  exact linker_akzeptiert_aus_offen plan (verknuepfteFragmente plan) hlink
+    hpriv offen hopen hchir
 
 /-- Calls across the interface resolve to a definition of the plan with a fitting signature. They
     are function calls with a contract at their type; no call carries a code address. -/
@@ -57,16 +58,14 @@ def InterfaceCallsTypedAussage : Prop :=
 
 theorem interface_calls_typed : InterfaceCallsTypedAussage := by
   intro plan iface allMatch covered m member call callMember
-  have allChecked := List.all_eq_true.mp covered m member
-  have callChecked := List.all_eq_true.mp allChecked.1 call callMember
   unfold aufrufeGedeckt at covered
-  let definitions := alleDefinitionen plan
-  have resolved : definitions.any (fun d => (d.name.val == call.name.val) &&
+  have moduleChecked := List.all_eq_true.mp covered m member
+  have callChecked := List.all_eq_true.mp (Bool.and_eq_true.mp moduleChecked).1 call callMember
+  have resolved : (alleDefinitionen plan).any (fun d => (d.name.val == call.name.val) &&
       signaturPasst call.params call.result d.params d.result) = true := by
-    simpa only [aufrufeGedeckt, definitions] using callChecked
+    simpa only using callChecked
   obtain ⟨definition, definitionMember, fitting⟩ := List.any_eq_true.mp resolved
-  exact ⟨definition, by simpa only [definitions] using definitionMember,
-    fitting.1, fitting.2⟩
+  exact ⟨definition, definitionMember, fitting.1, fitting.2⟩
 
 def moduleLoadExampleInterface : ModuleInterfaceSpec :=
   ⟨moduleLoadSampleInterface, ["main"]⟩
