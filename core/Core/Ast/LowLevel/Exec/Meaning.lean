@@ -19,6 +19,11 @@ inductive ExecInstruction where
       (priority : Option Nat)
   | readCaps (destination : Nat) (feature : Option Nat)
   | readCycles (destination : Nat)
+  | measure (digestSlot regSlot : Nat)
+  | attest (nonceSlot destSlot failure : Nat)
+  /-- Internal: select the attestation row from the catalogue for this core. No source form
+      elaborates to it; the row is supplied by the selected catalogue, never by the program. -/
+  | setAttestationRow (row : AttestationRow)
 
 /-- Name resolution uses the arrival-contract scope. A `jump` pins the
     state its target code item runs in; a `jump long` pins the destination
@@ -53,6 +58,15 @@ def elaborateExec (scope : ExecScope) : ExecTree form → Option ExecInstruction
       pure (.readCaps destination f)
   | .cpuCycles dest =>
       (scope.slotWert dest).map .readCycles
+  | .measure region reg => do
+      let digest ← scope.slotWert region
+      let register ← scope.slotWert reg
+      pure (.measure digest register)
+  | .attest nonce dest failure => do
+      let n ← scope.slotWert nonce
+      let d ← scope.slotWert dest
+      let handler ← scope.attestHandler failure
+      pure (.attest n d handler)
   | .suspendSystem _ _ _ => none
   | .suspendCore _ => none
   | .resumeArrival _ => none
@@ -87,6 +101,31 @@ def capsWert (frame : ExecFrame) (dest : Nat) (feature : Option Nat) : Nat :=
     the machine state, so this is only a report, not a monotonicity claim. -/
 def cyclesWert (frame : ExecFrame) (dest : Nat) : Nat :=
   (frame.werte dest).getD dest
+
+/-- One `measure` step appends exactly one entry: the digest the row reports for the region and the
+     measurement register named by the two run-time slots. Earlier entries stay in the log. -/
+def ExecFrame.measureFrame (frame : ExecFrame) (digestSlot regSlot : Nat) : Option ExecFrame := do
+  let digest ← frame.werte digestSlot
+  let register ← frame.werte regSlot
+  let entry : MeasurementEntry := ⟨register, digest⟩
+  pure { frame with
+    attestation := { frame.attestation with
+      measurements := frame.attestation.measurements.extend entry }
+    result := some (.measured entry) }
+
+/-- An `attest` step quotes the log under the row's hardware key, or takes the failure handler when
+     the selected catalogue row is not admitted. The nonce never enters the measurement claim. -/
+def ExecFrame.attestFrame (frame : ExecFrame) (nonceSlot destSlot failure : Nat) : Option ExecFrame := do
+  let nonce ← frame.werte nonceSlot
+  let row ← frame.attestation.row
+  if !attestationRowWellFormedStatement row then
+    pure { frame with result := some (.attestFailed failure) }
+  else
+    let quote : Quote := ⟨row.keyClass, frame.attestation.measurements.entries, nonce⟩
+    pure { frame with
+      werte := Function.update frame.werte destSlot (some 1)
+      attestation := { frame.attestation with quote := some quote }
+      result := some (.attested quote) }
 
 def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext) :
     Option ExecFrame :=
@@ -137,6 +176,18 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
         pure { frame with
           werte := Function.update frame.werte dest (some (cyclesWert frame dest))
           result := some (.cyclesRead dest) }
+      else none
+  | .measure digestSlot regSlot =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        frame.measureFrame digestSlot regSlot
+      else none
+  | .attest nonceSlot destSlot failure =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        frame.attestFrame nonceSlot destSlot failure
+      else none
+  | .setAttestationRow row =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        some { frame with attestation := { frame.attestation with row := some row } }
       else none
 
 /-- Evaluation reads only the acting frame. -/

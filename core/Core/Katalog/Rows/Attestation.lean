@@ -101,6 +101,16 @@ theorem attestationQuoteAuthenticStatement_extend (row : AttestationRow) (log : 
   intro step stepInQuote
   simpa only [MeasurementLog.extend, List.mem_append] using Or.inl (measured step stepInQuote)
 
+/-- The attestation part of a low-level execution state: the append-only measurement log, the
+     catalogue row selected for this core and the last quote produced from it. The digest is the
+     abstract value the selected row reports for a measured region; the model carries no
+     cryptographic implementation and no second register copy. -/
+structure AttestationState where
+  measurements : MeasurementLog := ⟨[]⟩
+  row : Option AttestationRow := none
+  quote : Option Quote := none
+  deriving DecidableEq, Repr
+
 /-- The row kind is not empty: a concrete well-formed row admits a quote over an extended step. -/
 theorem attestationRow_satisfiable :
     ∃ row, attestationRowWellFormedStatement row ∧

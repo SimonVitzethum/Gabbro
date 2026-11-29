@@ -104,6 +104,66 @@ def CyclesJointAussage : Prop :=
   ExecErfuellbarNach .cpuCycles fun «prefix» op =>
     ∃ decl, «prefix» = [.declareState decl] ∧ op = .readCycles 0
 
+/-- One `measure` step grows the log by exactly one entry: the two run-time slots name the digest
+     the row reports and the measurement register it is recorded in. Earlier entries stay unchanged. -/
+def MeasureMeaningAussage : Prop :=
+  ∀ digestSlot regSlot s c frame,
+    (ExecInstruction.measure digestSlot regSlot).evaluate s c = some frame →
+    ∃ digest register, (s.lokal c).werte digestSlot = some digest ∧
+      (s.lokal c).werte regSlot = some register ∧
+      frame.attestation.measurements =
+        (s.lokal c).attestation.measurements.extend ⟨register, digest⟩ ∧
+      frame.result = some (.measured ⟨register, digest⟩) ∧
+      frame.attestation.row = (s.lokal c).attestation.row
+
+/-- Every quote produced by `attest` names exactly the entries extended so far, under the selected
+     row's hardware key, together with the caller's nonce. This is the model-side precursor of
+     `gabbro_attested`: the quote carries no measurement the log does not already carry. -/
+def AttestReflectsAussage : Prop :=
+  ∀ nonceSlot destSlot failure s c frame,
+    (ExecInstruction.attest nonceSlot destSlot failure).evaluate s c = some frame →
+    ∀ quote, frame.result = some (.attested quote) →
+    ∃ nonce row, (s.lokal c).werte nonceSlot = some nonce ∧
+      (s.lokal c).attestation.row = some row ∧
+      attestationRowWellFormedStatement row ∧
+      quote.nonce = nonce ∧ quote.keyClass = row.keyClass ∧
+      quote.registers = (s.lokal c).attestation.measurements.entries ∧
+      frame.attestation.quote = some quote ∧ frame.werte destSlot = some 1
+
+/-- When the selected row is not admitted, `attest` takes the else channel and changes no
+     measurement state: neither the log nor the last quote is replaced. -/
+def AttestElseAussage : Prop :=
+  ∀ nonceSlot destSlot failure s c frame,
+    (ExecInstruction.attest nonceSlot destSlot failure).evaluate s c = some frame →
+    frame.result = some (.attestFailed failure) →
+    frame.attestation.measurements = (s.lokal c).attestation.measurements ∧
+    frame.attestation.quote = (s.lokal c).attestation.quote
+
+def MeasureJointAussage : Prop :=
+  ExecErfuellbarNach .measure fun «prefix» op =>
+    ∃ decl, «prefix» = [.declareState decl, .readCaps 0 none, .readCycles 1] ∧
+      op = .measure 0 1
+
+def AttestJointAussage : Prop :=
+  ExecErfuellbarNach .attest fun «prefix» op =>
+    ∃ decl row, «prefix» = [.declareState decl, .setAttestationRow row, .readCaps 0 none] ∧
+      attestationRowWellFormedStatement row ∧ op = .attest 0 1 0
+
+def AttestElseJointAussage : Prop :=
+  ExecErfuellbarNach .attest fun «prefix» op =>
+    ∃ decl row, «prefix» = [.declareState decl, .setAttestationRow row, .readCaps 0 none] ∧
+      ¬ attestationRowWellFormedStatement row ∧ op = .attest 0 1 0
+
+/-- Non-degeneracy of the two forms together: a reachable run with two measurements followed by one
+     quote, and a reachable run whose unadmitted row takes the `else` channel. -/
+def MeasureAttestJointAussage : Prop :=
+  (ExecErfuellbarNach .attest fun «prefix» op =>
+    ∃ decl row, «prefix» =
+        [.declareState decl, .readCaps 0 none, .readCycles 1, .measure 0 1,
+          .readCaps 2 none, .measure 2 1, .setAttestationRow row, .readCaps 3 none] ∧
+      attestationRowWellFormedStatement row ∧ op = .attest 3 4 0) ∧
+  AttestElseJointAussage
+
 def MeaningAussageExec : ExecForm → Prop
   | .stateDecl => StateDeclMeaningAussage
   | .jump => JumpMeaningAussage
@@ -113,6 +173,8 @@ def MeaningAussageExec : ExecForm → Prop
   | .entryDecl => EntryMeaningAussage
   | .cpuCaps => CapsMeaningAussage
   | .cpuCycles => CyclesMeaningAussage
+  | .measure => MeasureMeaningAussage
+  | .attest => AttestReflectsAussage ∧ AttestElseAussage
   | form => ExecErfuellbarAussage form
 
 def JointAussageExec : ExecForm → Prop
@@ -122,6 +184,8 @@ def JointAussageExec : ExecForm → Prop
   | .stopCore => StopJointAussage
   | .cpuCaps => CapsJointAussage
   | .cpuCycles => CyclesJointAussage
+  | .measure => MeasureJointAussage
+  | .attest => AttestJointAussage ∧ MeasureAttestJointAussage
   | form => ExecErfuellbarAussage form
 
 def StateDeclAussage : Prop :=
@@ -148,6 +212,13 @@ def CapsAussage : Prop :=
 def CyclesAussage : Prop :=
   execObligationsKern .cpuCycles ∧ CyclesMeaningAussage ∧ CyclesJointAussage
 
+def MeasureAussage : Prop :=
+  execObligationsKern .measure ∧ MeasureMeaningAussage ∧ MeasureJointAussage
+
+def AttestAussage : Prop :=
+  execObligationsKern .attest ∧ AttestReflectsAussage ∧ AttestElseAussage ∧
+    AttestJointAussage ∧ MeasureAttestJointAussage
+
 def statementsExec (constructor : Lean.Name) (form : ExecForm) : RegistryStatements constructor .surface where
   realization := .surface (ExecParseAussage form ∧ ExecInversionAussage form ∧
     ExecEindeutigAussage form ∧ ExecDruckAussage form)
@@ -172,7 +243,9 @@ def schemaExec (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``ExecTree.cpuCycles then .cpuCycles
     else if constructor == ``ExecTree.suspendSystem then .suspendSystem
     else if constructor == ``ExecTree.suspendCore then .suspendCore
-    else ExecForm.resumeArrival
+    else if constructor == ``ExecTree.resumeArrival then .resumeArrival
+    else if constructor == ``ExecTree.measure then .measure
+    else ExecForm.attest
   ⟨.surface, statementsExec constructor form⟩
 
 end Gabbro.Core.Ast.LowLevel
