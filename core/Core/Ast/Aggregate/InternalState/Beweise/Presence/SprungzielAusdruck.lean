@@ -23,10 +23,10 @@ open Semantik Maschine Katalog
 def schnittSprungZiele (b : Befehl) (i : Nat) : List Nat :=
   match b with
   | .springe distance => [i + distance]
-  | .springeWenn _ _ distance => [i + distance, i + 1]
+  | .springeWenn _ _ distance => [i + distance]
   | .zurueckSprung distance => [i - distance]
-  | .whileTest _ exit _ => [i + exit, i + 1]
-  | .forTest exit _ => [i + exit, i + 1]
+  | .whileTest _ exit _ => [i + exit]
+  | .forTest exit _ => [i + exit]
   | .forNaechster back _ => [i - back]
   | .waehleVariante _ _ _ _ branches => branches.map (fun (offset, _) => i + offset)
   | .rufe .. => [i + 1]
@@ -60,22 +60,19 @@ theorem schnittSprungZiele_ge {b : Befehl} {i n t : Nat}
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       omega
   case springeWenn src when distance =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht
-      rcases ht with h | h <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht
+      omega
   case zurueckSprung distance =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       simp only [schnittRueckDistanz] at hback
       rw [Nat.add_sub_assoc hback n] at ht
       omega
   case whileTest src exit handler =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht
-      rcases ht with h | h <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht
+      omega
   case forTest exit handler =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht
-      rcases ht with h | h <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht
+      omega
   case forNaechster back index =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       simp only [schnittRueckDistanz] at hback
@@ -99,22 +96,19 @@ theorem schnittSprungZiele_verschoben {b : Befehl} {i n t : Nat}
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
   case springeWenn src when distance =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht ⊢
-      rcases ht with rfl | rfl <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case zurueckSprung distance =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       subst t
       simp only [schnittRueckDistanz] at hback
       omega
   case whileTest src exit handler =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht ⊢
-      rcases ht with rfl | rfl <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case forTest exit handler =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht ⊢
-      rcases ht with rfl | rfl <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case forNaechster back index =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       subst t
@@ -138,22 +132,19 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
   case springeWenn src when distance =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht ⊢
-      rcases ht with h | h <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case zurueckSprung distance =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       simp only [schnittRueckDistanz] at hback
       rw [Nat.add_sub_assoc hback n] at ht
       exact Nat.add_left_cancel ht
   case whileTest src exit handler =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht ⊢
-      rcases ht with h | h <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case forTest exit handler =>
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht ⊢
-      rcases ht with h | h <;> omega
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case forNaechster back index =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       simp only [schnittRueckDistanz] at hback

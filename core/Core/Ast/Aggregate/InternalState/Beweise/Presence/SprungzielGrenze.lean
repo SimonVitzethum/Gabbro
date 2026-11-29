@@ -44,7 +44,8 @@ private theorem grenze_ohneZiel (b : Befehl) (h : schnittSprungZiele b 0 = []) :
 
 theorem schnittEndetAnGrenze.append {a b : List Befehl}
     (haB : schnittZieleBeschraenkt a) (ha : schnittEndetAnGrenze a)
-    (hb : schnittEndetAnGrenze b) : schnittEndetAnGrenze (a ++ b) := by
+    (hbB : schnittZieleBeschraenkt b) (hb : schnittEndetAnGrenze b) :
+    schnittEndetAnGrenze (a ++ b) := by
   intro i cmd lookup t ht
   by_cases left : i < a.length
   · have inA : a[i]? = some cmd := (List.getElem?_append_left left).symm.trans lookup
@@ -57,9 +58,9 @@ theorem schnittEndetAnGrenze.append {a b : List Befehl}
       rw [List.getElem?_append_right (Nat.le_of_not_gt left)] at lookup
       exact lookup
     have hge : a.length ≤ t := schnittSprungZiele_ge
-      (haB (i - a.length) cmd inB).2 (iEq ▸ ht)
+      (hbB (i - a.length) cmd inB).2 (iEq ▸ ht)
     have ht0 : t - a.length ∈ schnittSprungZiele cmd (i - a.length) := by
-      apply schnittSprungZiele_verschoben_zurueck (haB (i - a.length) cmd inB).2
+      apply schnittSprungZiele_verschoben_zurueck (hbB (i - a.length) cmd inB).2
       rw [Nat.add_sub_of_le hge]
       exact iEq ▸ ht
     obtain ⟨before, after, S, τ, e, slot, layout, eq⟩ :=
@@ -118,21 +119,13 @@ private theorem grenze_logic (slot : Nat) (op : Logic)
         rw [List.getElem?_append_left outer] at h1
         exact Option.some.inj (h1.symm.trans here)
       subst b
-      simp only [schnittSprungZiele, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] at ht
-      rcases ht with ht | ht
-      · subst t
+      simp only [schnittSprungZiele, List.mem_singleton] at ht
+      subst t
         refine ⟨[], [], scope, .bool, Expr.logic op left right, slot, ?_, ?_⟩
-        · simp only [expr, Fragment.anhaengen, Fragment.einzel]
-        · simp only [List.length_nil, Nat.zero_add, List.length_append,
-            List.length_cons, List.length_nil, Nat.add_zero]
-      · subst t
-        refine ⟨[], [Befehl.springeWenn slot op.skips
-          ((expr slot right).code.length + 1)] ++ (expr slot right).code,
-          scope, .bool, left, slot, ?_, ?_⟩
-        · simp only [expr, Fragment.anhaengen, Fragment.einzel]
-        · simp only [List.length_nil, Nat.zero_add, List.length_append,
-            List.length_cons, List.length_nil, Nat.add_zero]
+        · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.nil_append,
+            List.append_nil]
+        · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.length_nil,
+            Nat.zero_add, List.length_append, List.length_cons, Nat.add_zero]
     · have hiSw : (expr slot left).code.length + 1 ≤ i := by omega
       let j := i - ((expr slot left).code.length + 1)
       have outerLe : ((expr slot left).code ++
@@ -163,7 +156,8 @@ private theorem grenze_logic (slot : Nat) (op : Logic)
           Nat.zero_add, Nat.add_zero]
         omega
 
-theorem expr_endetAnGrenze (slot : Nat) (tree : Expr scope type) :
+private theorem expr_gut (slot : Nat) (tree : Expr scope type) :
+    schnittZieleBeschraenkt (expr slot tree).code ∧
     schnittEndetAnGrenze (expr slot tree).code := by
   refine @Expr.rec scope
     (fun _ t => ∀ slot, schnittZieleBeschraenkt (expr slot t).code ∧
@@ -215,6 +209,9 @@ def sprungzielKeinAusdrucksinneresAussage : Prop :=
         (e : Expr S' τ') (slot' : Nat),
         (expr slot tree).code = before ++ (expr slot' e).code ++ after ∧
         t = before.length + (expr slot' e).code.length
+
+theorem expr_endetAnGrenze (slot : Nat) (tree : Expr scope type) :
+    schnittEndetAnGrenze (expr slot tree).code := (expr_gut slot tree).2
 
 theorem sprungziel_kein_ausdrucksinneres : sprungzielKeinAusdrucksinneresAussage := by
   intro S τ tree slot i b lookup t ht
