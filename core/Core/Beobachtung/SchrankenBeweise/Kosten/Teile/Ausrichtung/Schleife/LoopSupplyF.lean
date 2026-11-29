@@ -75,27 +75,6 @@ private theorem keinLoop_singleton (b : Befehl) (art : KostenTaktart)
   · intro ha; exact noStart (h.symm.trans ha)
   · intro ha; exact noTest (h.symm.trans ha)
 
-private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlattStmt tree) :
-    KeinLoopbefehl (stmt tree).code := by
-  cases tree <;> simp only [IstBlattStmt] at leaf
-  all_goals try exact False.elim leaf
-  all_goals simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-    callCode, releaseFragment, List.append_assoc]
-  all_goals
-    repeat' first
-      | exact KeinLoopbefehl.nil
-      | apply KeinLoopbefehl.append
-      | exact expr_keinLoop _ _
-      | exact argsCode_keinLoop _ _
-      | exact keinLoop_narrowCode _ _ _
-      | exact keinLoop_narrowFailure _
-      | exact keinLoop_callInstruction _ _
-      | exact keinLoop_optionOperand _ _
-      | exact keinLoop_optionInstruction _ _
-      | exact keinLoop_accessCode _
-      | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
-      | solve_by_elim
-
 private theorem keinLoop_callInstruction (call : DirectCall scope) (bind : Option (Ty .value)) :
     KeinLoopbefehl [callInstruction call bind] := by
   apply KeinLoopbefehl.einzel <;> simp only [callInstruction, kostenTaktart] <;> decide
@@ -120,6 +99,27 @@ private theorem keinLoop_accessCode (form : Access before after) :
       | exact expr_keinLoop _ _
       | exact keinLoop_singleton _ _ rfl
           (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
+
+private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlattStmt tree) :
+    KeinLoopbefehl (stmt tree).code := by
+  cases tree <;> simp only [IstBlattStmt] at leaf
+  all_goals try exact False.elim leaf
+  all_goals simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
+    callCode, releaseFragment, List.append_assoc]
+  all_goals
+    repeat' first
+      | exact KeinLoopbefehl.nil
+      | apply KeinLoopbefehl.append
+      | exact expr_keinLoop _ _
+      | exact argsCode_keinLoop _ _
+      | exact keinLoop_narrowCode _ _ _
+      | exact keinLoop_narrowFailure _
+      | exact keinLoop_callInstruction _ _
+      | exact keinLoop_optionOperand _ _
+      | exact keinLoop_optionInstruction _ _
+      | exact keinLoop_accessCode _
+      | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
+      | solve_by_elim
 
 private theorem keinLoop_of_taktart {code : List Befehl}
     (noLoop : ∀ b ∈ code, kostenTaktart b ≠ .schleifenStart ∧
