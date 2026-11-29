@@ -24,6 +24,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielBe
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBody
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEnd
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionHasContinuation
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
