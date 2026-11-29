@@ -55,7 +55,7 @@ theorem IriwWf : IriwGraph.Wohlgeformt where
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
-  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp only [IriwGraph, IriwLab]
   rf_eindeutig := by
     rintro w w' r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) <;>
       first | exact h1.symm | exact absurd h2 (by decide)
@@ -106,7 +106,7 @@ theorem IriwRb {r w : IriwEv} (h : Graph.rb IriwGraph r w) : (r = IriwEv.r1y ∧
   rcases h with ⟨w', f, m, _⟩
   revert f m; cases w' <;> cases r <;> cases w <;> simp only [IriwGraph, IriwRf, IriwMo] <;> decide
 
-theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = IriwEv.ix ∧ b = IriwEv.r2x) ∨ (a = IriwEv.iy ∧ b = IriwEv.r1y) ∨ (a = IriwEv.iy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.wy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.ix ∧ b = IriwEv.wx) ∨ (a = IriwEv.ix ∧ b = IriwEv.r1x) ∨ (a = IriwEv.wx ∧ b = IriwEv.r1x) ∨ (a = IriwEv.iy ∧ b = IriwEv.wy) := by
+theorem IriwPoLoc {a b : IriwEv} (h : poLoc IriwGraph IriwWelt a b) : (a = IriwEv.iy ∧ b = IriwEv.r1y) ∨ (a = IriwEv.iy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.ix ∧ b = IriwEv.r2x) ∨ (a = IriwEv.ix ∧ b = IriwEv.r1x) ∨ (a = IriwEv.iy ∧ b = IriwEv.wy) ∨ (a = IriwEv.ix ∧ b = IriwEv.wx) ∨ (a = IriwEv.wy ∧ b = IriwEv.r2y) ∨ (a = IriwEv.wx ∧ b = IriwEv.r1x) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [IriwGraph, IriwPo, IriwLab, Graph.ort, IriwWelt, Welt.einfach, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] <;> decide
 
@@ -187,7 +187,7 @@ theorem CoWf : CoGraph.Wohlgeformt where
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
-  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp only [CoGraph, CoLab]
   rf_eindeutig := by
     rintro w w' r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨h1, h2⟩ | ⟨h1, h2⟩) <;>
       first | exact h1.symm | exact absurd h2 (by decide)
@@ -228,9 +228,9 @@ def CoRang : CoEv → Nat
 
 theorem CoRb {r w : CoEv} (h : Graph.rb CoGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
-  cases w' <;> cases r <;> cases w <;> simp only [CoGraph, CoRf, CoMo] at f m
+  cases w' <;> cases r <;> cases w <;> simp only [CoGraph, CoRf, CoMo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at f m ⊢
 
-theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = CoEv.r1 ∧ b = CoEv.r2) ∨ (a = CoEv.w1 ∧ b = CoEv.r1) ∨ (a = CoEv.w1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.w1) ∨ (a = CoEv.w0 ∧ b = CoEv.r1) := by
+theorem CoPoLoc {a b : CoEv} (h : poLoc CoGraph CoWelt a b) : (a = CoEv.w0 ∧ b = CoEv.r1) ∨ (a = CoEv.w1 ∧ b = CoEv.r1) ∨ (a = CoEv.r1 ∧ b = CoEv.r2) ∨ (a = CoEv.w0 ∧ b = CoEv.w1) ∨ (a = CoEv.w0 ∧ b = CoEv.r2) ∨ (a = CoEv.w1 ∧ b = CoEv.r2) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [CoGraph, CoPo, CoLab, Graph.ort, CoWelt, Welt.einfach, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] <;> decide
 
@@ -317,7 +317,7 @@ theorem Zp2wWf : Zp2wGraph.Wohlgeformt where
   rf_schreibt := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_liest := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> exact trivial
   rf_ort := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
-  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> rfl
+  rf_wert := by rintro w r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp only [Zp2wGraph, Zp2wLab]
   rf_eindeutig := by
     rintro w w' r (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨h1, h2⟩ | ⟨h1, h2⟩) <;>
       first | exact h1.symm | exact absurd h2 (by decide)
@@ -366,9 +366,9 @@ def Zp2wRang : Zp2wEv → Nat
 
 theorem Zp2wRb {r w : Zp2wEv} (h : Graph.rb Zp2wGraph r w) : False := by
   rcases h with ⟨w', f, m, _⟩
-  cases w' <;> cases r <;> cases w <;> simp only [Zp2wGraph, Zp2wRf, Zp2wMo] at f m
+  cases w' <;> cases r <;> cases w <;> simp only [Zp2wGraph, Zp2wRf, Zp2wMo, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] at f m ⊢
 
-theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) := by
+theorem Zp2wPoLoc {a b : Zp2wEv} (h : poLoc Zp2wGraph Zp2wWelt a b) : (a = Zp2wEv.ix ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx2) ∨ (a = Zp2wEv.wy2 ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.ix ∧ b = Zp2wEv.wx1) ∨ (a = Zp2wEv.wx2 ∧ b = Zp2wEv.rx) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy2) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.ry) ∨ (a = Zp2wEv.iy ∧ b = Zp2wEv.wy1) := by
   rcases h with ⟨p, o⟩
   revert p o; cases a <;> cases b <;> simp only [Zp2wGraph, Zp2wPo, Zp2wLab, Graph.ort, Zp2wWelt, Welt.einfach, reduceCtorEq, and_true, true_and, or_true, or_false, false_or, and_false, false_and, not_false_eq_true] <;> decide
 
