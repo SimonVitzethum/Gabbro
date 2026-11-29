@@ -97,21 +97,28 @@ theorem seqBand_release {u : Ast.Unit} {depth pc : Nat} {owner name : Option Ide
             simp [slot] at here
             by_cases hname : place.name.map Subtype.val = name.map Subtype.val
             · simp [hname] at here
-              exact ⟨place, slot, hname, here.symm⟩
+              exact ⟨place, slot, hname, here⟩
             · simp [hname] at here
   obtain ⟨place, slot, hnamePlace, placeWert⟩ := placeData
   have placeEq : place = ⟨owner, row⟩ := by
-    apply Option.some.inj
-    rw [← hrow] at slot
-    exact slot.symm
-  subst place
-  simp only [KostenRestOrt.mk.injEq] at hnamePlace placeWert
+    have eq : some (some place) = some (some ⟨owner, row⟩) := by
+      rw [hrow]
+      exact slot.symm
+    exact Option.some.inj (Option.some.inj eq)
+  have nameEq : place.name = owner := congrArg KostenRestOrt.name placeEq
+  have zeileEq : place.zeile = row := congrArg KostenRestOrt.zeile placeEq
+  have how : owner.map Subtype.val = name.map Subtype.val := by
+    rw [← nameEq]
+    exact hnamePlace
+  have rowWert : row.wert counts = current := by
+    rw [← zeileEq]
+    exact placeWert
   refine ⟨next.wert counts, ?_, ?_⟩
   · unfold kostenRestAmOrt
     rw [profile, hnext]
     simp only [Option.bind_some, Option.join_some]
-    rw [if_pos hnamePlace]
-  · rw [← placeWert]
+    rw [if_pos how]
+  · rw [← rowWert]
     exact drop
 
 end Gabbro.Core.Beobachtung
