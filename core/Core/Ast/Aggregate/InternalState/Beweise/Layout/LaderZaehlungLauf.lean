@@ -113,8 +113,13 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
           dsimp only [out]
           rw [bEqDef]
           simp only [Befehl.auswerten]
-        rw [outEq, gCount, globEq]
-        exact count
+        rw [← codeEq] at gCount
+        rw [outEq]
+        rw [← codeEq]
+        rw [show pc + skip = band + skip by omega]
+        rw [gCount]
+        rw [globEq]
+        simpa only [pcEq] using count
     | asyncFunction args => sorry
     | constant cn ordinary written valid value static fits => sorry
     | record exported cn fields valid distinct => sorry
