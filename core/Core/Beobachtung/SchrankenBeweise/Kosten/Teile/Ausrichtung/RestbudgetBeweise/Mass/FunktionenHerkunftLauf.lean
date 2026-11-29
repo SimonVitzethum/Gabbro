@@ -140,8 +140,9 @@ theorem funktionenHerkunft_lauf (p : Fragment) (P : Plattform)
     simp only [Rahmen.start] at mem
     cases mem
   · intro t' s' c b atCut ok head tick v
-    exact fhTransfer (ok c) b s'.regionLive v
-      (by simpa only [codeEq] using head)
+    have headPos := kopf_position head
+    rw [codeEq] at headPos
+    exact fhTransfer (ok c) b s'.regionLive v headPos
   · intro r gut dst q a
     exact fhMitFunktionen gut (fhVerbraucheSchreibeFunktionen dst q r a)
   · intro r gut reason
