@@ -109,7 +109,12 @@ theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
                 pc + condLen + ((bracedBlock yes).code.length + 2) - pc),
           hidx, List.append_assoc, List.append_assoc,
           List.getElem?_append_right (by omega : yesRows.length ≤ yesRows.length + 1),
-          List.getElem?_append_right (by simp only [List.length_singleton] : [tail.zahle 1].length ≤ yesRows.length + 1 - yesRows.length),
+          List.getElem?_append_right (by
+            simp only [List.length_singleton]
+            omega : [tail.zahle 1].length ≤ yesRows.length + 1 - yesRows.length),
+          show yesRows.length + 1 - yesRows.length - [tail.zahle 1].length = 0 by
+            simp only [List.length_singleton]
+            omega,
           List.getElem?_append_left noPos]
         exact noFirst
       · simp only [KostenRestZeile.zahle]
