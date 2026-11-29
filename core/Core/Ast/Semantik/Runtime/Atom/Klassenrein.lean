@@ -266,7 +266,7 @@ theorem fragment_klassenrein (category : Category) (tree : category.Tree) : (fra
 /-- A step of a class-good instruction plans a still action: a frame-only instruction plans a
     still protocol action, an access instruction the internal action. -/
 theorem Befehl.klassenGut_aktion_still {b : Befehl} (hgut : b.Klassengut)
-    {c : Kontext} {s : Zustand} {w : PUnit} {plan : Plan} {u : Zustand}
+    {c : Maschine.Kontext} {s : Zustand} {w : PUnit} {plan : Plan} {u : Zustand}
     (impl : b.impl c s w [plan] u) : plan.aktion.Still := by
   rcases hgut with hpriv | ⟨z, rfl⟩
   · have same := (b.impl_privat hpriv c s w [plan] u).1 impl

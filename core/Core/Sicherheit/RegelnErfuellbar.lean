@@ -104,8 +104,9 @@ private theorem arithmetik_grenzen {p : Fragment} (platform : Plattform)
     GrenzenSicher (p.sicherheitsEinheit platform) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro H start s _ _ h
-    change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (H.lade Ast.Semantik.bild) = some s at h
-    rw [Ast.Semantik.laden_offen] at h
+    change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (H.lade Ast.Semantik.bild)
+      none (p.oeffentlicheKanaele start) = some s at h
+    rw [Ast.Semantik.laden_offen (kanaele := p.oeffentlicheKanaele start)] at h
     split at h
     · cases h
       refine ⟨rfl, rfl, rfl, ?_⟩
@@ -218,15 +219,16 @@ theorem sicherheit_aus_regeln_erfuellbar :
   obtain ⟨kern, zugeordnet⟩ := admissible.2.2.1 0 (Nat.zero_lt_succ 0)
   have kernNull : kern = 0 := Nat.lt_one_iff.mp (admissible.2.2.2.1 0 kern zugeordnet).2
   have assignment : start.assignment 0 = some 0 := kernNull ▸ zugeordnet
-  let d := startdaten p.eingang p.eintritte (some 0) platform start.regions
+  let d := startdaten p.eingang p.eintritte (some 0) platform start.regions (p.oeffentlicheKanaele start)
   let z₀ : Ast.Semantik.Zustand := { Maschine.Zustand.start d.lokal d.status d.kerne d.rechte
     (Ast.Semantik.einrichtung p.eingang p.eintritte p.speicher).initial
     (.leer (startmedium start)) with buchung := Ast.Semantik.startbuchung start }
   have geladen : E.maschine.laden start (H.lade E.maschine.bild) = some z₀ := by
-    change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (Ast.Semantik.bild.lade) = some z₀
+    change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (Ast.Semantik.bild.lade)
+      none (p.oeffentlicheKanaele start) = some z₀
     have image : Ast.Semantik.bild.lade.starts 0 = some 0 ∧
         Ast.Semantik.bild.lade.bytes 0 = some 0 := ⟨rfl, rfl⟩
-    rw [Ast.Semantik.laden_offen, if_pos image]
+    rw [Ast.Semantik.laden_offen (kanaele := p.oeffentlicheKanaele start), if_pos image]
     simp only [Ast.Semantik.startzustand, assignment, z₀, d]
   let z₁ := (Befehl.literal 0 1).nach eintritt z₀
   let z₂ := (Befehl.literal 1 2).nach eintritt z₁

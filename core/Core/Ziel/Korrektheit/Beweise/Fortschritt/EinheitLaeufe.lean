@@ -60,7 +60,8 @@ theorem einheitVon_kein_sperre (P : Katalog.Plattform) (t : Ast.Unit)
     (hsperre : plan.aktion = Aktion.sperre l a) : False := by
   obtain ⟨i, kopf, ideal⟩ := h
   have still := Ast.Semantik.Befehl.klassenGut_aktion_still
-    (Ast.Semantik.fragment_klassenrein Ast.Category.unit t i (Ast.Semantik.kopf_mem kopf)) ideal
+    (Ast.Semantik.fragment_klassenrein Ast.Category.unit t i (Ast.Semantik.kopf_mem kopf))
+    (w := w) (c := c) (s := s) (plan := plan) (u := u) ideal
   rw [hsperre] at still
   exact still
 

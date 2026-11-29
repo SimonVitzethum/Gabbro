@@ -89,7 +89,8 @@ theorem Fragment.ramBooking_epoch (p : Fragment) (platform : Plattform)
       cases step with
       | @kontext _ _ q _ _ choice _ _ rule executes =>
         obtain ⟨b, head, transfer⟩ := rule
-        have still := Befehl.klassenGut_aktion_still (classes b (kopf_mem head)) (by exact transfer)
+        have still := Befehl.klassenGut_aktion_still (classes b (kopf_mem head))
+          (w := choice) (by exact transfer)
         obtain ⟨frame, _, _, protocolState, action, _, state⟩ := executes
         obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, epoch, _, stable⟩ := action.still_erhaelt still
         rw [state]

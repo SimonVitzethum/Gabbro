@@ -27,6 +27,7 @@ public import Core.Maschine.Unterbrechung
 public import Core.Maschine.Absturz
 public import Core.Maschine.Aussen
 public import Core.Ast.Semantik.Runtime.Regeln
+public import Core.Ast.Semantik.Runtime.Klasse.Beweise.FrageLaeufe
 public import Core.Ast.Semantik.Runtime.Mehrkontext.System
 public import Core.Ast.Semantik.Runtime.Klasse.Schritt
 public import Core.Ast.Semantik.Elaborierung
@@ -76,7 +77,8 @@ theorem startRahmen_erfuellt (p : Fragment) (platform : Plattform)
     (s : AussenStart) (c : Kontext) :
     RahmenErfuellt p.code (((Maschine.I.startzustand (p.einheit platform) s).2).lokal c) := by
   have h : (((Maschine.I.startzustand (p.einheit platform) s).2).lokal c) =
-      ((startdaten p.eingang p.eintritte (s.assignment 0) platform s.regions).lokal c) := rfl
+      ((startdaten p.eingang p.eintritte (s.assignment 0) platform s.regions
+        (p.oeffentlicheKanaele s)).lokal c) := rfl
   rw [h]
   exact bootRahmen_erfuellt p.code p.eingang p.eintritte (s.assignment 0) platform s.regions c
 
@@ -88,7 +90,7 @@ theorem absturzRahmen_erfuellt (p : Fragment) (platform : Plattform)
         (p.einheit platform).einrichtung.wiederanlauf t per).lokal) c) := by
   have h : (((Maschine.Zustand.wiederanlauf s
       (p.einheit platform).einrichtung.wiederanlauf t per).lokal) c) =
-      ((startdaten p.eingang p.eintritte (some 0)).lokal c) := rfl
+      ((startdaten p.eingang p.eintritte (some 0) _ _ (fun _ _ => none)).lokal c) := rfl
   rw [h]
   exact bootRahmen_erfuellt p.code p.eingang p.eintritte (some 0) _ _ c
 
@@ -228,7 +230,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
               have hmem : b ∈ p.code := kopf_mem head
               have hfb : keinFremdzugriff b = true := (List.all_eq_true.mp hfre) b hmem
               have hstill : plan.aktion.Still :=
-                fragment_aktion_still_ideal p platform hρ t c s w plan u ⟨b, head, ideal⟩
+                fragment_aktion_still_ideal p platform hρ t c s w plan u hs_def.symm ⟨b, head, ideal⟩
               obtain ⟨_, _, _, v, hfa, _, heq⟩ := haus
               have ideal' : b.ideal c s w [plan] u := ideal
               rcases Classical.em b.Privat with hpriv | hnpriv

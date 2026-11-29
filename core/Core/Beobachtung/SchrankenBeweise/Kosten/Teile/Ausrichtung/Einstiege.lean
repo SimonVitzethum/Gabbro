@@ -20,8 +20,10 @@ theorem kostenEintrittsPc_startdaten (u : Ast.Unit) (kern : Option Nat)
   · subst c
     simpa only [kostenEintrittsPc, if_pos rfl, if_true] using
       startdaten_eintritt_pc (programm u).eingang (programm u).eintritte kern plattform regions
+        (fun _ _ => none)
   · simpa only [kostenEintrittsPc, if_neg entry] using
-      startdaten_rumpf_pc (programm u).eingang (programm u).eintritte kern plattform regions entry
+      startdaten_rumpf_pc (programm u).eingang (programm u).eintritte kern plattform regions
+        (fun _ _ => none) entry
 
 /-- The loader dispatch has its full callee reservation plus its own tick and
     the continuation tick. The latter is at the very next address. -/
