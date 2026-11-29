@@ -21,9 +21,6 @@ private theorem rufe_nichtAusdruck (name : Identifier) (args : List (Ty .value))
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
   simp [Befehl.auswerten, Rahmen.ruf, Funktion.finde, Rahmen.start, Rahmen.halt] at out
-  rcases out with ⟨lt, _, _⟩ | haltEq
-  · omega
-  · cases haltEq
 
 private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
     ¬ (Befehl.starte name).Ausdrucksschritt room := by
@@ -31,9 +28,6 @@ private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
   simp [Befehl.auswerten, Funktion.finde, Rahmen.start, Rahmen.halt] at out
-  rcases out with ⟨lt, _, _⟩ | haltEq
-  · omega
-  · cases haltEq
 
 theorem ausdruckscode_keinRuf {code : List Befehl} (h : Ausdruckscode code) : KeinRufbefehl code := by
   unfold KeinRufbefehl
@@ -184,9 +178,10 @@ theorem RufSupply.mapOwner (owner : Option Identifier) {code : List Befehl}
       obtain ⟨next, extra, successor, shape⟩ := step i b lookup art
       have rowEq : plain = next.zahle (extra + 1) := Option.some.inj (hrow.symm.trans shape)
       refine ⟨next, extra, ?_, rowEq⟩
-      have mapped : (rows ++ suffix).map (fun row => some ⟨owner, row⟩) =
-          rows.map (fun row => some ⟨owner, row⟩) ++
-            suffix.map (fun row => some ⟨owner, row⟩) := by
+      let attach : KostenRestZeile → Option KostenRestOrt :=
+        fun r => some (KostenRestOrt.mk owner r)
+      have mapped : (rows ++ suffix).map attach =
+          rows.map attach ++ suffix.map attach := by
         simp only [List.map_append]
       rw [← mapped, List.getElem?_map]
       simpa only [Option.map_some] using congrArg
