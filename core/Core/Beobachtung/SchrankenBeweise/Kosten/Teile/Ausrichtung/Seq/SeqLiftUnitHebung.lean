@@ -171,6 +171,7 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
           cases hright
           simpa only [unitBody, hrest, Fragment.anhaengen, Fragment.leer, List.append_nil] using leftS
       | step d' rest' =>
+          subst rest
           let cont' : KostenRestZeile := ⟨summeDeklarationen rest' + dispatch, []⟩
           have rightFirst : ∃ n : Nat, 1 ≤ n ∧ n ≤ schaetzeDekl d' ∧
               right[0]? = some (some ⟨none, cont'.zahle n⟩) := by
@@ -244,8 +245,6 @@ theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {dept
     | succ i =>
         cases i with
         | zero =>
-            simp only [List.getElem?_cons_zero, Option.some.injEq] at head
-            subst b
             simp only [List.length_cons, List.length_nil] at hi
             omega
         | succ i =>
@@ -263,7 +262,7 @@ theorem unitRestProfil_seqNamed (hbraced : SeqBracedHebung) {u : Ast.Unit} {dept
     cases atLast
     refine ⟨⟨none, ⟨1 + main + 1, []⟩⟩, rfl, ?_⟩
     simp only [SeqSprung, KostenRestOrt.name, Option.map_none, KostenRestOrt.zeile,
-      KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil]
+      KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil, Nat.add_zero, Nat.zero_add]
     omega
   have joined := SeqBandNamed.append declS tailS seam
   simpa only [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
