@@ -108,7 +108,7 @@ theorem starte_auswerten (r : Rahmen) (name : Identifier) (live : Nat → Bool) 
                 · rw [hk]
                   exact congrArg (fun stack => k :: stack)
                     (eintrittArgumente_fortsetzungen r target.parameter entry h5)
-                · rw [eintrittArgumente_pc r target.parameter entry h5]
+                · rw [← eintrittArgumente_pc r target.parameter entry h5]
                   exact hkpc
   · constructor
     · simp only [Befehl.auswerten, hn, Rahmen.halt, Id.run]; rfl
