@@ -312,6 +312,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.NumericReply
 public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 public import Core.Ast.Aggregate.InternalState.Beweise.PublicationInvariantErfuellbar
 public import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsTransfer
+import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
