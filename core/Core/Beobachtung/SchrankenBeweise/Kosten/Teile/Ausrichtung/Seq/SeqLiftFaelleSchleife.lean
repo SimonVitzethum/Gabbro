@@ -30,7 +30,7 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
     SeqBand (stmt (Stmt.whileBounded condition bound staticBound nonnegative overflow body)).code
       (rows.map (fun r => some ⟨owner, r⟩)) (tail.zahle cost) tail owner := by
   simp only [stmtRestProfil] at profile
-  obtain ⟨bodyCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨bodyCost, hbodyCost, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
   cases same
   let init := (expr 0 bound).code.length + 1
@@ -43,7 +43,8 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
   have layoutEq : layout.1 = setup.vor init ++ atTest.vor cond ++ [atTest] := by rfl
   have backEq : layout.2 = atTest.zahle (1 + cond) := by rfl
   have costEq : cost = init + cond + 1 + trips * (bodyCost + 1 + cond + 1) := by
-    simp only [schaetzeStmt, fragmentKosten_laenge, Wirkungsklasse.kostenZeile_kosten] at hcost
+    simp only [schaetzeStmt, fragmentKosten_laenge, Wirkungsklasse.kostenZeile_kosten,
+      hbodyCost, Option.bind_eq_bind, Option.bind_some] at hcost
     cases hcost
     simp only [init, cond, trips]
     omega
@@ -58,7 +59,8 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
       ((setup.vor init).map (fun r => some ⟨owner, r⟩))
       (setup.zahle init) setup owner :=
     seqBand_of_versorgung (zeilenversorgung_vor setup
-      ((expr 0 bound).code ++ [.setzePasszahl 0 (cond + 1)]) rfl) (owner := owner)
+      ((expr 0 bound).code ++ [.setzePasszahl 0 (cond + 1)])
+      (by simp only [init, List.length_append, List.length_singleton])) (owner := owner)
   have s2Band : SeqBand (expr 0 condition).code
       ((atTest.vor cond).map (fun r => some ⟨owner, r⟩))
       (atTest.zahle cond) atTest owner :=
@@ -206,7 +208,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     SeqBand (stmt (Stmt.forRange name ordinary lo hi staticBounds overflow body)).code
       (rows.map (fun r => some ⟨owner, r⟩)) (tail.zahle cost) tail owner := by
   simp only [stmtRestProfil] at profile
-  obtain ⟨bodyCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+  obtain ⟨bodyCost, hbodyCost, profile⟩ := Option.bind_eq_some_iff.mp profile
   obtain ⟨bodyRows, bodyProfile, same⟩ := Option.bind_eq_some_iff.mp profile
   cases same
   let init := (expr 0 lo).code.length + (expr 1 hi).code.length + 1
@@ -217,10 +219,11 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     ⟨1 + 1 + tail.fest, (pc + init, bodyCost + 1 + 0 + 1) :: tail.paesse⟩
   have layoutEq : layout.1 = setup.vor init ++ [atTest] := by
     simp only [layout, schleifenRestZeilen, setup, atTest, KostenRestZeile.vor, List.range_zero,
-      List.map_nil, List.nil_append]
+      List.map_nil, List.nil_append, List.append_nil]
   have backEq : layout.2 = atTest.zahle (1 + 0) := by rfl
   have costEq : cost = init + 2 + trips * (bodyCost + 2) := by
-    simp only [schaetzeStmt, fragmentKosten_laenge, Wirkungsklasse.kostenZeile_kosten] at hcost
+    simp only [schaetzeStmt, fragmentKosten_laenge, Wirkungsklasse.kostenZeile_kosten,
+      hbodyCost, Option.bind_eq_bind, Option.bind_some] at hcost
     cases hcost
     simp only [init, trips]
     omega
@@ -234,7 +237,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
         [forInstruction (bracedBlock body) overflow]) ++ (bracedBlock body).code) ++
         [.forNaechster jump index, .blockEnde 1] := by
     simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-      jump, index]
+      jump, index, List.append_assoc]
   have s1Band : SeqBand
       ((expr 0 lo).code ++ (expr 1 hi).code ++
         [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
@@ -246,7 +249,8 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
       ((expr 0 lo).code ++ (expr 1 hi).code ++
         [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
           (BracedBlock.rangeUses name body).1
-          ((BracedBlock.rangeUses name body).2 && overflow.isNone)]) rfl) (owner := owner)
+          ((BracedBlock.rangeUses name body).2 && overflow.isNone)])
+      (by simp only [init, List.length_append, List.length_singleton])) (owner := owner)
   have s2Band : SeqBand [forInstruction (bracedBlock body) overflow]
       [some ⟨owner, atTest⟩] atTest atTest owner := by
     refine ⟨rfl, ?_, ?_, ?_⟩
