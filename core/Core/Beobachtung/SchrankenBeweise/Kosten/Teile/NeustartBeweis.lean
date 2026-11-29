@@ -98,13 +98,15 @@ private theorem unitBodyRestProfil_erfolg {before after} (body : UnitBody before
         rw [hb, hrows]
         simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     | d =>
-        cases d <;> simp only [declRestProfil]
+        cases d <;> exact ⟨_, by simp only [declRestProfil]⟩
     obtain ⟨left, hleft⟩ := hfirst
     have restFinite : ∀ name kern, (name, kern) ∈ funktionsKerne rest →
         ∃ b, schaetzeBracedBlock (fun callee site => (table.lookup callee).map (site + ·))
           kern.koerper.2.2 = some b := by
       intro name kern mem
-      exact allFinite name kern (by simp only [funktionsKerne, List.mem_cons]; exact Or.inr mem)
+      cases first <;> simp only [funktionsKerne] at mem ⊢
+      · exact Or.inr mem
+      · exact mem
     obtain ⟨right, hright⟩ := ih (pc + left.length) dispatch restFinite
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
@@ -121,16 +123,12 @@ private theorem vor_head (tail : KostenRestZeile) {ticks : Nat} (h : 0 < ticks) 
   simp only [KostenRestZeile.vor, List.getElem?_map, List.getElem?_range h,
     Option.map_some, Nat.sub_zero]
 
-private theorem unitBodyRestProfil_first {before after} (body : UnitBody before after)
-    {table : KostenTabelle} {pc dispatch : Nat} {rows : List (Option KostenRestOrt)}
-    (computed : unitBodyRestProfil (some table) pc dispatch body = some rows) :
-    body ≠ (UnitBody.done : UnitBody before after) →
+private theorem unitBodyRestProfil_first {before mid after} (first : Decl before mid)
+    (rest : UnitBody mid after) {table : KostenTabelle} {pc dispatch : Nat}
+    {rows : List (Option KostenRestOrt)}
+    (computed : unitBodyRestProfil (some table) pc dispatch (UnitBody.step first rest) = some rows) :
     ∃ place, rows[0]? = some (some place) ∧ place.name = none ∧
-      place.zeile.wert (fun _ => none) = summeDeklarationen body + dispatch := by
-  intro hdone
-  cases body with
-  | done => exact False.elim (hdone rfl)
-  | step first rest =>
+      place.zeile.wert (fun _ => none) = summeDeklarationen (UnitBody.step first rest) + dispatch := by
     let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
     dsimp only [unitBodyRestProfil, cont] at computed
     cases hfirst : declRestProfil (some table) pc cont first with
