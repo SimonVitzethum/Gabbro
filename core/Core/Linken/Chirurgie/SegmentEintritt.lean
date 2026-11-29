@@ -1,6 +1,7 @@
 module
 
 public import Core.Linken.Chirurgie.Segment
+public import Core.Linken.Replay
 
 @[expose] public section
 
@@ -29,10 +30,12 @@ theorem stimmtAmKontext_nach_antwort (c : Kontext) (s : Zustand) (a : AntwortEre
 
 /-- Agreement at the acting context survives an interrupt delivery whose handler context is a
     different one: delivery changes only the handler's status and never a frame. -/
-theorem stimmtAmKontext_nach_interrupt_anderer {E : Einheit} {hw : HwLauf} {t : Nat}
-    {id : Nat × Nat} {s : Zustand} {spur : SchrittSpur Zelle Int} {s' : Zustand}
+theorem stimmtAmKontext_nach_interrupt_anderer
+    {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit}
+    {hw : HwLauf} {t : Nat} {id : Nat × Nat}
+    {s : Zustand} {spur : SchrittSpur Zelle Int} {s' : Zustand}
     (c c' : Kontext) (hne : c' ≠ c)
-    (step : UnterbrechungsSchritt (e := E) hw t id s spur s') :
+    (step : UnterbrechungsSchritt (e := e) hw t id s spur s') :
     StimmtAmKontext c s' s := by
   obtain ⟨k, handler, hdel, hstatus, hlok⟩ := UnterbrechungsSchritt.rahmen step
   refine ⟨hstatus c hne, ?_⟩
