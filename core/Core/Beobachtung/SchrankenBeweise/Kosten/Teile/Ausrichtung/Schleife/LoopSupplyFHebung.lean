@@ -183,7 +183,8 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         (functionCode result decreases body) (declaredEffects effects)
       have headerSupply : LoopTestSupplyOrt pc [header]
           [some ⟨none, continuation.zahle 1⟩]
-          (functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn)))) := by
+          (functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))) ++
+            ([] : List (Option KostenRestOrt))) := by
         apply LoopTestSupplyOrt.of_keinLoop
         · rfl
         · intro i b lookup
@@ -193,9 +194,11 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               simp only [header, functionInstruction, Fragment.functionHeader, kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
       have bodySupply := funktionRestProfil_supplyOrt inner (pc + 1) decreases body fn hfun
-      have total := LoopTestSupplyOrt.append (tailPlaces :=
-        functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
-        headerSupply bodySupply
+      have total := LoopTestSupplyOrt.append (start := pc) (code := [header])
+        (tail := ((measurePrologue decreases).code ++ (bracedBlock body).code ++ [.rueckVoid]))
+        (places := [some (KostenRestOrt.mk none (continuation.zahle 1))])
+        (tailPlaces := functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
+        (suffix := ([] : List (Option KostenRestOrt))) headerSupply bodySupply
       simpa only [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         Function.comp_apply, List.map_append, Option.map_map, List.append_assoc] using total
   | constant name _ written _ value _ _ =>
@@ -232,8 +235,8 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       · simp only [List.length_map, KostenRestZeile.vor_laenge]
       · simpa only [htree, decl, Fragment.mitScope_code, Fragment.einzel, tableInstruction] using
           (keinLoop_singletonF (b := tableInstruction item)
-            _ rfl (by simp only [kostenTaktart]; decide)
-            (by simp only [kostenTaktart]; decide))
+            _ rfl (by simp only [tableInstruction, kostenTaktart]; decide)
+            (by simp only [tableInstruction, kostenTaktart]; decide))
   | effectGroup item =>
       simp only [htree, declRestProfil] at profile
       cases profile
