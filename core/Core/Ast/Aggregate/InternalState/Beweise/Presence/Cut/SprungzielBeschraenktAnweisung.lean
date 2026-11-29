@@ -253,9 +253,6 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
           simp only [schnittSprungZiele] at ht <;>
           cases lower <;> cases upper <;>
             simp only [signedLiteral, List.mem_singleton, List.not_mem_nil] at ht <;>
-            try subst t <;>
-            dsimp only [test, narrowTest] <;>
-            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] <;>
             omega
       · have inRest : (fb ++ [bind])[i - test.length]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
