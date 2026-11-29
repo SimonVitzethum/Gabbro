@@ -98,6 +98,6 @@ theorem funktionRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
       simp only [List.map_append, List.map_cons, List.map_nil]
       rw [mapSome_seq, mapSome_seq]
       simp only [Option.map_some]
-      simpa only [prologCode, bodyCode, returnRow] using joined
+      simpa only [prologCode, bodyCode, returnRow, List.append_assoc] using joined
 
 end Gabbro.Core.Beobachtung
