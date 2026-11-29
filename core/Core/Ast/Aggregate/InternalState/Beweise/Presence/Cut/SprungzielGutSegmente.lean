@@ -77,7 +77,7 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
         let j := i - (pre.length + 1)
         have inPost : post[j]? = some cmd := by
           rw [List.getElem?_append_right (by simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using hRi)] at lookup
-          simpa only [j] using lookup
+          simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
         have hback := (hpostB j cmd inPost).2
         have iEq : i = pre.length + 1 + j := by omega
         have hge : pre.length + 1 ≤ t := by
@@ -121,7 +121,7 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
         let j := i - (pre.length + 1)
         have inPost : post[j]? = some cmd := by
           rw [List.getElem?_append_right (by simpa only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using hRi)] at lookup
-          simpa only [j] using lookup
+          simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
         have hback := (hpostB j cmd inPost).2
         have iEq : i = pre.length + 1 + j := by omega
         have hge : pre.length + 1 ≤ t := by
@@ -138,11 +138,13 @@ theorem schnittZielGut.sprungVor {pre post : List Befehl} {b : Befehl} {d : Nat}
             simp only [List.append_assoc], by
               simp only [List.length_append, List.length_cons, List.length_nil]
               omega⟩
-        · rcases hstmt with hzero | ⟨prev, atPrev, istAn⟩
-          · have hpos0 := hpost.1 j cmd inPost (t - (pre.length + 1)) ht0
-            omega
+        · have hpos0 := hpost.1 j cmd inPost (t - (pre.length + 1)) ht0
+          rcases hstmt with hzero | ⟨prev, atPrev, istAn⟩
+          · omega
           · exact Or.inr (Or.inr ⟨prev, by
-              rw [List.getElem?_append_right (by omega : (pre ++ [b]).length ≤ t - 1)]
+              rw [List.getElem?_append_right (by
+                simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+                omega : (pre ++ [b]).length ≤ t - 1)]
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               have heq : t - 1 - (pre.length + 1) = (t - (pre.length + 1)) - 1 := by omega
               rw [heq]
