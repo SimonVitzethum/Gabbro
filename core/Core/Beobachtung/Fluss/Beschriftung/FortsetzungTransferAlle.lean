@@ -276,7 +276,7 @@ private theorem setzeMass_maskiert (β : Beschriftung) (r : Rahmen) (slot : Nat)
       | some value =>
           have hfind := find?_maskiert β r.fortsetzungen
             (fun k => (k.funktion.map Subtype.val) == some name.val)
-            (fun k => qfsFunktion β k)
+            (fun k => by rw [qfsFunktion β k])
           cases found : r.fortsetzungen.find?
               (fun k => (k.funktion.map Subtype.val) == some name.val) with
           | none =>
