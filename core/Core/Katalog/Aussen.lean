@@ -96,6 +96,7 @@ inductive AussenOperation where
   | registerRead (offset : Nat)
   | registerWrite (offset value : Nat)
   | waitRegister (offset expected : Nat)
+  | registerConsume (offset : Nat)
   deriving DecidableEq, Repr
 
 def AussenOperation.required : AussenOperation → Recht
@@ -107,6 +108,7 @@ def AussenOperation.required : AussenOperation → Recht
   | .registerRead _offset => .read
   | .registerWrite _offset _value => .write
   | .waitRegister _offset _expected => .read
+  | .registerConsume _offset => .read
 
 structure Frage where
   endpoint : Endpunkt
@@ -178,9 +180,10 @@ inductive Entscheidung where
 
 def registerZugriff (d : GeraeteDaten) (q : AussenOperation) : Bool :=
   match q with
-  | .registerRead offset => (d.register offset).any Register.read
+  | .registerRead offset => (d.register offset).any (fun r => r.read && !r.consume)
   | .registerWrite offset value => (d.register offset).any (fun r => r.write && value < r.grenze)
-  | .waitRegister offset value => (d.register offset).any (fun r => r.read && value < r.grenze)
+  | .waitRegister offset value => (d.register offset).any (fun r => r.read && !r.consume && value < r.grenze)
+  | .registerConsume offset => (d.register offset).any (fun r => r.read && r.consume)
   | .read | .write _ | .resolve _ | .firmware _ _ | .exchange _ => false
 
 def Plattform.operationAngeboten (p : Plattform) (q : Frage) : Bool :=
@@ -190,17 +193,18 @@ def Plattform.operationAngeboten (p : Plattform) (q : Frage) : Bool :=
   | .hosted =>
     match q.operation with
     | .read | .write _ | .resolve _ => true
-    | .firmware _ _ | .exchange _ | .registerRead _ | .registerWrite _ _ | .waitRegister _ _ => false
+    | .firmware _ _ | .exchange _ | .registerRead _ | .registerWrite _ _ | .waitRegister _ _
+    | .registerConsume _ => false
   | .cProcess =>
     match q.operation with
     | .exchange _ => q.other.isEmpty
     | .read | .write _ | .resolve _ | .firmware _ _ | .registerRead _ | .registerWrite _ _
-    | .waitRegister _ _ => false
+    | .waitRegister _ _ | .registerConsume _ => false
   | .bios | .uefi | .psci | .sbi =>
     match q.operation with
     | .firmware service _ => (p.firmwareAbi q.endpoint).isSome && dienstAngeboten q.endpoint service
     | .read | .write _ | .resolve _ | .exchange _ | .registerRead _ | .registerWrite _ _
-    | .waitRegister _ _ => false
+    | .waitRegister _ _ | .registerConsume _ => false
 
 def Plattform.registerWert (p : Plattform) (q : Frage) (view : ObjektSicht) (offset : Nat) : Nat :=
   match (p.geraet q.endpoint).bind (fun d => d.register offset) with
@@ -223,7 +227,8 @@ def AussenSicht.erfolg (p : Plattform) (s : AussenSicht) (q : Frage) : Except Au
       else .error .unknownName
   | .firmware service bytes => .ok (.firmware service bytes view.body)
   | .exchange bytes => .ok (.exchanged bytes view.body)
-  | .registerRead offset | .waitRegister offset _ => .ok (.register (p.registerWert q view offset))
+  | .registerRead offset | .waitRegister offset _ | .registerConsume offset =>
+      .ok (.register (p.registerWert q view offset))
   | .registerWrite offset v => .ok (.registerWritten offset v)
 
 /-- A row waits only for a valid register wait whose condition is false at the current cut. -/
@@ -232,8 +237,8 @@ def AussenSicht.wartet (p : Plattform) (s : AussenSicht) (q : Frage) : Bool :=
   | .waitRegister offset expected =>
     let view := s.objects q.handle.origin.object
     !(view.ready && p.registerWert q view offset == expected)
-  | .read | .write _ | .resolve _ | .firmware _ _ | .exchange _ | .registerRead _ | .registerWrite _ _ =>
-    false
+  | .read | .write _ | .resolve _ | .firmware _ _ | .exchange _ | .registerRead _ | .registerWrite _ _
+  | .registerConsume _ => false
 
 /-- The result and complete revalidation footprint are read from one commit snapshot. An old handle
     fails explicitly. Register wait is the only operation in these rows with a permitted non-answer. -/
