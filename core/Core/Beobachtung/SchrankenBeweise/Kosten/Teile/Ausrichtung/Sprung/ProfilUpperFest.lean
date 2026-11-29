@@ -33,8 +33,7 @@ private theorem blatt_laenge_le (oracle : Identifier → Nat → Option Nat)
     simpa only [stmt, fragmentKosten_laenge] using
       (oracleBound call.name (fragmentKosten (callCode call (some written.type))) cost hs)
   all_goals
-    simp only [schaetzeStmt, fragmentKosten_laenge] at estimate
-    omega
+    simpa only [fragmentKosten_laenge] using Nat.le_of_eq (Option.some.inj estimate)
 
 theorem stmtRestProfil_upperFest_leaf (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
@@ -81,10 +80,10 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
           (UnterProfilFest.vor tail (yesCost + 1 + noCost) ((expr 0 condition).code.length + 1))
       have yesBound := bracedRestProfil_upperFest oracle oracleBound
         (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes
-        (rows := yesRows) (cost := yesCost + 1) yesProfile (by simpa only [Wirkungsklasse.kostenZeile_kosten] using estimatedYes)
+        (rows := yesRows) (cost := yesCost) yesProfile estimatedYes
       have noBound := bracedRestProfil_upperFest oracle oracleBound
         (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no
-        (rows := noRows) (cost := noCost + 1) noProfile (by simpa only [Wirkungsklasse.kostenZeile_kosten] using estimatedNo)
+        (rows := noRows) (cost := noCost) noProfile estimatedNo
       have yesLift : UnterProfilFest yesRows
           (tail.zahle ((expr 0 condition).code.length + 1 + yesCost + 1 + noCost)) := by
         apply UnterProfilFest.mono yesBound
@@ -134,7 +133,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       obtain ⟨_, _, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       have estimated := schaetzeWhile_testRest
-        ⟨condition, bound, staticBound, nonnegative, overflow, body⟩ estimatedBody
+        ⟨condition, _, _, bound, staticBound, nonnegative, overflow, body⟩ estimatedBody
       rw [estimate] at estimated
       subst cost
       -- The loop head carries pass-list rows distinct from the tail's, so a
@@ -148,7 +147,7 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
       obtain ⟨_, _, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       have estimated := schaetzeFor_testRest
-        ⟨name, ordinary, low, high, staticBounds, overflow, body⟩ estimatedBody
+        ⟨name, ordinary, _, _, _, _, low, high, staticBounds, overflow, body⟩ estimatedBody
       rw [estimate] at estimated
       subst cost
       rw [Option.some.inj estimated]
