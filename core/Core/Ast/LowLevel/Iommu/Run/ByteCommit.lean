@@ -97,7 +97,8 @@ theorem dmaByteCommit : DmaByteCommitAussage := by
       cases computed : bus.resolveCompletion before id index with
       | none =>
         simp only [computed] at action
-        obtain ⟨_, _, rfl⟩ := action
+        obtain ⟨_, _, post⟩ := action
+        rw [post]
         exact Or.inl ⟨dmaSuffix_empty before, rfl⟩
       | some output =>
         rcases output with ⟨position, pending, key⟩

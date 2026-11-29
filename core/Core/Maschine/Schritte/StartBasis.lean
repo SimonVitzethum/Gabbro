@@ -93,6 +93,23 @@ structure Lauf where
   hw : HwLauf
   zeit : Zeitlauf (Lauffolge E hw)
 
+theorem Lauf.ohneIommu (run : Lauf E) (disabled : E.system.iommuAktiv = false)
+    {tick offer read trace} :
+    run.zeit.spur tick ≠ some (.iommu offer read, trace) := by
+  intro present
+  have transition := run.zeit.takt tick
+  rw [present] at transition
+  cases transition with
+  | wartet noLabel _ _ => cases noLabel
+  | schritt label actual =>
+    cases Option.some.inj label
+    cases actual with
+    | schritt step =>
+      cases step with
+      | iommu dma =>
+        have enabled : E.system.iommuAktiv = true := by assumption
+        exact Bool.false_ne_true (disabled.symm.trans enabled)
+
 def Schnitt (ρ : Lauf E) : Type := ρ.zeit.Schnitt
 
 /-- Maximal implementation runs with the recorded hardware schedule. A grant
