@@ -28,7 +28,9 @@ def LoadMalformedElseUnchangedAussage : Prop :=
 theorem load_malformed_else_unchanged : LoadMalformedElseUnchangedAussage := by
   intro region declared image executeOnly s evaluated
   cases hcond : image.formatOk region && image.descriptor.val == declared.val
-  · exact ⟨rfl, rfl⟩
+  · have outcome : s.loadModule region declared image executeOnly = .malformed := by
+      simp only [ModuleState.loadModule, hcond, reduceIte]
+    exact ⟨hcond, by rw [outcome]; rfl⟩
   · simp only [ModuleState.loadModule, hcond, reduceIte] at evaluated
     cases evaluated
 
@@ -83,13 +85,14 @@ def LoadHandlesLinearAussage : Prop :=
 theorem load_handles_linear : LoadHandlesLinearAussage := by
   intro region declared image executeOnly s fresh
   cases hformat : image.formatOk region && image.descriptor.val == declared.val
-  · trivial
+  · simp only [ModuleState.loadModule, hformat, reduceIte]
+    trivial
   · simp only [ModuleState.loadModule, hformat, reduceIte, ModuleState.publish,
       ModuleImage.newHandles]
-    refine ⟨handlesFor_length _ _ _, handlesFor_ids_nodup _ _ _, ?_, rfl⟩
-    intro handle present oldId old
+    refine ⟨handlesFor_length _ _ _, handlesFor_ids_nodup _ _ _, ?_, by trivial⟩
+    intro handle present member
     have allFresh := List.all_eq_true.mp fresh
-    have oldBound := allFresh oldId old
+    have oldBound := allFresh handle.id member
     have newBound := handlesFor_ids_ge image.entries s.nextId (s.nextId + 1) handle present
     omega
 
@@ -102,23 +105,24 @@ def UnloadRequiresHandlesBackAussage : Prop :=
 theorem unload_requires_handles_back : UnloadRequiresHandlesBackAussage := by
   intro s id present
   cases hmodule : s.module id with
-  | none => cases present
+  | none =>
+    rw [hmodule] at present
+    cases present
   | some loaded =>
-    simp only [ModuleState.unloadModule, hmodule]
-    split
-    · rename_i retire
+    cases hcan : s.canRetire id
+    · simp only [ModuleState.unloadModule, hmodule, hcan, reduceIte]
+      constructor
+      · intro _
+        exact hcan
+      · intro _
+        rfl
+    · simp only [ModuleState.unloadModule, hmodule, hcan, reduceIte]
       constructor
       · intro absent
         cases absent
       · intro impossible
-        rw [retire] at impossible
+        rw [hcan] at impossible
         cases impossible
-    · rename_i cannot
-      constructor
-      · intro _
-        exact cannot
-      · intro _
-        rfl
 
 /-- A successful unload revokes the code region, flushed, before the module disappears. -/
 def UnloadRevokesBeforeReuseAussage : Prop :=
@@ -135,26 +139,30 @@ theorem unload_revokes_before_reuse : UnloadRevokesBeforeReuseAussage := by
   | none => simp only [hmodule] at evaluated; cases evaluated
   | some loaded =>
     simp only [hmodule] at evaluated
-    split at evaluated
-    · rename_i retire
-      cases evaluated
+    cases hcan : s.canRetire id at evaluated
+    · cases evaluated
+    · cases evaluated
       have handlesBack : s.handlesBack id = true := by
-        simp only [ModuleState.canRetire, Bool.and_eq_true] at retire
-        exact retire.1.2
-      refine ⟨retire, handlesBack, ?_, rfl, ?_⟩
+        simp only [ModuleState.canRetire, Bool.and_eq_true] at hcan
+        exact hcan.1.2
+      refine ⟨hcan, handlesBack, ?_, rfl, ?_⟩
       · simp only [ModuleState.module]
         have hnone : List.find? (fun entry : LoadedModule => entry.id == id)
             (s.modules.filter (fun entry => entry.id != id)) = none := by
           apply List.find?_eq_none.mpr
-          intro entry member
-          intro equal
-          exact (List.mem_filter.mp member).2 (beq_iff_eq.mp equal)
+          intro entry member equal
+          have idsEqual : entry.id = id := beq_iff_eq.mp equal
+          have refused := (List.mem_filter.mp member).2
+          rw [idsEqual] at refused
+          cases refused
         rw [hnone]
         rfl
-      · exact ⟨loaded, List.mem_of_find?_eq_some hmodule,
-          beq_iff_eq.mp (List.find?_some hmodule), List.mem_cons_self _ _⟩
-    · rename_i cannot
-      cases evaluated
+      · have hfound : List.find? (fun entry : LoadedModule => entry.id == id) s.modules =
+            some loaded := by
+          simpa only [ModuleState.module] using hmodule
+        refine ⟨loaded, List.mem_of_find?_eq_some hfound,
+          beq_iff_eq.mp (List.find?_some hfound), ?_⟩
+        simp only [List.mem_cons, eq_self, or_true]
 
 def moduleLoadSampleInterface : Identifier :=
   keywordName 'i' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
@@ -199,9 +207,11 @@ theorem unload_satisfiable : UnloadSatisfiableAussage := by
   have hnone : List.find? (fun entry : LoadedModule => entry.id == 7)
       (moduleLoadSampleLoadedState.modules.filter (fun entry => entry.id != 7)) = none := by
     apply List.find?_eq_none.mpr
-    intro entry member
-    intro equal
-    exact (List.mem_filter.mp member).2 (beq_iff_eq.mp equal)
+    intro entry member equal
+    have idsEqual : entry.id = 7 := beq_iff_eq.mp equal
+    have refused := (List.mem_filter.mp member).2
+    rw [idsEqual] at refused
+    cases refused
   rw [hnone]
   rfl
 
