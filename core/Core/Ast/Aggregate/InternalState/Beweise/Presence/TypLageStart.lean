@@ -51,37 +51,12 @@ theorem start_traegt_iff (scope : Scope) (env : Umgebung scope) :
     rw [start_lokale_at (scope := scope) ref]
     exact congrArg some (initial ref)
 
-theorem local_binding_type : ∀ {scope : Scope} {type : Ty .value} (ref : Local scope type),
-    ref.binding.type = type
-  | _, _, .here => rfl
-  | _, _, .there ref => local_binding_type ref
-
-/-- Every scope membership resolves to a typed local. -/
-theorem local_of_mem {scope : Scope} {binding : Binding} (member : binding ∈ scope) :
-    ∃ (type : Ty .value) (ref : Local scope type), ref.binding = binding := by
-  induction scope with
-  | nil => cases member
-  | cons _ _ _ =>
-      rename_i head tail ih
-      rw [List.mem_cons] at member
-      rcases member with same | tailmem
-      · subst same
-        exact ⟨Binding.type head, .here, rfl⟩
-      · obtain ⟨type, ref, resolved⟩ := ih tailmem
-        exact ⟨type, .there ref, resolved⟩
-
-/-- A declared binding with no initial value rules out the strong start form. -/
-theorem start_traegt_unmoeglich (scope : Scope) {binding : Binding} (member : binding ∈ scope)
-    (empty : anfangswert binding.type = none) :
+theorem start_traegt_unmoeglich (scope : Scope) {type : Ty .value} (ref : Local scope type)
+    (empty : anfangswert type = none) :
     ¬ ∃ env : Umgebung scope, (Rahmen.start scope).traegt env := by
-  obtain ⟨type, ref, resolved⟩ := local_of_mem member
-  subst resolved
   rintro ⟨env, carried⟩
   have initial := (start_traegt_iff scope env).mp carried ref
-  have empty' : anfangswert type = none := by
-    rw [← local_binding_type ref]
-    exact empty
-  rw [empty'] at initial
+  rw [empty] at initial
   cases initial
 
 /-- The chosen weak form holds at every source start. -/
