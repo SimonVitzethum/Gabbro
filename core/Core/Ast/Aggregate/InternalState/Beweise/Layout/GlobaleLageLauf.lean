@@ -140,27 +140,29 @@ theorem funktionenPassen_uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Boo
   | definiere name ps res g skip m calls eff =>
       have hg : g ≤ r.globale.length := installs name ps res g skip m calls eff rfl
       intro f mem
-      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run] at mem
+      simp only [Befehl.uebertrag, Befehl.auswerten, Id.run] at mem ⊢
       cases mem with
-      | head =>
-          simpa only using hg
-      | tail _ mem =>
-          have grow : r.globale.length ≤ (b.auswerten r live).globale.length := by
-            rw [globale_auswerten_laenge]
-            split <;> omega
-          have eqf : (b.auswerten r live).funktionen = r.funktionen := by
-            simp only [Befehl.auswerten, Id.run]
-          exact funktionenPassen_mitFunktionen gut eqf grow f mem
+      | head => exact hg
+      | tail _ mem => exact gut f mem
+  | zugriff z =>
+      exact funktionenPassen_mitFunktionen gut (layoutZugriff_funktionen z r v) (by
+        rw [zugriff_uebertrag_globale])
+  | faden z =>
+      exact funktionenPassen_mitFunktionen gut (layoutFaden_funktionen z r v) (by
+        rw [faden_uebertrag_globale])
+  | rufe name args bind =>
+      exact funktionenPassen_mitFunktionen gut (layoutRuf_funktionen r name args bind) (by
+        rw [ruf_globale])
+  | starte name =>
+      exact funktionenPassen_mitFunktionen gut (layoutStarte_funktionen r name) (by
+        rw [starte_globale])
   | _ =>
-      have eqf : (b.uebertrag r live v).funktionen = r.funktionen := by
-        cases b <;> simp only [Befehl.uebertrag, Befehl.auswerten, Id.run]
-        · exact layoutZugriff_funktionen z r v
-        · exact layoutFaden_funktionen z r v
-        · exact layoutRuf_funktionen r name args bind
-        · exact layoutStarte_funktionen r name
-        · simp only [Rahmen.halt, Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.schreibe,
-            Rahmen.pass, Rahmen.rueckkehr, Rahmen.setzeMass, Rahmen.bindeRegion]
-          repeat' first | rfl | split
-      exact funktionenPassen_mitFunktionen gut eqf (globale_uebertrag_nicht_kleiner b r live v)
+      have hne : ∀ name ps res g skip m calls eff,
+          b ≠ Befehl.definiere name ps res g skip m calls eff := by
+        intro name ps res g skip m calls eff
+        cases b <;> simp only [reduceCtorEq]
+      exact funktionenPassen_mitFunktionen gut
+        (funktionen_auswerten_identisch b r live hne)
+        (by rw [globale_auswerten_laenge]; split <;> omega)
 
 end Gabbro.Core.Ast.InternalState
