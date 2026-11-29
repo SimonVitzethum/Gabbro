@@ -10,6 +10,10 @@ module
 
 namespace Gabbro.Core.Ref
 
+/-- Function update; defined here so the trusted vocabulary imports nothing. -/
+def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α → β :=
+  fun x => if x = a then b else f x
+
 abbrev Loc := Nat
 abbrev Ctx := Nat
 abbrev Domain := Nat
@@ -143,31 +147,31 @@ def Step.apply (s : State) : Step → State
         | none => 0
         | some cell => cell.gen + 1
       { s with
-        mem := Function.update s.mem loc
+        mem := upd s.mem loc
           (some { value := 0, owner := s.dom c, gen := gen, label := label, kind := kind, live := true })
-        held := Function.update s.held c ({ loc := loc, gen := gen, write := true } :: s.held c)
-        elapsed := Function.update s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+        held := upd s.held c ({ loc := loc, gen := gen, write := true } :: s.held c)
+        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
   | .free c loc dur =>
       { s with
-        mem := Function.update s.mem loc ((s.mem loc).map fun cell => { cell with live := false })
-        elapsed := Function.update s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+        mem := upd s.mem loc ((s.mem loc).map fun cell => { cell with live := false })
+        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
   | .access c ev _ _ dur =>
       { s with
         events := s.events ++ [ev]
         mem := if ev.kind.writes then
-            Function.update s.mem ev.loc ((s.mem ev.loc).map fun cell => { cell with value := ev.value })
+            upd s.mem ev.loc ((s.mem ev.loc).map fun cell => { cell with value := ev.value })
           else s.mem
-        elapsed := Function.update s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
   | .send .. => s
   | .recv _ m => { s with answered := s.answered ++ [m] }
-  | .grant _ d cap => { s with held := Function.update s.held d (cap :: s.held d) }
+  | .grant _ d cap => { s with held := upd s.held d (cap :: s.held d) }
   | .clockRead .. => s
   | .crypto c _ nonce dur =>
       { s with
         nonceUses := match nonce with
           | none => s.nonceUses
-          | some n => Function.update s.nonceUses n (s.nonceUses n + 1)
-        elapsed := Function.update s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
+          | some n => upd s.nonceUses n (s.nonceUses n + 1)
+        elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
