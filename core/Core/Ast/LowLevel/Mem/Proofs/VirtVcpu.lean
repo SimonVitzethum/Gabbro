@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Mem.Proofs.VirtNewReach
 public import Core.Ast.LowLevel.Mem.GuestVcpuRun
+public import Core.Ast.LowLevel.Mem.GuestMachine
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
 
 @[expose] public section
@@ -56,12 +57,12 @@ theorem memHead_append_of_some {z code s c op} (suffix : List MemInstruction)
   · obtain ⟨name, _, _, _, fetched, _⟩ := memHandlerHead_site handler
     have extended : memHandlerHead (code ++ suffix) s c = some op := by
       cases c <;> try cases handler
-      simpa only [memHandlerHead, memShootdownHead, ↓reduceIte, List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1]
+      simpa only [memHandlerHead, memHandlerHeadFor, ↓reduceIte, List.getElem?_append_left (List.getElem?_eq_some_iff.mp fetched).1]
         using handler
     simp only [memHead, running, if_neg context, Option.bind_eq_bind, extended,
       Option.bind_some, checked, if_true]
 
-private theorem bindVirtEntry_updateVm {z s c core slot config entry}
+theorem bindVirtEntry_updateVm {z s c core slot config entry}
     (bound : bindVirtEntry z s c core slot config = some entry)
     (vms : List MemVm) (result : Option MemResult) :
     bindVirtEntry z (({ s.lokal c with vms, result } : MemFrame).advance c s)
@@ -74,10 +75,28 @@ private theorem bindVirtEntry_updateVm {z s c core slot config entry}
       MemFrame.covered, MemFrame.stageTwoPageReady, MemRegion.live] using ready
   · simp only [MemFrame.advance, Function.update_self]
 
-private theorem vmVcpu_joint : VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuellbarAussage := by
+/-- A booted host can reach the entry immediately after creating a VM and declaring its vCPU. -/
+def GuestEnterSeedAussage : Prop :=
+  ∃ (k : Katalog) (h : Katalog.Umgebung) (unit : VirtUnit) (start : AussenStart) (name : Identifier)
+    (code : List MemInstruction) (s : MemState) (launch : GuestVcpuLaunch) (saved : VirtVcpu),
+    let host := some (MemVirtHost.ofUnit h unit)
+    let E := memProgram k code host
+    Hardware k h ∧ VirtUnitAussage k h unit ∧ E.ZulStart h start ∧
+    E.system.ImplErreichbar (I.startzustand E start).2 s ∧
+    (s.lokal entryContext).pc = code.length ∧ s.status entryContext = .laeuft ∧
+    guestMachineLaunch k.plattform.ziel s entryContext 0 0 = some launch ∧
+    (s.kerne launch.core).laeuft = some entryContext ∧ launch.core < h.kernzahl ∧
+    launch.cpu.SavedImage saved ∧ saved.pc ≠ launch.cpu.pc ∧
+    VirtIntercept.hypercall ∈ launch.entry.config.intercepts ∧
+    VirtIntercept.halt ∈ launch.entry.config.intercepts ∧ launch.entry.config.guestPhysicalBits = 52 ∧
+    (s.lokal entryContext).deviceCatalogue = some k ∧
+    (s.lokal entryContext).virtHost = some (launch.core, MemVirtHost.ofUnit h unit)
+
+private theorem vmVcpu_joint :
+    VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuellbarAussage ∧ GuestEnterSeedAussage := by
   obtain ⟨k, h, unit, start, hw, originalScope, originalTree, _, tables, newVm, before, made,
     hardware, row, admitted, _, _, _, _, resolved, started, loaded, _, first, _, reached,
-    headVm, evalVm, _, second, result⟩ := vmNew_erfuellbar true
+    headVm, evalVm, _, second, result, canonical, physicalBits⟩ := vmNewExitSetup_erfuellbar true
   cases originalTree with
   | vmNew name clauses =>
     simp only [elaborateMemIn, elaborateMemAt, elaborateMem] at resolved
@@ -210,23 +229,79 @@ private theorem vmVcpu_joint : VmVcpuJointAussage ∧ GuestVcpuReturnFrameErfuel
         have selected : GuestVcpuSelected h unit post c 0 0 launch :=
           ⟨live, afterBootHost, hyper, registered, rfl, rfl, rfl, rfl, bindVirtEntry_updateVm boundAfterVm _ _⟩
         have returnRegisters : cpu.SavedImage saved :=
-          ⟨rfl, rfl, rfl, rfl, by change 65521 < 2 ^ (64 : Nat); omega⟩
+          ⟨rfl, rfl, rfl, rfl, by change 65521 < 2 ^ (64 : Nat); omega, List.Sublist.refl _⟩
         have exitStep : BoundVirtStep h unit post c core guestSpace config .shutdown
             (.exit launch.entry.resumePc .shutdown) := by
           obtain ⟨catalogue, assignedCore, enabled, _⟩ := (row _ _ _).mp (unitStep .shutdown)
           exact ⟨launch.entry, selected.2.2.2.2.2.2.2.2, (row _ _ _).mpr
             ⟨catalogue, assignedCore, enabled, rfl⟩⟩
-        refine ⟨k, h, unit, start, tables, createVm, post, launch, saved, launch.entry.resumePc,
-          launch.save post c 0 saved .shutdown, hardware, row, admitted, accepted,
-          .schritt c () [op.schrittPlan s c] impl ⟨op, lastHead, rule⟩,
-          ⟨selected, returnRegisters, post, ⟨.nil 3 post, .shutdown, exitStep⟩, rfl⟩, ?_⟩
-        change 65521 ≠ 65520
-        omega
+        have reached : E.system.ImplErreichbar initial post :=
+          .schritt c () [op.schrittPlan s c] impl ⟨op, lastHead, rule⟩
+        have changedPc : saved.pc ≠ launch.cpu.pc := by
+          change 65521 ≠ 65520
+          omega
+        constructor
+        · exact ⟨k, h, unit, start, tables, createVm, post, launch, saved, launch.entry.resumePc,
+            launch.save post c 0 saved .shutdown, hardware, row, admitted, accepted, reached,
+            ⟨selected, returnRegisters, post, ⟨.nil 3 post, .shutdown, exitStep⟩, rfl⟩, changedPc⟩
+        · have binding := selected.2.2.2.2.2.2.2.2
+          obtain ⟨guestTable, _, tableReady, installedEntry⟩ :=
+            (stageTwoBinding _ _ _ _ _ _ _).mp binding
+          obtain ⟨packet, packetBound, exits⟩ := exitStep
+          cases Option.some.inj (packetBound.symm.trans binding)
+          obtain ⟨present, coreBound, supports, _⟩ := (row _ _ _).mp exits
+          have catalogue : (post.lokal c).deviceCatalogue = some k := by
+            rw [frame.advance_deviceCatalogue, made.advance_deviceCatalogue, firstNext,
+              MemInstruction.successor_lokal, (create.interior_loader intermediate c c initial).1]
+            rfl
+          have coreBound' : core < h.kernzahl := by
+            simpa only [installedEntry] using coreBound
+          have supports' : unit.supports core config = true := by
+            simpa only [installedEntry] using supports
+          have ready : MemFrame.virtCoreReady post c = true := by
+            simp only [MemFrame.virtCoreReady, afterBootHost, Option.any_some]
+            exact decide_eq_true ⟨tableReady.1, hyper⟩
+          have supported : (post.lokal c).virtSupported z config = true := by
+            have selected : decide (k.plattform.ziel = z ∧ k.enthaelt .virtUnit) = true :=
+              decide_eq_true ⟨rfl, present⟩
+            have count : decide (core < h.kernzahl) = true := decide_eq_true coreBound'
+            simp only [MemFrame.virtSupported, afterBootHost, catalogue, Option.any_some,
+              MemVirtHost.ofUnit, count, selected, supports', Bool.and_self]
+          have zBinding : bindVirtEntry z post c launch.core launch.vm.space launch.vm.config =
+              some launch.entry := by
+            change bindVirtEntry k.plattform.ziel post c launch.core launch.vm.space launch.vm.config = _
+            rw [← hardware.ziel]
+            exact binding
+          have machineBound : guestMachineLaunch z post c 0 0 = some launch :=
+            guestMachineLaunch_exact.mpr ⟨_, afterBootHost, registered, rfl, rfl, ready, supported,
+              rfl, rfl, by change 65520 < 2 ^ (64 : Nat); omega, zBinding⟩
+          have atEntry : (post.lokal c).pc = 3 := by
+            simp only [post, MemFrame.advance, Function.update_self, afterPc]
+          have clausesEq : clauses = [.hypercall, .halt] := (MemInstruction.vmNew.inj canonical).2
+          have configEq : launch.entry.config = config := by rw [installedEntry]
+          have hypercall : VirtIntercept.hypercall ∈ launch.entry.config.intercepts := by
+            rw [configEq]
+            change VirtIntercept.hypercall ∈ (VirtConfig.ofClauses z.physicalBits clauses).intercepts
+            rw [clausesEq]
+            exact List.Mem.head _
+          have halt : VirtIntercept.halt ∈ launch.entry.config.intercepts := by
+            rw [configEq]
+            change VirtIntercept.halt ∈ (VirtConfig.ofClauses z.physicalBits clauses).intercepts
+            rw [clausesEq]
+            exact List.Mem.tail _ (List.Mem.head _)
+          have width : launch.entry.config.guestPhysicalBits = 52 := by
+            rw [configEq]
+            exact physicalBits
+          exact ⟨k, h, unit, start, name, [create, createVm, op], post, launch, saved, hardware, row,
+            admitted, reached, atEntry, live, machineBound, tableReady.1, coreBound', returnRegisters,
+            changedPc, hypercall, halt, width, catalogue, afterBootHost⟩
     · cases resolved
 
 theorem vmVcpu_erfuellbar : VmVcpuJointAussage := vmVcpu_joint.1
 
 theorem guestVcpuReturnFrame_erfuellbar : GuestVcpuReturnFrameErfuellbarAussage :=
-  vmVcpu_joint.2
+  vmVcpu_joint.2.1
+
+theorem guestEnterSeed_erfuellbar : GuestEnterSeedAussage := vmVcpu_joint.2.2
 
 end Gabbro.Core.Ast.LowLevel

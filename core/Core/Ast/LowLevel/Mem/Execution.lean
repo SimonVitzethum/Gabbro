@@ -194,11 +194,11 @@ def MemInstruction.dispatch (op : MemInstruction) (frame : MemFrame) : Option Me
     | .shootdownSend .. | .shootdownAck .. | .enterDmaFault .. | .finishDmaFault .. => none
     | _ => some op
 
-def memShootdownHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
+def memHandlerHeadFor (lookup : Nat → Option MemInstruction) (s : MemState) (c : Kontext) :
     Option MemInstruction := do
   let .handler core _ instanceId := c | none
   let frame := s.lokal entryContext
-  let .flushSpace name ← code[frame.pc]? | none
+  let .flushSpace name ← lookup frame.pc | none
   let token ← frame.boundToken name
   let id := Nat.unpair instanceId
   let send ← memDeliveredSend s id
@@ -210,7 +210,7 @@ def memShootdownHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
 
 def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) (iommu : Bool := false) :
     Option MemInstruction := do
-  if !iommu then return ← memShootdownHead code s c
+  if !iommu then return ← memHandlerHeadFor (fun pc => code[pc]?) s c
   let .handler core vector instanceId := c | none
   let id := Nat.unpair instanceId
   if let some fault := memDeliveredIoFault s id then
@@ -223,7 +223,7 @@ def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) (io
       match code[frame.pc]? with
       | some op => op.dispatch frame
       | none => some (.finishDmaFault core vector id)
-  else memShootdownHead code s c
+  else memHandlerHeadFor (fun pc => code[pc]?) s c
 
 def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) (iommu : Bool := false) :
     Option MemInstruction :=

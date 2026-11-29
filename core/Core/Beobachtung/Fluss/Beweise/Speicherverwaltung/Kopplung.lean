@@ -48,7 +48,7 @@ theorem MemKontrollgleich.head {s u : MemState} (same : MemKontrollgleich s u)
     (target : ZielDaten) (code : List MemInstruction) (c : Kontext) :
     memHead target code s c = memHead target code u c := by
   have handler : memHandlerHead code s c = memHandlerHead code u c := by
-    unfold memHandlerHead
+    unfold memHandlerHead memHandlerHeadFor
     cases c <;>
       simp only [same.lokal, same.kerne, same.epoche, memDeliveredSend, same.zustellungen]
   unfold memHead
