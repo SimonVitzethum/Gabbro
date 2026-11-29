@@ -431,7 +431,7 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (pc + ((bracedBlock body).code ++
             [Befehl.springe ((variantArms rest).body.code.length + 1)]).length)
           (variantArms rest).body.code rightPlaces suffix := by
-        simpa only [List.length_append, List.length_singleton] using rightSupply
+        simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using rightSupply
       have m1 := LoopTestSupplyOrt.append (tailPlaces := midPlaces) leftSupply midSupply
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m1 rightSupply' 
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
@@ -468,8 +468,13 @@ theorem armsRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
             [Befehl.springe ((variantArms rest).body.code.length + 1)]).length)
           (variantArms rest).body.code rightPlaces suffix := by
         simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using rightSupply
+      have mid2' : LoopTestSupplyOrt
+          (pc + ((bracedBlock body).code ++ [Befehl.blockEnde 1]).length)
+          [Befehl.springe ((variantArms rest).body.code.length + 1)] mid2Places
+          (rightPlaces ++ suffix) := by
+        simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using mid2
       have m1 := LoopTestSupplyOrt.append (tailPlaces := mid1Places) leftSupply mid1
-      have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2
+      have m2 := LoopTestSupplyOrt.append (tailPlaces := mid2Places) m1 mid2' 
       have total := LoopTestSupplyOrt.append (tailPlaces := rightPlaces) m2 rightSupply' 
       simpa only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
         Fragment.mitScope_code, leftPlaces, mid1Places, mid2Places, rightPlaces,
