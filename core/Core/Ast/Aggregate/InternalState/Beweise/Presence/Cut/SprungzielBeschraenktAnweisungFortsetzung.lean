@@ -333,15 +333,20 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           · have lk1 : ((bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]) ++
                 [Befehl.blockEnde 1])[bodyCode.length + 1]? = some cmd := by
               simpa only [List.append_assoc] using lk
+            have hidx : bodyCode.length + 1 -
+                (bodyCode ++ [Befehl.forNaechster back (rangeBinding name low hi).type]).length = 0 := by
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+              omega
             rw [List.getElem?_append_right (by
-              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero])] at lk1
+              simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]), hidx] at lk1
             have eqcmd : Befehl.blockEnde 1 = cmd := Option.some.inj (by
-              simpa only [Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
+              simpa only [List.cons_append, List.getElem?_cons_zero] using lk1)
             subst cmd
-            exact ⟨by
-              intro t ht
+            constructor
+            · intro t ht
               simp only [schnittSprungZiele, List.not_mem_nil] at ht
-              cases ht, by simp only [schnittRueckDistanz]⟩
+              exact False.elim ht
+            · simp only [schnittRueckDistanz]
       have hres := szgDrei (a := p) (b := ft) (c := bodyCode ++
           [Befehl.forNaechster back (rangeBinding name low hi).type, Befehl.blockEnde 1])
         (by simpa only [full, List.append_assoc] using hp)
