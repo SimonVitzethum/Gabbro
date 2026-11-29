@@ -10,9 +10,10 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KernInvariantLauf
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.ProfilUpperFest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.IteSupplyFest
-public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
 import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
 import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
+public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
+meta import Core.Waechter.CheckConfig
 meta import Core.Waechter.Check
 
 #check_core
