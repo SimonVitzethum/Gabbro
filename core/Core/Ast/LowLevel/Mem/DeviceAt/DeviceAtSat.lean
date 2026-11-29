@@ -324,7 +324,8 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   let space : MemRegion := ⟨⟨4096, 8192⟩, []⟩
   let s0 : MemState := (I.startzustand (memProgram k [devWitnessOp]) (devWitnessStart k)).2
   let frame : MemFrame :=
-    { (s0.lokal entryContext) with regions := [], deviceRegions := [space], deviceSlots := [1] }
+    { (s0.lokal entryContext) with regions := [], spaces := [], ioSpaces := [],
+      deviceRegions := [space], deviceSlots := [1] }
   let s : MemState := { s0 with lokal := Function.update s0.lokal entryContext frame }
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
   · simp only [heldDeviceSpace, heldDeviceSpaceIndex, s, frame, Function.update_self,
@@ -354,9 +355,11 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
           omega
         · cases imageByte
     · have hnone : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
+        have hne : 1 ≠ slot := by intro equal; exact hs equal.symm
+        have hidx : ([1] : List Nat).idxOf? slot = none := by
+          simp only [List.idxOf?_cons, beq_eq_false_iff_ne.mpr hne, if_false, List.idxOf?_nil]
         simp only [heldDeviceSpace, heldDeviceSpaceIndex, s, frame, Function.update_self,
-          List.idxOf?_cons, beq_eq_false_iff_ne.mpr hs, if_false, List.idxOf?_nil,
-          Option.map_none]
+          hidx, Option.map_none]
       rw [hnone] at held
       cases held
 
