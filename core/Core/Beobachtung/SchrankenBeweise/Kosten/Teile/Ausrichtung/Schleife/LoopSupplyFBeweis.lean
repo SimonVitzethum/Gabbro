@@ -177,34 +177,38 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           cleanPrefix (by simp only [forInstruction, kostenTaktart])
           (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
           (by simpa only [bodyCode] using bodyLen) suffixHead)
+      let tailPlaces := bodyRows.map (fun r => some (KostenRestOrt.mk name r))
+      let postPlaces := [some (KostenRestOrt.mk name layout.2)] ++
+        (tail.vor 1).map (fun r => some (KostenRestOrt.mk name r))
+      have headSupply' : LoopTestSupplyOrt pc headCode
+          (layout.1.map (fun r => some (KostenRestOrt.mk name r)))
+          ((tailPlaces ++ postPlaces) ++ suffix) := by
+        dsimp only [tailPlaces, postPlaces]
+        simpa only [layout, Nat.add_zero] using headSupply
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
-          (bodyRows.map (fun r => some ⟨name, r⟩))
-          ([some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix) := by
+          tailPlaces (postPlaces ++ suffix) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
           (pc + layout.1.length) layout.2 (rows := bodyRows)
-          (suffix := [some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] ++ suffix)
-          computed (by simp)
+          (suffix := postPlaces ++ suffix) computed (by simp)
         have hlen0 : layout.1.length = init + 0 + 1 := by
           dsimp only [layout]
           exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
         have hlen : headCode.length = layout.1.length := by
           simp only [headCode, List.length_append, List.length_singleton, init, hlen0]
         rw [hlen]
-        simpa only [bodyCode, layout] using inner
+        simpa only [bodyCode, layout, tailPlaces] using inner
       have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
-          [.forNaechster jump index, .blockEnde 1]
-          [some ⟨name, layout.2⟩, some ⟨name, tail.zahle 1⟩] suffix := by
+          [.forNaechster jump index, .blockEnde 1] postPlaces suffix := by
         apply LoopTestSupplyOrt.of_keinLoop
-        · rfl
+        · dsimp only [postPlaces]
+          simp only [List.length_append, List.length_singleton, KostenRestZeile.vor_laenge,
+            List.length_map]
         · exact KeinLoopbefehl.append
             (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
               (by simp only [kostenTaktart]; decide)) (keinLoopBlockEnde 1)
-      let tailPlaces := bodyRows.map (fun r => some (KostenRestOrt.mk name r))
-      let postPlaces := [some (KostenRestOrt.mk name layout.2),
-        some (KostenRestOrt.mk name (tail.zahle 1))]
       have mid := LoopTestSupplyOrt.append (tailPlaces := postPlaces) bodySupply postSupply
       have total := LoopTestSupplyOrt.append
-        (tailPlaces := tailPlaces ++ postPlaces) headSupply mid
+        (tailPlaces := tailPlaces) headSupply' mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, index, tailPlaces, postPlaces,
         List.append_assoc, List.map_append, List.map_cons, List.map_nil,
