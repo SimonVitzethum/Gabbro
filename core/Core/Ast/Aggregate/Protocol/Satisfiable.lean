@@ -6,7 +6,7 @@
 -/
 module
 
-public import Core.Ast.Protocol.Progress
+public import Core.Ast.Aggregate.Protocol.Progress
 
 @[expose] public section
 
@@ -18,9 +18,6 @@ def sampleArms : List (Label × Protocol) :=
 
 /-- `send integer; offer { ok: recv bool; done, err: done }`. -/
 def sampleProtocol : Protocol := Protocol.send (.int 0 100) (Protocol.offer sampleArms)
-
-/-- The peer continuation after the integer has been received. -/
-def samplePeer : Protocol := Protocol.choose (sampleArms.map (fun e => (e.1, e.2.dual)))
 
 theorem sampleProtocol_wellFormed : sampleProtocol.wellFormed := by
   simp only [sampleProtocol, Protocol.wellFormed, Protocol.wfAux]

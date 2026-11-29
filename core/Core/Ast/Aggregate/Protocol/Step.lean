@@ -6,7 +6,7 @@
 -/
 module
 
-public import Core.Ast.Protocol.WellFormed
+public import Core.Ast.Aggregate.Protocol.WellFormed
 
 @[expose] public section
 

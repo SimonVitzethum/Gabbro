@@ -5,7 +5,7 @@
 -/
 module
 
-public import Core.Ast.Protocol.Step
+public import Core.Ast.Aggregate.Protocol.Step
 
 @[expose] public section
 

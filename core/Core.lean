@@ -24,12 +24,12 @@ public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Katalog.Rows.FaultEnvelope
 public import Core.Katalog.Rows.FaultSchedule
 public import Core.Katalog.Rows.EccMemory
-public import Core.Ast.Protocol.Syntax
-public import Core.Ast.Protocol.WellFormed
-public import Core.Ast.Protocol.Step
-public import Core.Ast.Protocol.Duality
-public import Core.Ast.Protocol.Progress
-public import Core.Ast.Protocol.Satisfiable
+public import Core.Ast.Aggregate.Protocol.Syntax
+public import Core.Ast.Aggregate.Protocol.WellFormed
+public import Core.Ast.Aggregate.Protocol.Step
+public import Core.Ast.Aggregate.Protocol.Duality
+public import Core.Ast.Aggregate.Protocol.Progress
+public import Core.Ast.Aggregate.Protocol.Satisfiable
 meta import Core.Waechter.CheckConfig
 meta import Core.Waechter.Check
 

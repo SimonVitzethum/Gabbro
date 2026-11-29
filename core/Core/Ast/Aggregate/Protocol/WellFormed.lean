@@ -5,7 +5,7 @@
 -/
 module
 
-public import Core.Ast.Protocol.Syntax
+public import Core.Ast.Aggregate.Protocol.Syntax
 
 @[expose] public section
 
