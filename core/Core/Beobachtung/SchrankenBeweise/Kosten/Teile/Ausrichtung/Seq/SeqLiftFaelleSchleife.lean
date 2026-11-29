@@ -106,8 +106,22 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
         by_contra ne
         have pos := (liftSeq_nichtLeer_iff_laeng _).1 ne
         omega
+      have s1BandAt : SeqBand
+          ((expr 0 bound).code ++ [.setzePasszahl 0 (cond + 1)])
+          ((setup.vor init).map (fun r : KostenRestZeile => some ⟨owner, r⟩))
+          (setup.zahle init) atTest owner :=
+        seqBand_footer_setze s1Band
+          ((liftSeq_nichtLeer_iff_laeng _).2 (by
+            simp only [List.length_append, List.length_singleton]; omega)) (by
+            intro b last
+            have hlast := liftSeq_last_append_singleton (expr 0 bound).code
+              (.setzePasszahl 0 (cond + 1))
+            rw [hlast] at last
+            have bEq : b = .setzePasszahl 0 (cond + 1) := Option.some.inj last.symm
+            subst b
+            exact liftSeq_nichtSeq_setzePasszahl 0 (cond + 1))
       simpa only [codeEmpty, List.append_nil, List.map_append, List.nil_append,
-        List.map_nil] using s1Band
+        List.map_nil] using s1BandAt
     · have nonempty2 : (expr 0 condition).code ≠ [] := by
         apply (liftSeq_nichtLeer_iff_laeng _).2
         have : 0 < cond := by omega
@@ -181,11 +195,9 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
       schleifenTestRest, costEq]
     congr 1
     omega
-  have placesEq :
-      ((setup.vor init ++ atTest.vor cond ++ [atTest]).map (fun r => some ⟨owner, r⟩)) =
-        (layout.1.map (fun r => some ⟨owner, r⟩)) := by rw [layoutEq]
   rw [codeEq]
-  rw [← placesEq]
+  change SeqBand _ ((setup.vor init ++ atTest.vor cond ++ [atTest] ++ bodyRows ++
+    [layout.2]).map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle cost) tail owner
   simpa only [topEq, List.map_append, List.append_assoc, List.map_cons, List.map_nil] using total
 
 end Gabbro.Core.Beobachtung
