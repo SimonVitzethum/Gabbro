@@ -41,13 +41,13 @@ private theorem leeresMain_akzeptiert (k : Nat) :
     rw [code] at mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with same | same | same | same | same <;> cases same <;> intro _ <;> rfl
-  obtain ⟨⟨katalog, regeln, aussen, fluss, _, wartefrei, domaenen⟩, klauseln, waechter⟩ :=
+  obtain ⟨⟨katalog, regeln, aussen, fluss, _, wartefrei, domaenen, namen⟩, klauseln, waechter⟩ :=
     p.akzeptiert_ohne_bedarf .x86_64 rfl privat guard
   let equivalent (η : I.Lauf (einheitMitSchranken .x86_64 (leeresMainMitKosten k))) :
       I.Lauf (p.einheit .x86_64) :=
     ⟨η.start, η.umgebung, η.hw, η.zeit, η.belegt⟩
   refine ⟨⟨katalog, regeln, ⟨aussen.1, aussen.2.1, ?_⟩, fluss,
-    schrankenLokal_leer rfl rfl rfl, wartefrei, domaenen⟩, ?_, ?_, ?_, ?_⟩
+    schrankenLokal_leer rfl rfl rfl, wartefrei, domaenen, namen⟩, ?_, ?_, ?_, ?_⟩
   · intro η lauf t a spur tick ok
     exact aussen.2.2 (equivalent η) lauf t a spur tick ok
   · intro η lauf
