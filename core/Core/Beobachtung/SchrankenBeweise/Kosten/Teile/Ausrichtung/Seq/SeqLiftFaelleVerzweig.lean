@@ -134,7 +134,8 @@ theorem stmt_seqBand_ite (oracle : Identifier → Nat → Option Nat)
 set_option maxHeartbeats 400000 in
 theorem stmt_seqBand_variant (oracle : Identifier → Nat → Option Nat)
     (gut : oracleGut oracle) (owner : Option Identifier) {result : Option (Ty .value)}
-    {scope : Scope} {name : List Char} {labels : List Identifier} {payloads : List (Ty .value)}
+    {scope : Scope} {name : List Char} {labels : List Identifier}
+    {payloads : List (Option (Ty .value))}
     (value : Expr scope (variantValueType name labels payloads))
     (arms : VariantArms result scope false labels payloads)
     (pc : Nat) (tail : KostenRestZeile) (cost : Nat)
