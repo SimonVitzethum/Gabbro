@@ -87,7 +87,8 @@ private theorem checkedFactShape (tree : Ast.Unit) (pc : Nat) (b : Befehl)
       | some pf =>
           have heq : pf = fact := by simpa [hpref] using hor
           have hforward : p.code.all vorwaertsBefehl = true := by
-            simpa [forward] using hcond.1
+            have hb : forward && !whole.any NumericFact.check = true := hcond
+            cases hfwd : forward <;> simp [hfwd] at hb ⊢
           refine ⟨p.code.take pc, fact, hrow, hfactCheck, ?_, Or.inr ⟨rfl, hforward⟩⟩
           simpa [pref, heq] using hpref
 
@@ -167,8 +168,8 @@ private theorem tempOfTextBind {capacity : Nat} {frame : Rahmen} {base : Nat}
   cases hd : frame.temp base with
   | none => simp [hd] at h
   | some d =>
-      refine ⟨d, hd, ?_⟩
-      simpa [hd] using h
+      refine ⟨d, rfl, ?_⟩
+      simpa using h
 
 private theorem prefixRahmen (p : Fragment) (platform : Plattform)
     (run : Maschine.I.Lauf (p.einheit platform)) (valid : Maschine.I.Laeufe (p.einheit platform) run)
@@ -212,7 +213,8 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
         cases hzahl : (s.lokal c).zahl (base + 1) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, Rahmen.ganz, hzahl,
-              Option.map_none, Option.bind_none, reduceCtorEq, s] at decodedEq
+              Option.map_none, Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
         | some g =>
             have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
               simp only [Rahmen.ganz, hzahl, Option.map_some]
@@ -236,12 +238,14 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, htext,
-              Option.bind_none, reduceCtorEq, s] at decodedEq
+              Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
         | some text =>
             cases hzahl : (s.lokal c).zahl (base + 1) with
             | none =>
                 simp only [NumericOperands, numericOperandDecoder, htext, Rahmen.ganz, hzahl,
-                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq, s] at decodedEq
+                  Option.map_none, Option.bind_some, Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
             | some g =>
                 have hganz : (s.lokal c).ganz (base + 1) = some g.zahl.wert := by
                   simp only [Rahmen.ganz, hzahl, Option.map_some]
@@ -267,12 +271,14 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, htext,
-              Option.bind_none, reduceCtorEq, s] at decodedEq
+              Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
         | some text =>
             cases hfirst : (s.lokal c).zahl (base + 1) with
             | none =>
                 simp only [NumericOperands, numericOperandDecoder, htext, Rahmen.ganz, hfirst,
-                  Option.map_none, Option.bind_some, Option.bind_none, reduceCtorEq, s] at decodedEq
+                  Option.map_none, Option.bind_some, Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
             | some first =>
                 cases hlast : (s.lokal c).zahl (base + 2) with
                 | none =>
@@ -280,7 +286,8 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
                       simp only [Rahmen.ganz, hfirst, Option.map_some]
                     simp only [NumericOperands, numericOperandDecoder, htext, hgFirst,
                       Rahmen.ganz, hlast, Option.map_none, Option.bind_some,
-                      Option.bind_none, reduceCtorEq, s] at decodedEq
+                      Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
                 | some last =>
                     have hgFirst : (s.lokal c).ganz (base + 1) = some first.zahl.wert := by
                       simp only [Rahmen.ganz, hfirst, Option.map_some]
@@ -308,7 +315,8 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
         cases htext : (s.lokal c).temp base |>.bind (wertAls (.text capacity)) with
         | none =>
             simp only [NumericOperands, numericOperandDecoder, htext,
-              Option.bind_none, reduceCtorEq, s] at decodedEq
+              Option.bind_eq_bind, Option.bind_none, pure, Option.pure_def,
+              reduceCtorEq, s] at decodedEq
         | some text =>
             refine ⟨row, [Span.length text.bytes.size capacity], rowAt, ?_, ?_⟩
             · simp only [NumericOperands, numericOperandDecoder, htext,
