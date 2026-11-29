@@ -105,7 +105,8 @@ private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlatt
   cases tree <;> simp only [IstBlattStmt] at leaf
   all_goals try exact False.elim leaf
   all_goals simp only [stmt, Fragment.mitScope, Fragment.mitScope_code, Fragment.anhaengen,
-    Fragment.einzel, callCode, releaseFragment, List.append_assoc]
+    Fragment.einzel, callCode, releaseFragment, narrowCode, narrowFailureCode,
+    List.append_assoc]
   all_goals
     repeat' first
       | exact KeinLoopbefehl.nil
