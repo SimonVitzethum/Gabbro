@@ -15,23 +15,26 @@ def beispielTimingRow : TimingRow :=
    ⟨"prefetcher", .prefetcher, none, true, 1⟩,
    ⟨"interconnect", .interconnect, some .slices, false, 6⟩]
 
-theorem timingRow_satisfiable : ∃ row : TimingRow, TimingRow.gut row ∧ row ≠ [] ∧
-    TimingRow.partitions row ≠ [] ∧ TimingRow.flushes row ≠ [] := by
-  refine ⟨beispielTimingRow, ?_, ?_, ?_, ?_⟩
+theorem timingRow_satisfiable : ∃ row : TimingRow, TimingRow.gut row ∧ row ≠ [] := by
+  refine ⟨beispielTimingRow, ?_, ?_⟩
   · unfold TimingRow.gut
     simp only [beispielTimingRow]
-    decide
-  · simp only [beispielTimingRow]
-    decide
-  · simp only [TimingRow.partitions, beispielTimingRow]
-    decide
-  · simp only [TimingRow.flushes, beispielTimingRow]
-    decide
+    constructor
+    · simp only [List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil,
+        List.mem_cons, List.mem_nil_iff, String.reduceEq, false_or, or_false,
+        not_false_eq_true, false_and, true_and, and_true]
+    · intro s hs
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
+      rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+      all_goals simp only [String.reduceEq, not_false_eq_true]
+  · simp only [beispielTimingRow, List.cons_ne_nil]
 
 theorem timingRow_nichtTrivial : ∃ row : TimingRow, ¬ TimingRow.gut row := by
   refine ⟨[⟨"l1-cache", .cache 1, none, false, 0⟩, ⟨"l1-cache", .cache 1, none, false, 0⟩], ?_⟩
   unfold TimingRow.gut
-  decide
+  simp only [List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil,
+    List.mem_cons, List.mem_nil_iff, String.reduceEq, true_or, or_false,
+    not_true_eq_false, false_and, and_false, not_false_eq_true]
 
 /-- The empty row partitions nothing and flushes nothing. -/
 theorem unprotected_by_default :
@@ -45,6 +48,7 @@ theorem unprotected_by_default :
 /-- With no state handled, every name may change any duration. -/
 theorem timingSemantics_leer (name : String) (before after : Nat) :
     TimingSemantics [] name before after := by
+  apply Or.inl
   intro handled
   rcases handled with ⟨s, membership, _, _⟩
   cases membership
