@@ -1,6 +1,11 @@
 module
 
-public import Stage0.Senke.Bild.Ruf.PrologueCode
+public import Stage0.Senke.Bild.Ruf.Entry.Prologue
+public import Stage0.Senke.Bild.Ruf.Entry.Buffer
+public import Stage0.Senke.Bild.Mehr.Ort.LockFootprint
+public import Stage0.Senke.Bild.Ruf.Idle.CallProtocol
+import Stage0.Senke.Bild.Ruf.Idle.Bodies
+import Grammatik.Nebenlaeufigkeit.Sperren.Ruhe.MitRuheSemantik.T4
 import Lean.Elab.Tactic.Omega
 
 @[expose] public section
@@ -32,8 +37,8 @@ structure ImageIRRefinement (output : Emitted src reserve options)
   related : List Ev → Cfg imageTSO (Res T) → FadenMaschine (declOf output.compiled.unit).mitRuhe → Prop
   initial : related [] (output.irEntry memory) (imageSourceStart E)
   consistent : ∀ history ir state, related history ir state →
-    ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output history state ∧
-      ImageRuntimeMatches output E O history ir state (ImagePendingRoot output E history state)
+    ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output O history state ∧
+      ImageRuntimeMatches output E O history ir state (ImagePendingControl output E O history state)
   segment : ∀ {history before state events after}, related history before state →
     ImageIRSegment before events after →
     ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧
@@ -41,7 +46,159 @@ structure ImageIRRefinement (output : Emitted src reserve options)
       ∀ event ∈ events, ImageObservation output E O state next after event
   stop : ∀ {history before state last ending}, related history before state →
     Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
-    ∃ next, ImageReach output E O state next ∧ ImageStopMatches output O next history last ending
+    ImageTerminalMatch output E O state history last ending
+
+/-- The runtime relation uses the ownership footprint of the current GX
+    state. Its lock words, pending roots and bodies refer to the same IR
+    configuration and history. -/
+structure ImageIRState (output : Emitted src reserve options)
+    (E : Einheit (declOf output.compiled.unit)) (O : Orakel (declOf output.compiled.unit))
+    (history : List Ev) (ir : Cfg imageTSO (Res T))
+    (source : FadenMaschine (declOf output.compiled.unit).mitRuhe)
+    (pending : Mem → Nat → Res T → Prop := ImagePendingEntry output E history source) : Prop where
+  slots : ImageSlotsMatch output E O history ir source
+  foreignTrace : ImageForeignTrace output O history source
+  runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E source.m)
+    output E O history ir source pending
+  locks : ∃ tickets : (declOf output.compiled.unit).mitRuhe.Lock → Faeden.Zustand (output.starts.length + 1),
+    Faeden.ImageTicketStates output.image.Y.withIdle ir.ms.1.m source.m tickets
+  ready : ∀ thread, source.wartet thread = []
+  allocatedBuffers : ImageIdleBuffers ir
+
+theorem ImageIRState.consistent_with {history ir source pending}
+    (matched : ImageIRState output E O history ir source pending)
+    (meaning : ∀ {memory thread control}, pending memory thread control →
+      ImagePendingControl output E O history source memory thread control) :
+    ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output O history source ∧
+      ImageRuntimeMatches output E O history ir source (ImagePendingControl output E O history source) := by
+  obtain ⟨body, partition⟩ := matched.runtime
+  exact ⟨matched.slots, matched.foreignTrace, _, body, partition.map_pending meaning⟩
+
+theorem ImageIRState.consistent {history ir source} (matched : ImageIRState output E O history ir source) :
+    ImageSlotsMatch output E O history ir source ∧ ImageForeignTrace output O history source ∧
+      ImageRuntimeMatches output E O history ir source (ImagePendingControl output E O history source) :=
+  matched.consistent_with ImagePendingEntry.forget
+
+theorem ImageIRState.silent_history {history ir source pending}
+    (matched : ImageIRState output E O (history ++ []) ir source pending) :
+    ImageIRState output E O history ir source pending :=
+  (List.append_nil history) ▸ matched
+
+/-- The loaded production image establishes the runtime relation with
+    empty foreign history and the initial state of every ticket lock. -/
+theorem LoadedIRImage.refinement_start (loaded : LoadedIRImage output memory)
+    (unit : ImageModelUnit output E)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true) :
+    ImageIRState output E O [] (output.irEntry memory) (imageSourceStart E) := by
+  obtain ⟨slots, foreign, ⟨body, partition⟩, tickets⟩ := loaded.initial_lock_projection unit accepted O
+  exact ⟨slots, foreign, ⟨body, partition.map_pending (fun {_ thread _} stub =>
+      .inl ⟨stub, RootEntrySource.initial E thread⟩)⟩, ⟨_, tickets⟩, fun _ => rfl,
+    fun thread _ => loaded.emptyBuffers thread⟩
+
+/-- Every reachable GX callee has exactly the code installed by the
+    production compiler in the same table and frame budget. -/
+theorem Emitted.installed_gx_call_graph {actual : Mem} (unit : ImageModelUnit output E)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (functions : output.IRFunctionSemantics actual) (root : (declOf output.compiled.unit).Fn) :
+    ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
+      FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      ∀ target : (declOf output.compiled.unit).mitRuhe.Fn,
+        reachB E.P.mitRuhe (fsRuhe output.fsA.1) (some root) target = true →
+        ∃ fn top, target = some fn ∧
+          lowFun output.image.passes E.P.mitRuhe (fun f => f.elim 0 output.image.A)
+            output.image.Y.withIdle target = some (code fn, top) ∧ top ≤ frameWords ∧
+          CodeAt actual (BitVec.ofNat 64 (output.image.A fn)) (code fn) ∧
+          output.image.A fn + 16 * (code fn).length ≤ output.image.fp0 := by
+  obtain ⟨code, frameWords, space, definitions, _⟩ := functions
+  refine ⟨code, frameWords, space, ?_⟩
+  intro target reachable
+  cases target with
+  | none =>
+    rw [output.checked_calls_exclude_idle hardware accepted root] at reachable
+    cases reachable
+  | some fn =>
+    obtain ⟨top, lowered, fitsFrame, installed, fitsCode⟩ := definitions fn
+    refine ⟨fn, top, rfl, ?_, fitsFrame, installed, fitsCode⟩
+    rw [unit.program, lowFun_withIdle]
+    exact lowered
+
+/-- The code table in the checked image satisfies the actual call-frame
+    premise at every allocated stack address. Its protocol uses the
+    same code table and capacity as the production lowering. -/
+theorem Emitted.IRFunctionSemantics.installed_call_frame {actual : Mem}
+    (functions : output.IRFunctionSemantics actual)
+    {fp : W} {K : Nat} (stack : output.image.fp0 ≤ fp.toNat) (frame : FrameOK actual fp K) :
+    ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
+      FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      (∀ fn, ∃ top, lowFun output.image.passes output.compiled.program output.image.A output.image.Y fn =
+        some (code fn, top) ∧ top ≤ frameWords) ∧
+      PCode actual output.image.A code fp K ∧
+      ∀ (oracle : Orakel (declOf output.compiled.unit)), TorOK output.image.Y oracle → SichtOK oracle →
+        ∀ depth, depth < 2 ^ 64 →
+          FunSpec output.image.Y output.image.A code
+            (rufAt output.compiled.program oracle output.image.passes depth)
+            (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) := by
+  obtain ⟨code, frameWords, space, definitions, protocol⟩ := functions
+  have present : PCode actual output.image.A code fp K := by
+    intro fn
+    obtain ⟨_, _, _, installed, below⟩ := definitions fn
+    have fits := below.trans stack |>.trans_lt fp.isLt
+    have numeric : (BitVec.ofNat 64 (output.image.A fn)).toNat = output.image.A fn := by
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    exact ⟨installed, by
+      unfold CodeFar
+      rw [numeric]
+      exact ⟨fits, frame.room, below.trans stack⟩⟩
+  exact ⟨code, frameWords, space, (fun fn => let ⟨top, lower, fits, _, _⟩ := definitions fn; ⟨top, lower, fits⟩),
+    present, protocol⟩
+
+/-- The emitted function table supplies the GX call protocol for every
+    real callee, using the installed addresses and common frame capacity. -/
+theorem Emitted.gx_call_protocol {actual : Mem} (unit : ImageModelUnit output E)
+    (functions : output.IRFunctionSemantics actual)
+    (hardware : RootNativeFloat.Hardware)
+    (accepted : akzeptiertX_pruefer.akzeptiert E output.fsA.1 output.lsA.1 output.csA.1 = true)
+    (gates : TorOK output.image.Y O) (visible : SichtOK O)
+    {fp : W} {K depth : Nat} (stack : output.image.fp0 ≤ fp.toNat)
+    (frame : FrameOK actual fp K) (depthFits : depth < 2 ^ 64) :
+    let gx := rufAt E.P.mitRuhe O.mitRuhe output.image.passes depth
+    ∃ (code : (declOf output.compiled.unit).Fn → List II) (frameWords : Nat),
+      FB + (output.image.depth + 1) * frameWords ≤ output.image.Ks ∧
+      (∀ fn, ∃ top, lowFun output.image.passes output.compiled.program output.image.A output.image.Y fn =
+        some (code fn, top) ∧ top ≤ frameWords) ∧
+      PCode (D := (declOf output.compiled.unit).mitRuhe) actual
+        (fun f => f.elim 0 output.image.A) (fun f => f.elim [] code) fp K ∧
+      output.image.Y.withIdle.fa = (fun f => f.elim 0 output.image.A) ∧
+      ∀ target : (declOf output.compiled.unit).mitRuhe.Fn,
+        ((∃ root : (declOf output.compiled.unit).Fn,
+          reachB E.P.mitRuhe (fsRuhe output.fsA.1) (some root) target = true) ∨
+          ∃ n, ∃ pointer : Wert (declOf output.compiled.unit).mitRuhe (.fnptr (n + 1)), pointer.1 = target) →
+        FunSpecAt output.image.Y.withIdle (fun g => g.elim 0 output.image.A) (fun g => g.elim [] code)
+          gx (BitVec.ofNat 64 depth) ((depth + 1) * frameWords) target := by
+  intro gx
+  obtain ⟨code, frameWords, space, lowered, installed, protocol⟩ := functions.installed_call_frame stack frame
+  have spec := protocol O gates visible depth depthFits
+  have addresses : PCode actual output.image.Y.fa code fp K := spec.addr.symm ▸ installed
+  have idle := addresses.withIdle frame.room
+  change PCode (D := (declOf output.compiled.unit).mitRuhe) actual
+    (fun f => f.elim 0 output.image.Y.fa) (fun f => f.elim [] code) fp K at idle
+  rw [spec.addr] at idle
+  have transport : RufRu (rufAt output.compiled.program O output.image.passes depth) gx := by
+    dsimp only [gx]
+    rw [unit.program]
+    exact rufAt_mitRuhe output.compiled.program O output.image.passes depth
+  have layoutAddresses : output.image.Y.withIdle.fa = (fun f => f.elim 0 output.image.A) := by
+    change (fun f : (declOf output.compiled.unit).mitRuhe.Fn => f.elim 0 output.image.Y.fa) = _
+    rw [spec.addr]
+  refine ⟨code, frameWords, space, lowered, idle, layoutAddresses, ?_⟩
+  intro target eligible
+  apply FunSpecAt.of_real_target (spec.run_withIdle transport output.layout_checked.1 output.layout_checked.2.1)
+  rcases eligible with ⟨root, reached⟩ | ⟨_, pointer, rfl⟩
+  · intro synthetic
+    rw [synthetic, output.checked_calls_exclude_idle hardware accepted root] at reached
+    cases reached
+  · exact idle_pointer_ne_none pointer
 
 private theorem processStep_eventCount {M : MemSys} {θ : Type} {act : θ → Res θ}
     {before after : Cfg M θ} {events : List Ev} (step : ProcessStep M act before events after) :
@@ -58,6 +215,62 @@ private theorem singleObservation {before after : Cfg imageTSO (Res T)} {events 
     have empty : rest = [] := List.length_eq_zero_iff.mp
       (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ length))
     exact .inr ⟨event, congrArg (event :: ·) empty⟩
+
+
+/-- Construct segment refinement by checking each continuing process step
+    at its actual endpoint. The silent prefix is traversed without losing
+    the trace equality needed to position the final observation. -/
+def ImageIRRefinement.of_step
+    (related : List Ev → Cfg imageTSO (Res T) →
+      FadenMaschine (declOf output.compiled.unit).mitRuhe → Prop)
+    (initial : related [] (output.irEntry memory) (imageSourceStart E))
+    (consistent : ∀ history ir state, related history ir state →
+      ImageSlotsMatch output E O history ir state ∧ ImageForeignTrace output O history state ∧
+      ImageRuntimeMatches output E O history ir state (ImagePendingControl output E O history state))
+    (step : ∀ {history before state events after}, related history before state →
+      ProcessStep imageTSO actI before events after →
+      ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧
+        (events = [] → imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf) ∧
+        ∀ event ∈ events, ImageObservation output E O state next after event)
+    (stop : ∀ {history before state last ending}, related history before state →
+      Tr imageTSO actI before last ending 1 → ending ≠ .lauf →
+      ImageTerminalMatch output E O state history last ending) :
+    ImageIRRefinement output E O memory where
+  related := related
+  initial := initial
+  consistent := consistent
+  stop := stop
+  segment := by
+    have silent {before after : Cfg imageTSO (Res T)} {events : List Ev} {count : Nat}
+        (path : ProcessPrefix imageTSO actI before events count after) :
+        events = [] → ∀ {history state}, related history before state →
+          ∃ next, related history after next ∧ ImageReach output E O state next ∧
+            imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
+      induction path with
+      | nil =>
+        intro _ history state matched
+        exact ⟨state, matched, .start, rfl⟩
+      | cons first _ rest =>
+        intro quiet history state matched
+        obtain ⟨noEvent, tailQuiet⟩ := List.append_eq_nil_iff.mp quiet
+        obtain ⟨middle, matched', advanced, withoutCall, _⟩ := step matched first
+        rw [noEvent, List.append_nil] at matched'
+        obtain ⟨next, endpoint, reached, same⟩ := rest tailQuiet matched'
+        exact ⟨next, endpoint, imageReach_trans advanced reached, same.trans (withoutCall noEvent)⟩
+    intro history before state events after matched segment
+    cases segment with
+    | silent path =>
+      obtain ⟨next, endpoint, advanced, quiet⟩ := silent path rfl matched
+      exact ⟨next, by simpa only [List.append_nil] using endpoint, advanced, fun _ => quiet,
+        fun _ member => nomatch member⟩
+    | observed path returned =>
+      obtain ⟨site, matched', reached, quiet⟩ := silent path rfl matched
+      obtain ⟨next, endpoint, advanced, _, observations⟩ := step matched' returned
+      refine ⟨next, endpoint, imageReach_trans reached advanced, ?_, ?_⟩
+      · intro empty
+        cases empty
+      · intro event member
+        exact (observations event member).prepend_silent reached quiet
 
 /-- Silent IR stretches preserve the allocation and retirement of slots.
     An advancing GX segment keeps the retirement evidence for every
@@ -96,16 +309,22 @@ theorem ImageSlotsMatch.follow_silent {history : List Ev}
         obtain ⟨first, rest⟩ := List.append_eq_nil_iff.mp quiet
         exact noRetire step first (ih rest retired)
     exact follow execution rfl
-  refine ⟨fun thread => by rw [execution.silent_slots rfl, live]; exact slots.1 thread, ?_⟩
-  intro thread retired
-  have beforeSlot := retired_unchanged thread retired
-  rcases slots.2 thread beforeSlot with finished | ⟨atExit, req, earlier, reached, since, head, binding, number, last⟩
-  · left
-    unfold FertigG at finished ⊢
-    rw [heads thread beforeSlot]
-    exact finished
-  · exact .inr ⟨atExit, req, earlier, reached, imageReach_trans since advanced,
-      (heads thread beforeSlot).trans head, binding, number, last⟩
+  have nextSlots := slots.follow_retained (events := []) advanced live (execution.silent_slots rfl)
+    (fun thread retired => ⟨retired_unchanged thread retired, heads thread (retired_unchanged thread retired), rfl⟩)
+  simpa only [List.append_nil] using nextSlots
+
+/-- Decoding and other silent transitions with unchanged committed
+    memory preserve the slots, foreign history and lock words when
+    their body and root partition advances. -/
+theorem ImageIRState.stutter {history before after state count pending}
+    (matched : ImageIRState output E O history before state pending)
+    (path : ProcessPrefix imageTSO actI before [] count after)
+    (committed : after.ms.1.m = before.ms.1.m)
+    (runtime : ImageRuntimeMatchesAt (Faeden.imageRuntimeFootprint output E state.m)
+      output E O history after state pending) :
+    ImageIRState output E O history after state pending :=
+  ⟨matched.slots.follow_silent path .start rfl (fun _ _ => rfl), matched.foreignTrace, runtime,
+    committed.symm ▸ matched.locks, matched.ready, matched.allocatedBuffers.follow path⟩
 
 /-- Compose entire silent stretches of the IR execution at its
     observations. Only the last stretch can end inside a block without
@@ -140,15 +359,65 @@ theorem ImageIRRefinement.follow (refinement : ImageIRRefinement output E O memo
       obtain ⟨next, endpoint, rest⟩ := tail (.nil _) advanced
       exact ⟨next, by simpa only [List.append_assoc] using endpoint, imageReach_trans first rest⟩
 
+theorem ImageIRRefinement.terminal_from (refinement : ImageIRRefinement output E O memory)
+    {history events : List Ev} {ending : Ende} {count : Nat} {ir : Cfg imageTSO (Res T)}
+    {source : FadenMaschine (declOf output.compiled.unit).mitRuhe}
+    (matched : refinement.related history ir source)
+    (sourceReached : ImageReach output E O (imageSourceStart E) source)
+    (run : Tr imageTSO actI ir events ending count) (stopped : ending ≠ .lauf) :
+    ∃ earlier last state, events = earlier ++ last ∧ ImageReach output E O (imageSourceStart E) state ∧
+      ImageStopMatches output O state (history ++ earlier) last ending := by
+  obtain ⟨_, earlier, last, _, path, finish, eventsEq, _⟩ := run.split_stop stopped
+  obtain ⟨_, retained, reached⟩ := refinement.follow path matched
+  rcases refinement.stop retained finish stopped with ⟨next, advanced, exactStop⟩ |
+    ⟨site, thread, _, _, exit, visited, _, _, _, _, rejected, group, status, packet, code⟩
+  · exact ⟨earlier, last, next, eventsEq, imageReach_trans sourceReached (imageReach_trans reached advanced), exactStop⟩
+  · obtain ⟨routine, _, _, _, _, _, alive, _, _, _, _, _, _, _, _, cause⟩ := rejected
+    exact ⟨earlier, last, site, eventsEq, visited, thread, exit, packet, group, code,
+      .inr (.inr (.inl ⟨alive, .annahme routine, cause, status⟩))⟩
+
 theorem ImageIRRefinement.terminal (refinement : ImageIRRefinement output E O memory)
     {events : List Ev} {ending : Ende} {count : Nat}
     (run : Tr imageTSO actI (output.irEntry memory) events ending count) (stopped : ending ≠ .lauf) :
     ∃ earlier last state, events = earlier ++ last ∧
       ImageReach output E O (imageSourceStart E) state ∧ ImageStopMatches output O state earlier last ending := by
-  obtain ⟨_, earlier, last, _, path, finish, eventsEq, _⟩ := run.split_stop stopped
-  obtain ⟨_, matched, reached⟩ := refinement.follow path refinement.initial
-  obtain ⟨next, advanced, exactStop⟩ := refinement.stop matched finish stopped
-  exact ⟨earlier, last, next, eventsEq, imageReach_trans reached advanced, exactStop⟩
+  simpa only [List.nil_append] using refinement.terminal_from refinement.initial .start run stopped
+
+/-- A terminal IR microstep either sees a stopped control already in
+    its slot or executes the actual process exit. An answer to a request
+    installs its continuation before that continuation can stop. -/
+theorem image_ir_terminal_step {ir : Cfg imageTSO (Res T)} {events : List Ev} {ending : Ende}
+    (run : Tr imageTSO actI ir events ending 1) (stopped : ending ≠ .lauf) :
+    (events = [] ∧ ∃ (i : Nat) (control : Res T), ir.ths[i]? = some (some control) ∧
+      Res.ende control = some ending) ∨
+      ∃ (i : Nat) (request : Req) (resume : Ans → Res T), ir.ths[i]? = some (some (.ask (.sys request) resume)) ∧
+        request.nr.toNat = NR_EXIT_GROUP ∧ events = [(i, request, none)] ∧ ending = .exit request.a1 := by
+  have zero {c : Cfg imageTSO (Res T)} {l : List Ev} {e : Ende} (tail : Tr imageTSO actI c l e 0) :
+      e = .lauf := by cases tail; rfl
+  cases run with
+  | tau _ tail => exact (stopped (zero tail)).elim
+  | priv _ _ tail => exact (stopped (zero tail)).elim
+  | ask _ _ _ _ _ tail => exact (stopped (zero tail)).elim
+  | exit _ _ _ tail => exact (stopped (zero tail)).elim
+  | cloneNo _ _ _ _ _ tail => exact (stopped (zero tail)).elim
+  | clone _ _ _ _ _ _ tail => exact (stopped (zero tail)).elim
+  | stop ready termination =>
+    rename_i i control
+    have exactStop : Res.ende control = some ending := by
+      cases control <;> exact termination
+    exact .inl ⟨rfl, i, control, ready, exactStop⟩
+  | askStop ready action ordinary answered termination =>
+    rename_i control o resume reply memory
+    cases control <;> cases action
+    cases termination
+  | cloneNoStop ready action answered negative termination =>
+    rename_i control resume reply memory
+    cases control <;> cases action
+    cases termination
+  | exitGroup ready action number =>
+    rename_i i control request resume
+    cases control <;> cases action
+    exact .inr ⟨i, request, _, ready, number, rfl, rfl⟩
 
 /-- Every successful production compilation exports the model unit
     accepted by the checker and refines every execution of its exact IR.
@@ -169,8 +438,8 @@ def Stage0Correct : Prop :=
         output.IRFunctionSemantics memory.1.m ∧
           (∀ finish events count, ProcessPrefix imageTSO actI (output.irEntry memory) events count finish →
             ∃ state, ImageReach output E O (imageSourceStart E) state ∧
-              ImageSlotsMatch output E O events finish state ∧ ImageForeignTrace output events state ∧
-              ImageRuntimeMatches output E O events finish state (ImagePendingRoot output E events state) ∧
+              ImageSlotsMatch output E O events finish state ∧ ImageForeignTrace output O events state ∧
+              ImageRuntimeMatches output E O events finish state (ImagePendingControl output E O events state) ∧
               ImageGoalAt output E O state) ∧
           (∀ events ending count, Tr imageTSO actI (output.irEntry memory) events ending count →
             ending ≠ .fault ∧ ending ≠ .unk ∧

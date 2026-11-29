@@ -7,7 +7,17 @@ public import Stage0.Senke.Bild.Mehr.Lokal
 
 namespace Gabbro.Stage0.Senke.BildMehr
 
-open Runner Runner.Beweis Runner.Mach
+open Runner Runner.IR Runner.Beweis Runner.Mach
+
+/-- A TSO view agrees with committed memory at any byte untouched by
+    the issuer's buffered stores. -/
+theorem _root_.Runner.Beweis.TSt.view_agrees_at {state : TSt} {issuer : Nat} {byte : W}
+    (outside : ∀ store ∈ state.buf issuer, ¬ fenster store.1 byte) :
+    GleichAt (state.view issuer) state.m byte := by
+  have retained := foldl_far (state.buf issuer) state.m (y := byte) (by
+    intro store pending offset within same
+    exact outside store pending (same.symm ▸ fenster_add _ within))
+  exact ⟨retained.1, retained.2, congrFun (foldl_wr _ _) byte⟩
 
 private theorem write_agrees {before after : Mem} {address base : W} (value : Nat)
     (same : GleichAt before after address) :
@@ -73,6 +83,19 @@ theorem tso_store_updates_view {layout : Lay} {before after : (TSO layout).St}
     · intro j different
       rw [enqueued]
       simp only [TSt.view, TSt.setBuf, if_neg different]
+
+/-- A TSO CAS changes only its committed word and retains every
+    thread's buffer, independently of the compare result. -/
+theorem tso_cas_changes_only_word {layout : Lay} {before after : (TSO layout).St}
+    {thread : Nat} {address expected replacement : W} {reply : Ans}
+    (answered : (TSO layout).ans before thread (.cas address expected replacement) reply after) :
+    NurIn (fenster address) before.1.m after.1.m ∧ after.1.buf = before.1.buf := by
+  rcases answered.2 with ⟨_, _, rfl⟩ | ⟨old, memory, evaluated, _, changed⟩
+  · exact ⟨⟨rfl, rfl, fun _ _ => rfl⟩, rfl⟩
+  · rw [changed]
+    have exactAnswer : memAns before.1.m (.cas address expected replacement) = some (some (old, 0), memory) := by
+      simp only [memAns, evaluated, Option.map_some]
+    exact ⟨memAns_nurIn exactAnswer, rfl⟩
 
 theorem rdN_agrees {before after : Mem} {address : W} (width : Nat)
     (agree : GleichAuf (byteWindow (readWidth width) address) before after) :

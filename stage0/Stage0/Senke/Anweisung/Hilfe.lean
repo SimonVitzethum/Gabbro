@@ -9,7 +9,7 @@ public import Stage0.Senke.Stopp
 
 namespace Gabbro.Stage0.Senke
 
-open Gabbro.Grammatik Runner.IR Runner.Mem
+open Gabbro.Grammatik Runner.IR Runner.Mem BildLauf
 
 set_option linter.unusedSectionVars false
 
@@ -87,35 +87,65 @@ theorem guard_brz {m : Runner.Mem} {pc : Runner.W} {a c s : Nat} (hc : CodeAt m 
   simpa [guardC, ci, II.o, show (19 : Opcode).val = 19 from rfl] using h
 
 /-- The guard over slot `a`, which holds zero: `exit_group(c)`. -/
-theorem guard_stop {m : Runner.Mem} {pc fp : Runner.W} {K a c s : Nat} (hc : CodeAt m pc (guardC a c s))
+theorem guard_stop_reference {m : Runner.Mem} {pc fp : Runner.W} {K a c s : Nat} (hc : CodeAt m pc (guardC a c s))
     (hf : CodeFar pc 5 fp K) (hF : FrameOK m fp K) (ha : a < K) (hs : s + 8 ≤ K) (hK : K < 2 ^ 31)
-    (hcode : c < 2 ^ 31) (h0 : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some 0) : Stops ⟨pc, fp⟩ m c := by
+    (hcode : c < 2 ^ 31) (h0 : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some 0) :
+    MemoryStopReference ⟨pc, fp⟩ m c := by
   have hbrz := guard_brz hc
   have hd : sx (II.f (a : Int)) = BitVec.ofNat 64 a := sx_nat (by omega)
   have hl : sx (II.f 32) = BitVec.ofNat 64 32 := sx_nat (d := 32) (by omega)
-  have sb := Star.one (run_step (t := ⟨pc, fp⟩) hbrz (by decide)
-    (run_brz_zero (t := ⟨pc, fp⟩) hbrz (by rw [hd]; exact h0)))
-  rw [hl] at sb
-  exact Stops.prefix sb (stop_ok (codeAt_right (a := [ci 19 a 32 0, ci 18 64 0 0]) hc)
+  have branch : RunM (step ⟨pc, fp⟩) m ⟨pc + BitVec.ofNat 64 32, fp⟩ m := by
+    refine RunM.fetch (entry := ⟨pc, fp⟩) hbrz (by decide) ?_
+    simp only [op]
+    refine RunM.read32 hbrz.f1 ?_
+    simp only [ld, hd]
+    refine RunM.read64 h0 ?_
+    simp only [↓reduceIte]
+    refine RunM.read32 hbrz.f2 ?_
+    simp only [hl]
+    exact .next
+  exact MemoryStopReference.prepend branch
+    (stop_reference (codeAt_right (a := [ci 19 a 32 0, ci 18 64 0 0]) hc)
     (codeFar_right (n := 2) (k := 3) hf) hF hs hK hcode)
 
+theorem guard_stop {m : Runner.Mem} {pc fp : Runner.W} {K a c s : Nat} (hc : CodeAt m pc (guardC a c s))
+    (hf : CodeFar pc 5 fp K) (hF : FrameOK m fp K) (ha : a < K) (hs : s + 8 ≤ K) (hK : K < 2 ^ 31)
+    (hcode : c < 2 ^ 31) (h0 : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some 0) : Stops ⟨pc, fp⟩ m c :=
+  (guard_stop_reference hc hf hF ha hs hK hcode h0).stops
+
 /-- The guard over slot `a`, which holds a nonzero word: on after the guard, nothing written. -/
-theorem guard_pass {m : Runner.Mem} {pc fp : Runner.W} {a c s : Nat} {v : Runner.W}
+theorem guard_pass_memory {m : Runner.Mem} {pc fp : Runner.W} {a c s : Nat} {v : Runner.W}
     (hc : CodeAt m pc (guardC a c s)) (ha : a < 2 ^ 31) (hv : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some v)
-    (hne : v ≠ 0) : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * (guardC a c s).length), fp⟩ m := by
+    (hne : v ≠ 0) : StarM 2 ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * (guardC a c s).length), fp⟩ m := by
   have hbrz := guard_brz hc
   have hd : sx (II.f (a : Int)) = BitVec.ofNat 64 a := sx_nat (by omega)
-  have rb := run_brz_ne (t := ⟨pc, fp⟩) hbrz (by rw [hd]; exact hv) hne
-  have sb := star_ins (fp := fp) (m' := m) (codeAt_left (a := [ci 19 a 32 0]) hc) (by simp [ci, II.o])
-    (by simp only [ci, II.o]; exact rb)
+  have sb : RunM (step ⟨pc, fp⟩) m ⟨pc + 16, fp⟩ m := by
+    refine RunM.fetch (entry := ⟨pc, fp⟩) hbrz (by decide) ?_
+    simp only [op]
+    refine RunM.read32 hbrz.f1 ?_
+    simp only [ld, hd]
+    refine RunM.read64 hv ?_
+    simp only [hne, ↓reduceIte, nxt]
+    exact .next
   have hj := codeAt_right (a := [ci 19 a 32 0]) hc
   have hjmp := hj 0 (by simp [guardC])
   simp only [guardC, ci, List.cons_append, List.getElem_cons_zero, Nat.mul_zero, BitVec.add_zero] at hjmp
-  have sj := Star.one (run_step (t := ⟨_, fp⟩) hjmp (by decide) (run_jmp (t := ⟨_, fp⟩) hjmp))
   have hl : sx (II.f 64) = BitVec.ofNat 64 64 := sx_nat (d := 64) (by omega)
-  rw [hl] at sj
-  refine star_cast (sb.trans sj) rfl ?_
-  simp only [T.mk.injEq, and_true, List.length_singleton, addr_norm]
-  rfl
+  have sj : RunM (step ⟨pc + 16, fp⟩) m
+      ⟨pc + BitVec.ofNat 64 (16 * (guardC a c s).length), fp⟩ m := by
+    refine RunM.fetch (entry := ⟨pc + 16, fp⟩) hjmp (by decide) ?_
+    simp only [op]
+    refine RunM.read32 hjmp.f1 ?_
+    rw [hl]
+    change RunM (.next ⟨pc + BitVec.ofNat 64 16 + BitVec.ofNat 64 64, fp⟩) m
+      ⟨pc + BitVec.ofNat 64 (16 * (guardC a c s).length), fp⟩ m
+    rw [addr_norm]
+    exact .next
+  exact .next sb (.next sj (.refl _ _))
+
+theorem guard_pass {m : Runner.Mem} {pc fp : Runner.W} {a c s : Nat} {v : Runner.W}
+    (hc : CodeAt m pc (guardC a c s)) (ha : a < 2 ^ 31) (hv : m.rd64 (slot fp (BitVec.ofNat 64 a)) = some v)
+    (hne : v ≠ 0) : Star ⟨pc, fp⟩ m ⟨pc + BitVec.ofNat 64 (16 * (guardC a c s).length), fp⟩ m :=
+  (guard_pass_memory hc ha hv hne).star
 
 end Gabbro.Stage0.Senke

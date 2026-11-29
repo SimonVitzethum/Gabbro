@@ -190,7 +190,7 @@ theorem funktionenPassen_lauf (p : Fragment) (P : Plattform)
           g ≤ (s.lokal c).globale.length)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunktionenPassen (s.lokal c) := by
   refine rahmenInvariant_lauf_eltern p P bounds run
-    (fun scope _ _ _ => funktionenPassen_start scope) ?_
+    (fun scope _ _ _ _ => funktionenPassen_start scope) ?_
     (fun r gut dst q a => funktionenPassen_verbrauche r gut dst q a)
     (fun r gut reason => funktionenPassen_halt r gut reason)
     (fun r gut => funktionenPassen_weiter r gut)

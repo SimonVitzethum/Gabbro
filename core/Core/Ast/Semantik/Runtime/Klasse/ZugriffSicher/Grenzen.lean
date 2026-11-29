@@ -100,8 +100,9 @@ theorem fragmentGrenzen {p : Fragment} (platform : Plattform)
     GrenzenSicher (p.sicherheitsEinheit platform) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro H start s _ _ h
-    change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (H.lade Ast.Semantik.bild) = some s at h
-    rw [Ast.Semantik.laden_offen] at h
+    change Ast.Semantik.laden p.eingang p.eintritte p.speicher platform start (H.lade Ast.Semantik.bild)
+      none (p.oeffentlicheKanaele start) = some s at h
+    rw [Ast.Semantik.laden_offen (kanaele := p.oeffentlicheKanaele start)] at h
     split at h
     · cases h
       refine ⟨rfl, rfl, rfl, ?_⟩

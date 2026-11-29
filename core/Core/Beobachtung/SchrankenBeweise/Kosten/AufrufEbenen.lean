@@ -124,9 +124,12 @@ theorem berechneKostenTabelle_eq_volleAufrufEbenen {u : Ast.Unit} {table : Koste
   unfold berechneKostenTabelle at computed
   dsimp only at computed ⊢
   split at computed
-  · rename_i unique
-    exact ⟨unique, (schaetzeEbenen_eq_volleAufrufEbenen _ _ _ (namen_prolog _)).symm.trans computed⟩
-  · cases computed
+  · rename_i hasLoop
+    cases computed
+  · split at computed
+    · rename_i unique
+      exact ⟨unique, (schaetzeEbenen_eq_volleAufrufEbenen _ _ _ (namen_prolog _)).symm.trans computed⟩
+    · cases computed
 
 
 private theorem mapM_lookup {α : Type} (f : α → Option Nat) (name : Identifier)

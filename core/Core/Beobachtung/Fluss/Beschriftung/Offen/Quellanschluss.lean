@@ -135,8 +135,10 @@ theorem quellLadeerfolgAussage_beweis : QuellLadeerfolgAussage := by
     congrArg Ladebild.startBytes beobachtung
   have voll : startRegionVoll grenzen.speicher s₁ = startRegionVoll grenzen.speicher s₂ :=
     startRegionVoll_niedrig E gleichStart
-  change (laden p.eingang p.eintritte p.speicher platform s₁ (H₁.lade bild) grenzen.speicher).isSome =
-    (laden p.eingang p.eintritte p.speicher platform s₂ (H₂.lade bild) grenzen.speicher).isSome
+  change (laden p.eingang p.eintritte p.speicher platform s₁ (H₁.lade bild) grenzen.speicher
+    (p.oeffentlicheKanaele s₁)).isSome =
+    (laden p.eingang p.eintritte p.speicher platform s₂ (H₂.lade bild) grenzen.speicher
+    (p.oeffentlicheKanaele s₂)).isSome
   unfold laden ladeStartbuchung
   rw [eintraege, bytes, voll]
   split

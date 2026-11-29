@@ -3,6 +3,7 @@ module
 public import Stage0.Senke.Bild.Mehr.ImageTransition
 public import Stage0.Senke.Bild.Mehr.Ort.IRStartup
 public import Stage0.Senke.Bild.ImageAddress
+public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 import Stage0.Senke.Images.DispatchSource
 import Stage0.Senke.Bild.Ruf.GateTrace
 import Stage0.Senke.Bild.RunnerFile
@@ -17,7 +18,7 @@ open Gabbro.Grammatik Gabbro.Grammatik.Zielsatz Gabbro.Grammatik.Parser.Ueberset
 
 /-- Install the entered body into its actual process slot. The relation
     keeps the other body positions and every unstarted root intact. -/
-theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
+theorem ImageRuntimePartition.register_body [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev}
     {before after : Cfg imageTSO (Res T)} {state : FadenMaschine (declOf output.compiled.unit).mitRuhe}
@@ -38,7 +39,7 @@ theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} 
     (atFrame : GleichAuf reads (projectSCState footprint after.ms).1 entry.mb)
     (unchanged : ∀ byte, ¬ writes byte →
       GleichAt (projectSCState footprint after.ms).1 (projectSCState footprint before.ms).1 byte) :
-    ImageRuntimeMatchesAt footprint output E O history after state pending := by
+    ImageRuntimePartition footprint output E O history after state (body.set i (some (.next entry.start))) pending := by
   obtain ⟨_, length, active, roots⟩ := partition
   let program : PCfg := ⟨(projectSCState footprint before.ms).1, body⟩
   have registered : ∃ snapshots positions committed,
@@ -68,7 +69,7 @@ theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} 
       inside atFrame unchanged
       (fun j s found byte written read => distinct j s found (((indices j s found).2.read byte read i (owned byte written)).symm))
       (fun j s found byte written read => distinct j s found (accessible byte read j ((indices j s found).2.write byte written)))
-  refine ⟨updated, buffers, ?_, .inr ⟨setzeS snapshots i added, _, committed, entered, ?_⟩, ?_⟩
+  refine ⟨buffers, ?_, .inr ⟨setzeS snapshots i added, _, committed, entered, ?_⟩, ?_⟩
   · simp only [updated, threads, List.length_set, length]
   · intro j s found
     rcases setzeS_fall found with ⟨rfl, rfl⟩ | ⟨different, known⟩
@@ -93,7 +94,7 @@ theorem ImageRuntimeMatches.register_body [Kern] {src : String} {reserve : Nat} 
 
 /-- Agreement in one issuer's view lifts to the projected memory when
     committed memory and every other view are unchanged. -/
-private theorem imageProjection_agree [Kern] {before after : imageTSO.St}
+theorem imageProjection_agree [Kern] {before after : imageTSO.St}
     {footprint : Nat → W → Prop} {issuer : Nat} {region : W → Prop}
     (committed : after.1.m = before.1.m)
     (otherViews : ∀ thread, thread ≠ issuer → after.1.view thread = before.1.view thread)
@@ -148,9 +149,9 @@ theorem ImageRuntimeMatches.register_private_body [Kern] {src : String} {reserve
     intro address inside
     exact mergedView_accessible_at after.ms.1 footprint i address
       (fun j store pending byte touches => (buffers j store pending byte touches).1) (accessible address inside)
-  exact ImageRuntimeMatches.register_body partition empty entryOK exactProgram thread alive waiting
+  exact ⟨_, partition.register_body empty entryOK exactProgram thread alive waiting
     sourceHead threads otherViews buffers reads (imageStackFootprint output i) (fun _ proof => .inl proof)
-    accessible ownsStack atReads (imageProjection_agree shared otherViews issuerView)
+    accessible ownsStack atReads (imageProjection_agree shared otherViews issuerView)⟩
 
 /-- At an already reached body address, registration changes only the
     proof's partition of the running slots. -/
@@ -161,40 +162,33 @@ theorem ImageRuntimePartition.register_at_boundary [Kern] {src : String} {reserv
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
     {i : Nat} {entry : MLage (declOf output.compiled.unit).mitRuhe} {pending : Mem → Nat → Res T → Prop}
     (partition : ImageRuntimePartition footprint output E O history machine state body pending)
-    (placed : ∀ thread byte, footprint thread byte → imageStackFootprint output thread byte ∨
-      output.image.Y.lo ≤ byte.toNat ∧ byte.toNat < output.image.Y.hi)
-    (ownsStack : ∀ byte, imageStackFootprint output i byte → footprint i byte)
     (empty : body[i]? = some none) (entryOK : entry.Ok)
     (exactProgram : entry.B.P = E.P.mitRuhe ∧ entry.B.O = O.mitRuhe ∧
       entry.B.passes = output.image.passes ∧ entry.B.L = output.image.Y.withIdle)
     (thread : entry.thr = i) (alive : state.lebt i = true) (waiting : state.wartet i = [])
     (sourceHead : state.m.faeden i = entry.M.faeden i)
     (atBody : machine.ths[i]? = some (some (.next entry.start)))
-    (entryMemory : GleichAuf (fun byte => imageStackFootprint output i byte ∨ byte.toNat < output.image.fp0)
-      (projectSCState footprint machine.ms).1 entry.mb) :
-    ImageRuntimeMatchesAt footprint output E O history machine state pending := by
+    (reads : W → Prop) (inside : ∀ byte, footprint i byte → reads byte)
+    (accessible : ∀ byte, reads byte → ∀ j, footprint j byte → j = i)
+    (entryMemory : GleichAuf reads (projectSCState footprint machine.ms).1 entry.mb) :
+    ImageRuntimePartition footprint output E O history machine state (body.set i (some (.next entry.start))) pending := by
   obtain ⟨present, control⟩ := List.getElem?_eq_some_iff.mp atBody
   have threads : machine.ths = machine.ths.set i (some (.next entry.start)) := by
     rw [← control, List.set_getElem_self present]
-  let reads : W → Prop := fun byte => imageStackFootprint output i byte ∨ byte.toNat < output.image.fp0
-  have accessible (byte : W) (read : reads byte) (other : Nat) (owned : footprint other byte) : other = i := by
-    rcases read with stack | installed
-    · exact imageStackFootprint_owner placed stack owned
-    · exact ((Nat.not_le_of_lt installed) (imageFootprint_after_code placed owned)).elim
-  exact ImageRuntimeMatches.register_body partition empty entryOK exactProgram thread alive waiting
-    sourceHead threads (fun _ _ => rfl) partition.1 reads (imageStackFootprint output i)
-    (fun _ hit => .inl hit) accessible ownsStack entryMemory (fun byte _ => GleichAt.refl _ byte)
+  exact partition.register_body empty entryOK exactProgram thread alive waiting
+    sourceHead threads (fun _ _ => rfl) partition.1 reads (footprint i)
+    inside accessible (fun _ owns => owns) entryMemory (fun byte _ => GleichAt.refl _ byte)
 
 theorem ImageRootPhase.advance_source [Kern] {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {E : Einheit (declOf output.compiled.unit)}
     {memory : Mem} {history extension : List Ev} {before after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
     {thread : Nat} {control : Res T}
     (phase : ImageRootPhase output E history memory thread control before)
-    (pastLoader : thread ≠ 0 ∨ control ≠ Runner.Beweis.t4)
+    (loader : thread = 0 → control = Runner.Beweis.t4 → before = imageSourceStart E → after = imageSourceStart E)
     (sameHead : after.m.faeden thread = before.m.faeden thread) :
     ImageRootPhase output E (history ++ extension) memory thread control after := by
-  obtain ⟨entry, loader, _⟩ | ⟨root, declared, head, code, frame, fits, args, pointer, site, phase⟩ := phase
-  · exact (pastLoader.elim (· entry) (· loader)).elim
+  obtain ⟨entry, reading, initial, payload⟩ | ⟨root, declared, head, code, frame, fits, args, pointer, site, phase⟩ := phase
+  · exact .inl ⟨entry, reading, loader entry reading initial, payload⟩
   refine .inr ⟨root, declared, ?_, code, frame, fits, args, pointer, site, ?_⟩
   · let ready (frame : RufFadenG (declOf output.compiled.unit).mitRuhe) : Prop :=
       frame = (imageSourceStart E).m.faeden thread ∨
@@ -230,11 +224,20 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     {O : Orakel (declOf output.compiled.unit)} {history : List Ev} {before after : Cfg imageTSO (Res T)}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {id extra : W} {parent child : T}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
-    (partition : ImageRuntimePartition footprint output E O history before state body)
+    {phaseAt : List Ev → FadenMaschine (declOf output.compiled.unit).mitRuhe → Mem → Nat → Res T → Prop}
+    (partition : ImageRuntimePartition footprint output E O history before state body (phaseAt history state))
     (slots : ImageSlotsMatch output E O history before state)
-    (trace : ImageForeignTrace output history state) (entrySlot : body[0]? = some none)
+    (trace : ImageForeignTrace output O history state) (entrySlot : body[0]? = some none)
     (waiting : before.ths[0]? = some (some (.ask (.sys cloneReq) fun answer =>
       opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1)))
+    (parentPhase : ImageRootPhase output E history (before.ms.1.view 0) 0
+      (.ask (.sys cloneReq) fun answer =>
+        opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state)
+    (rootPhase : ∀ {events next m thread r}, next.m = state.m →
+      (thread = 0 ∨ thread = before.ths.length) → ImageRootPhase output E events m thread r next →
+      phaseAt events next m thread r)
+    (otherPhase : ∀ {events next m thread r}, thread ≠ 0 → next.m = state.m → next.lebt thread = true →
+      phaseAt history state m thread r → phaseAt (history ++ events) next m thread r)
     (site : ImageRootInstruction output 0 parent)
     (parentReady : state.wartet 0 = []) (declared : before.ths.length < E.starts.length)
     (prepared : ImageRootPhase output E history (before.ms.1.view before.ths.length)
@@ -242,39 +245,33 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
     (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after)
     (positive : 0 < id.toInt) :
     let events : List Ev := [(0, cloneReq, some (id, extra))]
-    ∃ next, ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
-      ImageForeignTrace output (history ++ events) next ∧
+    ∃ next, next.m = state.m ∧ after.ms = before.ms ∧ next.wartet = state.wartet ∧
+      ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
+      ImageForeignTrace output O (history ++ events) next ∧
       ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
-      ImageRuntimePartition footprint output E O (history ++ events) after next (body ++ [none]) := by
+      ImageRuntimePartition footprint output E O (history ++ events) after next (body ++ [none])
+        (phaseAt (history ++ events) next) := by
   intro events
   obtain ⟨buffers, length, admitted, roots⟩ := partition
-  obtain ⟨next, _, _, reached, slots, machine, exactAfter, attach⟩ :=
+  obtain ⟨next, _, _, reached, slots, machine, ready, exactAfter, attach⟩ :=
     slots.observed_clone waiting parentReady declared observed positive
   have parentInside : 0 < before.ths.length := (List.getElem?_eq_some_iff.mp waiting).1
   have spawned : before.ths.length ≠ 0 := Nat.ne_of_gt parentInside
   let threads := before.ths.set 0 (some (ret1 parent id))
   have size : threads.length = before.ths.length := List.length_set
-  have root : ImageRootPhase output E history (before.ms.1.view 0) 0
-      (.ask (.sys cloneReq) fun answer =>
-        opt answer fun pair => if pair.1 = 0 then .next child else ret1 parent pair.1) state := by
-    rcases roots 0 with same | ⟨control, _, ready, phase⟩
-    · rw [waiting, entrySlot] at same
-      cases same
-    · rw [waiting] at ready
-      cases ready
-      exact phase
   have afterRoot : ImageRootPhase output E (history ++ events) (before.ms.1.view 0) 0 (ret1 parent id) next :=
-    root.resume_clone site machine
+    parentPhase.resume_clone site machine
   have internal : imageCanBeInternal (0, cloneReq, some (id, extra)) = true := by
     simp only [imageCanBeInternal, true_or, decide_true]
   have sameHistory : imageSourceForeignEvents next.m.lauf = imageSourceForeignEvents state.m.lauf := by
     rw [machine]
-  have foreign : ImageForeignTrace output (history ++ events) next := by
+  have foreign : ImageForeignTrace output O (history ++ events) next := by
     apply trace.appendInternal
     · intro event inside
       exact (List.mem_singleton.mp inside).symm ▸ internal
     · exact sameHistory
-  refine ⟨next, reached, slots, foreign, .inr ⟨internal, sameHistory⟩, ?_⟩
+  refine ⟨next, machine, congrArg (fun c => c.ms) exactAfter, ready, reached, slots, foreign,
+    .inr (.inl ⟨internal, sameHistory⟩), ?_⟩
   rw [exactAfter]
   refine ⟨buffers, ?_, ?_, ?_⟩
   · simp only [List.length_append, List.length_singleton, List.length_set, length]
@@ -296,12 +293,15 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
       rw [List.getElem?_append_left inThreads]
       by_cases first : i = 0
       · subst i
-        exact .inr ⟨ret1 parent id, entrySlot, List.getElem?_set_self parentInside, afterRoot⟩
+        exact .inr ⟨ret1 parent id, entrySlot, List.getElem?_set_self parentInside, rootPhase machine (.inl rfl) afterRoot⟩
       · have unchanged : threads[i]? = before.ths[i]? := List.getElem?_set_ne (Ne.symm first)
         rcases roots i with same | ⟨control, pending, live, phase⟩
         · exact .inl (same.trans unchanged.symm)
-        · exact .inr ⟨control, pending, unchanged.trans live,
-            phase.advance_source (.inl first) (congrArg (fun m => m.faeden i) machine)⟩
+        · have alive := (slots.1 i).2 (by
+            rw [exactAfter]
+            simp only [List.length_append, List.length_singleton, List.length_set]
+            exact beforeSpawn.trans (Nat.lt_succ_self _))
+          exact .inr ⟨control, pending, unchanged.trans live, otherPhase first machine alive phase⟩
     · subst i
       have newBody : (body ++ [none])[before.ths.length]? = some none := by
         rw [List.getElem?_append_right length.le, length, Nat.sub_self]
@@ -310,7 +310,8 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
         rw [List.getElem?_append_right size.le, size, Nat.sub_self]
         rfl
       exact .inr ⟨.next child, newBody, newSlot,
-        prepared.advance_source (.inl spawned) (congrArg (fun m => m.faeden before.ths.length) machine)⟩
+        rootPhase machine (.inr rfl) (prepared.advance_source (fun zero _ _ => (spawned zero).elim)
+          (congrArg (fun m => m.faeden before.ths.length) machine))⟩
     · left
       have beyondBody : (body ++ [none]).length ≤ i := by
         simpa only [List.length_append, List.length_singleton, length, Nat.succ_eq_add_one] using
@@ -320,22 +321,11 @@ private theorem image_worker_activation [Kern] {src : String} {reserve : Nat} {o
           Nat.succ_le_of_lt absent
       rw [List.getElem?_eq_none_iff.mpr beyondBody, List.getElem?_eq_none_iff.mpr beyondThreads]
 
-/-- A drained compare-and-swap changes committed memory exactly as the
-    atomic memory operation of Lean IR, with no buffered effect. -/
-private theorem tso_cas_committed {layout : Runner.Beweis.Lay} {before after : (TSO layout).St}
-    {i : Nat} {address expected replacement : W} {answer : Ans}
-    (step : (TSO layout).ans before i (.cas address expected replacement) answer after) :
-    IR.memAns before.1.m (.cas address expected replacement) = some (answer, after.1.m) := by
-  obtain ⟨drained, observed⟩ := tso_cas_updates_view step
-  have stillDrained : after.1.buf i = [] := by
-    rcases step.2 with ⟨_, _, same⟩ | ⟨_, _, _, _, updated⟩
-    · rw [same]
-      exact drained
-    · rw [updated]
-      exact drained
-  simpa only [TSt.view, drained, stillDrained, List.foldl_nil] using observed
-
-private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {options : Profil.Options}
+/-- A process step preserves a future frame when its direct CAS and
+    host effects are disjoint. Queued stores and clone answers obey the
+    preservation rule through the allocation invariant itself. -/
+theorem ImageIdleBuffers.step_preserves_unallocated_frame [Kern] {src : String} {reserve future : Nat}
+    {options : Profil.Options}
     {output : Emitted src reserve options} {before after : Cfg imageTSO (Res T)} {events : List Ev}
     (idle : ImageIdleBuffers before)
     (privateWrites : ∀ owner store, store ∈ before.ms.1.buf owner → ∀ byte,
@@ -347,7 +337,7 @@ private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {
       | .sys _ => GleichAuf (imageStackFootprint output future) before.ms.1.m memory.1.m
       | .cas address .. => ∀ byte, imageStackFootprint output future byte → ¬ fenster address byte
       | _ => True)
-    (step : ProcessStep imageTSO actI before events after) (outside : after.ths.length ≤ future) :
+    (step : ProcessStep imageTSO actI before events after) (outside : before.ths.length ≤ future) :
     GleichAuf (imageStackFootprint output future) before.ms.1.m after.ms.1.m := by
   have cloneKeeps {state : imageTSO.St} {thread : Nat} {reply : Ans}
       (answered : imageTSO.ans before.ms thread (.sys cloneReq) reply state) : state = before.ms := by
@@ -356,21 +346,7 @@ private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {
     rw [ite_eq_left rfl] at host
     exact host.1
   cases step with
-  | tau flushed =>
-    obtain ⟨owner, address, value, _, queued, updated⟩ := flushed
-    have pending : (address, value) ∈ before.ms.1.buf owner := by
-      rw [queued]
-      exact List.mem_cons_self
-    have other : owner ≠ future := by
-      intro equal
-      subst owner
-      rw [idle _ outside] at pending
-      cases pending
-    intro byte belongs
-    have untouched : ¬ fenster address byte := fun hit =>
-      other (privateWrites owner _ pending byte hit belongs)
-    rw [updated]
-    exact ((write_nurIn _ address value.toNat).gleichAt untouched).symm
+  | tau flushed => exact idle.flush_preserves_unallocated_frame privateWrites outside flushed
   | priv | exit => exact fun byte _ => GleichAt.refl _ byte
   | @ask _ control _ operation _ _ _ running offered _ answered _ =>
     cases control with
@@ -381,7 +357,7 @@ private theorem future_stack_step [Kern] {src : String} {reserve future : Nat} {
       | sys => exact directEffects running answered
       | cas address _ _ =>
         intro byte reserved
-        exact ((memAns_nurIn (tso_cas_committed answered.1)).gleichAt
+        exact (((tso_cas_changes_only_word (layout := L0) answered.1).1).gleichAt
           (directEffects running answered byte reserved)).symm
       | rd | fp =>
         rw [answered.1.1]
@@ -406,6 +382,7 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     {history : List Ev} {count index : Nat} {before after : Cfg imageTSO (Res T)}
     {state : FadenMaschine (declOf output.compiled.unit).mitRuhe} {id extra : W}
     {footprint : Nat → W → Prop} {body : List (Option (Res T))}
+    {phaseAt : List Ev → FadenMaschine (declOf output.compiled.unit).mitRuhe → Mem → Nat → Res T → Prop}
     {start : Σ f : (declOf output.compiled.unit).Fn, Env _ ((declOf output.compiled.unit).params f)}
     (declared : output.starts[index]? = some start)
     (order : before.ths.length = index + 1)
@@ -425,9 +402,16 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
       | .cas address .. => ∀ byte, imageStackFootprint output (index + 1) byte → ¬ fenster address byte
       | _ => True)
     (code : BytesAt before.ms.1.m codeBase (output.image.code.flatMap encII))
-    (partition : ImageRuntimePartition footprint output E O history before state body)
+    (partition : ImageRuntimePartition footprint output E O history before state body (phaseAt history state))
     (slots : ImageSlotsMatch output E O history before state)
-    (trace : ImageForeignTrace output history state) (entrySlot : body[0]? = some none)
+    (trace : ImageForeignTrace output O history state) (entrySlot : body[0]? = some none)
+    (parentPhase : ∀ resume, phaseAt history state (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) →
+      ImageRootPhase output E history (before.ms.1.view 0) 0 (.ask (.sys cloneReq) resume) state)
+    (rootPhase : ∀ {events next m thread r}, next.m = state.m →
+      (thread = 0 ∨ thread = before.ths.length) → ImageRootPhase output E events m thread r next →
+      phaseAt events next m thread r)
+    (otherPhase : ∀ {events next m thread r}, thread ≠ 0 → next.m = state.m → next.lebt thread = true →
+      phaseAt history state m thread r → phaseAt (history ++ events) next m thread r)
     (parentReady : state.wartet 0 = [])
     (observed : ProcessStep imageTSO actI before [(0, cloneReq, some (id, extra))] after)
     (positive : 0 < id.toInt) :
@@ -437,35 +421,29 @@ theorem LoadedIRImage.activate_worker [Kern] {src : String} {reserve : Nat} {opt
     (∃ seen resume, before.ths[0]? = some (some (.ask (.sys seen) resume)) ∧
       output.SpawnPrefix index (.ask (.sys seen) resume) (before.ms.1.view 0)) →
     let events : List Ev := [(0, cloneReq, some (id, extra))]
-    ∃ next, ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
-      ImageForeignTrace output (history ++ events) next ∧
+    ∃ next, next.m = state.m ∧ after.ms = before.ms ∧ next.wartet = state.wartet ∧
+      ImageReach output E O state next ∧ ImageSlotsMatch output E O (history ++ events) after next ∧
+      ImageForeignTrace output O (history ++ events) next ∧
       ImageObservation output E O state next after (0, cloneReq, some (id, extra)) ∧
-      ImageRuntimePartition footprint output E O (history ++ events) after next (body ++ [none]) := by
+      ImageRuntimePartition footprint output E O (history ++ events) after next (body ++ [none])
+        (phaseAt (history ++ events) next) := by
   intro parent child startup events
   have within := (List.getElem?_eq_some_iff.mp declared).1
-  obtain ⟨seen, resume, running, _, _, spawnTable, spawnCode, spawnFrame, solo, _⟩ := startup
-  obtain ⟨_, _, _, _, confined⟩ := output.workerReference spawnTable spawnCode spawnFrame within
-  have control := (confined solo).resolve_left fun memoryOnly => (Bool.false_ne_true memoryOnly.1)
-  have parentEq : (⟨BitVec.ofNat 64 (codeBase + 16 * (10 * index)) + BitVec.ofNat 64 (16 * 2),
-      BitVec.ofNat 64 output.image.fp0⟩ : T) = parent := by
-    dsimp only [parent]
-    rw [← BitVec.ofNat_add, Nat.mul_add, Nat.add_assoc]
-  rw [parentEq] at control
-  rw [control] at running
+  obtain ⟨seen, resume, running, phase⟩ := startup
+  rw [phase.host_request within] at running
   have inside : before.ths.length < E.starts.length := by
     rw [order, unit.starts, List.length_cons]
     exact Nat.succ_lt_succ within
-  have parentSite : ImageRootInstruction output 0 parent := by
-    refine ⟨by simp only [parent, Nat.mul_zero, Nat.add_zero], 10 * index + 2, ?_, ?_, rfl⟩
-    all_goals simp only [ite_true, startLen, Nat.zero_add]; omega
+  have parentSite : ImageRootInstruction output 0 parent := output.spawn_parent_site within
   have empty : ImageIdleBuffers (output.irEntry initial) := fun i _ => loaded.emptyBuffers i
   have childPhase := loaded.future_root_phase unit path order.le
     (fun prior step bound =>
       have length := processPrefix_threadSlots (ProcessPrefix.ofStep step)
       have unused := (Nat.le_add_right _ _).trans (length ▸ bound)
-      future_stack_step (empty.follow prior) (buffers prior) (effects prior unused) step bound)
+      (empty.follow prior).step_preserves_unallocated_frame (buffers prior) (effects prior unused) step unused)
     declared code slots reached
-  exact image_worker_activation partition slots trace entrySlot running parentSite parentReady inside
+  have root := parentPhase _ (partition.pending_control entrySlot running)
+  exact image_worker_activation partition slots trace entrySlot running root rootPhase otherPhase parentSite parentReady inside
     (by simpa only [order] using childPhase) observed positive
 
 end Gabbro.Stage0

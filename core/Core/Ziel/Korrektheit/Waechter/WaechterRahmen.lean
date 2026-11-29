@@ -27,6 +27,7 @@ public import Core.Maschine.Unterbrechung
 public import Core.Maschine.Absturz
 public import Core.Maschine.Aussen
 public import Core.Ast.Semantik.Runtime.Regeln
+public import Core.Ast.Semantik.Runtime.Klasse.Beweise.FrageLaeufe
 public import Core.Ast.Semantik.Runtime.Mehrkontext.System
 public import Core.Ast.Semantik.Runtime.Klasse.Schritt
 public import Core.Ast.Semantik.Elaborierung
@@ -76,7 +77,8 @@ theorem startRahmen_erfuellt (p : Fragment) (platform : Plattform)
     (s : AussenStart) (c : Kontext) :
     RahmenErfuellt p.code (((Maschine.I.startzustand (p.einheit platform) s).2).lokal c) := by
   have h : (((Maschine.I.startzustand (p.einheit platform) s).2).lokal c) =
-      ((startdaten p.eingang p.eintritte (s.assignment 0) platform s.regions).lokal c) := rfl
+      ((startdaten p.eingang p.eintritte (s.assignment 0) platform s.regions
+        (p.oeffentlicheKanaele s)).lokal c) := rfl
   rw [h]
   exact bootRahmen_erfuellt p.code p.eingang p.eintritte (s.assignment 0) platform s.regions c
 
@@ -88,7 +90,7 @@ theorem absturzRahmen_erfuellt (p : Fragment) (platform : Plattform)
         (p.einheit platform).einrichtung.wiederanlauf t per).lokal) c) := by
   have h : (((Maschine.Zustand.wiederanlauf s
       (p.einheit platform).einrichtung.wiederanlauf t per).lokal) c) =
-      ((startdaten p.eingang p.eintritte (some 0)).lokal c) := rfl
+      ((startdaten p.eingang p.eintritte (some 0) _ _ (fun _ _ => none)).lokal c) := rfl
   rw [h]
   exact bootRahmen_erfuellt p.code p.eingang p.eintritte (some 0) _ _ c
 
@@ -227,6 +229,8 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
               obtain ⟨b, head, ideal⟩ := hreg
               have hmem : b ∈ p.code := kopf_mem head
               have hfb : keinFremdzugriff b = true := (List.all_eq_true.mp hfre) b hmem
+              have hstill : plan.aktion.Still :=
+                fragment_aktion_still_ideal p platform hρ t c s w plan u hs_def.symm ⟨b, head, ideal⟩
               obtain ⟨_, _, _, v, hfa, _, heq⟩ := haus
               have ideal' : b.ideal c s w [plan] u := ideal
               rcases Classical.em b.Privat with hpriv | hnpriv
@@ -264,13 +268,13 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                   exact hnpriv (Befehl.privat_von_kein_zugriff h1 h2 hc)
                 obtain ⟨form, rfl⟩ := h3
                 cases form with
-                | frage ziel operation args =>
+                | frage ziel umgebung slot operation =>
                     simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                       AussenfrageformKlasse] at ideal'
                     rcases ideal' with ⟨_, same, refuse⟩ | ⟨_, vv, _, same, granted⟩
                     · have hpe : plan = Semantik.plan := (List.cons.inj same).1
                       have hU : u =
-                          (Befehl.aussen (.frage ziel operation args)).form.verweigert
+                          (Befehl.aussen (.frage ziel umgebung slot operation)).form.verweigert
                             c s := refuse
                       have huF : ∀ c', RahmenErfuellt p.code (u.lokal c') := by
                         intro c'
@@ -283,12 +287,12 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                       exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hplan hfa heq
                     · have hpe : plan =
                           (Befehl.aussen
-                            (.frage ziel operation args)).form.plan
+                            (.frage ziel umgebung slot operation)).form.plan
                             (s.lokal c) vv := (List.cons.inj same).1
                       have hU : u = (Befehl.aussen
-                          (.frage ziel operation args)).form.zugriffNach c s vv := granted
+                          (.frage ziel umgebung slot operation)).form.zugriffNach c s vv := granted
                       have hue : (Befehl.aussen
-                          (.frage ziel operation args)).form.uebertrag
+                          (.frage ziel umgebung slot operation)).form.uebertrag
                           (s.lokal c) (Ast.Semantik.Zustand.regionLive s) vv =
                           (s.lokal c).weiter :=
                         aussenUebertrag_weiter _ _ _ _
@@ -300,7 +304,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                             rw [hU]
                             show (((Function.update s.lokal c
                               ((Befehl.aussen
-                                (.frage ziel operation args)).form.uebertrag
+                                (.frage ziel umgebung slot operation)).form.uebertrag
                                 (s.lokal c) (Ast.Semantik.Zustand.regionLive s) vv))) c) =
                               ((s.lokal c).weiter)
                             rw [hue, Function.update_self]
@@ -310,17 +314,14 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                             rw [hU]
                             show (((Function.update s.lokal c
                               ((Befehl.aussen
-                                (.frage ziel operation args)).form.uebertrag
+                                (.frage ziel umgebung slot operation)).form.uebertrag
                                 (s.lokal c) (Ast.Semantik.Zustand.regionLive s) vv))) c') =
                               (s.lokal) c'
                             rw [hue, Function.update_of_ne heq2]
                           rw [hother]
                           exact ihR c'
                       have huS : u.sperren = s.sperren := by rw [hU]; rfl
-                      have hplan : plan.aktion.Still := by
-                        rw [hpe]
-                        trivial
-                      exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hplan hfa heq
+                      exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hstill hfa heq
                 | verbrauche ziel =>
                     simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                       AussenfrageformKlasse] at ideal'

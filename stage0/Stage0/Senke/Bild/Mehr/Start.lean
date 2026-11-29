@@ -49,9 +49,22 @@ theorem weltAt_speicher {m : Runner.Mem} {L : Lay D} {σ : World D} {s : Speiche
 /-- At the boundary of a position, the image memory holds the position's world, and the view machine's memory is
     the world's memory. -/
 theorem MLage.Ok.welt {x : MLage D} (hx : x.Ok) : WeltAt x.mb x.B.L x.σ ∧ x.M.speicher = x.σ.speicher := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, hW, _, _⟩ := hx.rand.1
-  obtain ⟨⟨_, hZ⟩, _, _⟩ := hx.rand.2
-  exact ⟨hW, hZ.2⟩
+  have boundary := hx.rand
+  cases code : x.code with
+  | endBlock body =>
+    rw [code] at boundary
+    change Rand x.B x.thr x.stapel x.rho x.s0 x.Agl body x.pc x.mb x.M x.σ x.ρ at boundary
+    obtain ⟨_, _, _, _, _, _, _, _, _, hW, _, _⟩ := boundary.1
+    obtain ⟨⟨_, hZ⟩, _, _⟩ := boundary.2
+    exact ⟨hW, hZ.2⟩
+  | block body tail =>
+    rw [code] at boundary
+    obtain ⟨⟨_, _, _, _, _, _, _, _, _, hW, _, _⟩, ⟨_, hZ⟩, _, _⟩ := boundary
+    exact ⟨hW, hZ.2⟩
+  | liftedEnd body tail =>
+    rw [code] at boundary
+    obtain ⟨⟨_, _, _, _, _, _, _, _, _, hW, _, _⟩, ⟨_, hZ⟩, _, _⟩ := boundary
+    exact ⟨hW, hZ.2⟩
 
 /-- **The relation at the start**: one runner thread at the boundary of a position whose single-thread premises
     hold, and a thread machine whose G thread stands there with the view machine's memory. -/
@@ -84,7 +97,7 @@ theorem mtRel_start {x : MLage D} (hx : x.Ok) {K : FadenMaschine D} (hl : K.lebt
   solo := by
     intro i s h
     obtain ⟨rfl, rfl⟩ := startS_eq h
-    exact soloLauf_start _ _
+    exact .inl (ScopedSoloLauf.start rfl rfl)
   lebtG := fun _ _ _ => ⟨hl, hw⟩
   inj := by
     intro i j s u hi hj _

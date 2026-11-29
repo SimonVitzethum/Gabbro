@@ -1,6 +1,6 @@
 module
 
-public import Stage0.Senke.Images.Correctness
+public import Stage0.Senke.Bild.Ruf.Entry.Buffer
 import Stage0.Senke.Bild.Mehr.ImageTransition
 import Lean.Elab.Tactic.Omega
 
@@ -242,99 +242,21 @@ theorem MappedImage.runnerFileStable {src : String} {reserve : Nat} {options : P
   rw [mapped.emptyBuffers i] at pending
   cases pending
 
-/-- Before a slot has been allocated, it has no private TSO writes.
-    Retired slots still belong to the allocated prefix. -/
-def ImageIdleBuffers {θ : Type} (c : Cfg imageTSO θ) : Prop :=
-  ∀ i, c.ths.length ≤ i → c.ms.1.buf i = []
-
-private theorem other_buffer {before after : imageTSO.St} {owner other : Nat}
-    {request : Op} {answer : Ans} (different : other ≠ owner)
-    (answered : imageTSO.ans before owner request answer after) :
-    after.1.buf other = before.1.buf other := by
-  cases request with
-  | rd => exact congrArg (fun s : imageTSO.St => s.1.buf other) answered.1.1
-  | fp => exact congrArg (fun s : imageTSO.St => s.1.buf other) answered.1.1
-  | wr =>
-    obtain ⟨_, _, rfl⟩ | ⟨_, _, updated⟩ := answered.1
-    · rfl
-    · rw [updated]
-      simp only [TSt.setBuf, ite_eq_right different]
-  | cas =>
-    obtain ⟨_, refused | accepted⟩ := answered.1
-    · obtain ⟨_, _, rfl⟩ := refused
-      rfl
-    · obtain ⟨_, _, _, _, updated⟩ := accepted
-      rw [updated]
-  | sys request =>
-    have host := answered.2
-    change (if request = cloneReq then after = before ∧ ∃ id extra, answer = some (id, extra) ∧ id ≠ 0
-      else Kern.ans request (before.1.view owner) answer (after.1.view owner) ∧
-        after.1.buf = before.1.buf) at host
-    split at host
-    · rw [host.1]
-    · rw [host.2]
-
-/-- Every actual process step preserves the empty buffer at future
-    slots. A successful clone can only extend the allocated prefix. -/
-theorem ImageIdleBuffers.step {θ : Type} {act : θ → Res θ}
-    {before after : Cfg imageTSO θ} {events : List Ev}
-    (empty : ImageIdleBuffers before) (step : ProcessStep imageTSO act before events after) :
-    ImageIdleBuffers after := by
-  intro future unallocated
-  have keep {owner : Nat} {thread : θ} {target : imageTSO.St} {request : Op} {answer : Ans}
-      (found : before.ths[owner]? = some (some thread)) (outside : before.ths.length ≤ future)
-      (answered : imageTSO.ans before.ms owner request answer target) : target.1.buf future = [] := by
-    have different : future ≠ owner :=
-      fun equal => Nat.not_le_of_lt (List.getElem?_eq_some_iff.mp found).1 (equal ▸ outside)
-    exact (other_buffer different answered).trans (empty future outside)
-  cases step with
-  | tau flushed =>
-    obtain ⟨owner, _, _, _, queued, updated⟩ := flushed
-    have clear := empty future unallocated
-    have different : future ≠ owner := by
-      intro same
-      subst owner
-      rw [clear] at queued
-      cases queued
-    rw [updated]
-    simpa only [TSt.setBuf, ite_eq_right different] using clear
-  | priv | exit =>
-    exact empty future (by simpa only [List.length_set] using unallocated)
-  | ask found _ _ answered _ =>
-    exact keep found (by simpa only [List.length_set] using unallocated) answered
-  | cloneNo found _ answered _ _ =>
-    exact keep found (by simpa only [List.length_set] using unallocated) answered
-  | @clone owner _ _ _ _ _ _ _ found _ answered _ _ _ =>
-    have outside : before.ths.length ≤ future := by
-      simp only [List.length_append, List.length_set, List.length_singleton] at unallocated
-      exact (Nat.le_succ _).trans unallocated
-    exact keep found outside answered
-
-/-- Every future thread in a real run retains an empty buffer up to its
-    allocation. The result covers both the runner and its IR process. -/
-theorem ImageIdleBuffers.follow {θ : Type} {act : θ → Res θ}
-    {before after : Cfg imageTSO θ} {events : List Ev} {count : Nat}
-    (empty : ImageIdleBuffers before) (path : ProcessPrefix imageTSO act before events count after) :
-    ImageIdleBuffers after := by
-  induction path with
-  | nil => exact empty
-  | cons step _ ih => exact ih (empty.step step)
-
 /-- The load establishes the future-thread buffer invariant. -/
 theorem MappedImage.idle_buffers {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {start : Cfg imageTSO Runner.X86.X}
     (mapped : MappedImage output start) : ImageIdleBuffers start :=
   fun i _ => mapped.emptyBuffers i
 
-/-- An asynchronous flush can write only to the active issuer's private
-    stack. The complete bytes and permissions of a future root's frame
-    therefore agree with the memory before the actual flush. -/
+/-- An asynchronous flush retains the complete frame of a future root:
+    only its unallocated slot could buffer a store there. -/
 theorem ImageIdleBuffers.flush_preserves_unallocated_frame
     {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {θ : Type} {before : Cfg imageTSO θ}
     {after : imageTSO.St} {future : Nat}
     (empty : ImageIdleBuffers before)
-    (privateStores : PrivateBuffers (imageStackFootprint output) before.ms.1)
+    (privateStores : ∀ owner store, store ∈ before.ms.1.buf owner → ∀ byte,
+      fenster store.1 byte → imageStackFootprint output future byte → owner = future)
     (unallocated : before.ths.length ≤ future) (flush : imageTSO.tau before.ms after) :
     GleichAuf (imageStackFootprint output future) before.ms.1.m after.1.m := by
   obtain ⟨owner, address, value, rest, queued, updated⟩ := flush
@@ -351,8 +273,8 @@ theorem ImageIdleBuffers.flush_preserves_unallocated_frame
   apply GleichAt.symm
   apply (write_nurIn before.ms.1.m address value.toNat).gleichAt
   intro affected
-  have same := (privateStores owner (address, value) active byte affected).2 future belongs
-  exact Nat.not_lt_of_ge unallocated (same.symm ▸ live)
+  have same := privateStores owner (address, value) active byte affected belongs
+  exact Nat.not_lt_of_ge unallocated (same ▸ live)
 
 private theorem privateView_other_frame {src : String} {reserve : Nat} {options : Profil.Options}
     {output : Emitted src reserve options} {state : TSt} {issuer future : Nat}

@@ -136,7 +136,7 @@ private theorem waitProgramAkzeptiert (code : List ExecInstruction) :
 private theorem waitErfuellbar : WaitJointAussage := by
   let k : Katalog := Plattform.x86_64.katalog
   let decl : ExecStateDecl := ⟨64, .kernel, .off, []⟩
-  let scope : ExecScope := ⟨[], [], [], [], []⟩
+  let scope : ExecScope := ⟨[], [], [], [], [], [], []⟩
   let tree : ExecTree .waitInterrupt := .waitInterrupt
   let op : ExecInstruction := .waitInterrupt
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => AussenSicht.leer

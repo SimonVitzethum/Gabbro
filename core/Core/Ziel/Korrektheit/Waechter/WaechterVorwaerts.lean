@@ -91,8 +91,8 @@ theorem kopf_aktiv {code : List Befehl} {s : Semantik.Zustand} {c : Kontext} {b 
 /-- A frame invariant preserved by every reached private instruction survives all ideal cuts. -/
 theorem privatRahmen_lauf (p : Fragment) (platform : Plattform)
     (holds : Semantik.Rahmen → Prop)
-    (boot : ∀ k machine regions c,
-      holds ((startdaten p.eingang p.eintritte k machine regions).lokal c))
+    (boot : ∀ k machine regions kanaele c,
+      holds ((startdaten p.eingang p.eintritte k machine regions kanaele).lokal c))
     (preserve : ∀ b r live, p.code[r.pc]? = some b → r.Aktiv → holds r →
       b.Privat ∧ holds (b.auswerten r live))
     (ρ : I.Lauf (p.einheit platform)) (run : I.Laeufe _ ρ) (t : Nat) :
@@ -101,7 +101,12 @@ theorem privatRahmen_lauf (p : Fragment) (platform : Plattform)
   | zero =>
       rw [run.2.2.2.1]
       intro c
-      exact boot (ρ.start.assignment 0) platform ρ.start.regions c
+      by_cases hc : c = eintritt
+      · subst c
+        simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_pos rfl, if_true] using
+          boot (ρ.start.assignment 0) platform ρ.start.regions (p.oeffentlicheKanaele ρ.start) eintritt
+      · simpa only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, if_neg hc] using
+          boot (ρ.start.assignment 0) platform ρ.start.regions (fun _ _ => none) c
   | succ t ih =>
       cases ρ.zeit.takt t with
       | wartet label eq _ =>
@@ -145,7 +150,7 @@ theorem privatRahmen_lauf (p : Fragment) (platform : Plattform)
               obtain ⟨_, eq⟩ := AbsturzSchritt.genau h
               rw [eq]
               intro c
-              exact boot (some 0) .x86_64 [] c
+              exact boot (some 0) .x86_64 [] _ c
 
 /-- Prefix bounds hold at every ideal cut, including reboots and handler entries.
     New frames begin with no temporary values, regardless of their entry position. -/
@@ -154,7 +159,7 @@ theorem vorwaertsRahmen_lauf (p : Fragment) (platform : Plattform)
     (ρ : I.Lauf (p.einheit platform)) (run : I.Laeufe _ ρ) (t : Nat) :
     ∀ c, VorwaertsRahmen p.code ((ρ.zeit.zustand t).lokal c) := by
   apply privatRahmen_lauf p platform (VorwaertsRahmen p.code) _ _ ρ run t
-  · intro k machine regions c
+  · intro k machine regions kanaele c
     exact ⟨rfl, fun _ _ _ => rahmenLeer_erfuellt _ _ rfl rfl⟩
   · intro b r live lookup active before
     have allowedB := List.all_eq_true.mp allowed b (List.mem_of_getElem? lookup)

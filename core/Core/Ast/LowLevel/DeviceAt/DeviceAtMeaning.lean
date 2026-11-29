@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
+public import Core.Ast.LowLevel.Mem.Meaning
 
 @[expose] public section
 
@@ -23,21 +24,28 @@ def DeviceAtPost (before after : MemFrame) (index slot : Nat) (region : MemRegio
       pre.extent.drin addr ∨ (a ≤ addr ∧ addr < a + n) ∨ post.extent.drin addr)
 
 def DeviceAtMeaningAussage : Prop :=
-  ∀ (target : ZielDaten) (s : MemState) (c : Kontext) slot a n (layout : Identifier) handler,
+  ∀ (target : ZielDaten) (s : MemState) (c : Kontext) slot aSlot nSlot
+    (layout : Identifier) handler,
+    let op := MemInstruction.deviceAt slot aSlot nSlot layout handler
     (heldDeviceSpaceIndex target s c slot = none →
-      evaluateDeviceAt target s c slot a n layout handler =
+      op.evaluate target s c =
         some { (s.lokal c) with result := some (.outside handler) }) ∧
     ∀ index region, heldDeviceSpaceIndex target s c slot = some (index, region) →
-      ((inside : 0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
-        ∃ next device, evaluateDeviceAt target s c slot a n layout handler = some next ∧
-          next.result = some (.device device) ∧
-          device.window = ⟨a, a + n⟩ ∧ device.layout = layout ∧
-          device.identity = none ∧ device.source = slot ∧
-          region.extent.enthaelt device.window ∧
-          DeviceAtPost (s.lokal c) next index slot region a n layout inside) ∧
-      (¬ (0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
-        evaluateDeviceAt target s c slot a n layout handler =
-          some { (s.lokal c) with result := some (.outside handler) })
+      match (s.lokal c).values aSlot, (s.lokal c).values nSlot with
+      | some a, some n =>
+        ((inside : 0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
+          ∃ next device, op.evaluate target s c = some next ∧
+            next.result = some (.device device) ∧
+            device.window = ⟨a, a + n⟩ ∧ device.layout = layout ∧
+            device.identity = none ∧ device.source = slot ∧
+            region.extent.enthaelt device.window ∧
+            DeviceAtPost (s.lokal c) next index slot region a n layout inside) ∧
+        (¬ (0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
+          op.evaluate target s c =
+            some { (s.lokal c) with result := some (.outside handler) })
+      | _, _ =>
+        op.evaluate target s c =
+          some { (s.lokal c) with result := some (.outside handler) }
 
 private theorem deviceAt_post (frame : MemFrame) (index slot : Nat) (region : MemRegion)
     (a n : Nat) (layout : Identifier) (atIndex : frame.deviceRegions[index]? = some region)
@@ -55,10 +63,19 @@ private theorem deviceAt_post (frame : MemFrame) (index slot : Nat) (region : Me
   omega
 
 theorem deviceAt_meaning : DeviceAtMeaningAussage := by
-  intro target s c slot a n layout handler
+  intro target s c slot aSlot nSlot layout handler
+  dsimp only
   constructor
   · intro missing
-    simp only [evaluateDeviceAt, missing]
+    cases ha : (s.lokal c).values aSlot with
+    | none =>
+        simp only [MemInstruction.evaluate, ha]
+    | some a =>
+        cases hn : (s.lokal c).values nSlot with
+        | none =>
+            simp only [MemInstruction.evaluate, ha, hn]
+        | some n =>
+            simp only [MemInstruction.evaluate, ha, hn, evaluateDeviceAt, missing]
   · intro index region held
     have atIndex : (s.lokal c).deviceRegions[index]? = some region := by
       cases hslots : (s.lokal c).deviceSlots.idxOf? slot with
@@ -74,23 +91,38 @@ theorem deviceAt_meaning : DeviceAtMeaningAussage := by
               by_cases hunres : (s.lokal c).unreserved target.seitengranule reg.extent
               · simp only [heldDeviceSpaceIndex, hslots, hregs, if_pos hunres,
                   Option.some.injEq] at held
-                rcases held with ⟨rfl, rfl⟩
+                have hindex : idx = index := congrArg Prod.fst held
+                have hregion : reg = region := congrArg Prod.snd held
+                subst index
+                subst region
                 exact hregs
               · simp only [heldDeviceSpaceIndex, hslots, hregs, if_neg hunres] at held
                 cases held
-    constructor
-    · intro inside
-      let next := (s.lokal c).deviceSpan index slot region a n layout
-      let device : MemDevice := ⟨⟨a, a + n⟩, layout, none, slot⟩
-      refine ⟨next, device, ?_, ?_, rfl, rfl, rfl, rfl, ?_, ?_⟩
-      · simp only [evaluateDeviceAt, held, if_pos inside]
-        rfl
-      · rfl
-      · change region.extent.von ≤ a ∧ a < a + n ∧ a + n ≤ region.extent.bis
-        exact ⟨inside.2.1, by omega, inside.2.2⟩
-      · exact deviceAt_post (s.lokal c) index slot region a n layout atIndex inside
-    · intro outside
-      simp only [evaluateDeviceAt, held, if_neg outside]
+    cases ha : (s.lokal c).values aSlot with
+    | none =>
+        simp only [MemInstruction.evaluate, ha]
+    | some a =>
+        cases hn : (s.lokal c).values nSlot with
+        | none =>
+            simp only [MemInstruction.evaluate, ha, hn]
+        | some n =>
+            simp only [MemInstruction.evaluate, ha, hn]
+            constructor
+            · intro inside
+              let next := (s.lokal c).deviceSpan index slot region a n layout
+              let device : MemDevice := ⟨⟨a, a + n⟩, layout, none, slot⟩
+              refine ⟨next, device, ?_, ?_, rfl, rfl, rfl, rfl, ?_, ?_⟩
+              · change evaluateDeviceAt target s c slot a n layout handler = some next
+                simp only [evaluateDeviceAt, held, if_pos inside]
+                rfl
+              · rfl
+              · change region.extent.von ≤ a ∧ a < a + n ∧ a + n ≤ region.extent.bis
+                exact ⟨inside.2.1, by omega, inside.2.2⟩
+              · exact deviceAt_post (s.lokal c) index slot region a n layout atIndex inside
+            · intro outside
+              change evaluateDeviceAt target s c slot a n layout handler =
+                some { (s.lokal c) with result := some (.outside handler) }
+              simp only [evaluateDeviceAt, held, if_neg outside]
 
 /-- A device window never overlaps a held RAM region or the image when the arrival contract's
     device space is clean. -/

@@ -66,15 +66,18 @@ theorem BodyFrame.randIR_ende {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O] (h
 /-- **The final return**: at a boundary in front of `return e`, the image returns the value of `e` at the world after
     the reads of `e` — to the caller's return pc after the ensures and owed-invariant checks, or it stops with the code
     of the failed check (`Ret` of `.zurueck`, which is `RetZR` under the pending releases `B.sc`). -/
-theorem BodyFrame.randIR_rueck {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O] (hB : B.Ok)
+theorem BodyFrame.randIR_rueck {B : BodyFrame D}
+    (resultOffset : B.lo = (functionFrame B.P B.f).internalResult)
+    (postCode : lowPost B.L (functionFrame B.P B.f) B.P B.f
+      (B.lo + returnWords (D.erg B.f) (D.gruende B.f)) = some (B.cens, B.tens))
+    (space : WIn B.L B.fp B.Ks B.K)
     {l : Bool} {Γ : Ctx} {Λ : List (Res D)} {e : ErgExpr D Γ Λ (vertragVon D B.f).erg}
     {hΛ : Λ.Perm (vertragVon D B.f).ende} {pc : Runner.W} {m : Runner.Mem} {σ : World D} {ρ : Env D Γ}
     (h : B.RandIR (l := l) (.ret e hΛ) pc m σ ρ) :
-    ∃ c : List II, Ret B.L B.P B.f B.σ0 B.ρ0 B.fp B.lo B.K B.pr B.rp B.cfp ⟨pc, B.fp⟩ m
-      (pc + BitVec.ofNat 64 (16 * c.length) + BitVec.ofInt 64 B.ex.1)
-      (pc + BitVec.ofNat 64 (16 * c.length) + BitVec.ofInt 64 B.ex.2) (l := l) (Γ := Γ)
-      (EndAusgang.zurueck (σ.lese Λ e.orte) (evalErg (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ)) B.reserved B.sc :=
-  BodyFrame.randIR_ende hB h
+    RetZR B.L B.P B.f B.σ0 B.ρ0 B.fp B.K B.rp B.cfp B.sc ⟨pc, B.fp⟩ m
+      (σ.lese Λ e.orte) (evalErg (σ.lese Λ e.orte) e (σ.lese Λ e.orte) ρ) := by
+  obtain ⟨_, _, lowered, fits, _, frame, offset, _, header, world, _, _⟩ := h
+  exact endRet_case resultOffset postCode lowered (by omega) space frame offset header world
 
 /-- **The rest of the body behind a corresponding boundary**: `randIR_ende` on the image side of `Rand`. -/
 theorem rand_ende {B : BodyFrame D} [TorOK B.L B.O] [SichtOK B.O] (hB : B.Ok) {thr : Faden}

@@ -89,9 +89,9 @@ theorem Emitted.returning_gate_ordinary {src : String} {K : Nat} {options : Prof
   have exactNumber : request.nr.toNat = gate.nr := by
     rw [number, BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits]
   have noExit : request.nr.toNat ≠ Runner.NR_EXIT := fun same =>
-    returns (output.gateTransports.termination item gate bound (.inl (exactNumber ▸ same)))
+    returns ((output.gateTransports.termination item gate bound).mp (.inl (exactNumber ▸ same)))
   have noExitGroup : request.nr.toNat ≠ Runner.NR_EXIT_GROUP := fun same =>
-    returns (output.gateTransports.termination item gate bound (.inr (exactNumber ▸ same)))
+    returns ((output.gateTransports.termination item gate bound).mp (.inr (exactNumber ▸ same)))
   have noClone : request ≠ Runner.cloneReq := by
     intro same
     apply output.gateTransports.noClone item gate bound
@@ -99,6 +99,18 @@ theorem Emitted.returning_gate_ordinary {src : String} {K : Nat} {options : Prof
     simpa only [same, cloneNumber] using exactNumber.symm
   simp only [Runner.Op.special, beq_eq_false_iff_ne.mpr noExit,
     beq_eq_false_iff_ne.mpr noExitGroup, beq_eq_false_iff_ne.mpr noClone, Bool.false_or]
+
+/-- The emitted request of a non-returning Linux gate goes to a runner
+    exit rule. An ordinary host reply cannot enter its fallback. -/
+theorem Emitted.never_gate_exit_number {src : String} {K : Nat} {options : Profil.Options}
+    (output : Emitted src K options) {item : (declOf output.compiled.unit).Ax}
+    {gate : Senke.TorB} (bound : output.tor item = some gate)
+    (never : (declOf output.compiled.unit).aerg item = some .never) {request : Runner.Req}
+    (number : request.nr = BitVec.ofNat 64 gate.nr) :
+    request.nr.toNat = Runner.NR_EXIT ∨ request.nr.toNat = Runner.NR_EXIT_GROUP := by
+  rcases (output.gateTransports.termination item gate bound).mpr never with exits | exits
+  · exact .inl (by rw [number, exits]; decide)
+  · exact .inr (by rw [number, exits]; decide)
 
 /-- One source-to-image path; no separate unchecked emitter is retained. -/
 def emit (src : String) (K : Nat := irStapel) (options : Profil.Options := {}) : Except String (Emitted src K options) := do

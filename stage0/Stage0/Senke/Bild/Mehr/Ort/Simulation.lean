@@ -23,7 +23,7 @@ structure ImageIRSimulation (output : Emitted src reserve options)
   initial : related [] ⟨start.ms, [some t4]⟩ (imageSourceStart E)
   image : ∀ history ir state, related history ir state →
     FileInv ir.ms.1.m ∧ ImageSlotsMatch output E O history ir state ∧
-    ImageForeignTrace output history state ∧ ImageRuntimeMatches output E O history ir state
+    ImageForeignTrace output O history state ∧ ImageRuntimeMatches output E O history ir state
   step : ∀ history before state events after, related history before state →
     ProcessStep imageTSO actI before events after →
     ∃ next, related (history ++ events) after next ∧ ImageReach output E O state next ∧
@@ -49,16 +49,6 @@ theorem ImageIRSimulation.follow (sim : ImageIRSimulation output E O start)
     obtain ⟨firstQuiet, restQuiet⟩ := List.append_eq_nil_iff.mp quiet
     exact (finallyForeign restQuiet).trans (stillForeign firstQuiet)
 
-private theorem ImageGateEvent.after_silent
-    {before middle after : FadenMaschine (declOf output.compiled.unit).mitRuhe}
-    {ir : Cfg imageTSO (Res T)} {event : Ev}
-    (segment : ImageReach output E O before middle)
-    (history : imageSourceForeignEvents middle.m.lauf = imageSourceForeignEvents before.m.lauf)
-    (matched : ImageGateEvent output E O middle after ir event) :
-    ImageGateEvent output E O before after ir event := by
-  obtain ⟨site, memory, routine, world, args, first, last, live, call, extended, privateMemory, gate⟩ := matched
-  exact ⟨site, memory, routine, world, args, imageReach_trans segment first, last, live, call,
-    extended.trans (congrArg (· ++ [(event.1, routine)]) history), privateMemory, gate⟩
 
 /-- With the IR relation established, the same simulation applies to
     every native scheduler transition, including the exact endpoint and
@@ -85,10 +75,7 @@ theorem ImageIRSimulation.toRunner (sim : ImageIRSimulation output E O start)
       rw [List.append_nil] at related
       obtain ⟨next, final, advanced, _, observed⟩ := sim.step _ _ _ _ _ related last
       exact ⟨ir', steps, next, trace, ⟨same, final⟩, imageReach_trans reached advanced,
-        fun event occurs =>
-          (observed event occurs).elim
-            (fun gate => .inl (gate.after_silent reached (unchanged rfl)))
-            (fun internal => .inr ⟨internal.1, internal.2.trans (unchanged rfl)⟩)⟩
+        fun event occurs => (observed event occurs).prepend_silent reached (unchanged rfl)⟩
   · intro history native ir state events ending matching terminal stopped
     obtain ⟨_, _, projected⟩ := runner_mt imageTSO_fixed cinv_L0 1 matching.1 terminal
     obtain ⟨boundary, earlier, last, _, segment, tail, exactEvents, _⟩ := projected.split_stop stopped

@@ -69,9 +69,9 @@ structure MemScope where
   ioGroupNames : List (Identifier × Nat) := []
   ioSpaceNames : List Identifier := []
   ioFaultBody : Option Nat := none
-  /-- Integer locals by name and runtime value. A computed address selects inside a held
-      region only through the value bound here; a number never carries authority. -/
-  werte : List (Identifier × Nat) := []
+  /-- Integer value slots by source name. The elaborator resolves a name to its slot; the
+      value itself is a run-time entry of the acting frame's `values`. -/
+  valueSlots : List Identifier := []
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -88,9 +88,9 @@ def MemScope.slotMarke (scope : MemScope) (name : Identifier) : Option Nat :=
 def MemScope.slotVm (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.vmNames.map Subtype.val)
 
-/-- Resolve an integer local to its runtime value, in the style of the other scope lookups. -/
-def MemScope.slotWert (scope : MemScope) (name : Identifier) : Option Nat :=
-  (scope.werte.find? (fun binding => binding.1.val == name.val)).map Prod.snd
+/-- Resolve an integer local to its run-time value slot, in the style of the other scope lookups. -/
+def MemScope.valueSlot (scope : MemScope) (name : Identifier) : Option Nat :=
+  List.idxOf? name.val (scope.valueSlots.map Subtype.val)
 
 def MemScope.ioDevice (scope : MemScope) (name : Identifier) : Option Objekt :=
   (scope.ioDevices.find? (fun p => p.1.val == name.val)).map Prod.snd
@@ -242,6 +242,9 @@ structure MemFrame where
   ioAttachments : List IoAttachment := []
   ioFaultEntry : Option Nat := none
   ioFaultPayload : Option (Nat × Nat) := none
+  /-- Integer values written at run time. A computed address or length names a slot here; the
+      authority itself stays in `regions`, never in a number. -/
+  values : Nat → Option Nat := fun _ => none
   /-- Held regions of class `device` handed over by the arrival contract. They never enter the
       RAM ledger, so the memory proofs cannot mistake them for a RAM grant. -/
   deviceRegions : List MemRegion := []

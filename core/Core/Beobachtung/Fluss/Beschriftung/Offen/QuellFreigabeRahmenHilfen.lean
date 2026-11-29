@@ -190,7 +190,82 @@ theorem view_freigabeSicht {l r} (h : P.rahmenSicht B l = P.rahmenSicht B r) :
     P.freigabeSicht l = P.freigabeSicht r := by
   simpa only [Fragment.rahmenSicht, codeAnyRelease, if_true] using congrArg (fun v : Rahmen => v.ausgaben) h
 
+private theorem pure_kanaele (frame : Rahmen) : (pure frame : Id Rahmen).kanaele = frame.kanaele := rfl
+
+private theorem zugriff_kanaele (z : Zugriffsform) (r : Rahmen) (gelesen : Int) :
+    (z.uebertrag r gelesen).kanaele = r.kanaele := by
+  have gebunden (ziel : Nat) (typ : Ty .value) :
+      (r.bindeGelesen ziel typ gelesen).kanaele = r.kanaele := by
+    unfold Rahmen.bindeGelesen
+    split <;> rfl
+  cases z with
+  | erwarte ziel region index erwartet typ modus =>
+    simp only [Zugriffsform.uebertrag]
+    split
+    · exact gebunden ziel typ
+    · rfl
+  | speichere _ _ _ _ => rfl
+  | veroeffentliche _ _ _ _ => rfl
+  | zaun _ => rfl
+  | lade ziel _ _ typ _ => exact gebunden ziel typ
+  | tausche ziel _ _ _ typ _ => exact gebunden ziel typ
+  | vergleicheTausche ziel _ _ _ _ typ _ => exact gebunden ziel typ
+  | holeUndAddiere ziel _ _ _ typ _ => exact gebunden ziel typ
+
+private theorem faden_kanaele (z : Fadenform) (r : Rahmen) (v : Int) :
+    (z.uebertrag r v).kanaele = r.kanaele := by
+  have gebunden (ziel : Nat) (typ : Ty .value) :
+      (r.bindeGelesen ziel typ v).kanaele = r.kanaele := by
+    unfold Rahmen.bindeGelesen
+    split <;> rfl
+  cases z with
+  | starte ziel eintritt typ uebergabe => exact gebunden ziel typ
+  | beende quelle => rfl
+  | verbinde ziel kind typ => exact gebunden ziel typ
+  | wechsle kern kind => rfl
+  | kernStart kern kind => rfl
+
+private theorem ruf_kanaele (frame : Rahmen) (name : Identifier) (sources : List (Ty .value))
+    (bind : Option (Ty .value)) :
+    (frame.ruf name sources bind).kanaele = frame.kanaele := by
+  simp only [Rahmen.ruf, Id.run]
+  repeat
+    first
+    | rfl
+    | split
+
+private theorem eintrittArgumente_kanaele {frame : Rahmen} {types : List (Ty .value)}
+    {entry : Rahmen} (h : frame.eintrittArgumente types = some entry) :
+    entry.kanaele = frame.kanaele := by
+  unfold Rahmen.eintrittArgumente at h
+  split at h
+  · cases h
+    rfl
+  · split at h
+    · cases h
+      rfl
+    · cases h
+
+theorem auswerten_kanaele (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
+    (b.auswerten r live).kanaele = r.kanaele := by
+  cases b <;>
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+      Rahmen.pass, Rahmen.setzeMass, ruf_kanaele, Rahmen.rueckkehr,
+      Rahmen.bindeRegion, Id.run]
+  all_goals
+    repeat
+      first
+      | rfl
+      | split
+      | rw [ruf_kanaele]
+      | rw [pure_kanaele]
+      | exact zugriff_kanaele _ _ _
+      | exact faden_kanaele _ _ _
+      | apply eintrittArgumente_kanaele
+        assumption
+
 theorem view_eq {a b : Rahmen}
+    (hkan : a.kanaele = b.kanaele)
     (hpc : a.pc = b.pc) (htemp : a.temp = b.temp)
     (hlok : maskiereLokal (B.lokal a.pc) 0 a.lokale = maskiereLokal (B.lokal b.pc) 0 b.lokale)
     (hrueck : a.rueckgabe = b.rueckgabe) (hstopp : a.stopp = b.stopp)
@@ -205,7 +280,7 @@ theorem view_eq {a b : Rahmen}
     simpa only [hpc] using hlok
   unfold Fragment.rahmenSicht
   congr 1 <;> simp only [Rahmen.sicht, tempPub, ergebnisPub, if_true, codeAnyRelease, hpc, htemp,
-    hlok', hrueck, hstopp, hzaehler, hob, hglob, hfun, hfort, hfunk, hmass, harr, hplat, henv, hF]
+    hlok', hrueck, hstopp, hzaehler, hob, hglob, hfun, hfort, hfunk, hmass, harr, hplat, henv, hF, hkan]
 
 def journal (r : Rahmen) : List (Ausgabe Int) :=
   (r.ausgaben.filter P.journalEntry).map P.journalSicht

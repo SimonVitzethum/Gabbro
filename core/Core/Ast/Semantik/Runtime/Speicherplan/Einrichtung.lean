@@ -93,7 +93,8 @@ theorem start_kein_zugriff_anderer (p : Fragment) (platform : Plattform) (start 
     ¬ (p.einheit platform).einrichtung.Zugriff (I.startzustand (p.einheit platform) start).2 c
       (.region slot offset) := by
   have arrival : ((I.startzustand (p.einheit platform) start).2.lokal c).arrivalRegions = [] :=
-    startdaten_regionen_eindeutig p.eingang p.eintritte (start.assignment 0) platform start.regions hc
+    startdaten_regionen_eindeutig p.eingang p.eintritte (start.assignment 0) platform start.regions
+      (fun _ _ => none) hc
   exact kein_zugriff_ohne_region p.eingang p.eintritte p.speicher offset
     (by rw [arrival]; exact Nat.zero_le _)
 
@@ -121,7 +122,7 @@ theorem speicherplan_erfuellbar (platform : Plattform) :
   have handler : Kontext.handler 0 0 0 ≠ eintritt := fun same => Kontext.noConfusion same
   have arrival : (s.lokal (.handler 0 0 0)).arrivalRegions = [] :=
     startdaten_regionen_eindeutig mitSpeicher.eingang mitSpeicher.eintritte (some 0) platform
-      [⟨0, 4096⟩] handler
+      [⟨0, 4096⟩] (fun _ _ => none) handler
   refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, fun l => kein_zugriff_sperre _ _ _ _ _ l,
     kein_zugriff_aussen _ _ _ _ _⟩
   · exact zugriff_region mitSpeicher.eingang mitSpeicher.eintritte mitSpeicher.speicher 3
