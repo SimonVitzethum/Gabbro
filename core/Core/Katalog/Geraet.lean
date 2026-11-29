@@ -15,6 +15,7 @@ structure Register where
   bytes : Nat
   read : Bool
   write : Bool
+  consume : Bool := false
   deriving DecidableEq, Repr
 
 structure GeraeteDaten where
@@ -26,16 +27,16 @@ structure GeraeteDaten where
 
 /-- The UART layout of each profile. Only the data and status registers are exposed by this row. -/
 def Plattform.uart : Plattform → GeraeteDaten
-  | .x86_64 => ⟨.ioPorts, ⟨0x3F8, 0x400⟩, [⟨0, 1, true, true⟩, ⟨5, 1, true, false⟩], false⟩
-  | .aarch64 => ⟨.mmio, ⟨0x09000000, 0x09001000⟩, [⟨0, 4, true, true⟩, ⟨0x18, 4, true, false⟩], false⟩
-  | .riscv64 => ⟨.mmio, ⟨0x10000000, 0x10000100⟩, [⟨0, 1, true, true⟩, ⟨5, 1, true, false⟩], false⟩
+  | .x86_64 => ⟨.ioPorts, ⟨0x3F8, 0x400⟩, [⟨0, 1, true, true, false⟩, ⟨5, 1, true, false, false⟩], false⟩
+  | .aarch64 => ⟨.mmio, ⟨0x09000000, 0x09001000⟩, [⟨0, 4, true, true, false⟩, ⟨0x18, 4, true, false, false⟩], false⟩
+  | .riscv64 => ⟨.mmio, ⟨0x10000000, 0x10000100⟩, [⟨0, 1, true, true, false⟩, ⟨5, 1, true, false, false⟩], false⟩
 
 /-- The software-visible DMA window of a paravirtual MMIO transport. Mapping and lifecycle are
     supplied by the platform profile and the device authority rule. -/
 def Plattform.virtio : Plattform → GeraeteDaten
-  | .x86_64 => ⟨.mmio, ⟨0x10000000, 0x10000200⟩, [⟨0x70, 4, true, true⟩, ⟨0x50, 4, false, true⟩], true⟩
-  | .aarch64 => ⟨.mmio, ⟨0x0A000000, 0x0A000200⟩, [⟨0x70, 4, true, true⟩, ⟨0x50, 4, false, true⟩], true⟩
-  | .riscv64 => ⟨.mmio, ⟨0x10001000, 0x10001200⟩, [⟨0x70, 4, true, true⟩, ⟨0x50, 4, false, true⟩], true⟩
+  | .x86_64 => ⟨.mmio, ⟨0x10000000, 0x10000200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true⟩
+  | .aarch64 => ⟨.mmio, ⟨0x0A000000, 0x0A000200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true⟩
+  | .riscv64 => ⟨.mmio, ⟨0x10001000, 0x10001200⟩, [⟨0x70, 4, true, true, false⟩, ⟨0x50, 4, false, true, false⟩, ⟨0x60, 4, true, false, true⟩], true⟩
 
 def GeraeteDaten.gut (z : ZielDaten) (d : GeraeteDaten) : Prop :=
   d.window.von < d.window.bis ∧
@@ -82,6 +83,8 @@ inductive GeraeteUebergang (d : GeraeteDaten) (z : ZielDaten) :
       GeraeteUebergang d z .ready (.lend loan) (.lending loan)
   | takeBack (loan) : GeraeteUebergang d z (.lending loan) (.takeBack loan) .ready
   | reset : GeraeteUebergang d z .ready .reset .reset
+  /-- A catalogue row with DMA enabled may reset a lending device, dropping bus-master activity. -/
+  | quiesce {loan} (enabled : d.dma = true) : GeraeteUebergang d z (.lending loan) .reset .reset
 
 /-- The transfer identifies its loan and a relative offset. Bytes resolve inside the lent extent. -/
 inductive DmaZugriff where

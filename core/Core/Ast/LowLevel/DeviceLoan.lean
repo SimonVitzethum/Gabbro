@@ -56,6 +56,9 @@ structure LoanState where
   machine : State
   mappings : Objekt → Option DmaMapping
   sessions : Objekt → Option LoanSession
+  /-- Pairs of a device and a region object whose loan was ended without
+      returning the region. The code holds no rights to such a region. -/
+  quantaene : List (Objekt × Nat) := []
 
 
 def Binding.Lent (binding : Binding k) (s : LoanState) (c : Kontext) (session : LoanSession) : Prop :=
@@ -167,7 +170,7 @@ def returnRegion (before : LoanState) (c : Kontext) (device : Objekt) (region : 
 
 inductive ReclaimResult where
   | returned (handle : Griff)
-  | stuck
+  | quarantined
 
 def takeBack (binding : Binding k) (c : Kontext) (session : LoanSession)
     (before : LoanState) : ReclaimResult → Option Ereignis → LoanState → Prop
@@ -179,10 +182,23 @@ def takeBack (binding : Binding k) (c : Kontext) (session : LoanSession)
     event = some (.geraet binding.object.endpoint (.takeBack session.region.loan)) ∧
     handle = after.machine.rechte.ausgeben session.region.handle.objekt ∧
     after = returnRegion before c binding.object session.region
-  | .stuck, event, after =>
+  | .quarantined, event, after =>
     binding.Lent before c session ∧ session.revocation ≠ .live ∧
     (session.revocation ≠ .synchronized ∨ session.pending ≠ []) ∧ event = none ∧
-    after = { before with mappings := Function.update before.mappings binding.object none }
+    after = { before with
+      mappings := Function.update before.mappings binding.object none
+      quantaene := (binding.object, session.region.handle.objekt) :: before.quantaene }
+
+/-- Full release of a device's quarantined regions. The catalogue row must permit the
+    quiesce transition (device reset, bus master off); every quarantined region of that
+    device is returned to its owner and its entry is removed from the ledger. -/
+def releaseQuarantine (binding : Binding k) (c : Kontext) (before after : LoanState) : Prop :=
+  ∃ (regions : List LoanRegion),
+    (∃ loan, GeraeteUebergang binding.row k.plattform.ziel (.lending loan) .reset .reset) ∧
+    before.quantaene.filter (fun entry => entry.1 = binding.object) =
+      regions.map (fun region => (binding.object, region.handle.objekt)) ∧
+    after = regions.foldl (fun state region => returnRegion state c binding.object region)
+      { before with quantaene := before.quantaene.filter (fun entry => entry.1 ≠ binding.object) }
 
 structure TakeBackSource where
   region : Identifier
@@ -202,7 +218,7 @@ def TakeBackSource.Parse (text : Text.RawText) (source : TakeBackSource) : Prop 
 
 def TakeBackSource.resume (source : TakeBackSource) : ReclaimResult → Option Identifier
   | .returned _handle => none
-  | .stuck => some source.handler
+  | .quarantined => some source.handler
 
 /-- Resolution supplies capabilities already in scope. It never converts a
     physical or device address into a lendable region. -/

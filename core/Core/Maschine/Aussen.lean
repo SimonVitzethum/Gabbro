@@ -86,7 +86,8 @@ open Gabbro.Core.Katalog
 variable {L Ort Wert Raum Lok Grund : Type}
 
 def Registerzugriff : AussenOperation → Prop
-  | .registerRead _offset | .registerWrite _offset _value | .waitRegister _offset _expected => True
+  | .registerRead _offset | .registerWrite _offset _value | .waitRegister _offset _expected
+  | .registerConsume _offset => True
   | .read | .write _bytes | .resolve _name | .firmware _service _bytes | .exchange _message => False
 
 /-- A device object has one owner in the authority state. Access requires its unloaned
