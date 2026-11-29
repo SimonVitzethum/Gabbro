@@ -20,7 +20,7 @@ structure NumericBoundaryRow where
 def Denotation.numericBoundaryReport : Denotation k scope → List NumericBoundaryRow
   | .fallibleRead destination binding offset range failure =>
     [⟨binding.object, offset, range, destination, failure⟩]
-  | .read .. | .write .. | .transition .. => []
+  | .read .. | .write .. | .transition .. | .consume .. => []
 
 /-- The report selects exactly the same device declaration as elaboration. -/
 def numericBoundaryReport (names : SourceScope k) (source : Source scope) :
@@ -47,7 +47,7 @@ theorem deviceBoundaryReport : DeviceBoundaryReportAussage := by
   refine ⟨by rw [numericBoundaryReport, elaborated] <;> rfl, ?_⟩
   intro row reported
   cases d with
-  | read | write | transition =>
+  | read | write | transition | consume =>
     change row ∈ ([] : List NumericBoundaryRow) at reported
     exact (List.not_mem_nil reported).elim
   | fallibleRead destination binding offset range failure =>
@@ -149,7 +149,7 @@ theorem deviceBoundaryReport_erfuellbar : DeviceBoundaryReportErfuellbarAussage 
   intro platform
   let binding := reportBinding platform
   let range : ReadRange := ⟨1, 1, Nat.le_refl _⟩
-  let row : Register := ⟨0x70, 4, true, true⟩
+  let row : Register := ⟨0x70, 4, true, true, false⟩
   let declaration : RegisterDeclaration platform.katalog :=
     ⟨binding, row, by cases platform <;> rfl, some range⟩
   let device := keywordName 'd' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
@@ -193,7 +193,7 @@ theorem deviceBoundaryReport_erfuellbar : DeviceBoundaryReportErfuellbarAussage 
       change before.buchung.aussengriff entryContext binding.handle .read
       rw [bok]
       exact ⟨rfl, rfl, List.mem_cons_self⟩
-    · change (binding.row.register row.offset).any Register.read = true
+    · change (binding.row.register row.offset).any (fun r => r.read && !r.consume) = true
       rw [declaration.described] <;> rfl
   have step : Rule binding access .ready none entryContext before issue after := .issue authority rfl
   have accepted := (reportReplies platform range).1
