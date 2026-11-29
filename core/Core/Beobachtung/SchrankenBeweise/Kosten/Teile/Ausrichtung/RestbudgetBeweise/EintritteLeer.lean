@@ -303,6 +303,15 @@ theorem stmt_ohneEintritte {result : Option (Ty .value)} {before after : Scope}
   | .emit channel value visible => ohneEintritte_einzel (.emit channel value.index)
   | .release channel value visible projection domain => by
     exact ohneEintritte_mitScope _ _ (ohneEintritte_releaseFragment channel value.index value.binding.secret projection)
+  | .narrowElse source _ _ lower upper _ failure => by
+    refine ohneEintritte_mitScope _ _ ?_
+    have fallback : OhneEintritte (narrowFailureCode failure) := by
+      cases failure with
+      | void _ => exact ohneEintritte_einzel _
+      | value _ payload _ =>
+        exact ohneEintritte_anhaengen (expr_ohneEintritte 0 payload) (ohneEintritte_einzel _)
+    exact ohneEintritte_anhaengen (ohneEintritte_anhaengen (ohneEintritte_leer_code _) fallback)
+      (ohneEintritte_einzel _)
 
 termination_by structural s
 

@@ -89,7 +89,7 @@ theorem schaetzeStmt_isSome_erhaelt {o₁ o₂ : Identifier → Nat → Option N
     cases success
   | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
     .tupleBind .. | .assignField .. | .letMutableValue .. | .letOption .. |
-    .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. => by
+    .retOption .. | .letRegion .. | .access .. | .emit .. | .release .. | .narrowElse .. => by
     intro success
     dsimp only [schaetzeStmt] at success ⊢
     exact success
