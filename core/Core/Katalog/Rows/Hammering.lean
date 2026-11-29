@@ -56,14 +56,14 @@ def HammerReachAussage (row : HammerRow) (a b : Frame) : Prop :=
 
 /-- Two frames of one bank have guard rows between them when their row indices differ by more than
     n. Frames in different banks are separated without a row gap. -/
-def RowsSeparatedAussage (m : DramMapping) (n : Nat) (a b : Frame) : Prop :=
+abbrev RowsSeparatedAussage (m : DramMapping) (n : Nat) (a b : Frame) : Prop :=
   (m.location a).bank = (m.location b).bank →
     (m.location a).row + n < (m.location b).row ∨
     (m.location b).row + n < (m.location a).row
 
 /-- The allocator's guard condition: every pair of frames of distinct domains among the listed
     domains is separated by at least n rows in its bank. Frames of one domain need no gap. -/
-def GuardRowsBetweenAussage (m : DramMapping) (alloc : Domain → List Frame)
+abbrev GuardRowsBetweenAussage (m : DramMapping) (alloc : Domain → List Frame)
     (domains : List Domain) (n : Nat) : Prop :=
   ∀ d ∈ domains, ∀ e ∈ domains, d = e ∨
     ∀ a ∈ alloc d, ∀ b ∈ alloc e, RowsSeparatedAussage m n a b
@@ -100,6 +100,9 @@ def exampleDomains : List Domain := [0, 1]
 /-- The concrete guard-row row: radius two, two guard rows. -/
 def exampleHammerRow : HammerRow := ⟨linearMapping, 2, some (.guardRows 2)⟩
 
+theorem exampleRadius : exampleHammerRow.radius ≤ 2 := by
+  simp only [exampleHammerRow, le_refl]
+
 theorem linearMapping_wellFormed : DramMappingWellFormedAussage linearMapping := by
   intro a b h
   exact congrArg DramLocation.row h
@@ -128,15 +131,15 @@ theorem memoryRowSound_guardRows (row : HammerRow) (n : Nat)
 
 theorem memoryRowSound_noDefence (row : HammerRow) (h : row.defence = none) :
     ¬ MemoryRowSoundAussage row := by
-  simp only [MemoryRowSoundAussage, h]
+  simp only [MemoryRowSoundAussage, h, not_false_eq_true]
 
 theorem memoryRowSound_satisfiable : ∃ row, MemoryRowSoundAussage row := by
   refine ⟨exampleHammerRow, ?_⟩
-  exact memoryRowSound_guardRows exampleHammerRow 2 rfl (by omega)
+  exact memoryRowSound_guardRows exampleHammerRow 2 rfl exampleRadius
 
 theorem memoryRowSound_nonTrivial : ∃ row, ¬ MemoryRowSoundAussage row := by
   refine ⟨⟨linearMapping, 2, none⟩, ?_⟩
-  simp only [MemoryRowSoundAussage]
+  simp only [MemoryRowSoundAussage, not_false_eq_true]
 
 /-- The decision agrees with the allocator condition. -/
 theorem guardRowsBetween_iff (m : DramMapping) (alloc : Domain → List Frame)
@@ -147,7 +150,8 @@ theorem guardRowsBetween_iff (m : DramMapping) (alloc : Domain → List Frame)
 theorem exampleGuard :
     GuardRowsBetweenAussage exampleHammerRow.mapping exampleAlloc exampleDomains 2 := by
   intro d hd e he
-  simp only [exampleDomains, List.mem_cons, List.mem_singleton] at hd he
+  simp only [exampleDomains, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+    reduceCtorEq, false_or, true_or] at hd he
   rcases hd with rfl | rfl
   · left
     rfl
@@ -158,7 +162,7 @@ theorem exampleGuard :
       subst a
       subst b
       simp only [RowsSeparatedAussage, exampleHammerRow, linearMapping, reduceCtorEq,
-        Nat.reduceAdd, Nat.reduceLT, true_implies, true_or]
+        Nat.reduceAdd, Nat.reduceLT, true_implies, true_or, false_or]
     · left
       rfl
   · rcases he with rfl | rfl
@@ -168,7 +172,7 @@ theorem exampleGuard :
       subst a
       subst b
       simp only [RowsSeparatedAussage, exampleHammerRow, linearMapping, reduceCtorEq,
-        Nat.reduceAdd, Nat.reduceLT, true_implies, false_or]
+        Nat.reduceAdd, Nat.reduceLT, true_implies, true_or, false_or]
     · left
       rfl
 
@@ -182,7 +186,7 @@ theorem noCrossDomainHammer (row : HammerRow) (alloc : Domain → List Frame)
   intro d hd e he hne a ha b hb hreach
   have hsep : RowsSeparatedAussage row.mapping n a b := by
     rcases hg d hd e he with hde | hsep
-    · exact (hde hne).elim
+    · exact (hne hde).elim
     · exact hsep a ha b hb
   simp only [HammerReachAussage] at hreach
   rcases hreach with ⟨hbank, hdist⟩
@@ -190,56 +194,55 @@ theorem noCrossDomainHammer (row : HammerRow) (alloc : Domain → List Frame)
   rcases hrow with hlt | hlt
   · have hle : (row.mapping.location a).row ≤ (row.mapping.location b).row := by omega
     rw [Nat.dist_eq_sub_of_le hle] at hdist
-    omega
+    have hlarge : n < (row.mapping.location b).row - (row.mapping.location a).row := by
+      exact (Nat.lt_sub_iff_add_lt').2 hlt
+    exact (not_lt_of_ge (le_trans hdist hr)) hlarge
   · have hle : (row.mapping.location b).row ≤ (row.mapping.location a).row := by omega
     rw [Nat.dist_comm, Nat.dist_eq_sub_of_le hle] at hdist
-    omega
+    have hlarge : n < (row.mapping.location a).row - (row.mapping.location b).row := by
+      exact (Nat.lt_sub_iff_add_lt').2 hlt
+    exact (not_lt_of_ge (le_trans hdist hr)) hlarge
 
 theorem noCrossDomainHammer_erfuellbar :
-    ∃ row alloc domains n, row.defence = some (.guardRows n) ∧ row.radius ≤ n ∧
+    ∃ row : HammerRow, ∃ alloc : Domain → List Frame, ∃ domains : List Domain, ∃ n : Nat,
+      row.defence = some (.guardRows n) ∧ row.radius ≤ n ∧
       GuardRowsBetweenAussage row.mapping alloc domains n := by
   refine ⟨exampleHammerRow, exampleAlloc, exampleDomains, 2, ?_, ?_, ?_⟩
   · rfl
-  · omega
+  · exact exampleRadius
   · exact exampleGuard
 
 theorem noCrossDomainHammer_satisfiable :
-    ∃ row alloc domains n,
+    ∃ row : HammerRow, ∃ alloc : Domain → List Frame, ∃ domains : List Domain, ∃ n : Nat,
       row.defence = some (.guardRows n) ∧ row.radius ≤ n ∧
       GuardRowsBetweenAussage row.mapping alloc domains n ∧
       (∃ d ∈ domains, ∃ e ∈ domains, d ≠ e ∧
         ∃ a ∈ alloc d, ∃ b ∈ alloc e, True) ∧
       NoCrossDomainHammerAussage row alloc domains := by
-  refine ⟨exampleHammerRow, exampleAlloc, exampleDomains, 2, rfl, by omega, exampleGuard, ?_, ?_⟩
-  · refine ⟨0, ?_, 1, ?_, by omega, 0, ?_, 5, ?_, True.intro⟩
-    · simp only [exampleDomains, List.mem_cons, List.mem_singleton]
-    · simp only [exampleDomains, List.mem_cons, List.mem_singleton]
-    · simp only [exampleAlloc, List.mem_singleton]
-    · simp only [exampleAlloc, List.mem_singleton]
-  · exact noCrossDomainHammer exampleHammerRow exampleAlloc exampleDomains 2 rfl (by omega)
+  refine ⟨exampleHammerRow, exampleAlloc, exampleDomains, 2, rfl, exampleRadius, exampleGuard,
+    ?_, ?_⟩
+  · refine ⟨0, by decide, 1, by decide, by decide, 0, by decide, 5, by decide, True.intro⟩
+  · exact noCrossDomainHammer exampleHammerRow exampleAlloc exampleDomains 2 rfl exampleRadius
       exampleGuard
 
 theorem noCrossDomainHammer_nonTrivial :
-    ∃ row alloc domains n, row.defence = some (.guardRows n) ∧ row.radius ≤ n ∧
+    ∃ row : HammerRow, ∃ alloc : Domain → List Frame, ∃ domains : List Domain, ∃ n : Nat,
+      row.defence = some (.guardRows n) ∧ row.radius ≤ n ∧
       ¬ GuardRowsBetweenAussage row.mapping alloc domains n ∧
       ∃ d ∈ domains, ∃ e ∈ domains, d ≠ e ∧
         ∃ a ∈ alloc d, ∃ b ∈ alloc e, HammerReachAussage row a b := by
-  refine ⟨exampleHammerRow, closeAlloc, exampleDomains, 2, rfl, by omega, ?_, ?_⟩
+  refine ⟨exampleHammerRow, closeAlloc, exampleDomains, 2, rfl, exampleRadius, ?_, ?_⟩
   · intro h
-    have hpair := h 0 (by simp only [exampleDomains, List.mem_cons, List.mem_singleton])
-      1 (by simp only [exampleDomains, List.mem_cons, List.mem_singleton])
+    have hpair := h 0 (by decide) 1 (by decide)
     rcases hpair with h01 | hsep
-    · omega
-    · have hs := hsep 0 (by simp only [closeAlloc, List.mem_singleton])
-        2 (by simp only [closeAlloc, List.mem_singleton])
-      simp only [RowsSeparatedAussage, exampleHammerRow, linearMapping, reduceCtorEq,
-        Nat.reduceAdd, Nat.reduceLT, true_implies, false_or] at hs
-  · refine ⟨0, ?_, 1, ?_, by omega, 0, ?_, 2, ?_, ?_⟩
-    · simp only [exampleDomains, List.mem_cons, List.mem_singleton]
-    · simp only [exampleDomains, List.mem_cons, List.mem_singleton]
-    · simp only [closeAlloc, List.mem_singleton]
-    · simp only [closeAlloc, List.mem_singleton]
-    · simp only [HammerReachAussage, exampleHammerRow, linearMapping, Nat.dist,
-        Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and]
+    · cases h01
+    · have hs := hsep 0 (by decide) 2 (by decide)
+      have hs' : False := by
+        simpa only [RowsSeparatedAussage, exampleHammerRow, linearMapping, reduceCtorEq,
+          Nat.reduceAdd, Nat.reduceLT, true_implies, false_or] using hs
+      exact hs'
+  · refine ⟨0, by decide, 1, by decide, by decide, 0, by decide, 2, by decide, ?_⟩
+    simp only [HammerReachAussage, exampleHammerRow, linearMapping, Nat.dist,
+      Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and]
 
 end Gabbro.Core.Katalog.Rows
