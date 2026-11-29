@@ -85,7 +85,7 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
       let allRows : KostenRestProfil :=
         (returnRow.zahle bodyCost).vor prolog ++ bodyRows ++ [returnRow]
       let attach : KostenRestZeile → Option KostenRestOrt :=
-        fun row => some (⟨some name, row⟩ : KostenRestOrt)
+        fun row => some (KostenRestOrt.mk (some name) row)
       have prologS : RufSupplyKosten (measurePrologue measure).code
           (((returnRow.zahle bodyCost).vor prolog).map attach)
           (bodyRows.map attach ++ ([attach returnRow] ++ suffix)) oracle :=
@@ -96,7 +96,7 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
       have bodyS : RufSupplyKosten (bracedBlock body).code (bodyRows.map attach)
           ([attach returnRow] ++ suffix) oracle := by
         have lifted := RufSupplyKosten.mapOwner (some name) plainBody
-        exact RufSupplyKosten.weakenSuffix (by simpa only [List.append_nil] using lifted)
+        exact RufSupplyKosten.weakenSuffix (by simpa only [attach, List.append_nil] using lifted)
       have retS : RufSupplyKosten [.rueckVoid] [attach returnRow] suffix oracle :=
         RufSupplyKosten.of_keinRuf rfl
           (keinRuf_einzel .rueckVoid (by intro art; simp only [kostenTaktart] at art; cases art))
@@ -110,9 +110,19 @@ theorem funktionRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
           attach, Option.map_some]
       simpa only [allEq, prolog, returnRow, List.append_assoc] using total
 
+/-- Async declarations are not priced by the synchronous call oracle. -/
+def KeineAsyncDekl : Decl before after → Prop
+  | .asyncFunction _ => False
+  | _ => True
+
+def KeineAsyncDeklUnit : UnitBody before after → Prop
+  | .done => True
+  | .step first rest => KeineAsyncDekl first ∧ KeineAsyncDeklUnit rest
+
 theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
     (continuation : KostenRestZeile) (tree : Decl before after)
     (suffix : List (Option KostenRestOrt)) {rows : List (Option KostenRestOrt)}
+    (clean : KeineAsyncDekl tree)
     (profile : declRestProfil inner pc continuation tree = some rows) :
     RufSupplyKosten (decl tree).code rows suffix (rufOracle (inner.getD [])) := by
   cases htree : tree
@@ -139,14 +149,14 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
           header, functionCode, List.append_assoc]
       rw [codeEq]
       simpa only [List.cons_append, List.nil_append] using (RufSupplyKosten.append headerS bodyS)
+  case asyncFunction a =>
+      cases clean
   all_goals
       apply RufSupplyKosten.of_keinRuf
-      · simp only [declRestProfil] at profile
+      · simp only [htree, declRestProfil] at profile
         cases profile
         simp only [List.length_map, KostenRestZeile.vor_laenge]
-      · simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-          asyncFunctionFragment, asyncPollBody, functionCode, measurePrologue, Fragment.leer,
-          List.nil_append, List.append_assoc, List.cons_append]
+      · simp only [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
         repeat' first
           | apply KeinRufbefehl.append
           | exact expr_keinRuf _ _
@@ -155,7 +165,8 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
 
 theorem unitBodyRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
     (dispatch : Nat) (tree : UnitBody before after)
-    (suffix : List (Option KostenRestOrt)) {rows : List (Option KostenRestOrt)}
+    (suffix : List (Option KostenRestOrt)) (clean : KeineAsyncDeklUnit tree)
+    {rows : List (Option KostenRestOrt)}
     (profile : unitBodyRestProfil inner pc dispatch tree = some rows) :
     RufSupplyKosten (unitBody tree).code rows suffix (rufOracle (inner.getD [])) := by
   induction tree generalizing pc rows with
@@ -168,13 +179,14 @@ theorem unitBodyRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : 
       obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-      have leftS := declRestProfil_rufSupplyKosten inner pc continuation first (right ++ suffix) hleft
-      have rightS := ih (pc + left.length) hright
+      have leftS := declRestProfil_rufSupplyKosten inner pc continuation first
+        (right ++ suffix) clean.1 hleft
+      have rightS := ih (pc + left.length) suffix clean.2 hright
       simpa only [unitBody, Fragment.anhaengen, List.append_assoc] using
         (RufSupplyKosten.append leftS rightS)
 
 theorem unitRestProfil_rufSupplyKosten {u : Ast.Unit} {depth : Nat}
-    {rows : List (Option KostenRestOrt)}
+    (clean : KeineAsyncDeklUnit u.2) {rows : List (Option KostenRestOrt)}
     (profile : unitRestProfil u depth = some rows) :
     ∃ table main inner declRows,
       kostenEbene u depth = some table ∧ table.lookup mainName = some main ∧
@@ -193,7 +205,7 @@ theorem unitRestProfil_rufSupplyKosten {u : Ast.Unit} {depth : Nat}
   refine ⟨table, main, inner, declRows, htable, hmain, blank, hdecls, rowsEq, ?_, ?_⟩
   · exact unitBodyRestProfil_rufSupplyKosten inner 0 (1 + main + 1) u.2
       [some (⟨none, ⟨1 + main + 1, []⟩⟩ : KostenRestOrt),
-        some (⟨none, ⟨1, []⟩⟩ : KostenRestOrt)] hdecls
+        some (⟨none, ⟨1, []⟩⟩ : KostenRestOrt)] clean hdecls
   · refine ⟨rfl, ?_⟩
     intro i b lookup art owner row here
     cases i with
