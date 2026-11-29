@@ -17,16 +17,16 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- The end of a declared kernel's measure prologue in the installed code. -/
 def MassPrologEnde (u : Ast.Unit) {kern : FunktionsKern}
-    (m : Measure kern.koerper.1) (end : Nat) : Prop :=
+    (m : Measure kern.koerper.1) (ende : Nat) : Prop :=
   ∃ pre post header, (programm u).code =
       (pre ++ [header]) ++ (measurePrologue (some m)).code ++ post ∧
-    end = ((pre ++ [header]) ++ (measurePrologue (some m)).code).length
+    ende = ((pre ++ [header]) ++ (measurePrologue (some m)).code).length
 
 /-- A counter is in the body of a declared kernel when it is at or past the
     end of that kernel's measure prologue. -/
 def MassImRumpf (u : Ast.Unit) {kern : FunktionsKern}
     (m : Measure kern.koerper.1) (pc : Nat) : Prop :=
-  ∃ end, MassPrologEnde u m end ∧ end ≤ pc
+  ∃ ende, MassPrologEnde u m ende ∧ ende ≤ pc
 
 /-- A counter is in the prologue of a declared kernel when it lies after the
     function address and before the end of that kernel's measure prologue. -/
@@ -39,7 +39,7 @@ def MassImProlog (u : Ast.Unit) {kern : FunktionsKern}
 /-- Every declared kernel with a measure has a prologue end. -/
 theorem MassPrologEnde.exists {u : Ast.Unit} {name : Identifier} {kern : FunktionsKern}
     {m : Measure kern.koerper.1} (found : findeKern u.2 name = some kern)
-    (declared : kern.mass = some m) : ∃ end, MassPrologEnde u m end := by
+    (declared : kern.mass = some m) : ∃ ende, MassPrologEnde u m ende := by
   obtain ⟨pre, post, header, layout⟩ := findeKern_measurePrologue (u := u) found declared
   exact ⟨((pre ++ [header]) ++ (measurePrologue (some m)).code).length, pre, post, header, layout, rfl⟩
 
