@@ -92,7 +92,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Beobachtung.KostenRestLaderAussage, 10396969540448963893),
   (`Gabbro.Core.Beobachtung.KostenRestNeustartAussage, 9810478579080426023),
   (`Gabbro.Core.Beobachtung.KostenRestFremdtaktAussage, 12739232196620461279),
-  (`Gabbro.Core.Beobachtung.rufZeilenPflicht, 0),
+  (`Gabbro.Core.Beobachtung.rufZeilenPflicht, 15378252344211934039),
   (`Gabbro.Core.Beobachtung.EndlicheKostenAkzeptanzAussage, 15624323561688890858),
   (`Gabbro.Core.Beobachtung.SchleifenEintrittAussage, 9202307014661994831),
   (`Gabbro.Core.Beobachtung.Unentscheidbar.Simulation.Uebersetzer.precRumpfRueckAussage, 13921436974715759409),
