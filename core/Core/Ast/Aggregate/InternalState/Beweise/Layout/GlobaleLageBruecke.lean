@@ -34,24 +34,31 @@ theorem zaehleVerlaengert_code_null {code : List Befehl}
   induction code with
   | nil => rfl
   | cons b rest ih =>
-      simp only [zaehleVerlaengert]
       have hb : verlaengertGlobale b = false := h 0 b rfl
       have hr : KeinVerlaengertCode rest := by
         intro i x lookup
-        exact h (i + 1) x (by simpa only using lookup)
-      rw [hb, if_false, ih hr]
+        exact h (i + 1) x (by simpa using lookup)
+      simp only [zaehleVerlaengert, hb, Bool.false_eq_true, if_false, ih hr, Nat.zero_add]
+
+private theorem keinVerlaengert_zwei (b1 b2 : Befehl)
+    (h1 : verlaengertGlobale b1 = false) (h2 : verlaengertGlobale b2 = false) :
+    KeinVerlaengertCode [b1, b2] := by
+  simpa only [List.cons_append, List.nil_append] using
+    KeinVerlaengertCode.append (KeinVerlaengertCode.single h1) (KeinVerlaengertCode.single h2)
 
 /-- One global extension per global declaration, none anywhere else. -/
 theorem decl_zaehleVerlaengert (d : Decl before after) :
     zaehleVerlaengert (decl d).code = globaleDeklZahl d := by
   cases d with
   | constant name ordinary written valid value static fits =>
-      simp only [decl, globaleDeklZahl, Fragment.anhaengen, Fragment.einzel]
+      change zaehleVerlaengert ((expr 0 value).code ++ [.bindeWert 0 written.type true]) = 1
       rw [zaehleVerlaengert_append,
         zaehleVerlaengert_code_null (ausdruck_keinVerlaengert 0 value)]
-      simp only [zaehleVerlaengert, verlaengertGlobale, if_true, Nat.zero_add]
+      simp only [zaehleVerlaengert, verlaengertGlobale, if_true]
   | function name ordinary parameters result valid measure body distinct returns effects =>
-      simp only [decl, globaleDeklZahl, Fragment.anhaengen, Fragment.einzel]
+      change zaehleVerlaengert ([functionInstruction before name parameters result measure.isSome
+        (functionCode result measure body) (declaredEffects effects)] ++
+        (functionCode result measure body).code) = 0
       rw [zaehleVerlaengert_append,
         zaehleVerlaengert_code_null (keinVerlaengert_vonListe (by
           intro b mem
@@ -59,50 +66,51 @@ theorem decl_zaehleVerlaengert (d : Decl before after) :
           subst b
           rfl)),
         zaehleVerlaengert_code_null (functionCode_keinVerlaengert measure body)]
-      simp only [Nat.zero_add]
+      rfl
   | record exported name fields valid distinct =>
-      simp only [decl, globaleDeklZahl, Fragment.einzel, zaehleVerlaengert,
-        verlaengertGlobale, if_true]
+      change zaehleVerlaengert [.definiereRecord name.val (recordLabels fields)
+        (recordTypes fields)] = 1
+      simp only [zaehleVerlaengert, verlaengertGlobale, if_true]
   | tagged exported name first tail valid distinct =>
-      simp only [decl, globaleDeklZahl, Fragment.einzel, zaehleVerlaengert,
-        verlaengertGlobale, if_true]
+      change zaehleVerlaengert [.definiereVariante name.val (variantLabels (first :: tail))
+        (variantPayloads (first :: tail))] = 1
+      simp only [zaehleVerlaengert, verlaengertGlobale, if_true]
   | table item =>
-      simp only [decl, globaleDeklZahl, Fragment.einzel, tableInstruction,
-        zaehleVerlaengert, verlaengertGlobale, if_true]
+      change zaehleVerlaengert [tableInstruction item] = 1
+      simp only [tableInstruction, zaehleVerlaengert, verlaengertGlobale, if_true]
   | effectGroup item =>
-      simp only [decl, globaleDeklZahl, Fragment.einzel, zaehleVerlaengert,
-        verlaengertGlobale, if_true]
+      change zaehleVerlaengert [.definiereEffektgruppe item.resolved] = 1
+      simp only [zaehleVerlaengert, verlaengertGlobale, if_true]
   | environment name abi row secret =>
-      simp only [decl, globaleDeklZahl, Fragment.einzel, zaehleVerlaengert,
-        verlaengertGlobale, if_false]
+      change zaehleVerlaengert [.waehleUmgebung name abi row] = 0
+      simp only [zaehleVerlaengert, verlaengertGlobale, if_false]
   | asyncFunction a =>
+      let params := a.1.parameters.map fun p => (Parameter.written p).type
       let body := functionCode a.1.result none a.1.body
-      let poll := asyncPollBody a.1.name (a.1.parameters.map fun p => (Parameter.written p).type) body
-      let head := asyncFunctionHeader a.1.name (a.1.parameters.map fun p => (Parameter.written p).type)
-        (writtenResult a.1.result) a.1.before.length (declaredEffects a.1.effects) poll
+      let poll := asyncPollBody a.1.name params body
+      let head := asyncFunctionHeader a.1.name params (writtenResult a.1.result)
+        before.length (declaredEffects a.1.effects) poll
       have hhead : KeinVerlaengertCode [head] := keinVerlaengert_vonListe (by
         intro b mem
         simp only [List.mem_singleton] at mem
         subst b
         rfl)
-      have hprefix : KeinVerlaengertCode ([.lesen 0 0, .blockEnde 1] ++
-          asyncPollPrologue a.1.name (a.1.parameters.map fun p => (Parameter.written p).type) 0) :=
-        keinVerlaengert_vonListe (by
-          intro b mem
-          simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem
-          rcases mem with rfl | rfl | h
-          · rfl
-          · rfl
-          · exact asyncPollPrologue_keinVerlaengert _ _ _ b h)
-      have hbody : KeinVerlaengertCode body.code := functionCode_keinVerlaengert none a.1.body
+      have hfirst : KeinVerlaengertCode [.lesen 0 0, .blockEnde 1] :=
+        keinVerlaengert_zwei _ _ rfl rfl
+      have hprologue : KeinVerlaengertCode (asyncPollPrologue a.1.name params 0) :=
+        asyncPollPrologue_keinVerlaengert _ _ _
+      have hbody : KeinVerlaengertCode body.code :=
+        functionCode_keinVerlaengert none a.1.body
+      have hpoll : KeinVerlaengertCode poll.code := by
+        dsimp only [poll, asyncPollBody]
+        change KeinVerlaengertCode (([.lesen 0 0, .blockEnde 1] ++
+          asyncPollPrologue a.1.name params 0) ++ body.code)
+        exact KeinVerlaengertCode.append
+          (KeinVerlaengertCode.append hfirst hprologue) hbody
       change zaehleVerlaengert ([head] ++ poll.code) = 0
-      rw [zaehleVerlaengert_append, zaehleVerlaengert_code_null hhead]
-      change zaehleVerlaengert (([.lesen 0 0, .blockEnde 1] ++
-        asyncPollPrologue a.1.name (a.1.parameters.map fun p => (Parameter.written p).type) 0) ++
-        body.code) = 0
-      rw [zaehleVerlaengert_append, zaehleVerlaengert_code_null hprefix,
-        zaehleVerlaengert_code_null hbody]
-      simp only [Nat.zero_add]
+      rw [zaehleVerlaengert_append, zaehleVerlaengert_code_null hhead,
+        zaehleVerlaengert_code_null hpoll]
+      rfl
 
 /-- Extension count of a whole unit equals its declaration counter. -/
 theorem unitBody_zaehleVerlaengert (body : UnitBody before after) :
@@ -130,7 +138,7 @@ theorem unitBody_anhaengen_zaehler (pre : UnitBody before middle) (rest : UnitBo
     zaehleGlobaleDekl (unitBodyAnhaengen pre rest) =
       zaehleGlobaleDekl pre + zaehleGlobaleDekl rest := by
   induction pre with
-  | done => rfl
+  | done => simp only [unitBodyAnhaengen, zaehleGlobaleDekl, Nat.zero_add]
   | step first pre ih =>
       simp only [unitBodyAnhaengen, zaehleGlobaleDekl, ih, Nat.add_assoc]
 
@@ -151,15 +159,8 @@ theorem functionKopf_globale {before : Scope} (name : Identifier)
     (parameters : List (Parameter before)) (result : Option WrittenType)
     (measure : Option (Measure (functionScope before parameters))) (effects)
     (body : BracedBlock (writtenResult result) (functionScope before parameters)) :
-    (functionInstruction before name parameters result measure.isSome
-      (functionCode result measure body) (declaredEffects effects)).globaleZahl =
-        some before.length := rfl
-
-theorem asyncKopf_globale {before : Scope} (a : Surface.AsyncFunctionArgs before) :
-    (asyncFunctionHeader a.name (a.parameters.map fun p => (Parameter.written p).type)
-      (writtenResult a.result) before.length (declaredEffects a.effects)
-      (asyncPollBody a.name (a.parameters.map fun p => (Parameter.written p).type)
-        (functionCode a.result none a.body))).globaleZahl = some before.length := rfl
+    Befehl.globaleZahl (functionInstruction before name parameters result measure.isSome
+      (functionCode result measure body) (declaredEffects effects)) = some before.length := rfl
 
 /-- The header's globals operand is the declaration counter of the preceding unit
      prefix, starting from the empty scope. -/
@@ -168,8 +169,8 @@ theorem funktionKopf_globale_zaehler {before : Scope} (name : Identifier)
     (measure : Option (Measure (functionScope before parameters))) (effects)
     (body : BracedBlock (writtenResult result) (functionScope before parameters))
     (prefix : UnitBody [] before) :
-    (functionInstruction before name parameters result measure.isSome
-      (functionCode result measure body) (declaredEffects effects)).globaleZahl =
+    Befehl.globaleZahl (functionInstruction before name parameters result measure.isSome
+      (functionCode result measure body) (declaredEffects effects)) =
         some (zaehleGlobaleDekl prefix) := by
   rw [functionKopf_globale]
   have h := zaehleGlobaleDekl_eq prefix
