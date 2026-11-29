@@ -75,7 +75,7 @@ private theorem auswerten_maskiert_gleich (β : Beschriftung) (f : Befehl) (r : 
     f.auswerten (r.maskiereFortsetzungen β) live =
       (f.auswerten r live).maskiereFortsetzungen β := by
   cases f <;> simp only [ohneFortsetzungen] at hf <;> try contradiction
-  all_goals (simp only [Befehl.auswerten, Rahmen.maskiereFortsetzungen] <;> rfl)
+  all_goals ext <;> rfl
 
 private theorem transfer_allgemein (β : Beschriftung) (f : Befehl) (r : Rahmen)
     (live : Nat → Bool) (hf : ohneFortsetzungen f) :
