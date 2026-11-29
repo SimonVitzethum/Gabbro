@@ -65,7 +65,7 @@ def elaborateExec (scope : ExecScope) : ExecTree form → Option ExecInstruction
   | .attest nonce dest failure => do
       let n ← scope.slotWert nonce
       let d ← scope.slotWert dest
-      let handler ← scope.attestHandler failure
+      let handler ← scope.slotWert failure
       pure (.attest n d handler)
   | .suspendSystem _ _ _ => none
   | .suspendCore _ => none
