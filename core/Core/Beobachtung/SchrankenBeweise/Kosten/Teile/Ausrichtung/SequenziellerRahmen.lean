@@ -91,9 +91,10 @@ theorem KostenEigentakt.sequenziellerRahmen
       simpa only [Schrittform.mitStapelgrenze, cap, Befehl.form, out, r] using transfer
     | some limit =>
       simp only [Schrittform.mitStapelgrenze, cap, Befehl.form, Rahmen.begrenzeStapel]
-      split
-      · exact transfer
-      · exact .inl fun running => by cases running.1
+      by_cases h : (b.uebertrag (s.lokal c) s.regionLive value).fortsetzungen.length ≤ limit
+      · simpa only [h, if_true] using transfer
+      · simp only [h, if_false]
+        exact .inl fun running => by cases running.1
   · refine ⟨active, ?_⟩
     rw [refused, Function.update_self]
     exact .inl fun running => by cases running.1
