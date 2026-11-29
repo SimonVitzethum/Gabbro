@@ -57,8 +57,8 @@ theorem dmaFaultRun : DmaFaultRunAussage := by
   · intro cut before after core vector id fault spur handler receipt vacant atCut
     obtain ⟨op, frame, head, evaluate, _, successor⟩ := memKontextSchrittGenau atCut.2.2.2
     have notEntry : handler ≠ entryContext := fun impossible => nomatch impossible
-    have actual : memHandlerHead code before handler = some op := by
-      change memHead k.plattform.ziel code before handler = some op at head
+    have actual : memHandlerHead code before handler true = some op := by
+      change memHead k.plattform.ziel code before handler true = some op at head
       cases live : before.status handler with
       | ruht | beendet =>
         rw [memHead, live] at head
@@ -70,8 +70,8 @@ theorem dmaFaultRun : DmaFaultRunAussage := by
         · cases Option.some.inj selected
           exact found
         · cases selected
-    change memHandlerHead code before (.handler core vector (Nat.pair id.1 id.2)) = some op at actual
-    simp only [memHandlerHead, Nat.unpair_pair, receipt, Option.bind_eq_bind,
+    change memHandlerHead code before (.handler core vector (Nat.pair id.1 id.2)) true = some op at actual
+    simp only [memHandlerHead, Nat.unpair_pair, receipt, ↓reduceIte, Option.bind_eq_bind,
       Option.bind_eq_some_iff, ← show handler = .handler core vector (Nat.pair id.1 id.2) from rfl,
       vacant, Option.map_eq_some_iff] at actual
     obtain ⟨bus, _, guarded⟩ := actual

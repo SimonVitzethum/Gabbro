@@ -208,8 +208,9 @@ def memShootdownHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
     some (.shootdownAck entryContext core id token)
   else none
 
-def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
+def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) (iommu : Bool := false) :
     Option MemInstruction := do
+  if !iommu then return ← memShootdownHead code s c
   let .handler core vector instanceId := c | none
   let id := Nat.unpair instanceId
   if let some fault := memDeliveredIoFault s id then
@@ -224,7 +225,7 @@ def memHandlerHead (code : List MemInstruction) (s : MemState) (c : Kontext) :
       | none => some (.finishDmaFault core vector id)
   else memShootdownHead code s c
 
-def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) :
+def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c : Kontext) (iommu : Bool := false) :
     Option MemInstruction :=
   match s.status c with
   | .laeuft => do
@@ -233,7 +234,7 @@ def memHead (target : ZielDaten) (code : List MemInstruction) (s : MemState) (c 
         let op ← code[(s.lokal c).pc]?
         op.dispatch (s.lokal c)
       else
-        memHandlerHead code s c
+        memHandlerHead code s c iommu
     if (op.evaluate target s c).isSome then some op else none
   | .ruht | .beendet _ => none
 
@@ -362,8 +363,8 @@ def memProgram (k : Katalog) (code : List MemInstruction)
   { katalog := k
     bild := image
     einrichtung := memSetup
-    system := ⟨MemInstruction.rule target, memHead target code,
-      fun s c => memHead target code s c = none, fun _ _ _ => False, iommu.isSome⟩
+    system := ⟨MemInstruction.rule target, fun s c => memHead target code s c iommu.isSome,
+      fun s c => memHead target code s c iommu.isSome = none, fun _ _ _ => False, iommu.isSome⟩
     startdaten := fun start =>
       memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount) ioLoad
     startmedium := medium

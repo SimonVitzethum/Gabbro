@@ -102,7 +102,7 @@ theorem memHandlerHead_ack {code : List MemInstruction} {s : MemState} {c owner 
       send.shootdown = some ((s.lokal owner).pc, token) ∧ (s.kerne core).laeuft = some c := by
   cases c <;> try cases head
   case handler k vector instanceId =>
-    simp only [memHandlerHead, Option.bind_eq_bind] at head
+    simp only [memHandlerHead, memShootdownHead, ↓reduceIte, Option.bind_eq_bind] at head
     obtain ⟨source, _, head⟩ := Option.bind_eq_some_iff.mp head
     cases source <;> try cases head
     case flushSpace name =>
@@ -120,7 +120,7 @@ theorem memHandlerHead_site {code : List MemInstruction} {s : MemState} {c : Kon
       op = .shootdownAck entryContext core id token := by
   cases c <;> try cases head
   case handler k vector instanceId =>
-    simp only [memHandlerHead, Option.bind_eq_bind] at head
+    simp only [memHandlerHead, memShootdownHead, ↓reduceIte, Option.bind_eq_bind] at head
     obtain ⟨source, site, head⟩ := Option.bind_eq_some_iff.mp head
     cases source <;> try cases head
     case flushSpace name =>

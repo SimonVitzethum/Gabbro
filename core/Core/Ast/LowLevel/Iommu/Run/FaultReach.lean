@@ -154,7 +154,7 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
   have argument : memDeliveredIoFault s4 receipt = some fault := rfl
   have step4 : ImplSchritt memSetup E.system k schedule 4 s4 handlerTrace s5 := by
     have selected : E.system.kopf s4 handler = some activate := by
-      change memHead k.plattform.ziel code s4 handler = some activate
+      change memHead k.plattform.ziel code s4 handler true = some activate
       simp only [memHead, show s4.status handler = .laeuft from rfl,
         show handler ≠ entryContext from fun h => nomatch h, if_false, memHandlerHead,
         handler, Nat.unpair_pair, argument] <;> rfl
@@ -164,7 +164,7 @@ theorem dmaFaultRun_erfuellbar : DmaFaultRunJointAussage := by
   let s6 := finish.successor (s5.lokal handler) 5 handler s5
   have step5 : ImplSchritt memSetup E.system k schedule 5 s5 handlerTrace s6 := by
     have selected : E.system.kopf s5 handler = some finish := by
-      change memHead k.plattform.ziel code s5 handler = some finish
+      change memHead k.plattform.ziel code s5 handler true = some finish
       simp only [memHead, show s5.status handler = .laeuft from rfl,
         show handler ≠ entryContext from fun h => nomatch h, if_false, memHandlerHead,
         handler, Nat.unpair_pair, show memDeliveredIoFault s5 receipt = some fault from argument] <;> rfl
