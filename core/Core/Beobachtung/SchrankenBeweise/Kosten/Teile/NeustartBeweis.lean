@@ -65,12 +65,8 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
           (fun rows => some ((name', kern'.prologKosten + b + befehlKosten .rueckVoid) :: rows)) =
             some derived at layer
         cases hrest : rest.mapM f with
-        | none =>
-          dsimp at layer
-          cases layer
-        | some _ =>
-          dsimp at layer
-          exact ih memRest hrest
+        | none => cases layer
+        | some _ => exact ih memRest hrest
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
