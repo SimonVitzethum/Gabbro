@@ -139,7 +139,7 @@ private theorem devWitnessElabIn (k : Katalog) :
   exact devWitnessElab
 
 private theorem devHeldSpace (k : Katalog) :
-    heldDeviceSpace k.plattform.ziel (memUnit k devWitnessOp).startdaten
+    heldDeviceSpace k.plattform.ziel
       (I.startzustand (memUnit k devWitnessOp) (devWitnessStart k)).2 entryContext 1 =
       some ⟨⟨4096, 8192⟩, []⟩ := by
   rfl
@@ -269,7 +269,7 @@ theorem deviceAtElseErfuellbar : DeviceAtElseAussage := by
 
 def DeviceSpaceDisjointErfuellbarAussage : Prop :=
   ∃ (target : ZielDaten) (s : MemState) (c : Kontext) slot region,
-    heldDeviceSpace target s c slot = some region ∧ DeviceSpaceClean target s c
+    heldDeviceSpace target s c slot = some region ∧ DeviceSpaceClean image.bytes target s c
 
 theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := by
   let k : Katalog := Plattform.x86_64.katalog
@@ -279,25 +279,17 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
   · rfl
   · intro slot region held
-    have hslot : slot = 1 := by
-      simp only [heldDeviceSpace, heldDeviceSpaceIndex] at held
-      split at held
-      · rename_i hnone
-        cases hnone
-      · rename_i idx
-        split at held
-        · rename_i hnone
-          cases hnone
-        · rename_i reg
-          split at held
-          · rename_i hfalse
-            cases hfalse
-          · exact Option.some.inj (Option.some.inj held).1
-    subst slot
-    have hspace : region = space := by
-      simpa only [heldDeviceSpace, heldDeviceSpaceIndex, List.idxOf?_cons, beq_self_eq_true,
-        if_true, List.idxOf?_nil, List.getElem?_cons_zero, Option.map_some] using held
-    subst region
+    by_cases hslot : slot = 1
+    · subst slot
+      have hspace : region = space := by
+        simpa only [heldDeviceSpace, heldDeviceSpaceIndex, List.idxOf?_cons, beq_self_eq_true,
+          if_true, List.getElem?_cons_zero, Option.map_some] using held
+      subst region
+    · have noheld : heldDeviceSpace k.plattform.ziel s entryContext slot = none := by
+        simp only [heldDeviceSpace, heldDeviceSpaceIndex, List.idxOf?_cons,
+          beq_eq_false_iff_ne.mpr hslot, if_false, List.idxOf?_nil]
+      rw [nohold] at held
+      cases held
     constructor
     · intro other r hr otherSlot
       have hram : r.extent = devWitnessExtent := by

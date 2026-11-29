@@ -51,21 +51,23 @@ theorem evaluateDeviceAt_frame {target : ZielDaten} {s : MemState} {c : Kontext}
     `device`, disjoint from every held RAM region and from the image. It is a premise, never a clause
     the checker proves about an arbitrary state; a satisfiable instance establishes that the premises
     hold together. -/
-def DeviceSpaceClean (target : ZielDaten) (s : MemState) (c : Kontext) : Prop :=
+def DeviceSpaceClean (imageBytes : Nat → Option UInt8) (target : ZielDaten) (s : MemState)
+    (c : Kontext) : Prop :=
   ∀ slot region, heldDeviceSpace target s c slot = some region →
     (∀ other r, heldMemRegion target s c other = some r →
        other ∉ (s.lokal c).deviceSlots → region.extent.getrennt r.extent) ∧
-    (∀ a byte, image.bytes a = some byte → ¬ region.extent.drin a)
+    (∀ a byte, imageBytes a = some byte → ¬ region.extent.drin a)
 
 def DeviceSpaceDisjointAussage : Prop :=
-  ∀ (target : ZielDaten) (s : MemState) (c : Kontext) slot region,
-    DeviceSpaceClean target s c → heldDeviceSpace target s c slot = some region →
+  ∀ (imageBytes : Nat → Option UInt8) (target : ZielDaten) (s : MemState) (c : Kontext)
+    slot region,
+    DeviceSpaceClean imageBytes target s c → heldDeviceSpace target s c slot = some region →
       (∀ other r, heldMemRegion target s c other = some r →
          other ∉ (s.lokal c).deviceSlots → region.extent.getrennt r.extent) ∧
-      (∀ a byte, image.bytes a = some byte → ¬ region.extent.drin a)
+      (∀ a byte, imageBytes a = some byte → ¬ region.extent.drin a)
 
 theorem deviceSpace_disjoint_ram : DeviceSpaceDisjointAussage := by
-  intro target s c slot region clean held
+  intro imageBytes target s c slot region clean held
   exact clean slot region held
 
 end Gabbro.Core.Ast.LowLevel
