@@ -108,18 +108,17 @@ theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
         cases hslot
       | cons firstRow leftRest =>
         obtain ⟨place, hslot, hname⟩ := declRestProfil_ersterSlot inner 0 cont first (firstRow :: leftRest) hleft
-        have hrightProfile : (unitBodyRestProfil inner (0 + left.length) (1 + main + 1) rest).bind
-            (fun right => some (left ++ right)) = some declRows := by
+        have hrightProfile : (unitBodyRestProfil inner (0 + (firstRow :: leftRest).length)
+            (1 + main + 1) rest).bind
+            (fun right => some ((firstRow :: leftRest) ++ right)) = some declRows := by
           simpa only [hleft, Option.bind_eq_bind, Option.bind_some] using hdeclProfile
-        cases hright : unitBodyRestProfil inner (0 + left.length) (1 + main + 1) rest with
+        cases hright : unitBodyRestProfil inner (0 + (firstRow :: leftRest).length) (1 + main + 1) rest with
         | none => simp only [hright, Option.bind_eq_bind, Option.bind_none] at hrightProfile; cases hrightProfile
         | some rightRows =>
           simp only [hright, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at hrightProfile
           cases hrightProfile
-          have hleftPos : 0 < left.length := by
-            cases left with
-            | nil => simp only [List.getElem?_nil] at hslot; cases hslot
-            | cons _ _ => simp only [List.length_cons, Nat.succ_pos]
+          have hleftPos : 0 < (firstRow :: leftRest).length := by
+            simp only [List.length_cons, Nat.succ_pos]
           refine ⟨place, ?_, hname⟩
           rw [← List.append_assoc, List.getElem?_append_left hleftPos]
           exact hslot
