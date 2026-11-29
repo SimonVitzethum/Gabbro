@@ -35,16 +35,16 @@ structure CellState where
   handles : List Identifier
 
 def cellHandleValid (s : CellState) (name : Identifier) : Bool :=
-  decide (name ∈ s.handles)
+  s.handles.any (fun handle => handle.val == name.val)
 
 def cellValue (s : CellState) (name : Identifier) : Option CellValue :=
   if cellHandleValid s name then
-    (s.values.find? (fun entry => decide (entry.1 = name))).map Prod.snd
+    (s.values.find? (fun entry => entry.1.val == name.val)).map Prod.snd
   else none
 
 def cellBytes (s : CellState) (name : Identifier) : Option (List Rat) :=
   if cellHandleValid s name then
-    (s.bytes.find? (fun entry => decide (entry.1 = name))).map Prod.snd
+    (s.bytes.find? (fun entry => entry.1.val == name.val)).map Prod.snd
   else none
 
 /-- Total element access: an out-of-range row or column reads a declared zero. -/
