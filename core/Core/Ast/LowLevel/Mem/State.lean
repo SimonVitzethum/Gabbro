@@ -4,6 +4,7 @@ public import Core.Ast.LowLevel.Mem.Syntax
 public import Core.Ast.LowLevel.Mem.DeviceWindow
 public import Core.Maschine.Start
 public import Core.Katalog.Iommu
+public import Core.Katalog.VirtNested
 
 @[expose] public section
 
@@ -96,6 +97,11 @@ def MemScope.ioGroup (scope : MemScope) (name : Identifier) : Option Nat :=
 def MemScope.ioSpace (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.ioSpaceNames.map Subtype.val)
 
+/-- Copy progress belongs to the initiating frame until the checked success or fault edge. -/
+inductive GuestCopyProgress where
+  | reading (snapshotRev : List UInt8)
+  | writing (offset : Nat) (snapshot : List UInt8)
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -115,6 +121,10 @@ inductive MemResult where
   | ioAttached (group domain : Nat)
   | ioFaultDeclared (entry : Nat)
   | ioFault (info : IommuFaultInfo)
+  | virtualInterruptQueued (vm vcpu : Nat) (vector : UInt32)
+  | vmCopyRunning (site : Nat) (progress : GuestCopyProgress)
+  | vmCopied
+  | vmCopyFault
 
 structure VirtVcpu where
   id : Nat
@@ -124,12 +134,27 @@ structure VirtVcpu where
   width : Nat
   privilege : Stufe := .system
   registers : List (String × Nat)
+  pendingInterrupts : List UInt32 := []
+
+/-- The child register file and translation view belong to one guest hypervisor. -/
+structure NestedGuestCpu where
+  cpu : VirtVcpu
+  table : NestedGuestTable
+
+inductive NestedGuestExit where
+  | operation (reason : VirtExit)
+  | memory (address : Nat) (right : Speicherdienst) (fault : MmuFehler)
+
+inductive NestedGuestControl where
+  | hypervisor (child : Option NestedGuestCpu) (lastExit : Option NestedGuestExit)
+  | guest (child : NestedGuestCpu)
 
 /-- Resolve the slot again at entry to obtain the current table view. -/
 structure MemVm where
   space : Nat
   config : VirtConfig
   vcpus : List VirtVcpu := []
+  nested : List (Nat × NestedGuestControl) := []
 
 /-- The virtualization observation supplied to the machine by the selected hardware row. -/
 structure MemVirtHost where

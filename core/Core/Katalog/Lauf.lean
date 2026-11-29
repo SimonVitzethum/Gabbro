@@ -65,7 +65,7 @@ structure Hardware (k : Katalog) (h : Umgebung) : Prop where
 def VirtUnitAussage (k : Katalog) (h : Umgebung) (u : VirtUnit) : Prop :=
   ∀ entry request result, u.step entry request result ↔
     k.enthaelt .virtUnit ∧ entry.core < h.kernzahl ∧ u.supports entry.core entry.config = true ∧
-      result = entry.perform h.ziel request
+      entry.permits h.ziel request result
 
 /-- External delivery identifies a hardware raise. Software delivery requests an entry
     produced by a machine send, whose presence is checked at the machine boundary. -/
