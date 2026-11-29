@@ -9,10 +9,10 @@ namespace Gabbro.Core.Beobachtung
 open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
-/-- At a loop-test exit with no pass left, the row supply demanded by
-    `schleifenTestZeilenPflicht` is impossible. The pre-state row carries the
+/-- At a loop-test exit with no pass left, the original row obligation
+    with a positive exit counter is impossible. The pre-state row carries the
     pass entry `(pc, cycle)`, the post-state row carries only the outer tail,
-    and the real budget drops by `cleanup` ticks. The Pflicht nevertheless asks
+    and the real budget drops by `cleanup` ticks. The original obligation asks
     for a pre-counter `n + 1 >= 1` and an `exitRow` that charges the *same*
     `saved` part; its two budget equations then force the drop to be at least
     `cleanup + cycle`, which is at least `cleanup + 2`. -/
