@@ -234,7 +234,8 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     ⟨1 + 1 + tail.fest, (pc + init, bodyCost + 1 + 0 + 1) :: tail.paesse⟩
   have layoutEq : layout.1 = setup.vor init ++ [atTest] := by
     simp only [layout, schleifenRestZeilen, setup, atTest, KostenRestZeile.vor,
-      List.range_zero, List.map_nil, List.nil_append, List.append_nil, List.append_assoc]
+      List.range_zero, List.map_nil, List.nil_append, List.append_nil, List.append_assoc,
+      Nat.zero_add]
   have backEq : layout.2 = atTest.zahle (1 + 0) := by rfl
   have costEq : cost = init + 2 + trips * (bodyCost + 2) := by
     simp only [schaetzeStmt, fragmentKosten_laenge, Wirkungsklasse.kostenZeile_kosten,
@@ -252,7 +253,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
         [forInstruction (bracedBlock body) overflow]) ++ (bracedBlock body).code) ++
         [.forNaechster jump index, .blockEnde 1] := by
     simp only [stmt, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-      jump, index, List.append_assoc]
+      jump, index, List.append_assoc, List.singleton_append]
   have s1Band : SeqBand
       ((expr 0 lo).code ++ (expr 1 hi).code ++
         [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
@@ -317,12 +318,11 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
       ((liftSeq_nichtLeer_iff_laeng _).2 (by simp only [List.length_singleton]; omega))
       v4a v4b (by
         intro b last
-        have hlast := liftSeq_last_append_singleton [.forNaechster jump index] (.blockEnde 1)
-        rw [hlast] at last
-        have bEq : b = .forNaechster jump index := Option.some.inj last.symm
+        have bEq : b = .forNaechster jump index := Option.some.inj (by
+          simpa only [List.length_singleton, Nat.sub_self, List.getElem?_cons_zero] using last.symm)
         subst b
         exact liftSeq_nichtSeq_forNaechster jump index)
-    simpa only [List.map_cons, List.map_nil] using combined
+    simpa only [List.map_cons, List.map_nil, List.singleton_append] using combined
   have s12 : SeqBand
       (((expr 0 lo).code ++ (expr 1 hi).code ++
         [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
@@ -346,13 +346,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
           (Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
             (BracedBlock.rangeUses name body).1
             ((BracedBlock.rangeUses name body).2 && overflow.isNone))
-        have hlen : ((expr 0 lo).code ++ (expr 1 hi).code ++
-            [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
-              (BracedBlock.rangeUses name body).1
-              ((BracedBlock.rangeUses name body).2 && overflow.isNone)]).length =
-            ((expr 0 lo).code ++ (expr 1 hi).code).length + 1 := by
-          simp only [List.length_append, List.length_singleton]
-        rw [hlen, hlast] at last
+        rw [hlast] at last
         have bEq : b = Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
           (BracedBlock.rangeUses name body).1
           ((BracedBlock.rangeUses name body).2 && overflow.isNone) := Option.some.inj last.symm
@@ -387,17 +381,7 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
               (BracedBlock.rangeUses name body).1
               ((BracedBlock.rangeUses name body).2 && overflow.isNone)])
           (forInstruction (bracedBlock body) overflow)
-        have hlen : ((((expr 0 lo).code ++ (expr 1 hi).code) ++
-            [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
-              (BracedBlock.rangeUses name body).1
-              ((BracedBlock.rangeUses name body).2 && overflow.isNone)]) ++
-            [forInstruction (bracedBlock body) overflow]).length =
-            ((expr 0 lo).code ++ (expr 1 hi).code ++
-              [Befehl.forAnfang 0 1 index ((bracedBlock body).code.length + 4)
-                (BracedBlock.rangeUses name body).1
-                ((BracedBlock.rangeUses name body).2 && overflow.isNone)]).length + 1 := by
-          simp only [List.length_append, List.length_singleton]
-        rw [hlen, hlast] at last
+        rw [hlast] at last
         have bEq : b = forInstruction (bracedBlock body) overflow := Option.some.inj last.symm
         subst b
         exact liftSeq_nichtSeq_for (bracedBlock body) overflow)
@@ -424,8 +408,9 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
         simp only [List.length_append, List.length_singleton]; omega)) s123 s4Band
     simpa only [List.map_append, List.append_assoc, List.map_cons, List.map_nil] using combined
   have topEq : setup.zahle init = tail.zahle cost := by
-    simp only [setup, KostenRestZeile.zahle, init, trips, schleifenTestRest, costEq]
+    simp only [setup, KostenRestZeile.zahle]
     congr 1
+    simp only [schleifenTestRest, costEq]
     omega
   rw [codeEq]
   change SeqBand _ ((setup.vor init ++ [atTest] ++ bodyRows ++
