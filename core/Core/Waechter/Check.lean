@@ -319,6 +319,8 @@ private meta def auxiliaryEntries : Array RegistryPacket := #[
     some `Gabbro.Core.Ast.LowLevel.attachIoGroupCorePacket⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.declareDmaFaultEntry,
     `Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, some `Gabbro.Core.Ast.LowLevel.dmaFaultEntryCorePacket⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.mapIoSpace,
+    `Gabbro.Core.Ast.LowLevel.IoMappingRunCoreAussage, some `Gabbro.Core.Ast.LowLevel.ioMappingRunCorePacket⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.address, `Gabbro.Core.Ast.Semantik.AddressTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.addressTypeRegistryEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.bool, `Gabbro.Core.Ast.Semantik.BoolTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.boolTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.integer, `Gabbro.Core.Ast.Semantik.IntegerTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.integerTypeEntry⟩,
