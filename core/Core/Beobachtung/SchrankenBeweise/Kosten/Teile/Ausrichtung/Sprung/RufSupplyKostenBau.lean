@@ -123,7 +123,7 @@ private theorem rufName_callCode_letzte (call : DirectCall scope) (bind : Option
     (lookup : (callCode call bind).code[i]? = some b) (art : kostenTaktart b = .ruf) :
     rufName b = some call.name := by
   obtain ⟨name, args, written, bEq, iEq⟩ := callCode_rufAmEnde call bind lookup art
-  have argLen := (argsCode 0 call.args).code.length
+  let argLen := (argsCode 0 call.args).code.length
   have lastEq : (callCode call bind).code[(callCode call bind).code.length - 1]? =
       some (callInstruction call bind) := by
     simp only [callCode, Fragment.anhaengen, Fragment.einzel]
