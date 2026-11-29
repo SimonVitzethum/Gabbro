@@ -187,7 +187,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           simp only [KostenRestZeile.vor, List.range_succ, List.range_zero,
             List.nil_append, List.map_cons, List.map_nil, Nat.sub_zero]
         dsimp only [tailPlaces, postPlaces]
-        simpa only [layout, vor1, Nat.add_zero, List.map_cons, List.map_nil] using headSupply
+        simpa only [headCode, layout, vor1, Nat.add_zero, List.map_cons, List.map_nil] using headSupply
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
           tailPlaces (postPlaces ++ suffix) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
@@ -209,7 +209,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
               (by simp only [kostenTaktart]; decide)) (keinLoopBlockEnde 1)
       have mid := LoopTestSupplyOrt.append (tailPlaces := postPlaces) bodySupply postSupply
       have total := LoopTestSupplyOrt.append
-        (tailPlaces := tailPlaces) headSupply' mid
+        (tailPlaces := tailPlaces ++ postPlaces) headSupply' mid
       simpa only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         headCode, bodyCode, forAnfangInst, layout, init, jump, index, tailPlaces, postPlaces,
         List.append_assoc, List.map_append, List.map_cons, List.map_nil,
