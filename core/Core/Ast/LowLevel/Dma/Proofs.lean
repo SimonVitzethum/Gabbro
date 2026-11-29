@@ -91,7 +91,10 @@ private def dmaExampleSessions : Objekt → Option LoanSession :=
 private theorem dmaExampleValid : DmaValue.valid dmaExampleSessions dmaExampleValue := by
   unfold DmaValue.valid dmaExampleSessions dmaExampleValue dmaExampleSession dmaExampleDevice
   simp only [eq_self, if_true]
-  refine ⟨⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> omega
+  refine ⟨⟨⟨⟨0, 0⟩, ⟨0, 4096⟩, true, true⟩, .live, []⟩, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  · decide
+  · decide
+  · decide
 
 def DmaAtErfuellbarAussage : Prop :=
   ∃ (value part : DmaValue) (offset length : Nat) (handler : Identifier),
@@ -106,7 +109,6 @@ theorem dmaAt_erfuellbar : DmaAtErfuellbarAussage := by
   rw [if_pos]
   · change 0 < (512 : Nat) ∧ 1024 + 512 ≤ 4096
     omega
-  · rfl
 
 def DmaAtElseErfuellbarAussage : Prop :=
   ∃ (value : DmaValue) (offset length : Nat) (handler : Identifier),
@@ -118,7 +120,6 @@ theorem dmaAtElse_erfuellbar : DmaAtElseErfuellbarAussage := by
   rw [if_neg]
   · change ¬ (0 < (200 : Nat) ∧ 4000 + 200 ≤ 4096)
     omega
-  · rfl
 
 def DmaAtAussage : Prop :=
   LendYieldAussage ∧ DmaAtMeaningAussage ∧ DmaAtErfuellbarAussage ∧ DmaAtElseErfuellbarAussage
