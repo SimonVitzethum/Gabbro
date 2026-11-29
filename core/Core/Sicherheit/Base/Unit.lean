@@ -1,6 +1,6 @@
 module
 
-public import Core.Base.Syntax
+public import Core.Sicherheit.Base.Syntax
 
 @[expose] public section
 
