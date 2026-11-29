@@ -152,15 +152,12 @@ theorem accelWriteDisjoint : AccelWriteDisjointAussage := by
               cases hsecond : regions[second.write.region]? with
               | none =>
                   simp only [hfirst, hsecond] at found
-                  cases found
               | some _ =>
                   simp only [hfirst, hsecond] at found
-                  cases found
           | some r₁ =>
               cases hsecond : regions[second.write.region]? with
               | none =>
                   simp only [hsecond] at found
-                  cases found
               | some r₂ =>
                   simp only [hfirst, hsecond] at found ⊢
                   exact ⟨found.2.1, found.1, Strecke.getrennt_symm found.2.2⟩
@@ -255,16 +252,18 @@ theorem accelWitnessWritesSafe :
       [accelWitnessGroupWrite, accelWitnessOtherWrite] := by
   simp only [accelWritesSafe]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact decide
+  · simp only [accelWitnessGroupWrite]
+    omega
   · exact Or.inr rfl
-  · exact decide
+  · simp only [accelWitnessGroupWrite]
+    omega
   · rfl
   · intro other member different
     have otherEq : other = accelWitnessOtherWrite := by
       simpa only [List.mem_singleton] using member
     subst other
-    simp only [accelWitnessGroupRegion, accelWitnessOtherWrite, accelSharedWrite,
-      accelWriteSpan, accelIndexValue, accelIndexBase, Strecke.getrennt,
+    simp only [accelWitnessGroupRegion, accelWitnessGroupWrite, accelWitnessOtherWrite,
+      accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase, Strecke.getrennt,
       List.getElem?_cons_zero, List.getElem?_nil,
       Nat.reduceAdd, Nat.reduceMul]
     exact Or.inl (by omega)
