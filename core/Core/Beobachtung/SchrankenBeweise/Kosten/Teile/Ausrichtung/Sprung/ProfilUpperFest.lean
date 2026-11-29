@@ -157,10 +157,12 @@ theorem stmtRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
   | .forever label body => by
       simp only [schaetzeStmt] at estimate
       cases estimate
-  | s => by
-      have leaf : IstBlattStmt s := by
-        cases s <;> simp only [IstBlattStmt]
-      exact stmtRestProfil_upperFest_leaf oracle oracleBound pc tail s profile estimate leaf
+  | .letValue .. | .assignVar .. | .ret .. | .retVoid .. | .letMutable .. |
+    .directCall .. | .bindDirect .. | .tupleBind .. | .assignField .. |
+    .letMutableValue .. | .letOption .. | .retOption .. | .letRegion .. |
+    .access .. | .emit .. | .release .. | .narrowElse .. => by
+      exact stmtRestProfil_upperFest_leaf oracle oracleBound pc tail _ profile estimate (by
+        simp only [IstBlattStmt])
 
 theorem blockRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
     (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
@@ -286,7 +288,7 @@ theorem armsRestProfil_upperFest (oracle : Identifier → Nat → Option Nat)
           omega
         · simp only [KostenRestZeile.zahle]
       have seam2 : UnterProfilFest [tail.zahle 2, tail.zahle 1] (tail.zahle (a + 1 + 1 + b)) := by
-        apply UnterProfilFest.append
+        apply UnterProfilFest.append (rowsL := [tail.zahle 2]) (rowsR := [tail.zahle 1])
         · apply UnterProfilFest.einzel
           · simp only [KostenRestZeile.zahle]
             omega
