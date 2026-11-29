@@ -6,6 +6,11 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.EintrittKern
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.KernInvariantLauf
+public import Core.Ast.Aggregate.InternalState.Beweise.TransferWiderlegung
+import Core.Ast.Aggregate.InternalState.Beweise.SourceFactsSound
+import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 meta import Core.Waechter.Check
 
 #check_core
