@@ -182,4 +182,53 @@ theorem typGlobaleEintrag : typGlobaleEintragAussage := by
     exact List.take_left
   rw [takeLen]
 
+/-- The type of the global entry that a schema declaration command installs, and
+    none for every other command (constant declarations are covered by
+    `typ_bindeWert_globale` because their value comes from a temporary). -/
+def typBefehlGlobaleTyp : Befehl → Option (Ty .value)
+  | .definiereRecord name labels types => some (recordSchemaType name.val labels types)
+  | .definiereVariante name labels cases => some (variantSchemaType name labels cases)
+  | .definiereTraeger count labels layout exported => some (.carrierSchema count labels layout exported)
+  | .definiereEffektgruppe effects => some (.effectGroupSchema effects)
+  | _ => none
+
+/-- A value that already has the requested type survives `wertIn` unchanged. -/
+theorem typ_wertIn_self (ty : Ty .value) (w : Wert ty) :
+    wertIn ty (⟨ty, w⟩ : Dynamisch) = some ⟨ty, w⟩ := by
+  simp only [wertIn, wertAls, dif_pos rfl]
+
+/-- A constant declaration's global command installs a value of the declared type
+    when its source temporary carries such a value. -/
+theorem typ_bindeWert_globale (frame : Rahmen) (src : Nat) (ty : Ty .value) (w : Wert ty)
+    (live : Nat → Bool) (htemp : frame.temp src = some ⟨ty, w⟩) :
+    (Befehl.bindeWert src ty true).auswerten frame live .globale =
+      some ⟨ty, w⟩ :: frame.globale := by
+  simp only [Befehl.auswerten, htemp, Option.bind_some, typ_wertIn_self, if_true]
+
+/-- A schema declaration's command installs a value of exactly the schema type
+    that the corresponding scope binding carries. -/
+theorem typ_schema_globale (b : Befehl) (ty : Ty .value)
+    (h : typBefehlGlobaleTyp b = some ty) (frame : Rahmen) (live : Nat → Bool) :
+    ∃ w : Wert ty, (b.auswerten frame live).globale.head? = some (some ⟨ty, w⟩) := by
+  cases b with
+  | bindeWert src written global =>
+      simp only [typBefehlGlobaleTyp, reduceCtorEq] at h
+  | definiereRecord name labels types =>
+      simp only [typBefehlGlobaleTyp, Option.some.injEq] at h
+      subst ty
+      exact ⟨PUnit.unit, by simp only [Befehl.auswerten, Rahmen.installSchema, List.head?_cons]⟩
+  | definiereVariante name labels cases =>
+      simp only [typBefehlGlobaleTyp, Option.some.injEq] at h
+      subst ty
+      exact ⟨PUnit.unit, by simp only [Befehl.auswerten, Rahmen.installSchema, List.head?_cons]⟩
+  | definiereTraeger count labels layout exported =>
+      simp only [typBefehlGlobaleTyp, Option.some.injEq] at h
+      subst ty
+      exact ⟨PUnit.unit, by simp only [Befehl.auswerten, Rahmen.installSchema, List.head?_cons]⟩
+  | definiereEffektgruppe effects =>
+      simp only [typBefehlGlobaleTyp, Option.some.injEq] at h
+      subst ty
+      exact ⟨PUnit.unit, by simp only [Befehl.auswerten, Rahmen.installSchema, List.head?_cons]⟩
+  | _ => simp only [typBefehlGlobaleTyp, reduceCtorEq] at h
+
 end Gabbro.Core.Ast.InternalState
