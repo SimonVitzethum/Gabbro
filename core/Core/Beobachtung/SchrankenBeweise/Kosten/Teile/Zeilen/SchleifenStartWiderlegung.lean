@@ -52,7 +52,7 @@ theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht :
       executed)
   have beforeHead : E.system.kopf before eintritt = some setup := by
     change (programm u.baum).code[1]? = some (.setzePasszahl 0 2)
-    rfl
+    decide
   have first := step before rfl ⟨0, rfl, dispatch, rfl⟩ beforeHead (Or.inl rfl)
   obtain ⟨zeit, atZero, spurZero, atOne⟩ := Sicherheit.schritt_erfuellbar first
   let ρ : Lauf E := ⟨s, hw, zeit⟩
