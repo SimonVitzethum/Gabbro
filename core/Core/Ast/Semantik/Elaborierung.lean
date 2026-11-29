@@ -204,7 +204,7 @@ def stmt (tree : Stmt result before after) : Fragment := (match tree with
   | .access form => accessCode form
   | .emit channel value _ => .einzel (.emit channel value.index)
   | .release channel value _ projection _ =>
-    releaseFragment channel value.index value.binding.secret projection).mitScope before
+    releaseFragment channel value.index value.binding.secret projection
   | .narrowElse source _ _ lower upper _ failure => narrowCode source lower upper failure).mitScope before
 
 def block : Block result before after → Fragment
