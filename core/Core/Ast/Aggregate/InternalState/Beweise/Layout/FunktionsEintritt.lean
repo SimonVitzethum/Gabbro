@@ -108,7 +108,7 @@ theorem globale_auswerten_ge (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
       Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Rahmen.rueckkehr,
       Rahmen.pass, Rahmen.setzeMass, ruf_globale, eintrittArgumente_globale,
-      Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run,
+      Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run, pure,
       List.length_cons]
   all_goals
     repeat' first
@@ -126,18 +126,18 @@ theorem globaleLage_auswerten (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       globals ≤ r.globale.length) :
     ∀ f ∈ (b.auswerten r live).funktionen,
       f.konstanten ≤ (b.auswerten r live).globale.length := by
-  cases b with
-  | definiere name ps res globals skip measure calls effects =>
-      simp only [Befehl.auswerten]
-      intro f hf
+  intro f hf
+  cases b <;>
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.installSchema, Rahmen.halt,
+      Rahmen.weiter, Rahmen.bindeGelesen, Rahmen.bindeRegion, Rahmen.rueckkehr,
+      Rahmen.pass, Rahmen.setzeMass, Rahmen.ruf, Rahmen.eintrittArgumente,
+      Zugriffsform.uebertrag, Fadenform.uebertrag, Id.run, pure, List.mem_cons] at hf ⊢
+  case definiere name ps res globals skip measure calls effects =>
       cases hf with
       | head =>
-          have given := hdef name ps res globals skip measure calls effects rfl
-          simpa only using given
+          exact le_trans (hdef name ps res globals skip measure calls effects rfl) (Nat.le_refl _)
       | tail _ hf => exact hold f hf
-  | _ =>
-      intro f hf
+  all_goals
       exact le_trans (hold f hf) (globale_auswerten_ge _ r live)
-
 
 end Gabbro.Core.Ast.InternalState
