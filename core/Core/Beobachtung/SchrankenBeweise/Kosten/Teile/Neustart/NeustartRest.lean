@@ -49,6 +49,7 @@ private theorem declRestProfil_erfolg {before after : Scope} (inner : Option Kos
         (fun rows => some (some ⟨none, cont.zahle 1⟩ ::
           rows.map (Option.map (KostenRestOrt.mk (some name))))) = some _
       rw [hrows]
+      simp only [Option.bind_eq_bind, Option.bind_some]
   | Decl.constant .. => by exact ⟨_, rfl⟩
   | Decl.record .. => by exact ⟨_, rfl⟩
   | Decl.tagged .. => by exact ⟨_, rfl⟩
@@ -75,11 +76,13 @@ private theorem unitBodyRestProfil_erfolg {before after : Scope} (inner : Option
       exact funktionRestProfil_erfolg (inner := inner) (pc := pc + 1)
         (fun table htable => by
           subst inner
-          exact finite _ _)
+          simpa only [Option.bind_eq_bind, Option.bind_some] using finite _ _)
     obtain ⟨left, hleft⟩ := declRestProfil_erfolg inner pc cont first funFinite
     obtain ⟨right, hright⟩ := ih (pc + left.length)
     refine ⟨left ++ right, ?_⟩
     dsimp only [unitBodyRestProfil, cont] at hleft hright ⊢
-    rw [hleft, hright]
+    rw [hleft]
+    simp only [Option.bind_eq_bind, Option.bind_some]
+    rw [hright]
 
 end Gabbro.Core.Beobachtung
