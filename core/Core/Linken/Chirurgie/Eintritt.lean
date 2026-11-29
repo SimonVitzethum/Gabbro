@@ -83,4 +83,31 @@ theorem erstes_segment_vorkommen (pc : Nat → Nat) (off len t : Nat)
   intro j hj
   exact Nat.find_min hex hj
 
+/-- The first index whose acting position lies in a segment can be taken at a cut: every index is
+    covered by an earlier cut with the same state. This is the first-cut half of the entry claim
+    over a whole run; the entry state at that cut is the part that needs the boundary-step analysis. -/
+theorem erster_schnitt_im_segment (E : Einheit) (ρ : I.Lauf E) (off len : Nat) (c : Kontext)
+    (t : Nat)
+    (ht : off ≤ ((ρ.zeit.zustand t).lokal c).pc ∧
+      ((ρ.zeit.zustand t).lokal c).pc < off + len) :
+    ∃ i₀ : I.Schnitt E ρ, i₀.val ≤ t ∧
+      (off ≤ ((ρ.zeit.zustand i₀.val).lokal c).pc ∧
+        ((ρ.zeit.zustand i₀.val).lokal c).pc < off + len) ∧
+      ∀ (u : I.Schnitt E ρ), u.val < i₀.val →
+        ¬ (off ≤ ((ρ.zeit.zustand u.val).lokal c).pc ∧
+          ((ρ.zeit.zustand u.val).lokal c).pc < off + len) := by
+  let pc : Nat → Nat := fun i => ((ρ.zeit.zustand i).lokal c).pc
+  have ht' : off ≤ pc t ∧ pc t < off + len := ht
+  obtain ⟨i₀, hle, hseg, hmin⟩ := erstes_segment_vorkommen pc off len t ht'
+  obtain ⟨k, hk_le, hk_eq⟩ := Zeitlauf.schnitt_deckt ρ.zeit i₀
+  refine ⟨k, Nat.le_trans hk_le hle, ?_, ?_⟩
+  · dsimp only [pc] at hseg
+    rw [hk_eq]
+    exact hseg
+  · intro u hu hseg_u
+    have hui : u.val < i₀ := Nat.lt_of_lt_of_le hu hk_le
+    apply hmin u.val hui
+    dsimp only [pc]
+    exact hseg_u
+
 end Gabbro.Core.Linken
