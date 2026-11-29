@@ -25,6 +25,8 @@ private theorem denotation_rule_machine {k scope} (locals : Ast.Umgebung scope)
       exact ⟨binding, .fallibleRead offset promise, .ready, none, rfl⟩
   | write binding offset value =>
       exact ⟨binding, .write offset (value.wert locals).wert.toNat, .ready, none, rfl⟩
+  | consume destination binding offset =>
+      exact ⟨binding, .consume offset, .ready, none, rfl⟩
   | transition decl =>
       exact ⟨decl.binding, .write decl.row.offset decl.data, decl.changes.prior,
         some decl.changes.after, rfl⟩
@@ -246,6 +248,8 @@ theorem geraeteEinheitAkzeptanzPruefer {k scope} (locals : Ast.Umgebung scope)
       exact ⟨binding, .fallibleRead offset promise, .ready, none, rfl, rfl⟩
   | write binding offset value =>
       exact ⟨binding, .write offset (value.wert locals).wert.toNat, .ready, none, rfl, rfl⟩
+  | consume destination binding offset =>
+      exact ⟨binding, .consume offset, .ready, none, rfl, rfl⟩
   | transition decl =>
       refine ⟨decl.binding, .write decl.row.offset decl.data, decl.changes.prior,
         some decl.changes.after, rfl, ?_⟩
