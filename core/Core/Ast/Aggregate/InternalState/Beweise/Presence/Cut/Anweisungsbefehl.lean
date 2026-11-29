@@ -207,9 +207,8 @@ private theorem bef_ausdruck (slot : Nat) (tree : Expr scope type) : ∀ slot,
     intros
     rename_i base ih slot
     simp only [expr, Fragment.anhaengen, Fragment.einzel]
-    exact bef_append_num (ih slot)
-      (by simp only [IstAusdruckskopf])
-      (Expr.textLength base) slot rfl
+    exact bef_append (ih slot)
+      (bef_einzeln _ (by simp only [IstAusdrucksbefehl]))
   case optionIsSome =>
     intros
     rename_i ref visible ordinary slot
