@@ -156,7 +156,8 @@ theorem antwortbuch_im_lauf
             rw [crash.genau.1, crash.genau.2]
             exact (List.append_nil _).symm
           | iommu dma =>
-            simp only [dma.aussen, dma.frame, Antwortspur, Option.elim, Function.comp_apply,
+            rw [dma.frame]
+            simp only [dma.aussen, Antwortspur, Option.elim, Function.comp_apply,
               List.filterMap_nil, List.append_nil]
 
 /-- Both traces account for the same arrival book at the matched cut.

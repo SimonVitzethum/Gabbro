@@ -174,6 +174,7 @@ theorem lauf_schritt_sperren {ρ : Maschine.Lauf E} {l : L} {k : Nat}
         exact Or.inl (interruptSchritt_sperren h)
       | absturz h =>
         exact (hfrei (by rw [label, h.genau.1])).elim
+      | iommu dma => exact Or.inl (by rw [dma.frame])
 
 /-- A queued waiter stays queued until it first owns the lock, on a crash-free interval. -/
 theorem bleibt_bis_besitz {ρ : Maschine.Lauf E} {l : L} {c : Kontext} {a t : Nat}
