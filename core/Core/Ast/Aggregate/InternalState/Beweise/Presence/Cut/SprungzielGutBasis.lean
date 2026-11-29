@@ -22,8 +22,8 @@ open Semantik Maschine Katalog
 def schnittZielGut (code : List Befehl) : Prop :=
   (∀ i b, code[i]? = some b → ∀ t ∈ schnittSprungZiele b i, 0 < t) ∧
   (∀ i b, code[i]? = some b → ∀ t ∈ schnittSprungZiele b i,
-    (∃ before after S τ e slot, code = before ++ (expr slot e).code ++ after ∧
-      t = before.length + (expr slot e).code.length) ∨
+    (∃ (before after : List Befehl) (S : Scope) (τ : Ty .value) (e : Expr S τ) (slot : Nat),
+      code = before ++ (expr slot e).code ++ after ∧ t = before.length + (expr slot e).code.length) ∨
     (t = 0 ∨ ∃ prev, code[t - 1]? = some prev ∧ IstAnweisungsbefehl prev = true))
 
 theorem schnittZielGut.nil : schnittZielGut [] := by
