@@ -71,9 +71,18 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
         | some _ => exact ih memRest hrest
 
 
-private theorem testDecl {before mid : Scope} (d : Decl before mid) (cont : KostenRestZeile) :
+private theorem testDecl {before mid : Scope} (d : Decl before mid) (cont : KostenRestZeile)
+    (hfun : ∀ (measure : Option (Measure _)) (body : BracedBlock _ _),
+      ∃ rows, funktionRestProfil (some []) 1 measure body = some rows) :
     ∃ left, declRestProfil (some []) 0 cont d = some left := by
-  cases d <;> exact ⟨_, rfl⟩
+  cases d <;> first
+    | (rename_i name ordinary parameters result valid decreases body distinct returns effects
+       obtain ⟨rows, hrows⟩ := hfun decreases body
+       refine ⟨some ⟨none, cont.zahle 1⟩ :: rows.map (Option.map (KostenRestOrt.mk (some name))), ?_⟩
+       unfold declRestProfil
+       rw [hrows]
+       rfl)
+    | exact ⟨_, rfl⟩
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
