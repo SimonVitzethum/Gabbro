@@ -103,6 +103,7 @@ private theorem keinLoop_accessCode (form : Access before after) :
       | exact keinLoop_optionInstruction _ _
       | exact keinLoop_accessCode _
       | exact expr_keinLoop _ _
+      | apply KeinLoopbefehl.append
       | exact keinLoop_singleton _ _ rfl
           (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
 
@@ -111,7 +112,7 @@ private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlatt
   cases tree <;> simp only [IstBlattStmt] at leaf
   all_goals try exact False.elim leaf
   all_goals simp only [stmt, Fragment.mitScope, Fragment.mitScope_code, Fragment.anhaengen,
-    Fragment.einzel, callCode, releaseFragment, narrowCode, narrowFailureCode,
+    Fragment.einzel, callCode, releaseFragment, narrowCode, narrowFailureCode, narrowTest,
     List.append_assoc]
   all_goals
     repeat' first
