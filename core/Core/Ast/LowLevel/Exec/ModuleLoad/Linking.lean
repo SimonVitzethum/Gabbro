@@ -3,7 +3,7 @@ module
 public import Core.Linken.OffenSchluss
 public import Core.Linken.Aussage
 public import Core.Ast.Program.Linken
-public import Core.Ast.LowLevel.ModuleLoad.Proofs2
+public import Core.Ast.LowLevel.Exec.ModuleLoad.Proofs2
 
 @[expose] public section
 
@@ -87,7 +87,7 @@ def ModuleLinkSatisfiableAussage : Prop :=
 
 theorem module_link_satisfiable : ModuleLinkSatisfiableAussage := by
   refine ⟨beispielPlan, moduleLoadExampleInterface, verknuepfteFragmente beispielPlan, ?_, ?_, ?_, ?_⟩
-  · decide
+  · rfl
   · exact beispielOk
   · rfl
   · exact beispielAkzeptiert

@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.ModuleLoad.Syntax
+public import Core.Ast.LowLevel.Exec.ModuleLoad.Syntax
 
 @[expose] public section
 

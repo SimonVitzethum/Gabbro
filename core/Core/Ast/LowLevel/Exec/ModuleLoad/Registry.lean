@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.ModuleLoad.Linking
+public import Core.Ast.LowLevel.Exec.ModuleLoad.Linking
 
 @[expose] public section
 
