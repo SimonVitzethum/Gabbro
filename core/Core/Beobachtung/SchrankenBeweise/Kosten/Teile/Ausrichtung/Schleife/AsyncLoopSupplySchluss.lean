@@ -26,6 +26,23 @@ theorem noLoop_of_any_false {code : List Befehl}
   cases b <;> simp only [isLoopInstruction] at hb <;> try cases hb <;>
     simp only [kostenTaktart] <;> decide
 
+/-- A band whose lookups stay inside its own places can carry a longer suffix. -/
+theorem LoopTestSupplyOrt.leerSuffix {start : Nat} {code : List Befehl}
+    {places more : List (Option KostenRestOrt)}
+    (supply : LoopTestSupplyOrt start code places []) :
+    LoopTestSupplyOrt start code places more := by
+  obtain ⟨len, step⟩ := supply
+  refine ⟨len, ?_⟩
+  intro i b lookup art place here
+  obtain ⟨bodyRow, exitRow, cycle, outer, key, bs, bt, es, et, atBody, atExit⟩ :=
+    step i b lookup art place here
+  have atBodyIdx : i + 1 < places.length := (List.getElem?_eq_some_iff.mp atBody).1
+  have atExitIdx : i + kostenTestWeite b < places.length :=
+    (List.getElem?_eq_some_iff.mp atExit).1
+  refine ⟨bodyRow, exitRow, cycle, outer, key, bs, bt, es, et, ?_, ?_⟩
+  · simpa only [List.append_nil, List.getElem?_append_left atBodyIdx] using atBody
+  · simpa only [List.append_nil, List.getElem?_append_left atExitIdx] using atExit
+
 /-- Each declaration supplies the loop tests it emits. A loop-free async poll
     body behaves like any other straight-line declaration band. -/
 theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
@@ -60,7 +77,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
         (tailPlaces := functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn))))
         (suffix := ([] : List (Option KostenRestOrt))) headerSupply bodySupply
       simpa [htree, decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
-        Function.comp_def, List.map_append, Option.map_map, List.append_assoc] using total
+        functionCode, Function.comp_def, List.map_append, Option.map_map, List.append_assoc] using total
   | constant name _ written _ value _ _ =>
       simp only [htree, declRestProfil] at profile
       cases profile
@@ -130,11 +147,9 @@ theorem unitBodyRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
     LoopTestSupplyOrt pc (unitBody tree).code rows [] := by
   induction tree generalizing pc rows with
   | done =>
-      intro profile clean
       cases profile
       exact LoopTestSupplyOrt.of_keinLoop rfl KeinLoopbefehl.nil
   | @step before middle after first rest ih =>
-      intro profile clean
       simp only [unitBodyRestProfil] at profile
       obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
       obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
@@ -184,7 +199,9 @@ theorem unitRestProfil_supplyOrt {u : Ast.Unit} {depth : Nat}
               simp only [List.getElem?_cons_succ, List.getElem?_cons_succ,
                 List.getElem?_nil] at lookup
               cases lookup
-  have total := LoopTestSupplyOrt.append (start := 0) declS tailS
+  have declS' : LoopTestSupplyOrt 0 (unitBody u.2).code declRows
+      [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩] := declS.leerSuffix
+  have total := LoopTestSupplyOrt.append (start := 0) declS' tailS
   simpa [programm, Fragment.anhaengen, Fragment.mitScope_code, Fragment.einzel,
     List.append_assoc] using total
 
