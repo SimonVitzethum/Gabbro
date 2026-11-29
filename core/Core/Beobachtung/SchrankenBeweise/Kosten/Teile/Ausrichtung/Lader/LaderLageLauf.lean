@@ -254,7 +254,7 @@ private theorem laderLage_ideal (u : UnitMitSchranken) {b : Befehl}
         rw [hEq]
         exact laderLage_update u.baum ok (laderLage_halt u.baum (ok c) _)
     | inr allowed =>
-        have hEq := allowed.2
+        have hEq := allowed.2.2
         rw [hEq]
         exact laderLage_faedenNach u.baum ok lookup (schrankenAusDeklaration u.deklaration).stapel
 
