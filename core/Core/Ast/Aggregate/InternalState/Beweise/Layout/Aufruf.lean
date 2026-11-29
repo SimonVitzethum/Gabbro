@@ -1,8 +1,8 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Layout/Aufruf.lean
-  Subject:   Static height of the continuation that a direct call saves. The
-             `rufe` at the end of a call fragment resumes one position later,
-             with the caller's locals and the declared result binding.
+  Subject:   The continuation that a direct call saves resumes one position
+             after the call with the caller's locals and the declared result
+             binding. Its height is the height of the enclosing source scope.
 -/
 module
 
@@ -61,65 +61,80 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
                       simp only [hcond1, hcond2] at ok ⊢
                       rfl
 
-/-
-  Expression and operand fragments carry no typed source scopes; only
-  enclosing `mitScope` rows describe their positions.
--/
-mutual
+/-- The call fragment ends with its single `rufe` instruction. -/
+theorem stmt_directCall_code_laenge {result : Option (Ty .value)} {before : Scope}
+    (call : DirectCall before) :
+    (stmt (result := result) (.directCall call)).code.length =
+      (argsCode 0 call.args).code.length + 1 := by
+  simp only [stmt, callCode, callInstruction, Fragment.mitScope_code, Fragment.anhaengen,
+    Fragment.einzel, List.length_append, List.length_cons, List.length_nil]
 
-theorem expr_quellScopes_leer (slot : Nat) (e : Expr scope type) :
-    (expr slot e).quellScopes = [] := by
-  cases e <;> simp only [expr, Fragment.anhaengen, Fragment.einzel,
-    expr_quellScopes_leer, itemCode_quellScopes_leer, labeledCode_quellScopes_leer,
-    caseCode_quellScopes_leer, List.nil_append, List.map_nil]
+theorem stmt_bindDirect_code_laenge {result : Option (Ty .value)} {before : Scope}
+    (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
+    (written : WrittenType) (valid : written.valid before) (call : DirectCall before) :
+    (stmt (result := result) (.bindDirect name ordinary written valid call)).code.length =
+      (argsCode 0 call.args).code.length + 1 := by
+  simp only [stmt, callCode, callInstruction, Fragment.mitScope_code, Fragment.anhaengen,
+    Fragment.einzel, List.length_append, List.length_cons, List.length_nil]
 
-theorem itemCode_quellScopes_leer (slot : Nat) (items : ExprItems scope types) :
-    (itemCode slot items).quellScopes = [] := by
-  cases items <;> simp only [itemCode, Fragment.anhaengen, Fragment.einzel,
-    expr_quellScopes_leer, itemCode_quellScopes_leer, List.nil_append, List.map_nil]
+/-- A discarded direct call saves a continuation whose resume position is the
+    end of its statement fragment. The height there is the caller's height at
+    the call site: the call adds no local. -/
+theorem rufe_kont_gerichtet_directCall {result : Option (Ty .value)} {before : Scope}
+    (call : DirectCall before) {pc0 : Nat} {r : Rahmen}
+    (hpc : r.pc = pc0 + (argsCode 0 call.args).code.length)
+    (hlocal : r.lokale.length = before.length)
+    (ok : (r.ruf call.name (call.args.map Sigma.fst) none).stopp = none) :
+    let i := (argsCode 0 call.args).code.length
+    let p := stmt (result := result) (.directCall call)
+    let k := KontVonRuf r none
+    k.pc = pc0 + i + 1 ∧ k.lokale = r.lokale ∧ k.eingang = none ∧
+    (i + 1 < p.code.length → ∀ S, p.quellScopeAt (i + 1) = some S →
+      k.lokale.length + (if k.eingang.isSome then 1 else 0) = S.length) ∧
+    (i + 1 = p.code.length →
+      k.lokale.length + (if k.eingang.isSome then 1 else 0) = before.length) := by
+  dsimp only
+  have hlen : (stmt (result := result) (.directCall call)).code.length =
+      (argsCode 0 call.args).code.length + 1 := stmt_directCall_code_laenge call
+  unfold KontVonRuf
+  simp only [Option.isSome, if_false, Nat.add_zero]
+  refine ⟨?_, rfl, rfl, ?_, ?_⟩
+  · omega
+  · intro hi S found
+    omega
+  · exact hlocal
 
-theorem labeledCode_quellScopes_leer (slot : Nat) (args : LabeledItems scope labels types) :
-    (labeledCode slot args).quellScopes = [] := by
-  cases args <;> simp only [labeledCode, Fragment.anhaengen, Fragment.einzel,
-    expr_quellScopes_leer, labeledCode_quellScopes_leer, List.nil_append, List.map_nil]
-
-theorem caseCode_quellScopes_leer (slot : Nat) (payload : CasePayload scope type) :
-    (caseCode slot payload).quellScopes = [] := by
-  cases payload <;> simp only [caseCode, Fragment.einzel,
-    expr_quellScopes_leer, List.nil_append, List.map_nil]
-
-end
-
-theorem argsCode_quellScopes_leer (slot : Nat) (args : List (TypedExpr scope)) :
-    (argsCode slot args).quellScopes = [] := by
-  induction args generalizing slot with
-  | nil => rfl
-  | cons value rest ih =>
-      simp only [argsCode, Fragment.anhaengen, expr_quellScopes_leer, ih, List.nil_append, List.map_nil]
-
-theorem callCode_quellScopes_leer (call : DirectCall scope) (bind : Option (Ty .value)) :
-    (callCode call bind).quellScopes = [] := by
-  simp only [callCode, Fragment.anhaengen, argsCode_quellScopes_leer,
-    Fragment.einzel, List.nil_append, List.map_nil]
-
-/-- The single scope row of a call fragment is its enclosing scope. -/
-theorem stmt_directCall_quellScopeAt {result : Option (Ty .value)} {before : Scope}
-    (call : DirectCall before) {j : Nat}
-    (hj : j < (stmt (result := result) (.directCall call)).code.length) :
-    (stmt (result := result) (.directCall call)).quellScopeAt j = some before := by
-  simp only [stmt] at hj ⊢
-  unfold Fragment.quellScopeAt
-  change (((callCode call none).quellScopes ++
-      [(0, (callCode call none).code.length, before)]).find?
-      (fun row : Nat × Nat × Scope => decide (row.1 ≤ j) && decide (j < row.2.1))).map
-      (fun row : Nat × Nat × Scope => row.2.2) = some before
-  rw [callCode_quellScopes_leer]
-  simp only [List.nil_append, List.find?_cons]
-  have hj' : j < (callCode call none).code.length := by
-    simpa only [Fragment.mitScope_code] using hj
-  have hpred : decide (0 ≤ j) && decide (j < (callCode call none).code.length) = true := by
-    simp only [Bool.and_eq_true, decide_eq_true, Nat.zero_le, hj']
-  rw [hpred]
-  rfl
+/-- A bound direct call saves a continuation whose resume height includes the
+    written result binding: the enclosing scope grows by exactly that binding. -/
+theorem rufe_kont_gerichtet_bindDirect {result : Option (Ty .value)} {before : Scope}
+    (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
+    (written : WrittenType) (valid : written.valid before) (call : DirectCall before)
+    {pc0 : Nat} {r : Rahmen}
+    (hpc : r.pc = pc0 + (argsCode 0 call.args).code.length)
+    (hlocal : r.lokale.length = before.length)
+    (ok : (r.ruf call.name (call.args.map Sigma.fst) (some written.type)).stopp = none) :
+    let i := (argsCode 0 call.args).code.length
+    let p := stmt (result := result) (.bindDirect name ordinary written valid call)
+    let k := KontVonRuf r (some written.type)
+    k.pc = pc0 + i + 1 ∧ k.lokale = r.lokale ∧ k.eingang = some written.type ∧
+    (i + 1 < p.code.length → ∀ S, p.quellScopeAt (i + 1) = some S →
+      k.lokale.length + (if k.eingang.isSome then 1 else 0) = S.length) ∧
+    (i + 1 = p.code.length →
+      k.lokale.length + (if k.eingang.isSome then 1 else 0) =
+        (written.binding name false false :: before).length) := by
+  dsimp only
+  have hlen : (stmt (result := result)
+      (.bindDirect name ordinary written valid call)).code.length =
+      (argsCode 0 call.args).code.length + 1 :=
+    stmt_bindDirect_code_laenge name ordinary written valid call
+  unfold KontVonRuf
+  simp only [Option.isSome, if_true, Nat.add_one]
+  refine ⟨?_, rfl, rfl, ?_, ?_⟩
+  · omega
+  · intro hi S found
+    omega
+  · intro hend
+    simp only [List.length_cons]
+    omega
 
 end Gabbro.Core.Ast.InternalState
