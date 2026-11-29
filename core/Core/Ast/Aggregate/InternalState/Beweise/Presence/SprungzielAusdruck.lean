@@ -158,7 +158,7 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
       omega
   case forAnfang lower upper index skipEmpty shadowed missingHandler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
-      exact Nat.add_left_cancel ht
+      omega
   case forTest exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
@@ -169,7 +169,7 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
       exact Nat.add_left_cancel ht
   case definiere name ps res g skip m calls eff =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
-      exact Nat.add_left_cancel ht
+      omega
   case waehleVariante src name labels cs branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht ⊢
       obtain ⟨⟨offset, bind⟩, mem, eq⟩ := ht
