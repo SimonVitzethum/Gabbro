@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Restgrundlagen
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Restprofil
 
 @[expose] public section

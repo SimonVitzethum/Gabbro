@@ -1,6 +1,6 @@
 module
 
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.ProfilKomposition
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilKomposition
 public import Core.Beobachtung.SchrankenBeweise.Kosten.SchleifenBudget
 
 @[expose] public section
