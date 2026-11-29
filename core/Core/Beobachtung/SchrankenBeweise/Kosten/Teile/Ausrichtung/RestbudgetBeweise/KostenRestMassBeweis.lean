@@ -188,7 +188,7 @@ theorem massPC_profile
         cases measure with
         | none =>
           let code := functionCode result (none : Option (Measure (functionScope before params))) body
-          let header := functionInstruction before name params result false code (declaredEffects effects)
+          let header := functionInstruction before name params result none.isSome code (declaredEffects effects)
           have layout : (decl (.function name ordinary params result valid none body distinct returns effects)).code =
               [header] ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
             simp only [decl, Fragment.mitScope, Fragment.mitGrenzen, code, header, functionCode,
@@ -238,11 +238,11 @@ theorem massPC_profile
                   some ⟨⟨_, _, body⟩, some m⟩ := by
                 rw [hfirst]
                 simp only [findeKern, beq_self_eq_true, ite_true]
+              rw [hfirst] at found
               refine ⟨name, ⟨⟨_, _, body⟩, some m⟩, m, [header], (unitBody rest).code,
                 [some ⟨none, continuation.zahle 1⟩], right, functionRows, found, rfl, ?_, rfl,
                 rfl, ?_, position, rfl⟩
-              · rw [hfirst]
-                simp only [unitBody, Fragment.anhaengen]
+              · simp only [unitBody, Fragment.anhaengen]
                 simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
                   functionCode, List.append_assoc]
               · simpa only [List.length_singleton, Nat.zero_add] using functionProfile
@@ -299,9 +299,21 @@ theorem massPC_profile
       cases same
       have leftLength := declRestProfil_laenge inner (start + 0) _ first left leftProfile
       have nodupRest : ((alleFunktionen rest).map Subtype.val).Nodup := by
-        cases first <;> simp only [alleFunktionen, List.map_cons] at nodup ⊢
-        · exact nodup.tail
-        all_goals exact nodup
+        cases first with
+        | function fn ordinary params result valid measure body distinct returns effects =>
+          have nd : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+            simpa only [alleFunktionen, List.map_cons] using nodup
+          exact List.Nodup.tail nd
+        | constant name ordinary written valid value staticValue fits =>
+          simpa only [alleFunktionen] using nodup
+        | record exported name fields valid distinct =>
+          simpa only [alleFunktionen] using nodup
+        | tagged exported name firstCase tailCases valid distinct =>
+          simpa only [alleFunktionen] using nodup
+        | table item => simpa only [alleFunktionen] using nodup
+        | effectGroup item => simpa only [alleFunktionen] using nodup
+        | environment name abi row secret => simpa only [alleFunktionen] using nodup
+        | asyncFunction args => simpa only [alleFunktionen] using nodup
       obtain ⟨name, kern, m, pre, post, preRows, postRows, functionRows, found,
         declared, codeRest, rowsRest, lengthRest, funRest, positionRest, zero⟩ :=
         ih (pc := pc - (decl first).code.length) (slot := slot)
@@ -316,13 +328,20 @@ theorem massPC_profile
           · rename_i eqn
             have fnEq : fn = name := Subtype.ext (beq_iff_eq.mp eqn)
             have memRest : name ∈ alleFunktionen rest := findeKern_mem rest found
-            have nd := List.nodup_cons.mp (by
-              simpa only [hfirst, alleFunktionen, List.map_cons] using nodup)
+            have nd : (fn.val :: (alleFunktionen rest).map Subtype.val).Nodup := by
+              simpa only [alleFunktionen, List.map_cons] using nodup
             exact False.elim (nd.1 (by
               rw [fnEq]
-              exact List.mem_map_of_mem Subtype.val memRest))
+              simpa only [List.mem_map] using
+                (show ∃ a, a ∈ alleFunktionen rest ∧ a.val = name.val from ⟨name, memRest, rfl⟩)))
           · rfl
-        | _ => simp only [findeKern]
+        | constant name ordinary written valid value staticValue fits => rw [findeKern]
+        | record exported name fields valid distinct => rw [findeKern]
+        | tagged exported name firstCase tailCases valid distinct => rw [findeKern]
+        | table item => rw [findeKern]
+        | effectGroup item => rw [findeKern]
+        | environment name abi row secret => rw [findeKern]
+        | asyncFunction args => rw [findeKern]
       refine ⟨name, kern, m, (decl first).code ++ pre, post, left ++ preRows, postRows,
         functionRows, ?_, declared, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩
       · rw [fkEq]
