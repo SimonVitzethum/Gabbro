@@ -47,8 +47,9 @@ architecture is a table of data (§7) plus a run of M on its CPUs (§9).
 C compilers get their optimisation power from undefined behaviour (`undef`, `poison`, signed overflow, aliasing
 rules). Gabbro does not need it: the source checker and GabbroV *prove* what a C compiler *assumes*.
 
-- **Every operation is total or traps.** Division by zero, a failed bound and a failed contract are explicit
-  `trap k` terminators with the stop code of machine G. GIR has no `undef`, no `poison`, no `unreachable`.
+- **Every operation is total or has an `else` successor.** Division by zero and an out-of-bounds access are
+  excluded by a decided fact or continue at the operation's `else` block, as in the source (PERFECT-MODEL §1); a
+  failed check never ends the program. GIR has no `undef`, no `poison`, no `unreachable` and no trap.
 - **Facts** are the optimiser's licence. A fact is a ghost annotation:
 
   | Fact | On | Typical source |
@@ -88,12 +89,12 @@ The primitives are small and orthogonal, chosen so that a real instruction is a 
 | Group | Operations |
 |---|---|
 | bits | `and`, `or`, `xor`, `not`, `shl`, `lshr`, `ashr`, `rotl`, `rotr`, `extract hi lo`, `concat`, `zext`, `sext` |
-| arithmetic | `add`, `sub`, `mul`, `udiv`, `sdiv`, `urem`, `srem` at any width (division traps on zero) |
+| arithmetic | `add`, `sub`, `mul`, `udiv`, `sdiv`, `urem`, `srem` at any width (division by zero: excluded by a fact or an `else` successor) |
 | comparison | `eq`, `ult`, `slt` returning `i1`; `select c a b` |
 | float | `fadd`, `fsub`, `fmul`, `fdiv`, `fneg`, `fcmp`, conversions, `widen`, `narrow` |
 | vector | lane-wise forms of all of the above under a mask and a length; `shuffle`, `broadcast`, `reduce` |
 | memory | `load ty a`, `store a v`, each with region, alignment and access class |
-| control | block parameters; `jump`, `branch`, `switch`, `call`, `tailcall`, `ret`, `trap k` |
+| control | block parameters; `jump`, `branch`, `switch`, `call`, `tailcall`, `ret`; every partial operation with its `else` successor |
 
 GIR has **no flags, no registers, no addressing modes, no instruction mnemonics**:
 
@@ -111,11 +112,30 @@ GIR has **no flags, no registers, no addressing modes, no instruction mnemonics*
   token. Accesses to different regions are independent by construction and need no alias analysis.
 - **Access classes.** `plain` (race-free by `RennfreiBis`, so sequential reasoning is valid), `atomic ord` (a
   barrier for reordering), `device` (never duplicated, removed or reordered), `stack`.
-- **Observable events:** system calls, atomic and device accesses, stores into shared regions, traps, the function
-  result. `Beh(P)` is the set of event traces of `P` over GX. Pure computation moves freely between events; a trap
-  does not cross an event.
+- **Observable events:** system calls, atomic and device accesses, stores into shared regions, `else` exits, the function
+  result. `Beh(P)` is the set of event traces of `P` over GX. Pure computation moves freely between events; an `else`
+  exit does not cross an event.
 - **Cost.** Every function carries its bound from `ZeitAb`. A pass proves `cost(P') ≤ bound` in the abstract cost
   model, so the time guarantee survives optimisation.
+
+### 4.4 Accelerators
+
+Accelerator code (LOW-LEVEL-SYNTAX-PLAN §4.20) uses the same IR and the same semantics; the source syntax follows
+from what GIR needs, and GIR needs only four additions:
+
+| Addition | GIR form | Why it is enough |
+|---|---|---|
+| kernel functions | a function kind `kernel` with the index operations `grid.index`, `group.index`, `lane` and the grid and group sizes as parameters | one lane is one instance of the function; everything else is ordinary GIR |
+| SIMT as vectors | a subgroup is a `v[vl]×T` over its lanes; divergent control is the mask `m[vl]`; subgroup shuffles and reductions are the existing `shuffle` and `reduce` | the vector, mask and length-parametric types of §4.1 already carry it, so no second IR exists |
+| space classes | `addr⟨R⟩` carries the space class of its region: `global`, `group`, `private`, `constant` | regions already separate memory; the class decides which rows may access it |
+| scoped events | `barrier scope`, `atomic ord scope` with `scope ∈ {subgroup, group, device, system}` | the access classes of §4.3 with one more parameter; `memoryModel` of the table states the scoped orderings |
+
+Matrix units are an idiom cell family `mma m n k` over tiles (a fold of multiply-adds); a target without them
+tiles the family into vector cells. A GPU target table has the wave width as the vector length, the register
+files as location counts (with occupancy as part of a row's cost), the scopes in `memoryModel`, and rows for its
+memory spaces. `lower_ok`, `tile_ok`, `assign_ok` and `emit_ok` are generic in the table and cover accelerator
+tables without change; M runs its programs as kernels on the accelerator. Where an accelerator's bytes are produced
+by a vendor compiler in its driver, the table's last step is that compiler as a named environment row.
 
 ## 5. Optimisation
 
@@ -213,7 +233,7 @@ proof is added.
 | `emit_ok` | under `Hardware T`, the bytes of a tiled program behave as the program | Lean, generic in `T` |
 | `m_vollstaendig` | M is complete for the emitter of `T` | Lean, generic in `T` |
 
-Every theorem with a ∀-over-syntax premise gets its `_zeuge` on a non-degenerate fixture (AGENTS.md §12).
+Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGENTS.md §3).
 
 ## 9. M and the hardware assumption
 
