@@ -189,25 +189,22 @@ termination_by structural arms
 
 end
 
+theorem tabelle_lookup_isSome_of_map (t : KostenTabelle) (name : Identifier) :
+    (t.lookup name).isSome =
+      ((t.map Prod.fst).find? (fun n : Identifier => n.val == name.val)).isSome := by
+  induction t with
+  | nil => rfl
+  | cons row rows ih =>
+    simp only [KostenTabelle.lookup, List.map_cons, List.find?_cons]
+    by_cases same : (row.1.val == name.val) = true
+    · simp only [if_pos same, Option.map_some, Option.isSome_some]
+    · simp only [if_neg same]
+      exact ih
+
 theorem tabelle_lookup_isSome_gleich {t₁ t₂ : KostenTabelle}
     (names : t₁.map Prod.fst = t₂.map Prod.fst) (name : Identifier) :
     (t₁.lookup name).isSome = (t₂.lookup name).isSome := by
-  unfold KostenTabelle.lookup
-  have mapIsSome (t : KostenTabelle) :
-      (t.find? (fun p : Identifier × Nat => p.1.val == name.val)).isSome =
-        ((t.map Prod.fst).find? (fun n : Identifier => n.val == name.val)).isSome := by
-    rw [List.find?_map]
-    simp only [Function.comp_apply]
-    cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
-    | none => simp only [h, Option.map_none, Option.isSome_none]
-    | some p => simp only [h, Option.map_some, Option.isSome_some]
-  have sndIsSome (t : KostenTabelle) :
-      ((t.find? (fun p : Identifier × Nat => p.1.val == name.val)).map Prod.snd).isSome =
-        (t.find? (fun p : Identifier × Nat => p.1.val == name.val)).isSome := by
-    cases h : t.find? (fun p : Identifier × Nat => p.1.val == name.val) with
-    | none => simp only [h, Option.map_none, Option.isSome_none]
-    | some p => simp only [h, Option.map_some, Option.isSome_some]
-  rw [sndIsSome t₁, sndIsSome t₂, mapIsSome t₁, mapIsSome t₂, names]
+  rw [tabelle_lookup_isSome_of_map t₁ name, tabelle_lookup_isSome_of_map t₂ name, names]
 
 theorem tabellenOracle_traegt {t₁ t₂ : KostenTabelle}
     (names : t₁.map Prod.fst = t₂.map Prod.fst) :
