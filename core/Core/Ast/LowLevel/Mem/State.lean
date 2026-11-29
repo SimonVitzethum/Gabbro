@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Mem.Syntax
 public import Core.Ast.LowLevel.Mem.DeviceWindow
 public import Core.Maschine.Start
+public import Core.Katalog.Iommu
 
 @[expose] public section
 
@@ -62,6 +63,11 @@ structure MemScope where
   marken : List Identifier
   deviceWindows : List (Identifier × Endpunkt) := []
   vmNames : List Identifier := []
+  ioDevices : List (Identifier × Objekt) := []
+  ioHandlers : List (Identifier × Nat) := []
+  ioGroupNames : List (Identifier × Nat) := []
+  ioSpaceNames : List Identifier := []
+  ioFaultBody : Option Nat := none
 
 def MemScope.deviceEndpoint (scope : MemScope) (name : Identifier) : Option Endpunkt :=
   (scope.deviceWindows.find? (fun binding => binding.1.val == name.val)).map Prod.snd
@@ -78,6 +84,18 @@ def MemScope.slotMarke (scope : MemScope) (name : Identifier) : Option Nat :=
 def MemScope.slotVm (scope : MemScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.vmNames.map Subtype.val)
 
+def MemScope.ioDevice (scope : MemScope) (name : Identifier) : Option Objekt :=
+  (scope.ioDevices.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemScope.ioHandler (scope : MemScope) (name : Identifier) : Option Nat :=
+  (scope.ioHandlers.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemScope.ioGroup (scope : MemScope) (name : Identifier) : Option Nat :=
+  (scope.ioGroupNames.find? (fun p => p.1.val == name.val)).map Prod.snd
+
+def MemScope.ioSpace (scope : MemScope) (name : Identifier) : Option Nat :=
+  List.idxOf? name.val (scope.ioSpaceNames.map Subtype.val)
+
 inductive MemResult where
   | partition (left right : MemRegion)
   | merged (region : MemRegion)
@@ -91,6 +109,12 @@ inductive MemResult where
   | virtUnsupported
   | vcpu (vm id : Nat)
   | vmExit (reason : VirtExit)
+  | ioSpace (slot : Nat)
+  | ioGroup (id : Nat)
+  | ioNotIsolated (handler : Nat)
+  | ioAttached (group domain : Nat)
+  | ioFaultDeclared (entry : Nat)
+  | ioFault (info : IommuFaultInfo)
 
 structure VirtVcpu where
   id : Nat
@@ -144,6 +168,11 @@ structure ShootdownAck where
   site : Nat
   token : Zuruecknahme
 
+structure IoAttachment where
+  group : IommuGroup
+  domain : Nat
+  ats : Bool
+
 structure MemFrame where
   pc : Nat := 0
   regions : List (Option MemRegion) := []
@@ -167,6 +196,12 @@ structure MemFrame where
   shootdownAcks : List ShootdownAck := []
   /-- The original loader extents, indexed by the permanent booking objects. -/
   arrivalRegions : List Strecke := []
+  /-- Device roots have their own namespace and never enter the CPU's table projection. -/
+  ioSpaces : List Adressraum := []
+  ioLoad : Option IommuLoad := none
+  ioGroups : List Nat := []
+  ioAttachments : List IoAttachment := []
+  ioFaultEntry : Option Nat := none
 
 abbrev MemState := Zustand PUnit Nat UInt8 PUnit MemFrame PUnit
 
@@ -192,12 +227,15 @@ instance (left right : Strecke) : Decidable (left.getrennt right) :=
 /-- Every active mapping and every pending shootdown reserves its physical
     frames, across all spaces. Thus a different virtual address cannot reuse
     pages that still have a stale translation. -/
+def Adressraum.unreserved (space : Adressraum) (granule : Nat) (extent : Strecke) : Bool :=
+  decide (extent.getrennt space.tabellen) &&
+  space.entries.all (fun (_, entry) =>
+    decide (extent.getrennt ⟨entry.frame * granule, (entry.frame + 1) * granule⟩)) &&
+  space.ausstehend.all (fun token => decide (extent.getrennt (token.frames granule)))
+
 def MemFrame.unreserved (frame : MemFrame) (granule : Nat) (extent : Strecke) : Bool :=
-  frame.spaces.all fun space =>
-    decide (extent.getrennt space.tabellen) &&
-    space.entries.all (fun (_, entry) =>
-      decide (extent.getrennt ⟨entry.frame * granule, (entry.frame + 1) * granule⟩)) &&
-    space.ausstehend.all (fun token => decide (extent.getrennt (token.frames granule)))
+  (frame.spaces.all (·.unreserved granule extent)) &&
+    (frame.ioSpaces.all (·.unreserved granule extent))
 
 def MemRegion.live (region : MemRegion) (s : MemState) : Bool :=
   !region.backing.isEmpty && region.backing.all fun handle =>
@@ -225,7 +263,7 @@ def MemFrame.coversMapping (frame : MemFrame) (z : ZielDaten) (s : MemState)
         | .endpoint endpoint =>
           (k.deviceWindow endpoint).any fun window => decide (window.enthaelt extent)
         | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader
-        | .persistence | .dauer _ _ | .zufall _ | .virtUnit => false
+        | .persistence | .dauer _ _ | .zufall _ | .virtUnit | .iommu => false
   else frame.covered s extent
 
 def Adressraum.Aktivierbar (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) : Prop :=

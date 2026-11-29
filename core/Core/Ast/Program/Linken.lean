@@ -46,6 +46,18 @@ theorem Modul.bindefragment_klauseln (m : Modul) (weiter : Bool) :
   | mk name inhalt exporte importe =>
     cases inhalt <;> cases weiter <;> rfl
 
+theorem Modul.bindefragment_funktionsnamen (m : Modul) (weiter : Bool) :
+    (m.bindefragment weiter).funktionsnamen = m.fragment.funktionsnamen := by
+  obtain ⟨name, inhalt, exporte, importe⟩ := m
+  cases inhalt <;> try rfl
+  case bibliothek tree =>
+    cases weiter with
+    | false => rfl
+    | true =>
+      change ((unitBody tree.2).anhaengen (.einzel (.springe 1))).funktionsnamen =
+        ((unitBody tree.2).anhaengen (.einzel .ende)).funktionsnamen
+      rw [Fragment.funktionsnamen_anhaengen, Fragment.funktionsnamen_anhaengen] <;> rfl
+
 /-- Only the source paths can participate in a successful link. -/
 def Modul.hatQuelle (m : Modul) : Bool :=
   match m.inhalt with
@@ -145,8 +157,7 @@ def alleDefinitionen (plan : Bauplan) : List Signatur :=
 /-- Defined function names are unique across the whole plan: a duplicate definition
     would silently shadow at `Funktion.finde` and halt `starte` on a broken `Nodup`. -/
 def definitionenEindeutig (plan : Bauplan) : Bool :=
-  let namen := (alleDefinitionen plan).map fun d => d.name.val
-  namen.eraseDups.length == namen.length
+  decide (plan.module.flatMap fun m => m.fragment.funktionsnamen).Nodup
 
 /-- Every call of every module resolves to a definition of the plan with a fitting
     signature, and every entry target is defined. A dangling or mistyped call halts
@@ -263,6 +274,22 @@ def bindefragmente : List Modul → List Fragment
 
 def verknuepfteFragmente (plan : Bauplan) : Fragment :=
   (bindefragmente plan.module).foldl Fragment.anhaengen Fragment.leer
+
+private theorem foldl_anhaengen_funktionsnamen (acc : Fragment) (mods : List Modul) :
+    ((bindefragmente mods).foldl Fragment.anhaengen acc).funktionsnamen =
+      acc.funktionsnamen ++ (mods.flatMap fun m => m.fragment.funktionsnamen) := by
+  induction mods generalizing acc with
+  | nil => simp only [bindefragmente, List.foldl_nil, List.flatMap_nil, List.append_nil]
+  | cons m ms ih =>
+    simp only [bindefragmente, List.foldl_cons, ih, Fragment.funktionsnamen_anhaengen,
+      Modul.bindefragment_funktionsnamen, List.flatMap_cons, List.append_assoc]
+
+theorem verknuepfte_funktionsnamen_nodup (plan : Bauplan) (checked : bauplanOk plan = true) :
+    (verknuepfteFragmente plan).funktionsnamen.Nodup := by
+  simp only [bauplanOk, Bool.and_eq_true] at checked
+  apply (Fragment.pruefeFunktionsnamen_iff _).mp
+  rw [Fragment.pruefeFunktionsnamen, verknuepfteFragmente, foldl_anhaengen_funktionsnamen]
+  exact checked.1.1.1.1.2
 
 theorem foldl_anhaengen_klassenrein (acc : Fragment) (ms : List Modul)
     (hacc : acc.KlassenRein) (hmod : ∀ m ∈ ms, m.hatQuelle = true) :
