@@ -33,6 +33,7 @@ def DmaValue.valid (sessions : Objekt → Option LoanSession) (value : DmaValue)
 inductive DmaAtOutcome where
   | selected (value : DmaValue)
   | outside (handler : Identifier)
+  deriving DecidableEq
 
 /-- Selecting a part of a DMA value checks the span at run time. A successful selection stays
     inside the value; a failed one keeps the loan state and takes the outside channel. -/
