@@ -226,4 +226,53 @@ theorem konsistentVonRang (G : Graph E Ort Wert) (W : Welt E) (r : E → Nat) (w
     (ha : atomar G W) : RvwmoKonsistent G W :=
   ⟨wf, azyklisch_von_rang r hk, azyklisch_von_rang r hm, ha⟩
 
+/-- When every mode is relaxed, no fence variant is present, there are no dependencies and no
+    LR/SC pairing, preserved program order is only program order at one location. This is the
+    shape of the RVWMO fragment in which store buffering, load buffering, IRIW and relaxed
+    forwarding are allowed. -/
+theorem ppoNurPoLoc (hm : ∀ e, G.modus e = .rlx) (hf : ∀ e, W.fence e = .kein)
+    (ha : ∀ e f, ¬ W.addrDep e f) (hd : ∀ e f, ¬ W.dataDep e f)
+    (hc : ∀ e f, ¬ W.ctrlDep e f) (hp : ∀ e f, ¬ W.paar e f)
+    (hr : ∀ e, ¬ G.istRmw e) {a b : E} (h : ppo G W a b) : poLoc G W a b := by
+  rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
+  · exact h1.2.1
+  · exact h2.2.2.1.1
+  · rcases h3.1 with hu | hs
+    · exact False.elim (hr a hu)
+    · exact False.elim (hp _ a hs)
+  · rcases h4 with h | h | h | h | h | h | h | h | h | h
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
+      simp only [hf f] at hf'
+    · rcases h with ⟨⟨f, _, hf', _⟩, _⟩
+      simp only [hf f] at hf'
+  · rcases h5.1 with ⟨_, hm'⟩
+    rcases hm' with hra | hsc <;> simp only [hm a] at hra hsc
+  · rcases h6.2.2 with ⟨_, hm'⟩
+    rcases hm' with hra | hsc <;> simp only [hm b] at hra hsc
+  · simp only [hm a] at h7.1
+  · exact False.elim (hp a b h8)
+  · exact False.elim (ha a b h9.2.1)
+  · exact False.elim (hd a b h10.2.1)
+  · exact False.elim (hc a b h11.2.1)
+  · rcases h12.2.1 with hd' | hd'
+    · exact False.elim (ha a _ hd')
+    · exact False.elim (hd a _ hd')
+  · exact False.elim (ha a _ h13.2.1)
+
 end Gabbro.Core.Katalog.Rows.RiscV

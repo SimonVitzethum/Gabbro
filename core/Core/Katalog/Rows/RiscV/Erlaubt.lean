@@ -110,56 +110,15 @@ theorem sbRvPoLoc {a b : SbRvEv} (h : poLoc sbRvGraph sbRvWelt a b) :
     (a = ix ∧ b = a1) ∨ (a = iy ∧ b = a2) := by
   rcases h with ⟨p, o⟩
   revert p o
-  cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab, sbRvWelt, Welt.einfach] <;> decide
+  cases a <;> cases b <;> simp only [sbRvGraph, sbRvPo, sbRvLab, Graph.ort, sbRvWelt, Welt.einfach] <;> decide
 
 /-- With relaxed modes, no fences and no dependencies every preserved-order edge is program order
     at one location. -/
-theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) : poLoc sbRvGraph sbRvWelt a b := by
-  rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
-  · exact h1.2.1
-  · exact h2.2.2.1
-  · rcases h3 with ⟨ha, _, _⟩
-    rcases ha with ha | ⟨r, hr⟩
-    · cases a <;> simp only [sbRvGraph, sbRvLab] at ha
-    · simp only [sbRvWelt, Welt.einfach] at hr
-  · rcases h4 with (h | h | h | h | h | h | h | h | h | h)
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-    · rcases h with ⟨f, _, hf, _⟩
-      simp only [sbRvWelt, Welt.einfach] at hf
-  · rcases h5 with ⟨ha, _, _⟩
-    cases a <;> simp only [sbRvGraph, sbRvLab] at ha
-  · rcases h6 with ⟨_, _, hb⟩
-    cases b <;> simp only [sbRvGraph, sbRvLab, sbRvWelt, Welt.einfach] at hb
-  · rcases h7 with ⟨ha, _, _⟩
-    cases a <;> simp only [sbRvGraph, sbRvLab] at ha
-  · simp only [sbRvWelt, Welt.einfach] at h8
-  · rcases h9 with ⟨_, hd, _⟩
-    simp only [sbRvWelt, Welt.einfach] at hd
-  · rcases h10 with ⟨_, hd, _⟩
-    simp only [sbRvWelt, Welt.einfach] at hd
-  · rcases h11 with ⟨_, hd, _⟩
-    simp only [sbRvWelt, Welt.einfach] at hd
-  · rcases h12 with ⟨_, hd, _⟩
-    rcases hd with hd | hd <;> simp only [sbRvWelt, Welt.einfach] at hd
-  · rcases h13 with ⟨_, hd, _, _, _⟩
-    simp only [sbRvWelt, Welt.einfach] at hd
+theorem sbRvPpo {a b : SbRvEv} (h : ppo sbRvGraph sbRvWelt a b) : poLoc sbRvGraph sbRvWelt a b :=
+  ppoNurPoLoc (by intro e; cases e <;> decide) (by intro e; cases e <;> decide)
+    (by intro e f; cases e <;> decide) (by intro e f; cases e <;> decide)
+    (by intro e f; cases e <;> decide) (by intro e f; cases e <;> decide)
+    (by intro e; cases e <;> simp only [sbRvGraph, sbRvLab]) h
 
 theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
   apply konsistentVonRang sbRvGraph sbRvWelt sbRvRang sbRvWf
@@ -176,7 +135,7 @@ theorem sbRvKonsistent : RvwmoKonsistent sbRvGraph sbRvWelt := by
       rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases sbRvRb hrb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     · rcases sbRvPpo hppo with hpol
-    rcases sbRvPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+      rcases sbRvPoLoc hpol with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   · intro r w x hp
     exact False.elim hp
 
