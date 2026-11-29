@@ -20,7 +20,7 @@ private theorem rufe_nichtAusdruck (name : Identifier) (args : List (Ty .value))
   intro h
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
-  simp [Befehl.auswerten, Rahmen.ruf, Funktion.finde, Rahmen.start] at out
+  simp [Befehl.auswerten, Rahmen.ruf, Funktion.finde, Rahmen.start, Rahmen.halt] at out
   rcases out with ⟨lt, _, _⟩ | haltEq
   · omega
   · cases haltEq
@@ -30,7 +30,7 @@ private theorem starte_nichtAusdruck (name : Identifier) (room : Nat) :
   intro h
   obtain ⟨_, hall⟩ := h
   have out := hall (Rahmen.start [])
-  simp [Befehl.auswerten, Funktion.finde, Rahmen.start] at out
+  simp [Befehl.auswerten, Funktion.finde, Rahmen.start, Rahmen.halt] at out
   rcases out with ⟨lt, _, _⟩ | haltEq
   · omega
   · cases haltEq
@@ -176,7 +176,7 @@ theorem RufSupply.mapOwner (owner : Option Identifier) {code : List Befehl}
   | none => simp only [hrow, Option.map_none, reduceCtorEq] at here
   | some plain =>
       simp only [hrow, Option.map_some, Option.some.injEq] at here
-      have hpair : (⟨owner, plain⟩ : KostenRestOrt) = ⟨o, row⟩ := Option.some.inj here
+      have hpair : (⟨owner, plain⟩ : KostenRestOrt) = ⟨o, row⟩ := here
       have hoEq : owner = o := congrArg KostenRestOrt.name hpair
       have hrEq : plain = row := congrArg KostenRestOrt.zeile hpair
       subst o
