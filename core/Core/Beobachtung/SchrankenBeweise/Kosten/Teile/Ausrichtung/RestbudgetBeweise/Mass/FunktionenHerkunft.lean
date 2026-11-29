@@ -39,8 +39,8 @@ private theorem FunktionenHerkunft.mitFunktionen {u : Ast.Unit} {r r' : Rahmen}
   exact herkunft f mem
 
 private theorem FunktionenHerkunft.definiere {u : Ast.Unit} {r : Rahmen}
-    (herkunft : FunktionenHerkunft u r) {pc : Nat} {b : Befehl}
-    (head : (programm u).code[pc]? = some b)
+    (herkunft : FunktionenHerkunft u r) {b : Befehl}
+    (head : (programm u).code[r.pc]? = some b)
     {name ps res globals skip m calls eff}
     (bEq : b = Befehl.definiere name ps res globals skip m calls eff) :
     FunktionenHerkunft u (b.auswerten r (fun _ => false)) := by
@@ -48,7 +48,7 @@ private theorem FunktionenHerkunft.definiere {u : Ast.Unit} {r : Rahmen}
   simp only [Befehl.auswerten, bEq, Id.run] at mem
   cases mem with
   | head =>
-      exact ⟨pc, skip, by simpa only [bEq] using head, rfl⟩
+      exact ⟨r.pc, skip, by simpa only [bEq] using head, rfl⟩
   | tail _ mem =>
       exact herkunft f mem
 
@@ -126,14 +126,6 @@ private theorem FunktionenHerkunft.kind {u : Ast.Unit} {r : Rahmen} (pc : Nat)
     (herkunft : FunktionenHerkunft u r) : FunktionenHerkunft u (r.kindRahmen pc) :=
   herkunft.mitFunktionen (by rfl)
 
-private theorem funktionenHerkunft_start (u : Ast.Unit) (scope : Scope) (pc : Nat)
-    (platform : Plattform) (regions : List Strecke) :
-    FunktionenHerkunft u ({ Rahmen.start scope with pc := pc, platform := platform,
-      arrivalRegions := regions } : Rahmen) := by
-  intro f mem
-  simp only [Rahmen.start] at mem
-  cases mem
-
 /-- Every function installed at any cut of an admitted run traces back to a
     definition header of the program. -/
 theorem funktionenHerkunft_lauf (P : Plattform) (u : UnitMitSchranken) {h : Umgebung}
@@ -145,7 +137,9 @@ theorem funktionenHerkunft_lauf (P : Plattform) (u : UnitMitSchranken) {h : Umge
   refine rahmenInvariant_lauf p P (schrankenAusDeklaration u.deklaration) (ρ := ρ)
     (h := h) run ?_ ?_ ?_ ?_ ?_ ?_ t cut c
   · intro scope pc platform regions
-    exact funktionenHerkunft_start u.baum scope pc platform regions
+    intro f mem
+    simp only [Rahmen.start] at mem
+    cases mem
   · intro tick sAct cAct b before ok atCut tickSpur v
     have head := kopf_position atCut
     rw [codeEq] at head
