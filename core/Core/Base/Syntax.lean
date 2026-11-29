@@ -6,6 +6,8 @@ public import Core.Base.Memory
 public import Core.Base.Concurrency
 public import Core.Base.External
 public import Core.Base.Security
+public import Core.Ast.Tree.Root
+public import Core.Ast.Tree.Statement
 public import Core.Sicherheit.Ref.Machine
 public import Core.Ast.LowLevel.AddressSpace
 
