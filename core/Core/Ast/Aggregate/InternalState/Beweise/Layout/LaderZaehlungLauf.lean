@@ -29,8 +29,8 @@ private theorem ausdruckscode_zaehle (code : List Befehl) (hA : Ausdruckscode co
   have hs := hA i b lookup
   rcases hs.2 r with adv | stop
   · rcases adv with ⟨hlt, hroom, heq⟩
-    have hfun : (b.auswerten r).funktion = r.funktion := by rw [heq]; rfl
-    have hglob : (b.auswerten r).globale.length = r.globale.length := by rw [heq]; rfl
+    have hfun : (b.auswerten r).funktion = r.funktion := by rw [heq]
+    have hglob : (b.auswerten r).globale.length = r.globale.length := by rw [heq]
     have hbase : base ≤ (b.auswerten r).pc := by omega
     have hroom' : (b.auswerten r).pc ≤ base + code.length := by omega
     have hle : i ≤ (b.auswerten r).pc - base := by omega
@@ -41,6 +41,7 @@ private theorem ausdruckscode_zaehle (code : List Befehl) (hA : Ausdruckscode co
       exact hkv j c hc
     exact ⟨hfun, hglob, hbase, hroom', hcount⟩
   · rw [stop]
+    have hiLen : i < code.length := (List.getElem?_eq_some_iff.mp lookup).1
     have hpc : (r.halt Abschluss.ungueltigerWert).pc = base + i := by
       simp only [Rahmen.halt]
       exact rpc
@@ -70,10 +71,10 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
     cases d with
     | function fn ordinary parameters result valid measure body distinct returns effects =>
         have hlen1 : (LaderDeclCode (Decl.function fn ordinary parameters result valid measure body
-            distinct returns effects : Decl sc0 sc1)).length = 1 := by
+            distinct returns effects : Decl sc0 sc0)).length = 1 := by
           simp only [LaderDeclCode, List.length_take]
           have hpos : 0 < (decl (Decl.function fn ordinary parameters result valid measure body
-              distinct returns effects : Decl sc0 sc1)).code.length := by
+              distinct returns effects : Decl sc0 sc0)).code.length := by
             simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
               List.length_cons, List.length_append, List.length_singleton, List.length_nil,
               Nat.zero_add]
@@ -82,7 +83,7 @@ private theorem zaehleVerlaengert_auswerten_beiLader (u : Ast.Unit) {pc : Nat}
         have i0 : i = 0 := by omega
         subst i
         have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
-            distinct returns effects : Decl sc0 sc1)).code[0]? =
+            distinct returns effects : Decl sc0 sc0)).code[0]? =
             some (functionInstruction sc0 fn parameters result measure.isSome
               (functionCode result measure body) (declaredEffects effects)) := by
           simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
