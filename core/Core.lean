@@ -35,6 +35,7 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilKom
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilAnweisung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.VorwaertsZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungBasis
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.SprungKosten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestLader
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartZeilen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.SchleifenStartRest
