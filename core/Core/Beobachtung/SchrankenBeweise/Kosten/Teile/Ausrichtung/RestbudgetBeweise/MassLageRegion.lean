@@ -51,9 +51,8 @@ theorem MassPrologEnde.unique {u : Ast.Unit} {kern : FunktionsKern}
   obtain ⟨pre', post', header', layout', eq⟩ := right
   have lenEq : (pre ++ [header] ++ (measurePrologue (some m)).code).length =
       (pre' ++ [header'] ++ (measurePrologue (some m)).code).length := by
-    rw [layout] at layout'
-    exact congrArg List.length (layout'.symm.trans layout)
-  exact lenEq.symm.trans eq
+    exact congrArg List.length (layout.symm.trans layout')
+  exact lenEq.trans eq.symm
 
 /-- The counter immediately after a reached measure check is in the body of the
     kernel that owns the check. -/
@@ -66,15 +65,17 @@ theorem pruefeMass_nachfolger_imRumpf {u : Ast.Unit} {pc slot : Nat}
     tail, code, position, zero⟩ := programm_pruefeMass_herkunft (u := u) head
   have found := foundMaybe nodup
   obtain ⟨earlier, params, result, globals, skip, calls, effects, preEq⟩ := header
-  subst pre
+  rw [preEq] at code position
   refine ⟨name, kern, m, found, declared, ?_⟩
-  refine ⟨pre.length + (measurePrologue (some m)).code.length, ?_, ?_⟩
+  refine ⟨(earlier ++ [.definiere name params result globals skip true calls effects]).length +
+      (measurePrologue (some m)).code.length, ?_, ?_⟩
   · exact ⟨earlier, post, .definiere name params result globals skip true calls effects,
       code, rfl⟩
   · have prologLen : (measurePrologue (some m)).code.length =
         (expr 0 m.expression).code.length + 1 := by
       simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_singleton]
+    simp only [List.length_append, List.length_singleton] at position ⊢
     omega
 
 end Gabbro.Core.Beobachtung
