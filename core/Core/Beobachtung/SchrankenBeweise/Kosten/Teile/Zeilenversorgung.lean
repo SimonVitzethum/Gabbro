@@ -378,7 +378,7 @@ def ZeilenDaten (code : List Befehl) (rows : KostenRestProfil) : Prop :=
 theorem zeilenDaten_vor (base : KostenRestZeile) (code : List Befehl)
     (length : code.length = n) : ZeilenDaten code (base.vor n) := by
   have v := zeilenversorgung_vor base code length
-  exact ⟨v.1.1.1.1, v.1.2, v.2.2.1⟩
+  exact ⟨v.1.1.1, v.2.1, v.2.2.1⟩
 
 theorem zeilenDaten_ein (row : KostenRestZeile) (b : Befehl)
     (one : 1 ≤ row.fest) : ZeilenDaten [b] [row] := by
