@@ -184,8 +184,10 @@ theorem rahmenErfuelltAlle (p : Fragment) (platform : Plattform)
                                 rw [hue, Function.update_of_ne heq2]
                               rw [hother]
                               exact ih c'
+                          have hplan : plan.aktion.Still := by
+                            exact hstill
                           exact kontextEpilogRahmen p platform s u c t plan _ _ v _
-                            huF hstill hfa heq
+                            huF hplan hfa heq
                     | verbrauche ziel =>
                         simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                           AussenfrageformKlasse] at ideal'
