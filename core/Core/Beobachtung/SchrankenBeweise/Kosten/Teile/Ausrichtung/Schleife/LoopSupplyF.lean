@@ -134,7 +134,8 @@ private theorem blockFirst {oracle : Identifier → Nat → Option Nat}
       cases same
       simp only [schaetzeBlock] at estimate
       obtain ⟨firstCost, firstEstimate, estimate⟩ := Option.bind_eq_some_iff.mp estimate
-      obtain ⟨blockCost, blockEstimate, costEq⟩ := Option.map_eq_some_iff.mp estimate
+      obtain ⟨blockCost, blockEstimate, costEq⟩ := Option.bind_eq_some_iff.mp estimate
+      have costEq0 : firstCost + blockCost = cost := Option.some.inj costEq
       have restEq : restCost = blockCost := Option.some.inj (restEstimate.trans blockEstimate.symm)
       have costEq' : cost = firstCost + restCost := by omega
       have hleft : left[0]? = some (tail.zahle (firstCost + restCost)) := by
