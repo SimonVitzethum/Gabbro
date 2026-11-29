@@ -95,9 +95,10 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
           exact schnittRueckDistanz_add backC (a.length + 1)
         refine ⟨?_, backCombined⟩
         intro t ht
-        have ht' : t ∈ schnittSprungZiele cmd (a.length + 1 + j) := iEq ▸ ht
-        have hge : a.length + 1 ≤ t :=
-          schnittSprungZiele_ge (schnittRueckDistanz_add backC (a.length + 1)) ht'
+        have ht' : t ∈ schnittSprungZiele cmd ((a.length + 1) + j) := by
+          rw [← iEq]
+          exact ht
+        have hge : a.length + 1 ≤ t := schnittSprungZiele_ge backC ht'
         have ht0 : t - (a.length + 1) ∈ schnittSprungZiele cmd j := by
           apply schnittSprungZiele_verschoben_zurueck backC
           rw [Nat.add_sub_of_le hge]
@@ -125,9 +126,10 @@ private theorem szgKontext {a c : List Befehl} {b : Befehl}
           simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
         have hback := (hc.1 j cmd inC).2
         have iEq : i = a.length + 1 + j := by omega
-        have ht' : t ∈ schnittSprungZiele cmd (a.length + 1 + j) := iEq ▸ ht
-        have hge : a.length + 1 ≤ t :=
-          schnittSprungZiele_ge (schnittRueckDistanz_add hback (a.length + 1)) ht'
+        have ht' : t ∈ schnittSprungZiele cmd ((a.length + 1) + j) := by
+          rw [← iEq]
+          exact ht
+        have hge : a.length + 1 ≤ t := schnittSprungZiele_ge hback ht'
         omega
 
 private theorem szgExprPositiv (slot : Nat) (e : Expr scope type) : 0 < (expr slot e).code.length := by
@@ -221,19 +223,21 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
     · intro i b lookup
       by_cases hlt : i < test.length
       · rw [hlenTest] at hlt
-        interval_cases i <;>
+        have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
+        rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp only [test, narrowTest, List.getElem?_cons_zero, List.getElem?_cons_succ,
-            Option.some.injEq] at lookup ⊢ <;>
+            Option.some.injEq] at lookup <;>
           subst b <;>
-          simp only [schnittSprungZiele, List.mem_singleton, schnittRueckDistanz] <;>
-          dsimp only [test, narrowTest] at * <;>
+          simp only [schnittSprungZiele, schnittRueckDistanz, List.not_mem_nil,
+            List.mem_singleton] <;>
+          dsimp only [test, narrowTest] <;>
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] <;>
           omega
       · have j := i - test.length
         have inRest : (fb ++ [bind])[j]? = some b := by
           rw [List.getElem?_append_right (Nat.le_of_not_gt hlt)] at lookup
           simpa only [j] using lookup
-        obtain ⟨bound, back⟩ := (hrest.1 j b inRest)
+        obtain ⟨bound, back⟩ := hrest.1 j b inRest
         refine ⟨?_, back⟩
         intro t ht
         have le := bound t ht
@@ -242,13 +246,14 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
     · intro i b lookup t ht
       by_cases hlt : i < test.length
       · rw [hlenTest] at hlt
-        interval_cases i <;>
+        have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
+        rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp only [test, narrowTest, List.getElem?_cons_zero, List.getElem?_cons_succ,
-            Option.some.injEq] at lookup ⊢ <;>
+            Option.some.injEq] at lookup <;>
           subst b <;>
-          simp only [schnittSprungZiele, List.mem_singleton] at ht <;>
+          simp only [schnittSprungZiele, List.not_mem_nil, List.mem_singleton] at ht <;>
           subst t <;>
-          dsimp only [test, narrowTest] at * <;>
+          dsimp only [test, narrowTest] <;>
           simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] <;>
           omega
       · have j := i - test.length
@@ -257,9 +262,10 @@ private theorem szgNarrow {result} {scope : Scope} {lo hi : Int}
           simpa only [j] using lookup
         have hback := (hrest.1 j b inRest).2
         have iEq : i = test.length + j := by omega
-        have ht' : t ∈ schnittSprungZiele b (test.length + j) := iEq ▸ ht
-        have hge : test.length ≤ t :=
-          schnittSprungZiele_ge (schnittRueckDistanz_add hback test.length) ht'
+        have ht' : t ∈ schnittSprungZiele b (test.length + j) := by
+          rw [← iEq]
+          exact ht
+        have hge : test.length ≤ t := schnittSprungZiele_ge hback ht'
         omega
   simpa only [narrowCode, Fragment.anhaengen, Fragment.einzel, test, fb, bind] using hfull
 
