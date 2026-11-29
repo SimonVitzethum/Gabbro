@@ -71,7 +71,10 @@ theorem interface_calls_typed : InterfaceCallsTypedAussage := by
       signaturPasst call.params call.result d.params d.result) = true := by
     simpa only using callChecked
   obtain ⟨definition, definitionMember, fitting⟩ := List.any_eq_true.mp resolved
-  exact ⟨definition, definitionMember, fitting.1, fitting.2⟩
+  have fittingParts : (definition.name.val == call.name.val) = true ∧
+      signaturPasst call.params call.result definition.params definition.result = true := by
+    simpa only [Bool.and_eq_true] using fitting
+  exact ⟨definition, definitionMember, fittingParts.1, fittingParts.2⟩
 
 def moduleLoadExampleInterface : ModuleInterfaceSpec :=
   ⟨moduleLoadSampleInterface, ["main"]⟩
