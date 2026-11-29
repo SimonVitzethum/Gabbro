@@ -74,10 +74,15 @@ theorem dmaFaultRun : DmaFaultRunAussage := by
     simp only [memHandlerHead, Nat.unpair_pair, receipt, ↓reduceIte, Option.bind_eq_bind,
       Option.bind_eq_some_iff, ← show handler = .handler core vector (Nat.pair id.1 id.2) from rfl,
       vacant, Option.map_eq_some_iff] at actual
-    obtain ⟨bus, _, guarded⟩ := actual
-    split at guarded
-    · cases guarded
-    · obtain ⟨body, declared, rfl⟩ := guarded
+    cases busFound : before.iommu with
+    | none =>
+      simp only [busFound] at actual
+      cases actual
+    | some bus =>
+      simp only [busFound] at actual
+      split at actual
+      · cases actual
+      obtain ⟨body, declared, rfl⟩ := Option.map_eq_some_iff.mp actual
       simp only [MemInstruction.evaluate, vacant, and_true, if_pos (show
         handler = .handler core vector (Nat.pair id.1 id.2) from rfl)] at evaluate
       cases Option.some.inj evaluate
