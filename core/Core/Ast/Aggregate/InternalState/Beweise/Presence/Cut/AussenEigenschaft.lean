@@ -40,14 +40,13 @@ def CutFragment.ganzInSpannen (f : CutFragment) : Prop :=
 def CutFragment.keinRueckAus (f : CutFragment) : Prop :=
   ∀ i cmd, f.code[i]? = some cmd → schnittRueckDistanz cmd i
 
-/-- Jumps of the left fragment avoid the spans of the right fragment. `n` is
-    the offset of the left fragment's code, `m` the offset of the right
-    fragment's spans; keeping them separate makes the obligation composable. -/
+/-- Jumps of the left fragment avoid the spans of the right fragment, which
+    starts exactly after the left fragment's code. -/
 def CutFragment.hkL (a b : CutFragment) : Prop :=
-  ∀ (n m : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
+  ∀ (n : Nat) (i : Nat) (cmd : Befehl) (t : Nat),
     a.code[i]? = some cmd → t ∈ schnittSprungZiele cmd (n + i) →
     (∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
-    ∀ s ∈ b.spans, t ≤ m + s.start ∨ m + s.stop ≤ t
+    ∀ s ∈ b.spans, t ≤ (n + a.code.length) + s.start ∨ (n + a.code.length) + s.stop ≤ t
 
 /-- Jumps of the right fragment avoid the spans of the left fragment. -/
 def CutFragment.hkR (a b : CutFragment) : Prop :=
@@ -94,12 +93,12 @@ theorem CutFragment.ganzInSpannen.ausdruck (slot : Nat) {scope : Scope} {ty : Ty
     emitted outside all spans, so it cannot target a span of the right part. -/
 theorem CutFragment.hkL.vonGanzInSpannen {a b : CutFragment} (h : a.ganzInSpannen) :
     a.hkL b := by
-  intro n m i cmd t lookup ht hfrei s hs
+  intro n i cmd t lookup ht hfrei s hs
   rcases h i cmd lookup with ⟨s', hs'a, hin⟩
   exact False.elim (hfrei s' hs'a hin)
 
 theorem CutFragment.hkL.vonLeerCode {a b : CutFragment} (h : a.code = []) : a.hkL b := by
-  intro n m i cmd t lookup ht hfrei s hs
+  intro n i cmd t lookup ht hfrei s hs
   rw [h] at lookup
   simp only [List.getElem?_nil, reduceCtorEq] at lookup
 
@@ -136,7 +135,7 @@ theorem CutFragment.aussen.anhaengen {a b : CutFragment}
       exact hfrei s (List.mem_append_left _ hsA) h
     rcases hs with hsA | ⟨s', hsB, rfl⟩
     · exact ha n i cmd t inA ht hfreiA s hsA
-    · have hout := hkL n (n + a.code.length) i cmd t inA ht hfreiA s' hsB
+    · have hout := hkL n i cmd t inA ht hfreiA s' hsB
       simp only [SpanEntry.verschiebe]
       omega
   · have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
@@ -204,7 +203,7 @@ theorem CutFragment.keinRueckAus.anhaengen {a b : CutFragment}
     exact schnittRueckDistanz_add (hb j cmd inB) a.code.length
 
 theorem CutFragment.hkL.vonLeerSpannen {a b : CutFragment} (h : b.spans = []) : a.hkL b := by
-  intro n m i cmd t lookup ht hfrei s hs
+  intro n i cmd t lookup ht hfrei s hs
   rw [h] at hs
   cases hs
 
@@ -216,43 +215,10 @@ theorem schnittSprungZiele_verschoben_leer {cmd : Befehl} {i n : Nat}
 
 theorem CutFragment.hkL.vonKeinZiel {a b : CutFragment}
     (h : ∀ i cmd, a.code[i]? = some cmd → schnittSprungZiele cmd i = []) : a.hkL b := by
-  intro n m i cmd t lookup ht hfrei s hs
+  intro n i cmd t lookup ht hfrei s hs
   have hz := schnittSprungZiele_verschoben_leer (h i cmd lookup) (n := n)
   rw [hz] at ht
   cases ht
-
-/-- The cross-part obligation for a concatenation follows from the obligations
-    of its parts against the final right fragment. -/
-theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
-    (hac : a.hkL c) (hbc : b.hkL c) : (a.anhaengen b).hkL c := by
-  intro n m i cmd t lookup ht hfrei s hs
-  simp only [CutFragment.code_anhaengen] at lookup
-  by_cases hleft : i < a.code.length
-  · have inA : a.code[i]? = some cmd := (List.getElem?_append_left hleft).symm.trans lookup
-    have hfreiA : ∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop) := by
-      intro s hsA h
-      apply hfrei s
-      · simp only [CutFragment.spans_anhaengen, List.mem_append]
-        exact Or.inl hsA
-      · exact h
-    exact hac n m i cmd t inA ht hfreiA s hs
-  · let j := i - a.code.length
-    have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
-    have inB : b.code[j]? = some cmd := by
-      rw [List.getElem?_append_right ile] at lookup
-      exact lookup
-    have hfreiB : ∀ s ∈ b.spans, ¬(s.start ≤ j ∧ j < s.stop) := by
-      intro s hsB h
-      apply hfrei (SpanEntry.verschiebe a.code.length s)
-      · simp only [CutFragment.spans_anhaengen, List.mem_append]
-        exact Or.inr (List.mem_map.mpr ⟨s, hsB, rfl⟩)
-      · simp only [SpanEntry.verschiebe]
-        omega
-    have ht' : t ∈ schnittSprungZiele cmd ((n + a.code.length) + j) := by
-      have eqpos : n + i = (n + a.code.length) + j := by omega
-      simpa only [eqpos] using ht
-    have hout := hbc (n + a.code.length) m j cmd t inB ht' hfreiB s hs
-    exact hout
 
 /-- The invariant carried through elaboration. Back-edge validity is handled
     where it is needed, at the concrete append site, so the invariant itself is
