@@ -1,0 +1,123 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.ProfilUpperFest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.VorZielBau
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Rueckkante.ProfilLaenge
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+/-- The condition band of an `ite` ends in a conditional jump whose only
+    forward target is the first row of the else branch. Its countdown band
+    supplies both the internal expression edges and that jump. -/
+theorem iteKopf_supplyFest (oracle : Identifier → Nat → Option Nat)
+    (oracleBound : oracleGut oracle)
+    (condition : Expr before .bool) (yes no : BracedBlock result before)
+    (pc : Nat) (tail : KostenRestZeile) {yesRows noRows : KostenRestProfil}
+    {yesCost noCost : Nat}
+    (yesProfile : bracedRestProfil oracle
+      (pc + (expr 0 condition).code.length + 1) (tail.zahle 1) yes = some yesRows)
+    (noProfile : bracedRestProfil oracle
+      (pc + (expr 0 condition).code.length + 1 + yesRows.length + 1) tail no = some noRows)
+    (estimatedYes : schaetzeBracedBlock oracle yes = some yesCost)
+    (estimatedNo : schaetzeBracedBlock oracle no = some noCost)
+    (suffix : KostenRestProfil) (unter : UnterProfilFest suffix tail) :
+    VorSupplySuffixFest
+      ((expr 0 condition).code ++ [.springeWenn 0 false ((bracedBlock yes).code.length + 2)])
+      ((tail.zahle (yesCost + 1 + noCost)).vor ((expr 0 condition).code.length + 1))
+      (yesRows ++ [tail.zahle 1] ++ noRows ++ suffix) pc := by
+  let condLen := (expr 0 condition).code.length
+  let yesLen := (bracedBlock yes).code.length
+  let head := condLen + 1
+  have yesLenEq : yesRows.length = yesLen := bracedRestProfil_laenge oracle _ _ yes yesProfile
+  refine ⟨KostenRestZeile.laengeVor _ _, ?_⟩
+  intro i b target row headLookup art member advance here
+  have iBelow : i < head := (List.getElem?_eq_some_iff.mp headLookup).1
+  rw [KostenRestZeile.vor_get?, if_pos iBelow] at here
+  have rowEq : (tail.zahle (yesCost + 1 + noCost)).zahle (head - i) = row := Option.some.inj here
+  subst row
+  by_cases inCond : i < condLen
+  · have member' : target ∈ (Vorziel.vorZiele i b).map (fun z => pc + z) := by
+      rw [← Vorziel.vorZiele_shift]
+      exact member
+    obtain ⟨z, hz, hzeq⟩ := List.mem_map.mp member'
+    have innen := (exprVorZielInnen 0 condition) i b headLookup art z hz
+    have targetEq : target = pc + z := by omega
+    subst target
+    have zBelow : z < head := by omega
+    refine ⟨(tail.zahle (yesCost + 1 + noCost)).zahle (head - z), ?_, ?_, ?_⟩
+    · rw [List.getElem?_append_left (by simpa only [KostenRestZeile.laengeVor] using zBelow),
+        KostenRestZeile.vor_get?, if_pos zBelow]
+    · simp only [KostenRestZeile.zahle]
+      omega
+    · simp only [KostenRestZeile.zahle]
+  · have iEq : i = condLen := by omega
+    subst i
+    have bEq : b = .springeWenn 0 false (yesLen + 2) := by
+      simp only [head, yesLen, List.getElem?_append_right (Nat.le_refl condLen),
+        List.getElem?_cons_zero, Option.some.injEq] at headLookup
+      exact headLookup.symm
+    subst b
+    simp only [Vorziel.vorZiele, List.mem_cons, List.mem_singleton] at member
+    rcases member with take | skip
+    · have targetEq : target = pc + condLen + 1 := by omega
+      omega
+    · have targetEq : target = pc + condLen + (yesLen + 2) := by omega
+      subst target
+      have targetIdx : pc + condLen + (yesLen + 2) - pc = head + yesRows.length + 1 := by
+        simp only [head, yesLenEq]
+        omega
+      have noFirst : noRows[0]? = some (tail.zahle noCost) :=
+        bracedRestProfil_ersteZeile oracle oracleBound
+          (pc + head + yesRows.length + 1) tail no noProfile estimatedNo
+      refine ⟨tail.zahle noCost, ?_, ?_, ?_⟩
+      · rw [List.append_assoc, List.append_assoc,
+          List.getElem?_append_right (by omega : head ≤ head + yesRows.length + 1),
+          List.getElem?_append_right (by omega : yesRows.length + 1 ≤ yesRows.length + 1),
+          Nat.sub_self, List.getElem?_cons_succ, List.getElem?_cons_zero]
+        simpa only [targetIdx, head] using noFirst
+      · simp only [KostenRestZeile.zahle]
+        omega
+      · simp only [KostenRestZeile.zahle]
+
+/-- The exit jump of the then branch targets the suffix behind the else branch
+    and pays one tick from its own reservation row. -/
+theorem iteSprung_supplyFest (pc : Nat) (tail : KostenRestZeile)
+    (noRows suffix : KostenRestProfil)
+    (unter : UnterProfilFest suffix tail) (nonempty : 0 < suffix.length) :
+    VorSupplySuffixFest [.springe (noRows.length + 1)] [tail.zahle 1]
+      (noRows ++ suffix) pc := by
+  refine ⟨rfl, ?_⟩
+  intro i b target row head art member advance here
+  cases i with
+  | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at head
+      subst b
+      have rowEq : tail.zahle 1 = row := Option.some.inj here
+      subst row
+      simp only [Vorziel.vorZiele, List.mem_singleton] at member
+      have targetEq : target = pc + (noRows.length + 1) := by omega
+      subst target
+      have idx : pc + (noRows.length + 1) - pc = noRows.length + 1 := by omega
+      have suffixFound : suffix[0]? = some suffix[0] := by
+        rw [List.getElem?_eq_some_iff]
+        exact ⟨nonempty, rfl⟩
+      refine ⟨suffix[0], ?_, ?_, ?_⟩
+      · rw [List.append_assoc, List.getElem?_append_right (by omega : 1 ≤ 1 + noRows.length),
+          idx, List.getElem?_cons_zero]
+        have drop : noRows.length + 1 - 1 = noRows.length := by omega
+        rw [drop, List.getElem?_append_right (Nat.le_refl noRows.length)]
+        simpa only [Nat.sub_self] using suffixFound
+      · simp only [UnterProfilFest] at unter
+        obtain ⟨fest, _⟩ := unter 0 (suffix[0]) suffixFound
+        simp only [KostenRestZeile.zahle]
+        omega
+      · simp only [UnterProfilFest] at unter
+        obtain ⟨_, paesse⟩ := unter 0 (suffix[0]) suffixFound
+        simpa only [KostenRestZeile.zahle] using paesse.symm
+  | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil, reduceCtorEq] at head
+
+end Gabbro.Core.Beobachtung
