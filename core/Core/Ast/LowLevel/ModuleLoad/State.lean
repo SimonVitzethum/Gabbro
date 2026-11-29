@@ -112,8 +112,11 @@ def ModuleState.publish (s : ModuleState) (region : CodeRegion) (image : ModuleI
   let id := s.nextId
   let handles := image.newHandles id (id + 1)
   let loaded : LoadedModule := ⟨id, image, ⟨region, true, executeOnly⟩, handles⟩
-  ({ s with modules := s.modules ++ [loaded], outstanding := s.outstanding ++ handles,
-      nextId := id + image.entries.length + 1 }, handles)
+  let successor : ModuleState := { s with
+    modules := s.modules ++ [loaded]
+    outstanding := s.outstanding ++ handles
+    nextId := id + image.entries.length + 1 }
+  (successor, handles)
 
 inductive LoadOutcome where
   | loaded (state : ModuleState) (handles : List ModuleHandle)
@@ -140,10 +143,11 @@ def ModuleState.unloadModule (s : ModuleState) (id : Nat) : UnloadOutcome :=
   | some loaded =>
     if s.canRetire id then
       let revoked : CodeRevocation := ⟨loaded.authority.region, true⟩
-      .unloaded { s with
-        modules := s.modules.filter (fun entry => entry.id != id),
-        grace := s.grace.filter (fun entry => entry.module != id),
+      let successor : ModuleState := { s with
+        modules := s.modules.filter (fun entry => entry.id != id)
+        grace := s.grace.filter (fun entry => entry.module != id)
         revoked := revoked :: s.revoked }
+      .unloaded successor
     else .busy
 
 /-- A fresh arrangement keeps the exported entries and is published like a load. -/
@@ -166,12 +170,13 @@ def ModuleState.updateModule (s : ModuleState) (id : Nat) (region : CodeRegion)
       let first := s.nextId
       let handles := image.newHandles id first
       let newest : LoadedModule := ⟨id, image, ⟨region, true, executeOnly⟩, handles⟩
-      .updated { s with
-        modules := (s.modules.filter (fun entry => entry.id != id)) ++ [newest],
-        grace := s.grace.filter (fun entry => entry.module != id),
-        outstanding := (s.outstanding.filter (fun handle => handle.module != id)) ++ handles,
-        revoked := retired :: s.revoked,
-        nextId := first + image.entries.length }, handles
+      let successor : ModuleState := { s with
+        modules := (s.modules.filter (fun entry => entry.id != id)) ++ [newest]
+        grace := s.grace.filter (fun entry => entry.module != id)
+        outstanding := (s.outstanding.filter (fun handle => handle.module != id)) ++ handles
+        revoked := retired :: s.revoked
+        nextId := first + image.entries.length }
+      .updated successor handles
     else .kept
 
 inductive RerandomizeOutcome where
@@ -189,11 +194,13 @@ def ModuleState.rerandomizeCode (s : ModuleState) (region : CodeRegion) (seed : 
     if own.isEmpty then .busy
     else
       let arranged := own.map fun entry =>
-        { entry with image := entry.image.rearrange seed,
+        { entry with
+          image := entry.image.rearrange seed
           authority := ⟨region, true, executeOnly⟩ }
       let retired := own.map fun entry => ⟨entry.authority.region, true⟩
-      .randomized { s with
-        modules := (s.modules.filter (fun entry => entry.authority.region != region)) ++ arranged,
+      let successor : ModuleState := { s with
+        modules := (s.modules.filter (fun entry => entry.authority.region != region)) ++ arranged
         revoked := retired ++ s.revoked }
+      .randomized successor
 
 end Gabbro.Core.Ast.LowLevel.ModuleLoad
