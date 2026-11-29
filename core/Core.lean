@@ -94,6 +94,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversor
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialBasics
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialRest
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.SeqBand
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Seq.KostenRestSeq
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearProfil
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
@@ -353,6 +355,8 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.ExpressionOperan
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.DivisionNonzero
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintritt
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
