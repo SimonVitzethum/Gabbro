@@ -126,6 +126,7 @@ private theorem grenze_logic (slot : Nat) (op : Logic)
           List.append_nil]
       · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.length_nil,
           Nat.zero_add, List.length_append, List.length_cons, Nat.add_zero]
+        omega
     · have hiSw : (expr slot left).code.length + 1 ≤ i := by omega
       let j := i - ((expr slot left).code.length + 1)
       have outerLe : ((expr slot left).code ++
@@ -162,7 +163,21 @@ private theorem grenze_bound_of {c : List Befehl}
 private theorem grenze_end_of {c : List Befehl}
     (h : schnittZieleBeschraenkt c ∧ schnittEndetAnGrenze c) : schnittEndetAnGrenze c := h.2
 
-private theorem expr_gut (slot : Nat) (tree : Expr scope type) :
+private theorem gut_nil : schnittZieleBeschraenkt [] ∧ schnittEndetAnGrenze [] :=
+  ⟨schnittZieleBeschraenkt.nil, schnittEndetAnGrenze.nil⟩
+
+private theorem gut_ohneZiel (b : Befehl) (h : schnittSprungZiele b 0 = []) :
+    schnittZieleBeschraenkt [b] ∧ schnittEndetAnGrenze [b] :=
+  ⟨schnittZieleBeschraenkt.ohneZiel b h, grenze_ohneZiel b h⟩
+
+private theorem gut_append {a b : List Befehl}
+    (ha : schnittZieleBeschraenkt a ∧ schnittEndetAnGrenze a)
+    (hb : schnittZieleBeschraenkt b ∧ schnittEndetAnGrenze b) :
+    schnittZieleBeschraenkt (a ++ b) ∧ schnittEndetAnGrenze (a ++ b) :=
+  ⟨schnittZieleBeschraenkt.append ha.1 hb.1,
+    schnittEndetAnGrenze.append ha.1 ha.2 hb.1 hb.2⟩
+
+private theorem ausdruck_gut (slot : Nat) (tree : Expr scope type) :
     schnittZieleBeschraenkt (expr slot tree).code ∧
     schnittEndetAnGrenze (expr slot tree).code := by
   refine @Expr.rec scope
@@ -179,33 +194,113 @@ private theorem expr_gut (slot : Nat) (tree : Expr scope type) :
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue
     type tree slot
+  case lit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case trueLit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case falseLit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case «variable» => intros; simp only [expr, Fragment.anhaengen, Fragment.einzel];
+    exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case negativeLit => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case textLiteral => intro; exact gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil])
+  case optionIsSome => intros; simp only [expr, Fragment.anhaengen, Fragment.einzel];
+    exact gut_append (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case binary =>
+    intros; rename_i op left right leftIH rightIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (leftIH slot) (rightIH (slot + 1)))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case div =>
+    intros; rename_i left right nonzero leftIH rightIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (leftIH slot) (rightIH (slot + 1)))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case compare =>
+    intros; rename_i op left right leftIH rightIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (leftIH slot) (rightIH (slot + 1)))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case textConcat =>
+    intros; rename_i a b left right leftIH rightIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (leftIH slot) (rightIH (slot + 1)))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
   case logic =>
-    intros
-    rename_i op left right leftIH rightIH slot
+    intros; rename_i op left right leftIH rightIH slot
     simp only [expr, Fragment.anhaengen, Fragment.einzel]
     constructor
     · simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
         expr_zieleBeschraenkt slot (Expr.logic op left right)
-    · exact grenze_logic slot op left right
-        (leftIH slot).1 (leftIH slot).2 (rightIH slot).1 (rightIH slot).2
-  all_goals
-    intros
-    try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
-      Fragment.einzel]
-    constructor
-    · repeat' first
-        | apply schnittZieleBeschraenkt.append
-        | exact schnittZieleBeschraenkt.nil
-        | solve_by_elim [grenze_bound_of, grenze_end_of]
-        | apply schnittZieleBeschraenkt.ohneZiel
-          simp only [schnittSprungZiele, List.not_mem_nil]
-    · repeat' first
-        | apply schnittEndetAnGrenze.append
-          first | assumption | solve_by_elim [grenze_bound_of, grenze_end_of]
-        | exact schnittEndetAnGrenze.nil
-        | solve_by_elim [grenze_bound_of, grenze_end_of]
-        | apply grenze_ohneZiel
-          simp only [schnittSprungZiele, List.not_mem_nil]
+    · exact grenze_logic slot op left right (leftIH slot).1 (leftIH slot).2
+        (rightIH slot).1 (rightIH slot).2
+  case neg =>
+    intros; rename_i operand ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case not =>
+    intros; rename_i operand ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case arrayValue =>
+    intros; rename_i principal fits items ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case arrayIndex =>
+    intros; rename_i base index lower upper baseIH indexIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (baseIH slot) (indexIH (slot + 1)))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case tupleValue =>
+    intros; rename_i firstIH secondIH tailIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (gut_append (firstIH slot) (secondIH (slot + 1)))
+      (tailIH (slot + 2))) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case tupleField =>
+    intros; rename_i base index ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case recordValue =>
+    intros; rename_i ref items fields fits ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case recordField =>
+    intros; rename_i base field index written ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case variantValue =>
+    intros; rename_i ref label index written ordinary available payload ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case textIndex =>
+    intros; rename_i base offset baseIH offsetIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (baseIH slot) (offsetIH (slot + 1)))
+      (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case substring =>
+    intros; rename_i base first last baseIH firstIH lastIH slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (gut_append (gut_append (baseIH slot) (firstIH (slot + 1)))
+      (lastIH (slot + 2))) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case textLength =>
+    intros; rename_i base ih slot
+    simp only [expr, Fragment.anhaengen, Fragment.einzel]
+    exact gut_append (ih slot) (gut_ohneZiel _ (by simp only [schnittSprungZiele, List.not_mem_nil]))
+  case itemsEmpty => intro; exact gut_nil
+  case itemsNext =>
+    intros; rename_i head tail headIH tailIH slot
+    simp only [itemCode, Fragment.anhaengen]
+    exact gut_append (headIH slot) (tailIH (slot + 1))
+  case labeledEmpty => intro; exact gut_nil
+  case labeledNext =>
+    intros; rename_i label head tail headIH tailIH slot
+    simp only [labeledCode, Fragment.anhaengen]
+    exact gut_append (headIH slot) (tailIH (slot + 1))
+  case payloadNullary => intro; exact gut_nil
+  case payloadValue =>
+    intros; rename_i payload ih slot
+    simpa only [caseCode] using ih slot
+
+theorem expr_endetAnGrenze (slot : Nat) (tree : Expr scope type) :
+    schnittEndetAnGrenze (expr slot tree).code := (ausdruck_gut slot tree).2
 
 /-- Static expression interface: a jump inside an expression's code never lands
     at a strictly interior position of the expression that emits it; it targets
