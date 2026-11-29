@@ -57,17 +57,17 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
     ∀ n, (u.status (.faden n) = .ruht) ↔ (s.status (.faden n) = .ruht) := by
   intro n
   obtain ⟨k, o, tr⟩ := b.form
-  change Schrittform.ideal ⟨k, o, tr⟩ c s w plans u at step
+  change Ast.Semantik.Schrittform.ideal ⟨k, o, tr⟩ c s w plans u at step
   cases k with
   | lokale | ruf | maskiere | prioritaet | sendeUnterbrechung | leiteLeitung =>
       rcases step with ⟨_, rfl⟩
-      simp only [Schrittform.nach]
+      simp only [Ast.Semantik.Schrittform.nach]
   | verbrauche =>
       rcases step with ⟨_, rfl⟩
-      unfold Schrittform.verbraucheNach
+      unfold Ast.Semantik.Schrittform.verbraucheNach
       dsimp only
       cases h : s.naechsteAntwort c with
-      | none => simp only [Schrittform.nach]
+      | none => simp only [Ast.Semantik.Schrittform.nach]
       | some a =>
         by_cases hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform a
         · cases htr : Antwort.uebersetzt a.question a.reply with
@@ -83,25 +83,25 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
                   cases h
               · simp only [Zustand.verbrauche, Function.update_of_ne hd]
           | some _ => simp only [Zustand.verbrauche]
-        · simp only [hg, ↓reduceIte, Schrittform.nach]
+        · simp only [hg, ↓reduceIte, Ast.Semantik.Schrittform.nach]
   | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>
       rcases step with h | h
       · rcases h with ⟨_, _, rfl⟩
-        simp only [Schrittform.verweigert]
+        simp only [Ast.Semantik.Schrittform.verweigert]
       · rcases h with ⟨_, _, _, _, rfl⟩
-        simp only [Schrittform.zugriffNach, Schrittform.nach]
+        simp only [Ast.Semantik.Schrittform.zugriffNach, Ast.Semantik.Schrittform.nach]
   | starte | verbinde | wechsle =>
       rcases step with h | h
       · rcases h with ⟨_, _, rfl⟩
-        simp only [Schrittform.verweigert]
+        simp only [Ast.Semantik.Schrittform.verweigert]
       · rcases h with ⟨_, _, rfl⟩
-        simp only [Schrittform.faedenNach]
+        simp only [Ast.Semantik.Schrittform.faedenNach]
   | beende =>
       rcases step with h | h
       · rcases h with ⟨_, _, rfl⟩
-        simp only [Schrittform.verweigert]
+        simp only [Ast.Semantik.Schrittform.verweigert]
       · rcases h with ⟨_, _, rfl⟩
-        unfold Schrittform.faedenNach
+        unfold Ast.Semantik.Schrittform.faedenNach
         dsimp only
         by_cases hd : Kontext.faden n = c
         · subst hd
@@ -110,7 +110,7 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
         · simp only [Function.update_of_ne hd]
 
 /-- A protocol action turns a resting thread non-resting only when it starts the thread at the counter. -/
-private theorem fuehrtAus_status_nichtRuht {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
+private theorem fuehrtAus_status_nichtRuht [DecidableEq L] {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     {t : Nat} {c : Kontext} {s u v : Zustand L Ort Wert Raum Lok Grund}
     {a : Aktion L Bedingung} {sperren : List (Speicher.Etikett Ort Wert)}
     {ereignisse : List Ereignis}
@@ -130,7 +130,7 @@ private theorem fuehrtAus_status_nichtRuht {e : Einrichtung L Ort Wert Raum Lok 
   | _ => exact Or.inl hn
 
 /-- Every action but a start leaves status and counter exactly as the form produced them. -/
-private theorem fuehrtAus_status_erhaelt {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
+private theorem fuehrtAus_status_erhaelt [DecidableEq L] {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     {t : Nat} {c : Kontext} {s u v : Zustand L Ort Wert Raum Lok Grund}
     {a : Aktion L Bedingung} {sperren : List (Speicher.Etikett Ort Wert)}
     {ereignisse : List Ereignis}
@@ -143,11 +143,13 @@ private theorem fuehrtAus_status_erhaelt {e : Einrichtung L Ort Wert Raum Lok Gr
 /-- The loader installs the counter invariant: only the entry thread runs and the counter is one. -/
 theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : AussenStart) :
     FadenZaehlerGut (I.startzustand (p.einheit platform) start).2 := by
+  unfold FadenZaehlerGut
+  simp only [I.startzustand, Fragment.einheit, Zustand.start, Ast.Semantik.startdaten]
   refine ⟨rfl, ?_, ?_⟩
   · intro n hn hlt
     omega
   · intro n hn hnicht
-    simp only [I.startzustand, Fragment.einheit, Zustand.start, startdaten, eintritt] at hnicht
+    simp only [Ast.Semantik.eintritt] at hnicht
     split at hnicht
     · rename_i heq
       have hne : Kontext.faden n ≠ .faden 0 := by
@@ -158,8 +160,8 @@ theorem fadenZaehler_gut_start (p : Fragment) (platform : Plattform) (start : Au
 
 /-- Every machine step of a fragment run preserves the counter invariant. -/
 theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
-    {run : HwLauf} {t : Nat} {s s' : Zustand Nat Zelle Int Nat Rahmen PUnit}
-    {spur : SchrittWahl PUnit × SchrittSpur Zelle Int}
+    {run : HwLauf} {t : Nat} {s s' : Zustand Nat Ast.Semantik.Zelle Int Nat Ast.Semantik.Rahmen PUnit}
+    {spur : SchrittWahl PUnit × SchrittSpur Ast.Semantik.Zelle Int}
     (gut : FadenZaehlerGut s)
     (step : ImplSchritt (p.einheit platform).einrichtung (p.einheit platform).system
       (p.einheit platform).katalog run t s spur s') :
@@ -234,7 +236,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
         simpa only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne] using gut.2.2 n hn hlt
   | absturz h =>
       rw [h.genau.2]
-      simp only [Zustand.wiederanlauf, Zustand.start, Fragment.einheit, einrichtung, eintritt]
+      simp only [Zustand.wiederanlauf, Zustand.start, Fragment.einheit, Ast.Semantik.einrichtung, Ast.Semantik.eintritt]
       refine ⟨rfl, ?_, ?_⟩
       · intro n hn hlt
         omega
@@ -256,19 +258,42 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
   induction t with
   | zero =>
       intro eq
-      have loaded := (Fragment.laden_start p platform .leer lauf.anfang).1
+      have gl : (p.einheit platform).laden ρ.start (h.lade (p.einheit platform).bild) = some s := by
+        rw [← lauf.anfang]
+        exact eq
+      have loaded := (Fragment.laden_start p platform .leer gl).1
       rw [← eq] at loaded
       rw [loaded]
       exact fadenZaehler_gut_start p platform ρ.start
   | succ t ih =>
       intro eq
-      cases tick : ρ.zeit.takt t with
-      | wartet label gleich pause =>
-          rw [gleich] at eq
-          exact ih eq
-      | schritt label step =>
-          cases step with
-          | schritt impl =>
-              exact fadenZaehler_gut_schritt p platform (ih rfl) impl
+      cases hbefore : ρ.zeit.zustand t with
+      | none =>
+          cases tick : ρ.zeit.takt t with
+          | wartet label gleich pause =>
+              rw [gleich, hbefore] at eq
+              cases eq
+          | schritt label step => cases step
+      | some s0 =>
+          cases hafter : ρ.zeit.zustand (t + 1) with
+          | none =>
+              cases tick : ρ.zeit.takt t with
+              | wartet label gleich pause =>
+                  rw [gleich, hbefore] at hafter
+                  cases hafter
+              | schritt label step => cases step
+          | some s1 =>
+              obtain rfl := Option.some.inj eq
+              have gut0 := ih hbefore
+              cases tick : ρ.zeit.takt t with
+              | wartet label gleich pause =>
+                  rw [hafter, hbefore] at gleich
+                  obtain rfl := Option.some.inj gleich
+                  exact gut0
+              | schritt label step =>
+                  rw [hbefore, hafter] at step
+                  cases step with
+                  | schritt impl =>
+                      exact fadenZaehler_gut_schritt p platform gut0 impl
 
 end Gabbro.Core.Beobachtung
