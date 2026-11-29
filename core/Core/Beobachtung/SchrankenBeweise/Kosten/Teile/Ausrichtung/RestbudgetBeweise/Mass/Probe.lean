@@ -53,5 +53,14 @@ private def probeUnit : Ast.Unit := by
 #eval! (programm probeUnit).code.map tag
 #eval! (programm probeUnit).code.filterMap (fun b => match b with | .definiere n _ _ _ skip _ _ _ => some (n.val.length, skip) | _ => none)
 #eval! (programm probeUnit).code.filterMap (fun b => match b with | .rufe n _ bind => some (n.val.length, bind.isSome) | _ => none)
+#eval! (programm probeUnit).code.filterMap (fun b => match b with | .definiere n ps _ _ _ _ _ _ => some (n.val.length, ps.length, ps.all (fun t => t == Ty.ownedRegion)) | _ => none)
+
+private def probeStart : Rahmen :=
+  let code := (programm probeUnit).code
+  let f0 := (code[0]?.getD .ende).auswerten (Rahmen.start [])
+  let f1 := (code[13]?.getD .ende).auswerten f0
+  (.starte mainName).auswerten f1
+
+#eval! (probeStart.stopp.isSome, probeStart.funktion.map (fun n => n.val.length), probeStart.fortsetzungen.length, probeStart.pc)
 
 end Gabbro.Core.Beobachtung
