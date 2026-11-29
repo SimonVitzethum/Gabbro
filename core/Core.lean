@@ -19,6 +19,7 @@ import Core.Ast.Aggregate.InternalState.Beweise.DirectExecutionCoverage
 public import Core.Ast.LowLevel.Auswahl.Flag
 public import Core.Ast.LowLevel.Auswahl.Baum
 public import Core.Ast.LowLevel.Auswahl.Beweise
+public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielBeschraenktAnweisung
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBody
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEnd
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
