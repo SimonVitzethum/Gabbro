@@ -44,7 +44,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
     do let body ← schaetzeBracedBlock oracle x.2.koerper.2.2
        some (x.1, x.2.prologKosten + body + befehlKosten .rueckVoid)
   change kerne.mapM f = some derived at layer
-  induction kerne with
+  induction kerne generalizing derived with
   | nil => cases member
   | cons entry rest ih =>
     simp only [List.mem_cons] at member
@@ -62,7 +62,7 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
       | some b =>
         simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
         cases hrest : rest.mapM f with
-        | none => cases layer
+        | none => simp only [Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at layer
         | some _ => exact ih memRest hrest
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
