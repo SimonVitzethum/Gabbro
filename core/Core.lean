@@ -326,6 +326,7 @@ public import Core.Linken.Chirurgie.SegmentStimmt
 public import Core.Linken.Chirurgie.SegmentLauf
 public import Core.Linken.Chirurgie.SegmentSchluss
 public import Core.Linken.Chirurgie.SegmentEintritt
+public import Core.Linken.Chirurgie.Kopf
 public import Core.Ast.Declaration.AsyncFrame
 public import Core.Ast.Declaration.AsyncFrameTransfer
 public import Core.Ast.Declaration.AsyncColdCall
