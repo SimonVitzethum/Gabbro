@@ -179,9 +179,10 @@ theorem armsRestProfil_band (oracle : Identifier → Nat → Option Nat)
     have rightBand := armsRestProfil_band oracle rest _ _ right hright
     rw [leftBand.laenge] at rightBand
     simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-      Fragment.mitScope_code, ← List.append_assoc left [tail.zahle 2] [tail.zahle 1]]
+      Fragment.mitScope_code]
     apply RestProfilBand.folge
-    · exact .folge (.folge leftBand (.einzel _ _ (tail.zahle 2))) (.einzel _ _ (tail.zahle 1))
+    · rw [List.append_assoc]
+      exact .folge leftBand (.folge (.einzel _ _ (tail.zahle 2)) (.einzel _ _ (tail.zahle 1)))
     · simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using rightBand
   | .wildcard body _ _ => bracedRestProfil_band oracle body pc tail rows profile
 termination_by structural tree
