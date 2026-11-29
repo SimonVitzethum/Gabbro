@@ -43,7 +43,7 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
       repeat' first
         | (exfalso; simpa only [Rahmen.Aktiv, Rahmen.halt, Option.some.injEq,
             reduceCtorEq, false_and] using active)
-        | split
+        | split at active ⊢
         | (refine ⟨_, ?_, rfl, rfl, rfl⟩; rfl)
   | starte name =>
       simp only [kostenTaktart] at art
@@ -52,7 +52,7 @@ theorem rufFortsetzung_ausWert {b : Befehl} (art : kostenTaktart b = .ruf)
       repeat' first
         | (exfalso; simpa only [Rahmen.Aktiv, Rahmen.halt, Option.some.injEq,
             reduceCtorEq, false_and] using active)
-        | split
+        | split at active ⊢
         | (refine ⟨_, ?_, rfl, rfl, rfl⟩; rfl)
   | _ => simp only [kostenTaktart] at art; cases art
 
