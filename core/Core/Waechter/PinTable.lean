@@ -407,4 +407,24 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLinkingAussage, 14891914860437121269),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLoadAussage, 4894523550362691646),
   (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617)]
+  (`Gabbro.Core.Katalog.Rows.RiscV.RiscVKatalogAussage, 2508912597959402747),
+  (`Gabbro.Core.Katalog.Rows.RiscV.RvwmoErfuellbarAussage, 7086110672642353474),
+  (`Gabbro.Core.Katalog.Rows.RiscV.SbVerbotenAussage, 1538544354387603959),
+  (`Gabbro.Core.Katalog.Rows.RiscV.SbErlaubtAussage, 17405502810181990799),
+  (`Gabbro.Core.Katalog.Rows.RiscV.MpVerbotenAussage, 12857239668060058453),
+  (`Gabbro.Core.Katalog.Rows.RiscV.MpErlaubtAussage, 333460436577988962),
+  (`Gabbro.Core.Katalog.Rows.RiscV.LbVerbotenAussage, 1183768565299630415),
+  (`Gabbro.Core.Katalog.Rows.RiscV.LbErlaubtAussage, 15966676072975562795),
+  (`Gabbro.Core.Katalog.Rows.RiscV.IriwVerbotenAussage, 750877448740088045),
+  (`Gabbro.Core.Katalog.Rows.RiscV.IriwErlaubtAussage, 6669368374458975810),
+  (`Gabbro.Core.Katalog.Rows.RiscV.WrcVerbotenAussage, 7195878063705722903),
+  (`Gabbro.Core.Katalog.Rows.RiscV.WrcErlaubtAussage, 8123237164212827281),
+  (`Gabbro.Core.Katalog.Rows.RiscV.ZweiPlusZweiWVerbotenAussage, 8288101353078648106),
+  (`Gabbro.Core.Katalog.Rows.RiscV.ZweiPlusZweiWErlaubtAussage, 10983654705971049269),
+  (`Gabbro.Core.Katalog.Rows.RiscV.CoRRVerbotenAussage, 10252862534554758750),
+  (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
+  (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
+  (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932)
+]
+
 end Gabbro.Core.Waechter
