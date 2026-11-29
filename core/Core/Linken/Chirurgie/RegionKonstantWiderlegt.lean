@@ -48,13 +48,16 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
   have hzul : E_div.ZulStart h start := by
     refine ⟨image, hardware.kerne, ?_, ?_, ?_, ?_, ?_, rfl⟩
     · intro i hi
-      exact ⟨0, by simp [assignment, hi]⟩
+      dsimp only [assignment]
+      rw [if_pos hi]
+      exact ⟨0, rfl⟩
     · intro i c hi
+      dsimp only [assignment] at hi
       by_cases hsmall : i < E_div.bild.entries.length
-      · simp [assignment, hsmall] at hi
+      · rw [if_pos hsmall] at hi
         cases hi
         exact ⟨hsmall, hardware.kerne⟩
-      · simp [assignment, hsmall] at hi
+      · rw [if_neg hsmall] at hi
         cases hi
     · simp [start]
     · intro r hrmem
@@ -104,7 +107,11 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
         · simp only [hi, ↓reduceIte]
           refine .wartet rfl rfl ?_
           intro hoff
-          exact hoff ⟨hpers, by dsimp only [hw]; simp only [hi, ↓reduceIte, ruhigeGelegenheit]⟩ }
+          have hcfalse : (hw.angebot i).crash = false := by
+            dsimp only [hw]
+            simp only [hi, ↓reduceIte, ruhigeGelegenheit]
+          rw [hcfalse] at hoff
+          cases hoff.2 }
   let ρ : I.Lauf E_div := ⟨start, h, hw, zt, fun _ => none⟩
   have hρ : I.Laeufe E_div ρ := by
     refine ⟨hardware, hwkonform, hzul, ?_, ?_, ?_, rfl⟩
@@ -127,19 +134,17 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
       cases occupied
   let cut : I.Schnitt E_div ρ := ⟨1, Or.inr ⟨0, (.absturz, absturzSpur), rfl, rfl⟩⟩
   have hconst := hkonst ρ hρ cut 0 (by omega)
-  have hEq := hconst 1 (by omega) (by simp only [cut])
+  have hEq := hconst 1 (by omega) (by rfl)
   have hlive0 : Zustand.regionLive (ρ.zeit.zustand 0) 0 = true := by
     dsimp only [ρ, zt]
     simp only [↓reduceIte]
     unfold Zustand.regionLive
-    dsimp only [s0]
-    simp only [I.startzustand, Zustand.start, startdaten, Zustand.regionLive]
+    dsimp [s0, I.startzustand, Zustand.start, E_div, Fragment.einheit, startdaten, start]
   have hdead1 : Zustand.regionLive (ρ.zeit.zustand 1) 0 = false := by
     dsimp only [ρ, zt]
     simp only [↓reduceIte]
     unfold Zustand.regionLive
-    dsimp only [s1, Zustand.wiederanlauf]
-    simp only [Zustand.start, startdaten]
+    dsimp [s1, Zustand.wiederanlauf, Zustand.start, startdaten, Fragment.einheit]
   have hfun := congrFun hEq 0
   rw [hlive0, hdead1] at hfun
   cases hfun
