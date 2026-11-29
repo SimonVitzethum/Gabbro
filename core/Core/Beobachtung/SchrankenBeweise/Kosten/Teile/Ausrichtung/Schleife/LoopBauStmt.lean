@@ -62,26 +62,43 @@ private theorem supply_test_single {name : Option Identifier} {start : Nat}
     (atExit : ([some ⟨name, testRow⟩] ++ suffix)[kostenTestWeite b]? =
       some (some ⟨name, exitRow⟩)) :
     LoopSupplyOrtBasis start [b] [some ⟨name, testRow⟩] suffix := by
-  refine ⟨?_, ?_⟩
-  · refine ⟨rfl, ?_⟩
-    intro i inst lookup iart place here
-    simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
-    subst inst
-    cases i with
-    | zero =>
-        cases Option.some.inj here
-        exact ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
-          exitShape, exitTicks, atBody, atExit⟩
-    | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
-  · exact (LoopSupplyOrtBasis.of_keinLoop (start := start) (code := [b])
-      (places := [some ⟨name, testRow⟩]) (suffix := suffix) rfl (by
-      rcases (kostenTaktart_schleifenTest_iff b).mp art with
-        ⟨src, skip, handler, rfl⟩ | ⟨skip, handler, rfl⟩
-      · apply keinLoop_einzel
-        · decide
-        · intro a; cases a
-      · apply keinLoop_einzel
-        · decide
-        · intro a; cases a)).2
+  rcases (kostenTaktart_schleifenTest_iff b).mp art with
+    ⟨src, skip, handler, rfl⟩ | ⟨skip, handler, rfl⟩
+  · unfold LoopSupplyOrtBasis
+    refine ⟨?_, ?_⟩
+    · refine ⟨rfl, ?_⟩
+      intro i inst lookup iart place here
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
+      subst inst
+      cases i with
+      | zero =>
+          cases Option.some.inj here
+          exact ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
+            exitShape, exitTicks, atBody, atExit⟩
+      | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
+    · refine ⟨rfl, ?_⟩
+      intro i inst lookup iart place here
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
+      subst inst
+      simp only [kostenTaktart] at iart
+      cases iart
+  · unfold LoopSupplyOrtBasis
+    refine ⟨?_, ?_⟩
+    · refine ⟨rfl, ?_⟩
+      intro i inst lookup iart place here
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
+      subst inst
+      cases i with
+      | zero =>
+          cases Option.some.inj here
+          exact ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
+            exitShape, exitTicks, atBody, atExit⟩
+      | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
+    · refine ⟨rfl, ?_⟩
+      intro i inst lookup iart place here
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
+      subst inst
+      simp only [kostenTaktart] at iart
+      cases iart
 
 end Gabbro.Core.Beobachtung
