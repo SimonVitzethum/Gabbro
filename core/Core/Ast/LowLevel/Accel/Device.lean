@@ -71,7 +71,8 @@ theorem accelDevice_notOwned : AccelDeviceNotOwnedAussage := by
 def AccelDeviceFrameAussage : Prop :=
   ∀ scope device handler next,
     elaborateAccelDevice scope device handler = .accel next →
-    ∃ row (wellFormed : row.gut), scope.accelRow device.layout = .named row wellFormed ∧
+    ∃ (row : AcceleratorRow) (wellFormed : row.gut),
+      scope.accelRow device.layout = .named row wellFormed ∧
     next.window = device.window ∧ next.row = row ∧ next.source = device.source
 
 theorem accelDevice_frame : AccelDeviceFrameAussage := by
