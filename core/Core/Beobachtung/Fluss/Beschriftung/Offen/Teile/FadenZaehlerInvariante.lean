@@ -100,10 +100,8 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
                   · rw [← hd]
                     simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
                       Zustand.verbrauche, Function.update_self, if_true, laufend]
-                    constructor <;> intro hh <;> cases hh
                   · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, htr,
                       Zustand.verbrauche, if_true]
-                    rw [Function.update_of_ne (Ne.symm hd)]
             · simp only [Ast.Semantik.Schrittform.verbraucheNach, h, hg, ↓reduceIte,
                 Ast.Semantik.Schrittform.nach]
       | lesen _ | schreiben _ | rmw _ | zaun _ | sperre _ | frage =>

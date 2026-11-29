@@ -128,6 +128,14 @@ theorem weiter_erfuellt (code : List Befehl) (frame : Rahmen)
     rw [hfort] at hk
     exact h.2.2 k hk
 
+/-- Jumping to a continuation position preserves the joined environments. -/
+theorem springeZiel_erfuellt (code : List Befehl) (frame : Rahmen) (pc : Nat)
+    (h : RahmenErfuellt code frame) : RahmenErfuellt code { frame with pc := pc } := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro slot lo hi hlook g hg; exact h.1 slot lo hi hlook g hg
+  · intro slot l hh hlook d hd cap t hdt; exact h.2.1 slot l hh hlook d hd cap t hdt
+  · intro k hk; exact h.2.2 k hk
+
 /-- Writing an unknown value to a poisoned slot preserves the joined environments:
     the poisoned lookup is vacuous and every other slot is untouched. -/
 theorem schreibePoison_erfuellt (code : List Befehl) (frame : Rahmen) (slot : Nat)
@@ -322,23 +330,23 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                           exact ihR c'
                       have huS : u.sperren = s.sperren := by rw [hU]; rfl
                       exact kontextEpilog p platform s u c t plan _ _ v _ huF huS ihS hstill hfa heq
-                | verbrauche ziel =>
+                | verbrauche ziel elsePc =>
                     simp only [Befehl.ideal, Befehl.form, Schrittform.ideal,
                       AussenfrageformKlasse] at ideal'
                     obtain ⟨same, after⟩ := ideal'
                     have hpe : plan = Semantik.plan := (List.cons.inj same).1
                     have hU : u = (Befehl.aussen
-                      (.verbrauche ziel)).form.verbraucheNach c s := after
+                      (.verbrauche ziel elsePc)).form.verbraucheNach c s := after
                     have hpoisI : umgebungInt p.code ziel = none :=
                       umgebungInt_unbekannt _ _
-                        (aussenVerbrauche_poisonInt _ _ hmem)
+                        (aussenVerbrauche_poisonInt _ _ _ hmem)
                     have hpoisT : umgebungText p.code ziel = none :=
                       umgebungText_unbekannt _ _
-                        (aussenVerbrauche_poisonText _ _ hmem)
+                        (aussenVerbrauche_poisonText _ _ _ hmem)
                     cases hna : s.naechsteAntwort c with
                     | none =>
                         have hUn : u = (Befehl.aussen
-                            (.verbrauche ziel)).form.nach c s 0 := by
+                            (.verbrauche ziel elsePc)).form.nach c s 0 := by
                           rw [hU]
                           conv_lhs => simp only [Schrittform.verbraucheNach, hna]
                         have huF : ∀ c', RahmenErfuellt p.code (u.lokal c') := by
@@ -349,7 +357,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                               rw [hUn]
                               show (((Function.update s.lokal c
                                 ((Befehl.aussen
-                                  (.verbrauche ziel)).form.uebertrag
+                                  (.verbrauche ziel elsePc)).form.uebertrag
                                   (s.lokal c) (Ast.Semantik.Zustand.regionLive s) 0))) c) =
                                 ((s.lokal c).weiter)
                               rw [aussenUebertrag_weiter, Function.update_self]
@@ -359,7 +367,7 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                               rw [hUn]
                               show (((Function.update s.lokal c
                                 ((Befehl.aussen
-                                  (.verbrauche ziel)).form.uebertrag
+                                  (.verbrauche ziel elsePc)).form.uebertrag
                                   (s.lokal c) (Ast.Semantik.Zustand.regionLive s) 0))) c') =
                                 (s.lokal) c'
                               rw [aussenUebertrag_weiter, Function.update_of_ne heq2]
@@ -410,13 +418,13 @@ theorem invariantAlle (p : Fragment) (platform : Plattform)
                               intro c'
                               by_cases heq2 : c' = c
                               · rw [heq2]
-                                have hact : (u.lokal) c = ((s.lokal c).weiter) := by
+                                have hact : (u.lokal) c = ({ (s.lokal c) with pc := elsePc }) := by
                                   rw [hU]
                                   conv_lhs => simp only [Schrittform.verbraucheNach,
                                     hna, hg, htr, if_true, if_false, Zustand.verbrauche,
-                                    Function.update_self]
+                                    Befehl.form, Befehl.operand, Function.update_self]
                                 rw [hact]
-                                exact weiter_erfuellt p.code (s.lokal c) (ihR c)
+                                exact springeZiel_erfuellt p.code (s.lokal c) elsePc (ihR c)
                               · have hother : (u.lokal) c' = (s.lokal) c' := by
                                   rw [hU]
                                   exact Schrittform.verbraucheNach_andere _ c s c' heq2
