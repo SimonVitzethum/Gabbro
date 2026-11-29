@@ -104,28 +104,30 @@ def cyclesWert (frame : ExecFrame) (dest : Nat) : Nat :=
 
 /-- One `measure` step appends exactly one entry: the digest the row reports for the region and the
      measurement register named by the two run-time slots. Earlier entries stay in the log. -/
-def ExecFrame.measureFrame (frame : ExecFrame) (digestSlot regSlot : Nat) : Option ExecFrame := do
-  let digest ← frame.werte digestSlot
-  let register ← frame.werte regSlot
-  let entry : MeasurementEntry := ⟨register, digest⟩
-  pure { frame with
-    attestation := { frame.attestation with
-      measurements := frame.attestation.measurements.extend entry }
-    result := some (.measured entry) }
+def ExecFrame.measureFrame (frame : ExecFrame) (digestSlot regSlot : Nat) : Option ExecFrame :=
+  match frame.werte digestSlot, frame.werte regSlot with
+  | some digest, some register =>
+      let entry : MeasurementEntry := ⟨register, digest⟩
+      some { frame with
+        attestation := { frame.attestation with
+          measurements := frame.attestation.measurements.extend entry }
+        result := some (.measured entry) }
+  | _, _ => none
 
 /-- An `attest` step quotes the log under the row's hardware key, or takes the failure handler when
      the selected catalogue row is not admitted. The nonce never enters the measurement claim. -/
-def ExecFrame.attestFrame (frame : ExecFrame) (nonceSlot destSlot failure : Nat) : Option ExecFrame := do
-  let nonce ← frame.werte nonceSlot
-  let row ← frame.attestation.row
-  if ¬ attestationRowWellFormedStatement row then
-    pure { frame with result := some (.attestFailed failure) }
-  else
-    let quote : Quote := ⟨row.keyClass, frame.attestation.measurements.entries, nonce⟩
-    pure { frame with
-      werte := Function.update frame.werte destSlot (some 1)
-      attestation := { frame.attestation with quote := some quote }
-      result := some (.attested quote) }
+def ExecFrame.attestFrame (frame : ExecFrame) (nonceSlot destSlot failure : Nat) : Option ExecFrame :=
+  match frame.werte nonceSlot, frame.attestation.row with
+  | some nonce, some row =>
+      if ¬ attestationRowWellFormedStatement row then
+        some { frame with result := some (.attestFailed failure) }
+      else
+        let quote : Quote := ⟨row.keyClass, frame.attestation.measurements.entries, nonce⟩
+        some { frame with
+          werte := Function.update frame.werte destSlot (some 1)
+          attestation := { frame.attestation with quote := some quote }
+          result := some (.attested quote) }
+  | _, _ => some { frame with result := some (.attestFailed failure) }
 
 def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext) :
     Option ExecFrame :=
