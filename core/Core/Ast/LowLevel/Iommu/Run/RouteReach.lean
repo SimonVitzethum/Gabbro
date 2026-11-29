@@ -359,15 +359,15 @@ def DmaByteCommitJointAussage : Prop :=
     MemStepAt run 7 readBefore (.iommu completeRead (some readValue), readTrace) readAfter ∧
     MemStepAt run 8 readAfter (.iommu issueDenied none, ⟨[], []⟩) deniedAfter ∧
     dmaGraphSuffix writtenBefore writtenAfter =
-      [⟨.iommu 0 0 entryContext, ioByteLabel mappedAddress (.write 173) 0⟩] ∧
+      [⟨.iommu 0 input entryContext, ioByteLabel mappedAddress (.write 173) 0⟩] ∧
     dmaGraphSuffix readBefore readAfter =
-      [⟨.iommu 0 0 entryContext, ioByteLabel mappedAddress .read readValue⟩] ∧
+      [⟨.iommu 0 input entryContext, ioByteLabel mappedAddress .read readValue⟩] ∧
     dmaGraphSuffix readAfter deniedAfter = [] ∧
     ∃ bus fault, deniedAfter.iommu = some bus ∧ fault ∈ bus.faults ∧
       fault.info.reason = .blockedRequester
 
 theorem dmaByteCommit_erfuellbar : DmaByteCommitJointAussage := by
-  let actor : SpeicherAkteur Nat := .iommu 0 0 entryContext
+  let actor : SpeicherAkteur Nat := .iommu 0 input entryContext
   let writes := dmaBus.issue s4 4 writeRequest
   let s5 : MemState := { s4 with iommu := some writes }
   have writeAdmitted : permits dmaBus s4 writeRequest 4 (.ok written) := by

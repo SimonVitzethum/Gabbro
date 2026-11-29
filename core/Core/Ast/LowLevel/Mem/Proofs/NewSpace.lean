@@ -76,10 +76,11 @@ theorem memProgramFlussLokal (k : Katalog) (code : List MemInstruction)
           simp only [MemInstruction.interior, MemFrame.advance, MemFrame.installShootdown, localEq]
       · intro d
         cases f <;> try exact ends d
-        by_cases sameActor : d = c
-        · subst d
-          simp only [MemInstruction.interior, Function.update_self]
-        · simpa only [MemInstruction.interior, Function.update_of_ne sameActor] using ends d
+        all_goals
+          by_cases sameActor : d = c
+          · subst d
+            simp only [MemInstruction.interior, Function.update_self]
+          · simpa only [MemInstruction.interior, Function.update_of_ne sameActor] using ends d
       · cases f <;> exact initial
       · cases f <;> exact rights
       · cases f <;> exact loans

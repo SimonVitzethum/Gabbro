@@ -31,10 +31,10 @@ def ZugriffGebucht (vor nach : Maschine.Zustand L Ort Wert Raum Lok Grund)
     | .initial x =>
       x = l.ort ∧
         ((∃ c access, (.kontext c, access) ∈ spur.speicher ∧ access.art ≠ .aussen ∧ access.ort = x) ∨
-         (∃ unit group owner access, (.iommu unit group owner, access) ∈ spur.speicher ∧
+         (∃ unit requester owner access, (.iommu unit requester owner, access) ∈ spur.speicher ∧
            access.art ≠ .aussen ∧ access.ort = x))
     | .aussen => False
-    | .iommu _unit _group owner =>
+    | .iommu _unit _requester owner =>
       ∃ a, nach.buchung.adresse (vor.graph.ev.length + i) = some a ∧ Speicherzugriff vor owner l a
 
 omit [DecidableEq L] in
@@ -102,7 +102,7 @@ theorem iommu_zugriffGebucht {k hw cut offer read}
         | zero =>
           simp only [List.singleton_append, List.getElem?_cons_zero] at atIndex
           cases atIndex
-          refine ⟨rfl, Or.inr ⟨offer.unit, pending.translation.binding.group.id, bus.visible.owner,
+          refine ⟨rfl, Or.inr ⟨offer.unit, pending.issued.ingress, bus.visible.owner,
             label, ?_, access.2, rfl⟩⟩
           rw [events]
           exact List.mem_cons_of_mem _ (List.mem_singleton_self _)

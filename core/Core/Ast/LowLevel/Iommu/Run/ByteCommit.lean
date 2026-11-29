@@ -41,7 +41,7 @@ def DmaByteCommitAussage : Prop :=
         before.rechte.Gueltig pending.address.griff ∧
         before.buchung.haelt bus.visible.owner pending.address.griff (ioSpeicherrecht pending.operation) ∧
         dmaGraphSuffix before after =
-          [⟨.iommu offer.unit pending.translation.binding.group.id bus.visible.owner, label⟩] ∧
+          [⟨.iommu offer.unit pending.issued.ingress bus.visible.owner, label⟩] ∧
         after.buchung.adresse (after.graph.ev.length - 1) = some pending.address ∧
         (label.art.liest → ∃ source committed : Fin after.graph.ev.length,
           committed.val + 1 = after.graph.ev.length ∧
@@ -53,16 +53,16 @@ theorem dmaSuffix_empty (before : MemState) :
     dmaGraphSuffix before before = [] := by
   simp only [dmaGraphSuffix, List.drop_length, List.filter_nil]
 
-theorem dmaSuffix_commit {before after : MemState} {unit group : Nat} {owner : Kontext}
+theorem dmaSuffix_commit {before after : MemState} {unit : Nat} {requester : IommuIngress} {owner : Kontext}
     {label events}
-    (append : Speicherfolge before.initial (.iommu unit group owner) before.graph [label] events after.graph) :
-    dmaGraphSuffix before after = [⟨.iommu unit group owner, label⟩] ∧
+    (append : Speicherfolge before.initial (.iommu unit requester owner) before.graph [label] events after.graph) :
+    dmaGraphSuffix before after = [⟨.iommu unit requester owner, label⟩] ∧
     (label.art.liest → ∃ source committed : Fin after.graph.ev.length,
       committed.val + 1 = after.graph.ev.length ∧ after.graph.graph.rf source committed ∧
       (after.graph.graph.lab source).geschrieben = label.gelesen) := by
   obtain ⟨between, init, prepare, commit, _⟩ := append.einzeln
   have suffix : after.graph.ev.drop before.graph.ev.length =
-      init.map (fun event => ⟨event.1, event.2⟩) ++ [⟨.iommu unit group owner, label⟩] := by
+      init.map (fun event => ⟨event.1, event.2⟩) ++ [⟨.iommu unit requester owner, label⟩] := by
     rw [commit.ev, prepare.viele.ev, List.append_assoc, List.drop_left]
   constructor
   · rw [dmaGraphSuffix, suffix]
