@@ -200,16 +200,35 @@ private theorem prefixRahmen (p : Fragment) (platform : Plattform)
     vorwaertsRahmen_lauf p platform forward (keinFremd_of_forward forward) run valid t c
   exact vr.2 _ (kopf_aktiv head) le_rfl
 
+/-- Every operand that the span decoder reads at a reached numeric head is
+    present. Open run obligation, the decoded counterpart of
+    `SourceNumericOperandPresenceAussage`. -/
+def SourceNumericDecodedPresenceAussage : Prop :=
+  ∀ (tree : Ast.Unit), checkSourceNumericFacts tree = true →
+    let p := fragment .unit tree
+    ∀ platform (run : I.Lauf (p.einheit platform)), I.Laeufe (p.einheit platform) run →
+      ∀ (cut : I.Schnitt (p.einheit platform) run) (c : Kontext) (b : Befehl),
+        let s := run.zeit.zustand cut.val
+        kopf p.code s c = some b → requiresNumericFacts b = true →
+        ∃ operands, NumericOperands (s.lokal c) b = some operands
+
+theorem sourceNumericDecodedPresence_erfuellbar :
+    ∃ (tree : Ast.Unit) (platform : Plattform) (run : I.Lauf ((fragment .unit tree).einheit platform))
+      (cut : I.Schnitt ((fragment .unit tree).einheit platform) run) (c : Kontext),
+      let p := fragment .unit tree
+      let s := run.zeit.zustand cut.val
+      checkSourceNumericFacts tree = true ∧ I.Laeufe (p.einheit platform) run ∧
+      kopf p.code s c = some (.lesen 0 0) ∧ requiresNumericFacts (.lesen 0 0) = true ∧
+      ∃ operands, NumericOperands (s.lokal c) (.lesen 0 0) = some operands := by
+  obtain ⟨tree, platform, run, cut, c, _, checked, valid, head, slot, rfl, scope, emitted, length⟩ :=
+    sourceNumericSlotLayout_erfuellbar
+  obtain ⟨_, operands, _, decoded, _⟩ :=
+    sourceSlotRow_describes tree _ _ scope (kopf_code head) slot emitted length
+  exact ⟨tree, platform, run, cut, c, checked, valid, head, rfl, operands, decoded⟩
+
 theorem sourceNumericFactsSound_of_layout_and_decoded
     (layout : SourceNumericSlotLayoutAussage)
-    (decodedAtHead :
-      ∀ (tree : Ast.Unit), checkSourceNumericFacts tree = true →
-        let p := fragment .unit tree
-        ∀ platform (run : I.Lauf (p.einheit platform)), I.Laeufe (p.einheit platform) run →
-          ∀ (cut : I.Schnitt (p.einheit platform) run) (c : Kontext) (b : Befehl),
-            let s := run.zeit.zustand cut.val
-            kopf p.code s c = some b → requiresNumericFacts b = true →
-            ∃ operands, NumericOperands (s.lokal c) b = some operands) :
+    (decodedAtHead : SourceNumericDecodedPresenceAussage) :
     SourceNumericFactsSoundAussage := by
   intro tree checked p platform run valid cut c b s head required
   by_cases slot : numericSlotInstruction b = true
