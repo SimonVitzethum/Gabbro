@@ -33,6 +33,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Restbud
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RestLaderEintritt
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.EintritteLeer
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.ProfilDefiniert
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RestLaderStart
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.KostenRestLaderBeweis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RufProfil
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.Restgrundlagen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Vorwaerts.ProfilEigenschaften

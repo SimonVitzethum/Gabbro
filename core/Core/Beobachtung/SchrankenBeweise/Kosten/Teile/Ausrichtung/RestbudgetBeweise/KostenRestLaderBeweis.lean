@@ -1,0 +1,168 @@
+module
+
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.RestLaderStart
+
+@[expose] public section
+
+namespace Gabbro.Core.Beobachtung
+
+open Katalog Maschine Annahme
+open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
+
+theorem kostenEintrittsPc_null (u : Ast.Unit) (c : Kontext) : kostenEintrittsPc u c = 0 := by
+  unfold kostenEintrittsPc
+  rw [programm_eintritte_none u c]
+  by_cases entry : c = eintritt <;> rfl
+
+private theorem decl_code_pos {before after : Scope} (d : Decl before after) :
+    0 < (decl d).code.length := by
+  cases d <;>
+    simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+      asyncFunctionFragment, List.length_append, List.length_cons, List.length_nil,
+      Nat.zero_add, Nat.add_zero] <;> omega
+
+private theorem declRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
+    (pc : Nat) (cont : KostenRestZeile) (d : Decl before after) :
+    ∀ {rows : List (Option KostenRestOrt)} {place : KostenRestOrt},
+      declRestProfil inner pc cont d = some rows →
+      rows[0]? = some (some place) → place.name = none :=
+  match d with
+  | Decl.function name ordinary params result valid decreases body distinct returns effects => by
+    intro rows place profile slot
+    dsimp only [declRestProfil] at profile
+    cases hf : funktionRestProfil inner (pc + 1) decreases body with
+    | none => simp only [hf, Option.bind_eq_bind, Option.bind_none] at profile; cases profile
+    | some frows =>
+      simp only [hf, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at profile
+      cases profile
+      simp only [List.getElem?_cons_zero] at slot
+      have eq := Option.some.inj (Option.some.inj slot)
+      subst place
+      rfl
+  | d => by
+    intro rows place profile slot
+    dsimp only [declRestProfil] at profile
+    cases profile
+    have hdpos : 0 < (decl d).code.length := decl_code_pos d
+    simp only [List.getElem?_map, KostenRestZeile.vor_an _ _ _ (by omega), Option.map_some] at slot
+    have eq := Option.some.inj (Option.some.inj slot)
+    subst place
+    rfl
+
+private theorem unitBodyRestProfil_ersterName {before after : Scope} (inner : Option KostenTabelle)
+    (pc dispatch : Nat) (body : UnitBody before after) :
+    ∀ {rows : List (Option KostenRestOrt)} {place : KostenRestOrt},
+      unitBodyRestProfil inner pc dispatch body = some rows →
+      rows[0]? = some (some place) → place.name = none :=
+  match body with
+  | .done => by
+    intro rows place profile slot
+    simp only [unitBodyRestProfil] at profile
+    cases profile
+    cases slot
+  | .step first rest => by
+    intro rows place profile slot
+    dsimp only [unitBodyRestProfil] at profile
+    cases hleft : declRestProfil inner pc (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile) first with
+    | none => simp only [hleft, Option.bind_eq_bind, Option.bind_none] at profile; cases profile
+    | some left =>
+      cases left with
+      | nil =>
+        simp only [List.nil_append] at profile slot
+        exact unitBodyRestProfil_ersterName inner (pc + 0) dispatch rest profile slot
+      | cons place leftRest =>
+        have hname := declRestProfil_ersterName inner pc
+          (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile) first hleft
+          (rfl : (place :: leftRest)[0]? = some (some place))
+        have eq := Option.some.inj profile
+        subst rows
+        have eqslot := Option.some.inj slot
+        subst place
+        exact hname
+
+theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
+    {rows : List (Option KostenRestOrt)} (profile : unitRestProfil u depth = some rows) :
+    ∃ place, rows[0]? = some (some place) ∧ place.name = none := by
+  obtain ⟨table, main, inner, declRows, computed, callee, blank, hdecls, rowseq⟩ :=
+    unitRestProfil_zerlegung profile
+  subst rows
+  cases hdecls : declRows with
+  | nil =>
+    refine ⟨⟨none, ⟨1 + main + 1, []⟩⟩, ?_, rfl⟩
+    simp only [List.nil_append, List.getElem?_cons_zero]
+  | cons place rest =>
+    have hname := unitBodyRestProfil_ersterName inner 0 (1 + main + 1) u.2 hdecls
+      (rfl : (place :: rest)[0]? = some (some place))
+    exact ⟨place, by simp only [List.cons_append, List.getElem?_cons_zero], hname⟩
+
+theorem kostenRestAmOrt_null_definiert {u : Ast.Unit} {depth : Nat}
+    {rows : List (Option KostenRestOrt)}
+    (profile : unitRestProfil u depth = some rows) :
+    ∃ v, kostenRestAmOrt u depth 0 none (fun _ => none) = some v := by
+  obtain ⟨place, slot, name⟩ := unitRestProfil_ersterSlot profile
+  refine ⟨place.zeile.wert (fun _ => none), ?_⟩
+  unfold kostenRestAmOrt
+  simp only [profile, slot, Option.bind_eq_bind, Option.bind_some, Option.join_some, id_eq]
+  rw [name]
+  rfl
+
+theorem startRahmenFelder_alle {P : Plattform} {u : UnitMitSchranken} {h : Umgebung}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {s : Zustand}
+    (segment : EintrittSegmentAussage P u ρ a b) (loader : a = 0)
+    (run : Laeufe (einheitMitSchranken P u) h ρ) (cut : ρ.zeit.zustand a = some s)
+    (c : Kontext) (pc0 : kostenEintrittsPc u.baum c = 0) :
+    (s.lokal c).pc = 0 ∧ (s.lokal c).fortsetzungen = [] ∧
+      (s.lokal c).funktion = none ∧ (s.lokal c).zaehler = (fun _ => none) ∧
+      (s.lokal c).stopp = none ∧ (s.lokal c).rueckgabe = none := by
+  subst a
+  have started := ((fragment .unit u.baum).laden_start P (schrankenAusDeklaration u.deklaration)
+    (run.anfang.symm.trans cut)).1
+  rw [started]
+  have pcEq := kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions c
+  rw [pcEq, pc0]
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem laderTabelleLokal {u : Ast.Unit} {derived : KostenTabelle} {entry : Nat}
+    (computed : kostenEbene u (kostenTiefe u) = some derived)
+    (start : schaetzeEintritt derived u = some entry) :
+    ∃ main, derived.lookup mainName = some main ∧
+      entry = summeDeklarationen u.2 + befehlKosten (.starte mainName) + main +
+        befehlKosten .ende := by
+  unfold schaetzeEintritt at start
+  obtain ⟨main, found, valEq⟩ := Option.bind_eq_some_iff.mp start
+  refine ⟨main, found, (Option.some.inj valEq).symm⟩
+
+theorem kostenRestLader_alle {P : Plattform} {u : UnitMitSchranken} {tab : KostenTabelle}
+    {z : Wirkungsklasse → KlassenKostenzeile} {E : Nat}
+    (accepted : EndlichAkzeptiertAussage P u tab z)
+    (estimate : schaetzeEinheit z tab u.baum = some E)
+    {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)}
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    {a b : Nat} {s : Zustand} (segment : EintrittSegmentAussage P u ρ a b)
+    (loader : a = 0) (cut : ρ.zeit.zustand a = some s) (c : Kontext) :
+    KostenRestInvariant u.baum c s E 0 := by
+  obtain ⟨derived, entry, computed, start, bound⟩ := kostenEbene_ausEstimate estimate
+  obtain ⟨main, found, entryEq⟩ := laderTabelleLokal computed start
+  obtain ⟨rows, profile⟩ := unitRestProfil_erfolg computed found
+  obtain ⟨v, definedV⟩ := kostenRestAmOrt_null_definiert (u := u.baum) profile
+  obtain ⟨pc, stack, funkt, counts, stopped, returned⟩ :=
+    startRahmenFelder_alle c segment loader run cut (kostenEintrittsPc_null u.baum c)
+  unfold KostenRestInvariant
+  rw [zustandRestbudget, rahmenRestbudget]
+  rw [pc, stack, funkt, counts, stopped, returned]
+  simp only [Option.isSome_none, Bool.false_or, Bool.false_eq_true, if_false,
+    gespeichertesRestbudget, Option.bind_eq_bind, Option.bind_some, Option.bind_none,
+    Option.join, Option.pure_def, id_eq, Nat.zero_add]
+  rw [definedV]
+  simp only [Option.bind_some]
+  refine ⟨v, rfl, ?_⟩
+  have rowBound := kostenRestAmOrt_null_le_eintritt (u := u.baum) (depth := kostenTiefe u.baum)
+    (table := derived) (main := main) computed found (counts := fun _ => none) (v := v)
+  rw [entryEq] at bound
+  exact (rowBound definedV).trans bound
+
+theorem kostenRestLader : KostenRestLaderAussage := by
+  intro P u tab z E accepted estimate h ρ run a b s c segment loader cut
+  exact kostenRestLader_alle accepted estimate run segment loader cut c
+
+end Gabbro.Core.Beobachtung
