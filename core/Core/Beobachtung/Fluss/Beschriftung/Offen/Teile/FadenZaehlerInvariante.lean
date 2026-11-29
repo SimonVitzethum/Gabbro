@@ -27,7 +27,9 @@ def FadenZaehlerGut (s : Zustand L Ort Wert Raum Lok Grund) : Prop :=
     ∀ n, 1 ≤ n → s.status (.faden n) ≠ .ruht → n < s.naechsterFaden
 
 /-- Equal full status determines the counter when both states satisfy the invariant. -/
-theorem fadenZaehler_gut_gleich (g₁ : FadenZaehlerGut s₁) (g₂ : FadenZaehlerGut s₂)
+theorem fadenZaehler_gut_gleich {L Ort Wert Raum Lok Grund : Type}
+    {s₁ s₂ : Zustand L Ort Wert Raum Lok Grund}
+    (g₁ : FadenZaehlerGut s₁) (g₂ : FadenZaehlerGut s₂)
     (statusEq : s₁.status = s₂.status) : s₁.naechsterFaden = s₂.naechsterFaden := by
   by_cases hlt : s₁.naechsterFaden < s₂.naechsterFaden
   · have resting : s₁.status (.faden s₁.naechsterFaden) = .ruht := by
@@ -50,7 +52,9 @@ theorem fadenZaehler_gut_gleich (g₁ : FadenZaehlerGut s₁) (g₂ : FadenZaehl
     · omega
 
 /-- The invariant only reads the counter and the status of threads. -/
-private theorem fadenZaehler_gut_congr (hcount : s.naechsterFaden = t.naechsterFaden)
+private theorem fadenZaehler_gut_congr {L Ort Wert Raum Lok Grund : Type}
+    {s t : Zustand L Ort Wert Raum Lok Grund}
+    (hcount : s.naechsterFaden = t.naechsterFaden)
     (hstatus : ∀ n, s.status (.faden n) = t.status (.faden n))
     (g : FadenZaehlerGut s) : FadenZaehlerGut t := by
   unfold FadenZaehlerGut at g ⊢
@@ -76,7 +80,7 @@ private theorem befStatus_ruhtGleich (b : Befehl) {c : Kontext} {s u : Zustand}
       rw [hform] at step
       change Ast.Semantik.Schrittform.ideal ⟨k, o, tr⟩ c s w plans u at step
       cases k with
-      | lokale | ruf | maskiere | prioritaet | sendeUnterbrechung | leiteLeitung =>
+      | lokal | ruf | maskiere | prioritaet | sendeUnterbrechung | leiteLeitung =>
           rcases step with ⟨_, rfl⟩
           simp only [Ast.Semantik.Schrittform.nach]
       | verbrauche =>
