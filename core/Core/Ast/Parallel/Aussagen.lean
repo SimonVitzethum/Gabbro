@@ -50,22 +50,22 @@ theorem parallelWriteDisjoint : ParallelWriteDisjointAussage := by
       rcases firstMem with rfl | firstRest
       · rcases secondMem with rfl | secondRest
         · exact (different rfl).elim
-        · have swapped : second.branch ≠ site.branch := by
+        · have swapped : second.branch ≠ first.branch := by
             intro equal
             exact different equal.symm
           exact pairs second secondRest swapped
       · rcases secondMem with rfl | secondRest
         · have found := pairs first firstRest different
-          cases hsite : parallelBranchSpan regions site bound with
+          cases hfirst : parallelBranchSpan regions first bound with
           | none =>
-              cases hfirst : parallelBranchSpan regions first bound with
-              | none => simp [hsite, hfirst] at found
-              | some _ => simp [hsite, hfirst] at found
-          | some a =>
-              cases hfirst : parallelBranchSpan regions first bound with
-              | none => simp [hfirst] at found
-              | some b =>
-                  simp only [hsite, hfirst] at found ⊢
+              cases hsecond : parallelBranchSpan regions second bound with
+              | none => simp [hfirst, hsecond] at found
+              | some _ => simp [hfirst, hsecond] at found
+          | some r₁ =>
+              cases hsecond : parallelBranchSpan regions second bound with
+              | none => simp [hsecond] at found
+              | some r₂ =>
+                  simp only [hfirst, hsecond] at found ⊢
                   exact Strecke.getrennt_symm found
         · exact ih restSafe first second firstRest secondRest different
 
@@ -94,8 +94,8 @@ theorem parWritesSafe :
     parallelWritesSafe [parWitnessRegion] 6 [parWitnessWriteA, parWitnessWriteB] := by
   simp only [parallelWritesSafe]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · omega
-  · omega
+  · decide
+  · decide
   · rfl
   · intro other member different
     have otherEq : other = parWitnessWriteB := by
@@ -105,21 +105,14 @@ theorem parWritesSafe :
       parallelIndexValue, List.getElem?_cons_zero, List.getElem?_nil,
       Strecke.getrennt, Nat.reduceAdd, Nat.reduceMul]
     omega
-  · simp only [parallelWritesSafe]
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · omega
-    · omega
-    · rfl
-    · intro other member different
-      cases member
-    · trivial
+  · trivial
 
 theorem parAndWritesSafe :
     parallelWritesSafe [parWitnessRegion] 1 [parAndWriteA, parAndWriteB] := by
   simp only [parallelWritesSafe]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · omega
-  · omega
+  · decide
+  · decide
   · rfl
   · intro other member different
     have otherEq : other = parAndWriteB := by
@@ -129,14 +122,7 @@ theorem parAndWritesSafe :
       parallelIndexValue, List.getElem?_cons_zero, List.getElem?_nil,
       Strecke.getrennt, Nat.reduceAdd, Nat.reduceMul]
     omega
-  · simp only [parallelWritesSafe]
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · omega
-    · omega
-    · rfl
-    · intro other member different
-      cases member
-    · trivial
+  · trivial
 
 def parWitnessFacts : ParallelBlockFacts :=
   ⟨[parWitnessWriteA, parWitnessWriteB], 6, [parWitnessRegion], false, false, none⟩
@@ -146,15 +132,18 @@ def parReduceFacts : ParallelBlockFacts :=
   ⟨[parAndWriteA, parAndWriteB], 1, [parWitnessRegion], false, false, some ⟨true, true⟩⟩
 
 theorem parWitnessFactsSafe : parallelBlockSafe parWitnessFacts := by
-  simp only [parallelBlockSafe, parWitnessFacts]
-  exact ⟨parWritesSafe, rfl, rfl⟩
+  unfold parallelBlockSafe
+  dsimp only [parWitnessFacts]
+  exact ⟨parWritesSafe, rfl, rfl, trivial⟩
 
 theorem parAndFactsSafe : parallelBlockSafe parAndFacts := by
-  simp only [parallelBlockSafe, parAndFacts]
-  exact ⟨parAndWritesSafe, rfl, rfl⟩
+  unfold parallelBlockSafe
+  dsimp only [parAndFacts]
+  exact ⟨parAndWritesSafe, rfl, rfl, trivial⟩
 
 theorem parReduceFactsSafe : parallelBlockSafe parReduceFacts := by
-  simp only [parallelBlockSafe, parReduceFacts]
+  unfold parallelBlockSafe
+  dsimp only [parReduceFacts]
   exact ⟨parAndWritesSafe, rfl, rfl, rfl⟩
 
 /-- `parallel for` has an admitted instance: two index-injective branch writes over the loop
@@ -196,16 +185,10 @@ def parWitnessSteps : List ParallelStep := [⟨0, 0, 10⟩, ⟨1, 16, 20⟩]
 def parWitnessStepsOther : List ParallelStep := [⟨1, 16, 20⟩, ⟨0, 0, 10⟩]
 
 theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
-  refine ⟨by decide, ?_⟩
-  intro w hw v hv hloc
-  simp only [parWitnessSteps, List.mem_cons, List.mem_singleton] at hw hv
-  rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢ <;> omega
+  decide
 
 theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther := by
-  refine ⟨by decide, ?_⟩
-  intro w hw v hv hloc
-  simp only [parWitnessStepsOther, List.mem_cons, List.mem_singleton] at hw hv
-  rcases hw with rfl | rfl <;> rcases hv with rfl | rfl <;> simp at hloc ⊢ <;> omega
+  decide
 
 theorem parWitnessPerm : List.Perm parWitnessSteps parWitnessStepsOther := by
   decide
