@@ -82,17 +82,15 @@ private theorem fadenFunktionen (z : Fadenform) (r : Rahmen) (v : Int) :
 
 private theorem transferLokal {u : Ast.Unit} {r : Rahmen}
     (herkunft : FunktionenHerkunft u r) (b : Befehl) (live : Nat → Bool) (v : Int)
-    (head : (programm u).code[r.pc]? = some b) :
+    (headAt : (programm u).code[r.pc]? = some b) :
     FunktionenHerkunft u (b.uebertrag r live v) := by
   cases b with
   | definiere name ps res globals skip m calls eff =>
       intro f mem
       simp only [Befehl.uebertrag, Befehl.auswerten, Id.run] at mem
-      cases mem with
-      | head =>
-          subst f
-          exact ⟨r.pc, skip, head, rfl⟩
-      | tail _ mem => exact herkunft f mem
+      rcases mem with rfl | mem
+      · exact ⟨r.pc, skip, headAt, rfl⟩
+      · exact herkunft f mem
   | zugriff z => exact mitFunktionen herkunft (by simp only [Befehl.uebertrag, zugriffFunktionen])
   | faden z => exact mitFunktionen herkunft (by simp only [Befehl.uebertrag, fadenFunktionen])
   | rufe name args bind =>
@@ -132,12 +130,23 @@ private theorem transfer {u : Ast.Unit} {r : Rahmen} (gut : KernHerkunft u r)
           (by intro nm same; cases same)
   · exact transferLokal gut.2 b live v head
 
+private theorem verbraucheFunktion (dst : Nat) (q : Frage) (r : Rahmen) (a : Antwort) :
+    (verbraucheSchreibe dst q r a).funktion = r.funktion := by
+  cases h : Antwort.uebersetzt q a with
+  | none => simp only [verbraucheSchreibe, h, Rahmen.halt]
+  | some v => simp only [verbraucheSchreibe, h, Rahmen.schreibe]
+
+private theorem verbraucheFortsetzungen (dst : Nat) (q : Frage) (r : Rahmen) (a : Antwort) :
+    (verbraucheSchreibe dst q r a).fortsetzungen = r.fortsetzungen := by
+  cases h : Antwort.uebersetzt q a with
+  | none => simp only [verbraucheSchreibe, h, Rahmen.halt]
+  | some v => simp only [verbraucheSchreibe, h, Rahmen.schreibe]
+
 private theorem reply {u : Ast.Unit} {r : Rahmen} (gut : KernHerkunft u r)
     (dst : Nat) (q : Frage) (a : Antwort) :
     KernHerkunft u (verbraucheSchreibe dst q r a) := by
   constructor
-  · exact lokalMitFeldern gut.1 (verbraucheSchreibe_funktion dst q r a)
-      (verbraucheSchreibe_fortsetzungen dst q r a)
+  · exact lokalMitFeldern gut.1 (verbraucheFunktion dst q r a) (verbraucheFortsetzungen dst q r a)
   · intro f mem
     exact gut.2 f (by
       cases h : Antwort.uebersetzt q a with
@@ -152,15 +161,22 @@ private theorem halt {u : Ast.Unit} {r : Rahmen} (gut : KernHerkunft u r) (reaso
 
 private theorem weiter {u : Ast.Unit} {r : Rahmen} (gut : KernHerkunft u r) :
     KernHerkunft u r.weiter :=
-  ⟨KernInvariante.weiter gut.1, by
+  ⟨lokalMitFeldern gut.1 (by rfl) (by rfl), by
     intro f mem
     exact gut.2 f (by simpa only [Rahmen.weiter] using mem)⟩
 
 private theorem kind {u : Ast.Unit} {r : Rahmen} (gut : KernHerkunft u r) (pc : Nat) :
-    KernHerkunft u (r.kindRahmen pc) :=
-  ⟨KernInvariante.kind pc gut.1, by
-    intro f mem
-    exact gut.2 f (by simpa only [Rahmen.kindRahmen] using mem)⟩
+    KernHerkunft u (r.kindRahmen pc) := by
+  constructor
+  · constructor
+    · intro name named
+      simp only [Rahmen.kindRahmen] at named
+      cases named
+    · intro k mem
+      simp only [Rahmen.kindRahmen] at mem
+      cases mem
+  · intro f mem
+    exact gut.2 f (by simpa only [Rahmen.kindRahmen] using mem)
 
 /-- Every frame of every admitted run has a kernel and a proven function table,
     with no checkCalls premise: static arguments of emitted calls carry no
