@@ -81,7 +81,7 @@ def schreibtTemp : Befehl → List Nat
   | .textLiteral dst _ | .textConcat dst _ _ | .textIndex dst _ | .substring dst _
   | .textLength dst _ | .optionIstBesetzt dst _ => [dst]
   | .aussen (.frage ziel _ _ _) => [ziel]
-  | .aussen (.verbrauche ziel) => [ziel]
+  | .aussen (.verbrauche ziel _) => [ziel]
   | .zugriff z => z.zielSlots
   | .faden f => f.zielSlots
   | _ => []

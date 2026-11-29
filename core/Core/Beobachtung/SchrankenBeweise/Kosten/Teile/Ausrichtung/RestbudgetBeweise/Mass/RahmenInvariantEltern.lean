@@ -47,7 +47,7 @@ private theorem verbrauche_gut_eltern (ok : ∀ d, Gut (s.lokal d))
     (transfer : ∀ v, Gut ((b.form.mitStapelgrenze stapel).uebertrag (s.lokal c) s.regionLive v))
     (reply : ∀ dst q a, Gut (verbraucheSchreibe dst q (s.lokal c) a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
-    (advance : ∀ r, Gut r → Gut r.weiter) :
+    (springe : ∀ (r : Rahmen) pc, Gut r → Gut { r with pc := pc }) :
     ∀ d, Gut (((b.form.mitStapelgrenze stapel).verbraucheNach c s).lokal d) := by
   unfold Schrittform.verbraucheNach
   split
@@ -55,7 +55,7 @@ private theorem verbrauche_gut_eltern (ok : ∀ d, Gut (s.lokal d))
   · split
     · split
       · exact update_rahmen_eltern ok (reply _ _ _)
-      · exact update_rahmen_eltern ok (advance _ (ok c))
+      · exact update_rahmen_eltern ok (springe _ _ (ok c))
     · exact update_rahmen_eltern ok (halt _ (ok c) _)
 
 private theorem faeden_gut_eltern (ok : ∀ d, Gut (s.lokal d))
@@ -85,7 +85,7 @@ private theorem ideal_gut_eltern (ok : ∀ d, Gut (s.lokal d))
     (transfer : ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
     (reply : ∀ dst q a, Gut (verbraucheSchreibe dst q (s.lokal c) a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
-    (advance : ∀ r, Gut r → Gut r.weiter)
+    (springe : ∀ (r : Rahmen) pc, Gut r → Gut { r with pc := pc })
     (kind : ∀ (r : Rahmen) pc, Gut r → Gut (r.kindRahmen pc))
     (start : Gut (Rahmen.start []))
     (step : (b.form.mitStapelgrenze stapel).ideal c s w plans u) : ∀ d, Gut (u.lokal d) := by
@@ -94,7 +94,7 @@ private theorem ideal_gut_eltern (ok : ∀ d, Gut (s.lokal d))
   split at step
   all_goals first
   | (obtain ⟨_, rfl⟩ := step; exact nach_gut_eltern ok next 0)
-  | (obtain ⟨_, rfl⟩ := step; exact verbrauche_gut_eltern ok next reply halt advance)
+  | (obtain ⟨_, rfl⟩ := step; exact verbrauche_gut_eltern ok next reply halt springe)
   | (rcases step with ⟨_, _, rfl⟩ | ⟨_, v, _, _, rfl⟩
      · exact update_rahmen_eltern ok (halt _ (ok c) _)
      · exact nach_gut_eltern ok next v)
@@ -118,7 +118,7 @@ theorem rahmenInvariant_lauf_eltern (p : Fragment) (P : Plattform)
       ∀ v, Gut (b.uebertrag (s.lokal c) s.regionLive v))
     (reply : ∀ r, Gut r → ∀ dst q a, Gut (verbraucheSchreibe dst q r a))
     (halt : ∀ r, Gut r → ∀ reason, Gut (r.halt reason))
-    (advance : ∀ r, Gut r → Gut r.weiter)
+    (springe : ∀ (r : Rahmen) pc, Gut r → Gut { r with pc := pc })
     (kind : ∀ (r : Rahmen) pc, Gut r → Gut (r.kindRahmen pc))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, Gut (s.lokal c) := by
   induction t generalizing s with
@@ -152,7 +152,7 @@ theorem rahmenInvariant_lauf_eltern (p : Fragment) (P : Plattform)
           | kontext _ _ rule effect =>
             obtain ⟨b, head, instruction⟩ := rule
             have good := ideal_gut_eltern (stapel := bounds.stapel) (w := PUnit.unit) ok
-              (transfer t _ _ _ before ok head ⟨_, label⟩) (reply _ (ok _)) halt advance kind
+              (transfer t _ _ _ before ok head ⟨_, label⟩) (reply _ (ok _)) halt springe kind
               (start [] 0 .x86_64 [] (fun _ _ => none)) instruction
             obtain ⟨_, _, _, v, protocol, _, after⟩ := effect
             rw [after]
