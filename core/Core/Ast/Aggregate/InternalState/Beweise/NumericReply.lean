@@ -43,7 +43,7 @@ theorem probe_erfolg : (validateReply 0 0 probeFrage probeAntwort).isSome = true
   change (validateInteger 0 0 (ausAntwort probeAntwort 0)).isSome = true
   unfold validateInteger
   rw [show (ausAntwort probeAntwort 0).inhalt = (0 : Int) from rfl]
-  obtain ⟨t, ht⟩ := (narrowResult 0 0 0).1.mpr rfl
+  obtain ⟨t, ht, _⟩ := (narrowResult 0 0 0).1.mpr rfl
   rw [ht]
   rfl
 
