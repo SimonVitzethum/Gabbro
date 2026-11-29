@@ -200,10 +200,15 @@ theorem CutFragment.hkL.vonLeerSpannen {a b : CutFragment} (h : b.spans = []) : 
   rw [h] at hs
   cases hs
 
+theorem schnittSprungZiele_verschoben_leer {cmd : Befehl} {i n : Nat}
+    (h : schnittSprungZiele cmd i = []) : schnittSprungZiele cmd (n + i) = [] := by
+  cases cmd <;> simp only [schnittSprungZiele, List.cons_ne_nil] at h ⊢
+
 theorem CutFragment.hkL.vonKeinZiel {a b : CutFragment}
     (h : ∀ i cmd, a.code[i]? = some cmd → schnittSprungZiele cmd i = []) : a.hkL b := by
   intro n i cmd t lookup ht hfrei s hs
-  rw [h i cmd lookup] at ht
+  have hz := schnittSprungZiele_verschoben_leer (h i cmd lookup) (n := n)
+  rw [hz] at ht
   cases ht
 
 /-- The cross-part obligation for a concatenation follows from the obligations
@@ -218,9 +223,11 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
       intro s hsA h
       apply hfrei s
       · simp only [CutFragment.spans_anhaengen, List.mem_append]
-        exact List.mem_append_left _ hsA
+        exact Or.inl hsA
       · exact h
-    exact hac n i cmd t inA ht hfreiA s hs
+    have hout := hac n i cmd t inA ht hfreiA s hs
+    simp only [CutFragment.code_anhaengen]
+    omega
   · let j := i - a.code.length
     have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
     have inB : b.code[j]? = some cmd := by
@@ -230,7 +237,7 @@ theorem CutFragment.hkL.anhaengen {a b c : CutFragment}
       intro s hsB h
       apply hfrei (SpanEntry.verschiebe a.code.length s)
       · simp only [CutFragment.spans_anhaengen, List.mem_append]
-        exact List.mem_append_right _ (List.mem_map.mpr ⟨s, hsB, rfl⟩)
+        exact Or.inr (List.mem_map.mpr ⟨s, hsB, rfl⟩)
       · simp only [SpanEntry.verschiebe]
         omega
     have ht' : t ∈ schnittSprungZiele cmd ((n + a.code.length) + j) := by
