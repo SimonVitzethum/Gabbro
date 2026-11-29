@@ -333,7 +333,7 @@ def Befehl.operand (b : Befehl) (r : Rahmen) : Operand :=
   | .definiereRecord .. | .baueRecord .. | .liesRecordFeld .. | .setzeRecordFeld ..
   | .definiereVariante .. | .baueVariante .. | .waehleVariante ..
   | .definiereTraeger .. | .optionIstBesetzt .. | .definiereEffektgruppe .. | .waehleUmgebung ..
-  | .textLiteral .. | .textConcat .. | .textIndex .. | .substring .. | .textLength .. => Operand.keiner
+  | .textLiteral .. | .textConcat .. | .textIndex .. | .substring .. | .textLength .. | .emit .. => Operand.keiner
   | .maskiere vektor aus =>
     { Operand.keiner with unterbrechung := ⟨vektor, aus, 0, 0, 0, 0⟩ }
   | .prioritaet grenze =>
@@ -360,7 +360,7 @@ def Befehl.uebertrag (b : Befehl) (r : Rahmen) (live : Nat → Bool) (gelesen : 
   | .definiereRecord .. | .baueRecord .. | .liesRecordFeld .. | .setzeRecordFeld ..
   | .definiereVariante .. | .baueVariante .. | .waehleVariante ..
   | .definiereTraeger .. | .optionIstBesetzt .. | .definiereEffektgruppe .. | .waehleUmgebung ..
-  | .aussen .. | .textLiteral .. | .textConcat .. | .textIndex .. | .substring .. | .textLength .. => b.auswerten r live
+  | .aussen .. | .textLiteral .. | .textConcat .. | .textIndex .. | .substring .. | .textLength .. | .emit .. => b.auswerten r live
   | .maskiere .. | .prioritaet .. | .sendeUnterbrechung .. | .leiteLeitung .. => b.auswerten r live
 
 /-- **The step form of an instruction**: its class, operand and transfer. -/

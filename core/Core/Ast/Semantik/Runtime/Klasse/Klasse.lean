@@ -110,7 +110,7 @@ def Befehl.klasse : Befehl → Wirkungsklasse
   | .definiereRecord .. | .baueRecord .. | .liesRecordFeld .. | .setzeRecordFeld ..
   | .definiereVariante .. | .baueVariante .. | .waehleVariante ..
   | .definiereTraeger .. | .optionIstBesetzt .. | .definiereEffektgruppe .. | .waehleUmgebung ..
-  | .textLiteral .. | .textConcat .. | .textIndex .. | .substring .. | .textLength .. => .lokal
+  | .textLiteral .. | .textConcat .. | .textIndex .. | .substring .. | .textLength .. | .emit .. => .lokal
   | .maskiere .. => .maskiere
   | .prioritaet .. => .prioritaet
   | .sendeUnterbrechung .. => .sendeUnterbrechung

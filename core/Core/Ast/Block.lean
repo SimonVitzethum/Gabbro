@@ -68,6 +68,7 @@ def Stmt.printPieces : Stmt result before after → List PrintedToken
     [returnName.print] ++ value.printPieces ++ [printSemicolon]
   | .forever label body => [printForever] ++ loopLabelPieces label ++ body.printPieces
   | .access form => printMem :: form.printPieces
+  | .emit channel value _ => [printEmit, printInteger channel, printComma, value.binding.name.print, printSemicolon]
 
 def Block.printItems : Block result before after → List PrintedToken
   | .done => []
@@ -165,7 +166,7 @@ theorem Stmt.printReads (tree : Stmt result before after) (rest : List Token) :
         (arms.printPieces.map PrintedToken.value ++ closeBrace :: rest) arms rest)
     ?letValue ?assignVar ?ret ?ite ?retVoid ?letMutable ?directCall ?bindDirect
     ?whileBounded ?forRange ?tupleBind ?assignField ?letMutableValue ?variantMatch ?letOption ?retOption ?letRegion
-    ?forever ?access ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard tree rest
+    ?forever ?access ?emit ?done ?step ?braced ?armsDone ?armsNullary ?armsPayload ?armsWildcard tree rest
   case letValue =>
     intros
     rename_i before ty name ordinary expr rest
@@ -388,6 +389,10 @@ theorem Stmt.printReads (tree : Stmt result before after) (rest : List Token) :
     rename_i form rest
     simpa only [Stmt.printTokens, Stmt.printPieces, List.map_cons, List.cons_append, hpMem] using
       (StmtReads.access (result := result) (form.printReads rest))
+  case emit =>
+    intros
+    rename_i channel value visible rest
+    exact .emit channel value visible
   case armsDone =>
     intros
     exact .done

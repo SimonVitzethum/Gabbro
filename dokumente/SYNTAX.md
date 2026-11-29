@@ -3626,3 +3626,13 @@ facts have been written separately, without claiming source-to-G correspondence.
 Ownership-taking spawn, generated child poll/drop and a blocking `block_on` need
 the still-missing representation/segment bridge. Waking, eventual completion,
 scheduler fairness and waiting bounds remain outside the language's claims.
+
+## Core journal output
+
+```ebnf
+emit-statement = "emit" natural "," identifier ";" .
+```
+
+`emit 0, value;` appends the integer held by the visible local `value` to the
+public output channel numbered `0`. The flow checker requires the operand to be
+public at the emitting statement. Each successful execution appends one entry.

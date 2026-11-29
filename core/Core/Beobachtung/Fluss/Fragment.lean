@@ -74,12 +74,10 @@ theorem fragment_zustand_some {p : Fragment} {plattform : Plattform}
     | wartet _ gleich _ =>
       exact ⟨s, gleich⟩
 
--- (shared silence computation lives in `fragment_kontext_schritt_still` below)
-
 /-- The head a run steps at time `t` is frame-only, when the head of the stepping state is. -/
 theorem privat_am_kopf {p : Fragment} {plattform : Plattform} {ρ : Lauf (p.einheit plattform)} {t : Nat}
-    {c : Kontext} {s0 : Ast.Semantik.Zustand} {f : Befehl}
-    (zustand : ρ.zeit.zustand t = some s0) (kopf : (p.einheit plattform).system.kopf s0 c = some f)
+    {c : Kontext} {s : Ast.Semantik.Zustand} {f : Befehl}
+    (zustand : ρ.zeit.zustand t = some s) (kopf : (p.einheit plattform).system.kopf s c = some f)
     (privat : f.Privat) :
     ∀ s b, ρ.zeit.zustand t = some s → (p.einheit plattform).system.kopf s c = some b → b.Privat := by
   intro s b hs hb
@@ -89,20 +87,19 @@ theorem privat_am_kopf {p : Fragment} {plattform : Plattform} {ρ : Lauf (p.einh
   rw [kopf] at hb
   exact (Option.some.inj hb) ▸ privat
 
-/-- A context step of a frame-only form takes the internal plan, which records no memory access
-    and no outside action, and changes only the local frame. Such a step emits no low event. -/
-theorem fragment_kontext_schritt_still
+/-- A frame-only context step contributes exactly the journal observations. -/
+theorem fragment_kontext_schritt_ausgabe
     (p : Fragment) (plattform : Plattform)
-    {ρ : Lauf (p.einheit plattform)} {predictor t c w spur}
+    {ρ : Lauf (p.einheit plattform)} {predictor t c w spur} {s n : Ast.Semantik.Zustand}
     (privat : ∀ s b, ρ.zeit.zustand t = some s → (p.einheit plattform).system.kopf s c = some b → b.Privat)
-    (tick : ρ.zeit.spur t = some (.kontext c w, spur)) :
-    schrittBeob ρ predictor t = [] := by
+    (tick : ρ.zeit.spur t = some (.kontext c w, spur))
+    (hS : ρ.zeit.zustand t = some s) (hN : ρ.zeit.zustand (t + 1) = some n) :
+    schrittBeob ρ predictor t = ausgabeBeob (p.einheit plattform) c (s.lokal c) (n.lokal c) := by
   classical
   cases spur with
   | mk speicher aussen =>
     have recorded := ρ.zeit.takt t
-    generalize hS : ρ.zeit.zustand t = sOpt at recorded
-    generalize hN : ρ.zeit.zustand (t + 1) = nOpt at recorded
+    rw [hS, hN] at recorded
     cases recorded with
     | wartet label _ _ =>
       cases label.symm.trans tick
@@ -112,54 +109,61 @@ theorem fragment_kontext_schritt_still
       subst evEq
       cases transition with
       | schritt impl =>
-        rename_i s0 n0
         cases impl with
         | kontext _ _ regel aus =>
           unfold System.ImplSchritt at regel
           rcases regel with ⟨b, kopfB, implB⟩
-          change Befehl.impl b c s0 w _ _ at implB
+          change Befehl.impl b c s w _ _ at implB
           obtain ⟨hspur, _, hstatus, _, _, _, _, _, hgraph, hbuchung, _, _, _, _, _, _⟩ :=
-            b.vollzug_genau_privat (privat s0 b hS kopfB) (w := w) implB aus
+            b.vollzug_genau_privat (privat s b hS kopfB) (w := w) implB aus
           cases hspur
-          obtain ⟨_, hnach⟩ := (b.impl_privat (privat s0 b hS kopfB) c s0 w _ _).1 implB
-          have nBuchung : n0.buchung = s0.buchung := by
+          obtain ⟨_, hnach⟩ := (b.impl_privat (privat s b hS kopfB) c s w _ _).1 implB
+          have nBuchung : n.buchung = s.buchung := by
             rw [hbuchung, hnach]; rfl
-          have hStatus : ∀ d, n0.status d = s0.status d := by
+          have hStatus : ∀ d, n.status d = s.status d := by
             intro d
             rw [hstatus, hnach]; rfl
-          have hCommit : commitBeob (Form := Befehl) (p.einheit plattform).katalog.plattform s0 n0 = [] := by
+          have hCommit : commitBeob (Form := Befehl) (p.einheit plattform).katalog.plattform s n = [] := by
             rw [commitBeob, nBuchung, List.drop_length, List.filterMap_nil]
-          have hAusgabe : ausgabeBeob (p.einheit plattform) c (s0.lokal c) (n0.lokal c) = [] := by
+          have hZeit : zeitBeob ρ c (s.lokal c) (n.lokal c) = [] := by
             rfl
-          have hZeit : zeitBeob ρ c (s0.lokal c) (n0.lokal c) = [] := by
-            rfl
-          have hKontext : kontextBeob ρ predictor t c s0 n0 ⟨[], []⟩ = [] := by
+          have hKontext : kontextBeob ρ predictor t c s n ⟨[], []⟩ =
+              ausgabeBeob (p.einheit plattform) c (s.lokal c) (n.lokal c) := by
             rw [kontextBeob]
             dsimp only
-            rw [hCommit, hAusgabe, hZeit, kopfB]
+            rw [hCommit, hZeit, kopfB]
             have hSpek : (p.einheit plattform).katalog.plattform.spekulationshuelle.zugriffe
-                ((p.einheit plattform).fluss.spekulativ b (s0.lokal c) predictor) = [] := by
+                ((p.einheit plattform).fluss.spekulativ b (s.lokal c) predictor) = [] := by
               cases plattform <;> rfl
             have hKonstant : (p.einheit plattform).fluss.konstantzeit b = false := by
               rfl
             simp only [hSpek, hKonstant, Bool.false_eq_true, if_false, List.map_nil,
               List.nil_append, List.append_nil]
-          have hEnde : ∀ d, (neuBeendet s0 n0 (p.einheit plattform).etiketten d).isSome = false := by
+          have hEnde : ∀ d, (neuBeendet s n (p.einheit plattform).etiketten d).isSome = false := by
             intro d
             rw [neuBeendet, hStatus d]
-            cases hst : s0.status d <;> rfl
-          have hKeinEnde : ¬ ∃ d, (neuBeendet s0 n0 (p.einheit plattform).etiketten d).isSome = true := by
+            cases hst : s.status d <;> rfl
+          have hKeinEnde : ¬ ∃ d, (neuBeendet s n (p.einheit plattform).etiketten d).isSome = true := by
             rintro ⟨d, hd⟩
             rw [hEnde d] at hd
             cases hd
           rw [schrittBeob, tick, hS, hN]
           simp only [List.filterMap_nil, List.flatMap_nil, List.nil_append, hKontext,
-            hKeinEnde, if_false]
+            hKeinEnde, if_false, List.append_nil]
 
-/-- A silent fragment step preserves the coupling. Same-cut offers coincide, so the
-    right run provably takes the same silent step (lockstep through step kinds); both
-    sides advance to publicly equal post-states with empty observations. -/
-theorem stummer_schritt_koppelt
+private theorem ausgabeBeob_aus_sicht (p : Fragment) (platform : Plattform) (c : Kontext)
+    (s n : Ast.Semantik.Zustand) :
+    ausgabeBeob (p.einheit platform) c (s.lokal c) (n.lokal c) =
+      (AusgabeSicht (p.einheit platform) c s n).map (fun
+        | .wert channel value => .ausgabe c channel value
+        | .freigabe site _ value => .freigabe c site value) := by
+  simp only [ausgabeBeob, AusgabeSicht, AusgabeZuwachs, List.map_map]
+  apply List.map_congr_left
+  intro event _
+  cases event <;> rfl
+
+/-- Same-cut offers select matching frame-only steps and append equal public events. -/
+theorem rahmenschritt_koppelt
     {p : Fragment} {plattform : Plattform} {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit plattform)}
     (vergleich : Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂)
     {f : Befehl} {predictor : Praediktor} {t : Nat} {c : Kontext} {w : PUnit}
@@ -282,36 +286,31 @@ theorem stummer_schritt_koppelt
                   have htrans₂ := (f.impl_privat privat c w₂ w₂' _ _).1 impl₂'rule
                   obtain ⟨hplan₂, hnach₂⟩ := htrans₂
                   subst hnach₂
-                  have still₂ : schrittBeob ρ₂ predictor t = [] :=
-                    fragment_kontext_schritt_still p plattform
-                      (fun s b hs hk => privat_am_kopf zustand₂ kopf₂ privat s b hs (c_eq ▸ hk)) label₂
-                  have e₁ : NiedrigeBeob (p.einheit plattform) ρ₁ predictor (t + 1) =
-                      NiedrigeBeob (p.einheit plattform) ρ₁ predictor t := by
-                    change NiedrigeBeob _ ρ₁ predictor t ++ schrittBeob ρ₁ predictor t = _
-                    rw [fragment_kontext_schritt_still p plattform (privat_am_kopf zustand kopf privat) spurGlied, List.append_nil]
-                  have e₂ : NiedrigeBeob (p.einheit plattform) ρ₂ predictor (t + 1) =
-                      NiedrigeBeob (p.einheit plattform) ρ₂ predictor t := by
-                    change NiedrigeBeob _ ρ₂ predictor t ++ schrittBeob ρ₂ predictor t = _
-                    rw [still₂, List.append_nil]
                   have formuliert₁ : FormSchritt (p.einheit plattform) f c vor w
                       (f.plan (vor.lokal c) 0) (f.nach c vor) :=
                     ⟨kopf, (f.ideal_privat privat c vor w _ _).2 ⟨rfl, rfl⟩⟩
                   have formuliert₂ : FormSchritt (p.einheit plattform) f c w₂ w₂'
                       (f.plan (w₂.lokal c) 0) (f.nach c w₂) :=
                     ⟨kopf₂, (f.ideal_privat privat c w₂ w₂' _ _).2 ⟨rfl, rfl⟩⟩
-                  have lokPost := (fluss.2 rfl c vor w _ _ w₂ w₂' _ _
-                    quellGleich formuliert₁ formuliert₂).1.1
-                  refine ⟨?_, ?_, ?_⟩
-                  · -- prefix: both sides append nothing
-                    rw [e₁, e₂]
-                    exact cov
+                  obtain ⟨lokPost, _, journalEq⟩ := fluss.2 rfl c vor w _ _ w₂ w₂' _ _
+                    quellGleich formuliert₁ formuliert₂
+                  have tick₂ : ρ₂.zeit.spur t = some (.kontext c w₂', sp₂) := by
+                    simpa only [c_eq] using label₂
+                  have obs₁ := fragment_kontext_schritt_ausgabe p plattform (predictor := predictor)
+                    (privat_am_kopf zustand kopf privat) spurGlied zustand nachEq₁
+                  have obs₂ := fragment_kontext_schritt_ausgabe p plattform (predictor := predictor)
+                    (privat_am_kopf zustand₂ kopf₂ privat) tick₂ zustand₂ nachEq₂
+                  have same : schrittBeob ρ₁ predictor t = schrittBeob ρ₂ predictor t := by
+                    rw [obs₁, obs₂, hlokal₁, hlokal₂, ausgabeBeob_aus_sicht,
+                      ausgabeBeob_aus_sicht, journalEq]
+                  apply kopplung_nach_gleicher_beob ⟨cov, st, len⟩ same
                   · -- state: publicly equal post-states, preserved machine fields
                     intro a b ha hb
                     rw [nachEq₁] at ha
                     rw [nachEq₂] at hb
                     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
                     · rw [(Option.some.inj ha).symm, (Option.some.inj hb).symm, hlokal₁, hlokal₂]
-                      exact lokPost
+                      exact lokPost.1
                     · intro d
                       have s1 : a.status d = vor.status d := by rw [(Option.some.inj ha).symm, hstatus₁]; rfl
                       have s2 : b.status d = w₂.status d := by rw [(Option.some.inj hb).symm, hstatus₂]; rfl
@@ -404,9 +403,6 @@ theorem stummer_schritt_koppelt
                       rw [(Option.some.inj ha).symm, (Option.some.inj hb).symm,
                         aus₁.software, aus₂'.software, (List.cons.inj hplan₁).1,
                         (List.cons.inj hplan₂).1, sameAction, softwareEq]
-                  · -- length: both sides append nothing
-                    rw [e₁, e₂]
-                    exact len
             | antwort a =>
               exact (keineAntwort₂ a sp₂ label₂).elim
             | interrupt id =>
