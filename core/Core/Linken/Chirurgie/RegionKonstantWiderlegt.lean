@@ -64,7 +64,7 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant regionEinheitLeer :
         exact ⟨hsmall, hardware.kerne⟩
       · rw [if_neg hsmall] at hi
         cases hi
-    · simp [start]
+    · exact List.Pairwise.cons (by intro a ha; cases ha) List.Pairwise.nil
     · intro r hrmem
       obtain hr := List.mem_singleton.mp hrmem
       subst r
@@ -84,12 +84,35 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant regionEinheitLeer :
   have hwkonform : hw.konform regionEinheitLeer.katalog h := by
     refine ⟨rfl, ?_⟩
     intro i
+    unfold AngebotGueltig
     by_cases hi : i = 0
     · subst i
-      dsimp only [hw]
-      simp [AngebotGueltig, ruhigeGelegenheit, hpers]
-    · dsimp only [hw]
-      simp [AngebotGueltig, ruhigeGelegenheit, hi]
+      dsimp only [hw, ↓reduceIte, ruhigeGelegenheit]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · intro core hc
+        cases hc
+      · intro core hc
+        cases hc
+      · intro sig mem
+        cases mem
+      · intro e he
+        cases he
+      · intro hc
+        exact hpers
+    · dsimp only [hw, hi, ↓reduceIte, ruhigeGelegenheit]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · intro core hc
+        cases hc
+      · intro core hc
+        cases hc
+      · intro sig mem
+        cases mem
+      · intro e he
+        cases he
+      · intro hc
+        cases hc with
+        | inl hm => cases hm
+        | inr hc => cases hc
   let s0 := (I.startzustand regionEinheitLeer start).2
   let s1 := s0.wiederanlauf regionEinheitLeer.einrichtung.wiederanlauf 0 (nachAbsturz s0.persistenz)
   have offer : AbsturzAngeboten regionEinheitLeer.katalog hw 0 := by
