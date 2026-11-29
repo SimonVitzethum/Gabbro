@@ -239,33 +239,47 @@ theorem ppoNurPoLoc (G : Graph E Ort Wert) (W : Welt E) (hm : ∀ e, G.modus e =
   · exact h2.2.2.1.1
   · rcases h3.1 with hu | hs
     · exact False.elim (hr a hu)
-    · exact False.elim (hp _ a hs)
+    · rcases hs with ⟨r, hr⟩
+      exact False.elim (hp r a hr)
   · rcases h4 with h | h | h | h | h | h | h | h | h | h
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
     · rcases h with ⟨⟨f, _, hf', _⟩, _⟩
-      simp only [hf f] at hf'
+      rw [hf f] at hf'
+      cases hf'
   · rcases h5.1 with ⟨_, hm'⟩
-    rcases hm' with hra | hsc <;> simp only [hm a] at hra hsc
+    rw [hm a] at hm'
+    cases hm'
   · rcases h6.2.2 with ⟨_, hm'⟩
-    rcases hm' with hra | hsc <;> simp only [hm b] at hra hsc
-  · simp only [hm a] at h7.1
+    rw [hm b] at hm'
+    cases hm'
+  · rw [hm a] at h7.1
+    cases h7.1
   · exact False.elim (hp a b h8)
   · exact False.elim (ha a b h9.2.1)
   · exact False.elim (hd a b h10.2.1)
