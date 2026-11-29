@@ -133,7 +133,10 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
       have h0 : decide (0 ≤ i) = true := decide_eq_true_eq.mpr (Nat.zero_le i)
       have h1 : decide (i < p.code.length) = true := decide_eq_true_eq.mpr hi
       have cover : decide (0 ≤ i) && decide (i < p.code.length) = true := by
-        simp only [h0, h1, Bool.true_and, decide_true]
+        calc
+          decide (0 ≤ i) && decide (i < p.code.length) = true && true :=
+            congrArg₂ Bool.and h0 h1
+          _ = true := rfl
       change (match decide (0 ≤ i) && decide (i < p.code.length) with
         | true => some (0, p.code.length, scope)
         | false => (none : Option (Nat × Nat × Scope))).map (fun x : Nat × Nat × Scope => x.2.2) = some scope
