@@ -186,7 +186,7 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {j : Nat}
       simp only [Option.none_or, List.find?_cons, hpred, List.find?_nil,
         Option.map_none, Option.map_some]
   | some row =>
-      simp only [Option.some_or]
+      simp only [Option.map_some, Option.some_or]
 
 /-- Appending preserves the scope predicate when the left part's jumps stay in it
     and the right part carries the scope at the boundary. -/
@@ -216,7 +216,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         · rw [hT] at hzEq
           simp only [Option.some_or] at hzEq
           rw [hT]
-          exact Option.some.inj hzEq
+          exact hzEq
       refine ⟨S, hqI, ?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
       · rw [hqZ]
@@ -274,7 +274,7 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         · rw [hT] at hzEq
           simp only [Option.some_or] at hzEq
           rw [hT]
-          exact Option.some.inj hzEq
+          exact hzEq
       refine ⟨?_, ?_⟩
       · right; exact ⟨S, hqZ⟩
       · rw [hqZ]
@@ -289,11 +289,14 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
       have hexit : exit = some S := by
         rw [hbEndNone, Option.none_or] at hzEq
         exact hzEq
+      have hcombinedNone :
+          (a.anhaengen b).quellScopeAt (a.code.length + b.code.length) = none := by
+        rw [← hlen]
+        exact quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)
       refine ⟨?_, ?_⟩
       · left
         rw [hzielEq, hzEnd, hlen]
-      · rw [hzielEq, hzEnd, hlen]
-        rw [quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)]
+      · rw [hzielEq, hzEnd, hcombinedNone, Option.none_or]
         exact hexit
 
 /-- Backward-distance and target bounds survive appending. -/
@@ -365,7 +368,7 @@ theorem typSprungOKBei_mitScope {p : Fragment} {scope : Scope}
         simp only [Option.some_or] at hzEq
         rw [hT]
         simp only [Option.some_or]
-        exact Option.some.inj hzEq
+        exact hzEq
     refine ⟨?_, ?_⟩
     · right; exact ⟨S, hqZ⟩
     · rw [hqZ]
