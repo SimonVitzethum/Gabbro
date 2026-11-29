@@ -138,4 +138,51 @@ theorem rufe_kont_gerichtet_bindDirect {result : Option (Ty .value)} {before : S
     simp only [List.length_cons]
     omega
 
+/-- A successful discarded call keeps the continuation invariant: the new
+    continuation is the one carried by the lemma above, the old ones are
+    unchanged. -/
+theorem contOK_nach_rufe_directCall {result : Option (Ty .value)} {before : Scope}
+    (call : DirectCall before) {pc0 : Nat} {r : Rahmen}
+    (hpc : r.pc = pc0 + (argsCode 0 call.args).code.length)
+    (hlocal : r.lokale.length = before.length)
+    (hold : ContOK (stmt (result := result) (.directCall call)) pc0 before.length r)
+    (ok : (r.ruf call.name (call.args.map Sigma.fst) none).stopp = none) :
+    ContOK (stmt (result := result) (.directCall call)) pc0 before.length
+      (r.ruf call.name (call.args.map Sigma.fst) none) := by
+  rw [ruf_fortsetzungen r call.name (call.args.map Sigma.fst) none ok]
+  intro k hk j hj
+  cases hk with
+  | head =>
+      obtain ⟨hpcl, _, _, inside, end⟩ :=
+        rufe_kont_gerichtet_directCall (result := result) call hpc hlocal ok
+      have hj' : j = (argsCode 0 call.args).code.length + 1 := by omega
+      subst j
+      exact ⟨inside, end⟩
+  | tail _ hkold => exact hold k hkold j hj
+
+/-- The corresponding preservation for a bound direct call. -/
+theorem contOK_nach_rufe_bindDirect {result : Option (Ty .value)} {before : Scope}
+    (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
+    (written : WrittenType) (valid : written.valid before) (call : DirectCall before)
+    {pc0 : Nat} {r : Rahmen}
+    (hpc : r.pc = pc0 + (argsCode 0 call.args).code.length)
+    (hlocal : r.lokale.length = before.length)
+    (hold : ContOK (stmt (result := result) (.bindDirect name ordinary written valid call))
+      pc0 (written.binding name false false :: before).length r)
+    (ok : (r.ruf call.name (call.args.map Sigma.fst) (some written.type)).stopp = none) :
+    ContOK (stmt (result := result) (.bindDirect name ordinary written valid call))
+      pc0 (written.binding name false false :: before).length
+      (r.ruf call.name (call.args.map Sigma.fst) (some written.type)) := by
+  rw [ruf_fortsetzungen r call.name (call.args.map Sigma.fst) (some written.type) ok]
+  intro k hk j hj
+  cases hk with
+  | head =>
+      obtain ⟨hpcl, _, _, inside, end⟩ :=
+        rufe_kont_gerichtet_bindDirect (result := result) name ordinary written valid call
+          hpc hlocal ok
+      have hj' : j = (argsCode 0 call.args).code.length + 1 := by omega
+      subst j
+      exact ⟨inside, end⟩
+  | tail _ hkold => exact hold k hkold j hj
+
 end Gabbro.Core.Ast.InternalState
