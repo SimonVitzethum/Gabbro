@@ -16,12 +16,6 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
-/-- Commands whose successor is a function address or a saved continuation, not the
-    next position of the enclosing fragment. -/
-def IstRufOderRueckkehr : Befehl → Bool
-  | .rufe .. | .rueckVoid | .zurueck .. | .starte .. => true
-  | _ => false
-
 theorem pass_fortsetzungen (r : Rahmen) (takePass : Bool) (exit : Nat)
     (handler : Option Identifier) :
     (r.pass takePass exit handler).fortsetzungen = r.fortsetzungen := by
