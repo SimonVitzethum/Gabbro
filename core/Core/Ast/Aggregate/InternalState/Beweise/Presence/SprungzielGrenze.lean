@@ -121,11 +121,11 @@ private theorem grenze_logic (slot : Nat) (op : Logic)
       subst b
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       subst t
-        refine ⟨[], [], scope, .bool, Expr.logic op left right, slot, ?_, ?_⟩
-        · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.nil_append,
-            List.append_nil]
-        · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.length_nil,
-            Nat.zero_add, List.length_append, List.length_cons, Nat.add_zero]
+      refine ⟨[], [], scope, .bool, Expr.logic op left right, slot, ?_, ?_⟩
+      · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.nil_append,
+          List.append_nil]
+      · simp only [expr, Fragment.anhaengen, Fragment.einzel, List.length_nil,
+          Nat.zero_add, List.length_append, List.length_cons, Nat.add_zero]
     · have hiSw : (expr slot left).code.length + 1 ≤ i := by omega
       let j := i - ((expr slot left).code.length + 1)
       have outerLe : ((expr slot left).code ++
@@ -156,6 +156,12 @@ private theorem grenze_logic (slot : Nat) (op : Logic)
           Nat.zero_add, Nat.add_zero]
         omega
 
+private theorem grenze_bound_of {c : List Befehl}
+    (h : schnittZieleBeschraenkt c ∧ schnittEndetAnGrenze c) : schnittZieleBeschraenkt c := h.1
+
+private theorem grenze_end_of {c : List Befehl}
+    (h : schnittZieleBeschraenkt c ∧ schnittEndetAnGrenze c) : schnittEndetAnGrenze c := h.2
+
 private theorem expr_gut (slot : Nat) (tree : Expr scope type) :
     schnittZieleBeschraenkt (expr slot tree).code ∧
     schnittEndetAnGrenze (expr slot tree).code := by
@@ -177,8 +183,11 @@ private theorem expr_gut (slot : Nat) (tree : Expr scope type) :
     intros
     rename_i op left right leftIH rightIH slot
     simp only [expr, Fragment.anhaengen, Fragment.einzel]
-    exact grenze_logic slot op left right
-      (leftIH slot).1 (leftIH slot).2 (rightIH slot).1 (rightIH slot).2
+    constructor
+    · simpa only [expr, Fragment.anhaengen, Fragment.einzel] using
+        expr_zieleBeschraenkt slot (Expr.logic op left right)
+    · exact grenze_logic slot op left right
+        (leftIH slot).1 (leftIH slot).2 (rightIH slot).1 (rightIH slot).2
   all_goals
     intros
     try simp only [expr, itemCode, labeledCode, caseCode, Fragment.anhaengen,
@@ -187,14 +196,14 @@ private theorem expr_gut (slot : Nat) (tree : Expr scope type) :
     · repeat' first
         | apply schnittZieleBeschraenkt.append
         | exact schnittZieleBeschraenkt.nil
-        | solve_by_elim
+        | solve_by_elim [grenze_bound_of, grenze_end_of]
         | apply schnittZieleBeschraenkt.ohneZiel
           simp only [schnittSprungZiele, List.not_mem_nil]
     · repeat' first
         | apply schnittEndetAnGrenze.append
-          first | assumption | solve_by_elim
+          first | assumption | solve_by_elim [grenze_bound_of, grenze_end_of]
         | exact schnittEndetAnGrenze.nil
-        | solve_by_elim
+        | solve_by_elim [grenze_bound_of, grenze_end_of]
         | apply grenze_ohneZiel
           simp only [schnittSprungZiele, List.not_mem_nil]
 
