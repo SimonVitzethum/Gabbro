@@ -5,8 +5,6 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleif
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Schleife.SchleifenPassGrenze
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Orte
 
-set_option maxHeartbeats 400000
-
 @[expose] public section
 
 namespace Gabbro.Core.Beobachtung
@@ -29,9 +27,9 @@ theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
         cases slot with
         | none => simp only [hslot, Option.join] at here; cases here
         | some p =>
-            have hp : some p = some place := by simpa [hslot] using here
+            have hp : some p = some place := by simpa only [hslot, Option.join] using here
             cases hp
-            simpa [hslot]
+            simpa only [hslot]
   obtain ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ := step i b lookup art place here'
   refine ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
@@ -86,13 +84,13 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
         simp only [List.length_map, KostenRestZeile.vor_laenge]
       rw [List.getElem?_append_right (by rw [prologPlacesLen]; omega)] at here
       rw [List.getElem?_map] at here
-      simp [List.getElem?_replicate, idxBound] at here
+      simp only [List.getElem?_replicate, if_pos idxBound, Option.map_none] at here
     · have within := (List.getElem?_eq_some_iff.mp lookup).1
       simp only [List.length_append, List.length_singleton] at within
       have atRet : i - (measurePrologue measure).code.length =
           (bracedBlock body).code.length := by omega
       rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
-      simp [atRet] at lookup
+      simp only [atRet, List.getElem?_cons_zero] at lookup
       have bEq : b = .rueckVoid := lookup.symm
       subst b
       exact False.elim ((by decide : kostenTaktart (.rueckVoid : Befehl) ≠ .schleifenTest) art)
@@ -139,7 +137,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
           ([some (KostenRestOrt.mk (some name) returnRow)]) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound (some name) body
           (pc + prologRows.length) returnRow (rows := bodyRows)
-          (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile' (by simp)
+          (suffix := [some (KostenRestOrt.mk (some name) returnRow)]) bodyProfile' (by simp only [List.getElem?_cons_zero])
         simpa only [returnRow] using inner
       rw [prologLen] at bodySupply
       have bodyLen : bodyRows.length = (bracedBlock body).code.length := by
