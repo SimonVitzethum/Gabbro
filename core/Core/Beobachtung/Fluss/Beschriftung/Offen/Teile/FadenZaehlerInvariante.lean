@@ -243,6 +243,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
           rwa [rahmen.naechsterFaden]
       have gutV : FadenZaehlerGut v := by
         generalize hpa : plan.aktion = a at aktion aktionSave
+        generalize hsp : spur.aussen = aus at aktion aktionSave
         cases aktion with
         | starte ruht =>
             obtain ⟨_, _, zaehler, _, _, _⟩ := FuehrtAus.starte_genau (FuehrtAus.starte ruht)
@@ -278,7 +279,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
       exact fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gutV
   | antwort _ h =>
       obtain ⟨_, _, _, next⟩ := h
-      apply fadenZaehler_gut_congr (by rw [next]) (by intro n; rw [next]) gut
+      exact fadenZaehler_gut_congr (by rw [next]; rfl) (by intro n; rw [next]; rfl) gut
   | interrupt _ h =>
       obtain ⟨k, irq, c, nmi, offer, pending, nimmt, ruht, spurEq, folge, next⟩ := h
       have hs : ∀ n, s'.status (.faden n) = s.status (.faden n) := by
@@ -288,7 +289,7 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
           intro hc
           cases nimmt <;> cases hc
         simp only [Zustellzustand, Zustandseintritt, Function.update_of_ne hne]
-      exact fadenZaehler_gut_congr (by rw [next]) (by intro n; symm; exact hs n) gut
+      exact fadenZaehler_gut_congr (by rw [next]; rfl) (by intro n; symm; exact hs n) gut
   | absturz h =>
       have counter : s'.naechsterFaden = 1 := by
         rw [h.genau.2]
@@ -307,9 +308,8 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
       · intro n hn hnicht
         exfalso
         by_cases heq : Kontext.faden n = .faden 0
-        · rw [heq] at hnicht
-          rw [if_pos rfl] at hnicht
-          exact hnicht rfl
+        · have hz : n = 0 := Kontext.faden.inj heq
+          omega
         · rw [if_neg heq] at hnicht
           exact hnicht rfl
 
@@ -336,9 +336,7 @@ theorem fadenZaehler_gut_lauf (p : Fragment) (platform : Plattform) {h : Umgebun
           rw [hbefore] at takt
           cases takt with
           | wartet label gleich pause =>
-              have contra : none = some s := by
-                rw [hbefore] at gleich
-                exact gleich.symm.trans eq
+              have contra : none = some s := gleich.symm.trans eq
               cases contra
           | schritt label step => cases step
       | some s0 =>
