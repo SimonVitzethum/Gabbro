@@ -78,7 +78,7 @@ def CutFragment.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
     rcases hs with rfl
     change 0 ≤ (expr slot tree).code.length ∧ (expr slot tree).code.length ≤ (expr slot tree).code.length
     exact ⟨Nat.zero_le _, Nat.le_refl _⟩
-  disj := by exact List.Pairwise.nil
+  disj := by exact List.pairwise_singleton (fun s t : SpanEntry => s.stop ≤ t.start) _
 
 /-- Append the second fragment behind the first; its offsets shift by the
     first fragment's code length. -/
