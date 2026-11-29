@@ -55,11 +55,11 @@ theorem mmaFormatPrint_value (f : MmaFormat) : (mmaFormatPrint f).value = mmaFor
 
 def CellTree.printPieces : CellTree form → List PrintedToken
   | .mma m n k format a b c out otherwise =>
-      [lowWord 'm' "mma", printOpen, printInteger m, printComma, printInteger n, printComma,
+      [lowWord 'm' "ma", printOpen, printInteger m, printComma, printInteger n, printComma,
         printInteger k, printComma, mmaFormatPrint format, printClose, lowWord 'e' "lse",
         otherwise.print]
   | .mmaSparse m n k format a b c out otherwise =>
-      [lowWord 'm' "mma_sparse", printOpen, printInteger m, printComma, printInteger n,
+      [lowWord 'm' "ma_sparse", printOpen, printInteger m, printComma, printInteger n,
         printComma, printInteger k, printComma, mmaFormatPrint format, printClose,
         lowWord 'e' "lse", otherwise.print]
   | .intersectBox node ray out otherwise =>
