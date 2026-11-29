@@ -29,8 +29,9 @@ theorem LoopTestSupplyOrt.alsF {start : Nat} {code : List Befehl}
         cases slot with
         | none => simp only [hslot, Option.join] at here; cases here
         | some p =>
-            have hp : some p = some place := by simpa only [hslot, Option.join] using here
-            cases hp
+            rw [hslot] at here
+            simp at here
+            cases here
             exact hslot
   obtain ⟨bodyRow, exitRow, cycle, outer, key, bodyShape, bodyTicks, exitShape,
     exitTicks, atBody, atExit⟩ := step i b lookup art place here'
@@ -57,9 +58,9 @@ private theorem keinLoopPrologue (measure : Option (Measure scope)) :
 
 /-- A function body that is disabled at this depth owns no row, so its emitted
     loop tests impose no supply obligation. -/
-private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
+private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure scope))
     (body : BracedBlock result scope) (name : Identifier) :
-    LoopTestSupplyOrt 0
+    LoopTestSupplyOrt pc
       ((measurePrologue measure).code ++ (bracedBlock body).code ++ [.rueckVoid])
       ((((⟨0, []⟩ : KostenRestZeile).vor (measurePrologue measure).code.length).map some ++
         List.replicate ((bracedBlock body).code.length + 1) (none : Option KostenRestZeile)).map
@@ -67,6 +68,7 @@ private theorem funktionBodyLeerSupply (measure : Option (Measure scope))
   apply LoopTestSupplyOrt.of_keinLoop
   · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
       List.length_replicate, List.length_singleton]
+    omega
   · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
       List.length_replicate, List.length_singleton]
     intro i b lookup
@@ -99,7 +101,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
   | none =>
       cases profile
       simpa only [KostenRestZeile.zahle, Nat.zero_add] using
-        (funktionBodyLeerSupply measure body name)
+        (funktionBodyLeerSupply pc measure body name)
   | some table =>
       dsimp only at profile
       obtain ⟨bodyCost, hcost, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -111,8 +113,7 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
       let prologRows := ((returnRow.zahle bodyCost).vor (measurePrologue measure).code.length)
       let prologPlaces := prologRows.map (fun row => some (KostenRestOrt.mk (some name) row))
       have prolog : LoopTestSupplyOrt pc (measurePrologue measure).code prologPlaces
-          ([some (KostenRestOrt.mk (some name) returnRow)] ::
-            bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)) ++
+          (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)) ++
             [some (KostenRestOrt.mk (some name) returnRow)]) := by
         apply LoopTestSupplyOrt.of_keinLoop
         · simp only [prologPlaces, prologRows, List.length_map, KostenRestZeile.vor_laenge]
@@ -142,11 +143,9 @@ theorem funktionRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
               simp only [kostenTaktart]; decide
           | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
       have m1 := LoopTestSupplyOrt.append (tailPlaces :=
-        (bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) ++
-          [some (KostenRestOrt.mk (some name) returnRow)]) prolog bodySupply
+        bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row))) prolog bodySupply
       have total := LoopTestSupplyOrt.append
-        (tailPlaces := bodyRows.map (fun row => some (KostenRestOrt.mk (some name) row)) ++
-          [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret
+        (tailPlaces := [some (KostenRestOrt.mk (some name) returnRow)]) m1 ret
       simpa only [List.map_append, Option.map_map, Function.comp_apply, List.append_assoc,
         prologRows, prologPlaces, returnRow] using total
 
