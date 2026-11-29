@@ -94,9 +94,8 @@ theorem modulBaender_bedeckt (ms : List Modul) (start p : Nat) (hstart : start �
     by_cases hlt : p < start + m'.fragment.code.length
     · refine ⟨start, m', ?_, hstart, hlt⟩
       simp only [modulBaender, List.mem_cons]
-      exact Or.inl rfl
     · have hge : start + m'.fragment.code.length ≤ p := Nat.le_of_not_gt hlt
-      obtain ⟨o, m, hmem, ho, hp⟩ := ih (start + m'.fragment.code.length) p hge (by omega)
+      obtain ⟨o, m, hmem, ho, hp⟩ := ih (start + m'.fragment.code.length) hge (by omega)
       refine ⟨o, m, ?_, ho, hp⟩
       simp only [modulBaender, List.mem_cons]
       exact Or.inr hmem
@@ -114,6 +113,7 @@ theorem verknuepfte_laenge (ms : List Modul) :
     simp only [fragment_anhaengen_code, List.length_append, Fragment.leer, List.length_nil,
       Nat.zero_add, ih]
     rw [bindefragment_laenge]
-    simp only [sumBreiten, List.map_cons, List.sum_cons]
+    rw [ih]
+    rfl
 
 end Gabbro.Core.Linken
