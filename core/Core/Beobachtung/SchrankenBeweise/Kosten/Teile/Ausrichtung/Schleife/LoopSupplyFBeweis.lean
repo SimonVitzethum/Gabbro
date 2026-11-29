@@ -178,18 +178,21 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
           (by simp only [forInstruction, kostenTestWeite, bodyCode]) bodyFirst
           (by simpa only [bodyCode] using bodyLen) suffixHead)
       let tailPlaces := bodyRows.map (fun r => some (KostenRestOrt.mk name r))
-      let postPlaces := [some (KostenRestOrt.mk name layout.2)] ++
-        (tail.vor 1).map (fun r => some (KostenRestOrt.mk name r))
+      let postPlaces : List (Option KostenRestOrt) :=
+        [some (KostenRestOrt.mk name layout.2), some (KostenRestOrt.mk name (tail.zahle 1))]
       have headSupply' : LoopTestSupplyOrt pc headCode
           (layout.1.map (fun r => some (KostenRestOrt.mk name r)))
-          ((tailPlaces ++ postPlaces) ++ suffix) := by
+          (tailPlaces ++ (postPlaces ++ suffix)) := by
+        have vor1 : tail.vor 1 = [tail.zahle 1] := by
+          simp only [KostenRestZeile.vor, List.range_succ, List.range_zero,
+            List.nil_append, List.map_cons, List.map_nil, Nat.sub_zero]
         dsimp only [tailPlaces, postPlaces]
-        simpa only [layout, Nat.add_zero] using headSupply
+        simpa only [layout, vor1, Nat.add_zero, List.map_cons, List.map_nil] using headSupply
       have bodySupply : LoopTestSupplyOrt (pc + headCode.length) bodyCode
           tailPlaces (postPlaces ++ suffix) := by
         have inner := bracedRestProfil_supplyF oracle oracleBound name body
           (pc + layout.1.length) layout.2 (rows := bodyRows)
-          (suffix := postPlaces ++ suffix) computed (by simp)
+          (suffix := postPlaces ++ suffix) computed rfl
         have hlen0 : layout.1.length = init + 0 + 1 := by
           dsimp only [layout]
           exact schleifenRestZeilen_kopf_laenge _ _ _ _ _ _ _
@@ -200,9 +203,7 @@ theorem stmtRestProfil_supplyF (oracle : Identifier → Nat → Option Nat)
       have postSupply : LoopTestSupplyOrt (pc + headCode.length + bodyCode.length)
           [.forNaechster jump index, .blockEnde 1] postPlaces suffix := by
         apply LoopTestSupplyOrt.of_keinLoop
-        · dsimp only [postPlaces]
-          simp only [List.length_append, List.length_singleton, KostenRestZeile.vor_laenge,
-            List.length_map]
+        · rfl
         · exact KeinLoopbefehl.append
             (keinLoop_singletonF _ _ rfl (by simp only [kostenTaktart]; decide)
               (by simp only [kostenTaktart]; decide)) (keinLoopBlockEnde 1)
