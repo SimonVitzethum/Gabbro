@@ -43,25 +43,25 @@ theorem sb_ppo_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ppo a b) : sbPpoK
         ((sbLab m a).art = .zaun ∨ (sbLab m a).art = .rmw) ∨
         ((sbLab m b).art = .zaun ∨ (sbLab m b).art = .rmw)) →
     sbPpoKlein a b
-  cases m <;> cases a <;> cases b <;> simp only [sbLab, Art.schreibt, Art.liest, sbPo, sbMo, sbEco] <;> decide
+  cases m <;> cases a <;> cases b <;> simp only [sbLab, Art.schreibt, Art.liest, sbPo, sbMo, sbEco, reduceCtorEq] <;> decide
 
 theorem sb_kein_rfe {m : Modus} {a b : SbEv} (h : (sbGraph m).rfe a b) : False := by
   change sbRf a b ∧ ¬ (a = b ∨ sbPo a b ∨ sbPo b a) at h
   rcases h with ⟨hrf, hext⟩
   revert hrf hext
-  cases a <;> cases b <;> simp only [sbRf, sbPo] <;> decide
+  cases a <;> cases b <;> simp only [sbRf, sbPo, reduceCtorEq] <;> decide
 
 theorem sb_fre_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).fre a b) : sbFreKlein a b := by
   change (∃ w', sbRf w' a ∧ sbMo w' b ∧ a ≠ b) ∧ ¬ (a = b ∨ sbPo a b ∨ sbPo b a) at h
   rcases h with ⟨⟨w', hrf, hmo, hne⟩, hext⟩
   revert hrf hmo hne hext
-  cases w' <;> cases a <;> cases b <;> simp only [sbRf, sbMo, sbPo, sbFreKlein] at *
+  cases w' <;> cases a <;> cases b <;> simp only [sbRf, sbMo, sbPo, sbFreKlein, reduceCtorEq] <;> decide
 
 theorem sb_kein_coe {m : Modus} {a b : SbEv} (h : (sbGraph m).coe a b) : False := by
   change sbMo a b ∧ ¬ (a = b ∨ sbPo a b ∨ sbPo b a) at h
   rcases h with ⟨hmo, hext⟩
   revert hmo hext
-  cases a <;> cases b <;> simp only [sbMo, sbPo] <;> decide
+  cases a <;> cases b <;> simp only [sbMo, sbPo, reduceCtorEq] <;> decide
 
 theorem sb_ghb_schritt_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ghbSchritt a b) :
     sbPpoKlein a b ∨ sbFreKlein a b := by
@@ -76,13 +76,13 @@ theorem sb_ghb_schritt_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ghbSchrit
 theorem sb_ghb_klein_trans (a b c : SbEv) : sbGhbKlein a b → sbGhbKlein b c → sbGhbKlein a c := by
   intro hab hbc
   revert hab hbc
-  cases a <;> cases b <;> cases c <;> simp only [sbGhbKlein] <;> decide
+  cases a <;> cases b <;> cases c <;> simp only [sbGhbKlein, reduceCtorEq] <;> decide
 
 theorem sb_ghb_schritt_in_klein (a b : SbEv) :
     sbPpoKlein a b ∨ sbFreKlein a b → sbGhbKlein a b := by
   intro h
   revert h
-  cases a <;> cases b <;> simp only [sbPpoKlein, sbFreKlein, sbGhbKlein] <;> decide
+  cases a <;> cases b <;> simp only [sbPpoKlein, sbFreKlein, sbGhbKlein, reduceCtorEq] <;> decide
 
 theorem sb_ghb_in_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ghb a b) : sbGhbKlein a b :=
   transGen_von_trans sb_ghb_klein_trans
@@ -92,21 +92,21 @@ theorem sb_ghb_azyklisch (m : Modus) : Azyklisch (sbGraph m).ghb := by
   intro a h
   have hk := sb_ghb_in_klein h
   revert hk
-  cases a <;> simp only [sbGhbKlein] <;> decide
+  cases a <;> simp only [sbGhbKlein, reduceCtorEq] <;> decide
 
 theorem sb_kohaerent (m : Modus) :
     ∀ a b, sbPo a b → (sbLab m a).ort = (sbLab m b).ort → ¬ (sbGraph m).eco b a := by
   intro a b hp ho he
   have he' := sb_eco he
   revert hp ho he'
-  cases m <;> cases a <;> cases b <;> simp only [sbLab, Art.schreibt, Art.liest, sbPo, sbMo, sbEco] <;> decide
+  cases m <;> cases a <;> cases b <;> simp only [sbLab, Art.schreibt, Art.liest, sbPo, sbMo, sbEco, reduceCtorEq] <;> decide
 
 theorem sb_fifo (m : Modus) :
     ∀ a b, sbPo a b → (sbLab m a).art.schreibt → (sbLab m b).art.schreibt →
       (sbLab m a).ort = (sbLab m b).ort → sbMo a b := by
   intro a b hp ha hb ho
   revert hp ha hb ho
-  cases m <;> cases a <;> cases b <;> simp only [sbLab, Art.schreibt, Art.liest, sbPo, sbMo, sbEco] <;> decide
+  cases m <;> cases a <;> cases b <;> simp only [sbLab, Art.schreibt, Art.liest, sbPo, sbMo, sbEco, reduceCtorEq] <;> decide
 
 /-- **The store-buffering graph is x86-TSO consistent, in every mode.** The hardware model does
     not read the access mode: x86 has no relaxed/acquire/release tiers at the hardware level. -/
