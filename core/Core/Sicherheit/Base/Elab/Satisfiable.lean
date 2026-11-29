@@ -64,16 +64,9 @@ private def elabSatBody : Block (some .bool) [] [] :=
 
 private def elabSatBraced : BracedBlock (some .bool) [] := .braces elabSatBody
 
-private theorem elabSatTranslatable : elabSatBraced.Translatable := by
-  simp only [elabSatBraced, BracedBlock.Translatable, elabSatBody, Block.Translatable,
-    elabSatIte, elabSatLoop, elabSatDirectStmt, Stmt.Translatable, and_true, true_and]
-
-private def elabSatBase : BBraced (some .bool) [] := elabSatBraced.toBase elabSatTranslatable
+private def elabSatBase : BBraced (some .bool) [] := elabSatBraced.toBase
 
 private def elabSatFunction : BFunction := ⟨elabSatName, [], some .bool, elabSatBase⟩
-
-theorem elabTranslatableErfuellbar :
-    ∃ b : BracedBlock (some .bool) [], b.Translatable := ⟨elabSatBraced, elabSatTranslatable⟩
 
 theorem toBase_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,

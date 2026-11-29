@@ -56,7 +56,7 @@ inductive BBraced (result : Option (Ty .value)) : Scope → Type where
     structured exits. Every branch or body is a structured `BBraced` tree, never a jump target. -/
 inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
   /-- Bind an immutable local from a pure expression (`Stmt.letValue`). -/
-  | letImmutable (name : Identifier) (ordinary : ordinaryLocal name) (value : Expr scope ty) :
+  | letImmutable (name : Identifier) (ordinary : name.val ≠ "mut".toList) (value : Expr scope ty) :
       BCore result scope (⟨name, ty, false, false, false⟩ :: scope)
   /-- Bind a mutable local with a written type (`Stmt.letMutable`). -/
   | letMutable (name : Identifier) (ordinary : ordinaryLocal name) (written : WrittenType)
@@ -137,7 +137,7 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
     and an access scope; RMW forms require an atomic order. -/
 inductive BMemory (result : Option (Ty .value)) : Scope → Scope → Type where
   /-- Bind an inert address or a typed region view (`Stmt.letRegion`). -/
-  | letRegion (name : Identifier) (ordinary : ordinaryLocal name)
+  | letRegion (name : Identifier) (ordinary : name.val ≠ "mut".toList)
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name) (initializer : RegionInitializer) :
       BMemory result scope (⟨name, initializer.type, false, false, false⟩ :: scope)
@@ -228,11 +228,13 @@ inductive BExternal (result : Option (Ty .value)) : Scope → Scope → Type whe
   /-- Consume an outside answer where it arrives. -/
   | consumeAnswer (answer : Local scope ty) (visible : answer.visible) :
       BExternal result scope scope
-  /-- Send a value on a declared output channel. -/
-  | emit (channel : Nat) (value : Expr scope (.int lo hi)) : BExternal result scope scope
-  /-- Declare a release of a value at a written label. -/
-  | release (channel : Nat) (value : Expr scope (.int lo hi)) (secret : Bool)
-      (lower upper : Int) (ordered : lower ≤ upper) : BExternal result scope scope
+  /-- Send a visible local on a declared output channel (`Stmt.emit`). -/
+  | emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible) :
+      BExternal result scope scope
+  /-- Declare a release of a visible local at a written projection (`Stmt.release`). -/
+  | release (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
+      (projection : ReleaseProjektion) (domain : projection.eingang = (lo, hi)) :
+      BExternal result scope scope
   /-- Read a device register, binding its value. -/
   | deviceRead (device : Local scope ty) (visible : device.visible)
       (offset : Expr scope (.int lo hi)) (name : Identifier) (ordinary : ordinaryLocal name)
