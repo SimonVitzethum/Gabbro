@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Ast/Aggregate/InternalState/Beweise/BoundsWitness.lean
+  File:      core/Core/Ast/Aggregate/InternalState/Beweise/BoundsUnit.lean
   Subject:   a concrete source unit whose elaborated code reaches a local read,
              the static facts that discharge its numeric check, and the
              all-cuts frame invariant needed for the fact-description obligation.
