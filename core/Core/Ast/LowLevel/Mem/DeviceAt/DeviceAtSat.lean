@@ -330,9 +330,11 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
   have hsdef : s = { s0 with lokal := Function.update s0.lokal entryContext frame } := rfl
   have hslots : frame.deviceSlots = [1] := rfl
   have hregs : frame.deviceRegions = [space] := rfl
+  have hsp : frame.spaces = [] := rfl
+  have hio : frame.ioSpaces = [] := rfl
   refine ⟨k.plattform.ziel, s, entryContext, 1, space, ?_, ?_⟩
   · rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
-    simp only [Function.update_self, hslots, hregs]
+    simp only [Function.update_self, hslots, hregs, hsp, hio]
     simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
       Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
       Bool.and_eq_true, true_and]
@@ -340,8 +342,8 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
     by_cases hs : slot = 1
     · subst slot
       have hsame : region = space := by
-        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
-    simp only [Function.update_self, hslots, hregs] at held
+        rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef] at held
+        simp only [Function.update_self, hslots, hregs, hsp, hio] at held
         simp only [List.idxOf?_cons, beq_self_eq_true, if_true, List.getElem?_cons_zero,
           Option.map_some, MemFrame.unreserved, Adressraum.unreserved, List.all_nil,
           Bool.and_eq_true, true_and] at held
@@ -371,7 +373,7 @@ theorem deviceSpaceDisjointErfuellbar : DeviceSpaceDisjointErfuellbarAussage := 
           simp only [List.idxOf?_cons, hnot, Bool.false_eq_true, if_false, Option.map_none,
             List.idxOf?_nil]
         rw [heldDeviceSpace, heldDeviceSpaceIndex, hsdef]
-        simp only [Function.update_self, hslots, hregs, hidx]
+        simp only [Function.update_self, hslots, hregs, hsp, hio, hidx]
         rfl
       rw [hnone] at held
       cases held
