@@ -115,26 +115,26 @@ private theorem schleifenStart_effekt {b : Befehl} (r : Rahmen)
       cases running.1
     cases readLower : r.zahl lower with
     | none =>
-      exact (haltFalse .ungueltigerWert (by simp only [Befehl.auswerten, Id.run, readLower])).elim
+      exact (haltFalse .ungueltigerWert (by simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower])).elim
     | some a =>
       cases readUpper : r.zahl upper with
       | none =>
         exact (haltFalse .ungueltigerWert
-          (by simp only [Befehl.auswerten, Id.run, readLower, readUpper])).elim
+          (by simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper])).elim
       | some z =>
         by_cases rejected : (shadow || (missing && decide (a.zahl.wert < z.zahl.wert))) = true
         · exact (haltFalse .ungueltigerBereich
-            (by simp only [Befehl.auswerten, Id.run, readLower, readUpper, rejected, if_true])).elim
+            (by simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, rejected, if_true])).elim
         by_cases empty : z.zahl.wert ≤ a.zahl.wert
-        · simp only [Befehl.auswerten, Id.run, readLower, readUpper, if_neg rejected,
+        · simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, if_neg rejected,
             if_pos empty]
           exact .inr ⟨rfl, rfl, lower, upper, index, skip, shadow, missing, rfl, .inl ⟨rfl, rfl⟩⟩
         cases converted : wertIn index a.pack with
         | none =>
-          exact (haltFalse .ungueltigerWert (by simp only [Befehl.auswerten, Id.run,
+          exact (haltFalse .ungueltigerWert (by simp only [Befehl.auswerten, Id.run, Id.run_pure,
             readLower, readUpper, if_neg rejected, if_neg empty, converted])).elim
         | some initial =>
-          simp only [Befehl.auswerten, Id.run, readLower, readUpper, if_neg rejected,
+          simp only [Befehl.auswerten, Id.run, Id.run_pure, readLower, readUpper, if_neg rejected,
             if_neg empty, converted]
           exact .inr ⟨rfl, rfl, lower, upper, index, skip, shadow, missing, rfl,
             .inr ⟨a, z, readLower, readUpper, lt_of_not_ge empty, rfl, rfl⟩⟩
