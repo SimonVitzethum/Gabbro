@@ -149,8 +149,8 @@ theorem subgroupSatisfiable : SubgroupSatisfiableAussage := by
       cases h
     · simp only [Nat.zero_lt_one]
   · simp only [UniformPath]
-  · simp only [List.mem_cons, List.mem_singleton, Nat.reduceEqDiff, or_false,
-      eq_self, or_true]
+  · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, Nat.reduceEqDiff,
+      or_false, eq_self, or_true]
   · rw [subgroupShuffle, if_pos]
     · simp only [subgroupShuffleResult, valueAtLane, Nat.reduceEqDiff, if_false, if_true,
         Nat.reduceAdd]
@@ -165,8 +165,8 @@ theorem subgroupSatisfiable : SubgroupSatisfiableAussage := by
       · intro h
         cases h
   · rw [subgroupBallot, if_pos]
-    · simp only [subgroupBallotResult, List.map_cons, List.map_nil, Nat.reduceLT,
-        if_true, if_false, Nat.reduceAdd, Nat.reduceMul]
+    · simp only [subgroupBallotResult, List.map_cons, List.map_nil, ballotFrom,
+        Nat.reduceLT, if_true, if_false, Nat.reduceAdd, Nat.reduceMul]
     · constructor
       · rfl
       · intro h

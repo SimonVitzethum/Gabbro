@@ -27,24 +27,26 @@ def BarrierNeverPartialAussage : Prop :=
 theorem barrierNeverPartial : BarrierNeverPartialAussage := by
   intro group path state outcome hinv hstep
   by_cases hu : uniformPathDecide path = true ∧ group.lanes ≠ []
-  · have hs :
+  · have hs : barrierStep group path state =
         (if state.arrived + 1 < group.lanes.length then
           .waiting { state with arrived := state.arrived + 1 }
-        else .released ⟨0, state.generation + 1, state.events + 1⟩) = outcome := by
-      simpa only [barrierStep, if_pos hu] using hstep
+        else .released ⟨0, state.generation + 1, state.events + 1⟩) := by
+      rw [barrierStep, if_pos hu]
     by_cases hlt : state.arrived + 1 < group.lanes.length
-    · have hout : .waiting { state with arrived := state.arrived + 1 } = outcome := by
-        simpa only [if_pos hlt] using hs
-      subst outcome
+    · have hout : barrierStep group path state =
+          .waiting { state with arrived := state.arrived + 1 } := by
+        rw [hs, if_pos hlt]
+      rw [hout]
       exact ⟨hlt, rfl, rfl⟩
-    · have hout : .released ⟨0, state.generation + 1, state.events + 1⟩ = outcome := by
-        simpa only [if_neg hlt] using hs
-      subst outcome
+    · have hout : barrierStep group path state =
+          .released ⟨0, state.generation + 1, state.events + 1⟩ := by
+        rw [hs, if_neg hlt]
+      rw [hout]
       refine ⟨rfl, rfl, rfl, ?_⟩
       omega
-  · have hout : .refused = outcome := by
-      simpa only [barrierStep, if_neg hu] using hstep
-    subst outcome
+  · have hout : barrierStep group path state = .refused := by
+      rw [barrierStep, if_neg hu]
+    rw [hout]
     intro hne
     exact hu hne
 
@@ -58,12 +60,12 @@ def BarrierRefusalAussage : Prop :=
 theorem barrierRefusal : BarrierRefusalAussage := by
   intro group path state h
   have hd : uniformPathDecide path = false := uniformPathDecide_false_of_member h
-  rw [barrierStep, if_neg]
-  · rfl
-  · intro hc
+  have hc : ¬ (uniformPathDecide path = true ∧ group.lanes ≠ []) := by
+    intro hc
     rcases hc with ⟨hc1, _⟩
     rw [hd] at hc1
     simp only [Bool.false_eq_true] at hc1
+  rw [barrierStep, if_neg hc]
 
 /-- A concrete admitted barrier: the last lane releases the group and the
     event counter advances. No compiler run is involved. -/
@@ -86,7 +88,8 @@ theorem barrierSatisfiable : BarrierSatisfiableAussage := by
   · rw [barrierStep, if_pos]
     · rw [if_neg]
       · rfl
-      · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd, Nat.reduceLT]
+      · simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd,
+          Nat.reduceLT, not_false_eq_true]
     · constructor
       · rfl
       · intro h
@@ -111,12 +114,12 @@ theorem barrierLaneDependent : BarrierLaneDependentAussage := by
     · simp only [Nat.zero_lt_one]
   · have hd : uniformPathDecide [.laneLess 4] = false := by
       simp only [uniformPathDecide, BranchCondition.uniform, Bool.false_and]
-    rw [barrierStep, if_neg]
-    · rfl
-    · intro hc
+    have hc : ¬ (uniformPathDecide [.laneLess 4] = true ∧ ([0, 1] : List Nat) ≠ []) := by
+      intro hc
       rcases hc with ⟨hc1, _⟩
       rw [hd] at hc1
       simp only [Bool.false_eq_true] at hc1
+    rw [barrierStep, if_neg hc]
 
 def BarrierAussage : Prop :=
   BarrierNeverPartialAussage ∧ BarrierRefusalAussage ∧ BarrierSatisfiableAussage ∧
