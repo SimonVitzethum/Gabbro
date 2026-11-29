@@ -136,11 +136,12 @@ theorem declRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option Kost
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           functionCode, header, bodyCode, List.append_assoc]
       rw [codeEq]
-      simpa only [bodyCode, List.map_append, mapSome_seq, List.append_assoc] using joined
-  | _ =>
-      simp only [htree, declRestProfil] at profile
-      cases profile
-      simpa only [htree] using (seqBandNamed_vor continuation (decl tree).code none rfl)
+      simpa only [bodyCode, List.map_append, mapSome_seq, List.append_assoc,
+        List.cons_append, List.nil_append] using joined
+  all_goals
+    simp only [htree, declRestProfil] at profile
+    cases profile
+    simpa only [htree] using (seqBandNamed_vor continuation (decl tree).code none rfl)
 
 /-- A whole unit body is a named sequential band when every braced function
     body is. The seams between declarations are discharged by the loader's
@@ -193,7 +194,7 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
                 have nonseq := declFunction_letzte_nichtSeq first
                   ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, hd⟩
                 exact (nonseq b (by simpa only [hd] using last) seq).elim
-            all_goals
+            | _ =>
               have hleftNon : left = (continuation.vor (decl first).code.length).map
                   (fun row => some ⟨none, row⟩) := by
                 simp only [hd, declRestProfil] at hleft
@@ -213,8 +214,8 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
                 cont', continuation, KostenRestZeile.zahle, KostenRestZeile.wert, List.sum_nil]
               simp only [summeDeklarationen, hrest]
               omega
-      simpa only [unitBody, Fragment.anhaengen, hrest, List.append_assoc] using
-        (SeqBandNamed.append leftS rightS seam)
+      change SeqBandNamed ((decl first).code ++ (unitBody rest).code) (left ++ right)
+      exact SeqBandNamed.append leftS rightS seam
 
 /-- The generated program is a named sequential band at every depth for which
     its cost table exists. -/
