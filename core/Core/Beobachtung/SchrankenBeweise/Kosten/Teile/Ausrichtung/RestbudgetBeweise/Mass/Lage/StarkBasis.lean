@@ -42,27 +42,29 @@ theorem findeKern_check_imProlog {u : Ast.Unit} {name : Identifier}
     (found : findeKern u.2 name = some kern) (declared : kern.mass = some m) :
     ∃ pc, MassImProlog u kern m pc ∧ (programm u).code[pc]? = some (.pruefeMass 0) := by
   obtain ⟨pre, post, header, layout⟩ := findeKern_measurePrologue (u := u) found declared
-  let pc := (pre ++ [header]).length + (expr 0 m.expression).code.length
+  let exprLen := (expr 0 m.expression).code.length
+  let pc := (pre ++ [header]).length + exprLen
+  have pcEq : pc = pre.length + 1 + exprLen := by
+    dsimp only [pc, exprLen]
+    simp only [List.length_append, List.length_singleton]
   refine ⟨pc, ?_, ?_⟩
   · refine ⟨pre, post, header, layout, ?_, ?_⟩
-    · simp only [List.length_append, List.length_singleton]
+    · rw [pcEq]
       omega
-    · rw [measurePrologCode]
+    · rw [measurePrologCode, pcEq]
       simp only [List.length_append, List.length_singleton]
-      dsimp only [pc]
       omega
-  · rw [layout, pc]
+  · rw [layout, pcEq]
     rw [List.getElem?_append_left (by
       simp only [List.length_append, List.length_singleton]
       omega)]
     rw [List.getElem?_append_right (by
       simp only [List.length_append, List.length_singleton]
       omega)]
-    have idx : (pre ++ [header]).length + (expr 0 m.expression).code.length -
-        (pre ++ [header]).length = (expr 0 m.expression).code.length := by omega
-    rw [idx]
-    rw [List.getElem?_append_right (Nat.le_refl _)]
-    rw [Nat.sub_self]
+    have idx : pre.length + 1 + exprLen - (pre ++ [header]).length = exprLen := by
+      simp only [List.length_append, List.length_singleton]
+      omega
+    rw [idx, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
     rfl
 
 /-- The strong invariant yields the placement condition once each reached
@@ -80,8 +82,12 @@ theorem MassLageStark.zuMassLage {u : Ast.Unit} {r : Rahmen}
     exact ⟨kern, found, fun measured => strong.1 k kmem name kern named found measured⟩
   · intro name kern slot named found measured head
     cases value : kern.mass with
-    | none => cases measured
+    | none =>
+        have impossible : False := by
+          simpa only [value, Option.isSome_none, Bool.false_eq_true] using measured
+        exact False.elim impossible
     | some m =>
-      exact (strong.2.2 name kern m named found value) (atCheck name kern m slot named found value head)
+        exact (strong.2.2 name kern m named found value).1
+          (atCheck name kern m slot named found value head)
 
 end Gabbro.Core.Beobachtung
