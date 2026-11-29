@@ -79,7 +79,8 @@ theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRe
     reach i b target head art member advance
   by_cases inside : target - pc < code.length
   · refine ⟨base.zahle (code.length - (target - pc)), ?_, ?_⟩
-    · rw [List.getElem?_append_left inside, KostenRestZeile.vor_get?, if_pos inside]
+    · rw [List.getElem?_append_left (by simpa only [KostenRestZeile.laengeVor] using inside),
+        KostenRestZeile.vor_get?, if_pos inside]
     · simp only [KostenRestZeile.wertZahle]
       have step : 1 ≤ code.length - (target - pc) := by omega
       omega
@@ -90,9 +91,10 @@ theorem vorSupplySuffixPlain_zahleVor (code : List Befehl) (base tail : KostenRe
       rw [List.getElem?_eq_some_iff]
       exact ⟨suffixBelow, rfl⟩
     refine ⟨dst, ?_, ?_⟩
-    · rw [List.getElem?_append_right lower]
+    · rw [List.getElem?_append_right (by simpa only [KostenRestZeile.laengeVor] using lower)]
       exact hdst
-    · obtain ⟨fest, paesse⟩ := unter (target - pc - code.length) dst hdst
+    · unfold UnterProfilFest at unter
+      obtain ⟨fest, paesse⟩ := unter (target - pc - code.length) dst hdst
       have srcFest : tail.fest + 1 ≤ (base.zahle (code.length - i)).fest := by
         simp only [KostenRestZeile.zahle]
         omega
