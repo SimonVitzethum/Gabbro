@@ -53,7 +53,9 @@ theorem ruf_fortsetzungen (frame : Rahmen) (name : Identifier)
                   simp only [hres] at ok ⊢
                   split at ok
                   · simp only [Rahmen.halt] at ok
-                  · rfl
+                  · split at ok
+                    · simp only [Rahmen.halt] at ok
+                    · rfl
 
 /-- Expression and operand fragments carry no typed source scopes; only
     enclosing `mitScope` rows describe their positions. -/
