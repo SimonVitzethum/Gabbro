@@ -110,7 +110,7 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.InterruptNIAussage, 1389204384165069708),
   (`Gabbro.Core.Beobachtung.AbsturzNIAussage, 4993544288646055438),
   (`Gabbro.Core.Beobachtung.RegionNIAussage, 13587610648350254088),
-  (`Gabbro.Core.Beobachtung.SpeicherverwaltungsNIAussage, 5754246331866430026),
+  (`Gabbro.Core.Beobachtung.SpeicherverwaltungsNIAussage, 14633252425849189179),
   (`Gabbro.Core.Beobachtung.GeraeteNIAussage, 824390553225954287),
   (`Gabbro.Core.Beobachtung.PegelNIAussage, 17218474125242410654),
   (`Gabbro.Core.Ast.Semantik.EndlicheFlussAussage, 6357058120427947317),
