@@ -95,7 +95,13 @@ private theorem keinLoop_accessCode (form : Access before after) :
   all_goals
     repeat' first
       | exact KeinLoopbefehl.nil
-      | apply KeinLoopbefehl.append
+      | exact keinLoop_narrowTestList _ _ _ _
+      | exact keinLoop_narrowFailure _
+      | exact keinLoop_narrowCode _ _ _
+      | exact keinLoop_callInstruction _ _
+      | exact keinLoop_optionOperand _ _
+      | exact keinLoop_optionInstruction _ _
+      | exact keinLoop_accessCode _
       | exact expr_keinLoop _ _
       | exact keinLoop_singleton _ _ rfl
           (by simp only [kostenTaktart]; decide) (by simp only [kostenTaktart]; decide)
@@ -110,16 +116,16 @@ private theorem keinLoop_leaf (tree : Stmt result before after) (leaf : IstBlatt
   all_goals
     repeat' first
       | exact KeinLoopbefehl.nil
-      | apply KeinLoopbefehl.append
-      | exact expr_keinLoop _ _
-      | exact argsCode_keinLoop _ _
-      | exact keinLoop_narrowCode _ _ _
       | exact keinLoop_narrowTestList _ _ _ _
       | exact keinLoop_narrowFailure _
+      | exact keinLoop_narrowCode _ _ _
       | exact keinLoop_callInstruction _ _
       | exact keinLoop_optionOperand _ _
       | exact keinLoop_optionInstruction _ _
       | exact keinLoop_accessCode _
+      | exact expr_keinLoop _ _
+      | exact argsCode_keinLoop _ _
+      | apply KeinLoopbefehl.append
       | exact keinLoop_singleton _ _ rfl (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide) (by simp only [kostenTaktart, whileInstruction, forInstruction]; decide)
       | solve_by_elim
 
