@@ -16,46 +16,55 @@ namespace Gabbro.Core.Ast.InternalState
 open Semantik Maschine Katalog
 open Ziel.Korrektheit.WaechterAnalyse
 
+private theorem decideAndBool2 (p q : Prop) [Decidable p] [Decidable q] :
+    decide p && decide q = decide (p ∧ q) := by
+  by_cases hp : p <;> by_cases hq : q <;>
+    simp only [hp, hq, and_true, true_and, and_false, false_and]
+
+private theorem decideAndBool3 (p q r : Prop) [Decidable p] [Decidable q] [Decidable r] :
+    decide p && decide q && decide r = decide (p ∧ q ∧ r) := by
+  by_cases hp : p <;> by_cases hq : q <;> by_cases hr : r <;>
+    simp only [hp, hq, hr, and_true, true_and, and_false, false_and]
+
 theorem guardedNumericFactAgreement : GuardedNumericFactAgreementAussage := by
   intro code b relevant
   cases b with
   | liesArray base element count =>
       unfold guardedNumericFact NumericFact.check pruefeBedarf
       cases h : umgebungInt code (base + 1) with
-      | none => simp [h]
+      | none => simp only [h, Option.bind_none, Option.any_none]
       | some pair =>
           rcases pair with ⟨lo, hi⟩
           simp only [h, Option.bind_some, Option.any_some, checkIndex, Interval.point]
-          by_cases hp : 0 ≤ lo <;> by_cases hq : hi < (count : Int) <;> simp [hp, hq]
+          exact decideAndBool2 (0 ≤ lo) (hi < (count : Int))
   | textIndex base capacity =>
       unfold guardedNumericFact NumericFact.check pruefeBedarf
       cases hT : umgebungText code base with
-      | none => simp [hT]
+      | none => simp only [hT, Option.bind_none, Option.any_none]
       | some text =>
           rcases text with ⟨minLength, maxLength⟩
           cases hI : umgebungInt code (base + 1) with
-          | none => simp [hT, hI]
+          | none => simp only [hT, hI, Option.bind_none, Option.any_none]
           | some pair =>
               rcases pair with ⟨lo, hi⟩
               simp only [hT, hI, Option.bind_some, Option.any_some, checkIndex]
-              by_cases hp : 0 ≤ lo <;> by_cases hq : hi < (minLength : Int) <;> simp [hp, hq]
+              exact decideAndBool2 (0 ≤ lo) (hi < (minLength : Int))
   | substring base capacity =>
       unfold guardedNumericFact NumericFact.check pruefeBedarf
       cases hT : umgebungText code base with
-      | none => simp [hT]
+      | none => simp only [hT, Option.bind_none, Option.any_none]
       | some text =>
           rcases text with ⟨minLength, maxLength⟩
           cases hFirst : umgebungInt code (base + 1) with
-          | none => simp [hT, hFirst]
+          | none => simp only [hT, hFirst, Option.bind_none, Option.any_none]
           | some pair =>
               rcases pair with ⟨loFirst, hiFirst⟩
               cases hLast : umgebungInt code (base + 2) with
-              | none => simp [hT, hFirst, hLast]
+              | none => simp only [hT, hFirst, hLast, Option.bind_none, Option.any_none]
               | some pair =>
                   rcases pair with ⟨loLast, hiLast⟩
                   simp only [hT, hFirst, hLast, Option.bind_some, Option.any_some, Span.check]
-                  by_cases hp : 0 ≤ loFirst <;> by_cases hq : hiFirst ≤ loLast <;>
-                    by_cases hr : hiLast ≤ (minLength : Int) <;> simp [hp, hq, hr]
+                  exact decideAndBool3 (0 ≤ loFirst) (hiFirst ≤ loLast) (hiLast ≤ (minLength : Int))
   | _ => cases relevant
 
 end Gabbro.Core.Ast.InternalState
