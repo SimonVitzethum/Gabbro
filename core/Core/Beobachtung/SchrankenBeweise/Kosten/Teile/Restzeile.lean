@@ -46,4 +46,13 @@ theorem option_bind_eq_of_forall {α β} (x : Option α) {f g : α → Option β
   | none => rfl
   | some a => simp only [Option.bind_some, h a]
 
+/-- Two option maps of row lists agree when every successful row has the
+    required length. -/
+theorem option_map_length_eq_of_forall_some {α} (x : Option (List α)) (n : Nat)
+    (h : ∀ l, x = some l → l.length = n) :
+    x.map List.length = x.map (fun _ => n) := by
+  cases x with
+  | none => rfl
+  | some l => simp only [Option.map_some, h l rfl]
+
 end Gabbro.Core.Beobachtung
