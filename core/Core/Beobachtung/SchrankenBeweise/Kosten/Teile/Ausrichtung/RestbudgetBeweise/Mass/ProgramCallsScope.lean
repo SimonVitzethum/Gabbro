@@ -82,7 +82,7 @@ theorem bindingListSourceScope {outer} (clean : ScopeSourceTy outer) (bindings :
       have headClean : ScopeSourceTy (b :: outer) :=
         consSourceScope (source b (List.mem_cons_self : b ∈ b :: bs)) clean
       have tailClean := ih headClean (by intro x mem; exact source x (List.mem_cons_of_mem b mem))
-      simpa only [List.reverse_cons, List.append_assoc] using tailClean
+      simpa only [List.reverse_cons, List.append_assoc, List.singleton_append] using tailClean
 
 theorem functionSourceScope {outer} (clean : ScopeSourceTy outer)
     (parameters : List (Parameter outer)) : ScopeSourceTy (functionScope outer parameters) := by
@@ -92,6 +92,16 @@ theorem functionSourceScope {outer} (clean : ScopeSourceTy outer)
   obtain ⟨p, pm, equal⟩ := List.mem_map.mp mem
   subst b
   simpa only [Parameter.binding, WrittenType.binding] using writtenTypeSourceTy p.written
+
+theorem sourceTyVariantLayout : ∀ {payloads : List (Option (Ty .value))},
+    OptionPayloadsSourceTy payloads → SourceTy (variantLayout payloads)
+  | [], _ => by simp only [variantLayout, SourceTy]
+  | none :: rest, h => by
+      simp only [variantLayout, Option.getD_none, SourceTy] at h ⊢
+      exact ⟨trivial, sourceTyVariantLayout h⟩
+  | some ty :: rest, h => by
+      simp only [variantLayout, Option.getD_some, SourceTy] at h ⊢
+      exact ⟨h.1, sourceTyVariantLayout h.2⟩
 
 theorem declSourceScope {before after} (clean : ScopeSourceTy before) (tree : Decl before after) :
     ScopeSourceTy after := by
@@ -110,7 +120,8 @@ theorem declSourceScope {before after} (clean : ScopeSourceTy before) (tree : De
   | tagged exported name first tail valid distinct =>
       apply consSourceScope
       · simp only [variantBinding, variantSchemaType, SourceTy]
-        exact ⟨identifierKeinColon name, sourceTyVariantPayloads (first :: tail)⟩
+        exact ⟨identifierKeinColon name,
+          sourceTyVariantLayout (sourceTyVariantPayloads (first :: tail))⟩
       · exact clean
   | table item =>
       apply consSourceScope
@@ -134,7 +145,7 @@ theorem tupleBindingsSource {pattern : TuplePattern} {types : List (Ty .value)}
   rcases pair with ⟨name, ty⟩
   have tyMem : ty ∈ types := (List.of_mem_zip pairMem).2
   cases name with
-  | none => simp only [Option.map_none, Option.some.injEq] at pairEq
+  | none => cases pairEq
   | some id =>
       simp only [Option.map_some] at pairEq
       cases pairEq
@@ -223,7 +234,7 @@ theorem blockSourceScope {result before after} (clean : ScopeSourceTy before)
     (tree : Block result before after) : ScopeSourceTy after := by
   match tree with
   | Block.done => exact clean
-  | Block.step first rest => blockSourceScope (stmtSourceScope clean first) rest
+  | Block.step first rest => exact blockSourceScope (stmtSourceScope clean first) rest
 termination_by sizeOf tree
 
 end Gabbro.Core.Beobachtung
