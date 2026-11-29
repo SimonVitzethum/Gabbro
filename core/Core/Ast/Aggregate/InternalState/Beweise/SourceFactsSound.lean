@@ -327,9 +327,12 @@ theorem sourceNumericFactsSound_of_layout_and_decoded
             · have hrow : row =
                   [.span ⟨Interval.point 0, ⟨0, (capacity : Int)⟩, Interval.point (capacity : Int)⟩] := by
                 unfold sourceNumericFacts at rowAt
-                exact (by
+                have hrow' :
+                    [.span ⟨Interval.point 0, ⟨0, (capacity : Int)⟩,
+                      Interval.point (capacity : Int)⟩] = row := by
                   simpa only [List.getElem?_toArray, hget, Option.bind_eq_bind,
-                    Option.bind_some, pure, Option.pure_def, Option.some.injEq, p] using rowAt).symm
+                    Option.bind_some, pure, Option.pure_def, Option.some.injEq, p] using rowAt
+                exact hrow'.symm
               rw [hrow]
               exact List.Forall₂.cons (textLengthFactDescribes capacity text) List.Forall₂.nil
     | _ =>
