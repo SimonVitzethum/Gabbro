@@ -202,7 +202,6 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               have hle : (yesCode ++ [sp]).length ≤ j := by
                 simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
                 omega
-              rw [← List.append_assoc] at lk
               rw [List.getElem?_append_right hle] at lk
               have hlenEq : (yesCode ++ [sp]).length = yesCode.length + 1 := by
                 simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
@@ -212,7 +211,9 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
               dsimp only [full]
               simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
               omega) hno (j - (yesCode.length + 1)) cmd inN
-            have hidxEq : cond.length + 1 + j = cond.length + 2 + (j - (yesCode.length + 1)) := by omega
+            have hidxEq : cond.length + 1 + j = cond.length + 2 + (j - (yesCode.length + 1)) := by
+              rw [hj2]
+              omega
             rw [hidxEq]
             exact hnoRel
       have htail := szgDrei (a := cond) (b := sw) (c := yesCode ++ [sp] ++ noCode)
