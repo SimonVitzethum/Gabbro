@@ -66,10 +66,10 @@ private theorem supply_test_single {name : Option Identifier} {start : Nat}
       | zero =>
           simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
           subst inst
-          have hp : (⟨name, testRow⟩ : KostenRestOrt) = place := Option.some.inj here
-          cases hp
+          cases here
           exact ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
-            exitShape, exitTicks, atBody, by simpa only [kostenTestWeite] using atExit⟩
+            exitShape, exitTicks, by simpa only [Nat.zero_add] using atBody,
+            by simpa only [kostenTestWeite, Nat.zero_add] using atExit⟩
       | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
     · refine ⟨rfl, ?_⟩
       intro i inst lookup iart place here
@@ -88,10 +88,10 @@ private theorem supply_test_single {name : Option Identifier} {start : Nat}
       | zero =>
           simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup here
           subst inst
-          have hp : (⟨name, testRow⟩ : KostenRestOrt) = place := Option.some.inj here
-          cases hp
+          cases here
           exact ⟨bodyRow, exitRow, cycle, outer, shape, bodyShape, bodyTicks,
-            exitShape, exitTicks, atBody, by simpa only [kostenTestWeite] using atExit⟩
+            exitShape, exitTicks, by simpa only [Nat.zero_add] using atBody,
+            by simpa only [kostenTestWeite, Nat.zero_add] using atExit⟩
       | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
     · refine ⟨rfl, ?_⟩
       intro i inst lookup iart place here
