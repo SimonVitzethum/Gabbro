@@ -47,12 +47,22 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     bodyShape, bodyTicks, exitShape, exitTicks, value, ?_, ?_⟩
   · intro counts
     unfold kostenRestAmOrt
-    simpa only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some,
-      atBody, owner, if_true, KostenRestOrt.zeile]
+    simp only [profile, Option.bind_eq_bind, Option.bind_some]
+    have atBody' : rows[r.pc + 1]?.join = some ⟨place.name, bodyRow⟩ := by
+      simpa only [r] using atBody
+    rw [atBody']
+    simp only [Option.bind_some]
+    rw [if_pos owner]
+    rfl
   · intro counts
     unfold kostenRestAmOrt
-    simpa only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some,
-      kostenTestWeite, atExit, owner, if_true, KostenRestOrt.zeile]
+    simp only [profile, Option.bind_eq_bind, Option.bind_some]
+    have atExit' : rows[r.pc + skip]?.join = some ⟨place.name, exitRow⟩ := by
+      simpa only [r, kostenTestWeite] using atExit
+    rw [atExit']
+    simp only [Option.bind_some]
+    rw [if_pos owner]
+    rfl
 
 /-- With the static supply in hand, the test tick discharges its pinned
     residual-budget obligation. -/
