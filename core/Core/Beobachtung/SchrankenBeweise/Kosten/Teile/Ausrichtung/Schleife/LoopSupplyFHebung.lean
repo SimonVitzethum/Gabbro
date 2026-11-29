@@ -64,32 +64,33 @@ private theorem funktionBodyLeerSupply (pc : Nat) (measure : Option (Measure sco
       ((((⟨0, []⟩ : KostenRestZeile).vor (measurePrologue measure).code.length).map some ++
         List.replicate ((bracedBlock body).code.length + 1) (none : Option KostenRestZeile)).map
           (fun row => row.map (KostenRestOrt.mk (some name)))) [] := by
-  apply LoopTestSupplyOrt.of_keinLoop
-  · simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
-      List.length_replicate, List.length_singleton]
-    omega
-  · intro i b lookup
-    simp only [List.append_assoc] at lookup
-    by_cases inside : i < (measurePrologue measure).code.length
-    · have inProlog : (measurePrologue measure).code[i]? = some b := by
-        rw [List.getElem?_append_left inside] at lookup
-        exact lookup
-      exact keinLoopPrologue measure i b inProlog
-    · rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
-      by_cases inBody : i - (measurePrologue measure).code.length <
-          (bracedBlock body).code.length
-      · have slot : (List.replicate ((bracedBlock body).code.length + 1) (none : Option Befehl))[
-            i - (measurePrologue measure).code.length]? = some b := by
-          simpa only [List.replicate, List.getElem?_const] using lookup
-        cases slot
-      · have within := (List.getElem?_eq_some_iff.mp lookup).1
-        have atRet : i - (measurePrologue measure).code.length =
-            (bracedBlock body).code.length := by omega
-        rw [atRet] at lookup
-        simp only [List.getElem?_cons_zero] at lookup
-        have bEq : b = .rueckVoid := Option.some.inj lookup.symm
-        subst b
-        decide
+  refine ⟨by simp only [List.length_map, KostenRestZeile.vor_laenge, List.length_append,
+      List.length_replicate, List.length_singleton]; omega, ?_⟩
+  intro i b lookup art place here
+  simp only [List.append_assoc] at lookup
+  by_cases inside : i < (measurePrologue measure).code.length
+  · have inProlog : (measurePrologue measure).code[i]? = some b := by
+      rw [List.getElem?_append_left inside] at lookup
+      exact lookup
+    exact False.elim ((keinLoopPrologue measure i b inProlog).2 art)
+  · by_cases inBody : i < (measurePrologue measure).code.length + (bracedBlock body).code.length
+    · have within := (List.getElem?_eq_some_iff.mp lookup).1
+      have idxBound : i - (measurePrologue measure).code.length <
+          (bracedBlock body).code.length + 1 := by omega
+      simp only [List.map_append, List.length_map, KostenRestZeile.vor_laenge] at here
+      rw [List.getElem?_append_right (by omega)] at here
+      rw [List.getElem?_map, List.getElem?_replicate, if_pos idxBound] at here
+      simp only [Option.map_none] at here
+      cases here
+    · have within := (List.getElem?_eq_some_iff.mp lookup).1
+      have atRet : i - (measurePrologue measure).code.length =
+          (bracedBlock body).code.length := by omega
+      rw [List.getElem?_append_right (Nat.le_of_not_gt inside)] at lookup
+      rw [atRet] at lookup
+      simp only [List.getElem?_cons_zero] at lookup
+      have bEq : b = .rueckVoid := Option.some.inj lookup.symm
+      subst b
+      simp only [kostenTaktart] at art
 
 /-- The profile of one function supplies the static rows at every emitted loop
     test. At depth zero the body owns no row and the obligation is vacuous. -/
