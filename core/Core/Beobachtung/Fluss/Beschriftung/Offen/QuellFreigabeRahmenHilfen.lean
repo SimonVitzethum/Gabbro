@@ -192,7 +192,8 @@ theorem view_freigabeSicht {l r} (h : P.rahmenSicht B l = P.rahmenSicht B r) :
 
 theorem auswerten_kanaele (b : Befehl) (r : Rahmen) (live : Nat → Bool) :
     (b.auswerten r live).kanaele = r.kanaele := by
-  cases b <;> rfl
+  unfold Befehl.auswerten
+  cases b <;> simp_all
 
 theorem view_eq {a b : Rahmen}
     (hkan : a.kanaele = b.kanaele)
