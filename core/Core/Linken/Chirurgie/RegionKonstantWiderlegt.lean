@@ -145,7 +145,7 @@ theorem regionLiveKonstant_widerlegt : ¬ regionLiveKonstant E_div := by
   have hdead1 : Zustand.regionLive (ρ.zeit.zustand 1) 0 = false := by
     dsimp only [ρ, zt]
     unfold Zustand.regionLive
-    dsimp [s1, Zustand.wiederanlauf, Zustand.start, startdaten, Fragment.einheit]
+    dsimp [s1, Zustand.wiederanlauf, Zustand.start, startdaten, Fragment.einheit, E_div, einrichtung]
   have hfun := congrFun hEq 0
   rw [hlive0, hdead1] at hfun
   cases hfun
