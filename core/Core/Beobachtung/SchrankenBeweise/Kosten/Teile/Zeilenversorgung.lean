@@ -182,6 +182,7 @@ theorem zeilenversorgung_append {c1 c2 : List Befehl} {r1 r2 : KostenRestProfil}
     · rw [paesse, link.2, paesseFirst]
   · exact RestZeilenEnde.append f1 f2 e2 nonempty2
   · intro nonempty
+    have r1pos : 0 < r1.length := by omega
     obtain ⟨first, hfirst, bound, paesseFirst⟩ := s1 nonempty1
     refine ⟨first, ?_, ?_, ?_⟩
     · rw [List.getElem?_append_left (by omega)]
