@@ -224,6 +224,7 @@ def spanVariantArms : VariantArms result scope allowed labels payloads → CutMa
       ⟨spanBracedBlock body, List.replicate labels.length (1, false)⟩
 end
 
+set_option maxHeartbeats 800000 in
 mutual
 theorem spanStmt_code (tree : Stmt result before after) :
     (spanStmt tree).code = (stmt tree).code := by
