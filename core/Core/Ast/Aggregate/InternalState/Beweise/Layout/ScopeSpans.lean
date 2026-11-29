@@ -31,11 +31,12 @@ theorem scopesBounded_anhaengen {a b : Fragment}
   intro row member
   simp only [Fragment.anhaengen, List.mem_append] at member
   rcases member with member | member
-  · simpa only [Fragment.anhaengen, List.length_append] using ha row member
+  · rw [Fragment.anhaengen, List.length_append]
+    exact Nat.le_trans (ha row member) (Nat.le_add_right _ _)
   · obtain ⟨inner, innerMember, rfl⟩ := List.mem_map.mp member
     have bound := hb inner innerMember
-    simp only [Fragment.anhaengen, List.length_append]
-    omega
+    rw [Fragment.anhaengen, List.length_append]
+    exact Nat.add_le_add_left bound _
 
 theorem scopesBounded_mitScope (p : Fragment) (scope : Scope) (hp : ScopesBounded p) :
     ScopesBounded (p.mitScope scope) := by
