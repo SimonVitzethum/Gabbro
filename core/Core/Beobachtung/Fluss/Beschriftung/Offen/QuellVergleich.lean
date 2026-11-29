@@ -52,6 +52,101 @@ def QuellVergleichAntwortLaufAussage : Prop :=
         a₁.question = a₂.question ∧ a₁.questionInstance = a₂.questionInstance ∧
         oeffentlich (E.etiketten.frage a₁.question) = false ∧ a₁.reply ≠ a₂.reply
 
+/-- An absence-of-answers theorem for every canonical fragment excludes the
+    source comparison that requires two different answers to one question. -/
+theorem quellVergleichAntwortLauf_widerspruch (keineAntwort : AntwortNIAussage) :
+    ¬ QuellVergleichAntwortLaufAussage := by
+  rintro ⟨platform, text, E, denoted, _, H₁, H₂, ρ₁, ρ₂, vergleich,
+    t₁, t₂, a₁, a₂, spur₁, spur₂, links, rechts, rest⟩
+  obtain ⟨tree, _, elaborated, _⟩ := denoted
+  obtain rfl := elab_vollstaendig elaborated
+  exact keineAntwort (fragment .unit tree) platform H₁ ρ₁ vergleich.links t₁ a₁ spur₁ links
+
+/-- Changing the synchronization cuts cannot match a public event whose prefix
+    is longer than every prefix of the other run. -/
+theorem quellVergleichSpur_fehlendesEreignis {E : Ast.Semantik.Einheit}
+    {ρ₁ ρ₂ : Lauf E} (predictor : Praediktor) (t : Nat)
+    (kuerzer : ∀ u, (NiedrigeBeob E ρ₂ predictor u).length <
+      (NiedrigeBeob E ρ₁ predictor t).length) :
+    ¬ NiedrigAequiv E (NiedrigeBeob E ρ₁) (NiedrigeBeob E ρ₂) := by
+  intro gleich
+  obtain ⟨u, deckung⟩ := (gleich predictor).1 t
+  have laenge := List.Forall₂.length_eq deckung
+  rw [List.length_take] at laenge
+  have strict := kuerzer u
+  omega
+
+/-- The public schedule observes the core slot at every cut. When the slot
+    is empty, the core projection does not distinguish a secret delivery from idling. -/
+theorem quellVergleich_kernAuswahl {E : Ast.Semantik.Einheit}
+    {H₁ H₂ : Umgebung} {ρ₁ ρ₂ : Lauf E} (vergleich : Vergleich E H₁ H₂ ρ₁ ρ₂)
+    (t : Nat) : (ρ₁.hw.angebot t).core = (ρ₂.hw.angebot t).core :=
+  congrArg (fun p => (p.1 t).1) vergleich.politik
+
+/-- A high arrival leaves the public view of the next answer unchanged,
+    including when the receiving context had no previous unconsumed answer. -/
+theorem quellAntwortSicht_geheimeAnkunft (E : Ast.Semantik.Einheit) (s : Ast.Semantik.Zustand)
+    (c : Kontext) (a : AntwortEreignis)
+    (secret : oeffentlich (E.etiketten.frage a.question) = false) :
+    AntwortSicht E (s.antwort a) c = AntwortSicht E s c := by
+  let xs := s.angekommen c
+  let neu := [a].filter (fun e => e.context == c.nummer)
+  let i := s.verworfen c + s.verbraucht c
+  let sicht := fun (e : AntwortEreignis) => sichtbar (E.etiketten.frage e.question) e
+  have append : (s.antwort a).angekommen c = xs ++ neu := by
+    simp only [Zustand.antwort, Zustand.angekommen, List.filter_append, xs, neu]
+  unfold AntwortSicht Zustand.naechsteAntwort
+  rw [append]
+  change ((xs ++ neu)[i]?).bind sicht = (xs[i]?).bind sicht
+  by_cases inside : i < xs.length
+  · rw [List.getElem?_append_left inside]
+  · have after := Nat.le_of_not_gt inside
+    rw [List.getElem?_append_right after, List.getElem?_eq_none after]
+    cases selected : neu[i - xs.length]? with
+    | none => rfl
+    | some e =>
+      have member : e ∈ [a] := List.mem_of_mem_filter (List.mem_of_getElem? selected)
+      obtain rfl := List.mem_singleton.mp member
+      simp only [Option.bind_some, Option.bind_none, sicht, sichtbar, secret, Bool.false_eq_true, if_false]
+
+/-- Secret arrivals preserve the public source state even when their graph
+    event extends the implementation history. -/
+theorem quellAntwort_geheim_stottert (E : Ast.Semantik.Einheit) (s : Ast.Semantik.Zustand)
+    (a : AntwortEreignis) (graph : SpeicherGraph Zelle Int)
+    (secret : oeffentlich (E.etiketten.frage a.question) = false) :
+    QuellzustandGleich E { s.antwort a with graph := graph } s :=
+  ⟨fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, rfl, rfl,
+    fun c => quellAntwortSicht_geheimeAnkunft E s c a secret⟩
+
+/-- The firmware handoff can transfer a live capability at a secret endpoint. -/
+theorem quellAussengriffHandoff_erfuellbar :
+    ∃ (p : Fragment) (platform : Plattform) (start : AussenStart) (row : FirmwareZeile)
+      (abi : DienstAbi) (slot : Nat) (griff : Handle) (nach : Sicherheit.Buchung Zelle),
+      oeffentlich ((p.einheit platform).etiketten.endpunkt row.endpunkt) = false ∧
+      ladeAussengriff platform start row abi slot .invoke .leer = some (griff, nach) ∧
+      nach.aussengriff eintritt griff .invoke := by
+  let p : Fragment := { Fragment.leer with geheimeEndpunkte := [.bios] }
+  let griff : Handle := ⟨0, ⟨⟨.bios, 0⟩, 0⟩, [.invoke]⟩
+  let start : AussenStart := ⟨0, fun _ => none, [], fun _ => none,
+    ⟨fun _ => ⟨0, true, true, [7], fun _ => 0⟩,
+      fun e i => if e = .bios ∧ i = 0 then some griff else none, fun _ _ => none⟩⟩
+  let nach : Sicherheit.Buchung Zelle :=
+    { Sicherheit.Buchung.leer with
+      aussengriff := fun c g r => False ∨ (c = eintritt ∧ g = griff ∧ r = .invoke) }
+  have admitted : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog .biosInterrupt := by
+    refine ⟨?_, rfl⟩
+    simp only [Katalog.enthaelt, Plattform.katalog, Plattform.zeilen, Plattform.endpunkte,
+      FirmwareZeile.endpunkt, List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
+  have onSlot : start.outside.channels .bios 0 = some griff := rfl
+  have valid : start.outside.gueltig .bios ⟨griff, .invoke⟩ = true := rfl
+  have bound : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog .biosInterrupt ∧
+      griff.channel = 0 ∧ start.outside.gueltig .bios ⟨griff, .invoke⟩ = true :=
+    ⟨admitted, rfl, valid⟩
+  refine ⟨p, .x86_64, start, .biosServices, .biosInterrupt, 0, griff, nach,
+    pegel_secret_verborgen, ?_, Or.inr ⟨rfl, rfl, rfl⟩⟩
+  simp only [ladeAussengriff, FirmwareZeile.endpunkt, onSlot, Option.bind_some,
+    if_pos bound] <;> rfl
+
 private theorem quellVergleich_privat (p : Fragment) (platform : Plattform) (f : Befehl)
     (privat : f.Privat) (flow : RegelFluss (p.einheit platform) f) :
     RegelNIPflicht (p.einheit platform) f := by
