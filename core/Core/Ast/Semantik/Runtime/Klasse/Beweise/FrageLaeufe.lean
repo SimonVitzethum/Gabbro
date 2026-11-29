@@ -40,7 +40,8 @@ def FragmentOhneAussengriff (p : Fragment) (platform : Plattform) (s : Zustand) 
 theorem fragenBefugt_braucht_aussengriff {s : Zustand} {c : Kontext} {q : Frage}
     (h : s.fragenBefugt c q) : s.buchung.aussengriff c q.handle q.operation.required := by
   dsimp [Zustand.fragenBefugt, Zustand.aussenBefugt] at h
-  exact h.1 ⟨q.handle, q.operation.required⟩ (by simp [Frage.zugriffe])
+  exact h.1 ⟨q.handle, q.operation.required⟩
+    (by simp only [Frage.zugriffe, List.mem_cons, eq_self_iff_true, true_or])
 
 /-- Without outside authority the question class cannot be granted. -/
 theorem kein_aussengriff_keine_frage {s : Zustand}
