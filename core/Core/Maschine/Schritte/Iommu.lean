@@ -117,11 +117,11 @@ theorem IoTransport.resolveCompletion_exact {bus : IoTransport Wert}
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at checked
       obtain ⟨observed, booked, equal⟩ := checked
       cases Option.some.inj equal
-      obtain ⟨inQueue, matches, _⟩ := List.findIdx?_eq_some_iff_getElem.mp selection
+      obtain ⟨inQueue, matchKey, _⟩ := List.findIdx?_eq_some_iff_getElem.mp selection
       have actual := List.getElem?_eq_some_iff.mpr ⟨inQueue, rfl⟩
       have same := Option.some.inj (actual.symm.trans entryAt)
-      rw [same] at matches
-      have keyMatches := decide_eq_true_eq.mp matches
+      rw [same] at matchKey
+      have keyMatches := decide_eq_true_eq.mp matchKey
       have extentEq : extent = pending.extent := Classical.byContradiction fun h => agrees (.inl h)
       have handleEq : handle = pending.address.griff := Classical.byContradiction fun h => agrees (.inr (.inl h))
       have offsetEq : offset = pending.address.offset := Classical.byContradiction fun h => agrees (.inr (.inr (.inl h)))
@@ -184,24 +184,27 @@ theorem IommuSchritt.viele {k run cut offer read s spur next}
   obtain ⟨_, bus, _, _, _, _, action⟩ := step
   cases act : offer.activity with
   | attempt request =>
-    rw [act] at action
-    obtain ⟨_, _, rfl, rfl⟩ := action
+    simp only [act] at action
+    obtain ⟨_, _, empty, installed⟩ := action
+    rw [empty, installed]
     exact .nil _
   | complete id index =>
-    rw [act] at action
+    simp only [act] at action
     cases found : bus.resolveCompletion s id index with
     | none =>
-      rw [found] at action
-      obtain ⟨_, rfl, rfl⟩ := action
+      simp only [found] at action
+      obtain ⟨_, empty, installed⟩ := action
+      rw [empty, installed]
       exact .nil _
     | some value =>
       rcases value with ⟨position, pending, location⟩
-      rw [found] at action
+      simp only [found] at action
       obtain ⟨_, _, append, _⟩ := action
       exact append.viele
   | notify id index core position priority =>
-    rw [act] at action
-    obtain ⟨_, _, _, rfl, _, _, _, _, rfl⟩ := action
+    simp only [act] at action
+    obtain ⟨_, _, _, empty, _, _, _, _, installed⟩ := action
+    rw [empty, installed]
     exact .nil _
 
 theorem IommuSchritt.frame {k run cut offer read s spur next}
@@ -210,23 +213,23 @@ theorem IommuSchritt.frame {k run cut offer read s spur next}
   obtain ⟨_, bus, _, _, _, _, action⟩ := step
   cases act : offer.activity with
   | attempt request =>
-    rw [act] at action
+    simp only [act] at action
     obtain ⟨_, _, _, rfl⟩ := action
     rfl
   | complete id index =>
-    rw [act] at action
+    simp only [act] at action
     cases found : bus.resolveCompletion s id index with
     | none =>
-      rw [found] at action
+      simp only [found] at action
       obtain ⟨_, _, rfl⟩ := action
       rfl
     | some value =>
       rcases value with ⟨position, pending, location⟩
-      rw [found] at action
+      simp only [found] at action
       obtain ⟨_, _, _, installed⟩ := action
       rw [installed]
   | notify id index core position priority =>
-    rw [act] at action
+    simp only [act] at action
     obtain ⟨_, _, _, _, _, _, _, _, rfl⟩ := action
     rfl
 
@@ -246,26 +249,26 @@ theorem IommuSchritt.withLocal {k run cut offer read s spur next}
   refine ⟨scheduled, bus, loaded, row, unit, outside, ?_⟩
   cases act : offer.activity with
   | attempt request =>
-    rw [act] at action ⊢
+    simp only [act] at action ⊢
     obtain ⟨ingress, noRead, empty, installed⟩ := action
     exact ⟨ingress, noRead, empty, congrArg (fun state => { state with lokal := frames }) installed⟩
   | complete id index =>
-    rw [act] at action ⊢
+    simp only [act] at action ⊢
     change (match bus.resolveCompletion s id index with
       | none => _
       | some _ => _)
     cases found : bus.resolveCompletion s id index with
     | none =>
-      rw [found] at action
+      simp only [found] at action
       obtain ⟨noRead, empty, installed⟩ := action
       exact ⟨noRead, empty, congrArg (fun state => { state with lokal := frames }) installed⟩
     | some value =>
       rcases value with ⟨position, pending, location⟩
-      rw [found] at action
+      simp only [found] at action
       obtain ⟨label, chosen, append, installed⟩ := action
       exact ⟨label, chosen, append, congrArg (fun state => { state with lokal := frames }) installed⟩
   | notify id index core position priority =>
-    rw [act] at action ⊢
+    simp only [act] at action ⊢
     obtain ⟨epoch, signal, read, empty, atIndex, fault, found, lookup, installed⟩ := action
     exact ⟨epoch, signal, read, empty, atIndex, fault, found, lookup,
       congrArg (fun state => { state with lokal := frames }) installed⟩

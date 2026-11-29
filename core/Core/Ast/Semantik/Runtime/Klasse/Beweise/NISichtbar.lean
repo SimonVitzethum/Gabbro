@@ -144,7 +144,7 @@ def NISichtbar.leakEinheit : Klasseneinheit Bool :=
   { katalog := (Plattform.x86_64).katalog,
     bild := bild,
     einrichtung := einrichtung Fragment.leer.eingang Fragment.leer.eintritte Fragment.leer.speicher,
-    system := ⟨(fun _ => F.regel), (fun _ _ => some true), (fun _ _ => False), (fun _ _ _ => False)⟩,
+    system := ⟨(fun _ => F.regel), (fun _ _ => some true), (fun _ _ => False), (fun _ _ _ => False), false⟩,
     startdaten := fun start =>
       startdaten Fragment.leer.eingang Fragment.leer.eintritte (start.assignment 0) .x86_64 [],
     startmedium := startmedium,

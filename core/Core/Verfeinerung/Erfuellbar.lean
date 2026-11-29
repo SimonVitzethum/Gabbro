@@ -86,7 +86,7 @@ theorem fortschritt_erfuellbar :
     { s with lokal := Function.update s.lokal c (!s.lokal c) }
   let impl c s (_ : Unit) plans u := plans = [plan] ∧ u = update c s
   let sy : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+    ⟨fun _ => ⟨impl, impl⟩, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
   let E₀ : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
     ⟨k, bild, e, sy, fun s => daten s.bootCore, fun _ _ => 0,
       (fun s _ =>

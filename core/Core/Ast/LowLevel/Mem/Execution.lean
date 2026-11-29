@@ -363,7 +363,7 @@ def memProgram (k : Katalog) (code : List MemInstruction)
     bild := image
     einrichtung := memSetup
     system := ⟨MemInstruction.rule target, memHead target code,
-      fun s c => memHead target code s c = none, fun _ _ _ => False⟩
+      fun s c => memHead target code s c = none, fun _ _ _ => False, iommu.isSome⟩
     startdaten := fun start =>
       memBoot start.regions (start.assignment 0) (some k) virtHost (virtHost.map MemVirtHost.coreCount) ioLoad
     startmedium := medium

@@ -43,7 +43,7 @@ def toggleRegel (c : Kontext) (s : Zustand Unit Unit Unit Unit Bool Unit) (w : U
 
 def toggleSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
   ⟨fun _ => ⟨toggleRegel, toggleRegel⟩, fun _ _ => some (), fun _ _ => False,
-    fun _ _ _ => False⟩
+    fun _ _ _ => False, false⟩
 
 def wDaten (Dispatch : Kern → Option Kontext) : Startdaten Unit Unit Bool Unit :=
   ⟨fun _ => false, fun _ => .laeuft,

@@ -56,7 +56,7 @@ def vfRegel : Regel (Zustand Unit Unit Unit Unit Bool Unit) (SchrittPlan Unit Un
 
 /-- A system in which every context has the join form at its head. -/
 def vfSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => vfRegel, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => vfRegel, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The witness unit: a loader that fails, so the implementation run can pause everywhere. -/
 def vfEinheit : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
@@ -180,7 +180,7 @@ def vwRegel : Regel (Zustand Unit Unit Unit Unit Bool Unit) (SchrittPlan Unit Un
   ideal := fun _ _ _ es _ => es = [vfPlan]
 
 def vwSystem : MaschinenSystem Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
-  ⟨fun _ => vwRegel, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False⟩
+  ⟨fun _ => vwRegel, fun _ _ => some (), fun _ _ => False, fun _ _ _ => False, false⟩
 
 /-- The witness unit whose loader succeeds, so the implementation run can step the joiner. -/
 def vwEinheit : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=

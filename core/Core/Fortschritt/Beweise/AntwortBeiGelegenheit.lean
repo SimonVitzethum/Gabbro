@@ -50,7 +50,7 @@ def wettbewerbEinheit : Modell where
   bild := einheit.bild
   einrichtung := einrichtung
   system := ⟨fun _ => ⟨wettbewerbRegel, wettbewerbRegel⟩, wettbewerbKopf,
-    fun s _ => s.antworten.length ≠ 0, fun _ _ _ => False⟩
+    fun s _ => s.antworten.length ≠ 0, fun _ _ _ => False, false⟩
   startdaten := startDaten
   startmedium := fun _ _ => 0
   laden := fun s _ => some (startZustand s)

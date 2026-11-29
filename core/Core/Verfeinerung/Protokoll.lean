@@ -98,6 +98,6 @@ theorem protokoll_schritt {k hw t spur}
     exact ⟨s', .absturz (bezug.absturz crash), ProtokollBezug.refl s'⟩
   | iommu dma =>
     obtain ⟨i', step, next, _⟩ := bezug.iommu dma
-    exact ⟨i', .iommu step, next⟩
+    exact ⟨i', .iommu (enabled := by assumption) step, next⟩
 
 end Gabbro.Core.Maschine.I
