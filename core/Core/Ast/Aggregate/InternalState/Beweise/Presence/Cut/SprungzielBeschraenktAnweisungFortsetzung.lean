@@ -13,6 +13,8 @@ import Init.Omega
 
 namespace Gabbro.Core.Ast.InternalState
 
+set_option maxHeartbeats 400000
+
 open Semantik Maschine Katalog
 
 private theorem szgArmsBranches {result scope allowed labels payloads}
@@ -116,7 +118,6 @@ private theorem szgDrei {a c : List Befehl} {b : Befehl}
         simpa only [j, List.length_append, List.length_cons, List.length_nil, Nat.add_zero] using lookup
       exact hc j cmd inC
 
-set_option maxHeartbeats 400000 in
 mutual
 
 private theorem szgStmt {result before after} (tree : Stmt result before after) :
