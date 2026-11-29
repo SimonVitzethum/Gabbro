@@ -356,6 +356,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Schritt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Transport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Aufruf
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintritt
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Funktionen
 public import Core.Ast.LowLevel.Mem.Enter.ExitRegistry
 public import Core.Ast.LowLevel.Mem.Enter.InterruptRegistry
 public import Core.Ast.LowLevel.Mem.Enter.CopyRegistry
