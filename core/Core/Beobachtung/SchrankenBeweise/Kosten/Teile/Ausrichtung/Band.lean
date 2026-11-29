@@ -21,6 +21,11 @@ inductive RestProfilBand : Nat → List Befehl → KostenRestProfil → Prop whe
       RestProfilBand pc left lrows → RestProfilBand (pc + left.length) right rrows →
       RestProfilBand pc (left ++ right) (lrows ++ rrows)
 
+theorem schleifenRestZeilen_laenge (tail : KostenRestZeile) (test init cond body exit passes : Nat) :
+    (schleifenRestZeilen tail test init cond body exit passes).1.length = init + cond + 1 := by
+  simp only [schleifenRestZeilen, List.length_append, KostenRestZeile.vor_laenge,
+    List.length_singleton]
+
 theorem RestProfilBand.laenge {pc : Nat} {code : List Befehl} {rows : KostenRestProfil}
     (band : RestProfilBand pc code rows) : rows.length = code.length := by
   induction band with
@@ -54,7 +59,7 @@ theorem RestProfilBand.amOrt {start : Nat} {code : List Befehl} {rows : KostenRe
     have idx : pc + i - pc = i := by omega
     have form := RestProfilZeilenform.vor pc code tail (b := b)
       (pc := pc + i) (by rwa [idx]) (by omega) (by rwa [idx])
-    rwa [idx] at form
+    simpa only [idx] using form
   | einzel pc inst row =>
     cases i with
     | zero =>

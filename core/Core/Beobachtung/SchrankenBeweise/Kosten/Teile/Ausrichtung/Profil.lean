@@ -1,7 +1,6 @@
 module
 
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Band
-public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Laenge
 
 public section
 
@@ -20,8 +19,8 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
   match tree with
   | .whileBounded condition bound _ _ handler body => by
     simp only [stmtRestProfil] at profile
-    obtain ⟨cost, _, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨bodyRows, hbody, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨cost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨bodyRows, hbody, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     let init := (expr 0 bound).code.length + 1
     let cond := (expr 0 condition).code.length
@@ -42,8 +41,8 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
     · exact .einzel _ _ back
   | .forRange _ _ low high _ _ body => by
     simp only [stmtRestProfil] at profile
-    obtain ⟨cost, _, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨bodyRows, hbody, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨cost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨bodyRows, hbody, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     let init := (expr 0 low).code.length + (expr 1 high).code.length + 1
     let base := tail.zahle (0 + schleifenTestRest 0 cost 1 (forSchranke low high))
@@ -66,16 +65,16 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
     · exact .einzel _ _ (tail.zahle 1)
   | .ite condition yes no => by
     simp only [stmtRestProfil] at profile
-    obtain ⟨noCost, _, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨yesRows, yesProfile, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨noRows, noProfile, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨yesCost, _, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨noCost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨yesRows, yesProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨noRows, noProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨yesCost, _, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have yesBand := bracedRestProfil_band oracle yes _ _ yesRows yesProfile
     have noBand := bracedRestProfil_band oracle no _ _ noRows noProfile
     rw [yesBand.laenge] at noBand
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
-    apply RestProfilBand.folge _ ?_
+    apply RestProfilBand.folge
     · apply RestProfilBand.folge
       · apply RestProfilBand.folge (.vor _ _ (tail.zahle (yesCost + 1 + noCost)))
         simpa only [List.length_append, List.length_singleton] using yesBand
@@ -83,8 +82,8 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
     · simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using noBand
   | .variantMatch value arms => by
     simp only [stmtRestProfil] at profile
-    obtain ⟨cost, _, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨armRows, armProfile, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨cost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨armRows, armProfile, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have armBand := armsRestProfil_band oracle arms _ _ armRows armProfile
     simp only [stmt, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
@@ -96,7 +95,7 @@ theorem stmtRestProfil_band (oracle : Identifier → Nat → Option Nat)
   | .access .. => by
     all_goals
       simp only [stmtRestProfil] at profile
-      obtain ⟨cost, _, same⟩ := kostenProfil_bind_some profile
+      obtain ⟨cost, _, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
       exact .vor _ _ (tail.zahle (cost - _))
 termination_by structural tree
@@ -111,9 +110,9 @@ theorem blockRestProfil_band (oracle : Identifier → Nat → Option Nat)
     exact .leer pc
   | .step first rest => by
     simp only [blockRestProfil] at profile
-    obtain ⟨cost, _, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨left, hleft, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨right, hright, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨cost, _, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have leftBand := stmtRestProfil_band oracle first _ _ left hleft
     have rightBand := blockRestProfil_band oracle rest _ _ right hright
@@ -128,7 +127,7 @@ theorem bracedRestProfil_band (oracle : Identifier → Nat → Option Nat)
   match tree with
   | .braces body => by
     simp only [bracedRestProfil] at profile
-    obtain ⟨inner, hinner, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨inner, hinner, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     exact .folge (blockRestProfil_band oracle body _ _ inner hinner) (.einzel _ _ (tail.zahle 1))
 termination_by structural tree
@@ -143,8 +142,8 @@ theorem armsRestProfil_band (oracle : Identifier → Nat → Option Nat)
     exact .leer pc
   | .nullary _ _ body rest => by
     simp only [armsRestProfil] at profile
-    obtain ⟨left, hleft, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨right, hright, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have leftBand := bracedRestProfil_band oracle body _ _ left hleft
     have rightBand := armsRestProfil_band oracle rest _ _ right hright
@@ -154,8 +153,8 @@ theorem armsRestProfil_band (oracle : Identifier → Nat → Option Nat)
     simpa only [List.length_append, List.length_singleton, Nat.add_assoc] using rightBand
   | .payload _ _ _ body rest => by
     simp only [armsRestProfil] at profile
-    obtain ⟨left, hleft, profile⟩ := kostenProfil_bind_some profile
-    obtain ⟨right, hright, same⟩ := kostenProfil_bind_some profile
+    obtain ⟨left, hleft, profile⟩ := Option.bind_eq_some_iff.mp profile
+    obtain ⟨right, hright, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     have leftBand := bracedRestProfil_band oracle body _ _ left hleft
     have rightBand := armsRestProfil_band oracle rest _ _ right hright
