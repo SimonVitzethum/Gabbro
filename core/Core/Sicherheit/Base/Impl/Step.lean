@@ -58,6 +58,10 @@ def recordTypes {scope : Scope} {name : List Char} {labels : List Identifier}
 def exprBool {scope : Scope} (env : Umgebung scope) (expression : Expr scope .bool) : Bool :=
   expression.wert env
 
+/-- The binder introduced by a present option branch. -/
+def optionBinder (binder : Identifier) {count : Nat} (_payload : Wert (indexType count)) :
+    Binding := ⟨binder, indexType count, false, false, false⟩
+
 /-- The carrier count of an option initializer. -/
 def initializerCount {scope : Scope} {count : Nat} (_value : OptionInitializer scope count) : Nat := count
 
@@ -131,12 +135,10 @@ def stepCore {result : Option (Ty .value)} {before middle after : Scope}
       | some payload =>
           match someBranch with
           | .braces block =>
-              let count := optionCountOf value
-              let below := BCont.cons
-                (BFrame.braced [⟨binder, indexType count, false, false, false⟩] (by rfl))
+              let binding := optionBinder binder payload
+              let below := BCont.cons (BFrame.braced [binding] (by rfl))
                 (restCont rest outerRest)
-              let extended := Umgebung.erweitere env
-                (⟨binder, indexType count, false, false, false⟩ : Binding) payload
+              let extended := Umgebung.erweitere env binding payload
               enterBraced block below extended .running functions
       | none =>
           match noneBranch with
