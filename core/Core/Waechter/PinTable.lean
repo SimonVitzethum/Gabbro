@@ -375,12 +375,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 4640078261856367202),
   (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002),
   (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KorrektAussage, 0),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64SbScVerbotenAussage, 0),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64MpScVerbotenAussage, 0),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64IriwScVerbotenAussage, 0),
-  (`Gabbro.Core.Speicher.LowerAArch64.lowerAArch64ErfuellbarAussage, 0),
-  (`Gabbro.Core.Speicher.lowerAArch64KatalogAussage, 0)
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KorrektAussage, 6512995832259138590),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64SbScVerbotenAussage, 5066714419034099254),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64MpScVerbotenAussage, 17247852832346184683),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64IriwScVerbotenAussage, 11076008879894781135),
+  (`Gabbro.Core.Speicher.LowerAArch64.lowerAArch64ErfuellbarAussage, 17769357868951084616),
+  (`Gabbro.Core.Speicher.lowerAArch64KatalogAussage, 12957582238249147325)
 ]
 
 end Gabbro.Core.Waechter
