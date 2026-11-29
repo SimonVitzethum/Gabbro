@@ -274,19 +274,24 @@ theorem ppoNurPoLoc (G : Graph E Ort Wert) (W : Welt E) (hm : ∀ e, G.modus e =
       cases hf'
   · rcases h5.1 with ⟨_, hm'⟩
     rw [hm a] at hm'
-    cases hm'
+    rcases hm' with hra | hsc
+    · cases hra
+    · cases hsc
   · rcases h6.2.2 with ⟨_, hm'⟩
     rw [hm b] at hm'
-    cases hm'
-  · rw [hm a] at h7.1
-    cases h7.1
+    rcases hm' with hra | hsc
+    · cases hra
+    · cases hsc
+  · rcases h7 with ⟨hc7, _, _⟩
+    rw [hm a] at hc7
+    cases hc7
   · exact False.elim (hp a b h8)
   · exact False.elim (ha a b h9.2.1)
   · exact False.elim (hd a b h10.2.1)
   · exact False.elim (hc a b h11.2.1)
-  · rcases h12.2.1 with hd' | hd'
+  · rcases h12.2.2.1 with hd' | hd'
     · exact False.elim (ha a _ hd')
     · exact False.elim (hd a _ hd')
-  · exact False.elim (ha a _ h13.2.1)
+  · exact False.elim (ha a _ h13.2.2.1)
 
 end Gabbro.Core.Katalog.Rows.RiscV
