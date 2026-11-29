@@ -176,13 +176,13 @@ theorem boundsRunBeweis :
     (hwCrash 0) (hwCore 0) (hwInt 0) hwInts (hwDel 0) (hwFrei 0)
     baseL baseS baseK baseF baseR
     (by change kopf boundsCode _ _ = _; rw [boundsUnit_code]; rfl)
-    (by simp only [Befehl.klasse]; exact Or.inl rfl) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
+    (by simp only [Befehl.klasse, true_or]) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
   have st1 := fragmentForceStep (fragment Ast.Category.unit boundsUnit) P ρ hρ 1 k
     (.bindeWert 0 (.int 0 0) true) (sBounds1 P s)
     (hwCrash 1) (hwCore 1) (hwInt 1) hwInts (hwDel 1) (hwFrei 1)
     st0.2.1 st0.2.2.1 st0.2.2.2.1 st0.2.2.2.2.1 st0.2.2.2.2.2
     (by change kopf boundsCode _ _ = _; rw [boundsUnit_code]; rfl)
-    (by simp only [Befehl.klasse]; exact Or.inl rfl) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
+    (by simp only [Befehl.klasse, true_or]) (readyAt _ _ rfl rfl) (fun c hne => hStPre _ c hne rfl) (by rfl)
   have hEqL2 : (ρ.zeit.zustand 2).lokal = (sBounds2 P s).lokal := st1.2.1
   have hEqS2 : (ρ.zeit.zustand 2).status = (sBounds2 P s).status := st1.2.2.1
   have hHead2 : kopf boundsCode (sBounds2 P s) eintritt = some (.lesen 0 0) := by
