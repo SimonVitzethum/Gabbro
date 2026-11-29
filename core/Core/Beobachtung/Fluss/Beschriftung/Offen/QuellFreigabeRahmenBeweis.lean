@@ -13,6 +13,7 @@ open QuellFreigabeRahmenHilfen
 /-- The public view survives each instruction of the classified unit. -/
 theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
   intro pc f hfind left right live hpc hview
+  have hkan : left.kanaele = right.kanaele := congrArg (fun r : Rahmen => r.kanaele) hview
   have hpcEq := view_pc hview
   have hrpc : right.pc = pc := by rw [← hpcEq]; exact hpc
   have htemp := view_temp hview
@@ -45,6 +46,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
           maskiere_leer_pc 0 pegel0 right.lokale] at hm
         exact hm
       apply view_eq
+      · simpa only [auswerten_kanaele] using hkan
       · simp only [Befehl.auswerten, hpc, hrpc]
       · simpa only [Befehl.auswerten] using htemp
       · simp only [Befehl.auswerten]
@@ -84,6 +86,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
             maskiere_leer_pc 1 pegel1 right.lokale] at hm
           exact hm
         apply view_eq
+        · simpa only [auswerten_kanaele] using hkan
         · simp only [Befehl.auswerten, Rahmen.schreibe, hpc, hrpc]
         · funext s
           by_cases hs : s = 0
@@ -131,6 +134,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
               (right.temp 0).bind (wertIn (.int 0 7)) := by
             rw [congrFun htemp 0]
           apply view_eq
+          · simpa only [auswerten_kanaele] using hkan
           · simp only [Befehl.auswerten, hpc, hrpc]
           · simpa only [Befehl.auswerten] using htemp
           · simp only [Befehl.auswerten]
@@ -185,6 +189,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                   simp only [hnoneL, hsomeR, Option.getD_none, Option.getD_some] at hhead
                   cases hhead
               apply view_eq
+              · simpa only [auswerten_kanaele] using hkan
               · simp only [Befehl.auswerten, hlRel, hnoneR, Rahmen.halt, hpc, hrpc]
               · simpa only [Befehl.auswerten, hlRel, hnoneR, Rahmen.halt] using htemp
               · simpa only [Befehl.auswerten, hlRel, hnoneR, Rahmen.halt, hpc, hrpc] using hmaskLR
@@ -217,6 +222,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                 rw [← lokal3_eq_lokal4]
                 exact hmaskLR
               apply view_eq
+              · simpa only [auswerten_kanaele] using hkan
               · simp only [Befehl.auswerten, hlRel, hrRel, hpc, hrpc, Nat.reduceAdd]
               · simpa only [Befehl.auswerten, hlRel, hrRel] using htemp
               · simp only [Befehl.auswerten, hlRel, hrRel, hpc, hrpc, Nat.reduceAdd]
@@ -257,6 +263,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                 simpa only [hpc, hrpc] using view_maskiere hview
               have htails : left.lokale.tail = right.lokale.tail := maskiere4_tails hmaskLR
               apply view_eq
+              · simpa only [auswerten_kanaele] using hkan
               · simp only [Befehl.auswerten, hpc, hrpc, Nat.reduceAdd]
               · simpa only [Befehl.auswerten] using htemp
               · simp only [Befehl.auswerten]
@@ -304,6 +311,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                     have hstackR : right.fortsetzungen = [] := by simpa only [hstack] using hfort.symm
                     simp only [Befehl.auswerten, hstack, hstackR, Rahmen.rueckkehr]
                     apply view_eq
+                    · simpa only [auswerten_kanaele] using hkan
                     · simp only [hpc, hrpc, Nat.reduceAdd]
                     · exact htemp
                     · simp only [hpc, hrpc, Nat.reduceAdd]
@@ -342,6 +350,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                       · simpa only [Befehl.auswerten, hstack, hstackR, Rahmen.rueckkehr, journal] using hj
                     simp only [Befehl.auswerten, hstack, hstackR, Rahmen.rueckkehr]
                     apply view_eq
+                    · simpa only [auswerten_kanaele] using hkan
                     · rfl
                     · rfl
                     · rfl
@@ -382,6 +391,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                   rw [hRight]
                   exact starte_ausgaben mainName left right.ausgaben live
                 apply view_eq
+                · simpa only [auswerten_kanaele] using hkan
                 · rw [hsR]
                 · rw [hsR]
                 · rw [hsR]
@@ -420,6 +430,7 @@ theorem quellFreigabeRahmen : QuellFreigabeRahmenAussage := by
                         maskiere_leer_pc 7 pegel7 right.lokale] at hm
                       exact hm
                     apply view_eq
+                    · simpa only [auswerten_kanaele] using hkan
                     · exact hpcEq
                     · exact htemp
                     · simp only [Befehl.auswerten]
