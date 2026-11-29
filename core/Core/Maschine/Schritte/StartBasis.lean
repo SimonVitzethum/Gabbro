@@ -99,6 +99,8 @@ theorem Lauf.ohneIommu (run : Lauf E) (disabled : E.system.iommuAktiv = false)
   intro present
   have transition := run.zeit.takt tick
   rw [present] at transition
+  generalize run.zeit.zustand tick = before at transition
+  generalize run.zeit.zustand (tick + 1) = after at transition
   cases transition with
   | wartet noLabel _ _ => cases noLabel
   | schritt label actual =>
