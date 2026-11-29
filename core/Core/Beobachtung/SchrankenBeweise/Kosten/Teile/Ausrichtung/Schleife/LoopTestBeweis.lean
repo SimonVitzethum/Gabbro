@@ -41,25 +41,18 @@ private theorem aligned_test {P : Plattform} {u : UnitMitSchranken}
     exitTicks, atBody, atExit⟩ :=
     (supply u.baum depth profile) (s.lokal c).pc b tick.kopf art place (by
       change rows[r.pc]?.join = some place
-      simpa only [slot])
+      rw [slot]
+      rfl)
   refine ⟨place.zeile, bodyRow, exitRow, cycle, outer, by simpa only [Nat.zero_add] using shape,
     bodyShape, bodyTicks, exitShape, exitTicks, value, ?_, ?_⟩
   · intro counts
     unfold kostenRestAmOrt
-    simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
-    rw [show rows[(s.lokal c).pc + 1]?.join = some ⟨place.name, bodyRow⟩ by
-      simpa only using atBody]
-    simp only [Option.bind_some]
-    rw [if_pos owner]
-    simp only [KostenRestOrt.zeile]
+    simpa only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some,
+      atBody, owner, if_true, KostenRestOrt.zeile]
   · intro counts
     unfold kostenRestAmOrt
-    simp only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some]
-    rw [show rows[(s.lokal c).pc + skip]?.join = some ⟨place.name, exitRow⟩ by
-      simpa only [kostenTestWeite] using atExit]
-    simp only [Option.bind_some]
-    rw [if_pos owner]
-    simp only [KostenRestOrt.zeile]
+    simpa only [profile, Option.bind_eq_bind, Option.bind_some, Option.join_some,
+      kostenTestWeite, atExit, owner, if_true, KostenRestOrt.zeile]
 
 /-- With the static supply in hand, the test tick discharges its pinned
     residual-budget obligation. -/
