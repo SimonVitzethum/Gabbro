@@ -10,6 +10,7 @@ module
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLageBruecke
 public import Core.Beobachtung.SchrankenBeweise.Kosten.KostenLauf
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.RahmenInvariantEltern
 import Init.Omega
 
 @[expose] public section
