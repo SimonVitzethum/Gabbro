@@ -149,7 +149,8 @@ theorem startRahmenFelder_alle {P : Plattform} {u : UnitMitSchranken} {h : Umgeb
   dsimp only [I.startzustand, Zustand.start, Fragment.einheit]
   rw [show (fragment .unit u.baum).eingang = (programm u.baum).eingang from rfl]
   rw [show (fragment .unit u.baum).eintritte = (programm u.baum).eintritte from rfl]
-  have pcEq := kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions c
+  have pcEq := kostenEintrittsPc_startdaten u.baum (ρ.start.assignment 0) P ρ.start.regions
+    ((fragment .unit u.baum).oeffentlicheKanaele ρ.start) c
   rw [pcEq, pc0]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 

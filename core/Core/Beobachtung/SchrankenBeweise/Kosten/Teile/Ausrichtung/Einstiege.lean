@@ -13,17 +13,17 @@ open Gabbro.Core.Maschine Gabbro.Core.Katalog
 /-- The loader and the profile use the same address for every initial frame,
     including any context with a separately declared entry. -/
 theorem kostenEintrittsPc_startdaten (u : Ast.Unit) (kern : Option Nat)
-    (plattform : Plattform) (regions : List Strecke) (c : Kontext) :
-    ((startdaten (programm u).eingang (programm u).eintritte kern plattform regions).lokal c).pc =
+    (plattform : Plattform) (regions : List Strecke) (kanaele : Endpunkt → Nat → Option Handle)
+    (c : Kontext) :
+    ((startdaten (programm u).eingang (programm u).eintritte kern plattform regions kanaele).lokal c).pc =
       kostenEintrittsPc u c := by
   by_cases entry : c = eintritt
   · subst c
     simpa only [kostenEintrittsPc, if_pos rfl, if_true] using
-      startdaten_eintritt_pc (programm u).eingang (programm u).eintritte kern plattform regions
-        (fun _ _ => none)
+      startdaten_eintritt_pc (programm u).eingang (programm u).eintritte kern plattform regions kanaele
   · simpa only [kostenEintrittsPc, if_neg entry] using
       startdaten_rumpf_pc (programm u).eingang (programm u).eintritte kern plattform regions
-        (fun _ _ => none) entry
+        kanaele entry
 
 /-- The loader dispatch has its full callee reservation plus its own tick and
     the continuation tick. The latter is at the very next address. -/
