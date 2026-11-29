@@ -24,7 +24,7 @@ def typIstZielbefehl : Befehl → Bool
 theorem typSprungZiele_ne_nil (b : Befehl) (i : Nat) :
     typSprungZiele b i ≠ [] ↔ typIstZielbefehl b = true := by
   cases b <;> simp only [typSprungZiele, typIstZielbefehl, List.cons_ne_nil,
-    Bool.false_eq_true, not_false_eq_true, Bool.true_eq_false]
+    Bool.false_eq_true, not_false_eq_true, not_true_eq_false, Bool.true_eq_false]
 
 theorem typSprungIntern_leer : typSprungIntern Fragment.leer := by
   intro i b hmem
