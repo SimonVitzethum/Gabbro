@@ -157,6 +157,11 @@ private theorem ruf_maskiert_gleich (β : Beschriftung) (r₁ r₂ : Rahmen)
       simp only [hfind, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true]
       cases hargs : r₁.rufArgumente 0 args callee.parameter with
       | none =>
+          have hArgsEq :
+              ({ r₁ with fortsetzungen := r₂.fortsetzungen } : Rahmen).rufArgumente 0 args callee.parameter =
+                r₁.rufArgumente 0 args callee.parameter :=
+            rufArgumente_gleich _ _ (fun _ => rfl) 0 args callee.parameter
+          rw [hArgsEq, hargs]
           simp only [hargs, Id.run, pure, if_true, Bool.false_eq_true, eq_self_iff_true,
             Rahmen.maskiereFortsetzungen, Rahmen.halt, hstack]
           simp only [← hpc, ← htemp, ← hlok, ← hret, ← hstopp, ← hzaehler, ← hob, ← hglob, ← hfuns, ← hfunktion, ← hmass, ← harr, ← hplat, ← henv, ← haus]
