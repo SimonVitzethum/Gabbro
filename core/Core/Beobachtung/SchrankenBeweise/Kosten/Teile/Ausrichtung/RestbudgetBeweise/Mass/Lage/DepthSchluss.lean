@@ -124,9 +124,7 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
       rcases List.mem_cons.mp mem with head | tail
       · cases head
         simp only [findeKern, beq_self_eq_true, if_true]
-      · have h' := (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
-        have nd : (fn :: alleFunktionen rest).Nodup := by
-          simpa only [alleFunktionen] using h'
+      · have nd := (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
         have nodupRest : (alleFunktionen rest).Nodup := nd.of_cons
         have fnNotName : fn.val ≠ name.val := by
           intro same
@@ -187,9 +185,12 @@ theorem gespeichertesRestbudget_depth_vonZahl {u : Ast.Unit} {stack : List Forts
     cases budget
     omega
   | cons k rest ih =>
-    unfold gespeichertesRestbudget at budget
-    simp only [Option.bind_eq_some_iff] at budget
-    obtain ⟨⟨d, s⟩, budgetRest, current, atRow, pairEq⟩ := budget
+    change (gespeichertesRestbudget u rest).bind (fun p =>
+      (kostenRestAmOrt u p.1 k.pc k.funktion k.zaehler).bind (fun current =>
+        some (p.1 - (if k.funktion.isSome then 1 else 0), p.2 + current))) =
+      some (depth, saved) at budget
+    obtain ⟨⟨d, s⟩, budgetRest, budget2⟩ := Option.bind_eq_some_iff.mp budget
+    obtain ⟨current, atRow, pairEq⟩ := Option.bind_eq_some_iff.mp budget2
     cases pairEq
     have leRest : gespeicherteFunktionAnzahl rest + 1 ≤ kostenTiefe u := by
       cases hk : k.funktion with
