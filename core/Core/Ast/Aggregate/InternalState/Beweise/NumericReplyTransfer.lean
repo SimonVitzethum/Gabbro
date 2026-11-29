@@ -16,13 +16,12 @@ namespace Gabbro.Core.Ast.InternalState
 theorem numericReplyTransfer : NumericReplyTransferAussage := by
   intro c slot failure lo hi s ev pending valid raw translated number numeric
   have vl := Gabbro.Core.Maschine.Zustand.verbrauch_lokal s c
+  simp only [consumeNumericReply]
+  refine ⟨vl.2.1, vl.2.2, ?_⟩
   cases h : narrow lo hi number.zahl.wert with
   | none =>
     simp only [consumeNumericReply, validateInteger, h, Option.map_none, Aussen.ausAntwort,
-      reduceCtorEq]
-    refine ⟨vl.2.1, vl.2.2, ?_⟩
-    simp only [verbrauche, Function.update_self]
-    constructor <;> rfl
+      Gabbro.Core.Maschine.Zustand.verbrauche, Function.update_self, reduceCtorEq]
   | some refined =>
     have exactValue : refined.wert = number.zahl.wert := by
       unfold narrow at h
@@ -31,9 +30,8 @@ theorem numericReplyTransfer : NumericReplyTransferAussage := by
         rfl
       · cases h
     simp only [consumeNumericReply, validateInteger, h, Option.map_some, Aussen.ausAntwort,
-      reduceCtorEq]
-    refine ⟨vl.2.1, vl.2.2, ?_⟩
-    simp only [verbrauche, Function.update_self, Rahmen.schreibe]
-    exact ⟨exactValue, rfl, rfl, rfl⟩
+      Aussen.einzel, Gabbro.Core.Maschine.Zustand.verbrauche, Function.update_self,
+      Gabbro.Core.Ast.Semantik.Rahmen.schreibe, reduceCtorEq]
+    exact exactValue
 
 end Gabbro.Core.Ast.InternalState
