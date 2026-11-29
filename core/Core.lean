@@ -62,6 +62,8 @@ public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.Laderumgeb
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.RestZeilenFolge
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.Zeilenversorgung
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Zeilen.ZeilenDaten
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialBasics
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.SequentialRest
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearRahmen
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Linear.RestlinearProfil
 public import Core.Beobachtung.SchrankenBeweise.Ressourcen.BindungEndlich
