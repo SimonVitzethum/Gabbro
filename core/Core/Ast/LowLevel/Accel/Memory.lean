@@ -266,12 +266,14 @@ theorem accelWitnessWritesSafe :
       accelSharedWrite, accelWriteSpan, accelIndexValue, accelIndexBase, Strecke.getrennt,
       List.getElem?_cons_zero, List.getElem?_nil,
       Nat.reduceAdd, Nat.reduceMul]
-    exact Or.inl (by omega)
+    exact ⟨True.intro, True.intro, Or.inl (by omega)⟩
   · simp only [accelWritesSafe]
     refine ⟨?_, ?_, ?_, ?_, ?_, True.intro⟩
-    · exact decide
+    · simp only [accelWitnessOtherWrite]
+      omega
     · exact Or.inr rfl
-    · exact decide
+    · simp only [accelWitnessOtherWrite]
+      omega
     · rfl
     · intro other member different
       cases member
