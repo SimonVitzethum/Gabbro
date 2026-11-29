@@ -39,8 +39,7 @@ private theorem supply_start_single {name : Option Identifier} {start src dist :
       · intro src' distance' eq
         cases eq
         omega
-      · rw [shape]
-        simpa only [Nat.zero_add] using atSuccessor
+      · simpa only [Nat.zero_add, shape] using atSuccessor
       · intro lower upper index skip shadow missing eq
         cases eq
   | succ i => simp only [List.getElem?_cons_succ, List.getElem?_nil] at lookup; cases lookup
