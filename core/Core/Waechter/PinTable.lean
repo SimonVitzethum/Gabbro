@@ -345,7 +345,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.HammerReachAussage, 8102323660073555505),
   (`Gabbro.Core.Katalog.Rows.RowsSeparatedAussage, 824415944629355870),
   (`Gabbro.Core.Katalog.Rows.GuardRowsBetweenAussage, 3957575223615858452),
-  (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 5521555312361055092)
-]
+  (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 5521555312361055092),
+  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 8313484645253455920),
+  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 12008548830112196255)]
 
 end Gabbro.Core.Waechter

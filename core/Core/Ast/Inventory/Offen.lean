@@ -19,8 +19,13 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
+<<<<<<< HEAD
   Counts over the 591 inventory entries: 94 covered, 205 productions, 292 open
   (115 sofort, 9 substrat, 1 pegel, 167 entwurf). The three L4 forms marked
+=======
+  Counts over the 591 inventory entries: 95 covered, 205 productions, 291 open
+  (116 sofort, 9 substrat, 1 pegel, 165 entwurf). The three L4 forms marked
+>>>>>>> 999b303c90e0a217176e0637ad4ec55f7c776902
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -180,7 +185,7 @@ def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 167 entries. -/
+/-- 165 entries. -/
 def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
@@ -340,8 +345,6 @@ def offenEntwurf : List OffeneForm :=
     ⟨"further.crypto.key", "Key", "WrittenType", .entwurf, "Key type with a purpose that never mixes"⟩,
     ⟨"further.crypto.nonce", "Nonce", "WrittenType", .entwurf, "Linear nonce used at most once per key"⟩,
     ⟨"further.crypto.wrap", "Wrap", "Expr", .entwurf, "The only release of a key: wrapping under another key"⟩,
-    ⟨"further.attest.measure", "Measure", "Stmt", .entwurf, "Record the image hash in the attestation row during boot"⟩,
-    ⟨"further.attest.quote", "Quote", "Expr", .entwurf, "Obtain an attestation quote with an else channel"⟩,
     ⟨"further.persistence.migrate", "Migrate", "Decl", .entwurf, "Crash-atomic migration of a persistent table version"⟩,
     ⟨"further.privacy.budget", "Budget", "Decl", .entwurf, "Declare the privacy budget of a data source"⟩,
     ⟨"further.privacy.release", "Release", "Expr", .entwurf, "Release from high data with noise within the budget"⟩,
