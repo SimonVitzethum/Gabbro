@@ -23,6 +23,8 @@ inductive ExecForm where
   | suspendSystem
   | suspendCore
   | resumeArrival
+  | measure
+  | attest
   deriving DecidableEq
 
 /-- Low-level execution leaves of the reference AST. Code items, states,
@@ -56,6 +58,12 @@ inductive ExecTree : ExecForm → Type where
   | suspendCore (resume : Identifier) : ExecTree .suspendCore
   /-- Inventory `low.L4.11`: the firmware-provided resume arrival state. Rejected until enabled. -/
   | resumeArrival (state : Identifier) : ExecTree .resumeArrival
+  /-- `measure region into reg;`: extend the measurement log with the digest that the selected
+      row reports for `region`, recorded at measurement register `reg`. -/
+  | measure (region reg : Identifier) : ExecTree .measure
+  /-- `attest nonce into dest else failed;`: quote the measured values under the row's hardware
+      key, or take the `failed` handler when the selected row is not admitted. -/
+  | attest (nonce dest failure : Identifier) : ExecTree .attest
 
 def privilegeKeyword : ExecPrivilege → Token
   | .machine => keyword "machine"
@@ -144,6 +152,11 @@ def ExecTree.printPieces : ExecTree form → List PrintedToken
         printSemicolon]
   | .resumeArrival state =>
       [lowWord 'r' "esume", lowWord 'a' "rrival", state.print, printSemicolon]
+  | .measure region reg =>
+      [lowWord 'm' "easure", region.print, lowWord 'i' "nto", reg.print, printSemicolon]
+  | .attest nonce dest failure =>
+      [lowWord 'a' "ttest", nonce.print, lowWord 'i' "nto", dest.print,
+        lowWord 'e' "lse", failure.print, printSemicolon]
 
 def guardsTokens (guards : List ExecGuard) : List Token :=
   (guards.map guardKeyword).intersperse comma
@@ -202,6 +215,11 @@ def ExecTree.production : ExecTree form → List Token → Prop
   | .suspendSystem _ _ _ => fun _ => False
   | .suspendCore _ => fun _ => False
   | .resumeArrival _ => fun _ => False
+  | .measure region reg => fun tokens =>
+      tokens = [keyword "measure", .word region.val, keyword "into", .word reg.val, semicolon]
+  | .attest nonce dest failure => fun tokens =>
+      tokens = [keyword "attest", .word nonce.val, keyword "into", .word dest.val,
+        keyword "else", .word failure.val, semicolon]
 
 def ExecParse (text : RawText) (tree : ExecTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : ExecTree form) => tree.production tokens)) text tree
