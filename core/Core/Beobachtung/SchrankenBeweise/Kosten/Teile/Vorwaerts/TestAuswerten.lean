@@ -27,5 +27,6 @@ theorem testVariante (source : Nat) (name : List Char) (labels : List Identifier
       cases g : branches[(variantCase cases value).1]? with
       | none => simp only [Befehl.auswerten, h, g]
       | some pair => simp only [Befehl.auswerten, h, g]
+  all_goals rfl
 
 end Gabbro.Core.Beobachtung
