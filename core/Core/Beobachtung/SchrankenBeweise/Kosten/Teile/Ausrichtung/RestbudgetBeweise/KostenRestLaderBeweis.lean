@@ -101,9 +101,13 @@ theorem unitRestProfil_ersterSlot {u : Ast.Unit} {depth : Nat}
     | none => simp only [hleft, Option.bind_eq_bind, Option.bind_none] at hdeclProfile; cases hdeclProfile
     | some left =>
       cases left with
-      | nil => exact (hnonempty rfl).elim
+      | nil =>
+        obtain ⟨place, hslot, _⟩ := declRestProfil_ersterSlot inner 0 cont first
+          ([] : List (Option KostenRestOrt)) hleft
+        simp only [List.getElem?_nil] at hslot
+        cases hslot
       | cons firstRow leftRest =>
-        obtain ⟨place, hslot, hname⟩ := declRestProfil_ersterSlot inner 0 cont first hleft
+        obtain ⟨place, hslot, hname⟩ := declRestProfil_ersterSlot inner 0 cont first (firstRow :: leftRest) hleft
         have hrightProfile : (unitBodyRestProfil inner (0 + left.length) (1 + main + 1) rest).bind
             (fun right => some (left ++ right)) = some declRows := by
           simpa only [hleft, Option.bind_eq_bind, Option.bind_some] using hdeclProfile
