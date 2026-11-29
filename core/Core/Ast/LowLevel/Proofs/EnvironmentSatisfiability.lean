@@ -12,12 +12,13 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Gabbro.Core.Text Annahme Katalog Maschine
 
-/-- Frame-only code satisfies locality independently of its clauses and guards. -/
-theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
+/-- Frame-only code with a local flow proof satisfies locality independently of its clauses and guards. -/
+theorem Fragment.lokal_rahmen_aus_fluss (p : Fragment) (platform : Plattform)
     (rein : ∀ b ∈ p.code, b.Privat)
-    (offen : p.hatGeheimeLokale = false := by rfl) : Lokal (p.einheit platform) := by
+    (fluss : Beobachtung.FlussLokal (p.einheit platform))
+    (namen : p.funktionsnamen.Nodup) : Lokal (p.einheit platform) := by
   refine ⟨platform.katalog_wohlgeformt, fun b => Befehl.regelLokal p platform b, ⟨Aussen.zulassung_m2 _, ?_⟩,
-    Beobachtung.fragment_fluss_lokal p platform rein offen, ?_, ?_, ?_⟩
+    fluss, ?_, ?_, ?_, namen⟩
   · apply aussen_gueltig_aus_kontext
     intro run t s c w spur next step
     cases step with
@@ -42,6 +43,14 @@ theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
     obtain ⟨rfl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := i.vollzug_genau_privat (rein i memb) (w := w) himpl haus
     exact spurRespektiert_leer _ _ _
 
+/-- The frame-only rule with public locals obtains its flow proof by equality. -/
+theorem Fragment.lokal_rahmen (p : Fragment) (platform : Plattform)
+    (rein : ∀ b ∈ p.code, b.Privat)
+    (offen : p.hatGeheimeLokale = false := by rfl)
+    (namen : p.funktionsnamen.Nodup := by first | exact List.nodup_nil | exact List.nodup_singleton _) :
+    Lokal (p.einheit platform) :=
+  p.lokal_rahmen_aus_fluss platform rein (Beobachtung.fragment_fluss_lokal p platform rein offen) namen
+
 theorem Fragment.waechter_ohne_bedarf (p : Fragment) (platform : Plattform)
     (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none) :
     WaechterHalten (p.einheit platform) := by
@@ -60,9 +69,11 @@ theorem Fragment.waechter_ohne_bedarf (p : Fragment) (platform : Plattform)
 theorem Fragment.akzeptiert_ohne_bedarf (p : Fragment) (platform : Plattform)
     (clauses : p.klauseln = .leer) (rein : ∀ b ∈ p.code, b.Privat)
     (guard : ∀ b ∈ p.code, ∀ frame, b.guard frame = none)
-    (offen : p.hatGeheimeLokale = false := by rfl) : Akzeptiert (p.einheit platform) := by
+    (offen : p.hatGeheimeLokale = false := by rfl)
+    (namen : p.funktionsnamen.Nodup := by first | exact List.nodup_nil | exact List.nodup_singleton _) :
+    Akzeptiert (p.einheit platform) := by
   let E := p.einheit platform
-  refine ⟨p.lokal_rahmen platform rein offen, ?_, ?_⟩
+  refine ⟨p.lokal_rahmen platform rein offen namen, ?_, ?_⟩
   · intro run conforms
     change (∀ pred ∈ p.klauseln.voraus, _) ∧
       (∀ _ : I.Schnitt E run, ∀ pred ∈ p.klauseln.invariant, _) ∧
@@ -79,7 +90,7 @@ theorem environmentUnit_erfuellbar : EnvironmentUnitErfuellbarAussage := by
     decide)
   let entry : Decl [] [] := .function mainName mainName_direct [] none
     (fun _ h => (List.not_mem_nil h).elim) none (.braces .done) .nil (fun h => nomatch h) none
-  let args : EnvironmentArgs := ⟨name, .biosInterrupt, .biosServices, [], .step entry .done⟩
+  let args : EnvironmentArgs := ⟨name, .biosInterrupt, .biosServices, [], .step entry .done, true⟩
   let E := environmentUnitForm.einheit .x86_64 args
   have image : E.bild.gueltig E.katalog.plattform.ziel := by
     refine ⟨List.Mem.head _, ?_, ?_⟩
