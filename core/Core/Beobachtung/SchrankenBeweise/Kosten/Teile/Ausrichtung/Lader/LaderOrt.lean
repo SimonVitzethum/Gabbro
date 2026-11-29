@@ -59,17 +59,18 @@ private theorem laderSpans_clean (tree : UnitBody before after) (off : Nat)
       rcases spMem with rfl | rfl
       · have pcEq : pc = off := by omega
         subst pc
+        have lookup' := lookup
+        rw [← hlen] at lookup'
         have tailLookup : tail[0]? = some b := by
-          rw [← hlen]
-          simpa only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self] using lookup
+          simpa only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self] using lookup'
         exact tailClean 0 b d tailLookup edge
       · have pcEq : pc = off + 1 := by omega
         subst pc
+        have lookup' := lookup
+        rw [← hlen] at lookup'
+        rw [List.getElem?_append_right (by omega)] at lookup'
         have tailLookup : tail[1]? = some b := by
-          rw [← hlen]
-          rw [List.getElem?_append_right] at lookup
-          · simpa only [Nat.add_sub_cancel_left] using lookup
-          · omega
+          simpa only [Nat.add_sub_cancel_left] using lookup'
         exact tailClean 1 b d tailLookup edge
   | @step before middle after first rest ih =>
       intro pc b lookup here d edge
