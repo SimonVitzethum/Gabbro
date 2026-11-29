@@ -366,6 +366,18 @@ theorem RufSupplyKosten.append {code tail : List Befehl}
     · rw [len]
       omega
 
+theorem RufSupplyKosten.weakenSuffix {code : List Befehl}
+    {places suffix suffix' : List (Option KostenRestOrt)} {oracle : Identifier → Nat → Option Nat}
+    (supply : RufSupplyKosten code places suffix oracle) :
+    RufSupplyKosten code places (suffix ++ suffix') oracle := by
+  obtain ⟨len, step⟩ := supply
+  refine ⟨len, ?_⟩
+  intro i b lookup art owner row here
+  obtain ⟨next, extra, name, cost, site, successor, shape, named, hit, sum⟩ :=
+    step i b lookup art owner row here
+  refine ⟨next, extra, name, cost, site, ?_, shape, named, hit, sum⟩
+  simpa only [List.append_assoc] using successor
+
 theorem RufSupplyKosten.of_keinRuf {code : List Befehl}
     {places suffix : List (Option KostenRestOrt)} {oracle : Identifier → Nat → Option Nat}
     (len : places.length = code.length) (clean : KeinRufbefehl code) :
