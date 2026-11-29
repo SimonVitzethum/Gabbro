@@ -60,35 +60,35 @@ theorem stimmtOderPrivat_ohne_absturz (plan : Bauplan)
   | schritt _ step =>
     cases step with
     | kontext keinAbsturz bereit regel aus =>
-      rename_i s0 s1 u pl spur c' w
+      rename_i snext u0 plan0 spur0 c0 w0
       obtain ⟨i, hi, idealStep⟩ := regel
       have hbmem : i ∈ (verknuepfteFragmente plan).code := kopf_mem hi
       have hbpriv : i.Privat := hpriv i hbmem
-      by_cases hci : c' = c
-      · subst c'
+      by_cases hci : c0 = c
+      · subst c0
         right
         refine ⟨i, hbpriv, hhead i hi, ?_⟩
-        have idealPrivat : i.ideal c (ρ.zeit.zustand j) w [pl] u := by
+        have idealPrivat : i.ideal c (ρ.zeit.zustand j) w0 [plan0] u0 := by
           simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal,
             Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep
-        obtain ⟨hpl, hu⟩ := (i.ideal_privat hbpriv c (ρ.zeit.zustand j) w [pl] u).1 idealPrivat
-        have himpl : i.impl c (ρ.zeit.zustand j) w [pl] u :=
-          (i.impl_privat hbpriv c (ρ.zeit.zustand j) w [pl] u).2 ⟨hpl, hu⟩
+        obtain ⟨hpl, hu⟩ := (i.ideal_privat hbpriv c (ρ.zeit.zustand j) w0 [plan0] u0).1 idealPrivat
+        have himpl : i.impl c (ρ.zeit.zustand j) w0 [plan0] u0 :=
+          (i.impl_privat hbpriv c (ρ.zeit.zustand j) w0 [plan0] u0).2 ⟨hpl, hu⟩
         obtain ⟨_, hlokal, hstatus, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
-          i.vollzug_genau_privat hbpriv (w := w) himpl aus
+          i.vollzug_genau_privat hbpriv (w := w0) himpl aus
         have hZU : StimmtAmKontext c (zustandImModul off c (ρ.zeit.zustand (j + 1)))
-            (zustandImModul off c u) := by
+            (zustandImModul off c u0) := by
           unfold StimmtAmKontext
           constructor
-          · change (ρ.zeit.zustand (j + 1)).status c = u.status c
+          · change (ρ.zeit.zustand (j + 1)).status c = u0.status c
             rw [hstatus]
           · rw [zustandImModul_frame, zustandImModul_frame, hlokal]
         rw [← zustandImModul_nach_privat off c i hbpriv (ρ.zeit.zustand j) hpc, ← hu]
         exact hZU
       · left
         exact StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan) plan.plattform
-          ρ.hw j c' c (ρ.zeit.zustand j) (ρ.zeit.zustand (j + 1)) w spur i hbpriv hclaeuft
-          (fun h => hci h.symm) hi u regel aus
+          ρ.hw j c0 c (ρ.zeit.zustand j) (ρ.zeit.zustand (j + 1)) w0 spur0 i hbpriv hclaeuft
+          (fun h => hci h.symm) hi u0 regel aus
     | antwort _ antwort =>
       left
       obtain ⟨_, _, _, hnext⟩ := antwort
