@@ -61,7 +61,12 @@ private theorem schaetzeAufrufebene_finite {kerne : List (Identifier × Funktion
         simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at layer
       | some b =>
         simp only [f, hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
-        exact ih memRest layer
+        cases hrest : rest.mapM f with
+        | none =>
+          simp only [f, hrest, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at layer
+        | some _ =>
+          simp only [f, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at layer
+          exact ih memRest hrest
 
 private theorem foldl_kosten_nichtkleiner (l : List (Identifier × FunktionsKern)) (start : Nat) :
     start ≤ l.foldl (fun acc (_, kern) => acc + kern.aktivierungen) start := by
