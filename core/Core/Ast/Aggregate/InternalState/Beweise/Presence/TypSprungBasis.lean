@@ -183,10 +183,12 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {j : Nat}
   rw [List.find?_append]
   cases hfind : p.quellScopes.find? pred with
   | none =>
-      simp only [hfind, Option.none_or, List.find?_cons, hpred, List.find?_nil,
-        Option.or_none, Option.map_some]
+      rw [hfind]
+      simp only [Option.none_or, List.find?_cons, hpred, List.find?_nil,
+        Option.map_none, Option.map_some]
   | some row =>
-      simp only [hfind, Option.some_or]
+      rw [hfind]
+      simp only [Option.some_or]
 
 /-- Appending preserves the scope predicate when the left part's jumps stay in it
     and the right part carries the scope at the boundary. -/
@@ -245,8 +247,9 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
       omega
     have hmemB : b.code[i']? = some cmd := by
       rw [hiEq] at hmem
+      have hge' : a.code.length ≤ a.code.length + i' := by omega
       simpa only [i', Fragment.anhaengen, Nat.add_sub_cancel_left,
-        List.getElem?_append_right hge] using hmem
+        List.getElem?_append_right hge'] using hmem
     have hback := (hbint i' cmd hmemB).2
     have hzShifted : ziel ∈ typSprungZiele cmd (a.code.length + i') := by
       simpa only [hiEq] using hz
@@ -280,13 +283,18 @@ theorem typSprungOKBei_anhaengen {a b : Fragment} {exit : Option Scope}
         have bound := (hbint i' cmd hmemB).1 ziel0 hz0
         omega
       have hbLenNone : b.quellScopeAt b.code.length = none := quellScopeAt_laenge b hbBounded
-      rw [hzEnd, hbLenNone, Option.none_or] at hzEq
+      have hbEndNone : b.quellScopeAt ziel0 = none := by
+        rw [hzEnd]
+        exact hbLenNone
+      have hexit : exit = some S := by
+        rw [hbEndNone, Option.none_or] at hzEq
+        exact hzEq
       refine ⟨?_, ?_⟩
       · left
         rw [hzielEq, hzEnd, hlen]
       · rw [hzielEq, hzEnd, hlen]
         rw [quellScopeAt_laenge (a.anhaengen b) (scopesBounded_anhaengen haBounded hbBounded)]
-        exact hzEq
+        exact hexit
 
 /-- Backward-distance and target bounds survive appending. -/
 theorem typSprungIntern_anhaengen {a b : Fragment}
@@ -306,8 +314,9 @@ theorem typSprungIntern_anhaengen {a b : Fragment}
     have hiEq : i = a.code.length + i' := by omega
     have hmemB : b.code[i']? = some cmd := by
       rw [hiEq] at hmem
+      have hge' : a.code.length ≤ a.code.length + i' := by omega
       simpa only [i', Fragment.anhaengen, Nat.add_sub_cancel_left,
-        List.getElem?_append_right hge] using hmem
+        List.getElem?_append_right hge'] using hmem
     obtain ⟨hzBound, hback⟩ := hb i' cmd hmemB
     refine ⟨?_, ?_⟩
     · intro ziel hz
@@ -380,18 +389,27 @@ theorem typSprungOKBei_mitGrenzen {p : Fragment} {before after : Scope}
 
 theorem typSprungIntern_mitScope {p : Fragment} {scope : Scope} (hp : typSprungIntern p) :
     typSprungIntern (p.mitScope scope) := by
-  simpa only [Fragment.mitScope_code] using hp
+  intro i cmd hmem
+  apply hp i cmd
+  simpa only [Fragment.mitScope_code] using hmem
 
 theorem typSprungIntern_mitGrenzen {p : Fragment} {before after : Scope}
     (hp : typSprungIntern p) : typSprungIntern (p.mitGrenzen before after) := by
-  simpa only [Fragment.mitGrenzen_code] using hp
+  intro i cmd hmem
+  apply hp i cmd
+  simpa only [Fragment.mitGrenzen_code] using hmem
 
 /-- Reassociation changes neither code nor source scopes. -/
 theorem quellScopes_anhaengen_assoc (a b c : Fragment) :
     ((a.anhaengen b).anhaengen c).quellScopes =
       (a.anhaengen (b.anhaengen c)).quellScopes := by
-  simp only [Fragment.anhaengen, List.length_append, List.append_assoc, List.map_map,
-    Function.comp_apply, Nat.add_assoc]
+  simp only [Fragment.anhaengen, List.length_append, List.append_assoc, List.map_append,
+    List.map_map, Function.comp_apply, Nat.add_assoc]
+
+theorem code_anhaengen_assoc (a b c : Fragment) :
+    ((a.anhaengen b).anhaengen c).code.length =
+      (a.anhaengen (b.anhaengen c)).code.length := by
+  simp only [Fragment.anhaengen, List.length_append, List.append_assoc]
 
 theorem quellScopeAt_anhaengen_assoc (a b c : Fragment) (j : Nat) :
     ((a.anhaengen b).anhaengen c).quellScopeAt j =
@@ -411,16 +429,25 @@ theorem typSprungOKBei_anhaengen_assoc {a b c : Fragment} {exit : Option Scope}
   · rw [quellScopeAt_anhaengen_assoc]
     exact hS
   · rcases hzScope with hzEnd | ⟨T, hT⟩
-    · left; exact hzEnd
-    · right; exact ⟨T, by rw [quellScopeAt_anhaengen_assoc]; exact hT⟩
-  · rw [quellScopeAt_anhaengen_assoc a b c i, quellScopeAt_anhaengen_assoc a b c ziel]
+    · left
+      rw [code_anhaengen_assoc]
+      exact hzEnd
+    · right
+      refine ⟨T, ?_⟩
+      rw [quellScopeAt_anhaengen_assoc]
+      exact hT
+  · rw [quellScopeAt_anhaengen_assoc a b c ziel]
     exact hzEq
 
 theorem typSprungIntern_anhaengen_assoc {a b c : Fragment}
     (h : typSprungIntern (a.anhaengen (b.anhaengen c))) :
     typSprungIntern ((a.anhaengen b).anhaengen c) := by
   intro i cmd hmem
-  apply h i cmd
-  simpa only [Fragment.anhaengen, List.append_assoc] using hmem
+  obtain ⟨hzBound, hback⟩ := h i cmd (by
+    simpa only [Fragment.anhaengen, List.append_assoc] using hmem)
+  refine ⟨?_, hback⟩
+  intro ziel hz
+  rw [code_anhaengen_assoc]
+  exact hzBound ziel hz
 
 end Gabbro.Core.Ast.InternalState
