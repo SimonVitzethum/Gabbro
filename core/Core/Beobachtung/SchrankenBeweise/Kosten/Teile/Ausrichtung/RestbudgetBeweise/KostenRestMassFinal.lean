@@ -61,7 +61,7 @@ private theorem unitRestProfil_zerlegung_null {u : Ast.Unit} {rows : List (Optio
       (fun ds => some (ds ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩])) =
     some rows at profile
   obtain ⟨declRows, hdecls, same⟩ := Option.bind_eq_some_iff.mp profile
-  exact ⟨table, main, declRows, htable, hmain, hdecls, Option.some.inj same⟩
+  exact ⟨table, main, declRows, htable, hmain, hdecls, (Option.some.inj same.symm)⟩
 
 /-- At the loader layer the first body position of a measured function is a
     locked row, so no active frame can fund the check's successor. -/
@@ -109,6 +109,7 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
       ((⟨0, []⟩ : KostenRestZeile).vor prolog).map some ++
         List.replicate ((bracedBlock kern.koerper.2.2).code.length + 1) none := by
     have prof := funProfile
+    rw [declared] at prof
     have prof2 : some (((⟨0, []⟩ : KostenRestZeile).vor prolog).map some ++
         List.replicate ((bracedBlock kern.koerper.2.2).code.length + 1) none) = some functionRows := by
       dsimp only [prolog]
@@ -116,9 +117,10 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
     exact (Option.some.inj prof2).symm
   have functionAt : functionRows[prolog]? = some none := by
     rw [functionRowsShape]
-    rw [List.getElem?_append_right (by
+    have leftLen : (((⟨0, []⟩ : KostenRestZeile).vor prolog).map some).length = prolog := by
       simp only [List.length_map, KostenRestZeile.vor_laenge]
-      exact le_rfl)]
+    rw [List.getElem?_append_right (by rw [leftLen])]
+    rw [leftLen]
     simp only [List.getElem?_replicate]
     rw [if_pos (by omega)]
   have declLen : declRows.length = (unitBody u.2).code.length :=
@@ -137,7 +139,7 @@ theorem unitRestProfil_null_nachfolger {u : Ast.Unit} {rows : List (Option Koste
       (bracedBlock kern.koerper.2.2).code.length + 1 := by
     rw [functionRowsShape]
     simp only [List.length_append, List.length_map, KostenRestZeile.vor_laenge, List.length_replicate]
-    omega
+    rw [Nat.add_assoc]
   have hidx : pc + 1 - preRows.length <
       (functionRows.map (Option.map (KostenRestOrt.mk (some name)))).length := by
     simp only [List.length_map]
