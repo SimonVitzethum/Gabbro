@@ -17,9 +17,9 @@ This file holds the standing rules and recommendations for everyone who works in
 environment. Everything else is carried by the language**: memory safety, race freedom, lock discipline, contracts
 and invariants where declared, time and memory bounds, isolation, information flow — in concurrent runs too, on
 every supported target. The direction of every change is to move work from the user onto the language model, never
-the other way. **Proofs of a program's logic are optional:** a program compiles without them, and every
-guarantee of the language holds for it; a written clause without proof is checked at run time, and its proof
-removes the check (PERFECT-MODEL §1, §3.2).
+the other way. **The checker decides everything that can be written:** every clause lies in a decidable clause
+language and is decided completely (true: accepted; false: refused with a counterexample); there are no proofs
+of clauses, no run-time checks of clauses and no user premise (PERFECT-MODEL §1, §2.1, §3.2).
 
 The end sequence is:
 
@@ -44,9 +44,9 @@ Every piece of work belongs to exactly one layer. Putting it in the wrong layer 
 | Layer | Holds | Never holds |
 |---|---|---|
 | **Lean model** (machine G, GX, `Akzeptiert`, `Spec.lean`) | the ONE definition of the language: syntax, semantics, typing and acceptance rules, the goal theorem | anything a particular program needs |
-| **Checker** | the language's rules, decided exactly: types, authority, ownership, locks, flows, bounds, levels; a written clause is executable or proved; it proves the clauses it can decide (contracts and invariants in its decidable fragment, `decreases`) and leaves the rest to run-time checks. It decides or refuses; acceptance never needs a proof of logic. | a guarantee that rests on an unproved clause; warnings in place of refusals |
+| **Checker** | the language's rules, decided exactly: types, authority, ownership, locks and wait ranks, flows, bounds, levels, and every written clause through its verification conditions in the clause language (contracts, invariants, `decreases`). It decides or refuses, with a counterexample. | anything undecided; run-time checks of clauses; warnings in place of refusals |
 | **Compiler** (Stage 0, later the Gabbro compiler) | lowering and optimisation, each proved once for every program | per-program checks, translation validation, unproved fast paths |
-| **GabbroProve** | program logic: what is specific to one program and no language rule can carry — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds outside the decidable fragment. The user MAY prove it in Lean over the generic model; without the proof the clause is checked at run time. | anything the language could carry generically; anything a guarantee of the language depends on |
+| **GabbroProve** | optional theorems about one program beyond what clauses can say — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds — proved in Lean over the generic model. Never a premise of acceptance or of a guarantee, never a clause. | anything the language could carry generically; anything a guarantee of the language depends on |
 | **Named assumptions** (the list in the `Spec.lean` header) | what nobody can prove: that hardware behaves like its model (per target-table row), environment software outside the verified image (firmware, a host OS) with a declared contract, random sources, hardness of cryptographic primitives | assumptions that hide a missing proof of the language |
 | **The user** | their own program logic (through GabbroProve) and the choice of assumptions | anything else |
 
@@ -59,11 +59,10 @@ Consequences:
 - **Guarantees come from generic theorems only.** Nothing in the compiler, checker or printers exists for
   particular programs. There are no per-program Lean files and no witnesses.
 - **A decidable declared property is a capability of the language**, not user logic; once the checker decides it,
-  no run-time check of it remains.
-- **Undecidability is proved, not assumed**: a clause kind that the checker does not
-  decide and that is left to an optional proof (GabbroProve) or a run-time check carries a Lean proof that no checker decides it
-  (`¬ ComputablePred …`, by reduction from the halting problem over the model's program encoding), at least for
-  every planned form; a decidable sub-fragment stays a checker rule. An unproved "undecidable" is a finding.
+  the user owes nothing for it.
+- **Decidability is proved, not assumed**: every clause kind of the clause language carries a Lean proof that the
+  checker's decision procedure is sound and complete for it; a property outside that language cannot be written as a
+  clause. A clause kind without that proof is not in the language.
 - **Hardware enters only as named per-row or per-envelope assumptions** (a target-table row, a speculation
   envelope, a persistence envelope); every statement above the table is hardware-independent.
 - **Software inside the verified image is user logic; software outside it is a catalogue row.** Nothing is

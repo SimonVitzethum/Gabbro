@@ -382,6 +382,21 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         have same : parameter = other := Subtype.ext parameterEq
         cases same
         rfl
+  | regionAt region address length outside =>
+      cases b with
+      | regionAt region' address' length' outside' =>
+        have h := ha.symm.trans hb
+        simp only [List.cons.injEq, Token.word.injEq] at h
+        obtain ⟨regionEq, _, _, _, addressEq, _, lengthEq, _, _, outsideEq⟩ := h
+        have sameRegion : region = region' := Subtype.ext regionEq
+        have sameAddress : address = address' := Subtype.ext addressEq
+        have sameLength : length = length' := Subtype.ext lengthEq
+        have sameOutside : outside = outside' := Subtype.ext outsideEq.1
+        subst region'
+        subst address'
+        subst length'
+        subst outside'
+        rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree
