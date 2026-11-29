@@ -23,11 +23,11 @@ def AArch64ErfuellbarAussage : Prop :=
 
 theorem aarch64_erfuellbar : AArch64ErfuellbarAussage := by
   refine ⟨SbEv, Bool, Nat, sbGraph, sbZ, ⟨wx⟩, sb_konsistent, wx, wy, ?_, ?_, ?_⟩
-  · show sbZ.gleich wx wx
+  · simp only [sbZ]
     decide
-  · show sbZ.gleich wy wy
+  · simp only [sbZ]
     decide
-  · show ¬ sbZ.gleich wx wy
+  · simp only [sbZ]
     decide
 
 end Gabbro.Core.Speicher
