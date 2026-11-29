@@ -65,13 +65,15 @@ theorem CutFragment.aussen.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value
   rcases hs with rfl
   have hi : i < (expr slot tree).code.length := (List.getElem?_eq_some_iff.mp lookup).1
   exfalso
-  exact hfrei ⟨scope, ty, tree, slot, 0, (expr slot tree).code.length⟩ (by simp) ⟨Nat.zero_le _, hi⟩
+  exact hfrei ⟨scope, ty, tree, slot, 0, (expr slot tree).code.length⟩
+    (by simp only [CutFragment.ausdruck, List.mem_singleton]) ⟨Nat.zero_le _, hi⟩
 
 theorem CutFragment.ganzInSpannen.ausdruck (slot : Nat) {scope : Scope} {ty : Ty .value}
     (tree : Expr scope ty) : (CutFragment.ausdruck slot tree).ganzInSpannen := by
   intro i cmd lookup
   have hi : i < (expr slot tree).code.length := (List.getElem?_eq_some_iff.mp lookup).1
-  exact ⟨⟨scope, ty, tree, slot, 0, (expr slot tree).code.length⟩, by simp, Nat.zero_le _, hi⟩
+  exact ⟨⟨scope, ty, tree, slot, 0, (expr slot tree).code.length⟩,
+    by simp only [CutFragment.ausdruck, List.mem_singleton], Nat.zero_le _, hi⟩
 
 /-- When the left fragment is fully covered by its spans, no jump of it can be
     emitted outside all spans, so it cannot target a span of the right part. -/
@@ -93,9 +95,9 @@ theorem CutFragment.hkR_vonKeinRueckAus {a b : CutFragment} (h : b.keinRueckAus)
       (∀ s ∈ b.spans, ¬(s.start ≤ i ∧ i < s.stop)) →
       ∀ s ∈ a.spans, t ≤ n + s.start ∨ n + s.stop ≤ t := by
   intro n i cmd t lookup ht hfrei s hs
-  have hn : n + a.code.length ≤ t := by
-    have := h n i cmd t lookup ht
-    omega
+  have ht0 : t ∈ schnittSprungZiele cmd ((n + a.code.length) + i) := by
+    simpa only [Nat.add_assoc] using ht
+  have hn : n + a.code.length ≤ t := h (n + a.code.length) i cmd t lookup ht0
   have hsStop : s.stop ≤ a.code.length := (a.innen s hs).2
   exact Or.inr (by omega)
 
@@ -113,8 +115,8 @@ theorem CutFragment.aussen.anhaengen {a b : CutFragment}
       ∀ s ∈ a.spans, t ≤ n + s.start ∨ n + s.stop ≤ t) :
     (a.anhaengen b).aussen := by
   intro n i cmd t lookup ht hfrei s hs
-  simp only [CutFragment.code_anhaengen, CutFragment.spans_anhaengen,
-    List.mem_append, List.mem_map] at hs
+  simp only [CutFragment.code_anhaengen] at lookup
+  simp only [CutFragment.spans_anhaengen, List.mem_append, List.mem_map] at hs
   by_cases hleft : i < a.code.length
   · have inA : a.code[i]? = some cmd := (List.getElem?_append_left hleft).symm.trans lookup
     have hfreiA : ∀ s ∈ a.spans, ¬(s.start ≤ i ∧ i < s.stop) := by
@@ -122,7 +124,9 @@ theorem CutFragment.aussen.anhaengen {a b : CutFragment}
       exact hfrei s (List.mem_append_left _ hsA) h
     rcases hs with hsA | ⟨s', hsB, rfl⟩
     · exact ha n i cmd t inA ht hfreiA s hsA
-    · exact hkL n i cmd t inA ht hfreiA s' hsB
+    · have hout := hkL n i cmd t inA ht hfreiA s' hsB
+      simp only [SpanEntry.verschiebe]
+      omega
   · have ile : a.code.length ≤ i := Nat.le_of_not_gt hleft
     let j := i - a.code.length
     have iEq : i = a.code.length + j := by omega
@@ -135,7 +139,7 @@ theorem CutFragment.aussen.anhaengen {a b : CutFragment}
     have hfreiB : ∀ s ∈ b.spans, ¬(s.start ≤ j ∧ j < s.stop) := by
       intro s hsB h
       have hsShift : SpanEntry.verschiebe a.code.length s ∈
-          b.spans.map (SpanEntry.verschiebe a.code.length) := List.mem_map_of_mem _ hsB
+          b.spans.map (SpanEntry.verschiebe a.code.length) := List.mem_map.mpr ⟨s, hsB, rfl⟩
       apply hfrei (SpanEntry.verschiebe a.code.length s) (List.mem_append_right _ hsShift)
       simp only [SpanEntry.verschiebe]
       omega
