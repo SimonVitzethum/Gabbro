@@ -19,8 +19,10 @@ open Semantik Maschine Katalog
 private theorem directArrayReadProof : DirectArrayReadAussage := by
   intro frame base element count values index nonnegative inBounds tempH zahlH
   have notNegative : ¬ index.zahl.wert < 0 := by omega
-  simpa only [Befehl.auswerten, lowerArrayRead, tempH, zahlH, Option.bind_some,
-    if_neg notNegative, dif_pos inBounds]
+  unfold Befehl.auswerten lowerArrayRead
+  rw [tempH, zahlH]
+  simp only [Option.bind_some, if_neg notNegative, dif_pos inBounds]
+  rfl
 
 private theorem directTextReadProof : DirectTextReadAussage := by
   intro frame base capacity text index nonnegative inBounds tempH zahlH
@@ -28,13 +30,17 @@ private theorem directTextReadProof : DirectTextReadAussage := by
   have read : text.bytes[index.zahl.wert.toNat]? =
       some (text.bytes[index.zahl.wert.toNat]'inBounds) :=
     getElem?_pos text.bytes index.zahl.wert.toNat inBounds
-  simp only [Befehl.auswerten, Id.run, lowerTextRead, tempH, zahlH, Option.bind_some,
-    Option.getD_some, if_neg notNegative, read]
+  unfold Befehl.auswerten lowerTextRead
+  rw [tempH, zahlH]
+  simp only [Id.run, Option.bind_some, Option.getD_some, if_neg notNegative, read]
+  rfl
 
 private theorem directSliceProof : DirectSliceAussage := by
   intro frame base capacity text first last valid tempH firstH lastH
-  simp only [Befehl.auswerten, Id.run, lowerSlice, tempH, firstH, lastH,
-    Option.bind_some, if_pos valid]
+  unfold Befehl.auswerten lowerSlice
+  rw [tempH, firstH, lastH]
+  simp only [Id.run, Option.bind_some, if_pos valid]
+  rfl
 
 theorem internalNumericLowering : InternalNumericLoweringAussage := by
   exact ⟨internalNumericBounds, directArrayReadProof, directTextReadProof,
