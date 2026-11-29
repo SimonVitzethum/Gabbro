@@ -1,7 +1,7 @@
 module
 
 public import Core.Annahme.Quellbindung
-public import Core.Ast.Semantik.Runtime.Faden.Async.Publication
+public import Core.Ast.Semantik.Runtime.Faden.Async.ExecutorUnit
 public import Core.Verfeinerung.Formen.Abdeckung
 
 @[expose] public section
@@ -33,22 +33,6 @@ private theorem platformPersistence (platform : Plattform) :
 theorem AsyncExecutorUnit.sourcePersistence (u : AsyncExecutorUnit capacity) :
     u.sourceMachine.katalog.enthaelt .persistence :=
   platformPersistence u.platform
-
-/-- The filtered machine cannot be the implementation bound to this source
-    fragment on any of the three standard platforms. -/
-theorem AsyncExecutorUnit.filtered_ne_sourceMachine (u : AsyncExecutorUnit capacity) :
-    u.machine ≠ u.sourceMachine := by
-  intro same
-  exact u.catalogue.2 (same.symm ▸ u.sourcePersistence)
-
-/-- Source acceptance cannot recover the missing row by choosing a different
-    fragment or standard platform. -/
-theorem AsyncExecutorUnit.filtered_not_lokal (u : AsyncExecutorUnit capacity) :
-    ¬ Annahme.Quelle.Lokal u.machine := by
-  rintro ⟨_, platform, program, _, _, binding⟩
-  change u.machine = program.einheit platform at binding
-  have persistence : (program.einheit platform).katalog.enthaelt .persistence := platformPersistence platform
-  exact u.catalogue.2 (binding.symm ▸ persistence)
 
 theorem AsyncExecutorUnit.sourceSimulation (u : AsyncExecutorUnit capacity) :
     I.SimPflichten u.sourceMachine :=
@@ -108,19 +92,27 @@ def AsyncExecutorUnit.readCommitInEpoch (u : AsyncExecutorUnit capacity)
     Option ((Nat × Nat) × AsyncExecutorOp × AsyncExecutorReply) :=
   (u.readCommit event).map fun (id, op, reply) => ((epoch, id), op, reply)
 
+theorem AsyncExecutorUnit.sourceStateMatches (u : AsyncExecutorUnit capacity)
+    {ideal : I.Lauf u.sourceMachine} {concrete : Maschine.Lauf u.sourceMachine}
+    (matched : I.Laufabgleich concrete ideal) (tick : Nat) :
+    concrete.zeit.zustand tick = some (ideal.zeit.zustand tick) := by
+  obtain ⟨before, state, agrees⟩ := matched.zustand tick
+  exact state.trans (congrArg some (agrees.gleich rfl))
+
+theorem AsyncExecutorUnit.returnEffectMatches (u : AsyncExecutorUnit capacity)
+    {ideal : I.Lauf u.sourceMachine} {concrete : Maschine.Lauf u.sourceMachine}
+    (matched : I.Laufabgleich concrete ideal) (tick : Nat) :
+    u.readCommit (concrete.zeit.spur tick) = u.readCommit (ideal.zeit.spur tick) := by
+  rw [← u.decodedPoint, ← u.decodedPoint, matched.effekte u.sight tick]
+
 theorem AsyncExecutorUnit.sourceCommitMatches (u : AsyncExecutorUnit capacity)
     {ideal : I.Lauf u.sourceMachine} {concrete : Maschine.Lauf u.sourceMachine}
     (matched : I.Laufabgleich concrete ideal) (tick : Nat) :
     (concrete.zeit.zustand tick).bind
         (fun before => u.readCommitInEpoch before.epoche (concrete.zeit.spur tick)) =
       u.readCommitInEpoch (ideal.zeit.zustand tick).epoche (ideal.zeit.spur tick) := by
-  obtain ⟨before, state, agrees, _⟩ := matched.zustand tick
-  change { before with lokal := (ideal.zeit.zustand tick).lokal } = _ at agrees
-  have epoch := congrArg (fun (s : Zustand) => s.epoche) agrees
-  change before.epoche = (ideal.zeit.zustand tick).epoche at epoch
-  have commit : u.readCommit (concrete.zeit.spur tick) = u.readCommit (ideal.zeit.spur tick) := by
-    rw [← u.decodedPoint, ← u.decodedPoint, matched.effekte u.sight tick]
-  simp only [state, Option.bind_some, readCommitInEpoch, epoch, commit]
+  simp only [u.sourceStateMatches matched tick, Option.bind_some, readCommitInEpoch,
+    u.returnEffectMatches matched tick]
 
 /-- Serial and scheduler state obligations start with an empty executor at
     load and restart. Ordinary ticks must satisfy the same object transition

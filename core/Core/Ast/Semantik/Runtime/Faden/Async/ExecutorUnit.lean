@@ -1,8 +1,8 @@
 module
 
-public import Core.Ast.Declaration.AsyncExecutorLibrary
+public import Core.Ast.Declaration.AsyncExecutorProgress
+public import Core.Verfeinerung.Abnahme.LockFree
 public import Core.Ast.Semantik.Elaborierung
-public import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 
 @[expose] public section
 
@@ -34,51 +34,6 @@ def AsyncExecutorUnit.localState (u : AsyncExecutorUnit capacity) (s : Zustand) 
     AsyncExecutorLocal capacity :=
   u.readLocal (s.lokal u.executor)
 
-/-- A volatile executor uses the approved platform rows without persistence.
-    A persistent implementation would have to retain the object and its
-    history across recovery to satisfy the same abstraction duty. -/
-def AsyncExecutorUnit.machine (u : AsyncExecutorUnit capacity) : Einheit :=
-  let E := u.program.einheit u.platform
-  { E with katalog := { E.katalog with zeilen := E.katalog.zeilen.filter (· != .persistence) } }
-
-theorem AsyncExecutorUnit.catalogue (u : AsyncExecutorUnit capacity) :
-    KatalogWohlgeformt u.machine.katalog ∧ ¬ u.machine.katalog.enthaelt .persistence := by
-  obtain ⟨unique, required, allowed, rows⟩ := u.platform.katalog_wohlgeformt
-  refine ⟨⟨List.filter_sublist.nodup unique, ?_, ?_, rows⟩, ?_⟩
-  · intro row base
-    have volatile : row ≠ .persistence := by
-      intro equal
-      subst row
-      simp only [ZielZeilen, List.mem_cons, List.not_mem_nil, reduceCtorEq, or_false] at base
-    exact List.mem_filter.mpr ⟨required base, bne_iff_ne.mpr volatile⟩
-  · intro row selected
-    exact allowed (List.mem_filter.mp selected).1
-  · intro selected
-    exact (bne_iff_ne.mp (List.mem_filter.mp selected).2) rfl
-
-theorem AsyncExecutorUnit.regelSimulation (u : AsyncExecutorUnit capacity) (b : Befehl) :
-    RegelSimulation u.machine b :=
-  ⟨RegelSimSchritt.aus_gleicher_regel rfl (fun _ _ _ _ _ same => same),
-    RegelStotterSchranke.null rfl⟩
-
-theorem AsyncExecutorUnit.simulation (u : AsyncExecutorUnit capacity) :
-    SimPflichten u.machine := by
-  refine SimBasisPflichten.mit_formen ?_ u.regelSimulation
-  apply SimBasisPflichten.aus_gleichen_regeln rfl
-  · intro h start hardware admitted
-    have image : bild.gueltig h.ziel := hardware.ziel.symm ▸ admitted.1
-    have loaded := hardware.lader bild image
-    have entry : (h.lade bild).starts 0 = some 0 := lader_start loaded 0
-    have byte : (h.lade bild).bytes 0 = some 0 := (loaded.2.1 0 0 rfl).2
-    change laden u.program.eingang u.program.eintritte u.program.speicher u.platform start
-      (h.lade bild) = _
-    rw [laden_offen, ite_eq_left ⟨entry, byte⟩]
-    rfl
-  · exact fun _ _ _ _ _ _ same => same
-  · intro b c s w p next step
-    exact (klassenSim b.klasse Befehl u.machine b
-      (b.form.mitStapelgrenze none) rfl ⟨rfl, rfl, rfl⟩ rfl rfl).2 c s next w p step
-
 def AsyncExecutorUnit.decodeEvent (u : AsyncExecutorUnit capacity) (context : Kontext)
     (event : SpeicherAkteur Zelle × Speicher.Etikett Zelle Int) :
     Option (Nat × AsyncExecutorOp × AsyncExecutorReply) :=
@@ -109,18 +64,16 @@ def AsyncExecutorUnit.sight (u : AsyncExecutorUnit capacity) :
   leer := rfl
   privat := fun _ _ => rfl
 
-def AsyncExecutorUnit.library (u : AsyncExecutorUnit capacity) :
-    LockFreeEinheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl where
-  einheit := u.machine
-  Id := Nat
-  Arg := AsyncExecutorOp
-  Ergebnis := AsyncExecutorReply
-  S := AsyncExecutorState capacity
-  mitglied b := b ∈ u.commitInstructions
-  sicht := u.sight
-  abs s := (u.localState s).scheduler
-  start := AsyncExecutorState.start capacity
-  spezifikation before op reply after := before.step op = (reply, after)
+theorem AsyncExecutorUnit.decodedPoint (u : AsyncExecutorUnit capacity) (event) :
+    ((u.sight.lesen event).bind LockFreeTakt.punkt) = u.readCommit event := by
+  cases cut : u.readCommit event with
+  | none => simp only [sight, cut, Option.map_none, Option.bind_none]
+  | some commit =>
+    obtain ⟨id, op, reply⟩ := commit
+    simp only [sight, cut, Option.map_some, Option.bind_some]
+
+theorem AsyncExecutorUnit.crash_not_commit (u : AsyncExecutorUnit capacity) :
+    u.readCommit (some (.absturz, absturzSpur)) = none := rfl
 
 def AsyncExecutorUnit.commits (u : AsyncExecutorUnit capacity)
     (trace : Nat → Option (SchrittWahl PUnit × SchrittSpur Zelle Int)) : AsyncExecutorTrace :=

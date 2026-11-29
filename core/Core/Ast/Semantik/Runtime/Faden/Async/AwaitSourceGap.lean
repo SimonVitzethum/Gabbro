@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.Semantik.Runtime.Faden.Async.AwaitSource
+import Core.Ast.Semantik.Runtime.Atom.Klassenrein
 
 public section
 
@@ -116,25 +117,26 @@ theorem asyncAwaitSourceErfuellbar_refuted : ¬ AsyncAwaitSourceErfuellbarAussag
   rw [AsyncAwaitProgram.layout_sites_nil layout] at member
   exact List.not_mem_nil member
 
-/-- The site checks do not constrain the payload projection. Once an
-    admissible binding executes a successful return, replacing just its
-    payload projection with an empty one gives a counterexample. -/
-theorem asyncPollPublication_missing_payload_refutes
-    {u : AsyncExecutorUnit capacity} {binding : AsyncPollPublicationBinding u}
-    (actual : AsyncExecutorPollPublicationErfuellbarAussage u binding) :
-    ¬ AsyncExecutorPollPublicationAussage u { binding with published := fun _ _ => none } := by
-  intro publication
-  obtain ⟨rules, steps, sites, ideal, concrete, pending, _, park, _,
-    idealValid, concreteValid, matched, _, _, _, _, returns⟩ := actual
-  obtain ⟨_, _, ⟨id, seen, _⟩, _⟩ := returns pending park (Or.inl ⟨rfl, rfl⟩)
-  have checked : AsyncPollPublicationSitesAussage u { binding with published := fun _ _ => none } :=
-    sites
-  obtain ⟨site, take, join, _, _, _, _, point⟩ :=
-    publication rules steps checked ideal concrete idealValid concreteValid matched pending id
-      park.worker park.output.result park.task seen
-  obtain ⟨_, _, _, _, _, _, _, missing⟩ := point.2.2.2.2
-  change none = some (site.publication (ideal.zeit.zustand join)) at missing
-  cases missing
+/-- The source elaborator emits local operations, calls and accesses. A
+    canonical poll publication additionally needs a lifecycle join. -/
+theorem AsyncPollPublicationBinding.no_source_join {u : AsyncExecutorUnit capacity}
+    (binding : AsyncPollPublicationBinding u) (site : AsyncPollReturnSite) (state : Zustand) :
+    ¬ binding.atJoin site state := by
+  intro found
+  have member := List.mem_of_getElem? found.1
+  rcases fragment_klassenrein .unit binding.source site.instruction member with
+    privateOp | ⟨access, operation⟩
+  · exact (site.instruction.privat_ne_faden_klasse privateOp _) rfl
+  · change Befehl.faden _ = .zugriff access at operation
+    cases operation
+
+theorem asyncExecutorPollPublicationErfuellbar_refuted
+    {u : AsyncExecutorUnit capacity} (binding : AsyncPollPublicationBinding u) :
+    ¬ AsyncExecutorPollPublicationErfuellbarAussage u binding := by
+  rintro ⟨_, _, _, ideal, _, pending, _, park, _, _, _, _, _, _, _, _, _, publications⟩
+  obtain ⟨_, join, _, publication, _⟩ := publications pending park (Or.inl ⟨rfl, rfl⟩)
+  obtain ⟨_, _, _, _, found, _⟩ := publication
+  exact binding.no_source_join park (ideal.zeit.zustand join) found
 
 end Semantik
 end Gabbro.Core.Ast
