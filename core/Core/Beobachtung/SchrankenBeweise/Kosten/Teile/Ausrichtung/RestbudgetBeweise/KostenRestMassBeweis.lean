@@ -437,7 +437,6 @@ theorem kostenRestAmOrt_massAbfall {u : Ast.Unit} {depth pc slot : Nat}
       dsimp only [prolog]
       simp only [measurePrologue, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_singleton]
-      omega
     have pcNextInDecl : pc + 1 < declRows.length := by omega
     rw [rowsEq, List.getElem?_append_left pcNextInDecl]
     rw [rowsEqDecl, List.append_assoc]
