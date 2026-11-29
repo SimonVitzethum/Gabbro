@@ -28,19 +28,6 @@ theorem stimmtAmKontext_nach_antwort (c : Kontext) (s : Zustand) (a : AntwortEre
   refine ⟨rfl, ?_⟩
   rfl
 
-/-- Agreement at the acting context survives an interrupt delivery whose handler context is a
-    different one: delivery changes only the handler's status and never a frame. -/
-theorem stimmtAmKontext_nach_interrupt_anderer
-    {e : Einrichtung Nat Zelle Int Nat Rahmen PUnit PUnit}
-    {hw : HwLauf} {t : Nat} {id : Nat × Nat}
-    {s : Zustand} {spur : SchrittSpur Zelle Int} {s' : Zustand}
-    (c c' : Kontext) (hne : c' ≠ c)
-    (step : UnterbrechungsSchritt (e := e) hw t id s spur s') :
-    StimmtAmKontext c s' s := by
-  obtain ⟨k, handler, hdel, hstatus, hlok⟩ := UnterbrechungsSchritt.rahmen step
-  refine ⟨hstatus c hne, ?_⟩
-  rw [hlok]
-
 /-- A guard use of a linked whole at a fixed context belongs to some module at the state relocated
     by that module's cumulative concatenation offset. This is the selection half of the segment
     data: it fixes the acting module, its offset and the acting context at the guard cut. -/
