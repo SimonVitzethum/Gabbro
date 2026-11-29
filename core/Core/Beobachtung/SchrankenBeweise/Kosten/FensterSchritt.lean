@@ -403,7 +403,7 @@ theorem FensterOhneAbsturzAussage.rahmenLauf {P : Plattform} {u : UnitMitSchrank
     Rahmen.Lauf prefixCode (start.lokal c) (out.lokal c) :=
   window.rahmenLauf_induktion loaded code localStep
     (Evidence := Rahmen.Lauf prefixCode (start.lokal c)) .start
-    (fun _ _ _ step walk => walk.schritt step) upper last active
+    (fun _ {_ _ _} _ _ step walk => walk.schritt step) upper last active
 
 /-- A frame budget needs a decrease proof only for the observed context's
     own steps. The rest of the run preserves its budget automatically. -/
