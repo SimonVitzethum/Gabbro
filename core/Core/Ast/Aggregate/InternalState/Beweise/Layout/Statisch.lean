@@ -230,7 +230,8 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
           rw [this]
           simpa only [Nat.add_sub_cancel_left] using
             (quellScopeAt_anhaengen_rechts (a := a) (b := b) (i := j') haBounded (by omega))
-        exact cont.1 S (by rw [eqs] at found; exact found)
+        have hj'lt : j' < b.code.length := by rw [hlen] at hjlt; omega
+        exact cont.1 hj'lt S (by rw [eqs] at found; exact found)
       · intro jeq
         have exitEq := cont.2 (by omega)
         rw [hlen] at jeq
@@ -241,7 +242,8 @@ theorem alignedSchritt_anhaengen {a b : Fragment} {pc0 entry mid exit : Nat}
       have hbRel : k.pc = (pc0 + a.code.length) + j' := by omega
       have hj'ge : b.code.length ≤ j' := by rw [hlen] at hjge; omega
       have hj'eq : j' = b.code.length := step.2.2 k hk j' hbRel hj'ge
-      rw [hlen] at hjge
-      omega
+      have hjSum : j = a.code.length + j' := by omega
+      rw [hjSum, hj'eq, ← hlen]
+      exact hjge
 
 end Gabbro.Core.Ast.InternalState
