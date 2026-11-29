@@ -15,7 +15,8 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
     as a hypothesis here so the declaration and unit lifts stay independent of
     that proof. -/
 def SeqBracedHebung : Prop :=
-  ∀ (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
+  ∀ {result : Option (Ty .value)} {before : Scope}
+    (oracle : Identifier → Nat → Option Nat) (pc : Nat) (tail : KostenRestZeile)
     (owner : Option Identifier) (tree : BracedBlock result before) {rows : KostenRestProfil},
     bracedRestProfil oracle pc tail tree = some rows →
       SeqBandNamed (bracedBlock tree).code (rows.map (fun row => some ⟨owner, row⟩))
