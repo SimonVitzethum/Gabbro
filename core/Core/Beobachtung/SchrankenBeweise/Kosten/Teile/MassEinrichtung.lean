@@ -37,12 +37,10 @@ theorem kostenMass_statisch {P : Plattform} {u : UnitMitSchranken} {t : Nat}
     programm_pruefeMass_herkunft (u := u.baum) head
   exact ⟨name, kern, m, pre, post, mem, found, declared, code, position, zero⟩
 
-/-- The static part of the measure-installation obligation. Two pieces remain
-    dynamic: uniqueness of the declaration names, so the conditional table
-    lookup becomes a lookup, and the typed source prefix of the reached check
-    in the same crash-free window. -/
+/-- The remaining measure-installation obligation is the typed source prefix
+    of the reached check in the same crash-free window. Local acceptance makes
+    the source declaration lookup unambiguous. -/
 theorem kostenMassEinrichtung_ausTeilen
-    (names : ∀ u : UnitMitSchranken, ((alleFunktionen u.baum.2).map Subtype.val).Nodup)
     (origin : ∀ (P : Plattform) (u : UnitMitSchranken), Akzeptiert (einheitMitSchranken P u) →
       ∀ {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)},
       Laeufe (einheitMitSchranken P u) h ρ →
@@ -60,7 +58,8 @@ theorem kostenMassEinrichtung_ausTeilen
   obtain ⟨name, kern, m, pre, post, mem, found, declared, code, position, zero⟩ :=
     kostenMass_statisch (P := P) (u := u) (t := t) (c := c) (s := s) head
   subst slot
-  exact .mass name kern m (found (names u)) declared pre post code
-    (origin P u accepted run t s c first (found (names u)) declared code position)
+  have lookup := found (akzeptiert_alleFunktionen_nodup P u accepted)
+  exact .mass name kern m lookup declared pre post code
+    (origin P u accepted run t s c first lookup declared code position)
 
 end Gabbro.Core.Beobachtung

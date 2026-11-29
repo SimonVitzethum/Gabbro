@@ -85,7 +85,7 @@ theorem linker_akzeptiert_framefrei_ohne_guard (plan : Bauplan) (frag : Fragment
   have hklauseln : (verknuepfteFragmente plan).klauseln = .leer :=
     verknuepfte_klauseln_leer hcompat
   exact Fragment.akzeptiert_ohne_bedarf (verknuepfteFragmente plan) plan.plattform
-    hklauseln hpriv hguard offen
+    hklauseln hpriv hguard offen (verknuepfte_funktionsnamen_nodup plan hok)
 
 /-- The guard uses of a sealed linked whole are attributed to a module at the level of states.
     This is proved from the seal-free concatenation alone; no property of the parts is used. -/
