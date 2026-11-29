@@ -76,11 +76,13 @@ theorem quellScopeAt_anhaengen_rechts {a b : Fragment} (ha : ScopesBounded a)
     · have shiftedOpens : a.code.length + row.1 ≤ a.code.length + i := by omega
       by_cases closes : i < row.2.1
       · have shiftedCloses : a.code.length + i < a.code.length + row.2.1 := by omega
-        simp [opens, closes, shiftedOpens, shiftedCloses]
+        simp only [opens, closes, shiftedOpens, shiftedCloses, decide_true,
+          Bool.and_true]
       · have shiftedCloses : ¬ a.code.length + i < a.code.length + row.2.1 := by omega
-        simp [opens, closes, shiftedOpens, shiftedCloses]
+        simp only [opens, closes, shiftedOpens, shiftedCloses, decide_true,
+          decide_false, Bool.and_false]
     · have shiftedOpens : ¬ a.code.length + row.1 ≤ a.code.length + i := by omega
-      simp [opens, shiftedOpens]
+      simp only [opens, shiftedOpens, decide_true, decide_false, Bool.false_and]
   unfold Fragment.quellScopeAt
   simp only [Fragment.anhaengen, List.length_append, List.find?_append]
   change ((a.quellScopes.find? atRight).or
@@ -124,10 +126,12 @@ theorem quellScopeAt_mitScope {p : Fragment} {scope : Scope} {i : Nat}
   simp only [List.find?_append]
   cases found : p.quellScopes.find?
       (fun row : Nat × Nat × Scope => row.1 ≤ i && i < row.2.1) with
-  | some row => simp [found]
+  | some row =>
+      rw [found]
+      rfl
   | none =>
       simp only [found, Option.none_or]
-      simp [hi]
+      simp only [Nat.zero_le, true_and, decide_eq_true_eq, hi]
 
 /-- A position of a fragment with no inner scope takes the enclosing scope. -/
 theorem quellScopeAt_mitScope_of_none {p : Fragment} {scope : Scope} {i : Nat}
