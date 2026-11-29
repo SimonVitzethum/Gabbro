@@ -230,7 +230,7 @@ theorem konsistentVonRang (G : Graph E Ort Wert) (W : Welt E) (r : E → Nat) (w
     LR/SC pairing, preserved program order is only program order at one location. This is the
     shape of the RVWMO fragment in which store buffering, load buffering, IRIW and relaxed
     forwarding are allowed. -/
-theorem ppoNurPoLoc (hm : ∀ e, G.modus e = .rlx) (hf : ∀ e, W.fence e = .kein)
+theorem ppoNurPoLoc (G : Graph E Ort Wert) (W : Welt E) (hm : ∀ e, G.modus e = .rlx) (hf : ∀ e, W.fence e = .kein)
     (ha : ∀ e f, ¬ W.addrDep e f) (hd : ∀ e f, ¬ W.dataDep e f)
     (hc : ∀ e f, ¬ W.ctrlDep e f) (hp : ∀ e f, ¬ W.paar e f)
     (hr : ∀ e, ¬ G.istRmw e) {a b : E} (h : ppo G W a b) : poLoc G W a b := by
