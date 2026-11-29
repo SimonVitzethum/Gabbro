@@ -145,4 +145,56 @@ theorem frameTargetsAreEntries_nach_absturz (plan : Bauplan) (frag : Fragment)
     Rahmen.start, frameTargetsAreEntries, List.not_mem_nil]
   constructor <;> intro x hx <;> cases hx
 
+/-- The frame-target invariant holds at every cut of a private linked run: evaluation of the
+    executed instruction preserves the targets, every other step leaves the frames alone, and a
+    restart rebuilds them empty. -/
+theorem frameTargetsAreEntries_lauf (plan : Bauplan) (frag : Fragment)
+    (hlink : linke plan = some frag)
+    (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (ρ : I.Lauf (frag.einheit plan.plattform)) (hρ : I.Laeufe _ ρ) :
+    ∀ j c, frameTargetsAreEntries frag.code ((ρ.zeit.zustand j).lokal c) := by
+  obtain ⟨_, hfrag⟩ := linke_eq_some hlink
+  subst hfrag
+  intro j
+  induction j with
+  | zero => exact frameTargetsAreEntries_start plan (verknuepfteFragmente plan) ρ hρ
+  | succ j ih =>
+    intro c
+    cases ρ.zeit.takt j with
+    | wartet _ eq _ => rw [eq]; exact ih c
+    | schritt _ step =>
+      cases step with
+      | kontext _ _ regel aus =>
+        rename_i u0 plan0 spur0 c0 w0 snext
+        obtain ⟨b, hi, idealStep⟩ := regel
+        have hbpriv : b.Privat := hpriv b (kopf_mem hi)
+        have idealPrivat : b.ideal c0 (ρ.zeit.zustand j) w0 [plan0] u0 := by
+          simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze, Befehl.ideal,
+            Fragment.einheit, Beobachtung.Schrankendaten.leer] using idealStep
+        obtain ⟨hpl, hu⟩ := (b.ideal_privat hbpriv c0 (ρ.zeit.zustand j) w0 [plan0] u0).1 idealPrivat
+        have himpl : b.impl c0 (ρ.zeit.zustand j) w0 [plan0] u0 :=
+          (b.impl_privat hbpriv c0 (ρ.zeit.zustand j) w0 [plan0] u0).2 ⟨hpl, hu⟩
+        obtain ⟨_, hlokal, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
+          b.vollzug_genau_privat hbpriv (w := w0) himpl aus
+        rw [hlokal, hu]
+        by_cases hcc : c = c0
+        · subst c
+          simpa only [Befehl.nach, Function.update_self] using
+            frameTargetsAreEntries_nach_auswerten (verknuepfteFragmente plan).code
+              (ρ.zeit.zustand j) c0 b hi (ih c0)
+        · simpa only [Befehl.nach, Function.update_of_ne (fun h => hcc h.symm)] using ih c
+      | antwort _ astep =>
+        obtain ⟨_, _, _, hnext⟩ := astep
+        rw [hnext]
+        simpa only [antwort] using ih c
+      | interrupt _ istep =>
+        obtain ⟨_, _, _, _, _, _, _, _, _, _, hnext⟩ := istep
+        rw [hnext]
+        simpa only [Zustellzustand, Zustandseintritt] using ih c
+      | iommu _ istep =>
+        rw [IommuSchritt.frame istep]
+        exact ih c
+      | absturz crash =>
+        exact frameTargetsAreEntries_nach_absturz plan (verknuepfteFragmente plan) ρ j crash
+
 end Gabbro.Core.Linken
