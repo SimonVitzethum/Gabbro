@@ -170,7 +170,7 @@ theorem loopTestSupplyOrtKopf
     {bodyRows : KostenRestProfil} {suffix : List (Option KostenRestOrt)}
     (initPos : 0 < init)
     (prefixLen : vorCode.length = init + cond)
-    (cleanPrefix : KeinLoopbefehl vorCode)
+    (cleanPrefix : ∀ i b, vorCode[i]? = some b → kostenTaktart b ≠ .schleifenTest)
     (testArt : kostenTaktart testInst = .schleifenTest)
     (weite : kostenTestWeite testInst = bodyLength + 2)
     (bodyFirst : bodyRows[0]? = some
@@ -202,7 +202,7 @@ theorem loopTestSupplyOrtKopf
   have iEq : i = init + cond := by
     by_cases inside : i < vorCode.length
     · have lookup' : vorCode[i]? = some b := (List.getElem?_append_left inside).symm.trans lookup
-      exact False.elim ((cleanPrefix i b lookup').2 art)
+      exact False.elim (cleanPrefix i b lookup' art)
     · have lower := Nat.le_of_not_gt inside
       have within := (List.getElem?_eq_some_iff.mp lookup).1
       have plen : (vorCode ++ [testInst]).length = init + cond + 1 := by
@@ -250,5 +250,41 @@ theorem loopTestSupplyOrtKopf
     rw [List.length_map, headLen]
     rw [show init + cond + (bodyLength + 2) - (init + cond + 1) = bodyLength + 1 by omega]
     exact exitPlace
+
+
+/-- The first row of a measured block profile, including its continuation. -/
+theorem blockFirstF {oracle : Identifier → Nat → Option Nat}
+    (oracleBound : oracleGut oracle) (pc : Nat) (tail : KostenRestZeile)
+    (tree : Block result before after) {rows : KostenRestProfil} {cost : Nat}
+    (profile : blockRestProfil oracle pc tail tree = some rows)
+    (estimate : schaetzeBlock oracle tree = some cost) :
+    (rows ++ [tail])[0]? = some (tail.zahle cost) := by
+  cases tree with
+  | done =>
+      cases profile
+      cases estimate
+      simp only [List.nil_append, List.getElem?_cons_zero, KostenRestZeile.zahle, Nat.zero_add]
+  | step first rest =>
+      simp only [blockRestProfil] at profile
+      obtain ⟨restCost, restEstimate, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
+      obtain ⟨_, _, same⟩ := Option.bind_eq_some_iff.mp profile
+      cases same
+      simp only [schaetzeBlock] at estimate
+      obtain ⟨firstCost, firstEstimate, estimate⟩ := Option.bind_eq_some_iff.mp estimate
+      obtain ⟨blockCost, blockEstimate, costEq⟩ := Option.bind_eq_some_iff.mp estimate
+      have costEq0 : firstCost + blockCost = cost := Option.some.inj costEq
+      have restEq : restCost = blockCost := Option.some.inj (restEstimate.symm.trans blockEstimate)
+      have costEq' : cost = firstCost + restCost := by rw [restEq]; exact costEq0.symm
+      have hleft : left[0]? = some (tail.zahle (firstCost + restCost)) := by
+        rw [stmtRestProfil_ersteZeile oracle oracleBound pc (tail.zahle restCost) first
+          leftProfile firstEstimate]
+        simp only [KostenRestZeile.zahle, Nat.add_assoc]
+      simp only [List.append_assoc]
+      rw [List.getElem?_append_left (by
+        have bound := (List.getElem?_eq_some_iff.mp hleft).1
+        omega)]
+      rw [hleft]
+      rw [costEq']
 
 end Gabbro.Core.Beobachtung
