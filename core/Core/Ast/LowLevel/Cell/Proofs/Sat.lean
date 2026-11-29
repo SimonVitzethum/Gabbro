@@ -165,7 +165,7 @@ theorem reorder_satisfiable : ∃ tree : CellTree .reorder, ∃ s : CellState,
   let s : CellState := { cellWitnessState with
     values := (idA, .vec [1]) :: (idB, .hitList [.hit 0 7]) :: [] }
   refine ⟨.reorder idA idB idC idE, s, ?_⟩
-  simp only [s, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
+  simp only [s, List.length_cons, List.length_nil, Nat.reduceEqDiff, cellEvaluate, cellValue, cellBytes, cellHandleValid, cellWitnessState,
     List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
     if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
     Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
