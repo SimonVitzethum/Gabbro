@@ -37,6 +37,12 @@ public import Core.Katalog.Rows.EccMemory
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
+public import Core.Ast.Aggregate.Protocol.Syntax
+public import Core.Ast.Aggregate.Protocol.WellFormed
+public import Core.Ast.Aggregate.Protocol.Step
+public import Core.Ast.Aggregate.Protocol.Duality
+public import Core.Ast.Aggregate.Protocol.Progress
+public import Core.Ast.Aggregate.Protocol.Satisfiable
 meta import Core.Waechter.CheckConfig
 public import Core.Ast.LowLevel.DeviceAt.DeviceSpace
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
