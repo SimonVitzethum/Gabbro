@@ -55,7 +55,8 @@ theorem schleifenStartZeilenPflicht_widerlegt : ¬ schleifenStartZeilenPflicht :
     simp only [u, loop, expr, programm, unitBody, decl, functionCode, measurePrologue, stmt,
       Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       bracedBlock, block, List.append_assoc, List.singleton_append, List.cons_append,
-      List.nil_append, List.getElem?_cons_zero]
+      List.nil_append, List.length_singleton, List.length_cons, List.length_nil,
+      List.getElem?_cons_zero]
   have first := step before rfl ⟨0, rfl, dispatch, rfl⟩ beforeHead (Or.inl rfl)
   obtain ⟨zeit, atZero, spurZero, atOne⟩ := Sicherheit.schritt_erfuellbar first
   let ρ : Lauf E := ⟨s, hw, zeit⟩
