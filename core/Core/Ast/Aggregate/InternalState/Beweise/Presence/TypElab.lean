@@ -10,6 +10,7 @@ module
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.GlobaleLage
 public import Core.Ast.Aggregate.InternalState.Beweise.Presence.TypRuf
 public import Core.Ast.Semantik.Runtime.ValueCoercion
+public import Core.Ast.Aggregate.InternalState.SourceFacts
 import Init.Omega
 
 @[expose] public section
@@ -231,5 +232,45 @@ theorem typ_schema_globale (b : Befehl) (ty : Ty .value)
       subst ty
       exact ⟨PUnit.unit, by simp only [Befehl.auswerten, Rahmen.installSchema, List.head?_cons]⟩
   | _ => simp only [typBefehlGlobaleTyp, reduceCtorEq] at h
+
+/-- At any position of a checked fragment that requires numeric facts, the row is
+    present and all its facts pass their own numeric check. This is the code-index
+    form of `rowAtCheckedHead`, independent of a runtime head. -/
+theorem typRowAtCheckedCode {p : Fragment} {facts : Nat → Option (List NumericFact)}
+    (checked : checkNumericFragment p facts = true) {i : Nat} {b : Befehl}
+    (mem : p.code[i]? = some b) (required : requiresNumericFacts b = true) :
+    ∃ row, facts i = some row ∧ row.all NumericFact.check = true := by
+  have located : (b, i) ∈ p.code.zipIdx :=
+    List.mk_mem_zipIdx_iff_getElem?.mpr mem
+  unfold checkNumericFragment checkNumericCode at checked
+  have accepted := List.all_eq_true.mp checked (b, i) located
+  change (if requiresNumericFacts b then
+      (facts i).any (fun row => !row.isEmpty && row.all NumericFact.check)
+    else true) = true at accepted
+  simp only [required, if_true] at accepted
+  cases hfacts : facts i with
+  | none =>
+      simp only [hfacts, Option.any_none, Bool.false_eq_true] at accepted
+  | some row =>
+      rw [hfacts] at accepted
+      change (!row.isEmpty && row.all NumericFact.check) = true at accepted
+      rw [Bool.and_eq_true_eq_eq_true_and_eq_true] at accepted
+      exact ⟨row, rfl, accepted.2⟩
+
+/-- Part (3), numeric-head form: a source unit whose numeric facts check emits a
+    present, fully checked `.index`/`.span` row at every guarded instruction
+    position. By `guardedNumericFactAgreement` this row's Boolean check is exactly
+    the checker guard for the static operand intervals. -/
+def typQuellNumerikKopfAussage : Prop :=
+  ∀ (tree : Ast.Unit), checkSourceNumericFacts tree = true →
+    ∀ (i : Nat) (b : Befehl), (fragment .unit tree).code[i]? = some b →
+      requiresNumericFacts b = true →
+      ∃ row, sourceNumericFacts tree i = some row ∧ row.all NumericFact.check = true
+
+theorem typQuellNumerikKopf : typQuellNumerikKopfAussage := by
+  intro tree checked i b mem required
+  have rows : checkNumericFragment (fragment .unit tree) (sourceNumericFacts tree) = true :=
+    (Bool.and_eq_true_iff.mp checked).2
+  exact typRowAtCheckedCode rows mem required
 
 end Gabbro.Core.Ast.InternalState
