@@ -53,11 +53,12 @@ private theorem laderSpans_anfang (tree : UnitBody before after) (off : Nat) :
     ∃ sp ∈ LaderSpans tree off, sp.1 = off ∧ off < sp.2 := by
   cases tree with
   | done =>
-      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons], rfl,
+      exact ⟨(off, off + 1), by simp only [LaderSpans, List.mem_cons, List.not_mem_nil, or_false,
+      true_or, or_true], rfl,
         by omega⟩
   | step first rest =>
       exact ⟨(off, off + (LaderDeclCode first).length),
-        by simp only [LaderSpans, List.mem_append, List.mem_singleton], rfl,
+        by simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true], rfl,
         by have := LaderDeclCode.laenge_pos first; omega⟩
 
 /-- Whether an instruction is a definition header that skips a body. -/
@@ -145,7 +146,7 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
       · have pcEq : pc = off := by omega
         subst pc
         exact ⟨(off + 1, off + 2),
-          by simp only [LaderSpans, List.mem_cons, List.mem_singleton],
+          by simp only [LaderSpans, List.mem_cons, List.mem_singleton, true_or, or_true],
           by omega, by omega⟩
       · have pcEq : pc = off + 1 := by omega
         subst pc
@@ -156,7 +157,7 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
   | @step before middle after first rest ih =>
       intro pc b lookup here noDef within
       simp only [unitBody, Fragment.anhaengen] at lookup
-      simp only [LaderSpans, List.mem_append, List.mem_singleton] at here
+      simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true] at here
       rcases here with ⟨sp, spMem, lo, hi⟩
       rcases spMem with spFirst | spRest
       · subst sp
@@ -164,7 +165,7 @@ private theorem laderPc_succ (tree : UnitBody before after) (off : Nat)
         rcases lenEqOder with lenEq | ⟨lenEins, bkopf, firstHead, headIst⟩
         · by_cases same : pc + 1 < off + (LaderDeclCode first).length
           · refine ⟨(off, off + (LaderDeclCode first).length), ?_, ?_, ?_⟩
-            · simp only [LaderSpans, List.mem_append, List.mem_singleton]
+            · simp only [LaderSpans, List.mem_append, List.mem_singleton, true_or, or_true]
             · omega
             · omega
           · obtain ⟨sp', sp'mem, sp'eq, sp'pos⟩ := laderSpans_anfang rest (off + (decl first).code.length)
