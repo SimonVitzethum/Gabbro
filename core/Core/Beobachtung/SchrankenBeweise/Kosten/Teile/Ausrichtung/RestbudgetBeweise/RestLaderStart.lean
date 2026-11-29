@@ -79,7 +79,6 @@ theorem schaetzeAufrufebene_erfolg {kerne : List (Identifier × FunktionsKern)} 
       | some restRows =>
         simp only [hfirst, hrest, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
           Option.some.injEq] at computed
-        subst outer
         rcases mem with rfl | mem
         · dsimp only [f] at hfirst
           cases hb : schaetzeBracedBlock
@@ -223,7 +222,7 @@ theorem unitRestProfil_erfolg {u : Ast.Unit} {depth : Nat} {table : KostenTabell
     refine ⟨rows ++ [some ⟨none, ⟨1 + main + 1, []⟩⟩, some ⟨none, ⟨1, []⟩⟩], ?_⟩
     unfold unitRestProfil
     dsimp only
-    simp only [computed, callee, hlow, hrows, Option.bind_eq_bind, Option.bind_some,
-      Option.pure_def]
+    simp only [computed, callee, hlow, hrows, Option.map_some, Option.bind_eq_bind,
+      Option.bind_some, Option.pure_def]
 
 end Gabbro.Core.Beobachtung
