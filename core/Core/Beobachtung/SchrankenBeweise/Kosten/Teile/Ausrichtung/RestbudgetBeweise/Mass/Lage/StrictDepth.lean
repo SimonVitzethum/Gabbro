@@ -168,11 +168,15 @@ theorem gespeicherteFunktionAnzahl_strict_amCheck {u : Ast.Unit} {r : Rahmen}
     have kernEq : kern' = kern := Option.some.inj (found'.symm.trans found)
     subst kern'
     exact installed measured
-  have hcond : (Option.map Subtype.val (some name) == some name.val) = true := by
-    change ((some name).map (fun n : Identifier => n.val) == some name.val) = true
-    simp only [Option.map_some, beq_self_eq_true]
   have eintrag : massEintrag name.val (some name) none = none := by
-    rw [massEintrag, hcond, if_true]
+    unfold massEintrag
+    split
+    · rfl
+    · rename_i h
+      exfalso
+      apply h
+      change ((some name).map (fun n : Identifier => n.val) == some name.val) = true
+      simp only [Option.map_some, beq_self_eq_true]
   have aktiveGleich : (r.aktiveMasse name.val).length =
       (gespeicherteMasse name.val r.fortsetzungen).length := by
     rw [Rahmen.aktiveMasse, named, fresh, eintrag]
