@@ -15,7 +15,8 @@ theorem directArrayRead : DirectArrayReadAussage := by
       Option (Vector (Wert element) count)) = some values := by
     exact htemp
   simp only [Befehl.auswerten, lowerArrayRead, hwd, hzahl, hneg, if_false,
-    dif_pos inBounds, Option.bind_some]
+    dif_pos inBounds, Option.bind_some, bind, Option.bind]
+  rfl
 
 theorem directTextRead : DirectTextReadAussage := by
   intro frame base capacity text index nonnegative inBounds htemp hzahl
