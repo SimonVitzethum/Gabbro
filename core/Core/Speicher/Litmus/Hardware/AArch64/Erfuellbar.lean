@@ -12,6 +12,8 @@ public import Core.Speicher.Litmus.Hardware.AArch64.Sb
 
 namespace Gabbro.Core.Speicher
 
+open SbEv
+
 /-- **AArch64 consistency is satisfiable with several contexts.** There is a nonempty event
     type, a graph and extra relations that are consistent, and two events in distinct contexts. -/
 def AArch64ErfuellbarAussage : Prop :=
