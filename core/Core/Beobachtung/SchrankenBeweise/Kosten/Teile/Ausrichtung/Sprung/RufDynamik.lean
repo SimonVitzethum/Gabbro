@@ -169,9 +169,11 @@ theorem ruf_uebertrag (b : Befehl) (art : kostenTaktart b = .ruf)
     row, its continuation row and the callee entry at the deeper level. -/
 theorem kostenRestRuf_of_supply
     (supply : ∀ (u : Ast.Unit) (depth : Nat) (counts : Nat → Option Nat)
-      (r out : Rahmen) (b : Befehl) (name : Option Identifier) (current : Nat),
+      (r : Rahmen) (live : Nat → Bool) (out : Rahmen)
+      (b : Befehl) (name : Option Identifier) (current : Nat),
       (programm u).code[r.pc]? = some b → kostenTaktart b = .ruf →
       kostenRestAmOrt u depth r.pc name counts = some current →
+      out = b.auswerten r live → (b.auswerten r live).Aktiv →
       ∃ (tailVal calleeCost calleeEntry : Nat),
         kostenRestAmOrt u depth (r.pc + 1) name counts = some tailVal ∧
         current = tailVal + 1 + calleeCost ∧
@@ -196,8 +198,9 @@ theorem kostenRestRuf_of_supply
   · have afterEq : after.lokal c = b.auswerten (s.lokal c) s.regionLive := moved
     by_cases activeOut : (after.lokal c).Aktiv
     · obtain ⟨tailVal, calleeCost, calleeEntry, hnext, currentEq, hafter, hle⟩ :=
-        supply u.baum depth (s.lokal c).zaehler (s.lokal c) (after.lokal c) b
-          (s.lokal c).funktion row tick.kopf art here
+        supply u.baum depth (s.lokal c).zaehler (s.lokal c) s.regionLive
+          (after.lokal c) b (s.lokal c).funktion row tick.kopf art here afterEq
+          (by rw [← afterEq]; exact activeOut)
       have hbefore : kostenRestAmOrt u.baum depth (s.lokal c).pc
           (s.lokal c).funktion (s.lokal c).zaehler = some (tailVal + 1 + calleeCost) := by
         rw [currentEq] at here

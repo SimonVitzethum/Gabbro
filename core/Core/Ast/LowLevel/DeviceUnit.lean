@@ -85,11 +85,11 @@ theorem unit_laden_start (k : Katalog) (binding : Binding k) (rule : Regel State
   · cases loaded
 
 def Denotation.binding : Denotation k scope → Binding k
-  | .read _ binding _ => binding
+  | .read _ binding _ _ => binding
   | .fallibleRead _ binding _ _ _ => binding
   | .write binding _ _ => binding
   | .transition decl => decl.binding
-  | .consume _ binding _ => binding
+  | .consume _ binding _ _ => binding
 
 def Denotation.unit (locals : Ast.Umgebung scope) (d : Denotation k scope) : Unit :=
   Gabbro.Core.Ast.LowLevel.Device.unit k d.binding (d.rule locals)
