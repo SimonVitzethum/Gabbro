@@ -252,30 +252,24 @@ theorem fadenZaehler_gut_schritt (p : Fragment) (platform : Plattform)
               omega
             · intro n hn hlt
               rw [zaehler] at hlt
+              change Function.update u.status (.faden s.naechsterFaden) Status.laeuft (.faden n) ≠ Status.ruht
               by_cases hnd : n = s.naechsterFaden
               · subst hnd
-                dsimp only
                 rw [Function.update_self]
                 intro hruht
                 cases hruht
-              · have hnv : v.status (.faden n) = u.status (.faden n) := by
-                  dsimp only
-                  rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
-                rw [hnv]
+              · rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
                 apply gutU.2.1 n hn
                 rw [rahmen.naechsterFaden]
                 omega
             · intro n hn hlt
+              change Function.update u.status (.faden s.naechsterFaden) Status.laeuft (.faden n) ≠ Status.ruht at hlt
               by_cases hnd : n = s.naechsterFaden
               · subst hnd
                 rw [zaehler]
                 omega
-              · have hnv : v.status (.faden n) = u.status (.faden n) := by
-                  dsimp only
-                  rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))]
-                have hnu : u.status (.faden n) ≠ .ruht := by
-                  rwa [← hnv]
-                have hun : n < u.naechsterFaden := gutU.2.2 n hn hnu
+              · rw [Function.update_of_ne (by intro hc; exact hnd (Kontext.faden.inj hc))] at hlt
+                have hun : n < u.naechsterFaden := gutU.2.2 n hn hlt
                 rw [rahmen.naechsterFaden] at hun
                 rw [zaehler]
                 omega
