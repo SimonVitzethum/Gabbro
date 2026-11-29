@@ -313,17 +313,22 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
               cases hleft
               simp only [List.append_nil]
               rw [← hd]
+              let cont : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
               have hpos : 0 < (decl first).code.length := declCode_pos_seq first
-              have mapLen : (List.map (fun row => some (KostenRestOrt.mk none row))
-                  ((⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile).vor
-                    (decl first).code.length)).length = (decl first).code.length := by
+              have lastOfRows : ((cont.vor (decl first).code.length).map
+                  (fun row => some (KostenRestOrt.mk none row)))[
+                    (decl first).code.length - 1]? =
+                  some (some (KostenRestOrt.mk none (cont.zahle 1))) := by
+                rw [List.getElem?_map]
+                rw [KostenRestZeile.vor_an cont (decl first).code.length
+                    ((decl first).code.length - 1) (by omega)]
+                simp only [Nat.sub_sub_self (by omega), Option.map_some]
+              have idxEq : ((cont.vor (decl first).code.length).map
+                  (fun row => some (KostenRestOrt.mk none row))).length - 1 =
+                  (decl first).code.length - 1 := by
                 simp only [List.length_map, KostenRestZeile.vor_laenge]
-              rw [← mapLen]
-              rw [List.getElem?_map]
-              rw [KostenRestZeile.vor_an (⟨summeDeklarationen rest + dispatch, []⟩ : KostenRestZeile)
-                  (decl first).code.length ((decl first).code.length - 1) (by omega)]
-              simp only [Nat.sub_sub_self (by omega), Option.map_some]
-              simp only [hrest, summeDeklarationen, Nat.zero_add]
+              rw [idxEq]
+              simpa only [cont, hrest, summeDeklarationen, Nat.zero_add] using lastOfRows
       | step d' rest' =>
           intro b last seq
           simp only [unitBody, Fragment.anhaengen, hrest] at last
