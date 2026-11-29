@@ -1,9 +1,9 @@
 /-
   File:      core/Core/Beobachtung/Fluss/Beschriftung/Offen/Teile/FadenSichtTransport.lean
-  Subject:   THE SOURCE-VIEW TRANSPORT OF LIFECYCLE OPERANDS. A fragment's source labelling leaves
-             temporaries public, so equal source views give equal lifecycle operands; two form steps
-             of one lifecycle instruction from public-equal source states stay public-equal with equal
-             plan and output views. These are the step-level facts the run-level comparison lifts.
+  Subject:   THE SOURCE-VIEW TRANSPORT OF LIFECYCLE STATEMENTS. A fragment's source labelling leaves
+             temporaries public, so equal source views give equal temporaries; two form steps of one
+             lifecycle instruction from public-equal source states stay public-equal with equal plan
+             and output views. These are the step-level facts a run-level comparison would lift.
 -/
 module
 
@@ -25,47 +25,6 @@ theorem quellSicht_temp_gleich {p : Fragment} {r₁ r₂ : Rahmen}
   have ht := congrArg Rahmen.temp h
   simpa only [Fragment.rahmenSicht, Rahmen.sicht, Fragment.quellBeschriftung,
     Ast.Semantik.oeffentlich_leer, if_true] using ht
-
-/-- A lifecycle operand reads only the frame's program counter and the fields its source view keeps,
-    so equal source views give equal operands. -/
-theorem fadenOperand_gleich {p : Fragment} {z : Ast.Semantik.Fadenform} {r₁ r₂ : Rahmen}
-    (h : p.rahmenSicht p.quellBeschriftung r₁ = p.rahmenSicht p.quellBeschriftung r₂) :
-    z.operand r₁ = z.operand r₂ := by
-  have ht := quellSicht_temp_gleich (p := p) h
-  have hg := congrArg Rahmen.globale h
-  have hf := congrArg Rahmen.funktionen h
-  have hpl := congrArg Rahmen.platform h
-  have he := congrArg Rahmen.environment h
-  have ha := congrArg Rahmen.arrivalRegions h
-  have haus := congrArg Rahmen.ausgaben h
-  have hganz : r₁.ganz = r₂.ganz := by
-    funext slot
-    simp only [Rahmen.ganz, Rahmen.zahl, ht]
-  have hfadennr : r₁.fadennr = r₂.fadennr := by
-    funext slot
-    simp only [Rahmen.fadennr, hganz]
-  have hrg : r₁.regionsgriff = r₂.regionsgriff := by
-    funext slot
-    simp only [Rahmen.regionsgriff, ht]
-  have hanf (e : Nat) : r₁.kindRahmen e = r₂.kindRahmen e := by
-    cases r₁ with
-    | mk pc₁ temp₁ lok₁ ret₁ stop₁ zaeh₁ ober₁ glob₁ funkt₁ fort₁ funk₁ mass₁ arr₁ plat₁ env₁ ausg₁ =>
-      cases r₂ with
-      | mk pc₂ temp₂ lok₂ ret₂ stop₂ zaeh₂ ober₂ glob₂ funkt₂ fort₂ funk₂ mass₂ arr₂ plat₂ env₂ ausg₂ =>
-        simp only [Fragment.rahmenSicht, Rahmen.kindRahmen] at ht hg hf hpl he ha haus ⊢
-        subst_vars
-        rfl
-  cases z with
-  | starte ziel eintritt typ uebergabe =>
-      simp only [Ast.Semantik.Fadenform.operand, hrg, hanf]
-  | beende quelle =>
-      simp only [Ast.Semantik.Fadenform.operand, hganz]
-  | verbinde ziel kind typ =>
-      simp only [Ast.Semantik.Fadenform.operand, hfadennr]
-  | wechsle kern kind =>
-      simp only [Ast.Semantik.Fadenform.operand, hfadennr]
-  | kernStart kern kind =>
-      simp only [Ast.Semantik.Fadenform.operand, hfadennr]
 
 /-- Two form steps of one lifecycle instruction from public-equal source states end in public-equal
     states with equal plan and output views. The unit labels its control public, so this is the
