@@ -38,12 +38,11 @@ private theorem springeWenn_pc (r : Rahmen) (src : Nat) (when : Bool) (distance 
 
 theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
-  cases b with
-  | rufe .. | rueckVoid | zurueck .. | starte .. =>
-      simp only [IstRufOderRueckkehr, Bool.true_eq_false] at hcall
-  | springeWenn src when distance =>
+  cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
+    Bool.true_eq_false] at hcall
+  case springeWenn src when distance =>
       exact springeWenn_pc r src when distance
-  | whileTest src exit handler =>
+  case whileTest src exit handler =>
       simp only [Befehl.auswerten]
       split
       next test =>
@@ -58,7 +57,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
             exact Or.inr rfl
           next => simp only [Rahmen.halt, reduceCtorEq] at hstop
       next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  | forAnfang lower upper index skipEmpty shadowed missingHandler =>
+  case forAnfang lower upper index skipEmpty shadowed missingHandler =>
       simp only [Befehl.auswerten, Id.run]
       split
       next a =>
@@ -78,7 +77,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
               next => simp only [Rahmen.halt, reduceCtorEq] at hstop
         next => simp only [Rahmen.halt, reduceCtorEq] at hstop
       next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  | forTest exit handler =>
+  case forTest exit handler =>
       simp only [Befehl.auswerten, Id.run]
       split
       next current =>
@@ -96,7 +95,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
             next => simp only [Rahmen.halt, reduceCtorEq] at hstop
         next => simp only [Rahmen.halt, reduceCtorEq] at hstop
       next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  | waehleVariante source name labels cases branches =>
+  case waehleVariante source name labels cases branches =>
       simp only [Befehl.auswerten, Id.run]
       split
       next value =>
@@ -109,7 +108,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
           next => simp only [Rahmen.halt, reduceCtorEq] at hstop
         next => simp only [Rahmen.halt, reduceCtorEq] at hstop
       next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  | zugriff form =>
+  case zugriff form =>
       cases form <;> simp only [Befehl.auswerten, Zugriffsform.uebertrag,
         Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe,
         schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons,
@@ -120,19 +119,19 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
           List.mem_singleton, List.mem_cons] at hstop ⊢
         exact Or.inr rfl
       next hmatch => simp only [hmatch, if_false] at hmove
-  | faden form =>
+  case faden form =>
       cases form <;> simp only [Befehl.auswerten, Fadenform.uebertrag,
         Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe, schnittSprungZiele,
         List.mem_union, List.mem_singleton, List.mem_cons, List.not_mem_nil,
         or_false, false_or] at hstop hmove ⊢
-  | setzePasszahl src stelle =>
+  case setzePasszahl src stelle =>
       simp only [Befehl.auswerten]
       split
       next value =>
         simp only [schnittSprungZiele, List.mem_union, List.mem_singleton, List.mem_cons]
         exact Or.inr rfl
       next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  | pruefeMass src =>
+  case pruefeMass src =>
       simp only [Befehl.auswerten, Id.run]
       split
       next name =>
@@ -158,10 +157,9 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
               exact Or.inr rfl
         next => simp only [Rahmen.halt, reduceCtorEq] at hstop
       next => simp only [Rahmen.halt, reduceCtorEq] at hstop
-  | _ =>
+  all_goals
       simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
-        Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
-        Fadenform.uebertrag, Rahmen.bindeGelesen, schnittSprungZiele,
+        Rahmen.installSchema, Rahmen.bindeRegion, schnittSprungZiele,
         List.mem_union, List.mem_singleton, List.mem_cons, List.not_mem_nil,
         or_false, false_or] at hstop hmove ⊢
 
