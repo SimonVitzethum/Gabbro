@@ -52,16 +52,18 @@ private theorem kopf_paesse (tail : KostenRestZeile)
   let head := (schleifenRestZeilen tail test init cond body cleanup passes).1
   have hmem : row ∈ head := List.mem_of_getElem? h
   simp only [head, schleifenRestZeilen] at hmem
-  simp only [List.mem_append, List.mem_singleton] at hmem
-  rcases hmem with hmem | hmem | rfl
+  rw [List.mem_append] at hmem
+  rcases hmem with hmem | hmem
   · left
     rw [vor_paesse _ init hmem]
     rfl
-  · right
-    rw [vor_paesse _ cond hmem]
-    rfl
-  · right
-    rfl
+  · rw [List.mem_append, List.mem_singleton] at hmem
+    rcases hmem with hmem | rfl
+    · right
+      rw [vor_paesse _ cond hmem]
+      rfl
+    · right
+      rfl
 
 private theorem back_paesse (tail : KostenRestZeile)
     (test init cond body cleanup passes : Nat) :
@@ -78,7 +80,8 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
     (tree : Stmt result before after) (pc : Nat) (tail : KostenRestZeile)
     (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : stmtRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
+    ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row →
+      ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .whileBounded condition bound static nonnegative overflow body => by
       simp only [stmtRestProfil] at profile
@@ -220,7 +223,7 @@ theorem paesse_umschliessend_stmt (oracle : Identifier → Nat → Option Nat)
           headLen + yesRows.length + 1 + noRows.length := by
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
       have freiYes : FreiVor yesPc (tail.zahle 1) :=
-        freiVor_le (freiVor_zahle frei 1) (by omega)
+        freiVor_le (freiVor_zahle (n := 1) frei) (by omega)
       have yesBound := paesse_umschliessend_bracedBlock oracle yes yesPc
         (tail.zahle 1) freiYes yesProfile
       have freiNo : FreiVor noPc tail := freiVor_le frei (by omega)
@@ -290,7 +293,8 @@ theorem paesse_umschliessend_block (oracle : Identifier → Nat → Option Nat)
     (tree : Block result before after) (pc : Nat) (tail : KostenRestZeile)
     (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : blockRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
+    ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row →
+      ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .done => by
       simp only [blockRestProfil] at profile
@@ -306,7 +310,7 @@ theorem paesse_umschliessend_block (oracle : Identifier → Nat → Option Nat)
       cases same
       have rowsLen : (left ++ right).length = left.length + right.length := by
         simp only [List.length_append]
-      have freiLeft : FreiVor pc (tail.zahle cost) := freiVor_zahle frei cost
+      have freiLeft : FreiVor pc (tail.zahle cost) := freiVor_zahle (n := cost) frei
       have leftBound := paesse_umschliessend_stmt oracle first pc (tail.zahle cost)
         freiLeft leftProfile
       have freiRight : FreiVor (pc + left.length) tail := freiVor_le frei (by omega)
@@ -323,7 +327,8 @@ theorem paesse_umschliessend_bracedBlock (oracle : Identifier → Nat → Option
     (tree : BracedBlock result before) (pc : Nat) (tail : KostenRestZeile)
     (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : bracedRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
+    ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row →
+      ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .braces body => by
       simp only [bracedRestProfil] at profile
@@ -331,7 +336,7 @@ theorem paesse_umschliessend_bracedBlock (oracle : Identifier → Nat → Option
       cases same
       have rowsLen : (inner ++ [tail.zahle 1]).length = inner.length + 1 := by
         simp only [List.length_append, List.length_singleton]
-      have freiInner : FreiVor pc (tail.zahle 1) := freiVor_zahle frei 1
+      have freiInner : FreiVor pc (tail.zahle 1) := freiVor_zahle (n := 1) frei
       have innerBound := paesse_umschliessend_block oracle body pc (tail.zahle 1)
         freiInner innerProfile
       intro i row get p mem
@@ -353,7 +358,8 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
     (tree : VariantArms result scope allowed labels payloads) (pc : Nat)
     (tail : KostenRestZeile) (frei : FreiVor pc tail) {rows : KostenRestProfil}
     (profile : armsRestProfil oracle pc tail tree = some rows) :
-    ∀ i row, rows[i]? = some row → ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
+    ∀ (i : Nat) (row : KostenRestZeile), rows[i]? = some row →
+      ∀ p ∈ row.paesse, p.1 < pc + rows.length :=
   match tree with
   | .done => by
       simp only [armsRestProfil] at profile
@@ -369,7 +375,7 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       have rowsLen : ((left ++ [tail.zahle 1]) ++ right).length =
           left.length + 1 + right.length := by
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-      have freiLeft : FreiVor pc (tail.zahle 1) := freiVor_zahle frei 1
+      have freiLeft : FreiVor pc (tail.zahle 1) := freiVor_zahle (n := 1) frei
       have leftBound := paesse_umschliessend_bracedBlock oracle body pc (tail.zahle 1)
         freiLeft leftProfile
       have freiRight : FreiVor (pc + left.length + 1) tail := freiVor_le frei (by omega)
@@ -400,7 +406,7 @@ theorem paesse_umschliessend_arms (oracle : Identifier → Nat → Option Nat)
       have rowsLen : ((left ++ [tail.zahle 2, tail.zahle 1]) ++ right).length =
           left.length + 2 + right.length := by
         simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-      have freiLeft : FreiVor pc (tail.zahle 2) := freiVor_zahle frei 2
+      have freiLeft : FreiVor pc (tail.zahle 2) := freiVor_zahle (n := 2) frei
       have leftBound := paesse_umschliessend_bracedBlock oracle body pc (tail.zahle 2)
         freiLeft leftProfile
       have freiRight : FreiVor (pc + left.length + 2) tail := freiVor_le frei (by omega)
