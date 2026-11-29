@@ -72,7 +72,7 @@ def SmtTopology.coreOf (t : SmtTopology) (k : Nat) : Core :=
   ⟨k, t.groupOf k⟩
 
 /-- Two hardware threads are siblings when they belong to one physical core. -/
-def Core.sibling (k₁ k₂ : Core) : Prop :=
+abbrev Core.sibling (k₁ k₂ : Core) : Prop :=
   k₁.group = k₂.group
 
 /-- The topology that assigns every logical core its own physical group. -/

@@ -31,7 +31,7 @@ def CoreSchedulePlan.assign (p : CoreSchedulePlan) (t : Nat) (k : Core) : Option
 
 /-- A plan is well formed when its period is positive, every slot lies inside the period and no
     thread has two entries in one slot. -/
-def CoreSchedulePlanWohlgeformtAussage (p : CoreSchedulePlan) : Prop :=
+abbrev CoreSchedulePlanWohlgeformtAussage (p : CoreSchedulePlan) : Prop :=
   0 < p.period ∧
   (∀ e ∈ p.table, e.1 < p.period) ∧
   ∀ e₁ ∈ p.table, ∀ e₂ ∈ p.table,
@@ -112,7 +112,8 @@ theorem coreScheduledPlan_iff (iso : Domain → Domain → Bool) (p : CoreSchedu
     (hwf : CoreSchedulePlanWohlgeformtAussage p) :
     coreScheduledPlan iso p = true ↔ CoreScheduled iso p.assign := by
   constructor
-  · intro h t k₁ k₂ hsib a ha b hb hne hiso
+  · intro h t k₁ k₂ hsib a ha b hb hvid
+    rcases hvid with ⟨hne, hiso⟩
     rw [coreScheduledPlan, decide_eq_true_eq] at h
     rcases (CoreSchedulePlan.assign_eq_some_iff p hwf t k₁ a).1 ha with
       ⟨e₁, he₁, hs₁, hk₁, hd₁⟩
@@ -193,7 +194,8 @@ theorem coreScheduled_nonTrivial :
 /-- Without an isolated pair every assignment is admissible, whichever cores are siblings. -/
 theorem coreScheduled_trivial_without_isolation (assign : Nat → Core → Option Domain) :
     CoreScheduled (fun _ _ => false) assign := by
-  intro t k₁ k₂ hsib a ha b hb hne hiso
+  intro t k₁ k₂ hsib a ha b hb hvid
+  rcases hvid with ⟨hne, hiso⟩
   cases hiso
 
 /-- The premises of the plan decision hold jointly; this is a proof over explicit rows, not a run
