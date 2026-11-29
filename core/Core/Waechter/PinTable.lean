@@ -355,7 +355,16 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerElseAussage, 16649941701194496089),
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerElseErfuellbarAussage, 16298995922279485320),
   (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseAussage, 13856026785615232845),
-  (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseErfuellbarAussage, 16276815876802667491)
+  (`Gabbro.Core.Ast.LowLevel.CapsOutsideTakesElseErfuellbarAussage, 16276815876802667491),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellSyntaxAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellOriginAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellMeaningAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellTotalAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellPurityAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellElseAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellRefinementAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.CellSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Cell.cellSchema, 0)
 ]
 
 end Gabbro.Core.Waechter
