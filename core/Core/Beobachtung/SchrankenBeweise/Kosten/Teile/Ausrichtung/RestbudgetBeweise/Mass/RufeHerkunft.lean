@@ -435,4 +435,8 @@ theorem arms_rufe_herkunft {result scope allowed labels payloads}
 termination_by structural tree
 end
 
+theorem Fragment.anhaengen_code (a b : Fragment) : (a.anhaengen b).code = a.code ++ b.code := rfl
+theorem Fragment.einzel_code (b : Befehl) : (Fragment.einzel b).code = [b] := rfl
+theorem Fragment.leer_code : Fragment.leer.code = [] := rfl
+
 end Gabbro.Core.Beobachtung
