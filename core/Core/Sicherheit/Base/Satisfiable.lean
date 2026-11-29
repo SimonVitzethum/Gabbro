@@ -1,6 +1,6 @@
 module
 
-public import Core.Base.Unit
+public import Core.Sicherheit.Base.Unit
 
 @[expose] public section
 
@@ -25,12 +25,28 @@ private def satName : Identifier :=
 private theorem satOrdinary : ordinaryLocal satName := by
   change satName.val ≠ "true".toList ∧ satName.val ≠ "false".toList ∧
     satName.val ≠ "lenof".toList ∧ satName.val ≠ "Some".toList ∧ satName.val ≠ "None".toList
-  decide
+  constructor
+  · intro h
+    cases h
+  · constructor
+    · intro h
+      cases h
+    · constructor
+      · intro h
+        cases h
+      · constructor
+        · intro h
+          cases h
+        · intro h
+          cases h
 
 private theorem satDirect : directName satName := by
   change ordinaryLocal satName ∧ satName.val ∉
     ["let", "if", "return", "while", "for", "leave", "next", "match", "forever", "mem"].map String.toList
-  exact ⟨satOrdinary, by decide⟩
+  constructor
+  · exact satOrdinary
+  · simp only [satName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+    rintro (h | h | h | h | h | h | h | h | h | h) <;> cases h
 
 private def satRegionBinding : Binding := ⟨satName, .ownedRegion, false, false, false⟩
 
@@ -44,7 +60,7 @@ private def satStore : BMemory (some .bool) satScope satScope :=
   .store (Local.here : Local satScope .ownedRegion) satHereVisible satOrdinary
     (Expr.lit 0) (Expr.lit 0) Gabbro.Core.Ref.Order.na BAccessScope.ownedRegion
 
-private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by simp⟩
+private def satMeasure : Measure satScope := ⟨0, 0, Expr.lit 0, by exact le_rfl⟩
 
 private def satLoop : BCore (some .bool) satScope satScope :=
   .whileMeasure Expr.trueLit satMeasure (BBraced.braces BBlock.done)
@@ -66,12 +82,12 @@ theorem BaseUnit_nonempty :
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧
       BFunction.hasMeasure fn = true ∧ BFunction.hasMemory fn = true := by
   refine ⟨{ functions := [satFunction], types := [], regionTables := [], entries := [], channels := [], rowChoices := [] }, satFunction, ?_, ?_, ?_, ?_⟩
-  · simp
-  · simp [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
+  · simp only [List.mem_singleton]
+  · simp only [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
       satFunction, satBody, satLoop, satCall]
-  · simp [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure, BCore.hasMeasure,
+  · simp only [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure, BCore.hasMeasure,
       satFunction, satBody, satLoop, satCall]
-  · simp [BFunction.hasMemory, BBraced.has, BBlock.has, BStmt.hasMemory,
+  · simp only [BFunction.hasMemory, BBraced.has, BBlock.has, BStmt.hasMemory,
       satFunction, satBody, satStore]
 
 end Gabbro.Core.Base

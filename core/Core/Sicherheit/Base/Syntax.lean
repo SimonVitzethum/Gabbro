@@ -1,11 +1,11 @@
 module
 
-public import Core.Base.Registry
-public import Core.Base.Core
-public import Core.Base.Memory
-public import Core.Base.Concurrency
-public import Core.Base.External
-public import Core.Base.Security
+public import Core.Sicherheit.Base.Registry
+public import Core.Sicherheit.Base.Core
+public import Core.Sicherheit.Base.Memory
+public import Core.Sicherheit.Base.Concurrency
+public import Core.Sicherheit.Base.External
+public import Core.Sicherheit.Base.Security
 public import Core.Ast.Tree.Root
 public import Core.Ast.Tree.Statement
 public import Core.Sicherheit.Ref.Machine
