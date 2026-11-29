@@ -77,17 +77,17 @@ theorem istRmw (A : Abbildung H G g) {a : F} (h : ¬ H.istZaun a) : H.istRmw a �
 
 theorem sc (A : Abbildung H G g) {a : F} (h : ¬ H.istZaun a) : H.sc a ↔ G.sc (g a) := by
   unfold Graph.sc
-  rw [A.modus a h]
+  rw [A.modus (a := a) h]
 
 theorem keinZaunSchreiben {a : F} (A : Abbildung H G g) (hz : H.istZaun a) : ¬ H.schreibt a := by
   unfold Graph.istZaun at hz
   unfold Graph.schreibt
-  simpa only [hz, Art.schreibt]
+  simpa only [hz, Art.schreibt, not_false_eq_true]
 
 theorem keinZaunLesen {a : F} (A : Abbildung H G g) (hz : H.istZaun a) : ¬ H.liest a := by
   unfold Graph.istZaun at hz
   unfold Graph.liest
-  simpa only [hz, Art.liest]
+  simpa only [hz, Art.liest, not_false_eq_true]
 
 theorem rmw_nicht_zaun {a : F} (h : H.istRmw a) : ¬ H.istZaun a := by
   intro hz
@@ -156,7 +156,7 @@ theorem wf (A : Abbildung H G g) (hw : G.Wohlgeformt) : H.Wohlgeformt where
     · exact Or.inr ((A.mo b a).2 m)
   rmw_nicht_na := fun a ha hna => by
     have hn := rmw_nicht_zaun ha
-    have hna' : G.modus (g a) = .na := by rw [← A.modus a hn]; exact hna
+    have hna' : G.modus (g a) = .na := by rw [← A.modus (a := a) hn]; exact hna
     exact (hw.rmw_nicht_na (g a) ((A.istRmw hn).1 ha)) hna'
 
 end Abbildung
