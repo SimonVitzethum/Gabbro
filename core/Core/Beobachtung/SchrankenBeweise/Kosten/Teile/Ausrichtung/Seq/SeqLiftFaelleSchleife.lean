@@ -200,6 +200,7 @@ theorem stmt_seqBand_while (oracle : Identifier → Nat → Option Nat)
     [layout.2]).map (fun r : KostenRestZeile => some ⟨owner, r⟩)) (tail.zahle cost) tail owner
   simpa only [topEq, List.map_append, List.append_assoc, List.map_cons, List.map_nil] using total
 
+set_option maxHeartbeats 400000 in
 theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
     (gut : oracleGut oracle) (owner : Option Identifier) {result : Option (Ty .value)}
     {scope : Scope} {name : Identifier} (ordinary : ordinaryLocal name)
@@ -405,12 +406,14 @@ theorem stmt_seqBand_for (oracle : Identifier → Nat → Option Nat)
       omega
     have combined := seqBand_append_gleich nonempty1
       ((liftSeq_nichtLeer_iff_laeng _).2 (by
-        simp only [List.length_append, List.length_singleton]; omega)) s123 s4Band
+        simp only [List.length_cons, List.length_nil]; omega)) s123 s4Band
     simpa only [List.map_append, List.append_assoc, List.map_cons, List.map_nil] using combined
   have topEq : setup.zahle init = tail.zahle cost := by
     simp only [setup, KostenRestZeile.zahle]
     congr 1
     simp only [schleifenTestRest, costEq]
+    have h : bodyCost + 1 + 0 + 1 = bodyCost + 2 := by omega
+    rw [h]
     omega
   rw [codeEq]
   change SeqBand _ ((setup.vor init ++ [atTest] ++ bodyRows ++
