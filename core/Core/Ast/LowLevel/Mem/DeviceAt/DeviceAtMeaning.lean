@@ -28,7 +28,7 @@ def DeviceAtMeaningAussage : Prop :=
       evaluateDeviceAt target s c slot a n layout handler =
         some { (s.lokal c) with result := some (.outside handler) }) ∧
     ∀ index region, heldDeviceSpaceIndex target s c slot = some (index, region) →
-      (0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis →
+      ((inside : 0 < n ∧ region.extent.von ≤ a ∧ a + n ≤ region.extent.bis) →
         ∃ next device, evaluateDeviceAt target s c slot a n layout handler = some next ∧
           next.result = some (.device device) ∧
           device.window = ⟨a, a + n⟩ ∧ device.layout = layout ∧
