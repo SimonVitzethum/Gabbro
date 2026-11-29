@@ -37,20 +37,20 @@ theorem nach_stimmt (b : Befehl) (c : Kontext) {s s' : Zustand}
   unfold StimmtAmKontext Befehl.nach
   constructor
   · rfl
-  · rw [h.2, hregion]
+  · rw [h.1, h.2, hregion]
 
 /-- The machine effect of a step changes machine fields only. Status and local state of every
     context, in particular of `c`, come from the frame state `u`. -/
 theorem maschinennach_stimmt (b : Befehl) (t : Nat) (c : Kontext) (s u : Zustand) :
     StimmtAmKontext c (b.maschinennach t c s u) u := by
   unfold StimmtAmKontext Befehl.maschinennach
-  cases ha : (b.plan (s.lokal c) 0).aktion <;> simp only [ha]
+  cases ha : (b.plan (s.lokal c) 0).aktion <;> simp only [ha] <;> trivial
 
 /-- The machine effect of a step keeps a context dispatched on a core: the interrupt-control cases
     either leave the core alone or replace its mask/threshold, never its running context. -/
 theorem maschinennach_erhaelt_laeuft (b : Befehl) (t : Nat) (c : Kontext) (s u : Zustand) (k : Nat)
     (h : (u.kerne k).laeuft = some c) :
-    (b.maschinennach t c s u).kerne k |>.laeuft = some c := by
+    ((b.maschinennach t c s u).kerne k).laeuft = some c := by
   unfold Befehl.maschinennach
   cases ha : (b.plan (s.lokal c) 0).aktion with
   | intern => simpa only [ha] using h
@@ -71,7 +71,8 @@ theorem stimmtAmKontext_zustandImModul (off : Nat) (c : Kontext) {s s' : Zustand
     StimmtAmKontext c (zustandImModul off c s) (zustandImModul off c s') := by
   unfold StimmtAmKontext
   constructor
-  · rfl
+  · change s.status c = s'.status c
+    exact h.1
   · rw [zustandImModul_frame, zustandImModul_frame, h.2]
 
 /-- A guard use reads the head and the guard at the acting frame only, so it transfers between
@@ -82,7 +83,7 @@ theorem zustandsBedarfBei_stimmt (p : Fragment) (c : Kontext) {s s' : Zustand}
   intro need
   rcases need with ⟨b, head, guard⟩
   refine ⟨b, ?_, ?_⟩
-  · rw [← kopf_stimmt p.code c s s' h]
+  · rw [← kopf_stimmt p.code c h]
     exact head
   · rw [← h.2]
     exact guard
