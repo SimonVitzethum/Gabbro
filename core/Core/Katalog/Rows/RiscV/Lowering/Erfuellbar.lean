@@ -120,24 +120,24 @@ theorem RvScWf : RvScGraph.Wohlgeformt where
     cases a <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at h
 
 /-- This graph carries no fence encodings, so no blessed fence step can occur. -/
-private theorem rvScKeinZaunSchritt {v : FenceArt} {a b : RvScEv}
+private theorem rvScKeinZaunSchritt {v : FenceArt} (hv : v ≠ .kein) {a b : RvScEv}
     (h : zaunSchritt RvScGraph RvScWelt v a b) : False := by
   rcases h with ⟨f, _, hf, _⟩
   simp only [RvScWelt, Welt.einfach] at hf
-  cases hf
+  exact hv hf.symm
 
 /-- Every preserved-program-order step of this graph is its one program-order edge. -/
 theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
     poLoc RvScGraph RvScWelt a b := by
   rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
   · exact h1.2.1
-  · cases a <;> simp only [RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq] at h2
+  · cases a <;> simp only [lese, RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq, false_and] at h2
   · rcases h3.1 with hu | hs
     · cases a <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at hu
     · rcases hs with ⟨r, hpaar⟩
       exact False.elim (by simpa only [RvScWelt, Welt.einfach] using hpaar)
   · rcases h4 with h | h | h | h | h | h | h | h | h | h
-    all_goals exact False.elim (rvScKeinZaunSchritt h.1)
+    all_goals exact False.elim (rvScKeinZaunSchritt (by decide) h.1)
   · exact (by rcases h5.2.1 with ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, rfl⟩)
   · exact (by rcases h6.2.1 with ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, rfl⟩)
   · exact (by rcases h7.2.1 with ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, rfl⟩)
@@ -183,7 +183,7 @@ theorem RvScHb {a b : RvScEv} (h : Graph.hb RvScGraph a b) :
   | tail b hbc ih =>
       rcases ih with ⟨rfl, rfl⟩
       rcases hbc with hpo | hsw
-      · exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hpo)
+      · exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hpo.1)
       · rcases hsw with ⟨w, x, r, _, _, hrf, _, _, _⟩
         exact False.elim hrf
 
@@ -200,7 +200,7 @@ theorem RvScEco {a b : RvScEv} (h : Graph.eco RvScGraph a b) :
       rcases ih with ⟨rfl, rfl⟩
       rcases hbc with hrf | hmo | hrb
       · exact False.elim hrf
-      · exact False.elim (by simpa only [RvScGraph, RvScMo, reduceCtorEq] using hmo)
+      · exact False.elim (by simpa only [RvScGraph, RvScMo, reduceCtorEq] using hmo.1)
       · rcases hrb with ⟨w, hrf, _, _⟩; exact False.elim hrf
 
 /-- On this graph every `seq_cst` edge is discharged by the RCsc preserved-program-order rule. -/
@@ -249,7 +249,7 @@ private theorem rvScObligationen :
         · exact hpo
         · rcases hmid with ⟨e, f, _, _, hef, hfd, _⟩
           rcases RvScHb hef with ⟨rfl, rfl⟩
-          exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hfd)
+          exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hfd.1)
         · exact RvScHb hhb.1
         · exact hmo
         · rcases hrb with ⟨w, hrf, _, _⟩
