@@ -33,20 +33,20 @@ theorem Ausdruckscode.keinRufe {code : List Befehl} (h : Ausdruckscode code) :
 /-- Every direct-call instruction in a code list comes from one of the given
     source call sites, with the same callee name. -/
 def RufeAusQuelle (code : List Befehl) (sites : List CallSite) : Prop :=
-  ∀ name args bind i, code[i]? = some (Befehl.rufe name args bind) →
+  ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
     ∃ site ∈ sites, site.call.name = name
 
 private theorem RufeAusQuelle.mono {code} {sites sites' : List CallSite}
     (sub : ∀ site ∈ sites, site ∈ sites') (h : RufeAusQuelle code sites) :
     RufeAusQuelle code sites' := by
-  change ∀ name args bind i, code[i]? = some (Befehl.rufe name args bind) →
+  change ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
     ∃ site ∈ sites', site.call.name = name
   intro name args bind i lookup
   obtain ⟨site, mem, eq⟩ := h name args bind i lookup
   exact ⟨site, sub site mem, eq⟩
 
 private theorem RufeAusQuelle.nil (sites : List CallSite) : RufeAusQuelle [] sites := by
-  change ∀ name args bind i, ([] : List Befehl)[i]? = some (Befehl.rufe name args bind) →
+  change ∀ name args bind (i : Nat), ([] : List Befehl)[i]? = some (Befehl.rufe name args bind) →
     ∃ site ∈ sites, site.call.name = name
   intro name args bind i lookup
   cases lookup
@@ -56,14 +56,14 @@ private theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallS
   constructor
   · intro h
     constructor
-    · change ∀ name args bind i, a[i]? = some (Befehl.rufe name args bind) →
+    · change ∀ name args bind (i : Nat), a[i]? = some (Befehl.rufe name args bind) →
         ∃ site ∈ sites, site.call.name = name
       intro name args bind i lookup
       have within : i < a.length := (List.getElem?_eq_some_iff.mp lookup).1
       have appended : (a ++ b)[i]? = some (Befehl.rufe name args bind) := by
         rwa [List.getElem?_append_left within]
       exact h name args bind i appended
-    · change ∀ name args bind i, b[i]? = some (Befehl.rufe name args bind) →
+    · change ∀ name args bind (i : Nat), b[i]? = some (Befehl.rufe name args bind) →
         ∃ site ∈ sites, site.call.name = name
       intro name args bind i lookup
       have appended : (a ++ b)[a.length + i]? = some (Befehl.rufe name args bind) := by
@@ -72,7 +72,7 @@ private theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallS
         exact lookup
       exact h name args bind (a.length + i) appended
   · rintro ⟨ha, hb⟩
-    change ∀ name args bind i, (a ++ b)[i]? = some (Befehl.rufe name args bind) →
+    change ∀ name args bind (i : Nat), (a ++ b)[i]? = some (Befehl.rufe name args bind) →
       ∃ site ∈ sites, site.call.name = name
     intro name args bind i lookup
     by_cases within : i < a.length
@@ -84,11 +84,14 @@ private theorem RufeAusQuelle.append_iff {a b : List Befehl} {sites : List CallS
 private theorem RufeAusQuelle.single_iff {b : Befehl} {sites : List CallSite} :
     RufeAusQuelle [b] sites ↔ ∀ name args bind, b ≠ Befehl.rufe name args bind := by
   constructor
-  · intro h name args bind eq
-    obtain ⟨site, mem, _⟩ := h name args bind 0 (by simp only [List.getElem?_cons_zero, eq])
+  · intro h
+    have h' : ∀ name args bind (i : Nat), [b][i]? = some (Befehl.rufe name args bind) →
+        ∃ site ∈ sites, site.call.name = name := h
+    intro name args bind eq
+    obtain ⟨site, mem, _⟩ := h' name args bind 0 (by simp only [List.getElem?_cons_zero, eq])
     cases mem
   · intro none
-    change ∀ name args bind i, [b][i]? = some (Befehl.rufe name args bind) →
+    change ∀ name args bind (i : Nat), [b][i]? = some (Befehl.rufe name args bind) →
       ∃ site ∈ sites, site.call.name = name
     intro name args bind i lookup
     cases i with
@@ -100,7 +103,7 @@ private theorem RufeAusQuelle.single_iff {b : Befehl} {sites : List CallSite} :
 private theorem RufeAusQuelle.vonListe {code : List Befehl} {sites : List CallSite}
     (none : ∀ b ∈ code, ∀ name args bind, b ≠ Befehl.rufe name args bind) :
     RufeAusQuelle code sites := by
-  change ∀ name args bind i, code[i]? = some (Befehl.rufe name args bind) →
+  change ∀ name args bind (i : Nat), code[i]? = some (Befehl.rufe name args bind) →
     ∃ site ∈ sites, site.call.name = name
   intro name args bind i lookup
   exact False.elim (none (Befehl.rufe name args bind)
@@ -132,20 +135,24 @@ private theorem option_keinRufe (slot : Nat) (value : OptionInitializer scope co
   | absent =>
       simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         List.nil_append, RufeAusQuelle.append_iff, RufeAusQuelle.single_iff] using
-        (And.intro (RufeAusQuelle.nil sites) (by
-          intro name args bind neq
-          cases neq))
+        (And.intro (RufeAusQuelle.nil sites)
+          (show ∀ name args bind, optionInstruction slot OptionInitializer.absent ≠
+              Befehl.rufe name args bind from by
+            intro name args bind neq
+            cases neq))
   | present value fits =>
       simpa only [optionCode, optionOperand, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         List.nil_append, RufeAusQuelle.append_iff, RufeAusQuelle.single_iff] using
-        (And.intro (ausdruck_keinRufe slot value sites) (by
-          intro name args bind neq
-          cases neq))
+        (And.intro (ausdruck_keinRufe slot value sites)
+          (show ∀ name args bind, optionInstruction slot (OptionInitializer.present value fits) ≠
+              Befehl.rufe name args bind from by
+            intro name args bind neq
+            cases neq))
 
 private theorem callSingle (call : DirectCall scope) (bind : Option (Ty .value))
     (destination : CallDestination) :
     RufeAusQuelle [callInstruction call bind] [⟨scope, call, destination⟩] := by
-  change ∀ name args bind' i, [callInstruction call bind][i]? =
+  change ∀ name args bind' (i : Nat), [callInstruction call bind][i]? =
     some (Befehl.rufe name args bind') →
       ∃ site ∈ [⟨scope, call, destination⟩], site.call.name = name
   intro name args bind' i lookup
@@ -387,7 +394,8 @@ private theorem arms_rufe_herkunft {result scope allowed labels payloads}
   | .done => by simp only [variantArms, Fragment.leer, VariantArms.callSites]; exact RufeAusQuelle.nil []
   | .nullary _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        VariantArms.callSites, RufeAusQuelle.append_iff, RufeAusQuelle.single_iff]
+        Fragment.mitScope_code, VariantArms.callSites, RufeAusQuelle.append_iff,
+        RufeAusQuelle.single_iff]
       repeat' constructor
       all_goals first
         | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
@@ -397,7 +405,8 @@ private theorem arms_rufe_herkunft {result scope allowed labels payloads}
         | intro n a bi h; cases h
   | .payload _ _ _ body rest => by
       simp only [variantArms, MatchCode.prepend, Fragment.anhaengen, Fragment.einzel,
-        VariantArms.callSites, RufeAusQuelle.append_iff, RufeAusQuelle.single_iff]
+        Fragment.mitScope_code, VariantArms.callSites, RufeAusQuelle.append_iff,
+        RufeAusQuelle.single_iff]
       repeat' constructor
       all_goals first
         | exact RufeAusQuelle.mono (by intro x mem; exact List.mem_append_left _ mem)
