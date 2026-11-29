@@ -55,7 +55,7 @@ private theorem neustartRahmenFelder {P : Plattform} {u : UnitMitSchranken}
     (s.lokal c).pc = 0 ∧ (s.lokal c).fortsetzungen = [] ∧
       (s.lokal c).funktion = none ∧ (s.lokal c).zaehler = (fun _ => none) ∧
       (s.lokal c).stopp = none ∧ (s.lokal c).rueckgabe = none := by
-  obtain ⟨platform, regions, frame⟩ := segment.startRahmen run cut
+  obtain ⟨platform, regions, kanaele, frame⟩ := segment.startRahmen run cut
   rw [neustart_lokal_gleich segment positive cut c, frame]
   dsimp only [Rahmen.start]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
