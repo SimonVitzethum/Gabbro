@@ -3,6 +3,7 @@ module
 public import Core.Beobachtung.SchrankenBeweise.Bindung
 public import Core.Verfeinerung.Formen.Abdeckung
 public import Core.Ast.Semantik.Runtime.Walk
+public import Core.Beobachtung.SchrankenBeweise.Kosten.FensterSchritt
 
 public section
 
@@ -61,6 +62,13 @@ inductive Rahmen.BewachterLauf (code : List Befehl) : Rahmen → Rahmen → Prop
         b.guard r = some g → waechterBedarf g.1 g.2) →
       BewachterLauf code next last → BewachterLauf code r last
 
+theorem Rahmen.BewachterLauf.anhaengen (pre : Rahmen.BewachterLauf code first middle)
+    (post : Rahmen.BewachterLauf code middle last) : Rahmen.BewachterLauf code first last := by
+  revert post
+  induction pre with
+  | ende => exact fun post => post
+  | weiter step checked _ ih => exact fun post => .weiter step checked (ih post)
+
 private theorem Rahmen.Lauf.ersterSchritt (walk : Rahmen.Lauf code start finish) :
     start = finish ∨ ∃ next, Rahmen.Schritt code start next ∧ Rahmen.Lauf code next finish := by
   induction walk with
@@ -83,9 +91,10 @@ private theorem Rahmen.Schritt.eindeutig (left : Rahmen.Schritt code start a)
 theorem Rahmen.BewachterLauf.waechter
     (observed : Rahmen.BewachterLauf code start last) (endOfPrefix : code[last.pc]? = none) :
     start.WaechterHalten code := by
+  revert endOfPrefix
   induction observed with
   | ende =>
-    intro reached walk _ _ b lookup _ _
+    intro endOfPrefix reached walk _ _ b lookup _ _
     rcases walk.ersterSchritt with same | ⟨_, step, _⟩
     · rw [← same, endOfPrefix] at lookup
       cases lookup
@@ -93,12 +102,12 @@ theorem Rahmen.BewachterLauf.waechter
       rw [endOfPrefix] at head
       cases head
   | weiter step checked _ ih =>
-    intro reached walk live active b lookup g guard
+    intro endOfPrefix reached walk live active b lookup g guard
     rcases walk.ersterSchritt with same | ⟨other, first, rest⟩
     · cases same
       exact checked b lookup g guard
     · obtain rfl := step.eindeutig first
-      exact ih reached rest live active b lookup g guard
+      exact ih endOfPrefix reached rest live active b lookup g guard
 
 end Gabbro.Core.Ast.Semantik
 
@@ -130,5 +139,51 @@ theorem kostenLauf_bewachterSchritt {P : Plattform} {u : UnitMitSchranken}
     simp only [kopf, code, status, stopped, returned, Option.isNone_none, if_true,
       List.getElem?_append_left inside, lookup]
   exact kostenLauf_waechter accepted run loaded head guard
+
+
+private theorem kostenStatus_imTakt {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {t : Nat} {s : Zustand} {c : Kontext}
+    {spurv : SchrittSpur Zelle Int}
+    (loaded : ρ.zeit.zustand t = some s) (tick : ρ.zeit.spur t = some (.kontext c (), spurv)) :
+    s.status c = .laeuft := by
+  have step := ρ.zeit.takt t
+  rw [loaded, tick] at step
+  cases step with
+  | wartet mark _ _ => cases mark
+  | schritt mark step =>
+    cases step with
+    | schritt step =>
+      cases step with
+      | kontext _ ready _ _ =>
+        cases mark
+        obtain ⟨_, _, _, live⟩ := ready
+        exact live
+      | antwort _ _ | interrupt _ _ | absturz _ => cases mark
+
+/-- The expression prefix guards follow from the same actual walk used to
+    identify the operand. The window can start in any crash epoch. -/
+theorem FensterOhneAbsturzAussage.rahmenWaechter {P : Plattform} {u : UnitMitSchranken}
+    {h : Katalog.Umgebung} {ρ : Lauf (einheitMitSchranken P u)}
+    (accepted : Akzeptiert (einheitMitSchranken P u))
+    (run : Laeufe (einheitMitSchranken P u) h ρ)
+    {a b : Nat} {c : Kontext} {start : Zustand} {prefixCode suffix : List Befehl}
+    (window : FensterOhneAbsturzAussage P u ρ a b)
+    (loaded : ρ.zeit.zustand a = some start)
+    (code : (programm u.baum).code = prefixCode ++ suffix)
+    (localStep : ∀ t, a ≤ t → t < b → ∀ {s : Zustand} {spurv instruction},
+      ρ.zeit.zustand t = some s → ρ.zeit.spur t = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s.lokal c).pc]? = some instruction →
+      (s.lokal c).pc < prefixCode.length ∧
+        ∀ value, instruction.uebertrag (s.lokal c) s.regionLive value = instruction.auswerten (s.lokal c))
+    {n : Nat} (upper : a + n ≤ b) {out : Zustand}
+    (last : ρ.zeit.zustand (a + n) = some out) (active : (out.lokal c).Aktiv)
+    (endOfPrefix : prefixCode[(out.lokal c).pc]? = none) :
+    (start.lokal c).WaechterHalten prefixCode := by
+  apply Rahmen.BewachterLauf.waechter _ endOfPrefix
+  refine window.rahmenLauf_induktion loaded code localStep
+    (Evidence := Rahmen.BewachterLauf prefixCode (start.lokal c)) .ende ?_ upper last active
+  intro t s next spurv atCut tick step previous
+  exact previous.anhaengen
+    (kostenLauf_bewachterSchritt accepted run atCut code (kostenStatus_imTakt atCut tick) step .ende)
 
 end Gabbro.Core.Beobachtung

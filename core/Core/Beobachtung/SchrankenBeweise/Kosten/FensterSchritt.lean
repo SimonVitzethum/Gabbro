@@ -343,6 +343,50 @@ theorem geladenerSchnitt_bleibt {P : Plattform} {u : UnitMitSchranken}
     of its counted instructions. The projection can stop at an operand
     prefix when every counted instruction stays inside that prefix and uses
     ordinary local evaluation. Refusal cannot lead to an active endpoint. -/
+theorem FensterOhneAbsturzAussage.rahmenLauf_induktion {P : Plattform} {u : UnitMitSchranken}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {c : Kontext} {start : Zustand}
+    {prefixCode suffix : List Befehl}
+    (window : FensterOhneAbsturzAussage P u ρ a b)
+    (loaded : ρ.zeit.zustand a = some start)
+    (code : (programm u.baum).code = prefixCode ++ suffix)
+    (localStep : ∀ t, a ≤ t → t < b → ∀ {s : Zustand} {spurv instruction},
+      ρ.zeit.zustand t = some s → ρ.zeit.spur t = some (.kontext c (), spurv) →
+      (programm u.baum).code[(s.lokal c).pc]? = some instruction →
+      (s.lokal c).pc < prefixCode.length ∧
+        ∀ value, instruction.uebertrag (s.lokal c) s.regionLive value = instruction.auswerten (s.lokal c))
+    {Evidence : Rahmen → Prop}
+    (initial : Evidence (start.lokal c))
+    (extend : ∀ t {s after : Zustand} {spurv},
+      ρ.zeit.zustand t = some s → ρ.zeit.spur t = some (.kontext c (), spurv) →
+      Rahmen.Schritt prefixCode (s.lokal c) (after.lokal c) →
+      Evidence (s.lokal c) → Evidence (after.lokal c))
+    {n : Nat} (upper : a + n ≤ b) {out : Zustand}
+    (last : ρ.zeit.zustand (a + n) = some out) (active : (out.lokal c).Aktiv) :
+    Evidence (out.lokal c) := by
+  induction n generalizing out with
+  | zero =>
+    cases Option.some.inj (loaded.symm.trans last)
+    exact initial
+  | succ n ih =>
+    obtain ⟨before, first⟩ := geladenerSchnitt_bleibt loaded n
+    have lower : a ≤ a + n := Nat.le_add_right _ _
+    have inside : a + n < b := by omega
+    by_cases own : ∃ spurv, ρ.zeit.spur (a + n) = some (.kontext c (), spurv)
+    · obtain ⟨spurv, tick⟩ := own
+      obtain ⟨instruction, lookup, running, _⟩ := kostenRahmen_imTakt first last tick
+      obtain ⟨position, transfer⟩ := localStep (a + n) lower inside first tick lookup
+      rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
+      · exact False.elim (halted active)
+      · have prefixLookup := lookup
+        rw [code, List.getElem?_append_left position] at prefixLookup
+        exact extend (a + n) (after := out) first tick
+          ⟨instruction, running.1, running.2, prefixLookup, moved⟩
+          (ih (Nat.le_of_lt inside) first running)
+    · have same := window.fremd_lokal lower inside first last (fun spurv tick => own ⟨spurv, tick⟩)
+      rw [same] at active ⊢
+      exact ih (Nat.le_of_lt inside) first active
+
+/-- An active interval endpoint is reached by the projected frame walk. -/
 theorem FensterOhneAbsturzAussage.rahmenLauf {P : Plattform} {u : UnitMitSchranken}
     {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {c : Kontext} {start : Zustand}
     {prefixCode suffix : List Befehl}
@@ -356,28 +400,10 @@ theorem FensterOhneAbsturzAussage.rahmenLauf {P : Plattform} {u : UnitMitSchrank
         ∀ value, instruction.uebertrag (s.lokal c) s.regionLive value = instruction.auswerten (s.lokal c))
     {n : Nat} (upper : a + n ≤ b) {out : Zustand}
     (last : ρ.zeit.zustand (a + n) = some out) (active : (out.lokal c).Aktiv) :
-    Rahmen.Lauf prefixCode (start.lokal c) (out.lokal c) := by
-  induction n generalizing out with
-  | zero =>
-    cases Option.some.inj (loaded.symm.trans last)
-    exact .start
-  | succ n ih =>
-    obtain ⟨before, first⟩ := geladenerSchnitt_bleibt loaded n
-    have lower : a ≤ a + n := Nat.le_add_right _ _
-    have inside : a + n < b := by omega
-    by_cases own : ∃ spurv, ρ.zeit.spur (a + n) = some (.kontext c (), spurv)
-    · obtain ⟨spurv, tick⟩ := own
-      obtain ⟨instruction, lookup, running, _⟩ := kostenRahmen_imTakt first last tick
-      obtain ⟨position, transfer⟩ := localStep (a + n) lower inside first tick lookup
-      rcases kostenUebertrag_imTakt first last tick lookup transfer with halted | moved
-      · exact False.elim (halted active)
-      · have prefixLookup := lookup
-        rw [code, List.getElem?_append_left position] at prefixLookup
-        exact .schritt (ih (Nat.le_of_lt inside) first running)
-          ⟨instruction, running.1, running.2, prefixLookup, moved⟩
-    · have same := window.fremd_lokal lower inside first last (fun spurv tick => own ⟨spurv, tick⟩)
-      rw [same] at active ⊢
-      exact ih (Nat.le_of_lt inside) first active
+    Rahmen.Lauf prefixCode (start.lokal c) (out.lokal c) :=
+  window.rahmenLauf_induktion loaded code localStep
+    (Evidence := Rahmen.Lauf prefixCode (start.lokal c)) .start
+    (fun _ _ _ step walk => walk.schritt step) upper last active
 
 /-- A frame budget needs a decrease proof only for the observed context's
     own steps. The rest of the run preserves its budget automatically. -/
