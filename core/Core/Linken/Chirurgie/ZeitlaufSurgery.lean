@@ -74,7 +74,8 @@ theorem Zeitlauf.aus_privatemSegment
             (ρ.zeit.zustand (i₀ + j)) b hbpriv hpc hhead ?_ ?_
           · rw [hwj]
             exact hcrash
-          · unfold KannSchreiten
+          · unfold KannSchreiten at hbereit ⊢
+            simp only [HwLauf.gelegenheit] at hbereit ⊢
             rw [hwj]
             exact hbereit
         · have hnle : n ≤ j := Nat.le_of_not_gt hj
