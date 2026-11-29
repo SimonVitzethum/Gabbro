@@ -50,10 +50,11 @@ private theorem funktionsname_nodup_position (code : List Befehl)
               | none => cases h1
               | some v =>
                   have vEq : v = name := Option.some.inj (by simpa only [hxv] using h1)
-                  subst v
-                  have hnd2 : (name :: xs.filterMap Befehl.funktionsname).Nodup := by
+                  have hnd2 : (v :: xs.filterMap Befehl.funktionsname).Nodup := by
                     simpa only [List.filterMap, hxv] using nodup
-                  exact hnd2.notMem mem
+                  have hmemv : v ∈ xs.filterMap Befehl.funktionsname := by
+                    simpa only [vEq] using mem
+                  exact hnd2.notMem hmemv
       | succ i =>
           cases j with
           | zero =>
@@ -67,10 +68,11 @@ private theorem funktionsname_nodup_position (code : List Befehl)
               | none => cases h2
               | some v =>
                   have vEq : v = name := Option.some.inj (by simpa only [hxv] using h2)
-                  subst v
-                  have hnd2 : (name :: xs.filterMap Befehl.funktionsname).Nodup := by
+                  have hnd2 : (v :: xs.filterMap Befehl.funktionsname).Nodup := by
                     simpa only [List.filterMap, hxv] using nodup
-                  exact hnd2.notMem mem
+                  have hmemv : v ∈ xs.filterMap Befehl.funktionsname := by
+                    simpa only [vEq] using mem
+                  exact hnd2.notMem hmemv
           | succ j =>
               simp only [List.getElem?_cons_succ] at hi hj
               exact congrArg Nat.succ (ih tailNodup hi h1 hj h2)
