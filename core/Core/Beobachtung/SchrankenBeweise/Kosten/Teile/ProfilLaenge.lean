@@ -25,9 +25,9 @@ mutual
 theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (s : Stmt result before after) :
     (stmtRestProfil oracle pc tail s).map List.length =
-      (stmtRestProfil oracle pc tail s).map (fun _ => (stmt s).code.length) := by
-  cases s with
-  | whileBounded =>
+      (stmtRestProfil oracle pc tail s).map (fun _ => (stmt s).code.length) :=
+  match s with
+  | .whileBounded => by
     rename_i lo hi nonnegative overflow condition bound staticBound body
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -55,7 +55,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | forRange =>
+  | .forRange => by
     rename_i low lowHi highLo high name ordinary overflow lo hi staticBounds body
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -83,7 +83,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | ite =>
+  | .ite => by
     rename_i condition yes no
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -110,7 +110,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | variantMatch =>
+  | .variantMatch => by
     rename_i matchName labels payloads value arms
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -130,7 +130,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.mitScope, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
       List.length_append, List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | letValue =>
+  | .letValue => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -139,7 +139,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | assignVar =>
+  | .assignVar => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -148,7 +148,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | ret =>
+  | .ret => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -157,7 +157,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | retVoid =>
+  | .retVoid => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -166,7 +166,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | letMutable =>
+  | .letMutable => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -175,7 +175,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | directCall =>
+  | .directCall => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -184,7 +184,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | bindDirect =>
+  | .bindDirect => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -193,7 +193,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | tupleBind =>
+  | .tupleBind => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -202,7 +202,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | assignField =>
+  | .assignField => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -211,7 +211,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | letMutableValue =>
+  | .letMutableValue => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -220,7 +220,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | letOption =>
+  | .letOption => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -229,7 +229,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | retOption =>
+  | .retOption => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -238,7 +238,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | letRegion =>
+  | .letRegion => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -247,7 +247,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | forever =>
+  | .forever => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -256,7 +256,7 @@ theorem stmtRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
     have erow := Option.some.inj hrows
     subst rows
     rw [kostenRestZeile_vor_laenge]
-  | access =>
+  | .access => by
     simp only [stmtRestProfil]
     apply option_map_length_eq_of_forall_some
     intro rows hrows
@@ -271,10 +271,10 @@ termination_by structural s
 theorem blockRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : Block result before after) :
     (blockRestProfil oracle pc tail b).map List.length =
-      (blockRestProfil oracle pc tail b).map (fun _ => (block b).code.length) := by
-  cases b with
-  | done => rfl
-  | step =>
+      (blockRestProfil oracle pc tail b).map (fun _ => (block b).code.length) :=
+  match b with
+  | .done => rfl
+  | .step => by
     rename_i first rest
     simp only [blockRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -300,9 +300,9 @@ termination_by structural b
 theorem bracedRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (b : BracedBlock result before) :
     (bracedRestProfil oracle pc tail b).map List.length =
-      (bracedRestProfil oracle pc tail b).map (fun _ => (bracedBlock b).code.length) := by
-  cases b with
-  | braces =>
+      (bracedRestProfil oracle pc tail b).map (fun _ => (bracedBlock b).code.length) :=
+  match b with
+  | .braces => by
     rename_i body
     simp only [bracedRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -325,10 +325,10 @@ termination_by structural b
 theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (pc : Nat)
     (tail : KostenRestZeile) (arms : VariantArms result scope allow labels payloads) :
     (armsRestProfil oracle pc tail arms).map List.length =
-      (armsRestProfil oracle pc tail arms).map (fun _ => (variantArms arms).body.code.length) := by
-  cases arms with
-  | done => rfl
-  | nullary =>
+      (armsRestProfil oracle pc tail arms).map (fun _ => (variantArms arms).body.code.length) :=
+  match arms with
+  | .done => rfl
+  | .nullary => by
     rename_i label valid body rest
     simp only [armsRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -350,7 +350,7 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.anhaengen, Fragment.mitScope, MatchCode.prepend, List.length_append,
       List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | payload =>
+  | .payload => by
     rename_i label binder ordinary body rest
     simp only [armsRestProfil]
     apply option_map_length_eq_of_forall_some
@@ -372,7 +372,7 @@ theorem armsRestProfil_laenge_map (oracle : Identifier → Nat → Option Nat) (
       Fragment.anhaengen, Fragment.mitScope, MatchCode.prepend, List.length_append,
       List.length_cons, List.length_nil, List.length_singleton,
       Nat.add_zero, Nat.zero_add]
-  | wildcard =>
+  | .wildcard => by
     rename_i body nonempty shape
     simpa only [armsRestProfil, variantArms, MatchCode.body] using
       bracedRestProfil_laenge_map oracle pc tail body
