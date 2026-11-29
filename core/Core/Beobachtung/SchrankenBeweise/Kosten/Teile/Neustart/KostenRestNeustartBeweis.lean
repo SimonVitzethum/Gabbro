@@ -14,11 +14,11 @@ open Katalog Maschine Annahme
 open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 private theorem neustart_lokal_gleich {P : Plattform} {u : UnitMitSchranken}
-    {h : Umgebung} {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {s : Zustand}
+    {ρ : Lauf (einheitMitSchranken P u)} {a b : Nat} {s : Zustand}
     (segment : EintrittSegmentAussage P u ρ a b) (positive : 0 < a)
     (cut : ρ.zeit.zustand a = some s) (c : Kontext) :
     s.lokal c = s.lokal eintritt := by
-  obtain ⟨spurv, crash⟩ := segment.2.2.resolve_left (Nat.ne_of_gt positive)
+  obtain ⟨spurv, _, crash⟩ := segment.2.2.resolve_left (Nat.ne_of_gt positive)
   have nextTime : a - 1 + 1 = a := by omega
   have nextCut : ρ.zeit.zustand (a - 1 + 1) = some s := by rw [nextTime]; exact cut
   have step := ρ.zeit.takt (a - 1)
