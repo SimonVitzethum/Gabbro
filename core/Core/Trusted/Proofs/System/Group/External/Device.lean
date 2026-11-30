@@ -19,15 +19,15 @@ namespace Gabbro.Core.Base.Impl
 def racyPast (s : BaseSystem) (c : Ref.Ctx) : Prop :=
   ∃ ev ∈ s.shared.events, ev.ctx ≠ c ∧ ev.order.atomic = false
 
-/-- A usable device handle with a non-empty allocation. -/
+/-- A usable device handle with a non-empty allocation of device kind. -/
 def devCap (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) : Prop :=
   ∃ cap : Ref.Cap, cap.loc = dev ∧ Ref.Usable s.toRef c cap ∧
-    ∃ cell, s.shared.cells dev = some cell ∧ 0 < cell.size
+    ∃ cell, s.shared.cells dev = some cell ∧ 0 < cell.size ∧ cell.kind = .device
 
-/-- A usable device handle with the write right. -/
+/-- A usable device handle with the write right, to an allocation of device kind. -/
 def devCapWrite (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) : Prop :=
   ∃ cap : Ref.Cap, cap.loc = dev ∧ cap.write = true ∧ Ref.Usable s.toRef c cap ∧
-    ∃ cell, s.shared.cells dev = some cell ∧ 0 < cell.size
+    ∃ cell, s.shared.cells dev = some cell ∧ 0 < cell.size ∧ cell.kind = .device
 
 /-- The event of an access to one device register. -/
 def devEvent (c : Ref.Ctx) (dev : Nat) (value : Nat) (kind : Ref.AccessKind) : Ref.Event :=
