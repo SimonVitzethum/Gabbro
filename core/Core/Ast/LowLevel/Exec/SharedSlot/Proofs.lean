@@ -93,14 +93,14 @@ theorem sharedSlot_test_admissible :
   · simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
   · decide
   · decide
-  · simp only [List.contains_nil]
+  · rfl
 
 theorem copyFromShared_satisfiable : CopyFromSharedSatisfiableAussage := by
   let s : SharedSlotState :=
     { rings := [0], slotCounts := [(0, 0, 8)], buffers := [0], sharedBytes := 16 }
   let op : SharedSlotInstruction := .copy .fromShared 0 0 4 0 0
   let outcome : SharedSlotState × SharedSlotResult :=
-    ({ s with pc := s.pc + 1, consumed := (0, 0) :: s.consumed }, .copied 4)
+    ({ s with pc := s.pc + 1, consumed := (0, 0, .fromShared) :: s.consumed }, .copied 4 .fromShared)
   refine ⟨op, s, outcome, rfl, ?_, rfl⟩
   have hcop := sharedSlot_copied .fromShared s 0 0 4 0 0 (by
     simpa only [s] using sharedSlot_test_admissible)
@@ -111,7 +111,7 @@ theorem copyToShared_satisfiable : CopyToSharedSatisfiableAussage := by
     { rings := [0], slotCounts := [(0, 0, 8)], buffers := [0], sharedBytes := 16 }
   let op : SharedSlotInstruction := .copy .toShared 0 0 4 0 0
   let outcome : SharedSlotState × SharedSlotResult :=
-    ({ s with pc := s.pc + 1, consumed := (0, 0) :: s.consumed }, .copied 4)
+    ({ s with pc := s.pc + 1, consumed := (0, 0, .toShared) :: s.consumed }, .copied 4 .toShared)
   refine ⟨op, s, outcome, rfl, ?_, rfl⟩
   have hcop := sharedSlot_copied .toShared s 0 0 4 0 0 (by
     simpa only [s] using sharedSlot_test_admissible)

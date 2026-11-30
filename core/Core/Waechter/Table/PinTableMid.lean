@@ -11,7 +11,7 @@ public meta def pinTableMid : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.WorldSyntaxAussage, 10749090920923687307),
   (`Gabbro.Core.Ast.LowLevel.WorldOriginAussage, 14153893920196049858),
   (`Gabbro.Core.Ast.LowLevel.WorldMeaningAussage, 14939467848130118137),
-  (`Gabbro.Core.Ast.LowLevel.WorldTotalAussage, 245596560305666154),
+  (`Gabbro.Core.Ast.LowLevel.WorldTotalAussage, 4491548244043140627),
   (`Gabbro.Core.Ast.LowLevel.WorldPurityAussage, 17291108746795802702),
   (`Gabbro.Core.Ast.LowLevel.WorldElseAussage, 1694334823605865822),
   (`Gabbro.Core.Ast.LowLevel.WorldDecisionAussage, 340515040864810135),

@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Protocol/Step.lean
+  File:      Core/Ast/Aggregate/Protocol/Step.lean
   Subject:   The typed message queue and the one-step channel relation for session protocols
              (`dokumente/PLAN-COMPILER-READY.md` B34). Each endpoint carries its remaining
              protocol; messages in the shared queue carry the type declared by the sender.
