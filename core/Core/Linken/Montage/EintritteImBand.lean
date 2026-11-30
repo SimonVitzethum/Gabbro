@@ -84,9 +84,9 @@ theorem modulBaender_von_vorne (ms : List Modul) (base delta : Nat) :
       simp only [modulBaender, List.mem_cons] at h ⊢
       rcases h with heq | htail
       · cases heq
-        exact Or.inl (by omega)
+        exact Or.inl (by congr 1 <;> omega)
       · right
-        have hres := ih (base + m'.fragment.code.length) delta o m htail
+        have hres := ih (base + m'.fragment.code.length) o m htail
         convert hres using 2 <;> omega
 
 /-- Moving a band layout back to start zero subtracts the original start from every offset. -/
@@ -127,7 +127,7 @@ theorem eintritteFold_im_band (ms : List Modul) (c : Kontext) (p off : Nat) (m :
       simp only [modulBaender, List.mem_cons, Nat.zero_add] at hband
       cases hm0 : m0.fragment.eintritte c with
       | some q =>
-          have hq := hwell m0 (by simp only [List.mem_cons]) c q hm0
+          have hq := hwell m0 (Or.inl rfl) c q hm0
           simp only [hm0, Option.or] at hentry
           cases hentry
           rcases hband with heq | htail
