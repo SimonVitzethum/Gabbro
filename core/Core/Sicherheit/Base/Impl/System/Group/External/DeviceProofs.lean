@@ -11,6 +11,15 @@ public import Core.Sicherheit.Base.Impl.System.Group.External.Device
 
 namespace Gabbro.Core.Base.Impl
 
+/-- Updating a function at a point with its own value is the identity. -/
+theorem refUpd_self {α β : Type} [DecidableEq α] (f : α → β) (a : α) :
+    Ref.upd f a (f a) = f := by
+  funext x
+  by_cases h : x = a
+  · subst x
+    simp only [Ref.upd, if_pos rfl]
+  · simp only [Ref.upd, if_neg h]
+
 /-- A device access through a usable handle of a non-empty allocation is memory safe. -/
 theorem devAccessSafe (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) (value : Nat)
     (kind : Ref.AccessKind) (cap : Ref.Cap)
@@ -292,7 +301,7 @@ theorem device_frame : DeviceFrameAussage := by
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
         Ref.State.charge, Ref.State.mk.injEq, devEvent, Ref.AccessKind.writes, Ref.upd,
-        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, true_and]
+        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, refUpd_self, true_and]
     · rcases hrule with ⟨hracy, heq, ht⟩
       rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
@@ -306,7 +315,7 @@ theorem device_frame : DeviceFrameAussage := by
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
         Ref.State.charge, Ref.State.mk.injEq, devEvent, Ref.AccessKind.writes, Ref.upd,
-        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, true_and]
+        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, refUpd_self, true_and]
     · rcases hrule with ⟨hracy, heq, ht⟩
       rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
@@ -319,7 +328,7 @@ theorem device_frame : DeviceFrameAussage := by
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
         Ref.State.charge, Ref.State.mk.injEq, devEvent, Ref.AccessKind.writes, Ref.upd,
-        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, true_and]
+        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, refUpd_self, true_and]
     · rcases hrule with ⟨dev, hok, heq, ht⟩
       rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
