@@ -47,7 +47,8 @@ theorem execParseAll (form : ExecForm) : ExecParseAussage form := by
       (execDerivesSymbols (semanticTokens pieces))
     simpa only [canonicalTokens] using prod
 
-theorem execInversionAll (form : ExecForm)
+theorem execInversionAll (form : ExecForm) (canonical : ∀ tree : ExecTree form, List Token)
+    (hcanonical : ∀ tree tokens, tree.production tokens ↔ tokens = canonical tree)
     (prints : ∀ tree : ExecTree form,
       tree.production (tree.printPieces.map PrintedToken.value)) :
     ExecInversionAussage form := by
@@ -55,7 +56,16 @@ theorem execInversionAll (form : ExecForm)
   obtain ⟨pieces, lex, align⟩ := PrintedToken.renderLexed 0 tree.printPieces
   refine ⟨pieces, lex, ?_⟩
   rw [align]
-  exact (prints tree).trans prod.symm
+  have hp : canonical tree = tree.printPieces.map PrintedToken.value :=
+    ((hcanonical tree (tree.printPieces.map PrintedToken.value)).1 (prints tree)).symm
+  exact hp.symm.trans ((hcanonical tree tokens).1 prod).symm
+
+theorem execDruckAll (form : ExecForm)
+    (prints : ∀ tree : ExecTree form,
+      tree.production (tree.printPieces.map PrintedToken.value)) :
+    ExecDruckAussage form := by
+  intro tree
+  exact ⟨prints tree, execParseOfPrint tree (prints tree)⟩
 
 theorem execImageGueltigX86 : image.gueltig (Plattform.x86_64).ziel := by
   refine ⟨List.Mem.head _, ?_, ?_⟩
