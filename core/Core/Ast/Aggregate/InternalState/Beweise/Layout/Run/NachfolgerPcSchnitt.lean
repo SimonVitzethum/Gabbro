@@ -52,6 +52,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | aesop
       | simp_all
       | omega
+      | (apply Or.inl; apply Or.inr; aesop)
       | contradiction
 
 end Gabbro.Core.Ast.InternalState
