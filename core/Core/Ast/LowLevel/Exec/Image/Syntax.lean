@@ -80,9 +80,9 @@ theorem imageEntries_production_print : ∀ entries : List ImageEntry,
     imageEntriesProduction entries = (imageEntriesPrintPieces entries).map PrintedToken.value
   | [] => rfl
   | [entry] => imageEntry_production_print entry
-  | entry :: rest => by
+  | entry :: next :: rest => by
     simp only [imageEntriesProduction, imageEntriesPrintPieces, List.map_append, List.map_cons,
-      List.map_nil, imageEntry_production_print, imageEntries_production_print rest,
+      List.map_nil, imageEntry_production_print, imageEntries_production_print (next :: rest),
       printSemicolon_value]
 
 def ImageTree.printPieces : ImageTree form → List PrintedToken
