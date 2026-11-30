@@ -148,29 +148,29 @@ def witnessStart : BaseConfig := mk leereUmgebung (BCont.cons (BFrame.block witn
   .running witnessFunctions
 
 def c0 : BaseConfig := witnessStart
-def c1 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (rangeRest 0 (by omega))
+def c1 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (rangeRest 1 (by omega))
   .running witnessFunctions
-def c2 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (branchRest 0 (by omega))
+def c2 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (branchRest 1 (by omega))
   .running witnessFunctions
-def c3 : BaseConfig := mk leereUmgebung (calleeRest 0 (by omega) (c2.env))
+def c3 : BaseConfig := mk leereUmgebung (calleeRest 1 (by omega) (c2.env))
   .running witnessFunctions
-def c4 : BaseConfig := mk (c2.env) (branchCont 0 (by omega)) .running witnessFunctions
-def c5 : BaseConfig := mk (c2.env) (belowBranch 0 (by omega)) .running witnessFunctions
-def c6 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+def c4 : BaseConfig := mk (c2.env) (branchCont 1 (by omega)) .running witnessFunctions
+def c5 : BaseConfig := mk (c2.env) (belowBranch 1 (by omega)) .running witnessFunctions
+def c6 : BaseConfig := mk (c2.env) (BCont.cons bracedFor
+  (BCont.cons (loopFrame 1 (by omega)) restAfterRange)) .running witnessFunctions
+def c7 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 1 (by omega)) restAfterRange)
   .running witnessFunctions
-def c7 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+def c8 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (rangeRest 2 (by omega))
   .running witnessFunctions
-def c8 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (rangeRest 0 (by omega))
+def c9 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (branchRest 2 (by omega))
   .running witnessFunctions
-def c9 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (branchRest 0 (by omega))
+def c10 : BaseConfig := mk leereUmgebung (calleeRest 2 (by omega) (c9.env))
   .running witnessFunctions
-def c10 : BaseConfig := mk leereUmgebung (calleeRest 0 (by omega) (c9.env))
-  .running witnessFunctions
-def c11 : BaseConfig := mk (c9.env) (branchCont 0 (by omega)) .running witnessFunctions
-def c12 : BaseConfig := mk (c9.env) (belowBranch 0 (by omega)) .running witnessFunctions
-def c13 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
-  .running witnessFunctions
-def c14 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+def c11 : BaseConfig := mk (c9.env) (branchCont 2 (by omega)) .running witnessFunctions
+def c12 : BaseConfig := mk (c9.env) (belowBranch 2 (by omega)) .running witnessFunctions
+def c13 : BaseConfig := mk (c9.env) (BCont.cons bracedFor
+  (BCont.cons (loopFrame 2 (by omega)) restAfterRange)) .running witnessFunctions
+def c14 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 2 (by omega)) restAfterRange)
   .running witnessFunctions
 
 def witnessRun : List BaseConfig :=
