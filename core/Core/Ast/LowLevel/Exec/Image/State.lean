@@ -18,13 +18,11 @@ structure Placement where
   kind : PlacementKind
   address : Nat
   alignment : Nat
-  deriving DecidableEq
 
 inductive PlacementDecision where
   | placed (placement : Placement)
   | refusedUnknownItem (item : Identifier)
   | refusedAlignment (placement : Placement)
-  deriving DecidableEq
 
 /-- The compiler's image record: the declaration with its resolved entry sizes and placements. No
     machine address is invented by the program; every one here comes from the declaration. -/
@@ -33,7 +31,6 @@ structure ImageRecord where
   format : ImageFormat
   entries : List ImageEntry
   placements : List Placement
-  deriving DecidableEq
 
 /-- The decision the checker gives an image declaration. A bounded format that cannot hold an entry
     names the entry and the limit as its counterexample; a refusal is never a warning. -/
@@ -41,7 +38,6 @@ inductive ImageDecision where
   | accepted (record : ImageRecord)
   | entryTooLarge (entry : ImageEntry) (limit : Nat)
   | misaligned (placement : Placement)
-  deriving DecidableEq
 
 /-- `LayoutOk` of a declaration: every entry fits the format, names and placed addresses are unique,
     and every placement is aligned. This is a Boolean decision over the declaration. -/
@@ -80,12 +76,10 @@ def ImageEntry.region (entry : ImageEntry) : CodeRegion :=
 inductive CodeProducer where
   | imageRecord (image entry : Identifier)
   | loadedModule (handle : Identifier)
-  deriving DecidableEq
 
 inductive CodeValue where
   | produced (producer : CodeProducer) (region : CodeRegion)
   | raw (region : CodeRegion)
-  deriving DecidableEq
 
 def CodeValue.fromImage (image entry : Identifier) (region : CodeRegion) : CodeValue :=
   .produced (.imageRecord image entry) region
@@ -112,7 +106,6 @@ structure Publication where
   row : CodePublicationRow
   cores : Identifier
   steps : List PublicationStep
-  deriving DecidableEq
 
 /-- The decision for `make executable c on cores K`. Every failure is named and leaves the state as
     it was; none of them halts the program. -/
@@ -121,7 +114,6 @@ inductive ExecutableDecision where
   | refusedRawBytes (region : CodeRegion)
   | refusedWritableAlias (alias : WritableAlias)
   | refusedNoPublication (row : CodePublicationRow)
-  deriving DecidableEq
 
 /-- Run-time state of published code and the aliases still open on its regions. -/
 structure ExecutableState where

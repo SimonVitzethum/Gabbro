@@ -71,7 +71,7 @@ def codePublicationRow (platform : Plattform) : CodePublicationRow :=
 
 theorem codePublicationRows_gut : ∀ row ∈ codePublicationRows, CodePublicationRow.gut row := by
   intro row member
-  simp only [codePublicationRows, List.mem_cons, List.mem_singleton] at member
+  simp only [codePublicationRows, List.mem_cons, List.mem_nil] at member
   rcases member with rfl | rfl | rfl
   · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
     decide
