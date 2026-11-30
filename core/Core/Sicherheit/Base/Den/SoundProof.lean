@@ -31,6 +31,23 @@ theorem Den.empty_sound_general {functions : List BFunction} {scope : Scope}
     simp only [DenTarget]
     congr
 
+/-- A memory statement halts at its own environment; the held configuration realises the
+    denotational error outcome without depending on the continuation below it. -/
+theorem Den.memory_sound_general {functions : List BFunction} {before after : Scope}
+    (env : Umgebung before) {result : Option (Ty .value)} (form : BMemory result before after)
+    (rest : BCont after) :
+    ∃ c, BaseSteps (startOfSubject
+      (DenSubject.stmt (.memory form) (DenEnv.ofEnv env)) rest functions) c ∧
+      DenTarget functions rest ((.error .ungueltigerWert) : Outcome result after) c := by
+  let final : BaseConfig := mk env BCont.nil (.held .ungueltigerWert) functions
+  refine ⟨final, ?_, ?_⟩
+  · refine .tail (next := final) ?step .refl
+    unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock stepStmt startOfSubject
+    unfold final
+    rfl
+  · unfold final
+    constructor <;> rfl
+
 end Gabbro.Core.Base.Den
 
 end
