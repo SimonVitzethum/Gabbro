@@ -17,25 +17,25 @@ theorem image_print : ImagePrintAussage :=
   fun _ tree => imageTree_production_print tree
 
 /-- `LayoutOk` decides the declaration: every entry fits its format, every name and addressed entry
-    is unique, and every placement is aligned. The decision carries the uniqueness checks; this
-    statement names the two consequences used by the loader. -/
+    is unique, and every placement is aligned. These are the five Boolean facts of the decision. -/
 def ImageLayoutAussage : Prop :=
   ∀ (record : ImageRecord),
     record.layoutOk = true →
-      (∀ entry ∈ record.entries, record.format.entryFits entry = true) ∧
-      (∀ placement ∈ record.placements,
-        (!(placement.alignment == 0)) = true ∧
-        placement.address % placement.alignment == 0 = true)
+      record.entries.all record.format.entryFits = true ∧
+      ((record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
+        record.entries.length) = true ∧
+      ((record.entries.filterMap ImageEntry.address).eraseDups.length ==
+        (record.entries.filterMap ImageEntry.address).length) = true ∧
+      ((record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
+        record.placements.length) = true ∧
+      record.placements.all (fun placement =>
+        (!(placement.alignment == 0)) && placement.address % placement.alignment == 0) = true
 
 theorem image_layout : ImageLayoutAussage := by
   intro record ok
   have h := ok
   simp only [ImageRecord.layoutOk, Bool.and_eq_true] at h
-  constructor
-  · intro entry member
-    exact List.all_eq_true.mp h.1.1.1.1 entry member
-  · intro placement member
-    exact List.all_eq_true.mp h.2 placement member
+  exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
 /-- A bounded format refuses an entry that does not fit; the decision names the entry and the limit.
     A refusal is a decision with a counterexample, never a warning. -/
