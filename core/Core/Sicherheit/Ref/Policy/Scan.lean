@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Policy.Vocab
+public import Core.Sicherheit.Ref.Policy.Vocab
 public import Core.Text.Token
 
 @[expose] public section
