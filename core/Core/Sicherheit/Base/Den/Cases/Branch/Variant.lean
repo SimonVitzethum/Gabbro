@@ -29,6 +29,7 @@ theorem denSound_variantZero {functions : List BFunction} {result : Option (Ty .
       (mk env.toEnv BCont.nil .running functions) =
       halt env.toEnv (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
         functions .ungueltigerWert
+    simp only [stepCore]
     rw [zero]
     rfl
   · rfl
@@ -52,7 +53,14 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
   let selected := denVariantSelection env.toEnv value
   have hstart : startOfSubject (DenSubject.core (.variantMatch value arms) env) rest functions =
       startOfSubject (DenSubject.arms selected.1 selected.2 arms env) restInner functions := by
-    unfold startOfSubject stepCore denVariantSelection
+    change Option.getD
+      (stepCore env.toEnv functions (.variantMatch value arms)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) =
+      (match runVariantArms selected.1 selected.2 env.toEnv functions restInner .running arms with
+        | some next => next
+        | none => halt env.toEnv restInner functions .ungueltigerWert)
+    simp only [stepCore, denVariantSelection]
     rw [safe]
     rfl
   rw [hstart]
