@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 141 covered, 205 productions, 248 open
-  (86 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
+  Counts over the 594 inventory entries: 158 covered, 205 productions, 231 open
+  (69 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 81 entries. -/
+/-- 64 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -105,23 +105,7 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
     ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
 
-    ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
-    ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,
-    ⟨"low.L5.7", "7", "ExecTree / Device", .sofort, "switch to a thread"⟩,
-    ⟨"low.L5.8", "8", "ExecTree / Device", .sofort, "backtrace"⟩,
-    ⟨"low.L7.4", "4", "ExecTree / ExecForm", .sofort, "interrupts off"⟩,
-    ⟨"low.L7.5", "5", "ExecTree / ExecForm", .sofort, "priority at least"⟩,
-    ⟨"low.L7.6", "6", "ExecTree / ExecForm", .sofort, "send interrupt"⟩,
-    ⟨"low.L7.7", "7", "ExecTree / ExecForm", .sofort, "route line"⟩,
-    ⟨"low.L7.8", "8", "ExecTree / ExecForm", .sofort, "timer.at and timer.after"⟩,
-    ⟨"low.L7.9", "9", "ExecTree / ExecForm", .sofort, "watch"⟩,
-    ⟨"low.L7.10", "10", "ExecTree / ExecForm", .sofort, "Watchpoint and breakpoint entries"⟩,
-    ⟨"low.L7.11", "11", "ExecTree / ExecForm", .sofort, "step a thread, guest or virtual core"⟩,
-    ⟨"low.L7.12", "12", "ExecTree / ExecForm", .sofort, "counter.start"⟩,
-    ⟨"low.L7.13", "13", "ExecTree / ExecForm", .sofort, "Performance overflow entry"⟩,
-    ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
-    ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
-    ⟨"low.L13.3", "3", "Decl / ExecTree", .sofort, "make executable"⟩,
+
     ⟨"low.L15.8", "8", "ExecTree / Device", .sofort, "assign device to VM"⟩,
     ⟨"low.L16.1", "1", "ExecTree / Device", .sofort, "io.space.new"⟩,
     ⟨"low.L16.2", "2", "ExecTree / Device", .sofort, "Discover an isolation group with group_of"⟩,
