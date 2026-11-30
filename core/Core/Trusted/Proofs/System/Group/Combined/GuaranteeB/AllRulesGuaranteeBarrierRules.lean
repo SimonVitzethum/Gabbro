@@ -54,7 +54,7 @@ theorem spawnRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) spawnRule
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A join emits a `join` step, never a barrier. -/
 theorem joinRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) joinRule := by
@@ -65,7 +65,7 @@ theorem joinRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) joinRule :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock acquisition emits a `lockAcquire` step, never a barrier. -/
 theorem lockAcquireRule_barrier (rank : Nat → Nat) :
@@ -75,7 +75,7 @@ theorem lockAcquireRule_barrier (rank : Nat → Nat) :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockAcquireStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock release emits a `lockRelease` step, never a barrier. -/
 theorem lockReleaseRule_barrier :
@@ -85,7 +85,7 @@ theorem lockReleaseRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockReleaseStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wait emits no reference step. -/
 theorem waitConditionRule_barrier (rank : Nat → Nat) :
@@ -93,9 +93,9 @@ theorem waitConditionRule_barrier (rank : Nat → Nat) :
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An answer arrival or question registration emits `recv` or `ask`, never a barrier. -/
 theorem askRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) askRule := by
@@ -111,7 +111,7 @@ theorem askRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) askRule := 
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming an answer emits `recv`, never a barrier. -/
 theorem consumeAnswerRule_barrier :
@@ -122,7 +122,7 @@ theorem consumeAnswerRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, consumeStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An emit is a `send`, never a barrier. -/
 theorem emitRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) emitRule := by
@@ -132,7 +132,7 @@ theorem emitRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) emitRule :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A release is a `send`, never a barrier. -/
 theorem releaseRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) releaseRule := by
@@ -142,7 +142,7 @@ theorem releaseRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) release
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device read is an `access`, never a barrier. -/
 theorem deviceReadRule_barrier :
@@ -155,10 +155,10 @@ theorem deviceReadRule_barrier :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device write is an `access`, never a barrier. -/
 theorem deviceWriteRule_barrier :
@@ -171,10 +171,10 @@ theorem deviceWriteRule_barrier :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A fallible device read is an `access` or an error, never a barrier. -/
 theorem deviceFallibleReadRule_barrier :
@@ -187,13 +187,13 @@ theorem deviceFallibleReadRule_barrier :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A phase transition is a `devicePhase` step, never a barrier. -/
 theorem deviceTransitionRule_barrier :
@@ -204,7 +204,7 @@ theorem deviceTransitionRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTransitionStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming a device answer is an `access`, never a barrier. -/
 theorem deviceConsumeRule_barrier :
@@ -217,10 +217,10 @@ theorem deviceConsumeRule_barrier :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rcases hr with ⟨hhandle, hnotok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hnohandle, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device lend is a `grant`, never a barrier. -/
 theorem deviceLendRule_barrier :
@@ -231,7 +231,7 @@ theorem deviceLendRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device take-back is a `takeBack`, never a barrier. -/
 theorem deviceTakeBackRule_barrier :
@@ -242,7 +242,7 @@ theorem deviceTakeBackRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTakeBackStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Part-two cases: every success step below has a shape different from `barrier`. -/
 theorem stepCaseGuarantee_barrier {α : Type} {ok : BaseSystem → α → Prop} {step : α → Ref.Step}
@@ -255,7 +255,7 @@ theorem stepCaseGuarantee_barrier {α : Type} {ok : BaseSystem → α → Prop} 
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hP s p hok
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 theorem mapRule_barrier : GroupRuleGuarantee Ref.barrierCompleteAt Group.mapRule :=
   stepCaseGuarantee_barrier Group.map_case
     (fun _ _ _ => by simp only [Group.mapStep, Ref.barrierCompleteAt])
@@ -298,7 +298,7 @@ theorem persistRule_barrier :
     rcases p with ⟨c, via, bs⟩
     cases bs <;> simp only [Group.persistStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A protected read is an `access`, never a barrier. -/
 theorem protectedReadRule_barrier :
@@ -308,7 +308,7 @@ theorem protectedReadRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.protectedReadStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A successful comparison emits a `ctEq`, never a barrier. -/
 theorem redundantCompareRule_barrier :
@@ -320,7 +320,7 @@ theorem redundantCompareRule_barrier :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.redundantCompareStep,
       Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lane use is a `fence`, never a barrier. -/
 theorem laneRule_barrier :
@@ -330,7 +330,7 @@ theorem laneRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.laneStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A barrier passes only when complete; an error carries nothing. -/
 theorem barrierRule_barrier :
@@ -341,7 +341,7 @@ theorem barrierRule_barrier :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hcomplete
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A special-cell use is a `fence`, never a barrier. -/
 theorem specialCellRule_barrier :
@@ -352,7 +352,7 @@ theorem specialCellRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.specialCellStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A clock observation is a `clockRead`, never a barrier. -/
 theorem clockReadRule_barrier :
@@ -362,7 +362,7 @@ theorem clockReadRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a system is a `suspend`, never a barrier. -/
 theorem suspendSystemRule_barrier :
@@ -372,7 +372,7 @@ theorem suspendSystemRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a core is a `suspend`, never a barrier. -/
 theorem suspendCoreRule_barrier :
@@ -382,7 +382,7 @@ theorem suspendCoreRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Resuming is a `resume`, never a barrier. -/
 theorem resumeArrivalRule_barrier :
@@ -392,7 +392,7 @@ theorem resumeArrivalRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.resumeArrivalStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A key allocation is an `alloc`, never a barrier. -/
 theorem keyCreateRule_barrier :
@@ -410,7 +410,7 @@ theorem keyCreateRule_barrier :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.barrierCompleteAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A nonce allocation is an `alloc`, never a barrier. -/
 theorem nonceCreateRule_barrier :
@@ -428,7 +428,7 @@ theorem nonceCreateRule_barrier :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.barrierCompleteAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wrap is a `crypto` or a `wrap`, never a barrier. -/
 theorem wrapRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) wrapRule := by
@@ -446,7 +446,7 @@ theorem wrapRule_barrier : GroupRuleGuarantee (Ref.barrierCompleteAt) wrapRule :
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
       cases hm : op.mode <;> simp only [wrapStep, hm, Ref.barrierCompleteAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A measurement is an `access`, never a barrier. -/
 theorem measureRule_barrier :
@@ -464,7 +464,7 @@ theorem measureRule_barrier :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, accessStep, Ref.barrierCompleteAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An attestation is a `send`, never a barrier. -/
 theorem attestRule_barrier :
@@ -482,7 +482,7 @@ theorem attestRule_barrier :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, attestStep, Ref.barrierCompleteAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A high erasure is an `erase`, never a barrier. -/
 theorem eraseHighRule_barrier :
@@ -492,6 +492,6 @@ theorem eraseHighRule_barrier :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, eraseStep, Ref.barrierCompleteAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 end Gabbro.Core.Base.Impl

@@ -54,7 +54,7 @@ theorem spawnRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) spawnRule := by
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A join emits a `join` step, never a jump. -/
 theorem joinRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) joinRule := by
@@ -65,7 +65,7 @@ theorem joinRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) joinRule := by
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock acquisition emits a `lockAcquire` step, never a jump. -/
 theorem lockAcquireRule_jump (rank : Nat → Nat) :
@@ -75,7 +75,7 @@ theorem lockAcquireRule_jump (rank : Nat → Nat) :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockAcquireStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock release emits a `lockRelease` step, never a jump. -/
 theorem lockReleaseRule_jump :
@@ -85,7 +85,7 @@ theorem lockReleaseRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockReleaseStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wait emits no reference step. -/
 theorem waitConditionRule_jump (rank : Nat → Nat) :
@@ -93,9 +93,9 @@ theorem waitConditionRule_jump (rank : Nat → Nat) :
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An answer arrival or question registration emits `recv` or `ask`, never a jump. -/
 theorem askRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) askRule := by
@@ -111,7 +111,7 @@ theorem askRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) askRule := by
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming an answer emits `recv`, never a jump. -/
 theorem consumeAnswerRule_jump :
@@ -122,7 +122,7 @@ theorem consumeAnswerRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, consumeStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An emit is a `send`, never a jump. -/
 theorem emitRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) emitRule := by
@@ -132,7 +132,7 @@ theorem emitRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) emitRule := by
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A release is a `send`, never a jump. -/
 theorem releaseRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) releaseRule := by
@@ -142,7 +142,7 @@ theorem releaseRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) releaseRule :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device read is an `access`, never a jump. -/
 theorem deviceReadRule_jump :
@@ -155,10 +155,10 @@ theorem deviceReadRule_jump :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device write is an `access`, never a jump. -/
 theorem deviceWriteRule_jump :
@@ -171,10 +171,10 @@ theorem deviceWriteRule_jump :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A fallible device read is an `access` or an error, never a jump. -/
 theorem deviceFallibleReadRule_jump :
@@ -187,13 +187,13 @@ theorem deviceFallibleReadRule_jump :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A phase transition is a `devicePhase` step, never a jump. -/
 theorem deviceTransitionRule_jump :
@@ -204,7 +204,7 @@ theorem deviceTransitionRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTransitionStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming a device answer is an `access`, never a jump. -/
 theorem deviceConsumeRule_jump :
@@ -217,10 +217,10 @@ theorem deviceConsumeRule_jump :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rcases hr with ⟨hhandle, hnotok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hnohandle, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device lend is a `grant`, never a jump. -/
 theorem deviceLendRule_jump :
@@ -231,7 +231,7 @@ theorem deviceLendRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device take-back is a `takeBack`, never a jump. -/
 theorem deviceTakeBackRule_jump :
@@ -242,7 +242,7 @@ theorem deviceTakeBackRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTakeBackStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Part-two cases: every success step below jumps only where it declares. -/
 theorem stepCaseGuarantee_jump {α : Type} {ok : BaseSystem → α → Prop} {step : α → Ref.Step}
@@ -255,7 +255,7 @@ theorem stepCaseGuarantee_jump {α : Type} {ok : BaseSystem → α → Prop} {st
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hP s p hok
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 theorem mapRule_jump : GroupRuleGuarantee Ref.jumpDeclaredAt Group.mapRule :=
   stepCaseGuarantee_jump Group.map_case
     (fun _ _ _ => by simp only [Group.mapStep, Ref.jumpDeclaredAt])
@@ -295,7 +295,7 @@ theorem persistRule_jump :
     rcases p with ⟨c, via, bs⟩
     cases bs <;> simp only [Group.persistStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A protected read is an `access`, never a jump. -/
 theorem protectedReadRule_jump :
@@ -305,7 +305,7 @@ theorem protectedReadRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.protectedReadStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A successful comparison emits a `ctEq`, never a jump. -/
 theorem redundantCompareRule_jump :
@@ -317,7 +317,7 @@ theorem redundantCompareRule_jump :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.redundantCompareStep,
       Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lane use is a `fence`, never a jump. -/
 theorem laneRule_jump :
@@ -327,7 +327,7 @@ theorem laneRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.laneStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A barrier is a `barrier`, never a jump. -/
 theorem barrierRule_jump :
@@ -337,7 +337,7 @@ theorem barrierRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.barrierStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A special-cell use is a `fence`, never a jump. -/
 theorem specialCellRule_jump :
@@ -348,7 +348,7 @@ theorem specialCellRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.specialCellStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A clock observation is a `clockRead`, never a jump. -/
 theorem clockReadRule_jump :
@@ -358,7 +358,7 @@ theorem clockReadRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a system is a `suspend`, never a jump. -/
 theorem suspendSystemRule_jump :
@@ -368,7 +368,7 @@ theorem suspendSystemRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a core is a `suspend`, never a jump. -/
 theorem suspendCoreRule_jump :
@@ -378,7 +378,7 @@ theorem suspendCoreRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Resuming is a `resume`, never a jump. -/
 theorem resumeArrivalRule_jump :
@@ -388,7 +388,7 @@ theorem resumeArrivalRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.resumeArrivalStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A key allocation is an `alloc`, never a jump. -/
 theorem keyCreateRule_jump :
@@ -406,7 +406,7 @@ theorem keyCreateRule_jump :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.jumpDeclaredAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A nonce allocation is an `alloc`, never a jump. -/
 theorem nonceCreateRule_jump :
@@ -424,7 +424,7 @@ theorem nonceCreateRule_jump :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.jumpDeclaredAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wrap is a `crypto` or a `wrap`, never a jump. -/
 theorem wrapRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) wrapRule := by
@@ -442,7 +442,7 @@ theorem wrapRule_jump : GroupRuleGuarantee (Ref.jumpDeclaredAt) wrapRule := by
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
       cases hm : op.mode <;> simp only [wrapStep, hm, Ref.jumpDeclaredAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A measurement is an `access`, never a jump. -/
 theorem measureRule_jump :
@@ -460,7 +460,7 @@ theorem measureRule_jump :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, accessStep, Ref.jumpDeclaredAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An attestation is a `send`, never a jump. -/
 theorem attestRule_jump :
@@ -478,7 +478,7 @@ theorem attestRule_jump :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, attestStep, Ref.jumpDeclaredAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A high erasure is an `erase`, never a jump. -/
 theorem eraseHighRule_jump :
@@ -488,6 +488,6 @@ theorem eraseHighRule_jump :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, eraseStep, Ref.jumpDeclaredAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 end Gabbro.Core.Base.Impl
