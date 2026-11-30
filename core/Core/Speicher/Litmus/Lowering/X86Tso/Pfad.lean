@@ -70,8 +70,9 @@ theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : G
         rw [hzaun] at hly
         contradiction)
     · by_cases hschr : H.schreibt y
-      · exact Or.inr (A.rmw_barriere (G.xtso_istRmw_von_schreibt_liest
-          ((A.schreibt hzaun).1 hschr) ((A.liest hzaun).1 hly)))
+      · exact Or.inr (A.rmw_barriere ((A.istRmw hzaun).2
+          (G.xtso_istRmw_von_schreibt_liest ((A.schreibt hzaun).1 hschr)
+            ((A.liest hzaun).1 hly))))
       · exact Or.inl (fun hsw => hschr ((A.schreibt hzaun).2 hsw))
   · exact Or.inl (fun hsw => (A.zaun y hzy.1).2.1 hsw)
 
