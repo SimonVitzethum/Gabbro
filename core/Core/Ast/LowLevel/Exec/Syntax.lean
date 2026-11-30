@@ -25,6 +25,8 @@ inductive ExecForm where
   | resumeArrival
   | measure
   | attest
+  | cpuUpdateMicrocode
+  | startCore
   deriving DecidableEq
 
 /-- Low-level execution leaves of the reference AST. Code items, states,
@@ -51,12 +53,12 @@ inductive ExecTree : ExecForm → Type where
       ExecTree .cpuCaps
   /-- Inventory `low.L4.8`: `let t = cpu.cycles;`. -/
   | cpuCycles (destination : Identifier) : ExecTree .cpuCycles
-  /-- Inventory `low.L4.9`: `suspend system resume at f(args) else failed;`. Rejected until enabled. -/
+  /-- Inventory `low.L4.9`: `suspend system resume at f(args) else failed;`. -/
   | suspendSystem (resume : Identifier) (arguments : List Identifier)
       (failure : Identifier) : ExecTree .suspendSystem
-  /-- Inventory `low.L4.10`: `suspend core resume at f;`. Rejected until enabled. -/
+  /-- Inventory `low.L4.10`: `suspend core resume at f;`. -/
   | suspendCore (resume : Identifier) : ExecTree .suspendCore
-  /-- Inventory `low.L4.11`: the firmware-provided resume arrival state. Rejected until enabled. -/
+  /-- Inventory `low.L4.11`: `resume arrival S;` — the firmware-provided resume arrival state. -/
   | resumeArrival (state : Identifier) : ExecTree .resumeArrival
   /-- `measure region into reg;`: extend the measurement log with the digest that the selected
       row reports for `region`, recorded at measurement register `reg`. -/
@@ -64,6 +66,11 @@ inductive ExecTree : ExecForm → Type where
   /-- `attest nonce into dest else failed;`: quote the measured values under the row's hardware
       key, or take the `failed` handler when the selected row is not admitted. -/
   | attest (nonce dest failure : Identifier) : ExecTree .attest
+  /-- Inventory `low.L4.12`: `cpu.update microcode blob else unknown_revision;`. -/
+  | cpuUpdateMicrocode (blob : Identifier) (failure : Identifier) : ExecTree .cpuUpdateMicrocode
+  /-- Inventory `low.L9.1`: `start core k at f(args) stack t else failed;`. -/
+  | startCore (core target : Identifier) (arguments : List Identifier)
+      (stack failure : Identifier) : ExecTree .startCore
 
 def privilegeKeyword : ExecPrivilege → Token
   | .machine => keyword "machine"
@@ -157,6 +164,14 @@ def ExecTree.printPieces : ExecTree form → List PrintedToken
   | .attest nonce dest failure =>
       [lowWord 'a' "ttest", nonce.print, lowWord 'i' "nto", dest.print,
         lowWord 'e' "lse", failure.print, printSemicolon]
+  | .cpuUpdateMicrocode blob failure =>
+      [lowWord 'c' "pu", printDot, lowWord 'u' "pdate", lowWord 'm' "icrocode", blob.print,
+        lowWord 'e' "lse", failure.print, printSemicolon]
+  | .startCore core target arguments stack failure =>
+      [lowWord 's' "tart", lowWord 'c' "ore", core.print, lowWord 'a' "t", target.print,
+        printOpen] ++ (arguments.map Identifier.print).intersperse printComma ++
+      [printClose, lowWord 's' "tack", stack.print, lowWord 'e' "lse", failure.print,
+        printSemicolon]
 
 def guardsTokens (guards : List ExecGuard) : List Token :=
   (guards.map guardKeyword).intersperse comma
@@ -212,14 +227,28 @@ def ExecTree.production : ExecTree form → List Token → Prop
   | .cpuCycles destination => fun tokens =>
       tokens = [letKeyword, .word destination.val, assignment, keyword "cpu", dot,
         keyword "cycles", semicolon]
-  | .suspendSystem _ _ _ => fun _ => False
-  | .suspendCore _ => fun _ => False
-  | .resumeArrival _ => fun _ => False
+  | .suspendSystem resume arguments failure => fun tokens =>
+      tokens = [keyword "suspend", keyword "system", keyword "resume", keyword "at",
+        .word resume.val, openParen] ++ (arguments.map (fun a => .word a.val)).intersperse comma ++
+        [closeParen, keyword "else", .word failure.val, semicolon]
+  | .suspendCore resume => fun tokens =>
+      tokens = [keyword "suspend", keyword "core", keyword "resume", keyword "at",
+        .word resume.val, semicolon]
+  | .resumeArrival state => fun tokens =>
+      tokens = [keyword "resume", keyword "arrival", .word state.val, semicolon]
   | .measure region reg => fun tokens =>
       tokens = [keyword "measure", .word region.val, keyword "into", .word reg.val, semicolon]
   | .attest nonce dest failure => fun tokens =>
       tokens = [keyword "attest", .word nonce.val, keyword "into", .word dest.val,
         keyword "else", .word failure.val, semicolon]
+  | .cpuUpdateMicrocode blob failure => fun tokens =>
+      tokens = [keyword "cpu", dot, keyword "update", keyword "microcode", .word blob.val,
+        keyword "else", .word failure.val, semicolon]
+  | .startCore core target arguments stack failure => fun tokens =>
+      tokens = [keyword "start", keyword "core", .word core.val, keyword "at", .word target.val,
+        openParen] ++ (arguments.map (fun a => .word a.val)).intersperse comma ++
+        [closeParen, keyword "stack", .word stack.val, keyword "else", .word failure.val,
+          semicolon]
 
 def ExecParse (text : RawText) (tree : ExecTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : ExecTree form) => tree.production tokens)) text tree

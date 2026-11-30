@@ -19,6 +19,7 @@ public import Core.Ziel.Korrektheit.Beweise.Fortschritt.SchedulerEinheit
 public import Core.Ziel.Korrektheit.Zugriff
 public import Core.Annahme.Annahme
 public import Core.Katalog.Erfuellbar
+public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Katalog.Start
 public import Core.Maschine.Start
 public import Core.Fortschritt.Saetze
@@ -45,7 +46,7 @@ theorem fairSim_mitRueckkehr (P : Katalog.Plattform) : FairSimMitRueckkehrAussag
 theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
     (bildG : BildGueltigAussage P) (formG : FormenGedecktAussage P B) : Ziel.NichtLeer (R₀ P B) := by
   unfold Ziel.NichtLeer
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a
     exact text_wohlgeformt P a
   · intro a E E' hE hE'
@@ -59,6 +60,8 @@ theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
     exact ⟨a, E, enthaelt, bezeichnet, h, realisiert⟩
   · intro E hE
     exact Annahme.akzeptiert_katalog E hE.regeln
+  · intro K H hw
+    exact Katalog.hardware_to_core hw
   · intro K hK
     exact Katalog.katalog_nichtLeer K hK
   · intro a E hbez hacc H hwH
@@ -77,17 +80,44 @@ theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
   · intro E hacc
     exact ideal_akzeptiert_quellbindung hacc
 
-/-- Every admissible start has a run, and every implementation run has one ideal run
-    carrying all legs of `Verfeinert`. -/
-theorem zielAusTeilenVerfeinerung {P : Katalog.Plattform} (B : FormBeleg)
+/-- Every implementation run has one ideal run carrying the hardware-core part of refinement. No environment
+    row is used: the run itself already records the full catalogue assumption. -/
+theorem zielAusTeilenVerfeinerungKern {P : Katalog.Plattform} (B : FormBeleg)
     (schranken : SchrankenAkzeptiertAussage P) :
       (∀ a E, (R₀ P B).Bezeichnet a E → (R₀ P B).Akzeptiert E →
-        (∀ H, (R₀ P B).Hardware ((R₀ P B).katalog E) H →
+        ∀ H, (R₀ P B).HardwareCore ((R₀ P B).katalog E) H →
+          ∀ ρ, (R₀ P B).Laeufe E H ρ →
+          ∃ ι, (R₀ P B).IdealLaeufe E ι ∧
+            Ziel.VerfeinertKern (R₀ P B) E H ρ ι) := by
+  intro a E hbez hacc H hwH ρ laufR
+  obtain ⟨t, _, hElab, hZul⟩ := hbez
+  change E = einheitVon P t at hElab
+  rcases ρ with ⟨E', ρ'⟩
+  change E' = E ∧ Maschine.Laeufe E' H ρ' at laufR
+  have run : Maschine.Laeufe E' H ρ' := laufR.2
+  have e't : E' = einheitVon P t := laufR.1.trans hElab
+  subst E'
+  subst E
+  obtain ⟨η, valid, _, sim, _⟩ := fairSim_mitRueckkehr P t hZul hacc.regeln H ρ' run
+  refine ⟨⟨einheitVon P t, η⟩, ⟨rfl, valid⟩, ?_⟩
+  unfold Ziel.VerfeinertKern
+  dsimp only [R₀]
+  refine ⟨?_, ?_, ?_⟩
+  · exact ⟨rfl, ⟨rfl, sim⟩⟩
+  · intro k
+    exact ⟨rfl, zielFX_akzeptiert P t hacc.regeln H ρ' run k⟩
+  · exact ⟨rfl, schranken t hacc.regeln H ρ' run⟩
+
+/-- Every admissible start has a run, and every implementation run has one ideal run carrying the progress
+    leg. This is the only refinement theorem that needs the environment rows. -/
+theorem zielAusTeilenFortschritt {P : Katalog.Plattform} (B : FormBeleg) :
+      (∀ a E, (R₀ P B).Bezeichnet a E → (R₀ P B).Akzeptiert E →
+        ∀ H, (R₀ P B).Hardware ((R₀ P B).katalog E) H →
           (∀ s, (R₀ P B).ZulStart E H s →
             ∃ ρ, (R₀ P B).Laeufe E H ρ ∧ (R₀ P B).start ρ = s)
           ∧ (∀ ρ, (R₀ P B).Laeufe E H ρ →
             ∃ ι, (R₀ P B).IdealLaeufe E ι ∧
-              Ziel.Verfeinert (R₀ P B) E H ρ ι))) := by
+              Ziel.VerfeinertFortschritt (R₀ P B) E H ρ ι)) := by
   intro a E hbez hacc H hwH
   constructor
   · intro s zul
@@ -105,34 +135,28 @@ theorem zielAusTeilenVerfeinerung {P : Katalog.Plattform} (B : FormBeleg)
     have e't : E' = einheitVon P t := laufR.1.trans hElab
     subst E'
     subst E
-    obtain ⟨η, valid, _, sim, progress⟩ := fairSim_mitRueckkehr P t hZul hacc.regeln H ρ' run
-    refine ⟨⟨einheitVon P t, η⟩, ?_, ?_⟩
-    · exact ⟨rfl, valid⟩
-    · unfold Ziel.Verfeinert
-      dsimp only [R₀]
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · exact ⟨rfl, ⟨rfl, sim⟩⟩
-      · intro k
-        exact ⟨rfl, zielFX_akzeptiert P t hacc.regeln H ρ' run k⟩
-      · intro fair
-        refine ⟨?_, ?_⟩
-        · intro c hc
-          obtain ⟨_, returned, hEq, hAng⟩ := hc
-          cases hEq
-          exact progress fair returned c hAng
-        · refine ⟨rfl, ?_⟩
-          change DeadlockFrei η
-          exact deadlockfrei_aus_waechter valid hacc.2.2
-      · exact ⟨rfl, schranken t hacc.regeln H ρ' run⟩
+    obtain ⟨η, valid, _, _, progress⟩ := fairSim_mitRueckkehr P t hZul hacc.regeln H ρ' run
+    refine ⟨⟨einheitVon P t, η⟩, ⟨rfl, valid⟩, ?_⟩
+    unfold Ziel.VerfeinertFortschritt
+    dsimp only [R₀]
+    intro fair
+    refine ⟨?_, ?_⟩
+    · intro c hc
+      obtain ⟨_, returned, hEq, hAng⟩ := hc
+      cases hEq
+      exact progress fair returned c hAng
+    · refine ⟨rfl, ?_⟩
+      change DeadlockFrei η
+      exact deadlockfrei_aus_waechter valid hacc.2.2
 
 /-- The goal over `R₀` follows from the listed proof obligations. -/
 theorem zielAusTeilen (P : Katalog.Plattform) (B : FormBeleg) : ZielAusTeilenAussage P B := by
   intro bildG formG _ schranken _
   unfold Ziel.GabbroZielForm
-  constructor
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact zielAusTeilenNichtLeer P B bildG formG
-  · constructor
-    · exact zielAusTeilenVerfeinerung B schranken
-    · exact (zielNI_iff_vergleich P B).2 vergleichSpuren
+  · exact zielAusTeilenVerfeinerungKern B schranken
+  · exact zielAusTeilenFortschritt B
+  · exact (zielNI_iff_vergleich P B).2 vergleichSpuren
 
 end Gabbro.Core.Ziel.Korrektheit
