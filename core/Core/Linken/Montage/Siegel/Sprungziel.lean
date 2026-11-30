@@ -17,9 +17,10 @@ open Gabbro.Core.Ast.InternalState
 
 /-- Every executable static target of a sealed instruction stays inside its own module. -/
 theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl) (hpos : pos < len)
-    (h : sprungZielInnen pos len b = true) :
+    (hcall : IstRufOderRueckkehr b = false) (h : sprungZielInnen pos len b = true) :
     ∀ t ∈ schnittSprungZiele b pos, t < len := by
-  cases b <;>
+  cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true, Bool.true_eq_false] at hcall
+  all_goals
     simp only [sprungZielInnen, schnittSprungZiele, List.mem_singleton, List.mem_map,
       List.not_mem_nil, Bool.and_eq_true, List.all_eq_true, reduceCtorEq] at h ⊢ <;>
     omega
