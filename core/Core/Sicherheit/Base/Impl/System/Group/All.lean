@@ -53,15 +53,19 @@ theorem sec2_wrapCan : wrapCan sec2 wrapOp0 := by
       rw [allocCells_other sec1 nonceCreateOp0 100 (by decide : (100 : Nat) ≠ 200)]
       exact allocCells_self groupStart keyCreateOp0
   · simp only [algorithmAdmissible, wrapEnv, wrapOp0, reduceCtorEq, and_self, true_and, and_true]
-    intro h
-    cases h
+    constructor
+    · decide
+    · intro h
+      exact h
   · constructor
     · simp only [keyUsable, keyCell, wrapEnv]
+      dsimp [wrapOp0]
       change (allocApply sec1 nonceCreateOp0).toRef.cells 100 = some (allocCell groupStart keyCreateOp0)
       rw [allocCells_other sec1 nonceCreateOp0 100 (by decide : (100 : Nat) ≠ 200)]
       rw [allocCells_self groupStart keyCreateOp0]
       simp only [reduceCtorEq, and_self, true_and, and_true]
     · simp only [nonceFresh, wrapEnv]
+      dsimp [wrapOp0]
       change (allocApply sec1 nonceCreateOp0).toRef.cells 200 = some (allocCell sec1 nonceCreateOp0)
       rw [allocCells_self sec1 nonceCreateOp0]
       simp only [reduceCtorEq, and_self, true_and, and_true]
