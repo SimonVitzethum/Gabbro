@@ -33,19 +33,6 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
     Bool.true_eq_false] at hcall
   all_goals
-    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
-      Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
-      Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.pass, Rahmen.setzeMass,
-      schnittSprungZiele, Id.run, Multiset.mem_union, Multiset.mem_singleton,
-      Multiset.mem_coe, List.mem_singleton, List.mem_cons, List.not_mem_nil,
-      or_false, false_or, true_or, or_true] at hstop hmove ⊢
-    repeat' first
-      | split at hstop
-      | split at hmove
-      | split at ⊢
-  all_goals
-    try simp only [Multiset.mem_union, Multiset.mem_singleton, Multiset.mem_coe,
-      List.mem_singleton, List.mem_cons, List.not_mem_nil, or_false, false_or,
-      true_or, or_true, eq_self_iff_true, id_eq] at hstop hmove ⊢
+    simp [Befehl.auswerten, schnittSprungZiele] at hstop hmove ⊢
 
 end Gabbro.Core.Ast.InternalState
