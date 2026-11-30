@@ -180,6 +180,44 @@ theorem rs_ob_von_po_freigabe (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Kons
       · exact a64ob_trans hobaw
           (a64ob_von_schritt (a64obs_von_coe ⟨(L.einbettung.mo w umid).1 hmowu, hgl⟩))
 
+/-- Partial SC is ordered-before whenever happens-before is. A fence-free source has only `seq_cst`
+    accesses at the ends of `psc`; its SC base is program order, an `hb` segment, or a coherence
+    edge. The two program-order sides of the `po ; hb ; po` case are themselves `hb` edges, so the
+    hypothesis carries them; modification order and reads-before between `seq_cst` accesses are
+    ordered by the observed-by clause. -/
+theorem psc_in_ob_von_hb (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hf : G.OhneZaun) (hhb : ∀ a b, G.hb a b → H.a64ob Z (ab a) (ab b))
+    {a b : E} (h : G.psc a b) : H.a64ob Z (ab a) (ab b) := by
+  rcases h with ⟨c, d, hscb, hl, hr⟩ | ⟨hza, _, _⟩
+  · have hna : ¬ G.istZaun a := hf a
+    have hnb : ¬ G.istZaun b := hf b
+    have hsca : G.sc a := by
+      rcases hl with ⟨hs, _⟩ | ⟨hz, _⟩
+      · exact hs
+      · exact False.elim (hna hz.1)
+    have hscb' : G.sc b := by
+      rcases hr with ⟨hs, _⟩ | ⟨hz, _⟩
+      · exact hs
+      · exact False.elim (hnb hz.1)
+    have haec : a = c := by
+      rcases hl with ⟨_, rfl⟩ | ⟨hz, _⟩
+      · rfl
+      · exact False.elim (hna hz.1)
+    have hbed : d = b := by
+      rcases hr with ⟨_, rfl⟩ | ⟨hz, _⟩
+      · rfl
+      · exact False.elim (hnb hz.1)
+    subst c
+    subst d
+    rcases hscb with hpo | ⟨c', d', hpoac, _, hcd, hpod, _⟩ | ⟨hh, _⟩ | hmo | hrb
+    · exact hhb a b (G.hb_von_po hpo)
+    · exact a64ob_trans (hhb a c' (G.hb_von_po hpoac))
+        (a64ob_trans (hhb c' d' hcd) (hhb d' b (G.hb_von_po hpod)))
+    · exact hhb a b hh
+    · exact L.mo_sc_in_ob hk hsca hscb' hmo
+    · exact L.rb_sc_in_ob hk hsca hscb' hrb
+  · exact False.elim (hf a hza.1)
+
 end LowerAArch64
 
 end Graph
