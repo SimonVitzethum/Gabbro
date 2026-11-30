@@ -64,8 +64,10 @@ theorem ppo_in_rfquelle (hk : G.XtsoKonsistent) {x a b : E} (hrf : G.rf a b) (hp
     happens-before. Induction is from the front; the start stays generalized. -/
 theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
     {a : E} (hp : a = b ∨ G.po a b) (ha : Gut G a) : G.ghb a c := by
+  revert a
   induction p with
   | single h =>
+      intro a hp ha
       rcases h with hpo | hrf
       · have hpoac : G.po a c := by
           rcases hp with rfl | hp
@@ -76,6 +78,7 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
         · exact G.xtso_rf_ghb hk hrf
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (G.xtso_rf_ghb hk hrf)
   | tail h p' ih =>
+      intro a hp ha
       rcases h with hpo | hrf
       · have hp' : a = _ ∨ G.po a _ := by
           rcases hp with rfl | hp

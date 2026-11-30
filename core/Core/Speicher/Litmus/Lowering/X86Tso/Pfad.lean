@@ -78,10 +78,10 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
     {r : F} (hrf : H.rf x r) : G.ghb (g w) (g r) := by
   induction hrs generalizing r with
   | selbst =>
-      rename_i w _ _
+      rename_i hsw hat
       exact G.xtso_rf_ghb hk ((A.rf w r).1 hrf)
   | po =>
-      rename_i w x hsw hp hsx ho _
+      rename_i hsw hp hsx ho hat
       have hnw : ¬ H.istZaun w := fun hz => (Abbildung.keinZaunSchreiben A hz) hsw
       have hnx : ¬ H.istZaun x := fun hz => (Abbildung.keinZaunSchreiben A hz) hsx
       have ho' : G.ort (g w) = G.ort (g x) :=
@@ -90,7 +90,7 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
         G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp) (Or.inl ho'))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
   | rmw =>
-      rename_i w x u _ hrfx _ ih
+      rename_i hrs hrfx hu ih
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf u r).1 hrf))
 
 /-- The source of a mapped synchronisation is not read, or is a barrier: the head is a release
@@ -141,9 +141,11 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
     generalized so a suffix after a synchronisation can be restarted at its safe target. -/
 theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
     {b c : F} (p : HbPfad H b c) {a : F} (hp : a = b ∨ H.po a b)
-    (hcond : Gut (g a) ∨ G.barriere (g c) ∨ G.ort (g a) = G.ort (g c)) : G.ghb (g a) (g c) := by
+    (hcond : Gut G (g a) ∨ G.barriere (g c) ∨ G.ort (g a) = G.ort (g c)) : G.ghb (g a) (g c) := by
+  revert a
   induction p with
   | single h =>
+      intro a hp hcond
       rcases h with hpo | hs
       · have hpac : H.po a c := by
           rcases hp with rfl | hp
@@ -161,6 +163,7 @@ theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgef
             G.ghb_von_ppo (ppo_in_swquelle A ⟨b, c, rfl, rfl, hs⟩ ((A.po a b).1 hp))
           exact G.ghb_trans hab hbc
   | tail h p' ih =>
+      intro a hp hcond
       rcases h with hpo | hs
       · have hp' : a = _ ∨ H.po a _ := by
           rcases hp with rfl | hp
@@ -178,7 +181,7 @@ theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgef
 /-- A source happens-before path lifts when its start is safe, its target bars, or both endpoints
     have one location. -/
 theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
-    {a b : F} (hcond : Gut (g a) ∨ G.barriere (g b) ∨ G.ort (g a) = G.ort (g b)) (hh : H.hb a b) :
+    {a b : F} (hcond : Gut G (g a) ∨ G.barriere (g b) ∨ G.ort (g a) = G.ort (g b)) (hh : H.hb a b) :
     G.ghb (g a) (g b) :=
   hbPfad_ghb A hk hw (HbPfad.vonHb hh) (Or.inl rfl) hcond
 
