@@ -37,6 +37,7 @@
 module
 
 public import Core.Ziel.Sicherheit
+public import Core.Katalog.Rows.HardwareCore.Form
 public import Core.Annahme.Quellbindung
 public import Core.Ast.Semantik.Runtime.Sicherheit
 public import Core.Verfeinerung.Fortschritt
