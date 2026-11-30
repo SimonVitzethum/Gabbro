@@ -10,7 +10,7 @@
 module
 
 public import Core.Ast.Semantik.Runtime.Praedikat
-public import Core.Speicher.Beweise.CurrentContent
+public import Core.Speicher.Atom.CurrentContent
 public import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 
 @[expose] public section
