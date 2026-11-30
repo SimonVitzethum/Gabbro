@@ -145,7 +145,7 @@ theorem denSound_callOk_broke {functions : List BFunction} {result : Option (Ty 
   · rcases (by simpa only [DenTarget] using target :
         ∃ calleeScopeEnv : Umgebung fn.parameters.reverse,
           c = (seekBreak label functions rest').getD
-            (halt calleeScopeEnv rest' (Abschluss.ueberlauf (some label)))) with ⟨calleeScopeEnv, hc⟩
+            (halt calleeScopeEnv rest' functions (Abschluss.ueberlauf (some label)))) with ⟨calleeScopeEnv, hc⟩
     rw [hc, hseek]
     rcases caught with ⟨next, hnext⟩
     simp only [hnext, Option.getD]
