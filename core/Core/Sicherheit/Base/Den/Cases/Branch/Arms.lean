@@ -55,7 +55,7 @@ theorem denSound_nullaryHere {functions : List BFunction} {result : Option (Ty .
       | none => halt env.toEnv rest functions .ungueltigerWert) =
       startOfSubject (DenSubject.braced body env) rest functions
     simp only [runVariantArms]
-    rw [if_pos rfl]
+    rw [if_pos here]
     rfl
   rw [hstart]
   exact ih rest
