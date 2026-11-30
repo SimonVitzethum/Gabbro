@@ -107,7 +107,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.WaitConditionAussage, 18043895992179229277),
   (`Gabbro.Core.Base.Impl.SpawnAussage, 16504538546952074674),
   (`Gabbro.Core.Base.Impl.JoinAussage, 9915019054662670647),
-  (`Gabbro.Core.Base.Impl.ConcurrencySatisfiableAussage, 4688146396600534733)
+  (`Gabbro.Core.Base.Impl.ConcurrencySatisfiableAussage, 4688146396600534733),
+  (`Gabbro.Core.Speicher.ImmKatalogAussage, 4968294403844011272)
 ]
 
 end Gabbro.Core.Waechter
