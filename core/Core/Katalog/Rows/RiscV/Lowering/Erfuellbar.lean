@@ -132,7 +132,7 @@ theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
       (by intro e f; simp only [RvScWelt, Welt.einfach])
       (by intro e f; simp only [RvScWelt, Welt.einfach])
       (by intro e f; simp only [RvScWelt, Welt.einfach])
-      (by intro e; cases e <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq]) _ _ hk)
+      (by intro e h; cases e <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at h) _ _ hk)
 
 theorem RvScKonsistent : RvwmoKonsistent RvScGraph RvScWelt := by
   apply konsistentVonRang RvScGraph RvScWelt RvScRang RvScWf
@@ -351,7 +351,7 @@ theorem RvMixPpo {a b : RvMixEv} (h : ppo RvMixGraph RvMixWelt a b) : RvMixIdx a
       (by intro e f; simp only [RvMixWelt])
       (by intro e f; simp only [RvMixWelt])
       (by intro e f; simp only [RvMixWelt])
-      (by intro e; cases e <;> simp only [RvMixGraph, RvMixLab, Graph.istRmw, reduceCtorEq]) _ _ hk)
+      (by intro e h; cases e <;> simp only [RvMixGraph, RvMixLab, Graph.istRmw, reduceCtorEq] at h) _ _ hk)
 
 theorem RvMixKonsistent : RvwmoKonsistent RvMixGraph RvMixWelt := by
   apply konsistentVonRang RvMixGraph RvMixWelt RvMixIdx RvMixWf
