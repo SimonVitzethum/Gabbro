@@ -129,6 +129,8 @@ public import Core.Katalog.Rows.RiscV.Lowering.Standard
 public import Core.Katalog.Rows.RiscV.Lowering.StandardOrdnung
 public import Core.Katalog.Rows.RiscV.Lowering.StandardKorrekt
 public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
+public import Core.Katalog.Rows.RiscV.Lowering.StandardPfad
+public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
 
 
 
