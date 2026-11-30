@@ -35,9 +35,7 @@ theorem forLoop_frame_descends (scope : Scope) : ForLoopFrameDescendsAussage sco
       · have notPast : ¬ stop < current := by omega
         unfold stepFrame enterForIteration enterBraced
         simp only [notPast, ↓reduceDIte, nextFrame, bracedFrame, index]
-        rfl
       · simp only [HasForLoopFrame, nextFrame]
-        exact Or.inl ⟨rfl, rfl⟩
       · simp only [forLoopRemaining]
         omega
 
