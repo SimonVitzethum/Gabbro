@@ -27,6 +27,26 @@ inductive ImageTree : ImageForm → Type where
   /-- `make executable code on cores K;`. -/
   | makeExecutable (code cores : Identifier) : ImageTree .makeExecutable
 
+theorem lowWord_value {head : Char} {tail : String}
+    (first : isNameStart head) (others : ∀ c ∈ tail.toList, isNamePart c) :
+    (lowWord head tail first others).value = .word (head :: tail.toList) := rfl
+
+theorem identifier_print_value (name : Identifier) : name.print.value = .word name.val := rfl
+
+theorem printInteger_value (value : Nat) : (printInteger value).value = .natural value := rfl
+
+theorem printSemicolon_value : printSemicolon.value = semicolon := by rfl
+
+theorem printOpenBrace_value : printOpenBrace.value = openBrace := by rfl
+
+theorem printCloseBrace_value : printCloseBrace.value = closeBrace := by rfl
+
+theorem imageFormat_print_token (format : ImageFormat) : format.print.value = format.token := by
+  cases format <;> rfl
+
+theorem placementKind_print_token (kind : PlacementKind) : kind.print.value = kind.token := by
+  cases kind <;> rfl
+
 def ImageEntry.printPieces : ImageEntry → List PrintedToken
   | ⟨name, _, address⟩ =>
     [lowWord 'e' "ntry", name.print] ++
@@ -41,7 +61,10 @@ theorem imageEntry_production_print (entry : ImageEntry) :
     entry.production = entry.printPieces.map PrintedToken.value := by
   cases entry with
   | mk name size address =>
-    cases address <;> simp [ImageEntry.production, ImageEntry.printPieces]
+    cases address <;>
+      simp only [ImageEntry.production, ImageEntry.printPieces, Option.map_none, Option.map_some,
+        Option.getD_none, Option.getD_some, List.map_append, List.map_nil, List.map_cons,
+        lowWord_value, identifier_print_value, printInteger_value, keyword, String.reduceToList]
 
 def imageEntriesPrintPieces : List ImageEntry → List PrintedToken
   | [] => []
@@ -58,8 +81,9 @@ theorem imageEntries_production_print : ∀ entries : List ImageEntry,
   | [] => rfl
   | [entry] => imageEntry_production_print entry
   | entry :: rest => by
-    simp [imageEntriesProduction, imageEntriesPrintPieces, imageEntry_production_print,
-      imageEntries_production_print rest]
+    simp only [imageEntriesProduction, imageEntriesPrintPieces, List.map_append, List.map_cons,
+      List.map_nil, imageEntry_production_print, imageEntries_production_print rest,
+      printSemicolon_value]
 
 def ImageTree.printPieces : ImageTree form → List PrintedToken
   | .imageDecl name format entries =>
@@ -94,10 +118,16 @@ theorem imageTree_production_print (tree : ImageTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   cases tree with
   | imageDecl name format entries =>
-    cases format <;> simp [ImageTree.production, ImageTree.printPieces, imageEntries_production_print]
+    simp only [ImageTree.production, ImageTree.printPieces, imageEntries_production_print,
+      List.map_append, List.map_cons, List.map_nil, lowWord_value, identifier_print_value,
+      imageFormat_print_token, printOpenBrace_value, printCloseBrace_value, printSemicolon_value,
+      keyword, String.reduceToList]
   | place item kind address alignment =>
-    cases kind <;> simp [ImageTree.production, ImageTree.printPieces]
+    simp only [ImageTree.production, ImageTree.printPieces, List.map_cons, List.map_nil,
+      lowWord_value, identifier_print_value, placementKind_print_token, printInteger_value,
+      printSemicolon_value, keyword, String.reduceToList]
   | makeExecutable code cores =>
-    simp [ImageTree.production, ImageTree.printPieces]
+    simp only [ImageTree.production, ImageTree.printPieces, List.map_cons, List.map_nil,
+      lowWord_value, identifier_print_value, printSemicolon_value, keyword, String.reduceToList]
 
 end Gabbro.Core.Ast.LowLevel
