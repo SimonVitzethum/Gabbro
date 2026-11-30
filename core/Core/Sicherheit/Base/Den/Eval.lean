@@ -55,11 +55,11 @@ def DenSubject.scope : DenSubject → Scope
 inductive Den (functions : List BFunction) : (subject : DenSubject) →
     Outcome subject.result subject.scope → Prop where
   | empty {result : Option (Ty .value)} {scope : Scope} (env : DenEnv scope) :
-      Den functions (DenSubject.stmt (.empty : BStmt result scope scope) env) (.normal env.toEnv)
+      Den functions (DenSubject.stmt (.empty : BStmt result scope scope) env) (.normal env)
   | seqNormal {result : Option (Ty .value)} {before middle after : Scope}
       (first : BStmt result before middle) (second : BStmt result middle after)
       (env : DenEnv before) (envMiddle : DenEnv middle) (outcome : Outcome result after)
-      (headEval : Den functions (DenSubject.stmt first env) (.normal envMiddle.toEnv))
+      (headEval : Den functions (DenSubject.stmt first env) (.normal envMiddle))
       (tailEval : Den functions (DenSubject.stmt second envMiddle) outcome) :
       Den functions (DenSubject.stmt (.seq first second) env) outcome
   | seqAbrupt {result : Option (Ty .value)} {before middle after : Scope}
@@ -85,11 +85,11 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
       (form : BSecurity result before after) (env : DenEnv before) :
       Den functions (DenSubject.stmt (.security form) env) (.error .ungueltigerWert)
   | done {result : Option (Ty .value)} {scope : Scope} (env : DenEnv scope) :
-      Den functions (DenSubject.block (.done : BBlock result scope scope) env) (.normal env.toEnv)
+      Den functions (DenSubject.block (.done : BBlock result scope scope) env) (.normal env)
   | blockNormal {result : Option (Ty .value)} {before middle after : Scope}
       (first : BStmt result before middle) (rest : BBlock result middle after)
       (env : DenEnv before) (envMiddle : DenEnv middle) (outcome : Outcome result after)
-      (headEval : Den functions (DenSubject.stmt first env) (.normal envMiddle.toEnv))
+      (headEval : Den functions (DenSubject.stmt first env) (.normal envMiddle))
       (tailEval : Den functions (DenSubject.block rest envMiddle) outcome) :
       Den functions (DenSubject.block (.step first rest) env) outcome
   | blockAbrupt {result : Option (Ty .value)} {before middle after : Scope}
@@ -107,24 +107,27 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
   | letImmutable {result : Option (Ty .value)} {before : Scope} (name : Identifier)
       (ordinary : name.val ≠ "mut".toList) (value : Expr before ty) (env : DenEnv before) :
       Den functions (DenSubject.core (.letImmutable name ordinary value) env)
-        (.normal (Umgebung.erweitere env.toEnv ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv)))
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
+          ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv))))
   | letMutable {result : Option (Ty .value)} {before : Scope} (name : Identifier)
       (ordinary : ordinaryLocal name) (written : WrittenType) (valid : written.valid before)
       (value : Expr before ty) (fits : Fits ty written.type) (env : DenEnv before) :
       Den functions (DenSubject.core (.letMutable name ordinary written valid value fits) env)
-        (.normal (Umgebung.erweitere env.toEnv (written.binding name true false)
-          (Wert.widen (exprType value) written.type fits (value.wert env.toEnv))))
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv (written.binding name true false)
+          (Wert.widen (exprType value) written.type fits (value.wert env.toEnv)))))
   | letMutableValue {result : Option (Ty .value)} {before : Scope} (name : Identifier)
       (ordinary : ordinaryLocal name) (value : Expr before ty) (env : DenEnv before) :
       Den functions (DenSubject.core (.letMutableValue name ordinary value) env)
-        (.normal (Umgebung.erweitere env.toEnv ⟨name, exprType value, true, false, false⟩ (value.wert env.toEnv)))
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
+          ⟨name, exprType value, true, false, false⟩ (value.wert env.toEnv))))
   | assign {result : Option (Ty .value)} {before : Scope} (ref : Local before (.int lo hi))
       (visible : ref.visible) (writable : ref.binding.mutable = true)
       (value : Expr before (.int valueLo valueHi)) (fits : Fits (.int valueLo valueHi) (.int lo hi))
       (env : DenEnv before) :
       Den functions (DenSubject.core (.assign ref visible writable value fits) env)
         (if exprDividesByZero env.toEnv value then .error .ungueltigerWert
-         else .normal (Umgebung.update ref (Wert.widen (exprType value) (.int lo hi) fits (value.wert env.toEnv)) env.toEnv))
+         else .normal (DenEnv.ofEnv (Umgebung.update ref
+           (Wert.widen (exprType value) (.int lo hi) fits (value.wert env.toEnv)) env.toEnv)))
   | assignField {result : Option (Ty .value)} {before : Scope}
       (ref : Local before (recordValueType name labels types)) (visible : ref.visible)
       (writable : ref.binding.mutable = true) (field : Identifier) (index : Fin types.length)
@@ -133,9 +136,9 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
       Den functions (DenSubject.core
         (.assignField ref visible writable field index written value fits) env)
         (if exprDividesByZero env.toEnv value then .error .ungueltigerWert
-         else .normal (Umgebung.update ref
+         else .normal (DenEnv.ofEnv (Umgebung.update ref
            (let old : Wert (recordValueType name labels types) := env.toEnv ref;
-            tupleSet types index (Wert.widen (exprType value) (types.get index) fits (value.wert env.toEnv)) old) env.toEnv))
+            tupleSet types index (Wert.widen (exprType value) (types.get index) fits (value.wert env.toEnv)) old) env.toEnv)))
   | iteTrue {result : Option (Ty .value)} {before : Scope} (condition : Expr before .bool)
       (yes no : BBraced result before) (env : DenEnv before) (outcome : Outcome result before)
       (holds : exprBool env.toEnv condition = true)
@@ -181,12 +184,12 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
   | whileFalse {result : Option (Ty .value)} {before : Scope} (condition : Expr before .bool)
       (measure : Measure before) (body : BBraced result before) (env : DenEnv before)
       (holds : exprBool env.toEnv condition = false) :
-      Den functions (DenSubject.core (.whileMeasure condition measure body) env) (.normal env.toEnv)
+      Den functions (DenSubject.core (.whileMeasure condition measure body) env) (.normal env)
   | whileNormal {result : Option (Ty .value)} {before : Scope} (condition : Expr before .bool)
       (measure : Measure before) (body : BBraced result before)
       (env : DenEnv before) (envBody : DenEnv before) (outcome : Outcome result before)
       (holds : exprBool env.toEnv condition = true)
-      (evalBody : Den functions (DenSubject.braced body env) (.normal envBody.toEnv))
+      (evalBody : Den functions (DenSubject.braced body env) (.normal envBody))
       (descent : measureValue envBody.toEnv measure < measureValue env.toEnv measure)
       (loop : Den functions (DenSubject.core (.whileMeasure condition measure body) envBody) outcome) :
       Den functions (DenSubject.core (.whileMeasure condition measure body) env) outcome
@@ -194,7 +197,7 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
       (measure : Measure before) (body : BBraced result before)
       (env : DenEnv before) (envBody : DenEnv before)
       (holds : exprBool env.toEnv condition = true)
-      (evalBody : Den functions (DenSubject.braced body env) (.normal envBody.toEnv))
+      (evalBody : Den functions (DenSubject.braced body env) (.normal envBody))
       (bad : ¬ measureValue envBody.toEnv measure < measureValue env.toEnv measure) :
       Den functions (DenSubject.core (.whileMeasure condition measure body) env)
         (.error .ungueltigerWert)
@@ -223,11 +226,11 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
   | foreverBreak {result : Option (Ty .value)} {before : Scope} (label : Identifier)
       (body : BBraced result before) (env : DenEnv before) (pack : EnvPack)
       (evalBody : Den functions (DenSubject.braced body env) ((.broke label pack) : Outcome result before)) :
-      Den functions (DenSubject.core (.forever (some label) body) env) (.normal env.toEnv)
+      Den functions (DenSubject.core (.forever (some label) body) env) (.normal env)
   | foreverNormal {result : Option (Ty .value)} {before : Scope} (label : Option Identifier)
       (body : BBraced result before) (env : DenEnv before) (envBody : DenEnv before)
       (outcome : Outcome result before)
-      (evalBody : Den functions (DenSubject.braced body env) (.normal envBody.toEnv))
+      (evalBody : Den functions (DenSubject.braced body env) (.normal envBody))
       (loop : Den functions (DenSubject.core (.forever label body) envBody) outcome) :
       Den functions (DenSubject.core (.forever label body) env) outcome
   | callMissing {result : Option (Ty .value)} {before : Scope} (callee : DirectCall before)
@@ -289,18 +292,19 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
         (match prependSlots env.toEnv (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))
             (pattern.bindings (tupleTypes value)) with
          | none => .error .ungueltigerWert
-         | some extended => .normal extended)
+         | some extended => .normal (DenEnv.ofEnv extended))
   | letOption {result : Option (Ty .value)} {before : Scope} (mutable : Bool)
       (name : Identifier) (ordinary : ordinaryLocal name) (carrier : Identifier)
       (resolved : before.carrierCount carrier = some count) (initializer : OptionInitializer before count)
       (env : DenEnv before) :
       Den functions (DenSubject.core
         (.letOption mutable name ordinary carrier resolved initializer) env)
-        (.normal (Umgebung.erweitere env.toEnv ⟨name, indexOptionType count, mutable, false, false⟩
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
+          ⟨name, indexOptionType count, mutable, false, false⟩
           (match initializer with
            | .absent => optionAbsent
            | .present expression fits =>
-               optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env.toEnv)))))
+               optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env.toEnv))))))
   | bindMissing {result : Option (Ty .value)} {before : Scope} (name : Identifier)
       (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name) (written : WrittenType)
       (valid : written.valid before) (call : DirectCall before) (env : DenEnv before)
@@ -343,10 +347,11 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
       (inside : lower ≤ (env.toEnv source).wert ∧ (env.toEnv source).wert ≤ upper) :
       Den functions (DenSubject.core
         (.narrowElse source visible publicSource lower upper ordered failure) env)
-        (.normal (Umgebung.erweitere env.toEnv (narrowBinding source lower upper) (by
-          dsimp only [narrowBinding]
-          exact ⟨(env.toEnv source).wert, max_le (env.toEnv source).unten inside.1,
-            le_min (env.toEnv source).oben inside.2⟩)))
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
+          (narrowBinding source lower upper) (by
+            dsimp only [narrowBinding]
+            exact ⟨(env.toEnv source).wert, max_le (env.toEnv source).unten inside.1,
+              le_min (env.toEnv source).oben inside.2⟩))))
   | narrowFailVoid {result : Option (Ty .value)} {before : Scope}
       (source : Local before (.int lo hi)) (visible : source.visible)
       (publicSource : source.binding.secret = false) (lower upper : Int) (ordered : lower ≤ upper)
@@ -419,7 +424,7 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
       (current : Int) (fromStart : bounds.start ≤ current)
       (body : BBraced result (bounds.binding :: before)) (env : DenEnv before)
       (past : bounds.stop < current) :
-      Den functions (DenSubject.range name bounds current fromStart body env) (.normal env.toEnv)
+      Den functions (DenSubject.range name bounds current fromStart body env) (.normal env)
   | rangeStepNormal {result : Option (Ty .value)} {before : Scope} (name : Identifier) (bounds : RangeBounds)
       (current : Int) (fromStart : bounds.start ≤ current)
       (body : BBraced result (bounds.binding :: before)) (env : DenEnv before)
@@ -429,7 +434,7 @@ inductive Den (functions : List BFunction) : (subject : DenSubject) →
       (index : Wert bounds.binding.type := by rw [bounds.typeEq]; exact ⟨current, lower, upper⟩)
       (evalBody : Den functions (DenSubject.braced body
         (DenEnv.ofEnv (Umgebung.erweitere env.toEnv bounds.binding index))) inner)
-      (envNext : DenEnv before) (shrunk : Outcome.shrink [bounds.binding] rfl inner = .normal envNext.toEnv)
+      (envNext : DenEnv before) (shrunk : Outcome.shrink [bounds.binding] rfl inner = .normal envNext)
       (nextEval : Den functions (DenSubject.range name bounds (current + 1) (by omega) body envNext) outcome) :
       Den functions (DenSubject.range name bounds current fromStart body env) outcome
   | rangeStepAbrupt {result : Option (Ty .value)} {before : Scope} (name : Identifier) (bounds : RangeBounds)
