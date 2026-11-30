@@ -35,21 +35,21 @@ theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     (Execution.ofList evs dom0 members).po i j =
       (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx) := rfl
 
-/-- Every happens-before edge of an event-list run whose synchronisation edges go forward
-    goes forward in the index order. -/
+/-- Every happens-before edge of an event-list run without synchronisation goes forward
+    in the index order. -/
 theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat} {members : Nat → List Ctx}
-    (hsw : ∀ i j, Sw (Execution.ofList evs dom0 members) i j → i < j)
+    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 members) i j)
     (a b : Nat) (h : Hb (Execution.ofList evs dom0 members) a b) : a < b := by
   induction h with
   | po h =>
     rw [ofList_po] at h
     exact h.1
-  | sw h => exact hsw _ _ h
+  | sw h => exact (hsw _ _ h).elim
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-/-- An event-list run is well formed once every synchronisation edge goes forward. -/
+/-- An event-list run without synchronisation is well formed. -/
 theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx)
-    (hsw : ∀ i j, Sw (Execution.ofList evs dom0 members) i j → i < j) :
+    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 members) i j) :
     (Execution.ofList evs dom0 members).WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i

@@ -87,7 +87,6 @@ theorem xJump_temporal : Temporal xJump := by
     have hc := xJump_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
     simp only [Ev.Uses] at hu
-    cases hu
   · intro f g base gen hf hg
     exact (xJump_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
@@ -115,10 +114,19 @@ theorem xJump_memory : Spatial xJump ∧ Disjoint xJump ∧ RaceFree xJump ∧
     have hc := xJump_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i h e a d hi
-    have hc := xJump_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xJump_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c m ch r a hi
+      have hc := xJump_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c d h a hi
+      have hc := xJump_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i c h hi hh
     have hc := xJump_cases i _ hi
     rcases hc with ⟨_, heq⟩

@@ -90,7 +90,7 @@ theorem xErase_temporal : Temporal xErase := by
   refine ⟨?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Ev.Uses] at hu <;> cases hu
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Ev.Uses] at hu
   · intro f g base gen hf hg
     exact (xErase_noGivesEnds.2 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
@@ -126,11 +126,18 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i h e a d hi
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+      · cases heq
+      · cases heq
+    · intro i c m ch r a hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c d h a hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h hi hh
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -312,7 +319,6 @@ theorem xTake_temporal : Temporal xTake := by
     have hc := xTake_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
     · simp only [Ev.Uses] at hu
-      cases hu
     · cases he
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xTake_po01, ⟨1, 0, 1, .data, 0, 0, rfl, rfl⟩, fun l hl1 hl2 => by
@@ -385,11 +391,18 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xTake_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i h e a d hi
-    have hc := xTake_cases i _ hi
-    rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xTake_cases i _ hi
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+      · cases heq
+      · cases heq
+    · intro i c m ch r a hi
+      have hc := xTake_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c d h a hi
+      have hc := xTake_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h hi hh
     have hc := xTake_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

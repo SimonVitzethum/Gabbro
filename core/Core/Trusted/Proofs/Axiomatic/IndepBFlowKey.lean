@@ -88,7 +88,6 @@ theorem xFlow_temporal : Temporal xFlow := by
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
     simp only [Ev.Uses] at hu
-    cases hu
   · intro f g base gen hf hg
     exact (xFlow_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
@@ -172,11 +171,20 @@ theorem xFlow_memory : Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧
 theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow ∧
     TakeBackOrder xFlow ∧ BudgetsMet xFlow (fun _ => some 0) := by
   refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-  · intro i c m ch r a hi
-    have hc := xFlow_cases i _ hi
-    rcases hc with ⟨rfl, heq⟩
-    rw [Ev.send.injEq] at heq
-    cases heq.2.2.2.2
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c m ch r a hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨rfl, heq⟩
+      rw [Ev.send.injEq] at heq
+      cases heq.2.2.2.2
+    · intro i c d h a hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, heq⟩ := hc
     have hcases := xFlow_cases n _ heq

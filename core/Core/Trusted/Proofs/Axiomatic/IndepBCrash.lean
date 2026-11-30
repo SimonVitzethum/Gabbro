@@ -123,7 +123,6 @@ theorem xCrash_temporal : Temporal xCrash := by
     have hc := xCrash_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩
     · simp only [Ev.Uses] at hu
-      cases hu
     · cases he
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xCrash_po01, ⟨1, 0, 0, .data, 0, 0, rfl, rfl⟩,
@@ -131,7 +130,6 @@ theorem xCrash_temporal : Temporal xCrash := by
       · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, Hb.po xCrash_po01,
           fun f hf => (xCrash_noEnds f 0 0 hf).elim⟩
     · simp only [Ev.Uses] at hu
-      cases hu
   · intro f g base gen hf hg
     exact (xCrash_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
@@ -182,13 +180,20 @@ theorem xCrash_disjointRace : Disjoint xCrash ∧ RaceFree xCrash := by
 /-- The crash run has no pending effects, leaks, grants or shrunk rights. -/
 theorem xCrash_noEffectLeak : Current xCrash ∧ NoLeak xCrash ∧ Confined xCrash ∧ RightsShrink xCrash := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i h e a d hi
-    have hc := xCrash_cases i _ hi
-    rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · rw [Ev.access.injEq] at heq
-      cases heq.2.2.1
-    · cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xCrash_cases i _ hi
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+      · cases heq
+      · rw [Ev.access.injEq] at heq
+        cases heq.2.2.1
+      · cases heq
+    · intro i c m ch r a hi
+      have hc := xCrash_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c d h a hi
+      have hc := xCrash_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h hi hh
     have hc := xCrash_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

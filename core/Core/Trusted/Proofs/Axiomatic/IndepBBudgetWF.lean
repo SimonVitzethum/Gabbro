@@ -79,7 +79,6 @@ theorem xBudget_temporal : Temporal xBudget := by
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
     simp only [Ev.Uses] at hu
-    cases hu
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
     rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
@@ -124,10 +123,19 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i h e a d hi
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c m ch r a hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c d h a hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i c h hi hh
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -183,19 +191,20 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, heq⟩ := hc
-    have hcases := xBudget_cases n _ heq
-    rcases hcases with ⟨_, heq2⟩
-    cases heq2
-  · intro i c key nonce purpose algo d hi
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · intro i c key dest hi
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi n size owner label purpose hc
+      obtain ⟨c, dur, heq⟩ := hc
+      have hcases := xBudget_cases n _ heq
+      rcases hcases with ⟨_, heq2⟩
+      cases heq2
+    · intro i c key nonce purpose algo d hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c key dest hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt hzero
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -289,9 +298,16 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rw [xWfBad_event] at hi
     cases hi
-  · intro i h e a d hi
-    rw [xWfBad_event] at hi
-    cases hi
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      rw [xWfBad_event] at hi
+      cases hi
+    · intro i c m ch r a hi
+      rw [xWfBad_event] at hi
+      cases hi
+    · intro i c d h a hi
+      rw [xWfBad_event] at hi
+      cases hi
   · intro i c h hi hh
     rw [xWfBad_event] at hi
     cases hi
