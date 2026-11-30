@@ -134,6 +134,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepVCAussage, 3470793943934540139),
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepVCPremisesAussage, 578212907048174035),
   (`Gabbro.Core.Base.Impl.BodyRelRunAussage, 4616964745504663119),
+  (`Gabbro.Core.Base.Impl.ActiveLoopsInvRunExposedAussage, 5220820758786423991),
+  (`Gabbro.Core.Base.Impl.ActiveLoopsInvRunExposedPremisesAussage, 14405156277127395791),
   (`Gabbro.Core.Base.Impl.ForLoopFrameDescendsAussage, 11496454970327309080),
   (`Gabbro.Core.Base.Impl.WitnessCheckedRealLoopAussage, 3358381939297227324),
   (`Gabbro.Core.Base.Impl.BindCallBreakRunAussage, 11763943833661522199),
@@ -184,7 +186,16 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledErfuellbarAussage, 16780926393979129093),
   (`Gabbro.Core.Annahme.Erklaerung.AcceptUnhandledErfuellbarAussage, 6262397815599006941),
   (`Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence.CoherenceEmbeddingEffectAussage, 7184052290058292367),
-  (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryEmbeddingEffectAussage, 17086671794734566959)
+  (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryEmbeddingEffectAussage, 17086671794734566959),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeilAussage, 337745146210934700),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardErfuellbarAussage, 551125701249664955),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242),
+  (`Gabbro.Core.Policy.PolicyReleaseParseAgreementAussage, 13322255231105410439),
+  (`Gabbro.Core.Policy.PolicyLabelParseAgreementAussage, 4831505041116866396),
+  (`Gabbro.Core.Policy.PolicyInterfaceParseAgreementAussage, 9664041233060495204),
+  (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
+  (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235),
+  (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395)
 ]
 
 end Gabbro.Core.Waechter
