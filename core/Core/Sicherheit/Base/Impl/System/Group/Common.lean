@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Rules
+public import Core.Sicherheit.Base.Impl.System.ToRef
 public import Core.Sicherheit.Base.Impl.Satisfiable
 public import Core.Sicherheit.Crypto.Syntax
 public import Core.Sicherheit.Ref.Properties
@@ -104,9 +105,9 @@ def AllocErrorIffAussage (spec : AllocSpec → Prop) : Prop :=
 theorem allocErrorIff (spec : AllocSpec → Prop) : AllocErrorIffAussage spec := by
   intro s o hspec
   constructor
-  · simp only [allocRel]
+  · simp only [allocRel, true_and, and_true]
   constructor
-  · simp only [allocRel]
+  · simp only [allocRel, true_and, and_true]
   · intro e t h1 h2
     cases e with
     | none => simp only [allocRel, not_false_eq_true]
@@ -133,10 +134,10 @@ def AllocFrameAussage : Prop :=
 
 theorem allocFrame : AllocFrameAussage := by
   intro s o
-  simp only [allocApply, BaseSystem.withShared, allocShared]
+  simp only [allocApply, BaseSystem.withShared, allocShared, and_self, true_and, and_true]
 
-/-- A fresh allocation next to one known allocation: the two extents are disjoint. -/
-theorem allocCan_next (s : BaseSystem) (o o' : AllocSpec) (hcan : allocCan s o)
+/-- A fresh allocation next to one whose extent is disjoint and already fresh. -/
+theorem allocCan_next (s : BaseSystem) (o o' : AllocSpec) (hcan : allocCan s o')
     (hfar : o.loc + 1 ≤ o'.loc ∨ o'.loc + 1 ≤ o.loc) : allocCan (allocApply s o) o' := by
   intro b cell hb hlive
   by_cases hsame : b = o.loc
@@ -171,9 +172,9 @@ theorem singleStepErrorIff (α : Type) (mkStep : α → Ref.Step)
     SingleStepErrorIffAussage α mkStep mkApply can err := by
   intro s o
   constructor
-  · simp only [SingleStepRel]
+  · simp only [SingleStepRel, true_and, and_true]
   constructor
-  · simp only [SingleStepRel]
+  · simp only [SingleStepRel, true_and, and_true]
   · intro e t h1 h2
     cases e with
     | none => simp only [SingleStepRel, not_false_eq_true]
