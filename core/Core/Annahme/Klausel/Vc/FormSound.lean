@@ -114,15 +114,15 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
               · have hne : ¬ ((left.wert ρ).wert ≠ (right.wert ρ).wert) := by
                   intro hbad
                   exact hbad heq
-                have hEqTrue : decide ((left.wert ρ).wert = (right.wert ρ).wert) = true :=
+                have hEqTrue : Decidable.decide ((left.wert ρ).wert = (right.wert ρ).wert) = true :=
                   decide_eq_true_eq.mpr heq
-                have hNeFalse : decide ((left.wert ρ).wert ≠ (right.wert ρ).wert) = false :=
+                have hNeFalse : Decidable.decide ((left.wert ρ).wert ≠ (right.wert ρ).wert) = false :=
                   decide_eq_false_iff_not.mpr hne
                 simp only [hEqTrue, hNeFalse, Bool.not_true]
               · have hne : (left.wert ρ).wert ≠ (right.wert ρ).wert := heq
-                have hEqFalse : decide ((left.wert ρ).wert = (right.wert ρ).wert) = false :=
+                have hEqFalse : Decidable.decide ((left.wert ρ).wert = (right.wert ρ).wert) = false :=
                   decide_eq_false_iff_not.mpr hne
-                have hNeTrue : decide ((left.wert ρ).wert ≠ (right.wert ρ).wert) = true :=
+                have hNeTrue : Decidable.decide ((left.wert ρ).wert ≠ (right.wert ρ).wert) = true :=
                   decide_eq_true_eq.mpr hne
                 simp only [hEqFalse, hNeTrue, Bool.not_false]
           | lt =>
