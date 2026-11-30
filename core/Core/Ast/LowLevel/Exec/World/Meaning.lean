@@ -11,26 +11,27 @@ open Gabbro.Core.Text Katalog
 /-- Total meaning of a world form. A missing declaration, an undeclared entry, an absent saved
     context, a contract not proved inside the image or a conflicting physical binding all take the
     `none` branch: the program's `else` handler runs, and no world form halts. -/
-def worldEvaluate : WorldTree form → WorldState → Option WorldResult
-  | .monitorState name world width, s =>
+def worldEvaluate {form : WorldForm} (tree : WorldTree form) (s : WorldState) : Option WorldResult :=
+  match tree with
+  | .monitorState name world width =>
       if 0 < width then some (.stateDeclared name world) else none
-  | .monitorCall entry _ world _, s =>
+  | .monitorCall entry _ world _ =>
       if s.hasEntry entry = true && s.hasState world = true then some (.callAccepted entry world) else none
-  | .returnToWorld world target _ _, s =>
+  | .returnToWorld world target _ _ =>
       if s.inMonitor = true && s.hasState world = true then some (.worldEntered world target) else none
-  | .resumeWorld world _ _, s =>
+  | .resumeWorld world _ _ =>
       if s.inMonitor = true then
         match s.saved with
         | some saved => some (.worldResumed world saved)
         | none => none
       else none
-  | .protectPhysical region world _, s =>
+  | .protectPhysical region world _ =>
       if s.protectAdmitted region world = true then
         match s.regionBinding region with
         | some (_, span) => some (.memoryProtected region world span)
         | none => none
       else none
-  | .provideEnvironment name _ contract _, s =>
+  | .provideEnvironment name _ contract _ =>
       if s.contractProved contract = true then some (.environmentProvided name contract) else none
 
 /-- The declared specification of a world form is its value function; no registry entry may
