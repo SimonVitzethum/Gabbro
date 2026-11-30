@@ -86,7 +86,7 @@ theorem groupSample_mapOk : mapOk groupSample sampleMap := by
       subst cell
       change 10 + 4 ≤ 20 ∨ 20 + 4 ≤ 10
       left
-      omega
+      decide
     · have hnone : groupSample.shared.cells b = none := by
         simp only [groupSample, if_neg hb10]
       rw [hnone] at hb
