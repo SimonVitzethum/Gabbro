@@ -100,7 +100,7 @@ theorem software_zustellung_erfuellbar :
       NimmtUnterbrechung.handler_bei ⟨rfl, rfl⟩ (Nat.le_refl _), rfl, rfl,
       .cons (.ohne (Or.inl rfl)) append (.nil _), rfl⟩
   exact ⟨Fortschritt.HV, start, softwareLauf, queued, entered, ingress,
-    hardware, zul, softwareLauf_konform, fragment_geladen p .x86_64 hardware zul,
+    hardware, zul, softwareLauf_konform, fragment_geladen p .x86_64 (Katalog.hardware_to_core hardware) zul,
     .kontext rfl ready ⟨b, rfl, impl⟩ send, .kontext rfl ready ⟨b, rfl, ideal⟩ send,
     .interrupt rfl delivery, .interrupt rfl delivery, rfl, rfl, rfl, origin, rfl, rfl, rfl, rfl, rfl⟩
 

@@ -79,8 +79,12 @@ private theorem x86HasIommu : Plattform.x86_64.katalog.enthaelt .iommu := by
   simp only [Katalog.enthaelt, Plattform.katalog, Plattform.zeilen, Plattform.endpunkte,
     List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
 
+private def attachedSpace : Adressraum := ⟨⟨0, 0⟩, [], 0, [], false⟩
+
 private def attachedFrame : MemFrame :=
-  { ioAttachments := [⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩] }
+  { ioGroups := [0]
+    ioSpaces := [attachedSpace]
+    ioAttachments := [⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩] }
 
 private def enableMemDevice : MemDevice :=
   ⟨⟨0, 16⟩, enableLayoutName, some 0, 0⟩
@@ -102,34 +106,85 @@ private def noIommuBinding : Binding noIommuKatalog where
 private def noIommuMemDevice : MemDevice :=
   ⟨⟨0, 16⟩, enableLayoutName, some Plattform.x86_64.virtio.identity, 0⟩
 
+/-- The IOMMU branch: the catalogue carries an IOMMU and the device's isolation
+    group is attached to a group and a domain that the frame records. -/
+def DmaEnableIommuBranchAussage (k : Katalog) (frame : MemFrame) (binding : Binding k)
+    (device : MemDevice) (declared : Register → Bool) : Prop :=
+  k.enthaelt .iommu ∧
+  ∃ attachment : IoAttachment, attachment ∈ frame.ioAttachments ∧
+    binding.object ∈ attachment.group.devices ∧
+    (attachment.group.id ∈ frame.ioGroups) = true ∧
+    frame.ioSpaces[attachment.domain]?.isSome = true ∧
+    DmaEnableCheck k frame binding device declared
+
+/-- The identity branch: no IOMMU, the device identity matches the catalogue row
+    and the layout declares all of that row's dma_addr fields. -/
+def DmaEnableNoIommuBranchAussage (k : Katalog) (frame : MemFrame) (binding : Binding k)
+    (device : MemDevice) (declared : Register → Bool) : Prop :=
+  ¬ k.enthaelt .iommu ∧
+  device.identity = some binding.row.identity ∧
+  declaresAllDmaFields declared binding.row ∧
+  DmaEnableCheck k frame binding device declared
+
+/-- The two branches of `DmaEnableCheck` are mutually exclusive at every instance. -/
+def DmaEnableBranchesExclusiveAussage : Prop :=
+  ∀ (k : Katalog) (frame : MemFrame) (binding : Binding k) (device : MemDevice)
+    (declared : Register → Bool),
+    ¬ (DmaEnableIommuBranchAussage k frame binding device declared ∧
+       DmaEnableNoIommuBranchAussage k frame binding device declared)
+
+theorem dmaEnableBranchesExclusive : DmaEnableBranchesExclusiveAussage := by
+  intro k frame binding device declared
+  rintro ⟨⟨hk, _⟩, ⟨hno, _⟩⟩
+  exact hno hk
+
+/-- An IOMMU-side enable: a recorded group attachment admits the check, and no
+    identity-only enable can hold on that catalogue. -/
 def EnableDmaIommuErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (frame : MemFrame) (binding : Binding k) (device : MemDevice)
-    (declared : Register → Bool), DmaEnableCheck k frame binding device declared
+    (declared : Register → Bool),
+    DmaEnableIommuBranchAussage k frame binding device declared ∧
+    ¬ DmaEnableNoIommuBranchAussage k frame binding device declared
 
 theorem enableDmaIommu_erfuellbar : EnableDmaIommuErfuellbarAussage := by
   refine ⟨Plattform.x86_64.katalog, attachedFrame, selectedDevice, enableMemDevice,
-    fun _ => true, ?_⟩
-  dsimp only [DmaEnableCheck]
-  left
-  constructor
-  · exact x86HasIommu
-  · refine ⟨⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩, ?_, ?_⟩
+    fun _ => true, ?_, ?_⟩
+  · refine ⟨x86HasIommu, ?_⟩
+    refine ⟨⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [attachedFrame, List.mem_singleton]
     · simp only [List.mem_singleton, enableDevice]
+    · simp only [attachedFrame, List.mem_singleton]
+    · simp only [attachedFrame, attachedSpace, List.getElem?_cons_zero, Option.isSome_some]
+    · dsimp only [DmaEnableCheck]
+      left
+      refine ⟨x86HasIommu, ?_⟩
+      refine ⟨⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩, ?_, ?_⟩
+      · simp only [attachedFrame, List.mem_singleton]
+      · simp only [List.mem_singleton, enableDevice]
+  · intro hno
+    exact hno.1 x86HasIommu
 
+/-- An identity-side enable: the device equals its row's identity and L declares
+    all dma_addr fields; no IOMMU attachment can hold on that catalogue. -/
 def EnableDmaNoIommuErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (frame : MemFrame) (binding : Binding k) (device : MemDevice)
-    (declared : Register → Bool), DmaEnableCheck k frame binding device declared
+    (declared : Register → Bool),
+    DmaEnableNoIommuBranchAussage k frame binding device declared ∧
+    ¬ DmaEnableIommuBranchAussage k frame binding device declared
 
 theorem enableDmaNoIommu_erfuellbar : EnableDmaNoIommuErfuellbarAussage := by
   refine ⟨noIommuKatalog, ({} : MemFrame), noIommuBinding, noIommuMemDevice,
-    fun _ => true, ?_⟩
-  dsimp only [DmaEnableCheck]
-  right
-  refine ⟨?_, rfl, ?_⟩
-  · exact noIommuKatalogLacksIommu
-  · intro reg membership addressed
-    rfl
+    fun _ => true, ?_, ?_⟩
+  · refine ⟨noIommuKatalogLacksIommu, rfl, ?_, ?_⟩
+    · intro reg membership addressed
+      rfl
+    · dsimp only [DmaEnableCheck]
+      right
+      refine ⟨noIommuKatalogLacksIommu, rfl, ?_⟩
+      intro reg membership addressed
+      rfl
+  · intro hi
+    exact noIommuKatalogLacksIommu hi.1
 
 def EnableDmaElseErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (frame : MemFrame) (binding : Binding k) (device : MemDevice)
@@ -147,11 +202,13 @@ theorem enableDmaElse_erfuellbar : EnableDmaElseErfuellbarAussage := by
 
 def EnableDmaAussage : Prop :=
   EnableDmaMeaningAussage ∧ RegisterWriteLeavesDmaAussage ∧ NoDmaWhileDisabledAussage ∧
+    DmaEnableBranchesExclusiveAussage ∧
     EnableDmaIommuErfuellbarAussage ∧ EnableDmaNoIommuErfuellbarAussage ∧
     EnableDmaElseErfuellbarAussage
 
 theorem enable_dma_aussage : EnableDmaAussage :=
   ⟨enable_dma_meaning, registerWrite_leaves_dmaEnabled, noDmaWhileDisabled,
-    enableDmaIommu_erfuellbar, enableDmaNoIommu_erfuellbar, enableDmaElse_erfuellbar⟩
+    dmaEnableBranchesExclusive, enableDmaIommu_erfuellbar,
+    enableDmaNoIommu_erfuellbar, enableDmaElse_erfuellbar⟩
 
 end Gabbro.Core.Ast.LowLevel.Device

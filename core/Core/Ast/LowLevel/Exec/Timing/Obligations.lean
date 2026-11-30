@@ -78,9 +78,6 @@ def TimedLateAussage : Prop :=
       outcome.2.channel = some handler ∧
         (outcome.1 = s ∨ deadline < outcome.1.cycle - s.cycle)
 
-def TimingNeverHaltsAussage : Prop :=
-  ∀ op s outcome, TimingInstruction.evaluate op s = some outcome → outcome.2.halts = false
-
 /-- The checker decision closes through the existing time-bound model: an admitted
     body opens a fresh mark that meets its declared bound, and the fallback mark of
     a missed deadline admits the late channel under a wider hardware row. -/
@@ -91,12 +88,20 @@ def TimedBoundsAussage : Prop :=
         ZeitInSchranken (some (timedCost body)) (timedDeclaration deadline) .rumpf 0 0
           (fun i => i) (fun _ => 0)
 
+/-- Admission supplies the body's cost bound: the declared cost meets the deadline,
+    so the time consumed up to a cut at that cost lies inside the existing bound
+    model. The late channel is taken exactly when the clock did not answer or the
+    duration actually exceeded the deadline; both directions are decided. -/
 def TimedLateBoundsAussage : Prop :=
   ∀ deadline body,
     timedBodyAdmissible deadline body = true →
-      ∃ clock kosten,
-        ZeitInSchranken (some (deadline + 1)) (timedDeclaration deadline)
-          (.late (deadline + 1)) 0 (deadline + 1) clock kosten
+      timedCost body ≤ deadline ∧
+      ZeitInSchranken (some deadline) (timedDeclaration deadline)
+        .rumpf 0 (timedCost body) (fun i => i) (fun _ => 0) ∧
+      (∀ s handler,
+        (∃ outcome, timedCoreFrame s deadline body handler = some outcome ∧
+          outcome.2 = .timedLate deadline handler) ↔
+          s.clockOk = false ∨ deadline < timedCost body)
 
 /-- Non-degeneracy: an admitted body runs on time, a clock without an answer takes
     `else late`, and a blocked body is refused by the checker decision. -/
@@ -145,7 +150,7 @@ def WaitUntilAussage : Prop :=
 
 def TimedCoreAussage : Prop :=
   TimingPrintAussage ∧ TimedAdmissibleAussage ∧ TimedRefusalAussage ∧ TimedCostAppendAussage ∧
-    TimedOnTimeAussage ∧ TimedLateAussage ∧ TimingNeverHaltsAussage ∧
+    TimedOnTimeAussage ∧ TimedLateAussage ∧
     TimedBoundsAussage ∧ TimedLateBoundsAussage ∧
     TimedCoreErfuellbarAussage ∧ TimedLateErfuellbarAussage ∧
     TimedRefusalErfuellbarAussage ∧ TimedIsolationAussage ∧

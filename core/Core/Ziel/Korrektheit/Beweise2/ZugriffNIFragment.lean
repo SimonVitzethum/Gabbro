@@ -34,7 +34,7 @@ private theorem fragment_speicher_gut {p : Ast.Semantik.Fragment} {plattform : P
   | zero =>
     refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_, ?_⟩
     rw [lauf.anfang]
-    exact fragment_geladen p plattform lauf.1 lauf.2.2.1
+    exact fragment_geladen p plattform (Katalog.hardware_to_core lauf.1) lauf.2.2.1
     change Speicher.Zustand.leer.graph.Konsistent ∧ Speicher.Zustand.leer.graph.Vollstaendig
     exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
   | succ t ih =>
