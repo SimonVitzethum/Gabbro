@@ -84,6 +84,8 @@ public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
+public import Core.Linken.Montage.EintritteImBand
+public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Montage.SegmentStart
 public import Core.Linken.Montage.Grenze
 public import Core.Linken.Montage.StartEintritt
@@ -227,5 +229,14 @@ public import Core.Annahme.Klausel.Decision
 public import Core.Annahme.Klausel.Coverage
 public import Core.Annahme.Klausel.Aussagen
 public import Core.Annahme.Klausel.Fragments
+
+public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Base.Impl.System.Group.ClockRead
+public import Core.Sicherheit.Base.Impl.System.Group.ProtectedRead
+public import Core.Sicherheit.Base.Impl.System.Group.Persist
+public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
+public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
+public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
+public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
 
 #check_core
