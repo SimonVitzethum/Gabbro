@@ -21,6 +21,8 @@ meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
+meta import Core.Ast.LowLevel.Exec.Guest.Registry
+meta import Core.Ast.LowLevel.Exec.World.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
@@ -57,6 +59,15 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuCreateCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterNestedVm, `Gabbro.Core.Ast.LowLevel.nestedVcpuEnterCoreEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.GuestRightTree, `Gabbro.Core.Ast.LowLevel.guestRightSurfaceSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.enterGuest, `Gabbro.Core.Ast.LowLevel.enterGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.entrySyscall, `Gabbro.Core.Ast.LowLevel.entrySyscallEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyFromGuest, `Gabbro.Core.Ast.LowLevel.copyFromGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyToGuest, `Gabbro.Core.Ast.LowLevel.copyToGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantPorts, `Gabbro.Core.Ast.LowLevel.grantPortsEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantDevice, `Gabbro.Core.Ast.LowLevel.grantDeviceEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantCycles, `Gabbro.Core.Ast.LowLevel.grantCyclesEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantRegister, `Gabbro.Core.Ast.LowLevel.grantRegisterEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemTree, `Gabbro.Core.Ast.LowLevel.schemaMem, #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry), (`Gabbro.Core.Ast.LowLevel.MemTree.regionAt, `Gabbro.Core.Ast.LowLevel.regionAtEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitPages, `Gabbro.Core.Ast.LowLevel.splitPagesEntry),
@@ -115,6 +126,13 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.CellTree.reorder, `Gabbro.Core.Ast.LowLevel.reorderEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.sample, `Gabbro.Core.Ast.LowLevel.sampleEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.gather, `Gabbro.Core.Ast.LowLevel.gatherEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.WorldTree, `Gabbro.Core.Ast.LowLevel.worldSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.monitorState, `Gabbro.Core.Ast.LowLevel.monitorStateEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.monitorCall, `Gabbro.Core.Ast.LowLevel.monitorCallEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.returnToWorld, `Gabbro.Core.Ast.LowLevel.returnToWorldEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.resumeWorld, `Gabbro.Core.Ast.LowLevel.resumeWorldEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.protectPhysical, `Gabbro.Core.Ast.LowLevel.protectPhysicalEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.provideEnvironment, `Gabbro.Core.Ast.LowLevel.provideEnvironmentEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.Expr, `Gabbro.Core.Ast.Semantik.exprSchema, #[
     (`Gabbro.Core.Ast.Expr.lit, `Gabbro.Core.Ast.Semantik.literalEntry),
     (`Gabbro.Core.Ast.Expr.binary, `Gabbro.Core.Ast.Semantik.binaryEntry),
