@@ -1,0 +1,67 @@
+module
+
+/-
+  The event vocabulary shared by the two independent trusted base machines. Machine A (`Machine`) is
+  operational and records events as steps; machine B (`Axiomatic`) is axiomatic and records events as a
+  finite graph. Both speak about the same addresses, contexts, memory orders, access kinds and access
+  events. Nothing here decides, checks or executes anything: the file is a pure move of the definitions
+  that used to live in `Machine`, so all pinned names stay unchanged.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- An address. -/
+abbrev Loc := Nat
+
+/-- A context identifier. -/
+abbrev Ctx := Nat
+
+/-- RC11 memory orders, from non-atomic to sequentially consistent. -/
+inductive Order where
+  | na
+  | rlx
+  | acq
+  | rel
+  | acqRel
+  | sc
+  deriving DecidableEq
+
+/-- Whether an order acquires, i.e. may read a releasing write synchronises-with. -/
+def Order.acquires : Order → Bool
+  | .acq | .acqRel | .sc => true
+  | _ => false
+
+/-- Whether an order releases, i.e. may be read by an acquiring read. -/
+def Order.releases : Order → Bool
+  | .rel | .acqRel | .sc => true
+  | _ => false
+
+/-- Whether an order is atomic; only `na` is not. -/
+def Order.atomic : Order → Bool
+  | .na => false
+  | _ => true
+
+/-- The shape of a memory access: a read, a write or a read-modify-write. -/
+inductive AccessKind where
+  | read
+  | write
+  | rmw
+  deriving DecidableEq
+
+/-- Whether an access kind writes memory; only a plain read does not. -/
+def AccessKind.writes : AccessKind → Bool
+  | .read => false
+  | _ => true
+
+/-- An RC11 access event at an address; a read names the write event it reads from. -/
+structure Event where
+  ctx : Ctx
+  kind : AccessKind
+  loc : Loc
+  order : Order
+  value : Nat
+  rf : Option Nat
+
+end Gabbro.Core.Ref
