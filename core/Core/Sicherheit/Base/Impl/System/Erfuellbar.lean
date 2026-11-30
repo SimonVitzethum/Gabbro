@@ -49,7 +49,9 @@ def ImplRefinesRefErfuellbarAussage : Prop :=
     GroupStepFires rules BName.waitInterrupt s2 s3 e2 ∧
     GroupStepFires rules BName.stopCore s3 s3 e2 ∧
     SysRun s [e1, e2, e2, e2] s3 ∧
-    [BName.map, BName.stateDecl, BName.waitInterrupt, BName.stopCore].Nodup
+    BName.map ≠ BName.stateDecl ∧ BName.map ≠ BName.waitInterrupt ∧
+    BName.map ≠ BName.stopCore ∧ BName.stateDecl ≠ BName.waitInterrupt ∧
+    BName.stateDecl ≠ BName.stopCore ∧ BName.waitInterrupt ≠ BName.stopCore
 
 theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
   refine ⟨Group.externalGroupRules, Group.groupSample, Group.s1, Group.s1, Group.s1,
@@ -93,6 +95,22 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
   · exact SysRun.cons Group.mapGroupStep (SysRun.cons Group.stateDeclGroupStep
       (SysRun.cons Group.waitInterruptGroupStep
         (SysRun.cons Group.stopCoreGroupStep (SysRun.nil Group.s1))))
-  · decide
+  · constructor
+    · intro h
+      cases h
+    constructor
+    · intro h
+      cases h
+    constructor
+    · intro h
+      cases h
+    constructor
+    · intro h
+      cases h
+    constructor
+    · intro h
+      cases h
+    · intro h
+      cases h
 
 end Gabbro.Core.Base.Impl
