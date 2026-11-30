@@ -30,7 +30,7 @@ theorem runTemporal_event : ∀ i v, runTemporal.event i = some v →
     have e0 : runTemporal.event 0 = some (Ev.erase 0 ⟨7, 3, true, 0⟩) := rfl
     rw [e0] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact (And.intro rfl rfl)
   · exfalso
     omega
 
@@ -65,7 +65,7 @@ theorem runTemporal_spatial : Spatial runTemporal := by
 theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
   intro h
   obtain ⟨ht, _, _⟩ := h
-  have huse := ht 0 (Ev.erase 0 ⟨7, 3, true, 0⟩) 0 ⟨7, 3, true, 0⟩ rfl ⟨rfl, rfl⟩
+  have huse := ht 0 (Ev.erase 0 ⟨7, 3, true, 0⟩) 0 ⟨7, 3, true, 0⟩ rfl (And.intro rfl rfl)
   obtain ⟨hholds, _⟩ := huse
   obtain ⟨s, hbs, _, _⟩ := hholds
   have hlt := hb_forward_of (ofList_po_forward _ _ _) runTemporal_sw hbs

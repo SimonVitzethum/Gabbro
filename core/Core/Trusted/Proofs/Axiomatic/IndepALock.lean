@@ -30,7 +30,7 @@ theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v �
     have e0 : runLockDiscipline.event 0 = some (Ev.lockRelease 0 7) := rfl
     rw [e0] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact (And.intro rfl rfl)
   · exfalso
     omega
 

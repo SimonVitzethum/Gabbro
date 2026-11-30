@@ -36,14 +36,14 @@ theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
         some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
     rw [e0] at h
     cases h
-    exact Or.inl ⟨rfl, rfl⟩
+    exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
       have e1 : runDisjoint.event 1 =
           some (Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := rfl
       rw [e1] at h
       cases h
-      exact Or.inr ⟨rfl, rfl⟩
+      exact Or.inr (And.intro rfl rfl)
     · exfalso
       omega
 
@@ -63,9 +63,9 @@ theorem runDisjoint_allocAt : ∀ a base size gen owner label kind purpose,
   obtain ⟨c, dur, hev⟩ := hcr
   rcases runDisjoint_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
-    exact Or.inl ⟨rfl, rfl, rfl⟩
+    exact Or.inl (And.intro rfl (And.intro rfl rfl))
   · cases heq
-    exact Or.inr ⟨rfl, rfl, rfl⟩
+    exact Or.inr (And.intro rfl (And.intro rfl rfl))
 
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by

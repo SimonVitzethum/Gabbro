@@ -46,32 +46,32 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
         some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
     rw [e0] at h
     cases h
-    exact Or.inl ⟨rfl, rfl⟩
+    exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
       have e1 : runCurrent.event 1 = some (Ev.ask 0 0) := rfl
       rw [e1] at h
       cases h
-      exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+      exact Or.inr (Or.inl (And.intro rfl rfl))
     · by_cases h2 : i = 2
       · subst h2
         have e2 : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
         rw [e2] at h
         cases h
-        exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+        exact Or.inr (Or.inr (Or.inl (And.intro rfl rfl)))
       · by_cases h3 : i = 3
         · subst h3
           have e3 : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
           rw [e3] at h
           cases h
-          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+          exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro rfl rfl))))
         · by_cases h4 : i = 4
           · subst h4
             have e4 : runCurrent.event 4 =
                 some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := rfl
             rw [e4] at h
             cases h
-            exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+            exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro rfl rfl))))
           · exfalso
             omega
 
@@ -154,15 +154,25 @@ theorem runCurrent_wf : runCurrent.WellFormed := by
 theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j :=
   hb_forward_of (ofList_po_forward _ _ _) runCurrent_sw
 
-theorem runCurrent_hb12 : Hb runCurrent 1 2 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runCurrent_hb12 : Hb runCurrent 1 2 := by
+  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
-theorem runCurrent_hb13 : Hb runCurrent 1 3 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runCurrent_hb13 : Hb runCurrent 1 3 := by
+  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
-theorem runCurrent_hb23 : Hb runCurrent 2 3 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runCurrent_hb23 : Hb runCurrent 2 3 := by
+  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
-theorem runCurrent_hb34 : Hb runCurrent 3 4 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runCurrent_hb34 : Hb runCurrent 3 4 := by
+  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
-theorem runCurrent_hb04 : Hb runCurrent 0 4 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runCurrent_hb04 : Hb runCurrent 0 4 := by
+  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
 theorem runCurrent_spatial : Spatial runCurrent := by
   intro i h e a d hacc
@@ -197,7 +207,11 @@ theorem runCurrent_temporal : Temporal runCurrent := by
       obtain ⟨rfl, hctx⟩ := huses
       subst hctx
       refine ⟨?_, ?_⟩
-      · refine ⟨0, runCurrent_hb04, ⟨10, 0, 0, CellKind.data, 0, 0, rfl, rfl⟩, ?_⟩
+      · have eAlloc : runCurrent.event 0 =
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        have hg : Execution.Gives 0 ⟨0, 0, true, 0⟩ 0 :=
+          gives_alloc_of eAlloc rfl
+        refine ⟨0, runCurrent_hb04, hg, ?_⟩
         intro l h1l h2l
         have l1 := runCurrent_fwd _ _ h1l
         have l2 := runCurrent_fwd _ _ h2l
@@ -254,7 +268,11 @@ theorem runCurrent_temporal : Temporal runCurrent := by
             cases hev3
           · rw [e3eq] at hev3
             cases hev3
-      · refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, ⟨0, 0, rfl⟩, runCurrent_hb04, ?_⟩
+      · have eAlloc : runCurrent.event 0 =
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+          created_of eAlloc
+        refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, ?_⟩
         intro f hf
         exact False.elim (runCurrent_noEnds f 0 0 hf)
   · intro f g base gen hf hg

@@ -29,7 +29,7 @@ theorem runDevicePhase_event : ∀ i v, runDevicePhase.event i = some v →
     have e0 : runDevicePhase.event 0 = some (Ev.devicePhase 0 7 1) := rfl
     rw [e0] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact (And.intro rfl rfl)
   · exfalso
     omega
 
