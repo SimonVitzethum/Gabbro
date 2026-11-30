@@ -366,7 +366,7 @@ theorem drawReplay_erfuellbar :
       change a ∈ praefixAntworten B (replay baseBand) 2
       rw [repDraw baseBand rfl]
       rw [praefixAntworten, List.mem_flatMap]
-      refine ⟨1, by decide, ?_⟩
+      refine ⟨1, List.mem_map.mpr ⟨(1 : Fin 2), List.mem_finRange 1, rfl⟩, ?_⟩
       rw [zs1]
       simp only [haussen, List.filterMap_cons, List.filterMap_nil, hfrag, ↓reduceIte, List.mem_singleton]
     intro empty
