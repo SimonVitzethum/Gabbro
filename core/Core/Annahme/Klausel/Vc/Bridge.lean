@@ -51,14 +51,14 @@ def envOfUmgebung (scope : Scope) (env : Umgebung scope) : Env :=
 theorem getAt_valsOfScope {scope : Scope} {ty : Ty .value}
     (env : Umgebung scope) (ref : Local scope ty) :
     getAt ref.index (valsOfScope scope env) = some (valOfWert ty (env ref)) := by
-  induction ref with
-  | here => rfl
-  | @there binding outer ty ref ih =>
-      change getAt (ref.index + 1)
-        (valOfWert binding.type (env (Local.here : Local (binding :: outer) binding.type)) ::
-          valsOfScope outer (fun {u} r => env (Local.there r : Local (binding :: outer) u))) =
-        some (valOfWert ty (env (Local.there ref)))
-      simp only [getAt]
-      exact ih (fun {u} r => env (Local.there r : Local (binding :: outer) u)) ref
+  cases scope with
+  | nil => cases ref
+  | cons binding rest =>
+      cases ref with
+      | here => rfl
+      | there older =>
+          simp only [valsOfScope, Local.index, getAt]
+          exact getAt_valsOfScope (fun {u} r => env (Local.there r : Local (binding :: rest) u)) older
+termination_by scope.length
 
 end Gabbro.Core.Annahme.Klausel.Vc
