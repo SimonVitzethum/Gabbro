@@ -24,6 +24,11 @@ public import Core.Trusted.Proofs.Ref.RefutablebAskProvenance
 public import Core.Trusted.Proofs.Ref.RefutablebDevicePhase
 public import Core.Trusted.Proofs.Ref.RefutablebActiveOnly
 public import Core.Trusted.Proofs.Ref.RefutablebCrashConsistent
+public import Core.Trusted.Proofs.Ref.RefutablecBarrier
+public import Core.Trusted.Proofs.Ref.RefutablecConstTime
+public import Core.Trusted.Proofs.Ref.RefutablecErasure
+public import Core.Trusted.Proofs.Ref.RefutablecJump
+public import Core.Trusted.Proofs.Ref.RefutablecRights
 public import Core.Trusted.Proofs.Ref.PersistGap
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Typen
