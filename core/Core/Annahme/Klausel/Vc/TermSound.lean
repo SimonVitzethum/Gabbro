@@ -204,10 +204,10 @@ theorem termOfExpr_bool_sound {scope : Scope} {e : Expr scope .bool} (hs : BoolT
 /-- The packaged statement of term translation soundness. -/
 def TermTranslationAussage : Prop :=
   (∀ (old : Bool) {scope : Scope} {lo hi : Int} {e : Expr scope (.int lo hi)},
-      IntTermShape e → (ρ : Umgebung scope) {t : Term},
+      IntTermShape e → ∀ (ρ : Umgebung scope) {t : Term},
       termOfExprLayer old e = some t →
         evalTerm (envOfUmgebung scope ρ) t = .int (e.wert ρ).wert) ∧
-  (∀ {scope : Scope} {e : Expr scope .bool}, BoolTermShape e → (ρ : Umgebung scope) {t : Term},
+  (∀ {scope : Scope} {e : Expr scope .bool}, BoolTermShape e → ∀ (ρ : Umgebung scope) {t : Term},
       termOfExpr e = some t →
         evalTerm (envOfUmgebung scope ρ) t = .bool (e.wert ρ))
 
