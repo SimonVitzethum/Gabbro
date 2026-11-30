@@ -365,6 +365,7 @@ theorem cellApply_effect {form : CellForm} (tree : CellTree form) (s : CellState
       simp only [cellApply, h]
   | some value =>
       simp only [cellApply, h]
+      exact ⟨True.intro, True.intro, True.intro⟩
 
 /-- The result slot of a successful cell holds exactly the specified value. -/
 theorem cellApply_result {form : CellForm} (tree : CellTree form) (s : CellState) (value : CellValue)
