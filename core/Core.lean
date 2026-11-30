@@ -330,6 +330,7 @@ public import Core.Ziel.Korrektheit.Beweise2.SatzCore
 public import Core.Ziel.Korrektheit.Beweise2.FragmentCore
 public import Core.Ziel.Korrektheit.Beweise2.NichtinterferenzErfuellbarCore
 public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
+public import Core.Ziel.Korrektheit.Beweise2.VergleichSpurenCore
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Syntax
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.State
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Meaning
