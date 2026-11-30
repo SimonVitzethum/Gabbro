@@ -217,6 +217,7 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 public import Core.Speicher.Litmus.Lowering.AArch64.Ob
 public import Core.Speicher.Litmus.Lowering.AArch64.Fragment
 public import Core.Speicher.Litmus.Lowering.AArch64.KohaerenzRest
+public import Core.Speicher.Litmus.Lowering.AArch64.KohaerenzQuer
 public import Core.Speicher.Litmus.Imm.Katalog
 public import Core.Speicher.Litmus.Imm.PaperAxiome
 public import Core.Speicher.Litmus.Imm.Hardware
