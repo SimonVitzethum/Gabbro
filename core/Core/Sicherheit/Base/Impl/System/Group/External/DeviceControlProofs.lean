@@ -273,10 +273,10 @@ theorem deviceControl_frame : DeviceControlFrameAussage := by
   constructor
   · intro s c e t hrule
     rcases hrule with hrule | ⟨hnot, heq, ht⟩
-    · rcases hrule with ⟨d, cap, hok, heq, ht⟩
+    · rcases hrule with ⟨dev, next, hok, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        deviceTakeBackStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
+        deviceTransitionStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
     · rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
 
