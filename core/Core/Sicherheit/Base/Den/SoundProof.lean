@@ -145,13 +145,12 @@ theorem Den.letImmutable_sound {functions : List BFunction} {before : Scope}
 theorem Den.stmtErrorSound {functions : List BFunction} {before after : Scope}
     {result : Option (Ty .value)} (env : DenEnv before) (stmt : BStmt result before after)
     (kind : Abschluss) (rest : BCont after) (target : BaseConfig)
-    (start : startOfSubject (DenSubject.stmt stmt env) rest functions = target)
+    (step : BaseStep (startOfSubject (DenSubject.stmt stmt env) rest functions) target)
     (held : target.status = .held kind) :
     ∃ c, BaseSteps (startOfSubject (DenSubject.stmt stmt env) rest functions) c ∧
       DenTarget functions rest (.error kind : Outcome result after) c := by
   refine ⟨target, ?_, ?_⟩
-  · rw [start]
-    exact .refl
+  · exact .tail step .refl
   · constructor
     · exact held
     · cases target with
@@ -168,8 +167,7 @@ theorem Den.memory_statement_sound {functions : List BFunction} {before after : 
       DenTarget functions rest (.error .ungueltigerWert : Outcome result after) c := by
   apply Den.stmtErrorSound env (.memory form) .ungueltigerWert rest
     (mk env.toEnv BCont.nil (.held .ungueltigerWert) functions)
-  · change mk env.toEnv
-      (BCont.cons (BFrame.block (BBlock.step (.memory form) BBlock.done)) rest) .running functions = _
+  · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock stepStmt startOfSubject
     rfl
   · rfl
 
@@ -181,8 +179,7 @@ theorem Den.concurrency_statement_sound {functions : List BFunction} {before aft
       DenTarget functions rest (.error .ungueltigerWert : Outcome result after) c := by
   apply Den.stmtErrorSound env (.concurrency form) .ungueltigerWert rest
     (mk env.toEnv BCont.nil (.held .ungueltigerWert) functions)
-  · change mk env.toEnv
-      (BCont.cons (BFrame.block (BBlock.step (.concurrency form) BBlock.done)) rest) .running functions = _
+  · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock stepStmt startOfSubject
     rfl
   · rfl
 
@@ -194,8 +191,7 @@ theorem Den.external_statement_sound {functions : List BFunction} {before after 
       DenTarget functions rest (.error .ungueltigerWert : Outcome result after) c := by
   apply Den.stmtErrorSound env (.external form) .ungueltigerWert rest
     (mk env.toEnv BCont.nil (.held .ungueltigerWert) functions)
-  · change mk env.toEnv
-      (BCont.cons (BFrame.block (BBlock.step (.external form) BBlock.done)) rest) .running functions = _
+  · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock stepStmt startOfSubject
     rfl
   · rfl
 
@@ -207,8 +203,7 @@ theorem Den.security_statement_sound {functions : List BFunction} {before after 
       DenTarget functions rest (.error .ungueltigerWert : Outcome result after) c := by
   apply Den.stmtErrorSound env (.security form) .ungueltigerWert rest
     (mk env.toEnv BCont.nil (.held .ungueltigerWert) functions)
-  · change mk env.toEnv
-      (BCont.cons (BFrame.block (BBlock.step (.security form) BBlock.done)) rest) .running functions = _
+  · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock stepStmt startOfSubject
     rfl
   · rfl
 
