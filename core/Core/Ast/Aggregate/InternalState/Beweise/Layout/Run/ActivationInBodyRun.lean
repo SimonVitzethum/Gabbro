@@ -24,18 +24,17 @@ open Gabbro.Core.Beobachtung
 private theorem kopf_stopp_none {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
     (h : kopf code s c = some b) : (s.lokal c).stopp = none := by
   unfold kopf at h
-  cases hstatus : s.status c <;> simp only [hstatus] at h
-  case ruht => cases h
-  case beendet => cases h
-  case laeuft =>
-    cases hr : (s.lokal c).rueckgabe <;> simp only [hr] at h
-    case some => cases h
-    case none =>
-      cases hstop : (s.lokal c).stopp with
-      | none => rfl
-      | some _ =>
-          simp only [Option.isNone, if_false] at h
-          cases h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · by_cases hs : (s.lokal c).stopp.isNone
+      · cases hstop : (s.lokal c).stopp with
+        | none => rfl
+        | some _ => simp only [Option.isNone, reduceCtorEq] at hs
+      · rw [if_neg hs] at h
+        cases h
+  · cases h
 
 private theorem activationInBodyUpdate {u : Ast.Unit} {frames : Kontext → Rahmen} {r : Rahmen}
     {c : Kontext} (ok : ∀ d, ActivationInBody u (frames d)) (new : ActivationInBody u r) :
