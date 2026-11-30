@@ -114,7 +114,6 @@ theorem wrapToRef : WrapToRefAussage := by
       have hhyg := wrapStepHygienic (wrapEnv s op) hkeyAny
       constructor
       · simp only [wrapApply, BaseSystem.withShared, wrapShared, hop, wrapStep, BaseSystem.toRef, Step.apply]
-        rfl
       constructor
       · simpa only [wrapStep, hop, cryptoHygienicAt, wrapEnv] using hhyg
       · simp only [wrapStep, hop, memorySafeAt]
