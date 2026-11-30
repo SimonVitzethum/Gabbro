@@ -85,9 +85,11 @@ theorem accelDispatch_typed : AccelDispatchTypedAussage := by
       obtain ⟨hc, ha⟩ := typedPair_getD hpair
       rw [hc, ha]
       refine ⟨⟨hkernel, hcode, hargs⟩, ?_, ?_⟩
-      ·         simp only [List.mem_cons]
+      · simp only [List.mem_cons]
         exact Or.inl True.intro
       · intro e hmem
+        change e ∈ ({ device := device, code := c, args := a, fence := fence } :: s.submitted) at hmem
+        change typedEntry s.layout e
         simp only [List.mem_cons] at hmem
         rcases hmem with rfl | hmem
         · exact ⟨hkernel, hcode, hargs⟩
