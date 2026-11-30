@@ -105,7 +105,7 @@ theorem askRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) askRule := b
   rcases hr with hgood | ⟨hnot, he, ht⟩
   · rcases hgood with ⟨_, hcase⟩
     rcases hcase with hA | hB
-    · rcases hA with ⟨q, m, _, _, _, _, _, he, ht⟩
+    · rcases hA with ⟨q, m, _, _, _, _, _, _, he, ht⟩
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
     · rcases hB with ⟨q, _, _, he, ht⟩

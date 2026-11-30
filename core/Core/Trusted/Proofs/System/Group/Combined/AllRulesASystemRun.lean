@@ -9,8 +9,7 @@ public import Core.Trusted.Proofs.System.Group.Combined.AllRulesRefines
   The trace consequences for the three provable agent-A guarantees: each step property now holds
   without any bundle premise, so `allRules_refines` suffices to turn a system run into a reference
   run with the corresponding pinned property. Answer provenance and being active have no such
-  consequence: their step claims are refuted by the counterexamples of `AllRulesAAskProvenance`
-  and `AllRulesAActiveOnly`.
+  consequence: their step claims are refuted by the counterexample of `AllRulesAActiveOnly`.
 -/
 
 @[expose] public section

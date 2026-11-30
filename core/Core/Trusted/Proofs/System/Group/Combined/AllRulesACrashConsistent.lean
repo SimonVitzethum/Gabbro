@@ -184,7 +184,7 @@ theorem askAtGuarantee_crashConsistent (c : Ref.Ctx) :
     GroupRuleGuarantee Ref.crashConsistentAt (askRuleAt c) := by
   intro s t e hr
   rcases hr with ⟨hpre, hA | hB⟩ | ⟨hnot, he, ht⟩
-  · rcases hA with ⟨q, m, _, _, _, _, _, he, ht⟩
+  · rcases hA with ⟨q, m, _, _, _, _, _, _, he, ht⟩
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.crashConsistentAt]
   · rcases hB with ⟨q, _, _, he, ht⟩
