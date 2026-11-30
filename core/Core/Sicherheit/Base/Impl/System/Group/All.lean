@@ -74,7 +74,8 @@ theorem sec2_wrapCan : wrapCan sec2 wrapOp0 := by
       rw [hcell200]
       simp only [allocCell, nonceCreateOp0, sec2, sec1, sec0, groupStart, allocApply,
         BaseSystem.withShared, BaseSystem.withContext, allocShared, BaseSystem.toRef,
-        BaseSystem.empty, Shared.empty, List.not_mem_nil, reduceCtorEq, and_self, true_and, and_true]
+        BaseSystem.empty, Shared.empty, List.not_mem_nil, not_false_eq_true,
+        reduceCtorEq, and_self, true_and, and_true]
 
 theorem sec3_measureCan : accessCan sec3 measureOp0 := by
   unfold accessCan
