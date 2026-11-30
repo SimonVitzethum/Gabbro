@@ -25,7 +25,7 @@ theorem denSound_blockNormal {functions : List BFunction} {result : Option (Ty .
   let headStart : BaseConfig :=
     mk env.toEnv (BCont.cons (BFrame.block (BBlock.step first BBlock.done)) restHead)
       .running functions
-  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env)) rest
+  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env) rest
       functions headStart := by
     unfold BaseStep
     change baseStep (mk env.toEnv
@@ -43,7 +43,7 @@ theorem denSound_blockNormal {functions : List BFunction} {result : Option (Ty .
   refine ⟨cTail, ?_, targetTail⟩
   rw [hhead] at runHead
   rw [htail] at runTail
-  exact (((BaseStep.steps stepA).trans (BaseStep.steps stepB)).trans runHead).trans runTail
+  exact ((BaseStep.steps step1).trans runHead).trans runTail
 
 /-- An abrupt first statement of a block unwinds through the remaining block; its target at the
      head continuation already realises the outer propagated target. -/
@@ -59,7 +59,7 @@ theorem denSound_blockAbrupt {functions : List BFunction} {result : Option (Ty .
   let headStart : BaseConfig :=
     mk env.toEnv (BCont.cons (BFrame.block (BBlock.step first BBlock.done)) restHead)
       .running functions
-  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env)) rest
+  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env) rest
       functions headStart := by
     unfold BaseStep
     change baseStep (mk env.toEnv
@@ -68,7 +68,7 @@ theorem denSound_blockAbrupt {functions : List BFunction} {result : Option (Ty .
     unfold baseStep stepFrameTotal stepFrame stepBlock stepStmt headStart
     rfl
   rcases ihHead restHead with ⟨c, run, target⟩
-  refine ⟨c, ((BaseStep.steps stepA).trans (BaseStep.steps stepB)).trans run, ?_⟩
+  refine ⟨c, (BaseStep.steps step1).trans run, ?_⟩
   cases prop with
   | returned value =>
       simp only [DenTarget, Outcome.top] at target ⊢
