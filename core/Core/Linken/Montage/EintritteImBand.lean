@@ -127,7 +127,7 @@ theorem eintritteFold_im_band (ms : List Modul) (c : Kontext) (p off : Nat) (m :
       simp only [modulBaender, List.mem_cons, Nat.zero_add] at hband
       cases hm0 : m0.fragment.eintritte c with
       | some q =>
-          have hq := hwell m0 (by simp) c q hm0
+          have hq := hwell m0 (by exact (List.mem_cons_self : m0 ∈ m0 :: rest)) c q hm0
           simp only [hm0, Option.or] at hentry
           cases hentry
           rcases hband with heq | htail
