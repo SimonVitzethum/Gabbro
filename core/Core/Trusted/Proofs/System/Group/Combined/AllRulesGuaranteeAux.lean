@@ -96,7 +96,7 @@ theorem askGood : GroupRuleGuarantee refStepGood askRule := by
   rcases hr with hgood | ⟨hnot, he, ht⟩
   · rcases hgood with ⟨_, hcase⟩
     rcases hcase with hA | hB
-    · rcases hA with ⟨q, m, _, _, _, _, _, he, ht⟩
+    · rcases hA with ⟨q, m, _, _, _, _, _, _, he, ht⟩
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
         Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,

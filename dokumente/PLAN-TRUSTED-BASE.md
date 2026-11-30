@@ -47,7 +47,7 @@ language and its syntax are not touched until it is done. `PERFECT-MODEL.md` §7
 1. **Base A** — done on `dev`: `Simulation`, `Realization` (statements) and their proofs in `Proofs/Ref`; the
    system-run theorems derive from the generic ones. Open: move the remaining proofs out of `Simulation` and
    `Textbook`; `…_refutable` per guarantee in `Properties`; relational forms of NI, erasure and time isolation.
-2. **Base B** — done on `dev` apart from its non-degeneracy proofs: `Vocabulary` (33 event kinds), `Execution`
+2. **Base B** — done on `dev` apart from its non-degeneracy proofs: `Vocabulary` (32 event kinds), `Execution`
    (`Hb`, handles, lifetimes, domains), `Memory`, `Control`, `Flow`, `Relational`, `Consistent`, `NonVacuous`
    (statements) and `OfEvents` (an event list read as an execution). Open: `GuaranteesIndependent` and
    `EveryEventOccurs` in `Proofs/Axiomatic`; known gap: a nonce cell rewritten with the same value counts as fresh.
