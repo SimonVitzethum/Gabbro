@@ -59,6 +59,7 @@ theorem denSound_nullaryHere {functions : List BFunction} {result : Option (Ty .
     cases body with
     | braces block =>
         rw [startOfSubject_braced]
+        simp only [enterBraced]
   rw [hstart]
   exact ih rest
 
@@ -149,6 +150,7 @@ theorem denSound_wildcard {functions : List BFunction} {result : Option (Ty .val
     cases body with
     | braces block =>
         rw [startOfSubject_braced]
+        simp only [enterBraced]
   rw [hstart]
   exact ih rest
 
