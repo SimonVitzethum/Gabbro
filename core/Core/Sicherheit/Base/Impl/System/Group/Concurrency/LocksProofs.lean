@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Locks
+public import Core.Sicherheit.Base.Impl.Satisfiable
 
 /-
   The four obligations of PERFECT-MODEL §3.5 for each lock construct: compatibility with `Ref`
@@ -33,7 +34,12 @@ theorem lockAcquire : LockAcquireAussage := by
     · rw [ht]
       exact Group.applyStep_toRef s (lockAcquireStep rank c l)
     · rcases hok with ⟨_, hrank, hforeign⟩
-      simpa only [lockAcquireStep, Ref.lockDisciplineAt, BaseSystem.toRef] using And.intro hrank hforeign
+      cases hl : s.shared.locks l with
+      | none =>
+          simpa only [lockAcquireStep, Ref.lockDisciplineAt, BaseSystem.toRef, hl, and_true] using hrank
+      | some owner =>
+          simp only [lockAcquireStep, Ref.lockDisciplineAt, BaseSystem.toRef, hl] at hforeign ⊢
+          exact ⟨hrank, hforeign⟩
     · simp only [lockAcquireStep, Group.RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
         and_self]
@@ -77,7 +83,8 @@ theorem lockRelease : LockReleaseAussage := by
     refine ⟨c, l, hok, he, ?_, ?_, ?_⟩
     · rw [ht]
       exact Group.applyStep_toRef s (lockReleaseStep c l)
-    · simpa only [lockReleaseStep, Ref.lockDisciplineAt, BaseSystem.toRef] using hok
+    · change ∃ r, s.shared.locks l = some (c, r) at hok
+      simpa only [lockReleaseStep, Ref.lockDisciplineAt, BaseSystem.toRef] using hok
     · simp only [lockReleaseStep, Group.RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
         and_self]
@@ -92,7 +99,8 @@ theorem lockRelease_erfuellbar : ∃ (s : BaseSystem) (c l : Nat), lockReleaseOk
       shared := { (Shared.empty (fun c => c)) with
         locks := fun l => if l = 0 then some (0, 0) else none } }
   refine ⟨s, 0, 0, ?_⟩
-  simp only [s, lockReleaseOk, if_pos]
+  change ∃ r, s.shared.locks 0 = some (0, r)
+  exact ⟨0, by simp only [s, if_pos]⟩
 
 /-- A successful wait invents no `Ref` step and leaves the projection unchanged. -/
 def WaitConditionToRefAussage : Prop :=
