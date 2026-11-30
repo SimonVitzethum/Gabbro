@@ -8,14 +8,9 @@ public import Core.Trusted.Proofs.System.Group.Combined.AllRulesRefines
 /-
   The trace consequences for the three provable agent-A guarantees: each step property now holds
   without any bundle premise, so `allRules_refines` suffices to turn a system run into a reference
-<<<<<<< HEAD
-  run with the corresponding pinned property. Answer provenance and being active have no such
-  consequence: their step claims are refuted by the counterexample of `AllRulesAActiveOnly`.
-=======
-  run with the corresponding pinned property. Answer provenance has no such consequence: its step
-  claim is refuted by the counterexample of `AllRulesAAskProvenance`. Being active follows from
-  the scheduler gate instead of the rules; see `AllRulesAGate`.
->>>>>>> buildserver/agent/active-gate
+  run with the corresponding pinned property. Answer provenance has its own module
+  (`AllRulesAAskProvenance`); being active follows from the scheduler gate instead of the rules, see
+  `AllRulesAGate`.
 -/
 
 @[expose] public section
