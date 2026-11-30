@@ -26,6 +26,33 @@ theorem Den.empty_sound {result : Option (Ty .value)} {scope : Scope}
     unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock mid
     rfl
 
+/-- Two counted deterministic runs from one configuration that both stop at a configuration with no
+    successor end at the same configuration. The single-step function is deterministic, so a step
+    mismatch is impossible; a run that stops early contradicts the other run's step; and equal
+    successors let the induction continue. This is the operational uniqueness fact needed to turn
+    two denotational soundness witnesses into one terminal configuration. -/
+theorem BaseStepsOfLength.terminal_unique : ∀ {n₁ n₂ : Nat} {a b c : BaseConfig},
+    BaseStepsOfLength n₁ a b → BaseStepsOfLength n₂ a c →
+    baseStep b = none → baseStep c = none → b = c
+  | 0, _, _, _, _, .refl, second, stoppedB, _ => by
+      cases second with
+      | refl => rfl
+      | tail step _ =>
+          unfold BaseStep at step
+          rw [stoppedB] at step
+          cases step
+  | n₁ + 1, _, _, _, _, .tail step₁ rest₁, second, stoppedB, stoppedC => by
+      cases second with
+      | refl =>
+          unfold BaseStep at step₁
+          rw [stoppedC] at step₁
+          cases step₁
+      | tail step₂ rest₂ =>
+          unfold BaseStep at step₁ step₂
+          have nextEq := Option.some.inj (step₁.symm.trans step₂)
+          cases nextEq
+          exact BaseStepsOfLength.terminal_unique rest₁ rest₂ stoppedB stoppedC
+
 end Gabbro.Core.Base.Den
 
 end
