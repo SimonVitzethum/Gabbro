@@ -392,5 +392,9 @@ public import Core.Ast.LowLevel.Accel.Space.Registry
 public import Core.Ast.LowLevel.Exec.CodeIn.Effect
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Effect
 public import Core.Ast.LowLevel.Exec.FirstEntry.Effect
+public import Core.Maschine.Schritte.Niedrig
+public import Core.Ast.LowLevel.Exec.CodeIn.Embedding
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Embedding
+public import Core.Ast.LowLevel.Exec.FirstEntry.Embedding
 
 #check_core
