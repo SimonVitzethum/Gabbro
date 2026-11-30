@@ -151,16 +151,16 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
     · cases heq
     · cases heq
     · cases heq
-      obtain ⟨c, dur, hev⟩ := hcr
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
+      obtain ⟨c, dur, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
       rw [eA0] at hev
       cases hev
     · cases heq
-      obtain ⟨c, dur, hev⟩ := hcr
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
+      obtain ⟨c, dur, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
