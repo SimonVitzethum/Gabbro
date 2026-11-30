@@ -25,7 +25,7 @@ theorem denSound_empty {functions : List BFunction} {result : Option (Ty .value)
     · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock mid final
       rfl
   · unfold final
-    simp only [DenTarget]
+    simp only [DenTarget, Outcome.top]
     rfl
 
 /-- A statement wrapping a core form reaches its subject's start configuration in one deterministic
@@ -54,7 +54,7 @@ theorem denSound_done {functions : List BFunction} {result : Option (Ty .value)}
     unfold final
     rfl
   · unfold final
-    simp only [DenTarget]
+    simp only [DenTarget, Outcome.top]
     rfl
 
 end Gabbro.Core.Base.Den

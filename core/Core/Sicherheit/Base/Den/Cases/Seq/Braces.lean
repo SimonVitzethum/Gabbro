@@ -22,7 +22,7 @@ theorem denSound_braces_normal {functions : List BFunction} {result : Option (Ty
   let restB : BCont afterInner :=
     BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
   rcases ih restB with ⟨c, run, target⟩
-  have hc := by simpa only [DenTarget] using target
+  have hc := by simpa only [DenTarget, Outcome.top] using target
   subst c
   let x : Umgebung before := Umgebung.schrumpfe (BBlock.bindings block)
     ((BBlock.bindings_append block) ▸ inner.toEnv)
@@ -34,7 +34,7 @@ theorem denSound_braces_normal {functions : List BFunction} {result : Option (Ty
     unfold final restB x
     rfl
   · unfold final
-    simp only [DenTarget, Outcome.shrink]
+    simp only [DenTarget, Outcome.shrink, Outcome.top]
     congr
 
 /-- Braces with an erroneous body: the held configuration is already the outer error witness,
@@ -50,7 +50,46 @@ theorem denSound_braces_error {functions : List BFunction} {result : Option (Ty 
     BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
   rcases ih restB with ⟨c, run, target⟩
   refine ⟨c, run, ?_⟩
-  simpa only [DenTarget, Outcome.shrink] using target
+  simpa only [DenTarget, Outcome.shrink, Outcome.top] using target
+
+/-- Braces with a returning body: the return search skips both the block and the scope-exit frame,
+     so the inner witness already realises the outer return target. The witness is scope-erased,
+     which is what lets the binding of the braced block disappear from the outcome. -/
+theorem denSound_braces_returned {functions : List BFunction} {result : Option (Ty .value)}
+    {before afterInner : Scope} (block : BBlock result before afterInner)
+    (env : DenEnv before) (value : Option DenValue)
+    (eval : Den functions (DenSubject.block block env) (.returned value :
+      Outcome result afterInner))
+    (ih : DenSound eval) :
+    DenSound (Den.braces (functions := functions) block env (.returned value) eval) := by
+  intro rest
+  let restB : BCont afterInner :=
+    BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
+  rcases ih restB with ⟨c, run, target⟩
+  refine ⟨c, run, ?_⟩
+  simp only [DenTarget, Outcome.top] at target
+  simp only [DenTarget, Outcome.top, Outcome.shrink]
+  rcases target with ⟨pack, hc⟩
+  refine ⟨pack, ?_⟩
+  rw [hc]
+  simp only [restB, seekReturn]
+  rfl
+
+/-- Braces with a breaking body: both the inner and the outer outcome are normalised to the same
+     overflow error, whose target does not constrain the continuation below it. -/
+theorem denSound_braces_broke {functions : List BFunction} {result : Option (Ty .value)}
+    {before afterInner : Scope} (block : BBlock result before afterInner)
+    (env : DenEnv before) (label : Identifier) (pack : EnvPack)
+    (eval : Den functions (DenSubject.block block env) (.broke label pack :
+      Outcome result afterInner))
+    (ih : DenSound eval) :
+    DenSound (Den.braces (functions := functions) block env (.broke label pack) eval) := by
+  intro rest
+  let restB : BCont afterInner :=
+    BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
+  rcases ih restB with ⟨c, run, target⟩
+  refine ⟨c, run, ?_⟩
+  simpa only [DenTarget, Outcome.shrink, Outcome.top] using target
 
 end Gabbro.Core.Base.Den
 
