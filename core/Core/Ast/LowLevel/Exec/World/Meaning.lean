@@ -152,7 +152,7 @@ theorem worldEvaluate_iff_spec {form : WorldForm} (tree : WorldTree form) (s : W
             subst boundWorld
             simp only [worldEvaluate, worldSpec, admitted, decide_true, if_true, binding,
               Option.some.injEq] at h
-            exact ⟨admitted, span, rfl, h.symm⟩
+            exact ⟨admitted, span, binding, h.symm⟩
       · simp only [worldEvaluate, admitted, decide_false, if_false] at h
         cases h
     · rintro ⟨admitted, candidate, equal, resultEq⟩
@@ -170,7 +170,7 @@ theorem worldEvaluate_iff_spec {form : WorldForm} (tree : WorldTree form) (s : W
           subst boundWorld
           have same : candidate = span := by
             rw [binding] at equal
-            exact (Prod.snd.inj (Option.some.inj equal)).symm
+            exact (congrArg Prod.snd (Option.some.inj equal)).symm
           subst candidate
           simp only [worldEvaluate, worldSpec, admitted, decide_true, if_true, binding,
             Option.some.injEq]
@@ -254,34 +254,36 @@ theorem worldApply_effect {form : WorldForm} (tree : WorldTree form) (s : WorldS
       by_cases entryDeclared : s.hasEntry entry = true
       · by_cases worldDeclared : s.hasState world = true
         · simp only [entryDeclared, worldDeclared, decide_true, Bool.true_and, if_true]
-        · simp only [entryDeclared, worldDeclared, decide_true, decide_false, Bool.and_false, if_false]
-      · simp only [entryDeclared, decide_false, Bool.false_and, if_false]
+        · simp only [entryDeclared, worldDeclared, decide_true, decide_false, Bool.false_eq_true,
+            Bool.and_false, if_false]
+      · simp only [entryDeclared, decide_false, Bool.false_eq_true, Bool.false_and, if_false]
   | returnToWorld world target arguments otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases inMonitor : s.inMonitor = true
       · by_cases worldDeclared : s.hasState world = true
         · simp only [inMonitor, worldDeclared, decide_true, Bool.true_and, if_true]
-        · simp only [inMonitor, worldDeclared, decide_true, decide_false, Bool.and_false, if_false]
-      · simp only [inMonitor, decide_false, Bool.false_and, if_false]
+        · simp only [inMonitor, worldDeclared, decide_true, decide_false, Bool.false_eq_true,
+            Bool.and_false, if_false]
+      · simp only [inMonitor, decide_false, Bool.false_eq_true, Bool.false_and, if_false]
   | resumeWorld world saved otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases inMonitor : s.inMonitor = true
       · cases savedContext : s.saved with
         | none => simp only [inMonitor, decide_true, if_true, savedContext]
         | some context => simp only [inMonitor, decide_true, if_true, savedContext]
-      · simp only [inMonitor, decide_false, if_false]
+      · simp only [inMonitor, decide_false, Bool.false_eq_true, if_false]
   | protectPhysical region world otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases admitted : s.protectAdmitted region world = true
       · cases binding : s.regionBinding region with
         | none => simp only [admitted, decide_true, if_true, binding]
         | some pair => simp only [admitted, decide_true, if_true, binding]
-      · simp only [admitted, decide_false, if_false]
+      · simp only [admitted, Bool.false_eq_true, if_false]
   | provideEnvironment name abi contract otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases proved : s.contractProved contract = true
       · simp only [proved, decide_true, if_true]
-      · simp only [proved, decide_false, if_false]
+      · simp only [proved, decide_false, Bool.false_eq_true, if_false]
 
 theorem worldApply_else (tree : WorldTree form) (s : WorldState)
     (h : worldEvaluate tree s = none) : worldApply tree s = s := by
