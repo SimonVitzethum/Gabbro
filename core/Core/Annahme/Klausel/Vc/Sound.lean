@@ -50,6 +50,7 @@ theorem measureMeaning (lo hi : Int) (e : Env) (h : Holds e (measureVCFormula lo
   · exfalso
     have hf : holdsBool e (.ltF (Term.intVar 1) (Term.intVar 0)) = false := by
       simp only [holdsBool, decide_eq_false, hlt]
+      rfl
     unfold Holds at h
     rw [measureVCFormula] at h
     rw [hf] at h
