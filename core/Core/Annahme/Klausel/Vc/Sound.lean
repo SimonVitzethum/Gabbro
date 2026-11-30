@@ -56,9 +56,9 @@ theorem measureMeaning (lo hi : Int) (e : Env) (h : Holds e (measureVCFormula lo
     rw [hf] at h
     cases h
 
-/-- The interpretation premise of the measure bridge, stated as an explicit obligation. It is the
-    point where a pair of Base snapshots is read as a clause assignment; supplying it generally is
-    the remaining step of the bridge. -/
+/-- The interpretation premise of the measure bridge, kept as an auxiliary concept. It quantifies
+    over arbitrary `after` snapshots and so has no non-vacuous instance once the loop head can hold;
+    `MeasureInterpretPremiseFor` carries the snapshot relation instead. -/
 def MeasureInterpretPremise {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) (φ : Formula) : Prop :=
   ∀ before after : Umgebung scope, exprBool before condition = true →
@@ -66,17 +66,82 @@ def MeasureInterpretPremise {scope : Scope} (condition : Expr scope .bool)
       evalInt e (Term.intVar 0) = (measureValue before measure : Int) ∧
       evalInt e (Term.intVar 1) = (measureValue after measure : Int)
 
-/-- From an accepted descent clause and its interpretation, the machine-level measure condition
-    follows. This is the core fragment's named bridge, connected to the clause calculus. -/
-theorem measureVC_of_accepted_clause {scope : Scope} (condition : Expr scope .bool)
-    (measure : Measure scope)
-    (accepted : Gabbro.Core.Annahme.Klausel.decide
-      (measureVCFormula measure.lo measure.hi) = Decision.valid)
-    (interpret : MeasureInterpretPremise condition measure
-      (measureVCFormula measure.lo measure.hi)) :
-    MeasureVC condition measure := by
-  exact MeasureVC_of_clauseAccepted condition measure (measureVCFormula measure.lo measure.hi)
-    accepted (measureMeaning measure.lo measure.hi) interpret
+/-- The old universal premise has no instance once the head condition can hold: choosing the same
+    snapshot twice makes both slots equal while the descent clause demands strict descent. -/
+theorem measureInterpretPremise_unsatisfiable {scope : Scope}
+    (condition : Expr scope .bool) (measure : Measure scope) (before : Umgebung scope)
+    (hcond : exprBool before condition = true) :
+    ¬ MeasureInterpretPremise condition measure (measureVCFormula measure.lo measure.hi) := by
+  intro interpret
+  obtain ⟨e, indomain, holds, h0, h1⟩ := interpret before before hcond
+  have descent := measureMeaning measure.lo measure.hi e holds
+  rw [h0, h1] at descent
+  omega
+
+/-- The machine-level descent restricted to snapshots related by `R` and a true loop head. -/
+def MeasureVCFor {scope : Scope} (R : Umgebung scope → Umgebung scope → Prop)
+    (condition : Expr scope .bool) (measure : Measure scope) : Prop :=
+  ∀ before after : Umgebung scope, R before after → exprBool before condition = true →
+    measureValue after measure < measureValue before measure
+
+/-- The interpretation premise with the snapshot relation as a premise. Per related pair the
+    checker supplies a finite clause decided valid, its descent meaning and an assignment whose two
+    slots are the two measure values. -/
+def MeasureInterpretPremiseFor {scope : Scope} (R : Umgebung scope → Umgebung scope → Prop)
+    (condition : Expr scope .bool) (measure : Measure scope) : Prop :=
+  ∀ before after : Umgebung scope, R before after → exprBool before condition = true →
+    ∃ φ : Formula, decide φ = Decision.valid ∧
+      (∀ e : Env, Holds e φ →
+        evalInt e (Term.intVar 0) > evalInt e (Term.intVar 1)) ∧
+      ∃ e : Env, e ∈ environments φ.sig ∧ Holds e φ ∧
+        evalInt e (Term.intVar 0) = (measureValue before measure : Int) ∧
+        evalInt e (Term.intVar 1) = (measureValue after measure : Int)
+
+/-- From the interpreted clause of a related pair to machine-level descent on that pair. -/
+theorem measureVCFor_of_accepted_clause {scope : Scope}
+    (R : Umgebung scope → Umgebung scope → Prop)
+    (condition : Expr scope .bool) (measure : Measure scope)
+    (interpret : MeasureInterpretPremiseFor R condition measure) :
+    MeasureVCFor R condition measure := by
+  intro before after hrel hcond
+  obtain ⟨φ, haccepted, hmeaning, e, indomain, holds, h0, h1⟩ :=
+    interpret before after hrel hcond
+  have descent := hmeaning e holds
+  rw [h0, h1] at descent
+  omega
+
+/-- The measure bridge as a pin-worthy obligation: the related-pair interpretation of written
+    clauses gives the machine-level descent on related snapshots. -/
+def MeasureVCAussage : Prop :=
+  ∀ {scope : Scope} (R : Umgebung scope → Umgebung scope → Prop)
+    (condition : Expr scope .bool) (measure : Measure scope),
+    MeasureInterpretPremiseFor R condition measure →
+    MeasureVCFor R condition measure
+
+/-- From the named related-pair interpretation premise to the measure condition. -/
+theorem MeasureVC_of_accepted_clause : MeasureVCAussage := by
+  intro scope R condition measure interpret
+  exact measureVCFor_of_accepted_clause R condition measure interpret
+
+/-- The checked bundle as a pin-worthy obligation: the invariant assignment is supplied by the
+    written clauses, and the syntactic rules are checker decisions. -/
+def CheckedFromFieldsAussage : Prop :=
+  ∀ (functions : List BFunction),
+    ∀ (invs : (l : LoopSite) → LoopInv l),
+    (∀ fn ∈ functions, BBraced.breakLabelsOk [] fn.body = true) →
+    (∀ fn ∈ functions, BBraced.callsResolved functions fn.body = true) →
+    (∀ fn ∈ functions, ∀ occ ∈ BFunction.loopSites fn,
+      InvEntry invs occ ∧ LoopVC functions invs occ) →
+    (∀ fn ∈ functions, ∀ site ∈ BFunction.indirectSites fn,
+      TargetVC functions invs site) →
+    (∀ fn ∈ functions, ∀ site ∈ BFunction.divisionSites fn,
+      DivisionVC invs site) →
+    BCoreChecked functions
+
+/-- The bridge to the new existential `BCoreChecked`: assemble the bundle from its fields. -/
+theorem checkedFromFields : CheckedFromFieldsAussage := by
+  intro functions invs hbreak hcalls hloops htargets hdivs
+  exact ⟨invs, hbreak, hcalls, hloops, htargets, hdivs⟩
 
 /-- Assemble the checked core bundle from the written clause assignment and the program-point
     conditions. Divisor safety is discharged generically by the static divisor witness. -/
