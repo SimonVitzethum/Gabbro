@@ -57,7 +57,8 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
           change baseStep (mk env.toEnv
             (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest) .running functions) =
             some (mk env.toEnv rest .running functions)
-          simp only [baseStep, mk, stepFrameTotal, stepFrame, stepBlock]
+          simp only [baseStep, mk, stepFrameTotal, stepFrame, stepBlock, Option.getD]
+          rfl
         simpa only [← start] using tailRun.trans (BaseStep.steps step)
       · simp only [DenTarget]
         rfl
