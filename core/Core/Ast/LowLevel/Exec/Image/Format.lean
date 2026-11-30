@@ -75,6 +75,7 @@ theorem ImageFormat.name_injective : Function.Injective ImageFormat.name := by
 
 theorem PlacementKind.token_injective : Function.Injective PlacementKind.token := by
   intro a b same
-  cases a <;> cases b <;> simp only [PlacementKind.token, keyword, String.reduceEq, reduceCtorEq] at same ⊢
+  cases a <;> cases b <;> simp only [PlacementKind.token, keyword, String.reduceToList, List.cons.injEq,
+      Char.reduceEq, reduceCtorEq] at same ⊢
 
 end Gabbro.Core.Ast.LowLevel
