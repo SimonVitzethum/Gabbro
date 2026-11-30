@@ -9,9 +9,10 @@
   The translation is a RELATION, not a graph function: the IMM execution may carry additional
   dependency and fence events. Its structural fields are the compiler data (internal context,
   control dependency after a relaxed read, acquire/release annotations, SC fences); no order is
-  assumed. Happens-before, coherence and atomicity are shared with Core.Speicher, so the only
-  translation clause that has to be carried explicitly is the SC clause `psc_in_ar`: the paper's
-  SC accesses are compiled to SC fences and the SC condition becomes part of IMM's `ar`.
+  assumed. Happens-before, coherence and atomicity are shared with Core.Speicher, so the SC part
+  of the translation is carried by two pieces of compiler data: SC fences become IMM SC fences,
+  and source `pscBasis` (seq_cst accesses and their surrounding fences) becomes IMM `ar`.
+  From those data `psc_in_ar` is derived, not assumed.
  -/
 module
 
@@ -38,11 +39,23 @@ structure ImmZuRC11 : Prop where
   frg : ∀ a, G.schreibt a → (G.modus a).stark → I.freigabe a
   ctrl : ∀ a b, G.po a b → G.liest a → G.schreibt b → ¬ (G.modus a).stark → I.ctrl a b
   scZaun : ∀ a, G.istSCZaun a → I.scFence a
-  psc_in_ar : ∀ a b, G.psc a b → G.immAr I a b
+  /-- The `seq_cst`-access encoding: source `pscBasis` (the SC accesses and the fences around
+      them) is carried into IMM's `ar`. The graph has no inserted fence events, so this is the
+      compiler datum that replaces them. -/
+  scBasisInAr : ∀ a b, G.pscBasis a b → G.immAr I a b
 
 variable {G I}
 
 namespace ImmZuRC11
+
+/-- Every source `psc` edge is IMM `ar`. The `pscBasis` branch is carried by the seq_cst-access
+    encoding of the translation, the `pscZaun` branch by its SC-fence encoding: an SC fence at
+    either end of the paper's `hb ; eco? ; hb` path is IMM's `psc`, hence IMM's `ar`. -/
+theorem psc_in_ar (L : ImmZuRC11 G I) {a b : E} (h : G.psc a b) : G.immAr I a b := by
+  rcases h with hbasis | hzaun
+  · exact L.scBasisInAr a b hbasis
+  · rcases hzaun with ⟨hza, hzb, hrest⟩
+    exact immAr_von_psc ⟨L.scZaun a hza, L.scZaun b hzb, hrest⟩
 
 /-- A program-order path from a read to a write is an `ar` step: an acquire read or a release
     write orders it through `bob`, and a plain read controls the later store through `ppo`. -/
@@ -188,8 +201,8 @@ end ImmZuRC11
 
 /-- **IMM-consistency implies RC11-consistency** (paper section 5, Theorem 1). Every RC11 axiom
     is discharged: coherence, atomicity and happens-before irreflexivity are carried by IMM
-    consistency; the SC condition is carried by the translation's `psc_in_ar` clause; no thin air
-    follows from the translation alone. -/
+    consistency; the SC condition is carried by the derived `ImmZuRC11.psc_in_ar` from the
+    seq_cst and SC-fence encoding data; no thin air follows from the translation alone. -/
 def ImmToRC11Aussage : Prop :=
   ∀ (E Ort Wert : Type) (G : Graph E Ort Wert) (I : immZusatz E),
     ImmKonsistent G I → ImmZuRC11 G I → G.Konsistent
@@ -197,7 +210,7 @@ def ImmToRC11Aussage : Prop :=
 theorem imm_to_rc11 : ImmToRC11Aussage := by
   intro E Ort Wert G I hk L
   refine ⟨hk.wf, hk.hb_irrefl, hk.kohaerent, hk.atomar, ?_, L.ohneLB hk, hk.liest_vorher⟩
-  exact azyklisch_abbild (fun x : E => x) (fun _ _ h => L.psc_in_ar _ _ h) hk.ar
+  exact azyklisch_abbild (fun x : E => x) (fun _ _ h => L.psc_in_ar h) hk.ar
 
 end Graph
 
