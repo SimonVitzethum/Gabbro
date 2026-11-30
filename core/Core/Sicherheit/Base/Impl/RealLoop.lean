@@ -17,6 +17,9 @@ open Gabbro.Core.Ast.Semantik
 theorem fitTypes_empty_mapped :
     fitTypes [] (List.map (fun a : TypedExpr [] => a.1) []).reverse = true := by rfl
 
+theorem fitTypes_empty_fst :
+    fitTypes [] (List.map (fun a : TypedExpr [] => a.fst) []).reverse = true := by rfl
+
 /-- The invariant assignment of the iterated witness. -/
 def witnessInvs : (l : LoopSite) → LoopInv l := fun _ _ => True
 
@@ -42,7 +45,7 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
         BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved, directCallResolves,
         findFunction, witnessFunctions, witnessName_beq, List.find?_cons, if_pos,
         callArgsFit, fitTypes, List.map_nil, List.reverse_nil, callee, branchCall,
-        witnessCall, witnessDirectName, fitTypes_empty_mapped, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
+        witnessCall, witnessDirectName, fitTypes_empty_mapped, fitTypes_empty_fst, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
   · intro fn hmem occ hocc
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
