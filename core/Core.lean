@@ -84,7 +84,7 @@ public import Core.Katalog.Rows.Hammering
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
-public import Core.Linken.Chirurgie.KontextGleich
+public import Core.Linken.Chirurgie.Satz.KontextGleich
 public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Montage.LaufInvariante
