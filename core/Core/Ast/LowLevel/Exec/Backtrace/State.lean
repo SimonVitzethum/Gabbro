@@ -90,7 +90,7 @@ theorem walkBacktrace_length_le (s : BacktraceState) (frames : List StackFrame)
                   | some vs =>
                       simp only [hr, Option.map_some] at h
                       cases h
-                      have hle := ih n vs rfl
+                      have hle := ih n vs hr
                       simp only [List.length_cons]
                       omega
 
@@ -136,6 +136,6 @@ theorem walkBacktrace_named (s : BacktraceState) (frames : List StackFrame)
                       rcases hvin with hsame | hmem
                       · cases hsame
                         exact ⟨frame.descriptor, hc⟩
-                      · exact ih n vs rfl v hmem
+                      · exact ih n vs hr v hmem
 
 end Gabbro.Core.Ast.LowLevel.Backtrace
