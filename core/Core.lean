@@ -234,5 +234,15 @@ public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Ziel.PlanLuecken
 public import Core.Trusted.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
+public import Core.Trusted.Proofs.Axiomatic.IndepBBase
+public import Core.Trusted.Proofs.Axiomatic.IndepBActive
+public import Core.Trusted.Proofs.Axiomatic.IndepBCrash
+public import Core.Trusted.Proofs.Axiomatic.IndepBTime
+public import Core.Trusted.Proofs.Axiomatic.IndepBBarrier
+public import Core.Trusted.Proofs.Axiomatic.IndepBJump
+public import Core.Trusted.Proofs.Axiomatic.IndepBFlowKey
+public import Core.Trusted.Proofs.Axiomatic.IndepBKey
+public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
+public import Core.Trusted.Proofs.Axiomatic.IndepBBudgetWF
 
 #check_core
