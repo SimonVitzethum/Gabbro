@@ -167,7 +167,6 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesCombinators
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesRefines
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesNoEmpty
-public import Core.Trusted.Proofs.System.Group.Combined.DeviceCryptoGap
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuaranteeAux
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuarantee
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesSystemRun

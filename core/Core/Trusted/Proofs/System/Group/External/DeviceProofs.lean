@@ -41,6 +41,28 @@ theorem devAccessSafe (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) (value : Nat)
     exact Nat.lt_add_of_pos_right hsize
   · exact hwrite
 
+/-- A device access through a usable handle of a device-kind allocation never touches a key cell. -/
+theorem devAccessCrypto (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) (value : Nat)
+    (kind : Ref.AccessKind) (cap : Ref.Cap)
+    (hcap : devCap s c dev ∨ devCapWrite s c dev) (hcaploc : cap.loc = dev) :
+    Ref.cryptoHygienicAt s.toRef
+      (Ref.Step.access c cap (devEvent c dev value kind) none 0) := by
+  have hcell : ∃ cell, s.shared.cells dev = some cell ∧ cell.kind = .device := by
+    rcases hcap with ⟨_, _, _, cell, hc, _, hk⟩ | ⟨_, _, _, _, cell, hc, _, hk⟩
+    · exact ⟨cell, hc, hk⟩
+    · exact ⟨cell, hc, hk⟩
+  rcases hcell with ⟨cell, hc, hk⟩
+  simp only [Ref.cryptoHygienicAt]
+  intro cell' hcell'
+  have h : s.shared.cells dev = some cell' := by
+    simpa only [BaseSystem.toRef, hcaploc] using hcell'
+  rw [hc] at h
+  injection h with h
+  have hk' : cell'.kind = .device := h ▸ hk
+  intro hkey
+  rw [hk'] at hkey
+  cases hkey
+
 /-- The racy, missing-handle and success cases of a device read form a complete partition. -/
 def DeviceErrorIffAussage : Prop :=
   (∀ s c, (∃ e t, deviceReadRuleAt c s e t ∧ ∃ k, e = some (BaseEvent.error k)) ↔
