@@ -70,11 +70,11 @@ theorem DenTarget.top_popDone {functions : List BFunction} {scope : Scope}
   | returned value =>
       refine ⟨c, .refl, ?_⟩
       rcases (by simpa only [Outcome.top, DenTarget] using target :
-        ∃ env : Umgebung scope,
-          c = (seekReturn value env functions
+        ∃ pack : EnvPack,
+          c = (seekReturn value pack.env functions
             (BCont.cons (BFrame.block (BBlock.done : BBlock result scope scope)) rest)).getD
-              (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
-      exact ⟨env, by simpa only [seekReturn] using hc⟩
+              (mk pack.env BCont.nil (.done value) functions)) with ⟨pack, hc⟩
+      exact ⟨pack, by simpa only [seekReturn] using hc⟩
 
 /-- Advance a topped inner target through a scope-exit frame and the trailing done block. A normal
      completion performs both steps and its environment shrinks to the outer scope; an error, a

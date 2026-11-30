@@ -109,7 +109,7 @@ theorem Den.coreReturnSound {functions : List BFunction} {before after : Scope}
   refine ⟨target, ?_, ?_⟩
   · rw [start]
     exact .refl
-  · refine ⟨envAfter, ?_⟩
+  · refine ⟨⟨envAfter⟩, ?_⟩
     rw [search]
     unfold restCont
     simp only [seekReturn]
