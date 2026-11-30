@@ -11,6 +11,7 @@ public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Chirurgie.SegmentEintritt
 public import Core.Linken.DeckungsZustand
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Statisch
 
 @[expose] public section
 
