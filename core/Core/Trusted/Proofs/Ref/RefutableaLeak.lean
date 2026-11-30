@@ -53,7 +53,6 @@ theorem LeakFree_independent :
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
-  · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep rfl rfl
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
