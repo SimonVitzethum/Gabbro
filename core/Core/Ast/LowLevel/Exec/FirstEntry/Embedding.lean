@@ -160,6 +160,7 @@ theorem firstEntryEmbedding_erfuellbar :
       Niedrig.switchAdmissible, Niedrig.hasThread, Niedrig.sameDomainOrDeclared, Niedrig.domainOf,
       f, List.any_cons, List.any_nil, List.find?_cons, List.find?_nil,
       beq_self_eq_true, h10, h01, Option.map_some, Bool.true_or, Bool.and_true]
+    rfl
 
 /-- The machine-level first-entry effect of the real machine: both simulations, both channels of
     the switch, and the two independent specifications of the focused machine. -/
