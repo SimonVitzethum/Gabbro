@@ -232,23 +232,17 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
           (∀ t ∈ schnittSprungZiele cmd i, t ≤ full.length) ∧ schnittRueckDistanz cmd i := by
         intro i cmd lk
         by_cases hi : i < endpoints.length
-        · have inE : endpoints[i]? = some cmd :=
-            (List.getElem?_append_left hi).symm.trans (by simpa only [p] using lk)
+        · have inE : endpoints[i]? = some cmd := (List.getElem?_append_left hi).symm.trans (by simpa only [p] using lk)
           have hrel := szgRelativ (a := endpoints) (full := full) (off := 0) (by
-            dsimp only [full, p]
-            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-            omega) hend i cmd inE
+            dsimp only [full, p]; simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]; omega) hend i cmd inE
           simpa only [Nat.zero_add] using hrel
-        · have hlen := (List.getElem?_eq_some_iff.mp lk).1
-          have hpLen : p.length = endpoints.length + 1 := by
-            dsimp only [p]
-            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-          have hiEq : i = endpoints.length := by omega
+        · have hpLen : p.length = endpoints.length + 1 := by dsimp only [p]; simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
+          have hiEq : i = endpoints.length := by
+            have := (List.getElem?_eq_some_iff.mp lk).1; omega
           subst i
           have lk1 := lk
           rw [List.getElem?_append_right (Nat.le_refl endpoints.length)] at lk1
-          have eqcmd : fa = cmd := Option.some.inj (by
-            simpa only [p, Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
+          have eqcmd : fa = cmd := Option.some.inj (by simpa only [p, Nat.sub_self, List.cons_append, List.getElem?_cons_zero] using lk1)
           subst cmd
           constructor
           · intro t ht
@@ -256,10 +250,8 @@ private theorem szgStmt {result before after} (tree : Stmt result before after) 
             simp only [schnittSprungZiele, List.mem_singleton] at ht
             subst t
             dsimp only [fa, p, full, endpoints, bodyCode, fn]
-            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]
-            omega
-          · dsimp only [fa]
-            simp only [schnittRueckDistanz]
+            simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero]; omega
+          · dsimp only [fa]; simp only [schnittRueckDistanz]
       have hft : (∀ t ∈ schnittSprungZiele ft p.length, t ≤ full.length) ∧
           schnittRueckDistanz ft p.length := by
         constructor
