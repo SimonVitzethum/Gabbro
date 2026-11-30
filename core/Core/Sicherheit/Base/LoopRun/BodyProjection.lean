@@ -66,14 +66,14 @@ theorem seekBreak_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b : 
       | callReturnBind _ _ _ _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
 
 /-- A return search that stays above the bottom finds the same return frame on both sides. -/
-theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b : BCont s}
-    (h : ContProj outer a b) (slot : Option Slot) (env : Umgebung s)
+theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s rScope : Scope} {a b : BCont s}
+    (h : ContProj outer a b) (slot : Option Slot) (env : Umgebung rScope)
     (functions : List BFunction)
     (noBottom : seekReturn slot env functions outer = none)
     {nextA : BaseConfig} (foundA : seekReturn slot env functions a = some nextA) :
     ∃ nextB : BaseConfig, seekReturn slot env functions b = some nextB ∧
       ConfigProj outer nextA nextB := by
-  induction h generalizing env with
+  induction h with
   | bottom =>
       rw [noBottom] at foundA
       cases foundA
@@ -99,12 +99,12 @@ theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b :
               · simp only [hty, ↓reduceDIte] at foundA ⊢
                 cases foundA
                 exact ⟨_, rfl, ConfigProj.same _⟩
-      | breakMark _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ noBottom foundA
-      | block _ => simp only [seekReturn] at foundA ⊢; exact ih _ noBottom foundA
-      | braced _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ noBottom foundA
-      | loop _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ noBottom foundA
-      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ noBottom foundA
-      | foreverLoop _ => simp only [seekReturn] at foundA ⊢; exact ih _ noBottom foundA
+      | breakMark _ _ => simp only [seekReturn] at foundA ⊢; exact ih noBottom foundA
+      | block _ => simp only [seekReturn] at foundA ⊢; exact ih noBottom foundA
+      | braced _ _ => simp only [seekReturn] at foundA ⊢; exact ih noBottom foundA
+      | loop _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih noBottom foundA
+      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih noBottom foundA
+      | foreverLoop _ => simp only [seekReturn] at foundA ⊢; exact ih noBottom foundA
 
 end Gabbro.Core.Base.Impl
 
