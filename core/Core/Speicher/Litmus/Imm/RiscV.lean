@@ -177,7 +177,7 @@ theorem immDepsKetteInModell {a b : E} (hl : G.liest a)
 theorem immBobZaunPfadInModell (hfb : ∀ f, G.istZaun f → W.fence f = .rwrw)
     {a f b : E} (h₁ : G.po a f) (hz : G.istZaun f) (h₂ : G.po f b)
     (ha : mem G W a) (hb : mem G W b) : Relation.TransGen (modellSchritt G W) a b :=
-  Relation.TransGen.single (schritt_ppo (ppoVonZaunRwrw G W (hfb f hz) h₁ h₂ ha hb))
+  Relation.TransGen.single (schritt_ppo (ppoVonZaunRwrw (hfb f hz) h₁ h₂ ha hb))
 
 /-- An IMM strong write ordered before a later write at the same location is rule 1. The
     different-location branch is the remaining strong-RMW gap: rule 1 needs `poLoc`. -/
