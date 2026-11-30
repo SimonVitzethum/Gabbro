@@ -198,7 +198,12 @@ def parWitnessStepsOther : List ParallelStep := [⟨1, 16, 20⟩, ⟨0, 0, 10⟩
 
 theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
   constructor
-  · decide
+  · rw [parWitnessSteps]
+    apply List.nodup_cons.mpr
+    constructor
+    · intro hmem
+      simp only [List.mem_singleton, ParallelStep.mk.injEq, reduceCtorEq] at hmem
+    · exact List.nodup_singleton _
   · intro w hw v hv hloc
     simp only [parWitnessSteps, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       at hw hv
@@ -210,7 +215,12 @@ theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
 
 theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther := by
   constructor
-  · decide
+  · rw [parWitnessStepsOther]
+    apply List.nodup_cons.mpr
+    constructor
+    · intro hmem
+      simp only [List.mem_singleton, ParallelStep.mk.injEq, reduceCtorEq] at hmem
+    · exact List.nodup_singleton _
   · intro w hw v hv hloc
     simp only [parWitnessStepsOther, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       at hw hv
