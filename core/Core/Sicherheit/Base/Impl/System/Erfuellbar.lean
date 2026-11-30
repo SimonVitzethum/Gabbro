@@ -70,6 +70,14 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
       exact ⟨Group.sampleMap, Or.inl ⟨Group.groupSample_mapOk, rfl, rfl⟩⟩
     exact ⟨Group.mapGroupStep, SysStepUsesRules.extStep rfl BName.map Group.groupSample Group.s1
       Group.e1 hrule, hrule⟩
+  · have hrule : Group.externalGroupRules.rule BName.stateDecl Group.s1 Group.eDecl Group.s2 := by
+      change ∃ p : Group.StateDeclReq, Group.ruleFrom (fun u => Group.stateDeclOk u p)
+        (some (Group.stateDeclStep p)) (fun u => Group.applyStep u (Group.stateDeclStep p))
+        ErrorKind.accessWithoutHandle Group.s1 Group.eDecl Group.s2
+      exact ⟨Group.sampleStateDecl, Or.inl ⟨Group.applyStep_active Group.groupSample
+        (Group.mapStep Group.sampleMap) 1 Group.groupSample_active1, rfl, rfl⟩⟩
+    exact ⟨Group.stateDeclGroupStep, SysStepUsesRules.extStep rfl BName.stateDecl Group.s1 Group.s2
+      Group.eDecl hrule, hrule⟩
   · have hrule : Group.externalGroupRules.rule BName.waitInterrupt Group.s2 Group.eWait Group.sWait := by
       change ∃ p : Group.WaitInterruptReq, Group.ruleFrom (fun u => Group.waitInterruptOk u p)
         (some (Group.waitInterruptStep p)) (fun u => Group.applyStep u (Group.waitInterruptStep p))
@@ -95,14 +103,6 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
           Ref.upd, if_pos]
     exact ⟨Group.stopCoreGroupStep, SysStepUsesRules.extStep rfl BName.stopCore Group.sWait
       Group.sStop Group.eStop hrule, hrule⟩
-  · have hrule : Group.externalGroupRules.rule BName.stateDecl Group.s1 Group.eDecl Group.s2 := by
-      change ∃ p : Group.StateDeclReq, Group.ruleFrom (fun u => Group.stateDeclOk u p)
-        (some (Group.stateDeclStep p)) (fun u => Group.applyStep u (Group.stateDeclStep p))
-        ErrorKind.accessWithoutHandle Group.s1 Group.eDecl Group.s2
-      exact ⟨Group.sampleStateDecl, Or.inl ⟨Group.applyStep_active Group.groupSample
-        (Group.mapStep Group.sampleMap) 1 Group.groupSample_active1, rfl, rfl⟩⟩
-    exact ⟨Group.stateDeclGroupStep, SysStepUsesRules.extStep rfl BName.stateDecl Group.s1 Group.s2
-      Group.eDecl hrule, hrule⟩
   · constructor
     · exact SysRun.cons Group.mapGroupStep (SysRun.cons Group.stateDeclGroupStep
         (SysRun.cons Group.waitInterruptGroupStep
