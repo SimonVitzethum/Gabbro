@@ -13,11 +13,14 @@ open Gabbro.Core.Base.Impl
 /-- A continuation carries no break mark at any label. This is the premise a `broke` outcome needs
     when the target normalises it to an overflow error: below such a continuation the machine's
     break search cannot find a mark and therefore halts. -/
+def frameIsBreakMark {outer inner : Scope} : BFrame outer inner → Bool
+  | .breakMark _ _ => true
+  | _ => false
+
 inductive HasNoBreakMark : {scope : Scope} → BCont scope → Prop where
   | nil : HasNoBreakMark BCont.nil
   | skip {outer inner : Scope} (frame : BFrame outer inner)
-      (notMark : ∀ (label : Identifier) (env : Umgebung inner),
-        frame ≠ BFrame.breakMark label env)
+      (notMark : frameIsBreakMark frame = false)
       {rest : BCont outer} (tail : HasNoBreakMark rest) :
       HasNoBreakMark (BCont.cons frame rest)
 
@@ -30,7 +33,7 @@ theorem seekBreak_eq_none_of_hasNoBreakMark {scope : Scope} (label : Identifier)
   | skip frame notMark rest tail ih =>
       cases frame with
       | breakMark found loopEnv =>
-          exact (notMark found loopEnv rfl).elim
+          simp only [frameIsBreakMark] at notMark
       | block current => simpa only [seekBreak] using ih
       | braced bindings identity => simpa only [seekBreak] using ih
       | loop condition measure body remaining => simpa only [seekBreak] using ih
