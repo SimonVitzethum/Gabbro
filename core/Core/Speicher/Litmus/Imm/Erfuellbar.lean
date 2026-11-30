@@ -45,7 +45,7 @@ theorem immErfWf : immErfGraph.Wohlgeformt where
   rf_liest := by intro w r h; exact False.elim h
   rf_ort := by intro w r h; exact False.elim h
   rf_wert := by intro w r h; exact False.elim h
-  rf_eindeutig := by intro w w' r h; exact False.elim h.1
+  rf_eindeutig := by intro w w' r h h'; exact h.1
   mo_schreibt := by intro a b h; exact False.elim h
   mo_ort := by intro a b h; exact False.elim h
   mo_trans := by intro a b c h; exact False.elim h
@@ -53,11 +53,20 @@ theorem immErfWf : immErfGraph.Wohlgeformt where
   mo_total := by
     intro a b ha hb ho hne
     exact False.elim (hne (Subsingleton.elim _ _))
+  rmw_nicht_na := by
+    intro a h
+    exfalso
+    simpa only [immErfGraph, immErfLab, Graph.istRmw] using h
 
 theorem immErf_rf_voll : ∀ r, immErfGraph.liest r → ∃ w, immErfGraph.rf w r := by
   intro r hl
   exfalso
   simpa only [immErfGraph, immErfLab, Graph.liest, Art.liest] using hl
+
+theorem immErf_kein_zaun (a : ImmErfEv) : ¬ immErfGraph.istZaun a := by
+  intro hz
+  exfalso
+  simpa only [immErfGraph, immErfLab, Graph.istZaun] using hz
 
 /-- Every happens-before step of this graph is impossible. -/
 theorem immErf_kein_hbSchritt {a b : ImmErfEv} (h : immErfGraph.hbSchritt a b) : False := by
@@ -67,7 +76,7 @@ theorem immErf_kein_hbSchritt {a b : ImmErfEv} (h : immErfGraph.hbSchritt a b) :
     rcases hkopf with ⟨_, hs, hm⟩ | ⟨hz, _, _⟩
     · exfalso
       simpa only [immErfGraph, immErfLab, Graph.modus, Modus.stark] using hm
-    · exact hz.1
+    · exact immErf_kein_zaun a hz.1
 
 theorem immErf_kein_ecoSchritt {a b : ImmErfEv} (h : immErfGraph.ecoSchritt a b) : False := by
   rcases h with hr | hm | hrb
@@ -139,15 +148,15 @@ theorem immErfUebersetzung : Graph.ImmZuRC11 immErfGraph immErfZ where
     exfalso
     simpa only [immErfGraph, immErfLab, Graph.modus, Modus.stark] using hst
   ctrl := by intro a b hp hl hs hst; exact hp
-  scZaun := by intro a hz; exact False.elim hz.1
+  scZaun := by intro a hz; exact False.elim (immErf_kein_zaun a hz.1)
   psc_in_ar := by
     intro a b h
     rcases h with ⟨_, _, _, hl, hr⟩ | ⟨hza, _, _⟩
     · rcases hl with ⟨hsc, _⟩ | ⟨hz, _⟩
       · exfalso
-        simpa only [immErfGraph, immErfLab, Graph.modus] using hsc
-      · exact False.elim hz.1
-    · exact False.elim hza.1
+        simpa only [immErfGraph, immErfLab, Graph.sc, Graph.modus] using hsc
+      · exact False.elim (immErf_kein_zaun a hz.1)
+    · exact False.elim (immErf_kein_zaun a hza.1)
 
 /-- **The premise bundle is jointly satisfiable.** -/
 def ImmErfuellbarAussage : Prop :=
