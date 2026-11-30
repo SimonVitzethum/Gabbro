@@ -120,7 +120,19 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepAussage, 13423845116206796391),
   (`Gabbro.Core.Base.Impl.ForLoopFrameDescendsAussage, 11496454970327309080),
   (`Gabbro.Core.Base.Impl.WitnessCheckedRealLoopAussage, 3358381939297227324),
-  (`Gabbro.Core.Base.Impl.BindCallBreakRunAussage, 11763943833661522199)
+  (`Gabbro.Core.Base.Impl.BindCallBreakRunAussage, 11763943833661522199),
+  (`Gabbro.Core.Base.Impl.GroupRuleRefinesAussage, 14123472517379894799),
+  (`Gabbro.Core.Base.Impl.GroupRulesRefinesAussage, 1634942653476862377),
+  (`Gabbro.Core.Base.Impl.ImplRefinesRefErfuellbarAussage, 12905281378133133132),
+  (`Gabbro.Core.Base.Impl.SystemRunBudgetsMetAussage, 6759077084135885647),
+  (`Gabbro.Core.Base.Impl.SystemRunConfinementAussage, 1688404286545678126),
+  (`Gabbro.Core.Base.Impl.SystemRunCryptoHygienicAussage, 14241124666752594272),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureAussage, 14285254213777343368),
+  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAussage, 5782251237103469209),
+  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAussage, 2874868541667645599),
+  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAussage, 9588263905148419340),
+  (`Gabbro.Core.Base.Impl.SystemRunRaceFreeAussage, 12917529992479299849),
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAussage, 14647405645113683112)
 ]
 
 end Gabbro.Core.Waechter
