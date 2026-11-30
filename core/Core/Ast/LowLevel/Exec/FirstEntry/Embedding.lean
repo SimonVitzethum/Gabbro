@@ -80,8 +80,8 @@ def FirstEntryAbsSwitchSimAussage : Prop :=
 
 theorem firstEntryAbsSwitchSim : FirstEntryAbsSwitchSimAussage := by
   intro L Ort Wert Raum Grund s c target h
-  simp only [Niedrig.switch, h, withFrame, absFirstEntry, absFrame, Function.update_self,
-    FirstEntryMachine.switchTo]
+  simp only [Niedrig.switch, h, Bool.true_eq_false, if_false, withFrame, absFirstEntry, absFrame,
+    Function.update_self, FirstEntryMachine.switchTo]
   rw [absContexts_save, contextAt_absFrame]
 
 /-- An inadmissible switch leaves the abstracted thread table unchanged. -/
@@ -93,7 +93,7 @@ def FirstEntryAbsSwitchElseAussage : Prop :=
 
 theorem firstEntryAbsSwitchElse : FirstEntryAbsSwitchElseAussage := by
   intro L Ort Wert Raum Grund s c target h
-  simp only [Niedrig.switch, h]
+  simp only [Niedrig.switch, h, if_true]
 
 /-- The generated frame still starts at the declared entry point on the real machine. -/
 def FirstEntryGFrameEntryAussage : Prop :=

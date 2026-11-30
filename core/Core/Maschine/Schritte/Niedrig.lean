@@ -49,11 +49,11 @@ def placeAdmissible (f : Frame) (code state : Nat) : Bool :=
 def place {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Grund)
     (c : Kontext) (code state : Nat) : Zustand L Ort Wert Raum Frame Grund :=
   let f := s.lokal c
-  if placeAdmissible f code state then
+  if placeAdmissible f code state = false then s
+  else
     withFrame s c { f with
       writable := f.writable.filter (fun item => item != code)
       authorities := (code, true) :: f.authorities }
-  else s
 
 /-- The real machine's maintenance step: coherent hardware presents one view and issues nothing;
     otherwise the ordered clean, invalidate and fence operations make the device view the CPU view. -/
@@ -105,14 +105,14 @@ def savedAt (f : Frame) (thread : Nat) : Nat × Nat :=
 def switch {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Grund)
     (c : Kontext) (target : Nat) : Zustand L Ort Wert Raum Frame Grund :=
   let f := s.lokal c
-  if switchAdmissible f f.threadCurrent target then
+  if switchAdmissible f f.threadCurrent target = false then s
+  else
     let saved := f.threadContexts.map (fun p =>
       if p.slot == f.threadCurrent then { p with pc := f.threadLive.1, cycles := f.threadLive.2 } else p)
     withFrame s c { f with
       threadCurrent := target
       threadContexts := saved
       threadLive := savedAt f target }
-  else s
 
 /-- A machine state whose one context carries the given low-level frame. Used to state that every
     premise bundle below is jointly satisfiable, without running any program. -/
