@@ -63,9 +63,24 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
     have hfalse : ¬ exprDividesByZero env.toEnv value = true := by
       rw [safe]
       decide
+    unfold startOfSubject
     simp only [stepCore]
     rw [if_neg hfalse]
-    simpa only [Option.getD_match_some, Option.match_some_match, denVariantSelection, selected, restCont, restInner, Option.getD]
+    change (match runVariantArms selected.1 selected.2 env.toEnv functions
+              (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
+              .running arms with
+            | some next => some next
+            | none => some (halt env.toEnv
+                (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
+                functions .ungueltigerWert)).getD
+              (mk env.toEnv BCont.nil .running functions) =
+      (match runVariantArms selected.1 selected.2 env.toEnv functions restInner .running arms with
+        | some next => next
+        | none => halt env.toEnv restInner functions .ungueltigerWert)
+    generalize hR : runVariantArms selected.1 selected.2 env.toEnv functions restInner .running arms = o
+    cases o with
+    | none => simp only [Option.getD]; rfl
+    | some next => simp only [Option.getD]; rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
   rcases DenTarget.top_popDone outcome rest target with ⟨c', run', target'⟩
