@@ -96,15 +96,4 @@ theorem checked_control_no_own_error {scope : Scope} (env : Umgebung scope)
     a ≤ (lo.wert env).wert ∧ (hi.wert env).wert ≤ b :=
   forRange_endpoints_in_type env lo hi
 
-/-- The checker facts that exclude the runtime-dependent error steps of the core fragment:
-    a checked expression has no zero divisor, and a selected indirect target is present. Measure
-    descent and break-mark presence are separate obligations of the checker, not carried by the
-    first-stage AST. -/
-theorem no_error_step_of_checked (c : BaseConfig)
-    (divisorSafe : ∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false)
-    (targetSafe : ∀ n : Nat, ((c.functions[n]? : Option BFunction).isSome = true)) :
-    (∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false) ∧
-      (∀ n : Nat, (c.functions[n]? : Option BFunction) ≠ none) :=
-  ⟨divisorSafe, fun n : Nat => fun missing => call_error_excluded c.functions n (targetSafe n) missing⟩
-
 end Gabbro.Core.Base.Impl

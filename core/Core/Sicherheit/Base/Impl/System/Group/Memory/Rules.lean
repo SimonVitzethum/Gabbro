@@ -1,0 +1,89 @@
+module
+
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Core
+
+/-
+  The fourteen memory constructs with a reference counterpart: their step shapes, and the one rule
+  per field of `GroupRules`. `letRegion` and `fence` have no `Ref` step and are silent; the gap is
+  reported to the lead. `lend` reuses the grant step (the revocation contract is not in `Ref`) and
+  `takeBack` reuses quarantine (there is no erasure step in `Ref`).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Base.Impl.Memory
+
+/-- An allocation step. -/
+def allocShape : Ref.Step → Prop
+  | .alloc .. => True
+  | _ => False
+
+/-- A release step. -/
+def freeShape : Ref.Step → Prop
+  | .free .. => True
+  | _ => False
+
+/-- A reading access. -/
+def readShape : Ref.Step → Prop
+  | .access _ _ ev _ _ => ev.kind = .read
+  | _ => False
+
+/-- A writing access. -/
+def writeShape : Ref.Step → Prop
+  | .access _ _ ev _ _ => ev.kind = .write
+  | _ => False
+
+/-- An atomic read-modify-write access. -/
+def rmwShape : Ref.Step → Prop
+  | .access _ _ ev _ _ => ev.kind = .rmw ∧ ev.order.atomic = true
+  | _ => False
+
+/-- An acquiring read. -/
+def acquireShape : Ref.Step → Prop
+  | .access _ _ ev _ _ => ev.kind = .read ∧ ev.order.acquires = true
+  | _ => False
+
+/-- A releasing write. -/
+def releaseShape : Ref.Step → Prop
+  | .access _ _ ev _ _ => ev.kind = .write ∧ ev.order.releases = true
+  | _ => False
+
+/-- A handle transfer. -/
+def grantShape : Ref.Step → Prop
+  | .grant .. => True
+  | _ => False
+
+/-- A quarantine of a region. -/
+def quarantineShape : Ref.Step → Prop
+  | .quarantine .. => True
+  | _ => False
+
+def memLetRegionRule : GroupRule := silentRule
+
+def memAllocRegionRule : GroupRule := memRule allocShape regionProp allocErrorKind
+
+def memFreeRegionRule : GroupRule := memRule freeShape regionProp releaseErrorKind
+
+def memLoadRule : GroupRule := memRule readShape accessProp accessErrorKind
+
+def memStoreRule : GroupRule := memRule writeShape accessProp accessErrorKind
+
+def memSwapRule : GroupRule := memRule rmwShape accessProp accessErrorKind
+
+def memCasRule : GroupRule := memRule rmwShape accessProp accessErrorKind
+
+def memFetchAddRule : GroupRule := memRule rmwShape accessProp accessErrorKind
+
+def memFenceRule : GroupRule := silentRule
+
+def memConfirmRule : GroupRule := memRule acquireShape accessProp accessErrorKind
+
+def memPublishRule : GroupRule := memRule releaseShape accessProp accessErrorKind
+
+def memGrantRule : GroupRule := memRule grantShape transferProp transferErrorKind
+
+def memLendRule : GroupRule := memRule grantShape transferProp transferErrorKind
+
+def memTakeBackRule : GroupRule := memRule quarantineShape regionProp releaseErrorKind
+
+end Gabbro.Core.Base.Impl.Memory
