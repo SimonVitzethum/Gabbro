@@ -18,12 +18,17 @@ theorem denSound_variantZero {functions : List BFunction} {result : Option (Ty .
     (value : Expr before (variantValueType name labels payloads))
     (arms : BVariantArms result before false labels payloads) (env : DenEnv before)
     (zero : exprDividesByZero env.toEnv value = true) :
-    DenSoundTop (Den.variantZero value arms env zero) := by
+    DenSoundTop (functions := functions) (Den.variantZero value arms env zero) := by
   intro rest
   apply Den.coreErrorSound env (.variantMatch value arms) .ungueltigerWert rest
     (halt env.toEnv (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
       functions .ungueltigerWert)
-  · unfold startOfSubject stepCore
+  · change Option.getD
+      (stepCore env.toEnv functions (.variantMatch value arms)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) =
+      halt env.toEnv (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
+        functions .ungueltigerWert
     rw [zero]
     rfl
   · rfl
