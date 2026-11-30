@@ -34,7 +34,7 @@ inductive FormExprShape : {scope : Scope} → Expr scope .bool → Prop where
       FormExprShape (.compare op left right)
 
 /-- The shape family is inhabited. -/
-theorem formExprShape_erfuellbar : ∃ scope e, FormExprShape (scope := scope) e := by
+theorem formExprShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), FormExprShape e := by
   exact ⟨[], Expr.trueLit, FormExprShape.trueLit⟩
 
 /-- **Formula translation soundness**: the translated formula holds exactly when the source

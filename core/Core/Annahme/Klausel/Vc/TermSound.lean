@@ -76,10 +76,11 @@ inductive BoolTermShape : {scope : Scope} → Expr scope .bool → Prop where
       (ordinary : ordinaryLocal ref.binding.name) : BoolTermShape (.variable ref visible ordinary)
 
 /-- Each shape family is inhabited, so the soundness statements are not vacuous. -/
-theorem intTermShape_erfuellbar : ∃ scope lo hi e, @IntTermShape scope lo hi e := by
+theorem intTermShape_erfuellbar : ∃ (scope : Scope) (lo hi : Int) (e : Expr scope (.int lo hi)),
+    @IntTermShape scope lo hi e := by
   exact ⟨[], 0, 0, Expr.lit 0, IntTermShape.lit 0⟩
 
-theorem boolTermShape_erfuellbar : ∃ scope e, BoolTermShape (scope := scope) e := by
+theorem boolTermShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), BoolTermShape e := by
   exact ⟨[], Expr.trueLit, BoolTermShape.trueLit⟩
 
 /-- **Array term soundness**: a translated array local evaluates to its clause array value. -/
