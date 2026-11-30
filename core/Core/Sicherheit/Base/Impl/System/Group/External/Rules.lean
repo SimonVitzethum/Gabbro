@@ -138,22 +138,21 @@ theorem extReadStep : SysStep extAfterEmit extReadEvent extAfterRead := by
     · rintro ⟨ev, hmem, hctx, horder⟩
       change ev ∈ (Shared.empty (fun c => c)).events at hmem
       simp only [Shared.empty, List.not_mem_nil, not_false_eq_true] at hmem
-      exact False.elim hmem
     · refine ⟨extCap, rfl, ?_, ⟨extCell, ?_, by decide⟩⟩
       · refine ⟨?_, extCell, ?_, rfl, rfl⟩
         · simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
             BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extCap, if_true,
             List.mem_singleton]
         · simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
-            BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extDev, extCell, if_true]
+            BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extDev, extCap, extCell, if_true]
       · simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
-          BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extDev, extCell, if_true]
+          BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extDev, extCap, extCell, if_true]
   · refine ⟨?_, extCell, ?_, rfl, rfl⟩
     · simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
         BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extCap, if_true,
         List.mem_singleton]
     · simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
-        BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extDev, extCell, if_true]
+        BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, extShared, extDev, extCap, extCell, if_true]
 
 /-- A non-empty run of three real steps of the external group over two contexts. -/
 def ExternalSatisfiableAussage : Prop :=
