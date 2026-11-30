@@ -199,10 +199,13 @@ theorem publication_protocol : PublicationProtocolAussage := by
   rcases member with rfl | member
   · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
     decide
-  · rcases member with rfl | impossible
+  · rcases member with rfl | member
     · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
       decide
-    · cases impossible
+    · rcases member with rfl | impossible
+      · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
+        decide
+      · cases impossible
 
 def ImageMeaningAussage : Prop :=
   ImagePrintAussage ∧ ImageLayoutAussage ∧ ImageEntryTooLargeRefusedAussage ∧
