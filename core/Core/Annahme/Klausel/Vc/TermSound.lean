@@ -50,14 +50,17 @@ theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β)
   rw [getAt_map_eq k f v.toArray.toList (by simpa [hvlen] using hk)]
   congr 1
 
-/-- The shapes of source expressions the term layer translates. An expression outside these
-    shapes is refused by the translator and carries no soundness obligation. -/
-mutual
+/-- The shapes of array expressions the term layer translates. -/
+inductive ArrayTermShape : {scope : Scope} → {element : Ty .value} → {count : Nat} →
+    Expr scope (.array element count) → Prop where
+  | var (ref : Local scope (.array element count)) (visible : ref.visible)
+      (ordinary : ordinaryLocal ref.binding.name) : ArrayTermShape (.variable ref visible ordinary)
 
+/-- The shapes of integer expressions the term layer translates. -/
 inductive IntTermShape : {scope : Scope} → {lo hi : Int} → Expr scope (.int lo hi) → Prop where
   | lit (value : Nat) : IntTermShape (.lit value)
   | negLit (magnitude : Nat) : IntTermShape (.negativeLit magnitude)
-  | variable (ref : Local scope (.int lo hi)) (visible : ref.visible)
+  | var (ref : Local scope (.int lo hi)) (visible : ref.visible)
       (ordinary : ordinaryLocal ref.binding.name) : IntTermShape (.variable ref visible ordinary)
   | neg (operand : Expr scope (.int a b)) (h : IntTermShape operand) :
       IntTermShape (.neg operand)
@@ -69,18 +72,12 @@ inductive IntTermShape : {scope : Scope} → {lo hi : Int} → Expr scope (.int 
       (hb : ArrayTermShape base) (hi : IntTermShape index) :
       IntTermShape (.arrayIndex base index lower upper)
 
-inductive ArrayTermShape : {scope : Scope} → {element : Ty .value} → {count : Nat} →
-    Expr scope (.array element count) → Prop where
-  | variable (ref : Local scope (.array element count)) (visible : ref.visible)
-      (ordinary : ordinaryLocal ref.binding.name) : ArrayTermShape (.variable ref visible ordinary)
-
+/-- The shapes of Boolean expressions the term layer translates. -/
 inductive BoolTermShape : {scope : Scope} → Expr scope .bool → Prop where
   | trueLit : BoolTermShape (.trueLit)
   | falseLit : BoolTermShape (.falseLit)
-  | variable (ref : Local scope .bool) (visible : ref.visible)
+  | var (ref : Local scope .bool) (visible : ref.visible)
       (ordinary : ordinaryLocal ref.binding.name) : BoolTermShape (.variable ref visible ordinary)
-
-end
 
 /-- Each shape family is inhabited, so the soundness statements are not vacuous. -/
 theorem intTermShape_erfuellbar : ∃ scope lo hi e, @IntTermShape scope lo hi e := by
@@ -95,7 +92,7 @@ theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count
     (h : termOfExprLayer false e = some t) :
     evalTerm (envOfUmgebung scope ρ) t = valOfWert (.array element count) (e.wert ρ) := by
   cases hs with
-  | variable ref visible ordinary =>
+  | var ref visible ordinary =>
       simp only [termOfExprLayer] at h
       rw [localBindingType ref] at h
       cases h
@@ -117,7 +114,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
       simp only [termOfExprLayer] at h
       cases h
       simp only [evalTerm, Expr.wert, Zahl.literal]
-  | variable ref visible ordinary =>
+  | var ref visible ordinary =>
       simp only [termOfExprLayer] at h
       rw [localBindingType ref] at h
       by_cases hold : old
@@ -225,7 +222,7 @@ theorem termOfExpr_bool_sound {scope : Scope} {e : Expr scope .bool} (hs : BoolT
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
       rfl
-  | variable ref visible ordinary =>
+  | var ref visible ordinary =>
       simp only [termOfExpr, termOfExprLayer] at h
       rw [localBindingType ref] at h
       cases h
