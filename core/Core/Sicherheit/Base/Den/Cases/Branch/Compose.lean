@@ -32,7 +32,7 @@ theorem DenTarget.top_popDone {functions : List BFunction} {scope : Scope}
       · apply BaseStep.steps
         unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
         rfl
-      · simp only [DenTarget]
+      · simp only [DenTarget, Outcome.top]
   | error kind =>
       exact ⟨c, .refl, by simpa only [Outcome.top, DenTarget] using target⟩
   | returned value =>
@@ -50,6 +50,7 @@ theorem DenTarget.top_popDone {functions : List BFunction} {scope : Scope}
 theorem DenTarget.top_shrinkFrame {functions : List BFunction} {result : Option (Ty .value)}
     {before after : Scope} (bindings : List Binding) (identity : after = bindings ++ before)
     (rest : BCont before) (inner : Outcome result after) {c : BaseConfig}
+    (hret : ¬ ∃ value, inner = .returned value)
     (target : DenTarget functions
       (BCont.cons (BFrame.braced bindings identity)
         (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)) (Outcome.top inner) c) :
@@ -81,15 +82,7 @@ theorem DenTarget.top_shrinkFrame {functions : List BFunction} {result : Option 
       exact ⟨c, .refl, by
         simpa only [Outcome.top, Outcome.shrink, DenTarget] using target⟩
   | returned value =>
-      refine ⟨c, .refl, ?_⟩
-      rcases (by simpa only [Outcome.top, DenTarget] using target :
-        ∃ env : Umgebung after,
-          c = (seekReturn value env functions
-            (BCont.cons (BFrame.braced bindings identity)
-              (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest))).getD
-                (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
-      refine ⟨Umgebung.schrumpfe bindings (transportEnv identity env), ?_⟩
-      simpa only [Outcome.top, Outcome.shrink, seekReturn] using hc
+      exact (hret ⟨value, rfl⟩).elim
 
 end Gabbro.Core.Base.Den
 
