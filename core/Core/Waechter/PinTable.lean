@@ -252,7 +252,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Annahme.Klausel.ClauseCompleteAussage, 10531746926922055239),
   (`Gabbro.Core.Annahme.Klausel.ClauseDecisionAussage, 10816289496749035850),
   (`Gabbro.Core.Annahme.Klausel.ClauseSatisfiableAussage, 16223705120775065143),
-  (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415)
+  (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415),
+  (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ThreadSwitch.ThreadSwitchAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.Backtrace.BacktraceAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
