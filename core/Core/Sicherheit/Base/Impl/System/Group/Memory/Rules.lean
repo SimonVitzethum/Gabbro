@@ -1,12 +1,14 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.Memory.Core
+public import Core.Sicherheit.Ref.Properties2
 
 /-
   The fourteen memory constructs with a reference counterpart: their step shapes, and the one rule
-  per field of `GroupRules`. `letRegion` and `fence` have no `Ref` step and are silent; the gap is
-  reported to the lead. `lend` reuses the grant step (the revocation contract is not in `Ref`) and
-  `takeBack` reuses quarantine (there is no erasure step in `Ref`).
+  per field of `GroupRules`. `letRegion` has no `Ref` step and is silent; the gap is reported to the
+  lead. `fence` is a real `Ref.Step.fence` at a location-free event. `lend` reuses the grant step
+  (the revocation contract is not in `Ref`) and `takeBack` reuses quarantine (there is no erasure
+  step in `Ref`).
 -/
 
 @[expose] public section
@@ -74,7 +76,19 @@ def memCasRule : GroupRule := memRule rmwShape accessProp accessErrorKind
 
 def memFetchAddRule : GroupRule := memRule rmwShape accessProp accessErrorKind
 
-def memFenceRule : GroupRule := silentRule
+def fenceShape : Ref.Step → Prop
+  | .fence .. => True
+  | _ => False
+
+/-- A fence needs a context in the running scheduling status. -/
+def fenceProp (s : BaseSystem) (step : Ref.Step) : Prop :=
+  match step with
+  | .fence c _ => s.shared.status c = Ref.Status.running
+  | _ => False
+
+def fenceErrorKind : BaseSystem → Ref.Step → ErrorKind := fun _ _ => .accessWithoutHandle
+
+def memFenceRule : GroupRule := memRule fenceShape fenceProp fenceErrorKind
 
 def memConfirmRule : GroupRule := memRule acquireShape accessProp accessErrorKind
 
@@ -85,5 +99,16 @@ def memGrantRule : GroupRule := memRule grantShape transferProp transferErrorKin
 def memLendRule : GroupRule := memRule grantShape transferProp transferErrorKind
 
 def memTakeBackRule : GroupRule := memRule quarantineShape regionProp releaseErrorKind
+
+/-- A successful fence runs in a context with the running status. -/
+theorem fence_active (s : BaseSystem) (step : Ref.Step)
+    (h : memGuard fenceShape fenceProp s step) : Ref.activeOnlyAt s.toRef step := by
+  cases step with
+  | fence c order =>
+      change s.shared.status c = Ref.Status.running
+      exact h.2.2
+  | _ =>
+      exfalso
+      exact h.2.1
 
 end Gabbro.Core.Base.Impl.Memory
