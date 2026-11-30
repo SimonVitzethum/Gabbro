@@ -43,7 +43,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.ImageAussage, 11746559286868857766),
   (`Gabbro.Core.Base.Impl.LocalToRefAussage, 10358283915705821164),
   (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 1320842287776810033),
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 10915609248765986225),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431),
   (`Gabbro.Core.Linken.EintritteImModulAussage, 12781734665664018129),
   (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 13119344677292919710),
   (`Gabbro.Core.Base.Impl.Group.InvisibleAussage, 16328699103535614065),
@@ -58,7 +58,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.Group.SpecialCellAussage, 3193001862876000126),
   (`Gabbro.Core.Base.Impl.Group.RedundantCompareAussage, 6635781815771155691),
   (`Gabbro.Core.Base.Impl.Group.BExternalPart3SatisfiableAussage, 2591718081717398708),
-  (`Gabbro.Core.Base.Impl.Group.BExternalPart3FilledAussage, 8329847822421029367)
+  (`Gabbro.Core.Base.Impl.Group.BExternalPart3FilledAussage, 8329847822421029367),
+  (`Gabbro.Core.Base.Impl.Group.ExternalGroupToRefAussage, 1530008397734704473),
+  (`Gabbro.Core.Base.Impl.Group.ExternalGroupErrorIffAussage, 1413881820007365358),
+  (`Gabbro.Core.Base.Impl.Group.ExternalGroupFrameAussage, 16648007476985845070),
+  (`Gabbro.Core.Base.Impl.Group.ExternalGroupSatisfiableAussage, 2118830599834541769)
 ]
 
 end Gabbro.Core.Waechter
