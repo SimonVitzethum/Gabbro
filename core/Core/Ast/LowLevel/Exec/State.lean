@@ -141,6 +141,57 @@ inductive ExecResult where
   | measured (entry : MeasurementEntry)
   | attested (quote : Quote)
   | attestFailed (handler : Nat)
+  /-- A suspend request accepted by the platform: the core rests, the resume code item and the
+      failure handler are recorded as slots. -/
+  | systemSuspended (resume : Nat) (failure : Nat)
+  | systemSuspendElse (failure : Nat)
+  | coreSuspended (resume : Nat)
+  | resumed (state : Nat) (generation : Nat)
+  /-- A microcode revision found in the platform catalogue, and a blob whose revision has no row. -/
+  | microcodeUpdated (revision : Nat)
+  | microcodeElse (failure : Nat)
+  /-- A further core started at its arrival frame, and a failed start taking the else channel. -/
+  | coreStarted (core : Nat) (target : Nat)
+  | coreStartElse (failure : Nat)
+
+/-- One catalogue row per supported microcode revision. The platform names the rows; a program
+     names a blob and never writes a row. The target table of a row is the `T` for which `Hardware T`
+     holds once that revision is active. -/
+structure MicrocodeRow where
+  revision : Nat
+  ziel : ZielDaten
+  deriving DecidableEq, Repr
+
+/-- A row is admitted for a platform exactly when its target table is the platform's table. -/
+def microcodeRowAdmittedStatement (k : Katalog) (row : MicrocodeRow) : Prop :=
+  row.ziel = k.plattform.ziel
+
+instance (k : Katalog) (row : MicrocodeRow) : Decidable (microcodeRowAdmittedStatement k row) :=
+  inferInstanceAs (Decidable (row.ziel = k.plattform.ziel))
+
+/-- The hardware assumption after an update: `Hardware T` holds with the row of the active revision
+     on every core, so the environment's target table is exactly the active row's table. -/
+def MicrocodeHardwareAussage : Prop :=
+  ∀ (k : Katalog) (h : Umgebung) (row : MicrocodeRow),
+    Hardware k h → microcodeRowAdmittedStatement k row →
+      Hardware k h ∧ h.ziel = row.ziel
+
+theorem microcodeHardware : MicrocodeHardwareAussage := by
+  intro k h row hw admitted
+  exact ⟨hw, hw.ziel.trans admitted.symm⟩
+
+/-- The row kind is not empty: the platform's own target table gives an admitted row. -/
+theorem microcodeRow_satisfiable (k : Katalog) (r : Nat) :
+    ∃ row, microcodeRowAdmittedStatement k row ∧ row.revision = r := by
+  exact ⟨⟨r, k.plattform.ziel⟩, rfl, rfl⟩
+
+/-- Refusing a row whose target differs is not vacuous when two targets differ. -/
+theorem microcodeRow_nontrivial : ∃ k row, ¬ microcodeRowAdmittedStatement k row := by
+  refine ⟨Plattform.x86_64.katalog, ⟨0, Plattform.aarch64.katalog.plattform.ziel⟩, ?_⟩
+  intro admitted
+  have hreg := congrArg ZielDaten.registerCount admitted
+  change 31 = 16 at hreg
+  omega
 
 /-- The neutral per-core execution frame: declared states, the current
     state (the first declared state is the arrival state), the active
@@ -162,6 +213,26 @@ structure ExecFrame where
   /-- The measurement log, the selected catalogue row and the last quote. The log is part of the
       machine state: only `measure` extends it, and every `attest` quote is formed from it. -/
   attestation : AttestationState := {}
+  /-- The resume generation, advanced by every accepted suspend/resume pair. -/
+  generation : Nat := 0
+  /-- Whether this core rests in a suspend state. A suspended core never takes a terminal halt. -/
+  suspended : Bool := false
+  /-- Catalogue rows named by the platform, one per supported microcode revision. A program never
+      writes a row; it only presents a blob whose revision is checked against this table. -/
+  microcodeRows : List MicrocodeRow := []
+  /-- The active microcode revision, set by a successful `cpu.update microcode`. -/
+  activeRevision : Option Nat := none
+  /-- The arrival state slot declared by `resume arrival`; `none` until the platform declares it. -/
+  resumeSlot : Option Nat := none
+  /-- The answer of the selected sleep/start service row, supplied by the arrival contract. A
+      withheld answer takes the source form's `else` channel; the program never writes this field. -/
+  serviceAntwort : Bool := true
+
+/-- Volatile part of an execution frame. A resume arrival discards exactly these fields; the
+     declared states, entries, stacks, spaces and microcode rows are re-established by the generated
+     resume path and survive. -/
+def ExecFrame.verwerfen (frame : ExecFrame) : ExecFrame :=
+  { frame with werte := fun _ => none, result := none, halted := false, suspended := false }
 
 abbrev ExecState := Maschine.Zustand PUnit Nat UInt8 PUnit ExecFrame PUnit
 
