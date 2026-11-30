@@ -23,7 +23,7 @@ theorem zugriff_schritt_koppelt
     (graphKopplung : SpeicherGraphKopplungAussage)
     (p : Ast.Semantik.Fragment) (plattform : Plattform) (z : Ast.Semantik.Zugriffsform)
     {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit plattform)}
-    (vergleich : Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂)
+    (vergleich : VergleichCore (p.einheit plattform) h₁ h₂ ρ₁ ρ₂)
     (fluss : RegelFluss (p.einheit plattform) (Befehl.zugriff z))
     {predictor : Praediktor} {t : Nat} {c : Kontext} {w : PUnit}
     {spur : SchrittSpur Ast.Semantik.Zelle Int} {vor : Zustand}
@@ -37,7 +37,7 @@ theorem zugriff_schritt_koppelt
   let E := p.einheit plattform
   have kopplungOriginal := kopplung
   obtain ⟨cov, st, len⟩ := kopplung
-  obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
+  obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some_core vergleich.rechts t
   obtain ⟨⟨lokGleich, endGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
     epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st vor v₂ zustand₁ zustand₂
   have quellGleich₁₂ : QuellzustandGleich E vor v₂ :=

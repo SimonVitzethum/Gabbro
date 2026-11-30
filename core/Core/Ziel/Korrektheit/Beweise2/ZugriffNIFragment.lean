@@ -14,6 +14,7 @@ module
 public import Core.Beobachtung.Fluss.Beweise.Gesamt
 public import Core.Beobachtung.Fluss.Beweise.ZugriffSchritt
 public import Core.Ast.Semantik.Runtime.Atom.Beweise.Komponierbar
+public import Core.Ziel.Korrektheit.Beweise2.FragmentCore
 public import Core.Ziel.Korrektheit.Zugriff
 
 @[expose] public section
@@ -28,13 +29,13 @@ open Katalog Maschine
     `Beobachtung` (where it is private) for the two-class pause proof. -/
 private theorem fragment_speicher_gut {p : Ast.Semantik.Fragment} {plattform : Plattform}
     {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
-    (lauf : Laeufe (p.einheit plattform) h ρ) (t : Nat) :
+    (lauf : LaeufeCore (p.einheit plattform) h ρ) (t : Nat) :
     ∃ z, ρ.zeit.zustand t = some z ∧ z.SpeicherGut := by
   induction t with
   | zero =>
     refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_, ?_⟩
     rw [lauf.anfang]
-    exact fragment_geladen p plattform (Katalog.hardware_to_core lauf.1) lauf.2.2.1
+    exact fragment_geladen p plattform lauf.1 lauf.2.2.1
     change Speicher.Zustand.leer.graph.Konsistent ∧ Speicher.Zustand.leer.graph.Vollstaendig
     exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
   | succ t ih =>
@@ -61,7 +62,7 @@ private theorem fragment_speicher_gut {p : Ast.Semantik.Fragment} {plattform : P
 theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
     (p : Ast.Semantik.Fragment) (plattform : Plattform) (klassenrein : p.KlassenRein)
     {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit plattform)}
-    (vergleich : Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂) (predictor : Praediktor) (t : Nat)
+    (vergleich : VergleichCore (p.einheit plattform) h₁ h₂ ρ₁ ρ₂) (predictor : Praediktor) (t : Nat)
     (idle₁ : ρ₁.zeit.spur t = none)
     (kopplung : Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor t t) :
     Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor (t + 1) (t + 1) := by
@@ -70,8 +71,8 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
   have warte₁ := ρ₁.zeit.wartet idle₁
   have keinSchritt₁ : KeinSchritt (Lauffolge E ρ₁.hw) t (ρ₁.zeit.zustand t) := warte₁.2
   have zustandGleich₁ : ρ₁.zeit.zustand (t + 1) = ρ₁.zeit.zustand t := warte₁.1
-  obtain ⟨v₁, zustand₁⟩ := fragment_zustand_some vergleich.links t
-  obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
+  obtain ⟨v₁, zustand₁⟩ := fragment_zustand_some_core vergleich.links t
+  obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some_core vergleich.rechts t
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
     epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
@@ -170,7 +171,7 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
           exact (keinSchritt₁ (.kontext c₂ w₂, spur₁) (some s')
             (by rw [zustand₁]; exact Lauffolge.schritt step₁)).elim
       | antwort a =>
-        exact (antwortNI p plattform h₂ ρ₂ vergleich.rechts t a spur' label').elim
+        exact (antwortNICore p plattform h₂ ρ₂ vergleich.rechts t a spur' label').elim
       | interrupt irqId =>
         cases impl₂ with
         | interrupt keinAbsturz₂ enters₂ =>
@@ -233,15 +234,18 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
         cases impl₂ with
         | iommu dma => exact (Bool.false_ne_true (by assumption)).elim
 
-/-- **The noninterference leg for a fragment of the two classes**, from the pinned
-    `ZugriffNIFragmentAussage`'s family packet `ZugriffNIAussage` and the liveness of the memory model.
-    This is `akzeptiertes_fragment_ni` with the `rein` premise replaced by `KlassenRein` and the
-    `zugriff` family filled by the pinned access-family statement. -/
-theorem zugriffNIFragmentAusFamilie (zugriff : ZugriffNIAussage)
-    (existiert : ZugriffSchrittExistiertAussage) : ZugriffNIFragmentAussage := by
-  intro p plattform mitZugriff akzeptiert
+/-- **The hardware-core noninterference leg for a fragment of the two classes**, from the
+    `ZugriffNIAussage` family packet and the liveness of the memory model. This is
+    `akzeptiertes_fragment_niCore` with the `rein` premise replaced by `KlassenRein`; no
+    environment row is used by any obligation. -/
+theorem zugriffNIFragmentAusFamilieCore (zugriff : ZugriffNIAussage)
+    (existiert : ZugriffSchrittExistiertAussage)
+    (p : Fragment) (plattform : Plattform) (mitZugriff : p.MitZugriff)
+    (akzeptiert : Akzeptiert (p.einheit plattform)) :
+    NichtinterferentCore (p.einheit plattform) := by
   have klassenrein : p.KlassenRein := mitZugriff.1
-  apply ni_akzeptierter_einheit (p.einheit plattform) akzeptiert (fragment_start_ni p plattform)
+  apply niAkzeptierterEinheitCore (p.einheit plattform) akzeptiert
+  · exact fragmentStartNICore p plattform (Annahme.akzeptiert_fluss akzeptiert).1
   · intro f quelle
     cases familie : f.familie with
     | skalar => exact skalarNI p plattform f familie quelle
@@ -254,11 +258,18 @@ theorem zugriffNIFragmentAusFamilie (zugriff : ZugriffNIAussage)
   · intro h₁ h₂ ρ₁ ρ₂ v predictor t w spur tick protokoll kopplung
     cases w with
     | kontext _ _ => exact False.elim protokoll
-    | antwort a => exact (antwortNI p plattform h₁ ρ₁ v.links t a spur tick).elim
+    | antwort a => exact (antwortNICore p plattform h₁ ρ₁ v.links t a spur tick).elim
     | interrupt _ => exact interruptNI p plattform v predictor t _ spur tick trivial kopplung
     | absturz => exact absturzNI p plattform v predictor t _ spur tick trivial kopplung
     | iommu offer read => exact (Lauf.ohneIommu (p.einheit plattform) ρ₁ rfl tick).elim
   · intro h₁ h₂ ρ₁ ρ₂ v predictor t idle kopplung
     exact pause_klassenrein existiert p plattform klassenrein v predictor t idle kopplung
+
+/-- The earlier full-premise leg follows from the hardware-core one. -/
+theorem zugriffNIFragmentAusFamilie (zugriff : ZugriffNIAussage)
+    (existiert : ZugriffSchrittExistiertAussage) : ZugriffNIFragmentAussage := by
+  intro p plattform mitZugriff akzeptiert
+  exact nichtinterferentCore_zu_nichtinterferent (p.einheit plattform)
+    (zugriffNIFragmentAusFamilieCore zugriff existiert p plattform mitZugriff akzeptiert)
 
 end Gabbro.Core.Ziel.Korrektheit
