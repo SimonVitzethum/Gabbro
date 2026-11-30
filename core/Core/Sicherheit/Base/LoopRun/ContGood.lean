@@ -68,9 +68,7 @@ def FrameGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List 
       | .loop condition measure body remaining =>
           invs (.while condition measure body) env ∧
           measureValue env measure ≤ remaining ∧
-          BodyGood functions invs condition measure body env
-            (fun env' => invs (.while condition measure body) env' ∧
-              measureValue env' measure < measureValue env measure) ∧
+          LoopBodyGood n invs functions condition measure body env rest ∧
           (exprBool env condition = false → ContGood n invs functions rest env)
       | .forLoop _ _ _ _ _ _ _ _ _ _ _ => True
       | .foreverLoop _ => True
@@ -173,6 +171,18 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .narrowElse _ _ _ _ _ _ _ => True
 termination_by n
 end
+
+/-- The structural body condition of a loop frame at depth `n`: the body block is good with the
+    postcondition of the continuation below its own fresh loop frame. -/
+def LoopBodyGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
+    {scope result : Scope} (condition : Expr scope .bool) (measure : Measure scope)
+    (body : BBraced result scope) (env : Umgebung scope) (outer : BCont scope) : Prop :=
+  match body with
+  | .braces block =>
+      let below := BCont.cons (BFrame.loop condition measure body (measureValue env measure)) outer
+      let below' := BCont.cons
+        (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
+      BlockGood n invs functions block env below' (fun {s} e r => ContGood n invs functions r e)
 
 /-- A configuration is good at depth `n` when its continuation is. -/
 def ConfigGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
