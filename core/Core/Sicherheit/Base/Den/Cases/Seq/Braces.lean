@@ -73,6 +73,7 @@ theorem denSound_braces_returned {functions : List BFunction} {result : Option (
   refine ⟨pack, ?_⟩
   rw [hc]
   simp only [restB, seekReturn]
+  rfl
 
 /-- Braces with a breaking body: both the inner and the outer outcome are normalised to the same
      overflow error, whose target does not constrain the continuation below it. -/
