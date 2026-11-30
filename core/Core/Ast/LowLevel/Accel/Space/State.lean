@@ -60,8 +60,8 @@ theorem mapAdmissible_iff (s : AccelSpaceState) (space region : Nat) (right : Ac
       constructor
       · intro h
         cases h
-      · rintro ⟨h, _, _, _⟩
-        cases h
+      · rintro ⟨held, hnoneEq, _, _, _⟩
+        cases hnoneEq
   | some held =>
       simp only [hreg, decide_eq_true_eq, Option.isSome_some, Option.getD_some, true_and]
       constructor
