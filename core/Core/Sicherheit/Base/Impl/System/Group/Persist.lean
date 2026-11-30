@@ -74,7 +74,8 @@ theorem persist : PersistAussage := by
       exact hok
     · cases step <;> simp only [persistStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
-        and_self]
+        and_self, and_true]
+      all_goals exact hok.2
   · rcases hp with ⟨_, he, ht⟩
     exact Or.inr ⟨ErrorKind.accessWithoutHandle, he, ht⟩
 
