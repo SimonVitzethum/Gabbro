@@ -87,11 +87,11 @@ def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
     · exact Or.inl ⟨h₁.1, h₂.2⟩
     · exact False.elim (a64sbZ_getrennt01 (a := b) h₁.2 h₂.1)
     · exact False.elim (a64sbZ_getrennt02 (a := b) h₁.2 h₂.1)
-    · exact False.elim (a64sbZ_getrennt01 (a := b) h₂.2 h₁.1)
+    · exact False.elim (a64sbZ_getrennt01 (a := b) h₂.1 h₁.2)
     · exact Or.inr (Or.inl ⟨h₁.1, h₂.2⟩)
     · exact False.elim (a64sbZ_getrennt12 (a := b) h₁.2 h₂.1)
-    · exact False.elim (a64sbZ_getrennt02 (a := b) h₂.2 h₁.1)
-    · exact False.elim (a64sbZ_getrennt12 (a := b) h₂.2 h₁.1)
+    · exact False.elim (a64sbZ_getrennt02 (a := b) h₂.1 h₁.2)
+    · exact False.elim (a64sbZ_getrennt12 (a := b) h₂.1 h₁.2)
     · exact Or.inr (Or.inr ⟨h₁.1, h₂.2⟩)
   rf_intern_po := by
     intro a b hrf hgl
