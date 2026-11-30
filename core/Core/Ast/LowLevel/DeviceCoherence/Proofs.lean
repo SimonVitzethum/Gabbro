@@ -8,7 +8,7 @@ namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
 
 theorem coherence_print : CoherencePrintAussage := by
   intro form tree
-  cases tree <;> rfl
+  exact coherence_production_print tree
 
 theorem coherence_elaborate : CoherenceElaborateAussage := by
   intro form tree scope op helab
@@ -44,6 +44,7 @@ theorem coherence_declared : CoherenceDeclaredAussage := by
   intro s device mode retention handler h
   unfold evaluateCoherence
   simp only [h, Bool.true_eq_false, if_false]
+  rfl
 
 theorem coherence_frame : CoherenceFrameAussage := by
   intro s device mode retention handler outcome heval
