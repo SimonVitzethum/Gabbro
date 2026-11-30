@@ -134,7 +134,6 @@ theorem DenTarget.top_shrinkFrame_returned {functions : List BFunction} {result 
   refine ⟨pack, ?_⟩
   rw [hc]
   simp only [seekReturn]
-  rfl
 
 /-- Advance a topped inner target through a scope-exit frame without a trailing done block, as a
      variant-arm branch does. The normal completion takes one step; abrupt and erroneous outcomes
