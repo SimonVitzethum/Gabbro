@@ -114,6 +114,7 @@ theorem modulBaender_hat_modul (ms : List Modul) (start off : Nat) (m : Modul)
       rcases h with heq | htail
       · cases heq
         simp only [List.mem_cons]
+        exact Or.inl trivial
       · exact List.mem_cons_of_mem _ (ih (start + m'.fragment.code.length) htail)
 
 /-- A context step of another context keeps a context's status unless it is the freshly started
