@@ -49,7 +49,6 @@ theorem firstEntry_installed : FirstEntryInstalledAussage := by
   intro s entry target handler h
   unfold evaluateFirstEntry
   simp only [h, Bool.true_eq_false, if_false]
-  rfl
 
 theorem firstEntry_frame : FirstEntryFrameAussage := by
   intro s entry target handler outcome heval
