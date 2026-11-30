@@ -78,9 +78,13 @@ def memGuard (shape : Ref.Step → Prop) (prop : BaseSystem → Ref.Step → Pro
     (s : BaseSystem) (step : Ref.Step) : Prop :=
   contextAlive s step ∧ shape step ∧ prop s step
 
-/-- Without a usable handle the access is an authority error; otherwise the cause is a race. -/
-def accessErrorKind (s : BaseSystem) (step : Ref.Step) : ErrorKind :=
-  if stepMemorySafe s step then .racyNonAtomicAccess else .accessWithoutHandle
+/-- A non-atomic access reports a race; an atomic one without a usable handle reports missing authority. -/
+def accessErrorKind : BaseSystem → Ref.Step → ErrorKind
+  | _, .access _ _ ev _ _ =>
+      match ev.order with
+      | .na => .racyNonAtomicAccess
+      | _ => .accessWithoutHandle
+  | _, _ => .accessWithoutHandle
 
 /-- `Ref` has no alloc-overlap error kind; the closest named error is missing authority. -/
 def allocErrorKind : BaseSystem → Ref.Step → ErrorKind := fun _ _ => .accessWithoutHandle
@@ -88,9 +92,11 @@ def allocErrorKind : BaseSystem → Ref.Step → ErrorKind := fun _ _ => .access
 /-- Releasing a freed or foreign object. -/
 def releaseErrorKind : BaseSystem → Ref.Step → ErrorKind := fun _ _ => .releaseOfFreedOrForeign
 
-/-- An effect on a replaced answer; missing authority otherwise. -/
-def transferErrorKind (s : BaseSystem) (step : Ref.Step) : ErrorKind :=
-  if stepToctouFree s step then .accessWithoutHandle else .effectFromOlderAnswer
+/-- An effect authorised by an answer reports a stale answer when the transfer fails; authority
+    otherwise. -/
+def transferErrorKind : BaseSystem → Ref.Step → ErrorKind
+  | _, .grant _ _ _ (some _) => .effectFromOlderAnswer
+  | _, _ => .accessWithoutHandle
 
 /-- One guarded rule for a fixed reference step. Success writes the step back and emits it; failure
     emits an error and leaves the system unchanged. These are the only two cases. -/
@@ -131,7 +137,8 @@ theorem memStepRule_error_iff (shape prop kind) (s t : BaseSystem) (step : Ref.S
     exact Or.inr ⟨h.1, rfl, h.2⟩
 
 /-- A successful step projects to the reference successor and satisfies the construct's property. -/
-theorem memStepRule_toRef (shape prop kind) (s : BaseSystem) (step : Ref.Step)
+theorem memStepRule_toRef (shape : Ref.Step → Prop) (prop : BaseSystem → Ref.Step → Prop)
+    (_kind : BaseSystem → Ref.Step → ErrorKind) (s : BaseSystem) (step : Ref.Step)
     (h : memGuard shape prop s step) :
     (applyRefStep s step).toRef = step.apply s.toRef ∧
       BaseEvent.toRef (.ref step) = some step ∧ prop s step :=
@@ -153,8 +160,9 @@ theorem memStepRule_frame (shape prop kind) (s t : BaseSystem) (step : Ref.Step)
       t.shared.coreOf = s.shared.coreOf := by
   rcases h with h | h
   · rw [h.2.2]
-    simp only [applyRefStep]
+    unfold applyRefStep
+    repeat' constructor <;> rfl
   · rw [h.2.2]
-    simp only
+    repeat' constructor <;> rfl
 
 end Gabbro.Core.Base.Impl.Memory
