@@ -65,7 +65,7 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
       decide
     simp only [stepCore]
     rw [if_neg hfalse]
-    simpa only [Option.getD_match_some, denVariantSelection, selected, restCont, restInner, Option.getD]
+    simpa only [Option.getD_match_some, Option.match_some_match, denVariantSelection, selected, restCont, restInner, Option.getD]
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
   rcases DenTarget.top_popDone outcome rest target with ⟨c', run', target'⟩
