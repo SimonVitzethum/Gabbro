@@ -192,7 +192,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryEmbeddingEffectAussage, 17086671794734566959),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeilAussage, 337745146210934700),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardErfuellbarAussage, 551125701249664955),
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242)
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242),
   (`Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence.DeviceCoherenceAussage, 873488256449742297),
   (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeInAussage, 13625292813566718259),
   (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryAussage, 9901481206781366947),
