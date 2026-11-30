@@ -160,6 +160,14 @@ public import Core.Sicherheit.Base.Impl.System.Rules
 public import Core.Sicherheit.Base.Impl.System.Step
 public import Core.Sicherheit.Base.Impl.System.ToRef
 public import Core.Sicherheit.Base.Impl.System.Satisfiable
+public import Core.Sicherheit.Base.Impl.System.Group.External.Common
+public import Core.Sicherheit.Base.Impl.System.Group.External.Ask
+public import Core.Sicherheit.Base.Impl.System.Group.External.Channel
+public import Core.Sicherheit.Base.Impl.System.Group.External.Device
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceProofs
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControl
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControlProofs
+public import Core.Sicherheit.Base.Impl.System.Group.External.Rules
 public import Core.Sicherheit.Crypto.Proofs.Entries
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 public import Core.Speicher.Litmus.Lowering.AArch64.Root
