@@ -7,6 +7,7 @@
 -/
 module
 
+public import Mathlib.Data.List.Nodup
 public import Core.Ast.Expression.ParallelReduce
 
 @[expose] public section
@@ -202,7 +203,7 @@ theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
     apply List.nodup_cons.mpr
     constructor
     · intro hmem
-      simp only [List.mem_singleton, ParallelStep.mk.injEq, reduceCtorEq] at hmem
+      simp only [List.mem_singleton, ParallelStep.mk.injEq, reduceCtorEq, false_and] at hmem
     · exact List.nodup_singleton _
   · intro w hw v hv hloc
     simp only [parWitnessSteps, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
@@ -219,7 +220,7 @@ theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther :=
     apply List.nodup_cons.mpr
     constructor
     · intro hmem
-      simp only [List.mem_singleton, ParallelStep.mk.injEq, reduceCtorEq] at hmem
+      simp only [List.mem_singleton, ParallelStep.mk.injEq, reduceCtorEq, false_and] at hmem
     · exact List.nodup_singleton _
   · intro w hw v hv hloc
     simp only [parWitnessStepsOther, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
