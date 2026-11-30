@@ -16,6 +16,8 @@ public import Core.Sicherheit.Base.Impl.Satisfiable
 
 namespace Gabbro.Core.Base.Impl
 
+open Gabbro.Core.Base.Impl.Group
+
 /-- A question is registered for a context. -/
 def askPre (s : BaseSystem) (c : Ref.Ctx) : Prop :=
   hasContext s c ∧ ∃ q, q ∈ s.shared.questions ∧ q.ctx = c
@@ -229,7 +231,8 @@ theorem ask_error_iff : AskErrorIffAussage := by
         · rcases hA with ⟨q, m, hq, hqc, hqid, hlabel, hfresh, heq, ht⟩
           rw [heq] at he
           cases he
-        · rcases hB with ⟨q, hq, hqc, heq, ht⟩
+      · rcases hB with ⟨q, hq, hqc, heq, ht⟩
+
           rw [heq] at he
           cases he
       · exact hnot
