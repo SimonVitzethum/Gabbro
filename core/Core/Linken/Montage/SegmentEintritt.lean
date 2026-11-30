@@ -371,7 +371,6 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                   u0 v k plan0 sperren spur0.aussen fa hstatusu
                 have hstatusnext : (ρ.zeit.zustand (k + 1)).status c = v.status c := by
                   rw [nextEq]
-                  rfl
                 rcases hstatusv with hgl | hruht
                 · have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
                     rw [hgl] at hstatusnext
@@ -434,7 +433,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
               · have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
                   rw [hnextI]
                   simp only [Zustellzustand, Zustandseintritt]
-                  rw [Function.update_of_ne (fun h => hcw h.symm)]
+                  rw [Function.update_of_ne (fun h => hcw h)]
                 have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
                   rw [← hstatusgl, hki]
                   exact hstat_i
