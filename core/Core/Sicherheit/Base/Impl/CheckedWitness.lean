@@ -23,21 +23,22 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
     rcases hmem with rfl | rfl
     · simp only [callee, calleeBody, calleeBodyBlock, BBraced.breakLabelsOk,
         BBlock.breakLabelsOk, BStmt.breakLabelsOk, BCore.breakLabelsOk, List.any_nil,
-        Bool.and_true]
+        Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
     · simp only [mainFn, witnessBlock, witnessRange, witnessAfterRange, witnessForever,
         rangeBody, rangeBodyBlock, branchBody, branchBodyBlock, BBraced.breakLabelsOk,
         BBlock.breakLabelsOk, BStmt.breakLabelsOk, BCore.breakLabelsOk, witnessName_beq,
-        List.any_cons, List.any_nil, Bool.or_true, Bool.and_true]
+        List.any_cons, List.any_nil, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
   · intro fn hmem
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
     · simp only [callee, calleeBody, calleeBodyBlock, BBraced.callsResolved,
-        BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved]
+        BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
     · simp only [mainFn, witnessBlock, witnessRange, witnessAfterRange, witnessForever,
         rangeBody, rangeBodyBlock, branchBody, branchBodyBlock, BBraced.callsResolved,
         BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved, directCallResolves,
         findFunction, witnessFunctions, witnessName_beq, List.find?_cons, if_pos,
-        callArgsFit, fitTypes, List.map_nil, List.reverse_nil]
+        callArgsFit, fitTypes, List.map_nil, List.reverse_nil, callee, branchCall,
+        witnessCall, witnessDirectName, witnessName, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
   · intro fn hmem occ hocc
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
