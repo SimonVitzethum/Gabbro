@@ -36,6 +36,14 @@ structure Shared where
   questions : List BQuestion
   devices : Nat → Nat
   coreOf : Ref.Ctx → Nat
+  locks : Ref.Lock → Option (Ref.Ctx × Nat)
+  asked : List Nat
+  status : Ref.Ctx → Ref.Status
+  durable : Ref.Loc → Nat
+  devPhase : Ref.Dev → Ref.Phase
+  declared : List Nat
+  groupMembers : Ref.GroupId → List Ref.Ctx
+  barriersReached : Ref.GroupId → List Ref.Ctx
 
 /-- The empty shared state: no memory, no authority, no effects, no locks and no questions. -/
 def Shared.empty (coreOf : Ref.Ctx → Nat) : Shared where
@@ -52,5 +60,13 @@ def Shared.empty (coreOf : Ref.Ctx → Nat) : Shared where
   questions := []
   devices := fun _ => 0
   coreOf := coreOf
+  locks := fun _ => none
+  asked := []
+  status := fun _ => Ref.Status.running
+  durable := fun _ => 0
+  devPhase := fun _ => 0
+  declared := []
+  groupMembers := fun _ => []
+  barriersReached := fun _ => []
 
 end Gabbro.Core.Base.Impl

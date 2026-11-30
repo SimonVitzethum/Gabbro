@@ -34,7 +34,17 @@ def applyRefStep (s : BaseSystem) (step : Ref.Step) : BaseSystem :=
       answered := st'.answered
       elapsed := st'.elapsed
       noncesSeen := st'.noncesSeen
-      ended := st'.ended } }
+      ended := st'.ended
+      locks := st'.locks
+      lockQueue := st'.lockQueue
+      asked := st'.asked
+      status := st'.status
+      coreOf := st'.coreOf
+      durable := st'.durable
+      devPhase := st'.devPhase
+      declared := st'.declared
+      groupMembers := st'.groupMembers
+      barriersReached := st'.barriersReached } }
 
 /-- The projection after a written-back step is exactly the reference successor. -/
 theorem applyRefStep_toRef (s : BaseSystem) (step : Ref.Step) :
