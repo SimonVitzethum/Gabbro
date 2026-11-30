@@ -99,10 +99,8 @@ theorem channel_toRef : ChannelToRefAussage := by
         subst t
         constructor
         · exact toRef_applyStep s (Ref.Step.send c m channel true none)
-        · have hnoflow : Ref.noDownFlowAt s.toRef (Ref.Step.send c m channel true none) := by
-            exact Or.inl rfl
-          simp only [Ref.memorySafeAt, Ref.toctouFreeAt, Ref.noDownFlowAt, Ref.confinementAt]
-          exact ⟨True.intro, True.intro, hnoflow, True.intro⟩
+        · simp only [Ref.memorySafeAt, Ref.toctouFreeAt, Ref.noDownFlowAt, Ref.confinementAt]
+          exact ⟨True.intro, True.intro, Or.inl True.intro, True.intro⟩
       · rw [herr] at hst
         cases hst
     · intro k hk
