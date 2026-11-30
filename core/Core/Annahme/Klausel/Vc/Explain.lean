@@ -29,6 +29,11 @@ def ExplainsVc (vc : VC) (e : Env) : Prop := ¬ Holds e vc.formula
 def ExplainsRefusal (vcs : VCList) (w : Refusal) : Prop :=
   ∃ vc ∈ vcs, vc.kind = w.kind ∧ ExplainsVc vc w.witness
 
+/-- Every VC refusal record is explained in the packaged form used by the model statement. -/
+def ExplainsRefusalAussage : Prop :=
+  ∀ (vcs : VCList) (w : Refusal),
+    acceptVcs vcs = .refused w → ExplainsRefusal vcs w
+
 /-- Every VC refusal is explained by a condition of the same kind and the same witness. -/
 def AcceptVcsExplainsAussage : Prop :=
   ∀ (vcs : VCList) (kind : ClauseKind) (e : Env),
@@ -54,8 +59,8 @@ theorem acceptVcs_explains : AcceptVcsExplainsAussage := by
   exact ⟨vc, mem, hkind.symm, bad⟩
 
 /-- The packaged statement, in terms of the full refusal record. -/
-theorem explainsRefusal_of_refused (vcs : VCList) (w : Refusal)
-    (h : acceptVcs vcs = .refused w) : ExplainsRefusal vcs w := by
+theorem explainsRefusal_of_refused : ExplainsRefusalAussage := by
+  intro vcs w h
   cases w with
   | mk kind e =>
       simpa only [ExplainsRefusal] using acceptVcs_explains vcs kind e h
