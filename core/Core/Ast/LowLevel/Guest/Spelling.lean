@@ -76,7 +76,7 @@ def GuestRightTree.print (tree : GuestRightTree form) : RawText :=
 
 private theorem printValues (tree : GuestRightTree form) :
     tree.printPieces.map PrintedToken.value = tree.tokens := by
-  cases tree <;> first | rfl | (by_cases h : read <;>
+  cases tree <;> first | rfl | (by_cases h : read = true <;>
     simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens])
 
 theorem guestRightPrintProduces (tree : GuestRightTree form) :
@@ -199,7 +199,8 @@ theorem guestRightUnique {tokens : List Token} (a b : GuestRightTree form)
           obtain ⟨hregister, hguest, haccess⟩ := eq
           have hbool : read = otherRead := by
             cases read <;> cases otherRead <;>
-              simp only [Bool.false_eq_true, reduceCtorEq, ↓reduceIte] at haccess ⊢
+              simp only [Bool.false_eq_true, reduceCtorEq, ↓reduceIte] at haccess ⊢ <;>
+              cases haccess
           subst otherRegister
           subst otherRead
           have hge : guest = otherGuest := identifierEq hguest
