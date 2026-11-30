@@ -275,12 +275,11 @@ theorem kohaerent_von_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsisten
   have ha_zu_b : H.a64internSchritt (ab a) (ab b) := Or.inl hiol
   exact hk.intern (ab b) (Relation.TransGen.tail hintern ha_zu_b)
 
-/-- **The correctness theorem.** An AArch64-consistent target satisfying the four ordering
+/-- **The correctness theorem.** An AArch64-consistent target satisfying the remaining ordering
     obligations has an RC11-consistent source: no behaviour of the target is outside the source.
-    Shape and atomicity come from Part (a), the four orderings from Parts (b) and (c). -/
+    No-thin-air is already carried by the mapping alone. -/
 theorem konsistent_von_ob (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
     (hhb : ∀ a b, G.hb a b → H.a64ob Z (ab a) (ab b))
-    (hporf : ∀ a b, G.porf a b → H.a64ob Z (ab a) (ab b))
     (heco : ∀ a b, G.eco a b → H.a64ob Z (ab a) (ab b))
     (hpsc : ∀ a b, G.psc a b → H.a64ob Z (ab a) (ab b)) : G.Konsistent where
   wf := L.wf hk
@@ -288,7 +287,7 @@ theorem konsistent_von_ob (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsiste
   kohaerent := kohaerent_von_ob hk hhb heco
   atomar := L.atomar hk
   psc := psc_von_ob hk hpsc
-  ohneLB := ohneLB_von_ob hk hporf
+  ohneLB := L.ohneLB_aus_abbildung hk
   liest_vorher := L.liest_vorher hk
 
 end LowerAArch64

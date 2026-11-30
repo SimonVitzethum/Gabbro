@@ -45,7 +45,7 @@ def lowerAArch64KorrektAussage : Prop :=
 
 theorem lowerAArch64_korrekt : lowerAArch64KorrektAussage := by
   intro E F Ort Wert G H Z ab L hk hhb hporf heco hpsc
-  exact L.konsistent_von_ob hk hhb hporf heco hpsc
+  exact L.konsistent_von_ob hk hhb heco hpsc
 
 /-- **Lowered `seq_cst` SB has exactly the SC outcome**: the two writes cannot both be buffered.
     The four accesses are LDAR/STLR, so the row's release/acquire forbidden sentence applies. -/
