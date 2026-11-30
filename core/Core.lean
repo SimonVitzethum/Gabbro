@@ -317,6 +317,8 @@ public import Core.Annahme.Klausel.Vc.Wp
 public import Core.Annahme.Klausel.Vc.Sound
 public import Core.Annahme.Klausel.Vc.MeasureFor
 public import Core.Annahme.Klausel.Vc.Accept
+public import Core.Annahme.Klausel.Vc.Explain
+public import Core.Annahme.Klausel.Vc.ExplainLocal
 public import Core.Linken.Montage.Siegel.Sprungziel
 public import Core.Linken.Montage.Siegel.Versiegelung
 public import Core.Linken.Montage.Siegel.Siegel
