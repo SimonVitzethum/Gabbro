@@ -20,7 +20,8 @@ over machine primitives, independently of the error marks, so an error class nob
 stops, internal state changes and authority effects — an unauthorised internal write that is undone before any
 output is an error too. The promise is over the modelled machine of `core/` (for the fragment retained from the
 frozen model also G∞, transported in M11; new low-level forms have no G counterpart; after B6/C9 the image). The
-user is not a premise. Hardware enters only as catalogue rows.
+user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through one model machine and two bridges to two independent base
+machines (§7.1).
 
 **The checker decides everything that can be written.** Every clause a program can write lies in a decidable
 clause language, and the checker decides it completely: a true clause is accepted, a false one is refused with a
@@ -810,7 +811,7 @@ Trusted, in three tiers that a guard counts (§6.9):
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; `Ref`, `toRef`, the property and theorem texts over `Ref`, `PolicyParse` | at most 2 000 lines of Lean |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; the two base machines A and B, the shared event type and `Realization` (§7.1), all in `core/Core/Trusted/` outside `Proofs/`; `PolicyParse` | at most 10 000 lines of Lean without proofs, readable by hand |
 | 2 | additionally, that the language means what its documentation says (the functional meaning `I` that program logic is proved over) | the base calculus with its `Impl` rules (cross-checked by `Den`), the translation rules of the surface forms, the grammar | about 15 000–40 000 lines |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; environment rows are premises of progress only), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
 
@@ -823,6 +824,28 @@ silent faults: a fault the hardware reports (machine check, ECC report) is an ev
 bit flip the hardware neither corrects nor reports (memory without ECC, a register, Rowhammer beyond the row's
 mitigation) is outside every row and outside the promise, except in the part a program protects (§2.5). `Local` is decidable and the real checker decides it exactly
 (`checker_correct`), clauses included: everything that can be written is decided.
+
+### 7.1 Architecture of tier 1
+Everything a reader must trust for the guarantees lies in `core/Core/Trusted/` (proofs only in `Trusted/Proofs/`),
+imports nothing but itself and Mathlib/Init, uses only Lean's three standard axioms (the ZFC level: `propext`,
+`Classical.choice`, `Quot.sound`; no `axiom` declaration) and contains no runnable code (no `main`, `IO`, `#eval`,
+`partial`, `unsafe`, `extern`, compiled table). It consists of
+- **base machine A**, operational (`Machine`, `Properties`, `Properties2`, `Textbook`, `Simulation`,
+  `Realization`): a reference machine whose steps carry the per-step guarantees, with unsafe behaviour only as a
+  stopping error step;
+- **base machine B**, axiomatic (`Axiomatic/`): a run is a finite event graph with program order and
+  synchronisation, and every guarantee is a statement over that graph (memory, control, information and time
+  guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
+- the **shared event type** `Event.lean`, the only text A and B have in common; neither imports the other.
+A and B are written independently so that a mistake in one is not repeated in the other.
+**One fixed model machine** runs every Gabbro program, independent of the surface syntax (today the system machine
+with its group rules). Two bridges, each proved once, relate it to the bases: every run of the model machine is a
+run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`) and, read as events,
+a consistent execution of B (events total and injective on memory, authority and outside effects). The checker's
+duty is progress: an accepted program makes no error step. Base, model machine and bridges are finished once and
+then pinned by hash; a change is red until a deliberate re-pin. Syntax is only translated into programs of the
+model machine and needs no guarantee proof per form. The goal theorems are derived from the model machine and the
+two bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the order of the work.
 
 ## 8. Building `core/` — the plan
 
