@@ -25,29 +25,44 @@ theorem denSound_foreverNormal {functions : List BFunction} {before : Scope}
   intro rest
   cases body with
   | braces block =>
-      let innerRest : BCont before :=
-        match label with
-        | some l => BCont.cons (BFrame.foreverLoop (.braces block))
+      cases label with
+      | none =>
+          let innerRest : BCont before := BCont.cons (BFrame.foreverLoop (.braces block))
+            (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
+          have start :
+              startOfSubject (DenSubject.core (.forever none (.braces block)) env) rest functions =
+                startOfSubject (DenSubject.braced (.braces block) env) innerRest functions := by
+            dsimp only [startOfSubject, stepCore, enterBraced, restCont, innerRest]
+            rfl
+          rcases ihBody innerRest with ⟨cBody, runBody, rfl⟩
+          rcases ihLoop rest with ⟨cFinal, runFinal, targetFinal⟩
+          refine ⟨cFinal, ?_, targetFinal⟩
+          have stepReenter : BaseStep (mk envBody.toEnv innerRest .running functions)
+              (startOfSubject (DenSubject.core (.forever none (.braces block)) envBody) rest functions) := by
+            change baseStep (mk envBody.toEnv innerRest .running functions) =
+              some (startOfSubject (DenSubject.core (.forever none (.braces block)) envBody) rest functions)
+            dsimp only [baseStep, mk, stepFrameTotal, stepFrame, startOfSubject, stepCore,
+              enterBraced, restCont, innerRest]
+          simpa only [← start] using runBody.trans ((BaseStep.steps stepReenter).trans runFinal)
+      | some l =>
+          let innerRest : BCont before := BCont.cons (BFrame.foreverLoop (.braces block))
             (BCont.cons (BFrame.breakMark l env.toEnv)
               (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest))
-        | none => BCont.cons (BFrame.foreverLoop (.braces block))
-            (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
-      have start :
-          startOfSubject (DenSubject.core (.forever label (.braces block)) env) rest functions =
-            startOfSubject (DenSubject.braced (.braces block) env) innerRest functions := by
-        dsimp only [startOfSubject, stepCore, enterBraced, restCont, innerRest]
-        cases label <;> rfl
-      rcases ihBody innerRest with ⟨cBody, runBody, rfl⟩
-      rcases ihLoop rest with ⟨cFinal, runFinal, targetFinal⟩
-      refine ⟨cFinal, ?_, targetFinal⟩
-      have stepReenter : BaseStep (mk envBody.toEnv innerRest .running functions)
-          (startOfSubject (DenSubject.core (.forever label (.braces block)) envBody) rest functions) := by
-        change baseStep (mk envBody.toEnv innerRest .running functions) =
-          some (startOfSubject (DenSubject.core (.forever label (.braces block)) envBody) rest functions)
-        dsimp only [baseStep, mk, stepFrameTotal, stepFrame, startOfSubject, stepCore,
-          enterBraced, restCont, innerRest]
-        cases label <;> rfl
-      simpa only [← start] using runBody.trans ((BaseStep.steps stepReenter).trans runFinal)
+          have start :
+              startOfSubject (DenSubject.core (.forever (some l) (.braces block)) env) rest functions =
+                startOfSubject (DenSubject.braced (.braces block) env) innerRest functions := by
+            dsimp only [startOfSubject, stepCore, enterBraced, restCont, innerRest]
+            rfl
+          rcases ihBody innerRest with ⟨cBody, runBody, rfl⟩
+          rcases ihLoop rest with ⟨cFinal, runFinal, targetFinal⟩
+          refine ⟨cFinal, ?_, targetFinal⟩
+          have stepReenter : BaseStep (mk envBody.toEnv innerRest .running functions)
+              (startOfSubject (DenSubject.core (.forever (some l) (.braces block)) envBody) rest functions) := by
+            change baseStep (mk envBody.toEnv innerRest .running functions) =
+              some (startOfSubject (DenSubject.core (.forever (some l) (.braces block)) envBody) rest functions)
+            dsimp only [baseStep, mk, stepFrameTotal, stepFrame, startOfSubject, stepCore,
+              enterBraced, restCont, innerRest]
+          simpa only [← start] using runBody.trans ((BaseStep.steps stepReenter).trans runFinal)
 
 end Gabbro.Core.Base.Den
 
