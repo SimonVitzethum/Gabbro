@@ -20,6 +20,11 @@ theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl) (hpos : pos < len)
     (hcall : IstRufOderRueckkehr b = false) (h : sprungZielInnen pos len b = true) :
     ∀ t ∈ schnittSprungZiele b pos, t < len := by
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true, Bool.true_eq_false] at hcall
+  case waehleVariante source name labels cases branches =>
+    simp only [sprungZielInnen, List.all_eq_true] at h
+    simp only [schnittSprungZiele, List.mem_map]
+    rintro t ⟨⟨offset, bind⟩, hmem, rfl⟩
+    exact h (offset, bind) hmem
   all_goals
     simp only [sprungZielInnen, schnittSprungZiele, List.mem_singleton, List.mem_map,
       List.not_mem_nil, Bool.and_eq_true, List.all_eq_true, reduceCtorEq] at h ⊢ <;>
