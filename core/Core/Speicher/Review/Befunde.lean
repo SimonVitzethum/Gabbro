@@ -1,7 +1,7 @@
 /-
   File:      core/Core/Speicher/Review/Befunde.lean
   Subject:   Review findings on the statements of `Core.Maschine`, `Core.Ideal`, `Core.Speicher` and
-             `Core.Aussen`. This module contains ONLY proofs of the negation or the vacuity of
+             `Core.Aussen.Aussen`. This module contains ONLY proofs of the negation or the vacuity of
              statements that failed the review; no existing statement is changed here.
 
   Findings proved below:

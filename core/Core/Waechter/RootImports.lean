@@ -63,7 +63,7 @@ public import Core.Katalog.Erfuellbar
 public import Core.Katalog.Fremdkanal
 public import Core.Katalog.VirtUnit
 public import Core.Katalog.Review.Befunde
-public import Core.Aussen
+public import Core.Aussen.Aussen
 public import Core.Aussen.Frage.Form
 public import Core.Aussen.Frage.Aussagen
 public import Core.Aussen.Frage.Beweise
