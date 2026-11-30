@@ -117,18 +117,18 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.Graph.ImmPaperAussage, 9325069057077638695),
   (`Gabbro.Core.Ast.Index.FirstPositionAuxAussage, 13873389600311054579),
   (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392),
-  (`Gabbro.Core.Base.Impl.GroupRuleRefinesAussage, 0),
-  (`Gabbro.Core.Base.Impl.GroupRulesRefinesAussage, 0),
-  (`Gabbro.Core.Base.Impl.ImplRefinesRefErfuellbarAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunBudgetsMetAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunConfinementAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunCryptoHygienicAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunErasureAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunRaceFreeAussage, 0),
-  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAussage, 0)
+  (`Gabbro.Core.Base.Impl.GroupRuleRefinesAussage, 14123472517379894799),
+  (`Gabbro.Core.Base.Impl.GroupRulesRefinesAussage, 1634942653476862377),
+  (`Gabbro.Core.Base.Impl.ImplRefinesRefErfuellbarAussage, 12905281378133133132),
+  (`Gabbro.Core.Base.Impl.SystemRunBudgetsMetAussage, 6759077084135885647),
+  (`Gabbro.Core.Base.Impl.SystemRunConfinementAussage, 1688404286545678126),
+  (`Gabbro.Core.Base.Impl.SystemRunCryptoHygienicAussage, 14241124666752594272),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureAussage, 14285254213777343368),
+  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAussage, 5782251237103469209),
+  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAussage, 2874868541667645599),
+  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAussage, 9588263905148419340),
+  (`Gabbro.Core.Base.Impl.SystemRunRaceFreeAussage, 12917529992479299849),
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAussage, 14647405645113683112)
 ]
 
 end Gabbro.Core.Waechter
