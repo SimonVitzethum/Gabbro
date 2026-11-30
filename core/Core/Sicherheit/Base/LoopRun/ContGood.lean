@@ -148,9 +148,9 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
             match body with
             | .braces block =>
                 let next := measureValue env measure
-                let loopFrame : BFrame before before := BFrame.loop condition measure body next
-                BlockGood n invs functions block env
-                  (BCont.cons loopFrame (restCont rest outerRest)) post)
+                let below := BCont.cons (BFrame.loop condition measure body next)
+                  (restCont rest outerRest)
+                BlockGood n invs functions block env below post)
       | .variantMatch _ _ => True
       | .optionMatch _ _ _ _ _ => True
       | .forRange _ _ _ _ _ _ _ => True
