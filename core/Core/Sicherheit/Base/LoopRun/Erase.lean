@@ -62,7 +62,8 @@ theorem enterBraced_erase {result : Option (Ty .value)} {before after : Scope}
 
 theorem halt_erase {scope : Scope} (env : Umgebung scope) (rest : BCont scope)
     (functions : List BFunction) (reason : Abschluss) :
-    eraseConfig (halt env rest functions reason) = halt env (eraseCont rest) functions reason := rfl
+    some (eraseConfig (halt env rest functions reason)) =
+      some (halt env (eraseCont rest) functions reason) := rfl
 
 theorem mkNil_erase {scope : Scope} (env : Umgebung scope) (status : BStatus)
     (functions : List BFunction) :
