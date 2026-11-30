@@ -64,6 +64,7 @@ namespace BCore
 def hasCall {result before after} : BCore result before after → Bool
   | .callDirect .. => true
   | .callIndirect .. => true
+  | .bindCall .. => true
   | _ => false
 
 /-- Whether a core form is a loop carrying a descent measure at its head. -/
