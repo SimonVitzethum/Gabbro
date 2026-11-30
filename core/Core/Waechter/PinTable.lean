@@ -159,7 +159,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.EraseHighErrorIffAussage, 1423374800956086826),
   (`Gabbro.Core.Base.Impl.EraseHighFrameAussage, 7033497108236308965),
   (`Gabbro.Core.Base.Impl.Group.JumpDeclaredAussage, 14392342896342433209),
-  (`Gabbro.Core.Base.Impl.Group.ProtectRightsAussage, 11939550412943513934)
+  (`Gabbro.Core.Base.Impl.Group.ProtectRightsAussage, 11939550412943513934),
+  (`Gabbro.Core.Annahme.Klausel.Vc.AcceptVcsExplainsAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.ExplainsRefusalAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.CounterexampleSoundAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.CounterexampleCompleteAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.RefusedNotLocalAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
