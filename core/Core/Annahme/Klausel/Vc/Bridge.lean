@@ -38,6 +38,11 @@ theorem valOfWert_int (lo hi : Int) (z : Wert (.int lo hi)) : valOfWert (.int lo
 theorem valOfWert_bool (b : Wert .bool) : valOfWert .bool b = .bool b := by
   simp only [valOfWert]
 
+/-- Projection of an array runtime value into the clause value. -/
+theorem valOfWert_array {element : Ty .value} {count : Nat} (v : Wert (.array element count)) :
+    valOfWert (.array element count) v = .array 0 (v.toArray.toList.map (valOfWert element)) := by
+  simp only [valOfWert]
+
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
     position in this list. -/
 def valsOfScope : (scope : Scope) → Umgebung scope → List Val
