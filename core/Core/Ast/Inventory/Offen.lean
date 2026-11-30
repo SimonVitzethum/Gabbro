@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 117 covered, 205 productions, 272 open
-  (110 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
+  Counts over the 594 inventory entries: 120 covered, 205 productions, 269 open
+  (107 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 110 entries. -/
+/-- 107 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -152,10 +152,7 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L17.3", "3", "ExecTree / Device", .sofort, "return to world"⟩,
     ⟨"low.L17.4", "4", "ExecTree / Device", .sofort, "resume world"⟩,
     ⟨"low.L17.5", "5", "ExecTree / Device", .sofort, "protect physical memory for a world"⟩,
-    ⟨"low.L17.6", "6", "ExecTree / Device", .sofort, "Provide an environment in the verified image"⟩,
-    ⟨"low.L18.1", "1", "ExecTree / ExecForm", .sofort, "wait at least"⟩,
-    ⟨"low.L18.2", "2", "ExecTree / ExecForm", .sofort, "wait until"⟩,
-    ⟨"low.L18.3", "3", "ExecTree / ExecForm", .sofort, "timed core within a deadline with a late exit"⟩
+    ⟨"low.L17.6", "6", "ExecTree / Device", .sofort, "Provide an environment in the verified image"⟩
   ]
 /-- 9 entries. -/
 def offenSubstrat : List OffeneForm :=
