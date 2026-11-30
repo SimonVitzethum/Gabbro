@@ -55,7 +55,7 @@ private theorem lockAcquire_neNoRule (rank : Nat → Nat) : lockAcquireRule rank
   intro h
   unfold lockAcquireOk at h
   rw [neEmpty_contexts_none] at h
-  exact h rfl
+  exact h.1 rfl
 
 private theorem lockRelease_neNoRule : lockReleaseRule ≠ noRule := by
   apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .releaseOfFreedOrForeign))
@@ -71,7 +71,7 @@ private theorem waitCondition_neNoRule (rank : Nat → Nat) : waitConditionRule 
   intro h
   unfold waitPre at h
   rw [neEmpty_contexts_none] at h
-  exact h rfl
+  exact h.1 rfl
 
 private theorem spawn_neNoRule : spawnRule ≠ noRule := by
   apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
@@ -148,7 +148,7 @@ private theorem deviceTransition_neNoRule : deviceTransitionRule ≠ noRule := b
   refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨dev, hok, _⟩
-  rcases hok with ⟨hdev, _⟩
+  have hdev : devCapWrite neEmptySys 0 dev := hok.1
   unfold devCapWrite at hdev
   rcases hdev with ⟨cap, hloc, hwrite, husable, hcell⟩
   exact neEmpty_usableFalse husable
@@ -203,7 +203,7 @@ private theorem wrapRule_neNoRule : wrapRule ≠ noRule := by
 private theorem attestRule_neNoRule : attestRule ≠ noRule := by
   apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.ref (attestStep neEmptySys attestOp0)))
   refine ⟨attestOp0, ?_⟩
-  simp only [attestRel, true_and, and_true, attestCan, attestOp0, reduceCtorEq, le_refl]
+  simp only [attestRel, attestApply, true_and, and_true, attestCan, attestOp0, reduceCtorEq, le_refl]
 
 private theorem eraseHigh_neNoRule : eraseHighRule ≠ noRule := by
   apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
