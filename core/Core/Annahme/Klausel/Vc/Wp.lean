@@ -34,8 +34,7 @@ abbrev VCList := List VC
 def VCsValid (vcs : VCList) : Prop :=
   ∀ vc ∈ vcs, Gabbro.Core.Annahme.Klausel.decide vc.formula = Decision.valid
 
-/-- Substitute a clause variable by a term in a term. The variable is an index of the current
-    snapshot; old-snapshot variables keep their index. -/
+/-- Substitute a clause variable by a term in a term. Old-snapshot variables are not substituted. -/
 def substTerm (i : Nat) (t : Term) : Term → Term
   | .intLit z => .intLit z
   | .intVar j => if j = i then t else .intVar j
@@ -78,8 +77,7 @@ def substForm (i : Nat) (t : Term) : Form → Form
 def substFormula (i : Nat) (t : Term) (φ : Formula) : Formula :=
   ⟨φ.sig, substForm i t φ.body⟩
 
-/-- Read every current-snapshot variable from the old snapshot instead. This is the transport used
-    by the induction hypothesis of a loop: the same written invariant evaluated one iteration ago. -/
+/-- Read a current-snapshot variable from the old snapshot instead. -/
 def shiftOldTerm : Term → Term
   | .intVar j => .oldIntVar j
   | .intLit z => .intLit z
@@ -111,8 +109,8 @@ structure SpecEnv where
   requires : Formula
   ensures : Formula
 
-/-- Translate a Boolean expression into a clause formula. The comparison and connective cases are
-    the formula fragment; expressions outside it are refused. -/
+/-- Translate a Boolean expression into a clause formula. Comparisons and connectives are the
+    formula fragment; expressions outside it are refused. -/
 def formOfExprLayer (old : Bool) {scope : Scope} : Expr scope .bool → Option Form
   | .trueLit => some .truth
   | .falseLit => some .falsity
@@ -143,81 +141,98 @@ def formOfExprLayer (old : Bool) {scope : Scope} : Expr scope .bool → Option F
 /-- Build a closed formula from a body over a given signature. -/
 def formulaOf (sig : Signature) (body : Form) : Formula := ⟨sig, body⟩
 
-/-- The mutually recursive inputs of the core generator, packed into one inductive so that one
-    ordinary recursive function covers statements, blocks, braced bodies and core forms. -/
-inductive WpNode (result : Option (Ty .value)) where
-  | stmt {before after : Scope} : BStmt result before after → WpNode result
-  | block {before after : Scope} : BBlock result before after → WpNode result
-  | braced {scope : Scope} : BBraced result scope → WpNode result
-  | core {before after : Scope} : BCore result before after → WpNode result
+end
 
-/-- Generate the weakest precondition and the accumulated conditions for one node. -/
-def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} (node : WpNode result) : Formula →
-    Option (Formula × VCList) :=
-  match node with
-  | .block .done => fun post => some (post, [])
-  | .block (.step stmt rest) => fun post => do
-      let (p, vs) ← wpNode ctx (.block rest) post
-      let (q, ws) ← wpNode ctx (.stmt stmt) p
+namespace Gabbro.Core.Annahme.Klausel.Vc
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Base
+open Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Annahme.Klausel
+
+mutual
+
+@[expose] def wpBlock (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
+    (block : BBlock result before after) (post : Formula) : Option (Formula × VCList) :=
+  match block with
+  | .done => some (post, [])
+  | .step stmt rest => do
+      let (p, vs) ← wpBlock ctx rest post
+      let (q, ws) ← wpStmt ctx stmt p
       some (q, ws ++ vs)
-  | .braced (.braces block) => fun post => wpNode ctx (.block block) post
-  | .stmt .empty => fun post => some (post, [])
-  | .stmt (.seq first second) => fun post => do
-      let (p, vs) ← wpNode ctx (.stmt second) post
-      let (q, ws) ← wpNode ctx (.stmt first) p
+
+@[expose] def wpStmt (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
+    (stmt : BStmt result before after) (post : Formula) : Option (Formula × VCList) :=
+  match stmt with
+  | .empty => some (post, [])
+  | .seq first second => do
+      let (p, vs) ← wpStmt ctx second post
+      let (q, ws) ← wpStmt ctx first p
       some (q, ws ++ vs)
-  | .stmt (.core form) => fun post => wpNode ctx (.core form) post
-  | .stmt (.memory _)  => fun _ => none
-  | .stmt (.concurrency _) => fun _ => none
-  | .stmt (.external _) => fun _ => none
-  | .stmt (.security _) => fun _ => none
-  | .core (.letImmutable _ _ value) => fun post => bindSubst value post 0
-  | .core (.letMutableValue _ _ value) => fun post => bindSubst value post 0
-  | .core (.assign ref _ _ value _) => fun post => bindSubst value post ref.index
-  | .core (.ite condition yes no) => fun post =>
+  | .core form => wpCore ctx form post
+  | .memory _ | .concurrency _ | .external _ | .security _ => none
+
+@[expose] def wpBraced (ctx : SpecEnv) {result : Option (Ty .value)} {scope : Scope}
+    (body : BBraced result scope) (post : Formula) : Option (Formula × VCList) :=
+  match body with
+  | .braces block => wpBlock ctx block post
+
+@[expose] def wpCore (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
+    (form : BCore result before after) (post : Formula) : Option (Formula × VCList) :=
+  match form with
+  | .letImmutable _ _ value
+  | .letMutableValue _ _ value =>
+      match termOfExpr value with
+      | none => none
+      | some t => some (substFormula 0 t post, [])
+  | .assign ref _ _ value _ =>
+      match termOfExpr value with
+      | none => none
+      | some t => some (substFormula ref.index t post, [])
+  | .ite condition yes no =>
       match formOfExprLayer false condition with
       | none => none
       | some c => do
-          let (py, vy) ← wpNode ctx (.braced yes) post
-          let (pn, vn) ← wpNode ctx (.braced no) post
+          let (py, vy) ← wpBraced ctx yes post
+          let (pn, vn) ← wpBraced ctx no post
           some (formulaOf post.sig (.andF (.impF c py.body) (.impF (.notF c) pn.body)), vy ++ vn)
-  | .core (.whileMeasure condition measure body) => fun post =>
+  | .whileMeasure condition measure body =>
       match formOfExprLayer false condition, formOfExprLayer true condition,
           termOfExpr measure.expression, termOfExprLayer true measure.expression with
       | some cNew, some cOld, some mNew, some mOld => do
-          let (pb, vb) ← wpNode ctx (.braced body) post
+          let (pb, vb) ← wpBraced ctx body post
           let inv := ctx.invariant
           let stepBody := .impF (.andF inv.body cOld)
             (.andF pb.body (.ltF mNew mOld))
           let exitBody := .impF (.andF inv.body (.notF cNew)) post.body
-          let stepVc : VC := ⟨.loopInvariant, formulaOf inv.sig stepBody⟩
-          let exitVc : VC := ⟨.ensures, formulaOf inv.sig exitBody⟩
-          some (inv, stepVc :: exitVc :: vb)
+          some (inv, ⟨.loopInvariant, formulaOf inv.sig stepBody⟩ ::
+            ⟨.ensures, formulaOf inv.sig exitBody⟩ :: vb)
       | _, _, _, _ => none
-  | .core (.forRange _ _ _ _ _ _ body) => fun post =>
-      do
-        let (pb, vb) ← wpNode ctx (.braced body) post
-        some (ctx.invariant, ⟨.loopInvariant, ctx.invariant⟩ :: vb)
-  | .core (.callDirect _) => fun _ => callResult ctx
-  | .core (.callIndirect _ _) => fun _ => callResult ctx
-  | .core (.returnValue _ _ _) => fun post => some (post, [])
-  | .core (.returnVoid _) => fun post => some (post, [])
-  | .core _ => fun _ => none
-termination_by structural node
-where
-    bindSubst {scope : Scope} {ty : Ty .value} (value : Expr scope ty)
-        (post : Formula) (index : Nat) : Option (Formula × VCList) :=
-      match termOfExpr value with
-      | none => none
-      | some t => some (substFormula index t post, [])
-    callResult (contract : SpecEnv) : Option (Formula × VCList) :=
-      some (contract.ensures,
-        [⟨.requires, contract.requires⟩, ⟨.ensures, contract.ensures⟩])
+  | .forRange _ _ _ _ _ _ body => do
+      let (pb, vb) ← wpBraced ctx body post
+      some (ctx.invariant, ⟨.loopInvariant, ctx.invariant⟩ :: vb)
+  | .callDirect _ =>
+      some (ctx.ensures, [⟨.requires, ctx.requires⟩, ⟨.ensures, ctx.ensures⟩])
+  | .callIndirect _ _ =>
+      some (ctx.ensures, [⟨.requires, ctx.requires⟩, ⟨.ensures, ctx.ensures⟩])
+  | .returnValue _ _ _ => some (post, [])
+  | .returnVoid _ => some (post, [])
+  | _ => none
 
-/-- The weakest precondition of a statement: the postcondition plus all generated conditions. -/
-def wp (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
+end
+
+@[expose] public section
+
+namespace Gabbro.Core.Annahme.Klausel.Vc
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Base
+open Gabbro.Core.Annahme.Klausel
+
+/-- The verification conditions generated for a statement. -/
+@[expose] def wp (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
     (stmt : BStmt result before after) (post : Formula) : Option VCList :=
-  match wpNode ctx (WpNode.stmt stmt) post with
+  match wpStmt ctx stmt post with
   | none => none
   | some (_, vcs) => some vcs
 
