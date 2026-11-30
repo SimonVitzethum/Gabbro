@@ -92,6 +92,39 @@ theorem rb_sc_in_ob (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
         (.single (Or.inl hpoloc)) (.single (Or.inr (Or.inl hca))))
   · exact a64ob_von_schritt (a64obs_von_fre ⟨(L.rb_vorwaerts hrb), hgl⟩)
 
+/-- An `hb` path split at synchronisations: maximal program-order segments (nonempty transitive
+    paths) joined by `sw` edges. The constructors place a segment before, between or after
+    synchronisations and keep the decomposition a subsequence of the original path. -/
+inductive HbFolge (G : Graph E Ort Wert) : E → E → Prop where
+  | sw {a b : E} (h : G.sw a b) : HbFolge G a b
+  | po_vor {a b c : E} (hpo : Relation.TransGen G.po a b) (h : HbFolge G b c) : HbFolge G a c
+  | po_nach {a b c : E} (h : HbFolge G a b) (hpo : Relation.TransGen G.po b c) : HbFolge G a c
+  | sw_nach {a b c : E} (h : HbFolge G a b) (hsw : G.sw b c) : HbFolge G a c
+
+/-- The decomposition covers every `hb` path with at least one synchronisation. -/
+theorem hbMitSw_folge {a b : E} (h : HbMitSw G a b) : HbFolge G a b := by
+  induction h with
+  | sw hsw => exact .sw hsw
+  | po_link hpo _ ih => exact .po_vor (.single hpo) ih
+  | step _ hstep ih =>
+      rcases hstep with hpo | hsw
+      · exact .po_nach ih (.single hpo)
+      · exact .sw_nach ih hsw
+
+/-- Every decomposed path is a program-order segment followed by more, and begins and ends in an
+    access when the endpoints do; the intermediate nodes are joined by program order or a
+    synchronisation. -/
+theorem hbFolge_als_pfad (L : LowerAArch64 G H Z ab) {a b : E} (h : HbFolge G a b) : G.hb a b := by
+  induction h with
+  | sw hsw => exact G.hb_von_sw hsw
+  | po_vor hpo _ ih =>
+      exact G.hb_trans (transGen_vereinfacht
+        (transGen_mono (fun _ _ hp => G.hb_von_po hp) hpo)) ih
+  | po_nach _ hpo ih =>
+      exact G.hb_trans ih (transGen_vereinfacht
+        (transGen_mono (fun _ _ hp => G.hb_von_po hp) hpo))
+  | sw_nach _ hsw ih => exact G.hb_trans ih (G.hb_von_sw hsw)
+
 end LowerAArch64
 
 end Graph
