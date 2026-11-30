@@ -1,0 +1,340 @@
+module
+
+public import Core.Sicherheit.Base.Impl.System.Group.AllRules
+public import Core.Sicherheit.Base.Impl.System.Group.AllRulesCombinators
+public import Core.Sicherheit.Base.Impl.System.Refines
+
+/-
+  The group-level refinement proofs that instantiate the obligation on every field of the combined
+  rule record, and the resulting premise-free system refinement theorem.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Base.Impl
+
+/-- A rule whose case split already names its reference step refines. -/
+theorem stepAussageRefines {α : Type} (step : α → Ref.Step) (rule : GroupRule)
+    (h : ∀ s e t, rule s e t →
+      (∃ p : α, e = some (.ref (step p)) ∧ t.toRef = Ref.Step.apply s.toRef (step p)) ∨
+      (∃ k : ErrorKind, e = some (.error k) ∧ t = s)) :
+    GroupRuleRefinesAussage rule := by
+  intro s t e hr
+  rcases h s e t hr with ⟨p, he, htref⟩ | ⟨k, he, ht⟩
+  · left
+    refine ⟨step p, ?_, htref⟩
+    rw [he]
+    rfl
+  · right
+    rw [he]
+    exact ⟨rfl, by rw [ht]⟩
+
+/-- Generated allocation rules refine. -/
+theorem allocRuleRefines (spec : Gabbro.Core.Base.Impl.AllocSpec → Prop) :
+    GroupRuleRefinesAussage (Gabbro.Core.Base.Impl.allocRule spec) := by
+  intro s t e hr
+  rcases hr with ⟨o, hspec, hrel⟩
+  cases e with
+  | none => cases hrel
+  | some ev =>
+      cases ev with
+      | ref st =>
+          rcases hrel with ⟨hst, hcan, ht⟩
+          subst st
+          left
+          refine ⟨Gabbro.Core.Base.Impl.allocStep o, rfl, ?_⟩
+          rw [ht]
+          exact (Gabbro.Core.Base.Impl.allocToRef spec s o hspec hcan).1
+      | error k =>
+          rcases hrel with ⟨_, _, ht⟩
+          right
+          exact ⟨rfl, by rw [ht]⟩
+
+/-- Generated access rules refine. -/
+theorem accessSpecRuleRefines (spec : Gabbro.Core.Base.Impl.AccessOp → Prop) :
+    GroupRuleRefinesAussage (fun s e t =>
+      ∃ op, spec op ∧ Gabbro.Core.Base.Impl.accessRel s op e t) := by
+  intro s t e hr
+  rcases hr with ⟨o, hspec, hrel⟩
+  cases e with
+  | none => cases hrel
+  | some ev =>
+      cases ev with
+      | ref st =>
+          rcases hrel with ⟨hst, hcan, ht⟩
+          subst st
+          left
+          refine ⟨Gabbro.Core.Base.Impl.accessStep s o, rfl, ?_⟩
+          rw [ht]
+          exact (Gabbro.Core.Base.Impl.accessToRef s o hcan).1
+      | error k =>
+          rcases hrel with ⟨_, _, ht⟩
+          right
+          exact ⟨rfl, by rw [ht]⟩
+
+/-- Generated wrap rules refine. -/
+theorem wrapRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.wrapRule := by
+  intro s t e hr
+  rcases hr with ⟨o, hrel⟩
+  cases e with
+  | none => cases hrel
+  | some ev =>
+      cases ev with
+      | ref st =>
+          rcases hrel with ⟨hst, hcan, ht⟩
+          subst st
+          left
+          refine ⟨Gabbro.Core.Base.Impl.wrapStep s o, rfl, ?_⟩
+          rw [ht]
+          exact (Gabbro.Core.Base.Impl.wrapToRef s o hcan).1
+      | error k =>
+          rcases hrel with ⟨_, _, ht⟩
+          right
+          exact ⟨rfl, by rw [ht]⟩
+
+/-- Generated attest rules refine. -/
+theorem attestRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.attestRule := by
+  intro s t e hr
+  rcases hr with ⟨o, hrel⟩
+  cases e with
+  | none => cases hrel
+  | some ev =>
+      cases ev with
+      | ref st =>
+          rcases hrel with ⟨hst, hcan, ht⟩
+          subst st
+          left
+          refine ⟨Gabbro.Core.Base.Impl.attestStep s o, rfl, ?_⟩
+          rw [ht]
+          exact (Gabbro.Core.Base.Impl.attestToRef s o hcan).1
+      | error k =>
+          rcases hrel with ⟨_, _, ht⟩
+          right
+          exact ⟨rfl, by rw [ht]⟩
+
+/-- The erasure rule refines. -/
+theorem eraseHighRuleRefines : GroupRuleRefinesAussage eraseHighRule := by
+  apply stepAussageRefines (fun op : Gabbro.Core.Base.Impl.AccessOp =>
+    Gabbro.Core.Base.Impl.eraseStep op) eraseHighRule
+  intro s e t hr
+  rcases Gabbro.Core.Base.Impl.eraseHighToRef s e t hr with
+    ⟨op, _, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨op, he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+/-- The lock rules refine. -/
+theorem lockAcquireRuleRefines (rank : Nat → Nat) : GroupRuleRefinesAussage (lockAcquireRule rank) := by
+  apply stepAussageRefines (fun p : Nat × Nat => lockAcquireStep rank p.1 p.2) (lockAcquireRule rank)
+  intro s e t hr
+  rcases lockAcquire rank s e t hr with ⟨c, l, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨(c, l), he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+theorem lockReleaseRuleRefines : GroupRuleRefinesAussage lockReleaseRule := by
+  apply stepAussageRefines (fun p : Nat × Nat => lockReleaseStep p.1 p.2) lockReleaseRule
+  intro s e t hr
+  rcases lockRelease s e t hr with ⟨c, l, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨(c, l), he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+/-- The ask and consume rules refine. -/
+theorem askRuleRefines : GroupRuleRefinesAussage askRule := by
+  intro s t e hr
+  rcases hr with ⟨c, hr⟩
+  have hc := (ask_consume_toRef.1 s c e t hr).1
+  by_cases hsel : ∃ st, BaseEvent.toRefOpt e = some st
+  · rcases hsel with ⟨st, hst⟩
+    left
+    exact ⟨st, hst, (hc st hst).1⟩
+  · right
+    rcases hr with ⟨_, hcase⟩ | ⟨_, he, ht⟩
+    · rcases hcase with ⟨_, _, _, _, _, _, _, he, _⟩ | ⟨_, _, _, he, _⟩
+      · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
+      · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
+    · rw [he]
+      exact ⟨rfl, by rw [ht]⟩
+
+theorem consumeAnswerRuleRefines : GroupRuleRefinesAussage consumeAnswerRule := by
+  intro s t e hr
+  rcases hr with ⟨c, hr⟩
+  by_cases hsel : ∃ st, BaseEvent.toRefOpt e = some st
+  · rcases hsel with ⟨st, hst⟩
+    left
+    rcases hr with ⟨m, _, he, ht⟩ | ⟨_, he, ht⟩
+    · refine ⟨st, hst, ?_⟩
+      rw [he] at hst
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
+      subst st
+      rw [ht]
+      exact toRef_applyStep s _
+    · rw [he] at hst
+      simp only [BaseEvent.toRefOpt, errorToRef] at hst
+      cases hst
+  · right
+    rcases hr with ⟨m, _, he, ht⟩ | ⟨_, he, ht⟩
+    · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
+    · rw [he]
+      exact ⟨rfl, by rw [ht]⟩
+
+
+/-- An Aussage that is already the refinement disjunction gives refinement directly. -/
+theorem directRefines (rule : GroupRule)
+    (h : ∀ s e t, rule s e t →
+      (∃ st, BaseEvent.toRefOpt e = some st ∧ t.toRef = Ref.Step.apply s.toRef st) ∨
+      (BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef)) :
+    GroupRuleRefinesAussage rule := by
+  intro s t e hr
+  exact h s e t hr
+
+/-- A wait keeps the projection unchanged. -/
+theorem waitConditionRefines (rank : Nat → Nat) :
+    GroupRuleRefinesAussage (waitConditionRule rank) := by
+  intro s t e hr
+  rcases hr with ⟨c, l, hs | hs⟩
+  · right
+    rw [hs.2.1]
+    exact ⟨rfl, (waitCondition_toRef rank s c l e t hs).2.2⟩
+  · right
+    rw [hs.2.1]
+    exact ⟨rfl, by rw [hs.2.2]⟩
+
+/-- The channel rules refine. -/
+theorem emitRuleRefines : GroupRuleRefinesAussage emitRule := by
+  apply compatRefines emitRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact channel_toRef.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [emitRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
+  apply compatRefines releaseRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact channel_toRef.2 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [releaseRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+/-- The device access rules refine; their silent branch keeps the projection. -/
+theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
+  apply compatRefines deviceReadRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact device_toRef.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceReadRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
+  apply compatRefines deviceWriteRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact device_toRef.2.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceWriteRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleReadRule := by
+  apply compatRefines deviceFallibleReadRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact device_toRef.2.2 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    rcases h with h | h | h | h
+    · rcases h with ⟨_, _, _, _, _, he, _⟩
+      cases he
+    · rcases h with ⟨_, _, he, ht⟩
+      rw [ht]
+    · rcases h with ⟨_, he, _⟩
+      cases he
+    · rcases h with ⟨_, _, he, _⟩
+      cases he
+
+
+/-- The device-control rules refine. -/
+theorem deviceConsumeRuleRefines : GroupRuleRefinesAussage deviceConsumeRule := by
+  apply compatRefines deviceConsumeRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact deviceControl_toRef.2.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceConsumeRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+theorem deviceLendRuleRefines : GroupRuleRefinesAussage deviceLendRule := by
+  apply compatRefines deviceLendRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact deviceControl_toRef.2.2.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceLendRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+theorem deviceTakeBackRuleRefines : GroupRuleRefinesAussage deviceTakeBackRule := by
+  apply compatRefines deviceTakeBackRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact deviceControl_toRef.2.2.2 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceTakeBackRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
+
+/-- The suspend and resume rules refine. -/
+theorem suspendSystemRefines : GroupRuleRefinesAussage Group.suspendSystemRule := by
+  apply stepAussageRefines (fun c : Ref.Ctx => Group.suspendCoreStep c) Group.suspendSystemRule
+  intro s e t hr
+  rcases Group.suspendSystem s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨c, he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+theorem resumeArrivalRefines : GroupRuleRefinesAussage Group.resumeArrivalRule := by
+  apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => Group.resumeArrivalStep p.1 p.2) Group.resumeArrivalRule
+  intro s e t hr
+  rcases Group.resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨(c, s), he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+/-- The clock, protected-read and comparison rules refine. -/
+theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
+  intro s t e hr
+  rcases Group.clockRead.1 s e t hr with ⟨c, o, _, he, ht⟩ | ⟨c, _, he, ht⟩
+  · left
+    refine ⟨Ref.Step.clockRead c o, ?_, ?_⟩
+    · rw [he]
+      rfl
+    · rw [ht]
+      rfl
+  · right
+    rw [he]
+    exact ⟨rfl, by rw [ht]⟩
+
+/-- The clock, protected-read and comparison rules refine. -/
+theorem protectedReadRuleRefines : GroupRuleRefinesAussage Group.protectedReadRule := by
+  exact directRefines Group.protectedReadRule (fun s e t h => (Group.protectedRead.2.2 s e t h).elim
+    (fun ⟨st, he, htref, _, _, _, _, _⟩ => Or.inl ⟨st, he, htref⟩) Or.inr)
+
+theorem redundantCompareRuleRefines : GroupRuleRefinesAussage Group.redundantCompareRule := by
+  apply stepAussageRefines (fun p : Ref.Ctx × Nat × Nat => Group.redundantCompareStep p.1 p.2.1 p.2.2)
+    Group.redundantCompareRule
+  intro s e t hr
+  rcases Group.redundantCompare s e t hr with ⟨c, a, b, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨(c, a, b), he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+/-- The refinement obligation holds for every field of the combined rule record, with no premise
+
+theorem impl_refines_ref_allRules : AllRulesImplRefinesRefAussage := by
+  intro s u es hrun huses
+  exact impl_refines_ref allRules allRules_refines huses
+
+end Gabbro.Core.Base.Impl
