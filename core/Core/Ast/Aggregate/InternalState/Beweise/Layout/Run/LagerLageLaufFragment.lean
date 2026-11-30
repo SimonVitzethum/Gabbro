@@ -19,13 +19,26 @@ namespace Gabbro.Core.Ast.InternalState
 open Semantik Maschine Katalog
 open Gabbro.Core.Beobachtung
 
+private theorem lagerPcUnitNull (u : Ast.Unit) : LaderPcUnit u 0 := by
+  cases u with
+  | mk after body =>
+      cases body with
+      | done =>
+          refine ⟨(0, 1), ?_, by omega, by omega⟩
+          simp only [LaderSpans, List.mem_cons, List.mem_singleton, or_false, true_or, or_true]
+      | step first rest =>
+          refine ⟨(0, (LaderDeclCode first).length), ?_, by omega, ?_⟩
+          · simp only [LaderSpans, List.mem_append, List.mem_singleton, Nat.zero_add, true_or, or_true]
+          · have hpos := LaderDeclCode.laenge_pos first
+            omega
+
 private theorem lagerFrag_startRahmen (u : Ast.Unit) (scope : Scope) (platform : Plattform)
     (regions : List Strecke) :
     LaderLage u ({ Rahmen.start scope with platform := platform, arrivalRegions := regions } : Rahmen) := by
   constructor
   · intro f
     simp only [Rahmen.start] at f ⊢
-    exact laderPcUnit_null u
+    exact lagerPcUnitNull u
   · intro k mem
     simp only [Rahmen.start] at mem
     cases mem
@@ -240,7 +253,8 @@ theorem lagerLage_lauf_fragment {P : Plattform} (u : Ast.Unit)
                       simp only [startdaten]
                       rw [programm_eintritte_none u d]
                       simp only [Option.getD_none]
-                      exact lagerFrag_startRahmen u (fragment .unit u).eingang .x86_64 []
+                      by_cases hd : d = eintritt <;> simp only [hd, if_true, if_false]
+                      all_goals exact lagerFrag_startRahmen u (fragment .unit u).eingang .x86_64 []
                   | iommu dma => rw [dma.lokal]; exact ok
 
 end Gabbro.Core.Ast.InternalState
