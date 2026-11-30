@@ -122,6 +122,8 @@ public import Core.Ast.Expression.ParallelAussagen
 meta import Core.Waechter.Check
 public import Core.Waechter.Table.RootImports3
 public import Core.Sicherheit.Base.Den.Cases.Loop.WhileFalse
+public import Core.Sicherheit.Base.Den.Cases.Loop.ForeverNormal
+public import Core.Sicherheit.Base.Den.Cases.Loop.ForeverBreak
 public import Core.Sicherheit.Base.Den.Cases.Loop.WhileNormal
 public import Core.Sicherheit.Base.Den.Cases.Loop.WhileAbrupt
 public import Core.Sicherheit.Base.Den.Cases.Loop.WhileBadMeasure
