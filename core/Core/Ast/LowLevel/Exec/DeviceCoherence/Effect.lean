@@ -43,7 +43,7 @@ def CoherenceMachine.of (s : CoherenceState) (device : Nat)
 
 /-- Connection of the old rfl declaration statement: declaring a coherent device records it as
     hardware-maintained, so the machine view is coherent. -/
-lemma coherenceMachine_declared_coherent (s : CoherenceState) (device : Nat)
+theorem coherenceMachine_declared_coherent (s : CoherenceState) (device : Nat)
     (retention : SuspendRetention) (handler : Nat)
     (hadm : coherenceAdmissible s device = true)
     (cpuView deviceView : Nat → Nat) :
@@ -102,7 +102,7 @@ theorem coherenceMaintenanceFrame : CoherenceMaintenanceFrameAussage := by
 
 /-- A non-degenerate instance of the maintenance premises: coherent hardware whose two views
     already agree at the byte. -/
-lemma coherenceMachine_erfuellbar :
+theorem coherenceMachine_erfuellbar :
     ∃ (m : CoherenceMachine) (addr : Nat),
       (m.coherent = true → m.cpuView addr = m.deviceView addr) ∧
       m.coherent = true := by

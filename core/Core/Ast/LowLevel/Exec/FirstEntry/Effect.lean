@@ -26,14 +26,14 @@ def FirstEntryMachine.switchTo (ts : ThreadState) (target : Nat) : ThreadState :
 
 /-- Connection of the old rfl installation statement: an admitted first entry records its entry in
     the installed list, matching the frame installed into the thread table. -/
-lemma firstEntryMachine_installed_of_evaluate (s : FirstEntryState) (entry target handler : Nat)
+theorem firstEntryMachine_installed_of_evaluate (s : FirstEntryState) (entry target handler : Nat)
     (hadm : firstEntryAdmissible s entry target = true) :
     (evaluateFirstEntry s entry target handler).1.installed = entry :: s.installed := by
   unfold evaluateFirstEntry
   simp only [hadm, Bool.true_eq_false, if_false]
 
 /-- The machine switch agrees with the admitted branch of the context switch rule. -/
-lemma firstEntryMachine_switch_of_evaluate (ts : ThreadState) (target handler : Nat)
+theorem firstEntryMachine_switch_of_evaluate (ts : ThreadState) (target handler : Nat)
     (hadm : switchAdmissible ts ts.current target = true) :
     FirstEntryMachine.switchTo ts target = (evaluateSwitch ts target handler).1 := by
   unfold evaluateSwitch
@@ -58,17 +58,17 @@ def FirstEntryFrameRoundtripAussage : Prop :=
 
 theorem firstEntryFrameRoundtrip : FirstEntryFrameRoundtripAussage := by
   intro ts entry target hne
-  simp only [FirstEntryMachine.switchTo, FirstEntryMachine.install, contextAt,
-    List.find?_cons, beq_self_eq_true, reduceIte, Option.map_some]
+  simp only [FirstEntryMachine.switchTo, FirstEntryMachine.install, FirstEntryMachine.frame,
+    contextAt, List.find?_cons, beq_self_eq_true, reduceIte, Option.map_some]
 
 /-- A freshly installed slot is held by the core, so the context switch rule admits the switch into
     it once the domain condition holds. -/
-lemma firstEntryMachine_install_hasThread (ts : ThreadState) (entry target : Nat) :
+theorem firstEntryMachine_install_hasThread (ts : ThreadState) (entry target : Nat) :
     hasThread (FirstEntryMachine.install ts entry target) entry = true := by
   simp only [FirstEntryMachine.install, hasThread, List.any_cons, beq_self_eq_true, Bool.true_or]
 
 /-- A non-degenerate instance of the round-trip premise: an entry different from the current slot. -/
-lemma firstEntryMachine_erfuellbar :
+theorem firstEntryMachine_erfuellbar :
     ∃ (ts : ThreadState) (entry target : Nat), ts.current ≠ entry := by
   refine ⟨{}, 1, 7, ?_⟩
   decide
