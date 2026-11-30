@@ -10,6 +10,7 @@ module
 
 public import Core.Speicher.MoLetzte
 public import Core.Speicher.Graphmaschine
+public import Core.Maschine.Speicherfolge
 public import Mathlib.Data.Fintype.EquivFin
 
 @[expose] public section
@@ -56,6 +57,22 @@ theorem wertInMo_erhalten_beiEinbettung
     intro w hw hwo
     exact leerG (g w) ((emb.schreibt w).1 hw) (by rw [← emb.ort w]; exact hwo)
 
+/-- If every write at a cell writes the declared initial value, the current content at that cell
+    is that value. -/
+theorem wertInMo_ausschliesslichAnfang {E Ort Wert : Type} [Finite E]
+    {G : Graph E Ort Wert} (wf : G.Wohlgeformt) (anfang : Ort → Wert) (x : Ort)
+    (halt : ∀ w, G.schreibt w → G.ort w = x → (G.lab w).geschrieben = anfang x) :
+    G.wertInMo anfang x = anfang x := by
+  classical
+  by_cases present : ∃ w, G.MoLetzte x w
+  · obtain ⟨w, hw⟩ := present
+    rw [G.wertInMo_vonLetztem wf anfang hw]
+    exact halt w hw.1 hw.2.1
+  · rw [G.wertInMo_ohneSchreiben]
+    intro w hw hwo
+    obtain ⟨v, hv⟩ := mo_letzte_existiert wf ⟨w, hw, hwo⟩
+    exact present ⟨v, hv⟩
+
 end Graph
 
 namespace Zustand
@@ -93,6 +110,153 @@ theorem wertInMo_nachSchritt {Z Z' : Zustand F Ort Wert} {t : F} {l : Etikett Or
   have hvO : l.ort = x := by
     simpa only [Gabbro.Core.Speicher.Graph.ort, labv] using hv.2
   exact hne hvS hvO
+
+/-- A synthetic initial write does not change the current content: before it there was no write
+    at the cell, so the content was the declared initial value, which is what the event writes. -/
+theorem wertInMo_nachAnfang {Z Z' : Zustand F Ort Wert} {t : F} {l : Etikett Ort Wert}
+    (hs : Z.Schritt t l Z') (anfang : Ort → Wert) (x : Ort)
+    (hneu : ¬ ∃ i, ∃ h : i < Z.ev.length,
+      (Z.ev[i]'h).lab.art.schreibt ∧ (Z.ev[i]'h).lab.ort = x)
+    (hwert : l.art.schreibt → l.ort = x → l.geschrieben = anfang x) :
+    Z.graph.wertInMo anfang x = Z'.graph.wertInMo anfang x := by
+  classical
+  have leer : ∀ w, Z.graph.schreibt w → Z.graph.ort w ≠ x := by
+    intro w hw hwo
+    apply hneu
+    refine ⟨w.val, w.isLt, ?_, hwo⟩
+    simpa only [Gabbro.Core.Speicher.Graph.schreibt, Gabbro.Core.Speicher.Zustand.graph] using hw
+  have vorWert : Z.graph.wertInMo anfang x = anfang x :=
+    Gabbro.Core.Speicher.Graph.wertInMo_ohneSchreiben _ x leer
+  by_cases schr : l.art.schreibt ∧ l.ort = x
+  · let j : Fin Z'.ev.length :=
+      ⟨Z.ev.length, by rw [laenge_angehaengt hs.ev]; exact Nat.lt_succ_self _⟩
+    have hltj : Z.ev.length < Z'.ev.length := by
+      rw [laenge_angehaengt hs.ev]
+      exact Nat.lt_succ_self _
+    have hget : (Z'.ev[j.val]'j.isLt) = ⟨t, l⟩ :=
+      getElem_angehaengt_neu hs.ev hltj
+    have letzt : Z'.graph.MoLetzte x j := by
+      refine ⟨?_, ?_, ?_⟩
+      · simpa only [Gabbro.Core.Speicher.Graph.schreibt, Gabbro.Core.Speicher.Zustand.graph, hget] using schr.1
+      · simpa only [Gabbro.Core.Speicher.Graph.ort, Gabbro.Core.Speicher.Zustand.graph, hget] using schr.2
+      · intro v hv hvo
+        have hvle : v.val ≤ Z.ev.length := by
+          have hlen : Z'.ev.length = Z.ev.length + 1 := laenge_angehaengt hs.ev
+          have hvl0 : v.val < Z'.ev.length := v.isLt
+          omega
+        rcases lt_or_eq_of_le hvle with hvlt | hveq
+        · exfalso
+          apply hneu
+          have hvl : v.val < Z'.ev.length := v.isLt
+          have g1 := getElem_angehaengt hs.ev hvlt hvl
+          change (Z'.ev[v.val]'hvl).lab.art.schreibt at hv
+          change (Z'.ev[v.val]'hvl).lab.ort = x at hvo
+          rw [g1] at hv hvo
+          exact ⟨v.val, hvlt, hv, hvo⟩
+        · exact Or.inl (Fin.ext hveq)
+    rw [vorWert, Gabbro.Core.Speicher.Graph.wertInMo_vonLetztem hs.konsistent.wf anfang letzt]
+    change anfang x = (Z'.ev[j.val]'j.isLt).lab.geschrieben
+    rw [hget]
+    exact (hwert schr.1 schr.2).symm
+  · exact Z.wertInMo_nachSchritt hs anfang x (fun hsw hox => schr ⟨hsw, hox⟩)
+
+/-- The property "every write at `x` writes the initial value" is preserved by an append whose
+    new event, when it writes at `x`, writes that value. -/
+theorem halt_nachSchritt {Z Z' : Zustand F Ort Wert} {t : F} {l : Etikett Ort Wert}
+    (hs : Z.Schritt t l Z') (anfang : Ort → Wert) (x : Ort)
+    (halt : ∀ w, Z.graph.schreibt w → Z.graph.ort w = x →
+      (Z.graph.lab w).geschrieben = anfang x)
+    (lneu : l.art.schreibt → l.ort = x → l.geschrieben = anfang x) :
+    ∀ w, Z'.graph.schreibt w → Z'.graph.ort w = x →
+      (Z'.graph.lab w).geschrieben = anfang x := by
+  classical
+  intro w hw hwo
+  by_cases img : ∃ a : Fin Z.ev.length, hs.einbetten a = w
+  · obtain ⟨a, rfl⟩ := img
+    have haS : Z.graph.schreibt a := (hs.alt_einbettung.schreibt a).2 hw
+    have haO : Z.graph.ort a = x := by
+      rw [hs.alt_einbettung.ort a]
+      exact hwo
+    rw [← hs.alt_einbettung.lab a]
+    exact halt a haS haO
+  · have hlen : Z'.ev.length = Z.ev.length + 1 := laenge_angehaengt hs.ev
+    have hvle : w.val ≤ Z.ev.length := by omega
+    have weq : w.val = Z.ev.length := by
+      by_contra hne
+      have hvlt : w.val < Z.ev.length := by omega
+      let a : Fin Z.ev.length := ⟨w.val, hvlt⟩
+      exact img ⟨a, Fin.ext rfl⟩
+    have hltj : Z.ev.length < Z'.ev.length := by omega
+    have hget : (Z'.ev[w.val]'w.isLt) = ⟨t, l⟩ := by
+      have hvEq : w = ⟨Z.ev.length, hltj⟩ := Fin.ext weq
+      rw [hvEq]
+      exact getElem_angehaengt_neu hs.ev hltj
+    change (Z'.ev[w.val]'w.isLt).lab.geschrieben = anfang x
+    rw [hget]
+    apply lneu
+    · simpa only [Gabbro.Core.Speicher.Graph.schreibt, Gabbro.Core.Speicher.Zustand.graph, hget]
+        using hw
+    · simpa only [Gabbro.Core.Speicher.Graph.ort, Gabbro.Core.Speicher.Zustand.graph, hget]
+        using hwo
+
+/-- Appending a step whose every write at `x` (old or new) writes the initial value keeps the
+    current content at `x` equal to that value. -/
+theorem wertInMo_nachSchritt_ausschliesslichAnfang {Z Z' : Zustand F Ort Wert}
+    {t : F} {l : Etikett Ort Wert} (hs : Z.Schritt t l Z') (anfang : Ort → Wert) (x : Ort)
+    (halt : ∀ w, Z.graph.schreibt w → Z.graph.ort w = x →
+      (Z.graph.lab w).geschrieben = anfang x)
+    (lneu : l.art.schreibt → l.ort = x → l.geschrieben = anfang x) :
+    Z'.graph.wertInMo anfang x = anfang x := by
+  classical
+  apply Gabbro.Core.Speicher.Graph.wertInMo_ausschliesslichAnfang hs.konsistent.wf anfang x
+  exact halt_nachSchritt hs anfang x halt lneu
+
+/-- The initial-write property survives a lazy materialisation. -/
+theorem halt_nachInitialisierung {anfang : Ort → Wert} {l : Gabbro.Core.Speicher.Etikett Ort Wert}
+    {g g0 : Speicher.Zustand (Gabbro.Core.Maschine.SpeicherAkteur Ort) Ort Wert} {es}
+    (vor : Gabbro.Core.Maschine.Initialisierung anfang l g es g0) (x : Ort)
+    (halt : ∀ w, g.graph.schreibt w → g.graph.ort w = x →
+      (g.graph.lab w).geschrieben = anfang x) :
+    ∀ w, g0.graph.schreibt w → g0.graph.ort w = x →
+      (g0.graph.lab w).geschrieben = anfang x := by
+  cases vor with
+  | ohne _ => exact halt
+  | erste _ _ hs =>
+      apply halt_nachSchritt hs anfang x halt
+      intro hsw hox
+      rw [hox]
+
+/-- A memory trace whose real writes avoid the observed cells preserves current content there.
+    Synthetic initial writes write the initial value at a cell with no earlier write, so they too
+    leave the content unchanged. -/
+theorem Speicherfolge.wertInMo_erhaelt {anfang : Zelle → Int} {P : Zelle → Prop}
+    {g g' : Gabbro.Core.Maschine.SpeicherGraph Zelle Int}
+    {f : Gabbro.Core.Maschine.SpeicherAkteur Zelle} {labels es}
+    (folge : Gabbro.Core.Maschine.Speicherfolge anfang f g labels es g')
+    (hfp : ∀ l ∈ labels, ∀ z, P z → l.art.schreibt → l.ort ≠ z) :
+    ∀ z, P z → g.graph.wertInMo anfang z = g'.graph.wertInMo anfang z := by
+  induction folge with
+  | nil => intro z _; rfl
+  | @cons g g0 g1 g2 l ls init es vor hs nach ih =>
+      intro z hz
+      have hg0 : g.graph.wertInMo anfang z = g0.graph.wertInMo anfang z := by
+        cases vor with
+        | ohne _ => rfl
+        | erste mem neu step =>
+            by_cases hzl : l.ort = z
+            · apply wertInMo_nachAnfang step anfang z
+              · intro h
+                exact neu (by simpa only [Gabbro.Core.Maschine.HatQuelle, ← hzl] using h)
+              · intro hsw hox
+                rw [hox]
+            · apply wertInMo_nachSchritt step anfang z
+              intro hsw hox
+              exact hzl hox
+      have hg1 : g0.graph.wertInMo anfang z = g1.graph.wertInMo anfang z := by
+        apply wertInMo_nachSchritt hs anfang z
+        intro hsw hox
+        exact hfp l List.mem_cons_self z hz hsw hox
+      exact hg0.trans (hg1.trans (ih (fun l' hmem => hfp l' (List.mem_cons_of_mem _ hmem)) z hz))
 
 end Zustand
 
