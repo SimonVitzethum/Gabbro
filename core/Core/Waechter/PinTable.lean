@@ -47,7 +47,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.PublicationProtocolAussage, 15763212610632352240),
   (`Gabbro.Core.Ast.LowLevel.ResumeArrivalAussage, 4738397180932633532),
   (`Gabbro.Core.Ast.LowLevel.RevokeAliasesAussage, 4994280822569280953),
-  (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 12819742687918475626),
+  (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 6248384071646210593),
   (`Gabbro.Core.Ast.LowLevel.StartCoreAussage, 9536962899673662443),
   (`Gabbro.Core.Ast.LowLevel.SuspendCoreAussage, 6507670137412817043),
   (`Gabbro.Core.Ast.LowLevel.SuspendSystemAussage, 13485803898893345399),
