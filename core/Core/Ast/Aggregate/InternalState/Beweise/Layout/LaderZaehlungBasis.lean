@@ -18,6 +18,12 @@ namespace Gabbro.Core.Ast.InternalState
 open Semantik Maschine Katalog
 open Gabbro.Core.Beobachtung
 
+/-- The globals of a loader frame cover every extension in the executed program
+    prefix. The rule applies only to an unactivated frame at a loader position. -/
+def LaderZaehlung (u : Ast.Unit) (r : Rahmen) : Prop :=
+  r.funktion = none → LaderPcUnit u r.pc →
+    zaehleVerlaengert ((programm u).code.take r.pc) ≤ r.globale.length
+
 theorem zaehleVerlaengert_take_succ (code : List Befehl) {pc : Nat} {b : Befehl}
     (lookup : code[pc]? = some b) :
     zaehleVerlaengert (code.take (pc + 1)) =
