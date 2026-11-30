@@ -190,6 +190,8 @@ public import Core.Sicherheit.Ref.Policy.Vocab
 public import Core.Sicherheit.Ref.Policy.Scan
 public import Core.Sicherheit.Ref.Policy.Agreement
 public import Core.Sicherheit.Ref.Policy.Erfuellbar
+public import Core.Sicherheit.Ref.Policy.AgreementParts
+public import Core.Sicherheit.Ref.Policy.ErfuellbarParts
 
 public import Core.Annahme.Erklaerung.Fluss.Konfiguration
 public import Core.Annahme.Erklaerung.Fluss.Rang
