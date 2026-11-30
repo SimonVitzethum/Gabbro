@@ -282,7 +282,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.simulates_budgetFinalAussage, 15634102027076113555),
   (`Gabbro.Core.Ref.simulates_budgetsMetAussage, 6965229798392983733),
   (`Gabbro.Core.Ref.simulates_raceFreeAussage, 5650734939244076687),
-  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 11626047528780300605)
+  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 11626047528780300605),
+  (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 0),
+  (`Gabbro.Core.Ref.elapsed_prefix_leAussage, 0),
+  (`Gabbro.Core.Ref.elapsed_step_leAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
