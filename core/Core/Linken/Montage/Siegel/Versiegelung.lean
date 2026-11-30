@@ -76,9 +76,11 @@ theorem kopf_foldl_versiegelt (ms : List Modul) (acc : Fragment) (s : Zustand) (
     (hleacc : acc.code.length ≤ (s.lokal c).pc)
     (hnotbridge : b ≠ .springe 1)
     (head : kopf ((bindefragmente ms).foldl Fragment.anhaengen acc).code s c = some b) :
-    ∃ o m, (o, m) ∈ modulBaender ms acc.code.length ∧
+    ∃ o m (letzter : Bool), (o, m) ∈ modulBaender ms acc.code.length ∧
       o ≤ (s.lokal c).pc ∧ (s.lokal c).pc < o + m.fragment.code.length ∧
-      sprungZielInnen ((s.lokal c).pc - o) m.fragment.code.length b = true := by
+      sprungZielInnen ((s.lokal c).pc - o) m.fragment.code.length b = true ∧
+      modulAbgeschottet m letzter = true ∧
+      (letzter = true → o + m.fragment.code.length = acc.code.length + sumBreiten ms) := by
   induction ms generalizing acc with
   | nil =>
     have hcode := kopf_code head
@@ -103,17 +105,31 @@ theorem kopf_foldl_versiegelt (ms : List Modul) (acc : Fragment) (s : Zustand) (
       have hpos : ((zustandImModul acc.code.length c s).lokal c).pc = (s.lokal c).pc - acc.code.length := by
         rw [zustandImModul_lokal_pc]
       rcases hz with hzi | hbr
-      · refine ⟨acc.code.length, m, ?_, hleacc, ?_, ?_⟩
+      · refine ⟨acc.code.length, m, 0 == (m :: rest).length - 1, ?_, hleacc, ?_, ?_, hsealm, ?_⟩
         · simp only [modulBaender, List.mem_cons]
           exact Or.inl trivial
         · simpa only [hlenbound] using hlt
         · simpa only [hpos] using hzi
+        · intro hl
+          cases rest with
+          | nil =>
+            simp only [sumBreiten, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil,
+              List.length_cons, Nat.add_zero]
+            omega
+          | cons r rs =>
+            simp only [List.length_cons, Nat.add_sub_cancel] at hl
+            cases hl
       · rcases hbr with ⟨rfl, _, _⟩
         exact (hnotbridge rfl).elim
     · have hge : (acc.anhaengen bound).code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
-      rcases ih (acc.anhaengen bound) hvers.2 hge head with ⟨o, m', hmem, hle', hlt', hzi⟩
-      refine ⟨o, m', ?_, hle', hlt', hzi⟩
-      simp only [modulBaender, List.mem_cons]
-      exact Or.inr (by simpa only [hlenbound] using hmem)
+      rcases ih (acc.anhaengen bound) hvers.2 hge head with
+        ⟨o, m', letzter, hmem, hle', hlt', hzi, hsealm, hend⟩
+      refine ⟨o, m', letzter, ?_, hle', hlt', hzi, hsealm, ?_⟩
+      · simp only [modulBaender, List.mem_cons]
+        exact Or.inr (by simpa only [hlenbound] using hmem)
+      · intro hl
+        rw [hend hl]
+        simp only [sumBreiten, List.map_cons, List.sum_cons]
+        omega
 
 end Gabbro.Core.Linken
