@@ -49,6 +49,7 @@ private theorem zaehleVerlaengert_ziel_mitPrefix :
         · have outPc : out.pc = pc := by rw [hout, hp, rpc]
           rw [outPc]
           simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
+          exact le_rfl
         · rw [hout] at outfun
           cases hf.symm.trans outfun
       · have pcEq : pc = (unitBody vor).code.length + 1 := by omega
@@ -66,6 +67,7 @@ private theorem zaehleVerlaengert_ziel_mitPrefix :
           exact rpc
         rw [outPc]
         simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
+        exact le_rfl
   | @step before middle after first rest ih =>
       intro vor pc b r out hoff lookup here hout rpc outfun
       simp only [unitBody, Fragment.anhaengen] at lookup ⊢
@@ -73,12 +75,17 @@ private theorem zaehleVerlaengert_ziel_mitPrefix :
       simp only [LaderSpans, List.mem_append, List.mem_singleton] at spMem
       rcases spMem with spFirst | spRest
       · subst sp
+        have hiBand : pc < (unitBody vor).code.length + (LaderDeclCode first).length := by
+          simpa only using spHi
         have inside : pc - (unitBody vor).code.length < (LaderDeclCode first).length := by omega
         have declLookup : (decl first).code[pc - (unitBody vor).code.length]? = some b := by
           have lookup1 : (((unitBody vor).code ++ (decl first).code) ++
               ((unitBody rest).code ++ [Befehl.starte mainName, Befehl.ende]))[pc]? =
               some b := by simpa only [List.append_assoc] using lookup
-          rw [List.getElem?_append_left (by simp only [List.length_append]; omega)] at lookup1
+          rw [List.getElem?_append_left (by
+            simp only [List.length_append]
+            have hle := LaderDeclCode.laenge_le first
+            omega)] at lookup1
           rw [List.getElem?_append_right (by simpa only using hoff)] at lookup1
           simpa only [Nat.add_sub_cancel_left] using lookup1
         have rpc' : r.pc = (unitBody vor).code.length +
