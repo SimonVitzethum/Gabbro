@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.Proofs.ExecCommon
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecCommon
 
 @[expose] public section
 
@@ -48,14 +48,18 @@ private theorem suspendSystemEindeutig : ExecEindeutigAussage .suspendSystem := 
       | suspendSystem resume' arguments' failure' =>
           simp only [ExecTree.production] at hfirst hsecond
           have hres : resume = resume' := by
-            have h1 : tokens[4]? = some (Token.word resume.val) := by rw [hfirst]; simp
-            have h2 : tokens[4]? = some (Token.word resume'.val) := by rw [hsecond]; simp
+            have h1 : tokens[4]? = some (Token.word resume.val) := by rw [hfirst]; rfl
+            have h2 : tokens[4]? = some (Token.word resume'.val) := by rw [hsecond]; rfl
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
           have hfailure : failure = failure' := by
-            have h1 : tokens.reverse[1]? = some (Token.word failure.val) := by rw [hfirst]; simp
-            have h2 : tokens.reverse[1]? = some (Token.word failure'.val) := by rw [hsecond]; simp
+            have h1 : execSecondLast tokens = some (Token.word failure.val) := by
+              rw [hfirst]
+              exact execSuspendFailureTokens resume failure arguments
+            have h2 : execSecondLast tokens = some (Token.word failure'.val) := by
+              rw [hsecond]
+              exact execSuspendFailureTokens resume' failure' arguments'
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
@@ -89,8 +93,8 @@ private theorem suspendCoreEindeutig : ExecEindeutigAussage .suspendCore := by
       cases second with
       | suspendCore resume' =>
           simp only [ExecTree.production] at hfirst hsecond
-          have h1 : tokens[4]? = some (Token.word resume.val) := by rw [hfirst]; simp
-          have h2 : tokens[4]? = some (Token.word resume'.val) := by rw [hsecond]; simp
+          have h1 : tokens[4]? = some (Token.word resume.val) := by rw [hfirst]; rfl
+          have h2 : tokens[4]? = some (Token.word resume'.val) := by rw [hsecond]; rfl
           have hw := h1.symm.trans h2
           simp only [Option.some.injEq] at hw
           have hres : resume = resume' := Subtype.ext (by simpa only [Token.word.injEq] using hw)
@@ -104,8 +108,8 @@ private theorem resumeArrivalEindeutig : ExecEindeutigAussage .resumeArrival := 
       cases second with
       | resumeArrival state' =>
           simp only [ExecTree.production] at hfirst hsecond
-          have h1 : tokens[2]? = some (Token.word state.val) := by rw [hfirst]; simp
-          have h2 : tokens[2]? = some (Token.word state'.val) := by rw [hsecond]; simp
+          have h1 : tokens[2]? = some (Token.word state.val) := by rw [hfirst]; rfl
+          have h2 : tokens[2]? = some (Token.word state'.val) := by rw [hsecond]; rfl
           have hw := h1.symm.trans h2
           simp only [Option.some.injEq] at hw
           have hst : state = state' := Subtype.ext (by simpa only [Token.word.injEq] using hw)
@@ -163,9 +167,7 @@ private theorem suspendSystemMeaning : SuspendSystemMeaningAussage := by
       cases h
       refine ⟨hcond.1, hcond.2.1, hcond.2.2, ?_, ?_, rfl, ?_⟩
       · intro hf
-        have ht : (s.lokal c).serviceAntwort = true := by
-          cases hb : (s.lokal c).serviceAntwort <;> simp_all
-        rw [ht] at hf
+        rw [hans] at hf
         cases hf
       · intro _ht
         exact ⟨rfl, rfl, rfl⟩
@@ -176,12 +178,18 @@ private theorem suspendSystemMeaning : SuspendSystemMeaningAussage := by
       refine ⟨hcond.1, hcond.2.1, hcond.2.2, ?_, ?_, rfl, ?_⟩
       · intro _hf
         have hs : (s.lokal c).suspended = false := by
-          cases hb : (s.lokal c).suspended <;> simp_all
+          cases hb : (s.lokal c).suspended
+          · rfl
+          · exfalso
+            exact hcond.2.2 hb
         exact ⟨rfl, hs, rfl⟩
       · intro ht
-        have hf : (s.lokal c).serviceAntwort = false := by
-          cases hb : (s.lokal c).serviceAntwort <;> simp_all
-        rw [hf] at ht
+        have hf' : (s.lokal c).serviceAntwort = false := by
+          cases hb : (s.lokal c).serviceAntwort
+          · rfl
+          · exfalso
+            exact hans hb
+        rw [hf'] at ht
         cases ht
       · intro a ha
         rfl
@@ -214,9 +222,12 @@ private theorem resumeMeaning : ResumeMeaningAussage := by
 private theorem resumeWiederanlauf : ResumeWiederanlaufAussage := by
   intro s arrival core t
   refine ⟨execResumeFrame s arrival core t, ?_, ?_, ?_, rfl⟩
-  · simp [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf]
-  · simp [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf]
-  · simp [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf]
+  · simp only [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf,
+      ↓reduceIte, Bool.true_eq_false]
+  · simp only [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf,
+      ↓reduceIte, Bool.true_eq_false]
+  · simp only [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf,
+      ↓reduceIte, Bool.true_eq_false]
 
 private def susStateName : Identifier := keywordName 's' [] (by decide) (by intro c h; cases h)
 private def susResumeName : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
@@ -257,8 +268,11 @@ private theorem suspendSystemJoint : SuspendSystemJointAussage := by
       result := some (.systemSuspended 0 1)
       suspended := true }
     have heval : op.evaluate s entryContext = some next := by
-      simp [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
-      I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+      simp only [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
+      I.startzustand, execProgram, Zustand.start, execBoot, entryContext,
+      Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne, List.length_cons, List.length_nil, Nat.zero_lt_succ]
     refine ⟨susScope, tree, op, s, entryContext, next, susElabSS, heval, ?_, rfl⟩
     rfl
   · let tree : ExecTree .suspendSystem := .suspendSystem susResumeName [susValue1] susFailureName
@@ -268,8 +282,11 @@ private theorem suspendSystemJoint : SuspendSystemJointAussage := by
       result := some (.systemSuspendElse 1)
       suspended := false }
     have heval : op.evaluate s entryContext = some next := by
-      simp [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
-      I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+      simp only [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
+      I.startzustand, execProgram, Zustand.start, execBoot, entryContext,
+      Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne, List.length_cons, List.length_nil, Nat.zero_lt_succ]
     refine ⟨susScope, tree, op, s, entryContext, next, susElabSS, heval, ?_, rfl⟩
     rfl
 
@@ -281,8 +298,11 @@ private theorem suspendCoreJoint : SuspendCoreJointAussage := by
     result := some (.coreSuspended 0)
     suspended := true }
   have heval : op.evaluate s entryContext = some next := by
-    simp [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
-      I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+    simp only [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
+      I.startzustand, execProgram, Zustand.start, execBoot, entryContext,
+      Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne, List.length_cons, List.length_nil, Nat.zero_lt_succ]
   refine ⟨susScope, tree, op, s, entryContext, next, susElabSC, heval, ?_, rfl⟩
   rfl
 
@@ -292,8 +312,11 @@ private theorem resumeJoint : ResumeJointAussage := by
   let s := susState true
   let next : ExecFrame := (s.lokal entryContext).resumeFrame 0
   have heval : op.evaluate s entryContext = some next := by
-    simp [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
-      I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+    simp only [op, ExecInstruction.evaluate, s, susState, Function.update_self, next,
+      I.startzustand, execProgram, Zustand.start, execBoot, entryContext,
+      Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne, List.length_cons, List.length_nil, Nat.zero_lt_succ]
   refine ⟨susScope, tree, op, s, entryContext, next, susElabRA, heval, 0, ?_, ?_, ?_⟩
   · rfl
   · rfl

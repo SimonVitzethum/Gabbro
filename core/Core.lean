@@ -16,10 +16,10 @@ public import Core.Katalog.Rows.Beweise
 public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Katalog.Rows.Attestation
 public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
-public import Core.Ast.LowLevel.Exec.Proofs.ExecCommon
-public import Core.Ast.LowLevel.Exec.Proofs.ExecSuspend
-public import Core.Ast.LowLevel.Exec.Proofs.ExecMicrocode
-public import Core.Ast.LowLevel.Exec.Proofs.ExecStartCore
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecCommon
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecSuspend
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecMicrocode
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecStartCore
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufZielBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufEintrittAdresse
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCalleeTiefe
