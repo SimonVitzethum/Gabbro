@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Iommu.AssignVmDeviceProof
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceProof
 public import Core.Ast.LowLevel.Mem.Enter.Syntax
 
 @[expose] public section
